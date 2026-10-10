@@ -1,78 +1,82 @@
-# Proposta de separació WEB / gestio / SIF — inventari i bloquejos
+# Separació de BDs WEB / gestio / SIF — decisió revisada (11/10/2026)
 
-11/10/2026. **DISSENY + SQL CANDIDAT A PR (NO-GO PER IMPORTAR).**
-La responsable confirma `web_dev` buida. Aquesta proposta modifica únicament una branca de GitHub; `gestio`, `web_dev`, `intra_dev` i SIF real no s'han modificat.
+**ESTAT: DISSENY I SQL CANDIDAT, NO-GO PER DESPLEGAMENT FINS PROVES DE CODI.**
+Aquesta versió preval sobre el candidat anterior de 66 taules. `web_dev` és buida segons la responsable; cap SQL de la branca no s'ha executat al seu MySQL.
 
-## 1. Objectiu i recompte exacte
+## 1. Regles de propietat acordades
 
-- Baseline original `web_dev_greenfield_2026-10-10.sql`: **81** `CREATE TABLE`.
-- Taules que la responsable prefereix conservar a `gestio`: **14 noms**; `calendari_moduls` **ja no és** a les 81.
-- Per tant, se n'exclouen **13** de les 81; a més, es treuen **2** taules WEB antigues de facturació (`factures` i `facts_rels`).
-- Model candidat: **66 taules WEB**, incloent-hi `web_sif_integration_outbox` i `web_sif_resource_link`.
-- La taula **SIF `fact_rels`** (sense la segona s) ja existeix a `sif/database/migrations/2026_06_02_000001_create_sif_core.sql`. No és la `facts_rels` legacy WEB; no s'ha de crear una segona versió WEB.
-- SQLs generats **sense `DROP`**: `web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql` i `web_pre_separated_candidate_2026-10-11.sql`. Els originals de 81 taules resten intactes com a referència i per a comparació.
+- **WEB DEV `web_dev` i WEB PRE `web_pre`**: dades pròpies del negoci WEB, inscripcions, catàleg, packs, descomptes, mailing, relació operativa vers factures del SIF.
+- **WEB PROD futura `web`**: només estructura aprovada i validada de `web_pre`, **sense dades de PRE**; ETL de les dades necessàries de `gestio` després, com a pas separat. `gestio` PROD segueix intacta durant proves.
+- **`gestio` antiga**: taules administratives que no viatgen a `web`, i `factures` / `facts_rels` **legacy** per a l'històric fins a reconciliació. No emetre documents fiscals nous via `gestio.factures` després del cutover SIF.
+- **DEV per a processos legacy opcionals**: si cal provar codi que usa taules que romanen a `gestio`, crear una segona **base de dades germana** (`gestio_dev`, nom proposat) al servidor de desenvolupament, amb DDL/fixtures sintètics seleccionats. **No és una taula dins de `web_dev`**, ni cal crear-la ara si el codi nou no la necessita. **No apuntar DEV a `gestio` de producció**, ni importar dades personals reals sense tractament i autorització.
+- **PAY/SIF**: factura emesa, rectificatives, documents, registre tributari, cobraments/devolucions i llibre econòmic autoritatius. Sense FK física entre servidors.
 
-## 2. Matriu de les 14 taules que no es traslladen a la WEB nova
+## 2. Taules conservades a `gestio` però no migrades a WEB
 
-| Taula | Destí provisional | Impacte de codi / punt de verificació |
+| Taula | Grup / propietat |
+| --- | --- |
+| `aobservacions` | Observacions internes |
+| `bestretes` | Bestretes de col·laboradors |
+| `calendaris` | Calendari administratiu |
+| `calendari_moduls` | Ja exclosa del greenfield anterior |
+| `cobraments` | Control de remuneració/liquidació de col·laboradors; **no** llibre d'ingressos dels alumnes |
+| `dates_cobraments` | Dates de liquidacions |
+| `informe_tutor` | Informes de tutories |
+| `intranet` | Dades de l'antiga intranet |
+| `mailing_centres` | Mailing centres |
+| `mailing_trobades` | Mailing trobades |
+| `mesos` | Taula auxiliar |
+| `revisio_tutor` | Seguiment i revisió de tutors |
+| `suspesos` | Gestió d'estats d'alumnat |
+
+La taula **`mailing` sí que es queda a WEB**. El codi de matriculació ja la consulta/escriu; evitarem refactoritzar-la innecessàriament per aquesta separació física. Al cutover cal traspassar amb cura el consentiment, les altes/baixes i evitar **dos mestres** escrivint alhora (WEB nova versus `gestio.mailing` antiga).
+
+## 3. Les tres taules diferents de relació/factura
+
+| BD i nom | Funció | Política |
 | --- | --- | --- |
-| `aobservacions` | `gestio` — observacions internes | La INTRA accedeix a dades d'alumnes via `ConnexioWeb`; cal inventariar els readers i writers d'observacions abans d'un nou DSN. |
-| `bestretes` | `gestio` — bestretes col·laboradors | Distingir pagaments a docents de cobraments d'alumnes SIF; revisar consumidors. |
-| `calendaris` | `gestio` — calendari intern | Revisar les consultes a la WEB i INTRA, no només les classes anomenades `Calendari`. |
-| `calendari_moduls` | Exclosa abans; no importar | No apareix a les 81 taules de la baseline actual. |
-| `cobraments` | `gestio` — cobrament / liquidació de col·laboradors | Els camps `DNI_TUTOR`, `IRPF`, `APAGAR` indiquen una funció diferenciada del llibre d'ingressos d'alumnes SIF. Validar-ho amb consumidors. |
-| `dates_cobraments` | `gestio` — planificació dels cobraments/liquidacions | Verificar accessos de la INTRA col·laboradors. |
-| `informe_tutor` | `gestio` — seguiment docent | Verificar generació/lectura des de INTRA i pàgines públiques, si n'hi ha. |
-| `intranet` | `gestio` — model antic | Revisar si hi ha algun consumidor de la taula i no confondre amb el nom de l'aplicació. |
-| `mailing` | `gestio` — subscripcions i consentiment | **BLOQUEIG CONFIRMAT**: WEB escriu la taula en el formulari d'inscripció. Cal establir DSN/servei independent; no perdre altes i baixes. |
-| `mailing_centres` | `gestio` | Auditar formularis de centres, baixes, selecció de llistes i campanyes. |
-| `mailing_trobades` | `gestio` | Auditar altes/baixes de trobades i formularis associats. |
-| `mesos` | `gestio` — catàleg auxiliar | Trobar consultes SQL reals; mencions textuals de «mesos» no són dependència SQL. |
-| `revisio_tutor` | `gestio` — revisió docent | Revisar funcionalitat de col·laboradors. |
-| `suspesos` | `gestio` — gestió d'alumnes/estat | Verificar usos d'estat per WEB i INTRA abans d'excloure dels drivers nous. |
+| `gestio.factures` i `gestio.facts_rels` (plural antiga) | Històric fiscal/administratiu legacy | **NO copiar** a la nova WEB. Consultar temporalment les dades històriques per un servei autoritzat durant transició. |
+| **`web_dev.fact_rels` (nova)** | **Projecció operativa de vincle** WEB inscripció / grup `FACTURA_RELACIONADA` / UUID factura SIF; traça de propostes de correcció i conciliació | Modificable només via flux controlat de correcció, amb actor, motiu, idempotència, nova versió i comprovació SIF. No és llibre tributari ni pot reassignar unilateralment un UUID fiscal. |
+| **`sif_dev.fact_rels` (ja existent)** | **Enllaç canònic** de `UUID_FACTURA` amb `FACTURA_RELACIONADA`, `SOURCE_TYPE`, `SOURCE_ID`, línia, `IDPAG`, `DS_ORDER` | Es crea i valida en el context transaccional del SIF; no reparar mitjançant SQL manual silenciós. |
 
-**Classificació funcional provisional.** Excepte els consumidors concrets citats més avall, no es dona per completada la cerca de tot el codi. Mantenir `gestio` amb escriptures administratives implica que **no és només arxiu històric read-only**; la INTRA i algunes rutes WEB necessitaran accés limitat explícit a `gestio` o un servei extern. No donar a tota la WEB permisos generals sobre les taules legacy.
+La nova `web.fact_rels` és una projecció específica. No dupliquem l'estructura `facts_rels` legacy: els camps `ANY`, `ORDRE`, `ENTITAT`, `ESTAT` d'aquesta taula antiga NO descriuen l'identificador UUID fiscal canònic. La `web_sif_resource_link` segueix per a relacions **genèriques** d'altres recursos; cal evitar doble escriptura del mateix enllaç de factura en les dues taules WEB.
 
-## 3. Evidències de codi GitHub revisades
+Per a una factura pendent d'emetre, `web.fact_rels.SIF_UUID_FACTURA` pot ser `NULL`. En rebre ACK autenticat del SIF es completa la projecció. Una rectificació no és una devolució monetària: `sif.factura_rectificacio` registra el vincle entre factures i `payment_transaction`/`payment_allocation` i les altres taules de moviment de fons registren els diners realment moguts. `FACTURA_RELACIONADA` pot agrupar diverses inscripcions i relacionar-se amb múltiples factures o rectificatives; **no imposar unicitat sobre el grup**.
 
-### Bloqueig verificat: alta/consulta de mailing
+**Reparacions de relacions**: una incidència WEB pot enregistrar una nova fila a `web.fact_rels` amb `SUPERSEDES_ID`, `ACTOR_ID`, `CORRECTION_REASON`, `IDEMPOTENCY_KEY` i estat `PENDING` o `REVIEW_REQUIRED`. El SIF comprova i accepta/rebutja el canvi que afecti el registre fiscal, mitjançant servei autoritzat; només després WEB marca `VERIFIED`. **No modificar a mà `UUID_FACTURA` ni una factura ja emesa** per corregir una incidència. Aquest flux de reparació i sincronització encara s'ha d'implementar i provar; avui només hi ha DDL candidat.
 
-1. `codi-drive/web-actual/ajax/enviarInscripcio.php` ~754-773 fa `SELECT ID FROM mailing WHERE MAIL=?` i `INSERT INTO mailing (mail, nom, usuari)...` sobre **la mateixa connexió actual** que usa per a `inscripcions`.
-2. `codi-drive/web-actual/ajax/inscripcio_mailing.php` ~16 fa `SELECT mail FROM mailing` emprant els paràmetres actuals de BD. Té SQL amb email concatenat, no paràmetres preparats; cal corregir la injecció i separar el DSN quan es retorni a `gestio`. No copiar aquest patró al codi nou.
-3. Les altres variants de matriculació WEB també escriuen la mateixa taula: `codi-drive/web-actual/ajax/enviarInscripcioPack.php` (~785, ~793), `enviarInscripcioTaller.php` (~473, ~481) i `enviarInscripcioBescanvia.php` (~766, ~774). Per tant, moure `mailing` només requereix refactoritzar **diverses rutes**, no un únic PHP.
-4. `codi-drive/web-actual/ConnexioBBDD_PreparedStatment.php` ~46 encara posa charset `utf8`; la BD nova treballa amb `utf8mb4`.
-5. La mateixa classe ~169 reserva `IDPAG` mitjançant `MAX(IDPAG)+1` de `inscripcions` amb named lock. **CRÍTIC en cutover**: una `web` nova buida reiniciaria la seqüència; s'ha de garantir no col·lisionar amb valors històrics a `gestio` i amb les referències SIF. Aquest valor no és el UUID fiscal.
+## 4. Recompte d'esquema
 
-### Bloc factures/facts_rels
+- Greenfield original WEB: **81** taules.
+- Es deixen fora **12** taules administratives presents al greenfield (més `calendari_moduls` que ja era absent).
+- Es deixen fora `factures` i `facts_rels` antics (**2**).
+- Es conserva `mailing` i s'afegeix una taula **nova** `fact_rels` WEB (**+1**, diferent de `facts_rels`).
+- **Total candidat: 81 − 12 − 2 + 1 = 68 taules**.
+- Candidats: `web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql` i `web_pre_separated_candidate_2026-10-11.sql`.
+- Postflight adaptat: `web/database/diagnostics/2026_10_11_web_domain_split_68_postflight_readonly.sql`.
 
-1. `codi-drive/intranet-actual/ajax/alumnes/guardarDadesFactura_Factures.php` ~108 encara llegeix `factures.factura_relacionada` i invoca el mètode legacy d'edició amb `SifLegacyInvoiceMutationGuard`. Això **no funciona** si la connexió WEB nova elimina `factures` sense adaptar el reader i els fluxos de compatibilitat/històric.
-2. `sif/database/migrations/2026_06_02_000001_create_sif_core.sql` ja conté **`fact_rels`**:
-   `ID`, `UUID_FACTURA` (FK a `factura`), `FACTURA_RELACIONADA`, `SOURCE_TYPE`, `SOURCE_ID`, `RELATION_TYPE`, `ID_FACTURA_LINIA`, `IDPAG`, `DS_ORDER`, `VISIBLE_ALUMNE`, `CREATED_AT`.
-3. `sif/src/Repository/InvoiceRepository.php` (`insertRelations`) ja insereix aquestes relacions del payload original. **Capa estructural i writer presents**, però falta verificar cobertura E2E de totes les fonts i històric.
-4. `web/database/schema-next/web_dev_greenfield_2026-10-10.sql` tenia `facts_rels` (legacy) amb `FACTURA_RELACIONADA`, `TIPUS`, `ANY`, `ORDRE`, `ESTAT`, etc., **sense `UUID_FACTURA`**. És un model diferent i no és l'índex canònic que cal duplicar a WEB.
+Aquests dos SQL són **candidats NO-GO**, malgrat que els noms, engines i exclusions s'han comprovat estàticament contra GitHub.
 
-### Contracte correcte de l'enllaç fiscal
+## 5. Dependències de codi confirmades i adaptacions necessàries
 
-- A WEB es manté `inscripcions.FACTURA_RELACIONADA` com a **referència/grup de negoci legacy** mentre sigui utilitzat. També es mantenen `inscripcions.IDPAG`, identificador d'inscripció i les referències WEB necessàries.
-- SIF `factura.UUID_FACTURA` és l'identificador intern de la factura emesa.
-- SIF `fact_rels` associa UUID de factura amb `FACTURA_RELACIONADA`, `SOURCE_TYPE='INSCRIPCIO'`, `SOURCE_ID=inscripcions.ID` quan correspon i altres referències. **No suposar que `FACTURA_RELACIONADA` és globalment única ni que el grup té una sola factura.**
-- Rectificació/sustitució: SIF `factura_rectificacio` relaciona la rectificativa amb la rectificada; `fact_rels` vincula l'objecte de negoci i les factures implicades sense confondre devolució real i rectificació.
-- Els diners segueixen `payment_transaction`, `payment_allocation` i els llibres de provenance del SIF; `fact_rels` **no** és el llibre monetari.
-- Les factures WEB legacy es mantenen per consulta/migració històrica a `gestio` sota permisos controlats, fins que es pugui acreditar el pas a SIF. **NO** emetre o editar noves factures fiscals a `gestio.factures` un cop SIF sigui l'emissor únic.
+**Mailing es manté, per això aquests quatre writers segueixen tenint taula local:**
+`codi-drive/web-actual/ajax/enviarInscripcio.php` (~754/762),
+`enviarInscripcioPack.php` (~785/793),
+`enviarInscripcioTaller.php` (~473/481),
+`enviarInscripcioBescanvia.php` (~766/774). La consulta de `ajax/inscripcio_mailing.php` (~16) construeix SQL per concatenació: cal parametrizar i revisar el control de consentiment, independentment del canvi de BD.
 
-## 4. Altres taules encara pendents de classificar
+**SIF/INTRA:** `codi-drive/intranet-actual/ajax/alumnes/guardarDadesFactura_Factures.php` consulta `factures` legacy i les mutacions estan condicionades per `SifLegacyInvoiceMutationGuard`. Cal adaptar **igualment** les lectures i les accions de facturació a l'API SIF, distingir el recuperable històric `gestio` i prohibir mutacions fiscals duplicades. `sif/src/Repository/InvoiceRepository.php` (`insertRelations`) escriu `sif.fact_rels` des de payloads; manca E2E dels fluxos de consulta/correcció des de WEB i INTRA.
 
-La proposta de la responsable no inclou per defecte `honoraris`, `personal` i altres dades potencialment internes. **No s'han exclòs** de les 66 perquè encara no s'ha auditat l'ús i la propietat. Cal segona passada pel conjunt de les 66 taules; no interpretar aquest candidat com a model definitiu.
+**WEB**: `ConnexioBBDD_PreparedStatment.php` encara `set_charset("utf8")` (~46); canviar-lo/testar-lo amb `utf8mb4`. La mateixa classe reserva `IDPAG` per `MAX(IDPAG)+1` sobre `inscripcions`: un cutover sense ETL/allocator/reconciliació pot col·lisionar amb històric. No assumir que `IDPAG` equival a identificador fiscal SIF.
 
-## 5. Execució i gates
+**Altres exclusions**: escaneig estàtic `scripts/audit-web-domain-split-references.py` disponible però no executat exhaustivament al checkout complet; SQL dinàmic i `include` requereixen revisió manual. Encara poden haver-hi taules administratives com `honoraris`/`personal` dins les 68 a reclassificar.
 
-- `web/database/diagnostics/2026_10_11_web_domain_split_66_postflight_readonly.sql`: postflight només lectura esperant **66** taules, exclusions, camps d'enllaç a inscripcions i índexs pont; executar només després de la importació aprovada.
-- `scripts/check-web-domain-separated-schema.py`: comprovació estàtica de **66 taules, 0 ALTER de taules excloses**, exclusió de models fiscals legacy, taules pont i `USE` correcte. **No prova execució MySQL**.
-- `scripts/audit-web-domain-split-references.py`: escaneig local de PHP/JS/TS per referències a taules en codi WEB/INTRA/SIF. **No executat exhaustivament en el repo en aquesta sessió** (accés via connector sense checkout local). Cal revisar els matches i SQL dinàmic. Un 0 no acredita absència d'ús.
-- Rutes bloquejants a adaptar: alta i consulta `mailing` (inclòs control de consentiment/baixa), lectura i edició legacy de factures, resoldre `FACTURA_RELACIONADA` via API SIF, assignació `IDPAG` en canvi de BD, permisos de doble connexió INTRA/WEB/gestio, charset, seguretat i callbacks.
-- Fins superar aquests gates, **NO importar cap dels candidats a `web_dev` ni `web_pre`**, i no canviar el DSN actual de producció.
-- Un cop resolts: import només a `web_dev` **0 taules**, postflight `66` (NO `81`), tests WEB i INTRA end-to-end, promoció `web_pre`, export **DDL-only** cap a futura `web`, posterior ETL productiva de `gestio` per les taules aprovades.
+## 6. Gates de publicació / NO-GO
 
-**Comprovació estàtica del contingut candidat efectuada des de l'API GitHub:** els fitxers DEV i PRE tenen exactament 66 CREATE TABLE en el mateix ordre que les 81 menys les 15 exclusions; 66 motors InnoDB, cap ALTER contra les excloses, una sola USE correcta i les dues taules pont. No s'ha executat el Python del repositori sencer ni cap MySQL.
+1. Auditar en el codi tots els readers/writers de les taules excloses i de `factures`/`facts_rels` legacy, inclosos INTRA tutors/alumne/col·laboradors i tasques programades.
+2. Implementar i provar el flux **WEB fact_rels ↔ SIF fact_rels**, autorització de correcció amb evidència, consulta de factures des d'INTRA, i estratègia clara d'enllaços fiscals.
+3. Tancar catàleg WEB, camp de `IDPAG`, charset, historial `mailing` i credencials per a connexions opcionals `gestio_dev`.
+4. Importar esquemes només a `web_dev` buida **quan la PR estigui aprovada**; el postflight ha de trobar 68 taules, `mailing`, `fact_rels` i els dos bridges i **cap** `facts_rels` ni `factures` legacy.
+5. A PRE repetir proves E2E i d'integritat. Copiar a futura `web` només DDL **efectivament validat a `web_pre`**, mai les seves dades; migrar dades reals després per ETL selectiu de `gestio`.
 
-**Conclusió:** la proposta és coherent com a arquitectura objectiu. Però la separació **no és executable sense impactes de codi** avui: hi ha com a mínim els casos concrets `mailing` i `factures`, a més de l'assignador `IDPAG`. El PR deixa el model alternatiu preparat sense alterar els 81-taules originals ni producció.
+**No executar DDL a producció ni donar per validada una correcció directa de relacions fiscals.**
