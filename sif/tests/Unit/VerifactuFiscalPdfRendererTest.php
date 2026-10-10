@@ -559,6 +559,16 @@ final class VerifactuFiscalPdfRendererTest
     {
         $invoice = $snapshot['invoice'];
         $payload = $snapshot['payload'];
+        // Synthetic complete-invoice recipient fields; real data must arrive
+        // frozen from the commercial issuance command, never invented by the PDF.
+        $payload['billing'] = array_merge([
+            'address' => 'Carrer Sintètic 1',
+            'cp' => '08001',
+            'city' => 'Barcelona',
+            'province' => 'Barcelona',
+            'country' => 'ES',
+        ], (array) ($payload['billing'] ?? []));
+        $snapshot['payload']['billing'] = $payload['billing'];
         $fiscalDay = substr((string) $invoice['issued_at'], 0, 10);
         $parts = explode('-', $fiscalDay);
         $details = [];
