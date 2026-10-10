@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require dirname(__DIR__) . '/SifUc004InscriptionSearchInput.php';
+require dirname(__DIR__) . '/SifUc004InscriptionSearchHtml.php';
 
 $valid = [
     '12345678Z' => '12345678Z',
@@ -48,7 +49,11 @@ foreach ([
     'SifUc004InscriptionSearchInput::normalize',
     "require_once \$root . '/Intranet.php'",
     "require_once \$root . '/Date.php'",
-    'mostrarInformacioInscripcio_generaFactura_Alumnes($dni)',
+    'SifUc004InscriptionSearchHtml::render($rows)',
+    "$stmt->bind_param('s', $dni)",
+    'FROM inscripcions AS i',
+    'INNER JOIN curs AS c',
+    'FACTURA_RELACIONADA IS NULL',
     "['REQUEST_METHOD'] ?? ''",
     'Cache-Control: private, no-store',
 ] as $required) {
@@ -57,6 +62,64 @@ foreach ([
     }
 }
 $passed++;
+
+if (str_contains($endpoint, '->mostrarInformacioInscripcio_generaFactura_Alumnes(')
+    || str_contains($endpoint, 'echo $_GET')
+) {
+    throw new RuntimeException('Legacy unescaped HTML builder is forbidden in UC-004');
+}
+$passed++;
+
+$tainted = [
+    'id' => 7,
+    'any' => '2026', 'mes' => '10', 'curs' => 'A',
+    'titol' => '<img src=x onerror=alert(1)>',
+    'hores' => '30', 'inscrit' => true,
+    'nom' => '<script>alert(1)</script>',
+    'cognoms' => 'Smith" onclick="bad()',
+    'dni' => '12345678Z', 'apagar' => '75.00',
+    'idpag' => '42',
+];
+$html = SifUc004InscriptionSearchHtml::render([$tainted]);
+foreach (['&lt;script&gt;', '&lt;img src=x onerror=alert(1)&gt;',
+    '&quot; onclick=&quot;', 'id="add-insc-7"',
+    'class="material-icons add-inscripcio"',
+    'id="titol-7" class="hide"',
+    'id="nom-7"', 'id="apagar-7"'] as $fragment) {
+    if (!str_contains($html, $fragment)) {
+        throw new RuntimeException('Expected escaped HTML or JS selector is missing: ' . $fragment);
+    }
+}
+foreach (['<script>', '<img', 'onclick="bad()"', 'onerror=alert(1)>'] as $unsafe) {
+    if (str_contains($html, $unsafe)) {
+        throw new RuntimeException('Unsafe HTML was not escaped: ' . $unsafe);
+    }
+}
+$passed++;
+
+$empty = SifUc004InscriptionSearchHtml::render([]);
+if (!str_contains($empty, 'No s’han trobat')) {
+    throw new RuntimeException('Empty search should give a safe human-readable response');
+}
+$passed++;
+
+foreach ([['id' => 0], ['id' => -3], 'unexpected string'] as $badRow) {
+    try {
+        SifUc004InscriptionSearchHtml::render([$badRow]);
+        throw new LogicException('Invalid inscription row was rendered');
+    } catch (InvalidArgumentException $error) {
+        $passed++;
+    }
+}
+
+$invalidData = $tainted;
+$invalidData['nom'] = ['not a scalar'];
+try {
+    SifUc004InscriptionSearchHtml::render([$invalidData]);
+    throw new LogicException('Non-scalar field was rendered');
+} catch (InvalidArgumentException $error) {
+    $passed++;
+}
 
 $root = dirname(__DIR__);
 foreach ([
