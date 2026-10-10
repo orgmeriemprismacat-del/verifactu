@@ -22,7 +22,7 @@ final class CancellationRectificationEvidenceGuardTest
     public function testRejectsNoEffectEventInsteadOfRectificationApproval(): void
     {
         $event = $this->event(['decision' => 'NO_FISCAL_EFFECT']);
-        Assert::throws(SifException::class, static fn () =>
+        Assert::throws(SifException::class, fn () =>
             (new CancellationRectificationEvidenceGuard())->assertApproved(
                 $event, 'source-invoice', $this->invoice(), 'DIFERENCIES'
             ), 409);
@@ -38,7 +38,7 @@ final class CancellationRectificationEvidenceGuardTest
             [$this->event(), 'source-invoice', array_replace($this->invoice(), ['TIPUS_FACTURA' => 'R5']), 'DIFERENCIES'],
         ];
         foreach ($invalid as [$event, $uuid, $invoice, $mode]) {
-            Assert::throws(SifException::class, static fn () =>
+            Assert::throws(SifException::class, fn () =>
                 (new CancellationRectificationEvidenceGuard())->assertApproved(
                     $event, $uuid, $invoice, $mode
                 ), 409);
@@ -58,7 +58,7 @@ final class CancellationRectificationEvidenceGuardTest
                 'rectification_mode' => 'DIFERENCIES',
             ],
         ], JSON_THROW_ON_ERROR);
-        Assert::throws(SifException::class, static fn () =>
+        Assert::throws(SifException::class, fn () =>
             (new CancellationRectificationEvidenceGuard())->assertApproved(
                 $event, 'source-invoice', $this->invoice(), 'DIFERENCIES'
             ), 409);
