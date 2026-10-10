@@ -5,7 +5,8 @@ $root = dirname(__DIR__);
 $staged = file_get_contents($root . '/ajax/alumnes/realitzarCanviCurs_CanviCurs.php');
 $projector = file_get_contents($root . '/CourseChangeReasonProjector.php');
 $old = file_get_contents(dirname($root) . '/codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php');
-if (!is_string($staged) || !is_string($projector) || !is_string($old)) {
+$sif = file_get_contents(dirname($root) . '/sif/src/Service/CourseChangeCommandService.php');
+if (!is_string($staged) || !is_string($projector) || !is_string($old) || !is_string($sif)) {
     throw new RuntimeException('UC071 required source files not available');
 }
 // Pin the reviewed legacy baseline. If it changes, re-audit the overlay.
@@ -35,6 +36,20 @@ if (!str_contains($projector, 'ON DUPLICATE KEY UPDATE ID = LAST_INSERT_ID(ID)')
     || !str_contains($projector, 'FOR UPDATE')
     || !str_contains($projector, 'SIF_UUID_EVENT')) {
     throw new RuntimeException('UC071 idempotency and conflict check missing');
+}
+if (!str_contains($staged, "['administrative_reason_context'] ?? null")
+    || !str_contains($staged, "['initiator_actor_id'] ?? ''")
+    || !str_contains($staged, "hash_equals(\$canonicalReason, trim(\$reason))")
+    || !str_contains($staged, "'actor_id' => \$initiatorActorId")) {
+    throw new RuntimeException('UC071 staged endpoint does not use original SIF reason/actor');
+}
+if (!str_contains($sif, "\$result['administrative_reason_context']")
+    || !str_contains($sif, "'initiator_actor_id' => (string) \$row['ACTOR_ID']")
+    || !str_contains($sif, "'reason' => (string) \$row['REASON']")
+    || !str_contains($sif, 'bool $includePrivateReason = false')
+    || substr_count($sif, 'this->statusResult($uuid, true, true)') < 2
+    || substr_count($sif, 'this->statusResult($uuid, false, true)') < 2) {
+    throw new RuntimeException('SIF private write-response administrative context contract missing');
 }
 if (str_contains($old, 'POST_COMPLETION_INTRA_REASON_FAILURE')
     || str_contains($old, "require_once ('../../CourseChangeReasonProjector.php');")) {
