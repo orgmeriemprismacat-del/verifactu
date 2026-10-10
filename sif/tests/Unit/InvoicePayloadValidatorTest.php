@@ -15,6 +15,40 @@ final class InvoicePayloadValidatorTest
         Assert::same($payload, (new InvoicePayloadValidator())->validate($payload));
     }
 
+    public function testRejectsExemptTotalsWithoutExplicitExemptionReason(): void
+    {
+        $payload = $this->validPayload();
+        unset($payload['totals']['exemption_reason']);
+
+        $exception = Assert::throws(
+            SifException::class,
+            static fn () => (new InvoicePayloadValidator())->validate($payload),
+            422
+        );
+
+        Assert::same(
+            'EXEMPT IVA regime requires an explicit exemption reason',
+            $exception->getMessage()
+        );
+    }
+
+    public function testRejectsExemptLineWithoutExplicitExemptionReason(): void
+    {
+        $payload = $this->validPayload();
+        unset($payload['lines'][0]['exemption_reason']);
+
+        $exception = Assert::throws(
+            SifException::class,
+            static fn () => (new InvoicePayloadValidator())->validate($payload),
+            422
+        );
+
+        Assert::same(
+            'EXEMPT IVA regime requires an explicit exemption reason',
+            $exception->getMessage()
+        );
+    }
+
     public function testMissingRequiredInvoiceFieldThrowsValidationError(): void
     {
         $payload = $this->validPayload();
@@ -197,7 +231,7 @@ final class InvoicePayloadValidatorTest
             422
         );
 
-        Assert::same('Invoice iva_import does not match line totals', $exception->getMessage());
+        Assert::same('EXEMPT IVA regime cannot carry VAT percentage or amount', $exception->getMessage());
     }
 
 
@@ -343,6 +377,7 @@ final class InvoicePayloadValidatorTest
                 'discount' => '0.00',
                 'taxable_base' => '120.00',
                 'iva_regim' => 'EXEMPT',
+                'exemption_reason' => 'E1',
                 'iva_pct' => '0.00',
                 'iva_import' => '0.00',
                 'total' => '120.00',
@@ -352,6 +387,11 @@ final class InvoicePayloadValidatorTest
                 'quantity' => '1.00',
                 'unit_price' => '120.00',
                 'base' => '120.00',
+                'taxable_base' => '120.00',
+                'iva_regim' => 'EXEMPT',
+                'exemption_reason' => 'E1',
+                'iva_pct' => '0.00',
+                'iva_import' => '0.00',
                 'total' => '120.00',
                 'source_type' => 'INSCRIPCIO',
                 'source_id' => 10,
