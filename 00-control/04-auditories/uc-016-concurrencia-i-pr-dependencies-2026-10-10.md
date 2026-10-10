@@ -66,7 +66,7 @@ Aquest és un **delta de l'auditoria**, no una segona fitxa ni una duplicació d
 
 ## 6. Proves, estat i portes d'acceptació
 
-**Executat en aquesta represa:** lectura via connector GitHub dels sis blobs enumerats i comprovacions booleanes sobre ordre de snapshot/transacció, guarda de saldo SIF/legacy, valor zero, prioritat per ID_INSC, referència al ledger i la naturalesa pura del planificador: **totes les comprovacions textuals definides han retornat true**. No s'han executat PHP CLI, MySQL, GitHub Actions ni E2E en aquesta revisió. Els 14 PASS de #407 són evidència **anterior i separada**.
+**Executat en aquesta represa:** lectura via connector GitHub dels sis blobs enumerats i comprovacions booleanes sobre ordre de snapshot/transacció, guarda de saldo SIF/legacy, valor zero, prioritat per ID_INSC, referència al ledger i la naturalesa pura del planificador: **totes les comprovacions textuals definides han retornat true**. Addicionalment, s'han **reexecutat localment** el 10/10 les 14 proves PHP pures de #407 amb blobs byte-idèntics, amb **14 PASS / 0 FAIL**, i dues comprovacions dirigides de línia zero amb rebuig 422. **MySQL, GitHub Actions, E2E i desplegament no executats**; els tests purs no acrediten el ledger.
 
 | Gate | Acció exigida | Estat |
 |---|---|---|
@@ -80,3 +80,20 @@ Aquest és un **delta de l'auditoria**, no una segona fitxa ni una duplicació d
 | C8 | QA/suite #399, CI, preproducció, SHA desplegat i drain | PENDENT |
 
 **Decisió d'integració:** aquesta PR és **DOCUMENTAL/DRAFT** i pot revisar-se separadament. No autoritza cap merge del codi funcional en esborrany, cap cutover ni cap desplegament. Revalidar `main` immediatament abans d'un eventual merge. Les troballes C-016-01/02 són riscos/contractes a provar, no errors confirmats en producció.
+
+## 7. Reexecució PHP independent del planificador #407 (10/10/2026)
+
+**Aquesta secció amplia l'evidència després de crear la PR; no afegeix cap wiring ni fitxer PHP al repositori.** Reconstrucció local des dels fitxers de GitHub, amb comparació exacta del *Git blob* (no una reimplementació aproximada):
+
+| Fitxer | Git blob local = GitHub |
+|---|---|
+| `sif/src/Service/GroupPaymentAllocationPlanner.php` (#407) | `f68b507afe64b0cf991944999ed808514d5600b1` |
+| `sif/tests/run-uc016-group-allocation-planner-tests.php` (#407) | `4445c4dc726eeff68d749105cdb1bf8add1431f5` |
+| `sif/src/autoload.php` (main) | `90a706911186688d3f4e81cdcd3ef137dddadbd8` |
+| `sif/src/Exception/SifException.php` (main) | `666b776e462322f5112b52908a178e9a026cc979` |
+
+**PHP CLI 8.4.24.** `php -l` de planificador i runner: **2/2 PASS**. `php sif/tests/run-uc016-group-allocation-planner-tests.php`: **14 PASS / 0 FAIL / exit 0**, amb SHA-256 del text de sortida `76d6dcd5ad8199d1f4be1fcec717cbf725de84c65cee4267b3bd5da9222e04da`.
+
+**Dos casos nous dirigits (mateix blob):** planificar 5 EUR pagats sobre línies [0,00; 10,00] i [10,00; 0,00] retorna en ambdós casos `SifException(422, 'Group invoice line amount must be positive')`. Això **confirma el comportament del planificador** amb línies mixtes; no confirma que els participants gratuïts hagin de ser admesos comercialment.
+
+**Límit de l'evidència:** el runner és pur; no conté PDO ni MySQL; cap crida a `enrollment_fund_movement`, PaymentService ni worker Redsys; **no** acredita ni emissió fiscal real ni ledger persistent. Proves d'integració, preproducció, permisos i cutover continuen pendents.
