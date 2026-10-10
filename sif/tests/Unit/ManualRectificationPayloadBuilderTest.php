@@ -2,6 +2,9 @@
 
 namespace Prisma\Sif\Tests\Unit;
 
+use Prisma\Sif\Aeat\FiscalMapper;
+use Prisma\Sif\Aeat\RecordFactory;
+use Prisma\Sif\Aeat\XmlCodec;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\ManualRectificationPayloadBuilder;
@@ -252,6 +255,274 @@ final class ManualRectificationPayloadBuilderTest
                 ],
             ]);
         }, 422);
+    }
+
+
+    public function testRejectsForeignImmutableOriginalAeatIdentity(): void
+    {
+        $original = $this->officialOriginal();
+        $original['record']['IDFactura']['NumSerieFactura'] = 'A2026/999999';
+
+        Assert::throws(SifException::class, fn () =>
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice(
+                $this->invoice(),
+                ['amount' => '100.00', 'reason' => 'ERROR_IMPORT', 'mode' => 'SUBSTITUCIO'],
+                $original
+            ), 422);
+
+        $original = $this->officialOriginal();
+        $original['record']['IDFactura']['FechaExpedicionFactura'] = '02-10-2026';
+
+        Assert::throws(SifException::class, fn () =>
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice(
+                $this->invoice(),
+                ['amount' => '100.00', 'reason' => 'ERROR_IMPORT', 'mode' => 'SUBSTITUCIO'],
+                $original
+            ), 422);
+    }
+
+    public function testRejectsSubstitutionWhenStoredAmountsDisagreeWithImmutableAeatAlta(): void
+    {
+        $invoice = $this->invoice(['BASE_IMPOSABLE' => '100.00']);
+        Assert::throws(SifException::class, fn () =>
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice(
+                $invoice,
+                ['amount' => '110.00', 'reason' => 'ERROR_IMPORT', 'mode' => 'SUBSTITUCIO'],
+                $this->officialOriginal()
+            ), 422);
+
+        $original = $this->officialOriginal();
+        $original['record']['Desglose']['DetalleDesglose'] = [];
+        Assert::throws(SifException::class, fn () =>
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice(
+                $this->invoice(),
+                ['amount' => '110.00', 'reason' => 'ERROR_IMPORT', 'mode' => 'SUBSTITUCIO'],
+                $original
+            ), 422);
+    }
+
+    public function testManualRectificationFlowsThroughOfficialAeatMapperAndXmlForIAndS(): void
+    {
+        foreach ([
+            ['DIFERENCIES', '-40.00', 'I'],
+            ['SUBSTITUCIO', '100.00', 'S'],
+        ] as [$mode, $amount, $officialMode]) {
+            $payload = (new ManualRectificationPayloadBuilder())->forOriginalInvoice(
+                $this->invoice(),
+                ['amount' => $amount, 'reason' => 'ERROR_IMPORT', 'mode' => $mode, 'type' => 'R4'],
+                $this->officialOriginal()
+            );
+            (new InvoicePayloadValidator())->validate($payload);
+
+            $mapped = (new FiscalMapper())->map([
+                'version' => 1,
+                'invoice' => [
+                    'number' => 'R2026/000099',
+                    'type' => $payload['type'],
+                    'issued_at' => '2026-10-10T18:00:00+02:00',
+                    'operation_date' => '2026-10-01',
+                    'description' => $payload['operation_description'],
+                    'billing' => $payload['billing'],
+                    'totals' => $payload['totals'],
+                    'lines' => $payload['lines'],
+                    'rectification' => $payload['rectification'],
+                    'source_channel' => 'INTRANET',
+                    'source_type' => 'RECTIFICATIVA',
+                ],
+                'issuer' => ['name' => 'Associacio PrisMa', 'nif' => '89890001K'],
+                'system' => [
+                    'producer_name' => 'Associacio PrisMa',
+                    'producer_nif' => '89890001K',
+                    'name' => 'SIF PrisMa TEST',
+                    'id' => 'PM',
+                    'version' => 'test',
+                    'installation_id' => 'LOCAL-TEST',
+                ],
+            ]);
+
+            $fields = $mapped['aeat_fields'];
+            Assert::same('R4', $fields['TipoFactura']);
+            Assert::same($officialMode, $fields['TipoRectificativa']);
+            Assert::same(
+                'A2026/000001',
+                $fields['FacturasRectificadas']['IDFacturaRectificada'][0]['NumSerieFactura']
+            );
+            Assert::same($amount, $fields['ImporteTotal']);
+            Assert::same($amount, $fields['Desglose']['DetalleDesglose'][0]['BaseImponibleOimporteNoSujeto']);
+            Assert::same('E1', $fields['Desglose']['DetalleDesglose'][0]['OperacionExenta']);
+
+            if ($officialMode === 'S') {
+                Assert::same('120.00', $fields['ImporteRectificacion']['BaseRectificada']);
+                Assert::same('0.00', $fields['ImporteRectificacion']['CuotaRectificada']);
+            } else {
+                Assert::same(false, array_key_exists('ImporteRectificacion', $fields));
+            }
+
+            $record = (new RecordFactory())->freeze(
+                'RegistroAlta',
+                $mapped['aeat_header'],
+                $fields,
+                null,
+                new \DateTimeImmutable('2026-10-10T18:00:00+02:00')
+            );
+            $xml = (new XmlCodec())->request($record);
+            Assert::stringContainsString(
+                '<sf:TipoRectificativa>' . $officialMode . '</sf:TipoRectificativa>',
+                $xml
+            );
+        }
+    }
+
+    public function testExplicitMixedFiscalLinesMapToTwoAeatDesgloses(): void
+    {
+        $original = $this->officialOriginal();
+        $original['record']['Desglose']['DetalleDesglose'][] = [
+            'Impuesto' => '01',
+            'ClaveRegimen' => '01',
+            'CalificacionOperacion' => 'S1',
+            'TipoImpositivo' => '21.00',
+            'BaseImponibleOimporteNoSujeto' => '20.00',
+            'CuotaRepercutida' => '4.20',
+        ];
+        $input = $this->mixedInput();
+        $invoice = $this->invoice(['BASE_IMPOSABLE' => '140.00', 'IVA_IMPORT' => '4.20']);
+        $payload = (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $input, $original);
+        (new InvoicePayloadValidator())->validate($payload);
+
+        Assert::same(2, count($payload['lines']));
+        Assert::same('-50.00', $payload['lines'][0]['taxable_base']);
+        Assert::same('E1', $payload['lines'][0]['exemption_reason']);
+        Assert::same('-2.10', $payload['lines'][1]['iva_import']);
+        Assert::same('S1', $payload['lines'][1]['tax_qualification']);
+        Assert::same('MIXED', $payload['totals']['iva_regim']);
+
+        $mapped = (new FiscalMapper())->map([
+            'version' => 1,
+            'invoice' => [
+                'number' => 'R2026/000101',
+                'type' => $payload['type'],
+                'issued_at' => '2026-10-10T18:00:00+02:00',
+                'description' => $payload['operation_description'],
+                'billing' => $payload['billing'],
+                'totals' => $payload['totals'],
+                'lines' => $payload['lines'],
+                'rectification' => $payload['rectification'],
+            ],
+            'issuer' => ['name' => 'Associacio PrisMa', 'nif' => '89890001K'],
+            'system' => [
+                'producer_name' => 'Associacio PrisMa',
+                'producer_nif' => '89890001K',
+                'name' => 'SIF PrisMa TEST',
+                'id' => 'PM',
+                'version' => 'test',
+                'installation_id' => 'LOCAL-TEST',
+            ],
+        ]);
+        $details = $mapped['aeat_fields']['Desglose']['DetalleDesglose'];
+        Assert::same(2, count($details));
+        Assert::same('-50.00', $details[0]['BaseImponibleOimporteNoSujeto']);
+        Assert::same('E1', $details[0]['OperacionExenta']);
+        Assert::same('-10.00', $details[1]['BaseImponibleOimporteNoSujeto']);
+        Assert::same('-2.10', $details[1]['CuotaRepercutida']);
+        Assert::same('-62.10', $mapped['aeat_fields']['ImporteTotal']);
+    }
+
+    public function testExplicitFiscalLinesRejectMissingEvidenceAndInconsistentTaxes(): void
+    {
+        $original = $this->officialOriginal();
+        $invoice = $this->invoice();
+        $input = $this->mixedInput();
+
+        Assert::throws(SifException::class, fn () =>
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $input, null), 422);
+
+        $bad = $input;
+        unset($bad['reference']);
+        Assert::throws(SifException::class, fn () =>
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $bad, $original), 422);
+
+        $bad = $input;
+        unset($bad['type']);
+        Assert::throws(SifException::class, fn () =>
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $bad, $original), 422);
+
+        $foreignType = $original;
+        $foreignType['record']['TipoFactura'] = 'R1';
+        Assert::throws(SifException::class, fn () =>
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $input, $foreignType), 422);
+
+        $bad = $input;
+        $bad['fiscal_lines'][1]['total'] = '-12.11';
+        Assert::throws(SifException::class, fn () =>
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $bad, $original), 422);
+
+        $bad = $input;
+        $bad['fiscal_lines'][0]['tax_code'] = null;
+        Assert::throws(SifException::class, fn () =>
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $bad, $original), 422);
+
+        $bad = $input;
+        $bad['fiscal_lines'][0]['aeat_fields'] = ['TipoFactura' => 'R5'];
+        Assert::throws(SifException::class, fn () =>
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $bad, $original), 422);
+
+        $bad = $input;
+        $bad['fiscal_lines'][0]['taxable_base'] = '-50.001';
+        Assert::throws(SifException::class, fn () =>
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $bad, $original), 422);
+
+        $bad = $input;
+        $bad['fiscal']['taxable_base'] = '-60.001';
+        Assert::throws(SifException::class, fn () =>
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $bad, $original), 422);
+
+        $bad = $input;
+        $bad['fiscal']['iva_regim'] = 'EXEMPT';
+        Assert::throws(SifException::class, fn () =>
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $bad, $original), 422);
+    }
+
+    private function mixedInput(): array
+    {
+        return [
+            'reference' => 'MIXED|UC005|TEST-01',
+            'amount' => '-62.10',
+            'reason' => 'AJUST_IMPORT',
+            'mode' => 'DIFERENCIES',
+            'type' => 'R4',
+            'fiscal' => [
+                'import_base' => '-60.00',
+                'taxable_base' => '-60.00',
+                'iva_regim' => 'MIXED',
+                'iva_pct' => '0.00',
+                'iva_import' => '-2.10',
+                'total' => '-62.10',
+            ],
+            'fiscal_lines' => [
+                [
+                    'concept' => 'Ajust curs exempt',
+                    'taxable_base' => '-50.00',
+                    'iva_regim' => 'EXEMPT',
+                    'iva_pct' => '0.00',
+                    'iva_import' => '0.00',
+                    'total' => '-50.00',
+                    'exemption_reason' => 'E1',
+                    'tax_code' => '01',
+                    'tax_regime_key' => '01',
+                ],
+                [
+                    'concept' => 'Ajust servei subjecte',
+                    'taxable_base' => '-10.00',
+                    'iva_regim' => 'GENERAL',
+                    'iva_pct' => '21.00',
+                    'iva_import' => '-2.10',
+                    'total' => '-12.10',
+                    'tax_qualification' => 'S1',
+                    'tax_code' => '01',
+                    'tax_regime_key' => '01',
+                ],
+            ],
+        ];
     }
 
     private function invoice(array $overrides = []): array
