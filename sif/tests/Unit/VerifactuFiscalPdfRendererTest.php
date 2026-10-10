@@ -148,6 +148,8 @@ final class VerifactuFiscalPdfRendererTest
         Assert::stringContainsString('A-2026-0001', $pdf->html);
         Assert::stringContainsString('Base rectificada:', $pdf->html);
         Assert::stringContainsString('100.00', $pdf->html);
+        Assert::stringContainsString('Variació de base:</strong> -50.00', $pdf->html);
+        Assert::stringContainsString('Variació de quota IVA:</strong> -10.50', $pdf->html);
         Assert::stringContainsString('Quota IVA:', $pdf->html);
 
         $snapshot['payload']['rectification']['mode'] = 'DIFERENCIES';
