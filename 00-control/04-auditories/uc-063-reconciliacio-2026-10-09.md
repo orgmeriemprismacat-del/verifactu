@@ -139,3 +139,9 @@ No convertir una revisió estàtica en prova de sistema ni declarar cap PR alien
 - **Prova local real** sobre runner `sif/tests/run-uc063-mysql-races.php@9a1e0c4f9c3dd39ada6fda793368dab8902ad1ff`, bootstrap `36d925aeaedb0bf83b62ef02736514554d22389f` i autoload `90a706911186688d3f4e81cdcd3ef137dddadbd8`: **3/3 SHA coincidents amb GitHub**, **3/3 `php -l` PASS**, sense autorització → **exit 2 REFUSED**, autoritzat però falta `pdo_mysql` → **exit 2 INFRASTRUCTURE FAIL**. Cap connexió real ni dades modificades.
 - Set noms de mètodes verificats contra la classe real (**7/7**), **però 0/7 execucions MySQL acreditades**. Els 11 tests PHP simulats tenen evidència històrica en fitxa 07; no inferir MySQL PASS ni compatibilitat E2E.
 - Workflow `.github/workflows/uc063-offline-idempotency.yml` actualitzat per lintar els components PACK i incloure la regressió com a setè test. **NO-GO merge/desplegament**, PR DRAFT.
+
+## Invariants de base de dades verificats pel test MySQL — 10/10/2026
+
+- Confirmada la definició literal de la migració `2026_06_19_000002_create_redsys_payment_intent.sql`: `DS_ORDER` és `VARCHAR(40)`, `UNIQUE(DS_ORDER)`, amb `ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`.
+- Afegit a `sif/tests/Integration/RedsysPaymentIntentTest.php` (blob `8f9dfb6cdd3aee26b866723c64787e4e4765a36f`) el helper `assertRealDsOrderSchema`: comprova, a `INFORMATION_SCHEMA` de la BD activa, col·lació `utf8mb4_unicode_ci` i motor `InnoDB` abans de les dues proves de col·lació/REPEATABLE READ. Això impossibilita un PASS amb esquema d'un altre tipus silenciosament.
+- [Fitxa 11 d'evidència i acceptació](../../documentacio/04-casos-us/UC-063/11-precondicions-esquema-collacio-2026-10-10.md). **Verificat estàticament, NO executat MySQL**; no confondre amb 11/11 PASS PDO simulat del SHA anterior. PR #293 DRAFT / NO-GO, mai desplegament.
