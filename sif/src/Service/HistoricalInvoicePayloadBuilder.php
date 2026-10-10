@@ -162,7 +162,15 @@ final class HistoricalInvoicePayloadBuilder
             $taxableBase = $line['taxable_base'] ?? $line['base'] ?? null;
             $this->assertNumeric($base, "historical invoice line {$index} import base");
             $this->assertNumeric($taxableBase, "historical invoice line {$index} taxable base");
-            $lines[$index] = $this->normalizeFiscalBlock($line);
+            $normalized = $this->normalizeFiscalBlock($line);
+            // The persisted line origin also participates in the material
+            // idempotency payload; match the canonical fact_rels origin token.
+            if (isset($normalized['source_type'])
+                && strtoupper(trim((string) $normalized['source_type'])) === 'HISTORIC_WEB_FACTURES'
+            ) {
+                $normalized['source_type'] = 'HISTORIC_WEB_FACTURES';
+            }
+            $lines[$index] = $normalized;
         }
 
         return $lines;
