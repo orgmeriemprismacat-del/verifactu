@@ -325,6 +325,43 @@ final class NovicePromotionSecretaryOutboxDeliveryGateTest
         );
     }
 
+    public function testSmtpRecipientGuardDetectsPostClaimDecisionPayloadDrift(): void
+    {
+        [$db, $op] = $this->stage();
+        $this->completeJournal($db, $op);
+        $uuid = $this->student($db);
+        $claim = $this->delivery()->claim($db, $uuid);
+        $guard = new NoviceSecretarySmtpRecipientGuard();
+
+        $db->prepare(
+            "UPDATE notification_outbox
+             SET PAYLOAD_JSON = JSON_SET(PAYLOAD_JSON, '$.decision', 'REJECTED')
+             WHERE UUID_NOTIFICATION = ?"
+        )->execute([$uuid]);
+        Assert::throws(
+            SifException::class,
+            fn () => $guard->authorize(
+                $db, $uuid, $claim['uuid_delivery_attempt'], 'student@example.test'
+            ),
+            409
+        );
+        Assert::same('SENDING', (string) $db->query(
+            "SELECT STATUS FROM notification_outbox WHERE RECIPIENT_TYPE = 'ALUMNE'"
+        )->fetchColumn());
+
+        $db->prepare(
+            "UPDATE notification_outbox
+             SET PAYLOAD_JSON = JSON_SET(PAYLOAD_JSON, '$.decision', 'VALIDATED')
+             WHERE UUID_NOTIFICATION = ?"
+        )->execute([$uuid]);
+        Assert::same(
+            'student@example.test',
+            $guard->authorize(
+                $db, $uuid, $claim['uuid_delivery_attempt'], 'student@example.test'
+            )
+        );
+    }
+
     private function assertNoClaim(\PDO $db): void
     {
         Assert::same('PENDING', (string) $db->query(
