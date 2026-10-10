@@ -2,6 +2,10 @@
 
 **Origen i tall auditat:** PR #496, `main@236a44d7db2b09bd5f3e3ec05086a2fcee4fcf44` (2026-10-10). Aquesta integració incorpora **només documentació**. El tall original és històric; no és una revalidació de tot el codi de `main` posterior.
 
+## Variants reals de negoci
+
+- [Matriu de 94 variants postemissió de PrisMa](matriu-prisma-casos-reals-variants-postemissio-2026-10-10.md): inventari funcional per canvi de curs, baixa, devolució, USOC, packs, grups, regals i descomptes; casos descrits, **no implementació ni proves E2E acreditades**. Vegeu també el defecte S/I pendent a [PR #522](https://github.com/orgmeriemprismacat-del/verifactu/pull/522).
+
 ## Documents contrastats
 
 - [Decisió canònica de rectificatives, subsanacions, anul·lacions i recuperació](decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md): separa factura R, correcció de registre, anul·lació, recuperació de transport i moviment econòmic; reconcilia només regles suportades pel codi actual.
