@@ -24,15 +24,21 @@ try {
     $storageRoot = trim((string) ($documents['root'] ?? ''));
     $maxBytes = (int) ($documents['max_bytes'] ?? 20971520);
 
+    $zbarBinary = trim((string) ($documents['zbarimg_binary'] ?? '/usr/bin/zbarimg'));
+    if ($zbarBinary === '' || !is_file($zbarBinary) || !is_executable($zbarBinary)) {
+        fwrite(STDERR, "Independent QR decoding via zbarimg is unavailable in CLI.\\n");
+        fwrite(STDERR, "No package installation is required: run the HTTPS maintenance verifier to complete decoding with bundled browser jsQR.\\n");
+        fwrite(STDERR, "CLI result is NOT VERIFIED (not a QR/PDF/storage failure).\\n");
+        exit(2);
+    }
+
     $verifier = new VerifactuDocumentRuntimeVerifier(
         new AeatInvoiceQrUrlBuilder(
             (string) ($documents['verifactu_qr_base_url'] ?? ''),
             (string) ($documents['qr_spec_version'] ?? '0.5.0')
         ),
         QrCodePngEncoderFactory::fromConfig($documents),
-        new ZbarCliQrDecoder(
-            (string) ($documents['zbarimg_binary'] ?? '/usr/bin/zbarimg')
-        ),
+        new ZbarCliQrDecoder($zbarBinary),
         PdfEngineFactory::fromConfig($documents),
         new PrivateDocumentWriter($storageRoot, $maxBytes),
         new PrivateDocumentStore($storageRoot, $maxBytes),
