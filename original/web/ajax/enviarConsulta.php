@@ -26,7 +26,7 @@ try {
 		$alumne = new Mail();
 		$subject="[Consulta enviada] Tiquet núm. ".$timestamp;
 		$alumne->addSubject($subject);
-		$alumne->addHeaders('Secretaria PrisMa', 'no-reply@prisma.cat', 'secretaria@prisma.cat');
+		$alumne->addHeaders('Secretaria PrisMa', 'no-reply@formacio.prisma.cat', 'secretaria@prisma.cat');
 		$alumne->addTo($apartats[1][1]);
 
 		$consulta = str_replace("\'","'",$apartats[3][1]);

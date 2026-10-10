@@ -6,7 +6,7 @@
 
 | Perspectiva | Evidència i limitació |
 |---|---|
-| ORIGINAL | `original/intranet/ajax/alumnes/guardarDadesFactura_Factures.php` (blob `bf502220098c3f5151bc28c80b36c27ec0dc77b2`, línies 17–30), `anularFactura_Factures.php` (blob `3b619093356a8de0f20f68bd71b4d93fb5ae20f9`, línies 17–22): mutacions per `$_GET`. **No hi ha un fitxer `original/intranet/Intranet.php` de referència contrastable** a l'arbre consultat: no atribuir-hi cap versió del writer profund. |
+| ORIGINAL | `original/intranet/ajax/alumnes/guardarDadesFactura_Factures.php` (blob `bf502220098c3f5151bc28c80b36c27ec0dc77b2`, línies 17–30), `anularFactura_Factures.php` (blob `3b619093356a8de0f20f68bd71b4d93fb5ae20f9`, línies 17–22): mutacions per `$_GET`. **Correcció posterior del 09/10:** ja existeix `original/intranet/Intranet.php` (blob `1d7ffcab5eaf13231f262520d7f75ad6979cbf13`) i s'ha inspeccionat: `guardarDadesFactura_Factures` línia 14811, `anularFactura` línia 14931. També `original/intranet/ConnexioWeb.php` (`62b53e6c00cef453daacee36ad28129ca2bc0eb9`). La manca anterior reflectia l'arbre d'una fotografia prèvia, no absència actual. [Lot 8](11-tall-endpoints-legacy-http410-2026-10-09.md). |
 | ACTUAL PRODUCCIÓ | **NO VERIFICAT**: no hi ha manifest de deploy ni SHA PHP en execució de la intranet. |
 | DESENVOLUPAT | `codi-drive/intranet-actual/Intranet.php` blob `daf685915414f923cec6becf07a20b127d52ee2f` (1.484.356 bytes), `ConnexioWeb.php` blob `052103d697b65c2836695a35acfb3344ad756d9f`, dos AJAX `9c460c5f50cc575f85dbb93b0a492a7ce01bf812` i `3b9828ad37771a1b465dd14e0188f2107472ddeb`. A `intranet/` hi ha helpers promoguts per #281/#283/#292, **però no hi ha els dos endpoints**. |
 | FINAL | Retirar writers fiscals mutables o aïllar un workflow llegat autoritzat i transaccional, amb identitat/idempotència, seqüència fiscal atòmica, no doble devolució, cobertura SIF segura i evidències E2E; subjecte a decisions UC-005/007 i criteri fiscal. |
@@ -108,3 +108,6 @@ sequenceDiagram
 | P-10 | Manifests de preproducció, document AEAT/QR, auditoria, registres, signatura i evidència real |
 
 **Decisió:** NO-GO de la UC-001 per cutover de mutacions llegades. S'ha millorat l'evidència i incorporat un gate automàtic només de diagnòstic, però **no** s'han modificat factures ni cap codi funcional dels canals. Les qüestions G-003/G-010/G-011 requereixen redisseny coordinat del límit entre sistemes; no justificar un merge funcional sense evidències d'integritat, MySQL i E2E.
+
+
+**Actualització posterior (lot 8):** l'existència dels writers profunds a `original/intranet/Intranet.php` permet contrast semàntic de procedència. Els nous fitxers `intranet/ajax/alumnes/guardarDadesFactura_Factures.php` i `anularFactura_Factures.php` són **tombstones 410 només preparats**, no escriptures corregides ni codeploy. Els riscos G-003/G-010/G-011 continuen oberts al cutover real. Vegeu [lot 8](11-tall-endpoints-legacy-http410-2026-10-09.md).

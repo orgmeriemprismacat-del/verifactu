@@ -365,9 +365,9 @@ try {
 	if ($comentaris != '') $subjectMailInsc .= " + O";
 
 	$mailInscripcions = new Mail();
-	$mailInscripcions->addHeaders('Secretaria PrisMa', 'inscripcions@prisma.cat', $email);
+	$mailInscripcions->addHeaders('Secretaria PrisMa', 'inscripcions@formacio.prisma.cat', $email);
 	$mailInscripcions->addSubject($subjectMailInsc);
-	// $mailInscripcions->addTo('inscripcions@prisma.cat');
+	// $mailInscripcions->addTo('inscripcions@formacio.prisma.cat');
 	$mailInscripcions->addTo('suport.informatic@prisma.cat');
 	$mailInscripcions->addMissatge($msgInsc);
 	$mailInscripcions->sendMessage();
@@ -393,7 +393,7 @@ try {
 	$correuReplyHead = 'secretaria@prisma.cat';
 	$nomTo = $nomCognoms;
 	$nomTo = 'PrisMa Inscripcions';
-	// $correuTo = 'inscripcions@prisma.cat';
+	// $correuTo = 'inscripcions@formacio.prisma.cat';
 	$correuTo = 'suport.informatic@prisma.cat';
 
 	$mailAlumne = new MailSMTP($username, $password, $nomFromHead, $correuFromHead,
@@ -554,7 +554,7 @@ try {
 
 	// $nomTo = 'PrisMa Inscripcions';
 	// // $correuTo = 'suport.informatic@prisma.cat';
-	// $correuTo = 'inscripcions@prisma.cat';
+	// $correuTo = 'inscripcions@formacio.prisma.cat';
 	// $mailAlumne = new MailSMTP($username, $password, $nomFromHead, $correuFromHead,
 	// 									$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 	// 									$subject, $missatge);

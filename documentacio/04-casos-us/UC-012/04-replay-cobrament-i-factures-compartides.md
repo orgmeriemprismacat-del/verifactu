@@ -57,6 +57,39 @@
 
 **ESTAT DEL LOT:** implementació proposada en branca; tests escrits, execució no acreditada; #224 i #140 encara NO-GO. El risc `F-012-GROUP-01` continua sense correcció.
 
+## Actualització posterior — Control de l'expedient al repositori i proves de #337
+
+**Branca candidata:** `fix/uc-012-payment-replay-invariants-2026-10-09`, [PR #337](https://github.com/orgmeriemprismacat-del/verifactu/pull/337), head `7aceda69ee0612ffa856609a09e75ba970aa89a6` en aquesta inspecció. **Base de PR:** `fix/uc-012-entrega-2026-10-08` / #224. L'apartat anterior amb 4 fitxers i 9 escenaris descriu la versió inicial de #337; l'estat posterior és **5 fitxers i 10 escenaris escrits**.
+
+### Canvi específic de seguretat i invariants
+- `sif/src/Repository/DebtClaimCaseRepository.php`, blob `c29bb1e22d0ccbc5fa9e53413ab5c39d724227c0`: abans de retornar un `PAYMENT_LINK` ja existent, exigeix que `existing['UUID_CASE'] === uuidCase`, a més de l'event type i el hash econòmic. Una crida directa al repositori amb el mateix pagament però expedient diferent ha de generar 409 sense mutació.
+- `sif/src/Service/DebtClaimLifecycleService.php`, blob `f64afcafc00aa4019c165f2a72e359725d0d9968`: comprova inscripció al fast path i torna a passar per `recordPaymentLink()` perquè validi la identitat i el hash, fins i tot amb case tancat.
+- Test d'integració candidat `sif/tests/Integration/DebtClaimLifecycleServiceTest.php`, blob `28a0377fad3e2640007d3d7d50e29ee326d121cf`: comprova reús idèntic, divergències, saldo equivalent i reutilització directa a expedient diferent.
+- Contracte candidat `sif/tests/Contract/uc012-payment-replay-no-db.php`, blob `9f3b36cd97e280c00ca768b654dd0dac0a9a9396`: **10 escenaris definits**, dels quals 9 travessen el servei i 1 invoca directament el repositori amb un fake de PDO que només accepta SELECT. Runner `sif/tests/run-uc012-replay-no-db.sh`, blob `248e36aded49e7f408f35ba853dcd6d119178799`: lint de servei, repositori, integració i contracte.
+
+### Comprovacions acreditades i límits
+La inspecció del commit de #337 contra la base de #224 ha donat **20/20 assertions estàtiques** sobre presència de comparacions d'identitat, hash, tests i runner; el diff afegeix 5 fitxers modificats/creats, sense SQL ni `original/`. **Són comprovacions del text de codi, NO execució dels tests PHP.**
+
+Contenidor de l'auditoria: PHP CLI 8.4.24 i PDO base disponibles, però `pdo_mysql` i `mbstring` **no instal·lats**, i cap accés DNS a `github.com` per obtenir el repositori privat. L'ús de `php sif/tests/run-tests.php` en un host extern requereix una base `sif_test*` localhost, aïllada i descartable: `TestDatabase::fresh()` aplica migracions i fa `TRUNCATE` de les taules de prova. No executar en cap BD de dades valuoses.
+
+**Estat de la correcció:** IMPLEMENTAT a branca, DOCUMENTAT a main, COMPROVAT ESTÀTICAMENT; **PROVES PHP 10/10 NO EXECUTADES, MySQL/SMTP/E2E NO VERIFICATS**. No promoure a #224 ni a main fins a prova reproduïble. Continua el gate funcional de factures compartides i la decisió sobre reintents d'un cobrament antic amb saldo posterior canviat.
+
+## Lot provat i fusionat — PR #372 (09/10/2026)
+
+**Fet i verificat**: [PR #372](https://github.com/orgmeriemprismacat-del/verifactu/pull/372), merge `main@18b089b6984f4f8e2b12b0d0568117aab716613d`. Aquesta PR **no és** la #337: extreu a `main` només el component pur de comprovació d'identitat, sense connectar-lo als serveis ni endpoints que encara són a la candidata.
+
+| Fitxer integrat a `main` | Blob SHA verificat |
+| --- | --- |
+| `sif/src/Domain/DebtClaimPaymentReplayInvariant.php` | `26bf32ff0bf24ee8ee2d21100c91003002260ad7` |
+| `sif/tests/Contract/uc012-payment-replay-invariant-no-db.php` | `b227f2effce77542cf8c7eced40ca07c4d446e08` |
+| `sif/tests/run-uc012-replay-invariant-no-db.sh` | `ab617e3b76a65b32dd45bf553ac5522606c23f22` |
+
+**Execució real en CLI PHP 8.4.24** del runner anterior, amb comprovació de SHA dels tres fitxers locals comparats amb els blobs GitHub: `php -l` sense errors (helper + test), `UC-012 pure replay invariants: 15 passed, 0 failed`. Cobertura: inscripció/origen, expedient `UUID_CASE`, tipus d'esdeveniment i igualtat del hash del payload; casos invàlids rebutjats com a 409. Aquest **PASS de 15** no substitueix els **10 escenaris del servei+repo** afegits a la candidata #337, que encara **NO s'han pogut executar**, ni els tests MySQL.
+
+**Consumidors de la candidata #337:** `DebtClaimLifecycleService::resolveAfterPayment()` i `DebtClaimCaseRepository::recordPaymentLink()` importen `DebtClaimPaymentReplayInvariant` a la branca `fix/uc-012-payment-replay-invariants-2026-10-09`. No atribuir aquests consumidors a `main`: només la classe pura és allà. La PR #337 és draft i apunta a la branca de #224, encara no a main.
+
+**Gate d'acceptació restant:** executar `bash sif/tests/run-uc012-replay-no-db.sh` sobre el checkout **complet de #337**; executar suite en MySQL 8 `sif_test*` descartable (fa TRUNCATE) i verificar col·lisions/transaccions i reintent històric després de nous cobraments. Resoldre model factura/pagador compartit, integració pròrrogues i migracions incompatibles #140/#224 abans de desplegar. **UC-012 GLOBAL: NO-GO**.
+
 ## Dependències i criteri de decisió
 
 - UC-016, UC-118 (grups); UC-024 (cobrament de reclamació); UC-082 (relació factura/inscripcions i projecció legacy); UC-058 (outbox), UC-096 (pròrrogues).

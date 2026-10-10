@@ -17,7 +17,7 @@ $missatge .= "<p><strong>navegador:</strong> ".$navegador."</p>";
 $prisma2 = new Mail();
 $subject="Accés a la pàgina de la home ".$timestamp;
 $prisma2->addSubject($subject);
-$correu = 'webmaster@prisma.cat';
+$correu = 'webmaster@formacio.prisma.cat';
 $prisma2->addHeaders("Suport", $correu, $correu);
 $prisma2->addTo($correu);
 $prisma2->addMissatge($missatge);

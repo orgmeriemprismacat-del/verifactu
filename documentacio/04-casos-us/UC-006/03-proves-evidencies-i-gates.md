@@ -49,6 +49,22 @@ Els casos T006-19…T006-30 figuren a `04-p1-vinculacio-factura-desti.md` i `05-
 
 **Evidència actual:** PR #303 fusionada només com a documentació. La PR #312 continua apilada i DRAFT (diff net 2 fitxers), sense execució acreditada. La matriu **no** marca cap prova nova com a passada.
 
+### Ampliació 09/10/2026 · handshake de reserva destí (PR #361)
+
+Les proves **T006-33…T006-38** es defineixen íntegrament a [06-reserva-desti-pre-commit-economic.md](06-reserva-desti-pre-commit-economic.md). Resum: cap economia sense target SIF reservat, reassignació de target prohibida, comprovació dels camps legacy i indicador d'inactivitat, tancament acadèmic sense economia també protegit, exclusió de dos events sobre un mateix target, i recuperació després de fallada o retards de xarxa entre BD web/SIF/Moodle. La suite candidat inclou nous mètodes `CourseChangeCommandServiceTest` i verificació estàtica del flux legacy, però **cap execució MySQL/CI/E2E acreditada**.
+
+**Registre cumulatiu:** 38 escenaris numerats T006-01…T006-38 (18 a la matriu original + 12 als dos fitxers P1/P03 + 2 al catàleg de binding fiscal + 6 a la reserva de destí). És catàleg de proves, no 38 passes. `main` només incorpora documentació; la funcionalitat resta en #217 + #312 + #361, totes tres DRAFT i sense merge.
+
+### Ampliació 09/10/2026 · Factura llegat de la reserva acadèmica
+
+| ID | Prova concreta | Resultat esperat / prova obligatòria | Entorn | Estat |
+|---|---|---|---|---|
+| **T006-39** | Reserva SIF no hereta `FACTURA_RELACIONADA` de la inscripció origen | `realitzarCanviCurs_modalCanviCurs(sifManaged=true,sifPrepareOnly=true)` ha de crear destí inactiu amb pagament inicial zero i `FACTURA_RELACIONADA=NULL` malgrat que l'origen tingui factura relacionada; en mode legacy fora de staging ha de conservar el comportament anterior; no duplicar relacions fiscals, ni perdre vinculació rectificada UC-005. Validar constraints/NULL, packs/grups i retry a BD test | MySQL aïllat, PRE i regressió UC-005 | **DEFINIDA, NO EXECUTADA** |
+
+**Fonts de codi candidat:** [PR #370](https://github.com/orgmeriemprismacat-del/verifactu/pull/370), apilada sobre #361; `codi-drive/intranet-actual/Intranet.php` i `sif/tests/Integration/LegacyPrismaStudentCourseChangeBoundaryTest.php`; consulta SQL real `insertRegInscCanvi` a `codi-drive/intranet-actual/IntranetProva.php`. L'única integració executable independent ja feta és la [PR #377](https://github.com/orgmeriemprismacat-del/verifactu/pull/377) sobre el client de `intranet/`; els altres serveis i l'adaptador encara no són a main.
+
+**Total acumulat: 39 escenaris definits T006-01…T006-39, cap resultat PHP/MySQL/CI/E2E nou acreditat.** Els 38 primers continuen als apartats d'aquesta fitxa i dels documents de superfície UC-006.
+
 ## 3. Com registrar evidències abans d'aprovar
 
 Conservar per cada prova: ID, entorn (unit/local/Test/PRE/PROD), SHA exacta del repositori, versions PHP/MySQL, fixtures anonimitzats, ordre/comanda reproduïble, data i hora amb zona, resultat esperat/real, log o artefacte redaccionat, autor/validador i incidències. Separar test local superat d'estat CI i d'acceptació PRE. No incloure secrets, dades personals ni credencials.

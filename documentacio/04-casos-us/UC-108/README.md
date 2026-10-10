@@ -30,3 +30,15 @@
 
 
 8. 07-contracte-ruta-real-post-2026-10-09.md — correcció de regressió en el parser POST: el JS envia `/tastets/{slug}`, no `/inscripcions/tastets/{slug}`; 24/24 proves PHP i 11/11 checks JS.
+
+
+9. 08-inventari-esquema-legacy-readonly-2026-10-09.md — eina CLI read-only de metadades MySQL, 13/13 tests, sense connexió real executada. Necessita usuari MySQL de només lectura, procedència i evidència per continuar el SQL adapter. 
+
+
+10. `09-read-model-consultes-i-idempotencia-2026-10-09.md` — tres consultes SQL legacy de lectura, model de decisions conservador per INSC_CURS, 34 proves en PHP 8.4 amb fake DB. `CANDIDATE_UNVERIFIED` no autoritza cap alta.
+
+
+11. `10-revalidacio-transaccional-doble-lectura-2026-10-09.md` — coordina preflight i reconsulta de ruta/curs/duplicat sota GET_LOCK i transacció. 32/32 proves amb frontera transaccional real i doble de lectura; mai autoritza INSERT ni acredita MySQL.
+
+
+12. Prova de composició de classes reals `web/tests/uc108_composed_read_transaction_test.php`: 17/17 proves PHP; simula només MySQL. Complement de la fitxa 10; no acredita DDL ni concurrència real.

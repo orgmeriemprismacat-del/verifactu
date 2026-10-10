@@ -546,7 +546,7 @@
 			$correuReplyHead = $username;
 
 			$nomTo = $nameUser;
-			$correuTo = 'resguard.gestio@prisma.cat';
+			$correuTo = 'resguard.gestio@formacio.prisma.cat';
 			// $correuTo = 'suport.informatic@prisma.cat';
 			$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
@@ -896,7 +896,7 @@
 			$nomReplyHead = $nameUser;
 			$correuReplyHead = $username;
 			$nomTo = $nameUser;
-			$correuTo = 'resguard.gestio@prisma.cat';
+			$correuTo = 'resguard.gestio@formacio.prisma.cat';
 
 			//enviar un email a la persona que ha fet la compra i a gestio@prisma.cat
 			$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
