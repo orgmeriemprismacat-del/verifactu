@@ -337,6 +337,60 @@ PHP;
         );
     }
 
+    public function testLegacyEconomicProjectionAndAcademicFinalizationUseActualColumns(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $intranet = file_get_contents(
+            $root . '/codi-drive/intranet-actual/Intranet.php'
+        );
+        if ($intranet === false) {
+            Assert::fail('Could not read legacy Intranet.php');
+        }
+
+        $economicStart = strpos(
+            $intranet,
+            'public function projectarEconomiaCanviCursSif_modalCanviCurs('
+        );
+        $academicStart = strpos(
+            $intranet,
+            'public function finalitzarCanviCursSif_modalCanviCurs('
+        );
+        Assert::same(
+            true,
+            $economicStart !== false
+                && $academicStart !== false
+                && $economicStart < $academicStart
+        );
+
+        $economic = substr(
+            $intranet,
+            (int) $economicStart,
+            (int) $academicStart - (int) $economicStart
+        );
+        Assert::stringContainsString(
+            'SELECT A_PAGAR, PAGAMENT, `INSC CURS`, OBSERVACIONS,',
+            $economic
+        );
+        Assert::same(
+            false,
+            str_contains($economic, '`INSC CURS`, OBS,')
+        );
+
+        $academic = substr($intranet, (int) $academicStart, 9000);
+        Assert::stringContainsString(
+            'SELECT `ANY`, `MES`, CURS, DNI, OBSERVACIONS, `INSC CURS` FROM inscripcions WHERE ID = ? LIMIT 1',
+            $academic
+        );
+        Assert::stringContainsString(
+            "trim((string) \$targetInscrit) !== '0'",
+            $academic
+        );
+        Assert::same(
+            false,
+            str_contains($academic, 'DNI, OBS, INSCRIT')
+        );
+    }
+
     public function testStagedSifTargetDoesNotInheritSourceLegacyInvoiceLink(): void
     {
         $root = dirname(__DIR__, 3);
