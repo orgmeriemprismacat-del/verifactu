@@ -1,5 +1,7 @@
 # UC-005 · Crear rectificativa — índex canònic de reauditoria
 
+> **FONT CANÒNICA ACTUAL — 10/10/2026, `main@236a44d7db2b09bd5f3e3ec05086a2fcee4fcf44`:** veure [13 · Reconciliació canònica de rectificatives i AEAT](13-reconciliacio-canonic-rectificatives-aeat-2026-10-10.md). Aquest document fixa el camí executable real `ManualRectificationPayloadBuilder → FiscalSnapshotFactory → RegistrationSnapshot → FiscalMapper → RecordFactory`, l'atomicitat actual i els pendents UC-074/worker/intranet/PRE. Els talls anteriors es conserven com a evidència històrica, no com a descripció vigent de `main`.
+
 > **Actualització 10/10/2026 — main `b0e78ccddde6be4e216fa4e75a60441e480bd65e`:** la [secció 7 del document 12](12-delta-codi-i-uml-main-2026-10-10.md) incorpora GET-only, separació lector/editor UC-001/007/005, SHA actuals i UML corregit. No modifica cap executable ni acredita desplegament.
 
 > **Delta verificat del 10/10/2026 contra `main@d2f361a75d02f614915fb9db4f1d2b7a24b5816f`:** [12 · Codi, quatre estats i UML ACTUAL/FINAL per acció](12-delta-codi-i-uml-main-2026-10-10.md). Distingeix guards fiscals ja integrats, JS de `intranet/` ja present i dependències de la pàgina encara absents; #366 i #381 continuen DRAFT i divergides, sense merge ni proves MySQL d'aquesta represa. Les seccions històriques de `01` i `02` tenen un SHA de tall anterior i **no** s'han de llegir com si fossin el `main` actual. No acredita producció.
@@ -40,6 +42,7 @@
 
 ## Documentació d'aquesta reauditoria
 
+0. [13-reconciliacio-canonic-rectificatives-aeat-2026-10-10.md](13-reconciliacio-canonic-rectificatives-aeat-2026-10-10.md): **font canònica actual** per al flux R, mapper AEAT central, atomicitat, estat UC-074/worker/intranet i trasllat selectiu de documentació antiga.
 1. [01-fitxa-auditoria-traçabilitat.md](01-fitxa-auditoria-tracabilitat.md): fitxa funcional, quatre estats, actors, interfícies, API, BD, fitxers/SHAs, riscos, criteris.
 2. [02-uml-actual-final.md](02-uml-actual-final.md): cas d'ús, classes, seqüència, activitats, estats i components; models MAIN i FINAL clarament diferenciats.
 3. [03-reconciliacio-pr218-i-proves.md](03-reconciliacio-pr218-i-proves.md): matriu d'extracció, conflictes, CI, 13 controls estàtics, proves i gates de merge.
