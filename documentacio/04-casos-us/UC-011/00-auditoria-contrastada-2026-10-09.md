@@ -1,5 +1,22 @@
 # UC-011 — Auditoria contrastada i decisió d'integració (09/10/2026)
 
+
+> **Addenda de verificació 10/10/2026 (preval sobre les xifres del tall 09/10):** aquesta auditoria es va redactar abans de l'extracció més recent de la PR #338. Les mencions antigues a «només PR #222» s'han de llegir com a fotografia del 09/10, no com a estat de GitHub d'avui. El present addendum no converteix cap branca pendent en codi integrat a main.
+
+### Actualització contrastada — main i extraccions en paral·lel (10/10/2026)
+- **Main observat:** `b0e78ccddde6be4e216fa4e75a60441e480bd65e`. **ACTUAL PRODUCCIÓ: NO VERIFICAT**.
+- **PR #338**, branca `fix/uc-011-legacy-origin-unique-2026-10-09`, head `f230c15551d81e39cec0e878aa3b82052433aebf`: **draft, no fusionada**, compare main = 30 ahead / 17 behind; diff restringit a **12 fitxers** (inclou component transversal `sif/src/Database/MigrationRunner.php`). No intentar merge sense regressions de migració i MySQL 8.
+- **PR #305** (aquest dossier): 3 documents revisables; compare main abans d'aquest addendum = 5 ahead / 165 behind. No duu codi executable.
+- **PR #222**, head `25dc437a2fd91dfa2630fb18ac0480fd6db48154`: 229 ahead / 371 behind, 62 fitxers. Resten candidats separats custòdia/material/release/autorització; mai fer merge del lot complet.
+- **Ja desenvolupat a #338 però NO a main:** `HistoricalInvoiceLegacyCoverageRepository::claim/findClaim`; `HistoricalInvoiceMigrationService::assertLegacySourceBinding/reconcileLegacyIdentity`; `HistoricalInvoiceLegacyCoveragePreflight::inspect`; migració `2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql` i gate a `MigrationRunner::migrate`.
+- **SHA revalidats:** servei main `3a30f77e19b0f675ba2eb774ae186036e3cdfc07` versus servei #338 `e9a7c8d87b3e00212fa3740d75671955d331363c`; MigrationRunner main `fdb678ee862188e634e833ae2e7b6e949045c460` versus #338 `d896ab8be5ddc173bd3e8696d013a5420e3c763b`; SQL #338 `60f5281411f27442afe8833560b9d01886fac6db`; preflight #338 `4501cb6a259510c1590e53a44774970542340f3b`.
+- **Proves:** #338 defineix 16 tests d'integració a `HistoricalInvoiceLegacyIdentityTest`, encara **sense execució MySQL acreditada**. La PR registra 21/21 PASS de proves locals sense MySQL (9 decisió preflight + 4 gate migrador simulat + 8 contracte SQL), executades en l'auditoria anterior; **no s'han reexecutat** amb aquest canvi documental. No hi ha prova de backfill real, CI executat amb passos, concurrència, rollback MySQL ni preproducció.
+- **Risc crític del gate:** el preflight read-only és anterior al DDL, **no atòmic** respecte a escriptures concurrents. Un error després de CREATE TABLE pot deixar estat `PARTIAL_TABLE_WITHOUT_LEDGER`; cal congelació/cut-over controlat i procediment de recuperació humana, mai repetir DDL a cegues.
+- **Procedència ORIGINAL verificada:** `original/intranet/ajax/alumnes/guardarDadesFactura_Factures.php` (blob `bf502220098c3f5151bc28c80b36c27ec0dc77b2`, GET línies 17–28) i `anularFactura_Factures.php` (blob `3b619093356a8de0f20f68bd71b4d93fb5ae20f9`, GET línies 17–20). No equivalen a producció. Els scripts a main `process-historical-invoice-migration.php` (blob `6b3f9285f2058152ee1b17c8d63eca98060d0ffc`) i `preview-historical-invoice-migration.php` (blob `73d81937fa2bc42e69bcb0158a9a3fc9fecb87fa`) són CLI i bloquegen `SIF_ENV=production`.
+- **Decisió:** conservar totes les fonts existents; **cap còpia ni trasllat** de `original/`, `codi-drive/` o `sif/`. Reutilitzar guard compartit d'UC-001/005/007 i coordinar DDL amb UC-010. #338 continua **NO-GO merge funcional** per MySQL 8, regressions E_FACT, concorrència i CI; #305 només és candidata a entrega **documental**, no operativa.
+
+---
+
 > **Estat: PARCIALMENT AUDITAT / NO APTE PER A MIGRACIÓ PRODUCTIVA.** Aquest document acredita una revisió estàtica sobre fonts versionades, no una prova en MySQL ni un desplegament. Separació obligatòria: ORIGINAL / ACTUAL PRODUCCIÓ / DESENVOLUPAT / FINAL.
 
 ## Tall verificable i antecedents
