@@ -176,7 +176,7 @@ final class SifLegacyInvoiceMutationGuard
             $stmt->execute();
             $stmt->store_result();
 
-            if ($stmt->num_rows() <= 0) {
+            if ($stmt->num_rows <= 0) {
                 $connection->closeStmt();
                 return null;
             }
