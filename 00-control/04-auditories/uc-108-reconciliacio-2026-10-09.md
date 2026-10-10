@@ -96,3 +96,8 @@ Branca `test/uc-108-strict-composition-five-real-classes-2026-10-10` sobre main@
 ## Detecció i correcció de fals positiu de contenció GET_LOCK (10/10/2026)
 
 A `web/tools/uc108_mysql_two_session_lock_probe.php` el `catch (RuntimeException)` genèric podia tractar errors SQL com a bloqueig competidor correcte. A la branca `fix/uc-108-lock-contention-false-positive-2026-10-10`, `Uc108StrictReadSession` introdueix `Uc108NamedLockAcquisitionException(reason=CONTENDED|UNKNOWN)` i el probe només accepta CONTENDED per `GET_LOCK=0`. Nou test `web/tests/uc108_named_lock_contention_test.php` blob `18fba7b969b8d14440008ee1e0d9f86761410f8d`, **25/25 PASS** PHP 8.4.24 amb fake DB. Runner ampliat. **No executat** MySQL real / HTTP / INSERT; NO-GO inalterat. Fitxa `documentacio/04-casos-us/UC-108/14-corregir-fals-positiu-prova-get-lock-2026-10-10.md`.
+
+
+## Prova MySQL read-only real preparada, no executada (10/10/2026)
+
+A la branca `test/uc-108-controlled-read-flow-cli-2026-10-10`, nou CLI `web/tools/uc108_mysql_controlled_read_flow_probe.php` blob `5d8deb27912fc586fdce8bd20c6314b9d360ae2a`: executa quan se n'autoritzi l'ús el flux de cinc classes reals amb `mysqli`, tastet actiu i document sintètic generat aleatòriament, només consultes read-only + GET_LOCK/COMMIT/RELEASE. PHP 8.4.24 lint local OK, ACK absent exit 2 i mysqli absent exit 2; **cap connexió MySQL real feta**. Runner ampliat amb lint però no executa el probe automàticament. Cap INSERT/outbox/HTTP/SMTP/Moodle ni canvis a original/codi-drive/sif. Fitxa `documentacio/04-casos-us/UC-108/15-prova-lectura-real-controlada-sense-alta-2026-10-10.md`. Semàfor NO-GO.
