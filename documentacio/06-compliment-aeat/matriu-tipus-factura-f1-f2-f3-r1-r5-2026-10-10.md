@@ -84,7 +84,7 @@ No executades en aquesta auditoria. No s'ha llegit cap dada privada d'alumnes ni
 
 - **Codi SIF correcte: conservar on és.** Els mappers, validadors i repositoris revisats ja viuen a sif/src; moure'ls de lloc sense un problema concret trencaria imports, autoloaders i dependències.
 - **F3 ja té trasllat proposat a PR #484:** no duplicar la seva decisió ni moure executables de codi-drive sense justificació.
-- **Decisió general pendent:** documentacio-pendent-validacio/01-compliment-aeat/decisio-rectificatives-subsanacions-i-recuperacio.md conté afirmacions de cobertura tècnica no equivalents a acreditació funcional de R2/R3/R5. Es preserva en origen fins revisar-la íntegrament, no es reetiqueta íntegra com a validada.
+- **Decisió general reconciliada:** les regles vigents de `documentacio-pendent-validacio/01-compliment-aeat/decisio-rectificatives-subsanacions-i-recuperacio.md` s'han traspassat selectivament a [decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md](decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md). L'original es preserva com a procedència i no s'ha promocionat íntegrament, especialment les afirmacions d'abast R2/R3/R5 que requereixen política funcional pròpia.
 - **Snapshots:** original/ i codi-drive/ continuen com a prova de procedència. No s'han fet trasllats destructius.
 - **Àrea vigent:** aquest informe revisat resideix a documentacio/06-compliment-aeat/. L'evidència que generin els tests correspondrà a documentacio/05-proves-i-evidencies/ quan s'executin sobre el HEAD exacte.
 

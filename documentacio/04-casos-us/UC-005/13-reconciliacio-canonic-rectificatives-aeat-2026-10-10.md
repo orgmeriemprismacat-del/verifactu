@@ -4,6 +4,8 @@
 **Objectiu:** deixar en un únic document la informació funcional, fiscal i tècnica que continua vigent després de reconciliar `sif/`, `intranet/`, `documentacio-pendent-validacio/` i els dossiers UC-005 anteriors.  
 **Abast de veritat:** repositori actual. **No acredita desplegament ni resposta real AEAT PRE/PROD.**
 
+**Decisió transversal vigent:** [rectificatives, subsanacions, anul·lacions, recuperació i separació del moviment econòmic](../../06-compliment-aeat/decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md). Aquesta decisió concentra les matrius `Subsanacion`/`RechazoPrevio`, `SinRegistroPrevio`, recuperació de transport i la regla **factura R ≠ devolució/cobrament**.
+
 ## 0. Trasllat selectiu iniciat sobre el main actual
 
 Després d'aquesta reconciliació s'han reconstruït, sense fusionar els DRAFT antics en bloc, tres lots tècnics:
@@ -234,7 +236,7 @@ Les proves existents demostren intenció i cobertura versionada; **PROVAT/VERIFI
 
 ### Traspassada a la documentació canònica
 
-De `documentacio-pendent-validacio/` s'han preservat conceptualment:
+La decisió transversal s'ha materialitzat també a `documentacio/06-compliment-aeat/decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md`, en lloc de deixar-la només implícita en aquest UC. De `documentacio-pendent-validacio/` s'han preservat conceptualment:
 
 - separació rectificativa / subsanació / anul·lació;
 - immutabilitat de l'original;
@@ -242,7 +244,11 @@ De `documentacio-pendent-validacio/` s'han preservat conceptualment:
 - semàntica d'`ImporteRectificacion`;
 - necessitat de referenciar l'original;
 - fail-closed quan les dades fiscals no permeten mapping inequívoc;
-- necessitat d'evidència PRE/AEAT abans de producció.
+- necessitat d'evidència PRE/AEAT abans de producció;
+- matriu de subsanació (`Subsanacion=S` + `RechazoPrevio=N|S|X`) i les seves precondicions locals;
+- matriu d'anul·lació (`SinRegistroPrevio`/`RechazoPrevio`);
+- bloqueig de correccions noves mentre l'estat remot és `REVIEW`/`PROCESSING`;
+- separació entre factura rectificativa i moviment econòmic: una R no crea per si sola cap `payment_transaction`.
 
 ### No traspassada com a veritat actual
 
