@@ -1,0 +1,172 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * Read-only recovery inspection for the UC-013 cancellation saga.
+ *
+ * A recorded REFUND is not independent bank settlement evidence.
+ * This class never writes, retries or corrects fiscal/economic records.
+ */
+final class UsocCancellationRecoveryInspector
+{
+    public function inspect(\PDO $db, string $requestId): array
+    {
+        $requestId = trim($requestId);
+        if ($requestId === '' || strlen($requestId) > 120) {
+            throw SifException::validation('USOC recovery inspection requires a request ID');
+        }
+
+        $stmt = $db->prepare(
+            'SELECT REQUEST_ID, ID_INSC, IDPAG, STATE, REVIEW_REASON,
+                    REQUEST_JSON, PLAN_JSON, RESULT_JSON
+             FROM usoc_lifecycle_execution WHERE REQUEST_ID = ?'
+        );
+        $stmt->execute([$requestId]);
+        $execution = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($execution)) {
+            throw SifException::notFound('USOC cancellation execution not found');
+        }
+
+        $request = $this->decoded($execution['REQUEST_JSON'] ?? null, 'request');
+        $plan = $this->decoded($execution['PLAN_JSON'] ?? null, 'plan');
+        $result = $this->decodedOrEmpty($execution['RESULT_JSON'] ?? null);
+        $progress = (array) ($result['payer_progress'] ?? []);
+        $actions = [];
+        foreach ((array) ($plan['actions'] ?? []) as $action) {
+            if (is_array($action)) {
+                $role = trim((string) ($action['payer_role'] ?? ''));
+                if ($role !== '') {
+                    $actions[$role] = $action;
+                }
+            }
+        }
+
+        $warnings = [];
+        $payers = [];
+        foreach (['student', 'entity'] as $role) {
+            $decision = (array) ($request[$role] ?? []);
+            $action = (array) ($actions[$role] ?? []);
+            $checkpoint = (array) ($progress[$role] ?? []);
+            $invoice = trim((string) ($action['invoice_uuid'] ?? ''));
+
+            $rectificationKey = 'RECTIFICATIVA|REF:' .
+                $this->stableKey($requestId, $role, 'RECT');
+            $refundKey = $this->stableKey($requestId, $role, 'REFUND');
+
+            $issuedR = $this->byKey(
+                $db,
+                'SELECT UUID_FACTURA AS UUID, NUM_VISIBLE AS REFERENCE FROM factura WHERE IDEMPOTENCY_KEY = ?',
+                $rectificationKey
+            );
+            $recordedRefund = $this->byKey(
+                $db,
+                'SELECT UUID_PAYMENT AS UUID, ESTAT AS PAYMENT_STATUS
+                 FROM payment_transaction WHERE IDEMPOTENCY_KEY = ?',
+                $refundKey
+            );
+
+            $uuidRefund = trim((string) ($recordedRefund['UUID'] ?? ''));
+            $ledgerExit = $uuidRefund === '' ? null : $this->byKey(
+                $db,
+                "SELECT UUID_MOVEMENT AS UUID, UUID_FACTURA, ID_INSC_ORIGEN
+                 FROM enrollment_fund_movement
+                 WHERE UUID_PAYMENT = ? AND MOVEMENT_TYPE = 'REFUND_EXIT'",
+                $uuidRefund
+            );
+
+            $requiresR = ($decision['fiscal_action'] ?? null) === 'RECTIFY';
+            $requiresRefund = ($decision['economic_action'] ?? null) === 'REFUND';
+            $uuidR = trim((string) ($issuedR['UUID'] ?? ''));
+            $checkpointR = trim((string) ($checkpoint['uuid_rectifying_invoice'] ?? ''));
+            $checkpointRefund = trim((string) ($checkpoint['uuid_refund_payment'] ?? ''));
+
+            if ($requiresR && $uuidR === '') {
+                $warnings[] = $role . ':FISCAL_NOT_FOUND';
+            }
+            if ($uuidR !== '' && $checkpointR !== '' && $uuidR !== $checkpointR) {
+                $warnings[] = $role . ':FISCAL_CHECKPOINT_CONFLICT';
+            } elseif ($uuidR !== '' && $checkpointR === '') {
+                $warnings[] = $role . ':FISCAL_CHECKPOINT_LAG';
+            }
+            if ($requiresRefund && $uuidRefund === '') {
+                $warnings[] = $role . ':REFUND_NOT_FOUND';
+            }
+            if ($uuidRefund !== '' && $checkpointRefund !== '' && $uuidRefund !== $checkpointRefund) {
+                $warnings[] = $role . ':REFUND_CHECKPOINT_CONFLICT';
+            } elseif ($uuidRefund !== '' && $checkpointRefund === '') {
+                $warnings[] = $role . ':REFUND_CHECKPOINT_LAG';
+            }
+            if ($uuidRefund !== '' && $ledgerExit === null) {
+                $warnings[] = $role . ':REFUND_EXIT_MISSING';
+            }
+            if ($ledgerExit !== null && (
+                (string) ($ledgerExit['UUID_FACTURA'] ?? '') !== $invoice
+                || (int) ($ledgerExit['ID_INSC_ORIGEN'] ?? 0) !== (int) $execution['ID_INSC']
+            )) {
+                $warnings[] = $role . ':REFUND_EXIT_WRONG_ORIGIN';
+            }
+
+            $payers[$role] = [
+                'source_invoice_uuid' => $invoice !== '' ? $invoice : null,
+                'checkpoint_phase' => $checkpoint['phase'] ?? null,
+                'rectifying_invoice_uuid' => $uuidR !== '' ? $uuidR : null,
+                'refund_payment_uuid' => $uuidRefund !== '' ? $uuidRefund : null,
+                'refund_payment_internal_state' => $recordedRefund['PAYMENT_STATUS'] ?? null,
+                'refund_exit_uuid' => $ledgerExit['UUID'] ?? null,
+                // The database-only check cannot prove the bank/PSP settled it.
+                'bank_settlement_verified' => false,
+            ];
+        }
+
+        return [
+            'request_id' => $requestId,
+            'state' => $execution['STATE'],
+            'review_reason' => $execution['REVIEW_REASON'] ?? null,
+            'payer_evidence' => $payers,
+            'warnings' => array_values(array_unique($warnings)),
+            'requires_manual_reconciliation' =>
+                $execution['STATE'] !== 'COMPLETED' || $warnings !== [],
+            'read_only' => true,
+        ];
+    }
+
+    private function byKey(\PDO $db, string $sql, string $key): ?array
+    {
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$key]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        return is_array($row) ? $row : null;
+    }
+
+    private function decoded(mixed $value, string $label): array
+    {
+        if (!is_string($value) || trim($value) === '') {
+            throw SifException::conflict('USOC ' . $label . ' JSON is empty');
+        }
+        try {
+            $value = json_decode($value, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw SifException::conflict('USOC ' . $label . ' JSON is invalid');
+        }
+        if (!is_array($value)) {
+            throw SifException::conflict('USOC ' . $label . ' JSON is invalid');
+        }
+        return $value;
+    }
+
+    private function decodedOrEmpty(mixed $value): array
+    {
+        return ($value === null || $value === '') ? [] : $this->decoded($value, 'result');
+    }
+
+    private function stableKey(string $requestId, string $role, string $suffix): string
+    {
+        return 'USOC|CANCEL|' . substr(hash('sha256', $requestId), 0, 32)
+            . '|ROLE:' . strtoupper($role) . '|' . $suffix;
+    }
+}
