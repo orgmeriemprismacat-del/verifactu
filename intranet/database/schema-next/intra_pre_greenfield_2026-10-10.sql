@@ -135,19 +135,6 @@ CREATE TABLE `funcionalitats` (
 
 -- --------------------------------------------------------
 
---
--- Estructura de tabla para la tabla `model_calendaris`
---
-
-CREATE TABLE `model_calendaris` (
-  `id` int NOT NULL,
-  `curs` varchar(15) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `contingut` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `dilluns` int NOT NULL,
-  `dimarts` int NOT NULL,
-  `dimecres` int NOT NULL,
-  `tasca` int NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -161,8 +148,16 @@ CREATE TABLE `motiu_canvi` (
   `TYPE_CANVI` int DEFAULT NULL,
   `TYPE_CANVI2` int DEFAULT NULL,
   `DETAILS` text,
-  `ANTIBUG` int NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+  `ANTIBUG` int NOT NULL,
+  -- Una projecció administrativa opcional de l'esdeveniment canònic al SIF.
+  -- NULL en registres històrics sense UUID; cap FK entre BDs/hosts.
+  `SIF_UUID_EVENT` char(36) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  `ID_INSC_DESTI` int DEFAULT NULL,
+  `ACTOR_ID` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `CORRELATION_ID` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `REASON_CODE` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `OCCURRED_AT` datetime(6) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -294,11 +289,6 @@ ALTER TABLE `entitats_resp`
 ALTER TABLE `funcionalitats`
   ADD PRIMARY KEY (`ID`);
 
---
--- Indices de la tabla `model_calendaris`
---
-ALTER TABLE `model_calendaris`
-  ADD PRIMARY KEY (`id`);
 
 --
 -- Indices de la tabla `motiu_canvi`
@@ -381,11 +371,6 @@ ALTER TABLE `entitats_resp`
 ALTER TABLE `funcionalitats`
   MODIFY `ID` int NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT de la tabla `model_calendaris`
---
-ALTER TABLE `model_calendaris`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `motiu_canvi`
@@ -430,7 +415,10 @@ COMMIT;
 
 
 -- Indexing, without inventing uniqueness of existing legacy references.
-ALTER TABLE `motiu_canvi` ADD KEY `idx_motiu_canvi_insc` (`ID_INSC`);
+ALTER TABLE `motiu_canvi`
+  ADD KEY `idx_motiu_canvi_insc` (`ID_INSC`),
+  ADD UNIQUE KEY `uq_motiu_canvi_sif_event` (`SIF_UUID_EVENT`),
+  ADD KEY `idx_motiu_canvi_insc_occurred` (`ID_INSC`,`OCCURRED_AT`);
 ALTER TABLE `funcionalitats`
   ADD KEY `idx_func_apartat` (`ID_APARTAT_FUNCIO`),
   ADD KEY `idx_func_parent` (`APARTAT`);
@@ -497,7 +485,7 @@ CREATE TABLE `intra_sif_action_journal` (
 -- Si ja heu començat a importar una versió anterior amb error #1253,
 -- executeu primer el preflight i NO repetiu aquest SQL sobre taules existents.
 
--- OBJECTIU INTRANET: permisos d'apartat i índexs basats en consultes legacy.
+-- OBJECTIU INTRANET: permisos, traça motiu de canvi i índexs basats en consultes legacy.
 -- Els apartats tenen permisos legacy serialitzats ROLS_VISUALITZAR/EDITAR/
 -- ENVIAR_MSG; no eliminar-los ni canviar el codi abans del cutover RBAC.
 CREATE TABLE `intra_apartat_permission` (
