@@ -14,6 +14,8 @@ El canvi **denega S** per a `fiscal_action=RECTIFY` en `UsocCancellationExecutio
   - `sif/src/Service/UsocCancellationExecutionService.php`: `e59bcd40536342f59ed4e123feb0e5e1203133a2`;
   - `sif/tests/Integration/UsocCancellationExecutionServiceTest.php`: `b8ce3fcf1d5ab7a1c857379b0e1a814070dd8490`.
 - Revisió d'ordre del codi `execute`: la normalització/rebuig té lloc abans de crear checkpoint, cobrar, reemborsar i emetre una rectificativa.
+- Runner sense MySQL **exactament versionat** `sif/tests/run-uc013-usoc-s-mode-no-db.php`: Git blob SHA `e3be8de43bac4367f47d8fa7ca3f22a2b1bf793b`, contrastat amb `git hash-object` del fitxer local de 2416 bytes; `php -l`: **PASS**. Variant temporal d'aquest mateix runner substituint `bootstrap.php` per un stub local (mètode reproduït): **10 PASS / 0 FAIL**. El runner original sobre el servei real encara **NO EXECUTAT**.
+
 - PHP **8.4.24** sobre harness temporal amb una **reproducció aïllada del mètode** `normalizePayerDecision` i dels helpers monetaris, amb `SifException` mínim, sense BD. `php -l`: **PASS**. **10 PASS / 0 FAIL**: I negativa per alumne i entitat; S majúscula/minúscula rebutjada 422; mode desconegut/buit; motiu absent; NO_FISCAL_EFFECT; DEFER_FISCAL; acció fiscal no reconeguda. Aquesta execució **no és el runner oficial ni carrega la classe completa del checkout GitHub**, i no valida altres mètodes PHP.
 
 ## Pendents abans de desplegar
