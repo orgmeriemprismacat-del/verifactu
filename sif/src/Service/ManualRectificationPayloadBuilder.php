@@ -140,6 +140,21 @@ final class ManualRectificationPayloadBuilder
             ];
         }
 
+        // An AEAT alta snapshot must describe exactly the SIF invoice being rectified.
+        // Mixing the immutable record of another invoice corrupts FacturasRectificadas.
+        if (is_array($record)) {
+            $invoiceNumber = $this->requiredString($invoice, ['NUM_VISIBLE'], 'original invoice number');
+            $invoiceDate = $this->requiredString($invoice, ['DATA_EMISSIO'], 'original invoice issue date');
+            try {
+                $expectedDate = (new \DateTimeImmutable($invoiceDate))->format('d-m-Y');
+            } catch (\Throwable) {
+                throw SifException::validation('Original SIF invoice issue date is invalid');
+            }
+            if ($original['number'] !== $invoiceNumber || $original['issue_date'] !== $expectedDate) {
+                throw SifException::validation('Immutable original AEAT identity does not match SIF invoice');
+            }
+        }
+
         $snapshot = [
             'mode' => $mode,
             'reason' => $reason,
@@ -187,18 +202,23 @@ final class ManualRectificationPayloadBuilder
     {
         $details = $this->originalDetails($originalRecord);
 
-        $base = $this->moneyOrNull($invoice['BASE_IMPOSABLE'] ?? null);
-        if ($base === null) {
-            $base = $this->sumOriginalField($details, 'BaseImponibleOimporteNoSujeto');
+        // The immutable AEAT alta is authoritative: never let mutable invoice columns
+        // silently override the BaseRectificada/CuotaRectificada reported to AEAT.
+        if ($details === []) {
+            throw SifException::validation('Original AEAT tax breakdown is missing');
         }
-
-        $quota = $this->moneyOrNull($invoice['IVA_IMPORT'] ?? null);
-        if ($quota === null) {
-            $quota = $this->sumOriginalField($details, 'CuotaRepercutida');
-        }
-
+        $base = $this->sumOriginalField($details, 'BaseImponibleOimporteNoSujeto', false);
+        $quota = $this->sumOriginalField($details, 'CuotaRepercutida');
         if ($base === null || $quota === null) {
-            throw SifException::validation('Original rectified base and tax quota are required');
+            throw SifException::validation('Original AEAT rectified base and tax quota are required');
+        }
+        foreach (['BASE_IMPOSABLE' => $base, 'IVA_IMPORT' => $quota] as $column => $officialValue) {
+            $storedValue = $this->moneyOrNull($invoice[$column] ?? null);
+            if ($storedValue !== null && $storedValue !== $officialValue) {
+                throw SifException::validation(
+                    'Original SIF fiscal amount does not match immutable AEAT alta: ' . $column
+                );
+            }
         }
 
         $result = [
