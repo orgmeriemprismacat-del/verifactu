@@ -112,3 +112,10 @@ No convertir una revisió estàtica en prova de sistema ni declarar cap PR alien
 - Creat a la PR #293 el fitxer **`sif/tests/run-uc063-mysql-races.php`**, blob SHA exacte `03683ba0c6756a2fe2c8eda0518b7fd5a973b039`, 6 proves seleccionades. Proteccions: `SIF_ENV=test`, `SIF_UC063_ALLOW_RESET=1`, `pdo_mysql`, `TestDatabase::connect()` amb host local, schema `sif_test*` i lock `GET_LOCK` compartit amb el runner principal.
 - **Verificat amb PHP 8.4.24:** lint PASS; `SIF_ENV=prod` → `REFUSED`, exit 2; `SIF_ENV=test SIF_UC063_ALLOW_RESET=1` sense `pdo_mysql` → `INFRASTRUCTURE FAIL`, exit 2. No s'ha connectat cap BD ni s'han truncat dades.
 - Guies i evidències: [`08-runner-mysql-guardat-2026-10-09.md`](../../documentacio/04-casos-us/UC-063/08-runner-mysql-guardat-2026-10-09.md). **Actual: 11 unit tests PASS simulats; 6 integració MySQL pendent; CI/E2E pendent. PR DRAFT NO-GO.**
+
+## Contraprovació de test d'idempotència i runner MySQL — 2026-10-10
+
+- **Troballa confirmada:** `testDifferentIntentForSameDsOrderConflicts` podia obtenir 409 per inconsciència entre `expected_amount=121.00` i `snapshot.payment.amount=120.00`, sense arribar a `sameIntent`. Això era un **fals positiu de cobertura d'idempotència**, no un defecte demostrat del servei.
+- **Corregit a PR #293** en `sif/tests/Integration/RedsysPaymentIntentTest.php`: sincronitzar el snapshot a `121.00`, requerir el missatge `DS_ORDER already exists with different data` i verificar `COUNT(*) = 1`; commit `5f43f0bdb1ee3f6d88340018e0d391ba80445425` (cal mantenir la traça si el blob canvia després).
+- Verificats un per un els **6 noms** invocats per `run-uc063-mysql-races.php`: són mètodes públics existents (6/6). També verificats els noms reals de configuració `SIF_DB_DSN`, `SIF_DB_USER`, `SIF_DB_PASSWORD` via `sif/config/sif.php`.
+- **No executat** el test canviat contra MySQL; `pdo_mysql` i BD test local no disponibles. Els 11 unit tests simulats prèviament PASS romanen vàlids per al codi productiu no modificat en aquesta intervenció. PR DRAFT, CI no acreditada, no merge ni deploy.
