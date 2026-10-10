@@ -40,6 +40,10 @@ final class UsocLifecycleExecutionRepository
             return $existing;
         }
 
+        // The unique USOC financing case row serializes different request IDs
+        // for one enrollment/payer pair, even before a lifecycle row exists.
+        $this->assertNoCompetingRequest($db, $idInsc, $idpag, $requestId);
+
         $stmt = $db->prepare(
             'INSERT INTO usoc_lifecycle_execution (
                 UUID_EXECUTION, REQUEST_ID, CORRELATION_ID,
@@ -96,6 +100,46 @@ final class UsocLifecycleExecutionRepository
 
         return $this->findByRequestId($db, $requestId, true)
             ?? throw new \RuntimeException('USOC lifecycle execution could not be reloaded');
+    }
+
+    /**
+     * Call inside the INSERT transaction: a row lock on the unique parent case
+     * stops different REQUEST_IDs bypassing the request-ID idempotency guard.
+     */
+    private function assertNoCompetingRequest(
+        \PDO $db,
+        int $idInsc,
+        int $idpag,
+        string $requestId
+    ): void {
+        if (!$db->inTransaction()) {
+            throw new \LogicException('USOC case uniqueness guard requires a transaction');
+        }
+        $parent = $db->prepare(
+            'SELECT ID FROM usoc_financing_case
+             WHERE ID_INSC = ? AND IDPAG = ?
+             FOR UPDATE'
+        );
+        $parent->execute([$idInsc, $idpag]);
+        if ($parent->fetchColumn() === false) {
+            throw SifException::conflict('USOC financing case disappeared before cancellation');
+        }
+
+        $other = $db->prepare(
+            "SELECT REQUEST_ID, STATE
+             FROM usoc_lifecycle_execution
+             WHERE ID_INSC = ? AND IDPAG = ?
+               AND OPERATION = 'CANCELLATION'
+               AND REQUEST_ID <> ?
+             ORDER BY ID
+             LIMIT 1 FOR UPDATE"
+        );
+        $other->execute([$idInsc, $idpag, $requestId]);
+        if (is_array($other->fetch(\PDO::FETCH_ASSOC))) {
+            throw SifException::conflict(
+                'Another USOC cancellation request already exists for this enrollment; reconcile before creating a new one'
+            );
+        }
     }
 
     /**
