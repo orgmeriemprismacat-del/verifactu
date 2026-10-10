@@ -419,8 +419,10 @@ final class UsocCancellationExecutionServiceTest
 
     public function testCancellationRejectsRefundBeyondEntityRealFundsBeforeAnyMutation(): void
     {
-        [$db] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
-        $input = $this->executionInput();
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $input = $this->approvedExecutionInput(
+            $db, $student, $entity, 'uc013-cancel-880-overrefund'
+        );
         $input['entity']['refund_amount'] = '25.00';
 
         Assert::throws(SifException::class, function () use ($db, $input): void {
@@ -443,8 +445,10 @@ final class UsocCancellationExecutionServiceTest
 
     public function testCancellationRequiresReasonWhenRealFundsAreExplicitlyNotRefunded(): void
     {
-        [$db] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
-        $input = $this->executionInput();
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $input = $this->approvedExecutionInput(
+            $db, $student, $entity, 'uc013-cancel-880-no-reason'
+        );
         $input['entity']['economic_action'] = 'NO_REFUND';
         $input['entity']['refund_amount'] = '0.00';
         $input['entity']['refund_reference'] = null;
