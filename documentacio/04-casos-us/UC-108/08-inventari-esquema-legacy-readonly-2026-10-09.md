@@ -59,3 +59,8 @@ sequenceDiagram
 ```
 
 **Propera passa real després de l'informe:** validar esquemes i valors d'INSC_CURS, verificar writers legacy, decidir restricció normalitzada, implementar SQL adapter dins de `Uc108AtomicEnrollment`, provar simultaneïtat MySQL i outbox; després confirmació v2 i UC-125. Cap gate documental o unitari substitueix proves d'integració.
+
+
+## Addenda 10/10/2026 — interpretació d'índex UNIQUE i nullabilitat
+
+La regla anterior d'acceptar `UNIQUE(CURS,DNI,INSC_CURS)` com a índex cru candidat era massa permissiva: aquesta combinació admet una fila amb `INSC_CURS=0` i una altra amb `INSC_CURS=1`. L'avaluador corregit només considera candidat un índex global cru `UNIQUE(CURS,DNI)` complet, i marca explícitament els índexs limitats per estat. També exigeix `IS_NULLABLE=NO` a `CURS` i `DNI` (MySQL UNIQUE permet múltiples NULL). L'eina CLI continua sent read-only i el seu output sempre `NO_GO`. Regles, proves i decisions: fitxa 16. **No interpretar cap `schemaChecksPassed=true` com a garantia d'unicitat normalitzada ni cutover.**

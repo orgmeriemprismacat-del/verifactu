@@ -20,7 +20,14 @@ if (!mkdir($root, 0700)) {
     throw new RuntimeException('Cannot create test directory');
 }
 
+// Fixtures use an approved hash of a harmless placeholder ONLY inside this
+// temporary test. Never reuse it as a production release approval.
+$fixtureSecuritySource = "fixture-placeholder\n";
+$fixtureSecurityBlob = sha1('blob ' . strlen($fixtureSecuritySource) . "\0" . $fixtureSecuritySource);
+
 $flags = [
+    'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB' => $fixtureSecurityBlob,
+    'SIF_UC001_APPROVED_READ_CONTEXT_BLOB' => $fixtureSecurityBlob,
     'SIF_UC001_INVOICE_PAGE_ENABLED' => '1',
     'SIF_UC007_QUERY_ENABLED' => '1',
     'SIF_UC005_RECTIFICATION_UI_ENABLED' => '1',
@@ -105,9 +112,46 @@ try {
     $check('never grants production approval', $complete['safe_to_deploy'] === false);
     $check('no missing files in populated fixture', $complete['missing_files'] === []);
     $check('no mismatched blobs in populated fixture', $complete['mismatched_blobs'] === []);
-    $check('all three blobs checked', count($complete['observed_blobs']) === 3);
+    $check('all five blobs checked, including session context',
+        count($complete['observed_blobs']) === 5);
     $check('staged SHA pinned', ($complete['observed_blobs']['js/alumnes-factura.js'] ?? '')
         === Uc001InvoicePageCutoverGate::INVOICE_JS_BLOB);
+
+
+    // The session bootstrap and invoice read context must be explicitly
+    // reviewed and SHA-pinned. A nonempty placeholder alone is never enough.
+    foreach ([
+        'inc/comprovarSessio.php' => 'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB',
+        'LegacyInvoiceReadContext.php' => 'SIF_UC001_APPROVED_READ_CONTEXT_BLOB',
+    ] as $criticalPath => $variable) {
+        $testFlags = $flags;
+        unset($testFlags[$variable]);
+        $missingPin = $inspect($testFlags);
+        $check('missing session approval fails closed ' . $criticalPath,
+            !$missingPin['ready_for_authenticated_runtime']
+            && in_array($criticalPath, $missingPin['unapproved_security_files'], true));
+
+        foreach (['', 'wrong', str_repeat('0', 40), strtoupper($fixtureSecurityBlob), $fixtureSecurityBlob . ' '] as $invalidPin) {
+            $testFlags = $flags;
+            $testFlags[$variable] = $invalidPin;
+            $result = $inspect($testFlags);
+            $check('invalid session approval fails closed ' . $criticalPath . ':' . strlen($invalidPin),
+                !$result['ready_for_authenticated_runtime']);
+        }
+
+        $original = file_get_contents($root . '/' . $criticalPath);
+        if (!is_string($original)) {
+            throw new RuntimeException('Missing security fixture ' . $criticalPath);
+        }
+        $write($criticalPath, $original . '// unreviewed-change');
+        $tampered = $inspect($flags);
+        $check('modified session code rejected ' . $criticalPath,
+            !$tampered['ready_for_authenticated_runtime']
+            && in_array($criticalPath, $tampered['mismatched_blobs'], true));
+        $write($criticalPath, $original);
+    }
+    $check('security approvals recovered after restore',
+        $inspect($flags)['ready_for_authenticated_runtime'] === true);
 
     foreach (['SIF_UC001_INVOICE_PAGE_ENABLED',
         'SIF_UC007_QUERY_ENABLED'] as $name) {

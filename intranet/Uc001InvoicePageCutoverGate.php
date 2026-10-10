@@ -66,6 +66,14 @@ final class Uc001InvoicePageCutoverGate
         'ajax/alumnes/anularFactura_Factures.php' => '291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6',
     ];
 
+    // Approvals are EXPLICIT RELEASE DECISIONS, not hashes inferred from whatever
+    // PHP happens to be present. These files define the authentication boundary.
+    // Never put values from draft #409/#417 into production without review.
+    private const SECURITY_FILE_APPROVAL_ENV = [
+        'inc/comprovarSessio.php' => 'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB',
+        'LegacyInvoiceReadContext.php' => 'SIF_UC001_APPROVED_READ_CONTEXT_BLOB',
+    ];
+
     /** @return array<string,mixed> */
     public static function inspect(string $root, array $settings): array
     {
@@ -88,6 +96,20 @@ final class Uc001InvoicePageCutoverGate
         $missing = [];
         $observedBlobs = [];
         $mismatched = [];
+        $unapprovedSecurityFiles = [];
+        $approvedSecurityBlobs = [];
+        foreach (self::SECURITY_FILE_APPROVAL_ENV as $path => $variable) {
+            $value = $settings[$variable] ?? null;
+            // Only lower-case 40 hex Git blob SHAs are accepted. No default:
+            // the mere existence of a nonempty bootstrap is not authorization.
+            if (!is_string($value) || preg_match('/^[a-f0-9]{40}$/D', $value) !== 1) {
+                $unapprovedSecurityFiles[] = $path;
+                continue;
+            }
+
+            $approvedSecurityBlobs[$path] = $value;
+        }
+        $pinnedBlobs = array_merge(self::PINNED_BLOBS, $approvedSecurityBlobs);
 
         $requiredFiles = self::REQUIRED_FILES;
         if ($rectificationEnabled) {
@@ -101,7 +123,7 @@ final class Uc001InvoicePageCutoverGate
                 continue;
             }
 
-            if (isset(self::PINNED_BLOBS[$relative])) {
+            if (isset($pinnedBlobs[$relative])) {
                 $content = file_get_contents($path);
                 if (!is_string($content) || $content === '') {
                     $missing[] = $relative;
@@ -110,7 +132,7 @@ final class Uc001InvoicePageCutoverGate
 
                 $sha = sha1('blob ' . strlen($content) . "\0" . $content);
                 $observedBlobs[$relative] = $sha;
-                if (!hash_equals(self::PINNED_BLOBS[$relative], $sha)) {
+                if (!hash_equals($pinnedBlobs[$relative], $sha)) {
                     $mismatched[] = $relative;
                 }
             }
@@ -129,7 +151,8 @@ final class Uc001InvoicePageCutoverGate
             && $rectificationFlagValid
             && $approved
             && $missing === []
-            && $mismatched === [];
+            && $mismatched === []
+            && $unapprovedSecurityFiles === [];
 
         return [
             'state' => $ready ? 'AUTHORIZATION_AND_E2E_REQUIRED' : 'NO_GO_INCOMPLETE_PAGE',
@@ -142,8 +165,10 @@ final class Uc001InvoicePageCutoverGate
             'approved_js_blob' => $approved,
             'missing_files' => $missing,
             'mismatched_blobs' => $mismatched,
+            'unapproved_security_files' => $unapprovedSecurityFiles,
+            'security_approval_required' => self::SECURITY_FILE_APPROVAL_ENV,
             'observed_blobs' => $observedBlobs,
-            'expected_blobs' => self::PINNED_BLOBS,
+            'expected_blobs' => $pinnedBlobs,
             'limits' => 'Static prerequisites only; UC-005 optional for UC-007 reading; no authentication, browser, server routing, MySQL, SIF, PREPROD or deploy evidence',
         ];
     }
@@ -152,7 +177,8 @@ final class Uc001InvoicePageCutoverGate
     public static function environment(): array
     {
         $settings = [];
-        foreach ([...self::REQUIRED_FLAGS, self::RECTIFICATION_FLAG, 'SIF_UC001_APPROVED_JS_BLOB'] as $name) {
+        foreach ([...self::REQUIRED_FLAGS, self::RECTIFICATION_FLAG, 'SIF_UC001_APPROVED_JS_BLOB',
+            ...array_values(self::SECURITY_FILE_APPROVAL_ENV)] as $name) {
             $value = getenv($name);
             $settings[$name] = is_string($value) ? $value : '';
         }

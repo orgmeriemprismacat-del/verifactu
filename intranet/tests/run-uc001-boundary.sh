@@ -26,6 +26,7 @@ for file in \
   intranet/alumnes-factura.php \
   intranet/tests/check-uc001-invoice-page-cutover.php \
   intranet/tests/test-uc001-invoice-page-cutover.php \
+  intranet/tests/test-uc001-session-approval-pins.php \
   intranet/tests/test-uc001-page-browser-assets.php \
   intranet/Uc001InvoicePageActorMode.php \
   intranet/tests/test-uc001-invoice-page-actor-mode.php \
@@ -39,6 +40,7 @@ php intranet/tests/test-uc001-legacy-writer-static-audit.php
 php intranet/tests/test-uc001-consumer-cutover-gate.php
 php intranet/tests/test-uc001-staged-invoice-js.php
 php intranet/tests/test-uc001-invoice-page-cutover.php
+php intranet/tests/test-uc001-session-approval-pins.php
 php intranet/tests/test-uc001-page-browser-assets.php
 php intranet/tests/test-uc001-invoice-page-actor-mode.php
 php intranet/tests/test-uc001-invoice-page-mock-runtime.php

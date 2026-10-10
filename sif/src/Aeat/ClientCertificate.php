@@ -17,10 +17,9 @@ final class ClientCertificate
         }
 
         $path = realpath($this->path);
-        $repo = realpath(dirname(__DIR__, 3));
         if ($path === false || !is_file($path) || !is_readable($path)
-            || ($repo !== false && $this->inside($path, $repo))) {
-            throw new \RuntimeException('Client certificate must be readable outside the repository/webroot.');
+            || !PrivateRuntimePathPolicy::allows($path)) {
+            throw new \RuntimeException('Client certificate must be readable in a protected private directory.');
         }
         if (PHP_OS_FAMILY !== 'Windows') {
             $permissions = fileperms($path);
@@ -57,10 +56,4 @@ final class ClientCertificate
             CURLOPT_SSLCERTPASSWD => $this->password];
     }
 
-    private function inside(string $path, string $root): bool
-    {
-        $path = strtolower(str_replace('\\', '/', $path));
-        $root = rtrim(strtolower(str_replace('\\', '/', $root)), '/') . '/';
-        return str_starts_with($path, $root);
-    }
 }

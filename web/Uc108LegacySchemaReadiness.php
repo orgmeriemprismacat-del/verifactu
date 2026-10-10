@@ -61,10 +61,29 @@ final class Uc108LegacySchemaReadiness
             $errors[] = 'REVIEW_USUARI_MDL_TYPE';
         }
 
+        // MySQL UNIQUE permits multiple NULL entries, so a raw key cannot
+        // establish course/document uniqueness when either field is nullable.
+        $nullableColumns = [];
+        $unknownNullability = [];
+        foreach (['CURS', 'DNI'] as $field) {
+            $col = $columnData['inscripcions_reptes'][$field] ?? null;
+            if (!is_array($col)) {
+                continue; // Missing-column issue already reported.
+            }
+            $nullable = strtoupper((string) ($col['IS_NULLABLE'] ?? ''));
+            if ($nullable === 'YES') {
+                $nullableColumns[] = $field;
+                $errors[] = 'NULLABLE_IDENTITY_COLUMN:inscripcions_reptes.' . $field;
+            } elseif ($nullable !== 'NO') {
+                $unknownNullability[] = $field;
+                $errors[] = 'UNKNOWN_IDENTITY_NULLABILITY:inscripcions_reptes.' . $field;
+            }
+        }
+
         $indexColumns = [];
         $invalidIndexes = [];
         foreach ($indexes as $row) {
-            if (($row['TABLE_NAME'] ?? null) !== 'inscripcions_reptes' || (int) ($row['NON_UNIQUE'] ?? 1) !== 0) {
+            if (($row['TABLE_NAME'] ?? null) !== 'inscripcions_reptes' || (string) ($row['NON_UNIQUE'] ?? '1') !== '0') {
                 continue;
             }
             if (!isset($row['INDEX_NAME'], $row['SEQ_IN_INDEX'], $row['COLUMN_NAME'])) {
@@ -72,25 +91,35 @@ final class Uc108LegacySchemaReadiness
             }
             $name = (string) $row['INDEX_NAME'];
             $position = (int) $row['SEQ_IN_INDEX'];
-            if ($position <= 0 || !empty($row['SUB_PART'])) {
+            if ($position <= 0 || !empty($row['SUB_PART']) || isset($indexColumns[$name][$position])) {
                 $invalidIndexes[$name] = true;
                 continue;
             }
             $indexColumns[$name][$position] = (string) $row['COLUMN_NAME'];
         }
-        $uniqueCandidate = false;
+        $fullRawIndex = false;
+        $stateScopedIndex = false;
         foreach ($indexColumns as $name => $index) {
             if (isset($invalidIndexes[$name])) {
                 continue;
             }
             ksort($index);
+            if (array_keys($index) !== range(1, count($index))) {
+                continue; // Missing/shifted index component: insufficient metadata.
+            }
             $fields = array_values($index);
-            if ($fields === ['CURS', 'DNI'] || $fields === ['CURS', 'DNI', 'INSC_CURS']) {
-                $uniqueCandidate = true;
+            if ($fields === ['CURS', 'DNI']) {
+                $fullRawIndex = true;
+            } elseif ($fields === ['CURS', 'DNI', 'INSC_CURS']) {
+                // One (CURS,DNI) can still exist in states 0 and 1.
+                $stateScopedIndex = true;
             }
         }
-        if (!$uniqueCandidate) {
+        if (!$fullRawIndex) {
             $errors[] = 'NO_SUPPORTED_UNIQUE_COURSE_DOCUMENT_INDEX';
+            if ($stateScopedIndex) {
+                $errors[] = 'STATE_SCOPED_UNIQUENESS_ONLY';
+            }
         }
 
         // Ni tan sols un índex cru garanteix unicitat de NIF amb punts/guions.
@@ -102,7 +131,11 @@ final class Uc108LegacySchemaReadiness
             'facts' => [
                 'dataInscType' => $dateType ?: null,
                 'usuariMdlType' => $userType ?: null,
-                'hasRawUniqueIndexCandidate' => $uniqueCandidate,
+                'hasRawUniqueIndexCandidate' => $fullRawIndex && $nullableColumns === [] && $unknownNullability === [],
+                'hasStateScopedUniqueIndex' => $stateScopedIndex,
+                'rawCourseDocumentUniqueIndexPresent' => $fullRawIndex,
+                'identityColumnsNullable' => $nullableColumns,
+                'identityColumnsNullabilityUnknown' => $unknownNullability,
                 'checkedTables' => array_keys(self::REQUIRED),
             ],
             'pendingExternal' => [

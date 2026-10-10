@@ -196,3 +196,25 @@ Fitxa 13 i runner backend actualitzat. No confondre els 25 casos amb una prova e
 | GET_LOCK retorna NULL, SQL error o valor invàlid | `reason=UNKNOWN` o excepció de consulta; el probe falla sense falsejar la contenció | Cobertura fake de bind/prepare/execute/fetch/NULL | IMPLEMENTAT, no executat amb MySQL real |
 
 Detall a la fitxa 14. No autoritza cap INSERT.
+
+
+## 17. TAS-03E — proveïdor de validació real read-only controlada (10/10/2026)
+
+| Pas | Nou component | Evidència | Estat |
+|---|---|---|---|
+| Prova controlada de ruta/curs/duplicitat | `web/tools/uc108_mysql_controlled_read_flow_probe.php`; document sintètic aleatori, cinc classes reals | Git blob `5d8deb27912fc586fdce8bd20c6314b9d360ae2a`, PHP 8.4 lint OK, sense ACK exit 2, sense mysqli exit 2 | Eina **PREPARADA**, MySQL real **NO EXECUTAT** |
+| Confirmar lock/COMMIT/release sobre mateix mysqli | `Uc108StrictReadSession` i `Uc108EnrollmentReadCoordinator`, timeout 0 | Output futur limitat a `READ_FLOW_VERIFIED`, `writeAllowed=false`, `productionReady=false` | Proves simulades PASS; MySQL real i DDL pendent |
+| Cutover d'altes idempotents | **Cap INSERT** | Prova no recull dades d'alumnes ni imprimeix identificadors | **NO-GO** |
+
+Detall i instruccions de seguretat a la fitxa 15. No automatitzar el probe dins de CI.
+
+
+## 18. TAS-03E — semàntica d'índex únic i nullabilitat (10/10/2026)
+
+| Gate | Auditoria desenvolupada | Evidència | Resultat |
+|---|---|---|---|
+| Unicitat global de curs+document | `Uc108LegacySchemaReadiness`: `UNIQUE(CURS,DNI)` diferenciat de `UNIQUE(CURS,DNI,INSC_CURS)` | `web/tests/uc108_schema_readiness_test.php`, 26 comprovacions de metadata simulada | `NO_GO` fins DDL i dades reals |
+| Columnes d'identitat nullables | Revisa `IS_NULLABLE` de `CURS` i `DNI`; reporta `NULLABLE_IDENTITY_COLUMN` o `UNKNOWN_IDENTITY_NULLABILITY` | Casos YES, NO i metadata absent | `NO_GO` si nullable o desconegut |
+| Índex únic cru sense format canònic | `hasRawUniqueIndexCandidate` només per índex global cru complet, no nullable | Distingeix `hasStateScopedUniqueIndex` i `rawCourseDocumentUniqueIndexPresent` | Sempre falta unicitat NIF normalitzat, writers i concurrència |
+
+Fitxa 16. No aplicar DDL ni autoritzar INSERT amb les comprovacions de metadades.
