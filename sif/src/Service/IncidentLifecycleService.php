@@ -73,41 +73,28 @@ final class IncidentLifecycleService
             $idempotencyKey,
             $correlationId
         ): array {
-            $result = $this->incidents->openDetailed($db, [
-                'uuid_factura' => $payload['uuid_factura'] ?? null,
-                'uuid_payment' => $payload['uuid_payment'] ?? null,
-                'resource_type' => $payload['resource_type'] ?? null,
-                'resource_id' => $payload['resource_id'] ?? null,
-                'source_type' => $payload['source_type'] ?? 'SIF_PANEL',
-                'source_id' => $payload['source_id'] ?? ($actor['actor_id'] ?? null),
-                'type' => $payload['type'] ?? null,
-                'message' => $payload['message'] ?? null,
-                'severity' => $payload['severity'] ?? 'MEDIUM',
-                'correlation_id' => $correlationId,
-                'idempotency_key' => $idempotencyKey,
-                'reason_code' => $payload['reason_code'] ?? 'MANUAL_OPEN',
-            ]);
-
-            if (!$result['reused']) {
-                $incident = $this->requireIncident($db, (int) $result['incident_id'], true);
-                $this->actions->append($db, [
-                    'incident_id' => (int) $incident['ID'],
-                    'action_type' => 'OPEN',
-                    'previous_status' => null,
-                    'new_status' => 'OPEN',
-                    'severity' => (string) $incident['SEVERITY'],
-                    'assignee_id' => null,
+            return $this->incidents->openDetailedWithJournal(
+                $db,
+                [
+                    'uuid_factura' => $payload['uuid_factura'] ?? null,
+                    'uuid_payment' => $payload['uuid_payment'] ?? null,
+                    'resource_type' => $payload['resource_type'] ?? null,
+                    'resource_id' => $payload['resource_id'] ?? null,
+                    'source_type' => $payload['source_type'] ?? 'SIF_PANEL',
+                    'source_id' => $payload['source_id'] ?? ($actor['actor_id'] ?? null),
+                    'type' => $payload['type'] ?? null,
+                    'message' => $payload['message'] ?? null,
+                    'severity' => $payload['severity'] ?? 'MEDIUM',
+                    'correlation_id' => $correlationId,
+                    'idempotency_key' => $idempotencyKey,
+                    'reason_code' => $payload['reason_code'] ?? 'MANUAL_OPEN',
+                    'evidence' => $payload['evidence'] ?? null,
+                ],
+                [
                     'actor_id' => $actor['actor_id'] ?? null,
                     'actor_role' => $this->primaryRole($actor),
-                    'reason_code' => $payload['reason_code'] ?? 'MANUAL_OPEN',
-                    'details' => $payload['message'] ?? null,
-                    'evidence' => $payload['evidence'] ?? null,
-                    'correlation_id' => $correlationId,
-                    'idempotency_key' => $this->actionKey('OPEN', $idempotencyKey),
-                ]);
-            }
-
-            return $result;
+                ]
+            );
         };
 
         try {

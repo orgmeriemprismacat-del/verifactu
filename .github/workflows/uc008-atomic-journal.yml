@@ -1,0 +1,38 @@
+name: UC-008 atomic incident journal
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Repository/IncidentRepository.php'
+      - 'sif/src/Repository/IncidentActionRepository.php'
+      - 'sif/src/Service/IncidentLifecycleService.php'
+      - 'sif/tests/Integration/IncidentOpenJournalAtomicTest.php'
+      - 'sif/tests/Integration/IncidentConcurrencyTest.php'
+      - 'sif/tests/Support/ConcurrentIncidentWorker.php'
+      - 'sif/tests/run-uc008-atomic-contracts.php'
+      - '.github/workflows/uc008-atomic-journal.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-uc008:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Validate syntax of edited PHP
+        run: |
+          php -l sif/src/Repository/IncidentRepository.php
+          php -l sif/src/Repository/IncidentActionRepository.php
+          php -l sif/src/Service/IncidentLifecycleService.php
+          php -l sif/tests/Integration/IncidentOpenJournalAtomicTest.php
+          php -l sif/tests/Integration/IncidentConcurrencyTest.php
+          php -l sif/tests/Support/ConcurrentIncidentWorker.php
+          php -l sif/tests/run-uc008-atomic-contracts.php
+      - name: No-database UC-008 contracts
+        run: php sif/tests/run-uc008-atomic-contracts.php
