@@ -30,6 +30,7 @@ $relativeFiles = [
     'Unit/ReleaseManifestBuilderTest.php',
     'Unit/ReleaseManifestVerifierTest.php',
     'Unit/RuntimeConfigFingerprintTest.php',
+    'Unit/Uc010MigrationSafetyGuardTest.php',
     'Unit/VersionPanelSessionTest.php',
     'Database/MigrationInfrastructureTest.php',
     'Integration/SifVersionServiceTest.php',

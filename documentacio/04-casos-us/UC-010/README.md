@@ -84,6 +84,12 @@ En aquests documents, **ACTUAL** pot designar una baseline històrica prèvia a 
 - **Exclusivitat entre migradors:** `MigrationRunner::migrate()` utilitza `GET_LOCK` de MySQL, amb nom derivat de `DATABASE()`, i el deixa anar en un `finally`. Si un segon runner intenta migrar el mateix esquema simultàniament, retorna error abans d'aplicar DDL. Tests de dues connexions i d'alliberament després d'una excepció **escrits, però encara sense execució**.
 - **Límit explícit:** el guard i el lock no fan atòmica la DDL de MySQL. Tampoc protegeixen davant de writers que executin SQL fora de `MigrationRunner` ni de canvis a la BD entre el SELECT i el DDL. El [protocol de migracions ja incorporat a main](02-gate-migracions-i-recuperacio-2026-10-09.md), el backup/restore UC-85 i la verificació de la BD continuen sent obligatoris.
 
+## Evidència PHP aïllada de 2026-10-10 (executada)
+
+- [Resultat de 9 proves PDO simulat, blobs verificats i limitacions](03-evidencia-guard-pdo-aillat-2026-10-10.md).
+- Runner nou sense MySQL: `php sif/tests/run-uc010-guard-unit.php`, incorporat a CI i a la suite selectiva. **9 passed / 0 failed**, PHP 8.4.24 local.
+- **No** equival a tests MySQL 8 ni E2E de migració, i no desbloqueja el merge de PR #320.
+
 ## Reconciliació incremental 2026-10-09 (branca candidata)
 
 - Base de reconciliació: `main` SHA `d0bb549aa1d7229ffcc230beca2d1e1fbc651431`; el repositori és actiu, revisar la head SHA abans de merge.
