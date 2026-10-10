@@ -1,6 +1,6 @@
 # UC-69 · Confirmar i congelar dades fiscals abans d'emetre
 
-**Abast del catàleg:** receptor i contacte diferenciats; snapshot validat, identificat i versionat abans d'emetre. **Estat: [DISSENY/PARCIAL].** `InvoicePayloadValidator` i `InvoiceRepository` ja validen i persisteixen dades d'emissió, però no són un procés interactiu de verificació de titularitat, consentiment de receptor, versió de proposta o normalització postal. UC-69 és la decisió prèvia; UC-01 és l'emissió.
+**Abast del catàleg:** receptor i contacte diferenciats; snapshot validat, identificat i versionat abans d'emetre. **Estat: [DISSENY/PARCIAL].** La política fiscal dels cursos PrisMa sí està tancada (`EXEMPT + E1`, article 20.1.9 LIVA); continua parcial el procés interactiu de confirmació del receptor i l'orquestració completa del snapshot comercial. `InvoicePayloadValidator` i `InvoiceRepository` validen/persisteixen dades d'emissió, però no substitueixen la verificació de titularitat, consentiment de receptor, versió de proposta o normalització postal. UC-69 és la decisió prèvia; UC-01 és l'emissió.
 
 ## 1. Contracte i dades de la decisió
 
@@ -10,9 +10,13 @@
 | Receptor i pagador | Separar nom/raó social, NIF/CIF, adreça, país i contacte de lliurament del titular dels diners i de l'alumne. `BILLING_EMAIL` no és identificador de persona ni permís per consultar factura. |
 | Previsualització | Mostrar receptor, línies/preu/tributació i total del snapshot comercial, indicar dades mancants i qui pot aprovar-les. Els imports són del servidor i es validen abans d'emetre; no confiar en el total que retorna el navegador. |
 | Evidència d'acceptació | **DISSENY:** `UUID_OPERATION`, versió/hash del snapshot, qui confirma i amb quin rol, moment, `REQUEST_ID/CORRELATION_ID` i nova acceptació si un camp material canvia. Les migracions `commercial_operation` i `billing_profile_history` contemplen snapshots i versions del perfil fiscal (`UUID_PROFILE_VERSION`, `VERSION_NO`, `BILLING_SNAPSHOT_JSON`, `SNAPSHOT_HASH`, vigència i causa), però no s'ha acreditat el writer/confirmador complet ni el vincle obligatori d'aquesta versió amb cada factura. |
-| Validació PHP existent | `InvoicePayloadValidator::validate()` exigeix `billing.name`, `billing.nif`, sèrie/tipus, totals numèrics i almenys una línia amb imports. **No comprova** que el NIF pertanyi al receptor ni la coherència postal entre país, CP i població. |
+| Validació PHP existent | `InvoicePayloadValidator::validate()` exigeix `billing.name`, `billing.nif`, sèrie/tipus, totals numèrics i almenys una línia amb imports; un bloc `EXEMPT` ha de portar causa d'exempció explícita i no pot portar tipus/quota d'IVA diferents de zero. **No comprova** que el NIF pertanyi al receptor ni la coherència postal entre país, CP i població. |
 | Persistència fiscal existent | `InvoiceService::issueInvoice()` valida payload i crida `InvoiceRepository::createInvoiceGraph()` en transacció: factura, línies, registre `ALTA`, cadena, cua i relacions. `InvoiceRepository::insertInvoice()` grava els camps `BILLING_*` a la factura emesa. |
 | Diners | Confirmar dades **no registra `CHARGE`**. Si `issueInvoice()` rep un bloc `payment` amb ingrés ja acreditat pot registrar-lo; en factura abans de cobrar `InvoiceBeforePaymentPayloadBuilder` prohibeix aquest bloc inicial. |
+
+### Política fiscal confirmada de formació
+
+Quan l'operació és un curs PrisMa dins l'abast acreditat, la confirmació fiscal ha de congelar explícitament `EXEMPT + E1`. No és una dada a recalcular en emetre ni una inferència a partir d'IVA zero. La font canònica és [política fiscal de cursos exempts E1](../01-compliment-aeat/politica-fiscal-cursos-exempts-e1.md).
 
 ### Flux propi i excepcions
 
