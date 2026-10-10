@@ -173,3 +173,40 @@ L'últim diagrama és **arquitectura objectiu, no implementació completa**. El 
 - **Estat**: DOCUMENTAT contrastat en aquest delta; IMPLEMENTAT parcial a main; PROVAT només evidències històriques indicades; VERIFICAT només inventari/codi i refs d'aquest tall; DESPLEGAT **NO VERIFICAT**; entrega funcional **NO-GO**.
 
 **Coordinació**: codis i UML d'UC-001, UC-007, UC-009, UC-055 i UC-074 comparteixen punts d'integració. Aquest PR documental és independent i no altera components executables en ús per altres UC/Codex.
+
+
+## 7. Reconciliació posterior de main — 10/10/2026
+
+**Tall nou:** `main@b0e78ccddde6be4e216fa4e75a60441e480bd65e` (02:29 UTC). La fotografia anterior del document (`d2f361a7...`) es manté com a evidència històrica; el compare entre aquests dos talls revela **15 commits nous** d'UC-001/002/108 però cap canvi als fitxers del nucli SIF UC-005 o worker UC-009. Els DRAFT #366 i #381 continuen sense validar. No confondre aquest tall amb PRODUCCIÓ.
+
+### A005-P01: consulta només lectora i permís de rectificació
+
+A `main` s'ha incorporat una decisió compartida amb UC-001/007: un lector autoritzat pot consultar sense disposar de permís UC-005 ni rebre un token CSRF de rectificació.
+
+- `intranet/alumnes-factura.php` blob `d7af318a797680b39297c0d540463d885069195b`: gate estàtic inicial (503 si falten dependències); pàgina **GET-only** (405 per altres verbs després del gate), autenticació/lectura, decisió separada de rol editor i revalidació de lectura amb rols actualitzats.
+- `intranet/Uc001InvoicePageActorMode.php` blob `588a5a4df7c3758ba3aaf293330009992963f04e`: **només** el 403 de la comprovació secundària d'edició produeix `enabled=false, csrf=''`; altres excepcions fallen tancades. Només un editor autoritzat rep CSRF de 64 hex vàlid.
+- `intranet/Uc001InvoicePageCutoverGate.php` blob `1028d748570546c18d96a06186d7dbfae0301973`: comprova els components de la pàgina i conserva `safe_to_deploy=false`.
+- Segueixen absents de l'overlay `intranet/`: `LegacyInvoiceReadContext.php`, `SifRectificationAccess.php` i `ajax/alumnes/sifRectificarFactura.php`. **Cap cutover ni E2E acreditat.** El JS UC-005 sí que és a `intranet/js/alumnes-factura.js` i està pinat, no duplicar-lo.
+
+```mermaid
+flowchart TD
+  A["UC-001/007: obrir factures"] --> G{"Gate estàtic complet?"}
+  G -- No --> E["503, sense HTML ni token"]
+  G -- Sí --> M{"Mètode GET?"}
+  M -- No --> H["405 Allow GET"]
+  M -- Sí --> L["Sessió + validar permís lectura UC-007"]
+  L --> V{"Consulta autoritzada?"}
+  V -- No --> F["403 sense dades"]
+  V -- Sí --> R["Validar permís edició UC-005"]
+  R --> D{"Resultat?"}
+  D -- "403 editor" --> R0["Mode lector, enabled=false, csrf buit"]
+  D -- "Altres errors" --> E2["Fail-closed"]
+  D -- "Editor" --> T["Generar CSRF 64 hex"]
+  R0 --> RV["Revalidar consulta després de refresh rols"]
+  T --> RV
+  RV --> Q{"Consulta encara autoritzada?"}
+  Q -- No --> F
+  Q -- Sí --> UI["Renderitzar consulta autoritzada en el mode decidit"]
+```
+
+**Evidència i límits:** la UC-001 informa de 21/21 unitàries locals del helper; no són proves del runtime UC-005. Els tests d'integració de la pàgina amb fixtures, MySQL, navegació, accés HTTP real i desplegament segueixen **NO VERIFICATS** aquí. Referència: `documentacio/04-casos-us/UC-001/15-rol-lector-vs-editor-i-get-only-2026-10-10.md`. Aquest és un delta DOCUMENTAL, no un canvi a PHP/JS/SQL.
