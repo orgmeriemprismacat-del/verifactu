@@ -111,4 +111,3 @@ $failed=array_filter($checks,static fn($x)=>!$x[1]);
 foreach($checks as [$name,$pass])echo($pass?'PASS ':'FAIL ').$name."\n";
 echo 'UC-108 strict read session: '.(count($checks)-count($failed)).'/'.count($checks)." checks\n";
 exit($failed?1:0);
-
