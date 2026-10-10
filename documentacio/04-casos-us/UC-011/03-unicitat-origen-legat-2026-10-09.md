@@ -108,3 +108,16 @@ El preflight també compta `historic_invoice_missing_legacy_origin`: factures `H
 **Impacte transversal explícit:** s'ha modificat `sif/src/Database/MigrationRunner.php`, component compartit. El canvi s'aplica només per coincidència exacta del nom del fitxer SQL UC-011, però requereix regressió del migrador de totes les UC amb la suite MySQL abans de qualsevol merge. El gate previ a UC-011 no fa retroactivament transaccionals les migracions d'altres UC que s'hagin executat abans, ni garanteix recuperació automàtica d'un DDL interromput.
 
 **NO-GO:** no executar cap migració amb dades reals sense còpia, preflight net, procediment de recuperació de DDL parcial, `sif_test*` MySQL8 i evidència de revisió. Cap fitxer `original/`, `codi-drive/`, producció ni `main` ha estat modificat en aquest tall.
+
+## Evidència executada del 10/10/2026 — gate i 21 PASS
+
+S'ha construït una còpia **local i aïllada** de cinc fonts exactes de la branca, verificant `git hash-object` abans d'executar: `MigrationRunner.php` `d896ab8be5ddc173bd3e8696d013a5420e3c763b`, `HistoricalInvoiceLegacyCoveragePreflight.php` `4501cb6a259510c1590e53a44774970542340f3b`, `autoload.php` `90a706911186688d3f4e81cdcd3ef137dddadbd8`, migració SQL `60f5281411f27442afe8833560b9d01886fac6db` i tres executors indicats a continuació.
+
+- `run-uc011-preflight-state-tests.php` — SHA `f5d335031d32aab45ce4ba041e74fabac3bf555b`: **9 PASS / 0 FAIL**, inclosa l'absència d'un origen històric.
+- `run-uc011-migration-gate-tests.php` — SHA `50a36b78decf332ebdffc83b12f7661542e73bcf`: **4 PASS / 0 FAIL**. PDO simulat, amb migracions limitades a l'arxiu UC-011 en la còpia local. En tres escenaris el runner no executa el SQL UC-011 ni marca la migració; en un escenari net permet la crida d'execució simulada.
+- `run-uc011-sql-contract-tests.php` — SHA `8ad34181b9b091a317223a5cd0d5a2ed8dffa8e1`: **8 PASS / 0 FAIL**, comprovacions estàtiques de `UNIQUE`, `CHECK`, `LEFT JOIN` i absència d'omissions silencioses.
+- Tots tres executors i els serveis `MigrationRunner` i `HistoricalInvoiceLegacyCoveragePreflight` han passat `php -l` amb PHP 8.4.24; els blobs s'han contrastat amb els SHAs de GitHub.
+
+**Total sense MySQL: 21 PASS / 0 FAIL.** No hi ha cap base real connectada, ni PDO MySQL, ni proves de transaccions, FK, `INSERT...SELECT` en motor real, concurrència o execució del lot de migracions complet. Les **16 proves MySQL** definides a `HistoricalInvoiceLegacyIdentityTest` continuen pendents, i el migrador genèric compartit requereix regressió de totes les UC.
+
+**Risc addicional de concurrència:** el preflight read-only i el `INSERT...SELECT` no són atòmics respecte a mutacions concurrents de factures històriques. La implantació amb dades reals requereix finestra de manteniment o congelació verificable de les escriptures, inventari d'orígens, còpia/pla de recuperació i prova de concurrència. Els `UNIQUE` impedeixen duplicats persistits, però no substitueixen la coordinació del cut-over. **NO-GO PROD.**
