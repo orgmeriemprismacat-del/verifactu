@@ -65,4 +65,3 @@ $failed=array_filter($checks,static fn($t)=>!$t[1]);
 foreach($checks as [$name,$ok])echo ($ok?'PASS ':'FAIL ').$name."\n";
 echo 'UC-108 atomic outcomes: '.(count($checks)-count($failed)).'/'.count($checks)." checks\n";
 exit($failed?1:0);
-
