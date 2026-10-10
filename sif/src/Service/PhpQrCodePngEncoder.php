@@ -34,6 +34,13 @@ final class PhpQrCodePngEncoder implements QrCodePngEncoderInterface
             throw SifException::validation('Invalid QR payload or error-correction level');
         }
 
+        // The AEAT URL builder percent-encodes UTF-8 using RFC3986, so the QR
+        // encoder receives a canonical printable-ASCII URL. Keep this adapter
+        // deliberately narrow instead of relying on legacy raw-byte code paths.
+        if (preg_match('/^[\\x20-\\x7E]+$/D', $payload) !== 1) {
+            throw SifException::validation('QR payload must be an RFC3986 printable-ASCII URL');
+        }
+
         require_once $this->libraryPath;
 
         if (!class_exists('QRencode')) {
