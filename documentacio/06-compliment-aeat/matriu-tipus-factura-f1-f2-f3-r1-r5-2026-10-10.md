@@ -11,6 +11,12 @@
 - RD 1619/2012, articles 6, 7 i 15: https://www.boe.es/eli/es/rd/2012/11/30/1619/
 - La qualificació del tipus no depèn només del signe de la factura: s'ha de determinar segons document d'origen, causa i requisit de factura completa/simplificada.
 
+## Decisió funcional posterior al tall: PR #510
+
+El 10/10/2026 l'entitat ha confirmat que no té supòsits de concurs de creditors i no ofereix rectificació de factures simplificades. Per tant, **R2 i R5 han de ser rebutjades per a noves emissions**. El codi de `main` del tall de sota encara les accepta al validador; la PR [#510](https://github.com/orgmeriemprismacat-del/verifactu/pull/510) és la **correcció proposada**, no un desplegament confirmat. La PR documental #496 no s'ha de fusionar abans de reconciliar #510, perquè el seu smoke espera aquests rebutjos.
+
+**Novetats crítiques:** [cribratge dels 142 casos](matriu-transversal-142-uc-impacte-fiscal-2026-10-10.md) i bateria [S/I AEAT](auditoria-rectificatives-substitucio-diferencies-2026-10-10.md). És una auditoria diferencial de tipologies i dependències, no 142 auditories de PHP/JS/SQL tancades.
+
 ## Matriu de cobertura a main
 
 | Clau | Aplicació funcional a PrisMa | Evidència positiva de codi | Limitació / estat | Decisió |
@@ -19,10 +25,10 @@
 | F2 | Simplificada ordinària o factures sense identificació del destinatari en els supòsits reglamentaris | InvoicePayloadValidator accepta F2 en sèrie A | Exigeix billing.name i billing.nif per a **tots** els tipus, de manera que la via F2 anònima no és funcional; no consta flux simplificat acreditat | Cobertura tècnica parcial; no proclamar F2 desplegat |
 | F3 | Canje d'una simplificada prèviament emesa i declarada, sense anul·lar-la abans | InvoicePayloadValidator rebutja expressament F3; hi ha auditor read-only de TIPUS_FACTURA | No hi ha evidència de BD autoritativa/històric; absència declarada és decisió funcional, no certificació comptable | Fora d'abast 1.0.0 — DEC-AEAT-F3-2026-10-04 |
 | R1 | Art. 80.Uno/Dos/Seis LIVA o error fundat en dret, quan s'apliqui; per exemple reducció posterior de preu | Mappers S/I, sèrie R, flux de rectificació i proves sobre R1 | Criteri fiscal de selecció del reason_code no està restringit pel guard; proves finals AEAT pendents | Flux tècnic disponible, classificació legal pendent d'acreditar |
-| R2 | Concurs de creditors: art. 80.Tres LIVA, quan realment concorri | Validador, mapper i guard accepten R2 | No hi ha prova específica de supòsit jurídic R2 ni control que el reason_code acrediti concurs | Només habilitar després de política i evidència específica |
+| R2 | Concurs de creditors: art. 80.Tres LIVA | Main del tall admet R2 tècnicament | L'entitat confirma que NO aplica; #510 bloqueja la futura emissió i les classificacions | **EXCLOURE** (no activat fins validar PR #510) |
 | R3 | Crèdit incobrable art. 80.Quatre LIVA, si escau a la naturalesa de l'operació | Validador, mapper i guard accepten R3 | No hi ha prova específica d'impagament i tràmits/terminis; morositat operativa no implica automàticament R3 | Només habilitar després de política i evidència específica |
 | R4 | Altres rectificacions i errors de dades no monetàries que afecten la factura | Validador, mapper i guard accepten R4 | Cal distingir correcció de factura, subsanació d'un registre i canvi comercial; mapping del motiu no provat | En abast tècnic; política causa→R4 pendent |
-| R5 | Rectificació d'una factura **simplificada** de qualsevol motiu | Validador i serialitzador AEAT accepten la clau | Hi ha una classe FiscalRectificationTypeCompatibility que rebutja F1→R5 i orígens F2, però **NO està cablejada als camins principals ManualRectificationService/RectificationCommandService revisats**; podria existir una escletxa d'emissió R5 amb origen F1 | NO acreditat; P0 verificar i connectar control runtime |
+| R5 | Rectificació d'una factura **simplificada** | Main del tall admet R5 en la frontera; guard de compatibilitat aïllat, no cablejat | L'entitat NO ofereix el procediment; #510 bloqueja la futura emissió R5; manca validar F2 i les possibles vies bypass | **EXCLOURE** (no activat fins validar PR #510) |
 
 *Les expressions «accepten» i «disponible» descriuen codi present, no un PASS en entorn real.*
 
@@ -53,7 +59,7 @@
 
 **P1 — Política fiscal UC-074:** establir i provar matriu versionada de causa jurídica + document d'origen → tipus AEAT R1/R2/R3/R4/R5. Evitar que un reason_code arbitrari acrediti la categoria fiscal. Integrar només després de revisar PR pendents i dependències d'UC-005.
 
-**P0 — Evitar R5 d'origen improcedent:** connectar el guard de compatibilitat a l'emissió real, amb identificació de tipus d'origen autoritativa, relectura sota bloqueig, rollback davant un mismatch, test HTTP/CLI i control al worker/registre; no basta una classe sense invocacions. Reconciliar amb PR existents UC-005/UC-074/UC-009, sense crear un bypass alternatiu.
+**P0 — Excloure R2/R5:** validar/introduir a main els bloquejos centrals de #510 i impedir bypass de classificació UC-074 i script CLI; conservar mappers AEAT com a definició històrica sense possibilitat d'emetre aquests tipus. Si s'habilités F2 en el futur, cal un procediment coherent amb R5 o una revisió d'abast abans d'emetre-la.
 
 **P1 — F2/R5:** documentar exclusió funcional temporal o desenvolupar conjuntament el flux simplificat complet. El «F2 admès» al contracte no pot etiquetar-se «F2 compliant».
 
