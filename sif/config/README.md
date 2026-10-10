@@ -99,6 +99,10 @@ Per rotar la clau sense exposar-la al repositori: actualitzar variables d'entorn
 
 El generador documental fiscal és server-side i treballa exclusivament a partir del snapshot fiscal immutable verificat abans de renderitzar.
 
+### Decisió de directoris i URL pública (10/10/2026)
+
+La responsable confirma que el runtime privat no és servible per HTTP: només `public/` exposa els endpoints. En PAY-DEV pla, `sif/` al repositori correspon a l'arrel FTP `htdocs/`: `sif/private/` → `htdocs/private/` i `sif/public/` → `htdocs/public/`. **No** crear `htdocs/sif/`, `htdocs/public/public/` ni sortir de l'arrel FTP. Els PDFs, secrets, certificats i evidències privades van a `private/`; els PDFs es lliuren només mitjançant endpoints autoritzats a `public/`, mai amb URL directa. El nom `/public` a una URL no és la prova del DocumentRoot; la matriu de desplegament de [ENVIRONMENTS.md](ENVIRONMENTS.md) ja documenta que PAY-DEV usa `htdocs/public` com a DocumentRoot físic. Verificar separadament TEST, PRE i PROD.
+
 ### Variables
 
 - `SIF_DOCUMENT_ROOT`: directori privat dels PDFs/QR; **fora del document root web** i amb permisos del procés PHP/worker. En desplegaments FTP es pot informar com a ruta relativa a l'arrel del SIF; recomanat a PAY pla: `private/documents` (resolt com a germà de `public/` dins l'arrel FTP).

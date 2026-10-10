@@ -45,6 +45,9 @@ La documentació prèvia descriu `intranet-pre.prisma.cat` amb selecció de rol 
 
 ## Estructura de desplegament PAY
 
+**Decisió de custòdia (10/10/2026):** es manté l'espai privat dins de l'arrel FTP del desplegament i fora de `public/`: en PAY-DEV pla `htdocs/private/documents/` és el destí de `SIF_DOCUMENT_ROOT="private/documents"`, amb secrets a `htdocs/private/config/`. Només els endpoints de `htdocs/public/` són destinats a HTTP. Cap factura fiscal s'ha de copiar a `public/`; l'accés es fa mitjançant l'endpoint autenticat que llegeix i verifica el document privat. La ruta URL `/public` no determina per si mateixa el DocumentRoot del servidor: en PAY-DEV ja consta a continuació el DocumentRoot físic `htdocs/public`, però TEST/PRE/PROD s'han de contrastar individualment. [Runbook PDF/QR/custòdia](../../documentacio/05-bases-de-dades/PAY-PDF-QR-CUSTODIA-FTP-2026-10-10.md).
+
+
 La documentació inicial fixava un desplegament amb `sif/` com a subcarpeta. **PAY-DEV de Comvive utilitza una arrel plana**, confirmada el 10/10/2026: `/furanet/sites/pay-dev.prisma.cat/web/htdocs/public` és el DocumentRoot, i `config/`, `src/`, `private/`, `database/`, `scripts/` són germanes de `public/` dins `htdocs/`. No s'ha d'afegir `htdocs/sif/` ni moure el DocumentRoot.
 
 Correspondència de publicació des del repositori:
