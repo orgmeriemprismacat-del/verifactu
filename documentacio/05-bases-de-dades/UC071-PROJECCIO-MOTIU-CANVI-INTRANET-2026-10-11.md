@@ -1,0 +1,44 @@
+# UC-071 — projecció del motiu de canvi de curs a la INTRANET
+
+Data: 11/10/2026. **Estat: CODI PREPARAT A BRANCA; NO DESPLEGAT NI VALIDAT AMB MYSQL.**
+
+## Continuïtat de l'auditoria de `intra_dev`
+
+- `model_calendaris`, `apartats_` i `calendari_moduls`: excloses del greenfield INTRA, no s'esborra cap taula en una instal·lació parcial ni en producció.
+- `motiu_canvi`: mantenir els camps històrics; les sis columnes de correlació i l'índex UNIQUE nullable `SIF_UUID_EVENT` ja són al greenfield DEV/PRE i a la migració DEV `2026_10_11_000002`.
+- Esquema de nova instal·lació: 15 taules (11 legacy + 4 noves); un DEV antic amb `model_calendaris` pot conservar-ne 16 sense ser automàticament incorrecte.
+- **UC-071, no UC-004:** el canvi de curs ja lliura `reason` a `CourseChangeCommandService`, que el desa al SIF a `course_change_event.REASON`. Aquesta PR només completa el registre administratiu local, sense crear cap nou registre fiscal.
+
+## Codi incorporat en staging
+
+- `intranet/CourseChangeReasonProjector.php`: comprova estat `COMPLETED`, UUID SIF, inscripció origen i destinació, motiu, actor i correlació. Fa INSERT idempotent per UUID, bloqueig/consulta `FOR UPDATE` i compara el payload. Repetir exactament el mateix UUID i contingut reutilitza la fila; reutilitzar-lo amb contingut diferent retorna conflicte, no sobreescriu.
+- `intranet/ajax/alumnes/realitzarCanviCurs_CanviCurs.php`: overlay de l'endpoint legacy, **no substitució desplegada**. Crida la projecció en els tres punts que reben `COMPLETED`: confirmació reutilitzada, resposta de fase econòmica completada i finalització acadèmica reconeguda pel SIF. Mai escriu `motiu_canvi` en `FISCAL_PENDING`, `ECONOMIC_PENDING` o `ACADEMIC_PENDING`.
+- `codi-drive/intranet-actual/` i `original/` **intactes**; els altres includes legacy i connectors de l'endpoint staged s'han de desplegar coordinadament. La carpeta `intranet/` no és una aplicació autònoma.
+- `intranet/tests/run-uc071-course-change-reason-projection.sh`: PHP lint, contracte unitari sense MySQL, comprovació estàtica de les tres sortides i guard d'esquemes.
+
+### Semàntica de l'històric
+
+| Font | Dada / responsabilitat |
+| --- | --- |
+| `sif.course_change_event` | Motiu canònic de canvi, UUID, estat, actor, cronologia i efectes monetaris/fiscals |
+| `intranet.motiu_canvi` | Referència administrativa amb `DETAILS`, `ID_INSC`, `ID_INSC_DESTI`, `ACTOR_ID`, `CORRELATION_ID` i UUID SIF |
+| `ANTIBUG` | Camp legacy `INT NOT NULL` sense taxonomia acreditada: per a **noves projeccions SIF** s'escriu explícitament `0` = «no informat per aquest projector». No és una data. No migrar ni reinterpretar l'històric. |
+| `OCCURRED_AT` | `UTC_TIMESTAMP(6)` en inserir la projecció local **després** de COMPLETED. És moment de registre a INTRANET, **no** timestamp exacte del canvi acadèmic al SIF. L'hora fiscal/de fases segueix al SIF. |
+| `REASON_CODE` | `NULL` si el SIF no proporciona una classificació coneguda; no inventar catàlegs a partir de `TYPE_CANVI` o `TYPE_CANVI2`. |
+
+La integració no introdueix FK física a una BD/host diferent. El mapatge d'actor es conserva com a string; no es força cast a `usuaris.ID`. El motiu administratiu no activa devolucions ni rectificatives. Un canvi de curs no implica automàticament una rectificativa.
+
+### Error després del commit SIF
+
+Si SIF marca el canvi `COMPLETED` però `motiu_canvi` no es pot inserir, l'endpoint staged **no retorna OK**: propaga error i intenta obrir incidència SIF `COURSE_CHANGE_LEGACY_DIVERGENCE` amb motiu `POST_COMPLETION_INTRA_REASON_FAILURE` i UUID/correlació, sense dades personals. És una compensació operativa, **no** rollback transaccional SIF↔INTRA. Tornar a enviar la mateixa intenció amb mateix fingerprint/UUID ha de recuperar la projecció idempotent; si la incidència tampoc es pot informar, cal reconciliació de logs.
+
+## Gates abans d'activar cap endpoint
+
+1. **Només lectura**: executar `intranet/database/diagnostics/2026_10_11_intra_dev_course_change_motiu_preflight_readonly.sql` i inventariar les taules/columnes/índexs físics. Si la BD és parcial, aturar i reconciliar; mai DROP o reimport complet sobre taules presents.
+2. Sobre BD **realment buida**, fer greenfield de 15 taules sense executar migracions 000001/000002. Si ja es va importar una baseline anterior, validar estat exacte i aplicar **únicament** la migració additiva necessària i no aplicada. Un greenfield actual ja conté totes les columnes.
+3. Executar `bash intranet/tests/run-uc071-course-change-reason-projection.sh` en un checkout complet. El test CLI **no** certifica MYSQL, HTTP, autorització ni concurrència.
+4. A MYSQL 8 aïllat comprovar `SHOW CREATE TABLE motiu_canvi`, col·lació `utf8mb4`, UNIQUE `SIF_UUID_EVENT`, i fer proves reals INSERT/repetició/conflicte/rollback. Validar que `ANTIBUG=0` no interfereix amb cap consumidor històric abans d'activar-lo.
+5. En WEB DEV + INTRA DEV + SIF DEV provar confirmació SIF, fase econòmica, finalització acadèmica i reintent; permisos/CSRF, parelles de cursos, dos actors diferents, canvis simultanis, efectes monetaris i incidències per fallada d'INTRA. Verificar que hi ha **una fila per UUID** i no hi ha factures ni moviments creats per l'històric.
+6. Coordinar el cutover del fitxer AJAX staged amb la resta de dependències legacy i la configuració d'entorns. **No desplegar només aquest overlay** ni encendre el flag per les proves estàtiques.
+
+**NO-GO actual:** cap prova real MySQL, PHP/HTTP remot, concurrència o efecte de l'endpoint desplegat; no hi ha evidència que les migracions estiguin aplicades al host. Aquest dossier registra codi i proves proposades, no un PASS d'operació en producció.
