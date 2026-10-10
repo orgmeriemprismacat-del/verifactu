@@ -38,3 +38,18 @@ Casos: una fila autoritzada, cap fila, rol buit, duplicat idèntic, duplicat con
 Abans de merge/desplegament: validar si `apartats.URL` és únic realment, identificar duplicats en preproducció, executar test original + nou sobre checkout real, CI, MySQL, sessió, HTTP 401/403/503, autorització a nivell de factura i regressions contra altres UC. Si existeixen duplicats legítims, aclarir model de polítiques abans d'activar el gate. No hi ha cap comprovació de producció ni desplegament d'aquest lot.
 
 **Veredicte:** canvi acotat preparat per revisió en PR draft. **NO-GO de cutover i de lliurament funcional UC-007.**
+
+## Reauditoria 10/10 — compatibilitat efectiva amb MySQLi i nou main
+
+Després del primer lot s'ha detectat un defecte anterior també en `main` de la PR #339: `LegacyInvoiceReadAuthorization::assertCanView()` cridava `$stmt->num_rows()`, **mètode inexistent de `mysqli_stmt`**; l'API real exigeix la propietat `$stmt->num_rows` després de `store_result()`. Els dos fakes històrics ocultaven l'error perquè implementaven el mètode inventat. Aquest lot el corregeix i canvia els dos tests a **propietat pública num_rows**, calculada a `store_result()`, per imitar MySQLi.
+
+### Prova local exacta sobre els fitxers de la PR
+
+- PHP CLI **8.4.24**, amb fitxers copiats al banc de proves amb **blobs Git identics**.
+- `bash intranet/tests/run-uc007-read-boundary.sh`: **10/10** en el test històric + **5/5** en duplicats, **15/15 PASS**; `php -l` dels tres PHP **PASS**.
+- Hashes de la correcció: classe `a3b88a836e5799ef581e4667abfab29532283acc`, test inicial adaptat `ba228c541446bdbdb5e70527e75efea589a859d1`, regressió duplicats `98185ec58e44f832cce00cfe1a93a774ea106750`, runner `4d5ba863645095c0e0ffcb2c2e69fc19096e498a`.
+- **Límit essencial:** el PHP CLI local **no disposa de l'extensió `mysqli`**. Aquestes proves validen la classe real amb fakes més fidels, **no una connexió MySQLi real ni una base de dades**. La política d'unicitat `apartats.URL` tampoc s'ha confirmat a dades reals.
+- `main` ha avançat al commit `b0e78ccddde6be4e216fa4e75a60441e480bd65e`. [PR #423](https://github.com/orgmeriemprismacat-del/verifactu/pull/423) d'UC-001 ja fusionada modifica `intranet/alumnes-factura.php`: GET-only, mode lector separat d'UC-005 i revalidació del dret de lectura. **És consumidor potencial de la classe corregida**; cal mantenir la compatibilitat de les autoritzacions i executar la prova real conjunta abans de merge.
+- La candidata de [PR #301](https://github.com/orgmeriemprismacat-del/verifactu/pull/301), no fusionada, s'ha executat separadament en PHP CLI 8.4.24: els 4 blobs originals (classe `9b684ed9da47c893265ac65fc1ebaf107f480f27`, test `879aece6581b21d3a85f2a9f63e293df89d88587`, `SifException` `666b776e462322f5112b52908a178e9a026cc979` i `Assert` `d0d2e652fd7129cc9009d9fd1091e0ef1230721f`) coincideixen amb el banc de proves; **5/5 mètodes unit PASS**, sense MySQL/HTTP. Aquesta evidència **no aprova** encara el merge de #301.
+
+**Revisió de control:** no fer merge ni desplegar només per aquests PASS; comprovar `apartats.URL` i connexió MySQLi real, la revocació de rols i integració del lector UC-001 abans de publicar.
