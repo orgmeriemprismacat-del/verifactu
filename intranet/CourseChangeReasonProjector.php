@@ -91,7 +91,9 @@ final class CourseChangeReasonProjector
         // Zero means "not populated by this SIF projection", not a date or code.
         $legacyAntibug = 0;
 
-        $db->begin_transaction();
+        if (!$db->begin_transaction()) {
+            throw new RuntimeException('Cannot begin course change reason projection transaction');
+        }
         try {
             $stmt = $db->prepare(
                 'INSERT INTO motiu_canvi
@@ -115,7 +117,9 @@ final class CourseChangeReasonProjector
                     $correlation,
                     $reasonCode
                 );
-                $stmt->execute();
+                if (!$stmt->execute()) {
+                    throw new RuntimeException('Cannot insert or reuse course change reason');
+                }
             } finally {
                 $stmt->close();
             }
@@ -129,7 +133,9 @@ final class CourseChangeReasonProjector
             }
             try {
                 $stmt->bind_param('s', $uuid);
-                $stmt->execute();
+                if (!$stmt->execute()) {
+                    throw new RuntimeException('Cannot load course change reason');
+                }
                 $stmt->bind_result($id, $dbSource, $dbTarget, $dbReason, $dbActor, $dbCorrelation, $dbReasonCode);
                 if (!$stmt->fetch()) {
                     throw new RuntimeException('Missing course change history after insert');
@@ -144,7 +150,9 @@ final class CourseChangeReasonProjector
                 || $dbReasonCode !== $reasonCode) {
                 throw new DomainException('SIF event UUID already belongs to a different administrative payload');
             }
-            $db->commit();
+            if (!$db->commit()) {
+                throw new RuntimeException('Cannot commit course change reason projection');
+            }
             return (int) $id;
         } catch (Throwable $e) {
             $db->rollback();
