@@ -9,9 +9,10 @@
 3. [UML parcials recontrastats per endpoint/acció i arquitectura FINAL](02-uml-contrastats.md).
 4. [Proves, riscos, evidències, criteris d'acceptació](03-proves-evidencies-i-bloquejos.md).
 5. [A111-03 — bloqueig P0 de l'ordre de mutació legacy, SMTP i projecció SIF (NO-GO)](05-bloqueig-secretaria-smtp-sif-2026-10-09.md).
-9. [A111-03 — journal durable de decisió i checkpoints legacy/SIF/outbox (candidat NO-GO)](09-journal-durable-secretaria-2026-10-09.md).
 7. [A111-03 — lector de validació sobre BD WEB, d'acord amb la connexió del writer](07-lector-validacio-bd-web-2026-10-09.md).
+9. [A111-03 — journal durable de decisió i checkpoints legacy/SIF/outbox (candidat NO-GO)](09-journal-durable-secretaria-2026-10-09.md).
 10. [A111-03 — gate abans del claim SMTP, vinculat al journal de decisions (candidat NO-GO)](10-preclaim-journal-gate-2026-10-09.md).
+11. [Evidència real PHP 8.4 — 10/10 proves pures PASS, MySQL i SMTP NO-GO](11-evidencia-proves-pures-php-2026-10-10.md).
 
 ## Procedència i documentació històrica preservada
 
