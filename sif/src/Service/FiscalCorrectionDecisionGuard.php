@@ -31,8 +31,8 @@ final class FiscalCorrectionDecisionGuard
         }
 
         $invoiceType = strtoupper(trim((string) ($classification['invoice_type'] ?? '')));
-        if (!in_array($invoiceType, ['R1', 'R2', 'R3', 'R4', 'R5'], true)) {
-            throw SifException::validation('UC-74 rectification requires invoice_type R1-R5');
+        if (!in_array($invoiceType, ['R1', 'R3', 'R4'], true)) {
+            throw SifException::validation('UC-74 rectification requires an in-scope invoice_type: R1, R3 or R4');
         }
 
         $classifiedMode = strtoupper(trim((string) ($classification['rectification_mode'] ?? '')));
