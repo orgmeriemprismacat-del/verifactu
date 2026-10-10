@@ -77,4 +77,74 @@ final class Uc002VerifiedReceiptAliasAtomicityTest
             (string) $db->query('SELECT RECEIPT_KEY FROM payment_external_receipt_claim')->fetchColumn()
         );
     }
+    public function testFailedAuditHookRollsBackNewAliasEvenWhenCallerCommits(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC002|ALIAS-HOOK|INVOICE',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+        $service = RegisterPaymentTest::paymentServiceFor($db);
+        $invoiceId = (string) $invoice['uuid_factura'];
+        $base = [
+            'movement_type' => 'CHARGE',
+            'method' => 'MANUAL',
+            'source_channel' => 'INTRANET',
+            'movement_date' => '2026-06-02 10:00:00',
+            'provider_ref' => 'PSP-ALIAS-HOOK-001',
+            'amount' => '60.00',
+            'allocations' => [[
+                'uuid_factura' => $invoiceId,
+                'amount' => '60.00',
+                'allocation_type' => 'INVOICE_PAYMENT',
+            ]],
+        ];
+
+        $first = $service->registerPayment([
+            'idempotency_key' => 'UC002|ALIAS-HOOK|FIRST',
+        ] + $base);
+        Assert::same(true, $first['ok']);
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM payment_external_receipt_claim'
+        )->fetchColumn());
+
+        $db->beginTransaction();
+        try {
+            Assert::throws(
+                \RuntimeException::class,
+                static fn () => $service->registerPaymentInTransaction(
+                    $db,
+                    [
+                        'idempotency_key' => 'UC002|ALIAS-HOOK|REUSE',
+                        'reference' => 'BANK-ALIAS-MUST-ROLLBACK',
+                    ] + $base,
+                    static function (): void {
+                        throw new \RuntimeException('Auditoria interrompuda');
+                    }
+                )
+            );
+            Assert::same(true, $db->inTransaction());
+            $db->commit();
+        } finally {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+        }
+
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM payment_transaction'
+        )->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM payment_external_receipt_claim'
+        )->fetchColumn());
+        Assert::same(
+            'PROVIDER_REF|PSP-ALIAS-HOOK-001',
+            (string) $db->query(
+                'SELECT RECEIPT_KEY FROM payment_external_receipt_claim'
+            )->fetchColumn()
+        );
+    }
+
 }
