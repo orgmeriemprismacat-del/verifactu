@@ -9,7 +9,7 @@ Aquest és un **delta de l'auditoria**, no una segona fitxa ni una duplicació d
 | Peça | Estat GitHub consultat | Acció d'aquesta revisió |
 |---|---|---|
 | #247 — F-118: una factura/IDPAG i cobraments parcials | MERGED, codi a main | Reutilitzar, no copiar #232 |
-| #394 — fitxa, comparativa, UML P01–P11, gates | OPEN/DRAFT, 4 fitxers nous; el 10/10 estava 64 commits per darrere de main en un tall anterior | Rebase/revisió independent, no replicar-los aquí |
+| #394 — fitxa, comparativa, UML P01–P11, gates | MERGED a main (squash `3cae9e97580c25700bf74fac7b9973e6b81c4fe0`); quatre documents vigents de traçabilitat/UML encara amb gates de QA oberts | Reutilitzar documents incorporats a main, no replicar-los aquí |
 | #407 — `GroupPaymentAllocationPlanner` i 14 proves declarades/executades a l'avanç anterior | OPEN/DRAFT, 3 fitxers nous; també divergent de main | No integrar al worker ni al ledger sense acord comercial i transaccional |
 | #215 — UC-002, `PaymentEnrollmentFundAllocationService`, `EnrollmentFundMovementRepository`, `PaymentService` | OPEN/DRAFT | Contracte i persistència comuns: primer reconciliar-los |
 | #234 — UC-016A/B i el seu allocator antic | OPEN/DRAFT, apilada sobre #210 | No merge massiu: allocator antic exigeix payment = factura |
