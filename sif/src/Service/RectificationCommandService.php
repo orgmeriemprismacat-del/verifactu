@@ -244,6 +244,19 @@ final class RectificationCommandService
         $originalAeat = $this->originalAeatSnapshot($this->db, $invoice, false);
         $payload = $this->builder->forOriginalInvoice($invoice, $input, $originalAeat);
 
+        // UC-005 currently rectifies F1 only. For substitution (AEAT S option 1),
+        // the amount is the CORRECTED FINAL invoice amount, never a negative refund
+        // or reversal delta from a cancellation workflow. A negative final total
+        // requires a separately approved fiscal profile not supported by UC-005.
+        if (
+            $decision['rectification_mode'] === 'SUBSTITUCIO'
+            && str_starts_with((string) $payload['totals']['total'], '-')
+        ) {
+            throw SifException::validation(
+                'UC-005 substitution S requires the corrected final total, not a negative delta'
+            );
+        }
+
         return [
             'invoice' => $invoice,
             'input' => $input,
