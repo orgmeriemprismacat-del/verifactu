@@ -40,7 +40,7 @@ def inspect(path: str, target: str, count: int, excluded: set[str]) -> list[str]
                  "uq_motiu_canvi_sif_event"}
         if any(term not in sql for term in trace):
             errors.append("course-change reason traceability is incomplete")
-        if len(re.findall(r"\\bFOREIGN KEY \\(", sql)) != 7:
+        if len(re.findall(r"\bFOREIGN KEY \(", sql)) != 7:
             errors.append("expected 7 intranet foreign keys")
     if excluded.intersection(create_names):
         errors.append(f"obsolete CREATE {sorted(excluded.intersection(create_names))}")
