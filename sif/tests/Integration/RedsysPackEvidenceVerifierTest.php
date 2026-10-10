@@ -47,6 +47,8 @@ final class RedsysPackEvidenceVerifierTest
         Assert::same(true, $evidence['checks']['commercial_operation_linked']);
         Assert::same(true, $evidence['checks']['commercial_lines_complete']);
         Assert::same(true, $evidence['checks']['commercial_line_amount_matches_invoice']);
+        Assert::same(true, $evidence['checks']['payment_identity_matches']);
+        Assert::same(true, $evidence['checks']['relation_idpags_match']);
 
         $encoded = json_encode($evidence);
         Assert::same(false, str_contains((string) $encoded, 'maria@example.test'));
@@ -124,6 +126,49 @@ final class RedsysPackEvidenceVerifierTest
             true,
             in_array('commercial_line_amount_matches_invoice', $evidence['failed'], true)
         );
+    }
+
+    public function testFailsClosedWhenPaymentIdpagDiffersFromIntent(): void
+    {
+        [$db, $legacy] = $this->completeEvidence();
+
+        $stmt = $db->prepare(
+            'UPDATE payment_transaction SET IDPAG = ? WHERE DS_ORDER = ?'
+        );
+        $stmt->execute([911, '9100EVID001']);
+        Assert::same(1, $stmt->rowCount());
+
+        $evidence = (new RedsysPackEvidenceVerifier())->verify(
+            $db,
+            $legacy,
+            '9100EVID001'
+        );
+
+        Assert::same(false, $evidence['ok']);
+        Assert::same(false, $evidence['checks']['payment_identity_matches']);
+        Assert::same(true, in_array('payment_identity_matches', $evidence['failed'], true));
+    }
+
+    public function testFailsClosedWhenPackRelationIdpagDiffersFromIntent(): void
+    {
+        [$db, $legacy] = $this->completeEvidence();
+
+        $stmt = $db->prepare(
+            "UPDATE fact_rels SET IDPAG = ?
+             WHERE SOURCE_TYPE = 'PACK' AND DS_ORDER = ?"
+        );
+        $stmt->execute([911, '9100EVID001']);
+        Assert::same(1, $stmt->rowCount());
+
+        $evidence = (new RedsysPackEvidenceVerifier())->verify(
+            $db,
+            $legacy,
+            '9100EVID001'
+        );
+
+        Assert::same(false, $evidence['ok']);
+        Assert::same(false, $evidence['checks']['relation_idpags_match']);
+        Assert::same(true, in_array('relation_idpags_match', $evidence['failed'], true));
     }
 
     public function testFailsClosedWhenPackOutboxEvidenceIsMissing(): void
