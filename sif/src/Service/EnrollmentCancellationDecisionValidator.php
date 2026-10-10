@@ -160,10 +160,17 @@ final class EnrollmentCancellationDecisionValidator
                 'Issued invoice requires UC-74 evidence before declaring no fiscal effect'
             );
         }
-        if ($fiscal === 'RECTIFICATION_COMPLETED' && $rectifyingInvoice === '') {
-            throw SifException::validation(
-                'Rectification completion requires rectifying invoice UUID'
-            );
+        if ($fiscal === 'RECTIFICATION_COMPLETED') {
+            if ($rectifyingInvoice === '') {
+                throw SifException::validation(
+                    'Rectification completion requires rectifying invoice UUID'
+                );
+            }
+            if ($classificationEvent === '') {
+                throw SifException::validation(
+                    'Rectification completion requires approved UC-74 classification event UUID'
+                );
+            }
         }
         if ($fiscal === 'PENDING' && $fiscalReason === '') {
             throw SifException::validation('Pending fiscal decision requires a reason');
