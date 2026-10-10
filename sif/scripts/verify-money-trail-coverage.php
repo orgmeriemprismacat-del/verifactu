@@ -1,0 +1,176 @@
+<?php
+
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/src/autoload.php';
+
+use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Service\MoneyTrailCoveragePolicy;
+
+/**
+ * Read-only audit of SIF DB direct money coverage.
+ * Supports single payment (--payment=UUID) or bounded latest N (--limit=N).
+ * Running it does not prove actual bank settlement or a complete root-fund DAG.
+ */
+if (PHP_SAPI !== 'cli') {
+    fwrite(STDERR, "CLI only; never expose this audit as a public HTTP endpoint.\n");
+    exit(2);
+}
+
+$config = require dirname(__DIR__) . '/config/sif.php';
+$env = strtolower(trim((string) ($config['env'] ?? '')));
+if (!in_array($env, ['development', 'dev', 'test', 'testing', 'pre', 'preproduction'], true)) {
+    fwrite(STDERR, "Refusing money-trail audit outside dev/test/pre.\n");
+    exit(2);
+}
+
+$limit = 100;
+$paymentUuid = null;
+foreach (array_slice($argv, 1) as $arg) {
+    if (str_starts_with($arg, '--payment=')) {
+        $paymentUuid = trim(substr($arg, strlen('--payment=')));
+        if ($paymentUuid === '' || strlen($paymentUuid) > 40
+            || preg_match('/^[A-Za-z0-9-]+$/D', $paymentUuid) !== 1
+        ) {
+            fwrite(STDERR, "Invalid payment UUID.\n");
+            exit(2);
+        }
+    } elseif (str_starts_with($arg, '--limit=')) {
+        $raw = substr($arg, strlen('--limit='));
+        if (preg_match('/^[1-9][0-9]{0,3}$/D', $raw) !== 1
+            || (int) $raw > 500
+        ) {
+            fwrite(STDERR, "Limit must be 1..500.\n");
+            exit(2);
+        }
+        $limit = (int) $raw;
+    } else {
+        fwrite(STDERR, "Usage: php verify-money-trail-coverage.php [--payment=UUID] [--limit=100]\n");
+        exit(2);
+    }
+}
+
+try {
+    $db = ConnectionFactory::make($config);
+    $actualDb = (string) $db->query('SELECT DATABASE()')->fetchColumn();
+    if (!preg_match('/^sif_(?:dev|test|pre)(?:_[a-z0-9_]+)?$/D', $actualDb)) {
+        throw new RuntimeException('Refusing to audit unexpected SIF database');
+    }
+
+    $hasProvenance = $db->query(
+        "SELECT COUNT(*) FROM information_schema.TABLES
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = 'enrollment_fund_movement_provenance'"
+    )->fetchColumn() > 0;
+
+    if ($paymentUuid !== null) {
+        $query = $db->prepare(
+            'SELECT UUID_PAYMENT, TIPUS_MOVIMENT, ESTAT, IMPORT, METODE,
+                    DATA_MOVIMENT
+             FROM payment_transaction WHERE UUID_PAYMENT = ?'
+        );
+        $query->execute([$paymentUuid]);
+    } else {
+        $query = $db->prepare(
+            'SELECT UUID_PAYMENT, TIPUS_MOVIMENT, ESTAT, IMPORT, METODE,
+                    DATA_MOVIMENT
+             FROM payment_transaction
+             ORDER BY DATA_MOVIMENT DESC, UUID_PAYMENT DESC
+             LIMIT ?'
+        );
+        $query->bindValue(1, $limit + 1, PDO::PARAM_INT);
+        $query->execute();
+    }
+    $payments = $query->fetchAll(PDO::FETCH_ASSOC);
+    $hasMore = $paymentUuid === null && count($payments) > $limit;
+    if ($hasMore) {
+        $payments = array_slice($payments, 0, $limit);
+    }
+
+    $invoiceStmt = $db->prepare(
+        'SELECT UUID_PAYMENT, UUID_FACTURA, IMPORT_ASSIGNAT, TIPUS_ASSIGNACIO
+         FROM payment_allocation WHERE UUID_PAYMENT = ? ORDER BY ID'
+    );
+    $fundStmt = $db->prepare(
+        'SELECT UUID_MOVEMENT, UUID_PAYMENT, MOVEMENT_TYPE, IMPORT,
+                ID_INSC_ORIGEN, ID_INSC_DESTI, UUID_CREDIT, CORRELATION_ID
+         FROM enrollment_fund_movement WHERE UUID_PAYMENT = ? ORDER BY ID'
+    );
+
+    $policy = new MoneyTrailCoveragePolicy();
+    $results = [];
+    $issueCounts = [];
+    foreach ($payments as $payment) {
+        $uuid = (string) $payment['UUID_PAYMENT'];
+        $invoiceStmt->execute([$uuid]);
+        $allocations = $invoiceStmt->fetchAll(PDO::FETCH_ASSOC);
+        $fundStmt->execute([$uuid]);
+        $fundMovements = $fundStmt->fetchAll(PDO::FETCH_ASSOC);
+        $check = $policy->inspect($payment, $allocations, $fundMovements);
+        foreach ($check['issues'] as $issue) {
+            $issueCounts[$issue] = ($issueCounts[$issue] ?? 0) + 1;
+        }
+        $results[] = $check;
+    }
+    ksort($issueCounts);
+
+    $provenanceIssues = [];
+    if ($hasProvenance) {
+        // The full DAG is not validated by this query. This catches only
+        // missing or amount-mismatched immediate CONSUMES edges.
+        $sql =
+            "SELECT m.UUID_MOVEMENT, m.MOVEMENT_TYPE, m.IMPORT,
+                    COALESCE(SUM(p.IMPORT), 0) AS PROVENANCE_AMOUNT
+             FROM enrollment_fund_movement m
+             LEFT JOIN enrollment_fund_movement_provenance p
+               ON p.UUID_MOVEMENT = m.UUID_MOVEMENT
+              AND p.RELATION_TYPE = 'CONSUMES'
+             WHERE m.MOVEMENT_TYPE IN (
+                 'INTERNAL_TRANSFER', 'REFUND_EXIT',
+                 'CREDIT_CREATE', 'NON_RETURN_EXIT'
+             )
+             GROUP BY m.UUID_MOVEMENT, m.MOVEMENT_TYPE, m.IMPORT
+             HAVING m.IMPORT <> COALESCE(SUM(p.IMPORT), 0)
+             LIMIT 101";
+        $provenanceIssues = $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    $ok = $paymentUuid !== null
+        ? ($results !== [] && $issueCounts === [] && $hasProvenance
+            && $provenanceIssues === [])
+        : (!$hasMore && $issueCounts === [] && $hasProvenance
+            && $provenanceIssues === []);
+
+    $output = [
+        'ok' => $ok,
+        'evidence_type' => 'READ_ONLY_MONEY_TRAIL_COVERAGE_PARTIAL',
+        'environment' => $env,
+        'database' => $actualDb,
+        'payment_selector' => $paymentUuid,
+        'payments_examined' => count($results),
+        'has_more_unexamined_payments' => $hasMore,
+        'provenance_table_present' => $hasProvenance,
+        'immediate_provenance_amount_mismatches' => count($provenanceIssues),
+        'immediate_provenance_sample' => array_slice($provenanceIssues, 0, 20),
+        'issues_by_code' => $issueCounts,
+        'results' => $results,
+        'NOT_VERIFIED' => [
+            'bank_provider_settlement',
+            'all_source_payment_lots_through_multi_hop_transfers',
+            'legacy_unrecorded_external_receipts',
+            'authorization_and_holder_identity',
+            'full_database_when_has_more_unexamined_payments',
+        ],
+    ];
+
+    echo json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES
+        | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), PHP_EOL;
+    exit($ok ? 0 : 1);
+} catch (Throwable $error) {
+    fwrite(STDERR, json_encode([
+        'ok' => false,
+        'evidence_type' => 'READ_ONLY_MONEY_TRAIL_COVERAGE_PARTIAL',
+        'error' => $error->getMessage(),
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL);
+    exit(1);
+}
