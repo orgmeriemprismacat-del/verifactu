@@ -105,6 +105,13 @@ flowchart LR
     F --> G[Resposta i UI]
 ```
 
+### Consumidors AEAT i dades històriques detectats en el segon contrast
+
+- `sif/src/Service/FiscalQueueProcessor.php` (blob a main `5cd09251533c67eee9ba0c6ab87fa4e79abbe214`) invoca `IncidentRepository::openDetailed()` a les línies **353, 379, 432 i 492**. Per tant, la correcció de #358 **no converteix per si sola tots els productors AEAT a journal atòmic**; aquestes crides necessiten una PR específica reconciliada amb les UC-005/009 i el worker AEAT candidat [#381](https://github.com/orgmeriemprismacat-del/verifactu/pull/381). **No s'ha modificat el worker** per evitar col·lisions transversals.
+- `sif/src/Service/FiscalDocumentJobProcessor.php` (blob `0660a0f10789e2465d7e2fcefc2d18bd2607801b`) usa `openDetailed()` a la línia **203**, que ja disposa de candidata #402.
+- `sif/src/Service/RedsysCallbackWorker.php` (blob `122f305eec4303619ad53d0a647b07c201e9b409`) usa `openDetailed()` a la línia **76**, amb les candidates alternatives #401/#416.
+- L'API candidata `openDetailedWithJournal()` de #358 afegeix `OPEN` només quan `reused=false`. **No genera un journal retrospectiu** per a una capçalera preexistent que hagués estat creada sense `OPEN`. Cal un inventari SQL de capçaleres sense acció inicial i una decisió d'auditoria/migració diferenciada: no inventar registres històrics ni reobrir incidències automàticament.
+
 ## 6. CI observada i proves pendents
 
 Consulta de check-runs al SHA corresponent: `main@d2f361a` 2 checks fallits (`uc111-tests`, `check-original`); #358 8 fallits; #373 8 fallits; #315 2 fallits; #416 4 fallits. La consulta de passos retornà `steps=[]` en exemples de #358, #373, #416 i main. **No s'ha pogut acreditar en aquests resultats que les suites PHP hagin arribat a executar-se**; no assignar un FAIL funcional específic ni un PASS. Cal diagnosticar el runner i inspeccionar logs abans d'atribuir-ne la causa.
