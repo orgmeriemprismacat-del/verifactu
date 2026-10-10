@@ -4,7 +4,7 @@ require dirname(__DIR__) . '/src/autoload.php';
 require dirname(__DIR__) . '/config/load-runtime-secrets.php';
 
 use Prisma\Sif\Service\AeatInvoiceQrUrlBuilder;
-use Prisma\Sif\Service\DompdfPdfEngine;
+use Prisma\Sif\Service\PdfEngineFactory;
 use Prisma\Sif\Service\PrivateDocumentStore;
 use Prisma\Sif\Service\PrivateDocumentWriter;
 use Prisma\Sif\Service\QrCodePngEncoderFactory;
@@ -33,7 +33,7 @@ try {
         new ZbarCliQrDecoder(
             (string) ($documents['zbarimg_binary'] ?? '/usr/bin/zbarimg')
         ),
-        new DompdfPdfEngine(($documents['dompdf_autoload'] ?? '') ?: null),
+        PdfEngineFactory::fromConfig($documents),
         new PrivateDocumentWriter($storageRoot, $maxBytes),
         new PrivateDocumentStore($storageRoot, $maxBytes),
         (string) ($issuer['nif'] ?? ''),
