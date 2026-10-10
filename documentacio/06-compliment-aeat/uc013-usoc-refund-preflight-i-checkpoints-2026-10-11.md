@@ -11,14 +11,15 @@ USOC pot compartir una `ID_INSC` entre **dues factures i dos pagadors**. Un sald
 1. UC-013 verifica actor, sol·licitud, dues factures i dues decisions fiscals/econòmiques.
 2. `UsocCancellationRefundPreflightService::assertReady` agrupa només els pagadors que han sol·licitat `REFUND`.
 3. En **una transacció de preflight** reconcilia les assignacions confirmades de la factura de cada pagador al ledger de l'inscripció, usant `EnrollmentCancellationFundReconciliationService`. És materialització d'atribució existent, **no un cobrament nou**.
-4. Cada devolució ha de trobar, a la **seva pròpia factura**, prou lots `EXTERNAL_ALLOCATION` no revertits, descomptant les arestes `CONSUMES` actives. Si el lot és insuficient, error **abans de la primera nova rectificativa**. El control de preflight no substitueix els locks transaccionals de #545 quan realment s'escriu el `REFUND_EXIT`.
+4. Abans de conciliar el ledger, el preflight valida també el payload econòmic (clau, import, assignació, referència, banc i data estricta) de tots dos pagadors, evitant emetre una R si el segon refund ja era invàlid. Cada devolució ha de trobar, a la **seva pròpia factura**, prou lots `EXTERNAL_ALLOCATION` no revertits, descomptant les arestes `CONSUMES` actives. Si el lot és insuficient, error **abans de la primera nova rectificativa**. El control de preflight no substitueix els locks transaccionals de #545 quan realment s'escriu el `REFUND_EXIT`.
 5. `executePayer` envia `source_enrollment_id` i una correlació estable a `ManualRefundService`, que crea `payment_transaction(REFUND)` + `enrollment_fund_movement(REFUND_EXIT)` en una transacció PDO. La font de la devolució es torna a validar al writer.
-6. Si falla un pas d'un pagador després d'altres commits, la petició queda `REVIEW_REQUIRED`, amb rol fallit i els UUID dels pagadors ja completats; no es retorna `COMPLETED` ni es repeteix automàticament el primer pas. L'operació requereix una recuperació manual o una futura saga amb etapes per rol.
+6. Si falla un pas d'un pagador després d'altres commits, la petició queda `REVIEW_REQUIRED`, amb rol fallit i `payer_progress` per pagador, inclosa la R del **mateix pagador que falla després d'emetre-la**; no es retorna `COMPLETED` ni es repeteix automàticament el primer pas. L'operació requereix una recuperació manual o una futura saga amb etapes per rol.
 
 ## Proves incorporades (no executades en MySQL)
 
 * Cas inicial 75€ alumne / 25€ factura entitat amb 10€ cobrats: s'esperen 2 `EXTERNAL_ALLOCATION`, 2 `REFUND_EXIT` i dues arestes `CONSUMES` on factura origen=destí, sense duplicats en reintent.
 * A→B després d'usar 10€ dels 75€ de l'alumne: el preflight ha de denegar el refund íntegre d'alumne **abans de generar cap R**; el `CHARGE` continua existint, però el lot disponible ja és menor.
+* Si el refund del segon pagador té una referència massa llarga, error 422 abans de cap rectificativa o devolució.
 * Si la segona factura té un snapshot fiscal incoherent després que s'hagi finalitzat l'operació de l'alumne, el procés ha de quedar `REVIEW_REQUIRED`, amb constància de la rectificativa i el refund de l'alumne, no `COMPLETED` ni reexecució cega.
 
 ## Limitacions explícites
@@ -38,3 +39,7 @@ USOC pot compartir una `ID_INSC` entre **dues factures i dos pagadors**. Un sald
 4. Evidència d'execució amb SHA i resultat abans d'habilitar qualsevol despliegue.
 
 **Conclusió:** el nou preflight i la propagació d'`ID_INSC` corregeixen la frontera econòmica de l'orquestrador, però el procés complet continua **NO-GO** fins a runtime, conciliació externa i política de recuperació aprovada.
+
+## Incidència de CI del HEAD de la PR
+
+GitHub registra tres workflows fallits per al commit inicial d'aquesta PR (`UC-004 SIF secure flow checks`, `SIF checks`, `SIF PHP MySQL tests`). Les consultes de `job_steps` han retornat llistes buides i la descàrrega de logs un 404 `BlobNotFound`: **no és possible atribuir el resultat al codi nou ni acreditar execució de PHP/MySQL**. No marcar els tests com PASS. Comprovar-ho de nou al SHA final.
