@@ -177,14 +177,20 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         if (!is_array($aeatOriginals) || count($aeatOriginals) !== count($originals)) {
             throw SifException::conflict('AEAT original invoice references differ from rectification PDF');
         }
-        $aeatNumbers = array_map(
-            static fn (array $item): string => trim((string) ($item['NumSerieFactura'] ?? '')),
-            $aeatOriginals
-        );
-        $frozenNumbers = array_map(
-            static fn (array $item): string => trim((string) ($item['number'] ?? '')),
-            $originals
-        );
+        $aeatNumbers = [];
+        $frozenNumbers = [];
+        foreach ($aeatOriginals as $item) {
+            if (!is_array($item) || trim((string) ($item['NumSerieFactura'] ?? '')) === '') {
+                throw SifException::conflict('Invalid AEAT rectified invoice number in frozen PDF snapshot');
+            }
+            $aeatNumbers[] = trim((string) $item['NumSerieFactura']);
+        }
+        foreach ($originals as $item) {
+            if (!is_array($item) || trim((string) ($item['number'] ?? '')) === '') {
+                throw SifException::conflict('Invalid original invoice reference in frozen PDF snapshot');
+            }
+            $frozenNumbers[] = trim((string) $item['number']);
+        }
         sort($aeatNumbers);
         sort($frozenNumbers);
         if ($aeatNumbers !== $frozenNumbers) {
