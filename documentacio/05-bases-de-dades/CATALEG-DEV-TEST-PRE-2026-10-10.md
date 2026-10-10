@@ -2,15 +2,19 @@
 
 **Font:** 56 migracions SQL de `main` el 10/10/2026. **Estat:** inventari documental; no acredita l'estat físic de MySQL ni és un guió executable per a phpMyAdmin.
 
-## 1. Bases de dades i propietat
+## 1. Bases de dades físiques confirmades (10/10/2026)
 
-| Sistema | DEV | TEST | PRE | Informació pròpia |
-| --- | --- | --- | --- | --- |
-| PAY/SIF | `sif_dev` | `sif_test` | `sif_pre` | Facturació fiscal nova, cobrament, Redsys, AEAT, incidències i auditoria |
-| WEB | BD web DEV: nom per confirmar | BD web TEST: existència per confirmar | BD web PRE: nom per confirmar | Inscripcions, cursos, promocions, packs, regals, factures històriques |
-| INTRANET | BD no productiva amb rol DEV | BD aïllada per a tests destructius si cal | BD no productiva amb rol PRE | Usuaris, rols, entitats, apartats i gestió administrativa |
+| Sistema | DEV | TEST | PRE | PROD | Informació pròpia |
+| --- | --- | --- | --- | --- | --- |
+| PAY/SIF | `sif_dev` | `sif_test` | `sif_pre` | `factures` | Facturació fiscal, cobrament, Redsys, AEAT, incidències i auditoria |
+| WEB/ecommerce | `web_dev` | **No hi ha BD WEB TEST declarada** | `web_pre` | `gestio` | Inscripcions, cursos, promocions, packs, regals i factures històriques |
+| INTRANET | `intra_dev` | **No hi ha BD INTRANET TEST declarada** | `intra_pre` | `intranet_prisma` | Usuaris, rols, entitats, apartats i gestió administrativa |
 
-**No són necessàriament nou bases físiques.** A `intranet-pre.prisma.cat` ja hi ha rols DEV/PRE que encaminen les operacions al PAY corresponent. Les BD físiques de WEB/INTRANET i la seva divisió encara s'han de verificar. No copiar tot l'esquema SIF a WEB/INTRANET.
+**Total: 10 bases de dades identificades**: quatre PAY/SIF, tres WEB i tres INTRANET. `sif_ptre` és una grafia incorrecta: el nom confirmat és `sif_pre`. No es creen esquemes WEB/INTRANET TEST ficticis a partir de la matriu. Les BDs de fixtures locals (`sif_legacy_test`, `sif_legacy_intranet_test`) poden existir durant les proves sense formar part d'aquests deu noms.
+
+**Abast de la confirmació:** nomenclatura informada per la responsable del projecte; **no certifica** existència física, esquema, permisos, dades ni variables desplegades als servidors. Cal contrastar `SELECT DATABASE()`, usuari efectiu i `information_schema` en cada entorn abans de migrar. `factures` (SIF PROD) no és la taula `gestio.factures` (WEB legacy). Les referències històriques `web.factures` o `dades_fiscals.factura` s'han d'interpretar com a notació lògica quan així s'indiqui, no com a DSN físic.
+
+**Topologia d'host/rol:** la diferenciació DEV/PRE per rol de la intranet no garanteix per si sola selecció real de `intra_dev` i `intra_pre`. Validar connexions tant d'intranet com de PAY; cap test destructiu contra PROD. Les connexions a BD, HMAC i secrets han de quedar fora de Git. Guia de desplegament: [entorns SIF](../../sif/config/ENVIRONMENTS.md).
 
 ## 2. PAY/SIF: taules de `main`
 
@@ -84,7 +88,7 @@ Per al menú UC-009 es coneixen els camps `apartats.ID`, `ICONA`, `NOM`, `NIVELL
 
 ## 7. Inventari de només lectura amb phpMyAdmin
 
-Per cada BD física existent WEB/INTRANET: **Exportar → Personalitzat → SQL → Només estructura**, incloent `CREATE TABLE`, índexs, FKs i triggers quan n'hi hagi. No enviar dades ni secrets.
+Per cada BD física existent WEB/INTRANET (`web_dev`, `web_pre`, `gestio`, `intra_dev`, `intra_pre`, `intranet_prisma`), després de comprovar la connexió i els permisos: **Exportar → Personalitzat → SQL → Només estructura**, incloent `CREATE TABLE`, índexs, FKs i triggers quan n'hi hagi. No enviar dades ni secrets.
 
 Alternativament executar aquests SELECT dins la BD corresponent:
 
@@ -113,6 +117,6 @@ ORDER BY TABLE_NAME, COLUMN_NAME;
 ## 8. Estat
 
 - Inventari PAY/GitHub: **fet documentalment**; 87 noms + ledger, no revisat contra servidor real.
-- Model WEB i INTRANET: **només taules i camps coneguts**, falta DDL real.
+- Noms WEB/INTRANET: **confirmats documentalment**; models **només amb taules i camps coneguts**, falta DDL real.
 - Les tres col·lisions de CREATE en PAY i les PR candidates són **pendents de reconciliació**.
 - No s'ha executat cap migració ni creat cap taula en cap BD durant aquest treball.
