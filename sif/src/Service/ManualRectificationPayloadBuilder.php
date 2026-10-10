@@ -240,13 +240,15 @@ final class ManualRectificationPayloadBuilder
             } elseif (in_array($qualification, ['S1', 'S2'], true)) {
                 $regime = 'TAXABLE';
             } else {
-                $regime = strtoupper(trim((string) ($invoice['IVA_REGIM'] ?? 'EXEMPT')));
+                $regime = strtoupper(trim((string) ($invoice['IVA_REGIM'] ?? '')));
             }
         } else {
-            $regime = strtoupper(trim((string) ($invoice['IVA_REGIM'] ?? 'EXEMPT')));
+            $regime = strtoupper(trim((string) ($invoice['IVA_REGIM'] ?? '')));
         }
         if ($regime === '') {
-            $regime = 'EXEMPT';
+            throw SifException::validation(
+                'Rectification fiscal regime must come from the original invoice or an explicit fiscal block'
+            );
         }
 
         $pctRaw = $this->optional($input, ['iva_pct'])
@@ -304,6 +306,12 @@ final class ManualRectificationPayloadBuilder
                     $exemptionReason = strtoupper(trim($candidate));
                 }
             }
+        }
+
+        if ($regime === 'EXEMPT' && $exemptionReason === null) {
+            throw SifException::validation(
+                'EXEMPT rectification requires an explicit or inherited exemption reason'
+            );
         }
 
         $taxQualification = $this->optionalString($input, ['tax_qualification']);
@@ -450,7 +458,12 @@ final class ManualRectificationPayloadBuilder
         }
 
         $amount = $this->amount($this->required($input, ['amount', 'import'], 'rectification amount'));
-        $ivaRegim = strtoupper(trim((string) ($invoice['IVA_REGIM'] ?? 'EXEMPT')));
+        $ivaRegim = strtoupper(trim((string) ($invoice['IVA_REGIM'] ?? '')));
+        if ($ivaRegim === '') {
+            throw SifException::validation(
+                'Amount-only rectification requires the original invoice fiscal regime'
+            );
+        }
         $ivaPct = $this->money($invoice['IVA_PCT'] ?? '0.00');
         $ivaImport = $this->money($invoice['IVA_IMPORT'] ?? '0.00');
 
@@ -487,6 +500,12 @@ final class ManualRectificationPayloadBuilder
 
         if ($exemptionReason !== null) {
             $totals['exemption_reason'] = strtoupper($exemptionReason);
+        }
+
+        if ($ivaRegim === 'EXEMPT' && $exemptionReason === null) {
+            throw SifException::validation(
+                'EXEMPT rectification requires the original exemption reason'
+            );
         }
 
         return $totals;
