@@ -38,14 +38,10 @@ final class PaymentAuditContextFactory
 
         return [
             'uuid_payment' => null,
-            'payment_idempotency_key' => isset($payload['idempotency_key'])
-                ? trim((string) $payload['idempotency_key'])
-                : null,
+            'payment_idempotency_key' => $this->optionalAuditField($payload, 'idempotency_key', 120),
             'request_id' => $requestId,
             'correlation_id' => $correlationId,
-            'causation_id' => isset($payload['causation_id'])
-                ? trim((string) $payload['causation_id'])
-                : null,
+            'causation_id' => $this->optionalAuditField($payload, 'causation_id', 120),
             'action' => strtoupper(trim($action)),
             'source_environment' => $this->environment(
                 (string) ($config['env'] ?? 'local')
@@ -54,11 +50,23 @@ final class PaymentAuditContextFactory
             'actor_type' => in_array($channel, ['INTRANET', 'ADMIN_TOOL'], true)
                 ? 'HUMAN'
                 : 'PROCESS',
-            'actor_id' => trim((string) ($actor['actor_id'] ?? '')),
-            'actor_role' => $roles[0] ?? null,
-            'reason_code' => $reasonCode,
+            'actor_id' => $this->optionalAuditField($actor, 'actor_id', 120),
+            'actor_role' => $this->optionalAuditField(['role' => $roles[0] ?? null], 'role', 80),
+            'reason_code' => $this->optionalAuditField(['reason_code' => $reasonCode], 'reason_code', 80),
             'occurred_at' => gmdate('Y-m-d H:i:s'),
         ];
+    }
+
+    private function optionalAuditField(array $data, string $key, int $limit): ?string
+    {
+        if (!array_key_exists($key, $data) || $data[$key] === null) {
+            return null;
+        }
+        if (!is_string($data[$key]) || trim($data[$key]) === ''
+            || mb_strlen(trim($data[$key]), 'UTF-8') > $limit) {
+            throw new \RuntimeException('Invalid payment audit field: ' . $key);
+        }
+        return trim($data[$key]);
     }
 
     private function environment(string $environment): string
