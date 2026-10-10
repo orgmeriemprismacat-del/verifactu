@@ -11,6 +11,7 @@ La PR d'origen divergia de `main` (215 commits per davant i 574 per darrere al t
 
 ## Proves i seguretat — estats separats
 - **Fet:** contrast SHA de blobs i reconciliació documental / de conflictes; comprovació estructural d'ordre de migracions i de no duplicació de tests o config.
+- **Fet:** verificació d'arbre GitHub del commit candidat: **62/62 rutes del workflow `php -l` existents**, sense duplicats; **29/29 fitxers de tests del runner UC-006 existents**, sense duplicats; **3/3 migracions 2026_10_08** presents una sola vegada. Això comprova existència i coherència de referències, **no executa ni compila els fitxers**.
 - **No fet:** `php -l` de tot el diff en un checkout real, runner UC-006 en PHP/MySQL 8, test de migració `sif_dev → sif_test → sif_pre`, reconciliació sobre BD legacy real, Redsys refund amb font externa verificada, AEAT TEST ni regressions intercanal. GitHub Actions tenia jobs fallits sense steps i no permet atribuir el resultat al codi.
 - **Dependències funcionals no tancades:** classificador/productor UC-074 (#535) i guard pre-AEAT UC-005/009 (#536) encara DRAFT, classificació del canvi/baixa, refund autoritatiu i custòdia de l'evidència; evitar que un saldo i una devolució consumeixin el mateix fons.
 
