@@ -65,6 +65,7 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
     private function html(array $invoice, array $payload, array $qr, string $png): string
     {
         $invoiceType = $this->validatedInvoiceType($invoice, $payload);
+        $this->assertAeatDocumentAmounts($invoice, $payload);
         $rectificationMeta = $this->rectificationMetadata($invoiceType, $payload);
         $taxMeta = $this->taxMetadata($payload) . $this->taxBreakdownMetadata($payload);
         $title = str_starts_with($invoiceType, 'R') ? 'Factura rectificativa ' : 'Factura ';
@@ -333,6 +334,75 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
      * Show each fiscal regime/rate separately and ensure the visible breakdown
      * reconciles exactly with the immutable invoice totals (integer cents).
      */
+
+    /**
+     * Fiscal PDF bytes and QR must refer to the same frozen AEAT invoice.
+     * Unlike document labels, these comparisons are a release gate.
+     */
+    private function assertAeatDocumentAmounts(array $invoice, array $payload): void
+    {
+        $record = $payload['aeat']['record'] ?? null;
+        $identity = $record['IDFactura'] ?? null;
+        $frozenIssuer = $payload['fiscal_snapshot']['issuer']['nif'] ?? null;
+        if (!is_array($record) || !is_array($identity)
+            || !is_string($frozenIssuer) || trim($frozenIssuer) === '') {
+            throw SifException::conflict('Fiscal PDF requires the immutable AEAT invoice and issuer');
+        }
+
+        $documentNumber = trim((string) ($invoice['num_visible'] ?? ''));
+        $documentDate = trim((string) ($invoice['issued_at'] ?? ''));
+        $issuedDay = substr($documentDate, 0, 10);
+        $fiscalDate = preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $issuedDay, $parts) === 1
+            ? "{$parts[3]}-{$parts[2]}-{$parts[1]}" : '';
+
+        if (
+            !hash_equals($this->issuerNif, strtoupper(trim($frozenIssuer)))
+            || !hash_equals($this->issuerNif, strtoupper(trim((string) ($identity['IDEmisorFactura'] ?? ''))))
+            || !hash_equals($documentNumber, trim((string) ($identity['NumSerieFactura'] ?? '')))
+            || $fiscalDate === ''
+            || !hash_equals($fiscalDate, trim((string) ($identity['FechaExpedicionFactura'] ?? '')))
+            || strtoupper(trim((string) ($record['TipoFactura'] ?? '')))
+                !== strtoupper(trim((string) ($invoice['type'] ?? '')))
+        ) {
+            throw SifException::conflict('Fiscal PDF/QR identity differs from immutable AEAT identity');
+        }
+
+        $totals = $payload['totals'] ?? null;
+        if (!is_array($totals)
+            || $this->moneyInCents((string) ($record['ImporteTotal'] ?? ''))
+                !== $this->moneyInCents((string) ($totals['total'] ?? ''))
+            || $this->moneyInCents((string) ($record['CuotaTotal'] ?? ''))
+                !== $this->moneyInCents((string) ($totals['iva_import'] ?? ''))) {
+            throw SifException::conflict('Fiscal PDF amount or IVA differs from immutable AEAT totals');
+        }
+
+        $details = $record['Desglose']['DetalleDesglose'] ?? null;
+        if (!is_array($details) || $details === []) {
+            throw SifException::conflict('Fiscal PDF has no immutable AEAT tax breakdown');
+        }
+
+        $baseCents = 0;
+        $quotaCents = 0;
+        foreach ($details as $detail) {
+            if (!is_array($detail)
+                || !array_key_exists('BaseImponibleOimporteNoSujeto', $detail)) {
+                throw SifException::conflict('Incomplete AEAT tax breakdown for PDF');
+            }
+            if (array_key_exists('CuotaRecargoEquivalencia', $detail)
+                && $this->moneyInCents((string) $detail['CuotaRecargoEquivalencia']) !== 0) {
+                throw SifException::conflict('PDF template cannot represent equivalence surcharge');
+            }
+
+            $baseCents += $this->moneyInCents((string) $detail['BaseImponibleOimporteNoSujeto']);
+            $quotaCents += $this->moneyInCents((string) ($detail['CuotaRepercutida'] ?? '0.00'));
+        }
+
+        if ($baseCents !== $this->moneyInCents((string) ($totals['taxable_base'] ?? ''))
+            || $quotaCents !== $this->moneyInCents((string) ($totals['iva_import'] ?? ''))) {
+            throw SifException::conflict('Fiscal PDF tax breakdown differs from immutable AEAT details');
+        }
+    }
+
     private function taxBreakdownMetadata(array $payload): string
     {
         $lines = $payload['lines'] ?? null;
