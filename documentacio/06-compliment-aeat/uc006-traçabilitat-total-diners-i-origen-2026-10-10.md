@@ -104,6 +104,24 @@ El registre de rectificativa fiscal que pugui correspondre per A/B/C és una **q
 
 **Abast del verificador:** sense dades d'entorn no hi ha prova E2E. El JSON pot incloure `ok=true` només per verificacions internes acotades; no equival a un certificat que els ingressos i sortides del banc coincideixin amb el SIF. Per a un examen global cal recorrer totes les pàgines/canals i conciliar extractes externs.
 
+## 6.2. Verificació recursiva: de la devolució al cobrament inicial
+
+El lot afegeix `MoneyTrailGraphPolicy` i `MoneyTrailGraphPolicyTest` amb **8 proves noves** (a més de les 12 de `MoneyTrailCoveragePolicyTest`). El runner pur executa les 20 proves, però no s'ha pogut acreditar encara cap sortida d'execució del checkout actual.
+
+**El comprovador de graf verifica**:
+- que cada `INTERNAL_TRANSFER`, `REFUND_EXIT`, `CREDIT_CREATE`, `NON_RETURN_EXIT` estigui cobert per arestes `CONSUMES` amb suma exacta de cèntims;
+- que un mateix lot font no financi diverses sortides la suma de les quals supera el valor disponible;
+- que la font sigui anterior al consumidor, estiguin en la mateixa moneda, no hi hagi cicles ni s'origini en una inscripció diferent;
+- que una `REVERSAL` no dupliqui el consum del moviment revertit;
+- que els `REFUND_EXIT` remuntin a fonts `EXTERNAL_ALLOCATION`, i assenyalin `REFUND_CONSUMES_OTHER_INVOICE_FUNDS` quan l'origen facturat és diferent;
+- que els traspassos A→B→C es segueixin recursivament fins al lot original, amb casos que requereixen **autorització comercial** encara que la conservació aritmètica sigui perfecta.
+
+**NO verifica encara:** la identitat bancària del titular, l'autorització legítima d'una reassignació A→B entre factures, les evidències de Redsys o transferència, o que un crèdit/regal hagi estat vàlidament creat i atribuït. El resultat favorable de comprovació de graf és **`GRAPH_AMOUNTS_ONLY`**, mai `PAYMENT_VERIFIED` ni GO.
+
+El diagnòstic CLI llegeix amb límits explícits **fins a 2.000 nodes i 4.000 arestes**; si els supera, marca `provenance_graph_truncated=true` i `ok=false`, no inventa una prova de cobertura global. En absència de la migració `enrollment_fund_movement_provenance` de #217, marca el graf com a no verificat. **No toca dades, crea índexs ni migracions**.
+
+Aquest és només un control de postcondició. El bloqueig de titularitat per lots dins de l'ESCRIPTURA transaccional continua obert: el servei rectificatiu `ManualRectificationService` crea una transacció pròpia i no es pot resoldre el problema afegint un `SELECT` previ sense lock i sense política de titularitat. Per als refunds UC-013 amb alumne+entitat, cal un disseny de lock/owner-provenance específic abans d'autoritzar l'operació.
+
 ## 7. Criteri de no pèrdua de diners
 
 No donar mai per vàlida una baixa, canvi o devolució només perquè les seves quantitats **quadren entre taules del SIF**: un ingrés real no registrat al SIF no surt a cap query interna. La conciliació amb els proveïdors és independent i obligatòria. Registrar les diferències com incidències/revisions fins a resoldre-les.
