@@ -1,5 +1,8 @@
 # UC-015 · Auditoria de represa i reconciliació (09/10/2026)
 
+> **Actualització 10/10/2026 — preval sobre referències anteriors del worker:** la [PR #340 UC-003](https://github.com/orgmeriemprismacat-del/verifactu/pull/340) és la candidata compartida actual per al worker Redsys dirigit i el fencing, derivada de #267/#314. No extreure aquesta part de #216 ni duplicar-la. La [PR #413 UC-015](https://github.com/orgmeriemprismacat-del/verifactu/pull/413) corregeix exclusivament el verificador PACK i falla tancada fins que #340 sigui integrada i verificada. **Les dues PR continuen Draft; cap desplegament.**
+
+
 > **Tall d'auditoria:** `main@a3f576f8cd0b55eb55b566a14543aaab14440860` (09/10/2026, 15:17:28 UTC). **Estat:** revisió estàtica contrastada parcial; NO equival a prova d'execució, acceptació fiscal ni desplegament. No modificar `original/` ni traslladar `sif/`.
 
 ## 1. Continuïtat, no reiniciar
