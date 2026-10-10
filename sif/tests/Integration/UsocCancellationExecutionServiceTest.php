@@ -18,6 +18,7 @@ use Prisma\Sif\Service\EnrollmentCancellationFundReconciliationService;
 use Prisma\Sif\Service\ManualRefundPayloadBuilder;
 use Prisma\Sif\Service\ManualRefundService;
 use Prisma\Sif\Service\UsocCancellationExecutionService;
+use Prisma\Sif\Service\UsocCancellationRecoveryInspector;
 use Prisma\Sif\Service\UsocLifecycleGuardService;
 use Prisma\Sif\Service\UsocLifecyclePlanService;
 use Prisma\Sif\Tests\Support\Assert;
@@ -125,6 +126,17 @@ final class UsocCancellationExecutionServiceTest
                AND sources.UUID_FACTURA = exits.UUID_FACTURA
                AND exits.ID_INSC_ORIGEN = 880"
         )->fetchColumn());
+
+        $inspection = (new UsocCancellationRecoveryInspector())->inspect(
+            $db, 'uc013-cancel-880-1'
+        );
+        Assert::same('COMPLETED', $inspection['state']);
+        Assert::same(false, $inspection['requires_manual_reconciliation']);
+        Assert::same([], $inspection['warnings']);
+        foreach (['student', 'entity'] as $payer) {
+            Assert::same(true, $inspection['payer_evidence'][$payer]['fund_origin_provenance_verified']);
+            Assert::same(false, $inspection['payer_evidence'][$payer]['bank_settlement_verified']);
+        }
     }
 
     public function testPreflightRejectsSpentSourceFundsBeforeAnyFiscalMutation(): void
@@ -220,6 +232,14 @@ final class UsocCancellationExecutionServiceTest
         Assert::same(1, (int) $db->query(
             "SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT = 'REFUND'"
         )->fetchColumn());
+
+        $inspection = (new UsocCancellationRecoveryInspector())->inspect(
+            $db, 'uc013-second-payer-fiscal-failure'
+        );
+        Assert::same('REVIEW_REQUIRED', $inspection['state']);
+        Assert::same(true, $inspection['requires_manual_reconciliation']);
+        Assert::same(true, in_array('entity:FISCAL_NOT_FOUND', $inspection['warnings'], true));
+        Assert::same(true, $inspection['payer_evidence']['student']['fund_origin_provenance_verified']);
 
         Assert::throws(SifException::class, fn () =>
             $this->service($db)->execute(
