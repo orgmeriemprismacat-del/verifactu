@@ -1,5 +1,7 @@
 # Contracte de rectificatives: decisió de negoci → snapshot → AEAT
 
+> **Integració documental de la PR #526, sense execució PHP ni canvi de runtime.** Els controls proposats per al builder, línies mixtes, mappers i proves continuen a la branca de desenvolupament #526 fins validar-los. Aquest text és un contracte de disseny i un registre de mancances, no la descripció de funcionalitat ja integrada a `main` ni un GO de desplegament.
+
 **Tall:** 2026-10-10. **Estat:** correcció defensiva de font fiscal a la branca `fix/aeat-rectification-immutable-origin-2026-10-10`; no acredita cap execució sobre PRE/PROD ni resposta AEAT TEST.
 
 ## 1. Tres procediments que no s'han de confondre
@@ -62,6 +64,8 @@ Només la via explícita del constructor manual/UC-005, amb `fiscal` i `fiscal_l
 | Camp | Condició |
 | --- | --- |
 | `reference` | Identificador idempotent únic d'aquesta correcció |
+| `type` | Tipus R explícit provinent de la classificació UC-074; sense R1 implícit en el contracte multilínia |
+| factura original | Alta AEAT immutable vinculada a una factura original F1; altres orígens no acreditats |
 | `fiscal` | Total d'import base, base, quota i import final amb precisió 2 decimals |
 | `fiscal_lines[]` | De 1 a 100 línies amb concepte, base, quota, import i classificació fiscal explícita |
 | `tax_code` / `tax_regime_key` | Clau de dos dígits a cada línia; mai inferida a partir de la fiscalitat d'una altra línia |
@@ -71,6 +75,8 @@ Només la via explícita del constructor manual/UC-005, amb `fiscal` i `fiscal_l
 | Capçalera amb classificacions diferents | `iva_regim=MIXED`, `iva_pct=0.00` com a marcador **intern**, sense `exemption_reason` de capçalera |
 
 En una capçalera `MIXED`, `IVA_PCT=0.00` no significa que no existeixi IVA: els impostos són per línia. L'AEAT rep la classificació dels `DetalleDesglose`; la capa PDF, els reports i qualsevol exportació no poden presentar el marcador de capçalera com a tipus fiscal global efectiu. **Aquesta verificació documental/PDF encara no està acreditada**.
+
+Totes les quantitats del bloc `fiscal` s'han de rebre com a decimals amb un màxim de dues posicions **abans** de la normalització del constructor; un import de tres decimals és rebutjat i no arrodonit.
 
 Les línies utilitzen import net corregit (descompte ja incorporat); no s'admeten imports amb més de dos decimals, causes implícites o camps desconeguts. No hi ha tractament per `NOT_SUBJECT/N1/N2` fins acreditar persistència i mapper específics. `source_type/source_id` continuen relacionant les línies amb la factura original: manca el vincle fiable **per inscripció/participant i línia d'origen** per als perfils de pack/grup.
 
