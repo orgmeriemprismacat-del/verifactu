@@ -7654,7 +7654,7 @@ class Intranet
 		$correuReplyHead = $emailInsc;
 
 		$nomTo = "PrisMa Secretaria";
-		$correuTo = "resguard.secretaria@prisma.cat";
+		$correuTo = "resguard.secretaria@formacio.prisma.cat";
 		// $correuTo = "meriem.prisma.cat@gmail.com";
 
 		$mailTut = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
@@ -8663,16 +8663,16 @@ class Intranet
 			$stmt->execute();
 			$stmt->bind_result($keyEncr);
 			$stmt->fetch();
-
-			$tipus = 'autentificacioConsultes';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioConsultes = explode('|',$valor);
-			$usernameCons = $autentificacioConsultes[0];
-			$passwordCons = $autentificacioConsultes[1];
-			$nameUserCons = $autentificacioConsultes[2];
+			//
+			// $tipus = 'autentificacioConsultes';
+			// $stmt->execute();
+			// $stmt->bind_result($valor);
+			// $stmt->fetch();
+			//
+			// $autentificacioConsultes = explode('|',$valor);
+			// $usernameCons = $autentificacioConsultes[0];
+			// $passwordCons = $autentificacioConsultes[1];
+			// $nameUserCons = $autentificacioConsultes[2];
 
 			$tipus = 'autentificacioSecretaria';
 			$stmt->execute();
@@ -8935,22 +8935,22 @@ class Intranet
 
 				require_once "MailSMTPComvive.php";
 
-				$nomFromHead = $nameUserCons;
-				$correuFromHead = $usernameCons;
-				$nomReplyHead = $nameUserCons;
-				$correuReplyHead = $usernameCons;
+				$nomFromHead = $nameUserSecre;
+				$correuFromHead = $usernameSecre;
+				$nomReplyHead = $nameUserSecre;
+				$correuReplyHead = $usernameSecre;
 
 				$nomTo = "PrisMa Secretaria";
-				$correuTo = "resguard.secretaria@prisma.cat";
+				$correuTo = "resguard.secretaria@formacio.prisma.cat";
 
-				$mailTut = new MailSMTPComvive($usernameCons, $passwordCons, $nomFromHead, $correuFromHead,
+				$mailTut = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subject, $missatge, $qui, $depart);
 
 				$nomTo = $nomTutor;
 				$correuTo = $to;
 
-				$mailTut = new MailSMTPComvive($usernameCons, $passwordCons, $nomFromHead, $correuFromHead,
+				$mailTut = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subject, $missatge, $qui, $depart);
 			}
@@ -9026,7 +9026,7 @@ class Intranet
 			".$textFaltaPagar."
 			<p>Salutacions ben cordials, </p>";
 
-			$to = "inscripcions@prisma.cat";
+			$to = "inscripcions@formacio.prisma.cat";
 			// $to = "suport.informatic@prisma.cat";
 
 			echo "<strong style='color: #e91e63'>###### Missatge alumne ######</strong><br />";
@@ -9055,7 +9055,7 @@ class Intranet
 												$subject, $missatge, $qui, $depart);
 
 			$nomTo = "PrisMa Secretaria";
-			$correuTo = "resguard.secretaria@prisma.cat";
+			$correuTo = "resguard.secretaria@formacio.prisma.cat";
 
 			$mailInscripcions = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
@@ -9195,15 +9195,15 @@ class Intranet
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParam"] ) ) {
 			$stmt->bind_param("s", $tipus);
 
-			$tipus = 'autentificacioConsultes';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioConsultes = explode('|',$valor);
-			$usernameCons = $autentificacioConsultes[0];
-			$passwordCons = $autentificacioConsultes[1];
-			$nameUserCons = $autentificacioConsultes[2];
+			// $tipus = 'autentificacioConsultes';
+			// $stmt->execute();
+			// $stmt->bind_result($valor);
+			// $stmt->fetch();
+			//
+			// $autentificacioConsultes = explode('|',$valor);
+			// $usernameCons = $autentificacioConsultes[0];
+			// $passwordCons = $autentificacioConsultes[1];
+			// $nameUserCons = $autentificacioConsultes[2];
 
 			$tipus = 'autentificacioSecretaria';
 			$stmt->execute();
@@ -9308,16 +9308,16 @@ class Intranet
 
 						require_once "MailSMTPComvive.php";
 
-						$nomFromHead = $nameUserCons;
-						$correuFromHead = $usernameCons;
-						$nomReplyHead = $nameUserCons;
-						$correuReplyHead = $usernameCons;
+						$nomFromHead = $nameUserSecre;
+						$correuFromHead = $usernameSecre;
+						$nomReplyHead = $nameUserSecre;
+						$correuReplyHead = $usernameSecre;
 
 						$nomTo = "PrisMa Secretaria";
-						$correuTo = "resguard.secretaria@prisma.cat";
+						$correuTo = "resguard.secretaria@formacio.prisma.cat";
 
 						//enviar un email  de confirmacio a la persona que ha fet la compra
-						$mailAlumne = new MailSMTPComvive($usernameCons, $passwordCons, $nomFromHead, $correuFromHead,
+						$mailAlumne = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 															$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 															$subject, $missatge, $qui, $depart);
 
@@ -9325,7 +9325,7 @@ class Intranet
 						$correuTo = $to;
 
 						//enviar un email  de confirmacio a la persona que ha fet la compra
-						$mailAlumne = new MailSMTPComvive($usernameCons, $passwordCons, $nomFromHead, $correuFromHead,
+						$mailAlumne = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 															$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 															$subject, $missatge, $qui, $depart);
 					}
@@ -9436,7 +9436,7 @@ class Intranet
 			require_once "MailSMTPComvive.php";
 
 			$nomTo = "PrisMa Secretaria";
-			$correuTo = "resguard.secretaria@prisma.cat";
+			$correuTo = "resguard.secretaria@formacio.prisma.cat";
 
 			//enviar un email de confirmacio a gestio@prisma.cat
 			$mailCopiaResguard = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
@@ -9444,7 +9444,7 @@ class Intranet
 												$subjectCopiaResguard, $missatge, $qui, $depart);
 
 			$nomTo = $nameUserSecre;
-			$correuTo = 'inscripcions@prisma.cat';
+			$correuTo = 'inscripcions@formacio.prisma.cat';
 
 			//enviar un email de confirmacio a gestio@prisma.cat
 			$mailInscripcions = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
@@ -11481,7 +11481,7 @@ class Intranet
 			$correuReplyHead = $username;
 
 			$nomTo = $nameUser;
-			$correuTo = 'resguard.gestio@prisma.cat';
+			$correuTo = 'resguard.gestio@formacio.prisma.cat';
 
 			require_once "MailSMTPComvive.php";
 
@@ -11775,7 +11775,7 @@ class Intranet
 		$nomReplyHead = $nameUser;
 		$correuReplyHead = $username;
 		$nomTo = $nameUser;
-		$correuTo = 'resguard.gestio@prisma.cat';
+		$correuTo = 'resguard.gestio@formacio.prisma.cat';
 
 		$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
@@ -12182,18 +12182,21 @@ class Intranet
 					ja teniu. En cas que no els recordeu, podeu clicar <a target='_blank'
 					href='http://www.prisma.cat/campus/login/forgot_password.php'
 					itle='Has oblidat la contrasenya?'>aquí</a> per	demanar-nos-els.</li>
-				</ul>
-				<p>Quan entris al campus amb el teu <strong>usuari</strong> i
-				<strong>contrasenya</strong>, trobaràs
-				el primer curs del <em>pack</em> al bloc «Els meus cursos».</p>";
+				</ul>";
+		}
+
+		if ( !$cursHaComencat || ($cursHaComencat && $inscripcioOberta) ) {
+			$textDadesAccesCampus .= "<p>Dos dies laborables abans de l'inici de cada curs
+			ja podràs entrar a l'aula per	visualitzar el material de lectura.</p>
+
+			<p>Per accedir-hi, hauràs d’entrar amb el teu <strong>usuari</strong> i
+			anar al bloc «Els meus cursos».</p>";
 		}
 
 		if ( !$cursHaComencat ) {
 			$textDadesAccesCampus .= "<p>Et recordem que aquest espai no estarà
 			plenament actiu fins a la data d'inici marcada en el calendari del primer curs,
-			que serà ".$objDataI->getPronomEl()."<strong>".$objDataI->getDataLlarga()."</strong>.</p>
-			<p>Uns dies abans de l'inici de cada curs ja podràs entrar a l'aula per
-			visualitzar el material de lectura.</p>";
+			que serà ".$objDataI->getPronomEl()."<strong>".$objDataI->getDataLlarga()."</strong>.</p>";
 		}
 
 		$missatge = "<p>Benvolgut/da ".$nom.",</p>
@@ -12231,7 +12234,7 @@ class Intranet
 		$nomReplyHead = $nameUser;
 		$correuReplyHead = $username;
 		$nomTo = $nameUser;
-		$correuTo = 'resguard.gestio@prisma.cat';
+		$correuTo = 'resguard.gestio@formacio.prisma.cat';
 		// $correuTo = 'merimari051094@gmail.com';
 
 		$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
@@ -12555,19 +12558,23 @@ class Intranet
 					ja teniu. En cas que no els recordeu, podeu clicar <a target='_blank'
 					href='http://www.prisma.cat/campus/login/forgot_password.php'
 					itle='Has oblidat la contrasenya?'>aquí</a> per	demanar-nos-els.</li>
-				</ul>
-				<p>Quan entris al campus amb el teu <strong>usuari</strong> i
-				<strong>contrasenya</strong>, trobaràs
-				el curs al bloc «Els meus cursos».</p>";
+				</ul>";
+		}
+
+		if ( !$cursHaComencat || ($cursHaComencat && $inscripcioOberta) ) {
+		   $textDadesAccesCampus .= "<p>Dos dies laborables abans de l'inici de cada curs 
+		   ja podràs entrar a l'aula per	visualitzar el material de lectura.</p>
+
+		   <p>Per accedir-hi, hauràs d’entrar amb el teu <strong>usuari</strong> i
+		   anar al bloc «Els meus cursos».</p>";
 		}
 
 		if ( !$cursHaComencat ) {
-			$textDadesAccesCampus .= "<p>Et recordem que aquest espai no estarà
-			plenament actiu fins a la data d'inici marcada en el calendari del curs,
-			que serà ".$objDataI->getPronomEl()."<strong>".$objDataI->getDataLlarga()."</strong>.</p>
-			<p>Uns dies abans de l'inici del curs ja podràs entrar a l'aula per
-			visualitzar el material de lectura.</p>";
+		   $textDadesAccesCampus .= "<p>Et recordem que aquest espai no estarà
+		   plenament actiu fins a la data d'inici marcada en el calendari del primer curs,
+		   que serà ".$objDataI->getPronomEl()."<strong>".$objDataI->getDataLlarga()."</strong>.</p>";
 		}
+
 		$missatge = "<p>Benvolgut/da ".$nom.",</p>
 
 		<p>Hem rebut correctament el pagament de la matrícula del curs <strong style='color: #496baa'>".$titol."</strong> que es
@@ -12603,7 +12610,7 @@ class Intranet
 		$correuReplyHead = $username;
 
 		$nomTo = $nameUser;
-		$correuTo = 'resguard.gestio@prisma.cat';
+		$correuTo = 'resguard.gestio@formacio.prisma.cat';
 
 		$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
@@ -13009,7 +13016,7 @@ class Intranet
 		$nomReplyHead = $nameUser;
 		$correuReplyHead = $username;
 		$nomTo = $nameUser;
-		$correuTo = 'resguard.gestio@prisma.cat';
+		$correuTo = 'resguard.gestio@formacio.prisma.cat';
 		// $correuTo = 'merimari051094@gmail.com';
 
 		$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
@@ -15865,10 +15872,10 @@ class Intranet
 				electrònic amb les teves dades d'accés al Campus Virtual de PrisMa.</p>";
 		}
 		else {
-			$textIniciCurs = "<p>Uns dies abans de l'inici del curs podràs accedir a
+			$textIniciCurs = "<p>Dos dies laborables abans de l'inici del curs podràs accedir a
 			l'apartat general de l'aula amb les teves claus.</p>";
 			if ( $apagar == $preuCar )
-				$textIniciCurs = "<p>Uns dies abans de l'inici del curs rebràs un correu
+				$textIniciCurs = "<p>Dos dies laborables abans de l'inici del curs rebràs un correu
 				electrònic amb les teves dades d'accés al Campus Virtual de PrisMa.</p>";
 		}
 
@@ -16069,7 +16076,7 @@ class Intranet
 		$correuReplyHead = $email;
 
 		$nomTo = "PrisMa Secretaria";
-		$correuTo = "resguard.secretaria@prisma.cat";
+		$correuTo = "resguard.secretaria@formacio.prisma.cat";
 		// $correuTo = "meriem.prisma.cat@gmail.com";
 
 		$mailTut = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
@@ -16528,10 +16535,10 @@ class Intranet
 				electrònic amb les teves dades d'accés al Campus Virtual de PrisMa.</p>";
 		}
 		else {
-			$textIniciCurs = "<p>Uns dies abans de l'inici del curs podràs accedir a
+			$textIniciCurs = "<p>Dos dies laborables abans de l'inici del curs podràs accedir a
 			l'apartat general de l'aula amb les teves claus.</p>";
 			if ( $apagar == $preuCar )
-				$textIniciCurs = "<p>Uns dies abans de l'inici del curs rebràs un correu
+				$textIniciCurs = "<p>Dos dies laborables abans de l'inici del curs rebràs un correu
 				electrònic amb les teves dades d'accés al Campus Virtual de PrisMa.</p>";
 		}
 
@@ -16629,7 +16636,7 @@ class Intranet
 			$correuReplyHead = $email;
 
 			$nomTo = "PrisMa Secretaria";
-			$correuTo = "resguard.secretaria@prisma.cat";
+			$correuTo = "resguard.secretaria@formacio.prisma.cat";
 			// $correuTo = "meriem.prisma.cat@gmail.com";
 
 			$mailTut = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
@@ -16676,7 +16683,7 @@ class Intranet
 			$correuReplyHead = $email;
 
 			$nomTo = "PrisMa Secretaria";
-			$correuTo = "resguard.secretaria@prisma.cat";
+			$correuTo = "resguard.secretaria@formacio.prisma.cat";
 			// $correuTo = "meriem.prisma.cat@gmail.com";
 
 			$mailTut = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
@@ -19323,7 +19330,7 @@ class Intranet
 						<p>Atentament,</p>";
 
 						$nomTo = $nameUserSecre;
-						$correuTo = "resguard.secretaria@prisma.cat";
+						$correuTo = "resguard.secretaria@formacio.prisma.cat";
 
 						$nomReplyHead = $nomTutor." ".$cogTutor;
 						$correuReplyHead = $correuTutorPrisma;
@@ -19622,7 +19629,7 @@ class Intranet
 					$message = str_replace($names_template, $names_function, $msg);
 
 					$nomTo = $nameUserSecre;
-					$correuTo = "resguard.secretaria@prisma.cat";
+					$correuTo = "resguard.secretaria@formacio.prisma.cat";
 
 					$nomReplyHead = $nameUserSecre;
 					$correuReplyHead = $userSecre;
@@ -19761,7 +19768,7 @@ class Intranet
 						<p>Estem en contacte.</p>";
 
 						$nomTo = $nameUserSecre;
-						$correuTo = "resguard.secretaria@prisma.cat";
+						$correuTo = "resguard.secretaria@formacio.prisma.cat";
 						$nomReplyHead = $nomTutor." ".$cogTutor;
 						$correuReplyHead = $correuTutorPrisma;
 
@@ -19919,7 +19926,7 @@ class Intranet
 							<p>Atentament,</p>";
 
 							$nomTo = $nameUserSecre;
-							$correuTo = "resguard.secretaria@prisma.cat";
+							$correuTo = "resguard.secretaria@formacio.prisma.cat";
 
 							$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 								$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
@@ -20094,7 +20101,7 @@ class Intranet
 							<p>Atentament.</p>";
 
 						$nomTo = $nameUserSecre;
-						$correuTo = "resguard.secretaria@prisma.cat";
+						$correuTo = "resguard.secretaria@formacio.prisma.cat";
 						// $correuTo = "merimari051094@gmail.com";
 
 						$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
@@ -20463,7 +20470,7 @@ class Intranet
 		$correuFromHead = $userSecre;
 
 		$nomTo = $nameUserSecre;
-		$correuTo = "resguard.secretaria@prisma.cat";
+		$correuTo = "resguard.secretaria@formacio.prisma.cat";
 		$nomReplyHead = $nom." ".$cognoms;
 		$correuReplyHead = $correu;
 
@@ -20559,7 +20566,7 @@ class Intranet
 		$passSecre = $authSecre[1];
 		$nameUserSecre = $authSecre[2];
 
-		//Enviem el msg a resguard.secretaria@prisma.cat i a l'allumne
+		//Enviem el msg a resguard.secretaria@formacio.prisma.cat i a l'allumne
 
 		require_once 'MailSMTPComvive.php';
 
@@ -20570,7 +20577,7 @@ class Intranet
 		$correuFromHead = $userSecre;
 
 		$nomTo = $nameUserSecre;
-		$correuTo = "resguard.secretaria@prisma.cat";
+		$correuTo = "resguard.secretaria@formacio.prisma.cat";
 		$nomReplyHead = $nom." ".$cognoms;
 		$correuReplyHead = $correu;
 
@@ -20902,7 +20909,7 @@ class Intranet
 
 		<p align=justify>Salutacions ben cordials,</p>";
 
-		//Enviem el msg a resguard.secretaria@prisma.cat i a l'allumne
+		//Enviem el msg a resguard.secretaria@formacio.prisma.cat i a l'allumne
 		// cal buscar usuari i contrassenya del correu smtp
 		$authSecre = $this->getAuthSMTP_Secretaria();
 		$userSecre = $authSecre[0];
@@ -20918,7 +20925,7 @@ class Intranet
 		$correuFromHead = $userSecre;
 
 		$nomTo = $nameUserSecre;
-		$correuTo = "resguard.secretaria@prisma.cat";
+		$correuTo = "resguard.secretaria@formacio.prisma.cat";
 		// $correuTo = "meriem.prisma.cat@gmail.com";
 		$nomReplyHead = $nom." ".$cognoms;
 		$correuReplyHead = $email_bd;
@@ -21263,7 +21270,7 @@ class Intranet
 		<p align=justify>Si tens problemes per penjar la imatge, pots enviar-nos-la a <a href='mailto:suport@prisma.cat' style='font-weight: bold; text-decoration: none; color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>suport@prisma.cat</a> i ens encarregarem de fer-ho nosaltres.</p>
 		<p align=justify>Ens veiem!</p>";
 
-		//Enviem el msg a resguard.secretaria@prisma.cat i a l'allumne
+		//Enviem el msg a resguard.secretaria@formacio.prisma.cat i a l'allumne
 		// cal buscar usuari i contrassenya del correu smtp
 		$authSecre = $this->getAuthSMTP_Secretaria();
 		$userSecre = $authSecre[0];
@@ -21279,7 +21286,7 @@ class Intranet
 		$correuFromHead = $userSecre;
 
 		$nomTo = $nameUserSecre;
-		$correuTo = "resguard.secretaria@prisma.cat";
+		$correuTo = "resguard.secretaria@formacio.prisma.cat";
 		// $correuTo = "meriem.prisma.cat@gmail.com";
 		$nomReplyHead = $nom." ".$cognoms;
 		$correuReplyHead = $email_bd;
@@ -21699,7 +21706,7 @@ class Intranet
 		$passSecre = $authSecre[1];
 		$nameUserSecre = $authSecre[2];
 
-		//Enviem el msg a resguard.secretaria@prisma.cat i a l'allumne
+		//Enviem el msg a resguard.secretaria@formacio.prisma.cat i a l'allumne
 
 		require_once 'MailSMTPComvive.php';
 
@@ -21710,7 +21717,7 @@ class Intranet
 		$correuFromHead = $userSecre;
 
 		$nomTo = $nameUserSecre;
-		$correuTo = "resguard.secretaria@prisma.cat";
+		$correuTo = "resguard.secretaria@formacio.prisma.cat";
 		$nomReplyHead = $nom." ".$cog;
 		$correuReplyHead = $correu;
 
@@ -21832,7 +21839,7 @@ class Intranet
 		$passSecre = $authSecre[1];
 		$nameUserSecre = $authSecre[2];
 
-		//Enviem el msg a resguard.secretaria@prisma.cat i a l'allumne
+		//Enviem el msg a resguard.secretaria@formacio.prisma.cat i a l'allumne
 		require_once 'MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
@@ -21842,7 +21849,7 @@ class Intranet
 		$correuFromHead = $userSecre;
 
 		$nomTo = $nameUserSecre;
-		$correuTo = "resguard.secretaria@prisma.cat";
+		$correuTo = "resguard.secretaria@formacio.prisma.cat";
 		$nomReplyHead = $nomTutor." ".$cogTutor;
 		$correuReplyHead = $correuTutorPrisma;
 
@@ -23268,7 +23275,7 @@ class Intranet
 		per descarregar el certificat.</p>
 		<p>Salutacions,</p>";
 
-		//Enviem el msg a resguard.secretaria@prisma.cat i a l'allumne
+		//Enviem el msg a resguard.secretaria@formacio.prisma.cat i a l'allumne
 		// cal buscar usuari i contrassenya del correu smtp
 		$authSecre = $this->getAuthSMTP_Secretaria();
 		$userSecre = $authSecre[0];
@@ -23284,7 +23291,7 @@ class Intranet
 		$correuFromHead = $userSecre;
 
 		$nomTo = $nameUserSecre;
-		$correuTo = "resguard.secretaria@prisma.cat";
+		$correuTo = "resguard.secretaria@formacio.prisma.cat";
 		// $correuTo = "meriem.prisma.cat@gmail.com";
 		$nomReplyHead = $nom." ".$cognoms;
 		$correuReplyHead = $correu;
@@ -24745,7 +24752,7 @@ class Intranet
 		$correuFromHead = $userSecre;
 
 		$nomTo = $nameUserSecre;
-		$correuTo = "resguard.secretaria@prisma.cat";
+		$correuTo = "resguard.secretaria@formacio.prisma.cat";
 		// $correuTo = "meriem.prisma.cat@gmail.com";
 		$nomReplyHead = $nomActual." ".$cognomsActual;
 		$correuReplyHead = $correuActual;
@@ -24859,7 +24866,7 @@ class Intranet
 						$correuFromHead = $userSecre;
 
 						$nomTo = $nameUserSecre;
-						$correuTo = "resguard.secretaria@prisma.cat";
+						$correuTo = "resguard.secretaria@formacio.prisma.cat";
 						// $correuTo = "meriem.prisma.cat@gmail.com";
 						$nomReplyHead = $nomTutor." ".$cogTutor;
 						$correuReplyHead = $correuTutorPrisma;
@@ -25430,7 +25437,7 @@ class Intranet
 
 						<p>Recorda que s’ha de deixar constància a l’<strong>informe</strong> el que li falta per superar el curs i quina és la <span style=\"text-decoration: underline\">teva proposta</span>, i quan et contesti quina és la seva resposta.</p>
 
-						<p>Després caldrà que li facis un seguiment i ens avisis al correu de consultes@prisma.cat quan l'hagi superat. Si ".$pronomDataLlargaDispo." encara consta com a pendent, comunica'ns-ho i ja farem nosaltres el seguiment.</p>
+						<p>Després caldrà que li facis un seguiment i ens avisis al correu de secretaria@prisma.cat quan l'hagi superat. Si ".$pronomDataLlargaDispo." encara consta com a pendent, comunica'ns-ho i ja farem nosaltres el seguiment.</p>
 
 						<p>Moltes gràcies,</p>";
 
@@ -25448,7 +25455,7 @@ class Intranet
 						$correuFromHead = $userSecre;
 
 						$nomTo = $nameUserSecre;
-						$correuTo = "resguard.secretaria@prisma.cat";
+						$correuTo = "resguard.secretaria@formacio.prisma.cat";
 						// $correuTo = "meriem.prisma.cat@gmail.com";
 						$nomReplyHead = $nomTutor." ".$cogTutor;
 						$correuReplyHead = $correuTutorPrisma;
@@ -32670,7 +32677,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 	* @brief ENVIAMENT DE CORREUS I ACTUALITZACIONS DE REGISTRES
 	* @return ACTUALITZEM EL REGISTRE $idInsc INDICANT QUE S’HA RECLAMAT
 	* (ACTUALITZEM LA INSCRIPCIÓ AMB reclamat= '1a reclamació correu' i data_reclamacio = DATA ACTUAL)
-	* ENVIEM CORREU DE RECLAMACIÓ a l'alumne i amb copia a resguard.gestio@prisma.cat
+	* ENVIEM CORREU DE RECLAMACIÓ a l'alumne i amb copia a resguard.gestio@formacio.prisma.cat
 	*/
 	public function __updateSendMsg_Facturacio_Primera_Reclamacio($idInsc) {
 		$conWeb = new ConnexioWeb();
@@ -32810,7 +32817,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$correuReplyHead = $email;
 
 		$nomTo = "PrisMa Gestió";
-		$correuTo = "resguard.gestio@prisma.cat";
+		$correuTo = "resguard.gestio@formacio.prisma.cat";
 		// $correuTo = "meriem.prisma.cat@gmail.com";
 
 		$mailCopy = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
@@ -33584,15 +33591,15 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParam"] ) ) {
 			$stmt->bind_param("s", $tipus);
 
-			$tipus = 'autentificacioConsultes';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioConsultes = explode('|',$valor);
-			$usernameCons = $autentificacioConsultes[0];
-			$passwordCons = $autentificacioConsultes[1];
-			$nameUserCons = $autentificacioConsultes[2];
+			// $tipus = 'autentificacioConsultes';
+			// $stmt->execute();
+			// $stmt->bind_result($valor);
+			// $stmt->fetch();
+			//
+			// $autentificacioConsultes = explode('|',$valor);
+			// $usernameCons = $autentificacioConsultes[0];
+			// $passwordCons = $autentificacioConsultes[1];
+			// $nameUserCons = $autentificacioConsultes[2];
 
 			$tipus = 'autentificacioGestio';
 			$stmt->execute();
@@ -33656,7 +33663,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 					$correuReplyHead = $usernameGestio;
 
 					$nomTo = "PrisMa Secretaria";
-					$correuTo = "resguard.gestio@prisma.cat";
+					$correuTo = "resguard.gestio@formacio.prisma.cat";
 
 					//enviar un email  de confirmacio a la persona que ha fet la compra
 					$mailAlumne = new MailSMTPComvive($usernameGestio, $passwordGestio, $nomFromHead, $correuFromHead,
@@ -33726,7 +33733,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		require_once "MailSMTPComvive.php";
 
 		$nomTo = "PrisMa Secretaria";
-		$correuTo = "resguard.gestio@prisma.cat";
+		$correuTo = "resguard.gestio@formacio.prisma.cat";
 
 		//enviar un email de confirmacio a gestio@prisma.cat
 		$mailCopiaResguard = new MailSMTPComvive($usernameGestio, $passwordGestio, $nomFromHead, $correuFromHead,
@@ -34461,7 +34468,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		require_once "MailSMTPComvive.php";
 
 		$nomTo = "PrisMa Gestió";
-		$correuTo = "resguard.gestio@prisma.cat";
+		$correuTo = "resguard.gestio@formacio.prisma.cat";
 
 		//enviar un email de confirmacio a gestio@prisma.cat
 		$mailCopiaResguard = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
@@ -35330,7 +35337,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 					$correuReplyHead = $mailPrsimaTutor;
 
 					$nomTo = "PrisMa Gestió";
-					$correuTo = "resguard.gestio@prisma.cat";
+					$correuTo = "resguard.gestio@formacio.prisma.cat";
 
 					//enviar un email  de confirmacio a la persona que ha fet la compra
 					$mailAlumne = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
@@ -35417,7 +35424,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		require_once "MailSMTPComvive.php";
 
 		$nomTo = "PrisMa Gestió";
-		$correuTo = "resguard.gestio@prisma.cat";
+		$correuTo = "resguard.gestio@formacio.prisma.cat";
 
 		//enviar un email de confirmacio a gestio@prisma.cat
 		$mailCopiaResguard = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
@@ -35599,7 +35606,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 					$correuReplyHead = $mailPrsimaTutor;
 
 					$nomTo = "PrisMa Gestió";
-					$correuTo = "resguard.gestio@prisma.cat";
+					$correuTo = "resguard.gestio@formacio.prisma.cat";
 
 					//enviar un email  de confirmacio a la persona que ha fet la compra
 					$mailCopiaResguard = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
@@ -35687,7 +35694,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		require_once "MailSMTPComvive.php";
 
 		$nomTo = "PrisMa Gestió";
-		$correuTo = "resguard.gestio@prisma.cat";
+		$correuTo = "resguard.gestio@formacio.prisma.cat";
 
 		//enviar un email de confirmacio a gestio@prisma.cat
 		$mailCopiaResguard = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
@@ -35812,7 +35819,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 
 		if ( $tipusInsc == 'G' || $entitat != null) {
 		   $nomTo = "PrisMa Gestió";
-		   $correuTo = "resguard.gestio@prisma.cat";
+		   $correuTo = "resguard.gestio@formacio.prisma.cat";
 
 		   //enviar un email de confirmacio a gestio@prisma.cat
 		   $mailCopiaResguard = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
@@ -37263,7 +37270,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 
 		if ( $tipusInsc == 'G' || $entitat != null) {
 		   $nomTo = "PrisMa Gestió";
-		   $correuTo = "resguard.gestio@prisma.cat";
+		   $correuTo = "resguard.gestio@formacio.prisma.cat";
 		   // $correuTo = "meriem.prisma.cat@gmail.com";
 
 		   //enviar un email de confirmacio a gestio@prisma.cat
@@ -37344,7 +37351,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		require_once "MailSMTPComvive.php";
 
 	   $nomTo = "PrisMa Gestió";
-	   $correuTo = "resguard.gestio@prisma.cat";
+	   $correuTo = "resguard.gestio@formacio.prisma.cat";
 	   // $correuTo = "meriem.prisma.cat@gmail.com";
 
 	   //enviar un email de confirmacio a gestio@prisma.cat
@@ -37424,7 +37431,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		require_once "MailSMTPComvive.php";
 
 	   $nomTo = "PrisMa Gestió";
-	   $correuTo = "resguard.gestio@prisma.cat";
+	   $correuTo = "resguard.gestio@formacio.prisma.cat";
 	   // $correuTo = "meriem.prisma.cat@gmail.com";
 
 	   //enviar un email de confirmacio a gestio@prisma.cat

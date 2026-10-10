@@ -1,5 +1,9 @@
 # UC-005 · Crear rectificativa — índex canònic de reauditoria
 
+> **Actualització 10/10/2026 — main `b0e78ccddde6be4e216fa4e75a60441e480bd65e`:** la [secció 7 del document 12](12-delta-codi-i-uml-main-2026-10-10.md) incorpora GET-only, separació lector/editor UC-001/007/005, SHA actuals i UML corregit. No modifica cap executable ni acredita desplegament.
+
+> **Delta verificat del 10/10/2026 contra `main@d2f361a75d02f614915fb9db4f1d2b7a24b5816f`:** [12 · Codi, quatre estats i UML ACTUAL/FINAL per acció](12-delta-codi-i-uml-main-2026-10-10.md). Distingeix guards fiscals ja integrats, JS de `intranet/` ja present i dependències de la pàgina encara absents; #366 i #381 continuen DRAFT i divergides, sense merge ni proves MySQL d'aquesta represa. Les seccions històriques de `01` i `02` tenen un SHA de tall anterior i **no** s'han de llegir com si fossin el `main` actual. No acredita producció.
+
 > **Gate de revisió del 10/10/2026 — encara NO-GO:** [11-gate-ledger-aeat-i-worker-uc009-2026-10-10.md](11-gate-ledger-aeat-i-worker-uc009-2026-10-10.md) distingeix reserves de `fiscal_queue.ATTEMPTS`, intents persistits a `aeat_submission_attempt` i HTTP real. El test de la R1 òrfena al **DRAFT #381** injecta ara el repositori d'intents real i exigeix 0 intents + 0 HTTP; **pendent d'executar amb MySQL**. Errors fiscals i errors tècnics del preflight tenen codis d'incidència separats (només a DRAFT). La PR #366 del productor també és DRAFT.
 
 

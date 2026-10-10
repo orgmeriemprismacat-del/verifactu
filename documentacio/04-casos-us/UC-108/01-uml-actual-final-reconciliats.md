@@ -267,3 +267,18 @@ Nou `Uc108EnrollmentReadCoordinator::inspect(db,command)` a `web/`. Consulta `Uc
 ## 17. Outcomes transaccionals observables a l'atomic boundary (10/10/2026)
 
 `Uc108AtomicEnrollment` incorpora `Uc108AtomicOutcomeException(outcome, cause)` sense tocar la connexió compartida. L'activitat FINAL d'un futur INSERT/outbox no ha de reintentar cegament `COMMIT_OUTCOME_UNKNOWN` ni `COMMITTED_RELEASE_FAILED`: cal rellegir un ledger idempotent verificat. Diagrama de seqüència de COMMIT/RELEASE i límits de l'adaptador a `11-classificacio-outcome-commit-rollback-release-2026-10-10.md`. Les classes de lectura i el handler ACTUAL continuen desconnectats. Estat DESENVOLUPAT amb 38/38 proves fake, no MySQL real.
+
+
+## 18. Adaptador de sessió MySQL amb RELEASE verificat (10/10/2026)
+
+Afegida a la vista DESENVOLUPAT `Uc108StrictReadSession` (`web/`) que adapta la *mateixa* instància `mysqli` accessible via `ConnexioBBDDSTMT::connexio`, amb validació de resultat GET_LOCK i RELEASE_LOCK, true de begin/commit/rollback i només quatre SELECT coneguts a `prepare`. **Encara no cridada al runtime**; `Uc108EnrollmentReadCoordinator` consumeix la interfície compatible amb aquesta classe en una futura integració. Diagrames de classes i seqüència del probe de dos clients a la fitxa 12. Prova amb MySQL real pendent; la classe legacy i l'endpoint actual continuen inalterats.
+
+
+## 19. Test conjunt de les cinc classes i adaptador estricte (10/10/2026)
+
+La seqüència DESENVOLUPAT de `Uc108EnrollmentReadCoordinator` cap a `Uc108LegacyRegistrationReadModel` i `Uc108AtomicEnrollment` sobre `Uc108StrictReadSession` s'ha provat sense substituir cap de les cinc classes de negoci. Test `web/tests/uc108_strict_composed_transaction_test.php`, 25/25 PHP 8.4 local, només `mysqli` i statements simulats. Diagrama a la fitxa `13-prova-integrada-cinc-classes-2026-10-10.md`. La seqüència ACTUAL de l'endpoint original i el camí FINAL d'INSERT/outbox romanen pendents; no hi ha cutover ni autorització `writeAllowed`.
+
+
+## 20. Decisió del probe GET_LOCK sense falsos positius (10/10/2026)
+
+La seqüència DESENVOLUPAT de prova de dos clients ara diferencia `GET_LOCK=0 → CONTENDED` de `GET_LOCK=NULL → UNKNOWN` i de les excepcions SQL. L'script opt-in només accepta CONTENDED per demostrar que el lock mantingut per la primera sessió impedeix l'adquisició de la segona. No hi ha test real MySQL; diagrama i casos a la fitxa 14.

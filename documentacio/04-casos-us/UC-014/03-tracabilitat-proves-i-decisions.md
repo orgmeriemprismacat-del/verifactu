@@ -22,8 +22,8 @@ La numeració fiscal, `factura_registres` i integració AEAT són propietat del 
 
 | Ruta i referència | Blob SHA en el tall | Decisió |
 |---|---|---|
-| `original/web/pagina_efectuar_pagament_automatic.php` | `8f3487a2ecd45ba5852d6b84c693a486262fbbd0` | **CONSERVAR IMMUTABLE**. MerchantURL original al voltant lín. 112 |
-| `original/web/realitzaPagamentAutomatic.php` | `4f3bdb27f86cb015fa0c681a35d006536f146855` | **CONSERVAR IMMUTABLE**. INSERT llegat `factures` lín. 247 i UPDATE `inscripcions` lín. 267+ |
+| `original/web/pagina_efectuar_pagament_automatic.php` | `8f3487a2ecd45ba5852d6b84c693a486262fbbd0` | **CONSERVAR IMMUTABLE**. MerchantURL original a lín. 131 |
+| `original/web/realitzaPagamentAutomatic.php` | `16400aaf2cd450391629a27af55cbbd1011a5bed` | **PRESERVAR** (drift d'immutabilitat anterior detectat, commit `d8f38d6`; [dossier 05](./05-delta-procedencia-original-worker-2026-10-10.md)). INSERT llegat `factures` lín. 247 i UPDATE `inscripcions` lín. 267+ |
 | `original/web/ajax/mostrar_confirmacio_inscripcio_automatic.php` | `9aa1b11ac8fadbb0afe4a72e0559f5bb0fea4f27` | **CONSERVAR**; inicialització original diferent de còpia web-actual |
 | `codi-drive/web-actual/pagina_efectuar_pagament_automatic.php` | `9b291ea049abafcb4764ed295bb214669ff202b4` | **CANDIDAT**, no moure sencer: política DRAIN/merchantdata i fragments compartits |
 | `codi-drive/web-actual/realitzaPagamentAutomatic.php` | `ac648c72925675afa451a1c80a940a9ce0329171` | **CANDIDAT**, contrastar amb pay-prisma, original i #227 abans de derivar a `web/` |
@@ -31,8 +31,8 @@ La numeració fiscal, `factura_registres` i integració AEAT són propietat del 
 | `sif/src/Service/RedsysCoursePaymentIntentService.php` | `516eb8f2274af7a7452ed66914bca4b853343960` | **CONSERVAR SIF**. MAIN crea stage+intent lín. 139-218 |
 | `sif/src/Service/CoursePaymentCommercialStager.php` | `6a19b027e3e8c8adbd2a1078d35841676b1fae91` | **CONSERVAR SIF**. Clau `UC014|CURS_PAYMENT` lín. 50-55 |
 | `sif/src/Service/RedsysCallbackService.php` | `da9412e7657d9c635b8d9e4104d8e209602bd225` | **CONSERVAR SIF**. Validar intent i encolar lín. 30-63 |
-| `sif/src/Repository/RedsysCallbackQueueRepository.php` | `8f0f0b7547dad76947835e39b402b35f0eceac8c` | **MODIFICACIÓ CANDIDATA** de #227; HEAD #227 blob `26306b3a145fe2e0701bf3899da687b93bca6178` |
-| `sif/src/Service/RedsysCallbackWorker.php` | `122f305eec4303619ad53d0a647b07c201e9b409` | **MODIFICACIÓ CANDIDATA** de #227; HEAD #227 blob `29a5f8a876d378862b96dbf3805b6b0d031b80ee` |
+| `sif/src/Repository/RedsysCallbackQueueRepository.php` | `8f0f0b7547dad76947835e39b402b35f0eceac8c` | **CONSERVAR MAIN fins validar**; preferir worker compartit [#340](https://github.com/orgmeriemprismacat-del/verifactu/pull/340), blob candidat `b39cbb620dad69b94e4cc71b6b4f9106659599a5`; no duplicar #227 |
+| `sif/src/Service/RedsysCallbackWorker.php` | `122f305eec4303619ad53d0a647b07c201e9b409` | **CONSERVAR MAIN fins validar**; preferir [#340](https://github.com/orgmeriemprismacat-del/verifactu/pull/340), blob candidat `3c74bfda34425b5874e526620eaf3102c223824e` |
 | `sif/src/Service/RedsysCoursePaymentStatusService.php` | `3c0777719b170d5e3104215b56da5f1b89b9664e` | **CONSERVAR SIF**. `CONFIRMED` exigeix 2 UUID lín. 62-77 |
 | `sif/src/Service/CourseLegacyPaymentSyncService.php` | `b16940395ffb339d15d6bce92b5c10e4e0fed9ca` | **CONSERVAR SIF**. Projecció autoritativa lín. 21-80 |
 | `sif/src/Service/CoursePaymentNotificationService.php` | `287ae527545d55c940886b233ec4660668d4485c` | **CONSERVAR SIF**. Clau outbox `NOTIFY|COURSE_PAYMENT_CONFIRMED|ORDER:` lín. 105-106 |
@@ -80,3 +80,7 @@ La numeració fiscal, `factura_registres` i integració AEAT són propietat del 
 ## 6. Reconciliació de propietat del fencing — 10/10/2026
 
 La candidata integrada **UC-003 #340** treballa el control `LOCKED_BY+ATTEMPTS` del worker i l'exigència de `ok=true,uuid_factura,uuid_payment`. Evitar duplicar aquest bloc des de #227. **#340 continua DRAFT** amb 7/7 unitats PASS documentades però MySQL/E2E pendents. [Matriu de regressions i contracte CURS/UC-003](./04-contracte-worker-redsys-i-gates-2026-10-10.md). Aquest apunt preval sobre les candidatures històriques de §3, sense canviar l'estat de cap funcionalitat a VERIFICAT.
+
+### Delta contrastat de procedència i blobs — 10/10/2026
+
+El [dossier 05](./05-delta-procedencia-original-worker-2026-10-10.md) fixa `main@a99f2941...` i PR #340@`73f8b956...`, el canvi constatat a `original/` i els nous blobs/línies del worker. La matriu anterior conserva la traçabilitat per acció, però **no** és un certificat de producció: #340 continua DRAFT amb proves MySQL pendents, i els SHA aquí consignats són específics del tall.

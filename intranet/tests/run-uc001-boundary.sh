@@ -21,7 +21,15 @@ for file in \
   intranet/tests/test-uc001-consumer-cutover-gate.php \
   intranet/tests/Uc001StagedInvoiceJsAudit.php \
   intranet/tests/check-uc001-staged-invoice-js.php \
-  intranet/tests/test-uc001-staged-invoice-js.php; do
+  intranet/tests/test-uc001-staged-invoice-js.php \
+  intranet/Uc001InvoicePageCutoverGate.php \
+  intranet/alumnes-factura.php \
+  intranet/tests/check-uc001-invoice-page-cutover.php \
+  intranet/tests/test-uc001-invoice-page-cutover.php \
+  intranet/tests/test-uc001-page-browser-assets.php \
+  intranet/Uc001InvoicePageActorMode.php \
+  intranet/tests/test-uc001-invoice-page-actor-mode.php \
+  intranet/tests/test-uc001-invoice-page-mock-runtime.php; do
   php -l "$file"
 done
 php intranet/tests/test-uc001-legacy-invoice-authorization.php
@@ -30,4 +38,9 @@ php intranet/tests/test-uc001-intranet-mutation-csrf.php
 php intranet/tests/test-uc001-legacy-writer-static-audit.php
 php intranet/tests/test-uc001-consumer-cutover-gate.php
 php intranet/tests/test-uc001-staged-invoice-js.php
+php intranet/tests/test-uc001-invoice-page-cutover.php
+php intranet/tests/test-uc001-page-browser-assets.php
+php intranet/tests/test-uc001-invoice-page-actor-mode.php
+php intranet/tests/test-uc001-invoice-page-mock-runtime.php
+bash intranet/tests/run-uc001-invoice-page-disabled.sh
 bash intranet/tests/run-uc001-legacy-tombstones.sh

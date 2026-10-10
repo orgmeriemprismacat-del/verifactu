@@ -16,6 +16,10 @@
 - [11 — Vuitè lot: retirada preparada dels dos endpoints llegats (HTTP 410)](11-tall-endpoints-legacy-http410-2026-10-09.md)
 - [12 — Novè lot: consumidors JS, tres bloquejos i gate estàtic NO-GO](12-consumidors-js-gate-no-go-2026-10-09.md)
 - [13 — Desè lot: JS staged sense anul·lació llegada i gate de diff exacte](13-js-staging-sense-anullacio-legacy-2026-10-10.md)
+- [14 — Onzè lot: pàgina staged amb preflight 503 i validació UC-005/007](14-pagina-cutover-fail-closed-2026-10-10.md)
+- [15 — Dotzè lot: consulta UC-007 només lector, UC-005 segregada i pàgina GET-only](15-rol-lector-vs-editor-i-get-only-2026-10-10.md)
+- [16 — Tretzè lot: flags UC-007/UC-005 independents, preflight 25/27 fitxers](16-flags-uc007-uc005-independent-2026-10-10.md)
+- [17 — Catorzè lot: recursos JS/CSS i AJAX d'inicialització al preflight 33/35](17-gate-assets-navegador-2026-10-10.md)
 
 **Estat:** documentació nova contrastada parcialment amb el core, **implementació core localitzada**, proves dels helpers **36/36 locals** (client SIF simulat), suite SIF/MySQL i E2E **NO EXECUTADES** en el head, desplegament **NO VERIFICAT**, **NO-GO de producció**. Les figures marcades ACTUAL són del desenvolupament a `main`, no d'una fotografia acreditada del servidor desplegat.
 
@@ -42,3 +46,11 @@
 **Lot 9 (09/10):** contrastat original / desenvolupat de `alumnes-factura.js` i consumidor de fitxa alumne. Tres residus de cancel·lació a `codi-drive/intranet-actual/js/alumnes-factura.js` (línies 1029, 1053, 1067). Nou gate read-only i unit tests **22/22 locals**, hashes Git contrastats, JSON/exit 2 si bloquejos o 3 si pendent E2E; mai 0. **No** s'ha migrat JS, no s'ha executat el CLI real sobre checkout complet ni hi ha navegador/MySQL/PREPROD: NO-GO.
 
 **Lot 10 (10/10):** nova versió a `intranet/js/alumnes-factura.js` preparada a partir de `codi-drive/` amb el bloc de cancel·lació llegada de 100 línies suprimit i la resta byte-idèntica, preservant UC-005 i UC-007. Auditor de diff estricte sobre SHA de procedència, fixtures **25/25 PASS locals PHP 8.4.24**. Encara no s'ha promogut la pàgina ni validat JS complet amb Node, E2E, MySQL o PREPROD. **NO-GO de deploy i cutover**.
+
+**Lot 11 (10/10):** `intranet/alumnes-factura.php` candidata (503 de fàbrica), helper `Uc001InvoicePageCutoverGate.php` amb 3 flags, manifest JS aprovat, 26 fitxers/3 SHA fixats; si totes les dependències són completes fa lectura autenticada UC-007 i exigeix rol UC-005 abans de generar CSRF. Smoke local GET/POST/PUT **3/3 PASS** amb PHP 8.4.24, SHA local=GitHub del PHP i helper, sense HTML ni dades de sessió en estat bloquejat. Unit tests addicionals escrits per executar amb el checkout complet; no s'han executat E2E. **El canal continua NO-GO per a PREPROD i PROD.**
+
+**Lot 12 (10/10):** corregit l'accés a la pàgina per a rols amb consulta UC-007 sense edició UC-005; ara reben HTML read-only, `enabled=false`, CSRF buit, i es revalida el dret de lectura després del refresc de rols. Només GET quan la porta estàtica passa; la pàgina segueix 503 per defecte. `Uc001InvoicePageActorMode.php` i prova **21/21 PASS PHP local amb SHA Git idèntic**, més test amb mocks de pàgina real **escrit però pendent d'execució**. Gate passa de 26 a 27 dependències. Encara NO-GO de desplegament.
+
+**Lot 13 (10/10):** corregit l'acoblament global dels flags: UC-001+UC-007 són prerequisits per consultar, UC-005=0/absent/buit passa a ser mode lectura sense carregar `SifRectificationAccess` ni generar CSRF; UC-005=1 activa requisits addicionals. Valors ambigus no passen el preflight. Gate 25 fitxers només lectura i 27 quan rectificació activa, 3 SHA fixats; proves de fixtures i runtime mock ampliades. **Main/producció encara no acreditats, no desplegar.**
+
+**Lot 14 (10/10):** el gate del lot 13 ometia 8 recursos consumits realment per la pàgina i el JS (`ajax/mostrarMain.php`, `js/general.js` i 6 CSS locals). Ara són obligatoris: **33 fitxers per consulta UC-007 / 35 amb UC-005**; inspecció de l'arbre: **9/33 presents, 24 absents**. Test d'inventari i no-vacuitat **35/35 PASS PHP local**, gate i test amb SHA Git exactes (JS de prova per al marcador mostrarMain, marcador contrastat amb el JS real de GitHub). No s'ha executat el runner complet ni E2E; **NO-GO de deploy**.

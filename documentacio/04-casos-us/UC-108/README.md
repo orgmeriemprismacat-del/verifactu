@@ -45,3 +45,12 @@
 
 
 13. `11-classificacio-outcome-commit-rollback-release-2026-10-10.md` — errors observables de COMMIT/ROLLBACK/RELEASE_LOCK diferenciats, per impedir reintents cecs quan hi hagi mutacions. 16 proves noves + 22 regressions = 38/38 en PHP 8.4 local, amb BD simulada, sense producció.
+
+
+14. `12-sessio-mysql-estricta-i-prova-dos-clients-2026-10-10.md` — adaptador `Uc108StrictReadSession` amb GET_LOCK/RELEASE_LOCK verificats, 48/48 proves fake MySQL, probe CLI opcional de dues sessions encara sense executar en MySQL real. NO-GO.
+
+
+15. `13-prova-integrada-cinc-classes-2026-10-10.md` — integra cinc classes reals amb només MySQL simulada, prova de flux complet de lectura GET_LOCK/TX/RELEASE (**25/25** local, PHP 8.4). Sense INSERT ni go-live; MySQL real pendent.
+
+
+16. `14-corregir-fals-positiu-prova-get-lock-2026-10-10.md` — distingeix contenció `GET_LOCK=0` d'errors/NULL al probe de dues sessions; 25/25 comprovacions locals. MySQL real encara no executat.
