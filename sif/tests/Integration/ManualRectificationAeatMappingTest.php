@@ -79,6 +79,7 @@ final class ManualRectificationAeatMappingTest
                 'import_base' => '140.00',
                 'taxable_base' => '140.00',
                 'iva_regim' => 'MIXED',
+                'exemption_reason' => null,
                 'iva_pct' => '0.00',
                 'iva_import' => '4.20',
                 'total' => '144.20',
