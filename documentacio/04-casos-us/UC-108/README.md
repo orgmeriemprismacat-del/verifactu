@@ -51,3 +51,6 @@
 
 
 15. `13-prova-integrada-cinc-classes-2026-10-10.md` — integra cinc classes reals amb només MySQL simulada, prova de flux complet de lectura GET_LOCK/TX/RELEASE (**25/25** local, PHP 8.4). Sense INSERT ni go-live; MySQL real pendent.
+
+
+16. `14-corregir-fals-positiu-prova-get-lock-2026-10-10.md` — distingeix contenció `GET_LOCK=0` d'errors/NULL al probe de dues sessions; 25/25 comprovacions locals. MySQL real encara no executat.
