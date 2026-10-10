@@ -142,3 +142,7 @@ La prova `RedsysPaymentIntentTest::testDifferentIntentForSameDsOrderConflicts` e
 ## 13. Matriu de compatibilitat del reintent PACK — 10/10/2026
 
 **Regressió de canal incorporada a la PR #293, sense modificar el servei PACK.** El runner `run-uc063-mysql-races.php` compta ara **set tests**: sis de reús/cursa/col·lació `DS_ORDER` i `testRetryReusesCanonicalPackIntentEvenWhenCheckoutGeneratedAnotherOrder` del servei PACK existent. A diferència de CURS i del servei genèric, en PACK un nou `DS_ORDER` del checkout ha de reusar la intenció canònica PENDING original, no forçar 409. Aquest comportament es recolza en un **test existent de `main`**, però l'execució MySQL del nou runner continua **PENDENT**. No inferir 7/7 PASS. [Vegeu la fitxa 10](10-semantica-idempotencia-ds-order-per-canal-2026-10-10.md).
+
+## 14. Precondicions del schema efectiu DS_ORDER — 10/10/2026
+
+**Millora de qualitat del test MySQL:** les dues proves de col·lació invocades per `run-uc063-mysql-races.php` verifiquen ara, després de `TestDatabase::fresh()`, els invariants efectius `INFORMATION_SCHEMA.COLUMNS.COLLATION_NAME='utf8mb4_unicode_ci'` i `INFORMATION_SCHEMA.TABLES.ENGINE='InnoDB'` per `redsys_payment_intent`. Si l'entorn real difereix de la migració, la prova falla abans d'atribuir el resultat al servei. Canvi limitat a `sif/tests/Integration/RedsysPaymentIntentTest.php` (blob `8f9dfb6cdd3aee26b866723c64787e4e4765a36f`). **L'execució MySQL segueix pendent**, sense cap modificació del DDL ni del servei. [Fitxa 11](11-precondicions-esquema-collacio-2026-10-10.md).
