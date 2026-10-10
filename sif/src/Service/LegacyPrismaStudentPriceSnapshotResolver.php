@@ -93,6 +93,7 @@ final class LegacyPrismaStudentPriceSnapshotResolver
             ],
             'tax_snapshot' => [
                 'regime' => 'EXEMPT',
+                'exemption_reason' => 'E1',
                 'iva_pct' => '0.00',
                 'iva_import' => '0.00',
             ],
