@@ -19,7 +19,7 @@ final class LegacyInvoiceReadAuthorization
             $stmt->execute();
             $stmt->store_result();
 
-            if ($stmt->num_rows() !== 1) {
+            if ($stmt->num_rows !== 1) {
                 $connection->closeStmt();
                 throw new RuntimeException('Política de visualització absent o ambigua', 403);
             }
