@@ -155,9 +155,9 @@ try {
 
     $ok = $paymentUuid !== null
         ? ($results !== [] && $issueCounts === [] && $hasProvenance
-            && $provenanceIssues === [])
-        : (!$hasMore && $issueCounts === [] && $hasProvenance
-            && $provenanceIssues === []);
+            && $provenanceIssues === [] && $mixedBilledParties === [])
+        : (!$hasMore && $results !== [] && $issueCounts === [] && $hasProvenance
+            && $provenanceIssues === [] && $mixedBilledParties === []);
 
     $output = [
         'ok' => $ok,
