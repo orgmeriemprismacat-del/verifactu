@@ -22,7 +22,7 @@ ABSENT = GESTIO_ONLY | INVOICE_LEGACY
 BRIDGES = {"web_sif_integration_outbox", "web_sif_resource_link"}
 SCHEMA_RE = re.compile(r"(?m)^CREATE TABLE `([^`]+)`")
 ALTER_RE = re.compile(r"(?m)^ALTER TABLE `([^`]+)`")
-REF_RE = re.compile(r"\\bREFERENCES\\s+`([^`]+)`", re.I)
+REF_RE = re.compile(r"\bREFERENCES\s+`([^`]+)`", re.I)
 
 def inspect(environment: str) -> list[str]:
     errors = []
@@ -47,9 +47,9 @@ def inspect(environment: str) -> list[str]:
         errors.append(f"unexpected/missing USE {environment}")
     if len(re.findall(r"(?m)^USE `", new)) != 1:
         errors.append("more than one USE statement")
-    if re.search(r"(?im)^\\s*(?:DROP|TRUNCATE|DELETE|REPLACE|UPDATE|INSERT)\\b", new):
+    if re.search(r"(?im)^\s*(?:DROP|TRUNCATE|DELETE|REPLACE|UPDATE|INSERT)\b", new):
         errors.append("unexpected DML/destructive statement")
-    if len(re.findall(r"(?m)^\\) ENGINE=InnoDB ", new)) != 66:
+    if len(re.findall(r"(?m)^\) ENGINE=InnoDB ", new)) != 66:
         errors.append("CREATE TABLE engine count is not 66")
     if "NO-GO" not in new or "mailing" not in new:
         errors.append("missing explicit staged-use and mailing routing caution")
