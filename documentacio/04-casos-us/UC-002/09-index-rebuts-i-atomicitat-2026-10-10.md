@@ -14,9 +14,9 @@ UUID_PAYMENT CHAR(36) NOT NULL,
 UNIQUE KEY uq_payment_external_receipt_type_value (RECEIPT_TYPE, RECEIPT_VALUE)
 ```
 
-**Conseqüència verificable per lectura:** a `main`, `PaymentRepository::externalReceipt()` accepta l'àlies històric `BANK_REF|x` en cercar la clau bancària canònica `BANK_REFERENCE|x` (blob `e0537b776529fb21803e8bf8ad731c981f6791f2`, línies 230–267). Però `findByExternalReceipt()` crida `claimExternalReceipt()` (línies 103–106), que insereix la clau canònica incondicionalment (línies 211–227). Si ja hi ha la fila històrica amb `RECEIPT_TYPE=BANK_REFERENCE` i el mateix `RECEIPT_VALUE`, la inserció addicional viola l'índex únic encara que `RECEIPT_KEY` sigui diferent. **No s'ha demostrat el resultat amb MySQL en aquest torn.**
+**Rectificació auditada a partir del flux de control real:** a `main`, `PaymentRepository::externalReceipt()` inclou l'àlies històric `BANK_REF|x` entre les claus cercades per al rebut canònic `BANK_REFERENCE|x` (blob `e0537b776529fb21803e8bf8ad731c981f6791f2`, línies 230–267). Si `findByExternalReceipt()` troba una fila vàlida de `payment_external_receipt_claim` (línies 60–79), **retorna immediatament el pagament**, sense cridar `claimExternalReceipt()` ni inserir una nova clau. La crida a `claimExternalReceipt()` (línies 103–106) només passa pel camí alternatiu en què **no** es troba cap claim però **sí** un pagament històric a `payment_transaction`. L'afirmació anterior que el reintent `BANK_REF` existent inseria inevitablement un `BANK_REFERENCE` duplicat era **incorrecta**.
 
-Per tant, la prova de la PR #383 amb una fila històrica i reintent no s'ha de considerar verda a `main` sense corregir aquest comportament. El resultat segur és reutilitzar l'UUID existent i mantenir **una sola reivindicació econòmica per tipus/valor**; no donar per vàlida la generació de dos àlies de tipus/valor idèntics.
+La restricció `UNIQUE(RECEIPT_TYPE, RECEIPT_VALUE)` continua essent obligatòria: el camí alternatiu, les dades històriques inconsistents i les curses entre transaccions necessiten proves reals amb MySQL. La prova de la PR #383 continua **pendent d'execució MySQL**, però **no s'ha de qualificar de vermella per aquest motiu sense evidència**. El contracte esperat és reutilitzar l'UUID del rebut i no duplicar-ne el fet econòmic.
 
 ## 2. Regresions noves del candidat funcional #215
 
@@ -41,7 +41,7 @@ Aquestes garanties són **disseny i implementació proposats**, no una verificac
 
 | Fitxer / ubicació | Escenari | Estat |
 |---|---|---|
-| `sif/tests/Integration/Uc002ExternalReceiptIdentityContractTest.php`, PR #383 i #386 | Reintent de `provider_ref` parcial; claus `BANK_REFERENCE` i `BANK_REF` històriques | **DESENVOLUPAT, pendent MySQL**; test històric esperablement vermell a main sense correcció |
+| `sif/tests/Integration/Uc002ExternalReceiptIdentityContractTest.php`, PR #383 i #386 | Reintent de `provider_ref` parcial; claus `BANK_REFERENCE` i `BANK_REF` històriques | **DESENVOLUPAT, pendent MySQL**; el camí `BANK_REF` amb claim existent retorna sense INSERT segons el codi; encara no hi ha PASS de BD |
 | `sif/tests/Unit/PaymentReceiptIdentityTest.php`, #386 | Contracte pur dels tres rebuts i col·lisió d'identitat | **DESENVOLUPAT**, encara no executat aquí |
 | `sif/tests/run-uc002-receipt-unit.php`, #386 | Executar els tests pures de rebuts independentment de MySQL | **DESENVOLUPAT**, execució pendent |
 | `sif/tests/Integration/Uc002VerifiedReceiptAliasAtomicityTest.php`, #386 | 1) conflicte d'import + commit del caller; 2) error d'auditoria després de reusar + commit; 3) error d'auditoria després de crear + commit | **DESENVOLUPAT**, execució MySQL pendent |
@@ -76,3 +76,9 @@ A més, el classificador `isDuplicateKeyException()` de la candidata original ac
 | Identitat dels mètodes de producció utilitzats en la prova aïllada | Comparació de longitud/FNV32 de fragments amb els mètodes exactes de `PaymentRepository` i `PaymentService` a #386 |
 
 Les proves s'han fet amb **fragments exactes dels dos mètodes purs**, però amb un bootstrap local i dependències auxiliars simplificades; no s'ha executat la classe SIF sencera. **No** hi ha cap PASS d'integració MySQL, CI, HTTP, concurrència ni producció, i els cinc tests d'atomicitat de #386 són encara **PENDENTS**. Tot el codi correctiu és a la PR #386 (DRAFT), mentre `main` només rep aquesta addenda documental. `#215` i `#386` continuen **NO_GO de merge i desplegament**.
+
+## 7. Prova de control sense MySQL sobre el repositori ACTUAL — 2026-10-10
+
+S'ha afegit el test `sif/tests/Unit/Uc002LegacyReceiptClaimNoDbTest.php` i l'executable `sif/tests/run-uc002-legacy-receipt-no-db.php`, a una branca petita derivada de `main`, per provar el flux **real** de `PaymentRepository::findByExternalReceipt()` mitjançant una subclasse de `PDO` que no obre connexió. Els casos especificats són: (1) `BANK_REF` històric amb claim existent, reutilització sense cap INSERT; (2) pagament antic sense claim, adopció canònica única en el camí de fallback; (3) dues reivindicacions conflictives, error 409 sense escriptures. **Pendent de verificar el resultat del test complet amb la classe carregada a un checkout**, i sense verificar les restriccions d'índex, SQL, locks i concurrència en un MySQL real. S'ha validat localment amb PHP 8.4 que el doble `PDO`/`PDOStatement` pot preparar, executar i retornar les files previstes sense driver de base de dades. L'observació del retorn anticipat és una constatació del codi, independent del resultat del runner.
+
+**Aquesta secció corregeix explícitament el diagnòstic dels apartats 1 i 4, en lloc d'amagar-lo.** La pèrdua de `provider_ref` i el canvi de claus de la PR #215 continuen sent regressions documentades; aquesta rectificació no valida ni aprova la PR #215 ni la #386.
