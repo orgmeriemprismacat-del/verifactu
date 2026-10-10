@@ -1,5 +1,8 @@
 # WEB bootstrap (80 taules)
 
+**Atenció:** els scripts d'aquest directori són baseline MyISAM **legacy**; per al model nou recomanat veure [`web/database/schema-next/`](../schema-next/) (82 taules InnoDB). **No s'han d'importar totes dues versions** al mateix destí.
+
+
 - `web_dev_2026-10-10.sql`: destinat exclusivament a la BD **buida** `web_dev`.
 - `web_pre_2026-10-10.sql`: destinat exclusivament a la BD **buida** `web_pre`.
 
