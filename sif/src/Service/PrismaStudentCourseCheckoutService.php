@@ -402,12 +402,26 @@ final class PrismaStudentCourseCheckoutService
             throw SifException::validation('Trusted checkout tax regime is required.');
         }
         $taxRate = $this->centsToMoney(
-            $this->moneyToCents((string) ($tax['iva_pct'] ?? $tax['tax_rate'] ?? '0.00'))
+            $this->moneyToCents((string) ($tax['iva_pct'] ?? $tax['tax_rate'] ?? $tax['rate'] ?? '0.00'))
         );
         $taxAmount = $this->centsToMoney(
-            $this->moneyToCents((string) ($tax['iva_import'] ?? $tax['tax'] ?? '0.00'))
+            $this->moneyToCents((string) ($tax['iva_import'] ?? $tax['tax_amount'] ?? $tax['tax'] ?? '0.00'))
         );
-        $exemptionReason = trim((string) ($tax['exemption_reason'] ?? ''));
+        $exemptionReason = strtoupper(trim((string) ($tax['exemption_reason'] ?? '')));
+
+        if ($taxRegime === 'EXEMPT') {
+            if ($exemptionReason !== 'E1') {
+                throw SifException::validation(
+                    'Trusted exempt PrisMa training checkout requires exemption_reason E1.'
+                );
+            }
+            if ($taxRate !== '0.00' || $taxAmount !== '0.00') {
+                throw SifException::validation(
+                    'Trusted exempt PrisMa training checkout cannot carry VAT.'
+                );
+            }
+        }
+
         $uuidLine = $this->uuids->generate();
 
         $this->operationLines->insert($db, [
