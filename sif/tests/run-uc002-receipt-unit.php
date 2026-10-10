@@ -14,6 +14,8 @@ if (PHP_SAPI !== 'cli') {
 require __DIR__ . '/bootstrap.php';
 
 $tests = [
+    \Prisma\Sif\Tests\Unit\PaymentActionGatewayTransactionTest::class
+        => __DIR__ . '/Unit/PaymentActionGatewayTransactionTest.php',
     \Prisma\Sif\Tests\Unit\PaymentAuditFieldLimitsTest::class
         => __DIR__ . '/Unit/PaymentAuditFieldLimitsTest.php',
     \Prisma\Sif\Tests\Unit\PaymentReceiptIdentityTest::class
