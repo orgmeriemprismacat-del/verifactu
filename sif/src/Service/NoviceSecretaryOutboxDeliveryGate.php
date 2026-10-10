@@ -103,5 +103,37 @@ final class NoviceSecretaryOutboxDeliveryGate
         ) {
             throw SifException::conflict('UC-111 notification is not authorized by a matching completed journal.');
         }
+
+        // The journal is an immutable checkpoint, not authority to send after
+        // the SIF decision or canonical participant has drifted. Lock these
+        // SIF rows after the journal but before the outbox claim.
+        $projected = $db->prepare(
+            "SELECT op.SOURCE_TYPE, op.SOURCE_ID, op.PRODUCT_TYPE, op.PRODUCT_CODE,
+                    op.STATUS AS OPERATION_STATUS, dv.STATUS AS DECISION_STATUS,
+                    dv.SUBJECT_PARTY_KEY, cp.PARTY_KEY, cp.NIF_CIF
+             FROM commercial_operation op
+             JOIN discount_validation dv ON dv.UUID_OPERATION = op.UUID_OPERATION
+                 AND dv.DISCOUNT_TYPE = 'NOVICE_TEACHER'
+             JOIN commercial_operation_party cp ON cp.UUID_OPERATION = op.UUID_OPERATION
+                 AND cp.PARTY_ROLE = 'PARTICIPANT'
+             WHERE op.UUID_OPERATION = ? FOR UPDATE"
+        );
+        $projected->execute([$uuidOperation]);
+        $rows = $projected->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($rows) !== 1
+            || (string) $rows[0]['SOURCE_TYPE'] !== 'CURS'
+            || (string) $rows[0]['SOURCE_ID'] !== (string) $journal['ID_INSC']
+            || (string) $rows[0]['PRODUCT_TYPE'] !== 'CURS'
+            || (string) $rows[0]['PRODUCT_CODE'] !== 'JASOM'
+            || !in_array((string) $rows[0]['OPERATION_STATUS'], [
+                'READY_FOR_PAYMENT', 'INVOICED', 'PAID', 'COMPLETED',
+            ], true)
+            || (string) $rows[0]['DECISION_STATUS'] !== $decision
+            || trim((string) $rows[0]['PARTY_KEY']) === ''
+            || trim((string) $rows[0]['NIF_CIF']) === ''
+            || (string) $rows[0]['SUBJECT_PARTY_KEY'] !== (string) $rows[0]['PARTY_KEY']
+        ) {
+            throw SifException::conflict('UC-111 SIF decision or participant drifted after journal checkpoint.');
+        }
     }
 }
