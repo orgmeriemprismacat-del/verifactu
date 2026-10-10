@@ -82,3 +82,33 @@ Els jobs recuperats estan tots com a `failure`, però els tres inspeccionats (11
 
 Aquesta evidència **és diferent** de les 14 proves PHP locals sobre blobs exactes. Cap condició de GO, merge funcional ni desplegament queda satisfeta per les proves locals.
 
+## 7. Doble camí del cobrament: evidència P0 revalidada el 10/10/2026
+
+Aquest apartat concreta el **gate de connexió** de l'adaptador, no l'activa. Font: blobs reconsultats de `main` mentre altres UC continuaven treballant; el SHA del blob és més estable que el HEAD global.
+
+| Camí | Entrada real / blob main | Escriptura real | Punt atòmic CANDIDAT, encara no connectat |
+|---|---|---|---|
+| Primer cobrament + emissió | `RedsysGroupInvoiceService::issueOrRegisterPayment()`, `sif/src/Service/RedsysGroupInvoiceService.php:71-120`, blob `9e9b58d747de0c310900f050162f7bd9370cbbcf` | `InvoiceService::issueInvoice($payload)`; `createInitialPaymentIfPresent()` crida **directament** `PaymentRepository::createPayment()` a `sif/src/Service/InvoiceService.php:227-245`, blob `4aeade7dd04290d1cb8fd815e40679f7f05cb52d` | `InvoiceService::issueInvoice($payload, $beforeCommit)`, callback en la mateixa transacció, amb `uuid_factura` i `uuid_payment` ja creats |
+| Segon cobrament i següents | `RedsysGroupInvoiceService::registerFollowUpPayment()`, `:121-193`, mateix blob | `PaymentService::registerPayment($payload)`, `sif/src/Service/PaymentService.php:20`, blob `5cc1bee0a6910bd9c0ba4c3a3daec10208119093` | `PaymentService::registerPayment($payload, $afterPersist)`; `finalizeResult()` invoca el hook dins del `TransactionRunner` |
+
+La comprovació del primer camí confirma que la **creació del payment precedeix** `runBeforeCommit()` en `InvoiceService::createOrReuseInvoice()` (`:79-130`). Aquest hook es torna a cridar quan `findByIdempotencyKey()` retorna factura anterior i quan es reutilitza després d'un conflicte d'unicitat (`:291-312`), amb recuperació del `UUID_PAYMENT` original a `:340-385`. Aquesta propietat permet dissenyar replay **idempotent**, però no prova que el futur coordinador faci la verificació amb MySQL.
+
+**P0 més concret:** avui `RedsysGroupInvoiceService` no passa el callback a cap dels dos mètodes i `InvoiceService::buildInitialPaymentPayload()` (`:248-270`) només serialitza la `payment_allocation` per factura, no l'atribució per `ID_INSC`. Per tant, afegir únicament `enrollment_allocations` al cobrament posterior deixa el primer CHARGE sense moviments `EXTERNAL_ALLOCATION`. Cal resoldre **tots dos** camins en la mateixa integració segura i provar també el replay de factura abans de donar P07 per tancat.
+
+### Contracte persistent a reutilitzar
+
+- Base DDL ja versionada, **no recrear cap taula**: `sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql`, blob `33d0ea03d945dd792af903d9942ab63b8eed43a1`. Defineix `enrollment_fund_movement`, índex únic `IDEMPOTENCY_KEY`, claus externes de `UUID_PAYMENT`, `UUID_FACTURA`, `ID_FACTURA_LINIA` i `IMPORT DECIMAL(12,2) > 0`. La migració `2026_10_04_000034_extend_enrollment_fund_exits.sql`, blob `1b22f3b99328257369e4fafc398e3125ad34c9b1`, amplia les sortides de fons. **DDL al repositori no equival a migració aplicada a cap entorn.**
+- La PR #215 conté `PaymentEnrollmentFundAllocationService` blob `0caa8da6ee34a3c79be6334d55d3a6dd2bde52e5` i `EnrollmentFundMovementRepository` ampliat blob `26636d1d8bc484cd734c0368139968b88fc22744`; no tractar-los com a `main` fins merge verificat. El repositori a `main`, blob `0f8198c55fba6c43c745ae6a8be8ffb7164d8eb8`, té `insertOrReuseExternalAllocation` però no les consultes de reús/reconciliació de #215.
+- Invariant atòmic abans de commit: `sum(enrollment_allocations per UUID_PAYMENT)=payment_transaction.IMPORT=sum(payment_allocation per UUID_PAYMENT)`; `UUID_FACTURA`, `ID_FACTURA_LINIA` i `ID_INSC` han de referir-se a la mateixa factura amb línia d'origen `INSCRIPCIO`. En el replay, reobtenir el mateix moviment o rebutjar pla divergent; **mai** recrear un CHARGE ni la factura.
+- Cal distingir la *destinació de l'atribució* del **creditor/titular del dret a devolució**. L'ordre `ID_INSC` ascendent és provisional i imita la projecció històrica; requereix aprovació comercial/fiscal. No assumir que el participant és el pagador.
+
+### GATE final abans del wiring (NO-GO mentre falti evidència)
+
+1. Executar en MySQL 8 **primer callback** de 80 €, assegurant factura N línies, payment 80 i ledger 80 en la mateixa transacció. Forçar error en `insertOrReuseExternalAllocation`: exigir rollback conjunt de factura, payment i ledger.
+2. Processar **segon callback** de 120 €: el mateix `UUID_FACTURA`, segona fila `payment_transaction`, ledger nou de 20 + 100, total d'atribucions 200. Verificar que el primer moviment no canvia.
+3. Repetir primer i segon `DS_ORDER` (incloent reús via `InvoiceService::existingResultWithPaymentIfPresent` i `PaymentService::registerPayment`). Exigir zero factures, cobraments i moviments nous, i pla idèntic.
+4. Simular dos workers i peticions concurrents, conflicte de snapshot, import diferent, callback antic i pagament històric ja conciliat; exigir una única intenció i un únic cobrament econòmic.
+5. Avaluar pagaments UC-004 previs, línies bonificades a 0 €, rectificativa/reemborsament parcial i creditor real abans d'activar UC-016B. Comprovar que cap `REFUND_EXIT` supera els fons atribuïts a la línia i origen corresponents.
+6. Reconciliar #215/#407/#452 i #293/#340, CI amb logs reals, i SHA desplegat de **desenvolupament/test/preproducció**. Desplegament i producció explícitament fora d'abast.
+
+**Execució en aquesta revisió:** comprovació estàtica via GitHub de les crides, signatures, ordre del callback, replay i dues migracions; **cap consulta a MySQL i cap nova execució E2E**. La #452 continua **DRAFT / NO-GO**.
