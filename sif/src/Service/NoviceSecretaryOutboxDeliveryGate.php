@@ -27,6 +27,39 @@ final class NoviceSecretaryOutboxDeliveryGate
     }
 
     /**
+     * Detect a journal-owned notice even if a corrupted producer stripped
+     * ALL three UC-111 markers (idempotency key, template and correlation).
+     * Invoked only for notices not otherwise identified as UC-111.
+     *
+     * A missing journal TABLE permits ordinary pre-migration notifications:
+     * no persisted UC-111 recipient UUID can exist in that schema. All other
+     * query errors fail closed. The owning journal row is never changed.
+     */
+    public function hasJournalBinding(\PDO $db, string $uuidNotification): bool
+    {
+        try {
+            $stmt = $db->prepare(
+                'SELECT UUID_JOURNAL
+                 FROM novice_secretary_decision_journal
+                 WHERE STUDENT_UUID_NOTIFICATION = ?
+                    OR SECRETARY_UUID_NOTIFICATION = ?
+                 LIMIT 1'
+            );
+            $stmt->execute([$uuidNotification, $uuidNotification]);
+            return $stmt->fetchColumn() !== false;
+        } catch (\PDOException $exception) {
+            if ((string) $exception->getCode() === '42S02'
+                && (int) ($exception->errorInfo[1] ?? 0) === 1146
+            ) {
+                return false;
+            }
+            throw SifException::unavailable(
+                'UC-111 journal membership cannot be checked before notification delivery.'
+            );
+        }
+    }
+
+    /**
      * Must be invoked INSIDE the same SIF transaction, BEFORE the outbox row
      * is SELECTed FOR UPDATE. Caller must verify candidate==locked outbox row.
      */
