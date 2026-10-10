@@ -77,6 +77,16 @@ Les proves **T006-33…T006-38** es defineixen íntegrament a [06-reserva-desti-
 
 **Integració:** [#426](https://github.com/orgmeriemprismacat-del/verifactu/pull/426) i [#427](https://github.com/orgmeriemprismacat-del/verifactu/pull/427) són **DRAFT apilades** sobre #370 → #361 → #312 → #217; no han anat a `main`. El client `intranet/SifInternalApiClient.php` i el runner UC-006 sí que estan integrats mitjançant #377, #400 i #410. **Catàleg acumulat 42 escenaris definits T006-01…T006-42, no 42 proves superades.** No hi ha evidència PHP/MySQL/CI/E2E validada per aquests nous casos.
 
+### Ampliació 10/10/2026 · Reintents després de l'efecte econòmic (#465 i #470)
+
+| ID | Prova concreta | Criteri d'acceptació | Estat |
+|---|---|---|---|
+| **T006-43** | `confirm` repetit després del traspàs de fons | Amb la mateixa petició de negoci, la clau idempotent i el fingerprint original, retorna **el mateix UUID**, `ACADEMIC_PENDING` i `idempotency_reused=true` encara que el saldo origen hagi passat a zero. No torna a previsualitzar, moure diners, escriure fases ni emetre documents; un canvi a imports, decisió o motiu retorna 409. Repetir després de `COMPLETED` torna a recuperar el mateix UUID i estat. | Prova MySQL escrita a #465; **NO EXECUTADA** |
+| **T006-44** | `COMPLETED` retornat a la intranet | L'adaptador només respon `OK|IDEMPOTENT_REUSE` si l'event SIF apunta al mateix origen i target i existeix **una única** projecció de destí amb `[SIF_EVENT:UUID]` i `[SIF_ACADEMIC_COMPLETE:UUID]`. Matrícula absent, marcador absent, target diferent o target igual a origen → 409, incidència de divergència i cap falsa confirmació. | Test estàtic escrit a #470; MySQL + timeout + incidència real **PENDENTS** |
+| **T006-45** | Reentrada completa des de la interfície després de completar la baixa de l'origen | Repetir el POST després que el legacy hagi canviat `PAGAMENT`, `INSC CURS` i `MOTIU_BAIXA` no ha de reconstruir una *nova* petició amb saldo zero ni perdre la traça original. Recuperar l'event confirmat mitjançant un identificador SIF autoritatiu, contrastar l'operació i el destí, i retornar el resultat idempotent, sense saltar els controls d'actor, CSRF i USOC. | **PENDENT DE DISSENY/IMPLEMENTACIÓ I E2E**; #465/#470 per si soles no tanquen aquesta prova |
+
+Les [PR #465](https://github.com/orgmeriemprismacat-del/verifactu/pull/465) i [#470](https://github.com/orgmeriemprismacat-del/verifactu/pull/470) continuen **DRAFT** i apilades sobre la #427 → #426 → #370 → #361 → #312 → #217. La #465 afegeix a `DECISION_JSON` la signatura SHA-256 de 19 camps de la petició confirmada, sense migració de BD; els events previs sense signatura conserven la validació anterior. La #470 evita el `OK` prematur d'`COMPLETED` quan manca la comprovació de la matrícula llegada. **45 escenaris acumulats definits T006-01…T006-45; cap PASS de proves noves PHP/MySQL/CI/PRE acreditat.**
+
 ## 3. Com registrar evidències abans d'aprovar
 
 Conservar per cada prova: ID, entorn (unit/local/Test/PRE/PROD), SHA exacta del repositori, versions PHP/MySQL, fixtures anonimitzats, ordre/comanda reproduïble, data i hora amb zona, resultat esperat/real, log o artefacte redaccionat, autor/validador i incidències. Separar test local superat d'estat CI i d'acceptació PRE. No incloure secrets, dades personals ni credencials.
