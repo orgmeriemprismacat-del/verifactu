@@ -166,6 +166,54 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
         Assert::same(false, str_contains($query, ' DNI, OBS,'));
     }
 
+    public function testAcademicCompletionMarkerMustExistBeforeSifAcknowledgement(): void
+    {
+        $source = $this->readEndpoint();
+        $start = strpos(
+            $source,
+            'function markLegacyCourseChangeAcademicComplete('
+        );
+        $end = strpos(
+            $source,
+            'function sifCourseChangeResponseOk(',
+            $start === false ? 0 : $start
+        );
+        Assert::same(true, $start !== false && $end !== false && $start < $end);
+        $stamp = substr($source, (int) $start, (int) $end - (int) $start);
+
+        Assert::stringContainsString(
+            "SELECT LOCATE(?, COALESCE(OBSERVACIONS, ''))",
+            $stamp
+        );
+        Assert::stringContainsString(
+            '$verify->num_rows() !== 1',
+            $stamp
+        );
+        Assert::stringContainsString(
+            'if ((int) $markerPosition <= 0)',
+            $stamp
+        );
+        Assert::stringContainsString(
+            "if (!\$stmt->execute())",
+            $stamp
+        );
+
+        $markCall = strrpos(
+            $source,
+            'markLegacyCourseChangeAcademicComplete('
+        );
+        $completeCall = strrpos(
+            $source,
+            '$client->completeCourseChangeAcademic('
+        );
+        Assert::same(
+            true,
+            $markCall !== false
+                && $completeCall !== false
+                && $markCall < $completeCall
+        );
+    }
+
     public function testFiscalPendingCannotMutateEnrollmentOrMoodle(): void
     {
         $source = $this->readEndpoint();
