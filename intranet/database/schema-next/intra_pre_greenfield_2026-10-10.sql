@@ -57,38 +57,16 @@ CREATE TABLE `apartats` (
 -- --------------------------------------------------------
 
 --
--- Estructura de tabla para la tabla `apartats_`
+-- Exclosa del model nou: `apartats_` (sense ús segons responsable)
 --
 
-CREATE TABLE `apartats_` (
-  `ID` int NOT NULL,
-  `ICONA` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `NOM` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `NIVELL` int NOT NULL DEFAULT '1',
-  `URL` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `ID_NIVELL_PARE` int NOT NULL DEFAULT '0',
-  `ROLS_VISUALITZAR` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '1',
-  `ROLS_EDITAR` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '1',
-  `ROLS_ENVIAR_MSG` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '1',
-  `ORDRE` int NOT NULL,
-  `ANTIBUG` timestamp NOT NULL ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
 --
--- Estructura de tabla para la tabla `calendari_moduls`
+-- Exclosa del model nou: `calendari_moduls` (sense ús segons responsable)
 --
 
-CREATE TABLE `calendari_moduls` (
-  `id` int NOT NULL,
-  `ID_CURS` varchar(15) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `M2` date NOT NULL,
-  `M3` date NOT NULL,
-  `M4` date DEFAULT NULL,
-  `M5` date DEFAULT NULL,
-  `M6` date DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
 
 -- --------------------------------------------------------
 
@@ -101,7 +79,7 @@ CREATE TABLE `codis_errors_intranet` (
   `CODI` varchar(5) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `NOM_ERROR` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `ORIGEN_ERROR` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -169,7 +147,7 @@ CREATE TABLE `model_calendaris` (
   `dimarts` int NOT NULL,
   `dimecres` int NOT NULL,
   `tasca` int NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -199,7 +177,7 @@ CREATE TABLE `params` (
   `VALOR` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `DATAI` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'inclòs',
   `DATAF` timestamp NULL DEFAULT NULL COMMENT 'inclòs'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -280,16 +258,12 @@ ALTER TABLE `apartats`
   ADD PRIMARY KEY (`ID`);
 
 --
--- Indices de la tabla `apartats_`
+-- Exclosa del model nou: `apartats_` (sense ús segons responsable)
 --
-ALTER TABLE `apartats_`
-  ADD PRIMARY KEY (`ID`);
 
 --
--- Indices de la tabla `calendari_moduls`
+-- Exclosa del model nou: `calendari_moduls` (sense ús segons responsable)
 --
-ALTER TABLE `calendari_moduls`
-  ADD PRIMARY KEY (`id`);
 
 --
 -- Indices de la tabla `codis_errors_intranet`
@@ -376,16 +350,12 @@ ALTER TABLE `apartats`
   MODIFY `ID` int NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT de la tabla `apartats_`
+-- Exclosa del model nou: `apartats_` (sense ús segons responsable)
 --
-ALTER TABLE `apartats_`
-  MODIFY `ID` int NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT de la tabla `calendari_moduls`
+-- Exclosa del model nou: `calendari_moduls` (sense ús segons responsable)
 --
-ALTER TABLE `calendari_moduls`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `codis_errors_intranet`
@@ -522,3 +492,7 @@ CREATE TABLE `intra_sif_action_journal` (
  CONSTRAINT `chk_intra_sif_action_status` CHECK
    (`STATUS` IN ('PENDING','ACKNOWLEDGED','FAILED','REVIEW_REQUIRED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- IMPORTANTE: aquest SQL només és vàlid per a una BD nova i COMPLETAMENT BUIDA.
+-- Si ja heu començat a importar una versió anterior amb error #1253,
+-- executeu primer el preflight i NO repetiu aquest SQL sobre taules existents.
