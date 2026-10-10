@@ -209,5 +209,18 @@ WHERE TABLE_SCHEMA='web_dev' AND ((TABLE_NAME='factures' AND COLUMN_NAME='import
  (TABLE_NAME='festius_dates' AND COLUMN_NAME='DATAF'))
 ORDER BY TABLE_NAME,COLUMN_NAME;
 
+-- Esperem com a mínim 1 CHECK explícit per a les taules noves.
+SELECT COUNT(*) AS declared_check_count, 1 AS expected_check_count
+FROM information_schema.TABLE_CONSTRAINTS
+WHERE TABLE_SCHEMA='web_dev' AND CONSTRAINT_TYPE='CHECK';
+
+-- Pont WEB/SIF: requerim les restriccions d'unicitat de les dues taules noves.
+SELECT TABLE_NAME,INDEX_NAME,NON_UNIQUE,
+       GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX SEPARATOR ',') AS indexed_columns
+FROM information_schema.STATISTICS
+WHERE TABLE_SCHEMA='web_dev' AND TABLE_NAME IN
+ ('web_sif_integration_outbox','web_sif_resource_link')
+GROUP BY TABLE_NAME,INDEX_NAME,NON_UNIQUE ORDER BY TABLE_NAME,INDEX_NAME;
+
 -- IMPORTANT: aquí es comprova ESTRUCTURA, no funcionament PHP/E2E.
 -- No s'ha importat cap fixture ni credencial de prova per aquest paquet.
