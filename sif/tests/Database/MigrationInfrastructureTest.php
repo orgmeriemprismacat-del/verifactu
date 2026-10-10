@@ -123,6 +123,30 @@ final class MigrationInfrastructureTest
         Assert::same(false, in_array(false, $this->runner()->inspect($db), true));
     }
 
+    public function testUc010ReplacementTriggerMigrationsRejectPartiallyUpgradedBodies(): void
+    {
+        $db = TestDatabase::fresh();
+        $guard = new Uc010MigrationSafetyGuard();
+
+        foreach ([
+            '2026_10_08_000005_harden_uc010_version_state_machine.sql'
+                => 'trigger exists without migration ledger',
+            '2026_10_08_000006_harden_uc010_authoritative_inserts.sql'
+                => 'trigger exists without migration ledger',
+            '2026_10_08_000007_harden_uc010_authoritative_clock.sql'
+                => 'trigger already upgraded without migration ledger',
+            '2026_10_08_000009_harden_uc010_state_lock_version.sql'
+                => 'trigger already upgraded without migration ledger',
+        ] as $file => $expected) {
+            $error = Assert::throws(
+                \RuntimeException::class,
+                static fn () => $guard->assertBefore($db, $file)
+            );
+            Assert::stringContainsString($expected, $error->getMessage());
+        }
+        Assert::same(false, in_array(false, $this->runner()->inspect($db), true));
+    }
+
     public function testAlteredMigrationHashBlocksRunnerAndReadiness(): void
     {
         $db = TestDatabase::fresh();

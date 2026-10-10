@@ -25,6 +25,37 @@ final class Uc010MigrationSafetyGuard
                 ]);
                 break;
 
+            case '2026_10_08_000005_harden_uc010_version_state_machine.sql':
+                $this->requireTriggersAbsent($db, [
+                    'trg_sif_version_validate_insert',
+                    'trg_sif_version_validate_update',
+                    'trg_sif_version_no_delete',
+                ]);
+                break;
+
+            case '2026_10_08_000006_harden_uc010_authoritative_inserts.sql':
+                $this->requireTriggers($db, ['trg_sif_version_validate_insert']);
+                $this->requireTriggersAbsent($db, [
+                    'trg_sif_declaration_validate_insert',
+                    'trg_sif_version_activation_validate_insert',
+                ]);
+                break;
+
+            case '2026_10_08_000007_harden_uc010_authoritative_clock.sql':
+                $this->requireTriggerBodiesWithout($db, [
+                    'trg_sif_version_validate_insert',
+                    'trg_sif_version_validate_update',
+                    'trg_sif_declaration_validate_insert',
+                    'trg_sif_version_activation_validate_insert',
+                ], 'NOW(6)');
+                break;
+
+            case '2026_10_08_000009_harden_uc010_state_lock_version.sql':
+                $this->requireTriggerBodiesWithout($db, [
+                    'trg_sif_version_state_validate_pointer',
+                ], 'LOCK_VERSION');
+                break;
+
             case '2026_10_08_000010_harden_uc010_activation_chain.sql':
                 $this->requireTriggersAbsent($db, [
                     'trg_sif_version_activation_validate_chain',
@@ -141,6 +172,32 @@ final class Uc010MigrationSafetyGuard
             $this->require(
                 !in_array($name, $found, true),
                 'UC-010 trigger exists without migration ledger entry: ' . $name
+            );
+        }
+    }
+
+    /**
+     * A migration replacing an older trigger must not silently re-run after
+     * its upgraded body is already present without the migration ledger.
+     * Compare against stable tokens that exist only in the new definition.
+     */
+    private function requireTriggerBodiesWithout(\PDO $db, array $names, string $marker): void
+    {
+        $definitions = $db->query(
+            'SELECT TRIGGER_NAME, ACTION_STATEMENT FROM information_schema.TRIGGERS
+             WHERE TRIGGER_SCHEMA = DATABASE()'
+        )->fetchAll(\PDO::FETCH_KEY_PAIR);
+        $expectedMarker = strtoupper(preg_replace('/\s+/', '', $marker) ?? '');
+        foreach ($names as $name) {
+            $this->require(
+                isset($definitions[$name]),
+                'Required preceding UC-010 trigger missing: ' . $name
+            );
+            $body = strtoupper(str_replace(chr(96), '', (string) $definitions[$name]));
+            $body = preg_replace('/\s+/', '', $body) ?? '';
+            $this->require(
+                !str_contains($body, $expectedMarker),
+                'UC-010 trigger already upgraded without migration ledger entry: ' . $name
             );
         }
     }
