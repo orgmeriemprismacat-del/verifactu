@@ -62,3 +62,29 @@ bash intranet/tests/run-uc001-boundary.sh
 ## UC-001 · Lot 7: resposta de cerca SIF incompleta no autoritza mutació
 
 El guard compartit ara requereix els quatre camps reals `ok`, `results`, `count`, `has_more` després de rebre HTTP 2xx: `count` enter igual al nombre de resultats i `has_more` booleà explícit. La manca de metadades o inconsistències provoca 503; una factura coberta continua en 409. El test `test-uc001-sif-boundary.php` incorpora 10 casos dirigits nous i actualitza les fixtures de cobertura. **Encara no s'ha executat en aquest lot la suite completa ni s'ha desplegat**; la consulta per si sola no fa transaccional el writer llegat. [Dossier 10](../documentacio/04-casos-us/UC-001/10-g013-contracte-resposta-sif-2026-10-09.md).
+
+## UC-001 · Lot 8: retirada preparada dels dos AJAX de factura, sense deploy
+
+`ajax/alumnes/guardarDadesFactura_Factures.php` i `ajax/alumnes/anularFactura_Factures.php` són **noves versions 410** que no inclouen `Intranet.php`, no contacten MySQL/SIF i no executen cap writer. La protecció bloqueja l'operació obsoleta si els fitxers substitueixen les rutes realment; **NO s'han desplegat ni s'ha substituït el consumidor**. Contracte `ok=false`, `error_code=LEGACY_INVOICE_MUTATION_RETIRED`, `action`, `mutation_performed=false`. Tests `bash intranet/tests/run-uc001-legacy-tombstones.sh` amb **6/6 PASS en PHP CLI local** (GET/POST/PUT cadascun), SHA Git comprovats; no HTTP real ni MySQL.
+
+**PROHIBIT DESPLEGAR EL LOT AÏLLAT:** les crides residuals dels JS d'`alumnes-factura.php` i `alumnes-mostrar-alumne.php`, el flux de rectificació UC-005/UC-074 i consultes UC-007 necessiten tall coordinat. El 410 pot impedir accions operatives legítimes si no s'ha habilitat el nou flux. [Dossier/porta d'acceptació](../documentacio/04-casos-us/UC-001/11-tall-endpoints-legacy-http410-2026-10-09.md). Es confirma ara `original/intranet/Intranet.php` existent (blob `1d7ff...`), sense modificar-lo.
+
+## UC-001 · Lot 9: bloqueig verificable dels consumidors JS encara llegats
+
+`intranet/tests/Uc001LegacyConsumerCutoverGate.php` i `check-uc001-consumer-cutover.php` inspeccionen originals, JS desenvolupats, pàgina i dos tombstones del lot 8 sense fer cap mutació. El CLI, executat en un **checkout complet**, retorna JSON (camins/SHA/línies) i exit **2** si observa residus, **3** si està estàticament net però exigeix E2E. No pot retornar exit 0. `test-uc001-consumer-cutover-gate.php` està al runner UC-001: **22/22 PASS locals PHP 8.4.24**, blobs verificats.
+
+Segons blobs Git reals, el JS desenvolupat encara conté la crida a l'endpoint d'anul·lació a :1053, el modal residual a :1029 i un missatge d'èxit antic a :1067. **No promoure el fitxer complet de `codi-drive/`** ni desplegar els tombstones del lot 8 sense adaptar la interfície, provar UC-005/007 i preparar el tractament de factures històriques. [Dossier lot 9](../documentacio/04-casos-us/UC-001/12-consumidors-js-gate-no-go-2026-10-09.md).
+
+## UC-001 · Lot 10: JavaScript de factures staged, encara sense pàgina integrada
+
+`js/alumnes-factura.js` és còpia del candidat `codi-drive/intranet-actual/js/alumnes-factura.js` blob `967395873d063b2b6564c331878c4b9e6a7a02bf` **només amb el modal i POST d'anul·lació llegada eliminats** (bloc de 100 línies). El resultat SHA `38787edc91fa63657fc6f551d97f86b452448188` manté exactament el prefix/sufix i tots els fluxos UC-005/007 existents; no s'ha copiat cap fitxer de `sif/` o dels altres portals. No hi ha `intranet/alumnes-factura.php` migrat que l'invoqui: **no desplegar aquest JS aïlladament**.
+
+`tests/Uc001StagedInvoiceJsAudit.php` i `check-uc001-staged-invoice-js.php` validen la SHA origen, l'única regió retirada, els marcadors de facturació/consulta i el bloqueig de les rutes llegades; sempre NO-GO (exit 2 bloquejos, exit 3 fonts mancants o E2E pendent). Test de fixtures `tests/test-uc001-staged-invoice-js.php`: **25/25 PASS locals PHP 8.4.24**; runner UC-001 ampliat. El navegador, Node per a tot el JS, la pàgina, UC-005/007, MySQL i preproducció encara no estan verificats. [Dossier lot 10](../documentacio/04-casos-us/UC-001/13-js-staging-sense-anullacio-legacy-2026-10-10.md).
+
+## UC-001 · Lot 11: pàgina de factures amb preflight de seguretat, encara NO-GO
+
+`alumnes-factura.php` està preparada però **retorna per defecte HTTP 503 JSON** sense consultar sessió ni mostrar la pantalla o un token. `Uc001InvoicePageCutoverGate.php` exigeix *simultàniament* `SIF_UC001_INVOICE_PAGE_ENABLED=1`, `SIF_UC007_QUERY_ENABLED=1`, `SIF_UC005_RECTIFICATION_UI_ENABLED=1` i `SIF_UC001_APPROVED_JS_BLOB=38787edc91fa63657fc6f551d97f86b452448188`; també requereix 26 fitxers no buits i verifica SHA Git del JS staged i dels dos mutadors 410. Cap flag ni path es configura aquí o a producció.
+
+Quan les dependències siguin presents, la pàgina encara haurà de passar `LegacyInvoiceReadContext::open` (sessió + autorització de lectura) i `SifRectificationAccess::resolve` (rol UC-005 d'edició) abans d'obtenir un CSRF; les fallades retornen 401/403/503 sense filtrar dades internes. **Això és codi preparatori, no una autorització per activar el flag.** Falten 9 endpoints AJAX de consulta/rectificació/document al directori `intranet/ajax/alumnes/`, més dependències compartides de UC-005/007; no copiar-les sense coordinació.
+
+Proves: `php intranet/tests/test-uc001-invoice-page-cutover.php` (fixtures temporals), `bash intranet/tests/run-uc001-invoice-page-disabled.sh` (GET/POST/PUT 503), `php intranet/tests/check-uc001-invoice-page-cutover.php` (JSON release gate **exit 2 o 3, mai 0**). El smoke equivalent sobre codi byte-idèntic PHP 8.4.24 ha passat **3/3**, lint d'ambdós PASS; fixture complet, HTTP real, navegador, MySQL, SIF i PREPROD pendents. [Dossier lot 11](../documentacio/04-casos-us/UC-001/14-pagina-cutover-fail-closed-2026-10-10.md).

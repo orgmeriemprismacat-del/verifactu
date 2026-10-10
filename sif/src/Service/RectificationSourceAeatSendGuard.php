@@ -38,6 +38,17 @@ final class RectificationSourceAeatSendGuard
         // Not every fiscal record belongs to UC-005. Only enforce this guard
         // when an explicit factura_rectificacio dependency exists.
         if ($originalUuid === false) {
+            // Absence of a link must not silently authorize an orphan R1-R5.
+            // Only an ordinary source (F1/F2/F3) can bypass UC-005-specific
+            // confirmation checks. Missing/unknown invoice types fail closed.
+            $candidate = $this->invoices->findByUuid($db, $uuidRectification);
+            $type = strtoupper(trim((string) ($candidate['TIPUS_FACTURA'] ?? '')));
+            if (!in_array($type, ['F1', 'F2', 'F3'], true)) {
+                throw SifException::conflict(
+                    'Unlinked or unknown rectification cannot be sent to AEAT'
+                );
+            }
+
             return;
         }
 
