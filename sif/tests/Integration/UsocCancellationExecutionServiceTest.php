@@ -12,12 +12,14 @@ use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\RectificationRepository;
 use Prisma\Sif\Repository\UsocFinancingCaseRepository;
 use Prisma\Sif\Repository\UsocLifecycleExecutionRepository;
+use Prisma\Sif\Repository\SifAuditEventRepository;
 use Prisma\Sif\Service\ManualRectificationPayloadBuilder;
 use Prisma\Sif\Service\ManualRectificationService;
 use Prisma\Sif\Service\EnrollmentCancellationFundReconciliationService;
 use Prisma\Sif\Service\ManualRefundPayloadBuilder;
 use Prisma\Sif\Service\ManualRefundService;
 use Prisma\Sif\Service\UsocCancellationExecutionService;
+use Prisma\Sif\Service\RectificationDecisionFingerprint;
 use Prisma\Sif\Service\UsocCancellationRecoveryInspector;
 use Prisma\Sif\Service\UsocLifecycleGuardService;
 use Prisma\Sif\Service\UsocLifecyclePlanService;
@@ -32,7 +34,9 @@ final class UsocCancellationExecutionServiceTest
         [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
 
         $service = $this->service($db);
-        $input = $this->executionInput();
+        $input = $this->approvedExecutionInput(
+            $db, $student, $entity, 'uc013-cancel-880-1'
+        );
 
         $first = $service->execute(
             $db,
@@ -110,6 +114,14 @@ final class UsocCancellationExecutionServiceTest
 
         Assert::same('75.00', $first['payers']['student']['refund_amount']);
         Assert::same('10.00', $first['payers']['entity']['refund_amount']);
+        Assert::same('R4', $first['payers']['student']['fiscal_invoice_type']);
+        Assert::same('R1', $first['payers']['entity']['fiscal_invoice_type']);
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM factura WHERE TIPUS_FACTURA = 'R4'"
+        )->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM factura WHERE TIPUS_FACTURA = 'R1' AND TIPUS_SERIE = 'R'"
+        )->fetchColumn());
         Assert::same(4, (int) $db->query(
             "SELECT COUNT(*) FROM enrollment_fund_movement
              WHERE MOVEMENT_TYPE IN ('EXTERNAL_ALLOCATION','REFUND_EXIT')"
@@ -162,10 +174,13 @@ final class UsocCancellationExecutionServiceTest
             'correlation_id' => 'USOC-TEST-SPENT-FUNDS',
         ]);
 
+        $input = $this->approvedExecutionInput(
+            $db, $student, $entity, 'uc013-spent-funds-preflight'
+        );
         Assert::throws(SifException::class, fn () =>
             $this->service($db)->execute(
                 $db, 880, 980, 'uc013-spent-funds-preflight',
-                'secretaria-test', ['ADMIN'], $this->executionInput()
+                'secretaria-test', ['ADMIN'], $input
             ), 409);
 
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
@@ -180,8 +195,10 @@ final class UsocCancellationExecutionServiceTest
 
     public function testMalformedSecondPayerRefundIsRejectedBeforeFirstRectification(): void
     {
-        [$db] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
-        $input = $this->executionInput();
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $input = $this->approvedExecutionInput(
+            $db, $student, $entity, 'uc013-invalid-refund-before-fiscal'
+        );
         $input['entity']['refund_reference'] = str_repeat('X', 121);
 
         Assert::throws(SifException::class, fn () =>
@@ -207,11 +224,14 @@ final class UsocCancellationExecutionServiceTest
             'UPDATE factura SET NUM_VISIBLE = ? WHERE UUID_FACTURA = ?'
         );
         $stmt->execute(['A2026/INCORRECTE', $entity['uuid_factura']]);
+        $input = $this->approvedExecutionInput(
+            $db, $student, $entity, 'uc013-second-payer-fiscal-failure'
+        );
 
         Assert::throws(SifException::class, fn () =>
             $this->service($db)->execute(
                 $db, 880, 980, 'uc013-second-payer-fiscal-failure',
-                'secretaria-test', ['ADMIN'], $this->executionInput()
+                'secretaria-test', ['ADMIN'], $input
             ));
 
         Assert::same('REVIEW_REQUIRED', (string) $db->query(
@@ -244,7 +264,7 @@ final class UsocCancellationExecutionServiceTest
         Assert::throws(SifException::class, fn () =>
             $this->service($db)->execute(
                 $db, 880, 980, 'uc013-second-payer-fiscal-failure',
-                'secretaria-test', ['ADMIN'], $this->executionInput()
+                'secretaria-test', ['ADMIN'], $input
             ), 409);
     }
 
@@ -583,6 +603,70 @@ final class UsocCancellationExecutionServiceTest
         ]);
 
         return [$db, $student, $entity];
+    }
+
+    /**
+     * Test-only UC-074 decisions: each event belongs to one invoice and
+     * fingerprints the exact normalized rectification command. R1 and R4 here
+     * exercise type propagation; they are NOT a general fiscal policy for USOC.
+     */
+    private function approvedExecutionInput(
+        \PDO $db,
+        array $student,
+        array $entity,
+        string $requestId,
+        ?array $input = null
+    ): array {
+        $input ??= $this->executionInput();
+        $audit = new SifAuditEventRepository(new UuidGenerator());
+        $fingerprints = new RectificationDecisionFingerprint();
+
+        foreach ([
+            'student' => [$student['uuid_factura'], 'R4'],
+            'entity' => [$entity['uuid_factura'], 'R1'],
+        ] as $role => [$invoiceUuid, $invoiceType]) {
+            if (($input[$role]['fiscal_action'] ?? null) !== 'RECTIFY') {
+                continue;
+            }
+            $correction = [
+                'amount' => $input[$role]['rectification_amount'],
+                'reason' => $input[$role]['rectification_reason'],
+                'mode' => $input[$role]['rectification_mode'],
+                'concept' => 'Baixa USOC · ' . $role,
+                'detail' => $input[$role]['fiscal_reason'],
+                'created_by' => 'secretaria-test',
+                'reference' => 'USOC|CANCEL|'
+                    . substr(hash('sha256', $requestId), 0, 32)
+                    . '|ROLE:' . strtoupper($role) . '|RECT',
+            ];
+            $classification = [
+                'decision' => 'RECTIFICATION',
+                'source_uc' => 'UC-74',
+                'reason_code' => 'BAIXA_SOLLICITADA',
+                'policy_version' => 'UC074-TEST-2026-10',
+                'invoice_type' => $invoiceType,
+                'rectification_mode' => $input[$role]['rectification_mode'],
+            ];
+            $eventId = $audit->append($db, [
+                'request_id' => 'UC074|' . $requestId . '|' . $role,
+                'correlation_id' => $requestId,
+                'action' => 'FISCAL_CORRECTION_CLASSIFIED',
+                'result' => 'SUCCEEDED',
+                'resource_type' => 'FACTURA',
+                'resource_id' => $invoiceUuid,
+                'source_environment' => 'TEST',
+                'source_channel' => 'INTRANET',
+                'actor_type' => 'USER',
+                'actor_id' => 'secretaria-test',
+                'reason_code' => 'BAIXA_SOLLICITADA',
+                'changeset' => [
+                    'classification' => $classification,
+                    'correction_fingerprint' => $fingerprints->calculate($correction),
+                ],
+            ]);
+            $input[$role]['uc74_decision_event_uuid'] = $eventId;
+        }
+        return $input;
     }
 
     private function service(\PDO $db): UsocCancellationExecutionService
