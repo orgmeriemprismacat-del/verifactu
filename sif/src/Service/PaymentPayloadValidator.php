@@ -40,7 +40,31 @@ final class PaymentPayloadValidator
             }
         }
 
-        if (mb_strlen(trim($payload['source_channel']), 'UTF-8') > 30) {
+        $sourceChannel = trim($payload['source_channel']);
+        if ($sourceChannel !== $payload['source_channel']
+            || mb_strlen($sourceChannel, 'UTF-8') > 30
+            || !in_array($sourceChannel, [
+                'INTRANET',
+                'ECOMMERCE',
+                'WEB',
+                'STUDENT_PORTAL',
+                'ALUMNE',
+                'PAY_PRISMA',
+                'PAY.PRISMA.CAT',
+                'SIF_PANEL',
+                'SIF_API',
+                'REDSYS_CALLBACK',
+                'REDSYS_WORKER',
+                'REDSYS',
+                'CLI',
+                'SCHEDULED_PROCESS',
+                'RECONCILIATION',
+                'TPV',
+                'LEGACY_SYNC',
+                'MIGRATION',
+                'ADMIN_TOOL',
+            ], true)
+        ) {
             throw SifException::validation('Invalid payment field source_channel');
         }
 
@@ -51,6 +75,8 @@ final class PaymentPayloadValidator
         if (!in_array($payload['method'], ['REDSYS', 'TRANSFERENCIA', 'COMPENSACIO', 'MANUAL'], true)) {
             throw SifException::validation('Invalid payment method');
         }
+
+        $this->validateMovementDate($payload['movement_date']);
 
         foreach ([
             'provider_ref' => 80,
@@ -78,6 +104,7 @@ final class PaymentPayloadValidator
         }
 
         $allocatedCents = 0;
+        $installmentAllocationCount = 0;
         foreach ($payload['allocations'] as $index => $allocation) {
             if (!is_array($allocation)) {
                 throw SifException::validation("Invalid payment allocation {$index}");
@@ -100,6 +127,10 @@ final class PaymentPayloadValidator
                 throw SifException::validation('Invalid payment allocation type');
             }
 
+            if (strtoupper(trim($allocation['allocation_type'])) === 'INSTALLMENT_PAYMENT') {
+                $installmentAllocationCount++;
+            }
+
             $allocatedCents += $this->positiveMoneyToCents(
                 $allocation['amount'],
                 'Invalid payment allocation amount'
@@ -110,7 +141,124 @@ final class PaymentPayloadValidator
             throw SifException::validation('Payment allocations must equal payment amount');
         }
 
+        $hasEnrollmentPlan = array_key_exists('enrollment_allocations', $payload);
+        if ($hasEnrollmentPlan && !is_array($payload['enrollment_allocations'])) {
+            throw SifException::validation('Invalid payment enrollment_allocations');
+        }
+
+        $enrollmentPlan = $hasEnrollmentPlan
+            ? $payload['enrollment_allocations']
+            : [];
+
+        if ($enrollmentPlan !== []
+            && $payload['movement_type'] !== 'CHARGE'
+        ) {
+            throw SifException::validation(
+                'Enrollment fund allocations require a CHARGE payment'
+            );
+        }
+
+        if ($installmentAllocationCount > 0) {
+            if ($installmentAllocationCount !== 1
+                || count($payload['allocations']) !== 1
+            ) {
+                throw SifException::validation(
+                    'Installment payment requires exactly one invoice allocation'
+                );
+            }
+
+            $this->positiveInteger(
+                $payload['inscription_id'] ?? null,
+                'Installment payment requires inscription_id'
+            );
+
+            if ($enrollmentPlan !== []) {
+                throw SifException::validation(
+                    'Installment payment cannot include enrollment_allocations'
+                );
+            }
+        }
+
         return $payload;
+    }
+
+    private function validateMovementDate(mixed $value): void
+    {
+        if (!is_string($value)) {
+            throw SifException::validation('Invalid payment field movement_date');
+        }
+
+        $raw = trim($value);
+        $timezoneName = trim((string) (
+            getenv('SIF_BUSINESS_TIMEZONE') ?: 'Europe/Madrid'
+        ));
+
+        try {
+            $timezone = new \DateTimeZone($timezoneName);
+        } catch (\Throwable) {
+            throw new \RuntimeException('Invalid SIF business timezone');
+        }
+
+        foreach (['Y-m-d H:i:s', 'Y-m-d'] as $format) {
+            $date = \DateTimeImmutable::createFromFormat(
+                '!' . $format,
+                $raw,
+                $timezone
+            );
+            if (!$date instanceof \DateTimeImmutable
+                || $date->format($format) !== $raw
+            ) {
+                continue;
+            }
+
+            $movement = new \DateTimeImmutable(
+                $format === 'Y-m-d'
+                    ? $date->format('Y-m-d 00:00:00')
+                    : $date->format('Y-m-d H:i:s'),
+                $timezone
+            );
+            $todayEnd = (new \DateTimeImmutable('today', $timezone))
+                ->setTime(23, 59, 59);
+
+            if ($movement > $todayEnd) {
+                throw SifException::validation(
+                    'Payment movement date cannot be in the future'
+                );
+            }
+
+            return;
+        }
+
+        throw SifException::validation('Invalid payment field movement_date');
+    }
+
+    private function positiveInteger(mixed $value, string $message): int
+    {
+        if (is_int($value)) {
+            if ($value > 0) {
+                return $value;
+            }
+
+            throw SifException::validation($message);
+        }
+
+        if (!is_string($value)) {
+            throw SifException::validation($message);
+        }
+
+        $raw = trim($value);
+        if (preg_match('/^[1-9]\d*$/D', $raw) !== 1) {
+            throw SifException::validation($message);
+        }
+
+        $max = (string) PHP_INT_MAX;
+        if (strlen($raw) > strlen($max)
+            || (strlen($raw) === strlen($max) && strcmp($raw, $max) > 0)
+        ) {
+            throw SifException::validation($message);
+        }
+
+        return (int) $raw;
     }
 
     private function positiveMoneyToCents(mixed $value, string $message): int
@@ -120,7 +268,7 @@ final class PaymentPayloadValidator
         }
 
         $raw = trim((string) $value);
-        if (preg_match('/^\d+(?:\.\d{1,2})?$/D', $raw) !== 1) {
+        if (preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw) !== 1) {
             throw SifException::validation($message);
         }
 
