@@ -110,6 +110,63 @@ Exemples:
 | PDF factura | BD fiscal + fitxer protegit | Document fiscal immutable. |
 | Notificacio interna | Intranet | Avis operatiu. |
 
+## 3.1. Entorns fisics i BDs de treball
+
+El model final no es limita a una unica BD SIF. Per desenvolupar i validar els casos d'us cal mantenir separades les tres responsabilitats de dades en cada entorn.
+
+```text
+WEB DEV       -> dades operatives web/ecommerce
+INTRANET DEV  -> dades operatives de gestio interna
+SIF DEV       -> dades fiscals/economiques centralitzades
+```
+
+La mateixa separacio s'ha de replicar a TEST, PRE i PROD.
+
+### Matriu minima
+
+| Capa | DEV | TEST | PRE | PROD |
+| --- | --- | --- | --- | --- |
+| WEB/ecommerce | obligatoria | obligatoria | obligatoria | existent productiva |
+| INTRANET | obligatoria | obligatoria | obligatoria | existent productiva |
+| SIF/fiscal | `sif_dev` o equivalent | `sif_test` o equivalent | `sif_pre` o equivalent | BD fiscal productiva |
+
+Els noms fisics finals s'han de confirmar al hosting. El contracte documental es la separacio de responsabilitats, no el nom literal de l'esquema.
+
+### Que s'ha de copiar o crear a DEV
+
+**WEB DEV** no pot ser una BD buida amb quatre taules noves. Ha de contenir l'estructura necessaria dels fluxos legacy que continuen actuant com a origen operatiu. Com a minim, les auditories actuals exigeixen inventariar i preparar les taules de:
+
+- inscripcions, cursos i factures historiques;
+- pagaments/IDPAG i referencies Redsys;
+- descomptes, promocions, packs i regals;
+- `recent_titulat` per UC-111;
+- `inscripcions_reptes`, `reptes`, `amigable`, `mailing` i `params` per UC-108;
+- qualsevol altra taula que una auditoria de UC demostri com a dependencia executable.
+
+**INTRANET DEV** ha de contenir l'estructura necessaria de gestio interna:
+
+- usuaris, rols, apartats i funcionalitats;
+- entitats i responsables;
+- params/configuracio operativa;
+- `motiu_canvi`;
+- les noves taules operatives aprovades com `notificacions`, `canvi_curs`, `baixa_inscripcio` i `reclamacio_pagament`, quan el seu disseny fisic quedi validat.
+
+**SIF DEV** s'ha de construir a partir de les migracions versionades de `sif/database/migrations/` i del ledger `sif_schema_migration`.
+
+### Migracions per subsistema
+
+L'objectiu final es que cada BD tingui migracions versionades i auditables:
+
+```text
+sif/database/migrations/                 -> disponible
+web/database/migrations/                 -> pendent de consolidar
+intranet/database/migrations/            -> pendent de consolidar
+```
+
+Fins que WEB i INTRANET no tinguin aquest paquet, no es pot considerar tancat el desplegament de BD encara que el model funcional estigui documentat.
+
+No es permet resoldre aquest buit amb canvis manuals no versionats a phpMyAdmin. phpMyAdmin pot ser el mecanisme d'execucio del SQL en un hosting sense SSH, pero l'SQL ha d'existir abans al repositori, amb ordre, versio i evidencia.
+
 ## 4. Relacio entre BDs
 
 Les BDs es relacionen per identificadors estables, no per modificar dades fiscals.
