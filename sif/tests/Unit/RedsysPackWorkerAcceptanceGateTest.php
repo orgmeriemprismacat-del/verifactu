@@ -74,6 +74,26 @@ final class RedsysPackWorkerAcceptanceGateTest
         }
     }
 
+    public function testQuotedMethodNameDoesNotProveTargetedInvocation(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'uc015-cli-');
+        if ($path === false) {
+            Assert::fail('Could not create temporary CLI source');
+        }
+        try {
+            file_put_contents($path, <<<'PHP'
+<?php
+$targeted = str_starts_with($argument, '--ds-order=');
+$description = 'runOneForDsOrder(';
+echo 'No targeted worker is called';
+PHP
+            );
+            Assert::same(false, Gate::hasTargetedCliImplementation($path));
+        } finally {
+            @unlink($path);
+        }
+    }
+
     public function testActiveTargetedCliTokensAreAccepted(): void
     {
         $path = tempnam(sys_get_temp_dir(), 'uc015-cli-');
