@@ -68,3 +68,11 @@ Branca `fix/uc-111-preclaim-journal-gate-2026-10-09` **basada en el HEAD de la P
 
 **Queden pendents** worker connectat al journal, coordinador autenticat, dues BD no atòmiques, prova de cursa real, recuperació de proveïdor SMTP incert, MySQL8, preproducció. #311 continua P0, totes #290/#327/#349/#364/#390 DRAFT.
 
+## 10/10/2026 — Contracte canònic dels avisos en el journal
+
+- La lectura `inscripcions.CORREU` s'ha recontrastat contra el codi real `codi-drive/intranet-actual/Intranet.php` (consulta `buscarInfoInscripcions` amb `ConnexioWeb`). **No són dades de MySQL executades ni confirma configuracions de producció**.
+- A la branca dependent #390, `NoviceSecretaryDecisionJournalRepository::confirmOutbox()` ja compara el payload JSON **exacte**, no només les sis claus conegudes. Impedeix que un camp extra, com `alternate_recipient`, generi `OUTBOX_QUEUED` i després sigui rebutjat al gate SMTP.
+- S'hi afegeix `NovicePromotionSecretaryJournalRepositoryTest::testExtraOrMaliciousOutboxPayloadCannotAdvanceJournal()`: comprova 409, persistència en `SIF_PROJECTED`, zero intents, i que el missatge normalitzat pot avançar després. **Prova escrita, NO EXECUTADA**.
+- **Falta binding SMTP de destí efectiu**: el gate pre-claim contrasta hash però no és el worker que resol l'adreça final a enviar. Encara s'ha de provar que la destinació de transport coincideix amb el digest congelat, sense backfill o canvi implícit.
+- El resultat continua **NO-GO** per a #364/#390 i per al cutover de #290. No es toca `original/`, `codi-drive/`, `main` ni producció.
+
