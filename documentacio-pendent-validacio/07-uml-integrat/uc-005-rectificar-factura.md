@@ -92,6 +92,14 @@ Vegeu [contracte de negoci i AEAT vigent](../../documentacio/06-compliment-aeat/
 
 Vegeu [contracte canònic](../../documentacio/06-compliment-aeat/contracte-rectificatives-negoci-mapper-2026-10-10.md) i [PR #526](https://github.com/orgmeriemprismacat-del/verifactu/pull/526).
 
+### 1.11. Addenda d'accés executable — CLI manual / classificació obligatòria (11/10/2026)
+
+**Implementat a PR #526, sense validació de runtime:** els scripts CLI històrics de preview i emissió manual passen per `RectificationCliExecutionPolicy` abans d'obrir connexions; PRE/PROD queda rebutjat sense excepcions i l'emissió només es pot provar en DEV/TEST amb flag explícit desactivat per defecte. Es requereix tipus R1/R3/R4, motiu, mode i referència. L'ordre `--type` **no** substitueix la decisió validada UC-074.
+
+**Pendent P0**: `ManualRectificationService` continua utilitzat pels fluxos PHP interns (entre ells USOC) i el builder monolínia encara manté R1 per defecte. La retirada transversal del fallback exigeix migrar aquests consumidors al mateix contracte UC-074, amb verificació d'aprovació i preservació de devolucions/ledger, no simplement afegir un R1 fix. Evitar declaracions de GO per qualsevol d'aquestes superfícies.
+
+Vegeu [expedient CLI i bloquejos](../../documentacio/04-casos-us/UC-005/14-bloqueig-cli-sense-classificacio-2026-10-11.md).
+
 ## 2. Diagrama UML de casos d'ús
 
 ```plantuml
