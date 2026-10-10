@@ -212,6 +212,8 @@ final class UsocCancellationExecutionServiceTest
         )->fetchColumn();
         $partial = json_decode($resultJson, true, 512, JSON_THROW_ON_ERROR);
         Assert::same('entity', $partial['failed_role']);
+        Assert::same('COMPLETED', $partial['payer_progress']['student']['phase']);
+        Assert::same('FISCAL_REQUESTED', $partial['payer_progress']['entity']['phase']);
         Assert::same(true, isset($partial['payer_progress']['student']['uuid_rectifying_invoice']));
         Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
@@ -224,6 +226,84 @@ final class UsocCancellationExecutionServiceTest
                 $db, 880, 980, 'uc013-second-payer-fiscal-failure',
                 'secretaria-test', ['ADMIN'], $this->executionInput()
             ), 409);
+    }
+
+    public function testDurableClaimAndPayerCheckpointBlockSpeculativeReplay(): void
+    {
+        [$db] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $executions = new UsocLifecycleExecutionRepository(new UuidGenerator());
+
+        $db->beginTransaction();
+        $executions->begin(
+            $db, 'uc013-crash-checkpoint', 'USOC|CANCELLATION|ID_INSC:880',
+            880, 980, 'CANCELLATION', 'secretaria-test', ['ADMIN'],
+            ['synthetic' => 'crash'], ['synthetic' => 'case']
+        );
+        $db->commit();
+
+        $db->beginTransaction();
+        $executions->claimForExecution($db, 'uc013-crash-checkpoint');
+        $executions->checkpointPayer(
+            $db, 'uc013-crash-checkpoint', 'student',
+            [
+                'phase' => 'FISCAL_REQUESTED',
+                'invoice_uuid' => 'original-invoice',
+                'uuid_rectifying_invoice' => null,
+                'uuid_refund_payment' => null,
+            ]
+        );
+        $db->commit();
+
+        $snapshot = json_decode((string) $db->query(
+            "SELECT RESULT_JSON FROM usoc_lifecycle_execution
+             WHERE REQUEST_ID = 'uc013-crash-checkpoint'"
+        )->fetchColumn(), true, 512, JSON_THROW_ON_ERROR);
+        Assert::same('EXECUTING', $snapshot['phase']);
+        Assert::same(
+            'FISCAL_REQUESTED',
+            $snapshot['payer_progress']['student']['phase']
+        );
+
+        $db->beginTransaction();
+        try {
+            Assert::throws(SifException::class, fn () =>
+                $executions->claimForExecution($db, 'uc013-crash-checkpoint'), 409);
+        } finally {
+            $db->rollBack();
+        }
+
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+    }
+
+    public function testDistinctRequestIdCannotStartSameUsocCancellation(): void
+    {
+        [$db] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $executions = new UsocLifecycleExecutionRepository(new UuidGenerator());
+
+        $db->beginTransaction();
+        $executions->begin(
+            $db, 'uc013-original-request', 'USOC|CANCELLATION|ID_INSC:880',
+            880, 980, 'CANCELLATION', 'secretaria-test', ['ADMIN'],
+            ['case' => 1], ['plan' => 1]
+        );
+        $db->commit();
+
+        $db->beginTransaction();
+        try {
+            Assert::throws(SifException::class, fn () =>
+                $executions->begin(
+                    $db, 'uc013-another-request', 'USOC|CANCELLATION|ID_INSC:880',
+                    880, 980, 'CANCELLATION', 'secretaria-test', ['ADMIN'],
+                    ['case' => 2], ['plan' => 2]
+                ), 409);
+        } finally {
+            $db->rollBack();
+        }
+
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM usoc_lifecycle_execution WHERE ID_INSC = 880 AND IDPAG = 980"
+        )->fetchColumn());
     }
 
     public function testCancellationRejectsSubstitutionOfSignedDeltaBeforeAnyMutation(): void
