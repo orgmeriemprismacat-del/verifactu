@@ -36,9 +36,10 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             throw SifException::validation('Invalid immutable invoice snapshot for PDF');
         }
 
+        $frozenIssuer = $this->frozenIssuerIdentity($payload);
         $total = (string) ($payload['totals']['total'] ?? '');
         $qr = $this->qrUrlBuilder->build(
-            $this->issuerNif,
+            $frozenIssuer['nif'],
             (string) ($invoice['num_visible'] ?? ''),
             (string) ($invoice['issued_at'] ?? ''),
             $total
@@ -64,14 +65,38 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
 
     private function html(array $invoice, array $payload, array $qr, string $png): string
     {
+        $frozenIssuer = $this->frozenIssuerIdentity($payload);
+        $invoiceType = $this->validatedInvoiceType($invoice, $payload);
+        $this->assertAeatDocumentAmounts($invoice, $payload);
+        $rectificationMeta = $this->rectificationMetadata($invoiceType, $payload);
+        $taxMeta = $this->taxMetadata($payload) . $this->taxBreakdownMetadata($payload);
+        $issuerPostalMeta = $this->issuerAddressMetadata($payload);
+        $title = match ($invoiceType) {
+            'F2' => 'Factura simplificada ',
+            'R5' => 'Factura rectificativa de factura simplificada ',
+            default => str_starts_with($invoiceType, 'R') ? 'Factura rectificativa ' : 'Factura ',
+        };
+
         $billing = is_array($payload['billing'] ?? null) ? $payload['billing'] : [];
+        $this->assertRecipientDocumentRequirements($invoiceType, $billing);
+        $operationDate = $this->operationDateMetadata($invoice, $payload);
         $lines = is_array($payload['lines'] ?? null) ? $payload['lines'] : [];
         $rows = '';
         foreach ($lines as $line) {
             if (!is_array($line)) {
                 continue;
             }
-            $rows .= '<tr><td>' . $this->e((string) ($line['concept'] ?? '')) . '</td>'
+            $concept = trim((string) ($line['concept'] ?? $line['detail'] ?? ''));
+            if ($concept === '') {
+                throw SifException::conflict('Invoice PDF requires each operation to have a description');
+            }
+            $discount = $line['discount_amount'] ?? null;
+            if ($discount !== null
+                && $this->moneyInCents((string) $discount) !== 0) {
+                $concept .= ' — Descompte no inclòs al preu unitari: '
+                    . $this->centsAsMoney($this->moneyInCents((string) $discount)) . ' EUR';
+            }
+            $rows .= '<tr><td>' . $this->e($concept) . '</td>'
                 . '<td class="num">' . $this->e((string) ($line['quantity'] ?? '')) . '</td>'
                 . '<td class="num">' . $this->e((string) ($line['unit_price'] ?? '')) . '</td>'
                 . '<td class="num">' . $this->e((string) ($line['total'] ?? '')) . '</td></tr>';
@@ -94,13 +119,16 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             . '.meta{margin-bottom:7mm}.qr{margin-top:9mm}.qr img{width:' . $size . ';height:' . $size . '}'
             . '.qr-label{font-weight:bold}.vf{font-weight:bold;font-size:11pt;margin-top:2mm}'
             . '</style></head><body>'
-            . '<h1>Factura ' . $this->e((string) ($invoice['num_visible'] ?? '')) . '</h1>'
-            . '<div class="meta"><strong>' . $this->e($this->issuerName) . '</strong> — '
-            . $this->e($this->issuerNif) . '<br>'
-            . 'Data d’emissió: ' . $this->e((string) ($invoice['issued_at'] ?? '')) . '<br><br>'
+            . '<h1>' . $title . $this->e((string) ($invoice['num_visible'] ?? '')) . '</h1>'
+            . '<div class="meta"><strong>' . $this->e($frozenIssuer['name']) . '</strong> — '
+            . $this->e($frozenIssuer['nif']) . '<br>'
+            . $issuerPostalMeta
+            . 'Data d’emissió: ' . $this->e((string) ($invoice['issued_at'] ?? '')) . '<br>'
+            . $operationDate . '<br>'
             . '<strong>Destinatari:</strong> ' . $this->e((string) ($billing['name'] ?? '')) . ' — '
             . $this->e((string) ($billing['nif'] ?? '')) . '<br>'
-            . $this->e(implode(' · ', $address)) . '</div>'
+            . $this->e(implode(' · ', $address)) . '<br>'
+            . $rectificationMeta . $taxMeta . '</div>'
             . '<table class="grid"><thead><tr><th>Concepte</th><th>Quantitat</th><th>Preu unitari</th><th>Total</th></tr></thead><tbody>'
             . $rows . '</tbody></table>'
             . '<p style="text-align:right;font-size:13pt"><strong>Total factura: '
@@ -109,6 +137,494 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             . '<img alt="QR tributario VERI*FACTU" src="' . $qrData . '">'
             . '<div class="vf">' . $this->e((string) $qr['verifactu_legend']) . '</div></div>'
             . '</body></html>';
+    }
+
+
+    /**
+     * The invoice type must agree with the hash-verified fiscal payload.
+     * Never infer rectifications from series, file names or client metadata.
+     */
+    /**
+     * A PDF's issuer address must come from the hash-verified issuance-time
+     * snapshot. NEVER substitute today's runtime configuration for history.
+     */
+    /**
+     * Source of truth for historical invoice render and fiscal QR identity.
+     * The currently configured emitter may have been renamed since issuance.
+     */
+    /**
+     * Article 6 complete invoices require the recipient identity and address.
+     * Simplified invoices follow Article 7 and must not be forced into F1.
+     * Additional situations requiring the recipient NIF remain a functional
+     * policy gate, not a silent assumption from the PDF renderer.
+     */
+    private function assertRecipientDocumentRequirements(string $type, array $billing): void
+    {
+        if (in_array($type, ['F2', 'R5'], true)) {
+            return;
+        }
+        foreach (['name', 'address', 'cp', 'city', 'country'] as $field) {
+            if (trim((string) ($billing[$field] ?? '')) === '') {
+                throw SifException::conflict(
+                    'Complete invoice PDF requires recipient ' . $field . ' in frozen billing'
+                );
+            }
+        }
+    }
+
+    private function operationDateMetadata(array $invoice, array $payload): string
+    {
+        $date = trim((string) ($payload['fiscal_snapshot']['invoice']['operation_date'] ?? ''));
+        if ($date === '') {
+            return '';
+        }
+
+        $issued = substr((string) ($invoice['issued_at'] ?? ''), 0, 10);
+        $issueDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $issued);
+        $operation = \DateTimeImmutable::createFromFormat('!Y-m-d', substr($date, 0, 10));
+        if ($issueDate === false || $operation === false
+            || $issueDate->format('Y-m-d') !== $issued
+            || $operation->format('Y-m-d') !== substr($date, 0, 10)) {
+            throw SifException::conflict('Invalid frozen invoice issue or operation date');
+        }
+        if ($operation->format('Y-m-d') === $issueDate->format('Y-m-d')) {
+            return '';
+        }
+
+        return '<strong>Data de l’operació:</strong> '
+            . $this->e($operation->format('d-m-Y')) . '<br>';
+    }
+
+    private function frozenIssuerIdentity(array $payload): array
+    {
+        $issuer = $payload['fiscal_snapshot']['issuer'] ?? null;
+        if (!is_array($issuer)) {
+            throw SifException::conflict('PDF issuer identity is missing from immutable fiscal snapshot');
+        }
+        $name = trim((string) ($issuer['name'] ?? ''));
+        $nif = strtoupper(trim((string) ($issuer['nif'] ?? '')));
+        if ($name === '' || $nif === '') {
+            throw SifException::conflict('PDF immutable issuer name or NIF missing');
+        }
+
+        return ['name' => $name, 'nif' => $nif];
+    }
+
+    private function issuerAddressMetadata(array $payload): string
+    {
+        $issuer = $payload['fiscal_snapshot']['issuer'] ?? null;
+        if (!is_array($issuer)) {
+            throw SifException::conflict('PDF requires frozen fiscal issuer identity');
+        }
+
+        $values = [];
+        foreach (['address', 'postal_code', 'city', 'country'] as $field) {
+            $value = trim((string) ($issuer[$field] ?? ''));
+            if ($value === '' || strlen($value) > 250) {
+                throw SifException::conflict(
+                    'PDF requires complete immutable issuer fiscal address (' . $field . ')'
+                );
+            }
+            $values[$field] = $value;
+        }
+        $province = trim((string) ($issuer['province'] ?? ''));
+        if (strlen($province) > 250) {
+            throw SifException::conflict('Invalid issuer province in immutable fiscal snapshot');
+        }
+
+        return '<strong>Adreça fiscal emissor:</strong> '
+            . $this->e($values['address']) . ' · '
+            . $this->e($values['postal_code']) . ' '
+            . $this->e($values['city'])
+            . ($province !== '' ? ' · ' . $this->e($province) : '')
+            . ' · ' . $this->e($values['country']) . '<br>';
+    }
+
+    private function validatedInvoiceType(array $invoice, array $payload): string
+    {
+        $type = strtoupper(trim((string) ($invoice['type'] ?? '')));
+        $payloadType = strtoupper(trim((string) ($payload['type'] ?? '')));
+        if (
+            !in_array($type, ['F1', 'F2', 'R1', 'R2', 'R3', 'R4', 'R5'], true)
+            || !hash_equals($type, $payloadType)
+        ) {
+            throw SifException::conflict('PDF fiscal invoice type does not match the immutable snapshot');
+        }
+
+        return $type;
+    }
+
+    /**
+     * Render rectification evidence from the same verified immutable payload
+     * that was used to create the fiscal registration record.
+     */
+    private function rectificationMetadata(string $type, array $payload): string
+    {
+        if (!str_starts_with($type, 'R')) {
+            return '';
+        }
+
+        $rectification = $payload['rectification'] ?? null;
+        if (!is_array($rectification)) {
+            throw SifException::conflict('Rectification PDF requires a frozen rectification snapshot');
+        }
+
+        $mode = strtoupper(trim((string) ($rectification['mode'] ?? '')));
+        $reason = trim((string) ($rectification['reason'] ?? ''));
+        $originals = $rectification['invoices'] ?? null;
+        if (
+            !in_array($mode, ['DIFERENCIES', 'SUBSTITUCIO'], true)
+            || $reason === ''
+            || !is_array($originals)
+            || $originals === []
+        ) {
+            throw SifException::conflict('Rectification PDF is missing its mode, reason or original invoices');
+        }
+
+        $aeatRecord = $payload['aeat']['record'] ?? null;
+        $aeatMode = strtoupper(trim((string) ($aeatRecord['TipoRectificativa'] ?? '')));
+        $expectedAeatMode = $mode === 'SUBSTITUCIO' ? 'S' : 'I';
+        if (!is_array($aeatRecord) || !hash_equals($expectedAeatMode, $aeatMode)) {
+            throw SifException::conflict('Rectification PDF mode differs from immutable AEAT data');
+        }
+        if (strtoupper(trim((string) ($aeatRecord['TipoFactura'] ?? ''))) !== $type) {
+            throw SifException::conflict('Rectification PDF tax type differs from AEAT snapshot');
+        }
+
+        $aeatOriginals = $aeatRecord['FacturasRectificadas']['IDFacturaRectificada'] ?? null;
+        if (!is_array($aeatOriginals) || count($aeatOriginals) !== count($originals)) {
+            throw SifException::conflict('AEAT original invoice references differ from rectification PDF');
+        }
+        $aeatNumbers = [];
+        $frozenNumbers = [];
+        foreach ($aeatOriginals as $item) {
+            if (!is_array($item) || trim((string) ($item['NumSerieFactura'] ?? '')) === '') {
+                throw SifException::conflict('Invalid AEAT rectified invoice number in frozen PDF snapshot');
+            }
+            $aeatNumbers[] = trim((string) $item['NumSerieFactura']);
+        }
+        foreach ($originals as $item) {
+            if (!is_array($item) || trim((string) ($item['number'] ?? '')) === '') {
+                throw SifException::conflict('Invalid original invoice reference in frozen PDF snapshot');
+            }
+            $frozenNumbers[] = trim((string) $item['number']);
+        }
+        sort($aeatNumbers);
+        sort($frozenNumbers);
+        if ($aeatNumbers !== $frozenNumbers) {
+            throw SifException::conflict('Rectification PDF references different original invoices than AEAT');
+        }
+
+        if ($mode === 'DIFERENCIES' && array_key_exists('ImporteRectificacion', $aeatRecord)) {
+            throw SifException::conflict('Differences rectification must not contain substitution amounts');
+        }
+
+        $text = '<strong>Tipus fiscal:</strong> ' . $this->e($type) . '<br>'
+            . '<strong>Modalitat:</strong> '
+            . ($mode === 'SUBSTITUCIO' ? 'Per substitució (S)' : 'Per diferències (I)')
+            . '<br><strong>Motiu:</strong> ' . $this->e($reason) . '<br>'
+            . '<strong>Factura/es rectificada/es:</strong><br>';
+
+        foreach ($originals as $original) {
+            if (!is_array($original)) {
+                throw SifException::conflict('Invalid original invoice in rectification snapshot');
+            }
+            $number = trim((string) ($original['number'] ?? ''));
+            $date = trim((string) ($original['issue_date'] ?? ''));
+            if ($number === '' || $date === '') {
+                throw SifException::conflict('Original invoice number/date missing from rectification PDF');
+            }
+            $text .= $this->e($number) . ' — ' . $this->e($date) . '<br>';
+        }
+
+        if ($mode === 'SUBSTITUCIO') {
+            $originalAmounts = $rectification['original_amounts'] ?? null;
+            if (
+                !is_array($originalAmounts)
+                || !is_numeric($originalAmounts['taxable_base'] ?? null)
+                || !is_numeric($originalAmounts['iva_import'] ?? null)
+            ) {
+                throw SifException::conflict('Substitution PDF requires original taxable base and tax');
+            }
+
+            $aeatAmounts = $aeatRecord['ImporteRectificacion'] ?? null;
+            if (!is_array($aeatAmounts)
+                || $this->moneyInCents((string) ($aeatAmounts['BaseRectificada'] ?? ''))
+                    !== $this->moneyInCents((string) $originalAmounts['taxable_base'])
+                || $this->moneyInCents((string) ($aeatAmounts['CuotaRectificada'] ?? ''))
+                    !== $this->moneyInCents((string) $originalAmounts['iva_import'])) {
+                throw SifException::conflict('Original substitution amounts differ from immutable AEAT data');
+            }
+
+            $totals = $payload['totals'] ?? [];
+            if (
+                !is_numeric($totals['taxable_base'] ?? null)
+                || !is_numeric($totals['iva_import'] ?? null)
+            ) {
+                throw SifException::conflict('Substitution PDF requires corrected taxable base and tax');
+            }
+
+            $text .= '<strong>Base rectificada:</strong> '
+                . $this->e((string) $originalAmounts['taxable_base'])
+                . ' €<br><strong>Quota IVA rectificada:</strong> '
+                . $this->e((string) $originalAmounts['iva_import'])
+                . ' €<br><strong>Variació de base:</strong> '
+                . $this->e($this->moneyDifference(
+                    (string) $totals['taxable_base'],
+                    (string) $originalAmounts['taxable_base']
+                ))
+                . ' €<br><strong>Variació de quota IVA:</strong> '
+                . $this->e($this->moneyDifference(
+                    (string) $totals['iva_import'],
+                    (string) $originalAmounts['iva_import']
+                ))
+                . ' €<br><strong>Imports:</strong> Valors correctes després de la substitució.<br>';
+        } else {
+            $text .= '<strong>Imports:</strong> Diferència de la rectificació, amb el seu signe.<br>';
+        }
+
+        return $text;
+    }
+
+
+    /**
+     * Exact two-decimal arithmetic; monetary deltas must not depend on floats.
+     */
+    private function moneyDifference(string $corrected, string $original): string
+    {
+        $toCents = static function (string $amount): int {
+            $amount = trim($amount);
+            if (preg_match('/^(-?)([0-9]{1,12})(?:\.([0-9]{1,2}))?$/D', $amount, $match) !== 1) {
+                throw SifException::conflict('Rectification PDF contains an invalid monetary amount');
+            }
+
+            $fraction = str_pad($match[3] ?? '', 2, '0');
+            $value = ((int) $match[2] * 100) + (int) $fraction;
+            return ($match[1] === '-' ? -$value : $value);
+        };
+
+        $difference = $toCents($corrected) - $toCents($original);
+        $absolute = abs($difference);
+        return ($difference < 0 ? '-' : '') . intdiv($absolute, 100)
+            . '.' . str_pad((string) ($absolute % 100), 2, '0', STR_PAD_LEFT);
+    }
+
+    private function taxMetadata(array $payload): string
+    {
+        $totals = $payload['totals'] ?? null;
+        if (
+            !is_array($totals)
+            || !is_numeric($totals['taxable_base'] ?? null)
+            || !is_numeric($totals['iva_import'] ?? null)
+        ) {
+            throw SifException::conflict('PDF requires frozen taxable base and IVA quota');
+        }
+
+        $regime = strtoupper(trim((string) ($totals['iva_regim'] ?? '')));
+        if ($regime === '') {
+            throw SifException::conflict('PDF requires frozen IVA classification');
+        }
+
+        $meta = '<strong>Base imposable:</strong> '
+            . $this->e((string) $totals['taxable_base']) . ' €<br>'
+            . '<strong>Quota IVA:</strong> '
+            . $this->e((string) $totals['iva_import']) . ' €<br>'
+            . '<strong>Règim IVA:</strong> ' . $this->e($regime) . '<br>';
+
+        if ($regime === 'EXEMPT') {
+            // The header-level exemption reason is optional in the normalized
+            // fiscal payload. The legal AEAT classification lives in each
+            // frozen Desglose detail and is printed in taxBreakdownMetadata().
+            $reason = strtoupper(trim((string) ($totals['exemption_reason'] ?? '')));
+            if ($reason !== '') {
+                $details = $payload['aeat']['record']['Desglose']['DetalleDesglose'] ?? null;
+                $matched = false;
+                foreach (is_array($details) ? $details : [] as $detail) {
+                    if (is_array($detail)
+                        && $reason === strtoupper(trim((string) ($detail['OperacionExenta'] ?? '')))) {
+                        $matched = true;
+                        break;
+                    }
+                }
+                if (!$matched) {
+                    throw SifException::conflict('Exemption reason disagrees with frozen AEAT details');
+                }
+                $meta .= '<strong>Exempció:</strong> ' . $this->e($reason) . '<br>';
+            }
+        }
+
+        // Do not print the aggregate iva_pct as a single effective VAT rate:
+        // invoices may have different rates in their immutable line items.
+        // Each distinct rate is printed by taxBreakdownMetadata().
+
+        return $meta;
+    }
+
+
+    /**
+     * Show each fiscal regime/rate separately and ensure the visible breakdown
+     * reconciles exactly with the immutable invoice totals (integer cents).
+     */
+
+    /**
+     * Fiscal PDF bytes and QR must refer to the same frozen AEAT invoice.
+     * Unlike document labels, these comparisons are a release gate.
+     */
+    private function assertAeatDocumentAmounts(array $invoice, array $payload): void
+    {
+        $record = $payload['aeat']['record'] ?? null;
+        $identity = $record['IDFactura'] ?? null;
+        $frozenIssuer = $payload['fiscal_snapshot']['issuer']['nif'] ?? null;
+        $frozenIssuerName = $payload['fiscal_snapshot']['issuer']['name'] ?? null;
+        if (!is_array($record) || !is_array($identity)
+            || !is_string($frozenIssuer) || trim($frozenIssuer) === ''
+            || !is_string($frozenIssuerName) || trim($frozenIssuerName) === '') {
+            throw SifException::conflict('Fiscal PDF requires the immutable AEAT invoice and issuer');
+        }
+
+        $documentNumber = trim((string) ($invoice['num_visible'] ?? ''));
+        $documentDate = trim((string) ($invoice['issued_at'] ?? ''));
+        $issuedDay = substr($documentDate, 0, 10);
+        $fiscalDate = preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $issuedDay, $parts) === 1
+            ? "{$parts[3]}-{$parts[2]}-{$parts[1]}" : '';
+
+        if (
+            !hash_equals(strtoupper(trim($frozenIssuer)), strtoupper(trim((string) ($identity['IDEmisorFactura'] ?? ''))))
+            || !hash_equals(trim($frozenIssuerName), trim((string) ($record['NombreRazonEmisor'] ?? '')))
+            || !hash_equals($documentNumber, trim((string) ($identity['NumSerieFactura'] ?? '')))
+            || $fiscalDate === ''
+            || !hash_equals($fiscalDate, trim((string) ($identity['FechaExpedicionFactura'] ?? '')))
+            || strtoupper(trim((string) ($record['TipoFactura'] ?? '')))
+                !== strtoupper(trim((string) ($invoice['type'] ?? '')))
+        ) {
+            throw SifException::conflict('Fiscal PDF/QR identity differs from immutable AEAT identity');
+        }
+
+        $totals = $payload['totals'] ?? null;
+        if (!is_array($totals)
+            || $this->moneyInCents((string) ($record['ImporteTotal'] ?? ''))
+                !== $this->moneyInCents((string) ($totals['total'] ?? ''))
+            || $this->moneyInCents((string) ($record['CuotaTotal'] ?? ''))
+                !== $this->moneyInCents((string) ($totals['iva_import'] ?? ''))) {
+            throw SifException::conflict('Fiscal PDF amount or IVA differs from immutable AEAT totals');
+        }
+
+        $details = $record['Desglose']['DetalleDesglose'] ?? null;
+        if (!is_array($details) || $details === []) {
+            throw SifException::conflict('Fiscal PDF has no immutable AEAT tax breakdown');
+        }
+
+        $baseCents = 0;
+        $quotaCents = 0;
+        foreach ($details as $detail) {
+            if (!is_array($detail)
+                || !array_key_exists('BaseImponibleOimporteNoSujeto', $detail)) {
+                throw SifException::conflict('Incomplete AEAT tax breakdown for PDF');
+            }
+            if (array_key_exists('CuotaRecargoEquivalencia', $detail)
+                && $this->moneyInCents((string) $detail['CuotaRecargoEquivalencia']) !== 0) {
+                throw SifException::conflict('PDF template cannot represent equivalence surcharge');
+            }
+
+            $baseCents += $this->moneyInCents((string) $detail['BaseImponibleOimporteNoSujeto']);
+            $quotaCents += $this->moneyInCents((string) ($detail['CuotaRepercutida'] ?? '0.00'));
+        }
+
+        if ($baseCents !== $this->moneyInCents((string) ($totals['taxable_base'] ?? ''))
+            || $quotaCents !== $this->moneyInCents((string) ($totals['iva_import'] ?? ''))) {
+            throw SifException::conflict('Fiscal PDF tax breakdown differs from immutable AEAT details');
+        }
+    }
+
+    /**
+     * Print the same tax groups as the immutable AEAT registration, including
+     * their code, regime, qualification and exemption/non-subject reason.
+     * The fiscal hash was verified before the snapshot was loaded.
+     */
+    private function taxBreakdownMetadata(array $payload): string
+    {
+        $lines = $payload['lines'] ?? null;
+        $totals = $payload['totals'] ?? null;
+        $details = $payload['aeat']['record']['Desglose']['DetalleDesglose'] ?? null;
+        if (!is_array($lines) || $lines === [] || !is_array($totals)
+            || !is_array($details) || $details === []) {
+            throw SifException::conflict('Fiscal PDF requires immutable lines and AEAT tax details');
+        }
+
+        $sumBase = 0;
+        $sumQuota = 0;
+        $sumLineTotal = 0;
+        foreach ($lines as $line) {
+            if (!is_array($line)) {
+                throw SifException::conflict('Invalid immutable invoice line for PDF');
+            }
+            $sumBase += $this->moneyInCents((string) ($line['taxable_base'] ?? $line['base'] ?? ''));
+            $sumQuota += $this->moneyInCents((string) ($line['iva_import'] ?? '0.00'));
+            $sumLineTotal += $this->moneyInCents((string) ($line['total'] ?? ''));
+        }
+
+        if ($sumBase !== $this->moneyInCents((string) ($totals['taxable_base'] ?? ''))
+            || $sumQuota !== $this->moneyInCents((string) ($totals['iva_import'] ?? ''))
+            || $sumLineTotal !== $this->moneyInCents((string) ($totals['total'] ?? ''))) {
+            throw SifException::conflict('PDF line-by-line base, VAT or total differs from frozen totals');
+        }
+
+        $html = '<strong>Desglossament fiscal per règim i tipus:</strong><br>';
+        foreach ($details as $detail) {
+            if (!is_array($detail)) {
+                throw SifException::conflict('Invalid AEAT tax detail for PDF');
+            }
+            $taxCode = trim((string) ($detail['Impuesto'] ?? ''));
+            $regimeKey = trim((string) ($detail['ClaveRegimen'] ?? ''));
+            if ($taxCode === '' || $regimeKey === '') {
+                throw SifException::conflict('AEAT PDF detail lacks tax or regime code');
+            }
+
+            $html .= 'Impost ' . $this->e($taxCode)
+                . ' — Clau règim ' . $this->e($regimeKey)
+                . ' — Base/Import: '
+                . $this->e($this->centsAsMoney($this->moneyInCents(
+                    (string) ($detail['BaseImponibleOimporteNoSujeto'] ?? '')
+                ))) . ' €';
+
+            if (isset($detail['OperacionExenta'])) {
+                $html .= ' — Exempció: ' . $this->e((string) $detail['OperacionExenta']);
+            } else {
+                $qualification = trim((string) ($detail['CalificacionOperacion'] ?? ''));
+                if ($qualification === '') {
+                    throw SifException::conflict('AEAT PDF detail lacks tax qualification or exemption');
+                }
+                $html .= ' — Qualificació: ' . $this->e($qualification);
+                if (isset($detail['TipoImpositivo'])) {
+                    $html .= ' — Tipus IVA: ' . $this->e((string) $detail['TipoImpositivo']) . ' %';
+                }
+                if (isset($detail['CuotaRepercutida'])) {
+                    $html .= ' — Quota IVA: '
+                        . $this->e($this->centsAsMoney($this->moneyInCents(
+                            (string) $detail['CuotaRepercutida']
+                        ))) . ' €';
+                }
+            }
+            $html .= '<br>';
+        }
+        return $html;
+    }
+
+    private function moneyInCents(string $amount): int
+    {
+        $amount = trim($amount);
+        if (preg_match('/^(-?)([0-9]{1,12})(?:\.([0-9]{1,2}))?$/D', $amount, $match) !== 1) {
+            throw SifException::conflict('Invalid frozen PDF monetary amount');
+        }
+        $value = (int) $match[2] * 100 + (int) str_pad($match[3] ?? '', 2, '0');
+        return $match[1] === '-' ? -$value : $value;
+    }
+
+    private function centsAsMoney(int $cents): string
+    {
+        $positive = abs($cents);
+        return ($cents < 0 ? '-' : '') . intdiv($positive, 100) . '.'
+            . str_pad((string) ($positive % 100), 2, '0', STR_PAD_LEFT);
     }
 
     private function e(string $value): string
