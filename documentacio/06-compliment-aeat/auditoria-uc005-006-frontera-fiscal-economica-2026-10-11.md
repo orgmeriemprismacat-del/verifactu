@@ -99,3 +99,13 @@ En els casos amb un problema de taxonomia/contracte, **no** substituir-lo per un
 * Fonts `codi-drive/` i `original/` es conserven fins a classificació per UC i comprovació de rutes.
 
 **Definició de DONE:** fitxa funcional, diagrames classes/seqüència/activitats, responsabilitat de writer, migració de BD si cal, tests purs/SQL/E2E de cada escenari, prova banc/AEAT segons canal, resultats verificats a sif_test i preproducció, i evidència vinculada al SHA exacte. Sense això l'estat és DOCUMENTAT / IMPLEMENTAT PARCIAL / NO VERIFICAT, mai «completat».
+
+## 8. Verificació posterior 11/10: no generalitzar la prohibició de S negativa
+
+La FAQ oficial de VERI*FACTU contempla rectificar una R de base negativa amb una nova R4 **S negativa**, consignada com a valor final correcte respecte de l'import rectificat original. Aquest cas és diferent d'enviar un delta negatiu com a total final S d'una F1 positiva.
+
+A `main` hi ha **dues** barreres independents: `RectificationCommandService::prepare` prohibeix qualsevol S amb total negatiu, i `FiscalRectificationTypeCompatibility::assertCompatible` prohibeix qualsevol R com a original d'una nova rectificació. Cap de les dues s'ha d'obrir sense UC-074, cadena fiscal i proves R→R.
+
+La PR [#556](https://github.com/orgmeriemprismacat-del/verifactu/pull/556) prepara el càlcul pur de l'efecte fiscal (I = delta, S = final − original immutable) i l'exposa en el preview sense assimilar-lo a una devolució. **No activa** R→R ni S=0 al runtime d'emissió i no resol l'orquestració bancària.
+
+L'executor UC-013 no es pot fer aparentment atòmic embolicant-lo en una transacció externa: `InvoiceService` usa `TransactionRunner::run`, que sempre fa `beginTransaction()`. Cal dissenyar checkpoints/compensació i impedir que una fallada del segon pagador deixi el procés incoherent.
