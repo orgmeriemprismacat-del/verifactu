@@ -205,4 +205,71 @@ final class Uc002VerifiedReceiptAliasAtomicityTest
         );
     }
 
+    public function testSuccessfulAuditHookCommitsNewAliasOnce(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC002|ALIAS-HOOK-OK|INVOICE',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+        $service = RegisterPaymentTest::paymentServiceFor($db);
+        $base = [
+            'movement_type' => 'CHARGE',
+            'method' => 'MANUAL',
+            'source_channel' => 'INTRANET',
+            'movement_date' => '2026-06-02 10:00:00',
+            'provider_ref' => 'PSP-ALIAS-HOOK-OK',
+            'amount' => '60.00',
+            'allocations' => [[
+                'uuid_factura' => (string) $invoice['uuid_factura'],
+                'amount' => '60.00',
+                'allocation_type' => 'INVOICE_PAYMENT',
+            ]],
+        ];
+
+        $first = $service->registerPayment([
+            'idempotency_key' => 'UC002|ALIAS-HOOK-OK|FIRST',
+        ] + $base);
+        $auditCalls = 0;
+        $db->beginTransaction();
+        try {
+            $reused = $service->registerPaymentInTransaction(
+                $db,
+                [
+                    'idempotency_key' => 'UC002|ALIAS-HOOK-OK|REUSE',
+                    'reference' => 'BANK-ALIAS-HOOK-OK',
+                ] + $base,
+                static function (\PDO $transaction, array $payload, array $result) use (&$auditCalls): void {
+                    Assert::same(true, $transaction->inTransaction());
+                    Assert::same(true, $result['idempotency_reused']);
+                    ++$auditCalls;
+                }
+            );
+            Assert::same($first['uuid_payment'], $reused['uuid_payment']);
+            Assert::same(true, $reused['reconciled_existing']);
+            $db->commit();
+        } finally {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+        }
+
+        Assert::same(1, $auditCalls);
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM payment_transaction'
+        )->fetchColumn());
+        Assert::same(2, (int) $db->query(
+            'SELECT COUNT(*) FROM payment_external_receipt_claim'
+        )->fetchColumn());
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM payment_external_receipt_claim
+                 WHERE RECEIPT_KEY = 'BANK_REFERENCE|BANK-ALIAS-HOOK-OK'"
+            )->fetchColumn()
+        );
+    }
+
 }
