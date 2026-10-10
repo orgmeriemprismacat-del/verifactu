@@ -435,16 +435,10 @@ final class EnrollmentCancellationExecutionService
                 $this->db,
                 (string) $decision['classification_event_uuid']
             );
-            if ($event === null
-                || (string) ($event['ACTION'] ?? '') !== 'FISCAL_CORRECTION_CLASSIFIED'
-                || !in_array((string) ($event['RESULT'] ?? ''), ['SUCCEEDED', 'REUSED'], true)
-                || (string) ($event['RESOURCE_TYPE'] ?? '') !== 'FACTURA'
-                || (string) ($event['RESOURCE_ID'] ?? '') !== $uuidOriginal
-            ) {
-                throw SifException::conflict(
-                    'UC-74 fiscal classification evidence does not match cancellation invoice'
-                );
-            }
+            (new CancellationNoFiscalEffectEvidenceGuard())->assertApproved(
+                $event,
+                $uuidOriginal
+            );
             return;
         }
 
