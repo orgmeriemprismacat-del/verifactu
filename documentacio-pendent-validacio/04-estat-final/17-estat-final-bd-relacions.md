@@ -266,3 +266,84 @@ Canvi fiscal = rectificativa, event o moviment nou.
 ```
 
 L'aplicacio ha de bloquejar l'edicio directa i els permisos MySQL han d'impedir que l'usuari operatiu pugui modificar factures emeses. Abans d'emetre factura, les dades fiscals es preparen des de la intranet o el flux de pagament. Despres d'emetre, el SIF conserva el snapshot i qualsevol canvi queda traçat.
+
+
+## 12. Desplegament de BD per entorn
+
+L'estat final de BD inclou tres esquemes logics coordinats per entorn. No es considera complet preparar nomes la BD SIF.
+
+| Subsistema | DEV | TEST | PRE | PROD | Propietat de dades |
+| --- | --- | --- | --- | --- | --- |
+| WEB/ecommerce | esquema WEB DEV | esquema WEB TEST | esquema WEB PRE | WEB productiva | inscripcions, cataleg, promocions, historic i origen operatiu |
+| INTRANET | esquema INTRANET DEV | esquema INTRANET TEST | esquema INTRANET PRE | INTRANET productiva | gestio interna, actors, entitats i processos administratius |
+| SIF/fiscal | `sif_dev` o equivalent | `sif_test` o equivalent | `sif_pre` o equivalent | SIF productiu | facturacio fiscal, pagaments, hash, cua AEAT, documents i evidencies |
+
+Els noms fisics de WEB i INTRANET s'han de verificar al hosting abans del desplegament. La documentacio no ha d'inventar-los si encara no s'han confirmat.
+
+### 12.1. Ordre de preparacio d'un entorn
+
+1. crear/restaurar l'esquema WEB de l'entorn amb les taules necessaries pels fluxos que es provaran;
+2. crear/restaurar l'esquema INTRANET de l'entorn amb actors, permisos i processos operatius;
+3. crear l'esquema SIF mitjancant les migracions versionades;
+4. aplicar les migracions WEB i INTRANET versionades que pertoquin;
+5. configurar connexions i secrets sense guardar credencials al repositori;
+6. executar preflight d'esquema i integracio;
+7. provar els fluxos sense AEAT real;
+8. només despres executar proves controlades AEAT TEST en DEV/TEST/PRE.
+
+### 12.2. Migracions obligatories i GAP actual
+
+L'estat de versionat actual es:
+
+```text
+SIF
+  sif/database/migrations/
+  estat: IMPLEMENTAT AL REPOSITORI
+
+WEB
+  paquet consolidat de migracions
+  estat: PENDENT
+
+INTRANET
+  paquet consolidat de migracions
+  estat: PENDENT
+```
+
+Aquest GAP s'ha de tancar abans de considerar la documentacio de desplegament completa.
+
+Cada migracio WEB/INTRANET futura ha de declarar com a minim:
+
+- identificador i data;
+- UC o flux afectat;
+- taules/camps/indices afectats;
+- prerequisits;
+- compatibilitat amb codi legacy;
+- ordre respecte de les migracions SIF;
+- rollback o pla de recuperacio;
+- prova de schema;
+- evidencia d'aplicacio per DEV/TEST/PRE/PROD.
+
+### 12.3. Regla de dades de desenvolupament
+
+DEV necessita taules reals i dades de prova representatives per poder validar integracions. No s'ha de substituir aquest requisit connectant codi DEV directament contra la BD productiva.
+
+Quan calgui partir d'una copia productiva:
+
+- minimitzar o anonimitzar dades personals;
+- separar credencials;
+- eliminar tokens/secrets;
+- identificar clarament l'origen i data de la copia;
+- impedir callbacks o enviaments productius;
+- mantenir `SIF_AEAT_MODE=test` als entorns no productius.
+
+### 12.4. Relacio entre migracions i documentacio
+
+Els documents `05-model-bd-sif.md`, `13-mapa-bases-dades-i-taules.md` i aquest document formen conjunt:
+
+- **13** inventaria AS-IS i les tres BDs;
+- **05** defineix el model TO-BE i la propietat de dades;
+- **17** fixa relacions finals, entorns i criteri de desplegament;
+- els SQL versionats acrediten IMPLEMENTACIO;
+- l'evidencia d'entorn acredita APLICACIO i VALIDACIO.
+
+Una taula descrita en documentacio pero sense migracio/prova s'ha de marcar com a `DOCUMENTADA/PENDENT D'IMPLEMENTAR`, no com a desplegada.
