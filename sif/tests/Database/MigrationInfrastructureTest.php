@@ -99,6 +99,30 @@ final class MigrationInfrastructureTest
         Assert::same(false, in_array(false, $this->runner()->inspect($db), true));
     }
 
+    public function testUc010InterruptedTriggerMigrationsRejectUnrecordedDdl(): void
+    {
+        $db = TestDatabase::fresh();
+        $guard = new Uc010MigrationSafetyGuard();
+
+        // The schema is already fully migrated. Replaying any migration
+        // which originally created one of these triggers without a ledger
+        // entry must be rejected before its DROP TRIGGER statement executes.
+        foreach ([
+            '2026_10_08_000001_harden_uc010_declaration_immutability.sql',
+            '2026_10_08_000004_harden_uc010_state_pointer.sql',
+            '2026_10_08_000010_harden_uc010_activation_chain.sql',
+            '2026_10_08_000012_harden_uc010_activation_trace_immutability.sql',
+        ] as $file) {
+            $error = Assert::throws(
+                \RuntimeException::class,
+                static fn () => $guard->assertBefore($db, $file)
+            );
+            Assert::stringContainsString('trigger exists without migration ledger', $error->getMessage());
+        }
+
+        Assert::same(false, in_array(false, $this->runner()->inspect($db), true));
+    }
+
     public function testAlteredMigrationHashBlocksRunnerAndReadiness(): void
     {
         $db = TestDatabase::fresh();

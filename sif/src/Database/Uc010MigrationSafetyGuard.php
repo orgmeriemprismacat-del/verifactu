@@ -12,6 +12,34 @@ final class Uc010MigrationSafetyGuard
     public function assertBefore(\PDO $db, string $migrationFile): void
     {
         switch ($migrationFile) {
+            case '2026_10_08_000001_harden_uc010_declaration_immutability.sql':
+                $this->requireTriggersAbsent($db, [
+                    'trg_sif_declaration_no_update',
+                    'trg_sif_declaration_no_delete',
+                ]);
+                break;
+
+            case '2026_10_08_000004_harden_uc010_state_pointer.sql':
+                $this->requireTriggersAbsent($db, [
+                    'trg_sif_version_state_validate_pointer',
+                ]);
+                break;
+
+            case '2026_10_08_000010_harden_uc010_activation_chain.sql':
+                $this->requireTriggersAbsent($db, [
+                    'trg_sif_version_activation_validate_chain',
+                ]);
+                break;
+
+            case '2026_10_08_000012_harden_uc010_activation_trace_immutability.sql':
+                $this->requireTriggersAbsent($db, [
+                    'trg_sif_audit_event_uc010_no_update',
+                    'trg_sif_audit_event_uc010_no_delete',
+                    'trg_operational_event_uc010_no_update',
+                    'trg_operational_event_uc010_no_delete',
+                ]);
+                break;
+
             case '2026_10_08_000002_harden_uc010_single_activation.sql':
                 $existingIndex = (int) $db->query(
                     "SELECT COUNT(*) FROM information_schema.STATISTICS
@@ -96,6 +124,24 @@ final class Uc010MigrationSafetyGuard
                     'Version lock is behind activation journal'
                 );
                 break;
+        }
+    }
+
+    /**
+     * A new UC-010 trigger with no migration ledger is evidence of an
+     * interrupted migration, not permission to silently DROP and recreate it.
+     */
+    private function requireTriggersAbsent(\PDO $db, array $names): void
+    {
+        $found = $db->query(
+            'SELECT TRIGGER_NAME FROM information_schema.TRIGGERS
+             WHERE TRIGGER_SCHEMA = DATABASE()'
+        )->fetchAll(\PDO::FETCH_COLUMN);
+        foreach ($names as $name) {
+            $this->require(
+                !in_array($name, $found, true),
+                'UC-010 trigger exists without migration ledger entry: ' . $name
+            );
         }
     }
 
