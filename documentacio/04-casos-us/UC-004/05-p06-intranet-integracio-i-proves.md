@@ -207,3 +207,25 @@ PHP CLI **8.4.24**: `php -l` PASS per als 3 fitxers; HTTP real només cap a `127
 **Limitacions:** PHP té `PDO` però NO `pdo_mysql`, `pdo_sqlite`, `curl` ni `mbstring` en aquest contenidor. La prova ha exercitat el **transport PHP streams**, no cURL. El router de test valida HMAC i retorna bytes amb capçalera PDF simulada; no és la classe real `InternalApiAuthenticator` connectada a MySQL ni un PDF fiscal autèntic. No certifica sessió/CSRF real, AEAT, custòdia ni cobrament, ni substitueix el runner integral de la PR.
 
 **Estat actualitzat:** P06 transport HTTP local signat = **VERIFICAT EN LOOPBACK**; integració amb SIF i operació fiscal = **PENDENT/NO-GO**.
+
+## Nova execució de les proves PHP de frontera — 10/10/2026
+
+S'ha reconstruït un directori local de prova, amb cada fitxer contrastat amb `git hash-object` contra el **blob exacte** de la PR #343. Totes les execucions descrites a continuació són sobre PHP **8.4.24** i no requereixen dades de producció:
+
+| Àmbit | Fitxers exactes | Resultat |
+|---|---|---|
+| HMAC/HTTP en loopback | client `0e2544c9...`, guard `f055b883...`, test `1591edd4...` | **4/4 PASS** |
+| `preview/confirm` i camps fiscals | validador `b728e490...`, test `3d1923a1...`, endpoint font `ddf19e54...` | **45/45 PASS** |
+| Permisos, rols, CSRF i client documental | access `bb82d7e5...`, client `0e2544c9...`, test `92b116c8...` | **20/20 PASS** |
+
+**Evidència detallada de la suite d'access/client:** rol permès/denegat, identitat absent, token CSRF vàlid/incorrecte/caducat i rotació, HTTP remot sense TLS, secret insuficient, UUID/ID incorrecte, injecció CRLF, rols no textuals/amb comes, prevenció de redirects en cURL i streams, capçaleres intermèdies, actor massa llarg. L'execució retorna:
+```text
+20 UC-004 PHP unit tests passed (no DB/HTTP)
+```
+
+**Evidència de preview/confirm:** 45 validacions de JSON i test de contracte estàtic del proxy `sifFacturaAbansPagar.php`, amb `git hash-object` idèntic al SHA `ddf19e547ac5021960623c6999349533feedb47c`. Resultat:
+```text
+[PASS] 45 UC-004 preview/confirm request boundary tests (no network/DB)
+```
+
+**IMPORTANT — límits:** no s'ha executat encara tot el runner `bash intranet/tests/run-uc004-p06.sh` ni les proves de cerca d'inscripcions i guard/proxy complet sobre un checkout total. El loopback HTTP exercita **PHP streams**, no cURL (extensió no disponible). Tampoc s'han fet HTTP real de SIF amb MySQL, sessions amb dades reals, generació/validació PDF fiscal autèntic, AEAT ni cobrament posterior. Per tant, la PR continua **NO-GO**.
