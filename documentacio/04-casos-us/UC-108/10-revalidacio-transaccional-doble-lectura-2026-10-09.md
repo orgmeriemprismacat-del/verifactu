@@ -133,3 +133,12 @@ flowchart TD
 - Definir semàntica `INSC_CURS=0`, altes repetides després de baixa, identitat `USUARI_MDL`, tipus `DATA_INSC`, canvi de curs i errors de commit.
 - L'adaptador **INSERT + outbox en TX** encara no existeix. Cal prova amb dues sessions MySQL, revocacions, falles de commit, replays, SMTP i mailing UC-125 abans de connectar el handler.
 - Confirmació v2/POST, TTL DEC-108-01, antiabús, secretaria Moodle i finestra de set dies: pendents. No desplegar, ni copiar fragments defectuosos de `codi-drive/`.
+
+
+## 6. Evidència addicional de composició REAL de classes (09/10/2026)
+
+Després de la PR #385 s'ha afegit `web/tests/uc108_composed_read_transaction_test.php` (SHA blob `086f55258563cb4a2ee5f2a28d88476286027d28`). A diferència de la suite anterior de 32 casos, aquest test **carrega les quatre classes PHP reals** sense substituir-ne cap: `Uc108Validation`, `Uc108LegacyRegistrationReadModel`, `Uc108AtomicEnrollment` i `Uc108EnrollmentReadCoordinator`. Només simula la connexió MySQL i els statements preparats.
+
+**Evidència local PHP 8.4.24:** 1/1 lint OK i **17/17 comprovacions PASS**; `git hash-object` de tots cinc fitxers implicats coincideix amb els blobs exactes de GitHub. El test inspecciona realment l'SQL `SELECT` i el bind de `/tastets/neuro`, l'ID de ruta enter, el document NIF normalitzat, els statements tancats, i la seqüència `3 SELECT → lock → BEGIN → 3 SELECT → COMMIT → unlock`. Prova duplicitat o estat 0 sobrevinguts, curs canviat, tastet revocat, preflight amb duplicat i document no vàlid. Cap INSERT és admissible pel fake.
+
+**Límits:** les 17 proves no substitueixen la verificació d'un MySQL real, el DDL, la concurrència entre dos processos, el comportament d'altres writers, el callback d'INSERT/outbox ni la integració HTTP/SMTP/Moodle. `NO-GO` de cutover inalterat. El runner existent ara inclou aquest test.

@@ -1,0 +1,60 @@
+# UC-002 — Auditoria de l'índex de rebuts i atomicitat d'idempotència
+
+**Revisió:** 2026-10-10. **Font:** comparació directa del codi GitHub; `main@3fb8261d0b6cbd71df51a7c7212ec294e5b36a1f` i branques de les PR #215, #383, #386. **Producció:** SHA i configuració efectiva **no verificats**.
+
+## 1. Restricció SQL fiscalment rellevant
+
+La migració `sif/database/migrations/2026_10_04_000033_add_payment_external_receipt_claim.sql` (blob `093f6140e8f0295e626a7f268f9226995186b55e`) defineix:
+
+```sql
+RECEIPT_KEY VARCHAR(180) PRIMARY KEY,
+RECEIPT_TYPE VARCHAR(30) NOT NULL,
+RECEIPT_VALUE VARCHAR(120) NOT NULL,
+UUID_PAYMENT CHAR(36) NOT NULL,
+UNIQUE KEY uq_payment_external_receipt_type_value (RECEIPT_TYPE, RECEIPT_VALUE)
+```
+
+**Conseqüència verificable per lectura:** a `main`, `PaymentRepository::externalReceipt()` accepta l'àlies històric `BANK_REF|x` en cercar la clau bancària canònica `BANK_REFERENCE|x` (blob `e0537b776529fb21803e8bf8ad731c981f6791f2`, línies 230–267). Però `findByExternalReceipt()` crida `claimExternalReceipt()` (línies 103–106), que insereix la clau canònica incondicionalment (línies 211–227). Si ja hi ha la fila històrica amb `RECEIPT_TYPE=BANK_REFERENCE` i el mateix `RECEIPT_VALUE`, la inserció addicional viola l'índex únic encara que `RECEIPT_KEY` sigui diferent. **No s'ha demostrat el resultat amb MySQL en aquest torn.**
+
+Per tant, la prova de la PR #383 amb una fila històrica i reintent no s'ha de considerar verda a `main` sense corregir aquest comportament. El resultat segur és reutilitzar l'UUID existent i mantenir **una sola reivindicació econòmica per tipus/valor**; no donar per vàlida la generació de dos àlies de tipus/valor idèntics.
+
+## 2. Regresions noves del candidat funcional #215
+
+`PaymentRepository` al cap de la PR #215 (blob `1b15ddf7126cd317745729529426ff4cbf04efcb`) elimina `provider_ref` de `externalReceipts()` i emet `BANK_REF|x` com a clau nova, perdent la cerca explícita de `BANK_REFERENCE|x`. La detecció d'un pagament real entre canals i d'un reintent bancari pot fallar.
+
+La proposta correctiva [#386](https://github.com/orgmeriemprismacat-del/verifactu/pull/386), **apilada damunt de la branca de #215**, reintrodueix els identificadors `DS_ORDER`, `PROVIDER_REF`, `BANK_REFERENCE` (amb àlies `BANK_REF`). Conserva la comprovació contra UUID diferents i, quan ja existeix una reivindicació històrica, no duplica el mateix fet econòmic. `PaymentRepository.php` a #386: blob `0a9e97f3f44e46986a7e075437a72c38ccbd6747`.
+
+## 3. Atomicitat i transaccions externes
+
+Al candidat original #215, `findByExternalReceipt()` podia reivindicar nous àlies **abans** de `PaymentService::assertSameEconomicReceipt()` (tipus, import i assignacions). Si una transacció iniciada per un altre servei captura l'excepció de conflicte i després fa commit, pot conservar un àlies econòmicament incorrecte.
+
+La PR #386 introdueix les correccions següents, **només com a candidat no desplegat**:
+
+- `findByExternalReceipt()` passa a ser de lectura; les reivindicacions es fan després de validar el moviment.
+- `PaymentRepository::claimVerifiedExternalReceipts()` envolta les reivindicacions d'un `SAVEPOINT`, amb rollback en errors.
+- Els **quatre** camins de reutilització externa de `PaymentService` passen per `reuseVerifiedExternalReceipt()`: el `SAVEPOINT` cobreix verificació econòmica, noves reivindicacions i callback `afterPersist`. Blob actual `PaymentService.php`: `d65ff80dc9f9bd17584e1848e92b14401fe992de`.
+- La creació d'un pagament nou dins `registerPaymentInTransaction()` manté el savepoint fins **després** de l'execució satisfactòria d'`afterPersist`; si aquest falla, es reverteixen el cobrament nou i els seus rebuts encara que un caller extern capturi l'error i faci commit.
+
+Aquestes garanties són **disseny i implementació proposats**, no una verificació runtime. Les transaccions i callbacks compartits amb UC-006, reclamacions UC-012/024, fraccionaments i Redsys requereixen regressió abans d'integrar.
+
+## 4. Proves creades a GitHub i estat real
+
+| Fitxer / ubicació | Escenari | Estat |
+|---|---|---|
+| `sif/tests/Integration/Uc002ExternalReceiptIdentityContractTest.php`, PR #383 i #386 | Reintent de `provider_ref` parcial; claus `BANK_REFERENCE` i `BANK_REF` històriques | **DESENVOLUPAT, pendent MySQL**; test històric esperablement vermell a main sense correcció |
+| `sif/tests/Unit/PaymentReceiptIdentityTest.php`, #386 | Contracte pur dels tres rebuts i col·lisió d'identitat | **DESENVOLUPAT**, encara no executat aquí |
+| `sif/tests/run-uc002-receipt-unit.php`, #386 | Executar els tests pures de rebuts independentment de MySQL | **DESENVOLUPAT**, execució pendent |
+| `sif/tests/Integration/Uc002VerifiedReceiptAliasAtomicityTest.php`, #386 | 1) conflicte d'import + commit del caller; 2) error d'auditoria després de reusar + commit; 3) error d'auditoria després de crear + commit | **DESENVOLUPAT**, execució MySQL pendent |
+| Tests existents `RegisterPaymentTest.php`, #386 | Tres ajustos al recompte de claims quan coexisteixen `DS_ORDER`, `PROVIDER_REF` i `BANK_REFERENCE` | **REVISAR EN BD**, no comprovat |
+
+La suite central `sif/tests/run-tests.php` necessita `SIF_ENV=test`, una base MySQL local `sif_test*` i extensions. Els jobs observats de GitHub Actions per #383/#386 figuren amb fallades, però no s'han pogut obtenir logs/steps suficients per atribuir-ne la causa. **No s'atorga cap PASS de MySQL, concurrència o preproducció.** Els tests PHP de fitxers anteriors i hashes documentats a `07`/`08` no validen els canvis nous d'aquesta revisió.
+
+## 5. Portes de sortida del NO_GO
+
+1. Executar els tests pures de #386 i la suite MySQL real en `sif_test*`, inclosa l'acceptació de l'àlies històric sense vulnerar l'índex únic.
+2. Provar `afterPersist` reeixit i fallit, amb transacció pròpia i externa, i verificar **físicament** que cap claim/moviment queda després d'un error capturat pel caller.
+3. Provar concurrència amb reintents del mateix `PROVIDER_REF`, `DS_ORDER` i referència bancària i amb diversos identificadors d'un sol fet econòmic.
+4. Reconciliar #386 amb #215 sense substituir a cegues els serveis compartits amb les UC-006/012/024/025/063/104/105 i el codi que altres xats o Codex hagin canviat a `main`.
+5. Revisar les fallades de GitHub Actions i completar TEST/PREPROD amb versió executable, BD i configuració efectiva registrades.
+
+**Decisió:** `main` conserva el seu funcionament existent, la PR #383 continua com a regressió proposada i la #386 és una reparació apilada **DRAFT**. `#215` segueix **NO_GO de merge**. No desplegar ni donar la UC-002 per finalitzada.

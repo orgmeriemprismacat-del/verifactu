@@ -262,3 +262,8 @@ Nova classe DESENVOLUPADA `web/Uc108LegacyRegistrationReadModel.php`: `inspect(d
 ## 16. Integració segura, aïllada, del recheck dins de lock (09/10/2026)
 
 Nou `Uc108EnrollmentReadCoordinator::inspect(db,command)` a `web/`. Consulta `Uc108LegacyRegistrationReadModel` primer sense lock per resoldre el curs servidor; si no hi ha coincidències, executa `Uc108AtomicEnrollment::run`, revalida tastet i duplicitat amb la mateixa connexió mentre manté GET_LOCK/TX i retorna una decisió tipificada `writeAllowed=false`. La classe és DESENVOLUPADA, no cridada pel handler actual; la seqüència ACTUAL de `codi-drive/` continua defectuosa. UML classes + seqüència + activitats: fitxa `10-revalidacio-transaccional-doble-lectura-2026-10-09.md`. Els estats inesperats i el canvi de curs passen a revisió, no a alta.
+
+
+## 17. Outcomes transaccionals observables a l'atomic boundary (10/10/2026)
+
+`Uc108AtomicEnrollment` incorpora `Uc108AtomicOutcomeException(outcome, cause)` sense tocar la connexió compartida. L'activitat FINAL d'un futur INSERT/outbox no ha de reintentar cegament `COMMIT_OUTCOME_UNKNOWN` ni `COMMITTED_RELEASE_FAILED`: cal rellegir un ledger idempotent verificat. Diagrama de seqüència de COMMIT/RELEASE i límits de l'adaptador a `11-classificacio-outcome-commit-rollback-release-2026-10-10.md`. Les classes de lectura i el handler ACTUAL continuen desconnectats. Estat DESENVOLUPAT amb 38/38 proves fake, no MySQL real.
