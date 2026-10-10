@@ -58,6 +58,13 @@ final class RectificationSourceAeatSendGuard
                 'Rectification source invoice UUID is unavailable'
             );
         }
+        // A rectification cannot refer to itself as the fiscal source.
+        // Reject corrupted lineage before reading AEAT state or attempts.
+        if (hash_equals($uuidRectification, $originalUuid)) {
+            throw SifException::conflict(
+                'Rectification cannot reference itself as source invoice'
+            );
+        }
 
         $invoice = $this->invoices->findByUuid($db, $originalUuid);
         $fiscalRecord = $this->invoices->findLatestFiscalRecordByUuid(
