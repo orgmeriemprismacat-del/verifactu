@@ -17,10 +17,9 @@ final class ClientCertificate
         }
 
         $path = realpath($this->path);
-        $repo = realpath(dirname(__DIR__, 3));
         if ($path === false || !is_file($path) || !is_readable($path)
-            || ($repo !== false && $this->inside($path, $repo))) {
-            throw new \RuntimeException('Client certificate must be readable outside the repository/webroot.');
+            || !PrivateRuntimePathPolicy::allows($path)) {
+            throw new \RuntimeException('Client certificate must be readable in a protected private directory.');
         }
         if (PHP_OS_FAMILY !== 'Windows') {
             $permissions = fileperms($path);
