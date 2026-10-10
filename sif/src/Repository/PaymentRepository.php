@@ -50,62 +50,128 @@ final class PaymentRepository
 
     public function findByExternalReceipt(\PDO $db, array $payload, bool $forUpdate = false): ?array
     {
-        $receipt = $this->externalReceipt($payload);
-        if ($receipt === null) {
+        $receipts = $this->externalReceipts($payload);
+        if ($receipts === []) {
             return null;
         }
 
-        $claimKeys = $receipt['aliases'] ?? [$receipt['key']];
-        $marks = implode(', ', array_fill(0, count($claimKeys), '?'));
-        $sql = "SELECT DISTINCT pt.*
-                FROM payment_external_receipt_claim c
-                INNER JOIN payment_transaction pt ON pt.UUID_PAYMENT = c.UUID_PAYMENT
-                WHERE c.RECEIPT_KEY IN ({$marks})
-                ORDER BY pt.ID
-                LIMIT 2";
-        if ($forUpdate) {
-            $sql .= ' FOR UPDATE';
+        $existing = null;
+        foreach ($receipts as $receipt) {
+            $claimKeys = $receipt['aliases'] ?? [$receipt['key']];
+            $marks = implode(', ', array_fill(0, count($claimKeys), '?'));
+            $sql = "SELECT DISTINCT pt.*
+                    FROM payment_external_receipt_claim c
+                    INNER JOIN payment_transaction pt ON pt.UUID_PAYMENT = c.UUID_PAYMENT
+                    WHERE c.RECEIPT_KEY IN ({$marks})
+                    ORDER BY pt.ID
+                    LIMIT 2";
+            if ($forUpdate) {
+                $sql .= ' FOR UPDATE';
+            }
+
+            $stmt = $db->prepare($sql);
+            $stmt->execute($claimKeys);
+            $claimedRows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            if (count($claimedRows) > 1) {
+                throw SifException::conflict(
+                    'External receipt aliases point to different payment transactions'
+                );
+            }
+            $matched = $claimedRows[0] ?? null;
+
+            if ($matched === null) {
+                $column = match ($receipt['type']) {
+                    'DS_ORDER' => 'DS_ORDER',
+                    'PROVIDER_REF' => 'PROVIDER_REF',
+                    default => 'REFERENCIA_BANCARIA',
+                };
+                $sql = "SELECT * FROM payment_transaction
+                        WHERE {$column} = ?
+                        ORDER BY ID ASC
+                        LIMIT 2";
+                if ($forUpdate) {
+                    $sql .= ' FOR UPDATE';
+                }
+
+                $stmt = $db->prepare($sql);
+                $stmt->execute([$receipt['value']]);
+                $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
+                if (count($rows) > 1) {
+                    throw SifException::conflict(
+                        'External receipt matches multiple existing payments'
+                    );
+                }
+
+                $matched = $rows[0] ?? null;
+            }
+
+            if ($matched === null) {
+                continue;
+            }
+
+            if ($existing !== null
+                && (string) ($existing['UUID_PAYMENT'] ?? '')
+                    !== (string) ($matched['UUID_PAYMENT'] ?? '')
+            ) {
+                throw SifException::conflict(
+                    'External receipt identifiers point to different payments'
+                );
+            }
+
+            $this->assertReceiptCompatibleWithPayment($receipt, $matched);
+            $existing = $matched;
         }
 
-        $stmt = $db->prepare($sql);
-        $stmt->execute($claimKeys);
-        $claimedRows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-        if (count($claimedRows) > 1) {
-            throw SifException::conflict(
-                'External receipt claim points to multiple payment transactions'
-            );
-        }
-        if ($claimedRows !== []) {
-            return $claimedRows[0];
-        }
-
-        $column = match ($receipt['type']) {
-            'DS_ORDER' => 'DS_ORDER',
-            'PROVIDER_REF' => 'PROVIDER_REF',
-            default => 'REFERENCIA_BANCARIA',
-        };
-        $sql = "SELECT * FROM payment_transaction
-                WHERE {$column} = ?
-                ORDER BY ID ASC
-                LIMIT 2";
-        if ($forUpdate) {
-            $sql .= ' FOR UPDATE';
-        }
-
-        $stmt = $db->prepare($sql);
-        $stmt->execute([$receipt['value']]);
-        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-
-        if (count($rows) > 1) {
-            throw SifException::conflict('External receipt matches multiple existing payments');
-        }
-
-        $existing = $rows[0] ?? null;
         if ($existing !== null) {
-            $this->claimExternalReceipt($db, $payload, (string) $existing['UUID_PAYMENT']);
+            foreach ($receipts as $receipt) {
+                $this->assertReceiptCompatibleWithPayment(
+                    $receipt,
+                    $existing
+                );
+            }
+
+            // Deliberately read-only: PaymentService verifies the full
+            // economic receipt before new aliases can be persisted.
         }
 
         return $existing;
+    }
+
+    /**
+     * Only call this after PaymentService has checked the movement amount,
+     * type and invoice allocations. Isolate aliases inside the outer transaction
+     * so callers cannot accidentally commit half a claim set after a conflict.
+     */
+    public function claimVerifiedExternalReceipts(
+        \PDO $db,
+        array $payload,
+        string $uuidPayment
+    ): void {
+        if (!$db->inTransaction() || trim($uuidPayment) === '') {
+            throw new \RuntimeException(
+                'Verified external receipt claims require a payment and active transaction'
+            );
+        }
+
+        $savepoint = 'sif_verified_receipt_claims';
+        $db->exec('SAVEPOINT ' . $savepoint);
+        try {
+            $this->claimExternalReceipts($db, $payload, $uuidPayment);
+            $db->exec('RELEASE SAVEPOINT ' . $savepoint);
+        } catch (\Throwable $exception) {
+            try {
+                $db->exec('ROLLBACK TO SAVEPOINT ' . $savepoint);
+                $db->exec('RELEASE SAVEPOINT ' . $savepoint);
+            } catch (\Throwable $rollbackException) {
+                throw new \RuntimeException(
+                    'Could not rollback partially claimed external receipt aliases',
+                    0,
+                    $rollbackException
+                );
+            }
+            throw $exception;
+        }
     }
 
     public function findAllocations(\PDO $db, string $uuidPayment): array
@@ -150,7 +216,7 @@ final class PaymentRepository
             $payload['notes'] ?? null,
         ]);
 
-        $this->claimExternalReceipt($db, $payload, $uuid);
+        $this->claimExternalReceipts($db, $payload, $uuid);
 
         foreach ($payload['allocations'] as $allocation) {
             $this->createAllocation($db, $uuid, $allocation);
@@ -201,37 +267,72 @@ final class PaymentRepository
             "SELECT COALESCE(SUM(pa.IMPORT_ASSIGNAT), 0)
              FROM payment_allocation pa
              JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
-             WHERE pa.UUID_FACTURA = ? AND pt.TIPUS_MOVIMENT IN ({$marks})"
+             WHERE pa.UUID_FACTURA = ?
+               AND pt.TIPUS_MOVIMENT IN ({$marks})
+               AND pt.ESTAT = 'CONFIRMED'"
         );
         $stmt->execute(array_merge([$uuidFactura], $movementTypes));
 
-        return number_format((float) $stmt->fetchColumn(), 2, '.', '');
-    }
-
-    private function claimExternalReceipt(\PDO $db, array $payload, string $uuidPayment): void
-    {
-        $receipt = $this->externalReceipt($payload);
-        if ($receipt === null) {
-            return;
+        $value = $stmt->fetchColumn();
+        if ($value === false) {
+            return '0.00';
         }
 
-        $db->prepare(
-            'INSERT INTO payment_external_receipt_claim (
-                RECEIPT_KEY, RECEIPT_TYPE, RECEIPT_VALUE, UUID_PAYMENT
-            ) VALUES (?, ?, ?, ?)'
-        )->execute([
-            $receipt['key'],
-            $receipt['type'],
-            $receipt['value'],
-            $uuidPayment,
-        ]);
+        return $this->amountFromCents(
+            $this->toCents((string) $value)
+        );
     }
 
-    private function externalReceipt(array $payload): ?array
+    private function claimExternalReceipts(
+        \PDO $db,
+        array $payload,
+        string $uuidPayment
+    ): void {
+        foreach ($this->externalReceipts($payload) as $receipt) {
+            $claimKeys = $receipt['aliases'] ?? [$receipt['key']];
+            $marks = implode(', ', array_fill(0, count($claimKeys), '?'));
+            $existingStmt = $db->prepare(
+                "SELECT UUID_PAYMENT
+                 FROM payment_external_receipt_claim
+                 WHERE RECEIPT_KEY IN ({$marks})
+                 FOR UPDATE"
+            );
+            $existingStmt->execute($claimKeys);
+            $claimedRows = $existingStmt->fetchAll(\PDO::FETCH_COLUMN);
+
+            if ($claimedRows !== []) {
+                foreach ($claimedRows as $claimedPayment) {
+                    if ((string) $claimedPayment !== $uuidPayment) {
+                        throw SifException::conflict(
+                            'External receipt is already claimed by another payment'
+                        );
+                    }
+                }
+
+                // Preserve historical receipt claims instead of duplicating aliases.
+                continue;
+            }
+
+            $db->prepare(
+                'INSERT INTO payment_external_receipt_claim (
+                    RECEIPT_KEY, RECEIPT_TYPE, RECEIPT_VALUE, UUID_PAYMENT
+                ) VALUES (?, ?, ?, ?)'
+            )->execute([
+                $receipt['key'],
+                $receipt['type'],
+                $receipt['value'],
+                $uuidPayment,
+            ]);
+        }
+    }
+
+    private function externalReceipts(array $payload): array
     {
+        $receipts = [];
+
         $dsOrder = trim((string) ($payload['ds_order'] ?? ''));
         if ($dsOrder !== '') {
-            return [
+            $receipts[] = [
                 'key' => 'DS_ORDER|' . $dsOrder,
                 'aliases' => ['DS_ORDER|' . $dsOrder],
                 'type' => 'DS_ORDER',
@@ -241,7 +342,7 @@ final class PaymentRepository
 
         $providerRef = trim((string) ($payload['provider_ref'] ?? ''));
         if ($providerRef !== '') {
-            return [
+            $receipts[] = [
                 'key' => 'PROVIDER_REF|' . $providerRef,
                 'aliases' => ['PROVIDER_REF|' . $providerRef],
                 'type' => 'PROVIDER_REF',
@@ -251,10 +352,8 @@ final class PaymentRepository
 
         $reference = trim((string) ($payload['reference'] ?? ''));
         if ($reference !== '') {
-            return [
+            $receipts[] = [
                 'key' => 'BANK_REFERENCE|' . $reference,
-                // BANK_REF is the historical key emitted before the
-                // BANK_REFERENCE contract was standardised.
                 'aliases' => [
                     'BANK_REFERENCE|' . $reference,
                     'BANK_REF|' . $reference,
@@ -264,7 +363,24 @@ final class PaymentRepository
             ];
         }
 
-        return null;
+        return $receipts;
+    }
+
+    private function assertReceiptCompatibleWithPayment(
+        array $receipt,
+        array $payment
+    ): void {
+        $column = match ($receipt['type']) {
+            'DS_ORDER' => 'DS_ORDER',
+            'PROVIDER_REF' => 'PROVIDER_REF',
+            default => 'REFERENCIA_BANCARIA',
+        };
+        $stored = trim((string) ($payment[$column] ?? ''));
+        if ($stored !== '' && $stored !== (string) $receipt['value']) {
+            throw SifException::conflict(
+                'External receipt identifier conflicts with existing payment metadata'
+            );
+        }
     }
 
     private function assertAllocationsWithinOutstanding(\PDO $db, array $payload): void
@@ -452,6 +568,17 @@ final class PaymentRepository
         $cents = ((int) $whole * 100) + (int) $decimal;
 
         return $negative ? -$cents : $cents;
+    }
+
+    private function amountFromCents(int $cents): string
+    {
+        $negative = $cents < 0;
+        $absolute = abs($cents);
+        $value = intdiv($absolute, 100)
+            . '.'
+            . str_pad((string) ($absolute % 100), 2, '0', STR_PAD_LEFT);
+
+        return $negative ? '-' . $value : $value;
     }
 
     private function hashPayload(array $payload): string
