@@ -6,6 +6,7 @@ use Prisma\Sif\Contract\PdfEngineInterface;
 use Prisma\Sif\Contract\QrCodePngEncoderInterface;
 use Prisma\Sif\Service\AeatInvoiceQrUrlBuilder;
 use Prisma\Sif\Service\VerifactuFiscalPdfRenderer;
+use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Tests\Support\Assert;
 
 final class VerifactuFiscalPdfRendererTest
@@ -42,12 +43,20 @@ final class VerifactuFiscalPdfRendererTest
 
         $result = $renderer->render([
             'invoice' => [
+                'type' => 'F1',
                 'num_visible' => 'A-2026-0001',
                 'issued_at' => '2026-10-04 18:00:00',
             ],
             'payload' => [
+                'type' => 'F1',
                 'billing' => ['name' => 'Client À', 'nif' => '12345678Z'],
-                'totals' => ['total' => '120.00'],
+                'totals' => [
+                    'total' => '120.00',
+                    'taxable_base' => '120.00',
+                    'iva_import' => '0.00',
+                    'iva_regim' => 'EXEMPT',
+                    'exemption_reason' => 'E1',
+                ],
                 'lines' => [[
                     'concept' => 'Curs',
                     'quantity' => '1.00',
@@ -64,5 +73,109 @@ final class VerifactuFiscalPdfRendererTest
         Assert::stringContainsString('VERI*FACTU', $pdf->html);
         Assert::stringContainsString('width:35mm;height:35mm', $pdf->html);
         Assert::stringContainsString('charset="UTF-8"', $pdf->html);
+        Assert::stringContainsString('Base imposable:', $pdf->html);
+        Assert::stringContainsString('Quota IVA:', $pdf->html);
+        Assert::stringContainsString('Exempció:', $pdf->html);
     }
+    public function testRectificativaRequiresImmutableReferencesAndRendersBothFiscalModes(): void
+    {
+        $pdf = new class implements PdfEngineInterface {
+            public string $html = '';
+            public function renderHtml(string $html): string
+            {
+                $this->html = $html;
+                return '%PDF-1.4 synthetic';
+            }
+        };
+        $qr = new class implements QrCodePngEncoderInterface {
+            public function encode(string $payload, string $errorCorrection = 'M'): string
+            {
+                return "\x89PNG\r\n\x1a\nsynthetic";
+            }
+        };
+        $renderer = new VerifactuFiscalPdfRenderer(
+            $pdf,
+            $qr,
+            new AeatInvoiceQrUrlBuilder('https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR'),
+            'G00000000',
+            'Associacio PrisMa'
+        );
+
+        $snapshot = [
+            'invoice' => [
+                'type' => 'R1',
+                'num_visible' => 'R-2026-0001',
+                'issued_at' => '2026-10-10 12:00:00',
+            ],
+            'payload' => [
+                'type' => 'R1',
+                'billing' => ['name' => 'Empresa Exemple', 'nif' => 'B12345678'],
+                'totals' => [
+                    'total' => '60.50',
+                    'taxable_base' => '50.00',
+                    'iva_import' => '10.50',
+                    'iva_pct' => '21.00',
+                    'iva_regim' => 'GENERAL',
+                ],
+                'lines' => [[
+                    'concept' => 'Rectificació de matrícula',
+                    'quantity' => '1',
+                    'unit_price' => '50.00',
+                    'total' => '60.50',
+                ]],
+                'rectification' => [
+                    'mode' => 'SUBSTITUCIO',
+                    'reason' => 'AJUST_FISCAL',
+                    'original_invoice_uuid' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+                    'original_invoice_number' => 'A-2026-0001',
+                    'invoices' => [[
+                        'number' => 'A-2026-0001',
+                        'issue_date' => '2026-10-01 12:00:00',
+                    ]],
+                    'original_amounts' => [
+                        'taxable_base' => '100.00',
+                        'iva_import' => '21.00',
+                    ],
+                ],
+                'aeat' => ['record' => ['TipoRectificativa' => 'S']],
+            ],
+        ];
+
+        $result = $renderer->render($snapshot, ['DOCUMENT_TYPE' => 'PDF']);
+        Assert::same('pdf', $result['extension']);
+        Assert::stringContainsString('Factura rectificativa R-2026-0001', $pdf->html);
+        Assert::stringContainsString('Per substitució (S)', $pdf->html);
+        Assert::stringContainsString('A-2026-0001', $pdf->html);
+        Assert::stringContainsString('Base rectificada:', $pdf->html);
+        Assert::stringContainsString('100.00', $pdf->html);
+        Assert::stringContainsString('Quota IVA:', $pdf->html);
+
+        $snapshot['payload']['rectification']['mode'] = 'DIFERENCIES';
+        unset($snapshot['payload']['rectification']['original_amounts']);
+        $snapshot['payload']['aeat']['record']['TipoRectificativa'] = 'I';
+        $snapshot['payload']['totals']['total'] = '-60.50';
+        $snapshot['payload']['totals']['taxable_base'] = '-50.00';
+        $snapshot['payload']['totals']['iva_import'] = '-10.50';
+        $renderer->render($snapshot, ['DOCUMENT_TYPE' => 'PDF']);
+        Assert::stringContainsString('Per diferències (I)', $pdf->html);
+        Assert::stringContainsString('-50.00', $pdf->html);
+        Assert::same(false, str_contains($pdf->html, 'Base rectificada:'));
+
+        $snapshot['payload']['aeat']['record']['TipoRectificativa'] = 'S';
+        Assert::throws(SifException::class, function () use ($renderer, $snapshot): void {
+            $renderer->render($snapshot, ['DOCUMENT_TYPE' => 'PDF']);
+        }, 409);
+
+        unset($snapshot['payload']['rectification']);
+        Assert::throws(SifException::class, function () use ($renderer, $snapshot): void {
+            $renderer->render($snapshot, ['DOCUMENT_TYPE' => 'PDF']);
+        }, 409);
+
+        $snapshot['invoice']['type'] = 'F1';
+        Assert::throws(SifException::class, function () use ($renderer, $snapshot): void {
+            $renderer->render($snapshot, ['DOCUMENT_TYPE' => 'PDF']);
+        }, 409);
+    }
+
+
 }
