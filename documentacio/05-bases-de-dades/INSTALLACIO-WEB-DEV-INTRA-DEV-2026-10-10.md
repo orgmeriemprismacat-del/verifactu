@@ -16,6 +16,19 @@
 
 **NO fer servir** `web/database/bootstrap/` o `intranet/database/bootstrap/`: són còpies *legacy MyISAM*. NO executar en aquesta fase SQL a `gestio`, `intranet_prisma`, `web_pre`, `intra_pre`, `factures`, `sif_dev` ni cap DB de PAY/SIF.
 
+## Correcció de l'error #1253 i instal·lacions parcials
+
+La causa era una errada als SQL greenfield: el convertidor havia substituït el `CHARSET=latin1` per `CHARSET=utf8mb4` però havia deixat **`COLLATE=latin1_spanish_ci`** a nivell de taula. Les quatre versions DEV/PRE s'han corregit i s'han retirat `calendari_moduls` de WEB, i `apartats_` i `calendari_moduls` d'INTRA. **L'anterior ZIP és invàlid**.
+
+**Si la importació anterior ha fallat:** seleccionar el nom correcte a phpMyAdmin i executar només la inspecció de l'estat físic:
+
+- [Inspecció read-only de WEB DEV](diagnostics/web_dev_partial_import_inspect_2026-10-10.sql).
+- [Inspecció read-only d'INTRANET DEV](diagnostics/intra_dev_partial_import_inspect_2026-10-10.sql).
+
+Si torna `EMPTY_CAN_IMPORT_CORRECTED_SQL`, es pot aplicar **el SQL corregit** d'aquesta guia. Si torna `STOP_EXISTING_TABLES_REVIEW_BEFORE_REIMPORT`, **no repetir el script**: guardar la llista de taules existents i l'error original. Les importacions MySQL fan commits implícits, de manera que INTRA podria haver creat `apartats` i `apartats_` abans de fallar a `calendari_moduls`. **No esborreu ni renombreu taules automàticament**; la recuperació es decidirà amb la llista i, si existeixen taules, amb el seu recompte real de registres. Ni `gestio` ni `intranet_prisma` no són una alternativa al destí DEV.
+
+El guard de regressió està disponible a [`scripts/check-greenfield-web-intra-sql.py`](../../scripts/check-greenfield-web-intra-sql.py). Comprova totes les formes de `COLLATE`, inclosa `COLLATE=...`, i les absències de les taules obsoletes. Aquesta verificació és estàtica: no prova l'execució de MySQL 8.
+
 ## 1. Execució pas a pas, amb phpMyAdmin
 
 No cal SSH ni credencials compartides en un xat: el compte del panell ha de tenir permisos per crear taules i índexs i, per a INTRANET, referències FK. Les BDs es poden trobar a dos hosts MySQL diferents.
