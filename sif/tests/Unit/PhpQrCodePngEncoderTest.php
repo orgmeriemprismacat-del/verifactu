@@ -24,8 +24,8 @@ final class PhpQrCodePngEncoderTest
 
         $size = unpack('Nwidth/Nheight', substr($first, 16, 8));
         Assert::same($size['width'], $size['height']);
-        Assert::true($size['width'] >= 21);
-        Assert::true(strlen($first) > 100);
+        Assert::same(true, $size['width'] >= 21);
+        Assert::same(true, strlen($first) > 100);
     }
 
     public function testFactoryDefaultsToBundledPurePhpEncoder(): void
