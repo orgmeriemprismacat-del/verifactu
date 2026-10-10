@@ -77,7 +77,9 @@ def main() -> None:
     check_case("missing checkout directory", lambda root, _: shutil.rmtree(root / "codi-drive/pay-prisma-cat-canvis-verifactu"))
     check_case("failed source enumeration", bad_find)
     check_case("failed child suite", lambda root, _: write(root, RUNNERS[6], "#!/bin/sh\nexit 23\n"))
-    print("PASS: 8 isolated channel runner regression cases (NOT the real channel suites)")
+    check_case("missing UC-108 backend runner", lambda root, _: (root / RUNNERS[7]).unlink())
+    check_case("failed UC-108 backend suite", lambda root, _: write(root, RUNNERS[7], "#!/bin/sh\nexit 42\n"))
+    print("PASS: 10 isolated channel runner regression cases (NOT the real channel suites)")
 
 
 if __name__ == "__main__":
