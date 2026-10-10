@@ -83,3 +83,16 @@ S'ha incorporat al repositori `sif/tests/run-uc011-preflight-state-tests.php` pe
 **Límit obligatori:** aquestes 8 proves exerciten lògica PHP real sobre dades retornades per un doble de PDO. **No validen** sintaxi SQL en MySQL, comportament transaccional, migració amb dades, col·lisions reals ni concurrència. Les 15 proves d'integració MySQL de `HistoricalInvoiceLegacyIdentityTest` romanen **NO EXECUTADES**, així com la suite general `run-uc011-tests.php`. Cap GO de preproducció ni producció es dedueix d'aquesta prova.
 
 **Execució independent:** `php sif/tests/run-uc011-preflight-state-tests.php`; no requereix `SIF_ENV=test` perquè només treballa amb PDO simulada i fitxers versionats. La suite `run-uc011-tests.php` sí que requereix test DB destructiva i `SIF_ENV=test`.
+
+## Revisió del 10/10/2026 — evitar omissions silencioses en el backfill
+
+El SQL del *backfill* s'ha reforçat amb dos canvis addicionals respecte del primer tall de #338:
+- `FROM fact_rels AS fr LEFT JOIN factura AS f`: una relació històrica amb UUID orfe no desapareix per un `INNER JOIN`; la destinació manté `FOREIGN KEY` i `IDEMPOTENCY_KEY NOT NULL`, de manera que aquesta inconsistència ha de generar error de migració.
+- S'ha suprimit `AND fr.SOURCE_ID IS NOT NULL`: una relació històrica amb ID nul tampoc no és descartada. `SOURCE_ID BIGINT NOT NULL` i `CHECK (SOURCE_ID > 0)` obliguen a tractar aquest cas com a error, no com a origen no importat.
+- El SQL continua sense `SELECT DISTINCT` ni `INSERT IGNORE`, de manera que els duplicats no han de quedar amagats.
+
+**Prova estàtica executable, amb resultats reals:** nou `sif/tests/run-uc011-sql-contract-tests.php`, sense connexió a BD ni efectes laterals. El SQL reconstruït localment de GitHub té SHA de blob `60f5281411f27442afe8833560b9d01886fac6db`. L'executor PHP validat per `php -l` té SHA `8ad34181b9b091a317223a5cd0d5a2ed8dffa8e1`, idèntic al fitxer nou a GitHub. S'han executat **8/8 comprovacions del contracte SQL amb PASS**: tres `UNIQUE`, `CHECK` positiu, `LEFT JOIN`, cap filtre dels ID nuls, sense `DISTINCT` ni `INSERT IGNORE`.
+
+**Traçabilitat d'aquest canvi:** migració `2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql`; `HistoricalInvoiceLegacyIdentityTest::testMigrationSqlDoesNotHideDuplicateLegacyRows` amplia comprovacions per impedir regressions de `LEFT JOIN` i filtratge; runner pur `run-uc011-sql-contract-tests.php`. No ha estat necessari modificar els endpoints ni els components compartits.
+
+**Aclariment d'abast:** aquests PASS acrediten la correspondència exacta de fitxers i les invariants textuals del SQL, **NO** la semàntica de MySQL 8, una migració aplicada, el *rollback* efectiu o la concurrència de dues connexions. S'han de provar en `sif_test*` amb motor i extensions PHP reals abans d'integrar el codi funcional. Com que el runner general de migracions no aplica automàticament el preflight UC-011, una autorització humana de lot i entorn continua sent obligatòria. **NO-GO PROD i cap desplegament.**
