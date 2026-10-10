@@ -298,6 +298,19 @@ final class HistoricalInvoiceLegacyIdentityTest
         }
     }
 
+    public function testPreflightBlocksHistoricalInvoiceWithMissingOriginRelation(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->service($db)->importHistoricalInvoice($this->input());
+        $db->exec(
+            "DELETE FROM fact_rels WHERE SOURCE_TYPE = 'HISTORIC_WEB_FACTURES'"
+        );
+        $report = (new HistoricalInvoiceLegacyCoveragePreflight())->inspect($db);
+
+        Assert::same(1, $report['blocking_group_counts']['historic_invoice_missing_legacy_origin']);
+        Assert::same(false, $report['ready_for_schema_migration']);
+    }
+
     private function service(\PDO $db): HistoricalInvoiceMigrationService
     {
         return new HistoricalInvoiceMigrationService(
