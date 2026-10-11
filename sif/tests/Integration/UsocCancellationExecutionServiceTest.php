@@ -482,6 +482,32 @@ final class UsocCancellationExecutionServiceTest
         Assert::same(true, $inspection['requires_manual_reconciliation']);
     }
 
+    public function testInspectorRejectsRefundExitInWrongCurrency(): void
+    {
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $requestId = 'uc013-inspect-refund-exit-currency';
+        $result = $this->service($db)->execute(
+            $db, 880, 980, $requestId,
+            'secretaria-test', ['ADMIN'],
+            $this->approvedExecutionInput($db, $student, $entity, $requestId)
+        );
+
+        $stmt = $db->prepare(
+            "UPDATE enrollment_fund_movement m
+             SET m.CURRENCY = 'USD'
+             WHERE m.MOVEMENT_TYPE = 'REFUND_EXIT'
+               AND m.UUID_PAYMENT = ?"
+        );
+        $stmt->execute([$result['payers']['entity']['uuid_refund_payment']]);
+        $inspection = (new UsocCancellationRecoveryInspector())->inspect($db, $requestId);
+        Assert::same(false, $inspection['payer_evidence']['entity']['fund_origin_provenance_verified']);
+        Assert::same(true, in_array(
+            'entity:REFUND_EXIT_WRONG_ORIGIN',
+            $inspection['warnings'], true
+        ));
+        Assert::same(true, $inspection['requires_manual_reconciliation']);
+    }
+
     public function testInspectorRejectsProvenanceLotWithWrongCurrency(): void
     {
         [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
