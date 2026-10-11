@@ -52,10 +52,6 @@ final class SifIncidentNotificationProjection
                     throw new DomainException('Invalid incident item');
                 }
                 $incident = self::normalize($raw);
-                if ($incident === null) {
-                    ++$skipped;
-                    continue; // Old incidents without stable UUID need explicit legacy review.
-                }
                 $stmt = $this->db->prepare(
                     "INSERT INTO notificacions
                        (UUID_NOTIFICACIO, ORIGEN_SISTEMA, ID_EVENT_ORIGEN,
@@ -67,6 +63,7 @@ final class SifIncidentNotificationProjection
                              'Consulta el panell d incidències del SIF per gestionar aquesta incidència.',
                              'SIF_INCIDENT', ?, NULL, ?, ?, NOW(6))
                      ON DUPLICATE KEY UPDATE
+                         UUID_INCIDENCIA_SIF = VALUES(UUID_INCIDENCIA_SIF),
                          SEVERITAT = VALUES(SEVERITAT),
                          ESTAT_ORIGEN = VALUES(ESTAT_ORIGEN),
                          CODI = VALUES(CODI),
@@ -76,20 +73,20 @@ final class SifIncidentNotificationProjection
                 );
                 $stmt->execute([
                     self::uuidV4(),
-                    $incident['uuid'],
+                    $incident['origin_id'],
                     $incident['uuid'],
                     $incident['correlation'],
                     $incident['type'],
                     $incident['severity'],
                     $incident['status'],
-                    $incident['uuid'],
+                    $incident['origin_id'],
                     $incident['requires_action'],
                     $incident['occurred_at'],
                 ]);
                 $idStmt = $this->db->prepare(
                     'SELECT ID FROM notificacions WHERE ORIGEN_SISTEMA = ? AND ID_EVENT_ORIGEN = ? FOR UPDATE'
                 );
-                $idStmt->execute(['SIF', $incident['uuid']]);
+                $idStmt->execute(['SIF', $incident['origin_id']]);
                 $id = $idStmt->fetchColumn();
                 if ($id === false) {
                     throw new RuntimeException('Notification deduplication lookup failed');
@@ -182,13 +179,14 @@ final class SifIncidentNotificationProjection
     }
 
     /** No free-form details, resource ids, addresses or URLs enter the inbox. */
-    public static function normalize(array $row): ?array
+    public static function normalize(array $row): array
     {
-        $uuid = strtolower(trim((string) ($row['UUID_INCIDENT'] ?? '')));
-        if ($uuid === '') {
-            return null;
+        $id = filter_var($row['ID'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($id === false) {
+            throw new DomainException('Invalid SIF incident primary key');
         }
-        if (preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $uuid) !== 1) {
+        $uuid = strtolower(trim((string) ($row['UUID_INCIDENT'] ?? '')));
+        if ($uuid !== '' && preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $uuid) !== 1) {
             throw new DomainException('Invalid incident UUID');
         }
         $status = strtoupper(trim((string) ($row['ESTAT'] ?? '')));
@@ -212,7 +210,8 @@ final class SifIncidentNotificationProjection
             throw new DomainException('Incident correlation is too long');
         }
         return [
-            'uuid' => $uuid,
+            'origin_id' => 'INCIDENT:' . $id,
+            'uuid' => $uuid === '' ? null : $uuid,
             'status' => $status,
             'severity' => $severity,
             'type' => $type,
