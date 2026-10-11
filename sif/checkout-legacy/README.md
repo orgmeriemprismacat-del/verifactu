@@ -126,7 +126,7 @@ proven la instal·lació FTP ni l'activació real d'Apache, MySQL i Redsys.
 ## Muntatge reproduïble per FTP — lot posterior a la promoció
 
 Després de la migració inicial, també s'han promocionat a
-`web/checkout-support/` **32 classes/clients/guards PHP i 43 fragments
+`web/checkout-support/` **35 classes/clients/guards PHP i 43 fragments
 de plantilla** com a fonts úniques. Les pàgines transaccionals PAY utilitzen
 ara `inc/payMeta.php` en comptes de buscar metadades a la BD de continguts.
 No es copien fitxers secrets al repositori.
@@ -141,7 +141,7 @@ php sif/scripts/stage-pay-checkout.php --output=/ruta/privada/nova/pay-checkout
 
 El directori de sortida no pot existir abans, ha de tenir pare existent
 i ha de quedar fora del repositori/DocumentRoot. Conté **129 fitxers
-controlats** (49 entrypoints, 3 helpers del router i 75 dependències) i
+controlats** (48 handlers únics del mapa de 49 rutes, 3 helpers i 78 dependències) i
 el manifest privat `.pay-stage-manifest.json` amb hash SHA-256 per fitxer.
 
 **El resultat continua essent parcial:** no inclou
