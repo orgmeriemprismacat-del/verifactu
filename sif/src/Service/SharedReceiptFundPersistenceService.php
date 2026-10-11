@@ -55,7 +55,7 @@ final class SharedReceiptFundPersistenceService
                 'Shared receipt fund evidence requires the caller payment transaction'
             );
         }
-        if (preg_match('/^[0-9a-fA-F-]{36}$/D', $uuidPayment) !== 1
+        if (preg_match('/^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$/D', $uuidPayment) !== 1
             || trim($dsOrder) === '' || strlen($dsOrder) > 40
             || !in_array(($route['source_type'] ?? null), ['PACK', 'GRUP'], true)
             || !is_int($route['idpag'] ?? null) || $route['idpag'] <= 0
@@ -64,7 +64,7 @@ final class SharedReceiptFundPersistenceService
             throw SifException::validation('Missing immutable shared receipt identity');
         }
         if ($uuidOperation !== null
-            && preg_match('/^[0-9a-fA-F-]{36}$/D', $uuidOperation) !== 1) {
+            && preg_match('/^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$/D', $uuidOperation) !== 1) {
             throw SifException::validation('Invalid shared commercial operation UUID');
         }
 
