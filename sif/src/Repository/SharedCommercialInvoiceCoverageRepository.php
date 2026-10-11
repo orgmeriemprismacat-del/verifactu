@@ -77,7 +77,8 @@ final class SharedCommercialInvoiceCoverageRepository
 
         $linkStmt = $db->prepare(
             'SELECT col.UUID_LINE, l.FACTURA_LINE_ID, l.LINK_TYPE, l.LINKED_AMOUNT,
-                    fl.UUID_FACTURA, fl.TOTAL AS FISCAL_LINE_TOTAL
+                    fl.UUID_FACTURA, fl.TOTAL AS FISCAL_LINE_TOTAL,
+                    fl.SOURCE_TYPE AS FISCAL_SOURCE_TYPE, fl.SOURCE_ID AS FISCAL_SOURCE_ID
              FROM commercial_operation_line col
              JOIN operation_line_invoice_link l ON l.UUID_LINE = col.UUID_LINE
              JOIN factura_linia fl ON fl.ID = l.FACTURA_LINE_ID
@@ -92,20 +93,30 @@ final class SharedCommercialInvoiceCoverageRepository
 
         $byInvoice = [];
         $seenLinks = [];
+        $seenFiscalLineIds = [];
+        $inscriptionByCommercialLine = [];
         $coveredTotal = 0;
         foreach ($linkRows as $link) {
             $uuidLine = strtolower((string) $link['UUID_LINE']);
             $invoiceUuid = strtolower((string) ($link['UUID_FACTURA'] ?? ''));
             $lineId = (int) ($link['FACTURA_LINE_ID'] ?? 0);
             $key = $uuidLine . ':' . $lineId;
+            $idInsc = (int) ($link['FISCAL_SOURCE_ID'] ?? 0);
             $amount = $this->cents($link['LINKED_AMOUNT'] ?? null);
             if (!isset($caps[$uuidLine]) || $lineId <= 0 || isset($seenLinks[$key])
+                || isset($seenFiscalLineIds[$lineId])
+                || (string) ($link['FISCAL_SOURCE_TYPE'] ?? '') !== 'INSCRIPCIO'
+                || $idInsc <= 0
+                || (isset($inscriptionByCommercialLine[$uuidLine])
+                    && $inscriptionByCommercialLine[$uuidLine] !== $idInsc)
                 || (string) ($link['LINK_TYPE'] ?? '') !== 'MATERIALISED_AS'
                 || preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $invoiceUuid) !== 1
                 || $amount <= 0 || $amount > $this->cents($link['FISCAL_LINE_TOTAL'] ?? null)) {
                 throw SifException::conflict('Shared commercial invoice link is not trustworthy');
             }
             $seenLinks[$key] = true;
+            $seenFiscalLineIds[$lineId] = true;
+            $inscriptionByCommercialLine[$uuidLine] = $idInsc;
             $caps[$uuidLine]['linked'] += $amount;
             if ($caps[$uuidLine]['linked'] > $caps[$uuidLine]['cap']) {
                 throw SifException::conflict('Shared fiscal materialization exceeds a commercial line');
