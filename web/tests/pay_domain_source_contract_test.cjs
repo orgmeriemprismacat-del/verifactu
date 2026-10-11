@@ -72,4 +72,27 @@ for(const file of pages) {
     assert.ok(!body.includes('https://www.prisma.cat/js1619773569/lazysizes.min.js'),file);
     assert.ok(!body.includes('https://www.prisma.cat/js1619773569/obrirTancar.min.js'),file);
 }
+// Quatre retorns Redsys són pàgines HTML, no callbacks: han de
+// tenir un Kit únic, cap GA/GTM i JS propi local al domini PAY.
+const returns = [
+  'respostaOkPagamentAutomatic.php','respostaKoPagamentAutomatic.php',
+  'respostaOkPagamentRegal.php','respostaKoPagamentRegal.php'
+];
+for(const file of returns){
+    const body=fs.readFileSync(path.join(pay,file),'utf8');
+    assert.equal((body.match(/https:\/\/kit\.fontawesome\.com\/5b3303ad4a\.js/g)||[]).length,1,file);
+    assert.match(body, /<script\s+defer\s+src="https:\/\/kit\.fontawesome\.com\/5b3303ad4a\.js"/,file);
+    assert.equal((body.match(/https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/jquery\/3\.5\.1\/jquery\.min\.js/g)||[]).length,1,file);
+    assert.equal((body.match(/https:\/\/stackpath\.bootstrapcdn\.com\/bootstrap\/4\.5\.0\/js\/bootstrap\.min\.js/g)||[]).length,1,file);
+    assert.ok(!body.includes('googletagmanager.com'),file);
+    assert.ok(!body.includes('https://www.prisma.cat/js1619773569/'),file);
+}
+for(const file of ['mostrarRespostaOkPagamentAutomatic.min.js','mostrarRespostaKoPagamentAutomatic.min.js','mostrarRespostaPagamentRegal.min.js']){
+    const body=fs.readFileSync(path.join(pay,'js1619773569',file),'utf8');
+    assert.ok(body.includes('/ajax/mostrar_header_2.php'),file);
+    assert.ok(body.includes('/ajax/mostrar_footer_2.php'),file);
+    assert.ok(!body.includes('https://www.prisma.cat/ajax/mostrar_header_2.php'),file);
+    assert.ok(!body.includes('font-awesome-prisma.min.css'),file);
+}
+
 console.log('PAY canonical source/layout/metadata contracts PASS (static only)');
