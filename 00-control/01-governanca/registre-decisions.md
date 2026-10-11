@@ -1299,6 +1299,24 @@ Traçabilitat:
 **Aplicació:** [protocol complet](../04-auditories/protocol-auditoria-i-reorganitzacio-per-uc-2026-10-09.md) i [instrucció per als xats](../04-auditories/instruccio-xat-uc-2026-10-09.md). Aquesta decisió **no valida automàticament** cap UC ni modifica els xats que ja estan oberts.
 
 
+## 2026-10-11 — DEC-GOV-2026-10-11-01: totes les decisions aprovades han d'estar a GitHub
+
+**Estat: ACORDADA (instrucció explícita de la responsable, 11/10/2026).** El repositori és la memòria durable i la font de veritat del projecte. Totes les decisions aprovades (funcionals, fiscals, de dades, arquitectura, tècniques, seguretat, integracions i desplegament) s'han de registrar, versionar i connectar a UC, PR, codi, proves i evidències. ChatGPT, Work i Codex no poden dependre de converses prèvies per reconstruir-les. Una proposta sense confirmació és PENDENT; una decisió modificada es marca SUPERADA, mai s'esborra. Distingir aprovació funcional de validació fiscal, proves, integració i desplegament.
+
+**Contracte normatiu:** [PROTOCOL-DECISIONS-2026-10-11.md](PROTOCOL-DECISIONS-2026-10-11.md). **Instrucció per Codex:** [AGENTS.md](../../AGENTS.md). **Control PR:** [.github/PULL_REQUEST_TEMPLATE.md](../../.github/PULL_REQUEST_TEMPLATE.md).
+
+## 2026-10-11 — DEC-FRAC-2026-10-11-01..06: facturació fraccionada i cobertura econòmica
+
+**Estat: ACORDADES com a regles de negoci, NO-GO E2E/fiscal.** Cada cobrament confirmat no cobert per factura ja emesa requereix nova cobertura fiscal segons l'obligació legal; fraccions ja facturades no bloquegen les futures. Si hi ha factura prèvia pel total, els cobraments només s'assignen. El fraccionament és possible abans i després de començar el curs; cap inici/final acadèmic genera factures fictícies ni extingeix el deute. Descomptes amb línies separades i sense duplicar import; distingir descompte d'afiliació USOC del curs personalitzat amb alumne de 10 EUR i entitat pagadora de la resta. Preservar procedència econòmica en canvis, baixes, compensacions, devolucions i rectificacions, separant devolució financera de rectificativa fiscal. Exempció art. 20.Uno.9 LIVA només quan procedeixi; requisits legals i qualificació fiscal pendents de comprovació per cas.
+
+**Fitxa i exemples:** [DECISIONS-FRACCIONAMENT-2026-10-11.md](DECISIONS-FRACCIONAMENT-2026-10-11.md). **Desenvolupament obert:** PR [#622](https://github.com/orgmeriemprismacat-del/verifactu/pull/622) i [#631](https://github.com/orgmeriemprismacat-del/verifactu/pull/631), no fusionades ni desplegades a data d'aquest registre. Contrast amb el contracte extens dins #622 abans d'integrar-lo.
+
+
+### Antecedent de les PR #622/#631 (conservat per traçabilitat)
+
+El text següent procedeix de les propostes originals. Les decisions canòniques aplicables són DEC-FRAC-2026-10-11-01..06; aquest antecedent no les substitueix ni acredita integració, proves E2E o validació fiscal.
+
+
 ## 2026-10-11 - Facturació fraccionada per cobrament no cobert (DEC-FACT-FRACC-2026-10-11)
 
 **Decisió expressa de PrisMa:** per als cursos de formació exempts de l'article 20.Uno.9 LIVA, la modalitat operativa habitual és emetre una factura per **cada cobrament confirmat que no estigui cobert** per una factura anterior. Exemple: inscripció 90 €, cobrament 50 € + cobrament 40 € = dues factures F1 de 50 € i 40 €, vinculades a la mateixa inscripció i operació comercial. Les factures de fraccions ja cobrades no bloquegen la facturació d'una fracció posterior.
@@ -1317,3 +1335,14 @@ Traçabilitat:
 
 Font de desenvolupament: documentacio/01-arquitectura-i-context/DECISIO-FACTURACIO-FRACCIONADA-SIF-2026-10-11.md; documentacio/04-casos-us/UC-023/2026-10-11-auditoria-preintegracio-pr622-pr631.md.
 
+
+
+## 2026-10-11 — DEC-INT-FRAC-2026-10-11-01: proposta d'integració revisada
+
+**Estat: PROPOSADA; PENDENT VALIDACIÓ FISCAL.** La responsable ha autoritzat preparar les correccions amb «fes» en aquesta sessió; això no aprova desplegament ni substitueix DEC-FRAC-2026-10-11-01..06. PR [#655](https://github.com/orgmeriemprismacat-del/verifactu/pull/655).
+
+**Abast:** UC-014/020/023, cursos normals i Alumne PrisMa, saldo, worker, cobertura i atribució. Integració selectiva de #622/#628/#631, corregint compatibilitat CURS_PAYMENT/CURS, doble recompte, materialització parcial i cobrament de factura prèvia. Alternativa descartada: aplicar literalment les tres PR. El rebut mixt continua bloquejat fins a persistència atòmica; no es canvia la regla funcional que l'exigeix.
+
+**Traçabilitat:** [auditoria integrada](../../documentacio/04-casos-us/UC-023/2026-10-11-integracio-revisada-pr622-pr628-pr631.md), que recull codi, heads, alternatives i pendents.
+
+**Estats separats:** DOCUMENTAT en aquesta branca; IMPLEMENTAT com a proposta; PROVAT localment amb PHP 8.3 (73 proves pures, 51 fitxers amb lint); VERIFICAT només aquests contractes locals; DESPLEGAT: no. MySQL, concurrència, recuperació i PRE/AEAT pendents. NO-GO de merge/activació fins a tancar els bloquejos documentats.
