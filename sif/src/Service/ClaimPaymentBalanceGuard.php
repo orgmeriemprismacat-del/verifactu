@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Domain\StrictMoneyCents;
 
 final class ClaimPaymentBalanceGuard
 {
@@ -33,7 +34,8 @@ final class ClaimPaymentBalanceGuard
              FROM payment_allocation AS pa
              INNER JOIN payment_transaction AS pt
                 ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
-             WHERE pa.UUID_FACTURA = ?"
+             WHERE pa.UUID_FACTURA = ?
+               AND pt.ESTAT = 'CONFIRMED'"
         );
         $ledgerStmt->execute([$uuidFactura]);
 
@@ -63,21 +65,7 @@ final class ClaimPaymentBalanceGuard
 
     private function toCents(string $amount): int
     {
-        $normalized = str_replace(',', '.', trim($amount));
-        if (preg_match('/^-?\d+(?:\.\d{1,2})?$/D', $normalized) !== 1) {
-            throw SifException::validation('Invalid monetary amount');
-        }
-
-        $negative = str_starts_with($normalized, '-');
-        if ($negative) {
-            $normalized = substr($normalized, 1);
-        }
-
-        [$whole, $decimal] = array_pad(explode('.', $normalized, 2), 2, '0');
-        $decimal = substr(str_pad($decimal, 2, '0'), 0, 2);
-        $cents = ((int) $whole * 100) + (int) $decimal;
-
-        return $negative ? -$cents : $cents;
+        return StrictMoneyCents::parse($amount);
     }
 
     private function fromCents(int $cents): string
