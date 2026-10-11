@@ -533,7 +533,7 @@ Per activar la UI en un entorn cal habilitar **tant** el read boundary com el fl
 
 Les dues factures d'alumne i entitat es tracten separadament i cap registre `payment_transaction(REFUND)` equival a una transferència bancària confirmada. La petició USOC ha d'utilitzar imports **com a cadenes decimals exactes** (per exemple `"75.00"` i `"-25.00"`); el servei rebutja decimals de tres xifres, `float` JSON, exponents i quantitats fora de `DECIMAL(12,2)`. No convertir imports al navegador amb `float` abans d'enviar-los.
 
-Abans de marcar qualsevol flag amb `1`: validar HMAC, assignació explícita de rols, funcionalitat intranet/CSRF, migració de l'índex d'auditoria UC-074, writer de procedència UC-006 (#545), proves MySQL 8 a `sif_test`, classificació AEAT TEST i evidència bancària externa. **No activar a PROD ni PRE en l'estat actual de la PR #557.**
+Abans de marcar qualsevol flag amb `1`: validar HMAC, assignació explícita de rols, funcionalitat intranet/CSRF, migració de l'índex d'auditoria UC-074, writer de procedència UC-006 (ja present a `main`, històricament #545), proves MySQL 8 a `sif_test`, classificació AEAT TEST i evidència bancària externa. **No activar a PROD ni PRE en l'estat actual de la PR #557.**
 
 Per provar les garanties que no necessiten MySQL: `php sif/tests/run-uc013-usoc-s-mode-no-db.php` i `php sif/tests/run-uc013-permissions-no-db.php`; el runner complet `php sif/tests/run-tests.php` és destructiu i només s'executa sobre una instància local aïllada `sif_test*`. Aquests comandos s'han documentat però **no s'han executat al checkout del HEAD**.
 
@@ -547,3 +547,8 @@ Per provar les garanties que no necessiten MySQL: `php sif/tests/run-uc013-usoc-
 - Encara existeix el mètode de baix nivell `ManualRefundService` amb contracte històric sense `source_enrollment_id`, utilitzat per tests legacy: **no usar-lo com a caller públic** sense passar abans pel guard auditat amb procedència. Queda pendent inventari exhaustiu de tots els seus usos abans de garantir traçabilitat universal.
 
 Els canvis són de repositori/PR; cap test PHP/MySQL o AEAT TEST s'ha executat amb PASS al checkout del HEAD i cap funció s'ha desplegat a PRE/PROD.
+
+
+### Estat de la revisió i PR candidata (11/10/2026)
+
+Els canvis de l'àrea USOC i devolucions estan reagrupats a **PR #608** (branca `sync/uc013-uc006-main-2026-10-11`) contra `main`. Les PR antigues #545 i #557 estan tancades; #608 conserva les 38 modificacions funcionals i els tests. Aquest document enumera variables futures, **no acredita** que s'hagin habilitat ni que hi hagi validació MySQL/AEAT o un deploy real. Els flags de baixa/REFUND es mantenen apagats fins a signoff.
