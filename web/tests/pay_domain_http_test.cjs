@@ -16,7 +16,8 @@ fs.copyFileSync(path.join(root, 'sif/checkout-legacy/pagina_confirmacio_grup_aut
 fs.copyFileSync(path.join(root, 'web/inc/PrismaPayUrls.php'), path.join(runtime, 'inc/PrismaPayUrls.php'));
 const echo = '<?php header("Content-Type: application/json"); echo json_encode(["method"=>$_SERVER["REQUEST_METHOD"],"uri"=>$_SERVER["REQUEST_URI"],"query"=>$_GET,"post"=>$_POST,"body"=>file_get_contents("php://input")]);';
 for(const file of ['pagina_confirmacio_inscripcio_automatic.php', 'pagina_efectuar_pagament_automatic.php','realitzaPagamentAutomatic.php',
-    'respostaOkPagamentAutomatic.php','respostaKoPagamentAutomatic.php','ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php']) {
+    'respostaOkPagamentAutomatic.php','respostaKoPagamentAutomatic.php','ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php',
+    'ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php']) {
     fs.writeFileSync(path.join(runtime,file), echo);
 }
 const quote = s => "'" + s.replace(/\\/g,'/').replace(/'/g,"\\'") + "'";
@@ -82,6 +83,11 @@ const request = (port, url, method='GET', body='', host='pay-test.prisma.cat') =
     assert.match(result.body,/name="confirmationToken" value="v2.test_token"/);
     assert.equal((await request(port,'/api/redsys/callback.php')).status,405);
     assert.equal((await request(port,'/efectPagAuto/')).status,405);
+    assert.equal((await request(port,'/ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php')).status,405);
+    result=await request(port,'/ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php','POST','keyEncr=v2.test%2Btoken%2F%3D');
+    assert.equal(result.status,200);
+    parsed=JSON.parse(result.body);
+    assert.equal(parsed.post.keyEncr,'v2.test+token/=');
     assert.equal((await request(port,'/confirmacio/a','HEAD')).body,'');
     for(const url of ['/confirmacioProva/a','/regal/pagamentProva/a','/.env','/dump.sql','/private/config/runtime-secrets.ini','/ajax/enviarInscripcio.php','/cursos/foo']) {
         result=await request(port,url);assert.equal(result.status,404,url);
