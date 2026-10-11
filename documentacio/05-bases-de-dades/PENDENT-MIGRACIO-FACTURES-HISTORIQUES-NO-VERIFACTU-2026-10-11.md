@@ -107,8 +107,33 @@ La primera ordre llegeix una mostra **fictícia** i retorna únicament metadades
 
 **Important per a registres ja importats:** el nou adaptador proposa una clau `HISTORIC|LEGACY:<ENTITAT>:<ID>`, diferent de l'antiga clau per número. Abans d'usar-lo sobre dades existents, cal conciliar `HISTORIC_WEB_FACTURES/SOURCE_ID` i `NUM_VISIBLE` per no reimportar factures, ni crear conflictes de numeració en SIF. El preflight del SIF continuarà bloquejant col·lisions.
 
-## 6. Criteris d'acceptació pendents
+## 6. Índex de conciliació llegat per lots — implementat i provat localment (sense BD)
 
+La PR #558 incorpora `sif/src/Service/HistoricalInvoiceLegacyBatchIndex.php`. Rep dues col·leccions completes de files **ja exportades** de `gestio.factures` i `gestio.facts_rels` i construeix un índex de correspondències per **TIPUS + ANY + ORDRE + ENTITAT**, sense consultar cap servidor. No retorna noms, NIF, imports ni observacions, només identificadors tècnics i estats.
+
+- **No és una selecció automàtica de factures a importar:** `read_only=true`, `ready_for_import=false` i `eligible_for_import=false` a *tots* els resultats, inclosos els marcats `READY_FOR_DOCUMENT_REVIEW`.
+- Detecta `NO_MATCHING_RELATIONS`, relacions òrfenes, `NOT_GENERATED_REVIEW`, `POSSIBLE_VERIFACTU_REVIEW`, grups discrepants, identitats duplicades i `RECTIFICATION_LINKAGE_REVIEW`.
+- Identifica col·lisions de numeració fiscal **global** entre emissors i formats amb zeros diferents; una factura `A2024/000123` i una `A2024/123` comparteixen sèrie, any i seqüència i no són dos números nous independents.
+- Requereix un **inventari complet de les fonts per al període i els emissors inclosos**. Un extracte parcial pot amagar duplicats, factures que només consten en un costat o noves col·lisions. La concordança amb el SIF actual, `sif.fact_rels`, factures ja importades i inscripcions reals és encara PENDENT.
+- Manté bloquejada la sèrie `R` fins a reconciliar la rectificació original i `sif.factura_rectificacio`. Cap resultat modifica una taula ni emet registres.
+
+### Prova local executada i com reproduir-la
+
+**11/10/2026, PHP CLI 8.4.24**, entorn local aïllat, només el component nou i els seus tests de classificació, sense connexió a MySQL ni a GitHub Actions: **9 PASS / 0 FAIL**, comprovació de sintaxi PHP PASS. La versió provada del component i de la classe de test coincideix per longitud i hash FNV-1a amb els fitxers publicats a GitHub (`0d3ca030` i `94d3873d`). La prova del CLI de lot sintètic també ha retornat una factura en `READY_FOR_DOCUMENT_REVIEW`, una altra en `RECTIFICATION_LINKAGE_REVIEW`, amb `ready_for_import=false`.
+
+```bash
+php -l sif/src/Service/HistoricalInvoiceLegacyBatchIndex.php
+php -l sif/tests/Unit/HistoricalInvoiceLegacyBatchIndexTest.php
+php sif/tests/run-uc011-batch-index-no-db.php
+php sif/scripts/preview-legacy-invoice-batch-uc011.php \
+  sif/tests/fixtures/uc011-legacy-batch.synthetic.json
+```
+
+El runner específic del repositori s'ha incorporat, però **no s'ha executat aquesta ordre exacta des d'un clon complet**: la prova local va usar un bootstrap mínim equivalent per carregar les mateixes classes. El runner `run-uc011-historical-payload-no-db.php` també inclou aquestes proves i les de l'adaptador/builders, que **encara no s'han executat en conjunt**. Les proves MySQL de la UC-011 segueixen pendents.
+
+## 7. Criteris d'acceptació pendents
+
+- [x] Preparar i provar localment l'índex de correspondència per lots (9 PASS / 0 FAIL, només PHP sense MySQL); no considerar aquest PASS com a GO d'importació.
 - [ ] Inventari real i adequadament autoritzat de `factures`, `facts_rels` i `inscripcions`; explicar cada estat `ESTAT`.
 - [x] Corregir a la branca el mapping de `E_FACT` vs `EMESA_ABANS_COBRAMENT` i preparar tests de regressió. **Encara no validat per execució runtime**.
 - [ ] Executar **PHP sense BD**: `php sif/tests/run-uc011-historical-payload-no-db.php` per validar el payload builder i la separació `E_FACT` / `EMESA_ABANS_COBRAMENT`. El runner s'ha preparat a la PR, però no s'ha executat aquí.
