@@ -240,7 +240,7 @@ try {
         return;
     }
 
-    if ($action === 'execute_cancellation') {
+    if (in_array($action, ['execute_cancellation', 'cancellation_fiscal_proposal'], true)) {
         $idInsc = positiveInt($payload['id_insc'] ?? null, 'Invalid USOC inscription ID');
         $idpag = positiveInt($payload['idpag'] ?? null, 'Invalid USOC IDPAG');
         $input = $payload['input'] ?? null;
@@ -259,10 +259,10 @@ try {
         // authorized for USOC management is NOT automatically authorized to
         // issue rectifying invoices. Refuse RECTIFY when UC-005 is disabled.
         $rectificationBridge = null;
-        $wantsFiscal = strtoupper(trim((string) ($input['student']['fiscal_action'] ?? '')))
-                === 'RECTIFY'
-            || strtoupper(trim((string) ($input['entity']['fiscal_action'] ?? '')))
-                === 'RECTIFY';
+        $wantsFiscal = $action === 'execute_cancellation' && (
+            strtoupper(trim((string) ($input['student']['fiscal_action'] ?? ''))) === 'RECTIFY'
+            || strtoupper(trim((string) ($input['entity']['fiscal_action'] ?? ''))) === 'RECTIFY'
+        );
         if ($wantsFiscal) {
             $fiscalConfig = (array) ($config['rectification'] ?? []);
             if (($fiscalConfig['enabled'] ?? false) !== true) {
@@ -338,6 +338,21 @@ try {
             null,
             $rectificationBridge
         );
+
+        if ($action === 'cancellation_fiscal_proposal') {
+            JsonResponse::send([
+                'ok' => true,
+                'proposal' => $service->fiscalProposal(
+                    $db,
+                    $idInsc,
+                    $idpag,
+                    requiredRequestId($payload['request_id'] ?? null),
+                    (string) ($actor['actor_id'] ?? ''),
+                    $input
+                ),
+            ]);
+            return;
+        }
 
         JsonResponse::send([
             'ok' => true,
