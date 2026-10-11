@@ -1,0 +1,107 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/SifIncidentNotificationBridge.php';
+
+/**
+ * Full-scan reversible: recorre totes les files per ID en ordre ascendent.
+ * No assumeix que "list limit=20" sigui exhaustiu.
+ *
+ * @param callable(int,int):array<string,mixed> $fetchSignedPage
+ *        Caller autentica la crida HTTP amb HMAC a l'API SIF.
+ */
+final class SifIncidentSyncRunner
+{
+    public static function run(
+        mysqli $db,
+        callable $fetchSignedPage,
+        array $authorizedUserIds,
+        int $pageSize = 50,
+        int $maxPages = 10000
+    ): array {
+        if ($authorizedUserIds === []) {
+            throw new DomainException('Missing authorized recipients');
+        }
+        if ($pageSize < 1 || $pageSize > 100 || $maxPages < 1 || $maxPages > 10000) {
+            throw new DomainException('Invalid SIF sync limits');
+        }
+        if (!$db->set_charset('utf8mb4')) {
+            throw new RuntimeException('Cannot select UTF-8 for SIF sync');
+        }
+
+        // MySQL advisory lock scoped to connection; no sync in parallel.
+        $stmt = $db->prepare("SELECT GET_LOCK('prisma_intra_sif_notificacions_v1', 0)");
+        $stmt->execute();
+        $stmt->bind_result($locked);
+        $success = $stmt->fetch() && (int) $locked === 1;
+        $stmt->close();
+        if (!$success) {
+            throw new RuntimeException('SIF notifications sync lock is unavailable');
+        }
+
+        $after = 0;
+        $pages = 0;
+        $processed = 0;
+        $seen = [];
+        try {
+            do {
+                $response = $fetchSignedPage($after, $pageSize);
+                if (!is_array($response) || ($response['ok'] ?? null) !== true
+                    || !array_key_exists('has_more', $response)
+                    || !is_bool($response['has_more'])
+                    || !is_array($response['incidents'] ?? null)
+                    || !is_int($response['next_after_id'] ?? null)) {
+                    throw new DomainException('Invalid signed SIF synchronization response');
+                }
+
+                $incidents = $response['incidents'];
+                $count = count($incidents);
+                if ($count > $pageSize || ($response['has_more'] && $count === 0)) {
+                    throw new DomainException('SIF synchronization page exceeds bounds');
+                }
+
+                // No side effects before validation of identifiers and order.
+                $last = $after;
+                foreach ($incidents as $row) {
+                    if (!is_array($row) || !is_int($row['ID'] ?? null) || $row['ID'] <= $last) {
+                        throw new DomainException('Unordered or repeated SIF incident ID');
+                    }
+                    $last = $row['ID'];
+                    $uuid = strtolower((string) ($row['UUID_INCIDENT'] ?? ''));
+                    if (isset($seen[$uuid])) {
+                        throw new DomainException('SIF synchronization repeated an incident UUID');
+                    }
+                    $seen[$uuid] = true;
+                }
+
+                if (($count > 0 && $response['next_after_id'] !== $last)
+                    || ($count === 0 && $response['next_after_id'] !== $after)) {
+                    throw new DomainException('SIF synchronization cursor did not match page');
+                }
+                $result = SifIncidentNotificationBridge::projectAuthorizedPage(
+                    $db, $response, $authorizedUserIds
+                );
+                $processed += (int) $result['projected'];
+                $pages++;
+                $after = $response['next_after_id'];
+                $more = $response['has_more'];
+                if ($more && $pages >= $maxPages) {
+                    throw new RuntimeException('SIF synchronization page cap reached');
+                }
+            } while ($more);
+
+            return [
+                'ok' => true,
+                'complete' => true,
+                'pages' => $pages,
+                'projected' => $processed,
+                'last_id' => $after,
+            ];
+        } finally {
+            $release = $db->query("SELECT RELEASE_LOCK('prisma_intra_sif_notificacions_v1')");
+            if ($release !== false) {
+                $release->close();
+            }
+        }
+    }
+}
