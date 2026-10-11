@@ -84,11 +84,24 @@ final class RedsysCoursePaymentIntentService
         $requestedDsOrder = trim((string) ($input['ds_order'] ?? ''));
 
         if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 4) {
-            return $this->createUsocIntent(
-                $sifDb, $legacyDb, $context, $idpag, $terminal,
-                $this->dsOrder($requestedDsOrder), $fractional,
-                $paidCents, $pendingCents, $requestedCents, $input
-            );
+            // TIPUS_DESC=4 alone does NOT prove that USOC is the other
+            // contractual payer. Resolve only from trusted server data.
+            // Missing/ambiguous classification must fail before creating
+            // any Redsys order, fiscal invoice or entity debt.
+            $usocPolicy = new UsocCheckoutModelPolicy();
+            $usocKind = $usocPolicy->resolve($context);
+            if ($usocKind === UsocCheckoutModelPolicy::ENTITY_FINANCING) {
+                $context['usoc_checkout_model'] = $usocKind;
+                return $this->createUsocIntent(
+                    $sifDb, $legacyDb, $context, $idpag, $terminal,
+                    $this->dsOrder($requestedDsOrder), $fractional,
+                    $paidCents, $pendingCents, $requestedCents, $input
+                );
+            }
+
+            // Affiliation works as any other validated discount; do not
+            // stage an invoice or payment obligation for USOC itself.
+            $context['discount'] = $usocPolicy->affiliateDiscount($context);
         }
 
         if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 1) {
