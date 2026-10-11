@@ -2448,9 +2448,11 @@ CREATE TABLE `web_sif_integration_outbox` (
 -- never overwrite an already confirmed fiscal identifier here.
 CREATE TABLE `fact_rels` (
   `ID` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `FACTURA_RELACIONADA` int NOT NULL,
+  `FACTURA_RELACIONADA` int DEFAULT NULL,
   `SOURCE_TYPE` varchar(30) NOT NULL DEFAULT 'INSCRIPCIO',
   `SOURCE_ID` bigint NOT NULL,
+  `IDPAG` int DEFAULT NULL,
+  `DS_ORDER` varchar(40) DEFAULT NULL,
   `SIF_UUID_FACTURA` char(36) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
   `SIF_RELATION_ID` bigint unsigned DEFAULT NULL,
   `RELATION_TYPE` varchar(30) NOT NULL DEFAULT 'ORIGIN',
@@ -2464,6 +2466,8 @@ CREATE TABLE `fact_rels` (
   PRIMARY KEY (`ID`),
   UNIQUE KEY `uq_web_fact_rels_idempotency` (`IDEMPOTENCY_KEY`),
   KEY `idx_web_fact_rels_group` (`FACTURA_RELACIONADA`,`SOURCE_TYPE`,`SOURCE_ID`),
+  KEY `idx_web_fact_rels_idpag` (`IDPAG`),
+  KEY `idx_web_fact_rels_order` (`DS_ORDER`),
   KEY `idx_web_fact_rels_invoice` (`SIF_UUID_FACTURA`,`RELATION_TYPE`),
   KEY `idx_web_fact_rels_sync` (`SYNC_STATE`,`UPDATED_AT`),
   KEY `idx_web_fact_rels_supersedes` (`SUPERSEDES_ID`),
