@@ -264,14 +264,16 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
             }
 
             $lineStmt = $db->prepare(
-                "SELECT COUNT(*), COALESCE(MAX(TOTAL), 0)
-                 FROM factura_linia WHERE UUID_FACTURA = ?
-                 AND SOURCE_TYPE = 'INSCRIPCIO' AND SOURCE_ID = ?"
+                "SELECT COUNT(*),
+                   SUM(CASE WHEN SOURCE_TYPE = 'INSCRIPCIO' AND SOURCE_ID = ? THEN 1 ELSE 0 END),
+                   COALESCE(MAX(TOTAL), 0)
+                 FROM factura_linia WHERE UUID_FACTURA = ?"
             );
-            $lineStmt->execute([$row['UUID_FACTURA'], $idInsc]);
+            $lineStmt->execute([$idInsc, $row['UUID_FACTURA']]);
             $line = $lineStmt->fetch(\PDO::FETCH_NUM);
             if ((int) ($line[0] ?? 0) !== 1
-                || $this->cents($line[1] ?? null) !== $this->cents($row['TOTAL'])
+                || (int) ($line[1] ?? 0) !== 1
+                || $this->cents($line[2] ?? null) !== $this->cents($row['TOTAL'])
             ) {
                 throw SifException::conflict('Shared or ambiguous invoice needs an explicit allocation plan');
             }
