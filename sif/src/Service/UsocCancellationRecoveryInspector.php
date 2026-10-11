@@ -74,14 +74,20 @@ final class UsocCancellationRecoveryInspector
             $uuidRefund = trim((string) ($recordedRefund['UUID'] ?? ''));
             $ledgerExit = $uuidRefund === '' ? null : $this->byKey(
                 $db,
-                "SELECT UUID_MOVEMENT AS UUID, UUID_FACTURA, ID_INSC_ORIGEN, IMPORT
-                 FROM enrollment_fund_movement
-                 WHERE UUID_PAYMENT = ? AND MOVEMENT_TYPE = 'REFUND_EXIT'",
+                "SELECT m.UUID_MOVEMENT AS UUID, m.UUID_FACTURA, m.ID_INSC_ORIGEN,
+                        m.IMPORT, m.CURRENCY,
+                        EXISTS (
+                            SELECT 1 FROM enrollment_fund_movement rev
+                            WHERE rev.MOVEMENT_TYPE = 'REVERSAL'
+                              AND rev.REVERSES_UUID_MOVEMENT = m.UUID_MOVEMENT
+                        ) AS IS_REVERSED
+                 FROM enrollment_fund_movement m
+                 WHERE m.UUID_PAYMENT = ? AND m.MOVEMENT_TYPE = 'REFUND_EXIT'",
                 $uuidRefund
             );
 
             $provenance = $ledgerExit === null ? null : $this->refundProvenance(
-                $db, (string) $ledgerExit['UUID'], $invoice
+                $db, (string) $ledgerExit['UUID'], $invoice, (int) $execution['ID_INSC']
             );
 
             $requiresR = ($decision['fiscal_action'] ?? null) === 'RECTIFY';
@@ -141,6 +147,12 @@ final class UsocCancellationRecoveryInspector
             if ($uuidRefund !== '' && $ledgerExit === null) {
                 $warnings[] = $role . ':REFUND_EXIT_MISSING';
             }
+            if ($uuidRefund !== '' && strtoupper((string) ($recordedRefund['PAYMENT_STATUS'] ?? '')) !== 'CONFIRMED') {
+                $warnings[] = $role . ':INTERNAL_REFUND_NOT_CONFIRMED';
+            }
+            if ($ledgerExit !== null && (int) ($ledgerExit['IS_REVERSED'] ?? 0) !== 0) {
+                $warnings[] = $role . ':REFUND_EXIT_REVERSED';
+            }
             if ($ledgerExit !== null && (
                 (string) ($ledgerExit['UUID_FACTURA'] ?? '') !== $invoice
                 || (int) ($ledgerExit['ID_INSC_ORIGEN'] ?? 0) !== (int) $execution['ID_INSC']
@@ -149,6 +161,7 @@ final class UsocCancellationRecoveryInspector
             }
             if ($ledgerExit !== null && (
                 $provenance === null
+                || (int) ($ledgerExit['IS_REVERSED'] ?? 0) !== 0
                 || (int) $provenance['bad_edges'] > 0
                 || (int) $provenance['edge_count'] < 1
                 || $this->moneyCents((string) $provenance['covered_amount'])
@@ -168,9 +181,12 @@ final class UsocCancellationRecoveryInspector
                 'refund_payment_uuid' => $uuidRefund !== '' ? $uuidRefund : null,
                 'refund_payment_internal_state' => $recordedRefund['PAYMENT_STATUS'] ?? null,
                 'refund_exit_uuid' => $ledgerExit['UUID'] ?? null,
+                'refund_exit_reversed' =>
+                    $ledgerExit !== null && (int) ($ledgerExit['IS_REVERSED'] ?? 0) !== 0,
                 'fund_origin_provenance_verified' =>
                     $ledgerExit !== null
                     && $provenance !== null
+                    && (int) ($ledgerExit['IS_REVERSED'] ?? 0) === 0
                     && (int) $provenance['bad_edges'] === 0
                     && (int) $provenance['edge_count'] > 0
                     && $this->moneyCents((string) $provenance['covered_amount'])
@@ -203,7 +219,8 @@ final class UsocCancellationRecoveryInspector
     private function refundProvenance(
         \PDO $db,
         string $exitUuid,
-        string $sourceInvoiceUuid
+        string $sourceInvoiceUuid,
+        int $sourceEnrollmentId
     ): array {
         $stmt = $db->prepare(
             "SELECT COUNT(*) AS edge_count,
@@ -211,6 +228,14 @@ final class UsocCancellationRecoveryInspector
                     COALESCE(SUM(
                         CASE WHEN source.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
                                    AND source.UUID_FACTURA = ?
+                                   AND source.ID_INSC_DESTI = ?
+                                   AND source.CURRENCY = 'EUR'
+                                   AND NOT EXISTS (
+                                       SELECT 1 FROM enrollment_fund_movement rev
+                                       WHERE rev.MOVEMENT_TYPE = 'REVERSAL'
+                                         AND rev.REVERSES_UUID_MOVEMENT =
+                                             source.UUID_MOVEMENT
+                                   )
                              THEN 0 ELSE 1 END
                     ), 0) AS bad_edges
              FROM enrollment_fund_movement_provenance p
@@ -219,7 +244,7 @@ final class UsocCancellationRecoveryInspector
              WHERE p.UUID_MOVEMENT = ?
                AND p.RELATION_TYPE = 'CONSUMES'"
         );
-        $stmt->execute([$sourceInvoiceUuid, $exitUuid]);
+        $stmt->execute([$sourceInvoiceUuid, $sourceEnrollmentId, $exitUuid]);
         return $stmt->fetch(\PDO::FETCH_ASSOC) ?: [
             'edge_count' => 0,
             'covered_amount' => '0.00',
