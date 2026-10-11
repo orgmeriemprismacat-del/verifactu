@@ -1488,3 +1488,32 @@ executada a Actions. main consta protected=false, sense reviews/threads bloqueja
 Merge normal amb SHA esperat: no forçar main, retirar proteccions ni marcar CI fictícia.
 GO d'integració de desenvolupament per l'encàrrec de Meriem i evidència local;
 la capa genèrica de fons d'altres canals continua com a pendent separat.
+
+## 2026-10-12 — DEC-INT-PACK-GRUP-2026-10-12-01: packs i grups segueixen la cobertura fiscal real
+
+**Estat de decisió: ACORDADA.** Responsable: Meriem. Font: encàrrec explícit
+«Packs i grups no apliquen tot el contracte actual de fraccionament.
+decisions + implementació. Aplicar factura pel cobrament no cobert i cobrament
+sobre factura prèvia quan existeixi. Revisar el model de factura única de #240
+segons destinatari i cobertura real. #627 necessita connectors i persistència».
+
+**Regla:** fer servir la família fiscal completa i el ledger del SIF; facturar
+només el cobrament nou no cobert, o imputar-lo a factura anterior vàlida, o
+partir un rebut mixt sense un segon CHARGE. Una factura única de grup no és
+regla general: només és vàlida amb destinatari fiscal i cobertura compatibles.
+Un mateix IDPAG pot tenir N factures i N cobraments. Propietat dels diners,
+destinatari fiscal i pagador són rols independents. Destinataris múltiples no
+acreditats o falta de connector d'emissió múltiple -> REVIEW.
+
+**Motiu:** #240 fixa primera factura completa fins i tot quan la regla de
+fraccionament requereix factura només per import cobrat; #627 valida
+repartiments entre línies facturades però manca lectura, bloqueig i persistència
+d'un cobrament compartit. Alternativa descartada: fusionar literalment #240 o
+utilitzar #627 com si ja fos un settlement transaccional.
+
+**Traça:** [contracte de decisió](DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md);
+PR #240, #627, #655 i nova PR de reconciliació. UC-002/015/016/021/023.
+DOCUMENTAT en branca, IMPLEMENTACIÓ PARCIAL en classes pures, connector de persistència transaccional additiu i proves sense executar; workers PACK/GRUP no connectats,
+PROVAT/VERIFICAT MySQL: NO ACREDITAT, DESPLEGAT: no; PENDENT VALIDACIÓ FISCAL.
+Encara falten connectors SIF, propietat immutable, workers, proves reals i
+E2E. No canvia DEC-FRAC-2026-10-11-01..06.
