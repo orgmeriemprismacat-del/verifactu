@@ -30,7 +30,7 @@ Referències: [Reglament de facturació, RD 1619/2012, art. 2](https://www.boe.e
 
 | Peça | Estat real / acció |
 | --- | --- |
-| `web/ajax/enviarInscripcio.php` i `codi-drive/web-actual/ajax/enviarInscripcio.php` | **CORREGIT EN BRANCA**: no rebutgen AP+FRACCIONAT; es preserva control de preu servidor, elegibilitat i no acumulació promocional |
+| `web/ajax/enviarInscripcio.php` | **CORREGIT EN BRANCA**: no rebutja AP+FRACCIONAT, preservant els controls de preu servidor i elegibilitat. `codi-drive/web-actual/ajax/enviarInscripcio.php` és material legacy de comparació, no la font canònica que s'ha d'editar. |
 | `sif/tests/Integration/LegacyPrismaStudentEnrollmentAuthorityBoundaryTest.php` | **ACTUALITZAT EN BRANCA** amb contracte de l'alta |
 | `CourseInstallmentFiscalControl` i `CourseInstallmentInvoicePolicy` | **NOU EN BRANCA**: classificació read-only. La segona política distingeix ISSUE_ADVANCE_INVOICE de ISSUE_INSTALLMENT_INVOICE sense imposar bloqueig per curs començat, subjecte a cobertura SIF i requisits legals. Encara no executa factures. |
 | `RedsysCourseInstallmentPaymentService` | **NOU EN BRANCA, ENCARA NO CONNECTAT AL WORKER**: construeix un `CHARGE` validat pel parell intent-notificació Redsys, vinculat a factura ja emesa, amb idempotència per DS_ORDER i cobertura de matrícula exigida per PaymentRepository |
