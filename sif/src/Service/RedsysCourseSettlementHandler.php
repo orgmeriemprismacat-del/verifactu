@@ -5,6 +5,7 @@ namespace Prisma\Sif\Service;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialOperationRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 
 /**
  * UC-014: one signed Redsys DS_ORDER is one economic receipt.
@@ -56,9 +57,23 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
             throw SifException::validation('Invalid course payment or contract amount');
         }
 
+        // Signed callback processing alone is not sufficient if a queued
+        // snapshot was corrupted: verify the original immutable intention.
+        $intent = (new RedsysPaymentIntentRepository())->findByDsOrder($db, $dsOrder);
+        if ($intent === null
+            || (string) ($intent['SOURCE_TYPE'] ?? '') !== 'CURS'
+            || (string) ($intent['SOURCE_ID'] ?? '') !== (string) $idInsc
+            || (int) ($intent['IDPAG'] ?? 0) !== $idpag
+            || (string) ($intent['CURRENCY'] ?? '') !== 'EUR'
+            || $this->cents($intent['EXPECTED_AMOUNT'] ?? null) !== $amountCents
+        ) {
+            throw SifException::conflict('Redsys course settlement differs from the original intention');
+        }
+
         $notification = $this->notifications->findByDsOrder($db, $dsOrder);
         if ($notification === null || (string) ($notification['STATUS'] ?? '') !== 'VALIDATED'
             || (int) ($notification['IDPAG'] ?? 0) !== $idpag
+            || (int) ($notification['SIGNATURE_VALID'] ?? 0) !== 1
             || $this->cents($notification['IMPORT'] ?? null) !== $amountCents
         ) {
             throw SifException::conflict('Redsys settlement does not match validated receipt');
