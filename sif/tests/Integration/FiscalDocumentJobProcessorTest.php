@@ -553,6 +553,233 @@ final class FiscalDocumentJobProcessorTest
         }
     }
 
+    public function testPdfWorkerDoesNotClaimOrRecoverXmlAndQrJobs(): void
+    {
+        $db = TestDatabase::fresh();
+        $ids = [];
+        foreach (['PDF', 'XML', 'QR'] as $type) {
+            $ids[$type] = $this->queuedTypedJob($db, $type, 'FILTER');
+        }
+
+        $db->prepare(
+            "UPDATE document_job
+             SET STATUS = 'PROCESSING', ATTEMPTS = 1,
+                 LOCKED_AT = '2026-01-01 00:00:00.000000'
+             WHERE DOCUMENT_TYPE IN ('XML', 'QR')"
+        )->execute();
+
+        $jobs = new DocumentJobRepository();
+        $now = new \DateTimeImmutable('2026-10-11 10:00:00', new \DateTimeZone('Europe/Madrid'));
+        $runner = new TransactionRunner($db);
+        $recovered = $runner->run(
+            fn (\PDO $connection): int => $jobs->recoverStaleProcessing(
+                $connection, 60, $now, 'PDF'
+            )
+        );
+        Assert::same(0, $recovered);
+
+        $claimed = $runner->run(
+            fn (\PDO $connection): ?array => $jobs->claimNext(
+                $connection, $now, 'PDF'
+            )
+        );
+        Assert::same($ids['PDF'], (int) $claimed['ID']);
+
+        foreach (['XML', 'QR'] as $type) {
+            $stmt = $db->prepare(
+                'SELECT STATUS, ATTEMPTS, LOCKED_AT FROM document_job WHERE ID = ?'
+            );
+            $stmt->execute([$ids[$type]]);
+            $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+            Assert::same('PROCESSING', $row['STATUS']);
+            Assert::same(1, (int) $row['ATTEMPTS']);
+            Assert::same('2026-01-01 00:00:00.000000', $row['LOCKED_AT']);
+        }
+    }
+
+    public function testPdfRecoveryAtMaxAttemptsDoesNotTerminalizeXmlOrQr(): void
+    {
+        $db = TestDatabase::fresh();
+        $ids = [];
+        foreach (['PDF', 'XML', 'QR'] as $type) {
+            $ids[$type] = $this->queuedTypedJob($db, $type, 'TERMINAL');
+            $db->prepare(
+                "UPDATE document_job
+                 SET STATUS = 'PROCESSING',
+                     ATTEMPTS = MAX_ATTEMPTS,
+                     LOCKED_AT = '2026-01-01 00:00:00.000000'
+                 WHERE ID = ?"
+            )->execute([$ids[$type]]);
+        }
+
+        $jobs = new DocumentJobRepository();
+        $now = new \DateTimeImmutable('2026-10-11 11:00:00', new \DateTimeZone('Europe/Madrid'));
+        $recovered = (new TransactionRunner($db))->run(
+            fn (\PDO $connection): int => $jobs->recoverStaleProcessing(
+                $connection, 60, $now, 'PDF'
+            )
+        );
+        Assert::same(1, $recovered);
+
+        foreach (['PDF', 'XML', 'QR'] as $type) {
+            $stmt = $db->prepare(
+                'SELECT STATUS, ATTEMPTS, LOCKED_AT FROM document_job WHERE ID = ?'
+            );
+            $stmt->execute([$ids[$type]]);
+            $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+            Assert::same($type === 'PDF' ? 'ERROR' : 'PROCESSING', $row['STATUS']);
+            Assert::same($type === 'PDF' ? null : '2026-01-01 00:00:00.000000', $row['LOCKED_AT']);
+            Assert::same(true, (int) $row['ATTEMPTS'] > 0);
+        }
+    }
+
+    public function testPdfWorkerReportsOnlyPdfTerminalIncidents(): void
+    {
+        $db = TestDatabase::fresh();
+        $ids = [];
+        foreach (['PDF', 'XML', 'QR'] as $type) {
+            $ids[$type] = $this->queuedTypedJob($db, $type, 'INCIDENT');
+            $db->prepare(
+                "UPDATE document_job
+                 SET STATUS = 'ERROR',
+                     ATTEMPTS = MAX_ATTEMPTS,
+                     LAST_ERROR = 'synthetic terminal incident',
+                     FINISHED_AT = '2026-10-11 09:00:00.000000'
+                 WHERE ID = ?"
+            )->execute([$ids[$type]]);
+        }
+
+        $root = $this->temporaryDirectory();
+        try {
+            $renderer = new class implements FiscalDocumentRendererInterface {
+                public function render(array $snapshot, array $job): array
+                {
+                    throw new \RuntimeException('No rendering expected for terminal jobs');
+                }
+            };
+            $processor = new FiscalDocumentJobProcessor(
+                $db,
+                new TransactionRunner($db),
+                new DocumentJobRepository(),
+                $renderer,
+                new PrivateDocumentWriter($root),
+                new DocumentRepository(),
+                documentTypeFilter: 'PDF'
+            );
+            Assert::same(null, $processor->processNext());
+
+            $rows = $db->query(
+                "SELECT j.DOCUMENT_TYPE
+                 FROM errors_verifactu e
+                 JOIN document_job j ON e.RESOURCE_ID = j.UUID_JOB
+                 WHERE e.RESOURCE_TYPE = 'DOCUMENT_JOB'"
+            )->fetchAll(\PDO::FETCH_COLUMN);
+            Assert::same(['PDF'], $rows);
+
+            Assert::same(null, $processor->processNext());
+            Assert::same(1, (int) $db->query(
+                'SELECT COUNT(*) FROM errors_verifactu'
+            )->fetchColumn());
+        } finally {
+            $this->removeDirectory($root);
+        }
+    }
+
+    public function testPdfProcessorEndToEndKeepsOtherTypedLeasesUntouched(): void
+    {
+        $db = TestDatabase::fresh();
+        $ids = [];
+        foreach (['PDF', 'XML', 'QR'] as $type) {
+            $ids[$type] = $this->queuedTypedJob($db, $type, 'PROCESSOR');
+        }
+        $db->prepare(
+            "UPDATE document_job
+             SET STATUS = 'PROCESSING', ATTEMPTS = 1,
+                 LOCKED_AT = '2026-01-01 00:00:00.000000'
+             WHERE DOCUMENT_TYPE IN ('XML', 'QR')"
+        )->execute();
+
+        $root = $this->temporaryDirectory();
+        try {
+            $renderer = new class implements FiscalDocumentRendererInterface {
+                public function render(array $snapshot, array $job): array
+                {
+                    return [
+                        'contents' => '%PDF-1.4 typed-worker-' . $job['UUID_JOB'],
+                        'extension' => 'pdf',
+                    ];
+                }
+            };
+            $processor = new FiscalDocumentJobProcessor(
+                $db,
+                new TransactionRunner($db),
+                new DocumentJobRepository(),
+                $renderer,
+                new PrivateDocumentWriter($root),
+                new DocumentRepository(),
+                documentTypeFilter: 'PDF'
+            );
+
+            $result = $processor->processNext();
+            Assert::same(true, $result['ok']);
+            Assert::same('COMPLETED', $result['status']);
+            Assert::same('PDF', $result['document_type']);
+            Assert::same($ids['PDF'], (int) $result['job_id']);
+            Assert::same(1, (int) $db->query(
+                'SELECT COUNT(*) FROM factura_documents'
+            )->fetchColumn());
+            Assert::same(0, (int) $db->query(
+                'SELECT COUNT(*) FROM errors_verifactu'
+            )->fetchColumn());
+
+            foreach (['XML', 'QR'] as $type) {
+                $stmt = $db->prepare(
+                    'SELECT STATUS, ATTEMPTS, LOCKED_AT
+                     FROM document_job WHERE ID = ?'
+                );
+                $stmt->execute([$ids[$type]]);
+                $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+                Assert::same('PROCESSING', $row['STATUS']);
+                Assert::same(1, (int) $row['ATTEMPTS']);
+                Assert::same('2026-01-01 00:00:00.000000', $row['LOCKED_AT']);
+            }
+            Assert::same(null, $processor->processNext());
+        } finally {
+            $this->removeDirectory($root);
+        }
+    }
+
+    private function queuedTypedJob(\PDO $db, string $documentType, string $scenario): int
+    {
+        $originId = match ($documentType) {
+            'PDF' => 1101,
+            'XML' => 1102,
+            'QR' => 1103,
+            default => throw new \InvalidArgumentException('Unsupported test document type'),
+        };
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'TEST|DOCUMENT-TYPE|' . $scenario . '|' . $documentType,
+                'lines' => [['source_id' => $originId]],
+                'relations' => [[
+                    'source_id' => $originId,
+                    'idpag' => $originId,
+                    'ds_order' => (string) (900000 + $originId),
+                ]],
+            ])
+        );
+        $queued = (new TransactionRunner($db))->run(
+            fn (\PDO $connection): array => (new DocumentJobRepository())->ensurePending(
+                $connection,
+                $invoice['uuid_factura'],
+                $documentType,
+                'test-document-' . strtolower($documentType) . '-v1',
+                'TEST-DOCUMENT|' . $scenario . '|' . $documentType
+            )
+        );
+        return (int) $queued['document_job_id'];
+    }
+
     private function temporaryDirectory(): string
     {
         $root = sys_get_temp_dir()
