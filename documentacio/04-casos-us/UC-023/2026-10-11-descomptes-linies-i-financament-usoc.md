@@ -39,13 +39,13 @@ En el cas habitual de **factura pròpia de l'entitat destinatària**, aplicar la
 
 **Es pot fraccionar abans, durant i després de començar el curs, fins i tot després d'acabar.** L'estat acadèmic NO desautoritza un cobrament ni exigeix automàticament factura pel saldo impagat. Per cada cobrament real, determinar cobertures fiscals efectives i decidir si cal emetre factura per la part no facturada, o imputar el cobrament a una factura existent. Respectar els casos legals en què s'ha d'haver emès la factura abans de cobrar.
 
-## 4. Diferències reals amb el codi actual: NO-GO
+## 4. Implementació aplicada a la branca i NO-GO operatiu
 
-- `LegacyCourseInvoicePayloadBuilder` (main i PR #622) construeix **una sola línia** de curs amb `discount_amount` intern. Les factures amb descompte encara no compleixen el requisit de línia positiva més línia negativa explícita.
-- `LegacyUsocInvoicePayloadBuilder::studentLineAmounts` utilitza `entity_amount` com a descompte de l'alumne i `assertValidatedUsocInscription` depèn de `TIPUS_DESC=4`. Cal bifurcar afiliació USOC (descompte) i finançament personalitzat (aportació de tercer), sense transformar 140 € d'USOC en descompte fictici ni duplicar base/servei.
+- `LegacyCourseInvoicePayloadBuilder` i `InvoiceDiscountLineSplitter`: **CORREGIT EN PR #622**. El constructor ara emet línia positiva de preu i negativa de descompte, amb les sumes fiscals consistents. Cal provar persistència MySQL/PDF/AEAT real abans de GO.
+- `LegacyUsocInvoicePayloadBuilder::studentLineAmounts` i `LegacyUsocPriceSnapshotResolver`: **CORREGIT EN PR #622** pel cas de dues obligacions reals: alumne 10 €, entitat 140 € i cap descompte fictici. `UsocCheckoutModelPolicy` bifurca afiliació validada i finançament contractual explícit, amb bloqueig 409 si les dades de l'enrolament no ho distingeixen.
 - `UsocCommercialStager::stage` exigeix exactament una línia de factura: cal adaptar-lo si es posa una línia fiscal de descompte separada. Comprovar també repositoris, DTO, `InvoicePayloadValidator::assertLineTotalsMatchHeader`, persistència i PDF/AEAT. No inserir línies negatives en producció abans de validar esquema/constraints i sumes.
 - `usoc_financing_case`, `UsocEntityInvoiceService` i `UsocCaseReconciler` actualment parteixen del supòsit factura alumne + factura entitat i d'import global singular per cada pota. Cal limitar-ho als casos amb dos destinataris contractuals confirmats i ampliar-ho a fraccions, factures prèvies i diversos cobraments.
-- `CourseInstallmentDiscountAllocator` de la PR #622 distribueix imports entre fraccions, però **no crea la línia negativa de factura**.
+- `CourseInstallmentDiscountAllocator` distribueix els imports entre fraccions; `InvoiceDiscountLineSplitter` materialitza línies negatives; `CourseInstallmentDiscountComponentsAllocator` separa els descomptes acumulats aprovats (no n'autoritza l'elegibilitat). Tots estan implementats en branca, pendents de proves E2E.
 - `RedsysCoursePaymentIntentService` a main bloqueja AP/USOC fraccionats: la regla empresarial permet fraccionar, però no retirar els guards sense E2E i sense saldo autoritatiu de la PR #628.
 
 ## 5. Proves d'acceptació necessàries
@@ -61,3 +61,18 @@ En el cas habitual de **factura pròpia de l'entitat destinatària**, aplicar la
 9. Test E2E amb MySQL 8, fitxer de factura PDF i registre VERI*FACTU abans de GO.
 
 **Fonts de validació jurídica:** RD 1619/2012 arts. 2, 3 i 6 (https://www.boe.es/eli/es/rd/2012/11/30/1619); LIVA 20.Uno.9 (https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740). La identitat del destinatari de la factura ha de correspondre a la relació jurídica real, no inferir-se automàticament del pagador bancari.
+
+## 6. Contracte de classificació USOC i proves operatives
+
+**La classificació NO prové del navegador.** `UsocCheckoutModelPolicy` comprova les dades carregades al servidor de la inscripció/edició, amb `VALID_DESC=1`:
+- `USOC_PAYMENT_MODEL=AFFILIATE_DISCOUNT` (o origen inequívoc d'afiliació USOC) permet tractar-la com un descompte comercial ordinari. No crea obligació de l'entitat.
+- `USOC_PAYMENT_MODEL=ENTITY_FINANCING` acredita que s'ha de seguir el circuit de finançament contractual de l'entitat. Encara cal acreditar contracte i destinatari de la factura abans d'emetre.
+- Valor absent, genèric `USOC`, contradictori o desconegut: **409, revisar abans de cobrar**. El fet que `TIPUS_DESC=4` o que un preu reduït existeixi no acredita un pagador USOC.
+
+El valor `USOC_PAYMENT_MODEL` o `DESC_ORIGEN` reconegut ha de sortir d'una dada persistent autoritzada. Les BD actuals poden requerir incorporar aquest atribut i migrar-lo amb revisió dels convenis; si encara no consta a l'origen llegat, el circuit queda bloquejat expressament. No fer cap migració a producció sense aprovar-ne l'origen i els permisos.
+
+**Codi adaptat en PR #622:** `InvoiceRepository` relaciona el NET de l'operació amb les dues línies; `CourseEnrollmentFundAllocationService` exigeix que les línies positives/negatives sumin l'import del cobrament i que els ajustos siguin veritablement descomptes; `VerifactuFiscalPdfRenderer` evita mostrar dues vegades la rebaixa; `LegacyCourseInvoicePayloadBuilder` genera les línies des de l'snapshot de preu congelat.
+
+**Proves preparades, NO demostrades com a PASS:** `sif/tests/run-uc023-discount-installments-pure.php`, `run-uc023-discount-usoc-model-pure.php`, integracions de `LegacyCourseInvoicePayloadBuilderTest`, `LegacyUsocInvoicePayloadBuilderTest`, `LegacyUsocPriceSnapshotResolverTest`, `RedsysCoursePaymentIntentServiceTest`. GitHub Actions consta en estat de fallada i encara falta verificar amb MySQL, callbacks Redsys, document PDF i registre AEAT.
+
+**NO-GO addicional:** es mantenen els guards de fraccionament de l'operació AP i del finançament contractual USOC en el checkout fins que comercial_operation/factura/worker admetin diverses ordres, pagaments i factures per fracció sense duplicats. No confondre una decisió funcional de permetre fraccionar amb una ruta operativa ja provada.
