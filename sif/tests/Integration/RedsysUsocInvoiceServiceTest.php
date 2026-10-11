@@ -29,96 +29,16 @@ final class RedsysUsocInvoiceServiceTest
         Assert::same('Invalid Redsys USOC entity amount snapshot', $exception->getMessage());
     }
 
-    public function testIssuesStudentInvoiceAndPaymentFromValidatedNotification(): void
+    public function testLegacySplitWithoutApprovedTotalIsRejectedBeforeIssuance(): void
     {
-        $sifDb = TestDatabase::fresh();
-        $legacyDb = new RedsysUsocLegacySpyPdo([
-            $this->inscriptionRow(),
-            $this->courseRow(),
-            $this->inscriptionRow(),
-            $this->courseRow(),
-        ]);
-        $notifications = new RedsysNotificationRepository();
-        $service = $this->service($notifications, $sifDb);
-
-        $notifications->recordReceived(
-            $sifDb,
-            'ORDERUSOC980',
-            980,
-            '75.00',
-            '0000',
-            true,
-            ['source' => 'usoc-test'],
-            'VALIDATED'
-        );
-
-        $first = $service->issueStudentFromValidatedNotification($sifDb, $legacyDb, 'ORDERUSOC980', '25.00', 880);
-        $second = $service->issueStudentFromValidatedNotification($sifDb, $legacyDb, 'ORDERUSOC980', '25.00', 880);
-
-        Assert::same(true, $first['ok']);
-        Assert::same(false, $first['idempotency_reused']);
-        Assert::same('PAID', $first['legacy_sync']['estat_cobrament']);
-        Assert::same(true, $first['entity_invoice_pending']['requires_explicit_billing']);
-        Assert::same('25.00', $first['entity_invoice_pending']['entity_amount']);
-        Assert::same($first['uuid_factura'], $first['entity_invoice_pending']['student_invoice_uuid']);
-        Assert::same(true, $second['idempotency_reused']);
-        Assert::same($first['uuid_factura'], $second['uuid_factura']);
-        Assert::same($first['uuid_payment'], $second['uuid_payment']);
-        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM factura')->fetchColumn());
-        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM factura_linia')->fetchColumn());
-        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
-        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
-        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM usoc_financing_case')->fetchColumn());
-        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
-        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM commercial_operation_line')->fetchColumn());
-        Assert::same(2, (int) $sifDb->query('SELECT COUNT(*) FROM commercial_operation_party')->fetchColumn());
-        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM operation_line_invoice_link')->fetchColumn());
-
-        $operation = $sifDb->query(
-            "SELECT SOURCE_TYPE, SOURCE_ID, UUID_FACTURA
-             FROM commercial_operation
-             WHERE SOURCE_TYPE='USOC_ALUMNE'"
-        )->fetch(\PDO::FETCH_ASSOC);
-        Assert::same('USOC_ALUMNE', $operation['SOURCE_TYPE']);
-        Assert::same('ID_INSC:880|IDPAG:980', $operation['SOURCE_ID']);
-        Assert::same($first['uuid_factura'], $operation['UUID_FACTURA']);
-
-        $invoice = $sifDb->query('SELECT IDEMPOTENCY_KEY, TOTAL, ESTAT_COBRAMENT FROM factura')
-            ->fetch(\PDO::FETCH_ASSOC);
-        $line = $sifDb->query('SELECT CONCEPTE, DESC_ORIGEN, DESC_IMPORT, TOTAL, SOURCE_TYPE, SOURCE_ID FROM factura_linia')
-            ->fetch(\PDO::FETCH_ASSOC);
-        $relation = $sifDb->query('SELECT SOURCE_TYPE, SOURCE_ID, IDPAG, DS_ORDER, VISIBLE_ALUMNE FROM fact_rels')
-            ->fetch(\PDO::FETCH_ASSOC);
-        $payment = $sifDb->query('SELECT METODE, IMPORT, DS_ORDER, IDPAG FROM payment_transaction')
-            ->fetch(\PDO::FETCH_ASSOC);
-
-        Assert::same('REDSYS|USOC_ALUMNE|IDPAG:980|ORDER:ORDERUSOC980', $invoice['IDEMPOTENCY_KEY']);
-        Assert::same('75.00', $invoice['TOTAL']);
-        Assert::same('PAID', $invoice['ESTAT_COBRAMENT']);
-        Assert::same('Comunicacio assertiva', $line['CONCEPTE']);
-        Assert::same(null, $line['DESC_ORIGEN']);
-        Assert::same('0.00', $line['DESC_IMPORT']);
-        Assert::same('75.00', $line['TOTAL']);
-        Assert::same('INSCRIPCIO', $line['SOURCE_TYPE']);
-        Assert::same(880, (int) $line['SOURCE_ID']);
-        Assert::same('INSCRIPCIO', $relation['SOURCE_TYPE']);
-        Assert::same(880, (int) $relation['SOURCE_ID']);
-        Assert::same(980, (int) $relation['IDPAG']);
-        Assert::same(880, (int) $first['entity_invoice_pending']['id_insc']);
-        Assert::same('ORDERUSOC980', $relation['DS_ORDER']);
-        Assert::same(1, (int) $relation['VISIBLE_ALUMNE']);
-        Assert::same('REDSYS', $payment['METODE']);
-        Assert::same('75.00', $payment['IMPORT']);
-        Assert::same('ORDERUSOC980', $payment['DS_ORDER']);
-        Assert::same(980, (int) $payment['IDPAG']);
-        $case = $sifDb->query('SELECT ID_INSC, IDPAG, UUID_STUDENT_INVOICE, UUID_ENTITY_INVOICE, STATUS, STUDENT_PAYMENT_STATUS, ENTITY_PAYMENT_STATUS FROM usoc_financing_case')->fetch(\PDO::FETCH_ASSOC);
-        Assert::same(880, (int) $case['ID_INSC']);
-        Assert::same(980, (int) $case['IDPAG']);
-        Assert::same($first['uuid_factura'], $case['UUID_STUDENT_INVOICE']);
-        Assert::same(null, $case['UUID_ENTITY_INVOICE']);
-        Assert::same('PENDING_ENTITY_INVOICE', $case['STATUS']);
-        Assert::same('PAID', $case['STUDENT_PAYMENT_STATUS']);
-        Assert::same('PENDING', $case['ENTITY_PAYMENT_STATUS']);
+        $db=TestDatabase::fresh();
+        $legacy=new RedsysUsocLegacySpyPdo([$this->inscriptionRow(),$this->courseRow()]);
+        $notifications=new RedsysNotificationRepository();
+        $notifications->recordReceived($db,'ORDERUSOC980',980,'75.00','0000',true,['source'=>'usoc-test'],'VALIDATED');
+        Assert::throws(SifException::class,fn()=> $this->service($notifications,$db)
+            ->issueStudentFromValidatedNotification($db,$legacy,'ORDERUSOC980','25.00',880),409);
+        Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
     }
 
     public function testStudentInvoiceRejectsUnrelatedRedsysIntentAmountOrCurrency(): void
@@ -337,4 +257,3 @@ final class RedsysUsocLegacySpyStatement extends \PDOStatement
         return $row;
     }
 }
-

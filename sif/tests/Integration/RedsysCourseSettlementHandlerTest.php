@@ -83,7 +83,7 @@ final class RedsysCourseSettlementHandlerTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
 
-        $this->notify($db, 'SETTLE7000002', '70.00');
+        $this->notify($db, 'SETTLE7000002', '70.00', '50.00');
         $second = $handler->issueFromIntentSnapshot($db, 'SETTLE7000002', $this->snapshot('70.00', '50.00'));
         Assert::same($invoice['uuid_factura'], $second['uuid_factura']);
         Assert::same('INVOICE_COLLECTION', $second['fiscal_payment_type']);
@@ -150,7 +150,7 @@ final class RedsysCourseSettlementHandlerTest
         Assert::same('INVOICE_COLLECTION', $first['fiscal_payment_type']);
         Assert::same($issued['uuid_factura'], $first['uuid_factura']);
 
-        $this->notify($db, 'DISCOUNT70002', '70.00');
+        $this->notify($db, 'DISCOUNT70002', '70.00', '50.00');
         $second = $handler->issueFromIntentSnapshot(
             $db, 'DISCOUNT70002', $this->snapshot('70.00', '50.00')
         );
@@ -170,7 +170,7 @@ final class RedsysCourseSettlementHandlerTest
         $first = $handler->issueFromIntentSnapshot($db, 'ADVANCE000001', $this->snapshot('50.00', '0.00'));
         Assert::same('ADVANCE', $first['fiscal_payment_type']);
 
-        $this->notify($db, 'ADVANCE000002', '70.00');
+        $this->notify($db, 'ADVANCE000002', '70.00', '50.00');
         $second = $handler->issueFromIntentSnapshot($db, 'ADVANCE000002', $this->snapshot('70.00', '50.00'));
         Assert::same('ADVANCE', $second['fiscal_payment_type']);
         Assert::notSame($first['uuid_factura'], $second['uuid_factura']);
@@ -191,13 +191,13 @@ final class RedsysCourseSettlementHandlerTest
         $db = TestDatabase::fresh();
         $handler = $this->handler($db);
 
-        $this->notify($db, 'LATEPAY000001', '50.00');
+        $this->notify($db, 'LATEPAY000001', '50.00', '0.00', '2026-01-01');
         $first = $handler->issueFromIntentSnapshot(
             $db, 'LATEPAY000001', $this->snapshot('50.00', '0.00', '2026-01-01')
         );
         Assert::same('INSTALLMENT_INVOICE', $first['fiscal_payment_type']);
 
-        $this->notify($db, 'LATEPAY000002', '70.00');
+        $this->notify($db, 'LATEPAY000002', '70.00', '50.00', '2026-01-01');
         $second = $handler->issueFromIntentSnapshot(
             $db, 'LATEPAY000002', $this->snapshot('70.00', '50.00', '2026-01-01')
         );
@@ -233,7 +233,7 @@ final class RedsysCourseSettlementHandlerTest
     {
         $db = TestDatabase::fresh();
         $handler = $this->handler($db);
-        $this->notify($db, 'OVERPAY000001', '50.00');
+        $this->notify($db, 'OVERPAY000001', '50.00', '110.00');
 
         Assert::throws(SifException::class, function () use ($handler, $db): void {
             $handler->issueFromIntentSnapshot($db, 'OVERPAY000001', $this->snapshot('50.00', '110.00'));
@@ -270,7 +270,7 @@ final class RedsysCourseSettlementHandlerTest
         );
     }
 
-    private function notify(\PDO $db, string $dsOrder, string $amount): void
+    private function notify(\PDO $db, string $dsOrder, string $amount, string $paidBefore='0.00', string $start='2027-01-01'): void
     {
         $stmt = $db->prepare(
             'INSERT INTO redsys_payment_intent (
@@ -280,10 +280,12 @@ final class RedsysCourseSettlementHandlerTest
         );
         $stmt->execute([
             (new UuidGenerator())->generate(), $dsOrder, 700, 'CURS', '410',
-            $amount, 'EUR', '1', json_encode($this->snapshot($amount, '0.00')), 'PENDING',
+            $amount, 'EUR', '1', json_encode($this->snapshot($amount, $paidBefore, $start)), 'PENDING',
         ]);
+        $parameters=base64_encode(json_encode(['Ds_Order'=>$dsOrder,'Ds_Date'=>'10%2F10%2F2026','Ds_Hour'=>'14%3A30']));
         (new RedsysNotificationRepository())->recordReceived(
-            $db, $dsOrder, 700, $amount, '0000', true, null, 'VALIDATED'
+            $db, $dsOrder, 700, $amount, '0000', true,
+            ['redsys'=>['merchant_parameters'=>$parameters],'payload_hash'=>hash('sha256',$parameters)], 'VALIDATED'
         );
     }
 

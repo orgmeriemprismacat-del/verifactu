@@ -64,6 +64,26 @@ final class ManualInstallmentPaymentServiceTest
         Assert::same('INSTALLMENT_PAYMENT', $allocationType);
     }
 
+    public function testLegacyProviderReferenceReplayPreservesOriginalPayment(): void
+    {
+        $db=TestDatabase::fresh();
+        $invoice=IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload(['emesa_abans_cobrament'=>1]));
+        $input=['amount'=>'40.00','movement_date'=>'2026-06-12','id_insc'=>10,'user'=>'adam'];
+        $payload=(new ManualInstallmentPaymentPayloadBuilder())->forExistingInvoice($invoice['uuid_factura'],$input);
+        $payload['provider_ref']='FRACCIO|ID_INSC:10|USUARI:adam';
+        $old=RegisterPaymentTest::paymentServiceFor($db)->registerPayment($payload);
+        $db->prepare('UPDATE payment_transaction SET PAYLOAD_HASH_VERSION=1,PAYLOAD_HASH=? WHERE UUID_PAYMENT=?')
+            ->execute([hash('sha256',json_encode($payload,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION)),$old['uuid_payment']]);
+        $retry=$this->service($db)->registerByUuid($db,$invoice['uuid_factura'],$input);
+        Assert::same($old['uuid_payment'],$retry['uuid_payment']);
+        Assert::same(true,$retry['idempotency_reused']);
+        Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        $input['amount']='41.00';$input['movement_date']='2026-06-20';
+        // A later legacy event never rewrites the first payment.
+        $second=$this->service($db)->registerByUuid($db,$invoice['uuid_factura'],$input);
+        Assert::notSame($old['uuid_payment'],$second['uuid_payment']);
+    }
+
     public function testRegistersTwoEqualInstallmentsWhenTheyHaveDifferentEventIdentifiers(): void
     {
         $db = TestDatabase::fresh();

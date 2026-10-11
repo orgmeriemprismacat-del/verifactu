@@ -6,6 +6,7 @@ namespace Prisma\Sif\Repository;
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\CourseCommercialReceiptScope;
+use Prisma\Sif\Service\ConfirmedReceiptInvoiceRoutingPolicy;
 
 /**
  * UC-023: guarded opt-in course fractional invoice coverage, not a payment ledger.
@@ -93,7 +94,7 @@ final class CommercialCourseInvoiceCoverageRepository
             || (int) ($notification['SIGNATURE_VALID'] ?? 0) !== 1
             || !preg_match('/^[0-9]{1,4}$/D', $response) || (int) $response >= 100
             || (int) ($notification['IDPAG'] ?? 0) !== (int) $idpag
-            || $this->cents($notification['IMPORT'] ?? null) !== $issued
+            || $this->cents($notification['IMPORT'] ?? null) !== $this->cents($payment['amount'] ?? null)
             || (int) ($relations[0]['idpag'] ?? 0) !== (int) $idpag
             || trim((string) ($relations[0]['ds_order'] ?? '')) !== $dsOrder) {
             throw SifException::conflict('Redsys callback is not a verified matching approved receipt');
@@ -199,6 +200,8 @@ final class CommercialCourseInvoiceCoverageRepository
         $actualStmt = $db->prepare(
             'SELECT r.UUID_FACTURA, f.TIPUS_FACTURA, f.TOTAL,
                     f.BILLING_NIF_CIF, f.ESTAT_FACTURA,
+                    (SELECT MIN(FISCAL_ORDER) FROM factura_registres fr
+                     WHERE fr.UUID_FACTURA = f.UUID_FACTURA) AS ISSUE_ORDER,
                     x.UUID_FACTURA_RECTIFICATIVA
              FROM fact_rels r
              INNER JOIN factura f ON f.UUID_FACTURA = r.UUID_FACTURA
@@ -213,6 +216,8 @@ final class CommercialCourseInvoiceCoverageRepository
             throw SifException::conflict('Cannot read existing course invoice relations');
         }
         $seenActual = [];
+        $routingCoverage = [];
+        $paidBefore = 0;
         foreach ($actual as $row) {
             $uuid = strtolower(trim((string) ($row['UUID_FACTURA'] ?? '')));
             if (isset($seenActual[$uuid])) {
@@ -227,6 +232,17 @@ final class CommercialCourseInvoiceCoverageRepository
                 || trim((string) $row['BILLING_NIF_CIF']) !== $billing) {
                 throw SifException::conflict('Historic course invoice needs manual fiscal reconciliation before another fraction');
             }
+            $paidStmt = $db->prepare("SELECT COALESCE(SUM(pa.IMPORT_ASSIGNAT),0)
+                FROM payment_allocation pa JOIN payment_transaction p ON p.UUID_PAYMENT=pa.UUID_PAYMENT
+                WHERE pa.UUID_FACTURA=? AND p.ESTAT='CONFIRMED' AND p.TIPUS_MOVIMENT IN ('CHARGE','COMPENSATION')");
+            $paidStmt->execute([$uuid]);
+            $paid = $this->cents((string) $paidStmt->fetchColumn());
+            $paidBefore += $paid;
+            $routingCoverage[] = [
+                'uuid_factura'=>$uuid, 'issue_order'=>(int) $row['ISSUE_ORDER'],
+                'covered_amount'=>(string) $row['TOTAL'], 'allocated_before'=>$this->money($paid),
+            ];
+
         }
         if (count($seenActual) !== count($covered)) {
             throw SifException::conflict('Coverage ledger contains invoices without canonical enrollment relation');
@@ -240,6 +256,17 @@ final class CommercialCourseInvoiceCoverageRepository
         }
         if ($totalCovered + $issued > $contractTotal) {
             throw SifException::conflict('New course installment would over-invoice the commercial obligation');
+        }
+
+        // Recompute under the source/invoice locks before numbering. A plan
+        // built before this transaction cannot silently survive another writer.
+        $plan = (new ConfirmedReceiptInvoiceRoutingPolicy())->plan(
+            $scope['contract_total'], $this->money($paidBefore),
+            (string) $payment['amount'], $routingCoverage, (int) $idpag, $dsOrder
+        );
+        if ($plan['new_invoice_amount'] !== $this->money($issued)
+            || $plan['invoice_allocations'] !== ($payload['course_receipt_existing_allocations'] ?? [])) {
+            throw SifException::conflict('Course receipt coverage changed before atomic issuance');
         }
 
         return [

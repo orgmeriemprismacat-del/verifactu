@@ -1359,3 +1359,41 @@ Font de desenvolupament: documentacio/01-arquitectura-i-context/DECISIO-FACTURAC
 **Traçabilitat:** [auditoria integrada](../../documentacio/04-casos-us/UC-023/2026-10-11-integracio-revisada-pr622-pr628-pr631.md); DEC-INT-FRAC-2026-10-11-01 continua PROPOSADA com a implementació tècnica pendent de verificació.
 
 **Lliurament:** DOCUMENTAT en aquesta branca; IMPLEMENTAT el tancament de les tres PR i les referències; VERIFICAT que són closed i merged=false. Proves de codi sense canvi: 73 comprovacions pures locals i lint de 51 fitxers. CI, MySQL i persistència mixta pendents; PENDENT VALIDACIÓ FISCAL. DESPLEGAT: no. #655 continua en esborrany, NO-GO de merge/activació.
+
+
+## 2026-10-11 — DEC-INT-FRAC-2026-10-11-03: completar els pendents tècnics de #655
+
+**Estat: ACORDADA quant a l'encàrrec de desenvolupament.** Responsable: Meriem.
+Font expressa: «ja pero fes el que queda pendent per fusionar 655», en aquesta
+sessió, el 2026-10-11. No aprova desplegament ni valida una interpretació fiscal.
+No substitueix DEC-FRAC-2026-10-11-01..06; actualitza el lliurament tècnic de
+DEC-INT-FRAC-2026-10-11-01. Els pendents descrits en les entrades anteriors
+corresponen a aquell moment, no a l'estat tècnic actual.
+
+**Problema i regla:** completar la persistència atòmica d'un rebut amb imports
+ja facturats i no facturats, provar el flux real normal/AP amb descompte,
+concurrència, rollback i recuperació post-commit, i comprovar CI. Un sol
+DS_ORDER crea un CHARGE; cada factura té assignació explícita, la part nova
+emet només l'import no cobert. La nova taula és additiva i conserva els
+vincles antics. La data d'una emissió nova prové de la transacció signada de
+Redsys, no de l'arribada del callback. Sense data fiable es bloqueja.
+
+**Àmbit i correccions de regressió:** UC-014/020/023, emissor de curs,
+pagaments i fons; AP no fraccionat conserva preu autoritatiu. Al canal manual,
+la referència sintètica diferencia els esdeveniments històrics i no oculta
+DS_ORDER/referència bancària. Les claus d'idempotència antigues i fingerprints
+v1 es conserven en replay. No s'activa nou fraccionament packs/grups/USOC.
+Alternatives descartades: facturar tot el rebut mixt, mantenir persistència
+singular, atribuir data de callback com a data bancària, retirar guards fiscals.
+
+**Traçabilitat:** [PR #655](https://github.com/orgmeriemprismacat-del/verifactu/pull/655),
+[auditoria i evidència](../../documentacio/04-casos-us/UC-023/2026-10-11-integracio-revisada-pr622-pr628-pr631.md),
+migració `2026_10_11_000003_course_receipt_invoice_allocations.sql`, runners
+`run-reviewed-course-receipts-mysql.php` i `run-reviewed-course-receipts-regression-mysql.php`.
+
+**Estats de lliurament:** DOCUMENTAT i IMPLEMENTAT en aquesta branca;
+PROVAT local PHP 8.3/MySQL 8.0.46: 15 proves d'integració i 176 regressions
+PASS, més 73 comprovacions pures PASS. VERIFICAT només aquest abast local;
+CI requereix un run vàlid del head final. DESPLEGAT: no.
+**PENDENT VALIDACIÓ FISCAL** i PRE/AEAT/hosting. No s'elimina conciliació
+històrica ni els guards de rectificacions, devolucions i intencions caducades.

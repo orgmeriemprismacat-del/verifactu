@@ -11,7 +11,50 @@ final class CourseEnrollmentFundAllocationService
     {
     }
 
-    public function allocate(
+    public function allocate(\PDO $db, string $dsOrder, array $snapshot, array $invoiceResult): array
+    {
+        $allocations = $invoiceResult['invoice_allocations'] ?? [[
+            'uuid_factura' => $invoiceResult['uuid_factura'] ?? '',
+            'amount' => $snapshot['payment']['amount'] ?? null,
+        ]];
+        if (!is_array($allocations) || $allocations === [] || count($allocations) > 100) {
+            throw SifException::validation('Missing or excessive course invoice allocations');
+        }
+        $sum = 0;
+        $seen = [];
+        foreach ($allocations as $row) {
+            $uuid = $row['uuid_factura'] ?? '';
+            if (!is_string($uuid) || $uuid === '' || isset($seen[$uuid])) {
+                throw SifException::conflict('Duplicate or invalid course fund target');
+            }
+            $seen[$uuid] = true;
+            $sum += $this->cents($row['amount'] ?? null);
+        }
+        if ($sum !== $this->cents($snapshot['payment']['amount'] ?? null)) {
+            throw SifException::conflict('Course fund assignments do not conserve the receipt');
+        }
+        $owned = !$db->inTransaction();
+        if ($owned) { $db->beginTransaction(); }
+        try {
+            $movements = [];
+            foreach ($allocations as $i => $row) {
+                $one = $invoiceResult;
+                $one['uuid_factura'] = $row['uuid_factura'];
+                $one['allocation_amount'] = $row['amount'];
+                $one['allocation_order'] = $i + 1;
+                $one['multiple_allocations'] = count($allocations) > 1;
+                $result = $this->allocateOne($db, $dsOrder, $snapshot, $one);
+                $movements = array_merge($movements, $result['movements']);
+            }
+            if ($owned) { $db->commit(); }
+            return ['count'=>count($movements), 'amount'=>$this->amount($sum), 'movements'=>$movements];
+        } catch (\Throwable $exception) {
+            if ($owned && $db->inTransaction()) { $db->rollBack(); }
+            throw $exception;
+        }
+    }
+
+    private function allocateOne(
         \PDO $db,
         string $dsOrder,
         array $snapshot,
@@ -43,7 +86,8 @@ final class CourseEnrollmentFundAllocationService
         if ($expectedAmount === null) {
             throw SifException::validation('Course fund allocation requires payment amount');
         }
-        $expectedCents = $this->cents($expectedAmount);
+        $receiptCents = $this->cents($expectedAmount);
+        $expectedCents = $this->cents($invoiceResult['allocation_amount'] ?? $expectedAmount);
         if ($expectedCents <= 0) {
             throw SifException::validation('Invalid course payment amount for allocation');
         }
@@ -57,7 +101,7 @@ final class CourseEnrollmentFundAllocationService
             $payment = $this->movements->lockPayment($db, $uuidPayment);
             if ((string) $payment['TIPUS_MOVIMENT'] !== 'CHARGE'
                 || (string) $payment['ESTAT'] !== 'CONFIRMED'
-                || $this->cents($payment['IMPORT']) !== $expectedCents
+                || $this->cents($payment['IMPORT']) !== $receiptCents
             ) {
                 throw SifException::conflict('Payment is not eligible for course enrollment allocation');
             }
@@ -136,8 +180,8 @@ final class CourseEnrollmentFundAllocationService
                         'FUND|CURS|ORDER:%s|INSC:%d',
                         $dsOrder,
                         $idInsc
-                    ),
-                    'order' => 1,
+                    ) . (!empty($invoiceResult['multiple_allocations']) ? '|INVOICE:' . $uuidFactura : ''),
+                    'order' => (int) ($invoiceResult['allocation_order'] ?? 1),
                     'uuid_payment' => $uuidPayment,
                     'uuid_factura' => $uuidFactura,
                     'invoice_line_id' => (int) $line['ID'],

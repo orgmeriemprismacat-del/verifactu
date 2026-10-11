@@ -41,7 +41,7 @@ final class LegacyCourseInvoicePayloadBuilderTest
         Assert::same('0.00', $payload['totals']['iva_import']);
 
         Assert::same('Curs Gestio emocional', $payload['lines'][0]['concept']);
-        Assert::same('Convocatoria 06 2026. Pagament fraccionat', $payload['lines'][0]['detail']);
+        Assert::same('Convocatoria 06 2026. Pagament fraccionat. Operació exempta d\'IVA segons l\'article 20.Uno.9 de la Llei 37/1992.', $payload['lines'][0]['detail']);
         Assert::same('1.00', $payload['lines'][0]['quantity']);
         Assert::same('120.00', $payload['lines'][0]['unit_price']);
         Assert::same('INSCRIPCIO', $payload['lines'][0]['source_type']);
@@ -112,7 +112,7 @@ final class LegacyCourseInvoicePayloadBuilderTest
             ->fetch(\PDO::FETCH_ASSOC);
 
         Assert::same('Curs Gestio emocional', $line['CONCEPTE']);
-        Assert::same('Convocatoria 06 2026. Pagament fraccionat', $line['DETALL']);
+        Assert::same('Convocatoria 06 2026. Pagament fraccionat. Operació exempta d\'IVA segons l\'article 20.Uno.9 de la Llei 37/1992.', $line['DETALL']);
         Assert::same('120.00', $line['TOTAL']);
         Assert::same('INSCRIPCIO', $line['SOURCE_TYPE']);
         Assert::same(300, (int) $line['SOURCE_ID']);
@@ -275,7 +275,7 @@ final class LegacyCourseInvoicePayloadBuilderTest
         $payload = $builder->build($snapshot);
 
         Assert::same(2027, $payload['year']);
-        Assert::same('Convocatoria 06 2025. Pagament fraccionat', $payload['lines'][0]['detail']);
+        Assert::same('Convocatoria 06 2025. Pagament fraccionat. Operació exempta d\'IVA segons l\'article 20.Uno.9 de la Llei 37/1992.', $payload['lines'][0]['detail']);
     }
 
     private function courseSnapshot(): array

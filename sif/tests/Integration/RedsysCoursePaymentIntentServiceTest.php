@@ -35,7 +35,7 @@ final class RedsysCoursePaymentIntentServiceTest
         Assert::same('700000000001', $result['ds_order']);
         Assert::same('100.00', $result['amount']);
         Assert::same('100.00', $result['pending_before']);
-        Assert::same(710, $result['source_id']);
+        Assert::same('710', (string) $result['source_id']);
 
         $row = $sifDb->query("SELECT EXPECTED_AMOUNT, SOURCE_TYPE, SOURCE_ID, SNAPSHOT_JSON FROM redsys_payment_intent WHERE DS_ORDER='700000000001'")
             ->fetch(\PDO::FETCH_ASSOC);

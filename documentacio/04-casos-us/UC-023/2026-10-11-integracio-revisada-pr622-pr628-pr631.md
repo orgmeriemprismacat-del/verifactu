@@ -1,7 +1,9 @@
 # Fraccionament: integració revisada de #622, #628 i #631
 
-Estat: desenvolupament en branca d'integració, **NO-GO**. Cap migració ni
-desplegament executat. No substitueix la qualificació E2E, fiscal o de hosting.
+Estat: implementació i proves locals completades en la branca de #655.
+Migracions aplicades únicament a MySQL 8 aïllat amb dades sintètiques.
+**Merge pendent de CI vàlida; PENDENT VALIDACIÓ FISCAL.** Sense desplegament.
+No substitueix la qualificació PRE/AEAT, fiscal o del hosting.
 
 ## Baseline i selecció
 
@@ -12,8 +14,8 @@ HEADs revisats: #622 `f3235200f9818ea86ff3ce9a8e7dacf1b6cd34ad`,
 
 S'ha fet una integració de tres vies dels fitxers canviats contra main,
 preservant els canvis de main posteriors als punts de partida de les PR.
-No equival a fusionar les PR originals. No tancar-les abans d'acreditar
-la correspondència dels canvis i la revisió d'aquesta branca.
+No equival a fusionar les PR originals. #622/#628/#631 es van tancar
+sense fusionar per decisió expressa DEC-INT-FRAC-2026-10-11-02.
 
 | Canvi | Decisió aplicada |
 |---|---|
@@ -62,51 +64,73 @@ installment_id, external_event_id i receipt_id. Cal llegir aquells apartats
 com a històric anterior a la correcció, no com a inventari del codi vigent.
 La clau antiga es conserva només per compatibilitat de reintents.
 
-## Bloquejos que NO s'han retirat
+## Pendents tècnics resolts en aquesta revisió
 
-1. **Rebut mixt o diverses factures obertes:** el planificador comú calcula
-   correctament les parts, però el worker bloqueja el cas abans d'emetre o
-   registrar res. La persistència atòmica i la migració dels vincles per
-   assignació encara no estan implementades ni provades. No activar-lo.
-2. **Històric fiscal no conciliat:** el repositori de cobertura bloqueja
-   factures antigues no representades al ledger. No es fa backfill automàtic.
-3. **Rectificatives, canvis, baixes, devolucions:** no s'infereix cobertura
-   efectiva ni saldo disponible a partir de la sola resta d'un REFUND.
-4. **Packs/grups/USOC finançat fraccionat:** aquesta integració no acredita
-   orquestració completa ni autoritza activació. El model d'afiliació i el
-   de finançament USOC s'han de justificar amb dades de servidor.
-5. **Data real del cobrament:** CREATED_AT de callback no prova la data de
-   liquidació externa. La qualificació ADVANCE/INSTALLMENT encara necessita
-   contracte de data fiable i prova de callback retardat.
-6. **Intencions denegades/caducades i regeneració d'IDPAG:** no retirar guards
-   sense un circuit explícit de reconciliació; el lock de saldo no converteix
-   aquestes situacions en nous rebuts vàlids.
-7. **Regressions de tots els canals:** executar suite MySQL i comprovar
-   compatibilitat de materialització de línies i descomptes, no només runners purs.
+- Un rebut mixt de 50 EUR assigna 30 EUR a una factura anterior i emet
+  només 20 EUR nous. Un únic CHARGE de 50 EUR cobreix totes les assignacions.
+  La ruta de diverses factures obertes també genera un únic pagament.
+- La migració additiva `2026_10_11_000003_course_receipt_invoice_allocations.sql`
+  crea `course_payment_fiscal_allocation`, amb import i qualificació per factura.
+  El vincle singular històric es conserva com a punter primari, no com a total
+  de la factura nova. No es modifica el hash d'una migració aplicada.
+- InvoiceService/PaymentService executen el hook de settlement abans del
+  commit: factura, pagament, assignacions, cobertura, vincles i fons són atòmics
+  en la ruta real CURS. El pla es recalcula sota locks abans de numerar.
+  Una fallada al ledger desfà també la part nova d'un rebut mixt.
+- El replay comprova totes les assignacions i la intenció congelada completa.
+  Una fallada posterior al commit es recupera des del rebut persistent i
+  reprèn els passos posteriors, sense duplicar factura ni pagament.
+- La data de transacció procedeix de Ds_Date/Ds_Hour del MerchantParameters
+  signat, vinculat al PAYLOAD_HASH verificat. Es llegeix en Europe/Madrid;
+  CREATED_AT no classifica una emissió nova. Sense data signada es bloqueja
+  l'emissió; les notificacions antigues només de cobrament conserven fallback
+  de data observada. Aquesta dada no afirma la data de liquidació bancària.
+  Referència primària de paràmetres:
+  https://pagosonline.redsys.es/desarrolladores-inicio/integrate-con-nosotros/parametros-de-entrada-y-salida/
+- El checkout AP sense fraccionament continua imposant el total autoritatiu;
+  el fraccionament explícit admet l'import parcial verificat. Les línies de
+  descompte són separades i es prorrategen sobre cobertura fiscal acumulada.
+- Correcció manual detectada per regressió: la referència sintètica diferencia
+  els rebuts de la clau històrica (data/import/inscripció/usuari) i no oculta
+  una referència bancària o DS_ORDER. Les claus d'idempotència es conserven;
+  el replay recupera el PROVIDER_REF antic i el seu ordre de payload v1.
 
-## Validació exigida
+## Límits conservats i gates externs
 
-- PHP lint dels fitxers canviats i runners purs a PHP 8.3.
-- Nou runner `run-reviewed-course-commercial-scope-pure.php`: model real
-  CURS_PAYMENT, 50+40, model CURS/AP, origen aliè, IDPAG aliè, import alterat,
-  precisió invàlida, snapshot absent, factura anterior pagada i pla mixt 30+20.
-- Workflow `reviewed-course-installment-integration.yml` afegit; no proclamar
-  PASS abans de recuperar-ne el resultat.
-- MySQL aïllat: checkout real → snapshot → callback signat → worker → factura
-  → pagament → ledger → replay, tant curs normal com AP.
-- Factura prèvia, descomptes, dos callbacks concurrents, fallada després de
-  commit i recuperació, cobertura històrica i rebuig de rebut mixt sense mutació.
-- PRE/AEAT/PDF/QR i validació del hosting abans d'activació pública.
+1. **CI:** els runs anteriors fallen sense passos ni runner assignat;
+   logs 404 BlobNotFound. No s'ha acreditat la causa i no es presenta com a
+   error del codi o de facturació del compte. Cal execució vàlida de la CI
+   sobre el nou head. Les proves locals no substitueixen aquest gate de merge.
+2. **Històric fiscal:** nova cobertura rebutjada si hi ha factures antigues
+   sense conciliació explícita al ledger. No es fa backfill automàtic.
+3. **Rectificatives, canvis, baixes, devolucions:** es mantenen els guards;
+   no s'infereix cobertura efectiva a partir de la sola resta d'un REFUND.
+4. **Packs/grups/USOC finançat fraccionat:** es proven regressions dels canals
+   existents, no una nova orquestració de fraccionament multipagador.
+   USOC sense preu total aprovat continua rebutjat abans d'emetre.
+5. **Intencions denegades/caducades i canvis d'IDPAG:** continuen exigint
+   reconciliació explícita; no es converteixen automàticament en rebuts nous.
+6. **Activació:** PRE/AEAT/PDF/QR, qualificació fiscal i hosting pendents.
+   Integrar desenvolupament no acredita GO de producció.
 
-Integrar aquesta branca com a canvi de desenvolupament no acredita cap GO.
-No aplicar les tres PR originals per separat ni desplegar-ne un paquet complet.
+## Validació local observada (PHP 8.3 / MySQL 8.0.46)
 
-## Resultat local observat
+| Ordre | Resultat | Abast |
+|---|---|---|
+| Set runners purs del workflow | 73 PASS / 0 FAIL | Polítiques, imports, cobertura, descomptes i USOC |
+| `php sif/tests/run-reviewed-course-receipts-mysql.php` | 15 PASS / 0 FAIL | Callback signat, cua i worker reals, curs normal 50+40, checkout AP amb brut 150/descompte 60/net 90, mixt 30+20, dues factures prèvies, rollback simple/mixt, recuperació després de commit, concurrència i corrupció de replay |
+| `php sif/tests/run-reviewed-course-receipts-regression-mysql.php` | 176 PASS / 0 FAIL | Emissió general, pagaments, materialització, cobertura, fons, intents, AP, manual, packs/grups, guards USOC, transaccions, identitat externa i límits d'auditoria |
 
-PHP 8.3: 73 comprovacions pures PASS, 0 FAIL. Aquests runners comproven
-polítiques i contractes; no acrediten persistència MySQL, concurrència,
-recuperació després de commit ni emissió PRE/AEAT.
+Els processos concurrents es connecten amb el lock d'inscripció retingut pel
+coordinador; es deixa passar els dos després. Es comprova un únic cobrament
+pel mateix DS_ORDER i el rebuig del segon cobrament quan excedeix el contracte.
+La recuperació post-commit passa per RedsysCallbackWorker: RETRY després de
+la fallada injectada, reintent amb la factura/pagament originals.
 
+MySQL efímer local, sense xarxa Redsys/AEAT ni dades reals. El workflow inclou
+servei MySQL 8 i els dos runners nous; aquests no equivalen a executar totes
+les suites del repositori. Syntax i whitespace es verifiquen separadament.
+No aplicar les tres PR originals per separat ni desplegar un paquet complet.
 
 ## Substitució aprovada de les PR originals
 
@@ -116,5 +140,7 @@ Les branques i l'historial es conserven. Decisió canònica:
 DEC-INT-FRAC-2026-10-11-02, al registre de decisions d'aquesta branca.
 
 Aquesta aprovació només concentra el treball d'integració a #655.
-No autoritza el merge ni el desplegament i no elimina els pendents de
-persistència mixta, MySQL, CI i validació fiscal/PRE.
+No autoritza desplegament. La instrucció posterior «fes el que queda pendent
+per fusionar 655» autoritza completar els pendents tècnics, registrat com
+DEC-INT-FRAC-2026-10-11-03. Persistència mixta i proves locals resoltes;
+CI i validació fiscal/PRE mantenen els seus estats separats.

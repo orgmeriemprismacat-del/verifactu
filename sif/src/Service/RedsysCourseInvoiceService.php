@@ -6,7 +6,7 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\LegacyCourseSnapshotRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
 
-final class RedsysCourseInvoiceService implements RedsysIntentHandler
+final class RedsysCourseInvoiceService implements RedsysCourseReceiptIssuer
 {
     public function __construct(
         private RedsysNotificationRepository $notifications,
@@ -30,7 +30,34 @@ final class RedsysCourseInvoiceService implements RedsysIntentHandler
 
     public function issueFromIntentSnapshot(\PDO $sifDb, string $dsOrder, array $snapshot): array
     {
-        $basePayload = $this->legacyPayloads->build($snapshot);
+        return $this->issueCourseReceipt($sifDb, $dsOrder, $snapshot,
+            (string) $snapshot['payment']['amount'], [], null);
+    }
+
+    public function resumeReceiptSettlement(\PDO $db,string $dsOrder,array $snapshot,array $result): array
+    {
+        return $this->afterCommittedCourseInvoice($db,$dsOrder,$snapshot,$result);
+    }
+
+    public function issueReceiptSettlement(
+        \PDO $db, string $dsOrder, array $snapshot, string $newInvoiceAmount,
+        array $existingInvoiceAllocations, callable $beforeCommit
+    ): array {
+        return $this->issueCourseReceipt($db, $dsOrder, $snapshot,
+            $newInvoiceAmount, $existingInvoiceAllocations, $beforeCommit);
+    }
+
+    private function issueCourseReceipt(
+        \PDO $sifDb, string $dsOrder, array $snapshot, string $newInvoiceAmount,
+        array $existingInvoiceAllocations, ?callable $beforeCommit
+    ): array {
+        $invoiceSnapshot = $snapshot;
+        $invoiceSnapshot['payment']['amount'] = $newInvoiceAmount;
+        // Discounts follow cumulative fiscal coverage, not money already
+        // collected: a mixed receipt invoices only the uncovered remainder.
+        $invoiceSnapshot['payment']['paid_before'] = $snapshot['payment']['covered_before']
+            ?? $snapshot['payment']['paid_before'] ?? '0.00';
+        $basePayload = $this->legacyPayloads->build($invoiceSnapshot);
         // For a receipt preceding a full invoice, the F1 document records
         // precisely the advance received, not the entire contract value.
         if (($snapshot['payment']['fiscal_treatment'] ?? '') === 'ADVANCE') {
@@ -46,19 +73,20 @@ final class RedsysCourseInvoiceService implements RedsysIntentHandler
         // against issuing a second fiscal invoice for the same operation.
         $contract = $snapshot['payment']['contract_total'] ?? null;
         $receipt = $snapshot['payment']['amount'] ?? null;
-        $isFraction = $contract !== null
-            && $this->exactCents($receipt) < $this->exactCents($contract);
+        $isFraction = $existingInvoiceAllocations !== [] || ($contract !== null
+            && $this->exactCents($newInvoiceAmount) < $this->exactCents($contract));
         if ($isFraction) {
             if (!method_exists($this->invoices, 'issueCourseInstallmentInvoice')) {
                 throw SifException::conflict(
                     'Partial course fiscal issuer is not integrated; merge and verify UC-023 first'
                 );
             }
-            $invoice = $this->invoices->issueCourseInstallmentInvoice($payload);
+            $invoice = $this->invoices->issueCourseInstallmentInvoice($payload, $beforeCommit, $existingInvoiceAllocations);
         } else {
-            $invoice = $this->invoices->issueInvoice($payload);
+            $invoice = $this->invoices->issueInvoice($payload, $beforeCommit);
         }
 
+        if ($beforeCommit !== null) { $invoice['fund_allocations'] = ['atomic_settlement'=>true]; }
         return $this->afterCommittedCourseInvoice($sifDb, $dsOrder, $snapshot, $invoice);
     }
 
@@ -104,7 +132,7 @@ final class RedsysCourseInvoiceService implements RedsysIntentHandler
         array $snapshot,
         array $invoiceResult
     ): array {
-        if ($this->fundAllocations !== null) {
+        if ($this->fundAllocations !== null && !isset($invoiceResult['fund_allocations'])) {
             $invoiceResult['fund_allocations'] = $this->fundAllocations->allocate(
                 $sifDb,
                 $dsOrder,

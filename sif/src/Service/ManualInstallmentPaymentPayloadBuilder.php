@@ -29,7 +29,7 @@ final class ManualInstallmentPaymentPayloadBuilder
             'source_channel' => 'INTRANET',
             'amount' => $amount,
             'movement_date' => $movementDate,
-            'provider_ref' => $this->providerRef($idInsc, $user, $operationId),
+            'provider_ref' => $this->providerRef($idInsc, $user, $operationId, $amount, $movementDate),
             'inscription_id' => $idInsc,
             'allocations' => [[
                 'uuid_factura' => $uuidFactura,
@@ -37,6 +37,10 @@ final class ManualInstallmentPaymentPayloadBuilder
                 'allocation_type' => $this->optionalString($input, ['allocation_type'], 'INSTALLMENT_PAYMENT'),
             ]],
         ];
+
+        // A bank reference or DS_ORDER identifies the actual receipt across channels.
+        // A synthetic provider reference must not hide that stronger identity.
+        if ($reference !== null || $dsOrder !== null) { unset($payload['provider_ref']); }
 
         foreach (['reference' => $reference, 'bank' => $bank, 'ds_order' => $dsOrder, 'notes' => $this->optionalString($input, ['notes', 'obs', 'observations'])] as $key => $value) {
             if ($value !== null) {
@@ -68,15 +72,15 @@ final class ManualInstallmentPaymentPayloadBuilder
             . '|USUARI:' . $this->keyPart($user);
     }
 
-    private function providerRef(int $idInsc, string $user, ?string $operationId): string
+    private function providerRef(int $idInsc, string $user, ?string $operationId, string $amount, string $date): string
     {
         if ($operationId !== null) {
             return 'FRACCIO|ID_INSC:' . $idInsc
                 . '|EVENT:' . $this->keyPart($operationId);
         }
 
-        return 'FRACCIO|ID_INSC:' . $idInsc
-            . '|USUARI:' . $this->keyPart($user);
+        return 'FRACCIO|LEGACY:' . substr(hash('sha256',
+            $this->idempotencyKey($idInsc,$amount,$date,$user)),0,40);
     }
 
     private function amount(mixed $value): string

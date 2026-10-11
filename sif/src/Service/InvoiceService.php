@@ -47,6 +47,9 @@ final class InvoiceService
 
     public function issueInvoice(array $payload, ?callable $beforeCommit = null): array
     {
+        if (isset($payload['course_receipt_existing_allocations'])) {
+            throw SifException::validation('Mixed course receipt requires the explicit course installment issuer');
+        }
         $payload = $this->validator->validate($payload);
 
         if ($this->requiresBeforePaymentCoverage($payload) && $this->beforePaymentCoverage === null) {
@@ -80,15 +83,18 @@ final class InvoiceService
 
     /**
      * Opt-in SIF-only path for one confirmed COURSE receipt requiring a new
-     * partial F1. Existing invoice and mixed-receipt allocations must use
-     * PaymentService; this method intentionally cannot invent a payment.
-     *
-     * No public checkout/API currently routes to this entry point.
+     * partial F1. The verified receipt may also collect existing invoices;
+     * its full charge, all allocations and fiscal coverage commit together.
+     * The course coverage repository recomputes the allocation plan under locks.
      */
     public function issueCourseInstallmentInvoice(
         array $payload,
-        ?callable $beforeCommit = null
+        ?callable $beforeCommit = null,
+        array $existingInvoiceAllocations = []
     ): array {
+        if ($existingInvoiceAllocations !== []) {
+            $payload['course_receipt_existing_allocations'] = $existingInvoiceAllocations;
+        }
         if ($this->courseInvoiceCoverage === null) {
             throw new \RuntimeException('Course installment coverage migration and repository are required');
         }
@@ -103,9 +109,10 @@ final class InvoiceService
             || !preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $payload['totals']['total'])
             || $this->exactMoneyCents($payment['amount'])
                 !== $this->exactMoneyCents($payload['totals']['total'])
+                    + $this->existingCourseAllocationCents($existingInvoiceAllocations)
             || trim((string) ($payment['ds_order'] ?? $payment['reference'] ?? '')) === '') {
             throw SifException::validation(
-                'Partial course invoice requires one verified real receipt equal to its exact invoice amount'
+                'Course receipt must equal new invoice plus existing invoice allocations'
             );
         }
         if ($this->paymentValidator === null || $this->payments === null) {
@@ -120,6 +127,25 @@ final class InvoiceService
             }
             return $this->reuseInvoiceAfterDuplicateKey($payload, $beforeCommit, true);
         }
+    }
+
+    private function existingCourseAllocationCents(array $allocations): int
+    {
+        $seen = [];
+        $sum = 0;
+        foreach ($allocations as $allocation) {
+            $uuid = $allocation['uuid_factura'] ?? null;
+            $amount = $allocation['amount'] ?? null;
+            if (!is_string($uuid) || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $uuid) !== 1
+                || isset($seen[$uuid]) || !is_string($amount)
+                || preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $amount) !== 1
+                || $this->exactMoneyCents($amount) <= 0) {
+                throw SifException::validation('Invalid existing invoice allocation for course receipt');
+            }
+            $seen[$uuid] = true;
+            $sum += $this->exactMoneyCents($amount);
+        }
+        return $sum;
     }
 
     private function exactMoneyCents(string $money): int
@@ -316,7 +342,19 @@ final class InvoiceService
         $payment = $payload['payment'];
         $firstRelation = $payload['relations'][0] ?? [];
 
-        return [
+        $allocations = $payload['course_receipt_existing_allocations'] ?? [];
+        foreach ($allocations as &$allocation) {
+            $allocation['allocation_type'] = 'INSTALLMENT_PAYMENT';
+        }
+        unset($allocation);
+        $allocations[] = [
+            'uuid_factura' => $uuidFactura,
+            'amount' => isset($payload['course_receipt_existing_allocations'])
+                ? $payload['totals']['total'] : ($payment['amount'] ?? $payload['totals']['total']),
+            'allocation_type' => $payment['allocation_type'] ?? 'INVOICE_PAYMENT',
+        ];
+
+        $result = [
             'idempotency_key' => $payment['idempotency_key'] ?? 'PAYMENT|' . $payload['idempotency_key'],
             'movement_type' => $payment['movement_type'] ?? 'CHARGE',
             'method' => $payment['method'] ?? $payload['source_channel'],
@@ -328,12 +366,12 @@ final class InvoiceService
             'idpag' => $payment['idpag'] ?? ($firstRelation['idpag'] ?? null),
             'reference' => $payment['reference'] ?? null,
             'notes' => $payment['notes'] ?? null,
-            'allocations' => [[
-                'uuid_factura' => $uuidFactura,
-                'amount' => $payment['amount'] ?? $payload['totals']['total'],
-                'allocation_type' => $payment['allocation_type'] ?? 'INVOICE_PAYMENT',
-            ]],
+            'allocations' => $allocations,
         ];
+        if (isset($payload['course_receipt_existing_allocations'])) {
+            $result['inscription_id'] = (int) ($firstRelation['source_id'] ?? 0);
+        }
+        return $result;
     }
 
     private function requiredInitialPaymentMovementDate(array $payment): string
@@ -647,27 +685,21 @@ final class InvoiceService
             );
         }
 
-        $allocations = $this->payments->findAllocationsForInvoice(
-            $db,
-            (string) $payment['UUID_PAYMENT'],
-            $uuidFactura,
-            true
-        );
-        $expectedAllocation = $paymentPayload['allocations'][0] ?? null;
-
-        if (count($allocations) !== 1 || !is_array($expectedAllocation)) {
-            throw SifException::conflict(
-                'Invoice retry initial payment allocation is missing or ambiguous'
-            );
-        }
-
-        $allocation = $allocations[0];
-        if (!$this->moneyEquals($allocation['IMPORT_ASSIGNAT'] ?? null, $expectedAllocation['amount'] ?? null)
-            || (string) ($allocation['TIPUS_ASSIGNACIO'] ?? '')
-                !== (string) ($expectedAllocation['allocation_type'] ?? '')) {
-            throw SifException::conflict(
-                'Invoice retry initial payment allocation no longer matches the original invoice'
-            );
+        $actual = $this->payments->findAllocations($db, (string) $payment['UUID_PAYMENT']);
+        $normalize = function (array $rows, bool $stored): array {
+            $result = [];
+            foreach ($rows as $row) {
+                $result[] = [
+                    (string) $row[$stored ? 'UUID_FACTURA' : 'uuid_factura'],
+                    $this->exactMoneyCents((string) $row[$stored ? 'IMPORT_ASSIGNAT' : 'amount']),
+                    (string) $row[$stored ? 'TIPUS_ASSIGNACIO' : 'allocation_type'],
+                ];
+            }
+            sort($result);
+            return $result;
+        };
+        if ($normalize($actual, true) !== $normalize($paymentPayload['allocations'], false)) {
+            throw SifException::conflict('Invoice retry receipt allocations differ from the original');
         }
     }
 

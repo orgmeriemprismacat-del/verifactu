@@ -83,7 +83,9 @@ final class PrismaStudentCourseCheckoutService
         }
 
         $price = $this->price($trustedPriceSnapshot, (string) $enrollment['A_PAGAR']);
-        $requestedAmount = trim((string) ($intentRequest['expected_amount'] ?? $price['net']));
+        $requestedAmount = empty($intentRequest['fractional'])
+            ? $price['net']
+            : trim((string) ($intentRequest['expected_amount'] ?? $price['net']));
         $priorLegacyAmount = trim((string) ($intentRequest['paid_before'] ?? '0.00'));
         $requestedCents = $this->moneyToCents($requestedAmount);
         $priorLegacyCents = $this->moneyToCents($priorLegacyAmount);

@@ -70,6 +70,13 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
             throw SifException::conflict('Redsys course settlement differs from the original intention');
         }
 
+        $frozen = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true);
+        if (!is_array($frozen)) {
+            throw SifException::conflict('Missing immutable Redsys course intention snapshot');
+        }
+        $identity = new PayloadIdempotencyValidator();
+        $identity->assertMatches($snapshot, $identity->calculateHash($frozen));
+
         $notification = $this->notifications->findByDsOrder($db, $dsOrder);
         if ($notification === null || (string) ($notification['STATUS'] ?? '') !== 'VALIDATED'
             || (int) ($notification['IDPAG'] ?? 0) !== $idpag
@@ -79,7 +86,7 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
             throw SifException::conflict('Redsys settlement does not match validated receipt');
         }
 
-        // Advisory lock covers multiple DS_ORDER callbacks for the same IDPAG.
+        // Advisory lock covers multiple DS_ORDER callbacks for the same enrollment.
         // Each payment/invoice service also takes its own database row locks.
         $lockName = 'SIF.CURS.' . substr(hash('sha256', (string) $idInsc), 0, 40);
         $lock = $db->prepare('SELECT GET_LOCK(?, 10)');
@@ -128,8 +135,11 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
                 'num_visible' => $receipt['NUM_VISIBLE'],
                 'uuid_payment' => $receipt['UUID_PAYMENT'],
                 'fiscal_payment_type' => $classification,
+                'invoice_allocations' => $receipt['invoice_allocations'],
             ];
-            return $this->complete($db, $dsOrder, $snapshot, $idInsc, $idpag, $amountCents, $contractCents, $result);
+            $result=$this->complete($db,$dsOrder,$snapshot,$idInsc,$idpag,$amountCents,$contractCents,$result);
+            return $this->invoiceHandler instanceof RedsysCourseReceiptIssuer
+                ? $this->invoiceHandler->resumeReceiptSettlement($db,$dsOrder,$snapshot,$result) : $result;
         }
 
         $confirmedCents = $this->confirmedForEnrollment($db, $idInsc);
@@ -142,55 +152,91 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
         }
 
         $priorAdvance = $this->hasPriorAdvance($db, $idInsc);
-        $invoice = $this->selectCollectibleInvoice($db, $idInsc, $idpag, $dsOrder, $amountCents, $contractCents, $confirmedCents);
-        if ($invoice !== null) {
+        $plan = $this->selectReceiptPlan($db, $idInsc, $idpag, $dsOrder, $amountCents, $contractCents, $confirmedCents);
+        $allocations = $plan['invoice_allocations'];
+        $newAmount = $plan['new_invoice_amount'];
+        $classification = $newAmount === null ? 'INVOICE_COLLECTION'
+            : ($this->receivedBeforeCourseStart($snapshot, $notification) ? 'ADVANCE'
+                : (($amountCents === $contractCents && !$priorAdvance && $allocations === [])
+                    ? 'FULL_PAYMENT_INVOICE' : 'INSTALLMENT_INVOICE'));
+        $completed = null;
+        $finish = function (\PDO $transaction, array $created) use (
+            $dsOrder, $snapshot, $idInsc, $idpag, $amountCents, $contractCents,
+            $classification, $allocations, $newAmount, &$completed
+        ): void {
+            $assigned = $allocations;
+            foreach ($assigned as &$row) { $row['fiscal_type'] = 'INVOICE_COLLECTION'; }
+            unset($row);
+            if ($newAmount !== null) {
+                $assigned[] = ['uuid_factura'=>$created['uuid_factura'],
+                    'amount'=>$newAmount, 'fiscal_type'=>$classification];
+            }
+            $created['fiscal_payment_type'] = $classification;
+            $created['invoice_allocations'] = $assigned;
+            $completed = $this->complete($transaction, $dsOrder, $snapshot,
+                $idInsc, $idpag, $amountCents, $contractCents, $created);
+        };
+        if ($newAmount === null) {
+            $representative = $plan['invoice_rows'][$allocations[0]['uuid_factura']];
             $payload = [
-                'idempotency_key' => 'PAYMENT|REDSYS|ORDER:' . $dsOrder,
-                'movement_type' => 'CHARGE',
-                'method' => 'REDSYS',
-                'source_channel' => 'REDSYS',
-                'amount' => $this->money($amountCents),
-                'movement_date' => (string) $notification['CREATED_AT'],
-                'provider_ref' => $dsOrder,
-                'ds_order' => $dsOrder,
-                'idpag' => $idpag,
-                'inscription_id' => $idInsc,
-                'allocations' => [[
-                    'uuid_factura' => (string) $invoice['UUID_FACTURA'],
-                    'amount' => $this->money($amountCents),
-                    'allocation_type' => 'INSTALLMENT_PAYMENT',
-                ]],
+                'idempotency_key'=>'PAYMENT|REDSYS|ORDER:' . $dsOrder,
+                'movement_type'=>'CHARGE', 'method'=>'REDSYS', 'source_channel'=>'REDSYS',
+                'amount'=>$this->money($amountCents), 'movement_date'=>(new ConfirmedRedsysReceiptDate())->fromNotification($notification)
+                    ?? (string) $notification['CREATED_AT'],
+                'provider_ref'=>$dsOrder, 'ds_order'=>$dsOrder, 'idpag'=>$idpag,
+                'inscription_id'=>$idInsc,
+                'allocations'=>array_map(static fn(array $row): array => $row +
+                    ['allocation_type'=>'INSTALLMENT_PAYMENT'], $allocations),
             ];
-            $created = $this->payments->registerPayment($payload);
-            $result = $created + [
-                'ok' => true,
-                'uuid_factura' => (string) $invoice['UUID_FACTURA'],
-                'num_visible' => (string) $invoice['NUM_VISIBLE'],
-                'fiscal_payment_type' => 'INVOICE_COLLECTION',
-            ];
+            $this->payments->registerPayment($payload, function (\PDO $transaction, array $command, array $created)
+                use ($finish, $representative): void {
+                $finish($transaction, $created + ['uuid_factura'=>$representative['UUID_FACTURA'],
+                    'num_visible'=>$representative['NUM_VISIBLE']]);
+            });
         } else {
-            // Every confirmed and *uncovered* receipt gets its own fiscal invoice.
-            // Classify as an advance only when a reliable course start date
-            // proves that the receipt preceded the service; academic status
-            // never creates an invoice for amounts that have not been received.
-            $isBeforeStart = $this->receivedBeforeCourseStart($snapshot, $notification);
-            $classification = $isBeforeStart
-                ? 'ADVANCE'
-                : (($amountCents === $contractCents && !$priorAdvance)
-                    ? 'FULL_PAYMENT_INVOICE' : 'INSTALLMENT_INVOICE');
             $invoiceSnapshot = $snapshot;
-            // Price freeze is on the full commercial obligation; the invoice
-            // amounts (base and discount) apply only to this receipt.
             $invoiceSnapshot['payment']['paid_before'] = $this->money($confirmedCents);
+            $invoiceSnapshot['payment']['covered_before'] = $plan['existing_coverage_total'];
             $invoiceSnapshot['payment']['fiscal_treatment'] = $classification;
-            $result = $this->invoiceHandler->issueFromIntentSnapshot($db, $dsOrder, $invoiceSnapshot);
-            $result['fiscal_payment_type'] = $classification;
+            if ($this->invoiceHandler instanceof RedsysCourseReceiptIssuer) {
+                $issued = $this->invoiceHandler->issueReceiptSettlement($db, $dsOrder,
+                    $invoiceSnapshot, $newAmount, $allocations, $finish);
+                if ($completed !== null) { $completed += $issued; }
+            } else {
+                if ($allocations !== []) {
+                    throw SifException::conflict('Course issuer cannot atomically settle a mixed receipt');
+                }
+                // Compatibility for older custom issuers; production uses the
+                // receipt issuer above and commits all settlement records together.
+                $issued = $this->invoiceHandler->issueFromIntentSnapshot($db, $dsOrder, $invoiceSnapshot);
+                $finish($db, $issued);
+            }
         }
-
-        return $this->complete($db, $dsOrder, $snapshot, $idInsc, $idpag, $amountCents, $contractCents, $result);
+        if ($completed === null) {
+            throw SifException::conflict('Course settlement callback was not executed');
+        }
+        return $completed;
     }
 
+
     private function complete(
+        \PDO $db, string $dsOrder, array $snapshot, int $idInsc, int $idpag,
+        int $amountCents, int $contractCents, array $result
+    ): array {
+        $owned = !$db->inTransaction();
+        if ($owned) { $db->beginTransaction(); }
+        try {
+            $completed = $this->completeInTransaction($db, $dsOrder, $snapshot,
+                $idInsc, $idpag, $amountCents, $contractCents, $result);
+            if ($owned) { $db->commit(); }
+            return $completed;
+        } catch (\Throwable $exception) {
+            if ($owned && $db->inTransaction()) { $db->rollBack(); }
+            throw $exception;
+        }
+    }
+
+    private function completeInTransaction(
         \PDO $db,
         string $dsOrder,
         array $snapshot,
@@ -212,8 +258,16 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
         $this->recordFiscalLink($db, $dsOrder, $idInsc, $idpag, $uuidFactura, $uuidPayment,
             $amountCents, $contractCents, $classification);
 
-        // The ledger is idempotent per DS_ORDER + enrolment and is retried
-        // independently of the committed bank receipt.
+        $assignments = $result['invoice_allocations'] ?? [[
+            'uuid_factura'=>$uuidFactura, 'amount'=>$this->money($amountCents), 'fiscal_type'=>$classification,
+        ]];
+        usort($assignments, static fn(array $a,array $b): int => $a['uuid_factura'] <=> $b['uuid_factura']);
+        $this->recordFiscalAllocations($db, $dsOrder, $assignments, $uuidFactura, $classification, $amountCents);
+        $result['invoice_allocations'] = $assignments;
+        $result['settlement_type'] = count($assignments)>1 ? 'MULTI_INVOICE_RECEIPT' : $classification;
+
+        // The ledger is idempotent per receipt and invoice assignment, and
+        // commits atomically with the payment and fiscal receipt links.
         $result['fund_allocations'] = $this->funds->allocate($db, $dsOrder, $snapshot, $result);
         $this->linkCommercialPaymentEvent($db, $dsOrder, $snapshot, $uuidFactura, $idInsc,
             $classification === 'INVOICE_COLLECTION');
@@ -281,7 +335,7 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
         }
     }
 
-    private function selectCollectibleInvoice(\PDO $db, int $idInsc, int $idpag, string $dsOrder, int $amountCents, int $contractCents, int $confirmedCents): ?array
+    private function selectReceiptPlan(\PDO $db, int $idInsc, int $idpag, string $dsOrder, int $amountCents, int $contractCents, int $confirmedCents): array
     {
         $stmt = $db->prepare(
             "SELECT DISTINCT f.UUID_FACTURA, f.NUM_VISIBLE, f.TOTAL, f.TIPUS_SERIE,
@@ -371,38 +425,48 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
             $this->money($contractCents), $this->money($confirmedCents),
             $this->money($amountCents), $coverage, $idpag, $dsOrder
         );
-        $allocations = $plan['invoice_allocations'];
-        // The policy correctly detects mixed coverage. Until atomic multi-
-        // invoice persistence and fiscal links are verified, refuse BEFORE
-        // any new fiscal or economic record. Never invoice the whole receipt.
-        if (count($allocations) > 1
-            || ($allocations !== [] && $plan['new_invoice_amount'] !== null)) {
-            throw SifException::conflict('Mixed course receipt requires atomic multi-invoice settlement; no records issued');
-        }
-        return $allocations === [] ? null
-            : $invoiceByUuid[$allocations[0]['uuid_factura']];
+        $plan['invoice_rows'] = $invoiceByUuid;
+        return $plan;
     }
 
     private function receiptForOrder(\PDO $db, string $dsOrder, int $idInsc): ?array
     {
-        $stmt = $db->prepare(
-            "SELECT DISTINCT pt.UUID_PAYMENT, pt.IDPAG, pt.IMPORT, pt.TIPUS_MOVIMENT, pt.METODE,
-                    pt.ESTAT, pa.IMPORT_ASSIGNAT, pa.UUID_FACTURA, f.NUM_VISIBLE
-             FROM payment_transaction pt
-             JOIN payment_allocation pa ON pa.UUID_PAYMENT = pt.UUID_PAYMENT
-             JOIN factura f ON f.UUID_FACTURA = pa.UUID_FACTURA
-             JOIN fact_rels rel ON rel.UUID_FACTURA = f.UUID_FACTURA
-               AND rel.SOURCE_TYPE = 'INSCRIPCIO'
-               AND rel.SOURCE_ID = ?
-               AND rel.RELATION_TYPE = 'ORIGIN'
-             WHERE pt.DS_ORDER = ?"
-        );
-        $stmt->execute([$idInsc, $dsOrder]);
+        $stmt = $db->prepare("SELECT pt.*, pa.IMPORT_ASSIGNAT, pa.UUID_FACTURA, f.NUM_VISIBLE,
+            EXISTS(SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=pa.UUID_FACTURA
+                AND r.SOURCE_TYPE='INSCRIPCIO' AND r.SOURCE_ID=? AND r.RELATION_TYPE='ORIGIN') AS OWNED
+            FROM payment_transaction pt JOIN payment_allocation pa ON pa.UUID_PAYMENT=pt.UUID_PAYMENT
+            JOIN factura f ON f.UUID_FACTURA=pa.UUID_FACTURA
+            WHERE pt.DS_ORDER=? ORDER BY pa.UUID_FACTURA");
+        $stmt->execute([$idInsc,$dsOrder]);
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-        if (count($rows) > 1) {
-            throw SifException::conflict('Course DS_ORDER has multiple invoice allocations');
+        if ($rows === []) { return null; }
+        $receipt = $rows[0];
+        $sum = 0;
+        $seen = [];
+        $allocations = [];
+        foreach ($rows as $row) {
+            if ($row['UUID_PAYMENT'] !== $receipt['UUID_PAYMENT'] || !(int) $row['OWNED']
+                || isset($seen[$row['UUID_FACTURA']])) {
+                throw SifException::conflict('Course receipt contains unrelated or duplicate invoice assignments');
+            }
+            $seen[$row['UUID_FACTURA']] = true;
+            $sum += $this->cents($row['IMPORT_ASSIGNAT']);
+            $allocations[] = ['uuid_factura'=>$row['UUID_FACTURA'], 'amount'=>$row['IMPORT_ASSIGNAT']];
         }
-        return $rows[0] ?? null;
+        $header = $db->prepare('SELECT UUID_FACTURA FROM course_payment_fiscal_link WHERE DS_ORDER=?');
+        $header->execute([$dsOrder]);
+        $primary = $header->fetchColumn();
+        if ($primary !== false) {
+            if (!isset($seen[$primary])) { throw SifException::conflict('Receipt header has a foreign invoice'); }
+            foreach ($rows as $row) {
+                if ($row['UUID_FACTURA'] === $primary) {
+                    $receipt['UUID_FACTURA']=$primary; $receipt['NUM_VISIBLE']=$row['NUM_VISIBLE'];
+                }
+            }
+        }
+        $receipt['IMPORT_ASSIGNAT']=$this->money($sum);
+        $receipt['invoice_allocations']=$allocations;
+        return $receipt;
     }
 
     private function confirmedForEnrollment(\PDO $db, int $idInsc): int
@@ -452,15 +516,18 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
     private function receivedBeforeCourseStart(array $snapshot, array $notification): bool
     {
         $rawStart = trim((string) ($snapshot['course']['DATAI'] ?? ''));
-        $rawReceipt = trim((string) ($notification['CREATED_AT'] ?? ''));
+        $rawReceipt = (new ConfirmedRedsysReceiptDate())->fromNotification($notification);
+        if ($rawReceipt === null) {
+            throw SifException::conflict('Signed provider transaction date is required before course invoice issuance');
+        }
         if (preg_match('/^(\d{4}-\d{2}-\d{2})(?:\s|$)/D', $rawStart, $match) !== 1
             || preg_match('/^\d{4}-\d{2}-\d{2}(?:\s|$)/D', $rawReceipt) !== 1
         ) {
-            return false;
+            throw SifException::conflict('Reliable frozen course start date is required for receipt timing');
         }
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $match[1]);
         if ($date === false || $date->format('Y-m-d') !== $match[1]) {
-            return false;
+            throw SifException::conflict('Invalid frozen course start date');
         }
 
         return substr($rawReceipt, 0, 10) < $match[1];
@@ -551,6 +618,34 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
             }
             throw $exception;
         }
+    }
+
+    private function recordFiscalAllocations(
+        \PDO $db, string $dsOrder, array $rows, string $primary, string $classification, int $total
+    ): void {
+        $sum = 0;
+        $expected = [];
+        foreach ($rows as $row) {
+            $sum += $this->cents($row['amount']);
+            $expected[$row['uuid_factura']] = [$this->money($this->cents($row['amount'])),
+                $row['fiscal_type'] ?? ($row['uuid_factura']===$primary ? $classification : 'INVOICE_COLLECTION')];
+        }
+        if ($sum !== $total || count($expected)!==count($rows)) {
+            throw SifException::conflict('Fiscal receipt assignments do not conserve the receipt');
+        }
+        $stmt = $db->prepare('SELECT UUID_FACTURA,IMPORT_ASSIGNAT,FISCAL_TYPE
+            FROM course_payment_fiscal_allocation WHERE DS_ORDER=? ORDER BY UUID_FACTURA FOR UPDATE');
+        $stmt->execute([$dsOrder]);
+        $existing = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if ($existing !== []) {
+            $actual=[];
+            foreach($existing as $row) { $actual[$row['UUID_FACTURA']]=[$row['IMPORT_ASSIGNAT'],$row['FISCAL_TYPE']]; }
+            if ($actual !== $expected) { throw SifException::conflict('Fiscal receipt allocation replay differs'); }
+            return;
+        }
+        $insert=$db->prepare('INSERT INTO course_payment_fiscal_allocation
+            (DS_ORDER,UUID_FACTURA,IMPORT_ASSIGNAT,FISCAL_TYPE) VALUES (?,?,?,?)');
+        foreach($expected as $uuid=>$row) { $insert->execute([$dsOrder,$uuid,$row[0],$row[1]]); }
     }
 
     private function positiveId(mixed $value, string $label): int

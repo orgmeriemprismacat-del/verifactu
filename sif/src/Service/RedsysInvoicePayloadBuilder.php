@@ -127,7 +127,8 @@ final class RedsysInvoicePayloadBuilder
             'method' => 'REDSYS',
             'source_channel' => 'REDSYS',
             'amount' => $amount,
-            'movement_date' => (string) $notification['CREATED_AT'],
+            'movement_date' => (new ConfirmedRedsysReceiptDate())->fromNotification($notification)
+                ?? (string) $notification['CREATED_AT'],
             'provider_ref' => $dsOrder,
             'ds_order' => $dsOrder,
             'idpag' => $idpag,
