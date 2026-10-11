@@ -277,6 +277,64 @@ final class AeatEvidenceReconciliationServiceTest
         }
     }
 
+    public function testRejectsEvidenceWhenOnlyTheEndpointDiffersFromTheLedger(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->issue($db, 'AEAT|EVIDENCE|ENDPOINT|ONLY-MISMATCH');
+
+        $queue = $db->query('SELECT * FROM fiscal_queue LIMIT 1')->fetch(\PDO::FETCH_ASSOC);
+        $recordId = (int) $db->query('SELECT ID FROM factura_registres LIMIT 1')->fetchColumn();
+        $payload = json_decode((string) $queue['PAYLOAD_JSON'], true);
+        $requestXml = (new XmlCodec())->request($payload['aeat']);
+        $responseXml = AeatFixtures::response($payload['aeat'], 'Correcto');
+        $attemptUuid = 'cececece-aaaa-4bbb-8ccc-111111111111';
+        [$dir, $evidenceId] = $this->createEvidence(
+            $requestXml,
+            $responseXml,
+            $attemptUuid,
+            (string) $queue['UUID_FACTURA'],
+            (int) $payload['fiscal_order'],
+            200,
+            ['endpoint' => SoapTransport::PRODUCTION_ENDPOINT]
+        );
+
+        try {
+            $db->exec("UPDATE fiscal_queue SET STATUS = 'REVIEW'");
+            $db->prepare(
+                "INSERT INTO aeat_submission_attempt
+                 (UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO,
+                  ENVIRONMENT, ENDPOINT_CODE, REQUEST_HASH, EVIDENCE_ID,
+                  EVIDENCE_RESPONSE_SHA256, EVIDENCE_HTTP_STATUS, STATUS,
+                  STARTED_AT, FINISHED_AT)
+                 VALUES (?, ?, ?, 1, 'preproduction', 'AEAT_WORKER', ?, ?, ?, 200,
+                         'UNCERTAIN', NOW(6), NOW(6))"
+            )->execute([
+                $attemptUuid,
+                $recordId,
+                (int) $queue['ID'],
+                hash('sha256', $requestXml),
+                $evidenceId,
+                hash('sha256', $responseXml),
+            ]);
+
+            Assert::throws(
+                SifException::class,
+                fn () => (new AeatEvidenceReconciliationService(
+                    new TransactionRunner($db),
+                    new FiscalQueueRepository(),
+                    new IncidentRepository(),
+                    new AeatSubmissionAttemptRepository(),
+                    $dir
+                ))->reconcile((int) $queue['ID'], $attemptUuid, 'tester'),
+                409
+            );
+            Assert::same('REVIEW', $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
+            Assert::same('UNCERTAIN', $db->query('SELECT STATUS FROM aeat_submission_attempt')->fetchColumn());
+        } finally {
+            $this->removeEvidence($dir, $evidenceId);
+        }
+    }
+
     public function testRejectsEvidenceWhenAttemptChannelIsNotAeatWorker(): void
     {
         $db = TestDatabase::fresh();
