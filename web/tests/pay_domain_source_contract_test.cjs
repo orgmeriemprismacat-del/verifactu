@@ -20,6 +20,9 @@ const supported = walk(support);
 assert.equal(supported.length,78);
 assert.ok(supported.every(f => f.endsWith('.php')));
 assert.ok(fs.existsSync(path.join(support,'PayPackEditionSummary.php')));
+assert.ok(preflight.includes("'PayPackEditionSummary.php'"), 'preflight must include canonical pack summary');
+assert.ok(!preflight.includes("'EdicioPack.php'"), 'preflight must not require legacy editorial model');
+
 assert.ok(!fs.existsSync(path.join(support,'EdicioPack.php')));
 assert.ok(!fs.existsSync(path.join(support,'Info.php')));
 assert.ok(fs.existsSync(path.join(repo,'web/legacy-content/EdicioPack.php')));
