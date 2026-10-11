@@ -374,13 +374,15 @@ final class UsocCancellationExecutionServiceTest
     {
         [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
 
-        // Corrupt the entity's visible invoice number relative to its
-        // immutable AEAT ALTA. Both previews now run before the first R, so
-        // student fiscal/economic effects must remain untouched.
+        // This intentionally produces a taxable original WITHOUT a normalized
+        // taxable rectification block. UC-074 can classify the human cause,
+        // but UC-005 must still reject the unsupported fiscal payload.
+        // Build the approval AFTER this isolated test mutation so the
+        // source-fingerprint gate is not the reason for the rejection.
         $stmt = $db->prepare(
-            'UPDATE factura SET NUM_VISIBLE = ? WHERE UUID_FACTURA = ?'
+            'UPDATE factura SET IVA_REGIM = ? WHERE UUID_FACTURA = ?'
         );
-        $stmt->execute(['A2026/INCORRECTE', $entity['uuid_factura']]);
+        $stmt->execute(['GENERAL', $entity['uuid_factura']]);
         $input = $this->approvedExecutionInput(
             $db, $student, $entity, 'uc013-second-payer-fiscal-failure'
         );
