@@ -71,7 +71,7 @@ final class DashboardNotificationService
     }
 
     /** Only signed trusted publishers with a dedicated role may project events. */
-    public function publish(array $actor, array $input): array
+    public function publish(array $actor, array $input, bool $allowDuplicateRetry = true): array
     {
         $this->authorization->assertAllowed($actor, $this->publishRoles);
         $fields = [
@@ -111,6 +111,9 @@ final class DashboardNotificationService
             }
             if ($type === 'ROLE') {
                 $key = strtoupper($key);
+                if (preg_match('/^[A-Z0-9_:-]+$/D', $key) !== 1 || strlen($key) > 80) {
+                    throw SifException::validation('Invalid target role');
+                }
             }
             if ($type === 'ALL' && ($key !== '*' || $resourceType !== null)) {
                 throw SifException::validation('ALL cannot refer to a sensitive resource');
@@ -180,6 +183,12 @@ final class DashboardNotificationService
         } catch (\Throwable $e) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
+            }
+            // Concurrent publishers may both miss the original row. A unique
+            // EVENT_KEY race is retried once; the second pass compares payloads.
+            if ($allowDuplicateRetry && $e instanceof \PDOException
+                && (int) ($e->errorInfo[1] ?? 0) === 1062) {
+                return $this->publish($actor, $input, false);
             }
             throw $e;
         }
