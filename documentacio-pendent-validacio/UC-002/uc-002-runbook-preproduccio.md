@@ -45,6 +45,14 @@ Resultat exigible:
 
 No continuar si falla qualsevol control d’HMAC, rols, esquema, claim de rebut extern, auditoria o `enrollment_fund_movement`.
 
+El preflight ha de confirmar específicament que són **índexs únics
+d'una sola columna** i no només parts d'un índex compost:
+`payment_transaction.IDEMPOTENCY_KEY`,
+`payment_external_receipt_claim.RECEIPT_KEY` i
+`enrollment_fund_movement.IDEMPOTENCY_KEY`. Cal mantenir també la
+restricció d'unicitat tipus+valor de rebut extern.
+
+
 ## 3. Preparació de dades de prova
 
 Preparar almenys:
@@ -368,6 +376,39 @@ Esperat:
 - cap mutació econòmica;
 - cap event funcional de pagament, perquè no existeix actor autenticat fiable;
 - la petició queda fora del ledger de negoci per política explícita.
+
+## 18A. Verificació d'identitats i concurrència real
+
+La verificació es pot seleccionar pel pagament, referència bancària,
+identificador de proveïdor o ordre Redsys (sense executar cap cobrament):
+
+```bash
+php sif/scripts/verify-uc002-payment-evidence.php --reference=UC002-TRF-A-001
+php sif/scripts/verify-uc002-payment-evidence.php --provider-ref=PSP-TEST-01
+```
+
+`all_external_receipt_identifiers_claimed=true` és obligatori quan existeixin
+`DS_ORDER`, `PROVIDER_REF` o `REFERENCIA_BANCARIA`: **no** n'hi ha prou amb
+una única claim si el pagament informa diversos identificadors. També
+s'exigeix `fund_attribution_present_when_required` als cobraments
+**parcials** d'una factura d'inscripció; el verificador reutilitza
+`invoiceHasEnrollmentCoverage` (línies i relacions d'origen).
+
+La suite `php sif/tests/run-tests.php` incorpora ara:
+
+- `Uc002LedgerAtomicityTest`: alta, retry, reutilització de referència,
+  reatribució conflictiva i rollback de cobrament, claim i ledger;
+- `Uc002ConcurrentPaymentIdentityTest`: **dues connexions físiques MySQL**
+  sobre `sif_test*`. La primera reté sense `COMMIT` un cobrament i
+  l'atribució; la segona troba contenció amb `innodb_lock_wait_timeout=1`,
+  i després del `COMMIT` ha de reutilitzar el mateix `UUID_PAYMENT`
+  sense segon `EXTERNAL_ALLOCATION`. Inclou mateixa clau d'idempotència
+  i referència bancària igual amb claus diferents.
+
+**Cap d'aquestes proves s'ha acreditat com a PASS.** No executar el
+runner destructiu ni les migracions sobre `factures`, `sif_pre` ni altres
+BD: `TestDatabase` exigeix `SIF_ENV=test`, servidor local i base
+`sif_test*`. Qualsevol bloqueig o regressió és **NO-GO**.
 
 ## 19. Evidència a conservar
 
