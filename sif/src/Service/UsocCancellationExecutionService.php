@@ -122,6 +122,31 @@ final class UsocCancellationExecutionService
             );
         }
 
+        // Validate both UC-005 previews BEFORE any irreversible rectification.
+        // Otherwise a malformed entity invoice can fail its preview after
+        // the student's first R has already been committed. The previews
+        // append audit evidence but never issue or modify a fiscal invoice.
+        $fiscalPreviews = [];
+        foreach (['student', 'entity'] as $role) {
+            if (!isset($fiscalActors[$role])) {
+                continue;
+            }
+            $preview = $this->fiscalBridge->preview(
+                $fiscalActors[$role],
+                (string) $this->payerPlan($plan, $role)['invoice_uuid'],
+                $approvedFiscal[$role],
+                $requestId,
+                $role
+            );
+            $fingerprint = strtolower(trim((string) ($preview['fingerprint'] ?? '')));
+            if (preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1) {
+                throw SifException::conflict(
+                    'UC-005 ' . $role . ' preview did not produce a fiscal fingerprint'
+                );
+            }
+            $fiscalPreviews[$role] = $fingerprint;
+        }
+
         // Reconcile AND check both payer-specific source lots before the first
         // fiscal invoice is issued. The UC-006 transactional writer still
         // enforces same-invoice provenance at refund time (PR #545).
@@ -194,7 +219,8 @@ final class UsocCancellationExecutionService
                     $request[$role],
                     $payerResults[$role],
                     $approvedFiscal[$role] ?? null,
-                    $fiscalActors[$role] ?? null
+                    $fiscalActors[$role] ?? null,
+                    $fiscalPreviews[$role] ?? null
                 );
                 $payerResults[$role] = array_merge($payerResults[$role], $completed);
             }
@@ -301,7 +327,8 @@ final class UsocCancellationExecutionService
         array $decision,
         array &$progress,
         ?array $fiscalApproval,
-        ?array $fiscalActor
+        ?array $fiscalActor,
+        ?string $approvedPreviewFingerprint
     ): array {
         $invoiceUuid = trim((string) ($plan['invoice_uuid'] ?? ''));
         $rectification = null;
@@ -316,7 +343,7 @@ final class UsocCancellationExecutionService
             'phase' => 'STARTED',
             'uc74_decision_event_uuid' => $fiscalApproval['classification']['decision_event_uuid'] ?? null,
             'fiscal_invoice_type' => $fiscalApproval['classification']['invoice_type'] ?? null,
-            'uc005_preview_fingerprint' => null,
+            'uc005_preview_fingerprint' => $approvedPreviewFingerprint,
             'fiscal_policy_version' => $fiscalApproval['classification']['policy_version'] ?? null,
         ];
 
@@ -326,23 +353,10 @@ final class UsocCancellationExecutionService
             if ($this->fiscalBridge === null || $fiscalApproval === null || $fiscalActor === null) {
                 throw SifException::forbidden('USOC rectification requires authorized UC-005 command');
             }
-            $progress['phase'] = 'FISCAL_PREVIEW_REQUESTED';
-            $this->checkpoint($db, $requestId, $role, $progress);
-            $preview = $this->fiscalBridge->preview(
-                $fiscalActor,
-                $invoiceUuid,
-                $fiscalApproval,
-                $requestId,
-                $role
-            );
-            $fingerprint = trim((string) ($preview['fingerprint'] ?? ''));
+            $fingerprint = trim((string) $approvedPreviewFingerprint);
             if (preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1) {
-                throw SifException::conflict('UC-005 fiscal preview has no valid fingerprint');
+                throw SifException::conflict('Missing prevalidated UC-005 fiscal preview fingerprint');
             }
-            $progress['uc005_preview_fingerprint'] = $fingerprint;
-            $progress['phase'] = 'FISCAL_PREVIEWED';
-            $this->checkpoint($db, $requestId, $role, $progress);
-
             $progress['phase'] = 'FISCAL_REQUESTED';
             $this->checkpoint($db, $requestId, $role, $progress);
             $rectification = $this->fiscalBridge->confirm(
