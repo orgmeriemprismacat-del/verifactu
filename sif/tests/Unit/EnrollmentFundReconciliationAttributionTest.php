@@ -79,6 +79,7 @@ final class EnrollmentFundReconciliationAttributionTest
     {
         $refund = $this->movement('refund-lot', 11, null, '20.00', 'REFUND_EXIT');
         $refund['ID_INSC_ORIGEN'] = 11;
+        $refund['ID_INSC_DESTI'] = null;
         $refund['UUID_PAYMENT'] = 'refund-1';
         $result = $this->funds()->reconcileExistingPaymentAttributions(
             new ReconciliationTestPdo([$refund], 2, 2),
