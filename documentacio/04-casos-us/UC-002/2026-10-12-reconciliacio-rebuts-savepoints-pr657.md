@@ -86,3 +86,21 @@ La candidata s'alinea amb main incorporant #655; els antecedents de #215/#386/#5
 no s'importen íntegrament ni es tanquen automàticament.
 CI/Actions no està acreditada verda; la incidència coneguda de runners continua separada.
 FUSIONAT: no. DESPLEGAT: no. PRE/hosting i la qualificació fiscal general continuen pendents.
+
+## Revalidació i autorització de fusió
+
+Meriem encarrega «fusiona amb el main». Es reconcilia la candidata amb
+main@3d72b711d55ee86d2cc6b12420b1fe4305487bd7, que incorpora #660.
+Es conserva la seva decisió canònica de callbacks caducats, codi i proves.
+El conflicte era només al registre; resolució additiva, sense perdre cap decisió.
+
+Reexecutat amb el nou receptor/repositori: 129 proves UC002 + rebuts mixtos PASS,
+65 proves de callbacks/intents/worker PASS; zero fallades. Els 13 fitxers PHP
+de #657 conserven exactament els SHA-256 del manifest original.
+[Transcript focalitzat](../../05-proves-i-evidencies/2026-10-12-pr657-merge-revalidation.log).
+
+Actions del head original f1e909f: 11 jobs failure amb runner_id=0,
+runner_name buit i steps=[]; no executats. No és CI verda ni fallada d'una prova.
+Cap review ni thread bloquejant; main protected=false. GO d'integració
+de desenvolupament per aquest encàrrec explícit, amb merge normal i SHA esperat.
+No autoritza desplegament. El resultat de fusió i SHA final queden al registre Git i #657.

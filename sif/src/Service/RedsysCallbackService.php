@@ -40,6 +40,12 @@ final class RedsysCallbackService
 
             $this->assertMatchesIntent($intent, $payload);
             $status = $this->statusForResponseCode($payload['response_code']);
+            $existing = $this->notifications->findByDsOrder($db, $payload['ds_order'], true);
+            // Expiry applies to the first authorization, never to a settled replay.
+            // REVIEW is sticky: replay cannot re-enable automatic fiscal work.
+            $review = $status === 'VALIDATED'
+                && (($existing['STATUS'] ?? null) === 'REVIEW'
+                    || ($existing === null && $this->intentExpired($intent)));
             $record = $this->notifications->recordReceived(
                 $db,
                 $payload['ds_order'],
@@ -48,11 +54,34 @@ final class RedsysCallbackService
                 $payload['response_code'],
                 true,
                 $signedData,
-                $status
+                $review ? 'REVIEW' : $status
             );
 
             $job = null;
-            if ($status === 'VALIDATED') {
+            if ($review) {
+                $this->intents->markReviewByDsOrder($db, $payload['ds_order']);
+                $details = json_encode([
+                    'ds_order' => $payload['ds_order'],
+                    'uuid_intent' => (string) $intent['UUID_INTENT'],
+                    'source_type' => (string) $intent['SOURCE_TYPE'],
+                    'source_id' => (string) $intent['SOURCE_ID'],
+                    'expires_at' => $intent['EXPIRES_AT'],
+                    'message' => 'Authorized callback requires reconciliation after intent expiry',
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+                $this->incidents->openDetailedWithJournal($db, [
+                    'source_type' => (string) $intent['SOURCE_TYPE'],
+                    'source_id' => (string) $intent['SOURCE_ID'],
+                    'type' => 'REDSYS_CALLBACK_LATE_AUTHORIZED',
+                    'message' => $details,
+                    'severity' => 'HIGH',
+                    'correlation_id' => 'REDSYS_LATE_AUTHORIZED:' . $payload['ds_order'],
+                    'idempotency_key' => 'INCIDENT|REDSYS_LATE_AUTHORIZED|ORDER:' . $payload['ds_order'],
+                    'reason_code' => 'REDSYS_LATE_AUTHORIZED',
+                ]);
+            } elseif ($record['duplicate']) {
+                // Read the existing job; do not recreate a missing job on replay.
+                $job = $this->queue->findByNotificationId($db, (int) $record['notification_id']);
+            } elseif ($status === 'VALIDATED') {
                 $job = $this->queue->enqueue(
                     $db,
                     (int) $record['notification_id'],
@@ -66,7 +95,7 @@ final class RedsysCallbackService
                 'ok' => true,
                 'duplicate' => (bool) $record['duplicate'],
                 'ds_order' => $record['ds_order'],
-                'status' => $record['status'],
+                'status' => $review ? 'REVIEW' : $record['status'],
                 'queue_status' => $job['STATUS'] ?? null,
                 'uuid_job' => $job['UUID_JOB'] ?? null,
             ];
@@ -139,6 +168,21 @@ final class RedsysCallbackService
         if (!$matches) {
             throw SifException::validation('Redsys callback does not match payment intent');
         }
+    }
+
+    private function intentExpired(array $intent): bool
+    {
+        $raw = trim((string) ($intent['EXPIRES_AT'] ?? ''));
+        if ($raw === '') {
+            // Existing legacy NULL expiry has no declared deadline.
+            return false;
+        }
+        $utc = new \DateTimeZone('UTC');
+        $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $raw, $utc);
+        if (!$expiry || $expiry->format('Y-m-d H:i:s') !== $raw) {
+            return true;
+        }
+        return $expiry <= new \DateTimeImmutable('now', $utc);
     }
 
     private function decimalCents(mixed $value, string $message): int

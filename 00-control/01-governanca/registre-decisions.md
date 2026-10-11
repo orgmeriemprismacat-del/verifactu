@@ -1430,6 +1430,17 @@ DESPLEGAT: no. **PENDENT VALIDACIÓ FISCAL**, PRE/AEAT i hosting.
 La indisponibilitat d'Actions es conserva com a incidència operativa coneguda;
 aquest criteri no és una excepció general per a altres integracions.
 
+## 2026-10-12 — DEC-REDSYS-2026-10-12-01: callback autoritzat tardà i duplicat liquidat
+
+**ACORDADA:** encàrrec explícit de Meriem del 12/10/2026, «cobrament signat tardà conservat per conciliació, estat REVIEW i cap emissió automàtica nova. Distingir-lo d’un duplicat ja liquidat. Recuperar el delta pertinent de #227».
+
+Contracte: [callbacks caducats](../../documentacio/03-contractes-i-integracions/REDSYS-CALLBACKS-CADUCATS-2026-10-12.md). Primera autorització amb intenció caducada: persistir evidència signada, REVIEW i incidència idempotent sense job/CHARGE/factura automàtics. Replay idèntic d’una autorització ja acceptada conserva el job i eventual liquidació; no degradar-los per caducitat posterior. Contradiccions mantenen el rebuig. Abast: receptor canònic de tots els canals Redsys.
+
+Motiu: conservar diners potencialment cobrats sense fiscalitzar un context caducat. Alternatives descartades: perdre evidència, emetre automàticament o tractar un duplicat liquidat com a primer cobrament tardà. Recuperació selectiva de #227 sobre main 61168923b4502aa0d4161b5900f497138e479328; no incorpora tota la PR antiga ni canvia DEC-FRAC-2026-10-11-01..06.
+
+DOCUMENTAT/IMPLEMENTAT en branca; proves afegides, execució PHP/MySQL NO EXECUTADA en aquest entorn. DESPLEGAT: no. Conciliació i bloqueig global de nous checkouts pendents separats; no es dedueixen del receptor.
+
+**Actualització de lliurament (12/10/2026, PR #660):** Meriem encarrega «passa els checks i fusiona». Executades 65 proves de receptor, intencions i worker PASS / 0 FAIL en PHP 8.3.6 i MySQL 8.0.46 local aïllat; lint correcte. Corregida exclusivament la comparació d’ordre de claus JSON al test. Actions UC-014 i MySQL no executa cap step; no es presenta com a CI verda. [Evidència](../../documentacio/05-proves-i-evidencies/REDSYS-CALLBACKS-CADUCATS-PR660-2026-10-12.md). GO d’integració de desenvolupament segons encàrrec; no desplegat, sense qualificació PRE/Redsys real ni autorització productiva.
 ## 2026-10-12 — DEC-IDEMP-2026-10-12-01: deduplicació completa i savepoints de rebuts
 
 **Estat: ACORDADA quant a l'encàrrec tècnic.** Responsable: Meriem.
@@ -1462,4 +1473,18 @@ Baseline main 61168923b4502aa0d4161b5900f497138e479328; #655 merge
 DOCUMENTAT/IMPLEMENTAT en candidata #657; PROVAT/VERIFICAT localment amb
 PHP 8.3.6 i MySQL 8.0.46: bateria dirigida de 129 proves PASS/0 FAIL.
 No és la suite completa del repositori ni CI verda. DESPLEGAT: no.
-Aquest encàrrec no autoritza per si sol fusió ni desplegament.
+L'encàrrec inicial no autoritzava fusió. Posteriorment Meriem encarrega
+«fusiona amb el main»: autoritzada integració de desenvolupament, sense desplegament.
+
+
+**Revalidació per fusió (12/10/2026):** main ha integrat #660, commit
+3d72b711d55ee86d2cc6b12420b1fe4305487bd7. Resolució del conflicte documental
+conservant DEC-REDSYS-2026-10-12-01 i aquesta decisió; cap conflicte PHP/SQL.
+Reexecutades 129 proves dirigides de rebuts/pagaments i 65 de receptor/intents/worker,
+totes PASS/0 FAIL amb PHP 8.3.6 i MySQL 8.0.46. Els 13 SHA-256 de #657
+no canvien. [Transcript de revalidació](../../documentacio/05-proves-i-evidencies/2026-10-12-pr657-merge-revalidation.log).
+11 jobs observats al head f1e909f: failure, runner_id=0, steps=[]; cap prova
+executada a Actions. main consta protected=false, sense reviews/threads bloquejants.
+Merge normal amb SHA esperat: no forçar main, retirar proteccions ni marcar CI fictícia.
+GO d'integració de desenvolupament per l'encàrrec de Meriem i evidència local;
+la capa genèrica de fons d'altres canals continua com a pendent separat.
