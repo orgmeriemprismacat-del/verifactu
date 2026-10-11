@@ -86,7 +86,7 @@
 			$('head').append(footerCSS);
 		</script>
 		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/inscripcio.min.css?ver=5.2' />
-		<script async src="/js1619773569/mostrarInscripcions.min.js?ver=pay-2"></script>
+		<script async src="/js1619773569/mostrarInscripcions.min.js?ver=pay-3"></script>
 		<script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
 		<script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
 	</body>

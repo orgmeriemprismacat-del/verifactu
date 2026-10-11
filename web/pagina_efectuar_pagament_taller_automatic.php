@@ -200,7 +200,7 @@ require_once __DIR__ . '/inc/PrismaPayUrls.php';
       $('head').append(headerCSS);
       $('head').append(footerCSS);
    </script>
-   <script async src="/js1619773569/mostrarEfectuarPagamentTallerAutomatic.js?ver=pay-2"></script>
+   <script async src="/js1619773569/mostrarEfectuarPagamentTallerAutomatic.js?ver=pay-3"></script>
    <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/efectuarPagament.min.css?ver=5.0"/>
    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:100,100i,300,400,500,700|Nunito+Sans&display=swap"/>
    <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/404.min.css?ver=1.0"/>
