@@ -27,6 +27,12 @@ on:
       - "sif/public/api/factures/rectify.php"
       - "sif/scripts/preflight-rectification.php"
       - "codi-drive/intranet-actual/SifInternalApiClient.php"
+      - "intranet/LegacyInvoiceReadContext.php"
+      - "intranet/SifRectificationAccess.php"
+      - "intranet/ajax/alumnes/sifRectificarFactura.php"
+      - "intranet/alumnes-factura.php"
+      - "intranet/js/alumnes-factura.js"
+      - "intranet/SifInternalApiClient.php"
       - "codi-drive/intranet-actual/SifRectificationAccess.php"
       - "codi-drive/intranet-actual/ajax/alumnes/sifRectificarFactura.php"
       - "codi-drive/intranet-actual/alumnes-factura.php"
@@ -131,6 +137,12 @@ jobs:
           php -l sif/public/api/factures/rectify.php
           php -l sif/scripts/preflight-rectification.php
           php -l codi-drive/intranet-actual/SifInternalApiClient.php
+          php -l intranet/LegacyInvoiceReadContext.php
+          php -l intranet/SifRectificationAccess.php
+          php -l intranet/ajax/alumnes/sifRectificarFactura.php
+          php -l intranet/alumnes-factura.php
+          php -l intranet/SifInternalApiClient.php
+          node --check intranet/js/alumnes-factura.js
           php -l codi-drive/intranet-actual/SifRectificationAccess.php
           php -l codi-drive/intranet-actual/ajax/alumnes/sifRectificarFactura.php
           php -l codi-drive/intranet-actual/alumnes-factura.php

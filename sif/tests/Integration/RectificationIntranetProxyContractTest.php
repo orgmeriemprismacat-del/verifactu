@@ -6,11 +6,11 @@ use Prisma\Sif\Tests\Support\Assert;
 
 final class RectificationIntranetProxyContractTest
 {
-    public function testProxyRequiresSessionEditPermissionSameOriginCsrfAndSignedSifClient(): void
+    public function testIntegratedProxyRequiresSessionEditPermissionSameOriginCsrfAndSignedSifClient(): void
     {
         $root = dirname(__DIR__, 3);
         $proxy = (string) file_get_contents(
-            $root . '/codi-drive/intranet-actual/ajax/alumnes/sifRectificarFactura.php'
+            $root . '/intranet/ajax/alumnes/sifRectificarFactura.php'
         );
 
         Assert::stringContainsString("REQUEST_METHOD", $proxy);
@@ -37,11 +37,11 @@ final class RectificationIntranetProxyContractTest
         }
     }
 
-    public function testClientUsesDedicatedSignedRectificationEndpoint(): void
+    public function testIntegratedClientUsesDedicatedSignedRectificationEndpoint(): void
     {
         $root = dirname(__DIR__, 3);
         $client = (string) file_get_contents(
-            $root . '/codi-drive/intranet-actual/SifInternalApiClient.php'
+            $root . '/intranet/SifInternalApiClient.php'
         );
 
         Assert::stringContainsString('SIF_RECTIFICATION_API_URL', $client);
@@ -53,14 +53,14 @@ final class RectificationIntranetProxyContractTest
         Assert::stringContainsString("hash_hmac('sha256'", $client);
     }
 
-    public function testPageAndJavascriptExposeOnlyCsrfAndPreviewConfirmContract(): void
+    public function testIntegratedPageAndJavascriptExposeOnlyCsrfAndPreviewConfirmContract(): void
     {
         $root = dirname(__DIR__, 3);
         $page = (string) file_get_contents(
-            $root . '/codi-drive/intranet-actual/alumnes-factura.php'
+            $root . '/intranet/alumnes-factura.php'
         );
         $javascript = (string) file_get_contents(
-            $root . '/codi-drive/intranet-actual/js/alumnes-factura.js'
+            $root . '/intranet/js/alumnes-factura.js'
         );
 
         Assert::stringContainsString('SIF_UC005_RECTIFICATION_UI_ENABLED', $page);
