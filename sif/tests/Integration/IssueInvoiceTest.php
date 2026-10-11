@@ -93,6 +93,7 @@ final class IssueInvoiceTest
 
     public function testQualifiedEnvironmentBuildsOfficialSnapshotServerSide(): void
     {
+        $db = TestDatabase::fresh();
         $environment = [
             'SIF_ENV' => 'preproduction',
             'SIF_ISSUER_NIF' => 'G12345678',
@@ -110,7 +111,6 @@ final class IssueInvoiceTest
         }
 
         try {
-            $db = TestDatabase::fresh();
             $service = $this->makeService($db);
             $payload = Fixtures::invoicePayload([
                 'idempotency_key' => 'INTRANET|AEAT|SERVER-SIDE-MAPPER',
