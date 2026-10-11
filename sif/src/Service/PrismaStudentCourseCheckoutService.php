@@ -262,6 +262,8 @@ final class PrismaStudentCourseCheckoutService
                 ],
                 'course' => [
                     'NOM_CURS' => (string) $trustedPriceSnapshot['course_title'],
+                    // Loaded from trusted legacy context, never the browser.
+                    'DATAI' => (string) ($intentRequest['course_start_date'] ?? ''),
                 ],
                 'payment' => [
                     'idpag' => (int) $enrollment['IDPAG'],
