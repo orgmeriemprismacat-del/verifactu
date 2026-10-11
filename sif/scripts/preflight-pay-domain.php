@@ -100,6 +100,18 @@ if ($checks['private_runtime']) {
     }
 }
 
+// Diagnòstic d'imports PHP literals, sense executar codi legacy.
+require_once dirname(__DIR__) . '/src/Service/PayCheckoutIncludeAudit.php';
+$includeReport = ['ok' => false, 'missing_count' => 0, 'missing' => [], 'dynamic_includes_pending' => 0];
+if ($checks['private_runtime']) {
+    try {
+        $includeReport = \Prisma\Sif\Service\PayCheckoutIncludeAudit::inspect($runtime);
+    } catch (Throwable) {
+        $includeReport['ok'] = false;
+    }
+}
+$checks['static_php_includes'] = $includeReport['ok'];
+
 $checks['entrypoints_present'] = $checks['private_runtime'] && $missing === [];
 $ok = !in_array(false, $checks, true);
 echo json_encode([
@@ -109,6 +121,7 @@ echo json_encode([
     'checks' => $checks,
     'missing_entrypoints' => $missing,
     'missing_checkout_dependencies' => $missingDependencies,
+    'literal_php_include_audit' => $includeReport,
     'pending' => ['DNS/TLS/Apache', 'browser E2E', 'Redsys sandbox delivery', 'legacy order drain and reconciliation'],
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
 exit($ok ? 0 : 1);
