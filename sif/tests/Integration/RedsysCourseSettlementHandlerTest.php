@@ -126,6 +126,35 @@ final class RedsysCourseSettlementHandlerTest
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
     }
 
+    public function testPostStartFractionsRemainSeparateInstallmentInvoices(): void
+    {
+        $db = TestDatabase::fresh();
+        $handler = $this->handler($db);
+
+        $this->notify($db, 'LATEPAY000001', '50.00');
+        $first = $handler->issueFromIntentSnapshot(
+            $db, 'LATEPAY000001', $this->snapshot('50.00', '0.00', '2026-01-01')
+        );
+        Assert::same('INSTALLMENT_INVOICE', $first['fiscal_payment_type']);
+
+        $this->notify($db, 'LATEPAY000002', '70.00');
+        $second = $handler->issueFromIntentSnapshot(
+            $db, 'LATEPAY000002', $this->snapshot('70.00', '50.00', '2026-01-01')
+        );
+        Assert::same('INSTALLMENT_INVOICE', $second['fiscal_payment_type']);
+        Assert::notSame($first['uuid_factura'], $second['uuid_factura']);
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
+        Assert::same(
+            2,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM course_payment_fiscal_link
+                 WHERE FISCAL_TYPE = 'INSTALLMENT_INVOICE'"
+            )->fetchColumn()
+        );
+    }
+
     public function testRejectsInvalidNotificationWithoutCreatingEconomicRecord(): void
     {
         $db = TestDatabase::fresh();
@@ -190,10 +219,12 @@ final class RedsysCourseSettlementHandlerTest
         );
     }
 
-    private function snapshot(string $amount, string $paidBefore): array
-    {
+    private function snapshot(
+        string $amount, string $paidBefore, string $courseStart = '2027-01-01'
+    ): array {
         return [
             'inscription' => ['ID' => 410, 'A_PAGAR' => '120.00'],
+            'course' => ['DATAI' => $courseStart],
             'payment' => [
                 'idpag' => 700, 'amount' => $amount,
                 'contract_total' => '120.00', 'paid_before' => $paidBefore,
