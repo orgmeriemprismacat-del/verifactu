@@ -16,15 +16,15 @@
 3. `RedsysCoursePaymentIntentService` deixa de rebutjar el fraccionament Alumne PrisMa pel sol fet de ser fraccionat; propaga l'import real de la fracció (`expected_amount`), el total contractual i el pagat anterior.
 4. `PrismaStudentCourseCheckoutService` conserva una única operació comercial/AP i el punter **primari** d'intenció, però admet una intenció bancària posterior quan l'anterior és realment conciliada: compara `PAGAMENT` llegat amb cobraments SIF confirmats, impedeix superar el total i bloqueja notificacions/ordres no assentades. La intenció congela `payment.amount` de la fracció, `contract_total`, `paid_before`, `idpag` i `course.DATAI` autoritativa quan existeix.
 5. `LegacyCourseInvoicePayloadBuilder`: manté la menció expressa `art. 20.Uno.9 Llei 37/1992` al detall de les factures.
-6. `CourseInstallmentInvoicePolicy`: clau de rebut indiferent de si el pagament es classifica com a anticipament o fracció posterior.
-7. Prova MySQL **ESCRITA / NO EXECUTADA**: `CommercialOperationFractionInvoiceCoverageTest` (50 + 40, excés 1, persistència i no creació fiscal extra en conflicte).
+6. `CourseInstallmentInvoicePolicy`: clau de rebut indiferent de si el pagament es classifica com a anticipament o fracció posterior. `CommercialCourseInvoiceCoverageRepository` ara distingeix una única línia positiva de la inscripció i línies negatives de descompte no atribuïdes, verifica suma neta igual al rebut i rebutja línies d'altres orígens. `RedsysInvoicePayloadBuilder` elimina `number_format((float))` per calcular l'import del cobrament Redsys.
+7. La prova de regressió canònica és `CommercialCourseInstallmentInvoiceCoverageTest`: ja cobreix 50+40, excés d'una tercera factura i un replay. S'hi ha afegit un cas de **factura de 50 € amb curs brut 83,33 € i descompte negatiu −33,33 €**, amb cobrament real signat i cobertura fiscal atòmica. **ESCRITA / NO EXECUTADA**. Es va retirar una prova experimental perquè emprava `issueInvoice()` (via legacy), quan la ruta correcta és `issueCourseInstallmentInvoice()`.
 
 ## Correccions efectivament escrites a #631
 
 1. `RedsysCourseSettlementHandler::selectCollectibleInvoice()` ja no confon dues línies de factura (curs brut + descompte negatiu) amb dos alumnes: exigeix una única línia positiva vinculada a la inscripció, ajustos negatius sense altra procedència, descompte exacte i suma neta igual a factura.
 2. `linkCommercialPaymentEvent()` identifica les noves intencions pel `DS_ORDER`, `IDPAG`, origen i `UUID_OPERATION` del snapshot fiable, sense exigir que tota intenció sigui el primer `UUID_INTENT` comercial.
 3. `CommercialOperationRepository::linkOrVerifyFiscalInvoice()` conserva el primer `UUID_FACTURA` com a referència històrica i valida factures addicionals a partir de `operation_line_invoice_link`; no sobreescriu el punter primari.
-4. Prova MySQL **ESCRITA / NO EXECUTADA**: `RedsysCourseSettlementHandlerTest::testPreissuedDiscountedInvoiceWithTwoLinesCollectsFractionsWithoutNewInvoice()` (F1 150 brut, −30 de descompte, 120 net, cobraments 50+70).
+4. `RedsysCourseInvoiceService` deriva els rebuts parcials encara no facturats a `InvoiceService::issueCourseInstallmentInvoice()` i **rebutja** el cas quan #622 encara no està integrada. El runner de cua prepara la injecció de `CommercialCourseInvoiceCoverageRepository` quan sigui disponible; sense ella no pot facturar fraccions. Prova MySQL **ESCRITA / NO EXECUTADA**: `RedsysCourseSettlementHandlerTest::testPreissuedDiscountedInvoiceWithTwoLinesCollectsFractionsWithoutNewInvoice()` (F1 150 brut, −30 de descompte, 120 net, cobraments 50+70).
 
 ## Bloquejos NO-GO restants
 
