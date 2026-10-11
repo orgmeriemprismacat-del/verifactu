@@ -72,3 +72,19 @@ Documents de la branca PR #212 — consultar la **revisió exacta**, sense consi
 6. **No producció**: ni fusió ni existència de PHP impliquen desplegament.
 
 **Criteri de tancament:** DOCUMENTAT + IMPLEMENTAT + PROVAT + VERIFICAT + desplegament acreditat per separat. Estat present: **PARCIAL / BLOQUEJAT PER REBASE, CI I ENTORN; NO ENTREGABLE**.
+
+
+## Annexos històrics d'UC-010, port selectiu de la PR #320
+
+Els documents següents es conserven per a la **traçabilitat ACTUAL / DESENVOLUPAT / FINAL**, sense implicar que les migracions o la governança executable de #320 ja existeixin a `main`:
+
+- [Fitxa funcional](uc-010-fitxa-funcional.md)
+- [Gestió de configuració i versions](uc-010-gestionar-configuracio-versio.md)
+- [Classes: actual i final](uc-010-classes-actual-final.md)
+- [Seqüències: actual i final](uc-010-sequencies-actual-final.md)
+- [Activitats i pàgines](uc-010-activitats-pagines-actual-final.md)
+- [Auditoria detallada del 08/10](uc-010-auditoria-detallada-2026-10-08.md)
+- [Evidència PDO aïllada](03-evidencia-guard-pdo-aillat-2026-10-10.md)
+- [Preflight de migracions, anàlisi històrica](04-preflight-migracions-readonly-2026-10-10.md)
+
+**NO-GO operatiu:** aquests annexos reflecteixen el tall de #320. No s'han integrat les seves 12 migracions, ni els canvis de serveis, APIs, triggers, runner o versions, ni s'ha acreditat MySQL/CI/preproducció sobre el `main` actual. No utilitzar-los com a proves d'activació.
