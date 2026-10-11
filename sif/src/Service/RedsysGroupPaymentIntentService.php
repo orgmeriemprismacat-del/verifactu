@@ -111,6 +111,16 @@ final class RedsysGroupPaymentIntentService
                 );
             }
 
+            // This historical handler still emits ONE invoice for the complete
+            // group obligation. Until an atomic per-participant fractional
+            // issuer is wired, no first partial intent may reach Redsys:
+            // accepting payment here would make the worker reject settlement.
+            if ($linkedInvoice === '' && $requestedCents !== $totalCents) {
+                throw SifException::conflict(
+                    'Initial group installment requires fiscal allocation before Redsys checkout'
+                );
+            }
+
             if ($linkedInvoice !== '') {
                 $sifPaidBeforeCents = $this->moneyToCents(
                     $this->paidTotalForInvoice($sifDb, $linkedInvoice)
