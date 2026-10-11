@@ -141,6 +141,13 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
                 new PaymentStatusCalculator()
             )
         );
+        // InvoiceService includes explicit null reference/notes for the initial
+        // charge. Replaying that same order must reproduce its exact command.
+        // Follow-up charges retain their existing payload shape/hashes.
+        $initialKey = $sifDb->prepare('SELECT IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA = ?');
+        $initialKey->execute([$uuidFactura]);
+        $replaysInitialCharge = (string) $initialKey->fetchColumn()
+            === 'REDSYS|GRUP|IDPAG:' . $this->idpag($notification) . '|ORDER:' . $dsOrder;
         $payment = $paymentService->registerPayment([
             'idempotency_key' => 'PAYMENT|REDSYS|ORDER:' . $dsOrder,
             'movement_type' => 'CHARGE',
@@ -151,6 +158,7 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
             'provider_ref' => $dsOrder,
             'ds_order' => $dsOrder,
             'idpag' => $this->idpag($notification),
+            ...($replaysInitialCharge ? ['reference' => null, 'notes' => null] : []),
             'allocations' => [[
                 'uuid_factura' => $uuidFactura,
                 'amount' => $amount,

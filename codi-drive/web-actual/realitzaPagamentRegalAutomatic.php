@@ -13,6 +13,7 @@
 		exit('Callback legacy de regal retirat. El pagament es processa pel SIF.');
 	}
 
+	require_once __DIR__ . '/inc/PrismaPayUrls.php';
 	include("./ConnexioBBDD_PreparedStatment.php");
 	include("./inc/apiRedsys.php");
 	include("./Text.php");
@@ -472,7 +473,7 @@
 			</p>
 			<p>
 				Pots <a title='Efectuar pagament amb targeta'
-					href='https://www.prisma.cat/regal/pagament/".$hashIdPag."'
+					href='".PrismaPayUrls::url('/regal/pagament/').$hashIdPag."'
 				>tornar a intentar-ho</a> o bé fer-lo amb transferència bancària;
 				quan el rebem correctament, en un màxim de dos dies laborables t'enviarem
 				un correu electrònic de confirmació del moviment bancari.

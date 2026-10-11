@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/inc/PrismaPayUrls.php';
 /**
 * @class InscripcioCurs
 * @brief Conté tota la informació relacionada amb una InscripcioCurs.
@@ -418,7 +419,7 @@ class PagamentTallerAutomatic {
          $mostrar .= "facilitat per la teva entitat bancària.</p>";
       }
       $mostrar .= "<div class='d-flex flex-column algin-items-center justify-content-center'>";
-      $mostrar .= "<form id='frm' name='frm' action='https://www.prisma.cat/tallers/efectuarPagament/' method='post'>";
+      $mostrar .= "<form id='frm' name='frm' action='".PrismaPayUrls::url('/tallers/efectuarPagament/')."' method='post'>";
 
       $mostrar .= "<input type='hidden' id='idPag' name='idPag' value='".$this->obtenirIdPag()."'>";
       $mostrar .= "<input type='hidden' id='codiCurs' name='codiCurs' value='".$this->obtenirCodi()->obtenirText()."'>";

@@ -1,0 +1,47 @@
+name: PAY domain boundary
+on:
+  pull_request:
+    paths:
+      - "codi-drive/web-actual/**"
+      - "web/**"
+      - "sif/public/**"
+      - "sif/config/pay-web-routes.php"
+      - "sif/src/Http/PayWebRouter.php"
+      - "sif/src/Service/RedsysGroupInvoiceService.php"
+      - "sif/tests/**"
+      - ".github/workflows/pay-domain-tests.yml"
+  workflow_dispatch:
+jobs:
+  pay-domain:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: test-root
+          MYSQL_DATABASE: sif_test_pay_domain
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -ptest-root --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      SIF_ENV: test
+      SIF_DB_DSN: "mysql:host=127.0.0.1;port=3306;dbname=sif_test_pay_domain;charset=utf8mb4"
+      SIF_DB_USER: root
+      SIF_DB_PASSWORD: test-root
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_mysql, mysqli, openssl, mbstring
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: php sif/tests/run-pay-domain-tests.php --mysql
+      - run: node web/tests/pay_domain_frontend_test.cjs
+      - run: node web/tests/pay_domain_http_test.cjs
+      - run: node web/tests/uc108_frontend_contract_test.js

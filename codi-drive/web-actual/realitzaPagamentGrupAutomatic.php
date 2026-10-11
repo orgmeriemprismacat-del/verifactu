@@ -12,6 +12,7 @@
 		header('Content-Type: text/plain; charset=UTF-8');
 		exit('Callback legacy de grup retirat.');
 	}
+	require_once __DIR__ . '/inc/PrismaPayUrls.php';
 	include("./ConnexioBBDD_PreparedStatment.php");
 	include("./inc/apiRedsys.php");
 	include("./Text.php");
@@ -434,8 +435,8 @@
 							throw new Exception('',2506);
 						}
 
-						$pagat2 = (real) number_format($pagat,2);
-						$aPagarMembre2 = (real) number_format($aPagarMembre,2);
+						$pagat2 = (float) number_format($pagat,2);
+						$aPagarMembre2 = (float) number_format($aPagarMembre,2);
 
 						if ( floatval($pagat2) >= floatval($aPagarMembre2) ) {
 							if ( $stmtUpdate=$connexio2->prepare($updDateInscr) ) {
@@ -734,7 +735,7 @@
 				$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
 				$hashIdPag = base64_encode( $iv.$hmac.$ciphertext_raw );
 
-				$urlPagament = "https://www.prisma.cat/pagaments/".$hashIdPag;
+				$urlPagament = PrismaPayUrls::url('/pagaments/').$hashIdPag;
 
 				$msgGrupAlumne = "<p>Benvolgut/da ".$nomResp.",</p>
 

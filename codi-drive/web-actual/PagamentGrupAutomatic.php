@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/inc/PrismaPayUrls.php';
 /**
 * @class PagamentGrupAutomatic
 * @brief Conté tota la informació relacionada amb una pagament.
@@ -690,7 +691,7 @@ class PagamentGrupAutomatic {
 
       require_once 'Template.php';
       $templates = new Template();
-      $urlEfectPagament = "https://www.prisma.cat/efectPagGrupsAuto/";
+      $urlEfectPagament = PrismaPayUrls::url('/efectPagGrupsAuto/');
 
       $inputNom = $templates->getTemplate_Web_Formulari_Nom();
       $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");

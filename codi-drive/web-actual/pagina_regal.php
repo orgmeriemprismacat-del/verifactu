@@ -18,6 +18,7 @@ $uc017GiftCsrf = htmlspecialchars($_SESSION['uc017_gift_csrf'], ENT_QUOTES, 'UTF
 <!DOCTYPE HTML PUBLIC "-/W3C/DTD HTML 4.01/EN" "http:/www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http:/ogp.me/ns# fb: http:/ogp.me/ns/fb# video: http:/ogp.me/ns/video#">
 <head>
+<script src="/js1619773569/prisma-pay.js?ver=1"></script>
 	<script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -111,7 +112,7 @@ $uc017GiftCsrf = htmlspecialchars($_SESSION['uc017_gift_csrf'], ENT_QUOTES, 'UTF
       $('head').append(footerCSS);
    </script>
    <link rel='stylesheet' href='https://www.prisma.cat/css1619773569/regal.min.css?ver=1.4' />
-   <script async src="https://www.prisma.cat/js1619773569/mostrarRegal.min.js?ver=7.1"></script>
+   <script async src="/js1619773569/mostrarRegal.min.js?ver=pay-1"></script>
    <script async src="https://www.prisma.cat/js1619773569/obrirTancar.min.js?ver=1.0"></script>
    <script async src="https://www.prisma.cat/js1619773569/lazysizes.min.js?ver=1.0"></script>
    <script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>

@@ -98,6 +98,23 @@ final class RedsysCourseEndToEndSimulatedTest
         Assert::same('95.50', $legacy->payment);
     }
 
+    public function testLateDuplicateAfterBrowserReturnDoesNotCreateAnotherChargeOrInvoice(): void
+    {
+        $db = TestDatabase::fresh();
+        $legacy = new RedsysCourseE2ELegacyPdo('95.50', 'M');
+        [$callback, $worker] = $this->circuit($db, $legacy);
+        $this->createIntent($db, 'E2ELATE00001', '95.50', '95.50');
+        $payload = $this->callbackPayload('E2ELATE00001', '95.50');
+        $callback->receiveCallback($db, $payload, true);
+        $worker->runOne($db, 'first', new \DateTimeImmutable('2030-06-19 10:00:00'));
+        $result = $callback->receiveCallback($db, $payload, true);
+        Assert::same(true, $result['duplicate']);
+        Assert::same(null, $worker->runOne($db, 'late', new \DateTimeImmutable('2030-07-19 10:00:00')));
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM notification_outbox')->fetchColumn());
+    }
+
     public function testPartialThenCompletePaymentProjectsConfirmedLedgerTotalToLegacy(): void
     {
         $db = TestDatabase::fresh();

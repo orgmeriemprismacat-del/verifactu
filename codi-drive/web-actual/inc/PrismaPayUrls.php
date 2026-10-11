@@ -1,0 +1,45 @@
+<?php
+
+/** URL boundary shared by forms, email links and Redsys parameters. */
+final class PrismaPayUrls
+{
+    public static function base(): string
+    {
+        $environment = trim((string) getenv('SIF_ENV'));
+        $hosts = [
+            'development' => 'pay-dev.prisma.cat',
+            'test' => 'pay-test.prisma.cat',
+            'preproduction' => 'pay-pre.prisma.cat',
+            'production' => 'pay.prisma.cat',
+        ];
+        if (!isset($hosts[$environment])) {
+            throw new RuntimeException('PAY_URL_ENVIRONMENT_NOT_CONFIGURED');
+        }
+        return 'https://' . $hosts[$environment];
+    }
+
+    public static function url(string $path): string
+    {
+        if (!str_starts_with($path, '/') || str_starts_with($path, '//')
+            || str_contains($path, '\\') || preg_match('/[\x00-\x20]/', $path)
+        ) {
+            throw new InvalidArgumentException('INVALID_PAY_URL_PATH');
+        }
+        return self::base() . $path;
+    }
+
+    /** Never send Redsys to www, another environment, credentials or a fragment. */
+    public static function assertPayUrl(string $url): string
+    {
+        $parts = parse_url($url);
+        if (!is_array($parts) || ($parts['scheme'] ?? '') !== 'https'
+            || ($parts['host'] ?? '') !== parse_url(self::base(), PHP_URL_HOST)
+            || isset($parts['port'])
+            || isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment'])
+            || str_contains($url, '\\') || preg_match('/[\x00-\x20]/', $url)
+        ) {
+            throw new RuntimeException('REDSYS_URL_MUST_USE_CONFIGURED_PAY_ORIGIN');
+        }
+        return $url;
+    }
+}

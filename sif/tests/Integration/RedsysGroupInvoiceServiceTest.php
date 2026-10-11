@@ -13,6 +13,30 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class RedsysGroupInvoiceServiceTest
 {
+    public function testPartialChargesAndTheirRetriesKeepOneInvoiceAndTwoPayments(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $legacyDb = new RedsysGroupLegacySpyPdo(array_merge(
+            $this->legacyGroupRows(), $this->legacyGroupRows(),
+            $this->legacyGroupRows(), $this->legacyGroupRows()
+        ));
+        $notifications = new RedsysNotificationRepository();
+        $service = $this->service($notifications, $sifDb);
+        $invoice = null;
+        foreach (['ORDERPART950A', 'ORDERPART950B'] as $order) {
+            $notifications->recordReceived($sifDb, $order, 950, '100.00', '0000', true, ['source' => 'partial-test'], 'VALIDATED');
+            $first = $service->issueFromValidatedNotification($sifDb, $legacyDb, $order);
+            $retry = $service->issueFromValidatedNotification($sifDb, $legacyDb, $order);
+            Assert::same(true, $retry['idempotency_reused']);
+            Assert::same($first['uuid_payment'], $retry['uuid_payment']);
+            if ($invoice !== null) Assert::same($invoice, $first['uuid_factura']);
+            $invoice = $first['uuid_factura'];
+        }
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(2, (int) $sifDb->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same('200.00', $sifDb->query('SELECT SUM(IMPORT) FROM payment_transaction')->fetchColumn());
+    }
+
     public function testIssuesInvoiceAndPaymentFromValidatedRedsysGroupNotification(): void
     {
         $sifDb = TestDatabase::fresh();

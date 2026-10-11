@@ -1,3 +1,6 @@
+<?php
+require_once __DIR__ . '/inc/PrismaPayUrls.php';
+?>
 <!DOCTYPE HTML PUBLIC "-/W3C/DTD HTML 4.01/EN" "http:/www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http:/ogp.me/ns# fb: http:/ogp.me/ns/fb# video: http:/ogp.me/ns/video#">
 <head>
@@ -109,9 +112,9 @@
       $id=time();
       $order = strval($id);
 
-      $url="https://www.prisma.cat/realitzaPagamentTallerAutomatic.php?idPag=".$idPag."&codiCurs=".$cursPag."&dni=".$dniTitularPag."&order=".$order."&frac=".$frac."&import=".$importPagare;
-      $urlOK="https://www.prisma.cat/respostaOkPagamentAutomatic.php?email=".$email;
-      $urlKO="https://www.prisma.cat/respostaKoPagamentAutomatic.php?email=".$email;
+      $url=PrismaPayUrls::url('/realitzaPagamentTallerAutomatic.php?idPag=').$idPag."&codiCurs=".$cursPag."&dni=".$dniTitularPag."&order=".$order."&frac=".$frac."&import=".$importPagare;
+      $urlOK=PrismaPayUrls::url('/respostaOkPagamentAutomatic.php?email=').$email;
+      $urlKO=PrismaPayUrls::url('/respostaKoPagamentAutomatic.php?email=').$email;
 
       $amount=$importPagare * 100;
 
@@ -196,7 +199,7 @@
       $('head').append(headerCSS);
       $('head').append(footerCSS);
    </script>
-   <script async src="https://www.prisma.cat/js1619773569/mostrarEfectuarPagamentTallerAutomatic.js?ver=2.0"></script>
+   <script async src="/js1619773569/mostrarEfectuarPagamentTallerAutomatic.js?ver=pay-1"></script>
    <link rel="stylesheet" href="https://www.prisma.cat/css1619773569/efectuarPagament.min.css?ver=5.0"/>
    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:100,100i,300,400,500,700|Nunito+Sans&display=swap"/>
    <link rel="stylesheet" href="https://www.prisma.cat/css1619773569/404.min.css?ver=1.0"/>

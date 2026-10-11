@@ -6,6 +6,24 @@ use Prisma\Sif\Tests\Support\Assert;
 
 final class PublicWebMutationAuthorizationTest
 {
+    public function testPayAjaxUsesItsOwnHostWithoutTrustingOtherEnvironments(): void
+    {
+        $oldHost = $_SERVER['HTTP_HOST'] ?? null;
+        $_SERVER['HTTP_HOST'] = 'pay-pre.prisma.cat';
+        try {
+            $this->withGuardEnvironment('https://pay-pre.prisma.cat', '', 'XMLHttpRequest',
+                static fn () => \PublicWebMutationAuthorization::assertSameOriginAjax(), '');
+            foreach (['https://pay.prisma.cat', 'https://www.prisma.cat'] as $origin) {
+                $this->withGuardEnvironment($origin, '', 'XMLHttpRequest',
+                    static fn () => Assert::throws(\RuntimeException::class,
+                        static fn () => \PublicWebMutationAuthorization::assertSameOriginAjax(), 403), '');
+            }
+        } finally {
+            if ($oldHost === null) unset($_SERVER['HTTP_HOST']);
+            else $_SERVER['HTTP_HOST'] = $oldHost;
+        }
+    }
+
     public function testAllowsConfiguredSameOriginAjaxRequest(): void
     {
         $this->withGuardEnvironment(

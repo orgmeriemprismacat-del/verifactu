@@ -1,3 +1,6 @@
+<?php
+require_once __DIR__ . '/inc/PrismaPayUrls.php';
+?>
 <!DOCTYPE HTML PUBLIC "-/W3C/DTD HTML 4.01/EN" "http:/www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http:/ogp.me/ns# fb: http:/ogp.me/ns/fb# video: http:/ogp.me/ns/video#">
 <head>
@@ -101,9 +104,9 @@
       $merchantData = 'UC017G' . (int) $giftId . 'A' . $amount;
 
       // El context funcional viatja dins MerchantData, que Redsys retorna signat.
-      $urlPag = "https://www.prisma.cat/realitzaPagamentRegalAutomatic.php";
-      $urlOK = "https://www.prisma.cat/respostaOkPagamentRegal.php";
-      $urlKO = "https://www.prisma.cat/respostaKoPagamentRegal.php";
+      $urlPag = PrismaPayUrls::url('/realitzaPagamentRegalAutomatic.php');
+      $urlOK = PrismaPayUrls::url('/respostaOkPagamentRegal.php');
+      $urlKO = PrismaPayUrls::url('/respostaKoPagamentRegal.php');
 
       // Se Rellenan los campos
       $miObj->setParameter("DS_MERCHANT_AMOUNT",$amount);
@@ -168,7 +171,7 @@
       $('head').append(footerCSS);
    </script>
    <link rel='stylesheet' href='https://www.prisma.cat/css1619773569/efectuarPagamentRegal.min.css?ver=5.0' />
-   <script async src="https://www.prisma.cat/js1619773569/mostrarEfectuarPagamentRegal.min.js?ver=5.0"></script>
+   <script async src="/js1619773569/mostrarEfectuarPagamentRegal.min.js?ver=pay-1"></script>
    <script async src="https://www.prisma.cat/js1619773569/obrirTancar.min.js?ver=5.0"></script>
    <script async src="https://www.prisma.cat/js1619773569/lazysizes.min.js?ver=5.0"></script>
    <script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>

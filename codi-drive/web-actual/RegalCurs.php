@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/inc/PrismaPayUrls.php';
 /**
 * @class InscripcioCurs
 * @brief Conté tota la informació relacionada amb una InscripcioCurs.
@@ -1094,7 +1095,7 @@ class RegalCurs{
          'payment'
       );
 
-   	$urlIdPag = "https://www.prisma.cat/regal/pagament/".$hashIdPag;
+	$urlIdPag = PrismaPayUrls::url('/regal/pagament/').$hashIdPag;
 
       /* ######################################################################### */
    	$textAlertaConfirmacioInscripcio = '';

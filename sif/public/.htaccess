@@ -1,0 +1,36 @@
+Options -Indexes -MultiViews
+RewriteEngine On
+
+# This file belongs to the PAY public/ DocumentRoot, never the repository root.
+RewriteCond %{HTTP_HOST} !^pay(?:-dev|-test|-pre)?\.prisma\.cat$ [NC]
+RewriteRule ^ - [R=400,END]
+RewriteCond %{HTTPS} !=on
+RewriteCond %{REQUEST_METHOD} !^(GET|HEAD)$
+RewriteRule ^ - [R=400,END]
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=302,END,NE]
+
+# Require mod_headers; a missing module must fail deployment, not omit protection.
+Header always set X-Robots-Tag "noindex, nofollow, noarchive"
+Header unset Cache-Control
+Header always set Cache-Control "private, no-store, max-age=0"
+Header unset Expires
+Header always unset Expires
+Header always set Pragma "no-cache"
+Header always set Referrer-Policy "no-referrer"
+Header always set X-Content-Type-Options "nosniff"
+Header always set X-Frame-Options "DENY"
+Header always set Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'"
+<IfModule mod_expires.c>
+    ExpiresActive Off
+</IfModule>
+
+RewriteRule (^|/)(?:\.|private(?:/|$)|config(?:/|$)|src(?:/|$)|database(?:/|$)|scripts(?:/|$)|tests(?:/|$)|var(?:/|$)|vendor(?:/|$)) - [R=404,END,NC]
+RewriteRule \.(?:env|ini|log|sql|bak|backup|old|orig|save|swp|zip|gz|tar|7z|md)(?:[./]|$) - [R=404,END,NC]
+RewriteRule ~ - [R=404,END]
+# Native SIF endpoints retain their authentication/signature and queue handling.
+RewriteCond %{HTTP_HOST} ^pay\.prisma\.cat$ [NC]
+RewriteRule ^maintenance/ - [R=404,END]
+RewriteRule ^(?:api|sif|maintenance)/ - [L]
+RewriteRule ^robots\.txt$ - [END]
+RewriteRule ^ pay-web.php [END]

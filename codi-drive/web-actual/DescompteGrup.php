@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/inc/PrismaPayUrls.php';
 // ini_set(‘display_errors’, 1);
 // ini_set(‘display_startup_errors’, 1);
 //
@@ -1592,7 +1593,7 @@ class DescompteGrup {
 		$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
 		$hashIdPag = base64_encode( $iv.$hmac.$ciphertext_raw );
 
-		$urlIdPag = "https://www.prisma.cat/pagaments/".$hashIdPag;
+		$urlIdPag = PrismaPayUrls::url('/pagaments/').$hashIdPag;
 
 		$insertBD = "INSERT INTO respGrups (NOM, COGNOMS, DNI, TELEFON, CORREU,
 						 ADRECA, CODI_POSTAL, POBLACIO, IDPAG)

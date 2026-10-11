@@ -2,6 +2,11 @@
 
 Aquesta carpeta conté les peces exposables del SIF.
 
+La separació de confirmacions/pagaments WWW → PAY incorpora un .htaccess propi
+i un encaminador amb llista explícita cap al runtime web privat. Vegeu el
+[runbook de migració](../../documentacio/05-bases-de-dades/SEPARACIO-WWW-PAY-2026-10-11.md).
+La configuració i els scripts interns continuen fora de public/.
+
 ## Carpetes
 
 - `api/`: endpoints HTTP consumits per canals interns o integracions.
