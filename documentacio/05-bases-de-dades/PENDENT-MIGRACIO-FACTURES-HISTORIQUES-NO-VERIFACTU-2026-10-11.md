@@ -79,7 +79,9 @@ Conté preguntes SQL sobre estats, documents orfes, duplicats de numeració, gru
 
 - [ ] Inventari real i adequadament autoritzat de `factures`, `facts_rels` i `inscripcions`; explicar cada estat `ESTAT`.
 - [x] Corregir a la branca el mapping de `E_FACT` vs `EMESA_ABANS_COBRAMENT` i preparar tests de regressió. **Encara no validat per execució runtime**.
-- [ ] Executar tests UC-011 en el runner PHP/MySQL, auditar la semàntica i justificar explícitament l'indicador de cobrament de cada payload històric abans d'importar-lo.
+- [ ] Executar **PHP sense BD**: `php sif/tests/run-uc011-historical-payload-no-db.php` per validar el payload builder i la separació `E_FACT` / `EMESA_ABANS_COBRAMENT`. El runner s'ha preparat a la PR, però no s'ha executat aquí.
+- [ ] Executar **suite d'integració amb MySQL dedicat**: `php sif/tests/run-tests.php` només amb `SIF_ENV=test`, servidor local i una BD `sif_test*` aïllada (el runner reinicialitza dades); revisar resultat real abans de desplegar.
+- [ ] Auditar la semàntica i justificar explícitament l'indicador de cobrament de cada payload històric abans d'importar-lo.
 - [ ] Validar identificador únic per factura original (emissor, sèrie, any, ordre, PK) i política multientitat.
 - [ ] Construir la transformació llegat → payload UC-011, amb atribució exacta de matrícules, línies i documents; no inventar camps fiscals/IVA si no hi ha evidència.
 - [ ] Separar imports originals del llibre real de cobraments/devolucions; conciliar pagaments acreditats.
