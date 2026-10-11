@@ -2,7 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
-use Prisma\Sif\Aeat\{EvidenceStore, EvidenceVerifier, ResponseParser, XmlCodec};
+use Prisma\Sif\Aeat\{EvidenceStore, EvidenceVerifier, ResponseParser, SoapTransport, XmlCodec};
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
@@ -66,7 +66,7 @@ final class AeatEvidenceReconciliationService
             $item = $this->queue->reviewForUpdate($db, $queueId);
 
             $attempt = $db->prepare(
-                'SELECT UUID_ATTEMPT, FISCAL_QUEUE_ID, ATTEMPT_NO, REQUEST_HASH, EVIDENCE_ID,
+                'SELECT UUID_ATTEMPT, FISCAL_QUEUE_ID, ATTEMPT_NO, ENVIRONMENT, ENDPOINT_CODE, RELEASE_ID, REQUEST_HASH, EVIDENCE_ID,
                         EVIDENCE_RESPONSE_SHA256, EVIDENCE_HTTP_STATUS,
                         RESPONSE_JSON, RESPONSE_CSV, RESPONSE_CODE, STATUS, ERROR_CODE, ERROR_DETAIL,
                         STARTED_AT, FINISHED_AT
@@ -166,6 +166,39 @@ final class AeatEvidenceReconciliationService
             ) {
                 throw SifException::conflict(
                     'AEAT evidence metadata does not belong to this submission attempt'
+                );
+            }
+
+            $ledgerEnvironment = strtolower(trim((string) ($row['ENVIRONMENT'] ?? '')));
+            $expectedTransportMode = $ledgerEnvironment === 'production'
+                ? 'production'
+                : ($ledgerEnvironment === 'preproduction' ? 'test' : '');
+            $expectedEndpoint = $ledgerEnvironment === 'production'
+                ? SoapTransport::PRODUCTION_ENDPOINT
+                : ($ledgerEnvironment === 'preproduction' ? SoapTransport::TEST_ENDPOINT : '');
+
+            if ($expectedTransportMode === ''
+                || (string) ($row['ENDPOINT_CODE'] ?? '') !== 'AEAT_WORKER'
+                || !hash_equals($ledgerEnvironment, strtolower(trim((string) ($pair['environment'] ?? ''))))
+                || !hash_equals($expectedTransportMode, strtolower(trim((string) ($pair['aeat_transport_mode'] ?? ''))))
+                || !hash_equals($expectedEndpoint, trim((string) ($pair['endpoint'] ?? '')))
+            ) {
+                throw SifException::conflict(
+                    'AEAT evidence transport metadata does not match submission ledger'
+                );
+            }
+
+            $releaseId = trim((string) ($pair['release_id'] ?? ''));
+            $ledgerReleaseId = trim((string) ($row['RELEASE_ID'] ?? ''));
+            if (($ledgerEnvironment === 'production'
+                    && (preg_match('/^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/D', $releaseId) !== 1
+                        || $ledgerReleaseId === ''
+                        || !hash_equals($ledgerReleaseId, $releaseId)))
+                || ($ledgerEnvironment === 'preproduction'
+                    && ($releaseId !== '' || $ledgerReleaseId !== ''))
+            ) {
+                throw SifException::conflict(
+                    'AEAT evidence release metadata does not match submission ledger'
                 );
             }
 

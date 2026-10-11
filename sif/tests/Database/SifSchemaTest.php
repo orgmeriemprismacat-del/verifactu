@@ -31,6 +31,15 @@ final class SifSchemaTest
             Assert::matchesRegularExpression('/CREATE TABLE IF NOT EXISTS\s+' . preg_quote($table, '/') . '\s+\(/i', $sql);
         }
 
+        $releaseMigration = file_get_contents(
+            dirname(__DIR__, 2) . '/database/migrations/2026_10_08_000001_add_aeat_attempt_release_id.sql'
+        );
+        Assert::stringContainsString('ADD COLUMN RELEASE_ID VARCHAR(128) NULL', $releaseMigration);
+        Assert::stringContainsString(
+            'ADD KEY idx_aeat_attempt_release (ENVIRONMENT, RELEASE_ID)',
+            $releaseMigration
+        );
+
         foreach ([
             'UUID_FACTURA CHAR(36) NOT NULL UNIQUE',
             'IDEMPOTENCY_KEY VARCHAR(100) NOT NULL UNIQUE',

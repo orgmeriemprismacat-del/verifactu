@@ -72,6 +72,37 @@ final class AeatOperationsReadRepositoryTest
         }
     }
 
+    public function testDetailExposesAeatTargetEnvironmentAndReleaseId(): void
+    {
+        $db = TestDatabase::fresh();
+        IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'AEAT|OPS|TARGET-ENV',
+        ]));
+
+        $queue = $db->query('SELECT * FROM fiscal_queue LIMIT 1')->fetch(\PDO::FETCH_ASSOC);
+        $recordId = (int) $db->query('SELECT ID FROM factura_registres LIMIT 1')->fetchColumn();
+        $releaseId = 'REL-20261008-OPSREAD';
+        $db->prepare(
+            "INSERT INTO aeat_submission_attempt
+             (UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO,
+              ENVIRONMENT, ENDPOINT_CODE, RELEASE_ID, REQUEST_HASH, STATUS, STARTED_AT)
+             VALUES (?, ?, ?, 1, 'production', 'AEAT_WORKER', ?, ?, 'STARTED', NOW(6))"
+        )->execute([
+            '55555555-eeee-4fff-8000-000000000010',
+            $recordId,
+            (int) $queue['ID'],
+            $releaseId,
+            str_repeat('d', 64),
+        ]);
+
+        $detail = (new AeatOperationsReadRepository())->detail($db, (int) $queue['ID']);
+        Assert::same('production', $detail['attempts'][0]['ENVIRONMENT']);
+        Assert::same($releaseId, $detail['attempts'][0]['RELEASE_ID']);
+        if (array_key_exists('RELEASE_GATE_FILE', $detail['attempts'][0])) {
+            Assert::fail('AEAT operations projection must never expose private release gate paths.');
+        }
+    }
+
     public function testRejectsUnknownStatusAndMissingQueueItem(): void
     {
         $db = TestDatabase::fresh();

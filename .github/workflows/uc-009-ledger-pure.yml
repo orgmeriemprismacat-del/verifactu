@@ -1,0 +1,44 @@
+name: UC-009 AEAT ledger pure checks
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Aeat/SoapTransport.php"
+      - "sif/src/Aeat/SerialWorker.php"
+      - "sif/src/Aeat/AeatReleaseGate.php"
+      - "sif/src/Repository/AeatSubmissionAttemptRepository.php"
+      - "sif/tests/Unit/AeatSubmissionLedgerContextTest.php"
+      - "sif/tests/Unit/AeatReleaseMigrationDeclarationTest.php"
+      - "sif/database/migrations/2026_10_08_000001_add_aeat_attempt_release_id.sql"
+      - "sif/tests/Unit/AeatIntegrityTest.php"
+      - "sif/tests/run-uc009-ledger-pure.php"
+      - ".github/workflows/uc-009-ledger-pure.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc009-ledger-pure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: none
+
+      - name: Lint target, ledger and tests
+        run: |
+          php -l sif/src/Aeat/SoapTransport.php
+          php -l sif/src/Aeat/SerialWorker.php
+          php -l sif/src/Repository/AeatSubmissionAttemptRepository.php
+          php -l sif/tests/Unit/AeatSubmissionLedgerContextTest.php
+          php -l sif/tests/Unit/AeatReleaseMigrationDeclarationTest.php
+          php -l sif/tests/run-uc009-ledger-pure.php
+
+      - name: Run isolated ledger context tests
+        run: php sif/tests/run-uc009-ledger-pure.php
