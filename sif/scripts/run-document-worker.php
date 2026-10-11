@@ -10,6 +10,7 @@ use Prisma\Sif\Repository\DocumentRepository;
 use Prisma\Sif\Service\AeatInvoiceQrUrlBuilder;
 use Prisma\Sif\Service\PdfEngineFactory;
 use Prisma\Sif\Service\FiscalDocumentJobProcessor;
+use Prisma\Sif\Service\InvoiceDocumentConnector;
 use Prisma\Sif\Service\PrivateDocumentWriter;
 use Prisma\Sif\Service\QrCodePngEncoderFactory;
 use Prisma\Sif\Service\VerifactuFiscalPdfRenderer;
@@ -30,6 +31,10 @@ try {
     }
 
     $db = ConnectionFactory::make($config);
+    // A process may have stopped after fiscal commit and before PDF enqueue.
+    (new TransactionRunner($db))->run(
+        fn (\PDO $db): int => (new InvoiceDocumentConnector())->recoverMissing($db)
+    );
     $renderer = new VerifactuFiscalPdfRenderer(
         PdfEngineFactory::fromConfig($documents),
         QrCodePngEncoderFactory::fromConfig($documents),

@@ -768,6 +768,8 @@ final class FiscalDocumentJobProcessorTest
                 ]],
             ])
         );
+        // This fixture tests isolated document types rather than automatic issuance.
+        $db->prepare('DELETE FROM document_job WHERE UUID_FACTURA = ?')->execute([$invoice['uuid_factura']]);
         $queued = (new TransactionRunner($db))->run(
             fn (\PDO $connection): array => (new DocumentJobRepository())->ensurePending(
                 $connection,

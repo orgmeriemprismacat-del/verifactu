@@ -276,7 +276,13 @@ final class InvoiceBeforePaymentServiceTest
             ]],
         ]);
 
-        $first = $service->issueBeforePayment($input);
+        $previousVersion = getenv('SIF_DOCUMENT_GENERATOR_VERSION');
+        try {
+            putenv('SIF_DOCUMENT_GENERATOR_VERSION=' . str_repeat('x', 81));
+            $first = $service->issueBeforePayment($input);
+        } finally {
+            putenv($previousVersion === false ? 'SIF_DOCUMENT_GENERATOR_VERSION' : 'SIF_DOCUMENT_GENERATOR_VERSION=' . $previousVersion);
+        }
 
         Assert::same(true, $first['ok']);
         Assert::same(false, $first['idempotency_reused']);

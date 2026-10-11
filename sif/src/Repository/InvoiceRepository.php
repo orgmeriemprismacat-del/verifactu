@@ -52,16 +52,15 @@ final class InvoiceRepository
                      WHERE fq.UUID_FACTURA = f.UUID_FACTURA
                      ORDER BY fq.ID DESC
                      LIMIT 1) AS FISCAL_QUEUE_STATUS,
-                    (SELECT fd.ESTAT
+                    COALESCE((SELECT j.STATUS FROM document_job j
+                     WHERE j.UUID_FACTURA = f.UUID_FACTURA AND j.DOCUMENT_TYPE = \'PDF\'
+                     ORDER BY j.ID DESC LIMIT 1), (SELECT fd.ESTAT
                      FROM factura_documents fd
                      WHERE fd.UUID_FACTURA = f.UUID_FACTURA
+                       AND fd.TIPUS = \'PDF\'
                      ORDER BY fd.CREATED_AT DESC, fd.ID DESC
-                     LIMIT 1) AS DOCUMENT_STATUS,
-                    (SELECT fd.TIPUS
-                     FROM factura_documents fd
-                     WHERE fd.UUID_FACTURA = f.UUID_FACTURA
-                     ORDER BY fd.CREATED_AT DESC, fd.ID DESC
-                     LIMIT 1) AS DOCUMENT_TYPE
+                     LIMIT 1), \'NOT_ENQUEUED\') AS DOCUMENT_STATUS,
+                    \'PDF\' AS DOCUMENT_TYPE
              FROM factura f
              WHERE f.UUID_FACTURA = ?
              LIMIT 1'

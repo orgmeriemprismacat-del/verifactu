@@ -1429,3 +1429,27 @@ de DEC-INT-FRAC-2026-10-11-03; VERIFICAT localment en l'abast indicat.
 DESPLEGAT: no. **PENDENT VALIDACIÓ FISCAL**, PRE/AEAT i hosting.
 La indisponibilitat d'Actions es conserva com a incidència operativa coneguda;
 aquest criteri no és una excepció general per a altres integracions.
+
+## 2026-10-12 — DEC-DOC-2026-10-12-01: connector PDF general durable i idempotent
+
+**Estat: ACORDADA per la responsable, Meriem.** Font: petició expressa en aquesta
+sessió «Afegir un connector durable i idempotent per a totes les emissions.
+Recuperar factures sense job documental i mostrar l'estat del pdf. Una fallada
+documental no ha de crear una altra factura».
+
+**Problema i regla:** la cua PDF automàtica estava limitada a UC-004. Tota emissió
+via InvoiceService, inclòs fraccionament i replay, ha de connectar un job PDF
+idempotent a l'UUID confirmat. El worker recupera les factures fiscals sense job;
+la factura persistent permet recuperar una caiguda entre commit i encuament.
+L'error documental es presenta separat de l'èxit fiscal i mai reemet una factura.
+No es regeneren imports històrics ni es reinicien jobs terminals automàticament.
+
+**Abast:** UC-001/004/005/007/014/036/055, canals manuals, Redsys i USOC que
+consumeixen el servei compartit. No canvia criteris fiscals ni DEC-FRAC.
+**Alternatives descartades:** encuar només als endpoints individuals; generar
+PDF síncron dins de la transacció fiscal; retornar error d'emissió després del
+commit; reemetre per reparar un document; regenerar PDFs històrics sense revisió.
+
+**Traçabilitat:** [contracte, seqüència, fitxers i proves](../../documentacio/04-casos-us/UC-001/05-connector-pdf-general-2026-10-12.md).
+DOCUMENTAT i IMPLEMENTAT en branca `codex/durable-invoice-pdf`; verificació
+local PASS amb PHP 8.4/MySQL 8.4/GD: 95 proves, 0 fallades; lint PHP/JS i whitespace PASS. DESPLEGAT: no. Hosting, planificador i E2E PDF/QR pendents.

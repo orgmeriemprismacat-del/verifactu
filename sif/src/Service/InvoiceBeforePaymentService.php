@@ -18,8 +18,13 @@ final class InvoiceBeforePaymentService
         $payload = $this->payloadBuilder->build($input);
         $result = $this->invoices->issueInvoice($payload);
 
+        // The shared issuer now owns the PDF connection for every channel.
+        // Keep the optional legacy queue only as a fallback after queue failure.
+        if (isset($result['document_job'])) {
+            return $result;
+        }
+
         if ($this->documents === null) {
-            $result['document_status'] = 'NOT_ENQUEUED';
             return $result;
         }
 

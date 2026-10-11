@@ -256,8 +256,8 @@ final class IssueInvoiceTest
         Assert::same('PENDING', $result['status']['payment']);
         Assert::same('PENDING', $result['status']['aeat']);
         Assert::same('PENDING', $result['status']['fiscal_queue']);
-        Assert::same(null, $result['status']['document']);
-        Assert::same(null, $result['status']['document_type']);
+        Assert::same('PENDING', $result['status']['document']);
+        Assert::same('PDF', $result['status']['document_type']);
         Assert::same(1, $result['fiscal_order']);
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_linia')->fetchColumn());

@@ -65,7 +65,7 @@ final class InvoiceService
         }
 
         try {
-            return $this->createOrReuseInvoice($payload, $beforeCommit);
+            return (new InvoiceDocumentConnector())->attach($this->transactions, $this->createOrReuseInvoice($payload, $beforeCommit));
         } catch (\PDOException $exception) {
             if (!$this->isDuplicateKeyException($exception)) {
                 throw $exception;
@@ -77,7 +77,7 @@ final class InvoiceService
                 );
             }
 
-            return $this->reuseInvoiceAfterDuplicateKey($payload, $beforeCommit);
+            return (new InvoiceDocumentConnector())->attach($this->transactions, $this->reuseInvoiceAfterDuplicateKey($payload, $beforeCommit));
         }
     }
 
@@ -120,12 +120,12 @@ final class InvoiceService
         }
 
         try {
-            return $this->createOrReuseInvoice($payload, $beforeCommit, true);
+            return (new InvoiceDocumentConnector())->attach($this->transactions, $this->createOrReuseInvoice($payload, $beforeCommit, true));
         } catch (\PDOException $exception) {
             if (!$this->isDuplicateKeyException($exception)) {
                 throw $exception;
             }
-            return $this->reuseInvoiceAfterDuplicateKey($payload, $beforeCommit, true);
+            return (new InvoiceDocumentConnector())->attach($this->transactions, $this->reuseInvoiceAfterDuplicateKey($payload, $beforeCommit, true));
         }
     }
 

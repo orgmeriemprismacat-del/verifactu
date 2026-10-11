@@ -592,6 +592,20 @@ function uc007RenderFacturaSif(res) {
 
 	html += uc005RenderRectificationPanel(res);
 
+	var pdfJobs = (Array.isArray(res.document_jobs) ? res.document_jobs : []).filter(function(job) {
+		return job.DOCUMENT_TYPE === 'PDF';
+	});
+	var pdfDocuments = (Array.isArray(res.documents) ? res.documents : []).filter(function(doc) {
+		return doc.TIPUS === 'PDF';
+	});
+	var pdfStatus = pdfJobs.length ? String(pdfJobs[pdfJobs.length - 1].STATUS || '') :
+		(pdfDocuments.length ? String(pdfDocuments[pdfDocuments.length - 1].ESTAT || '') : 'NOT_ENQUEUED');
+	var pdfLabels = { PENDING: 'Pendent de generar', PROCESSING: 'En generació',
+		RETRY: 'Pendent de reintent', ERROR: 'Error documental', FAILED: 'Error documental',
+		DONE: 'Generat', COMPLETED: 'Generat', CREATED: 'Generat', READY: 'Disponible',
+		ARCHIVED: 'Arxivat', NOT_ENQUEUED: 'Pendent de recuperació documental' };
+	html += '<p class="uc007-pdf-status">PDF: ' + uc007EscapeHtml(pdfLabels[pdfStatus] || pdfStatus) + '</p>';
+
 	if (Array.isArray(res.documents) && res.documents.length > 0) {
 		html += '<h5>Documents</h5><ul>';
 		res.documents.forEach(function(doc) {
