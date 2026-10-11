@@ -181,6 +181,39 @@ final class HistoricalInvoiceLegacyPayloadAdapterTest
         Assert::same(1, $proposal['source']['explicit_inscription_count']);
     }
 
+    public function testMultipleLinksWithinOneGroupAreAllowedWithoutInventingStudents(): void
+    {
+        $links = $this->links();
+        $links[] = array_merge($links[0], ['ID' => 55]);
+        $proposal = $this->adapter()->prepare($this->invoice(), $links, $this->evidence());
+        Assert::same([54, 55], $proposal['source']['legacy_relation_ids']);
+        Assert::same(1, count($proposal['payload']['relations']));
+        Assert::same(0, $proposal['source']['explicit_inscription_count']);
+    }
+
+    public function testHistoricalRectificationRequiresReviewedFiscalSubtype(): void
+    {
+        $invoice = $this->invoice();
+        $invoice['tipus'] = 'R';
+        $invoice['num'] = 'R2024/000123';
+        $links = $this->links();
+        $links[0]['TIPUS'] = 'R';
+
+        $evidence = $this->evidence();
+        $evidence['fiscal_type'] = 'F1';
+        Assert::throws(
+            SifException::class,
+            fn (): array => $this->adapter()->prepare($invoice, $links, $evidence),
+            422
+        );
+
+        $evidence['fiscal_type'] = 'R4';
+        $proposal = $this->adapter()->prepare($invoice, $links, $evidence);
+        Assert::same('R4', $proposal['payload']['type']);
+        Assert::same('R', $proposal['payload']['series']);
+        Assert::same('UNKNOWN', $proposal['payload']['payment_status']);
+    }
+
     public function testRejectsInvoiceNumberMismatchAndLegacyElectronicUncertainty(): void
     {
         $invoice = $this->invoice();
