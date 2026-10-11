@@ -588,6 +588,9 @@ final class UsocCancellationExecutionService
         if ($fiscalAction === 'RECTIFY' && $rectificationReason === '') {
             throw SifException::validation('Missing USOC rectification reason for ' . $role);
         }
+        if ($fiscalAction === 'RECTIFY' && trim((string) ($value['fiscal_reason'] ?? '')) === '') {
+            throw SifException::validation('USOC ' . $role . ' rectification requires a documented fiscal cause');
+        }
 
         $refundReference = trim((string) ($value['refund_reference'] ?? ''));
         $refundDate = trim((string) ($value['refund_movement_date'] ?? ''));
