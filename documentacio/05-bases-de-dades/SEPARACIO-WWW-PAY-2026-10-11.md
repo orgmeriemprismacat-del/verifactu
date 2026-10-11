@@ -228,7 +228,7 @@ Aquestes dependències **no** es copien a `sif/public/`.
 
 El nou muntador [`stage-pay-checkout.php`](../../sif/scripts/stage-pay-checkout.php)
 utilitza només fonts canòniques de `web/` i `sif/checkout-legacy/`.
-Genera en un directori privat i nou un **overlay parcial de 127 fitxers**
+Genera en un directori privat i nou un **overlay parcial de 126 fitxers únics**
 i `.pay-stage-manifest.json` amb SHA-256 per cada fitxer.
 No copia configuracions de BD, credencials, dades ni `codi-drive`.
 
