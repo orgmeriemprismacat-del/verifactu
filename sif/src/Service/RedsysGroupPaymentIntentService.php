@@ -111,6 +111,24 @@ final class RedsysGroupPaymentIntentService
                 );
             }
 
+            // The legacy GRUP worker only supports a FULL first invoice or
+            // follow-up collections on that fully-covered invoice. Refuse to
+            // start Redsys for a partial group invoice it cannot safely post.
+            $coverageGuard = new GroupLegacyFullInvoiceGuard();
+            if ($linkedInvoice === '') {
+                $coverageGuard->assertNewInvoiceWouldBeFullCoverage(
+                    $this->amount($totalCents),
+                    $requestedAmount
+                );
+            } else {
+                $coverageGuard->assertExistingInvoiceHasFullCoverage(
+                    $sifDb,
+                    $uuidOperation,
+                    $linkedInvoice,
+                    $this->amount($totalCents)
+                );
+            }
+
             if ($linkedInvoice !== '') {
                 $sifPaidBeforeCents = $this->moneyToCents(
                     $this->paidTotalForInvoice($sifDb, $linkedInvoice)

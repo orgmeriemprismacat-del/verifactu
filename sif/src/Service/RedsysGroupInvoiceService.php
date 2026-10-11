@@ -99,6 +99,12 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
             );
         }
 
+        // Do not emit the WHOLE group invoice for an uncovered fraction.
+        // The shared settlement (#665) still needs its runtime invoice builder.
+        (new GroupLegacyFullInvoiceGuard())->assertNewInvoiceWouldBeFullCoverage(
+            (string) ($basePayload['totals']['total'] ?? ''),
+            $this->amount($notification)
+        );
         $payload = $this->redsysPayloads->buildFromValidatedNotification(
             $sifDb,
             $dsOrder,
@@ -106,8 +112,14 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         );
         $result = $this->invoices->issueInvoice(
             $payload,
-            function (\PDO $db, array $issued) use ($dsOrder): void {
+            function (\PDO $db, array $issued) use ($dsOrder, $uuidOperation, $basePayload): void {
                 if (isset($issued['uuid_payment'], $issued['uuid_factura'])) {
+                    (new GroupLegacyFullInvoiceGuard())->assertExistingInvoiceHasFullCoverage(
+                        $db,
+                        $uuidOperation,
+                        (string) $issued['uuid_factura'],
+                        (string) ($basePayload['totals']['total'] ?? '')
+                    );
                     $this->allocateGroupReceipt(
                         $db,
                         (string) $issued['uuid_factura'],
@@ -176,7 +188,13 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
                 'amount' => $amount,
                 'allocation_type' => 'INVOICE_PAYMENT',
             ]],
-        ], function (\PDO $db, array $command, array $recorded) use ($uuidFactura, $dsOrder): void {
+        ], function (\PDO $db, array $command, array $recorded) use ($uuidFactura, $dsOrder, $basePayload): void {
+            (new GroupLegacyFullInvoiceGuard())->assertExistingInvoiceHasFullCoverage(
+                $db,
+                (string) ($basePayload['uuid_operation'] ?? ''),
+                $uuidFactura,
+                (string) ($basePayload['totals']['total'] ?? '')
+            );
             $this->allocateGroupReceipt(
                 $db,
                 $uuidFactura,
@@ -258,8 +276,7 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
 
     private function paidTotalForInvoice(\PDO $db, string $uuidFactura): string
     {
-        // Never use a rounded float or include unconfirmed bank receipts
-        // when reporting the reconciled GROUP payment balance.
+        // Project only confirmed movements and preserve every cent.
         return (new ConfirmedInvoicePaymentBalanceReader())->totalForInvoice(
             $db,
             $uuidFactura
