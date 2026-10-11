@@ -1,7 +1,9 @@
 # PENDENT — completar la migració de factures històriques (NO VERI*FACTU) i la sincronització WEB–SIF
 
 **Data:** 11/10/2026. **Seguiment:** [issue #561](https://github.com/orgmeriemprismacat-del/verifactu/issues/561). **Origen:** PR #558.  
-**Estat real:** components de migració **JA IMPLEMENTATS** al SIF; inventari físic d'origen, transformació automàtica `gestio.factures` + `gestio.facts_rels` + inscripcions, sincronització `web.fact_rels` i validació end-to-end **PENDENTS**. **NO-GO** per importar dades reals.
+**Estat físic comunicat per l'usuària (11/10/2026): `sif_dev` ja té l'estructura creada, però no s'hi ha fet cap migració de factures històriques.** No executar el bootstrap de BD buida ni donar per feta la càrrega d'històric. Els detalls de migracions i índexs aplicats al servidor queden pendents de contrastar amb una inspecció només de lectura.
+
+**Estat del projecte:** components de migració **JA IMPLEMENTATS** al SIF; inventari físic d'origen, transformació automàtica `gestio.factures` + `gestio.facts_rels` + inscripcions, sincronització `web.fact_rels` i validació end-to-end **PENDENTS**. **NO-GO** per importar dades reals.
 
 ## 1. No reinventar la UC-011
 
