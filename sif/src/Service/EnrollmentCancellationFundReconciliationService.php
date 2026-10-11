@@ -49,7 +49,7 @@ final class EnrollmentCancellationFundReconciliationService
                     $uuidFactura,
                     $enrollmentId
                 );
-                $payments = $this->invoices->findPayments(
+                $payments = $this->invoices->findReconciliationPayments(
                     $this->db,
                     $uuidFactura
                 );
@@ -89,6 +89,12 @@ final class EnrollmentCancellationFundReconciliationService
                     if ((string) $locked['ESTAT'] !== 'CONFIRMED') {
                         throw SifException::conflict(
                             'Payment changed while reconciling cancellation funds'
+                        );
+                    }
+
+                    if (strtoupper((string) $locked['TIPUS_MOVIMENT']) !== $type) {
+                        throw SifException::conflict(
+                            'Confirmed payment type changed during enrollment fund reconciliation'
                         );
                     }
 
