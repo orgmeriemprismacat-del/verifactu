@@ -13,10 +13,14 @@ $routes = require dirname(__DIR__) . '/config/pay-web-routes.php';
 $missing = [];
 $missingDependencies = [];
 if ($checks['private_runtime']) {
+    $entrypoints = [];
     foreach (['pages', 'post', 'callbacks', 'returns', 'ajax', 'scripts'] as $group) {
         foreach ($routes[$group] as $file) {
             $prefix = ['ajax' => 'ajax/', 'scripts' => 'js1619773569/'][$group] ?? '';
-            if (!is_file($runtime . '/' . $prefix . $file)) $missing[] = $prefix . $file;
+            $entrypoints[] = $prefix . $file;
+            $resolved = realpath($runtime . '/' . $prefix . $file);
+            if ($resolved === false || !is_file($resolved)
+                || !str_starts_with($resolved, $runtime . DIRECTORY_SEPARATOR)) $missing[] = $prefix . $file;
         }
     }
     foreach (require dirname(__DIR__) . '/config/pay-web-dependencies.php' as $dependency) {
@@ -45,6 +49,10 @@ if ($checks['private_runtime']) {
 }
 $checks['entrypoints_present'] = $checks['private_runtime'] && $missing === [];
 $checks['minimum_runtime_dependencies_present'] = $checks['private_runtime'] && $missingDependencies === [];
+require_once dirname(__DIR__) . '/src/Service/PayReleaseIntegrity.php';
+$integrity = $checks['private_runtime']
+    ? \Prisma\Sif\Service\PayReleaseIntegrity::inspect($runtime) : ['ok' => false];
+$checks['release_manifest_integrity'] = $integrity['ok'];
 
 // Static PAY security gates. No checkout code is executed, and no HTTP/DB is used.
 $includeAudit = ['ok' => false, 'dynamic_includes_pending' => null, 'missing' => []];
@@ -53,7 +61,8 @@ if ($checks['private_runtime'] && $missing === []) {
     require_once dirname(__DIR__) . '/src/Service/PayCheckoutIncludeAudit.php';
     require_once dirname(__DIR__) . '/src/Service/PayCheckoutRemoteScriptAudit.php';
     try {
-        $includeAudit = \Prisma\Sif\Service\PayCheckoutIncludeAudit::inspect($runtime);
+        $includeAudit = \Prisma\Sif\Service\PayCheckoutIncludeAudit::inspect($runtime, $entrypoints,
+            json_decode(file_get_contents(dirname(__DIR__) . '/config/pay-web-dynamic-dependencies.json'), true, 512, JSON_THROW_ON_ERROR));
     } catch (Throwable) {
         $includeAudit['ok'] = false;
     }
@@ -78,6 +87,7 @@ echo json_encode([
     'missing_runtime_dependencies' => $missingDependencies,
     'literal_php_include_audit' => $includeAudit,
     'external_script_audit' => $scriptAudit,
+    'release_integrity' => $integrity,
     'pending' => ['DNS/TLS/Apache', 'browser E2E', 'Redsys sandbox delivery', 'legacy order drain and reconciliation'],
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
 exit($ok ? 0 : 1);

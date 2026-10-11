@@ -2,3 +2,8 @@ sif/database/migrations/*.sql text eol=lf
 sif/resources/aeat/*.xsd text eol=lf
 sif/resources/aeat/*.wsdl text eol=lf
 sif/resources/aeat/*.json text eol=lf
+# Preserve the pinned upstream library bytes used by the release inventory.
+web/regal/dompdf/vendor/** -text
+web/vendor/phpmailer/** -text
+# Keep verbatim legacy/template whitespace during selective promotion.
+web/** whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol

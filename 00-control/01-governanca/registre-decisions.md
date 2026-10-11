@@ -1488,3 +1488,38 @@ executada a Actions. main consta protected=false, sense reviews/threads bloqueja
 Merge normal amb SHA esperat: no forçar main, retirar proteccions ni marcar CI fictícia.
 GO d'integració de desenvolupament per l'encàrrec de Meriem i evidència local;
 la capa genèrica de fons d'altres canals continua com a pendent separat.
+
+## 2026-10-12 — DEC-REL-WEBPAY-2026-10-12-01: completar la release i les dependències DEV
+
+**Estat: ACORDADA quant a l'encàrrec i a la política de fonts.** Responsable:
+Meriem. Fonts expresses en aquesta tasca: «completa la release i les
+dependències», confirmació que `web/`, `intranet/` i `sif/` són les carpetes
+de destí i aclariment «codi-drive no es per modificar-se. es on teniem codi
+modificat i que haviem traspasar d'allà on tocava si estava bé».
+
+**Abast autoritzat:** recuperar selectivament les dependències compatibles
+del circuit principal de compra, documentar-ne origen i proves, i construir
+un paquet de codi DEV verificable. `codi-drive/` i `original/` es conserven
+intactes. Els fitxers protegits traspassats mantenen el contingut de la
+referència de main; els serveis fiscals/econòmics i els callbacks existents
+no s'editen. No s'intervé en les PRs o canvis simultanis de Work.
+
+**Criteris tècnics derivats de l'encàrrec:** manifest explícit de fonts,
+hashes, dependències transitives, configuració de BD per entorn sense
+credencials legacy, biblioteques compatibles amb PHP 8 i bloqueig de codi
+de referència incomplet. No restaurar funcionalitat amb stubs que simulin
+èxit ni tornar a afegir secrets incrustats. El paquet inclou les migracions
+versionades però no n'executa cap; no reinstal·lar `sif_dev`.
+
+**Alternatives descartades:** copiar tota la referència com a release,
+barrejar canvis no validats d'altres tasques, ometre classes del preflight,
+i considerar presència de fitxers com a evidència d'una compra completa.
+
+**Traçabilitat:** [runbook de release](../../documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md),
+manifest `sif/config/pay-domain-deployment.json`, inventari de dependències,
+generador `build-pay-dev-overlay.cjs` i proves de runtime/empaquetat.
+Baseline `main@3d72b711d55ee86d2cc6b12420b1fe4305487bd7`.
+DOCUMENTAT/IMPLEMENTAT en la branca de release; proves locals segons
+l'evidència del 12/10. VERIFICAT només l'abast local. DESPLEGAT: no.
+Aquesta decisió no aprova merge, activació de cutover, ús de dades reals,
+enviaments Redsys/SMTP/AEAT ni cap canvi de criteri fiscal.
