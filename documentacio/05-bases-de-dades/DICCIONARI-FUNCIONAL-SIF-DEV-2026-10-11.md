@@ -209,33 +209,28 @@ Les fletxes expressen **relacions de negoci**, no necessàriament FKs directes. 
 - **No esborrar per similitud de noms:** la retirada o fusió de taules requereix revisió d'ús al codi, dades preexistents, retenció, migració reversible i aprovació funcional/fiscal.
 
 
-## Annex: taules previstes que NO formen part dels 89 noms de la baseline
+## Annex actualitzat: taules històriques i connexió amb les quatre BDs DEV
 
-**Revisió del 11/10/2026. Estat = discrepància entre disseny/Trello i DDL, no autorització de desplegament.**
+**Rectificació de la verificació anterior.** Els exports físics aportats el 11/10/2026 acrediten que `intra_dev` **ja conté `notificacions` i `notificacions_usuaris`**. La manca afectava el greenfield del repositori consultat, no la BD DEV exportada. Els quatre exports contenen 187 taules: SIF 90, WEB 67, INTRA 17 i GESTIO 13.
 
-| Taula del disseny inicial | Base de dades i situació documentada | Què existeix al model actual | Decisió/acció pendent |
-|---|---|---|---|
-| `notificacions` (també citada com `NOTIFICATIONS`) | **INTRANET**: prevista explícitament al model 05 i a Trello, però **absent** del SQL `intra_dev_greenfield_2026-10-10.sql` i de les migracions INTRANET del tall. La seva absència no prova res sobre una BD física sense inventari. | A SIF existeixen `errors_verifactu`, `sif_incident_action`, `notification_outbox` i `notification_delivery_attempt`; cadascuna té un altre propòsit. | Afegir safata d'avisos operatius i avaluar estat per usuari, rols, destinatari i referència a l'incident original; migració i prova en DEV. |
-| `notificacions_usuaris` | Proposta de desnormalització de lectura per múltiples destinataris, **no present al DDL** i no certificada com a decisió física aprovada. | La `notification_outbox` de SIF registra destinataris de missatges però no estat de lectura a intranet. | Confirmar necessitat d'estat per usuari (`LLEGIDA`, `DESCARTADA`, etc.) per la safata. |
-| `factura_log` | **Legacy fiscal**: l'històric de decisions cita la BD fiscal parcial amb aquesta taula; absent de les 60 migracions i del bootstrap SIF actual. La base antiga física i els seus camps encara requereixen inventari. | `sif_audit_event` (auditoria transversal), `operational_event` (esdeveniment de negoci), `factura_registres` / `factura_registre_control` (cadena fiscal i controls), i altres logs específics. | Determinar si els events de `factura_log` ja tenen cobertura, si cal importar-los a un event append-only o conservar-los històrics. **No DROP** ni migració sense mapping/evidència. |
-| `session_log` / `reg_pagament` | Altres taules legacy citades conjuntament amb `factura_log`; fora de la baseline nova. | Logs/auditories de sessió/accions i pagaments/RedSys modelats per entitats diferents. | Anàlisi de custòdia, retenció, consultes i imports històrics per separat; no confondre amb taules noves. |
+| Taula o concepte | Estat dels quatre exports | Decisió següent |
+|---|---|---|
+| `intra_dev.notificacions` | **EXISTEIX**. Conté `UUID_NOTIFICACIO`, `ORIGEN_SISTEMA`, `ID_EVENT_ORIGEN`, `UUID_INCIDENCIA_SIF`, severitat, acció i dates, amb únic `(ORIGEN_SISTEMA,ID_EVENT_ORIGEN)`. | Validar projecció SIF→INTRA, permisos, UI i codi lector/escriptor; evitar una segona migració CREATE. |
+| `intra_dev.notificacions_usuaris` | **EXISTEIX**. PK conjunta `NOTIFICACIO_ID,USUARI_ID`, dues FKs reals, marques `VISTA_AT`, `LLEGIDA_AT`, `DESCARTADA_AT`, `CONFIRMADA_AT`. | Validar consum i estat independent per usuari. |
+| `sif_dev.notification_outbox` / `notification_delivery_attempt` | **EXISTEIXEN**, però són registres d'enviament de missatges, no la safata de lectura dels usuaris. | Comprovar transport, idempotència i reintents. |
+| `sif_dev.errors_verifactu` / `sif_incident_action` | **EXISTEIXEN** i han de conservar la incidència i la seva resolució a la BD autoritativa SIF. | Projectar avisos sense duplicar la causa. |
+| `factura_log` | **ABSENT dels quatre dumps**; estava documentada a la BD fiscal parcial antiga. | Auditar esquema i registres originals i mapar cap a `sif_audit_event`, `operational_event` i registres fiscals; decidir retenció/migració. |
+| `session_log` / `reg_pagament` | **ABSENTS dels quatre dumps**; legacy pendent d'inventari. | No recrear ni destruir dades antigues fins a mapping i justificació. |
 
-### Diferenciació operativa de notificacions
+### Advertiment de coherència UC-010
 
-- **Incidència autoritativa SIF:** `errors_verifactu` i accions a `sif_incident_action`. Una incidència pot originar diversos avisos, però no se'n duplica l'expedient fiscal.
-- **Lliurament de missatges:** `notification_outbox` i `notification_delivery_attempt` — estat d'enviament i reintents; no són una safata «vista/llegida» per a cada usuari.
-- **Safata INTRANET / panell SIF:** `notificacions` (pendent) amb origen, referència segura, gravetat, estat i control d'accés, compartint la mateixa causa quan es mostra en tots dos panells.
-- **Lectura per usuari:** possible `notificacions_usuaris` si un avís es mostra a múltiples rols o destinataris. La marca global `LLEGIDA` del DDL orientatiu de 2026-06 **no pot representar correctament més d'un destinatari**.
+L'export `sif_dev` inclou 90 taules però només **58 files al ledger `sif_schema_migration`**. Hi falten com a assentament `2026_10_04_000001_harden_uc010_version_governance.sql` i `2026_10_04_000002_harden_uc010_singleton_state.sql` respecte a les 60 del paquet base. El camp `sif_version.ACTIVE_UNIQUE_GUARD` **ja hi és**, tot i no constar l'assentament, fet compatible amb una aplicació parcial o un canvi no registrat. **No reexecutar cap migració ni completar ledger sense comprovacions de CHECK, índexs, triggers i hash**.
 
-### Disseny existent, verificació i Trello
+### Diagrames transversals
 
-- [Model de BD amb `CREATE TABLE notificacions` orientatiu](../../documentacio-pendent-validacio/04-estat-final/05-model-bd-sif.md) (secció 9.1). No és una migració aplicada.
-- [Decisió a Trello: crear una nova taula a INTRANET](https://trello.com/c/tWCn88Mb/1065-decisi%C3%B3-presa-notificacions-ser%C3%A0-una-taula-nova-a-la-intranet).
-- [Tasques de migració i model SQL de notificacions](https://trello.com/c/Cc2RbKGC/2816-sql-model-de-dades-taula-notificacions-a-bd-intranet).
-- [Decisió pendent sobre `factura_log` històrica](https://trello.com/c/KoOBDAbE/594-migraci%C3%B3-legacy-decidir-tractament-de-facturalog).
-- [Tasca mare migració de `factura_log`, `session_log` i `reg_pagament`](https://trello.com/c/zTpXzBIw/593-migrar-o-deixar-hist%C3%B2riques-facturalog-sessionlog-i-regpagament).
+Consultar el [Mapa de relacions físic i lògic WEB–INTRANET–GESTIO–SIF](MAPA-RELACIONS-4-BD-DEV-2026-10-11.md), font de veritat del recompte de la fotografia DEV. Els diagrames identifiquen fletxes lògiques, FKs reals i hipòtesis pendents.
 
-**Contradicció detectada:** algunes targetes Trello d'implementació `notificacions` consten «Completat», però el DDL DEV continua sense la taula. Estat del treball **no verificat**, cal reconciliar les targetes amb la migració Git, el SQL instal·lat i l'evidència E2E. No s'ha fet cap canvi de BD ni s'han modificat les targetes en aquesta auditoria.
+**Trello:** [decisió de nova safata INTRANET](https://trello.com/c/tWCn88Mb/1065-decisi%C3%B3-presa-notificacions-ser%C3%A0-una-taula-nova-a-la-intranet), [seguiment SQL/integració](https://trello.com/c/Cc2RbKGC/2816-sql-model-de-dades-taula-notificacions-a-bd-intranet), [decisió de migració `factura_log`](https://trello.com/c/KoOBDAbE/594-migraci%C3%B3-legacy-decidir-tractament-de-facturalog).
 
 ## Fonts de manteniment
 
