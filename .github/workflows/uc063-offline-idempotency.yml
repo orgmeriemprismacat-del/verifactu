@@ -1,0 +1,108 @@
+name: UC-063 offline idempotency regression
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/uc063-offline-idempotency.yml"
+      - "sif/src/Service/RedsysPaymentIntentService.php"
+      - "sif/src/Service/RedsysPackPaymentIntentService.php"
+      - "sif/src/Service/CourseIntentSnapshotValidator.php"
+      - "sif/src/Repository/RedsysPaymentIntentRepository.php"
+      - "sif/src/Domain/UuidGenerator.php"
+      - "sif/src/Exception/SifException.php"
+      - "sif/src/autoload.php"
+      - "sif/tests/Support/Assert.php"
+      - "sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php"
+      - "sif/tests/Integration/RedsysPaymentIntentTest.php"
+      - "sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php"
+      - "sif/tests/run-uc063-offline.php"
+      - "sif/tests/run-uc063-mysql-races.php"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc063-offline:
+    name: UC-063 PHP ${{ matrix.php }} PDO simulation
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.2", "8.4"]
+    steps:
+      - name: Checkout exact PR commit
+        uses: actions/checkout@v4
+      - name: Configure PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo
+          coverage: none
+      - name: Lint UC-063 source, tests and both runners
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in \
+            sif/src/Domain/UuidGenerator.php \
+            sif/src/Exception/SifException.php \
+            sif/src/Repository/RedsysPaymentIntentRepository.php \
+            sif/src/Service/CourseIntentSnapshotValidator.php \
+            sif/src/Service/RedsysPaymentIntentService.php \
+            sif/src/Service/RedsysPackPaymentIntentService.php \
+            sif/src/autoload.php \
+            sif/tests/Support/Assert.php \
+            sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php \
+            sif/tests/Integration/RedsysPaymentIntentTest.php \
+            sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php \
+            sif/tests/run-uc063-offline.php \
+            sif/tests/run-uc063-mysql-races.php; do
+            php -l "$file"
+          done
+      - name: Execute 11 driver-free UC-063 tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          php sif/tests/run-uc063-offline.php
+
+  uc063-mysql:
+    name: UC-063 MySQL 8.4 races and PACK replay (seven isolated tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: sif_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      # Disposable CI MySQL container, never a remotely configured database.
+      SIF_ENV: test
+      SIF_DB_DSN: mysql:host=127.0.0.1;port=3306;dbname=sif_test;charset=utf8mb4
+      SIF_DB_USER: root
+      SIF_DB_PASSWORD: root
+      SIF_UC063_ALLOW_RESET: "1"
+    steps:
+      - name: Checkout exact PR commit
+        uses: actions/checkout@v4
+      - name: Configure PHP with MySQL support
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_mysql, openssl, mbstring
+          coverage: none
+      - name: Lint the UC-063 MySQL entrypoint and test class
+        run: |
+          php -l sif/tests/run-uc063-mysql-races.php
+          php -l sif/src/Service/RedsysPackPaymentIntentService.php
+          php -l sif/tests/Integration/RedsysPaymentIntentTest.php
+          php -l sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php
+      - name: Run UC-063 MySQL isolated races and collation checks
+        run: php sif/tests/run-uc063-mysql-races.php
