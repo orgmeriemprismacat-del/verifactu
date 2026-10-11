@@ -26,9 +26,16 @@ $routes = require $repo . '/sif/config/pay-web-routes.php';
 $sourceRoot = $repo . '/sif/checkout-legacy';
 $files = [];
 $add = static function (string $target, string $source) use (&$files): void {
-    if (preg_match('#^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[A-Za-z0-9._/-]+$#D', $target) !== 1
-        || isset($files[$target])) {
-        throw new RuntimeException('INVALID_OR_DUPLICATE_PAY_TARGET');
+    if (preg_match('#^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[A-Za-z0-9._/-]+$#D', $target) !== 1) {
+        throw new RuntimeException('INVALID_PAY_TARGET');
+    }
+    // Diverses URL poden reutilitzar exactament el mateix handler:
+    // una col·lisió de DESTÍ amb fonts diferents continua sent un error.
+    if (isset($files[$target])) {
+        if ($files[$target] !== $source) {
+            throw new RuntimeException('CONFLICTING_PAY_TARGET: ' . $target);
+        }
+        return;
     }
     $files[$target] = $source;
 };
