@@ -43,6 +43,7 @@ use Prisma\Sif\Service\ManualRectificationService;
 use Prisma\Sif\Service\ManualRefundPayloadBuilder;
 use Prisma\Sif\Service\ManualRefundService;
 use Prisma\Sif\Service\UsocCancellationExecutionService;
+use Prisma\Sif\Service\UsocCancellationExecutionScopeGuard;
 use Prisma\Sif\Service\UsocCancellationRecoveryInspector;
 use Prisma\Sif\Service\UsocCancellationFiscalCommandBridge;
 use Prisma\Sif\Service\RectificationCommandService;
@@ -249,38 +250,11 @@ try {
         }
 
         if ($action === 'execute_cancellation') {
-            if (($usocConfig['cancellation_enabled'] ?? false) !== true) {
-                throw SifException::forbidden(
-                    'UC-013 cancellation execution is disabled'
-                );
-            }
-            assertUsocRole(
+            (new UsocCancellationExecutionScopeGuard())->assertAllowed(
                 $actor,
-                (array) ($usocConfig['cancellation_write_roles'] ?? []),
-                'cancellation execution'
+                (array) $usocConfig,
+                $input
             );
-
-            // A refund is a financial SIF movement independent from any
-            // UC-005 rectificativa. Neither USOC.manage nor the fiscal-issue
-            // permission alone authorizes a money exit.
-            $wantsRefund = strtoupper(trim((string) (
-                $input['student']['economic_action'] ?? ''
-            ))) === 'REFUND'
-                || strtoupper(trim((string) (
-                    $input['entity']['economic_action'] ?? ''
-                ))) === 'REFUND';
-            if ($wantsRefund) {
-                if (($usocConfig['refund_registration_enabled'] ?? false) !== true) {
-                    throw SifException::forbidden(
-                        'UC-013 refund registration is disabled'
-                    );
-                }
-                assertUsocRole(
-                    $actor,
-                    (array) ($usocConfig['refund_write_roles'] ?? []),
-                    'refund registration'
-                );
-            }
         }
 
         $paymentService = new PaymentService(
