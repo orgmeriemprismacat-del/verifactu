@@ -25,6 +25,31 @@ final class SifIncidentNotificationBridge
         array $response,
         array $authorizedUserIds
     ): array {
+        $normalized = self::normalizeAuthorizedPage($response);
+        if ($authorizedUserIds === []) {
+            throw new DomainException('SIF incident notifications require an explicitly authorized audience');
+        }
+
+        // Cada registre + els seus destinataris es persisteix atomicament.
+        $ids = [];
+        foreach ($normalized as $event) {
+            $ids[] = NotificacionsService::upsert($intranetDb, $event, $authorizedUserIds);
+        }
+
+        return [
+            'received' => count($normalized),
+            'projected' => count($ids),
+            'ids' => $ids,
+        ];
+    }
+
+    /**
+     * Validacio pura dels elements del lot, utilitzable en proves sense MySQL.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public static function normalizeAuthorizedPage(array $response): array
+    {
         if (($response['ok'] ?? false) !== true
             || !is_array($response['incidents'] ?? null)) {
             throw new DomainException('Invalid SIF incident batch');
@@ -52,17 +77,6 @@ final class SifIncidentNotificationBridge
             $normalized[] = $row;
         }
 
-        // Cap alta de notificacions fins validar TOT el payload.
-        // Cada registre + els seus destinataris es persisteix atomicament.
-        $ids = [];
-        foreach ($normalized as $event) {
-            $ids[] = NotificacionsService::upsert($intranetDb, $event, $authorizedUserIds);
-        }
-
-        return [
-            'received' => count($items),
-            'projected' => count($ids),
-            'ids' => $ids,
-        ];
+        return $normalized;
     }
 }
