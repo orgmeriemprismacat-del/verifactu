@@ -1,5 +1,7 @@
 # VERI*FACTU / SIF PrisMa
 
+**Foto física de les quatre BDs DEV, 11/10/2026:** [mapa de relacions i discrepàncies](documentacio/05-bases-de-dades/MAPA-RELACIONS-4-BD-DEV-2026-10-11.md). `sif_dev` 90 taules, `web_dev` 67, `intra_dev` 17 i `gestio_dev` 13; aquest mapa distingeix FK reals i referències entre serveis.
+
 **Catàleg complet PAY/SIF (89 taules declarades):** [diccionari funcional per taula, relacions i migracions](documentacio/05-bases-de-dades/DICCIONARI-FUNCIONAL-SIF-DEV-2026-10-11.md), complement dels annexos de columnes. Per a una `sif_dev` **buida**: [bootstrap SQL preparat, encara pendent de prova MySQL](sif/database/bootstrap/sif_dev_full_2026-10-11.sql).
 
 
