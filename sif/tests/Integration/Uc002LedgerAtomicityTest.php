@@ -102,6 +102,55 @@ final class Uc002LedgerAtomicityTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
     }
 
+    public function testSameBankReceiptWithNewIdempotencyKeyReusesExistingLedger(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = $this->invoice($db);
+        $payload = $this->payload((string) $invoice['uuid_factura'], 'LEDGER-SAME-RECEIPT');
+        $first = $this->register($db, $payload, 'req-ledger-original');
+
+        $retry = $payload;
+        $retry['idempotency_key'] = 'UC002|LEDGER|ALTERNATIVE-KEY';
+        $second = $this->register($db, $retry, 'req-ledger-alternative');
+
+        Assert::same($first['uuid_payment'], $second['uuid_payment']);
+        Assert::same(true, $second['idempotency_reused']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_external_receipt_claim')->fetchColumn());
+        Assert::same(1, (int) $db->query("SELECT COUNT(*) FROM enrollment_fund_movement WHERE MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'")->fetchColumn());
+        Assert::same(
+            ['REQUESTED', 'SUCCEEDED', 'REQUESTED', 'REUSED'],
+            $db->query('SELECT RESULT FROM payment_action_event ORDER BY ID')->fetchAll(\PDO::FETCH_COLUMN)
+        );
+    }
+
+    public function testSameBankReceiptCannotChangeEnrollmentDestinationOnRetry(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = $this->invoice($db);
+        $payload = $this->payload((string) $invoice['uuid_factura'], 'LEDGER-DESTINATION-CONFLICT');
+        $this->register($db, $payload, 'req-ledger-valid-destination');
+
+        $conflicting = $payload;
+        $conflicting['idempotency_key'] = 'UC002|LEDGER|CONFLICTING-DESTINATION';
+        $conflicting['enrollment_allocations'][0]['inscription_id'] = 999999;
+
+        Assert::throws(
+            SifException::class,
+            fn () => $this->register($db, $conflicting, 'req-ledger-conflicting-destination'),
+            409
+        );
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_external_receipt_claim')->fetchColumn());
+        Assert::same(1, (int) $db->query("SELECT COUNT(*) FROM enrollment_fund_movement WHERE MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'")->fetchColumn());
+        Assert::same(
+            ['REQUESTED', 'SUCCEEDED', 'REQUESTED', 'FAILED'],
+            $db->query('SELECT RESULT FROM payment_action_event ORDER BY ID')->fetchAll(\PDO::FETCH_COLUMN)
+        );
+    }
+
     private function invoice(\PDO $db): array
     {
         return IssueInvoiceTest::serviceFor($db)->issueInvoice(
