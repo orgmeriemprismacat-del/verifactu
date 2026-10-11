@@ -546,6 +546,20 @@ final class UsocCancellationExecutionService
 
     private function validateRequestAgainstPlan(array $request, array $plan): void
     {
+        $studentInvoice = strtolower(trim((string) (
+            $this->payerPlan($plan, 'student')['invoice_uuid'] ?? ''
+        )));
+        $entityInvoice = strtolower(trim((string) (
+            $this->payerPlan($plan, 'entity')['invoice_uuid'] ?? ''
+        )));
+        if ($studentInvoice !== '' && $entityInvoice !== ''
+            && hash_equals($studentInvoice, $entityInvoice)
+        ) {
+            throw SifException::conflict(
+                'USOC two-payer cancellation cannot share a single source invoice'
+            );
+        }
+
         foreach (['student', 'entity'] as $role) {
             $payerPlan = $this->payerPlan($plan, $role);
             $decision = $request[$role];
