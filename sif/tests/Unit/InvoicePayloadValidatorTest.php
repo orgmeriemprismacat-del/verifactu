@@ -15,6 +15,33 @@ final class InvoicePayloadValidatorTest
         Assert::same($payload, (new InvoicePayloadValidator())->validate($payload));
     }
 
+    /**
+     * DEC-AEAT-F3-2026-10-04. F3 is outside the declared PrisMa
+     * functional scope; this exercises the central validator only.
+     */
+    public function testRejectsF3ForAllEntryChannelsAndSeries(): void
+    {
+        foreach (['INTRANET', 'ECOMMERCE', 'REDSYS'] as $channel) {
+            foreach (['A', 'R'] as $series) {
+                $payload = $this->validPayload();
+                $payload['idempotency_key'] = "F3-REJECT|{$channel}|{$series}";
+                $payload['source_channel'] = $channel;
+                $payload['series'] = $series;
+                $payload['type'] = 'F3';
+
+                $exception = Assert::throws(
+                    SifException::class,
+                    static fn () => (new InvoicePayloadValidator())->validate($payload),
+                    422
+                );
+                Assert::same(
+                    'F3/R2/R5 are intentionally outside the declared SIF PrisMa 1.0.0 functional scope',
+                    $exception->getMessage()
+                );
+            }
+        }
+    }
+
     public function testMissingRequiredInvoiceFieldThrowsValidationError(): void
     {
         $payload = $this->validPayload();
