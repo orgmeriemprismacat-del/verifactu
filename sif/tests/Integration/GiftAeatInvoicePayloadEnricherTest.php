@@ -12,6 +12,7 @@ final class GiftAeatInvoicePayloadEnricherTest
 {
     public function testPreproductionGiftBuildsOfficialAeatSnapshotAndPersistsIt(): void
     {
+        $db = TestDatabase::fresh();
         $previousEnv = getenv('SIF_ENV');
         putenv('SIF_ENV=PREPRODUCTION');
 
@@ -56,7 +57,6 @@ final class GiftAeatInvoicePayloadEnricherTest
                 $payload['aeat_fields']['SistemaInformatico']['IdSistemaInformatico']
             );
 
-            $db = TestDatabase::fresh();
             $result = IssueInvoiceTest::serviceFor($db)->issueInvoice($payload);
             Assert::same(true, $result['ok']);
 
