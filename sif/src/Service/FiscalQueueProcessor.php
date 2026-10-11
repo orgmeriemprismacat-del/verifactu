@@ -350,7 +350,7 @@ final class FiscalQueueProcessor
 
             $recovered = $this->queue->recoverStaleLocks($db, $lockedBefore);
             foreach ($stale as $item) {
-                (new IncidentRepository())->openDetailed($db, [
+                (new IncidentRepository())->openDetailedWithJournal($db, [
                     'uuid_factura' => (string) $item['UUID_FACTURA'],
                     'resource_type' => 'FISCAL_QUEUE',
                     'resource_id' => (string) $item['ID'],
@@ -363,6 +363,9 @@ final class FiscalQueueProcessor
                     'correlation_id' => 'FISCAL_QUEUE:' . $item['ID'],
                     'idempotency_key' => 'AEAT_STALE_PROCESSING|QUEUE:' . $item['ID'],
                     'reason_code' => 'STALE_DELIVERY_REQUIRES_REVIEW',
+                ], [
+                    'actor_id' => 'sif-aeat-worker',
+                    'actor_role' => 'SYSTEM',
                 ]);
             }
 
@@ -376,7 +379,7 @@ final class FiscalQueueProcessor
         $incident = $this->transactions->run(function (\PDO $db) use ($item, $message): array {
             $this->queue->rejectIntegrity($db, $item, $message);
 
-            return (new IncidentRepository())->openDetailed($db, [
+            return (new IncidentRepository())->openDetailedWithJournal($db, [
                 'uuid_factura' => (string) $item['UUID_FACTURA'],
                 'resource_type' => 'FISCAL_QUEUE',
                 'resource_id' => (string) $item['ID'],
@@ -388,6 +391,9 @@ final class FiscalQueueProcessor
                 'correlation_id' => 'FISCAL_QUEUE:' . $item['ID'],
                 'idempotency_key' => 'FISCAL_PAYLOAD_CONFLICT|QUEUE:' . $item['ID'],
                 'reason_code' => 'IMMUTABLE_PAYLOAD_MISMATCH',
+            ], [
+                'actor_id' => 'sif-aeat-worker',
+                'actor_role' => 'SYSTEM',
             ]);
         });
 
@@ -429,7 +435,7 @@ final class FiscalQueueProcessor
 
             $incident = null;
             if ($status === 'DEAD_LETTER') {
-                $incident = (new IncidentRepository())->openDetailed($db, [
+                $incident = (new IncidentRepository())->openDetailedWithJournal($db, [
                     'uuid_factura' => (string) $item['UUID_FACTURA'],
                     'resource_type' => 'FISCAL_QUEUE',
                     'resource_id' => (string) $item['ID'],
@@ -441,6 +447,9 @@ final class FiscalQueueProcessor
                     'correlation_id' => 'FISCAL_QUEUE:' . $item['ID'],
                     'idempotency_key' => 'AEAT_DEAD_LETTER|QUEUE:' . $item['ID'],
                     'reason_code' => 'AEAT_RETRIES_EXHAUSTED',
+                ], [
+                    'actor_id' => 'sif-aeat-worker',
+                    'actor_role' => 'SYSTEM',
                 ]);
             }
 
@@ -489,7 +498,7 @@ final class FiscalQueueProcessor
             }
             $this->queue->holdForReview($db, $item, $message);
 
-            return (new IncidentRepository())->openDetailed($db, [
+            return (new IncidentRepository())->openDetailedWithJournal($db, [
                 'uuid_factura' => (string) $item['UUID_FACTURA'],
                 'resource_type' => 'FISCAL_QUEUE',
                 'resource_id' => (string) $item['ID'],
@@ -501,6 +510,9 @@ final class FiscalQueueProcessor
                 'correlation_id' => 'FISCAL_QUEUE:' . $item['ID'],
                 'idempotency_key' => $incidentType . '|QUEUE:' . $item['ID'],
                 'reason_code' => $incidentType,
+            ], [
+                'actor_id' => 'sif-aeat-worker',
+                'actor_role' => 'SYSTEM',
             ]);
         });
 
