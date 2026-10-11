@@ -53,8 +53,8 @@ check("PAY UC-108 manté el mateix POST segur que la versió web contrastada", (
   assert.equal(payConfirmation, confirmation);
 });
 check("PAY UC-108 rep keyEncr al cos POST, mai en GET", () => {
-  assert.match(payConfirmationHandler, /\\$_POST\\['keyEncr'\\]/);
-  assert.doesNotMatch(payConfirmationHandler, /\\$_GET\\['keyEncr'\\]/);
+  assert.equal(payConfirmationHandler.includes("$_POST['keyEncr']"), true);
+  assert.equal(payConfirmationHandler.includes("$_GET['keyEncr']"), false);
   assert.match(payConfirmationHandler, /REQUEST_METHOD/);
 });
 check("Confirmació fa servir same-origin", () => {
