@@ -18,7 +18,7 @@ $barrierDir = (string) ($argv[2] ?? '');
 $worker = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) ($argv[3] ?? 'worker')) ?: 'worker';
 $incidentId = isset($argv[4]) ? (int) $argv[4] : 0;
 
-if (!in_array($mode, ['open', 'assign'], true) || $barrierDir === '') {
+if (!in_array($mode, ['open', 'assign', 'assign-idempotent'], true) || $barrierDir === '') {
     fwrite(STDERR, "Invalid worker arguments\n");
     exit(2);
 }
@@ -71,15 +71,26 @@ try {
         if ($incidentId < 1) {
             throw new RuntimeException('Missing incident id for assign worker');
         }
-        $suffix = strtoupper($worker);
-        $result = $service->assign($actor, $incidentId, [
-            'assignee_id' => 'assignee-' . strtolower($worker),
-            'severity' => $worker === 'a' ? 'HIGH' : 'CRITICAL',
-            'reason_code' => 'CONCURRENT_ASSIGN_' . $suffix,
-            'details' => 'Concurrent assign ' . $suffix,
-            'correlation_id' => 'UC008-CONCURRENT-ASSIGN-' . $suffix,
-            'idempotency_key' => 'TEST|UC08|CONCURRENT|ASSIGN|' . $suffix,
-        ]);
+        if ($mode === 'assign-idempotent') {
+            $result = $service->assign($actor, $incidentId, [
+                'assignee_id' => 'assignee-shared',
+                'severity' => 'HIGH',
+                'reason_code' => 'CONCURRENT_ASSIGN_SHARED',
+                'details' => 'Concurrent idempotent assign',
+                'correlation_id' => 'UC008-CONCURRENT-ASSIGN-SHARED',
+                'idempotency_key' => 'TEST|UC08|CONCURRENT|ASSIGN|SHARED',
+            ]);
+        } else {
+            $suffix = strtoupper($worker);
+            $result = $service->assign($actor, $incidentId, [
+                'assignee_id' => 'assignee-' . strtolower($worker),
+                'severity' => $worker === 'a' ? 'HIGH' : 'CRITICAL',
+                'reason_code' => 'CONCURRENT_ASSIGN_' . $suffix,
+                'details' => 'Concurrent assign ' . $suffix,
+                'correlation_id' => 'UC008-CONCURRENT-ASSIGN-' . $suffix,
+                'idempotency_key' => 'TEST|UC08|CONCURRENT|ASSIGN|' . $suffix,
+            ]);
+        }
     }
 
     echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;

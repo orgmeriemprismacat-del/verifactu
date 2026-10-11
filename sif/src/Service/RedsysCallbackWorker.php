@@ -28,6 +28,7 @@ final class RedsysCallbackWorker
 
         try {
             $result = $this->processor->process($db, $job);
+            $this->assertCompletedResult($result);
             $this->queue->markProcessed($db, (int) $job['ID'], $result, $now);
 
             return $result;
@@ -97,6 +98,26 @@ final class RedsysCallbackWorker
                 $db->rollBack();
             }
             throw $failure;
+        }
+    }
+
+    private function assertCompletedResult(array $result): void
+    {
+        if (($result['ok'] ?? null) !== true) {
+            throw SifException::conflict(
+                'Redsys callback processor returned an unsuccessful result'
+            );
+        }
+
+        foreach (['uuid_factura', 'uuid_payment'] as $field) {
+            if (!isset($result[$field])
+                || !is_string($result[$field])
+                || trim($result[$field]) === ''
+            ) {
+                throw SifException::conflict(
+                    'Redsys callback result is incomplete: missing ' . $field
+                );
+            }
         }
     }
 
