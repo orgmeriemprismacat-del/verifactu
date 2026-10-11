@@ -40,6 +40,8 @@ on:
       - "documentacio/06-fitxes-funcionals/uc-010.md"
       - "documentacio-pendent-validacio/06-fitxes-funcionals/uc-010.md"
       - "documentacio/07-uml-integrat/uc-010-*"
+      - "documentacio-pendent-validacio/07-uml-integrat/uc-010-*"
+      - "documentacio/04-casos-us/UC-010/**"
       - ".github/workflows/uc010-sif-checks.yml"
   push:
     branches:
@@ -80,6 +82,8 @@ on:
       - "documentacio/06-fitxes-funcionals/uc-010.md"
       - "documentacio-pendent-validacio/06-fitxes-funcionals/uc-010.md"
       - "documentacio/07-uml-integrat/uc-010-*"
+      - "documentacio-pendent-validacio/07-uml-integrat/uc-010-*"
+      - "documentacio/04-casos-us/UC-010/**"
       - ".github/workflows/uc010-sif-checks.yml"
   workflow_dispatch:
 

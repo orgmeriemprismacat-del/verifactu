@@ -29,6 +29,7 @@ runners=(
   intranet/tests/run-uc012-claim-http-contract.sh
   intranet/tests/run-uc012-guard.sh
   web/tests/run_uc108_transport_checks.sh
+  web/tests/run_uc108_backend_boundary_checks.sh
   codi-drive/web-actual/tests/run_uc108_checks.sh
   codi-drive/intranet-actual/tests/run_ao_checks.sh
   codi-drive/intranet-actual/tests/run_uc004_sif_checks.sh
@@ -80,8 +81,9 @@ for runner in "${runners[@]:0:6}"; do
   bash "$runner"
 done
 
-echo "== Staged web UC-108 transport =="
+echo "== Staged web UC-108 transport and backend boundaries =="
 bash web/tests/run_uc108_transport_checks.sh
+bash web/tests/run_uc108_backend_boundary_checks.sh
 
 echo "== Legacy reference checks: do not confuse with staged code =="
 bash codi-drive/web-actual/tests/run_uc108_checks.sh
