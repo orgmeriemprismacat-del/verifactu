@@ -11,3 +11,28 @@
 Per als entorns buits `web_dev` i `web_pre` hi ha dos SQL de creació fidel de **80 taules legacy** a [`web/database/bootstrap/`](database/bootstrap/). Cada fitxer porta `USE` fix al seu destí, només conté DDL i es pot importar per phpMyAdmin.
 
 **Abans d'importar:** consulta [procediment i preflight](../documentacio/05-bases-de-dades/BOOTSTRAP-WEB-INTRANET-DEV-PRE-2026-10-10.md). Sense cap còpia de dades, paràmetres, alumnes ni credencials. No migrar la fiscalitat del SIF replicant les seves taules aquí. Els canvis de bridge dependran de l'auditoria de codi PHP/JS.
+
+
+## Canvis de separació WWW → PAY (11/10/2026)
+
+A partir del commit de promoció, els productors WEB que estaven modificats
+a `codi-drive/web-actual` tenen font canònica a `web/`:
+classes d'inscripció/descomptes/regal, quatre endpoints
+`ajax/enviarInscripcio*.php`, pàgines d'inscripció, els bundles
+JavaScript públics i `web/inc/PrismaPayUrls.php`.
+
+`web/js1619773569/prisma-pay.js` és el helper JS compartit amb PAY;
+el desplegament del runtime privat PAY en distribueix una còpia, però
+només es manté aquest original al repositori.
+
+Les confirmacions, pàgines de pagament, AJAX transaccionals i
+callbacks en drenatge no s'instal·len en WWW: vegeu
+[`sif/checkout-legacy/`](../sif/checkout-legacy/README.md).
+El PHP i JS històric de `codi-drive/` no és un segon lloc editable.
+
+La carpeta `web/` encara no conté totes les dependències del runtime
+WEB legacy original. **No substitueix el DocumentRoot complet ni autoritza
+desplegament automàtic.** Cal preparar una release amb la base
+vigent verificada, les dependències, `SIF_ENV` i els deltes canònics.
+El fragment `web/pay-redirects.htaccess` **no s'activa** fins que
+PAY respongui i superi les proves E2E.
