@@ -196,3 +196,42 @@ la pàgina de tastets ja no la carregava. Aquesta mesura limita
 l'exposició de tokens d'URL als scripts d'analítica, però **encara cal
 auditar totes les biblioteques JavaScript de tercers**, el `Referrer-Policy`
 real al servidor i els formularis en navegadors de DEV/PRE.
+
+
+### Auditoria de dependències PHP i Windows
+
+El runtime no s'ha de considerar complet només perquè hi siguin els
+controladors i els 129 fitxers del staging. El preflight consulta
+`PayCheckoutIncludeAudit`, que inspecciona `include` i `require`
+literals sense executar PHP. Si falta qualsevol import estàtic, dona
+**NO-GO**. Els imports construïts dinàmicament queden explícitament
+pendents de proves E2E; no es consideren validats per l'escàner.
+
+```sh
+php sif/scripts/audit-pay-runtime-includes.php /ruta/privada/checkout
+```
+
+La traçabilitat ha identificat dependències transitives reals:
+`Curs.php` feia servir `Imatge.php`, `Perfil.php` i
+`Video.php`, que ara també tenen font canònica a
+`web/checkout-support/`. En canvi `EdicioPack.php` invoca
+`Info.php` amb `setInfo()`; aquesta classe activa més dependències
+de contingut WEB. És un **bloqueig funcional conegut del checkout de
+packs**, i no es resol copiant sense criteri tota la web dins PAY.
+
+A Windows (PHP CLI natiu), l'argument `--output` accepta una ruta
+absoluta de disc, per exemple:
+
+```powershell
+php sif/scripts/stage-pay-checkout.php --output="C:\\checkout-prisma\\pay-dev-candidat"
+```
+
+El directori de sortida **no ha d'existir prèviament**; el directori
+pare sí. En Linux es manté `--output=/ruta/privada/pay-dev-candidat`.
+Mai no preparar la còpia dins l'arbre del repositori ni dins el
+DocumentRoot públic. L'execució de l'escàner no necessita MySQL ni
+credencials.
+
+`node web/tests/pay_domain_staging_test.cjs` prova el muntatge via
+un procés PHP local, les empremtes, l'àlies de rutes, la prohibició
+de sobreescriptura i el preflight de denegació sense secrets.
