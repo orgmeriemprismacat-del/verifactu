@@ -202,3 +202,18 @@ Les proves es mantenen ara contra les fonts canòniques i ja no contra
 `sif/tests/Unit/PrismaPayUrlsTest.php`,
 `web/tests/pay_domain_frontend_test.cjs` i
 `web/tests/pay_domain_http_test.cjs`.
+
+### Correccions de contracte detectades en reubicar els fitxers
+
+- `sif/checkout-legacy/js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js`
+  utilitza la versió canònica de `web/`, sense `keyEncr` a la query;
+  `sif/checkout-legacy/ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php`
+  rep el token només de `$_POST`. El router exigeix POST per aquest AJAX.
+- `web/inc/PublicWebMutationAuthorization.php` inclou per defecte
+  same-origin específic per `web-dev.prisma.cat` i `web-pre.prisma.cat`.
+  No accepta WWW productiu per defecte en aquestes webs.
+- 72 dels 75 fitxers promocionats mantenen SHA original; 3 tenen
+  aquestes correccions intencionades. Aquesta xifra és només de
+  **codi reubicat**, no de dependències PHP completes del runtime.
+- Proves actualitzades: UC-108 frontend, contracte HTTP, router i
+  autorització AJAX, sempre contra fonts canòniques.
