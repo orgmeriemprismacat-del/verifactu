@@ -43,6 +43,8 @@ $missingDependencies = [];
 $checks['legacy_db_config_private'] = false;
 $checks['required_checkout_dependencies'] = false;
 $checks['stage_manifest_sha256'] = false;
+$checks['runtime_file_inventory'] = false;
+$unexpectedRuntimeFiles = [];
 $checks['php_checkout_extensions'] = extension_loaded('mysqli') && extension_loaded('openssl');
 if ($checks['private_runtime']) {
     $required = [
@@ -97,6 +99,29 @@ if ($checks['private_runtime']) {
             }
         }
         $checks['stage_manifest_sha256'] = $valid;
+        // Un SHA vàlid d'un manifest NO garanteix que el runtime no
+        // contingui altres fitxers PHP executables o configs exposables.
+        // El paquet ha de ser net: fonts registrades, manifest, i l'únic
+        // secret local autoritzat al directori arrel.
+        if ($valid) {
+            $allowedRuntimeFiles = array_fill_keys(array_keys($manifest['files']), true);
+            $allowedRuntimeFiles['.pay-stage-manifest.json'] = true;
+            $allowedRuntimeFiles['parametres_connexio.php'] = true;
+            $inventory = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($runtime, FilesystemIterator::SKIP_DOTS),
+                RecursiveIteratorIterator::SELF_FIRST
+            );
+            foreach ($inventory as $entry) {
+                $relativePath = substr($entry->getPathname(), strlen($runtime) + 1);
+                $relativePath = str_replace(DIRECTORY_SEPARATOR, '/', $relativePath);
+                if ($entry->isLink() || ($entry->isFile()
+                    && !isset($allowedRuntimeFiles[$relativePath]))) {
+                    $unexpectedRuntimeFiles[] = $relativePath;
+                }
+            }
+            sort($unexpectedRuntimeFiles);
+            $checks['runtime_file_inventory'] = $unexpectedRuntimeFiles === [];
+        }
     }
 }
 
@@ -125,6 +150,7 @@ echo json_encode([
     'checks' => $checks,
     'missing_entrypoints' => $missing,
     'missing_checkout_dependencies' => $missingDependencies,
+    'unexpected_runtime_files' => $unexpectedRuntimeFiles,
     'literal_php_include_audit' => $includeReport,
     'pending' => ['DNS/TLS/Apache', 'browser E2E', 'Redsys sandbox delivery', 'legacy order drain and reconciliation'],
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
