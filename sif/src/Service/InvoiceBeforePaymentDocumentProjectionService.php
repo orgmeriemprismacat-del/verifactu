@@ -22,7 +22,9 @@ final class InvoiceBeforePaymentDocumentProjectionService
                     ? ''
                     : strtoupper((string) ($jobDocument['ESTAT'] ?? ''));
 
-                if (in_array($jobDocumentStatus, ['CREATED', 'READY', 'ARCHIVED'], true)) {
+                if ($jobDocument !== null
+                    && strtoupper((string) ($jobDocument['TIPUS'] ?? '')) === 'PDF'
+                    && in_array($jobDocumentStatus, ['CREATED', 'READY', 'ARCHIVED'], true)) {
                     $documentId = $jobDocumentId;
                     $documentStatus = 'READY';
                     $downloadAvailable = true;

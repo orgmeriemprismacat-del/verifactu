@@ -203,6 +203,46 @@ final class InvoiceBeforePaymentDocumentProjectionServiceTest
             fn () => $service->assertCurrentDownload($documents, [], 20), 409);
     }
 
+    public function testCompletedPdfJobRejectsXmlRepresentationEvenWhenReady(): void
+    {
+        $service = new InvoiceBeforePaymentDocumentProjectionService();
+        $documents = [
+            ['ID' => 12, 'TIPUS' => 'XML', 'ESTAT' => 'READY'],
+        ];
+        $jobs = [
+            ['DOCUMENT_TYPE' => 'PDF', 'STATUS' => 'COMPLETED',
+                'FACTURA_DOCUMENT_ID' => 12],
+        ];
+
+        $projection = $service->project($documents, $jobs);
+        Assert::same('ERROR', $projection['document_status']);
+        Assert::same(false, $projection['download_available']);
+        Assert::same(null, $projection['document_id']);
+        Assert::throws(
+            SifException::class,
+            fn () => $service->assertCurrentDownload($documents, $jobs, 12),
+            409
+        );
+    }
+
+    public function testCompletedPdfJobKeepsValidPdfAvailable(): void
+    {
+        $service = new InvoiceBeforePaymentDocumentProjectionService();
+        $documents = [
+            ['ID' => 12, 'TIPUS' => 'PDF', 'ESTAT' => 'READY'],
+        ];
+        $jobs = [
+            ['DOCUMENT_TYPE' => 'PDF', 'STATUS' => 'COMPLETED',
+                'FACTURA_DOCUMENT_ID' => 12],
+        ];
+
+        $projection = $service->project($documents, $jobs);
+        Assert::same('READY', $projection['document_status']);
+        Assert::same(true, $projection['download_available']);
+        Assert::same(12, $projection['document_id']);
+        $service->assertCurrentDownload($documents, $jobs, 12);
+    }
+
     public function testPreJobReadyDocumentRemainsAvailableForCompatibility(): void
     {
         $projection = (new InvoiceBeforePaymentDocumentProjectionService())->project(
