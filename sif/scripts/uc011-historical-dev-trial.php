@@ -110,8 +110,15 @@ try {
     // The entire source phase is non-mutating. Grant the legacy DB account
     // only SELECT privilege to enforce this independently of the PHP code.
     $sourceInvoice = $legacy->prepare('SELECT * FROM `factures` WHERE `id` = ?');
+    // After the WEB PROD -> GESTIO_DEV data snapshot, read the staging
+    // relations table. Strict allow-list prevents configurable SQL injection.
+    $relationsTable = (string) (getenv('SIF_UC011_LEGACY_RELATIONS_TABLE') ?: 'facts_rels');
+    if (!in_array($relationsTable, ['facts_rels', 'legacy_facts_rels_snapshot'], true)) {
+        throw new RuntimeException('UNSUPPORTED_HISTORICAL_RELATIONS_TABLE');
+    }
     $sourceRelations = $legacy->prepare(
-        'SELECT * FROM `facts_rels` WHERE `TIPUS` = ? AND `ANY` = ? AND `ORDRE` = ? AND `ENTITAT` = ?'
+        'SELECT * FROM `' . $relationsTable
+        . '` WHERE `TIPUS` = ? AND `ANY` = ? AND `ORDRE` = ? AND `ENTITAT` = ?'
     );
     $conflictingLegacy = $legacy->prepare(
         'SELECT COUNT(*) FROM `factures` WHERE `id` <> ? AND '
