@@ -32,6 +32,15 @@ if ($selector === null) {
 }
 
 try {
+    // Real manual refund scripts must never create an unowned REFUND payment
+    // with no ledger REFUND_EXIT, even when the invoice selector is valid.
+    if (!isset($input['source_enrollment_id'])
+        || trim((string) $input['source_enrollment_id']) === ''
+    ) {
+        throw SifException::validation(
+            'Manual refund requires --source-enrollment-id for money provenance'
+        );
+    }
     $sifDb = ConnectionFactory::make($config);
     $paymentService = new PaymentService(
         new TransactionRunner($sifDb),
@@ -132,16 +141,10 @@ function amount(mixed $value): string
         usage('process');
     }
 
-    if (!is_numeric($value)) {
-        throw SifException::validation('Invalid refund amount');
-    }
-
-    $amount = (float) $value;
-    if ($amount <= 0.0) {
-        throw SifException::validation('Invalid refund amount');
-    }
-
-    return number_format($amount, 2, '.', '');
+    // Preserve the *literal* user amount. The exact DECIMAL(12,2) policy
+    // belongs to ManualRefundPayloadBuilder, before any write or preview.
+    // Never cast to float: "10.005" must be rejected, not rounded.
+    return trim((string) $value);
 }
 
 function movementDate(mixed $value): string
