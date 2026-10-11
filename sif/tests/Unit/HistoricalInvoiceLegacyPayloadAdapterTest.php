@@ -229,10 +229,12 @@ final class HistoricalInvoiceLegacyPayloadAdapterTest
         );
 
         $evidence['fiscal_type'] = 'R4';
-        $proposal = $this->adapter()->prepare($invoice, $links, $evidence);
-        Assert::same('R4', $proposal['payload']['type']);
-        Assert::same('R', $proposal['payload']['series']);
-        Assert::same('UNKNOWN', $proposal['payload']['payment_status']);
+        $error = Assert::throws(
+            SifException::class,
+            fn (): array => $this->adapter()->prepare($invoice, $links, $evidence),
+            422
+        );
+        Assert::stringContainsString('original-invoice linkage', $error->getMessage());
     }
 
     public function testRejectsInvoiceNumberMismatchAndLegacyElectronicUncertainty(): void
