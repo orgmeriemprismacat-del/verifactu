@@ -36,3 +36,28 @@ Pagador, destinatari fiscal, responsable de grup, alumne i titular dels diners e
 ## Dependències i traça
 
 DEC-FRAC-2026-10-11-01..06; PR #240 (modelo incompatible), PR #627 (planificador), PR #655 (rutatge base), casos UC-015/016/021/023 i UC-002. Aquesta aprovació funcional i encàrrec de desenvolupament **no** equivalen a validació fiscal ni a desplegament.
+
+## Conciliació necessària de línies fiscals negatives (troballa addicional)
+
+InvoiceDiscountLineSplitter emet una línia de producte pel brut i línies
+de descompte negatives sense ID_INSC ni operation_line_uuid. Per això el
+planificador #627 **no pot rebre directament les línies fiscals com a
+cobertures positives**; ni podem imputar un segon pagament a la línia de
+descompte.
+
+La peça pura SharedInvoiceNetCoverageProjector, incorporada en aquesta
+branca, exigeix les línies fiscals íntegres i immutables, l'atribució
+explícita dels descomptes a cada línia de producte, els imports pagats
+previs per línia i l'import net de la capçalera. Verifica:
+
+- suma de productes bruts menys línies negatives = factura neta;
+- suma de descomptes imputats a participants = descomptes fiscals;
+- pagaments anteriors per línia = assignacions netes anteriors a la factura;
+- una sola cobertura neta positiva per línia de producte/inscripció;
+- cap cobrament atribuït a una línia de descompte sense inscripció.
+
+El connector SIF ha de calcular aquestes evidències des de files
+bloquejades abans de cridar el projector i després
+EconomicPaymentDistributionPlanner. No és lícit introduir imports de
+descompte inventats o llegits del navegador. Falten proves MySQL i
+wire-up dels builders de packs/grups: **NO-GO**.
