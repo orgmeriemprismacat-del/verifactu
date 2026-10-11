@@ -2460,6 +2460,9 @@ CREATE TABLE `web_sif_integration_outbox` (
 -- quan el grup engloba diversos alumnes; verificar atribució al SIF.
 -- No escriptor PHP E2E ni backfill certificats; NO-GO per produccio.
 
+-- El pont no audita rectificacions ni reparacions: les correccions manuals
+-- requereixen auditoria immutable externa i validacio contra SIF abans d'activar-se.
+-- Migracio historica NO VERI*FACTU pendent; aquest SQL NO importa dades.
 CREATE TABLE `fact_rels` (
   `ID` bigint unsigned NOT NULL AUTO_INCREMENT,
   `FACTURA_RELACIONADA` int NOT NULL COMMENT 'Agrupador de web.inscripcions.FACTURA_RELACIONADA',
@@ -2468,23 +2471,17 @@ CREATE TABLE `fact_rels` (
   `FORMA_PAGAMENT` varchar(40) DEFAULT NULL COMMENT 'Forma prevista en emetre; no registra cobrament ni devolucio reals',
   `SYNC_STATE` varchar(24) NOT NULL DEFAULT 'PENDING' COMMENT 'Estat del vincle WEB/SIF, no estat fiscal de factura',
   `IDEMPOTENCY_KEY` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
-  `SUPERSEDES_ID` bigint unsigned DEFAULT NULL,
-  `CORRECTION_REASON` varchar(255) DEFAULT NULL,
-  `ACTOR_ID` varchar(100) DEFAULT NULL,
   `CREATED_AT` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `UPDATED_AT` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
   PRIMARY KEY (`ID`),
   UNIQUE KEY `uq_web_fact_rels_idempotency` (`IDEMPOTENCY_KEY`),
   KEY `idx_web_fact_rels_group` (`FACTURA_RELACIONADA`,`SYNC_STATE`),
   KEY `idx_web_fact_rels_invoice` (`SIF_UUID_FACTURA`,`FACTURA_RELACIONADA`),
-  KEY `idx_web_fact_rels_supersedes` (`SUPERSEDES_ID`),
-  CONSTRAINT `fk_web_fact_rels_supersedes` FOREIGN KEY (`SUPERSEDES_ID`)
-    REFERENCES `fact_rels` (`ID`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `chk_web_fact_rels_group_positive` CHECK (`FACTURA_RELACIONADA` > 0),
   CONSTRAINT `chk_web_fact_rels_document_type` CHECK
     (`TIPUS_DOCUMENT` IN ('INVOICE','RECTIFICATIVA')),
   CONSTRAINT `chk_web_fact_rels_state` CHECK
-    (`SYNC_STATE` IN ('PENDING','VERIFIED','REVIEW_REQUIRED','SUPERSEDED'))
+    (`SYNC_STATE` IN ('PENDING','VERIFIED','REVIEW_REQUIRED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `web_sif_resource_link` (
