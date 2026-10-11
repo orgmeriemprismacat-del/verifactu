@@ -83,12 +83,47 @@ final class PrismaStudentCourseCheckoutService
         }
 
         $price = $this->price($trustedPriceSnapshot, (string) $enrollment['A_PAGAR']);
+        $requestedAmount = trim((string) ($intentRequest['expected_amount'] ?? $price['net']));
+        $priorLegacyAmount = trim((string) ($intentRequest['paid_before'] ?? '0.00'));
+        $requestedCents = $this->moneyToCents($requestedAmount);
+        $priorLegacyCents = $this->moneyToCents($priorLegacyAmount);
+        if ($requestedCents <= 0 || $priorLegacyCents < 0
+            || $requestedCents > $price['net_cents'] - $priorLegacyCents) {
+            throw SifException::conflict('Alumne PrisMa installment exceeds remaining contracted net price');
+        }
+        if (empty($intentRequest['fractional'])
+            && ($requestedCents !== $price['net_cents'] || $priorLegacyCents !== 0)) {
+            throw SifException::conflict('Non-fractional Alumne PrisMa checkout cannot stage an installment');
+        }
+        $dsOrder = trim((string) ($intentRequest['ds_order'] ?? ''));
+        if ($dsOrder === '') {
+            throw SifException::validation('Alumne PrisMa checkout requires immutable DS_ORDER');
+        }
         $operationKey = 'UC020|ALUMNE_PRISMA|INSCRIPCIO:' . $enrollmentId;
         $validationKey = $operationKey . '|VALIDATION|' . (string) $decision['rule_version'];
 
         $sifDb->beginTransaction();
         try {
+            // One commercial obligation, many *sequential* bank receipts.
+            // The legacy PAGAMENT is only a projection: fail closed if it is
+            // inconsistent with the authoritative SIF payment ledger.
+            $balance = (new RedsysCourseSifBalanceGuard())->reconcile(
+                $sifDb, $enrollmentId, (int) $enrollment['IDPAG'],
+                $priorLegacyCents, $price['net_cents']
+            );
             $existing = $this->operations->findByIdempotencyKey($sifDb, $operationKey, true);
+            $sifPaidCents = $balance['paid_cents'];
+            if ($sifPaidCents !== $priorLegacyCents
+                || $requestedCents > $price['net_cents'] - $sifPaidCents) {
+                throw SifException::conflict(
+                    'Alumne PrisMa ledger and legacy payment projection require reconciliation'
+                );
+            }
+
+            // Do not launch another checkout while an older DS_ORDER has no
+            // notification: prevents concurrent oversubscription. The same
+            // DS_ORDER is still accepted for the idempotent retry.
+            $this->assertNoUnsettledIntent($sifDb, $enrollmentId, (int) $enrollment['IDPAG'], $dsOrder);
 
             $linkedIntent = '';
             $createdOperation = false;
@@ -109,12 +144,16 @@ final class PrismaStudentCourseCheckoutService
                         true
                     );
                     if ($linkedOrder === null
-                        || trim((string) ($intentRequest['ds_order'] ?? '')) !== (string) $linkedOrder['DS_ORDER']
+                        || (int) $linkedOrder['IDPAG'] !== (int) $enrollment['IDPAG']
+                        || (string) $linkedOrder['SOURCE_TYPE'] !== 'CURS'
+                        || (string) $linkedOrder['SOURCE_ID'] !== (string) $enrollmentId
                     ) {
                         throw SifException::conflict(
-                            'Commercial operation is already linked to another Redsys intent.'
+                            'Primary Redsys intent does not belong to this commercial course'
                         );
                     }
+                    // UUID_INTENT is the initial checkout pointer, not a
+                    // uniqueness limit on later confirmed fractions.
                 }
             } else {
                 $createdOperation = true;
@@ -218,9 +257,15 @@ final class PrismaStudentCourseCheckoutService
                 ],
                 'course' => [
                     'NOM_CURS' => (string) $trustedPriceSnapshot['course_title'],
+                    // Loaded from trusted legacy context, never the browser.
+                    'DATAI' => (string) ($intentRequest['course_start_date'] ?? ''),
                 ],
                 'payment' => [
-                    'amount' => $price['net'],
+                    'idpag' => (int) $enrollment['IDPAG'],
+                    'amount' => $this->centsToMoney($requestedCents),
+                    'contract_total' => $price['net'],
+                    'paid_before' => $this->centsToMoney($sifPaidCents),
+                    'fractional' => !empty($intentRequest['fractional']),
                 ],
                 'discount' => [
                     'origin' => 'ALUMNE_PRISMA',
@@ -238,17 +283,18 @@ final class PrismaStudentCourseCheckoutService
             $intentInput['idpag'] = (int) $enrollment['IDPAG'];
             $intentInput['source_type'] = 'CURS';
             $intentInput['source_id'] = (string) $enrollmentId;
-            $intentInput['expected_amount'] = $price['net'];
+            $intentInput['expected_amount'] = $this->centsToMoney($requestedCents);
             $intentInput['currency'] = 'EUR';
             $intentInput['snapshot'] = $snapshot;
 
             $intent = $this->intents->create($sifDb, $intentInput);
-            $this->operations->linkIntent(
-                $sifDb,
-                $uuidOperation,
-                (string) $intent['uuid_intent'],
-                $linkedIntent !== '' ? $linkedIntent : null
-            );
+            if ($linkedIntent === '') {
+                $this->operations->linkIntent(
+                    $sifDb, $uuidOperation, (string) $intent['uuid_intent'], null
+                );
+            }
+            // Further intents are attached by their immutable source and
+            // operation UUID in SNAPSHOT_JSON; do not overwrite the primary.
             $this->operations->updateStatus($sifDb, $uuidOperation, 'INTENT_CREATED');
 
             if ($createdOperation) {
@@ -292,13 +338,63 @@ final class PrismaStudentCourseCheckoutService
                 'status' => 'INTENT_CREATED',
                 'idempotency_reused' => (bool) $intent['idempotency_reused'],
                 'rule_version' => (string) $decision['rule_version'],
-                'amount' => $price['net'],
+                'amount' => $this->centsToMoney($requestedCents),
             ];
         } catch (\Throwable $exception) {
             if ($sifDb->inTransaction()) {
                 $sifDb->rollBack();
             }
             throw $exception;
+        }
+    }
+
+    /**
+     * Sum only CONFIRMED SIF economic movements, under row locks.
+     * Do not use the browser, pending bank intents or the legacy balance as
+     * the fiscal source of truth for a new Alumne PrisMa installment.
+     */
+    /**
+     * A notification alone is not paid money. Require every earlier validated
+     * bank notification to have a confirmed SIF CHARGE before staging a new
+     * installment; reject unknown callback outcomes for manual reconciliation.
+     */
+    private function assertNoUnsettledIntent(
+        \PDO $db, int $enrollmentId, int $idpag, string $requestedDsOrder
+    ): void {
+        $stmt = $db->prepare(
+            "SELECT i.DS_ORDER, i.IDPAG, n.STATUS AS NOTIFICATION_STATUS,
+                    n.ID AS NOTIFICATION_ID,
+                    (SELECT COUNT(*)
+                       FROM payment_transaction p
+                      WHERE p.DS_ORDER = i.DS_ORDER
+                        AND p.IDPAG = i.IDPAG
+                        AND p.METODE = 'REDSYS'
+                        AND p.ESTAT = 'CONFIRMED'
+                        AND p.TIPUS_MOVIMENT = 'CHARGE') AS CONFIRMED_RECEIPTS
+             FROM redsys_payment_intent i
+             LEFT JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
+             WHERE i.SOURCE_TYPE = 'CURS' AND i.SOURCE_ID = ?
+             ORDER BY i.DS_ORDER FOR UPDATE"
+        );
+        $stmt->execute([(string) $enrollmentId]);
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $intent) {
+            if ((int) $intent['IDPAG'] !== $idpag) {
+                throw SifException::conflict('Redsys intent IDPAG differs from enrollment');
+            }
+            $sameDsOrder = (string) $intent['DS_ORDER'] === $requestedDsOrder;
+            $notificationId = $intent['NOTIFICATION_ID'] ?? null;
+            $recorded = (int) $intent['CONFIRMED_RECEIPTS'];
+            if ($sameDsOrder && $notificationId === null && $recorded === 0) {
+                continue; // Idempotent retry of the same pending checkout.
+            }
+            if (!$sameDsOrder && $notificationId !== null
+                && (string) $intent['NOTIFICATION_STATUS'] === 'VALIDATED'
+                && $recorded === 1) {
+                continue; // An earlier installment was settled in SIF.
+            }
+            throw SifException::conflict(
+                'Existing course bank intent is not reconciled; no new fiscal checkout allowed'
+            );
         }
     }
 
@@ -529,3 +625,4 @@ final class PrismaStudentCourseCheckoutService
         $statement->execute($parameters);
     }
 }
+

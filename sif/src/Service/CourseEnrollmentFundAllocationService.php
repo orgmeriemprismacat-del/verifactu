@@ -62,14 +62,25 @@ final class CourseEnrollmentFundAllocationService
                 throw SifException::conflict('Payment is not eligible for course enrollment allocation');
             }
 
+            $assigned = $db->prepare('SELECT IMPORT_ASSIGNAT FROM payment_allocation
+                WHERE UUID_PAYMENT = ? AND UUID_FACTURA = ? FOR UPDATE');
+            $assigned->execute([$uuidPayment, $uuidFactura]);
+            $assignedCents = 0;
+            foreach ($assigned->fetchAll(\PDO::FETCH_COLUMN) as $amount) {
+                $assignedCents += $this->cents($amount);
+            }
+            if ($assignedCents !== $expectedCents) {
+                throw SifException::conflict('Course funds require the actual invoice payment allocation');
+            }
+
             $invoiceStmt = $db->prepare(
                 'SELECT TOTAL FROM factura WHERE UUID_FACTURA = ? FOR UPDATE'
             );
             $invoiceStmt->execute([$uuidFactura]);
             $invoiceTotal = $invoiceStmt->fetchColumn();
-            if ($invoiceTotal === false || $this->cents($invoiceTotal) !== $expectedCents) {
+            if ($invoiceTotal === false || $expectedCents > $this->cents($invoiceTotal)) {
                 throw SifException::conflict(
-                    'Invoice total does not match course enrollment allocation'
+                    'Confirmed course receipt exceeds invoice total'
                 );
             }
 
@@ -78,9 +89,43 @@ final class CourseEnrollmentFundAllocationService
                 $uuidFactura,
                 $idInsc
             );
-            if ($this->cents($line['TOTAL']) !== $expectedCents) {
+            // A discounted invoice contains a gross enrollment line and
+            // separate negative discount rows. Their NET sum, not the gross
+            // enrollment row by itself, is what the confirmed receipt covers.
+            $linesStmt = $db->prepare(
+                'SELECT TOTAL, SOURCE_TYPE, SOURCE_ID, IMPORT_BASE, DESC_IMPORT
+                 FROM factura_linia
+                 WHERE UUID_FACTURA = ?
+                 ORDER BY ORDRE FOR UPDATE'
+            );
+            $linesStmt->execute([$uuidFactura]);
+            $invoiceLines = $linesStmt->fetchAll(\PDO::FETCH_ASSOC);
+            $sumCents = 0;
+            $productFound = false;
+            foreach ($invoiceLines as $fiscalLine) {
+                $amountCents = $this->signedCents($fiscalLine['TOTAL']);
+                if ((string) ($fiscalLine['SOURCE_TYPE'] ?? '') === 'INSCRIPCIO'
+                    && (int) ($fiscalLine['SOURCE_ID'] ?? 0) === $idInsc) {
+                    if ($productFound || $amountCents <= 0
+                        || $this->cents($fiscalLine['DESC_IMPORT']) !== 0
+                    ) {
+                        throw SifException::conflict('Ambiguous enrollment product line');
+                    }
+                    $productFound = true;
+                } elseif ($amountCents >= 0
+                    || trim((string) ($fiscalLine['SOURCE_TYPE'] ?? '')) !== ''
+                    || $fiscalLine['SOURCE_ID'] !== null
+                    || $this->cents($fiscalLine['IMPORT_BASE']) !== 0
+                    || $this->cents($fiscalLine['DESC_IMPORT']) !== -$amountCents
+                ) {
+                    throw SifException::conflict('Course invoice contains unrelated financial lines');
+                }
+                $sumCents += $amountCents;
+            }
+            if (!$productFound || $sumCents !== $this->cents($invoiceTotal)
+                || $this->cents($line['TOTAL']) < $expectedCents) {
                 throw SifException::conflict(
-                    'Invoice line total does not match course enrollment allocation'
+                    'Course invoice gross/discount lines do not reconcile with confirmed net receipt'
                 );
             }
 
@@ -99,7 +144,8 @@ final class CourseEnrollmentFundAllocationService
                     'id_insc' => $idInsc,
                     'amount' => $this->amount($expectedCents),
                     'currency' => 'EUR',
-                    'uuid_operation' => $snapshot['operation']['uuid_operation'] ?? null,
+                    'uuid_operation' => $snapshot['operation']['uuid']
+                        ?? $snapshot['operation']['uuid_operation'] ?? null,
                     'correlation_id' => 'REDSYS|' . $dsOrder,
                     'notes' => 'UC-014 course external payment allocation',
                 ]
@@ -134,6 +180,17 @@ final class CourseEnrollmentFundAllocationService
         return (int) $euros * 100 + (int) str_pad($decimal, 2, '0');
     }
 
+    private function signedCents(mixed $value): int
+    {
+        $raw = trim((string) $value);
+        $negative = str_starts_with($raw, '-');
+        if ($negative) {
+            $raw = substr($raw, 1);
+        }
+        $cents = $this->cents($raw);
+        return $negative ? -$cents : $cents;
+    }
+
     private function amount(int $cents): string
     {
         return intdiv($cents, 100)
@@ -141,3 +198,4 @@ final class CourseEnrollmentFundAllocationService
             . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
+

@@ -1,0 +1,43 @@
+name: Reviewed course installment integration
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/**'
+      - 'sif/scripts/process-redsys-callback-queue.php'
+      - 'sif/tests/**'
+      - '.github/workflows/reviewed-course-installment-integration.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pure-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql
+          coverage: none
+      - name: Syntax of changed PHP files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          base_ref="${BASE_SHA:-HEAD^}"
+          git diff --name-only --diff-filter=ACM "$base_ref" HEAD -- '*.php' | while IFS= read -r file; do
+            php -l "$file" || exit 1
+          done
+      - run: php sif/tests/run-reviewed-course-commercial-scope-pure.php
+      - run: php sif/tests/run-confirmed-receipt-fiscal-routing-pure.php
+      - run: php sif/tests/run-uc023-invoice-coverage-pure.php
+      - run: php sif/tests/run-uc023-invoice-per-installment-pure.php
+      - run: php sif/tests/run-uc023-discount-installments-pure.php
+      - run: php sif/tests/run-uc023-discount-usoc-model-pure.php
+      - run: php sif/tests/run-uc023-installment-fiscal-contract-pure.php

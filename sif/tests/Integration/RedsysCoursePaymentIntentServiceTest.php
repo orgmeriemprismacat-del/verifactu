@@ -10,6 +10,7 @@ use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 use Prisma\Sif\Service\LegacyUsocInvoicePayloadBuilder;
 use Prisma\Sif\Service\LegacyUsocPriceSnapshotResolver;
 use Prisma\Sif\Service\RedsysCoursePaymentIntentService;
+use Prisma\Sif\Service\RedsysCourseSifBalanceGuard;
 use Prisma\Sif\Service\RedsysDsOrderGenerator;
 use Prisma\Sif\Service\RedsysPaymentIntentService;
 use Prisma\Sif\Service\UsocCommercialStager;
@@ -221,6 +222,8 @@ final class RedsysCoursePaymentIntentServiceTest
             'terminal' => '1',
             'ds_order' => '700000000015',
         ]);
+        $this->recordConfirmedSifInstallment($sifDb, $first, '50.00');
+
         $second = $service->create($sifDb, $this->legacyDb(true, '120.00', '70.00'), [
             'idpag' => 700,
             'requested_amount' => '50.00',
@@ -240,6 +243,199 @@ final class RedsysCoursePaymentIntentServiceTest
             'ID_INSC:710|IDPAG:700|PAID_BEFORE:2000',
             'ID_INSC:710|IDPAG:700|PAID_BEFORE:7000',
         ], $sources);
+    }
+
+    public function testMigratedSifOpeningEnablesSeveralOrdersWithIndependentAmounts(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $this->recordMigratedOpening($sifDb, '20.00');
+        $service = $this->service(false);
+
+        $first = $service->create($sifDb, $this->legacyDb(true, '120.00', '20.00'), [
+            'idpag' => 700,
+            'requested_amount' => '40.00',
+            'terminal' => '1',
+            'ds_order' => '700000000028',
+        ]);
+        Assert::same('40.00', $first['amount']);
+        $this->recordConfirmedSifInstallment($sifDb, $first, '40.00');
+
+        $second = $service->create($sifDb, $this->legacyDb(true, '120.00', '60.00'), [
+            'idpag' => 700,
+            'requested_amount' => '60.00',
+            'terminal' => '1',
+            'ds_order' => '700000000029',
+        ]);
+        Assert::notSame($first['ds_order'], $second['ds_order']);
+        Assert::notSame($first['uuid_intent'], $second['uuid_intent']);
+        Assert::same('60.00', $second['amount']);
+        Assert::same('60.00', $second['pending_before']);
+        Assert::same(2, (int) $sifDb->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
+    private function recordMigratedOpening(\PDO $sifDb, string $amount): void
+    {
+        $uuidPayment = '6a53711b-3e14-4d3b-8aaa-112233445566';
+        $sifDb->prepare(
+            "INSERT INTO payment_transaction (
+                UUID_PAYMENT, IDEMPOTENCY_KEY, TIPUS_MOVIMENT, METODE, SOURCE_CHANNEL,
+                IMPORT, DATA_MOVIMENT, IDPAG, PAYLOAD_HASH, ESTAT
+             ) VALUES (?, 'TEST|HISTORIC|700', 'CHARGE', 'TRANSFERENCIA', 'INTRANET',
+                       ?, NOW(), 700, ?, 'CONFIRMED')"
+        )->execute([$uuidPayment, $amount, hash('sha256', $amount)]);
+
+        $sifDb->prepare(
+            "INSERT INTO enrollment_fund_movement (
+                UUID_MOVEMENT, IDEMPOTENCY_KEY, MOVEMENT_TYPE, ORDRE,
+                UUID_PAYMENT, ID_INSC_DESTI, IMPORT, CURRENCY, CORRELATION_ID
+             ) VALUES ('6a53711b-3e14-4d3b-8aaa-667788990011',
+                       'TEST|FUND|HISTORIC|700', 'EXTERNAL_ALLOCATION', 1,
+                       ?, 710, ?, 'EUR', 'MIGRATION|700')"
+        )->execute([$uuidPayment, $amount]);
+    }
+
+    public function testProductionRejectsUnmigratedLegacyOpeningBalance(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        Assert::throws(SifException::class, function () use ($sifDb): void {
+            $this->service(false)->create($sifDb, $this->legacyDb(true), [
+                'idpag' => 700,
+                'requested_amount' => '50.00',
+                'terminal' => '1',
+                'ds_order' => '700000000027',
+            ]);
+        }, 409);
+        Assert::same(0, (int) $sifDb->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
+    public function testCoursePriceChangeRequiresFiscalReconciliationBeforeNewOrder(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $service = $this->service();
+        $service->create($sifDb, $this->legacyDb(true, '120.00', '20.00'), [
+            'idpag' => 700,
+            'requested_amount' => '50.00',
+            'terminal' => '1',
+            'ds_order' => '700000000031',
+        ]);
+
+        Assert::throws(SifException::class, function () use ($sifDb, $service): void {
+            $service->create($sifDb, $this->legacyDb(true, '130.00', '20.00'), [
+                'idpag' => 700,
+                'requested_amount' => '50.00',
+                'terminal' => '1',
+                'ds_order' => '700000000032',
+            ]);
+        }, 409);
+
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
+    public function testSecondOrderIsBlockedIfOnlyLegacyPaidAmountAdvances(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $service = $this->service();
+        $service->create($sifDb, $this->legacyDb(true, '120.00', '20.00'), [
+            'idpag' => 700,
+            'requested_amount' => '50.00',
+            'terminal' => '1',
+            'ds_order' => '700000000021',
+        ]);
+
+        Assert::throws(SifException::class, function () use ($sifDb, $service): void {
+            $service->create($sifDb, $this->legacyDb(true, '120.00', '70.00'), [
+                'idpag' => 700,
+                'requested_amount' => '50.00',
+                'terminal' => '1',
+                'ds_order' => '700000000022',
+            ]);
+        }, 409);
+
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
+    public function testSecondOrderIsBlockedWhenSifReceiptHasNoEnrollmentAllocation(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $service = $this->service();
+        $first = $service->create($sifDb, $this->legacyDb(true), [
+            'idpag' => 700,
+            'requested_amount' => '50.00',
+            'terminal' => '1',
+            'ds_order' => '700000000023',
+        ]);
+        $this->recordConfirmedSifInstallment($sifDb, $first, '50.00', false);
+
+        Assert::throws(SifException::class, function () use ($sifDb, $service): void {
+            $service->create($sifDb, $this->legacyDb(true, '120.00', '70.00'), [
+                'idpag' => 700,
+                'requested_amount' => '50.00',
+                'terminal' => '1',
+                'ds_order' => '700000000024',
+            ]);
+        }, 409);
+    }
+
+    public function testSecondOrderCannotExceedRemainingConfirmedSifBalance(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $service = $this->service();
+        $first = $service->create($sifDb, $this->legacyDb(true), [
+            'idpag' => 700,
+            'requested_amount' => '50.00',
+            'terminal' => '1',
+            'ds_order' => '700000000025',
+        ]);
+        $this->recordConfirmedSifInstallment($sifDb, $first, '50.00');
+
+        Assert::throws(SifException::class, function () use ($sifDb, $service): void {
+            $service->create($sifDb, $this->legacyDb(true, '120.00', '70.00'), [
+                'idpag' => 700,
+                'requested_amount' => '50.01',
+                'terminal' => '1',
+                'ds_order' => '700000000026',
+            ]);
+        }, 422);
+    }
+
+    private function recordConfirmedSifInstallment(
+        \PDO $sifDb,
+        array $intent,
+        string $amount,
+        bool $withAllocation = true
+    ): void {
+        $order = (string) $intent['ds_order'];
+        $uuidPayment = '8f34711b-3e14-4d3b-8aaa-' . substr(hash('sha256', $order), 0, 12);
+        $uuidMovement = '1accc11b-3e14-4d3b-8aaa-' . substr(hash('sha256', $order), 0, 12);
+
+        $sifDb->prepare(
+            "INSERT INTO payment_transaction (
+                UUID_PAYMENT, IDEMPOTENCY_KEY, TIPUS_MOVIMENT, METODE, SOURCE_CHANNEL,
+                IMPORT, DATA_MOVIMENT, PROVIDER_REF, DS_ORDER, IDPAG, PAYLOAD_HASH, ESTAT
+             ) VALUES (?, ?, 'CHARGE', 'REDSYS', 'REDSYS', ?, NOW(), ?, ?, 700, ?, 'CONFIRMED')"
+        )->execute([
+            $uuidPayment,
+            'TEST|REDSYS|ORDER:' . $order,
+            $amount,
+            $order,
+            $order,
+            hash('sha256', $order),
+        ]);
+
+        if ($withAllocation) {
+            $sifDb->prepare(
+                "INSERT INTO enrollment_fund_movement (
+                    UUID_MOVEMENT, IDEMPOTENCY_KEY, MOVEMENT_TYPE, ORDRE,
+                    UUID_PAYMENT, ID_INSC_DESTI, IMPORT, CURRENCY, CORRELATION_ID
+                 ) VALUES (?, ?, 'EXTERNAL_ALLOCATION', 1, ?, 710, ?, 'EUR', ?)"
+            )->execute([
+                $uuidMovement,
+                'TEST|FUND|COURSE|' . $order,
+                $uuidPayment,
+                $amount,
+                'REDSYS|' . $order,
+            ]);
+        }
     }
 
     public function testValidatedUsocCheckoutFreezesStudentAndEntityAmountsBeforeRedsys(): void
@@ -469,7 +665,7 @@ final class RedsysCoursePaymentIntentServiceTest
         }, 422);
     }
 
-    private function service(): RedsysCoursePaymentIntentService
+    private function service(bool $allowLegacyFixture = true): RedsysCoursePaymentIntentService
     {
         return new RedsysCoursePaymentIntentService(
             new LegacyCourseSnapshotRepository(),
@@ -477,7 +673,8 @@ final class RedsysCoursePaymentIntentServiceTest
                 new RedsysPaymentIntentRepository(),
                 new UuidGenerator()
             ),
-            new RedsysDsOrderGenerator()
+            new RedsysDsOrderGenerator(),
+            sifBalance: new RedsysCourseSifBalanceGuard($allowLegacyFixture)
         );
     }
 
@@ -521,6 +718,7 @@ final class RedsysCoursePaymentIntentServiceTest
                 'FRACCIONAT' => 0,
                 'FRACCIO' => 0,
                 'TIPUS_DESC' => 4,
+                'USOC_PAYMENT_MODEL' => 'ENTITY_FINANCING',
                 'VALID_DESC' => $validDesc,
             ],
             [
@@ -612,3 +810,4 @@ final class RedsysCourseIntentLegacySpyStatement extends \PDOStatement
     }
 
 }
+

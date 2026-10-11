@@ -26,19 +26,19 @@ final class LegacyUsocInvoicePayloadBuilderTest
         Assert::same('Alumna USOC', $payload['billing']['name']);
         Assert::same('12345678Z', $payload['billing']['nif']);
         Assert::same('alumna@example.test', $payload['billing']['email']);
-        Assert::same('100.00', $payload['totals']['import_base']);
-        Assert::same('25.00', $payload['totals']['discount']);
+        Assert::same('75.00', $payload['totals']['import_base']);
+        Assert::same('0.00', $payload['totals']['discount']);
         Assert::same('75.00', $payload['totals']['total']);
         Assert::same('E1', $payload['totals']['exemption_reason']);
 
         Assert::same(1, count($payload['lines']));
         Assert::same('Comunicacio assertiva', $payload['lines'][0]['concept']);
         Assert::same('Convocatoria 2026/06 - COM', $payload['lines'][0]['detail']);
-        Assert::same('100.00', $payload['lines'][0]['import_base']);
-        Assert::same('25.00', $payload['lines'][0]['discount_amount']);
-        Assert::same('USOC', $payload['lines'][0]['discount_origin']);
-        Assert::same('Descompte USOC', $payload['lines'][0]['discount_text']);
-        Assert::same('TIPUS_DESC=4;VALID_DESC=1', $payload['lines'][0]['discount_internal_reason']);
+        Assert::same('75.00', $payload['lines'][0]['import_base']);
+        Assert::same('0.00', $payload['lines'][0]['discount_amount']);
+        Assert::same(false, isset($payload['lines'][0]['discount_origin']));
+        Assert::same(false, isset($payload['lines'][0]['discount_text']));
+        Assert::same(false, isset($payload['lines'][0]['discount_internal_reason']));
         Assert::same('75.00', $payload['lines'][0]['total']);
         Assert::same('E1', $payload['lines'][0]['exemption_reason']);
         Assert::same('INSCRIPCIO', $payload['lines'][0]['source_type']);
@@ -93,8 +93,8 @@ final class LegacyUsocInvoicePayloadBuilderTest
             ->fetch(\PDO::FETCH_ASSOC);
 
         Assert::same('Comunicacio assertiva', $line['CONCEPTE']);
-        Assert::same('USOC', $line['DESC_ORIGEN']);
-        Assert::same('25.00', $line['DESC_IMPORT']);
+        Assert::same(null, $line['DESC_ORIGEN']);
+        Assert::same('0.00', $line['DESC_IMPORT']);
         Assert::same('75.00', $line['TOTAL']);
         Assert::same('INSCRIPCIO', $line['SOURCE_TYPE']);
         Assert::same(880, (int) $line['SOURCE_ID']);
@@ -203,10 +203,10 @@ final class LegacyUsocInvoicePayloadBuilderTest
 
         $payload = (new LegacyUsocInvoicePayloadBuilder())->buildStudentPayload($snapshot);
 
-        Assert::same('100.00', $payload['totals']['import_base']);
-        Assert::same('27.00', $payload['totals']['discount']);
+        Assert::same('73.00', $payload['totals']['import_base']);
+        Assert::same('0.00', $payload['totals']['discount']);
         Assert::same('73.00', $payload['totals']['total']);
-        Assert::same('27.00', $payload['lines'][0]['discount_amount']);
+        Assert::same('0.00', $payload['lines'][0]['discount_amount']);
         Assert::same('73.00', $payload['lines'][0]['total']);
         Assert::same('73.00', $payload['usoc']['student_amount']);
         Assert::same('27.00', $payload['usoc']['entity_amount']);
@@ -307,6 +307,7 @@ final class LegacyUsocInvoicePayloadBuilderTest
             'usoc' => [
                 'student_amount' => '75.00',
                 'entity_amount' => '25.00',
+                'base_amount' => '100.00',
                 'tipus_desc' => 4,
                 'valid_desc' => 1,
             ],
@@ -317,3 +318,4 @@ final class LegacyUsocInvoicePayloadBuilderTest
         ];
     }
 }
+

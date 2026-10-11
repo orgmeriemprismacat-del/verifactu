@@ -7,6 +7,7 @@ use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialOperationRepository;
+use Prisma\Sif\Repository\CommercialCourseInvoiceCoverageRepository;
 use Prisma\Sif\Repository\FiscalSequenceRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 use Prisma\Sif\Repository\InvoiceRepository;
@@ -31,7 +32,8 @@ final class InvoiceService
         private ?SifAuditEventRepository $auditEvents = null,
         private ?CommercialOperationRepository $commercialOperations = null,
         private ?AeatFiscalMapper $aeatFiscalMapper = null,
-        private ?FiscalYearResolver $fiscalYears = null
+        private ?FiscalYearResolver $fiscalYears = null,
+        private ?CommercialCourseInvoiceCoverageRepository $courseInvoiceCoverage = null
     ) {
         $this->operationalEventsExplicitlyProvided = $this->operationalEvents !== null;
         $this->idempotency ??= new PayloadIdempotencyValidator();
@@ -76,26 +78,90 @@ final class InvoiceService
         }
     }
 
-    private function createOrReuseInvoice(array $payload, ?callable $beforeCommit = null): array
+    /**
+     * Opt-in SIF-only path for one confirmed COURSE receipt requiring a new
+     * partial F1. Existing invoice and mixed-receipt allocations must use
+     * PaymentService; this method intentionally cannot invent a payment.
+     *
+     * No public checkout/API currently routes to this entry point.
+     */
+    public function issueCourseInstallmentInvoice(
+        array $payload,
+        ?callable $beforeCommit = null
+    ): array {
+        if ($this->courseInvoiceCoverage === null) {
+            throw new \RuntimeException('Course installment coverage migration and repository are required');
+        }
+
+        $payload = $this->validator->validate($payload);
+        $payment = $payload['payment'] ?? null;
+        if (!is_array($payment)
+            || strtoupper(trim((string) ($payment['movement_type'] ?? 'CHARGE'))) !== 'CHARGE'
+            || !is_string($payment['amount'] ?? null)
+            || !is_string($payload['totals']['total'] ?? null)
+            || !preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $payment['amount'])
+            || !preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $payload['totals']['total'])
+            || $this->exactMoneyCents($payment['amount'])
+                !== $this->exactMoneyCents($payload['totals']['total'])
+            || trim((string) ($payment['ds_order'] ?? $payment['reference'] ?? '')) === '') {
+            throw SifException::validation(
+                'Partial course invoice requires one verified real receipt equal to its exact invoice amount'
+            );
+        }
+        if ($this->paymentValidator === null || $this->payments === null) {
+            throw new \RuntimeException('Course installment requires atomic payment dependencies');
+        }
+
+        try {
+            return $this->createOrReuseInvoice($payload, $beforeCommit, true);
+        } catch (\PDOException $exception) {
+            if (!$this->isDuplicateKeyException($exception)) {
+                throw $exception;
+            }
+            return $this->reuseInvoiceAfterDuplicateKey($payload, $beforeCommit, true);
+        }
+    }
+
+    private function exactMoneyCents(string $money): int
     {
-        return $this->transactions->run(function (\PDO $db) use ($payload, $beforeCommit): array {
+        [$whole, $fraction] = array_pad(explode('.', $money, 2), 2, '');
+        return (int) $whole * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
+    }
+
+    private function createOrReuseInvoice(array $payload, ?callable $beforeCommit = null, bool $courseInstallment = false): array
+    {
+        return $this->transactions->run(function (\PDO $db) use ($payload, $beforeCommit, $courseInstallment): array {
             $existing = $this->invoices->findByIdempotencyKey($db, $payload['idempotency_key'], true);
             if ($existing !== null) {
                 $replayPayload = $this->withOriginalInvoiceFiscalYear($payload, $existing);
-                $result = $this->existingResultWithPaymentIfPresent($db, $replayPayload, $existing);
+                $result = $this->existingResultWithPaymentIfPresent($db, $replayPayload, $existing, $courseInstallment);
                 $this->runBeforeCommit($beforeCommit, $db, $result);
 
                 return $result;
             }
 
-            $this->assertCommercialCoverageAvailable($db, $payload);
+            // The legacy single-invoice guard is unchanged for all existing callers.
+            // Only explicit SIF-only installment issuance enters the coverage ledger.
+            $lockedCoverage = $courseInstallment
+                ? $this->courseInvoiceCoverage->lockAndAssertCanIssue($db, $payload)
+                : null;
+            if (!$courseInstallment) {
+                $this->assertCommercialCoverageAvailable($db, $payload);
+            }
 
             $payload['year'] = $this->fiscalYears->resolveNewInvoiceYear($payload['year'] ?? null);
             $year = (int) $payload['year'];
             $seq = $this->sequences->next($db, $payload['series'], $year);
             $chainState = $this->invoices->lockChainState($db);
-            $created = $this->invoices->createInvoiceGraph($db, $payload, $seq, $chainState);
-            $this->linkCommercialOperationIfPresent($db, $payload, $created['uuid_factura']);
+            $created = $this->invoices->createInvoiceGraph($db, $payload, $seq, $chainState, $courseInstallment);
+            if ($courseInstallment) {
+                $this->courseInvoiceCoverage->claim($db, $lockedCoverage, $created['uuid_factura']);
+                $this->commercialOperations->linkFirstInvoiceIfAbsent(
+                    $db, (string) $lockedCoverage['uuid_operation'], (string) $created['uuid_factura']
+                );
+            } else {
+                $this->linkCommercialOperationIfPresent($db, $payload, $created['uuid_factura']);
+            }
 
             if ($this->requiresBeforePaymentCoverage($payload)) {
                 $this->beforePaymentCoverage->claim(
@@ -288,9 +354,9 @@ final class InvoiceService
         return $movementDate;
     }
 
-    private function reuseInvoiceAfterDuplicateKey(array $payload, ?callable $beforeCommit = null): array
+    private function reuseInvoiceAfterDuplicateKey(array $payload, ?callable $beforeCommit = null, bool $courseInstallment = false): array
     {
-        return $this->transactions->run(function (\PDO $db) use ($payload, $beforeCommit): array {
+        return $this->transactions->run(function (\PDO $db) use ($payload, $beforeCommit, $courseInstallment): array {
             $existing = $this->invoices->findByIdempotencyKey($db, $payload['idempotency_key'], true);
 
             if ($existing === null) {
@@ -300,7 +366,7 @@ final class InvoiceService
             }
 
             $replayPayload = $this->withOriginalInvoiceFiscalYear($payload, $existing);
-            $result = $this->existingResultWithPaymentIfPresent($db, $replayPayload, $existing);
+            $result = $this->existingResultWithPaymentIfPresent($db, $replayPayload, $existing, $courseInstallment);
             $this->runBeforeCommit($beforeCommit, $db, $result);
 
             return $result;
@@ -337,12 +403,16 @@ final class InvoiceService
         return $payload;
     }
 
-    private function existingResultWithPaymentIfPresent(\PDO $db, array $payload, array $existing): array
+    private function existingResultWithPaymentIfPresent(\PDO $db, array $payload, array $existing, bool $courseInstallment = false): array
     {
         // Fail closed for pre-migration invoices: the complete original request
         // cannot be recovered from the fiscal payload (e.g. the payment block).
         $this->idempotency->assertMatches($payload, (string) ($existing['IDEMPOTENCY_PAYLOAD_HASH'] ?? ''));
-        $this->linkCommercialOperationIfPresent($db, $payload, (string) $existing['UUID_FACTURA']);
+        if ($courseInstallment) {
+            $this->courseInvoiceCoverage->assertReplay($db, $payload, (string) $existing['UUID_FACTURA']);
+        } else {
+            $this->linkCommercialOperationIfPresent($db, $payload, (string) $existing['UUID_FACTURA']);
+        }
         $result = $this->existingResult($existing);
 
         if (!array_key_exists('payment', $payload) || $payload['payment'] === null) {
@@ -647,3 +717,4 @@ final class InvoiceService
         return str_contains($detail, 'uq_invoice_before_payment_source');
     }
 }
+

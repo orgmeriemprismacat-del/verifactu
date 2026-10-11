@@ -11,6 +11,7 @@ use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\FiscalSequenceRepository;
 use Prisma\Sif\Repository\IncidentRepository;
 use Prisma\Sif\Repository\InvoiceRepository;
+use Prisma\Sif\Repository\CommercialCourseInvoiceCoverageRepository;
 use Prisma\Sif\Repository\LegacyCourseSnapshotRepository;
 use Prisma\Sif\Repository\LegacyGiftSnapshotRepository;
 use Prisma\Sif\Repository\LegacyGroupSnapshotRepository;
@@ -40,6 +41,8 @@ use Prisma\Sif\Service\PackPaymentNotificationService;
 use Prisma\Sif\Service\RedsysCallbackDispatcher;
 use Prisma\Sif\Service\RedsysCallbackWorker;
 use Prisma\Sif\Service\RedsysCourseInvoiceService;
+use Prisma\Sif\Service\PaymentService;
+use Prisma\Sif\Service\RedsysCourseSettlementHandler;
 use Prisma\Sif\Service\NovicePromotionInvoiceLinkService;
 use Prisma\Sif\Service\NovicePromotionGrantService;
 use Prisma\Sif\Service\NovicePromotionCodePreparationService;
@@ -95,13 +98,21 @@ try {
     $db = ConnectionFactory::make($config);
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $notifications = new RedsysNotificationRepository();
+    // The explicit partial F1 issuer lives in PR #622. This worker branch
+    // remains usable for complete legacy receipts before the shared merge,
+    // but fails CLOSED for partial receipts until the issuer/coverage module
+    // exists and is migrated. PHP accepts trailing positional arguments when
+    // reading this draft branch's older InvoiceService constructor.
+    $courseCoverage = new CommercialCourseInvoiceCoverageRepository();
     $invoiceService = new InvoiceService(
         new TransactionRunner($db),
         new InvoicePayloadValidator(),
         new FiscalSequenceRepository(),
         new InvoiceRepository(new UuidGenerator(), new HashCalculator()),
         new PaymentPayloadValidator(),
-        new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
+        new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator()),
+        null, null, null, null, null, null, null,
+        $courseCoverage
     );
     $redsysPayloads = new RedsysInvoicePayloadBuilder($notifications);
     $noviceLinks = new NovicePromotionInvoiceLinkService();
@@ -109,20 +120,31 @@ try {
     $noviceCodes = new NovicePromotionCodePreparationService(new UuidGenerator());
     $noviceConfig = $config['novice_promotion'] ?? [];
     $dispatcher = new RedsysCallbackDispatcher([
-        new RedsysCourseInvoiceService(
-            $notifications,
-            new LegacyCourseSnapshotRepository(),
-            new LegacyCourseInvoicePayloadBuilder(),
-            $redsysPayloads,
-            $invoiceService,
-            $noviceLinks,
-            $noviceGrants,
-            $noviceCodes,
-            (string) ($noviceConfig['wrapping_key_hex'] ?? ''),
-            (string) ($noviceConfig['key_version'] ?? 'v1'),
+        new RedsysCourseSettlementHandler(
+            new RedsysCourseInvoiceService(
+                $notifications,
+                new LegacyCourseSnapshotRepository(),
+                new LegacyCourseInvoicePayloadBuilder(),
+                $redsysPayloads,
+                $invoiceService,
+                $noviceLinks,
+                $noviceGrants,
+                $noviceCodes,
+                (string) ($noviceConfig['wrapping_key_hex'] ?? ''),
+                (string) ($noviceConfig['key_version'] ?? 'v1'),
+                new CourseEnrollmentFundAllocationService(
+                    new EnrollmentFundMovementRepository(new UuidGenerator())
+                )
+            ),
+            new PaymentService(
+                new TransactionRunner($db),
+                new PaymentPayloadValidator(),
+                new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
+            ),
             new CourseEnrollmentFundAllocationService(
                 new EnrollmentFundMovementRepository(new UuidGenerator())
-            )
+            ),
+            $notifications
         ),
         new RedsysPackInvoiceService(
             $notifications,

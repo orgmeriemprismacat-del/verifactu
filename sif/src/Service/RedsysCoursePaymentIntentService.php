@@ -18,6 +18,7 @@ final class RedsysCoursePaymentIntentService
     private CommercialOperationRepository $commercialOperations;
     private RedsysPaymentIntentRepository $intentRecords;
     private RedsysNotificationRepository $notifications;
+    private RedsysCourseSifBalanceGuard $sifBalance;
 
     public function __construct(
         private LegacyCourseSnapshotRepository $legacySnapshots,
@@ -31,7 +32,8 @@ final class RedsysCoursePaymentIntentService
         ?LegacyUsocPriceSnapshotResolver $usocPrices = null,
         ?LegacyUsocInvoicePayloadBuilder $usocPayloads = null,
         ?UsocCommercialStager $usocCommercialStager = null,
-        ?CommercialOperationRepository $commercialOperations = null
+        ?CommercialOperationRepository $commercialOperations = null,
+        ?RedsysCourseSifBalanceGuard $sifBalance = null
     ) {
         $this->commercialStager = $commercialStager
             ?? new CoursePaymentCommercialStager(new UuidGenerator());
@@ -42,6 +44,7 @@ final class RedsysCoursePaymentIntentService
         $this->usocCommercialStager = $usocCommercialStager;
         $this->commercialOperations = $commercialOperations
             ?? new CommercialOperationRepository();
+        $this->sifBalance = $sifBalance ?? new RedsysCourseSifBalanceGuard();
     }
 
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
@@ -84,11 +87,24 @@ final class RedsysCoursePaymentIntentService
         $requestedDsOrder = trim((string) ($input['ds_order'] ?? ''));
 
         if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 4) {
-            return $this->createUsocIntent(
-                $sifDb, $legacyDb, $context, $idpag, $terminal,
-                $this->dsOrder($requestedDsOrder), $fractional,
-                $paidCents, $pendingCents, $requestedCents, $input
-            );
+            // TIPUS_DESC=4 alone does NOT prove that USOC is the other
+            // contractual payer. Resolve only from trusted server data.
+            // Missing/ambiguous classification must fail before creating
+            // any Redsys order, fiscal invoice or entity debt.
+            $usocPolicy = new UsocCheckoutModelPolicy();
+            $usocKind = $usocPolicy->resolve($context);
+            if ($usocKind === UsocCheckoutModelPolicy::ENTITY_FINANCING) {
+                $context['usoc_checkout_model'] = $usocKind;
+                return $this->createUsocIntent(
+                    $sifDb, $legacyDb, $context, $idpag, $terminal,
+                    $this->dsOrder($requestedDsOrder), $fractional,
+                    $paidCents, $pendingCents, $requestedCents, $input
+                );
+            }
+
+            // Affiliation works as any other validated discount; do not
+            // stage an invoice or payment obligation for USOC itself.
+            $context['discount'] = $usocPolicy->affiliateDiscount($context);
         }
 
         if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 1) {
@@ -99,9 +115,12 @@ final class RedsysCoursePaymentIntentService
             if ((int) ($inscription['VALID_DESC'] ?? 0) !== 1) {
                 throw SifException::conflict('Alumne PrisMa discount is not in a payable state.');
             }
-            if ($fractional || $paidCents > 0 || $requestedCents !== $pendingCents) {
+            // Alumne PrisMa is a frozen NET course price, not an all-at-once
+            // payment restriction. The checkout service reconciles the
+            // authoritative SIF ledger before permitting each DS_ORDER.
+            if (!$fractional && $paidCents > 0) {
                 throw SifException::conflict(
-                    'Alumne PrisMa fractional or resumed payment requires an explicit fiscal checkout model.'
+                    'A non-fractional Alumne PrisMa course has previous payments requiring reconciliation'
                 );
             }
 
@@ -120,6 +139,11 @@ final class RedsysCoursePaymentIntentService
                 [
                     'ds_order' => $dsOrder,
                     'terminal' => $terminal,
+                    'expected_amount' => $requested,
+                    'contract_total' => $total,
+                    'paid_before' => $paid,
+                    'course_start_date' => $context['course']['DATAI'] ?? null,
+                    'fractional' => $fractional,
                     'created_by' => trim((string) ($input['created_by'] ?? 'pay-prisma-cat')),
                     'expires_at' => isset($input['expires_at']) ? trim((string) $input['expires_at']) : null,
                 ]
@@ -128,7 +152,7 @@ final class RedsysCoursePaymentIntentService
             return $staged + [
                 'idpag' => $idpag,
                 'source_id' => (int) $inscription['ID'],
-                'amount' => $trustedPrice['net_amount'],
+                'amount' => $requested,
                 'pending_before' => $pending,
                 'currency' => 'EUR',
                 'terminal' => $terminal,
@@ -142,6 +166,17 @@ final class RedsysCoursePaymentIntentService
         }
 
         try {
+            $balance = $this->sifBalance->reconcile(
+                $sifDb,
+                $this->positiveInt($inscription['ID'] ?? null, 'inscription.ID'),
+                $idpag,
+                $paidCents,
+                $totalCents
+            );
+            if ($requestedCents > $balance['pending_cents']) {
+                throw SifException::conflict('Course installment exceeds the reconciled SIF pending balance.');
+            }
+
             $staged = $this->commercialStager->stage(
                 $sifDb,
                 $context,
@@ -193,6 +228,9 @@ final class RedsysCoursePaymentIntentService
                 'paid_before' => $paid,
                 'contract_total' => $total,
                 'fractional' => $fractional,
+                'sif_confirmed_before' => $balance['sif_confirmed_before'],
+                'opening_legacy_paid' => $balance['opening_legacy_paid'],
+                'historical_opening_unmigrated' => $balance['historical_opening_unmigrated'],
             ];
             $snapshot['operation'] = [
                 'uuid' => $staged['uuid_operation'],
@@ -646,3 +684,4 @@ final class RedsysCoursePaymentIntentService
             . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
+

@@ -193,6 +193,68 @@ final class CommercialOperationRepository
         }
     }
 
+    /**
+     * Legacy projection: the FIRST invoice stays on commercial_operation.
+     * Later fractional invoices belong to commercial_course_invoice_coverage
+     * and must not overwrite the first invoice's immutable pointer.
+     */
+    public function linkFirstInvoiceIfAbsent(
+        \PDO $db,
+        string $uuidOperation,
+        string $uuidFactura
+    ): void {
+        $operation = $this->findByUuid($db, $uuidOperation, true);
+        if ($operation === null) {
+            throw SifException::notFound('Commercial operation not found');
+        }
+        if ($this->nullableString($operation['UUID_FACTURA'] ?? null) !== null) {
+            return;
+        }
+        $this->linkInvoice($db, $uuidOperation, $uuidFactura);
+    }
+
+    /**
+     * UUID_FACTURA remains the primary historic invoice pointer, never an
+     * exclusive one-invoice limit. Additional fiscal documents are linked
+     * through operation_line_invoice_link, after the invoice graph is issued.
+     */
+    public function linkOrVerifyFiscalInvoice(
+        \PDO $db,
+        string $uuidOperation,
+        string $uuidFactura
+    ): void {
+        if (!$db->inTransaction()) {
+            throw SifException::conflict('Commercial invoice linkage needs a transaction');
+        }
+        $operation = $this->findByUuid($db, $uuidOperation, true);
+        if ($operation === null) {
+            throw SifException::notFound('Commercial operation not found');
+        }
+
+        $stmt = $db->prepare(
+            'SELECT COUNT(*)
+             FROM operation_line_invoice_link l
+             JOIN commercial_operation_line col ON col.UUID_LINE = l.UUID_LINE
+             JOIN factura_linia fl ON fl.ID = l.FACTURA_LINE_ID
+             WHERE col.UUID_OPERATION = ?
+               AND fl.UUID_FACTURA = ?
+               AND l.LINK_TYPE = ?'
+        );
+        $stmt->execute([$uuidOperation, $uuidFactura, 'MATERIALISED_AS']);
+        if ((int) $stmt->fetchColumn() < 1) {
+            throw SifException::conflict(
+                'Fiscal invoice does not materialize this commercial operation'
+            );
+        }
+
+        $primary = $this->nullableString($operation['UUID_FACTURA'] ?? null);
+        if ($primary === null) {
+            $this->linkInvoice($db, $uuidOperation, $uuidFactura);
+        }
+        // For the second and subsequent invoices, preserve the primary UUID
+        // and use the checked immutable fiscal line links above.
+    }
+
     public function updateStatus(\PDO $db, string $uuidOperation, string $status): void
     {
         $stmt = $db->prepare(
@@ -234,3 +296,4 @@ final class CommercialOperationRepository
         return $value === null || $value === '' ? null : (string) $value;
     }
 }
+
