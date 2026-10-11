@@ -26,6 +26,7 @@ $row = [
     'SEVERITY' => 'HIGH',
     'ESTAT' => 'OPEN',
     'CREATED_AT' => '2026-10-11 07:00:00.000000',
+    'UPDATED_AT' => '2026-10-11 07:00:01.000000',
     'DETAILS' => 'Dades fiscals, NIF i informació reservada: MAI COPIAR',
     'CORRELATION_ID' => 'AEAT:' . $uuid,
     'UUID_FACTURA' => $uuid,
@@ -38,6 +39,7 @@ $assert($normalized['action_required'] === 1, 'Active high-severity incident sho
 $assert(!str_contains($normalized['message'], 'Dades fiscals'), 'Sensitive SIF details leaked');
 $assert(!array_key_exists('UUID_FACTURA', $normalized), 'Raw fiscal identifier leaked');
 $assert($normalized['occurred_at'] === $row['CREATED_AT'], 'Timestamp changed');
+$assert($normalized['updated_at'] === $row['UPDATED_AT'], 'Source version missing');
 $assert($normalized['correlation_id'] === $row['CORRELATION_ID'], 'Correlation lost');
 
 $reopened = NotificacionsService::fromSifIncident(array_replace($row, [
@@ -71,6 +73,7 @@ $reject(array_replace($base, ['sif_incident_uuid' => $uuid]));
 $reject(array_replace($base, ['correlation_id' => str_repeat('X', 121)]));
 $reject(array_replace($base, ['origin' => 'SIF', 'sif_incident_uuid' => $uuid]));
 $reject(array_replace($base, ['origin' => 'SIF', 'event_id' => $uuid, 'sif_incident_uuid' => $uuid, 'status' => 'INVALID']));
+$reject(array_replace($base, ['origin' => 'SIF', 'event_id' => $uuid, 'sif_incident_uuid' => $uuid, 'status' => 'OPEN']));
 try {
     NotificacionsService::fromSifIncident(array_replace($row, ['UUID_INCIDENT' => null]));
     throw new RuntimeException('SIF rows without UUID must be rejected');
