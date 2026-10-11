@@ -213,6 +213,8 @@ final class UsocCancellationExecutionServiceTest
         Assert::same([], $inspection['warnings']);
         foreach (['student', 'entity'] as $payer) {
             Assert::same(true, $inspection['payer_evidence'][$payer]['fund_origin_provenance_verified']);
+            Assert::same(true, $inspection['payer_evidence'][$payer]['refund_allocation_and_exit_verified']);
+            Assert::same(1, $inspection['payer_evidence'][$payer]['refund_exit_count']);
             Assert::same(true, $inspection['payer_evidence'][$payer]['uc74_approval_source_verified']);
             Assert::same(
                 $inspection['payer_evidence'][$payer]['uc74_approved_invoice_type'],
@@ -243,6 +245,40 @@ final class UsocCancellationExecutionServiceTest
         Assert::same(
             true, in_array(
                 'student:UC074_APPROVAL_MISSING_OR_WRONG_SOURCE',
+                $inspection['warnings'], true
+            )
+        );
+        Assert::same(true, $inspection['requires_manual_reconciliation']);
+    }
+
+    public function testInspectorCatchesIncorrectRefundAllocationEvenWhenFundSourcesBalance(): void
+    {
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $requestId = 'uc013-inspect-refund-allocations';
+        $this->service($db)->execute(
+            $db, 880, 980, $requestId,
+            'secretaria-test', ['ADMIN'],
+            $this->approvedExecutionInput($db, $student, $entity, $requestId)
+        );
+
+        // Deliberate isolated-test corruption: economic ledger remains 10 EUR,
+        // but only 9 EUR remains allocated to the entity source invoice.
+        $stmt = $db->prepare(
+            "UPDATE payment_allocation pa
+             INNER JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
+             SET pa.IMPORT_ASSIGNAT = '9.00'
+             WHERE pt.TIPUS_MOVIMENT = 'REFUND'
+               AND pa.UUID_FACTURA = ?"
+        );
+        $stmt->execute([$entity['uuid_factura']]);
+
+        $inspection = (new UsocCancellationRecoveryInspector())->inspect($db, $requestId);
+        Assert::same(
+            false, $inspection['payer_evidence']['entity']['refund_allocation_and_exit_verified']
+        );
+        Assert::same(
+            true, in_array(
+                'entity:REFUND_ALLOCATION_OR_EXIT_TOTAL_MISMATCH',
                 $inspection['warnings'], true
             )
         );
