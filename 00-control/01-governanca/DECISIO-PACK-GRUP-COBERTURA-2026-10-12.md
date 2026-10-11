@@ -21,13 +21,14 @@ Pagador, destinatari fiscal, responsable de grup, alumne i titular dels diners e
 
 - PR #655 ja integrada en main: ConfirmedReceiptInvoiceRoutingPolicy classifica cobertura anterior, part no coberta i ordre d'emissió.
 - PR #627: EconomicPaymentDistributionPlanner recuperat selectivament en aquesta branca; valida atribucions de línia/inscripció/titular i exigència d'evidència de tercer.
+- Connector preparat: SharedReceiptFundPersistenceService persisteix EXTERNAL_ALLOCATION i titularitat amb verificació de CHARGE confirmat/DS_ORDER/IDPAG i payment_allocation sota locks, només dins la transacció del caller. Migració additiva 2026_10_12_000005_shared_receipt_fund_ownership.sql. **Encara no està connectat als workers de pack/grup ni resol l'emissió mixta**.
 - SharedReceiptDistributionCoordinator nou verifica el destinatari comú, coordina fiscal route i distribució de fons, i compara la suma exacta abans/després de l'emissió. És una **política pura**: NO persisteix cobrament o factura.
 - Tests nous: run-shared-receipt-distribution-pure.php (cobrament nou, cobertura prèvia, mixt 30+20, destinatari diferent, titularitat no acreditada). **No executats encara**; cap resultat inventat.
 
 ## Connectors necessaris per activar el runtime
 
 1. Repository SIF sota locks per obligació/DS_ORDER que llegeixi família completa de factures no rectificades, fact_rels, línies, saldos per payment_allocation i fund_movement, destinatari verificat, evidència de titularitat i temporalitat fiscal. El saldo WEB legacy no substitueix el ledger SIF.
-2. Orquestració transaccional de worker PACK/GRUP: intent Redsys signat i congruent, classificació, eventual emissió només del romanent, **únic** CHARGE, N payment_allocation, fons per factura/línia/inscripció, titularitat immutable i operation_line_invoice_link; rollback total i replay de tots els vincles.
+2. Orquestració transaccional de worker PACK/GRUP (el connector de fons aïllat encara no és el worker): intent Redsys signat i congruent, classificació, eventual emissió només del romanent, **únic** CHARGE, N payment_allocation, fons per factura/línia/inscripció, titularitat immutable i operation_line_invoice_link; rollback total i replay de tots els vincles.
 3. Reconciliar GroupInvoiceCommercialStager, RedsysGroupPaymentIntentService i RedsysGroupInvoiceService: el camp únic UUID_FACTURA de GROUP_OBLIGATION no pot impedir una segona factura legítima. No incorporar literalment la política fiscal de #240.
 4. Reconciliar RedsysPackInvoiceService i PackEnrollmentFundAllocationService: eliminar l'assumpció que factura sencera, tots els imports de línia i rebut actual sempre coincideixen. Prohibir la doble cobertura.
 5. Persistir evidència de titularitat diferent del pagador; verificar receptor, descomptes i prorrateig exacte, data signada, outbox, sync WEB/legacy després de commit, devolucions i rectificatives.
@@ -61,3 +62,25 @@ bloquejades abans de cridar el projector i després
 EconomicPaymentDistributionPlanner. No és lícit introduir imports de
 descompte inventats o llegits del navegador. Falten proves MySQL i
 wire-up dels builders de packs/grups: **NO-GO**.
+
+
+## Estat de la capa de persistència aportada per la PR #665
+
+- SharedReceiptFundPersistenceService comprova explícitament que ja existeix
+  un únic CHARGE confirmat de Redsys per UUID_PAYMENT, DS_ORDER i IDPAG,
+  bloqueja payment_allocation i en reconcilia totes les assignacions amb
+  la ruta prevista.
+- Per cada participant revalida el vincle factura/línia/inscripció,
+  escriu (o reutilitza amb idempotència) EXTERNAL_ALLOCATION en
+  enrollment_fund_movement, i enllaça una prova d'atribució immutable a
+  shared_receipt_fund_ownership, creada per migració additiva.
+- Retorna error si se'l crida fora de la transacció exterior, si un replay
+  discrepa sobre titularitat o si troba un moviment antic sense prova de
+  titularitat que exigiria inventar l'històric.
+- **NO fa el commit, NO crea el CHARGE ni emet factures.** Requereix
+  l'orquestració del worker i PaymentService::registerPaymentInTransaction.
+  Tampoc llegeix encara autònomament tota la família de factures sota
+  locks: el caller haurà d'obtenir i verificar l'snapshot net acreditat,
+  incloses rectificatives/descomptes i destinataris, abans d'invocar-lo.
+- Tests de guards sense BD incorporats al runner pur; proves reals MySQL,
+  replays/transaccions i integració als dos circuits **no executades**.
