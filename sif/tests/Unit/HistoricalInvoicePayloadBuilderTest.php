@@ -305,6 +305,44 @@ final class HistoricalInvoicePayloadBuilderTest
         }, 422);
     }
 
+    public function testElectronicInvoiceDoesNotImplicitlyMeanBeforePayment(): void
+    {
+        $builder = new HistoricalInvoicePayloadBuilder();
+
+        $missing = Assert::throws(SifException::class, function () use ($builder): void {
+            $builder->build($this->input(['E_FACT' => 1]));
+        }, 422);
+        Assert::stringContainsString('explicit emesa_abans_cobrament', $missing->getMessage());
+
+        $electronicOnly = $builder->build($this->input([
+            'E_FACT' => 1,
+            'emesa_abans_cobrament' => 0,
+        ]));
+        Assert::same(1, $electronicOnly['legacy_e_fact']);
+        Assert::same(0, $electronicOnly['emesa_abans_cobrament']);
+
+        $beforePaymentOnly = $builder->build($this->input([
+            'E_FACT' => 0,
+            'emesa_abans_cobrament' => 1,
+        ]));
+        Assert::same(0, $beforePaymentOnly['legacy_e_fact']);
+        Assert::same(1, $beforePaymentOnly['emesa_abans_cobrament']);
+    }
+
+    public function testRejectsAmbiguousOrInvalidHistoricalBeforePaymentFlag(): void
+    {
+        $builder = new HistoricalInvoicePayloadBuilder();
+        foreach ([null, '', 'maybe', 2] as $value) {
+            $error = Assert::throws(SifException::class, function () use ($builder, $value): void {
+                $builder->build($this->input([
+                    'E_FACT' => 1,
+                    'emesa_abans_cobrament' => $value,
+                ]));
+            }, 422);
+            Assert::stringContainsString('before-payment', strtolower($error->getMessage()));
+        }
+    }
+
     private function input(array $overrides = []): array
     {
         return array_replace_recursive([
