@@ -118,3 +118,20 @@ Una variable absent equival a **denegació d'aquell origen**; no a accés univer
 - Si \`intra_user_role\` no s'ha poblat encara, ningú no podrà veure les notificacions. No interpretar \`usuaris.ROLS\` com a font suficient fins a una migració RBAC validada.
 
 **Pendent provar en MySQL DEV** la revocació de rols durant una sessió oberta, les consultes a \`notificacions_usuaris\` i l'estat del comptador.
+
+
+## 8. Sincronització manual per navegador en DEV (alternativa FTP)
+
+S'ha preparat, sense activar-lo, \`intranet/ajax/syncSifNotificacions.php\`. Permet iniciar un full-scan des d'una **sessió administrativa autoritzada** quan no es disposa de CLI/SSH, però **no és un cron ni està llest per exposar-lo sense proves**.
+
+Controls obligatoris:
+- \`INTRA_NOTIFICACIONS_SYNC_WEB_ENABLED=0\` per defecte. L'activació és independent de \`INTRA_NOTIFICACIONS_SYNC_ENABLED\`; calen ambdós flags, més els prerequisits de SIF.
+- Només POST, sessió d'intranet verificada, \`X-Requested-With: XMLHttpRequest\`, Same-Origin, \`X-CSRF-Token\` de la sessió de notificacions (obtingut prèviament de la consulta autenticada).
+- \`INTRA_NOTIFICACIONS_SYNC_ROLS\` configurat explícitament amb rols que **poden iniciar la sincronització**. No confondre amb \`INTRA_NOTIFICACIONS_SIF_ROLS\`, que és el conjunt de destinataris dels avisos.
+- Usuari iniciador identificat per la sessió al servidor, rol consultat novament a les taules normalitzades \`intra_user_role\` i \`rols\`.
+- No accepta \`URL\`, \`after_id\`, destinataris ni rols del client; tots són paràmetres tancats a servidor; origen i BD obligatòriament DEV.
+- El procés està limitat per \`GET_LOCK\`; un full-scan gran podria superar els timeouts d'HTTP i, en aquest cas, s'ha de fer amb CLI o un job administrat, no amb una petició pública.
+
+Cal desplegar els fitxers staged a la mateixa intranet DEV que ja té \`ConnexioIntranet.php\` i \`SifInternalIncidentClient.php\`, preparar configuració/secrets segurs i executar proves PHP/MySQL i de permisos abans de posar cap flag a 1.
+
+No s'ha afegit el botó a la pantalla general: no s'ha de donar accés de sincronització a tots els usuaris que puguin consultar avisos.
