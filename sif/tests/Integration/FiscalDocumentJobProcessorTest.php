@@ -665,6 +665,72 @@ final class FiscalDocumentJobProcessorTest
         }
     }
 
+    public function testPdfWorkerReportsOnlyPdfTerminalIncidents(): void
+    {
+        $db = TestDatabase::fresh();
+        $queue = new InvoiceBeforePaymentDocumentQueueService(
+            new TransactionRunner($db),
+            new DocumentJobRepository(),
+            'uc004-fiscal-pdf-v1'
+        );
+        $ids = [];
+        foreach (['PDF', 'XML', 'QR'] as $type) {
+            $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+                Fixtures::invoicePayload([
+                    'idempotency_key' => 'TEST|PDF-INCIDENT-FILTER|' . $type,
+                ])
+            );
+            $queued = $queue->ensurePdf(
+                $invoice['uuid_factura'],
+                'INTRANET|FACTURA_ABANS_COBRAR|REF:INCIDENT-' . $type
+            );
+            $ids[$type] = (int) $queued['document_job_id'];
+            $db->prepare(
+                "UPDATE document_job
+                 SET DOCUMENT_TYPE = ?, STATUS = 'ERROR',
+                     ATTEMPTS = MAX_ATTEMPTS,
+                     LAST_ERROR = 'synthetic terminal incident',
+                     FINISHED_AT = '2026-10-11 09:00:00.000000'
+                 WHERE ID = ?"
+            )->execute([$type, $ids[$type]]);
+        }
+
+        $root = $this->temporaryDirectory();
+        try {
+            $renderer = new class implements FiscalDocumentRendererInterface {
+                public function render(array $snapshot, array $job): array
+                {
+                    throw new \RuntimeException('No rendering expected for terminal jobs');
+                }
+            };
+            $processor = new FiscalDocumentJobProcessor(
+                $db,
+                new TransactionRunner($db),
+                new DocumentJobRepository(),
+                $renderer,
+                new PrivateDocumentWriter($root),
+                new DocumentRepository(),
+                documentTypeFilter: 'PDF'
+            );
+            Assert::same(null, $processor->processNext());
+
+            $rows = $db->query(
+                "SELECT j.DOCUMENT_TYPE
+                 FROM errors_verifactu e
+                 JOIN document_job j ON e.RESOURCE_ID = j.UUID_JOB
+                 WHERE e.RESOURCE_TYPE = 'DOCUMENT_JOB'"
+            )->fetchAll(\PDO::FETCH_COLUMN);
+            Assert::same(['PDF'], $rows);
+
+            Assert::same(null, $processor->processNext());
+            Assert::same(1, (int) $db->query(
+                'SELECT COUNT(*) FROM errors_verifactu'
+            )->fetchColumn());
+        } finally {
+            $this->removeDirectory($root);
+        }
+    }
+
     private function temporaryDirectory(): string
     {
         $root = sys_get_temp_dir()
