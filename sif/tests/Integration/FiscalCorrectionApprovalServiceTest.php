@@ -130,6 +130,54 @@ final class FiscalCorrectionApprovalServiceTest
         ), 409);
     }
 
+    public function testConcurrentApprovalKeyFailsClosedWhileHeldByAnotherMysqlSession(): void
+    {
+        $primary = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($primary)->issueInvoice(
+            Fixtures::invoicePayload(['idempotency_key' => 'UC074|LOCKED|SOURCE'])
+        );
+        $otherConnection = TestDatabase::connect();
+        $businessId = 'uc074-concurrency-held-001';
+        $lockName = 'sif:uc074:' . substr(hash('sha256', $businessId), 0, 48);
+
+        $lock = $primary->prepare('SELECT GET_LOCK(?, 0)');
+        $lock->execute([$lockName]);
+        Assert::same(1, (int) $lock->fetchColumn());
+
+        try {
+            // Simulate a concurrent writer owning the idempotency key.
+            // GET_LOCK runs outside the approval transaction: the second
+            // connection must reject instead of inserting another approval.
+            Assert::throws(SifException::class, fn () => $this->service()->approve(
+                $otherConnection,
+                $this->fiscalActor('separate-hmac-request-001'),
+                $invoice['uuid_factura'],
+                $this->correction(),
+                $this->classification(),
+                $this->evidence(),
+                $businessId
+            ), 409);
+            Assert::same(0, (int) $primary->query(
+                "SELECT COUNT(*) FROM sif_audit_event
+                 WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'"
+            )->fetchColumn());
+        } finally {
+            $release = $primary->prepare('SELECT RELEASE_LOCK(?)');
+            $release->execute([$lockName]);
+        }
+
+        $approved = $this->service()->approve(
+            $otherConnection,
+            $this->fiscalActor('separate-hmac-request-002'),
+            $invoice['uuid_factura'],
+            $this->correction(),
+            $this->classification(),
+            $this->evidence(),
+            $businessId
+        );
+        Assert::same(false, $approved['idempotency_reused']);
+    }
+
     public function testOneApprovalRequestCannotAuthorizeDifferentInvoices(): void
     {
         $db = TestDatabase::fresh();
