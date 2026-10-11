@@ -37,6 +37,7 @@ $expectedFailure(['status' => 'FISCAL_PENDING']);
 $expectedFailure(['status' => 'ACADEMIC_PENDING']);
 $expectedFailure(['uuid_event' => 'invalid']);
 $expectedFailure(['source_enrollment_id' => 0]);
+$expectedFailure(['target_enrollment_id' => 21]);
 $expectedFailure(['target_enrollment_id' => null]);
 $expectedFailure(['reason' => '  ']);
 $expectedFailure(['reason' => str_repeat('A', 501)]);
