@@ -73,4 +73,10 @@ $draft = $invoice;
 $draft['ESTAT_FACTURA'] = 'DRAFT';
 mustReject(fn () => $policy->build($draft, [$rel1]));
 
+foreach (['F3', 'R2', 'R5', 'F4', 'F5'] as $excluded) {
+    $outsideScope = $invoice;
+    $outsideScope['TIPUS_FACTURA'] = $excluded;
+    mustReject(fn () => $policy->build($outsideScope, [$rel1]));
+}
+
 echo "PASS: grouped invoices, rectifications, historical gate, unrelated origins\n";
