@@ -5,9 +5,14 @@ final class PublicWebMutationAuthorization
     public static function assertSameOriginAjax(): void
     {
         $host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
-        $defaultOrigins = preg_match('/^pay(?:-dev|-test|-pre)?\.prisma\.cat$/D', $host) === 1
-            ? 'https://' . $host
-            : 'https://www.prisma.cat;https://prisma.cat';
+        // Same-origin per entorn; desconeguts fallen sense heretar PROD.
+        $defaultOrigins = match ($host) {
+            'www.prisma.cat', 'prisma.cat' => 'https://www.prisma.cat;https://prisma.cat',
+            'web-dev.prisma.cat', 'web-pre.prisma.cat',
+            'pay-dev.prisma.cat', 'pay-test.prisma.cat',
+            'pay-pre.prisma.cat', 'pay.prisma.cat' => 'https://' . $host,
+            default => '',
+        };
         $configured = getenv('WEB_ALLOWED_ORIGINS') ?: $defaultOrigins;
         $allowedOrigins = array_values(array_filter(array_map(
             static fn (string $value): string => rtrim(trim($value), '/'),
