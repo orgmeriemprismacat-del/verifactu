@@ -185,6 +185,7 @@ return [
         'enrollment_cancellation_signed_path' => getenv('SIF_INTERNAL_ENROLLMENT_CANCELLATION_SIGNED_PATH') ?: '/api/enrollment-cancellations/manage.php',
         'aeat_operations_signed_path' => getenv('SIF_INTERNAL_AEAT_OPERATIONS_SIGNED_PATH') ?: '/api/aeat/operations.php',
         'incident_signed_path' => getenv('SIF_INTERNAL_INCIDENT_SIGNED_PATH') ?: '/api/incidents/manage.php',
+        'dashboard_signed_path' => getenv('SIF_INTERNAL_DASHBOARD_SIGNED_PATH') ?: '/api/dashboard/index.php',
         'redsys_intent_signed_path' => getenv('SIF_INTERNAL_REDSYS_INTENT_SIGNED_PATH') ?: '/api/redsys/intents/create.php',
         'redsys_course_intent_signed_path' => getenv('SIF_INTERNAL_REDSYS_COURSE_INTENT_SIGNED_PATH') ?: '/api/redsys/course-intent.php',
         'redsys_group_intent_signed_path' => getenv('SIF_INTERNAL_REDSYS_GROUP_INTENT_SIGNED_PATH') ?: '/api/redsys/group-intent.php',
@@ -248,6 +249,15 @@ return [
         'manage_roles' => array_values(array_filter(array_map(
             'trim',
             explode(',', getenv('SIF_CLAIM_PAYMENT_MANAGE_ROLES') ?: '')
+        ))),
+    ],
+    'dashboard' => [
+        // Both allowlists fail closed when unset.
+        'read_roles' => array_values(array_filter(array_map(
+            'trim', explode(',', getenv('SIF_DASHBOARD_READ_ROLES') ?: '')
+        ))),
+        'publish_roles' => array_values(array_filter(array_map(
+            'trim', explode(',', getenv('SIF_DASHBOARD_PUBLISH_ROLES') ?: '')
         ))),
     ],
     'incidents' => [
