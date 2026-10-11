@@ -80,7 +80,7 @@ def inspect(environment: str) -> list[str]:
         forbidden = ("IMPORT_EFECTE_NET", "SIGNE_EFECTE", "SOURCE_ID", "SUPERSEDES_ID", "CORRECTION_REASON", "ACTOR_ID")
         if any(f"`{name}`" in bridge for name in forbidden):
             errors.append("WEB bridge must not store money, per-enrollment IDs or correction audit fields")
-        if "`SYNC_STATE` IN (\x27PENDING\x27,\x27VERIFIED\x27,\x27REVIEW_REQUIRED\x27)" not in bridge:
+        if "chk_web_fact_rels_state" not in bridge or "SUPERSEDED" in bridge or "PENDING\x27,\x27VERIFIED\x27,\x27REVIEW_REQUIRED" not in bridge:
             errors.append("WEB bridge must have exactly the three agreed sync states")
         if "SUPERSEDED" in bridge or "idx_web_fact_rels_supersedes" in bridge or "fk_web_fact_rels_supersedes" in bridge:
             errors.append("Legacy supersedes links must not be present in WEB fact_rels")
