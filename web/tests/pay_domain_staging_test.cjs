@@ -45,6 +45,13 @@ try {
     const hash = crypto.createHash('sha256').update(fs.readFileSync(path.join(stage,name))).digest('hex');
     assert.equal(hash,info.sha256,name);
   }
+  // Browser Redsys returns use local JS, not WWW.
+  for(const js of ['mostrarRespostaOkPagamentAutomatic.min.js',
+    'mostrarRespostaKoPagamentAutomatic.min.js','mostrarRespostaPagamentRegal.min.js']){
+    const key = 'js1619773569/' + js;
+    assert.ok(manifest.files[key],key);
+    assert.ok(fs.existsSync(path.join(stage,key)),key);
+  }
   // The two routes for group discounts share a single handler.
   assert.ok(fs.existsSync(path.join(stage,'pagina_confirmacio_descompte_grup.php')));
 
@@ -90,7 +97,7 @@ try {
   fs.unlinkSync(unexpected);
 
   assert.equal(status.production_authorized,false);
-  console.log('PAY staging: real PHP stage, 131 SHA-256, alias, no-overwrite, audit, fail-closed preflight PASS');
+  console.log('PAY staging: real PHP stage, 134 SHA-256, alias, no-overwrite, audit, fail-closed preflight PASS');
 } finally {
   fs.rmSync(temp,{recursive:true,force:true});
 }
