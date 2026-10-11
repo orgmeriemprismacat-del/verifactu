@@ -1,0 +1,27 @@
+name: SIF economic distribution pure checks
+
+on:
+  push:
+    paths:
+      - "sif/src/Service/EconomicPaymentDistributionPlanner.php"
+      - "sif/tests/Unit/EconomicPaymentDistributionPlannerTest.php"
+      - "sif/tests/run-economic-payment-distribution-pure.php"
+      - ".github/workflows/economic-distribution-pure.yml"
+  pull_request:
+    paths:
+      - "sif/src/Service/EconomicPaymentDistributionPlanner.php"
+      - "sif/tests/Unit/EconomicPaymentDistributionPlannerTest.php"
+      - "sif/tests/run-economic-payment-distribution-pure.php"
+      - ".github/workflows/economic-distribution-pure.yml"
+
+jobs:
+  pure-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+      - run: php -l sif/src/Service/EconomicPaymentDistributionPlanner.php
+      - run: php -l sif/tests/Unit/EconomicPaymentDistributionPlannerTest.php
+      - run: php sif/tests/run-economic-payment-distribution-pure.php

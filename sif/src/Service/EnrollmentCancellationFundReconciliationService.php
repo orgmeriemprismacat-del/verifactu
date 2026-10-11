@@ -92,6 +92,32 @@ final class EnrollmentCancellationFundReconciliationService
                         );
                     }
 
+                    // A replay must use the actual locked payment type; never
+                    // trust a stale invoice query before reusing fund movements.
+                    if (strtoupper((string) $locked['TIPUS_MOVIMENT']) !== $type) {
+                        throw SifException::conflict(
+                            'Confirmed payment type differs from locked SIF ledger'
+                        );
+                    }
+
+                    // Reconcile from the actual per-enrollment ledger first.
+                    // The invoice's payment allocation is not the student's
+                    // share when one invoice covers multiple inscriptions.
+                    $attribution = $this->funds
+                        ->reconcileExistingPaymentAttributions(
+                            $this->db,
+                            $uuidPayment,
+                            $uuidFactura,
+                            $type,
+                            (int) $line['ID'],
+                            $enrollmentId,
+                            $amount
+                        );
+                    if ($attribution['covered']) {
+                        array_push($createdOrReused, ...$attribution['movements']);
+                        continue;
+                    }
+
                     if ($type === 'CHARGE') {
                         if ((string) $locked['TIPUS_MOVIMENT'] !== 'CHARGE') {
                             throw SifException::conflict(
@@ -220,6 +246,10 @@ final class EnrollmentCancellationFundReconciliationService
             );
         }
 
-        return number_format((float) $raw, 2, '.', '');
+        [$euros, $fraction] = array_pad(explode('.', $raw, 2), 2, '');
+        $cents = (int) $euros * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
+
+        return intdiv($cents, 100) . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }

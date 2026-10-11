@@ -439,6 +439,121 @@ final class EnrollmentFundMovementRepository
         return $this->result($created, false);
     }
 
+    /**
+     * Reuse the authoritative enrollment attribution of a confirmed payment.
+     *
+     * Invoice-level payment_allocation is NOT enough to apportion a pack/group
+     * installment among participants. For historical single-line invoices, the
+     * caller may backfill only when no prior fund attribution exists.
+     *
+     * Call under the locked payment_transaction row and in one transaction.
+     */
+    public function reconcileExistingPaymentAttributions(
+        \PDO $db,
+        string $uuidPayment,
+        string $uuidFactura,
+        string $paymentType,
+        int $invoiceLineId,
+        int $idInsc,
+        string $allocatedAmount
+    ): array {
+        $movementType = match (strtoupper(trim($paymentType))) {
+            'CHARGE' => 'EXTERNAL_ALLOCATION',
+            'COMPENSATION' => 'COMPENSATION_ALLOCATION',
+            'REFUND' => 'REFUND_EXIT',
+            default => throw SifException::validation(
+                'Unsupported payment type for enrollment reconciliation'
+            ),
+        };
+        if ($uuidPayment === '' || $uuidFactura === ''
+            || $invoiceLineId <= 0 || $idInsc <= 0
+        ) {
+            throw SifException::validation(
+                'Missing payment, invoice or enrollment reconciliation identity'
+            );
+        }
+        $expectedCents = $this->cents($allocatedAmount);
+        if ($expectedCents <= 0) {
+            throw SifException::validation(
+                'Enrollment reconciliation requires a positive invoice allocation'
+            );
+        }
+
+        $stmt = $db->prepare(
+            'SELECT *
+             FROM enrollment_fund_movement
+             WHERE UUID_PAYMENT = ?
+               AND UUID_FACTURA = ?
+               AND MOVEMENT_TYPE = ?
+             ORDER BY ID
+             FOR UPDATE'
+        );
+        $stmt->execute([$uuidPayment, $uuidFactura, $movementType]);
+
+        $covered = 0;
+        $matching = [];
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $rowCents = $this->cents($row['IMPORT']);
+            if ($rowCents <= 0 || trim((string) ($row['UUID_MOVEMENT'] ?? '')) === '') {
+                throw SifException::conflict('Invalid recorded installment fund lot');
+            }
+            $covered += $rowCents;
+            $belongs = $movementType === 'REFUND_EXIT'
+                ? (int) ($row['ID_INSC_ORIGEN'] ?? 0) === $idInsc
+                : (
+                    (int) ($row['ID_INSC_DESTI'] ?? 0) === $idInsc
+                    && (int) ($row['ID_FACTURA_LINIA'] ?? 0) === $invoiceLineId
+                );
+            if ($belongs) {
+                $matching[] = [
+                    'uuid_movement' => (string) $row['UUID_MOVEMENT'],
+                    'id_insc' => $idInsc,
+                    'amount' => $this->money($row['IMPORT']),
+                    'idempotency_reused' => true,
+                ];
+            }
+        }
+
+        if ($covered > $expectedCents) {
+            throw SifException::conflict(
+                'Payment fund attribution exceeds its invoice allocation'
+            );
+        }
+        if ($covered === $expectedCents) {
+            return ['covered' => true, 'movements' => $matching];
+        }
+        if ($covered > 0) {
+            throw SifException::conflict(
+                'Partial invoice payment attribution requires review; never infer missing installments'
+            );
+        }
+
+        // Only an invoice containing a SINGLE line and at most one linked
+        // enrollment may be reconstructed from an invoice-level allocation.
+        // Multi-line packs/groups need explicit, per-enrollment money evidence.
+        $lineStmt = $db->prepare(
+            'SELECT COUNT(*) FROM factura_linia WHERE UUID_FACTURA = ?'
+        );
+        $lineStmt->execute([$uuidFactura]);
+        $lineCount = (int) $lineStmt->fetchColumn();
+
+        $relationsStmt = $db->prepare(
+            "SELECT COUNT(DISTINCT SOURCE_ID)
+             FROM fact_rels
+             WHERE UUID_FACTURA = ?
+               AND UPPER(SOURCE_TYPE) IN ('INSCRIPCIO', 'ENROLLMENT')"
+        );
+        $relationsStmt->execute([$uuidFactura]);
+        $participantCount = (int) $relationsStmt->fetchColumn();
+        if ($lineCount !== 1 || $participantCount > 1) {
+            throw SifException::conflict(
+                'Shared invoice installment lacks exact enrollment allocation; manual reconciliation required'
+            );
+        }
+
+        return ['covered' => false, 'movements' => []];
+    }
+
     public function availableAmountForInscription(
         \PDO $db,
         int $idInsc,
