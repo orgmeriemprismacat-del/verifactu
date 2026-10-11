@@ -16,7 +16,7 @@ Data: 11/10/2026. Destins: **`web_dev` i `gestio_dev` ja creades** segons la res
 | BD | Fitxer SQL únic | Postflight |
 | --- | --- | --- |
 | `web_dev` | [66 taules WEB](../../web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql) | [SELECT: 66 taules, mailing, fact_rels i 2 bridges](../../web/database/diagnostics/2026_10_11_web_domain_split_66_postflight_readonly.sql) |
-| `gestio_dev` | [14 taules administratives + factures històriques](../../gestio/database/schema-candidates/gestio_dev_admin_historic_candidate_2026-10-11.sql) | [SELECT: 14 taules, factures, cap fact_rels](../../gestio/database/diagnostics/2026_10_11_gestio_dev_14_tables_pre_postflight_readonly.sql) |
+| `gestio_dev` | [13 administratives + factures històriques = 14 taules](../../gestio/database/schema-candidates/gestio_dev_admin_historic_candidate_2026-10-11.sql) | [SELECT: 14 taules, factures, cap fact_rels](../../gestio/database/diagnostics/2026_10_11_gestio_dev_14_tables_pre_postflight_readonly.sql) |
 
 Els dos fitxers duen `USE` fix i **no s'han de concatenar**. Si es fa un import parcial amb error, no tornar a executar la importació completa sobre les taules creades; inventariar noms i DDL.
 
@@ -33,8 +33,8 @@ Els dos fitxers duen `USE` fix i **no s'han de concatenar**. Si es fa un import 
 
 - S'exclou `model_calendaris` perquè no s'utilitza, i es trasllada `estat` a `gestio_dev`. El formulari de col·laboradors `estat-laboral.php` avui fa `SELECT personal` i `INSERT estat` amb una sola connexió; adaptar-lo abans de provar-lo amb les BDs separades.
 - WEB original de compatibilitat: **81 taules**.
-- WEB depurada candidata: **68**.
-- Gestió administrativa històrica DEV: **13**.
+- WEB depurada candidata: **66**.
+- Gestió administrativa històrica DEV: **14**.
 - L'absència de `facts_rels` (nom antic) als dos esquemes **NO autoritza l'eliminació** de `gestio.facts_rels` de producció. Abans cal recuperar la traça de tota factura antiga, enllaços amb ID d'inscripció i sèries si és necessari.
 - `gestio.factures` producció històrica no es modifica en aquest procés.
 - `web_pre` candidata amb 66 taules es provarà després; de `web_pre` a `web` final **només DDL validat**, les dades productives vindran de `gestio` separadament.
