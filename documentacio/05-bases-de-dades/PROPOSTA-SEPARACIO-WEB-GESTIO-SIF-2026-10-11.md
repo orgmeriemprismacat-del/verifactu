@@ -44,13 +44,17 @@ La taula **`mailing` sí que es queda a WEB**. El codi de matriculació ja la co
 | `gestio.factures` | Històric anterior al tall, conservat i pendent d'inventari i ETL |
 | `gestio.facts_rels` | Taula antiga **que no s'importa** a `gestio_dev`; no esborrar de producció sense reconciliació de dades històriques |
 
-**No guardar** `SOURCE_ID`, `SIF_RELATION_ID`, `IDPAG`, `DS_ORDER`, `IMPORT_EFECTE_NET`, `SIGNE_EFECTE`, estats fiscals/AEAT/cobrament ni mode de rectificació a la nova `web.fact_rels`. La mateixa factura agrupada pot correspondre a diverses inscripcions; un sol `SIF_RELATION_ID` a WEB seria incorrecte perquè al SIF poden haver-hi diverses relacions d'inscripcions per UUID. La forma de pagament és només informativa, no un registre de diners.
+**No guardar** `SOURCE_ID`, `SIF_RELATION_ID`, `IDPAG`, `DS_ORDER`, `IMPORT_EFECTE_NET`, `SIGNE_EFECTE`, estats fiscals/AEAT/cobrament, mode de rectificació, `SUPERSEDES_ID`, `CORRECTION_REASON` ni `ACTOR_ID` a la nova `web.fact_rels`. La mateixa factura agrupada pot correspondre a diverses inscripcions; un sol `SIF_RELATION_ID` a WEB seria incorrecte perquè al SIF poden haver-hi diverses relacions d'inscripcions per UUID. La forma de pagament és només informativa, no un registre de diners.
 
 **Limitació explícita:** per a una matrícula, una cerca WEB per número relacionat retorna les **factures del grup**, no prova que cada factura sigui pròpia d'aquella matrícula. Si un document cobreix només algunes inscripcions, la pantalla i l'autorització de descàrrega necessiten consultar el SIF per `SOURCE_ID` i línia. L'estat `SYNC_STATE` correspon **al vincle WEB-SIF**, no a l'estat fiscal del document.
 
 **UC-004, factura abans de pagar:** `InvoiceBeforePaymentServerPayloadAssembler` avui genera relacions SIF amb `source_type='INSCRIPCIO'` i `source_id=ID`, però no assigna/propaga automàticament `FACTURA_RELACIONADA`. El SIF pot trobar la factura per matrícula sense aquest grup. WEB **no pot fer la unió per grup** fins que es disposi d'un número de grup real, assignat de manera idempotent per un servei dissenyat i validat. No inventar l'agrupador després de l'emissió.
 
 **Imports:** eliminats expressament del pont WEB. Les rectificatives per diferències i per substitució tenen semàntiques distintes, i una rectificativa no és necessàriament negativa. El SIF és la font de veritat dels imports fiscals i dels cobraments/devolucions efectius.
+
+**Camps temporals i sincronització:** `CREATED_AT` i `UPDATED_AT` es mantenen; `SYNC_STATE` només pot ser `PENDING`, `VERIFIED` o `REVIEW_REQUIRED`. Les rectificacions i motius fiscals són al SIF. Les reparacions manuals del vincle WEB han de quedar bloquejades fins a disposar d'auditoria immutable separada amb actor, motiu, valors abans/després i aprovació/conciliació SIF.
+
+**Migració històrica (PENDENT, NO VERI*FACTU):** cal inventariar `gestio.factures` i `gestio.facts_rels` (la nova `web.fact_rels` encara no conté històric), resoldre el mapa d'inscripcions i carregar/consultar l'arxiu històric al SIF amb classificació explícita `LEGACY_NO_VERIFACTU`, segons un model de destí encara per decidir. No emetre de nou, no incloure a `fiscal_queue`, no enviar registres a AEAT i no crear un nou hash fiscal per mera importació històrica. Vegeu [pla pendent](PENDENT-MIGRACIO-FACTURES-HISTORIQUES-NO-VERIFACTU-2026-10-11.md). Aquesta tasca **no s'implementa ni s'executa** en aquesta PR.
 
 Document únic i complet que preval per al pont: [**CONTRACTE-WEB-FACT-RELS-GRUP-FACTURA-SIF-2026-10-11.md**](CONTRACTE-WEB-FACT-RELS-GRUP-FACTURA-SIF-2026-10-11.md). Els dissenys anteriors per inscripció/efecte signat són històrics del procés de decisió i **no són els SQL vigents**.
 
@@ -105,7 +109,8 @@ Aquesta secció **no certifica** que totes les pantalles ja estiguin adaptades; 
 ## 6. Gates de publicació / NO-GO
 
 1. Auditar en el codi tots els readers/writers de les taules excloses i de `factures`/`facts_rels` legacy, inclosos INTRA tutors/alumne/col·laboradors i tasques programades.
-2. Implementar i provar el flux **WEB fact_rels ↔ SIF fact_rels**, autorització de correcció amb evidència, consulta de factures des d'INTRA, i estratègia clara d'enllaços fiscals.
+2. Implementar i provar el flux **WEB fact_rels ↔ SIF fact_rels**, autorització de correcció amb auditoria externa immutable, consulta de factures des d'INTRA, i estratègia clara d'enllaços fiscals.
+3. **PENDENT separat:** inventariar i dissenyar la migració d'històric NO VERI*FACTU de `gestio.factures`/`gestio.facts_rels` cap a consulta/arxiu SIF sense nova emissió, registres AEAT ni cua fiscal.
 3. Tancar catàleg WEB, camp de `IDPAG`, charset, historial `mailing` i credencials per a connexions opcionals `gestio_dev`.
 4. Importar esquemes només a `web_dev` buida **quan la PR estigui aprovada**; el postflight ha de trobar 66 taules, `mailing`, `fact_rels` i els dos bridges i **cap** `facts_rels` ni `factures` legacy.
 5. A PRE repetir proves E2E i d'integritat. Copiar a futura `web` només DDL **efectivament validat a `web_pre`**, mai les seves dades; migrar dades reals després per ETL selectiu de `gestio`.
