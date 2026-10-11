@@ -60,8 +60,16 @@ $test('existing full invoice receives payments without a second invoice', static
 $test('unreconciled historic advance blocks new invoice', static function () use ($policy, $reject): void {
     $reject(static fn () => $policy->plan('90.00', '50.00', '0.00', '40.00', 100, 'REDSYS|ORDER:5678', true));
 });
-$test('no advance invoice after service started without fiscal review', static function () use ($policy, $reject): void {
-    $reject(static fn () => $policy->plan('90.00', '0.00', '0.00', '50.00', 100, 'REDSYS|ORDER:1234', false));
+$test('academic course already started still allows independently invoicing confirmed receipt', static function () use ($policy, $eq): void {
+    $result = $policy->plan('90.00', '0.00', '0.00', '50.00', 100, 'REDSYS|ORDER:1234', false);
+    $eq('ISSUE_INSTALLMENT_INVOICE', $result['fiscal_action']);
+    $eq('50.00', $result['invoice_amount']);
+    $eq(true, $result['issue_new_invoice']);
+});
+$test('late second receipt gets new invoice only for uninvoiced amount', static function () use ($policy, $eq): void {
+    $result = $policy->plan('90.00', '50.00', '50.00', '40.00', 100, 'REDSYS|ORDER:5678', false);
+    $eq('ISSUE_INSTALLMENT_INVOICE', $result['fiscal_action']);
+    $eq('40.00', $result['invoice_amount']);
 });
 $test('no duplicate when full invoice and prior advance both exist', static function () use ($policy, $reject): void {
     $reject(static fn () => $policy->plan('90.00', '50.00', '50.00', '40.00', 100, 'REDSYS|ORDER:5678', false, 'invoice-full-1', '90.00'));
