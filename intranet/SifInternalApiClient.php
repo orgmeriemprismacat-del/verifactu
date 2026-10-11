@@ -452,6 +452,40 @@ class SifInternalApiClient
         }
     }
 
+    /**
+     * HMAC-authenticated paginated incident snapshot. Credentials and actor roles
+     * come from the trusted runtime, never from a browser request.
+     */
+    public function incidentNotificationProjectionPage(
+        string $actorId,
+        array $roles,
+        int $afterId,
+        int $limit = 100
+    ): array {
+        $url = trim((string) (getenv('SIF_INCIDENT_API_URL') ?: ''));
+        $path = trim((string) (
+            getenv('SIF_INTERNAL_INCIDENT_SIGNED_PATH') ?: '/api/incidents/manage.php'
+        ));
+        if ($url === '' || $path !== '/api/incidents/manage.php') {
+            throw new RuntimeException('SIF incident sync endpoint is not configured');
+        }
+        if ($afterId < 0 || $limit < 1 || $limit > 200) {
+            throw new InvalidArgumentException('Invalid incident sync cursor');
+        }
+
+        return $this->requestTo(
+            $url,
+            $path,
+            $actorId,
+            $roles,
+            [
+                'action' => 'notification_projection_page',
+                'after_id' => $afterId,
+                'limit' => $limit,
+            ]
+        );
+    }
+
     private function request(string $actorId, array $roles, array $payload): array
     {
         return $this->requestTo($this->url, $this->signedPath, $actorId, $roles, $payload);
