@@ -141,12 +141,14 @@ $checks['static_php_includes'] = $includeReport['ok'];
 $checks['no_unresolved_php_includes'] = $includeReport['ok']
     && $includeReport['dynamic_includes_pending'] === 0;
 
-// JS de tercers (inclosa WWW) pot llegir tokens d'URL del domini PAY.
-// Una distribució no passa el gate mentre contingui imports externs.
+// Les dependències JS externes que usa el codi continuen essent necessàries:
+// jQuery 3.5.1, Bootstrap 4.5.0 i el Kit Font Awesome de PrisMa.
+// Només aquestes URLs EXACTES estan autoritzades al checkout.
 require_once dirname(__DIR__) . '/src/Service/PayCheckoutRemoteScriptAudit.php';
 $assetReport = [
-    'ok' => false, 'checked_pages' => 0, 'remote_script_count' => 0,
-    'remote_scripts' => [], 'production_authorized' => false,
+    'ok' => false, 'checked_pages' => 0, 'approved_dependency_count' => 0,
+    'blocked_dependency_count' => 0, 'blocked_dependencies' => [],
+    'kit_issues' => [], 'production_authorized' => false,
 ];
 if ($checks['private_runtime'] && $missing === []) {
     try {
@@ -155,7 +157,14 @@ if ($checks['private_runtime'] && $missing === []) {
         $assetReport['ok'] = false;
     }
 }
-$checks['remote_scripts_absent'] = $assetReport['ok'];
+$checks['approved_frontend_scripts'] = $assetReport['ok'];
+// La versió servida pel Kit es gestiona a fontawesome.com, NO al Git.
+// Registrar el PASS només després de seleccionar Font Awesome 7.2
+// i verificar les icones i les crides AJAX en DEV/PRE.
+$checks['fontawesome_v7_kit_confirmed'] = filter_var(
+    getenv('SIF_PAY_FONTAWESOME_V7_KIT_VERIFIED') ?: '0',
+    FILTER_VALIDATE_BOOLEAN
+);
 
 $checks['entrypoints_present'] = $checks['private_runtime'] && $missing === [];
 $ok = !in_array(false, $checks, true);
