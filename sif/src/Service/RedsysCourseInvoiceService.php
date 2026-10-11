@@ -31,6 +31,13 @@ final class RedsysCourseInvoiceService implements RedsysIntentHandler
     public function issueFromIntentSnapshot(\PDO $sifDb, string $dsOrder, array $snapshot): array
     {
         $basePayload = $this->legacyPayloads->build($snapshot);
+        // For a receipt preceding a full invoice, the F1 document records
+        // precisely the advance received, not the entire contract value.
+        if (($snapshot['payment']['fiscal_treatment'] ?? '') === 'ADVANCE') {
+            $basePayload['lines'][0]['detail'] = trim(
+                (string) ($basePayload['lines'][0]['detail'] ?? '') . ' - Factura de bestreta'
+            );
+        }
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
 
         $invoice = $this->invoices->issueInvoice($payload);
