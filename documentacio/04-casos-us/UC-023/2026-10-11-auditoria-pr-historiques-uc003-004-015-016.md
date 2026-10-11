@@ -106,3 +106,13 @@ S'incorpora `GroupedInstallmentDiscountAllocationPlanner`, reutilitzant l'algori
 5. Fins que existeixi la ruta completa, conservar el bloqueig preventiu de primera fracció GRUP no coberta i no habilitar PACK/GRUP fraccionat en producció.
 
 **PR #658 segueix DRAFT i NO-GO de rollout.** No es tanca ni es fusiona automàticament cap PR històrica.
+
+### Tall de seguretat d'intencions GRUP (12/10/2026)
+
+En inspeccionar el camí efectiu `RedsysGroupPaymentIntentService::create`, s'ha detectat que la comprovació anterior de #658 al **worker** per rebut inicial parcial no era suficient: el SIF podia crear abans un `DS_ORDER` legítim i Redsys podia cobrar-lo, però el worker no podia emetre la cobertura fiscal parcial. Això és una **inconsistència entre checkout i settlement**, amb risc de cobrament extern pendent de conciliació.
+
+**Correcció aplicada en aquesta branca:** després del lock de l'operació comercial, si **no hi ha una factura completa vinculada** i `requestedCents !== totalCents`, l'intent retorna **409** *abans de generar el `DS_ORDER` i abans que el client pugui anar a Redsys*. El rollback evita deixar una nova operació comercial staged sense intenció. Si hi ha factura completa anterior vàlida, el circuit existent continua permetent el cobrament parcial sobre la mateixa factura i comprova la projecció SIF/legacy. El còmput monetari i la comparació de snapshots de l'intent són ara exactes en cèntims, sense arrodoniment `float`.
+
+Proves MySQL actualitzades a `RedsysGroupPaymentIntentServiceTest`: els casos de reintent, import diferent i notificació validada conserven semàntiques coherents; el cas de dues fraccions s'executa sobre **factura completa ja emesa** (no és una prova d'una nova factura per cada fracció); s'afegeix el cas que verifica **0 intencions / 0 factures / 0 CHARGE** després de rebutjar un primer cobrament parcial. **Aquesta prova encara no s'ha executat en un MySQL real des d'aquesta sessió.**
+
+**NO-GO pendent explícit:** l'objectiu de negociar fraccions GRUP sense factura prèvia encara requereix connectar el planificador/issuer de #658 al worker, obtenir snapshots nets i titularitat, fer transacció atòmica i validar fiscalment la nova factura. No activar aquesta via parcial a Redsys només perquè existeixen proves pures.
