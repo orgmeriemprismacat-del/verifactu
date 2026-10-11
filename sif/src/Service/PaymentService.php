@@ -325,8 +325,24 @@ final class PaymentService
 
         $message = strtoupper((string) ($exception->errorInfo[2] ?? $exception->getMessage()));
 
-        return str_contains($message, 'IDEMPOTENCY_KEY')
+        if (str_contains($message, 'IDEMPOTENCY_KEY')
             || str_contains($message, 'UQ_PAYMENT_EXTERNAL_RECEIPT_TYPE_VALUE')
-            || str_contains($message, "KEY 'PRIMARY'");
+        ) {
+            return true;
+        }
+
+        // Do not treat a duplicate PRIMARY in an unrelated table, including
+        // one raised by afterPersist, as a safe payment-idempotency retry.
+        if (preg_match(
+            "/KEY '(?:PRIMARY|PAYMENT_EXTERNAL_RECEIPT_CLAIM\\.PRIMARY)'/",
+            $message
+        ) !== 1) {
+            return false;
+        }
+
+        return preg_match(
+            "/DUPLICATE ENTRY '(?:DS_ORDER|PROVIDER_REF|BANK_REFERENCE|BANK_REF)\\|/",
+            $message
+        ) === 1;
     }
 }
