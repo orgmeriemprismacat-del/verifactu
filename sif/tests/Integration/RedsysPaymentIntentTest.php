@@ -321,6 +321,28 @@ final class RedsysPaymentIntentTest
         }, 422);
     }
 
+    public function testCaseInsensitiveDsOrderIndexMustNotReuseDifferentCase(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->assertRealDsOrderSchema($db);
+        $service = new RedsysPaymentIntentService(
+            new RedsysPaymentIntentRepository(),
+            new UuidGenerator()
+        );
+
+        $first = $this->intentInput('CASEORDERUC063');
+        $created = $service->create($db, $first);
+        $second = $this->intentInput('caseorderuc063');
+
+        $conflict = Assert::throws(SifException::class, static function () use ($service, $db, $second): void {
+            $service->create($db, $second);
+        }, 409);
+        Assert::stringContainsString('DS_ORDER already exists with different data', $conflict->getMessage());
+        $rows = $db->query('SELECT DS_ORDER FROM redsys_payment_intent')->fetchAll(\PDO::FETCH_COLUMN);
+        Assert::same(['CASEORDERUC063'], $rows);
+        Assert::same(false, $created['idempotency_reused']);
+    }
+
     public function testRejectsMissingDsOrder(): void
     {
         $db = TestDatabase::fresh();
@@ -556,6 +578,26 @@ final class RedsysPaymentIntentTest
         Assert::throws(SifException::class, static function () use ($db, $service, $input): void {
             $service->create($db, $input);
         }, 422);
+    }
+
+    private function assertRealDsOrderSchema(\PDO $db): void
+    {
+        $column = $db->query(
+            "SELECT COLLATION_NAME
+             FROM INFORMATION_SCHEMA.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE()
+               AND TABLE_NAME = 'redsys_payment_intent'
+               AND COLUMN_NAME = 'DS_ORDER'"
+        )->fetchColumn();
+        Assert::same('utf8mb4_unicode_ci', $column);
+
+        $engine = $db->query(
+            "SELECT ENGINE
+             FROM INFORMATION_SCHEMA.TABLES
+             WHERE TABLE_SCHEMA = DATABASE()
+               AND TABLE_NAME = 'redsys_payment_intent'"
+        )->fetchColumn();
+        Assert::same('InnoDB', $engine);
     }
 
     private function intentInput(string $dsOrder): array
