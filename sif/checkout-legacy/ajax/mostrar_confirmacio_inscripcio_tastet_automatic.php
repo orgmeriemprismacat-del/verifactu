@@ -11,10 +11,16 @@ include("../PaginaConfirmacioTastet.php");
 include("../Uc108ConfirmationToken.php");
 
 try {
-	if (!isset($_GET['keyEncr']) || trim($_GET['keyEncr']) === '')
-		throw new Exception('',1401);
-
-	$encr = trim($_GET['keyEncr']);
+    // UC-108: mai posar el token personalitzat a la query-string del PAY.
+    if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
+        header('Allow: POST');
+        http_response_code(405);
+        exit;
+    }
+    $encr = trim((string) ($_POST['keyEncr'] ?? ''));
+    if ($encr === '' || strlen($encr) > 4096) {
+        throw new Exception('', 1401);
+    }
 
 	$connexio = new ConnexioBBDDSTMT();
 	$connexio->connectarBD();
