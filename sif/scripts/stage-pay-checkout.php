@@ -54,7 +54,7 @@ foreach ($routes['ajax'] as $handler) {
 }
 foreach ($routes['scripts'] as $handler) {
     $source = in_array($handler, ['prisma-pay.js', 'lazysizes.min.js', 'obrirTancar.min.js'], true)
-        ? $repo . '/web/js1619773569/prisma-pay.js'
+        ? $repo . '/web/js1619773569/' . $handler
         : $sourceRoot . '/js1619773569/' . $handler;
     $add('js1619773569/' . $handler, $source);
 }
