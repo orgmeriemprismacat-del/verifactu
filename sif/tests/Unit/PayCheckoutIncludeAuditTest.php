@@ -1,0 +1,49 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Tests\Unit;
+
+use Prisma\Sif\Service\PayCheckoutIncludeAudit;
+use Prisma\Sif\Tests\Support\Assert;
+
+require_once dirname(__DIR__, 2) . '/src/Service/PayCheckoutIncludeAudit.php';
+
+final class PayCheckoutIncludeAuditTest
+{
+    public function testLiteralImportsResolveAndMissingFilesBlockRelease(): void
+    {
+        $root = sys_get_temp_dir() . '/pay-includes-' . bin2hex(random_bytes(8));
+        if (!mkdir($root . '/ajax', 0700, true)) {
+            throw new \RuntimeException('Cannot create dependency fixture');
+        }
+        try {
+            file_put_contents($root . '/helper.php', '<?php return true;');
+            file_put_contents($root . '/ajax/handler.php', '<?php require "../helper.php";');
+            $result = PayCheckoutIncludeAudit::inspect($root);
+            Assert::same(true, $result['ok']);
+            Assert::same(0, $result['missing_count']);
+
+            file_put_contents($root . '/ajax/handler.php', '<?php require "../missing.php";');
+            $result = PayCheckoutIncludeAudit::inspect($root);
+            Assert::same(false, $result['ok']);
+            Assert::same(1, $result['missing_count']);
+            Assert::same('../missing.php', $result['missing'][0]['include']);
+
+            file_put_contents($root . '/ajax/handler.php', '<?php // require "ignored.php";');
+            $result = PayCheckoutIncludeAudit::inspect($root);
+            Assert::same(true, $result['ok']);
+            Assert::same(0, $result['missing_count']);
+
+            file_put_contents($root . '/ajax/handler.php', '<?php require __DIR__ . "/dynamic.php";');
+            $result = PayCheckoutIncludeAudit::inspect($root);
+            Assert::same(true, $result['ok']);
+            Assert::same(1, $result['dynamic_includes_pending']);
+        } finally {
+            foreach (['ajax/handler.php', 'helper.php'] as $file) {
+                if (is_file($root . '/' . $file)) unlink($root . '/' . $file);
+            }
+            if (is_dir($root . '/ajax')) rmdir($root . '/ajax');
+            if (is_dir($root)) rmdir($root);
+        }
+    }
+}
