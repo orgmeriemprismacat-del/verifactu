@@ -19,14 +19,16 @@ del repositori ni es copia tota la web dins public:
   d'entrada del [mapa de rutes](../../sif/config/pay-web-routes.php), des d'un
   runtime privat indicat per SIF_PAY_WEB_ROOT. Preserva cos POST, query i URI.
   Les dependències relatives ./ i ../ es resolen des del directori de cada handler.
-- [PrismaPayUrls.php](../../codi-drive/web-actual/inc/PrismaPayUrls.php) i
-  [prisma-pay.js](../../codi-drive/web-actual/js1619773569/prisma-pay.js):
+- [PrismaPayUrls.php](../../web/inc/PrismaPayUrls.php) i
+  [prisma-pay.js](../../web/js1619773569/prisma-pay.js):
   URLs directes per entorn; un entorn desconegut falla sense enviar res a producció.
 - [regles WWW](../../web/pay-redirects.htaccess): integrades també al .htaccess
   de web-actual, abans de la canonicalització i del router públic.
 
-Les adaptacions de web-actual són canvis de codi per incorporar a la release web
-revisada. La carpeta codi-drive continua sent una font de contrast i **no és un
+Les adaptacions modificades al commit de web-actual s'han promogut a
+[web/](../../web/README.md) (productors públics) i
+[sif/checkout-legacy/](../../sif/checkout-legacy/README.md) (handlers PAY privats).
+Això encara requereix preparar les releases completes de cada entorn. La carpeta codi-drive continua sent una font de contrast i **no és un
 paquet per pujar sencer**. No es modifica original/ ni les còpies datades/Prova.
 La release privada de checkout ha de contenir les dependències de la web real
 (classes, templates, configuració de BD i secrets); el preflight de rutes no
@@ -97,8 +99,10 @@ existents. No es relaxa la comparació de payload ni es canvia una clau idempote
 
 ## Configuració i ordre de desplegament
 
-1. Incorporar les adaptacions a la release revisada de WWW i al runtime privat de
-   checkout del mateix entorn. No copiar ni sobreescriure secrets o dumps.
+1. Incorporar les adaptacions de fonts canòniques `web/` a la release WWW,
+   i les de `sif/checkout-legacy/` al runtime privat de checkout de PAY.
+   Distribuir els helpers compartits segons el README de l'overlay.
+   No copiar ni sobreescriure secrets o dumps.
 2. Configurar SIF_ENV explícitament també als processos web i de correu:
    development → pay-dev; test → pay-test; preproduction → pay-pre;
    production → pay. WEB no té un entorn TEST oficial independent.
@@ -163,3 +167,38 @@ alternar arbitràriament els flags de cutover.
 
 Referència Apache per preservació de query, escapament i finalització de rewrites:
 [RewriteRule flags](https://httpd.apache.org/docs/2.4/rewrite/flags.html).
+
+## Revisió i promoció del codi — 11/10/2026
+
+L'últim parell de commits `626221bd` i `ef4d4b35` havia modificat
+61 fitxers a `codi-drive/web-actual/`. El lot de promoció canònica
+trasllada 24 a `web/` i 35 a `sif/checkout-legacy/`, sense canviar els
+blobs d'origen. Per completar totes les rutes del mapa PAY s'han afegit
+16 entrypoints legacy addicionals: 4 retorns Redsys i 12 AJAX,
+que no havien canviat en aquells commits però que el router necessita.
+
+No s'ha copiat el `.htaccess` legacy perquè existeixen els fitxers de
+configuració canònics `web/pay-redirects.htaccess` i
+`sif/public/.htaccess`. No s'ha reemplaçat
+`web/js1619773569/mostrarInscripcionsTastets.min.js`, que ja tenia
+correccions pròpies de UC-108 i generava la nova URL PAY.
+
+**No hi ha canvis de fitxers a `intranet/` en aquests commits.**
+Les confirmacions i pagaments originats des de la intranet necessiten
+separadament la revisió dels seus adaptadors, però no s'han inferit
+aquí noves modificacions per aquella aplicació.
+
+### Punt de desplegament pendent
+
+L'overlay conté punts d'entrada i scripts transaccionals, **no totes**
+les classes, plantilles, fulls d'estil i connectors del runtime legacy.
+Cal preparar i auditar aquest runtime privat complet abans de configurar
+`SIF_PAY_WEB_ROOT`. Ni la presència del router ni els tests purs
+autoritzen desplegar a `pay.prisma.cat`, apagar callbacks antics o
+activar facturació automàtica.
+
+Les proves es mantenen ara contra les fonts canòniques i ja no contra
+`codi-drive`: `sif/tests/Unit/PayWebRouterTest.php`,
+`sif/tests/Unit/PrismaPayUrlsTest.php`,
+`web/tests/pay_domain_frontend_test.cjs` i
+`web/tests/pay_domain_http_test.cjs`.
