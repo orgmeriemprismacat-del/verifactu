@@ -196,14 +196,25 @@ final class UsocCancellationRecoveryInspector
             ];
         }
 
+        $bankReconciliationPending = false;
+        foreach (['student', 'entity'] as $role) {
+            if (($request[$role]['economic_action'] ?? null) === 'REFUND') {
+                $bankReconciliationPending = true;
+                break;
+            }
+        }
+
         return [
             'request_id' => $requestId,
             'state' => $execution['STATE'],
             'review_reason' => $execution['REVIEW_REASON'] ?? null,
             'payer_evidence' => $payers,
             'warnings' => array_values(array_unique($warnings)),
+            'requires_bank_reconciliation' => $bankReconciliationPending,
             'requires_manual_reconciliation' =>
-                $execution['STATE'] !== 'COMPLETED' || $warnings !== [],
+                $execution['STATE'] !== 'COMPLETED'
+                || $warnings !== []
+                || $bankReconciliationPending,
             'read_only' => true,
         ];
     }
