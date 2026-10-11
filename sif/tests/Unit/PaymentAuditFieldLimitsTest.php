@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Tests\Unit;
 
+use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\PaymentAuditContextFactory;
+use Prisma\Sif\Service\PaymentOutcomeMapper;
 
 final class PaymentAuditFieldLimitsTest
 {
@@ -91,6 +93,26 @@ final class PaymentAuditFieldLimitsTest
         $this->expectFailure(['request_id' => str_repeat('R', 121)], []);
         $this->expectFailure(['request_id' => 'req-1'], ['correlation_id' => str_repeat('C', 121)]);
         $this->expectFailure(['request_id' => 123], []);
+    }
+
+    public function testInvalidAuditFieldsAreValidationErrorsNotServerFailures(): void
+    {
+        $mapper = new PaymentOutcomeMapper();
+        try {
+            (new PaymentAuditContextFactory())->build(
+                ['env' => 'test'],
+                ['request_id' => 'req-1'],
+                ['idempotency_key' => str_repeat('I', 121)],
+                'CREATE'
+            );
+            throw new \LogicException('Expected validation exception');
+        } catch (SifException $exception) {
+            if ($mapper->status($exception) !== 422
+                || $mapper->failure($exception) !== 'ERROR'
+                || $mapper->publicMessage($exception) !== $exception->getMessage()) {
+                throw new \RuntimeException('Invalid audit field was reported as an internal server failure');
+            }
+        }
     }
 
     private function expectFailure(array $actor, array $payload, ?string $reasonCode = null): void
