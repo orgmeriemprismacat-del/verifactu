@@ -221,6 +221,8 @@ final class RedsysCoursePaymentIntentServiceTest
             'terminal' => '1',
             'ds_order' => '700000000015',
         ]);
+        $this->recordConfirmedSifInstallment($sifDb, $first, '50.00');
+
         $second = $service->create($sifDb, $this->legacyDb(true, '120.00', '70.00'), [
             'idpag' => 700,
             'requested_amount' => '50.00',
@@ -240,6 +242,113 @@ final class RedsysCoursePaymentIntentServiceTest
             'ID_INSC:710|IDPAG:700|PAID_BEFORE:2000',
             'ID_INSC:710|IDPAG:700|PAID_BEFORE:7000',
         ], $sources);
+    }
+
+    public function testSecondOrderIsBlockedIfOnlyLegacyPaidAmountAdvances(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $service = $this->service();
+        $service->create($sifDb, $this->legacyDb(true, '120.00', '20.00'), [
+            'idpag' => 700,
+            'requested_amount' => '50.00',
+            'terminal' => '1',
+            'ds_order' => '700000000021',
+        ]);
+
+        Assert::throws(SifException::class, function () use ($sifDb, $service): void {
+            $service->create($sifDb, $this->legacyDb(true, '120.00', '70.00'), [
+                'idpag' => 700,
+                'requested_amount' => '50.00',
+                'terminal' => '1',
+                'ds_order' => '700000000022',
+            ]);
+        }, 409);
+
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
+    public function testSecondOrderIsBlockedWhenSifReceiptHasNoEnrollmentAllocation(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $service = $this->service();
+        $first = $service->create($sifDb, $this->legacyDb(true), [
+            'idpag' => 700,
+            'requested_amount' => '50.00',
+            'terminal' => '1',
+            'ds_order' => '700000000023',
+        ]);
+        $this->recordConfirmedSifInstallment($sifDb, $first, '50.00', false);
+
+        Assert::throws(SifException::class, function () use ($sifDb, $service): void {
+            $service->create($sifDb, $this->legacyDb(true, '120.00', '70.00'), [
+                'idpag' => 700,
+                'requested_amount' => '50.00',
+                'terminal' => '1',
+                'ds_order' => '700000000024',
+            ]);
+        }, 409);
+    }
+
+    public function testSecondOrderCannotExceedRemainingConfirmedSifBalance(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $service = $this->service();
+        $first = $service->create($sifDb, $this->legacyDb(true), [
+            'idpag' => 700,
+            'requested_amount' => '50.00',
+            'terminal' => '1',
+            'ds_order' => '700000000025',
+        ]);
+        $this->recordConfirmedSifInstallment($sifDb, $first, '50.00');
+
+        Assert::throws(SifException::class, function () use ($sifDb, $service): void {
+            $service->create($sifDb, $this->legacyDb(true, '120.00', '70.00'), [
+                'idpag' => 700,
+                'requested_amount' => '50.01',
+                'terminal' => '1',
+                'ds_order' => '700000000026',
+            ]);
+        }, 422);
+    }
+
+    private function recordConfirmedSifInstallment(
+        \PDO $sifDb,
+        array $intent,
+        string $amount,
+        bool $withAllocation = true
+    ): void {
+        $order = (string) $intent['ds_order'];
+        $uuidPayment = '8f34711b-3e14-4d3b-8aaa-' . substr(hash('sha256', $order), 0, 12);
+        $uuidMovement = '1accc11b-3e14-4d3b-8aaa-' . substr(hash('sha256', $order), 0, 12);
+
+        $sifDb->prepare(
+            "INSERT INTO payment_transaction (
+                UUID_PAYMENT, IDEMPOTENCY_KEY, TIPUS_MOVIMENT, METODE, SOURCE_CHANNEL,
+                IMPORT, DATA_MOVIMENT, PROVIDER_REF, DS_ORDER, IDPAG, PAYLOAD_HASH, ESTAT
+             ) VALUES (?, ?, 'CHARGE', 'REDSYS', 'REDSYS', ?, NOW(), ?, ?, 700, ?, 'CONFIRMED')"
+        )->execute([
+            $uuidPayment,
+            'TEST|REDSYS|ORDER:' . $order,
+            $amount,
+            $order,
+            $order,
+            hash('sha256', $order),
+        ]);
+
+        if ($withAllocation) {
+            $sifDb->prepare(
+                "INSERT INTO enrollment_fund_movement (
+                    UUID_MOVEMENT, IDEMPOTENCY_KEY, MOVEMENT_TYPE, ORDRE,
+                    UUID_PAYMENT, ID_INSC_DESTI, IMPORT, CURRENCY, CORRELATION_ID
+                 ) VALUES (?, ?, 'EXTERNAL_ALLOCATION', 1, ?, 710, ?, 'EUR', ?)"
+            )->execute([
+                $uuidMovement,
+                'TEST|FUND|COURSE|' . $order,
+                $uuidPayment,
+                $amount,
+                'REDSYS|' . $order,
+            ]);
+        }
     }
 
     public function testValidatedUsocCheckoutFreezesStudentAndEntityAmountsBeforeRedsys(): void
