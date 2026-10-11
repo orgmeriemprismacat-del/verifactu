@@ -30,6 +30,8 @@ web / ecommerce / intranet / portals
 
 Principis: immutabilitat fiscal, rectificació en lloc d'edició destructiva, numeració central, cadena de hash, idempotència amb comparació de payload, cues i reintents, auditoria append-only i reconciliació amb sistemes legacy.
 
+**Regla transversal de treball (11/10/2026):** totes les decisions aprovades han de quedar documentades i versionades al GitHub, no solament a les converses. Llegir [protocol de decisions](00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md), [registre canònic](00-control/01-governanca/registre-decisions.md) i [decisions de fraccionament](00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md) abans de modificar els fluxos corresponents. Una decisió en una PR oberta no és encara el contracte integrat a `main`.
+
 ## Fonts de veritat
 
 | Àmbit | Font principal |
