@@ -1,0 +1,203 @@
+<?php
+
+namespace Prisma\Sif\Tests\Integration;
+
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\HashCalculator;
+use Prisma\Sif\Domain\PaymentStatusCalculator;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
+use Prisma\Sif\Repository\FiscalSequenceRepository;
+use Prisma\Sif\Repository\InvoiceRepository;
+use Prisma\Sif\Repository\PaymentRepository;
+use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Service\CourseEnrollmentFundAllocationService;
+use Prisma\Sif\Service\InvoicePayloadValidator;
+use Prisma\Sif\Service\InvoiceService;
+use Prisma\Sif\Service\PaymentPayloadValidator;
+use Prisma\Sif\Service\PaymentService;
+use Prisma\Sif\Service\RedsysCourseSettlementHandler;
+use Prisma\Sif\Service\RedsysIntentHandler;
+use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\Fixtures;
+use Prisma\Sif\Tests\Support\TestDatabase;
+
+final class CourseInvoiceIssuerStubForSettlement implements RedsysIntentHandler
+{
+    public function __construct(private InvoiceService $invoices)
+    {
+    }
+
+    public function sourceType(): string
+    {
+        return 'CURS';
+    }
+
+    public function issueFromIntentSnapshot(\PDO $db, string $dsOrder, array $snapshot): array
+    {
+        $amount = (string) $snapshot['payment']['amount'];
+        $idInsc = (int) $snapshot['inscription']['ID'];
+        $idpag = (int) $snapshot['payment']['idpag'];
+
+        return $this->invoices->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'REDSYS|CURS|IDPAG:' . $idpag . '|ORDER:' . $dsOrder,
+            'totals' => ['import_base' => $amount, 'taxable_base' => $amount, 'total' => $amount],
+            'lines' => [[
+                'unit_price' => $amount, 'base' => $amount, 'import_base' => $amount,
+                'taxable_base' => $amount, 'total' => $amount,
+                'source_id' => $idInsc,
+            ]],
+            'relations' => [[
+                'source_type' => 'INSCRIPCIO', 'source_id' => $idInsc,
+                'idpag' => $idpag, 'ds_order' => $dsOrder,
+            ]],
+            'payment' => [
+                'idempotency_key' => 'PAYMENT|REDSYS|ORDER:' . $dsOrder,
+                'movement_type' => 'CHARGE', 'method' => 'REDSYS',
+                'source_channel' => 'REDSYS', 'amount' => $amount,
+                'movement_date' => '2026-10-11 10:00:00',
+                'provider_ref' => $dsOrder, 'ds_order' => $dsOrder, 'idpag' => $idpag,
+            ],
+        ]));
+    }
+}
+
+final class RedsysCourseSettlementHandlerTest
+{
+    public function testExistingInvoiceCollectsTwoFractionsWithoutDuplicateFiscalInvoice(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoices = $this->invoiceService($db);
+        $invoice = $invoices->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'COURSE|PREISSUED|410',
+            'lines' => [['source_id' => 410]],
+            'relations' => [['source_id' => 410, 'idpag' => 700]],
+        ]));
+
+        $handler = $this->handler($db, $invoices);
+        $this->notify($db, 'SETTLE5000001', '50.00');
+        $first = $handler->issueFromIntentSnapshot($db, 'SETTLE5000001', $this->snapshot('50.00', '0.00'));
+        Assert::same($invoice['uuid_factura'], $first['uuid_factura']);
+        Assert::same('INVOICE_COLLECTION', $first['fiscal_payment_type']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+
+        $this->notify($db, 'SETTLE7000002', '70.00');
+        $second = $handler->issueFromIntentSnapshot($db, 'SETTLE7000002', $this->snapshot('70.00', '50.00'));
+        Assert::same($invoice['uuid_factura'], $second['uuid_factura']);
+        Assert::same('INVOICE_COLLECTION', $second['fiscal_payment_type']);
+        Assert::notSame($first['uuid_payment'], $second['uuid_payment']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
+        Assert::same('PAID', (string) $db->query('SELECT ESTAT_COBRAMENT FROM factura')->fetchColumn());
+
+        $replay = $handler->issueFromIntentSnapshot($db, 'SETTLE5000001', $this->snapshot('50.00', '0.00'));
+        Assert::same(true, $replay['idempotency_reused']);
+        Assert::same($first['uuid_payment'], $replay['uuid_payment']);
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM course_payment_fiscal_link')->fetchColumn());
+    }
+
+    public function testBeforeInvoiceEachAdvanceKeepsItsOwnReceiptAndFiscalLink(): void
+    {
+        $db = TestDatabase::fresh();
+        $handler = $this->handler($db);
+
+        $this->notify($db, 'ADVANCE000001', '50.00');
+        $first = $handler->issueFromIntentSnapshot($db, 'ADVANCE000001', $this->snapshot('50.00', '0.00'));
+        Assert::same('ADVANCE', $first['fiscal_payment_type']);
+
+        $this->notify($db, 'ADVANCE000002', '70.00');
+        $second = $handler->issueFromIntentSnapshot($db, 'ADVANCE000002', $this->snapshot('70.00', '50.00'));
+        Assert::same('ADVANCE', $second['fiscal_payment_type']);
+        Assert::notSame($first['uuid_factura'], $second['uuid_factura']);
+        Assert::notSame($first['uuid_payment'], $second['uuid_payment']);
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
+        Assert::same(2, (int) $db->query("SELECT COUNT(*) FROM course_payment_fiscal_link WHERE FISCAL_TYPE='ADVANCE'")->fetchColumn());
+
+        $again = $handler->issueFromIntentSnapshot($db, 'ADVANCE000002', $this->snapshot('70.00', '50.00'));
+        Assert::same(true, $again['idempotency_reused']);
+        Assert::same($second['uuid_payment'], $again['uuid_payment']);
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+    }
+
+    public function testRejectsInvalidNotificationWithoutCreatingEconomicRecord(): void
+    {
+        $db = TestDatabase::fresh();
+        $handler = $this->handler($db);
+        (new RedsysNotificationRepository())->recordReceived(
+            $db, 'WRONGAMOUNT001', 700, '60.00', '0000', true, null, 'VALIDATED'
+        );
+
+        Assert::throws(SifException::class, function () use ($handler, $db): void {
+            $handler->issueFromIntentSnapshot($db, 'WRONGAMOUNT001', $this->snapshot('50.00', '0.00'));
+        }, 409);
+
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+    }
+
+    public function testRejectsOverpaymentAndRequiresReconciliationOfUnknownLegacyReceipts(): void
+    {
+        $db = TestDatabase::fresh();
+        $handler = $this->handler($db);
+        $this->notify($db, 'OVERPAY000001', '50.00');
+
+        Assert::throws(SifException::class, function () use ($handler, $db): void {
+            $handler->issueFromIntentSnapshot($db, 'OVERPAY000001', $this->snapshot('50.00', '110.00'));
+        }, 409);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+    }
+
+    private function invoiceService(\PDO $db): InvoiceService
+    {
+        return new InvoiceService(
+            new TransactionRunner($db),
+            new InvoicePayloadValidator(),
+            new FiscalSequenceRepository(),
+            new InvoiceRepository(new UuidGenerator(), new HashCalculator()),
+            new PaymentPayloadValidator(),
+            new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
+        );
+    }
+
+    private function handler(\PDO $db, ?InvoiceService $invoices = null): RedsysCourseSettlementHandler
+    {
+        $invoices ??= $this->invoiceService($db);
+        return new RedsysCourseSettlementHandler(
+            new CourseInvoiceIssuerStubForSettlement($invoices),
+            new PaymentService(
+                new TransactionRunner($db), new PaymentPayloadValidator(),
+                new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
+            ),
+            new CourseEnrollmentFundAllocationService(
+                new EnrollmentFundMovementRepository(new UuidGenerator())
+            ),
+            new RedsysNotificationRepository()
+        );
+    }
+
+    private function notify(\PDO $db, string $dsOrder, string $amount): void
+    {
+        (new RedsysNotificationRepository())->recordReceived(
+            $db, $dsOrder, 700, $amount, '0000', true, null, 'VALIDATED'
+        );
+    }
+
+    private function snapshot(string $amount, string $paidBefore): array
+    {
+        return [
+            'inscription' => ['ID' => 410, 'A_PAGAR' => '120.00'],
+            'payment' => [
+                'idpag' => 700, 'amount' => $amount,
+                'contract_total' => '120.00', 'paid_before' => $paidBefore,
+            ],
+        ];
+    }
+}
