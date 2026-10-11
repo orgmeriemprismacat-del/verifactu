@@ -1,0 +1,392 @@
+<?php
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\RedsysNotificationRepository;
+
+/**
+ * UC-014: one signed Redsys DS_ORDER is one economic receipt.
+ *
+ * An already-issued invoice is collected through PaymentService; a receipt
+ * received before an invoice exists is invoiced for the amount actually
+ * received. Advance invoices are explicitly marked so a later payment does
+ * not silently overwrite/overpay them or invoice the same advance again.
+ *
+ * This handler intentionally supports only single-enrolment course invoices.
+ * Multi-enrolment/fiscal-family scenarios fail closed for reconciliation.
+ */
+final class RedsysCourseSettlementHandler implements RedsysIntentHandler
+{
+    public function __construct(
+        private RedsysIntentHandler $invoiceHandler,
+        private PaymentService $payments,
+        private CourseEnrollmentFundAllocationService $funds,
+        private RedsysNotificationRepository $notifications
+    ) {
+        if ($invoiceHandler->sourceType() !== 'CURS') {
+            throw new \InvalidArgumentException('A CURS invoice handler is required');
+        }
+    }
+
+    public function sourceType(): string
+    {
+        return 'CURS';
+    }
+
+    public function issueFromIntentSnapshot(\PDO $db, string $dsOrder, array $snapshot): array
+    {
+        $dsOrder = trim($dsOrder);
+        if ($dsOrder === '' || strlen($dsOrder) > 40) {
+            throw SifException::validation('Invalid Redsys course DS_ORDER');
+        }
+
+        $inscription = $snapshot['inscription'] ?? null;
+        $payment = $snapshot['payment'] ?? null;
+        if (!is_array($inscription) || !is_array($payment)) {
+            throw SifException::validation('Course settlement requires inscription and payment snapshots');
+        }
+
+        $idInsc = $this->positiveId($inscription['ID'] ?? null, 'inscription ID');
+        $idpag = $this->positiveId($payment['idpag'] ?? null, 'IDPAG');
+        $amountCents = $this->cents($payment['amount'] ?? null);
+        $contractCents = $this->cents($payment['contract_total'] ?? $inscription['A_PAGAR'] ?? null);
+        if ($amountCents <= 0 || $contractCents <= 0 || $amountCents > $contractCents) {
+            throw SifException::validation('Invalid course payment or contract amount');
+        }
+
+        $notification = $this->notifications->findByDsOrder($db, $dsOrder);
+        if ($notification === null || (string) ($notification['STATUS'] ?? '') !== 'VALIDATED'
+            || (int) ($notification['IDPAG'] ?? 0) !== $idpag
+            || $this->cents($notification['IMPORT'] ?? null) !== $amountCents
+        ) {
+            throw SifException::conflict('Redsys settlement does not match validated receipt');
+        }
+
+        // Advisory lock covers multiple DS_ORDER callbacks for the same IDPAG.
+        // Each payment/invoice service also takes its own database row locks.
+        $lockName = 'SIF.CURS.' . substr(hash('sha256', (string) $idInsc . ':' . $idpag), 0, 40);
+        $lock = $db->prepare('SELECT GET_LOCK(?, 10)');
+        $lock->execute([$lockName]);
+        if ((int) $lock->fetchColumn() !== 1) {
+            throw SifException::conflict('Course settlement lock could not be acquired');
+        }
+
+        try {
+            return $this->settleLocked($db, $dsOrder, $snapshot, $notification, $idInsc, $idpag, $amountCents, $contractCents);
+        } finally {
+            $unlock = $db->prepare('SELECT RELEASE_LOCK(?)');
+            $unlock->execute([$lockName]);
+        }
+    }
+
+    private function settleLocked(
+        \PDO $db,
+        string $dsOrder,
+        array $snapshot,
+        array $notification,
+        int $idInsc,
+        int $idpag,
+        int $amountCents,
+        int $contractCents
+    ): array {
+        // First reconcile a callback already committed but retried after a
+        // notification, fund-ledger, or fiscal-link failure.
+        $receipt = $this->receiptForOrder($db, $dsOrder);
+        if ($receipt !== null) {
+            if ((int) ($receipt['IDPAG'] ?? 0) !== $idpag
+                || $this->cents($receipt['IMPORT']) !== $amountCents
+                || (string) $receipt['TIPUS_MOVIMENT'] !== 'CHARGE'
+                || (string) $receipt['ESTAT'] !== 'CONFIRMED'
+            ) {
+                throw SifException::conflict('Redsys order already claimed by a different economic receipt');
+            }
+            $classification = $this->knownClassification($db, $dsOrder)
+                ?? $this->classifyInvoice($db, $idInsc, $receipt, $amountCents, $contractCents);
+            $result = [
+                'ok' => true,
+                'idempotency_reused' => true,
+                'uuid_factura' => $receipt['UUID_FACTURA'],
+                'num_visible' => $receipt['NUM_VISIBLE'],
+                'uuid_payment' => $receipt['UUID_PAYMENT'],
+                'fiscal_payment_type' => $classification,
+            ];
+            return $this->complete($db, $dsOrder, $snapshot, $idInsc, $idpag, $amountCents, $contractCents, $result);
+        }
+
+        $confirmedCents = $this->confirmedForIdpag($db, $idpag);
+        $legacyPaidCents = $this->cents($snapshot['payment']['paid_before'] ?? '0.00');
+        if ($legacyPaidCents > $confirmedCents) {
+            throw SifException::conflict('Legacy payment balance exceeds reconciled SIF receipts');
+        }
+        if ($confirmedCents + $amountCents > $contractCents) {
+            throw SifException::conflict('Redsys course payment exceeds the real SIF contract balance');
+        }
+
+        $priorAdvance = $this->hasPriorAdvance($db, $idInsc);
+        $invoice = $this->selectCollectibleInvoice($db, $idInsc, $amountCents, $priorAdvance);
+        if ($invoice !== null) {
+            $payload = [
+                'idempotency_key' => 'PAYMENT|REDSYS|ORDER:' . $dsOrder,
+                'movement_type' => 'CHARGE',
+                'method' => 'REDSYS',
+                'source_channel' => 'REDSYS',
+                'amount' => $this->money($amountCents),
+                'movement_date' => (string) $notification['CREATED_AT'],
+                'provider_ref' => $dsOrder,
+                'ds_order' => $dsOrder,
+                'idpag' => $idpag,
+                'inscription_id' => $idInsc,
+                'allocations' => [[
+                    'uuid_factura' => (string) $invoice['UUID_FACTURA'],
+                    'amount' => $this->money($amountCents),
+                    'allocation_type' => 'INSTALLMENT_PAYMENT',
+                ]],
+            ];
+            $created = $this->payments->registerPayment($payload);
+            $result = $created + [
+                'ok' => true,
+                'uuid_factura' => (string) $invoice['UUID_FACTURA'],
+                'num_visible' => (string) $invoice['NUM_VISIBLE'],
+                'fiscal_payment_type' => 'INVOICE_COLLECTION',
+            ];
+        } else {
+            // Advance invoice F1 covers only the received amount. The final
+            // invoice must not repeat advances without an explicit settlement.
+            $classification = ($amountCents < $contractCents || $priorAdvance)
+                ? 'ADVANCE' : 'FULL_PAYMENT_INVOICE';
+            $snapshot['payment']['fiscal_treatment'] = $classification;
+            $result = $this->invoiceHandler->issueFromIntentSnapshot($db, $dsOrder, $snapshot);
+            $result['fiscal_payment_type'] = $classification;
+        }
+
+        return $this->complete($db, $dsOrder, $snapshot, $idInsc, $idpag, $amountCents, $contractCents, $result);
+    }
+
+    private function complete(
+        \PDO $db,
+        string $dsOrder,
+        array $snapshot,
+        int $idInsc,
+        int $idpag,
+        int $amountCents,
+        int $contractCents,
+        array $result
+    ): array {
+        $uuidFactura = trim((string) ($result['uuid_factura'] ?? ''));
+        $uuidPayment = trim((string) ($result['uuid_payment'] ?? ''));
+        $classification = (string) ($result['fiscal_payment_type'] ?? '');
+        if ($uuidFactura === '' || $uuidPayment === '' || !in_array(
+            $classification, ['ADVANCE', 'FULL_PAYMENT_INVOICE', 'INVOICE_COLLECTION'], true
+        )) {
+            throw SifException::conflict('Incomplete Redsys course fiscal/payment result');
+        }
+
+        $this->recordFiscalLink($db, $dsOrder, $idInsc, $idpag, $uuidFactura, $uuidPayment,
+            $amountCents, $contractCents, $classification);
+
+        // The ledger is idempotent per DS_ORDER + enrolment and is retried
+        // independently of the committed bank receipt.
+        $result['fund_allocations'] = $this->funds->allocate($db, $dsOrder, $snapshot, $result);
+        return $result;
+    }
+
+    private function selectCollectibleInvoice(\PDO $db, int $idInsc, int $amountCents, bool $priorAdvance): ?array
+    {
+        $stmt = $db->prepare(
+            "SELECT DISTINCT f.UUID_FACTURA, f.NUM_VISIBLE, f.TOTAL, f.TIPUS_SERIE,
+                    f.TIPUS_FACTURA, f.ESTAT_FACTURA
+             FROM factura f
+             JOIN fact_rels rel ON rel.UUID_FACTURA = f.UUID_FACTURA
+             WHERE rel.SOURCE_TYPE = 'INSCRIPCIO'
+               AND rel.SOURCE_ID = ?
+               AND rel.RELATION_TYPE = 'ORIGIN'
+               AND NOT EXISTS (
+                  SELECT 1 FROM course_payment_fiscal_link l
+                   WHERE l.UUID_FACTURA = f.UUID_FACTURA AND l.FISCAL_TYPE = 'ADVANCE'
+               )
+             ORDER BY f.UUID_FACTURA"
+        );
+        $stmt->execute([$idInsc]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        $collectible = null;
+
+        foreach ($rows as $row) {
+            if ((string) $row['TIPUS_SERIE'] !== 'A'
+                || (string) $row['TIPUS_FACTURA'] !== 'F1'
+                || (string) $row['ESTAT_FACTURA'] !== 'ISSUED'
+            ) {
+                throw SifException::conflict('Course invoice has a fiscal status requiring manual reconciliation');
+            }
+
+            $lineStmt = $db->prepare(
+                "SELECT COUNT(*), COALESCE(MAX(TOTAL), 0)
+                 FROM factura_linia WHERE UUID_FACTURA = ?
+                 AND SOURCE_TYPE = 'INSCRIPCIO' AND SOURCE_ID = ?"
+            );
+            $lineStmt->execute([$row['UUID_FACTURA'], $idInsc]);
+            $line = $lineStmt->fetch(\PDO::FETCH_NUM);
+            if ((int) ($line[0] ?? 0) !== 1
+                || $this->cents($line[1] ?? null) !== $this->cents($row['TOTAL'])
+            ) {
+                throw SifException::conflict('Shared or ambiguous invoice needs an explicit allocation plan');
+            }
+
+            $balanceStmt = $db->prepare(
+                "SELECT COALESCE(SUM(CASE
+                  WHEN pt.TIPUS_MOVIMENT IN ('CHARGE', 'COMPENSATION') THEN pa.IMPORT_ASSIGNAT
+                  WHEN pt.TIPUS_MOVIMENT = 'REFUND' THEN -pa.IMPORT_ASSIGNAT
+                  ELSE 0 END), 0)
+                 FROM payment_allocation pa
+                 JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
+                 WHERE pa.UUID_FACTURA = ? AND pt.ESTAT = 'CONFIRMED'"
+            );
+            $balanceStmt->execute([$row['UUID_FACTURA']]);
+            $pending = $this->cents($row['TOTAL']) - $this->cents($balanceStmt->fetchColumn());
+            if ($pending <= 0) {
+                throw SifException::conflict('An already-paid invoice exists without advance classification');
+            }
+            if ($pending < $amountCents || $collectible !== null) {
+                throw SifException::conflict('Ambiguous or insufficient invoice balance for Redsys receipt');
+            }
+            if ($priorAdvance) {
+                throw SifException::conflict('A final invoice requires explicit prior-advance fiscal settlement');
+            }
+            $collectible = $row;
+        }
+
+        return $collectible;
+    }
+
+    private function receiptForOrder(\PDO $db, string $dsOrder): ?array
+    {
+        $stmt = $db->prepare(
+            'SELECT pt.UUID_PAYMENT, pt.IDPAG, pt.IMPORT, pt.TIPUS_MOVIMENT, pt.ESTAT,
+                    pa.UUID_FACTURA, f.NUM_VISIBLE
+             FROM payment_transaction pt
+             JOIN payment_allocation pa ON pa.UUID_PAYMENT = pt.UUID_PAYMENT
+             JOIN factura f ON f.UUID_FACTURA = pa.UUID_FACTURA
+             WHERE pt.DS_ORDER = ?'
+        );
+        $stmt->execute([$dsOrder]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($rows) > 1) {
+            throw SifException::conflict('Course DS_ORDER has multiple invoice allocations');
+        }
+        return $rows[0] ?? null;
+    }
+
+    private function confirmedForIdpag(\PDO $db, int $idpag): int
+    {
+        $stmt = $db->prepare(
+            "SELECT COALESCE(SUM(CASE
+              WHEN TIPUS_MOVIMENT IN ('CHARGE','COMPENSATION') THEN IMPORT
+              WHEN TIPUS_MOVIMENT = 'REFUND' THEN -IMPORT ELSE 0 END),0)
+             FROM payment_transaction WHERE IDPAG = ? AND ESTAT = 'CONFIRMED'"
+        );
+        $stmt->execute([$idpag]);
+        return $this->cents($stmt->fetchColumn());
+    }
+
+    private function hasPriorAdvance(\PDO $db, int $idInsc): bool
+    {
+        $stmt = $db->prepare(
+            "SELECT 1 FROM course_payment_fiscal_link
+             WHERE ID_INSC = ? AND FISCAL_TYPE = 'ADVANCE' LIMIT 1"
+        );
+        $stmt->execute([$idInsc]);
+        return $stmt->fetchColumn() !== false;
+    }
+
+    private function knownClassification(\PDO $db, string $dsOrder): ?string
+    {
+        $stmt = $db->prepare('SELECT FISCAL_TYPE FROM course_payment_fiscal_link WHERE DS_ORDER = ?');
+        $stmt->execute([$dsOrder]);
+        $type = $stmt->fetchColumn();
+        return $type === false ? null : (string) $type;
+    }
+
+    private function classifyInvoice(
+        \PDO $db, int $idInsc, array $receipt, int $amountCents, int $contractCents
+    ): string {
+        $stmt = $db->prepare('SELECT TOTAL FROM factura WHERE UUID_FACTURA = ?');
+        $stmt->execute([$receipt['UUID_FACTURA']]);
+        $total = $stmt->fetchColumn();
+        if ($total === false) {
+            throw SifException::conflict('Payment invoice disappeared');
+        }
+        if ($this->cents($total) > $amountCents) {
+            return 'INVOICE_COLLECTION';
+        }
+        return $amountCents < $contractCents || $this->hasPriorAdvance($db, $idInsc)
+            ? 'ADVANCE' : 'FULL_PAYMENT_INVOICE';
+    }
+
+    private function recordFiscalLink(
+        \PDO $db, string $dsOrder, int $idInsc, int $idpag, string $uuidFactura,
+        string $uuidPayment, int $amountCents, int $contractCents, string $classification
+    ): void {
+        $owned = !$db->inTransaction();
+        if ($owned) {
+            $db->beginTransaction();
+        }
+        try {
+            $stmt = $db->prepare('SELECT * FROM course_payment_fiscal_link WHERE DS_ORDER = ? FOR UPDATE');
+            $stmt->execute([$dsOrder]);
+            $existing = $stmt->fetch(\PDO::FETCH_ASSOC);
+            if ($existing !== false) {
+                if ((int) $existing['ID_INSC'] !== $idInsc || (int) $existing['IDPAG'] !== $idpag
+                    || (string) $existing['UUID_FACTURA'] !== $uuidFactura
+                    || (string) $existing['UUID_PAYMENT'] !== $uuidPayment
+                    || $this->cents($existing['IMPORT']) !== $amountCents
+                    || $this->cents($existing['TOTAL_CONTRACTE']) !== $contractCents
+                    || (string) $existing['FISCAL_TYPE'] !== $classification
+                ) {
+                    throw SifException::conflict('Redsys fiscal link replay has different contents');
+                }
+            } else {
+                $insert = $db->prepare(
+                    'INSERT INTO course_payment_fiscal_link
+                     (DS_ORDER, ID_INSC, IDPAG, UUID_FACTURA, UUID_PAYMENT,
+                      IMPORT, TOTAL_CONTRACTE, FISCAL_TYPE)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+                );
+                $insert->execute([
+                    $dsOrder, $idInsc, $idpag, $uuidFactura, $uuidPayment,
+                    $this->money($amountCents), $this->money($contractCents), $classification,
+                ]);
+            }
+            if ($owned) {
+                $db->commit();
+            }
+        } catch (\Throwable $exception) {
+            if ($owned && $db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    private function positiveId(mixed $value, string $label): int
+    {
+        if (!ctype_digit((string) $value) || (int) $value <= 0) {
+            throw SifException::validation('Invalid Redsys course ' . $label);
+        }
+        return (int) $value;
+    }
+
+    private function cents(mixed $value): int
+    {
+        $raw = trim((string) $value);
+        if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw)) {
+            throw SifException::validation('Invalid money in Redsys course settlement');
+        }
+        [$euros, $decimal] = array_pad(explode('.', $raw, 2), 2, '');
+        return ((int) $euros * 100) + (int) str_pad($decimal, 2, '0');
+    }
+
+    private function money(int $cents): string
+    {
+        return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    }
+}
