@@ -144,3 +144,23 @@ No autoritza desplegament. La instrucció posterior «fes el que queda pendent
 per fusionar 655» autoritza completar els pendents tècnics, registrat com
 DEC-INT-FRAC-2026-10-11-03. Persistència mixta i proves locals resoltes;
 CI i validació fiscal/PRE mantenen els seus estats separats.
+
+## CI del codi publicat i reintent
+
+Codi publicat i provat: `849e25442753fc96312c6552095672e1bb96eee5`.
+[Workflow revisat, run 38177156666](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38177156666).
+Els 17 workflows del primer intent acaben en failure. El workflow revisat
+s'ha reintentat una vegada; també falla abans d'executar passos.
+
+| Job (intent 2) | ID | Resultat | Runner | Passos |
+|---|---|---|---|---|
+| pure-contracts | 114581913333 | failure | runner_id=0, nom buit | cap |
+| mysql-receipts | 114581913530 | failure | runner_id=0, nom buit | cap |
+
+El log del segon job retorna 404 BlobNotFound. Les anotacions dels checks no
+són accessibles mitjançant el connector disponible; no s'ha acreditat la
+causa. No atribuir-ho a codi, billing o quota sense recuperar el missatge.
+No retirar gates ni publicar checks satisfactoris ficticis. La responsable
+amb accés a GitHub ha de revisar les anotacions/avisos d'Actions i restablir
+una execució vàlida; després cal repetir CI al head vigent. #655 continua
+en esborrany: els pendents locals són resolts, el gate CI és obert.
