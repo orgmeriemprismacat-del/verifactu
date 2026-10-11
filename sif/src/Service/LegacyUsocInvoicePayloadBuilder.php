@@ -202,6 +202,26 @@ final class LegacyUsocInvoicePayloadBuilder
 
     private function studentLineAmounts(array $snapshot, array $inscription, string $studentAmount): array
     {
+        // A funded personalized course is NOT a discount: the student's
+        // ten euros and the entity's remaining share are separate contractual
+        // obligations, not "original course - USOC discount".
+        $entityInput = $this->optional($snapshot['usoc'] ?? [], ['entity_amount', 'ENTITY_AMOUNT']);
+        if ($entityInput !== null && $entityInput !== '') {
+            $entity = $this->positiveMoney($entityInput, 'Invalid USOC entity financing amount');
+            $baseTotal = $this->optional($snapshot['usoc'] ?? [], ['base_amount', 'BASE_AMOUNT']);
+            if ($baseTotal === null || $baseTotal === '') {
+                throw SifException::conflict('USOC split financing needs approved total course amount');
+            }
+            $baseCents = $this->moneyCents($baseTotal);
+            if ($baseCents !== $this->moneyCents($studentAmount) + $this->moneyCents($entity)) {
+                throw SifException::conflict('USOC student and entity financing shares do not sum to approved course price');
+            }
+            return [
+                'import_base' => $studentAmount,
+                'discount_amount' => '0.00',
+            ];
+        }
+
         $baseInput = $this->optional($inscription, ['IMPORT_BASE', 'import_base', 'BASE', 'base', 'PREU_BASE', 'preu_base'])
             ?? $this->optional($snapshot['usoc'] ?? [], ['base_amount', 'BASE_AMOUNT']);
         $discountInput = $this->optional($inscription, ['DESC_IMPORT', 'discount_amount', 'DESCOMPTE', 'descompte'])
@@ -388,6 +408,16 @@ final class LegacyUsocInvoicePayloadBuilder
         return $month;
     }
 
+    private function moneyCents(mixed $value): int
+    {
+        $raw = trim((string) $value);
+        if (preg_match('/^\\d{1,10}(?:\\.\\d{1,2})?$/D', $raw) !== 1) {
+            throw SifException::validation('Invalid USOC approved financing amount');
+        }
+        [$whole, $fraction] = array_pad(explode('.', $raw, 2), 2, '');
+        return (int) $whole * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
+    }
+
     private function positiveMoney(mixed $value, string $message): string
     {
         $amount = $this->money($value);
@@ -458,3 +488,4 @@ final class LegacyUsocInvoicePayloadBuilder
         return null;
     }
 }
+

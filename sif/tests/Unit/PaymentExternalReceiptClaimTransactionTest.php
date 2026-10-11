@@ -47,10 +47,9 @@ final class PaymentExternalReceiptClaimTransactionTest
             'PROVIDER_REF|PSP-123' => 'payment-A',
             'BANK_REFERENCE|BANK-123' => 'payment-A',
         ], $db->claims);
-        Assert::same(
-            ['SAVEPOINT sif_verified_receipt_claims', 'RELEASE SAVEPOINT sif_verified_receipt_claims'],
-            $db->commands
-        );
+        $name = substr($db->commands[0], strlen('SAVEPOINT '));
+        Assert::same(true, str_starts_with($name, 'sif_verified_receipt_claims_'));
+        Assert::same(['SAVEPOINT ' . $name, 'RELEASE SAVEPOINT ' . $name], $db->commands);
     }
 
     public function testHistoricalBankAliasDoesNotCreateSecondClaim(): void
@@ -84,11 +83,9 @@ final class PaymentExternalReceiptClaimTransactionTest
 
         Assert::same(['PROVIDER_REF|PSP-CONFLICT' => 'payment-B'], $db->claims);
         Assert::same(1, $db->insertions);
-        Assert::same([
-            'SAVEPOINT sif_verified_receipt_claims',
-            'ROLLBACK TO SAVEPOINT sif_verified_receipt_claims',
-            'RELEASE SAVEPOINT sif_verified_receipt_claims',
-        ], $db->commands);
+        $name = substr($db->commands[0], strlen('SAVEPOINT '));
+        Assert::same(['SAVEPOINT ' . $name, 'ROLLBACK TO SAVEPOINT ' . $name,
+            'RELEASE SAVEPOINT ' . $name], $db->commands);
     }
 
     private function repository(): PaymentRepository
@@ -181,3 +178,4 @@ final class Uc002ReceiptClaimFakeStatement extends \PDOStatement
         return $this->result;
     }
 }
+

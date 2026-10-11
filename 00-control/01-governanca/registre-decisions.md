@@ -1310,3 +1310,156 @@ Traçabilitat:
 **Estat: ACORDADES com a regles de negoci, NO-GO E2E/fiscal.** Cada cobrament confirmat no cobert per factura ja emesa requereix nova cobertura fiscal segons l'obligació legal; fraccions ja facturades no bloquegen les futures. Si hi ha factura prèvia pel total, els cobraments només s'assignen. El fraccionament és possible abans i després de començar el curs; cap inici/final acadèmic genera factures fictícies ni extingeix el deute. Descomptes amb línies separades i sense duplicar import; distingir descompte d'afiliació USOC del curs personalitzat amb alumne de 10 EUR i entitat pagadora de la resta. Preservar procedència econòmica en canvis, baixes, compensacions, devolucions i rectificacions, separant devolució financera de rectificativa fiscal. Exempció art. 20.Uno.9 LIVA només quan procedeixi; requisits legals i qualificació fiscal pendents de comprovació per cas.
 
 **Fitxa i exemples:** [DECISIONS-FRACCIONAMENT-2026-10-11.md](DECISIONS-FRACCIONAMENT-2026-10-11.md). **Desenvolupament obert:** PR [#622](https://github.com/orgmeriemprismacat-del/verifactu/pull/622) i [#631](https://github.com/orgmeriemprismacat-del/verifactu/pull/631), no fusionades ni desplegades a data d'aquest registre. Contrast amb el contracte extens dins #622 abans d'integrar-lo.
+
+
+### Antecedent de les PR #622/#631 (conservat per traçabilitat)
+
+El text següent procedeix de les propostes originals. Les decisions canòniques aplicables són DEC-FRAC-2026-10-11-01..06; aquest antecedent no les substitueix ni acredita integració, proves E2E o validació fiscal.
+
+
+## 2026-10-11 - Facturació fraccionada per cobrament no cobert (DEC-FACT-FRACC-2026-10-11)
+
+**Decisió expressa de PrisMa:** per als cursos de formació exempts de l'article 20.Uno.9 LIVA, la modalitat operativa habitual és emetre una factura per **cada cobrament confirmat que no estigui cobert** per una factura anterior. Exemple: inscripció 90 €, cobrament 50 € + cobrament 40 € = dues factures F1 de 50 € i 40 €, vinculades a la mateixa inscripció i operació comercial. Les factures de fraccions ja cobrades no bloquegen la facturació d'una fracció posterior.
+
+**Excepció:** si la inscripció ja té una factura real emesa abans de cobrar (o altra factura vàlida que cobreix l'import), els cobraments posteriors es vinculen a aquella cobertura fiscal, sense emissió duplicada. Una part coberta i una altra no coberta d'un mateix rebut requereixen assignació mixta explícita, no una nova factura pel total del rebut.
+
+**Morositat:** PrisMa permet fer i finalitzar el curs sense haver cobrat totes les fraccions. Quan un alumne particular d'un curs exempt no està subjecte a una obligació concreta d'emissió prèvia, el simple inici o final del curs no origina per si sol una factura pel saldo impagat; el deute queda registrat i es reclama. Les obligacions legals d'emetre factura per destinatari/cas, incloses empresa o professional, sempre prevalen sobre el criteri operatiu de facturació al cobrament.
+
+**Descompte Alumne PrisMa:** compatible amb fraccionament. Una única operació comercial conté preu brut/descompte/net congelats; cada DS_ORDER identifica un cobrament únic pel seu import, sense recalcular o duplicar descomptes. Les factures han de tenir línies explícites de curs i descompte(s) i quadrar en cèntims. Quan hi ha més d'un pagador real (p. ex. curs personalitzat USOC), s'ha de preservar el tractament diferencial, que no equival al descompte d'afiliació USOC.
+
+**Separació d'identitats:** UUID_OPERATION identifica una operació/contracte, UUID_INTENT+DS_ORDER cada intent bancari, UUID_PAYMENT cada moviment confirmat i UUID_FACTURA cada factura. Els camps singulars UUID_INTENT/UUID_FACTURA de commercial_operation són punters primaris històrics, no una prohibició de segones intencions/factures. La cobertura de múltiples factures s'audita per operation_line_invoice_link, factura_linia, fact_rels i payment_allocation.
+
+**Rectificació documental anterior:** la decisió del 12/06/2026 que modelava UC-023 com registerPayment() sobre una factura ja emesa es manté **només per imports realment coberts per factura prèvia**. No s'ha d'estendre a inscripcions amb fraccions parcials encara no facturades. De la mateixa manera, UC-012 ha de poder reclamar deutes encara no facturats quan legalment és admissible, no només factures impagades.
+
+**Aplicació:** PR #622 (UC-020/023) i PR #631 (worker UC-014), coordinades sense duplicar la política de cobertura fiscal. Els canvis i tests proposats estan només en branques DRAFT; **NO-GO** fins a integració real MySQL, validació de les PR superposades, CI satisfactòria, proves fiscals/AEAT, PRE i aprovació. No es modifica main ni PROD per aquesta decisió.
+
+Font de desenvolupament: documentacio/01-arquitectura-i-context/DECISIO-FACTURACIO-FRACCIONADA-SIF-2026-10-11.md; documentacio/04-casos-us/UC-023/2026-10-11-auditoria-preintegracio-pr622-pr631.md.
+
+
+
+## 2026-10-11 — DEC-INT-FRAC-2026-10-11-01: proposta d'integració revisada
+
+**Estat: PROPOSADA; PENDENT VALIDACIÓ FISCAL.** La responsable ha autoritzat preparar les correccions amb «fes» en aquesta sessió; això no aprova desplegament ni substitueix DEC-FRAC-2026-10-11-01..06. PR [#655](https://github.com/orgmeriemprismacat-del/verifactu/pull/655).
+
+**Abast:** UC-014/020/023, cursos normals i Alumne PrisMa, saldo, worker, cobertura i atribució. Integració selectiva de #622/#628/#631, corregint compatibilitat CURS_PAYMENT/CURS, doble recompte, materialització parcial i cobrament de factura prèvia. Alternativa descartada: aplicar literalment les tres PR. El rebut mixt continua bloquejat fins a persistència atòmica; no es canvia la regla funcional que l'exigeix.
+
+**Traçabilitat:** [auditoria integrada](../../documentacio/04-casos-us/UC-023/2026-10-11-integracio-revisada-pr622-pr628-pr631.md), que recull codi, heads, alternatives i pendents.
+
+**Estats separats:** DOCUMENTAT en aquesta branca; IMPLEMENTAT com a proposta; PROVAT localment amb PHP 8.3 (73 proves pures, 51 fitxers amb lint); VERIFICAT només aquests contractes locals; DESPLEGAT: no. MySQL, concurrència, recuperació i PRE/AEAT pendents. NO-GO de merge/activació fins a tancar els bloquejos documentats.
+
+
+## 2026-10-11 — DEC-INT-FRAC-2026-10-11-02: substituir les PR originals per #655
+
+**Estat de decisió: ACORDADA.** Responsable: Meriem. Font: confirmació expressa «aplica doncs» després de la proposta de tancar #622/#628/#631 com a substituïdes i continuar sobre #655. Abast: organització de la integració; no canvia DEC-FRAC-2026-10-11-01..06 ni aprova criteris fiscals nous.
+
+**Regla:** PR #622, #628 i #631 tancades sense fusionar, amb enllaç de substitució a [#655](https://github.com/orgmeriemprismacat-del/verifactu/pull/655). Es preserven branques i historial. #655 és la proposta que s'ha de completar i verificar abans de valorar el merge.
+
+**Motiu i alternativa descartada:** evitar integrar per separat versions que contenen incompatibilitats ja corregides en #655. No es descarta tot el treball: es conserven les parts seleccionades en la integració revisada.
+
+**Traçabilitat:** [auditoria integrada](../../documentacio/04-casos-us/UC-023/2026-10-11-integracio-revisada-pr622-pr628-pr631.md); DEC-INT-FRAC-2026-10-11-01 continua PROPOSADA com a implementació tècnica pendent de verificació.
+
+**Lliurament:** DOCUMENTAT en aquesta branca; IMPLEMENTAT el tancament de les tres PR i les referències; VERIFICAT que són closed i merged=false. Proves de codi sense canvi: 73 comprovacions pures locals i lint de 51 fitxers. CI, MySQL i persistència mixta pendents; PENDENT VALIDACIÓ FISCAL. DESPLEGAT: no. #655 continua en esborrany, NO-GO de merge/activació.
+
+
+## 2026-10-11 — DEC-INT-FRAC-2026-10-11-03: completar els pendents tècnics de #655
+
+**Estat: ACORDADA quant a l'encàrrec de desenvolupament.** Responsable: Meriem.
+Font expressa: «ja pero fes el que queda pendent per fusionar 655», en aquesta
+sessió, el 2026-10-11. No aprova desplegament ni valida una interpretació fiscal.
+No substitueix DEC-FRAC-2026-10-11-01..06; actualitza el lliurament tècnic de
+DEC-INT-FRAC-2026-10-11-01. Els pendents descrits en les entrades anteriors
+corresponen a aquell moment, no a l'estat tècnic actual.
+
+**Problema i regla:** completar la persistència atòmica d'un rebut amb imports
+ja facturats i no facturats, provar el flux real normal/AP amb descompte,
+concurrència, rollback i recuperació post-commit, i comprovar CI. Un sol
+DS_ORDER crea un CHARGE; cada factura té assignació explícita, la part nova
+emet només l'import no cobert. La nova taula és additiva i conserva els
+vincles antics. La data d'una emissió nova prové de la transacció signada de
+Redsys, no de l'arribada del callback. Sense data fiable es bloqueja.
+
+**Àmbit i correccions de regressió:** UC-014/020/023, emissor de curs,
+pagaments i fons; AP no fraccionat conserva preu autoritatiu. Al canal manual,
+la referència sintètica diferencia els esdeveniments històrics i no oculta
+DS_ORDER/referència bancària. Les claus d'idempotència antigues i fingerprints
+v1 es conserven en replay. No s'activa nou fraccionament packs/grups/USOC.
+Alternatives descartades: facturar tot el rebut mixt, mantenir persistència
+singular, atribuir data de callback com a data bancària, retirar guards fiscals.
+
+**Traçabilitat:** [PR #655](https://github.com/orgmeriemprismacat-del/verifactu/pull/655),
+[auditoria i evidència](../../documentacio/04-casos-us/UC-023/2026-10-11-integracio-revisada-pr622-pr628-pr631.md),
+migració `2026_10_11_000003_course_receipt_invoice_allocations.sql`, runners
+`run-reviewed-course-receipts-mysql.php` i `run-reviewed-course-receipts-regression-mysql.php`.
+
+**Estats de lliurament:** DOCUMENTAT i IMPLEMENTAT en aquesta branca;
+PROVAT local PHP 8.3/MySQL 8.0.46: 15 proves d'integració i 176 regressions
+PASS, més 73 comprovacions pures PASS. VERIFICAT només aquest abast local;
+CI requereix un run vàlid del head final. DESPLEGAT: no.
+**PENDENT VALIDACIÓ FISCAL** i PRE/AEAT/hosting. No s'elimina conciliació
+històrica ni els guards de rectificacions, devolucions i intencions caducades.
+
+## 2026-10-11 — DEC-INT-FRAC-2026-10-11-04: validació alternativa per integrar #655
+
+**Estat: ACORDADA quant a l'encàrrec d'integració ja autoritzat.**
+Responsable: Meriem. Fonts: «aplica doncs» en el context de continuar cap
+a la fusió de #655, «fes el que queda pendent per fusionar 655» i recordatori
+«ja saps que falla actions de github». Es documenta el criteri tècnic aplicat
+per l'agent a aquest encàrrec; no s'inventa una aprovació fiscal o de producció.
+
+**Problema:** l'agent havia afegit CI verda com a NO-GO automàtic tot i que
+Actions no arrenca i ja s'havia executat la via alternativa local. Aquell
+bloqueig afegit a DEC-INT-FRAC-2026-10-11-03/auditoria és **SUPERAT PER
+DEC-INT-FRAC-2026-10-11-04** únicament per a aquesta integració de desenvolupament.
+
+**Criteri:** prendre l'evidència local del codi 849e25442753fc96312c6552095672e1bb96eee5
+(15 integració + 176 regressions + 73 pures PASS, lint i whitespace correctes),
+verificar baseline de main sense canvis, absència de revisions amb bloquejos,
+i fusionar #655 pel mecanisme normal amb SHA esperat. main consta
+protected=false. No s'eliminen proteccions, no es forcen refs i no es publiquen
+checks verds ficticis. Si GitHub rebutja el merge per una regla, es respecta.
+
+**Abast:** integració de desenvolupament UC-014/020/023; no canvia
+DEC-FRAC-2026-10-11-01..06. Alternativa descartada: repetir indefinidament
+workflows que no assignen runner, o donar les proves per executades a CI.
+
+**Traçabilitat:** [#655](https://github.com/orgmeriemprismacat-del/verifactu/pull/655),
+[auditoria](../../documentacio/04-casos-us/UC-023/2026-10-11-integracio-revisada-pr622-pr628-pr631.md).
+DOCUMENTAT en aquesta revisió; IMPLEMENTAT/PROVAT segons codi i evidències
+de DEC-INT-FRAC-2026-10-11-03; VERIFICAT localment en l'abast indicat.
+DESPLEGAT: no. **PENDENT VALIDACIÓ FISCAL**, PRE/AEAT i hosting.
+La indisponibilitat d'Actions es conserva com a incidència operativa coneguda;
+aquest criteri no és una excepció general per a altres integracions.
+
+## 2026-10-12 — DEC-IDEMP-2026-10-12-01: deduplicació completa i savepoints de rebuts
+
+**Estat: ACORDADA quant a l'encàrrec tècnic.** Responsable: Meriem.
+Font expressa: «Reconciliar #657: comparar totes les referències externes,
+validar abans de reclamar-les i usar savepoints. Provar rollback i replay
+conjuntament amb els rebuts mixtos de #655.»
+
+**Regla:** DS_ORDER, PROVIDER_REF i BANK_REFERENCE/BANK_REF s'han de contrastar
+entre claims i columnes històriques, també quan coincideix la clau idempotent.
+UUID contradictoris -> 409 sense cap claim nou. La cerca és només de lectura;
+la reclamació exigeix equivalència del moviment confirmat, import exacte i
+totes les assignacions (factura, import, tipus). Create, reuse i afterPersist
+són atòmics dins la transacció externa amb savepoints únics; un callback fallit
+no es reinterpreta com una col·lisió de pagament ni deixa escriptures parcials.
+Es conserven els fingerprints v1/v2 i els guards de saldo, rectificades i fraccions.
+
+**Abast:** PaymentRepository/PaymentService, UC-002 i regressions UC-014/020/023
+sobre #655 integrada; no altera DEC-FRAC-2026-10-11-01..06 ni tractament fiscal.
+Alternatives descartades: prioritzar només una referència; mutar durant lookup;
+importar en bloc serveis històrics o certificar tests amb dependències absents.
+L'antic Uc002LedgerAtomicityTest de #657 referenciava un servei absent a les
+dues branques: es retira de la candidata, conservant-lo a la història Git.
+Les proves equivalents del curs usen el servei real CourseEnrollmentFundAllocationService;
+el contracte genèric d'enrollment_allocations continua pendent de reconciliació específica.
+
+**Traçabilitat:** [#657](https://github.com/orgmeriemprismacat-del/verifactu/pull/657),
+[evidència](../../documentacio/04-casos-us/UC-002/2026-10-12-reconciliacio-rebuts-savepoints-pr657.md).
+Baseline main 61168923b4502aa0d4161b5900f497138e479328; #655 merge
+4a0e1db4b320e97880f26c7387fff7ca58b182c9.
+DOCUMENTAT/IMPLEMENTAT en candidata #657; PROVAT/VERIFICAT localment amb
+PHP 8.3.6 i MySQL 8.0.46: bateria dirigida de 129 proves PASS/0 FAIL.
+No és la suite completa del repositori ni CI verda. DESPLEGAT: no.
+Aquest encàrrec no autoritza per si sol fusió ni desplegament.

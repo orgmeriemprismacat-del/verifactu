@@ -81,32 +81,36 @@ final class PaymentRepository
             }
             $matched = $claimedRows[0] ?? null;
 
-            if ($matched === null) {
-                $column = match ($receipt['type']) {
-                    'DS_ORDER' => 'DS_ORDER',
-                    'PROVIDER_REF' => 'PROVIDER_REF',
-                    default => 'REFERENCIA_BANCARIA',
-                };
-                $sql = "SELECT * FROM payment_transaction
-                        WHERE {$column} = ?
-                        ORDER BY ID ASC
-                        LIMIT 2";
-                if ($forUpdate) {
-                    $sql .= ' FOR UPDATE';
-                }
-
-                $stmt = $db->prepare($sql);
-                $stmt->execute([$receipt['value']]);
-                $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-
-                if (count($rows) > 1) {
-                    throw SifException::conflict(
-                        'External receipt matches multiple existing payments'
-                    );
-                }
-
-                $matched = $rows[0] ?? null;
+            $column = match ($receipt['type']) {
+                'DS_ORDER' => 'DS_ORDER',
+                'PROVIDER_REF' => 'PROVIDER_REF',
+                default => 'REFERENCIA_BANCARIA',
+            };
+            $sql = "SELECT * FROM payment_transaction
+                    WHERE {$column} = ?
+                    ORDER BY ID ASC
+                    LIMIT 2";
+            if ($forUpdate) {
+                $sql .= ' FOR UPDATE';
             }
+
+            $stmt = $db->prepare($sql);
+            $stmt->execute([$receipt['value']]);
+            $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
+            if (count($rows) > 1) {
+                throw SifException::conflict(
+                    'External receipt matches multiple existing payments'
+                );
+            }
+
+            $legacy = $rows[0] ?? null;
+            if ($matched !== null && $legacy !== null
+                && (string) $matched['UUID_PAYMENT'] !== (string) $legacy['UUID_PAYMENT']
+            ) {
+                throw SifException::conflict('Receipt claim conflicts with stored payment reference');
+            }
+            $matched ??= $legacy;
 
             if ($matched === null) {
                 continue;
@@ -156,7 +160,7 @@ final class PaymentRepository
             );
         }
 
-        $savepoint = 'sif_verified_receipt_claims';
+        $savepoint = 'sif_verified_receipt_claims_' . bin2hex(random_bytes(8));
         $db->exec('SAVEPOINT ' . $savepoint);
         try {
             $this->claimExternalReceipts($db, $payload, $uuidPayment);
@@ -559,3 +563,4 @@ final class PaymentRepository
         return (new PayloadIdempotencyValidator())->calculateHash($payload);
     }
 }
+

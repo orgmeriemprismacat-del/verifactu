@@ -26,7 +26,7 @@ final class ManualInstallmentPaymentService
             throw SifException::validation('SIF invoice not found for manual installment');
         }
 
-        return $this->registerForInvoice($invoice, $input, $afterPersist);
+        return $this->registerForInvoice($sifDb, $invoice, $input, $afterPersist);
     }
 
     public function registerByNumVisible(\PDO $sifDb, string $numVisible, array $input, ?callable $afterPersist = null): array
@@ -41,10 +41,11 @@ final class ManualInstallmentPaymentService
             throw SifException::validation('SIF invoice not found for manual installment');
         }
 
-        return $this->registerForInvoice($invoice, $input, $afterPersist);
+        return $this->registerForInvoice($sifDb, $invoice, $input, $afterPersist);
     }
 
     private function registerForInvoice(
+        \PDO $sifDb,
         array $invoice,
         array $input,
         ?callable $afterPersist
@@ -53,6 +54,25 @@ final class ManualInstallmentPaymentService
             (string) $invoice['UUID_FACTURA'],
             $input
         );
+
+        // Preserve the exact provider reference of a previously persisted
+        // idempotency key. PaymentService still checks the complete payload
+        // hash and allocations; this only retains the historical identity.
+        $existing=$sifDb->prepare('SELECT PROVIDER_REF FROM payment_transaction WHERE IDEMPOTENCY_KEY=?');
+        $existing->execute([$payload['idempotency_key']]);
+        $stored=$existing->fetch(\PDO::FETCH_ASSOC);
+        if($stored!==false) {
+            if($stored['PROVIDER_REF']===null) {unset($payload['provider_ref']);}
+            else {
+                unset($payload['provider_ref']);
+                $legacy=[];
+                foreach($payload as $key=>$value) {
+                    $legacy[$key]=$value;
+                    if($key==='movement_date') {$legacy['provider_ref']=$stored['PROVIDER_REF'];}
+                }
+                $payload=$legacy;
+            }
+        }
 
         $wrappedAfterPersist = $afterPersist === null
             ? null

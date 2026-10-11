@@ -36,3 +36,14 @@ No fusionar en bloc les branques antigues: poden restaurar criteris obsolets de 
 Cap PR antiga es tanca en aquest tall. #215/#386/#543 mantenen altres deltes funcionals/documentals sense conciliació. #227 i #229 han de verificar-se fitxer per fitxer contra el `main` vigent i #655. Només tancar amb registre per PR: `ORIGEN -> DESTÍ/SHA -> PROVES -> DECISIÓ -> TANCAMENT`.
 
 **No autoritza merge, deploy, migracions, activació checkout ni AEAT PROD.**
+
+## Addenda 2026-10-12 — reconciliació amb main després de #655
+
+L'estat inicial d'aquest document és històric. #655 ja està fusionada a main;
+la candidata #657 s'ha reconciliat amb main 61168923 i la bateria dirigida
+conjunta passa 129 proves, 0 fallades. No és una certificació dels altres
+canals ni de la suite completa. Els dos tests que requerien un servei de
+fons absent s'han reconciliat/retirat segons l'evidència nova.
+Vegeu [contracte, proves i pendents vigents](2026-10-12-reconciliacio-rebuts-savepoints-pr657.md)
+i DEC-IDEMP-2026-10-12-01 al registre canònic de la candidata.
+Cap PR antiga es tanca automàticament; aquesta revisió no desplega ni fusiona.

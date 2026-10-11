@@ -53,3 +53,4 @@ foreach ($tests as $testClass => $file) {
 
 echo "UC-002 receipt units: {$passed} passed, {$failed} failed" . PHP_EOL;
 exit($failed !== 0 || $passed === 0 ? 1 : 0);
+

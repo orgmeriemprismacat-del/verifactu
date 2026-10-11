@@ -33,7 +33,7 @@ final class Uc002LegacyReceiptClaimNoDbTest
         );
 
         Assert::same('payment-original', $result['UUID_PAYMENT']);
-        Assert::same(1, count($db->executed));
+        Assert::same(2, count($db->executed));
         Assert::same(
             ['BANK_REFERENCE|LEGACY-BANK-001', 'BANK_REF|LEGACY-BANK-001'],
             $db->executed[0]['params']
@@ -42,7 +42,7 @@ final class Uc002LegacyReceiptClaimNoDbTest
         Assert::same(0, $db->writeCount());
     }
 
-    public function testLegacyUnclaimedPaymentIsAttributedOnceWithCanonicalKey(): void
+    public function testLegacyUnclaimedPaymentLookupDefersClaimUntilEconomicValidation(): void
     {
         $db = new Uc002ReceiptFakePdo();
         $db->fallbackRows = [[
@@ -57,17 +57,9 @@ final class Uc002LegacyReceiptClaimNoDbTest
         );
 
         Assert::same('payment-unclaimed', $result['UUID_PAYMENT']);
-        Assert::same(3, count($db->executed));
-        Assert::same(1, $db->writeCount());
-        Assert::same(
-            [
-                'BANK_REFERENCE|UNCLAIMED-BANK-001',
-                'BANK_REFERENCE',
-                'UNCLAIMED-BANK-001',
-                'payment-unclaimed',
-            ],
-            $db->executed[2]['params']
-        );
+        Assert::same(2, count($db->executed));
+        Assert::same(0, $db->writeCount());
+        Assert::same(['UNCLAIMED-BANK-001'], $db->executed[1]['params']);
     }
 
     public function testConflictingClaimAliasesAreRejectedBeforeAnyInsert(): void

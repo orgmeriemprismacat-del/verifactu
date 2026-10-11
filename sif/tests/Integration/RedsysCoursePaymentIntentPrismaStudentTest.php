@@ -119,21 +119,18 @@ final class RedsysCoursePaymentIntentPrismaStudentTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
     }
 
-    public function testPrismaStudentFractionalPaymentFailsClosedUntilFiscalModelExists(): void
+    public function testPrismaStudentFractionCreatesFrozenPartialReceiptIntent(): void
     {
-        $db = $this->fixture(true);
-
-        Assert::throws(SifException::class, function () use ($db): void {
-            $this->service()->create($db, $db, [
-                'idpag' => 900,
-                'requested_amount' => '45.00',
-                'terminal' => '1',
-                'ds_order' => '720000000002',
-            ]);
-        }, 409);
-
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        $db=$this->fixture(true);
+        $result=$this->service()->create($db,$db,[
+            'idpag'=>900,'requested_amount'=>'45.00','terminal'=>'1','ds_order'=>'720000000002']);
+        Assert::same('45.00',$result['amount']);
+        Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+        Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        $snapshot=json_decode($db->query('SELECT SNAPSHOT_JSON FROM redsys_payment_intent')->fetchColumn(),true);
+        Assert::same('45.00',$snapshot['payment']['amount']);
+        Assert::same('90.00',$snapshot['payment']['contract_total']);
+        Assert::same('ALUMNE_PRISMA',$snapshot['discount']['origin']);
     }
 
     public function testPrismaStudentCheckoutRejectsMissingHistoricalDiscountPrice(): void

@@ -6,7 +6,7 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\LegacyCourseSnapshotRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
 
-final class RedsysCourseInvoiceService implements RedsysIntentHandler
+final class RedsysCourseInvoiceService implements RedsysCourseReceiptIssuer
 {
     public function __construct(
         private RedsysNotificationRepository $notifications,
@@ -30,11 +30,63 @@ final class RedsysCourseInvoiceService implements RedsysIntentHandler
 
     public function issueFromIntentSnapshot(\PDO $sifDb, string $dsOrder, array $snapshot): array
     {
-        $basePayload = $this->legacyPayloads->build($snapshot);
+        return $this->issueCourseReceipt($sifDb, $dsOrder, $snapshot,
+            (string) $snapshot['payment']['amount'], [], null);
+    }
+
+    public function resumeReceiptSettlement(\PDO $db,string $dsOrder,array $snapshot,array $result): array
+    {
+        return $this->afterCommittedCourseInvoice($db,$dsOrder,$snapshot,$result);
+    }
+
+    public function issueReceiptSettlement(
+        \PDO $db, string $dsOrder, array $snapshot, string $newInvoiceAmount,
+        array $existingInvoiceAllocations, callable $beforeCommit
+    ): array {
+        return $this->issueCourseReceipt($db, $dsOrder, $snapshot,
+            $newInvoiceAmount, $existingInvoiceAllocations, $beforeCommit);
+    }
+
+    private function issueCourseReceipt(
+        \PDO $sifDb, string $dsOrder, array $snapshot, string $newInvoiceAmount,
+        array $existingInvoiceAllocations, ?callable $beforeCommit
+    ): array {
+        $invoiceSnapshot = $snapshot;
+        $invoiceSnapshot['payment']['amount'] = $newInvoiceAmount;
+        // Discounts follow cumulative fiscal coverage, not money already
+        // collected: a mixed receipt invoices only the uncovered remainder.
+        $invoiceSnapshot['payment']['paid_before'] = $snapshot['payment']['covered_before']
+            ?? $snapshot['payment']['paid_before'] ?? '0.00';
+        $basePayload = $this->legacyPayloads->build($invoiceSnapshot);
+        // For a receipt preceding a full invoice, the F1 document records
+        // precisely the advance received, not the entire contract value.
+        if (($snapshot['payment']['fiscal_treatment'] ?? '') === 'ADVANCE') {
+            $basePayload['lines'][0]['detail'] = trim(
+                (string) ($basePayload['lines'][0]['detail'] ?? '') . ' - Factura de bestreta'
+            );
+        }
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
 
-        $invoice = $this->invoices->issueInvoice($payload);
+        // An uncovered fraction with a frozen commercial course contract
+        // MUST use UC-023's atomic issuance + confirmed charge + immutable
+        // course coverage ledger. issueInvoice() retains the legacy guard
+        // against issuing a second fiscal invoice for the same operation.
+        $contract = $snapshot['payment']['contract_total'] ?? null;
+        $receipt = $snapshot['payment']['amount'] ?? null;
+        $isFraction = $existingInvoiceAllocations !== [] || ($contract !== null
+            && $this->exactCents($newInvoiceAmount) < $this->exactCents($contract));
+        if ($isFraction) {
+            if (!method_exists($this->invoices, 'issueCourseInstallmentInvoice')) {
+                throw SifException::conflict(
+                    'Partial course fiscal issuer is not integrated; merge and verify UC-023 first'
+                );
+            }
+            $invoice = $this->invoices->issueCourseInstallmentInvoice($payload, $beforeCommit, $existingInvoiceAllocations);
+        } else {
+            $invoice = $this->invoices->issueInvoice($payload, $beforeCommit);
+        }
 
+        if ($beforeCommit !== null) { $invoice['fund_allocations'] = ['atomic_settlement'=>true]; }
         return $this->afterCommittedCourseInvoice($sifDb, $dsOrder, $snapshot, $invoice);
     }
 
@@ -80,7 +132,7 @@ final class RedsysCourseInvoiceService implements RedsysIntentHandler
         array $snapshot,
         array $invoiceResult
     ): array {
-        if ($this->fundAllocations !== null) {
+        if ($this->fundAllocations !== null && !isset($invoiceResult['fund_allocations'])) {
             $invoiceResult['fund_allocations'] = $this->fundAllocations->allocate(
                 $sifDb,
                 $dsOrder,
@@ -164,6 +216,16 @@ final class RedsysCourseInvoiceService implements RedsysIntentHandler
         return $idpag;
     }
 
+    private function exactCents(mixed $raw): int
+    {
+        if (!is_string($raw)
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $raw) !== 1) {
+            throw SifException::validation('Invalid exact course contract/receipt amount');
+        }
+        [$euros, $fraction] = array_pad(explode('.', $raw, 2), 2, '');
+        return (int) $euros * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
+    }
+
     private function amount(array $notification): string
     {
         if (!array_key_exists('IMPORT', $notification)) {
@@ -183,3 +245,4 @@ final class RedsysCourseInvoiceService implements RedsysIntentHandler
             . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
+

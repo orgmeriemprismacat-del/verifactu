@@ -31,7 +31,7 @@ final class PaymentExternalReceiptLookupTest
             true
         );
         Assert::same('payment-old', $row['UUID_PAYMENT']);
-        Assert::same(1, count($db->queries));
+        Assert::same(2, count($db->queries));
         Assert::same(
             ['BANK_REFERENCE|LEGACY-2026-01', 'BANK_REF|LEGACY-2026-01'],
             $db->queries[0]['params']
@@ -104,6 +104,26 @@ final class PaymentExternalReceiptLookupTest
         Assert::same(0, $db->mutationCount());
     }
 
+    public function testClaimCannotHideAnotherPaymentWithSameStoredReference(): void
+    {
+        $db = new Uc002ReceiptLookupFakePdo();
+        $db->claimedRows = [['UUID_PAYMENT' => 'payment-one', 'PROVIDER_REF' => 'PSP-01']];
+        $db->fallbackRows = [['UUID_PAYMENT' => 'payment-two', 'PROVIDER_REF' => 'PSP-01']];
+        Assert::throws(SifException::class,
+            fn () => $this->repository()->findByExternalReceipt($db, ['provider_ref' => 'PSP-01'], true), 409);
+        Assert::same(0, $db->mutationCount());
+    }
+
+    public function testClaimCannotHideDuplicateHistoricalReferences(): void
+    {
+        $db = new Uc002ReceiptLookupFakePdo();
+        $db->claimedRows = [['UUID_PAYMENT' => 'payment-one']];
+        $db->fallbackRows = [['UUID_PAYMENT' => 'payment-one'], ['UUID_PAYMENT' => 'payment-two']];
+        Assert::throws(SifException::class,
+            fn () => $this->repository()->findByExternalReceipt($db, ['reference' => 'BANK-01'], true), 409);
+        Assert::same(0, $db->mutationCount());
+    }
+
     private function repository(): PaymentRepository
     {
         return new PaymentRepository(
@@ -166,3 +186,4 @@ final class Uc002ReceiptLookupFakeStatement extends \PDOStatement
         return [];
     }
 }
+

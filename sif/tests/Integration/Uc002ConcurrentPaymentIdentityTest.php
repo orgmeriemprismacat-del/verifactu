@@ -7,7 +7,7 @@ namespace Prisma\Sif\Tests\Integration;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
-use Prisma\Sif\Service\PaymentEnrollmentFundAllocationService;
+use Prisma\Sif\Service\CourseEnrollmentFundAllocationService;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\Fixtures;
 use Prisma\Sif\Tests\Support\TestDatabase;
@@ -28,7 +28,12 @@ final class Uc002ConcurrentPaymentIdentityTest
         $this->assertContendedRetry(true);
     }
 
-    private function assertContendedRetry(bool $newKey): void
+    public function testConcurrentAllReferencesWithDistinctKeysCannotCreateTwoCharges(): void
+    {
+        $this->assertContendedRetry(true, true);
+    }
+
+    private function assertContendedRetry(bool $newKey, bool $multipleReferences = false): void
     {
         $firstDb = TestDatabase::fresh();
         $invoice = IssueInvoiceTest::serviceFor($firstDb)->issueInvoice(
@@ -41,6 +46,10 @@ final class Uc002ConcurrentPaymentIdentityTest
         $invoiceId = (string) $invoice['uuid_factura'];
         $reference = $newKey ? 'UC002-CONCURRENT-RECEIPT' : 'UC002-CONCURRENT-KEY';
         $payload = $this->payload($invoiceId, $reference);
+        if ($multipleReferences) {
+            $payload['ds_order'] = '657000000002';
+            $payload['provider_ref'] = 'UC002-CONCURRENT-PSP';
+        }
         $contender = $payload;
         if ($newKey) {
             $contender['idempotency_key'] = 'UC002|CONCURRENT|ALTERNATIVE-KEY';
@@ -77,7 +86,7 @@ final class Uc002ConcurrentPaymentIdentityTest
             Assert::same(true, $retried['idempotency_reused']);
             Assert::same(1, (int) $secondDb->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
             Assert::same(1, (int) $secondDb->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
-            Assert::same(1, (int) $secondDb->query('SELECT COUNT(*) FROM payment_external_receipt_claim')->fetchColumn());
+            Assert::same($multipleReferences ? 3 : 1, (int) $secondDb->query('SELECT COUNT(*) FROM payment_external_receipt_claim')->fetchColumn());
             Assert::same(1, (int) $secondDb->query(
                 "SELECT COUNT(*) FROM enrollment_fund_movement WHERE MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'"
             )->fetchColumn());
@@ -108,15 +117,16 @@ final class Uc002ConcurrentPaymentIdentityTest
 
     private function registerInTransaction(\PDO $db, array $payload): array
     {
-        $funds = new PaymentEnrollmentFundAllocationService(
+        $funds = new CourseEnrollmentFundAllocationService(
             new EnrollmentFundMovementRepository(new UuidGenerator())
         );
-        $funds->assertAttributionContract($payload, $db);
         return RegisterPaymentTest::paymentServiceFor($db)->registerPaymentInTransaction(
             $db,
             $payload,
             static function (\PDO $txDb, array $savedPayload, array $result) use ($funds): void {
-                $funds->allocate($txDb, $savedPayload, $result);
+                $funds->allocate($txDb, (string) $savedPayload['reference'],
+                    ['inscription'=>['ID'=>10], 'payment'=>['amount'=>$savedPayload['amount']]],
+                    $result + ['uuid_factura'=>$savedPayload['allocations'][0]['uuid_factura']]);
             }
         );
     }
@@ -146,3 +156,4 @@ final class Uc002ConcurrentPaymentIdentityTest
         ];
     }
 }
+

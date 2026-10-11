@@ -344,3 +344,4 @@ final class Uc002VerifiedReceiptAliasAtomicityTest
     }
 
 }
+

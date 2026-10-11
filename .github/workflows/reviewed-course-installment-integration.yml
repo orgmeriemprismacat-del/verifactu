@@ -1,0 +1,75 @@
+name: Reviewed course installment integration
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/**'
+      - 'sif/scripts/process-redsys-callback-queue.php'
+      - 'sif/tests/**'
+      - 'sif/database/**'
+      - '.github/workflows/reviewed-course-installment-integration.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pure-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql
+          coverage: none
+      - name: Syntax of changed PHP files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          base_ref="${BASE_SHA:-HEAD^}"
+          git diff --name-only --diff-filter=ACM "$base_ref" HEAD -- '*.php' | while IFS= read -r file; do
+            php -l "$file" || exit 1
+          done
+      - run: php sif/tests/run-reviewed-course-commercial-scope-pure.php
+      - run: php sif/tests/run-confirmed-receipt-fiscal-routing-pure.php
+      - run: php sif/tests/run-uc023-invoice-coverage-pure.php
+      - run: php sif/tests/run-uc023-invoice-per-installment-pure.php
+      - run: php sif/tests/run-uc023-discount-installments-pure.php
+      - run: php sif/tests/run-uc023-discount-usoc-model-pure.php
+      - run: php sif/tests/run-uc023-installment-fiscal-contract-pure.php
+
+  mysql-receipts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: test-only-password
+          MYSQL_DATABASE: sif_test_655
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -ptest-only-password"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      SIF_ENV: test
+      SIF_DB_DSN: mysql:host=127.0.0.1;port=3306;dbname=sif_test_655;charset=utf8mb4
+      SIF_DB_USER: root
+      SIF_DB_PASSWORD: test-only-password
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, dom, xml, xmlwriter, xmlreader, simplexml
+          coverage: none
+      - run: php sif/tests/run-reviewed-course-receipts-mysql.php
+      - run: php sif/tests/run-reviewed-course-receipts-regression-mysql.php
