@@ -107,6 +107,25 @@ HAVING COUNT(*)>1
 ORDER BY inscriptions_in_group DESC
 LIMIT 20;
 
+-- Potentially reused group numbers across academic years or entities:
+-- audit these results before making a group-only bridge live. A repeated
+-- grouping across courses is not itself an error, but ambiguity is risky.
+SELECT FACTURA_RELACIONADA,
+       COUNT(*) AS inscriptions,
+       COUNT(DISTINCT `ANY`) AS distinct_academic_years,
+       COUNT(DISTINCT ENTITAT) AS distinct_entities
+FROM inscripcions
+WHERE FACTURA_RELACIONADA IS NOT NULL
+GROUP BY FACTURA_RELACIONADA
+HAVING COUNT(DISTINCT `ANY`) > 1
+    OR COUNT(DISTINCT ENTITAT) > 1
+ORDER BY inscriptions DESC
+LIMIT 100;
+
+SELECT COUNT(*) AS zero_invoice_groups_in_inscriptions
+FROM inscripcions
+WHERE FACTURA_RELACIONADA=0;
+
 -- Indexes that support the SIF outbox and UUID links.
 SELECT TABLE_NAME,INDEX_NAME,NON_UNIQUE,
  GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX SEPARATOR ',') AS indexed_columns
