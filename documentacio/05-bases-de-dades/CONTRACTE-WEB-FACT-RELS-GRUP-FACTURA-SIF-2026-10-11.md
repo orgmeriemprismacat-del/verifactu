@@ -44,12 +44,11 @@ La consulta dels **documents vinculats al grup 4500** retorna UUID-A i UUID-B, t
 | `SIF_UUID_FACTURA` (NOT NULL) | UUID d'una **factura ja emesa** i confirmada pel SIF |
 | `TIPUS_DOCUMENT` | `INVOICE` o `RECTIFICATIVA` (família del document, independent del signe econòmic) |
 | `FORMA_PAGAMENT` (NULL) | Informació opcional de forma prevista quan es va emetre; **no és la font de veritat del pagament real** |
-| `SYNC_STATE` | `PENDING`, `VERIFIED`, `REVIEW_REQUIRED`, `SUPERSEDED` — **estat del vincle WEB/SIF**, no de la factura |
+| `SYNC_STATE` | `PENDING`, `VERIFIED`, `REVIEW_REQUIRED` — **estat del vincle WEB/SIF**, no de la factura |
 | `IDEMPOTENCY_KEY` | Deduplicació de la creació/sincronització de la relació |
-| `SUPERSEDES_ID`, `CORRECTION_REASON`, `ACTOR_ID` | Historial de reparacions, motivació i responsable |
 | `CREATED_AT`, `UPDATED_AT` | Evidència cronològica |
 
-**No guardar** `SOURCE_ID`, `SOURCE_TYPE`, `SIF_RELATION_ID`, `IDPAG`, `DS_ORDER`, imports, signatura d'import, detall de línia, `MODE_RECTIFICACIO`, estats fiscals/AEAT ni estats de cobrament dins el pont. Serien dades d'una matrícula individual, del pagament o de la factura fiscal, **no de la relació grup-document**. Consulteu-les via SIF, que manté les taules canòniques.
+**No guardar** `SOURCE_ID`, `SOURCE_TYPE`, `SIF_RELATION_ID`, `IDPAG`, `DS_ORDER`, imports, signatura d'import, detall de línia, `MODE_RECTIFICACIO`, estats fiscals/AEAT, estats de cobrament, `SUPERSEDES_ID`, `CORRECTION_REASON` ni `ACTOR_ID` dins el pont. Serien dades d'una matrícula individual, del pagament o de la factura fiscal, **no de la relació grup-document**. Consulteu-les via SIF, que manté les taules canòniques.
 
 `TIPUS_DOCUMENT` és una pista de presentació del document retornat pel SIF, no una manera d'aplicar rectificacions o calcular saldo. `FORMA_PAGAMENT` es pot deixar `NULL`; els cobraments fraccionats, mixtos o devolucions no es poden representar fidelment en un sol varchar.
 
@@ -60,7 +59,7 @@ La consulta dels **documents vinculats al grup 4500** retorna UUID-A i UUID-B, t
 3. SIF registra el document, les línies i les relacions exactes d'origen al seu `fact_rels`. El pont WEB no reemplaça aquests enllaços.
 4. WEB escriu una fila `(FACTURA_RELACIONADA, SIF_UUID_FACTURA, TIPUS_DOCUMENT, ...)` amb `IDEMPOTENCY_KEY`. Si el SIF és correcte però el write WEB falla, la cua/reconciliació ha de poder refer l'enllaç sense emetre una segona factura.
 5. La projecció passa a `VERIFIED` **només després** de verificar per API que el document pertany al grup/operació autoritzat. En discrepàncies: `REVIEW_REQUIRED`, sense UPDATE silenciós d'una factura emesa.
-6. Correccions de grup: conservar l'original, crear relació de substitució auditada i conciliar amb el SIF, sense alterar el document fiscal ni reassignar inscripcions només canviant aquesta taula.
+6. Correccions de grup: **no** editar UUID o grup silenciosament ni eliminar el vincle antic. Abans d'activar correccions manuals, implementar un historial immutable separat amb valor anterior/nou, actor, motiu, data i resultat de verificació SIF; fins llavors, marcar `REVIEW_REQUIRED` i aturar la reparació. Una rectificativa fiscal es gestiona exclusivament al SIF.
 
 **Atenció UC-004:** `InvoiceBeforePaymentServerPayloadAssembler` actual genera `source_id` per inscripció però **no genera ni propaga un `FACTURA_RELACIONADA`**. El SIF encara pot vincular matrícula→factura correctament. Si WEB necessita aquest nou pont per una factura manual/abans de pagament, falta un generador/projecció de número d'agrupació validat. No assignar-ne un d'inventat retroactivament.
 
@@ -70,10 +69,16 @@ La consulta dels **documents vinculats al grup 4500** retorna UUID-A i UUID-B, t
 - **Grup absent:** sense `FACTURA_RELACIONADA` no hi ha unió automàtica per aquest pont; recórrer a la relació per inscripció del SIF fins que el número de grup existeixi.
 - **Reutilització de números:** abans de migrar, verificar si `FACTURA_RELACIONADA` és únic en el seu àmbit de negoci entre anys/entitats. L'antiga `facts_rels` tenia `ANY` i `ENTITAT`: cal determinar si es podria confondre un mateix número de grup reutilitzat. Si és així, cal incorporar l'àmbit al contracte **abans de desplegar**.
 - **Imports i devolucions:** no guarden a WEB. Per dades fiscals: `sif.factura`, `factura_linia`, `factura_rectificacio`; per cobraments i devolucions: `payment_transaction`, `payment_allocation` i resta del llibre de fons. Una rectificativa no és necessàriament negativa, i una rectificativa fiscal **no implica una devolució de diners**.
-- **Duplicats:** la `IDEMPOTENCY_KEY` és única a la taula. L'aplicació també ha de detectar reintents amb payload diferent i duplicats operatius `(FACTURA_RELACIONADA, SIF_UUID_FACTURA)`. No establir encara UNIQUE d'aquest parell si la reparació crea versions històriques; definir una política de fila activa/supersedida.
+- **Duplicats:** la `IDEMPOTENCY_KEY` és única a la taula. L'aplicació també ha de detectar reintents amb payload diferent i duplicats operatius `(FACTURA_RELACIONADA, SIF_UUID_FACTURA)`. No establir encara UNIQUE d'aquest parell fins a definir el tractament de dades prèvies i el mecanisme auditat de reconciliació; les correccions no disposen de `SUPERSEDES_ID` ni de l'estat `SUPERSEDED`.
 - **No desplegar:** els SQL DEV/PRE candidats són estructurals. No tenim aquí evidència d'execució MySQL, backfill de grups, API de sincronització ni proves E2E. La PR es manté DRAFT.
 
-## 5. Enllaços als SQLs
+## 5. Migració històrica NO VERI*FACTU — PENDENT
+
+La càrrega d'històric **no forma part d'aquesta PR**. La nova `web.fact_rels` és una projecció inicialment buida; la font històrica efectiva s'ha d'inventariar a `gestio.factures`, `gestio.facts_rels` i `inscripcions.FACTURA_RELACIONADA`. Abans de poblar el pont WEB, resoldre les correspondències amb registres històrics del SIF sense reemetre factures, generar registres VERI*FACTU ni enviar-les a l'AEAT per aquesta migració. Cal un **marcador explícit d'origen històric `LEGACY_NO_VERIFACTU` al model de destí que es dissenyi**, sense assumir que avui existeix com a camp de la BD.
+
+Vegeu [pla pendent de migració històrica NO VERI*FACTU](PENDENT-MIGRACIO-FACTURES-HISTORIQUES-NO-VERIFACTU-2026-10-11.md). L'elecció de taules i el mecanisme d'accés/consulta resten pendents de revisió tècnica i fiscal.
+
+## 6. Enllaços als SQLs
 
 - `web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql` — esquema WEB DEV 66 taules.
 - `web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql` — WEB PRE mateix contracte.
