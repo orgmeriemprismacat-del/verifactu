@@ -110,16 +110,22 @@ final class ManualRefundPayloadBuilder
 
     private function amount(mixed $value): string
     {
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid refund amount');
+        // The refund amount is persisted, allocated and consumed from a fund
+        // lot. Never silently round a third decimal or accept float/scientific
+        // JSON amounts. Use the precise DECIMAL(12,2) wire contract.
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation('Refund amount must be an exact decimal string or integer');
         }
-
-        $amount = (float) $value;
-        if ($amount <= 0.0) {
-            throw SifException::validation('Invalid refund amount');
+        $literal = trim((string) $value);
+        if (preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $literal) !== 1) {
+            throw SifException::validation('Refund amount exceeds exact DECIMAL(12,2) precision');
         }
-
-        return number_format($amount, 2, '.', '');
+        [$whole, $fraction] = array_pad(explode('.', $literal, 2), 2, '');
+        $amount = $whole . '.' . str_pad($fraction, 2, '0');
+        if ($amount === '0.00') {
+            throw SifException::validation('Refund amount must be positive');
+        }
+        return $amount;
     }
 
     private function requiredString(array $data, array $keys, string $label): string
