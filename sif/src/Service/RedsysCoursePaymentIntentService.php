@@ -18,6 +18,7 @@ final class RedsysCoursePaymentIntentService
     private CommercialOperationRepository $commercialOperations;
     private RedsysPaymentIntentRepository $intentRecords;
     private RedsysNotificationRepository $notifications;
+    private RedsysCourseSifBalanceGuard $sifBalance;
 
     public function __construct(
         private LegacyCourseSnapshotRepository $legacySnapshots,
@@ -31,7 +32,8 @@ final class RedsysCoursePaymentIntentService
         ?LegacyUsocPriceSnapshotResolver $usocPrices = null,
         ?LegacyUsocInvoicePayloadBuilder $usocPayloads = null,
         ?UsocCommercialStager $usocCommercialStager = null,
-        ?CommercialOperationRepository $commercialOperations = null
+        ?CommercialOperationRepository $commercialOperations = null,
+        ?RedsysCourseSifBalanceGuard $sifBalance = null
     ) {
         $this->commercialStager = $commercialStager
             ?? new CoursePaymentCommercialStager(new UuidGenerator());
@@ -42,6 +44,7 @@ final class RedsysCoursePaymentIntentService
         $this->usocCommercialStager = $usocCommercialStager;
         $this->commercialOperations = $commercialOperations
             ?? new CommercialOperationRepository();
+        $this->sifBalance = $sifBalance ?? new RedsysCourseSifBalanceGuard();
     }
 
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
@@ -142,6 +145,17 @@ final class RedsysCoursePaymentIntentService
         }
 
         try {
+            $balance = $this->sifBalance->reconcile(
+                $sifDb,
+                $this->positiveInt($inscription['ID'] ?? null, 'inscription.ID'),
+                $idpag,
+                $paidCents,
+                $totalCents
+            );
+            if ($requestedCents > $balance['pending_cents']) {
+                throw SifException::conflict('Course installment exceeds the reconciled SIF pending balance.');
+            }
+
             $staged = $this->commercialStager->stage(
                 $sifDb,
                 $context,
@@ -193,6 +207,9 @@ final class RedsysCoursePaymentIntentService
                 'paid_before' => $paid,
                 'contract_total' => $total,
                 'fractional' => $fractional,
+                'sif_confirmed_before' => $balance['sif_confirmed_before'],
+                'opening_legacy_paid' => $balance['opening_legacy_paid'],
+                'historical_opening_unmigrated' => $balance['historical_opening_unmigrated'],
             ];
             $snapshot['operation'] = [
                 'uuid' => $staged['uuid_operation'],
