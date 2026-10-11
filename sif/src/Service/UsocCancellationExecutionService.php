@@ -816,18 +816,40 @@ final class UsocCancellationExecutionService
 
     private function money(mixed $value): string
     {
-        if (!is_numeric($value) || (float) $value < 0) {
-            throw SifException::validation('Invalid USOC monetary value');
-        }
-        return number_format((float) $value, 2, '.', '');
+        return $this->exactMoney($value, false);
     }
 
     private function signedMoney(mixed $value): string
     {
-        if (!is_numeric($value) || abs((float) $value) < 0.005) {
-            throw SifException::validation('Invalid USOC signed monetary value');
+        return $this->exactMoney($value, true);
+    }
+
+    /**
+     * Exact decimal(12,2) amounts. Never round a caller-supplied fiscal delta
+     * or a bank refund: "10.005" and "1e2" must fail, not be reinterpreted.
+     */
+    private function exactMoney(mixed $value, bool $signed): string
+    {
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation('USOC amount must be an exact decimal string or integer');
         }
-        return number_format((float) $value, 2, '.', '');
+        $literal = trim((string) $value);
+        $pattern = $signed
+            ? '/^-?(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D'
+            : '/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D';
+        if (preg_match($pattern, $literal) !== 1) {
+            throw SifException::validation('Invalid exact USOC amount (max 10 integer and 2 decimal digits)');
+        }
+
+        $isNegative = str_starts_with($literal, '-');
+        $unsigned = $isNegative ? substr($literal, 1) : $literal;
+        [$whole, $fraction] = array_pad(explode('.', $unsigned, 2), 2, '');
+        $normalized = $whole . '.' . str_pad($fraction, 2, '0');
+        if ($signed && $normalized === '0.00') {
+            throw SifException::validation('USOC rectification delta must be nonzero');
+        }
+
+        return ($isNegative ? '-' : '') . $normalized;
     }
 
     private function cents(string $value): int
