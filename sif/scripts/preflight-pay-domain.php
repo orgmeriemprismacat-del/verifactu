@@ -178,6 +178,6 @@ echo json_encode([
     'unexpected_runtime_files' => $unexpectedRuntimeFiles,
     'literal_php_include_audit' => $includeReport,
     'external_js_audit' => $assetReport,
-    'pending' => ['DNS/TLS/Apache', 'browser E2E', 'Redsys sandbox delivery', 'legacy order drain and reconciliation'],
+    'pending' => ['DNS/TLS/Apache', 'browser E2E', 'Redsys sandbox delivery', 'third-party JS token exposure review', 'legacy order drain and reconciliation'],
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
 exit($ok ? 0 : 1);
