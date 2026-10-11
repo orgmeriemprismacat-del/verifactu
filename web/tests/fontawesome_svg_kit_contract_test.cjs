@@ -17,6 +17,8 @@ for (const page of pages) {
   assert.equal(allKits.length, 1, page + ': un sol Kit');
   assert.ok(code.includes('<script defer src="' + kitUrl + '" crossorigin="anonymous"></script>'),
     page + ': Kit Free SVG+JS amb defer');
+  assert.ok(!code.includes('?ver=pay-2'), page + ': JS amb cache antiga');
+  assert.match(code, /\/js1619773569\/mostrar[A-Za-z0-9.]+\.js\?ver=pay-3/, page + ': bundle amb cache invalidada');
   assert.equal((code.match(/jquery\/3\.5\.1\/jquery\.min\.js/g) || []).length, 1,
     page + ': conservar jQuery legacy');
   assert.equal((code.match(/bootstrap\/4\.5\.0\/js\/bootstrap\.min\.js/g) || []).length, 1,

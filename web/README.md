@@ -26,7 +26,7 @@ introduït en aquesta tasca; no prové d'una biblioteca ni del sistema anterior.
 `PrismaPay.url()` construeix URLs de PAY i `PrismaPay.webUrl()` les de la WEB
 del mateix entorn. El PHP equivalent és `inc/PrismaPayUrls.php`, que llegeix
 `SIF_ENV` també per als correus i els recursos HTML. Els dos s'han d'incloure
-abans dels consumidors. Els bundles modificats usen `?ver=pay-2` i el helper `?ver=2`.
+abans dels consumidors. Els bundles modificats usen `?ver=pay-3` i el helper `?ver=2`.
 
 S'han actualitzat les peticions dels formularis, recursos, capçalera, peu, enllaços
 i retorns presents en aquesta carpeta. Els AJAX transaccionals continuen dins
@@ -77,3 +77,9 @@ transferència i CSP/tercers. Scripts externs en PAY poden veure tokens de la UR
 revisar explícitament exposició de tokens i autorització abans del desplegament.
 No activar PAY ni considerar el checkout apte per producció amb aquest canvi.
 Prova estàtica: `node web/tests/fontawesome_svg_kit_contract_test.cjs`.
+
+**Invalidació de caché (Font Awesome):** els bundles `mostrar*` modificats
+s'han de servir amb `?ver=pay-3` (en totes les 25 pàgines canòniques).
+Els clients encara amb la versió `pay-2` podrien servir JavaScript cachejat
+que injecti el full de fonts històric. Publicar les noves pàgines i els
+bundles simultàniament, sense barrejar releases ni entorns.

@@ -51,7 +51,7 @@ for (const file of fs.readdirSync(root).filter(f => /^pagina.*\.php$/.test(f) &&
     assert.ok(page.indexOf('prisma-pay.js') > 0, file);
     for (const script of initiating.filter(f => page.includes('/' + f))) {
         assert.ok(page.indexOf('prisma-pay.js') < page.indexOf('/' + script), file + ': helper must load first');
-        assert.ok(page.includes(script + '?ver=pay-2'), file + ': stale bundle must not be reused');
+        assert.ok(page.includes(script + '?ver=pay-3'), file + ': stale bundle must not be reused');
     }
 }
 const pack = read('js1619773569/mostrarInscripcioPack.min.js');
@@ -64,7 +64,7 @@ for (const file of ['mostrarRespostaOkPagamentAutomatic.min.js', 'mostrarRespost
     assert.match(source, /url:\s*window\.location\.origin\s*\+\s*["']\/ajax\//, file);
 }
 for (const file of ['respostaOkPagamentAutomatic.php', 'respostaKoPagamentAutomatic.php', 'respostaOkPagamentRegal.php', 'respostaKoPagamentRegal.php']) {
-    assert.match(read(file), /src="\/js1619773569\/mostrarResposta[^"?]+\?ver=pay-2"/, file);
+    assert.match(read(file), /src="\/js1619773569\/mostrarResposta[^"?]+\?ver=pay-3"/, file);
 }
 
 // Execute real initiating bundles with a DOM/AJAX double; no network or user data.
