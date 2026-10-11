@@ -71,6 +71,18 @@ $test('late second receipt gets new invoice only for uninvoiced amount', static 
     $eq('ISSUE_INSTALLMENT_INVOICE', $result['fiscal_action']);
     $eq('40.00', $result['invoice_amount']);
 });
+$test('course completion never triggers invoice for private exempt unpaid debt by itself', static function () use ($policy, $eq): void {
+    $result = $policy->unpaidObligation('90.00', '50.00', false);
+    $eq('KEEP_UNINVOICED_DEBT', $result['fiscal_action']);
+    $eq('40.00', $result['debt_pending']);
+    $eq(false, $result['issue_new_invoice']);
+});
+$test('early billing requirement is escalated independently of the payment plan', static function () use ($policy, $eq): void {
+    $result = $policy->unpaidObligation('90.00', '0.00', true);
+    $eq('REQUIRES_EARLY_INVOICE_REVIEW', $result['fiscal_action']);
+    $eq('90.00', $result['debt_pending']);
+    $eq(false, $result['issue_new_invoice']);
+});
 $test('no duplicate when full invoice and prior advance both exist', static function () use ($policy, $reject): void {
     $reject(static fn () => $policy->plan('90.00', '50.00', '50.00', '40.00', 100, 'REDSYS|ORDER:5678', false, 'invoice-full-1', '90.00'));
 });
