@@ -1,0 +1,67 @@
+{
+  "baseline_main": "61168923b4502aa0d4161b5900f497138e479328",
+  "original_pr657_head": "5cf3ca20cfdbea745531227a7419434098c46333",
+  "decision": "DEC-IDEMP-2026-10-12-01",
+  "environment": {
+    "php": "8.3.6",
+    "mysql": "8.0.46",
+    "sif_env": "test",
+    "database": "sif_test_receipts",
+    "host": "localhost",
+    "external_requests": false
+  },
+  "verification": {
+    "focused_suite": {
+      "runner": "sif/tests/run-uc002-reconciled-receipts-mysql.php",
+      "passed": 129,
+      "failed": 0
+    },
+    "receipt_units": {
+      "passed": 29,
+      "failed": 0,
+      "overlaps_focused_suite": true
+    },
+    "reviewed_course_receipts": {
+      "passed": 16,
+      "failed": 0,
+      "overlaps_focused_suite": true
+    },
+    "lint_files": 13,
+    "full_repository_suite_executed": false,
+    "ci_green": false,
+    "deployed": false
+  },
+  "sha256": {
+    "sif/src/Repository/PaymentRepository.php": "b9f55a81014a1dc2d52269154531d7acf2b5e291a66e33ef23d10081f8eb90aa",
+    "sif/src/Service/PaymentService.php": "34377de4d7768fc6d9cc86ac7caf80bcbf7802bed3475a6bc1314cc81f529552",
+    "sif/tests/Integration/Uc002ConcurrentPaymentIdentityTest.php": "7109c3d2071bfd68bc515f3f6425b73b0e14abb11f09c526023f89dee1ab135e",
+    "sif/tests/Integration/Uc002NestedPaymentSavepointTest.php": "66096636c8f1b389a3cbb71eb4cc62d8df177afd227b2d2fae0c02c0b87752dc",
+    "sif/tests/Integration/Uc002VerifiedReceiptAliasAtomicityTest.php": "67d2f71eded1f61669389212851689dd369b8b64977b01ea40af642ed1d71ef6",
+    "sif/tests/Unit/PaymentExternalReceiptClaimTransactionTest.php": "198e397edadaa2dc2ec20128715e15e5eec134107ac371c453fb450331dcc31a",
+    "sif/tests/Unit/PaymentExternalReceiptLookupTest.php": "f3a15506c0149991ebbea7bbdbef6a05fd36f11ee2242d13f66188ae656bc809",
+    "sif/tests/Unit/PaymentReceiptIdentityTest.php": "60faea2a262a2dff8c7a1759bec04c6d52c0755c53beb9bed280df20f9442274",
+    "sif/tests/run-uc002-receipt-unit.php": "739be410719e17674e316b2626a0469aede166fe598bba6bb0292abfa50cbe42",
+    "sif/tests/Integration/ReviewedCourseReceiptSettlementTest.php": "816f9b740cf4c5e5d9d553e963abdd39493142b9df351c1e109ef1be6c7638ac",
+    "sif/tests/Integration/Uc002ReconciledReceiptSavepointTest.php": "6b4a30422afa8fd555f85375b585660f45bfe56024900cc09c126529c6feebb8",
+    "sif/tests/Unit/Uc002LegacyReceiptClaimNoDbTest.php": "0275a9b266a90508154d91af86d543b724a73b758823087421c22b752802ddac",
+    "sif/tests/run-uc002-reconciled-receipts-mysql.php": "9ab3f9ccff2f485389dcd4319a79db6f649fc2e7d6eedf2d885f357cbddabf78"
+  },
+  "merge_revalidation": {
+    "baseline_main": "3d72b711d55ee86d2cc6b12420b1fe4305487bd7",
+    "preserved_pr": 660,
+    "receipt_suite": {
+      "passed": 129,
+      "failed": 0
+    },
+    "callback_suite": {
+      "runner": "sif/tests/run-redsys-callback-review-tests.php",
+      "passed": 65,
+      "failed": 0
+    },
+    "receipt_source_hashes_unchanged": true,
+    "authorization": "Meriem: fusiona amb el main",
+    "ci_jobs_observed": 11,
+    "ci_jobs_with_no_runner_or_steps": 11,
+    "deployed": false
+  }
+}

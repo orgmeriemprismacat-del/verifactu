@@ -1441,3 +1441,50 @@ Motiu: conservar diners potencialment cobrats sense fiscalitzar un context caduc
 DOCUMENTAT/IMPLEMENTAT en branca; proves afegides, execució PHP/MySQL NO EXECUTADA en aquest entorn. DESPLEGAT: no. Conciliació i bloqueig global de nous checkouts pendents separats; no es dedueixen del receptor.
 
 **Actualització de lliurament (12/10/2026, PR #660):** Meriem encarrega «passa els checks i fusiona». Executades 65 proves de receptor, intencions i worker PASS / 0 FAIL en PHP 8.3.6 i MySQL 8.0.46 local aïllat; lint correcte. Corregida exclusivament la comparació d’ordre de claus JSON al test. Actions UC-014 i MySQL no executa cap step; no es presenta com a CI verda. [Evidència](../../documentacio/05-proves-i-evidencies/REDSYS-CALLBACKS-CADUCATS-PR660-2026-10-12.md). GO d’integració de desenvolupament segons encàrrec; no desplegat, sense qualificació PRE/Redsys real ni autorització productiva.
+## 2026-10-12 — DEC-IDEMP-2026-10-12-01: deduplicació completa i savepoints de rebuts
+
+**Estat: ACORDADA quant a l'encàrrec tècnic.** Responsable: Meriem.
+Font expressa: «Reconciliar #657: comparar totes les referències externes,
+validar abans de reclamar-les i usar savepoints. Provar rollback i replay
+conjuntament amb els rebuts mixtos de #655.»
+
+**Regla:** DS_ORDER, PROVIDER_REF i BANK_REFERENCE/BANK_REF s'han de contrastar
+entre claims i columnes històriques, també quan coincideix la clau idempotent.
+UUID contradictoris -> 409 sense cap claim nou. La cerca és només de lectura;
+la reclamació exigeix equivalència del moviment confirmat, import exacte i
+totes les assignacions (factura, import, tipus). Create, reuse i afterPersist
+són atòmics dins la transacció externa amb savepoints únics; un callback fallit
+no es reinterpreta com una col·lisió de pagament ni deixa escriptures parcials.
+Es conserven els fingerprints v1/v2 i els guards de saldo, rectificades i fraccions.
+
+**Abast:** PaymentRepository/PaymentService, UC-002 i regressions UC-014/020/023
+sobre #655 integrada; no altera DEC-FRAC-2026-10-11-01..06 ni tractament fiscal.
+Alternatives descartades: prioritzar només una referència; mutar durant lookup;
+importar en bloc serveis històrics o certificar tests amb dependències absents.
+L'antic Uc002LedgerAtomicityTest de #657 referenciava un servei absent a les
+dues branques: es retira de la candidata, conservant-lo a la història Git.
+Les proves equivalents del curs usen el servei real CourseEnrollmentFundAllocationService;
+el contracte genèric d'enrollment_allocations continua pendent de reconciliació específica.
+
+**Traçabilitat:** [#657](https://github.com/orgmeriemprismacat-del/verifactu/pull/657),
+[evidència](../../documentacio/04-casos-us/UC-002/2026-10-12-reconciliacio-rebuts-savepoints-pr657.md).
+Baseline main 61168923b4502aa0d4161b5900f497138e479328; #655 merge
+4a0e1db4b320e97880f26c7387fff7ca58b182c9.
+DOCUMENTAT/IMPLEMENTAT en candidata #657; PROVAT/VERIFICAT localment amb
+PHP 8.3.6 i MySQL 8.0.46: bateria dirigida de 129 proves PASS/0 FAIL.
+No és la suite completa del repositori ni CI verda. DESPLEGAT: no.
+L'encàrrec inicial no autoritzava fusió. Posteriorment Meriem encarrega
+«fusiona amb el main»: autoritzada integració de desenvolupament, sense desplegament.
+
+
+**Revalidació per fusió (12/10/2026):** main ha integrat #660, commit
+3d72b711d55ee86d2cc6b12420b1fe4305487bd7. Resolució del conflicte documental
+conservant DEC-REDSYS-2026-10-12-01 i aquesta decisió; cap conflicte PHP/SQL.
+Reexecutades 129 proves dirigides de rebuts/pagaments i 65 de receptor/intents/worker,
+totes PASS/0 FAIL amb PHP 8.3.6 i MySQL 8.0.46. Els 13 SHA-256 de #657
+no canvien. [Transcript de revalidació](../../documentacio/05-proves-i-evidencies/2026-10-12-pr657-merge-revalidation.log).
+11 jobs observats al head f1e909f: failure, runner_id=0, steps=[]; cap prova
+executada a Actions. main consta protected=false, sense reviews/threads bloquejants.
+Merge normal amb SHA esperat: no forçar main, retirar proteccions ni marcar CI fictícia.
+GO d'integració de desenvolupament per l'encàrrec de Meriem i evidència local;
+la capa genèrica de fons d'altres canals continua com a pendent separat.

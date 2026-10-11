@@ -208,6 +208,54 @@ final class ReviewedCourseReceiptSettlementTest
         Assert::same('70.00',(string)$db->query('SELECT SUM(IMPORT) FROM enrollment_fund_movement')->fetchColumn());
     }
 
+    public function testMixedReceiptAliasFailureThenReplayPreservesFiscalAndEconomicFacts(): void
+    {
+        $db=TestDatabase::fresh();[$invoices,$handler,$payments]=$this->services($db);
+        $old=$this->preissued($db,$invoices,$payments,'50.00','UC002-MIXED','20.00');
+        $snapshot=$this->receipt($db,'657000000001','50.00','20.00');
+        $db->prepare("INSERT INTO commercial_course_invoice_coverage
+            (UUID_FACTURA,UUID_OPERATION,SOURCE_TYPE,SOURCE_ID,COVERED_AMOUNT,ISSUANCE_KEY,BILLING_NIF_CIF)
+            VALUES (?,?,'CURS','410','50.00','UC002-RECONCILED','12345678Z')")
+            ->execute([$old,$snapshot['operation']['uuid']]);
+        $result=$handler->issueFromIntentSnapshot($db,'657000000001',$snapshot);
+        $row=$db->query("SELECT * FROM payment_transaction WHERE DS_ORDER='657000000001'")->fetch(\PDO::FETCH_ASSOC);
+        $allocations=$db->query("SELECT * FROM payment_allocation WHERE UUID_PAYMENT=".$db->quote($row['UUID_PAYMENT']))
+            ->fetchAll(\PDO::FETCH_ASSOC);
+        $payload=['idempotency_key'=>'UC002|MIXED|ALIAS','movement_type'=>$row['TIPUS_MOVIMENT'],
+            'method'=>$row['METODE'],'source_channel'=>$row['SOURCE_CHANNEL'],'amount'=>$row['IMPORT'],
+            'movement_date'=>$row['DATA_MOVIMENT'],'ds_order'=>$row['DS_ORDER'],'inscription_id'=>410,
+            'provider_ref'=>$row['PROVIDER_REF'],'reference'=>'UC002-MIXED-BANK',
+            'allocations'=>array_map(static fn(array $a):array=>[
+                'uuid_factura'=>$a['UUID_FACTURA'],'amount'=>$a['IMPORT_ASSIGNAT'],
+                'allocation_type'=>$a['TIPUS_ASSIGNACIO']],$allocations)];
+        $tables=['factura','factura_registres','fiscal_sequence','fiscal_chain_state','payment_transaction',
+            'payment_allocation','payment_external_receipt_claim','enrollment_fund_movement',
+            'commercial_course_invoice_coverage','course_payment_fiscal_link','course_payment_fiscal_allocation'];
+        $before=[];
+        foreach($tables as $table) $before[$table]=$db->query('SELECT * FROM '.$table.' ORDER BY 1')->fetchAll(\PDO::FETCH_ASSOC);
+        $db->beginTransaction();
+        try {
+            Assert::throws(\RuntimeException::class,fn()=> $payments->registerPaymentInTransaction($db,$payload,
+                static function():void {throw new \RuntimeException('Mixed alias audit aborted');}));
+            $db->commit();
+        } finally {if($db->inTransaction())$db->rollBack();}
+        foreach($tables as $table) Assert::same($before[$table],$db->query('SELECT * FROM '.$table.' ORDER BY 1')->fetchAll(\PDO::FETCH_ASSOC));
+        $retry=$payments->registerPayment($payload);
+        Assert::same($result['uuid_payment'],$retry['uuid_payment']);
+        Assert::same(true,$retry['idempotency_reused']);
+        Assert::same($retry['uuid_payment'],$payments->registerPayment($payload)['uuid_payment']);
+        Assert::same($result['uuid_payment'],$handler->issueFromIntentSnapshot($db,'657000000001',$snapshot)['uuid_payment']);
+        foreach(array_diff($tables,['payment_external_receipt_claim']) as $table)
+            Assert::same($before[$table],$db->query('SELECT * FROM '.$table.' ORDER BY 1')->fetchAll(\PDO::FETCH_ASSOC));
+        Assert::same(count($before['payment_external_receipt_claim'])+1,
+            (int)$db->query('SELECT COUNT(*) FROM payment_external_receipt_claim')->fetchColumn());
+        $bad=$payload;$bad['idempotency_key']='UC002|MIXED|BAD';$bad['reference']='UC002-MIXED-UNVERIFIED';
+        $bad['allocations'][0]['allocation_type']='INVOICE_PAYMENT';
+        Assert::throws(\Prisma\Sif\Exception\SifException::class,fn()=> $payments->registerPayment($bad),409);
+        Assert::same(0,(int)$db->query("SELECT COUNT(*) FROM payment_external_receipt_claim
+            WHERE RECEIPT_KEY='BANK_REFERENCE|UC002-MIXED-UNVERIFIED'")->fetchColumn());
+    }
+
     public function testCollectionAcrossTwoExistingInvoicesCreatesOneReceipt(): void
     {
         $db=TestDatabase::fresh();[$invoices,$handler,$payments]=$this->services($db);
@@ -390,3 +438,4 @@ final class ReviewedCourseReceiptSettlementTest
         Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
     }
 }
+
