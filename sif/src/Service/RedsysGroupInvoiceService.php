@@ -228,7 +228,7 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
             $db,
             $uuidFactura,
             $uuidPayment,
-            $dsOrder
+            'REDSYS|' . $dsOrder
         );
     }
 
