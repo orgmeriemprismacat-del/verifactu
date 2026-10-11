@@ -1,5 +1,7 @@
 # VERI*FACTU / SIF PrisMa
 
+**Implementació dels tres circuits (11/10/2026):** [notificacions SIF→INTRANET, pla de ponts WEB i custòdia `factura_log`, amb estat exacte i proves pendents](documentacio/05-bases-de-dades/IMPLEMENTACIO-TRES-CIRCUITS-DEV-2026-10-11.md). Aquest codi és **en branca** i no certifica una execució E2E ni un desplegament.
+
 **Revisió dels ponts amb PHP i diagnòstic de només lectura:** [auditoria WEB–SIF–INTRANET–GESTIÓ](documentacio/05-bases-de-dades/AUDITORIA-PONTS-PHP-4-BD-2026-10-11.md), [mapa detallat amb Mermaid](documentacio/05-bases-de-dades/MAPA_RELACIONS_4_BD_DEV_2026-10-11.md), [inventari de taules CSV](documentacio/05-bases-de-dades/inventari_taules_4bd_dev.csv), [inventari de FKs i ponts CSV](documentacio/05-bases-de-dades/inventari_relacions_4bd_dev.csv) i [SQL read-only de contrast](documentacio/05-bases-de-dades/diagnostics/2026_10_11_4bd_cross_db_preflight_readonly.sql). Encara no hi ha evidència de resultats MySQL d'aquestes consultes.
 
 **Foto física de les quatre BDs DEV, 11/10/2026:** [mapa de relacions i discrepàncies](documentacio/05-bases-de-dades/MAPA-RELACIONS-4-BD-DEV-2026-10-11.md). `sif_dev` 90 taules, `web_dev` 67, `intra_dev` 17 i `gestio_dev` 13; aquest mapa distingeix FK reals i referències entre serveis.
