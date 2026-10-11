@@ -10,10 +10,16 @@ declare(strict_types=1);
 require __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/Unit/ManualRefundPayloadBuilderTest.php';
 require_once __DIR__ . '/Unit/EnrollmentCancellationFundReconciliationMoneyTest.php';
+require_once __DIR__ . '/Integration/ManualRefundPreproductionScriptTest.php';
+require_once __DIR__ . '/Integration/ManualRefundPreviewScriptTest.php';
+require_once __DIR__ . '/Integration/Uc002PaymentApiBoundaryTest.php';
 
 $classes = [
     \Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::class,
     \Prisma\Sif\Tests\Unit\EnrollmentCancellationFundReconciliationMoneyTest::class,
+    \Prisma\Sif\Tests\Integration\ManualRefundPreproductionScriptTest::class,
+    \Prisma\Sif\Tests\Integration\ManualRefundPreviewScriptTest::class,
+    \Prisma\Sif\Tests\Integration\Uc002PaymentApiBoundaryTest::class,
 ];
 $passed = 0;
 $failed = 0;
