@@ -115,7 +115,7 @@ final class RedsysPaymentIntentService
         }
 
         $ordinals = [];
-        $sum = 0.0;
+        $sumCents = 0;
         foreach ($items as $index => $item) {
             if (!is_array($item)) {
                 throw SifException::validation('Invalid Redsys pack snapshot item ' . $index);
@@ -154,10 +154,21 @@ final class RedsysPaymentIntentService
             }
 
             $lineTotal = $inscription['TOTAL'] ?? $inscription['total'] ?? $inscription['A_PAGAR'] ?? $inscription['a_pagar'] ?? null;
-            if (!is_numeric($lineTotal) || (float) $lineTotal < 0) {
+            // The frozen commercial line must already be representable in
+            // exact cents. Reject sub-cent prices rather than round them.
+            if (!is_string($lineTotal) && !is_int($lineTotal) && !is_float($lineTotal)) {
                 throw SifException::validation('Invalid Redsys pack snapshot line total');
             }
-            $sum += (float) $lineTotal;
+            $rawTotal = trim(str_replace(',', '.', (string) $lineTotal));
+            if (preg_match('/^\\d{1,10}(?:\\.\\d{1,2})?$/D', $rawTotal) !== 1) {
+                throw SifException::validation('Invalid Redsys pack snapshot line total');
+            }
+            [$whole, $fraction] = array_pad(explode('.', $rawTotal, 2), 2, '');
+            $lineCents = (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
+            if ($lineCents > PHP_INT_MAX - $sumCents) {
+                throw SifException::validation('Redsys pack snapshot sum exceeds supported range');
+            }
+            $sumCents += $lineCents;
         }
 
         ksort($ordinals);
@@ -169,7 +180,10 @@ final class RedsysPaymentIntentService
             $expectedOrdinal++;
         }
 
-        if (number_format($sum, 2, '.', '') !== $expectedAmount) {
+        $sumAmount = intdiv($sumCents, 100)
+            . '.'
+            . str_pad((string) ($sumCents % 100), 2, '0', STR_PAD_LEFT);
+        if ($sumAmount !== $expectedAmount) {
             throw SifException::conflict('Redsys pack snapshot total does not match expected amount');
         }
     }
