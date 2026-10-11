@@ -1,0 +1,29 @@
+# PLANTILLA NO ACTIVADA. Copiar al .htaccess de www NOMES despres del GO E2E.
+# INSERIR ABANS de regles generiques: tastets/(.+), regal/(.+), packs/(.+), etc.
+# NO substituir l'arxiu complet existent, que conté rutes SEO i altres regles.
+# Mai redirigir POST ni DS_MERCHANT_MERCHANTURL de Redsys.
+# La query string original es conserva per defecte (sense QSD ni QSA).
+# 302 reversible: no migrar a 301 sense evidència.
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Fase 1: nomes rutes GET/HEAD amb controlador PAY, token i AJAX verificats.
+    RewriteCond %{HTTP_HOST} ^(?:www\.)?prisma\.cat$ [NC]
+    RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+    RewriteRule ^((?:confirmacio|pagament|pagaments)/.+|tallers/confirmacio/.+|tastets/confirmacio/.+|regal/(?:confirmacio|pagament)/.+|bescanvia/confirmacio/.+|descompte-(?:amic|curs-grup)/confirmacio/.+)$ https://pay.prisma.cat/$1 [R=302,L,NE]
+
+    # Fase 2: activa nomes quan el POST del token de PACK i la cookie
+    # uc015_pack_confirmation es crein/consumeixin al mateix host pay.
+    # IMPORTANT: els comentaris de sota NO son regles actives.
+    #
+    # RewriteCond %{HTTP_HOST} ^(?:www\.)?prisma\.cat$ [NC]
+    # RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+    # RewriteRule ^(packs/confirmacio(?:/.*)?)$ https://pay.prisma.cat/$1 [R=302,L,NE]
+</IfModule>
+
+# Deliberadament fora d'aquest fitxer:
+# /efectPagAuto/, /efectPagGrupsAuto/, /tallers/efectuarPagament/,
+# /regal/efectuarPagament/ (POST directes generats al backend)
+# /realitzaPagament*.php (Redsys servidor-servidor antic en drenatge)
+# /confirmacioProva/, /pagamentProva/, /pagamentsProva/, ...Prova
