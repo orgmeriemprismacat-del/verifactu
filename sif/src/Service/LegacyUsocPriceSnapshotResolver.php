@@ -19,6 +19,16 @@ final class LegacyUsocPriceSnapshotResolver
         ) {
             throw SifException::conflict('USOC discount is not validated for payment');
         }
+        // This resolver models an entity-funded contractual course only.
+        // It must never infer an entity debt from an ordinary USOC affiliate
+        // discount identified by the same legacy TIPUS_DESC.
+        if (($context['usoc_checkout_model'] ?? null)
+            !== UsocCheckoutModelPolicy::ENTITY_FINANCING
+        ) {
+            throw SifException::conflict(
+                'USOC entity financing requires explicitly classified trusted checkout context'
+            );
+        }
 
         $priceId = (int) ($course['ID_PREU'] ?? 0);
         if ($priceId <= 0) {
