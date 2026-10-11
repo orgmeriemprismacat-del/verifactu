@@ -75,10 +75,15 @@ final class SifIncidentSyncRunner
                 // No side effects before validation of identifiers and order.
                 $last = $after;
                 foreach ($incidents as $row) {
-                    if (!is_array($row) || !is_int($row['ID'] ?? null) || $row['ID'] <= $last) {
+                    $rowId = is_array($row)
+                        ? filter_var($row['ID'] ?? null, FILTER_VALIDATE_INT, [
+                            'options' => ['min_range' => 1],
+                        ])
+                        : false;
+                    if ($rowId === false || $rowId <= $last) {
                         throw new DomainException('Unordered or repeated SIF incident ID');
                     }
-                    $last = $row['ID'];
+                    $last = (int) $rowId;
                 }
 
                 if (($count > 0 && $response['next_after_id'] !== $last)
