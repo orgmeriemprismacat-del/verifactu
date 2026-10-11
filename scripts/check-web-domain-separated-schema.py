@@ -5,6 +5,7 @@ Usage: python3 scripts/check-web-domain-separated-schema.py
 Candidate schemas are NOT authorized for phpMyAdmin until application routing is verified.
 """
 from pathlib import Path
+import json
 import re
 import sys
 
@@ -42,32 +43,43 @@ def inspect(environment: str) -> list[str]:
         errors.append("mailing must remain in WEB")
     if "fact_rels" not in new_names or "facts_rels" in new_names or "factures" in new_names:
         errors.append("new WEB fact_rels projection missing or legacy invoice tables present")
-    for identifier in ("SIF_UUID_FACTURA", "SUPERSEDES_ID", "CORRECTION_REASON", "IDEMPOTENCY_KEY", "SYNC_STATE", "IDPAG", "DS_ORDER"):
-        if identifier not in new:
-            errors.append(f"WEB fact_rels projection column missing: {identifier}")
-    if "`FACTURA_RELACIONADA` int DEFAULT NULL" not in new:
-        errors.append("WEB fact_rels must accept missing legacy group")
-    for identifier in (
-        "TIPUS_DOCUMENT", "TIPUS_FACTURA_AEAT", "MODE_RECTIFICACIO",
-        "ESTAT_FACTURA_SIF", "ESTAT_COBRAMENT_SIF", "ESTAT_AEAT_SIF",
-        "FORMA_PAGAMENT", "SIGNE_EFECTE", "IMPORT_EFECTE_NET",
-        "SOURCE_TYPE", "SOURCE_ID", "FACTURA_RELACIONADA", "SIF_UUID_FACTURA",
-    ):
-        if f"`{identifier}`" not in new:
-            errors.append(f"WEB relation projection missing {identifier}")
-    for constraint in (
-        "chk_web_fact_rels_state", "chk_web_fact_rels_document_type",
-        "chk_web_fact_rels_rectification_mode", "chk_web_fact_rels_signed_effect",
-    ):
-        if f"CONSTRAINT `{constraint}` CHECK" not in new:
-            errors.append(f"WEB relation projection missing CHECK: {constraint}")
-    if not all(
-        f"`SIGNE_EFECTE`='{sign}' AND `IMPORT_EFECTE_NET` IS NOT NULL" in new
-        for sign in ("POSITIU", "NEGATIU", "NEUTRE")
-    ):
-        errors.append("signed effects must reject NULL amount for resolved signs")
-    if "('INVOICE','RECTIFICATIVA')" not in new or "('DIFERENCIES','SUBSTITUCIO')" not in new:
-        errors.append("document type / rectification mode values changed")
+    # WEB owns ONE row per commercial group x issued SIF invoice. A single
+    # group may have many inscriptions; exact source/line attribution stays SIF.
+    group_match = re.search(
+        r"(?ms)^CREATE TABLE `fact_rels` \\([\\s\\S]*?^\\) ENGINE=InnoDB [^;]*;",
+        new,
+    )
+    if group_match is None:
+        errors.append("WEB group-to-invoice bridge DDL is missing")
+    else:
+        bridge = group_match.group(0)
+        expected_fields = {
+            "ID", "FACTURA_RELACIONADA", "SIF_UUID_FACTURA", "TIPUS_DOCUMENT",
+            "FORMA_PAGAMENT", "SYNC_STATE", "IDEMPOTENCY_KEY",
+            "SUPERSEDES_ID", "CORRECTION_REASON", "ACTOR_ID",
+            "CREATED_AT", "UPDATED_AT",
+        }
+        fields = set(re.findall(r"(?m)^  `([A-Z_]+)`\\s", bridge))
+        if fields != expected_fields:
+            errors.append(f"WEB fact_rels unexpected columns: {sorted(fields ^ expected_fields)}")
+        if "`FACTURA_RELACIONADA` int NOT NULL" not in bridge:
+            errors.append("WEB invoice group must be non-null for group-based linking")
+        if "`SIF_UUID_FACTURA` char(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL" not in bridge:
+            errors.append("WEB group relation must reference an issued SIF invoice UUID")
+        for required in (
+            "chk_web_fact_rels_group_positive",
+            "chk_web_fact_rels_document_type",
+            "chk_web_fact_rels_state",
+            "uq_web_fact_rels_idempotency",
+            "idx_web_fact_rels_group",
+            "idx_web_fact_rels_invoice",
+        ):
+            if required not in bridge:
+                errors.append(f"WEB bridge constraint/index absent: {required}")
+        if "`TIPUS_DOCUMENT` IN ('INVOICE','RECTIFICATIVA')" not in bridge:
+            errors.append("WEB invoice/rectification type constraint absent")
+        if "IMPORT_EFECTE_NET" in bridge or "SIGNE_EFECTE" in bridge or "SOURCE_ID" in bridge:
+            errors.append("WEB group bridge must not store per-enrollment IDs or signed amounts")
     if BRIDGES - set(new_names):
         errors.append("WEB/SIF integration bridge absent")
     if ABSENT.intersection(ALTER_RE.findall(new)):
@@ -82,6 +94,19 @@ def inspect(environment: str) -> list[str]:
         errors.append("unexpected DML/destructive statement")
     if len(re.findall(r"(?m)^\) ENGINE=InnoDB ", new)) != 66:
         errors.append("CREATE TABLE engine count is not 66")
+    postflight = (ROOT / "web/database/diagnostics/2026_10_11_web_domain_split_66_postflight_readonly.sql").read_text()
+    manifests = re.findall(r"'(\\[[^\\n]*\\])'", postflight)
+    if len(manifests) != 2:
+        errors.append("WEB postflight must contain two expected-table JSON manifests")
+    else:
+        for ordinal, literal in enumerate(manifests, 1):
+            try:
+                parsed = json.loads(literal)
+            except ValueError:
+                errors.append(f"WEB postflight manifest {ordinal} invalid JSON")
+                continue
+            if parsed != new_names:
+                errors.append(f"WEB postflight manifest {ordinal} differs from 66-table candidate")
     if "NO-GO" not in new or "mailing" not in new or "SIF" not in new:
         errors.append("missing explicit staged-use and mailing routing caution")
     return errors
