@@ -28,10 +28,16 @@ final class Uc002LedgerAtomicityTest
     {
         $db = TestDatabase::fresh();
         $invoice = $this->invoice($db);
+        $fiscalRecordsBefore = (int) $db->query(
+            'SELECT COUNT(*) FROM factura_registres'
+        )->fetchColumn();
         $payload = $this->payload((string) $invoice['uuid_factura'], 'LEDGER-OK');
 
         $result = $this->register($db, $payload, 'req-ledger-ok');
         Assert::same(false, $result['idempotency_reused']);
+        Assert::same($fiscalRecordsBefore, (int) $db->query(
+            'SELECT COUNT(*) FROM factura_registres'
+        )->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_external_receipt_claim')->fetchColumn());
@@ -59,6 +65,9 @@ final class Uc002LedgerAtomicityTest
     {
         $db = TestDatabase::fresh();
         $invoice = $this->invoice($db);
+        $fiscalRecordsBefore = (int) $db->query(
+            'SELECT COUNT(*) FROM factura_registres'
+        )->fetchColumn();
         $payload = $this->payload((string) $invoice['uuid_factura'], 'LEDGER-PARTIAL-60');
         $payload['amount'] = '60.00';
         $payload['allocations'][0]['amount'] = '60.00';
@@ -66,6 +75,9 @@ final class Uc002LedgerAtomicityTest
 
         $result = $this->register($db, $payload, 'req-ledger-partial');
         Assert::same(false, $result['idempotency_reused']);
+        Assert::same($fiscalRecordsBefore, (int) $db->query(
+            'SELECT COUNT(*) FROM factura_registres'
+        )->fetchColumn());
         Assert::same('PARTIAL', (string) $db->query(
             'SELECT ESTAT_COBRAMENT FROM factura LIMIT 1'
         )->fetchColumn());
