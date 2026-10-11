@@ -109,6 +109,35 @@ $check('second installment uses remaining discount but never repeats first invoi
     $eq('66.67', $out['lines'][0]['total']);
     $eq('-26.67', $out['lines'][1]['total']);
 });
+$check('approved stacked discounts keep separate invoice lines over two receipts', static function () use ($snapshot, $eq): void {
+    $staged = $snapshot;
+    $staged['discount']['components'] = [
+        ['amount' => '35.00', 'origin' => 'AFILIACIO_USOC', 'text' => 'Descompte afiliacio USOC'],
+        ['amount' => '25.00', 'origin' => 'CODI_PROMO', 'text' => 'Codi promocional acumulatiu', 'code' => 'USOCPLUS'],
+    ];
+    $first = (new LegacyCourseInvoicePayloadBuilder())->build($staged);
+    $eq(3, count($first['lines']));
+    $eq('-19.44', $first['lines'][1]['total']);
+    $eq('-13.89', $first['lines'][2]['total']);
+    $eq('USOCPLUS', $first['lines'][2]['discount_code']);
+
+    $staged['payment']['paid_before'] = '50.00';
+    $staged['payment']['amount'] = '40.00';
+    $second = (new LegacyCourseInvoicePayloadBuilder())->build($staged);
+    $eq(3, count($second['lines']));
+    $eq('-15.56', $second['lines'][1]['total']);
+    $eq('-11.11', $second['lines'][2]['total']);
+    $eq('40.00', $second['totals']['total']);
+});
+$check('stacked discounts with unapproved contract totals fail closed', static function () use ($snapshot, $reject): void {
+    $broken = $snapshot;
+    $broken['discount']['components'] = [
+        ['amount' => '35.00', 'origin' => 'AFILIACIO_USOC', 'text' => 'Afiliacio'],
+        ['amount' => '20.00', 'origin' => 'CODI_PROMO', 'text' => 'Codi'],
+    ];
+    $reject(static fn () => (new LegacyCourseInvoicePayloadBuilder())->build($broken));
+});
+
 $check('frozen discount cannot be applied twice or to a different contract', static function () use ($snapshot, $reject): void {
     $invalid = $snapshot;
     $invalid['discount']['amount'] = '120.00';
