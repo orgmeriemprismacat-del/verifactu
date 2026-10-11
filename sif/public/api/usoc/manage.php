@@ -22,6 +22,8 @@ use Prisma\Sif\Repository\EnrollmentCancellationEventRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\RectificationRepository;
 use Prisma\Sif\Repository\UsocLifecycleExecutionRepository;
+use Prisma\Sif\Repository\DocumentJobRepository;
+use Prisma\Sif\Repository\SifAuditEventRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\InvoiceService;
@@ -42,6 +44,12 @@ use Prisma\Sif\Service\ManualRefundPayloadBuilder;
 use Prisma\Sif\Service\ManualRefundService;
 use Prisma\Sif\Service\UsocCancellationExecutionService;
 use Prisma\Sif\Service\UsocCancellationRecoveryInspector;
+use Prisma\Sif\Service\UsocCancellationFiscalCommandBridge;
+use Prisma\Sif\Service\RectificationCommandService;
+use Prisma\Sif\Service\InternalRectificationScopeResolver;
+use Prisma\Sif\Service\FiscalCorrectionDecisionGuard;
+use Prisma\Sif\Service\PayloadIdempotencyValidator;
+use Prisma\Sif\Service\AeatRectificationMapper;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -247,6 +255,67 @@ try {
         );
         $guard = new UsocLifecycleGuardService($cases);
 
+        // UC-005 is an independent fiscal security boundary. An actor
+        // authorized for USOC management is NOT automatically authorized to
+        // issue rectifying invoices. Refuse RECTIFY when UC-005 is disabled.
+        $rectificationBridge = null;
+        $wantsFiscal = (($input['student']['fiscal_action'] ?? '') === 'RECTIFY')
+            || (($input['entity']['fiscal_action'] ?? '') === 'RECTIFY');
+        if ($wantsFiscal) {
+            $fiscalConfig = (array) ($config['rectification'] ?? []);
+            if (($fiscalConfig['enabled'] ?? false) !== true) {
+                throw SifException::forbidden('UC-005 fiscal rectification is disabled');
+            }
+            $fiscalScope = new InternalRectificationScopeResolver(
+                (array) ($fiscalConfig['write_roles'] ?? [])
+            );
+            $fiscalScope->resolve($actor);
+            $fiscalInvoices = new ManualPaymentInvoiceRepository();
+            $fiscalBuilder = new ManualRectificationPayloadBuilder();
+            $issuer = (array) ($config['issuer'] ?? []);
+            $aeat = (array) ($config['aeat'] ?? []);
+            $environment = strtoupper(trim((string) ($config['env'] ?? 'local')));
+            $mapper = new AeatRectificationMapper(
+                $fiscalInvoices,
+                (string) ($issuer['nif'] ?? ''),
+                (string) ($issuer['name'] ?? ''),
+                [
+                    'system_name' => (string) ($aeat['system_name'] ?? ''),
+                    'system_id' => (string) ($aeat['system_id'] ?? ''),
+                    'system_version' => (string) ($aeat['system_version'] ?? ''),
+                    'installation_id' => (string) ($aeat['installation_id'] ?? ''),
+                ],
+                in_array(
+                    $environment,
+                    ['PROD', 'PRODUCTION', 'PREPROD', 'PREPRODUCTION'],
+                    true
+                )
+            );
+            $documents = (array) ($config['documents'] ?? []);
+            $rectificationBridge = new UsocCancellationFiscalCommandBridge(
+                new RectificationCommandService(
+                    $db,
+                    $fiscalInvoices,
+                    $fiscalBuilder,
+                    new ManualRectificationService(
+                        $fiscalInvoices,
+                        new RectificationRepository(),
+                        $fiscalBuilder,
+                        buildInvoiceService($db)
+                    ),
+                    new FiscalCorrectionDecisionGuard(),
+                    new PayloadIdempotencyValidator(),
+                    new SifAuditEventRepository(new UuidGenerator()),
+                    new OperationalEventRepository(new UuidGenerator()),
+                    (string) ($config['env'] ?? 'unknown'),
+                    $mapper,
+                    new DocumentJobRepository(new UuidGenerator()),
+                    (string) ($documents['generator_version'] ?? 'invoice-documents-v1')
+                ),
+                $fiscalScope
+            );
+        }
+
         $service = new UsocCancellationExecutionService(
             new UsocLifecyclePlanService($cases, $guard),
             new UsocLifecycleExecutionRepository(new UuidGenerator()),
@@ -262,7 +331,10 @@ try {
                 $paymentService
             ),
             new OperationalEventRepository(new UuidGenerator()),
-            new EnrollmentCancellationEventRepository(new UuidGenerator())
+            new EnrollmentCancellationEventRepository(new UuidGenerator()),
+            null,
+            null,
+            $rectificationBridge
         );
 
         JsonResponse::send([
