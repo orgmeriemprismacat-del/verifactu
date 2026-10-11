@@ -410,6 +410,40 @@ runner destructiu ni les migracions sobre `factures`, `sif_pre` ni altres
 BD: `TestDatabase` exigeix `SIF_ENV=test`, servidor local i base
 `sif_test*`. Qualsevol bloqueig o regressió és **NO-GO**.
 
+## 18B. Integritat de les evidències i reintents
+
+El verificador d'evidències ha de retornar resultats veritables per a
+\`all_external_receipt_identifiers_claimed\`,
+\`fund_targets_match_invoice_lines\`,
+\`fund_per_invoice_matches_payment_allocations\` i
+\`all_completed_requests_have_requested_event\`.
+
+Això implica que:
+
+- els identificadors bancaris, de proveïdor i Redsys informats apunten
+  cadascun al mateix \`UUID_PAYMENT\`, amb una claim verificable;
+- cada \`EXTERNAL_ALLOCATION\` correspon a una \`UUID_FACTURA\` assignada
+  al pagament, i \`factura_linia.UUID_FACTURA\` coincideix amb aquesta factura;
+- l'import atribuït al ledger per cada factura equival a l'import
+  \`payment_allocation\` d'aquella factura; no n'hi ha prou amb igualar
+  la suma global de diverses factures;
+- cada intent de cobrament completat (\`SUCCEEDED\` o \`REUSED\`)
+  té el seu registre \`REQUESTED\` vinculable pel \`REQUEST_ID\`.
+  El verificador consulta ara tots els intents completats d'un pagament,
+  no només la correlació més recent.
+
+L'endpoint de registre ordinari exigeix també una identitat econòmica
+externa estable (\`reference\`, \`provider_ref\` o \`ds_order\`)
+per a \`MANUAL/TRANSFERENCIA\`, fins i tot quan el canal no és
+\`INTRANET\`. Per al canal \`INTRANET\`, la referència bancària o
+manual específica continua essent obligatòria, igual que el banc
+en cas de transferència.
+
+La suite de regressió UC-002 inclou també el conflicte creuat de dos
+cobraments parcials legítims en què es barreja la referència bancària
+del primer amb la referència de proveïdor del segon.
+Qualsevol nova mutació en aquest cas és **NO-GO**.
+
 ## 19. Evidència a conservar
 
 Per cada cas:
