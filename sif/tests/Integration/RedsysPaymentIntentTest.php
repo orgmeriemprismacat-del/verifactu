@@ -223,10 +223,165 @@ final class RedsysPaymentIntentTest
 
         $changed = $input;
         $changed['expected_amount'] = '121.00';
+        // Keep the snapshot consistent with the new amount. Otherwise the
+        // course snapshot validator returns 409 before sameIntent runs and
+        // this test would give a false positive on DS_ORDER idempotency.
+        $changed['snapshot'] = $this->courseSnapshot(700, 700, '121.00');
 
-        Assert::throws(SifException::class, static function () use ($db, $service, $changed): void {
+        $conflict = Assert::throws(SifException::class, static function () use ($db, $service, $changed): void {
             $service->create($db, $changed);
         }, 409);
+        Assert::stringContainsString('DS_ORDER already exists with different data', $conflict->getMessage());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
+
+    public function testCaseInsensitiveDsOrderIndexMustNotReuseDifferentCase(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->assertRealDsOrderSchema($db);
+        $service = new RedsysPaymentIntentService(
+            new RedsysPaymentIntentRepository(),
+            new UuidGenerator()
+        );
+
+        $first = $this->intentInput('CASEORDERUC063');
+        $created = $service->create($db, $first);
+        $second = $this->intentInput('caseorderuc063');
+
+        $conflict = Assert::throws(SifException::class, static function () use ($service, $db, $second): void {
+            $service->create($db, $second);
+        }, 409);
+        Assert::stringContainsString('DS_ORDER already exists with different data', $conflict->getMessage());
+        $rows = $db->query('SELECT DS_ORDER FROM redsys_payment_intent')->fetchAll(\PDO::FETCH_COLUMN);
+        Assert::same(['CASEORDERUC063'], $rows);
+        Assert::same(false, $created['idempotency_reused']);
+    }
+
+    public function testConcurrentCaseInsensitiveDsOrderCollisionIsConflict(): void
+    {
+        $dbA = TestDatabase::fresh();
+        $this->assertRealDsOrderSchema($dbA);
+        $dbB = TestDatabase::connect();
+        $service = new RedsysPaymentIntentService(
+            new RedsysPaymentIntentRepository(),
+            new UuidGenerator()
+        );
+
+        $dbA->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        $dbA->beginTransaction();
+        try {
+            $inputA = $this->intentInput('caseorderuc063race');
+            $stmt = $dbA->prepare('SELECT UUID_INTENT FROM redsys_payment_intent WHERE DS_ORDER = ?');
+            $stmt->execute([$inputA['ds_order']]);
+            Assert::same(false, $stmt->fetchColumn());
+
+            $inputB = $this->intentInput('CASEORDERUC063RACE');
+            $service->create($dbB, $inputB); // committed after A's read-view
+
+            $conflict = Assert::throws(SifException::class, static function () use ($dbA, $service, $inputA): void {
+                $service->create($dbA, $inputA);
+            }, 409);
+            Assert::stringContainsString('DS_ORDER already exists with different data', $conflict->getMessage());
+            $dbA->commit();
+
+            $stmt = $dbB->prepare('SELECT COUNT(*) FROM redsys_payment_intent WHERE DS_ORDER = ?');
+            $stmt->execute([$inputB['ds_order']]);
+            Assert::same(1, (int) $stmt->fetchColumn());
+        } catch (\Throwable $error) {
+            if ($dbA->inTransaction()) {
+                $dbA->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    public function testConcurrentEquivalentDsOrderRecoversFromStaleRepeatableRead(): void
+    {
+        $this->assertStaleSnapshotConcurrentInsert(false);
+    }
+
+    public function testConcurrentDivergentDsOrderReturnsTypedConflict(): void
+    {
+        $this->assertStaleSnapshotConcurrentInsert(true);
+    }
+
+    /**
+     * Deterministic MySQL race: connection A holds a REPEATABLE READ snapshot
+     * that predates B's committed intent. A's ordinary SELECT still sees no
+     * row, its INSERT hits UNIQUE(DS_ORDER), and the service must use a
+     * current/locking read to recover the winner (or reject a changed payload).
+     * Both connections are guarded by TestDatabase against production DSNs.
+     */
+    /**
+     * These tests are about MySQL's real comparison rules, not merely a
+     * duplicate-key or application-level validation response. Assert that the
+     * migrated schema is the InnoDB/collation combination being exercised.
+     */
+    private function assertRealDsOrderSchema(\PDO $db): void
+    {
+        $column = $db->query(
+            "SELECT COLLATION_NAME
+             FROM INFORMATION_SCHEMA.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE()
+               AND TABLE_NAME = 'redsys_payment_intent'
+               AND COLUMN_NAME = 'DS_ORDER'"
+        )->fetchColumn();
+        Assert::same('utf8mb4_unicode_ci', $column);
+
+        $engine = $db->query(
+            "SELECT ENGINE
+             FROM INFORMATION_SCHEMA.TABLES
+             WHERE TABLE_SCHEMA = DATABASE()
+               AND TABLE_NAME = 'redsys_payment_intent'"
+        )->fetchColumn();
+        Assert::same('InnoDB', $engine);
+    }
+
+    private function assertStaleSnapshotConcurrentInsert(bool $different): void
+    {
+        $dbA = TestDatabase::fresh();
+        $dbB = TestDatabase::connect();
+        $service = new RedsysPaymentIntentService(
+            new RedsysPaymentIntentRepository(),
+            new UuidGenerator()
+        );
+        $input = $this->intentInput($different ? 'ORDERINTENTRACE2' : 'ORDERINTENTRACE1');
+
+        $dbA->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        $dbA->beginTransaction();
+        try {
+            $probe = $dbA->prepare(
+                'SELECT UUID_INTENT FROM redsys_payment_intent WHERE DS_ORDER = ?'
+            );
+            $probe->execute([$input['ds_order']]);
+            Assert::same(false, $probe->fetchColumn());
+
+            // The other connection commits after A established its snapshot.
+            $winner = $service->create($dbB, $input);
+            if ($different) {
+                $changed = $input;
+                $changed['terminal'] = '2';
+                $conflict = Assert::throws(SifException::class, static function () use ($dbA, $service, $changed): void {
+                    $service->create($dbA, $changed);
+                }, 409);
+                Assert::stringContainsString('DS_ORDER already exists with different data', $conflict->getMessage());
+            } else {
+                $reused = $service->create($dbA, $input);
+                Assert::same($winner['uuid_intent'], $reused['uuid_intent']);
+                Assert::same(true, $reused['idempotency_reused']);
+            }
+
+            $dbA->commit();
+            $count = $dbB->prepare('SELECT COUNT(*) FROM redsys_payment_intent WHERE DS_ORDER = ?');
+            $count->execute([$input['ds_order']]);
+            Assert::same(1, (int) $count->fetchColumn());
+        } catch (\Throwable $error) {
+            if ($dbA->inTransaction()) {
+                $dbA->rollBack();
+            }
+            throw $error;
+        }
     }
 
     public function testRejectsUnsupportedSourceType(): void
@@ -319,28 +474,6 @@ final class RedsysPaymentIntentTest
         Assert::throws(SifException::class, static function () use ($db, $service, $input): void {
             $service->create($db, $input);
         }, 422);
-    }
-
-    public function testCaseInsensitiveDsOrderIndexMustNotReuseDifferentCase(): void
-    {
-        $db = TestDatabase::fresh();
-        $this->assertRealDsOrderSchema($db);
-        $service = new RedsysPaymentIntentService(
-            new RedsysPaymentIntentRepository(),
-            new UuidGenerator()
-        );
-
-        $first = $this->intentInput('CASEORDERUC063');
-        $created = $service->create($db, $first);
-        $second = $this->intentInput('caseorderuc063');
-
-        $conflict = Assert::throws(SifException::class, static function () use ($service, $db, $second): void {
-            $service->create($db, $second);
-        }, 409);
-        Assert::stringContainsString('DS_ORDER already exists with different data', $conflict->getMessage());
-        $rows = $db->query('SELECT DS_ORDER FROM redsys_payment_intent')->fetchAll(\PDO::FETCH_COLUMN);
-        Assert::same(['CASEORDERUC063'], $rows);
-        Assert::same(false, $created['idempotency_reused']);
     }
 
     public function testRejectsMissingDsOrder(): void
@@ -578,26 +711,6 @@ final class RedsysPaymentIntentTest
         Assert::throws(SifException::class, static function () use ($db, $service, $input): void {
             $service->create($db, $input);
         }, 422);
-    }
-
-    private function assertRealDsOrderSchema(\PDO $db): void
-    {
-        $column = $db->query(
-            "SELECT COLLATION_NAME
-             FROM INFORMATION_SCHEMA.COLUMNS
-             WHERE TABLE_SCHEMA = DATABASE()
-               AND TABLE_NAME = 'redsys_payment_intent'
-               AND COLUMN_NAME = 'DS_ORDER'"
-        )->fetchColumn();
-        Assert::same('utf8mb4_unicode_ci', $column);
-
-        $engine = $db->query(
-            "SELECT ENGINE
-             FROM INFORMATION_SCHEMA.TABLES
-             WHERE TABLE_SCHEMA = DATABASE()
-               AND TABLE_NAME = 'redsys_payment_intent'"
-        )->fetchColumn();
-        Assert::same('InnoDB', $engine);
     }
 
     private function intentInput(string $dsOrder): array

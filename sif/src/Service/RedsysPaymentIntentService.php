@@ -90,7 +90,41 @@ final class RedsysPaymentIntentService
             ] + $responseContract;
         }
 
-        return $this->intents->insert($db, $intent) + $responseContract;
+        try {
+            return $this->intents->insert($db, $intent) + $responseContract;
+        } catch (\PDOException $exception) {
+            // Two concurrent requests can both miss the initial SELECT.
+            // Recover only MySQL's duplicate-key result (not all SQL errors).
+            if (!$this->isDuplicateKeyViolation($exception)) {
+                throw $exception;
+            }
+
+            // A locking/current read sees the committed winner even when the
+            // caller has an older REPEATABLE READ transaction snapshot.
+            $winner = $this->intents->findByDsOrder($db, $intent['ds_order'], true);
+            if ($winner === null) {
+                // A different unique key (e.g. UUID_INTENT) failed.
+                throw $exception;
+            }
+            if (!$this->sameIntent($winner, $intent)) {
+                throw SifException::conflict('Redsys payment intent DS_ORDER already exists with different data');
+            }
+
+            return [
+                'uuid_intent' => $winner['UUID_INTENT'],
+                'ds_order' => $winner['DS_ORDER'],
+                'status' => $winner['STATUS'],
+                'idempotency_reused' => true,
+            ] + $responseContract;
+        }
+    }
+
+    private function isDuplicateKeyViolation(\PDOException $exception): bool
+    {
+        $details = $exception->errorInfo;
+        return is_array($details)
+            && (string) ($details[0] ?? '') === '23000'
+            && (int) ($details[1] ?? 0) === 1062;
     }
 
     private function validatePackSnapshot(
@@ -235,8 +269,9 @@ final class RedsysPaymentIntentService
             return false;
         }
 
-        // The DB collation can match distinct Redsys identifiers by case.
-        // A successful index lookup is not sufficient for idempotent replay.
+        // MySQL utf8mb4_unicode_ci may match DS_ORDER values differing only
+        // by letter case. Redsys identifiers must match byte-for-byte:
+        // an index match alone does not establish an idempotent replay.
         return (string) $existing['DS_ORDER'] === $intent['ds_order']
             && $this->nullableInt($existing['IDPAG']) === $intent['idpag']
             && (string) $existing['SOURCE_TYPE'] === $intent['source_type']
