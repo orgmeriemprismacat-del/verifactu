@@ -116,6 +116,10 @@ final class EvidenceVerifier
             'submission_attempt_uuid' => $requestMetadata['submission_attempt_uuid'] ?? null,
             'uuid_factura' => $requestMetadata['uuid_factura'] ?? null,
             'fiscal_order' => $requestMetadata['fiscal_order'] ?? null,
+            'environment' => $requestMetadata['environment'] ?? null,
+            'aeat_transport_mode' => $requestMetadata['aeat_transport_mode'] ?? null,
+            'release_id' => $requestMetadata['release_id'] ?? null,
+            'endpoint' => $requestMetadata['endpoint'] ?? null,
             'request_sha256' => hash('sha256', $request),
             'response_sha256' => hash('sha256', $response),
         ];

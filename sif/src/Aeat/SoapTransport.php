@@ -40,6 +40,22 @@ final class SoapTransport implements AeatTransport
         throw new \InvalidArgumentException('Unsupported AEAT VERI*FACTU endpoint.');
     }
 
+    /**
+     * Target context used by the fiscal submission-attempt ledger.
+     * This is metadata only; authorization is rechecked inside send().
+     *
+     * @return array{environment:string, release_id:?string}
+     */
+    public function submissionLedgerContext(): array
+    {
+        return [
+            'environment' => $this->targetEnvironment === 'production' ? 'production' : 'preproduction',
+            'release_id' => $this->targetEnvironment === 'production'
+                ? $this->releaseGate?->releaseId()
+                : null,
+        ];
+    }
+
     public function send(array $fiscalPayload): array
     {
         if ($this->targetEnvironment === 'production') {

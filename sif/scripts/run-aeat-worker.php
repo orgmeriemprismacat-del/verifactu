@@ -10,8 +10,8 @@ use Prisma\Sif\Aeat\{
     SerialWorker,
     SoapTransport
 };
-use Prisma\Sif\Database\ConnectionFactory;
-use Prisma\Sif\Service\AeatPreflight;
+use Prisma\Sif\Database\{ConnectionFactory, MigrationRunner};
+use Prisma\Sif\Service\{AeatPreflight, InvoiceTypeCoverageAuditService};
 
 $config = require dirname(__DIR__) . '/config/sif.php';
 $aeat = $config['aeat'] ?? [];
@@ -65,6 +65,10 @@ if ($configuredEndpoint === '' || !hash_equals($expectedEndpoint, $configuredEnd
 }
 
 $aeat['runtime_environment'] = $appEnvironment;
+$submissionEnvironment = $mode === 'production' ? 'production' : 'preproduction';
+$submissionReleaseId = $mode === 'production' && $releaseGate !== null
+    ? $releaseGate->releaseId()
+    : null;
 $preflight = (new AeatPreflight())->check($aeat);
 if (($preflight['ready'] ?? false) !== true) {
     fwrite(STDERR, "AEAT preflight is not ready; no record was sent.\n");
@@ -78,12 +82,25 @@ try {
         getenv('SIF_AEAT_CA_FILE') ?: null,
         $releaseGate
     );
+    $db = ConnectionFactory::make($config);
+    $schemaChecks = (new MigrationRunner(dirname(__DIR__) . '/database'))->inspect($db);
+    if (in_array(false, $schemaChecks, true)) {
+        throw new \RuntimeException('SIF schema is not ready for AEAT worker.');
+    }
+
+    $invoiceTypeScope = (new InvoiceTypeCoverageAuditService())->audit($db);
+    if (($invoiceTypeScope['f3_absent'] ?? false) !== true) {
+        throw new \RuntimeException('SIF invoice type scope is not ready for AEAT worker.');
+    }
+
     $worker = new SerialWorker(
-        ConnectionFactory::make($config),
+        $db,
         $transport,
         $aeat['max_attempts'],
         $aeat['base_retry_seconds'],
-        $aeat['max_retry_seconds']
+        $aeat['max_retry_seconds'],
+        $submissionEnvironment,
+        $submissionReleaseId
     );
     $result = $worker->runOnce(in_array('--recover-stale', $argv, true));
     $result['aeat_mode'] = $mode;
