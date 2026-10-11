@@ -315,7 +315,7 @@ final class InvoiceRepository
         // operation line. The cumulative cap is enforced when linking.
     }
 
-    private function commercialLineNetAmount(\\PDO $db, string $uuidOperationLine): string
+    private function commercialLineNetAmount(\PDO $db, string $uuidOperationLine): string
     {
         $stmt = $db->prepare(
             'SELECT NET_AMOUNT FROM commercial_operation_line WHERE UUID_LINE = ? FOR UPDATE'
@@ -337,7 +337,7 @@ final class InvoiceRepository
             throw SifException::validation('Expected exact fiscal DECIMAL string');
         }
         $raw = trim($amount);
-        if (preg_match('/^(-?)(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $raw) !== 1) {
+        if (preg_match('/^(-?)(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $raw) !== 1) {
             throw SifException::validation('Invalid precision in fiscal amount');
         }
         if (!$allowNegative && str_starts_with($raw, '-')) {
