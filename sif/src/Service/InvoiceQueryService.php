@@ -48,30 +48,41 @@ final class InvoiceQueryService
     {
         $criteria = $this->criteriaValidator->validate($criteria);
         $limit = max(1, min(100, $limit));
-        $rows = $this->invoices->search($this->db, $criteria, $limit + 1);
         $results = [];
+        $offset = 0;
+        $batchSize = min(101, max(25, $limit + 1));
 
-        foreach ($rows as $invoice) {
-            $uuid = (string) $invoice['UUID_FACTURA'];
-            $resolvedRelations = $this->invoices->findResolvedRelations($this->db, $uuid);
+        do {
+            $rows = $this->invoices->search($this->db, $criteria, $batchSize, $offset);
+            $rowCount = count($rows);
 
-            if (!$this->visibility->canView($actor, $invoice, $resolvedRelations)) {
-                continue;
+            foreach ($rows as $invoice) {
+                $uuid = (string) $invoice['UUID_FACTURA'];
+                $resolvedRelations = $this->invoices->findResolvedRelations($this->db, $uuid);
+
+                if (!$this->visibility->canView($actor, $invoice, $resolvedRelations)) {
+                    continue;
+                }
+
+                $fiscalRecord = $this->invoices->latestFiscalRecord($this->db, $uuid);
+                $summary = [
+                    'ok' => true,
+                    'invoice' => $this->invoiceProjection($invoice, $fiscalRecord),
+                    'relations' => $resolvedRelations,
+                ];
+                $projected = $this->visibility->project($actor, $summary);
+                if (!isset($projected['invoice']) || !is_array($projected['invoice'])) {
+                    continue;
+                }
+
+                $results[] = $projected['invoice'];
+                if (count($results) > $limit) {
+                    break 2;
+                }
             }
 
-            $fiscalRecord = $this->invoices->latestFiscalRecord($this->db, $uuid);
-            $summary = [
-                'ok' => true,
-                'invoice' => $this->invoiceProjection($invoice, $fiscalRecord),
-                'relations' => $resolvedRelations,
-            ];
-            $projected = $this->visibility->project($actor, $summary);
-            if (!isset($projected['invoice']) || !is_array($projected['invoice'])) {
-                continue;
-            }
-
-            $results[] = $projected['invoice'];
-        }
+            $offset += $rowCount;
+        } while ($rowCount === $batchSize);
 
         $hasMore = count($results) > $limit;
         if ($hasMore) {
