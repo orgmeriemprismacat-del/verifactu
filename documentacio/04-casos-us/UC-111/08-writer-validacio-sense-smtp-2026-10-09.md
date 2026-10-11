@@ -72,3 +72,7 @@ end note
 5. Provar injectant fallada abans/durant/després de commit, projecció i SMTP. No permetre que el handler nou cridi el mètode vell d'enviar correus.
 
 **IMPORTANT:** aquest writer serialitza només els seus propis callers que fan servir el mateix lock de fila; el codi legacy encara pot escriure en paral·lel per altres vies. No proclamar atomicitat de dues BD ni que les notificacions estiguin migrades.
+
+## Integració del component sense activació (11/10/2026)
+
+`LegacyNoviceDecisionWriter` s'incorpora com a classe preparatòria **sense invocacions des dels handlers de producció**. Per si sola només conté una API transaccional i no envia SMTP, no atribueix beneficis ni escriu al SIF. L'execució real requereix un coordinador durable, l'actor autenticat, connexió WEB correcta i proves MySQL de concurrència amb dades descartables. La presència a `main` no és un GO de cutover ni de desplegament.
