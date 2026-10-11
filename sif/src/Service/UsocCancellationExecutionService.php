@@ -22,6 +22,52 @@ final class UsocCancellationExecutionService
     ) {
     }
 
+    /**
+     * Read-only UC-013 correction proposal for separate human UC-074 approval.
+     * The user selects the R type; this method never infers it.
+     */
+    public function fiscalProposal(
+        \PDO $db,
+        int $idInsc,
+        int $idpag,
+        string $requestId,
+        string $actorId,
+        array $input
+    ): array {
+        $requestId = $this->requestId($requestId);
+        $actorId = trim($actorId);
+        if ($idInsc <= 0 || $idpag <= 0 || $actorId === '') {
+            throw SifException::validation('Invalid USOC fiscal proposal identity');
+        }
+        $request = $this->normalizeRequest($input, false);
+        $plan = $this->plans->plan($db, $idInsc, $idpag, 'cancellation');
+        if (($plan['requires_usoc_orchestration'] ?? false) !== true) {
+            throw SifException::conflict('USOC fiscal proposal needs an orchestrated case');
+        }
+        $this->validateRequestAgainstPlan($request, $plan);
+        $approvals = $this->fiscalApprovals ?? new UsocCancellationFiscalApprovalService();
+        $proposals = [];
+        foreach (['student', 'entity'] as $role) {
+            $decision = $request[$role];
+            $payerPlan = $this->payerPlan($plan, $role);
+            $proposals[$role] = [
+                'invoice_uuid' => $payerPlan['invoice_uuid'] ?? null,
+                'fiscal_action' => $decision['fiscal_action'],
+                'correction' => $decision['fiscal_action'] === 'RECTIFY'
+                    ? $approvals->correctionForPayer(
+                        $requestId, $actorId, $role, $decision
+                    ) : null,
+                'requires_uc74_approval' => $decision['fiscal_action'] === 'RECTIFY',
+            ];
+        }
+        return [
+            'ok' => true,
+            'read_only' => true,
+            'request_id' => $requestId,
+            'payers' => $proposals,
+        ];
+    }
+
     public function execute(
         \PDO $db,
         int $idInsc,
