@@ -252,7 +252,8 @@ class SifInternalApiClient
         string $uuidFactura,
         array $correction,
         array $classification,
-        array $approvalEvidence
+        array $approvalEvidence,
+        string $approvalRequestId
     ): array {
         $this->assertRectificationConfigured();
 
@@ -263,6 +264,7 @@ class SifInternalApiClient
             $roles,
             [
                 'action' => 'approve_classification',
+                'approval_request_id' => trim($approvalRequestId),
                 'uuid_factura' => trim($uuidFactura),
                 'correction' => $correction,
                 'classification' => $classification,
