@@ -111,7 +111,7 @@ final class ManualRefundPayloadBuilder
     private function amount(mixed $value): string
     {
         $raw = trim((string) $value);
-        if (preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $raw) !== 1) {
+        if (preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $raw) !== 1) {
             throw SifException::validation('Invalid refund amount');
         }
         [$euros, $fraction] = array_pad(explode('.', $raw, 2), 2, '');
