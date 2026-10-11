@@ -8,6 +8,8 @@ on:
       - 'sif/src/Service/LegacyCourseInvoicePayloadBuilder.php'
       - 'sif/src/Service/CourseIntentSnapshotValidator.php'
       - 'sif/tests/run-uc023-invoice-per-installment-pure.php'
+      - 'sif/src/Service/InstallmentInvoiceCoveragePlanner.php'
+      - 'sif/tests/run-uc023-invoice-coverage-pure.php'
       - 'sif/tests/run-uc023-discount-installments-pure.php'
       - '.github/workflows/uc023-installment-invoicing-pure.yml'
   push:
@@ -20,6 +22,8 @@ on:
       - 'sif/src/Service/LegacyCourseInvoicePayloadBuilder.php'
       - 'sif/src/Service/CourseIntentSnapshotValidator.php'
       - 'sif/tests/run-uc023-invoice-per-installment-pure.php'
+      - 'sif/src/Service/InstallmentInvoiceCoveragePlanner.php'
+      - 'sif/tests/run-uc023-invoice-coverage-pure.php'
       - 'sif/tests/run-uc023-discount-installments-pure.php'
       - '.github/workflows/uc023-installment-invoicing-pure.yml'
   workflow_dispatch:
@@ -41,6 +45,8 @@ jobs:
           coverage: none
       - name: PHP syntax
         run: |
+          php -l sif/src/Service/InstallmentInvoiceCoveragePlanner.php
+          php -l sif/tests/run-uc023-invoice-coverage-pure.php
           php -l sif/src/Service/CourseInstallmentInvoicePolicy.php
           php -l sif/src/Service/CourseInstallmentDiscountAllocator.php
           php -l sif/src/Service/LegacyCourseInvoicePayloadBuilder.php
@@ -51,3 +57,5 @@ jobs:
         run: php sif/tests/run-uc023-invoice-per-installment-pure.php
       - name: Discount proration and invoice payload
         run: php sif/tests/run-uc023-discount-installments-pure.php
+      - name: SIF issued invoice coverage and fraction routing
+        run: php sif/tests/run-uc023-invoice-coverage-pure.php
