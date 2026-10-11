@@ -92,6 +92,12 @@ final class EnrollmentCancellationFundReconciliationService
                         );
                     }
 
+                    if (strtoupper((string) $locked['TIPUS_MOVIMENT']) !== $type) {
+                        throw SifException::conflict(
+                            'Confirmed payment type changed during enrollment fund reconciliation'
+                        );
+                    }
+
                     // A receipt on a shared invoice belongs to the exact
                     // recorded enrollment lots, never to every participant.
                     $attribution = $this->funds->reconcileExistingPaymentAttributions(
