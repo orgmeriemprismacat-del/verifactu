@@ -36,6 +36,7 @@ $base = [
 $projection = SifIncidentNotificationProjection::normalize($base);
 check($projection !== null, 'valid incident');
 check($projection['uuid'] === strtolower($base['UUID_INCIDENT']), 'stable incident UUID');
+check($projection['origin_id'] === 'INCIDENT:19', 'deduplication by SIF database primary key');
 check($projection['requires_action'] === 1, 'open requires action');
 check(!array_key_exists('DETAILS', $projection), 'no raw details');
 check(!array_key_exists('RESOURCE_ID', $projection), 'no resource PII');
@@ -47,7 +48,8 @@ check(SifIncidentNotificationProjection::normalize($resolved)['requires_action']
 
 $legacy = $base;
 $legacy['UUID_INCIDENT'] = null;
-check(SifIncidentNotificationProjection::normalize($legacy) === null, 'legacy missing UUID skipped');
+check(SifIncidentNotificationProjection::normalize($legacy)['uuid'] === null, 'legacy UUID optional');
+check(SifIncidentNotificationProjection::normalize($legacy)['origin_id'] === 'INCIDENT:19', 'legacy key stable even if UUID is assigned later');
 
 $malicious = $base;
 $malicious['TIPUS_INCIDENCIA'] = '<script>alert(1)</script>';
