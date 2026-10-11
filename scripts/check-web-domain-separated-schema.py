@@ -47,6 +47,27 @@ def inspect(environment: str) -> list[str]:
             errors.append(f"WEB fact_rels projection column missing: {identifier}")
     if "`FACTURA_RELACIONADA` int DEFAULT NULL" not in new:
         errors.append("WEB fact_rels must accept missing legacy group")
+    for identifier in (
+        "TIPUS_DOCUMENT", "TIPUS_FACTURA_AEAT", "MODE_RECTIFICACIO",
+        "ESTAT_FACTURA_SIF", "ESTAT_COBRAMENT_SIF", "ESTAT_AEAT_SIF",
+        "FORMA_PAGAMENT", "SIGNE_EFECTE", "IMPORT_EFECTE_NET",
+        "SOURCE_TYPE", "SOURCE_ID", "FACTURA_RELACIONADA", "SIF_UUID_FACTURA",
+    ):
+        if f"`{identifier}`" not in new:
+            errors.append(f"WEB relation projection missing {identifier}")
+    for constraint in (
+        "chk_web_fact_rels_state", "chk_web_fact_rels_document_type",
+        "chk_web_fact_rels_rectification_mode", "chk_web_fact_rels_signed_effect",
+    ):
+        if f"CONSTRAINT `{constraint}` CHECK" not in new:
+            errors.append(f"WEB relation projection missing CHECK: {constraint}")
+    if not all(
+        f"`SIGNE_EFECTE`='{sign}' AND `IMPORT_EFECTE_NET` IS NOT NULL" in new
+        for sign in ("POSITIU", "NEGATIU", "NEUTRE")
+    ):
+        errors.append("signed effects must reject NULL amount for resolved signs")
+    if "('INVOICE','RECTIFICATIVA')" not in new or "('DIFERENCIES','SUBSTITUCIO')" not in new:
+        errors.append("document type / rectification mode values changed")
     if BRIDGES - set(new_names):
         errors.append("WEB/SIF integration bridge absent")
     if ABSENT.intersection(ALTER_RE.findall(new)):
