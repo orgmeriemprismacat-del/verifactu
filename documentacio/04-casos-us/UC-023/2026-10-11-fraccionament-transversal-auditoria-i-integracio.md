@@ -1,0 +1,51 @@
+# UC-023 · Pagament fraccionat transversal · 11/10/2026
+
+**Decisió funcional:** el pagament fraccionat està permès, també amb la tarifa Alumne PrisMa (UC-020). La tarifa comercial total i cada cobrament són objectes econòmics diferents. No s'aprova cap emissió fiscal fictícia, ni cap desviació de l'elegibilitat AP.
+
+## Regles obligatòries
+
+1. `inscripcions.A_PAGAR` = preu **total** del curs després del descompte aprovat; `FRACCIONAT=1` indica modalitat de cobrament, no una altra tarifa. `PAGAMENT` és només projecció llegada, no el llibre mestre.
+2. `commercial_operation.NET_AMOUNT` i el snapshot de preu es congelen per l'obligació comercial completa.
+3. Cada confirmació de pagament real crea **un** `payment_transaction` amb `TIPUS_MOVIMENT=CHARGE`, data real, mètode, `IDPAG`, `DS_ORDER` quan escau, `UUID_PAYMENT` i idempotència per rebut; la correspondència amb factures és a `payment_allocation`.
+4. Si existeix factura SIF vàlida pel **total** i cobertura `fact_rels` de la inscripció, les fraccions successives són moviments econòmics assignats a aquella factura, **sense emetre una F1 nova per cada cobrament**. `ESTAT_COBRAMENT` és la projecció del saldo del ledger.
+5. Si el curs/servei encara no s'ha prestat i el cobrament és un **avançament**, cal decidir i implementar l'emissió de factura d'avançament corresponent i la deducció/regularització final segons règim fiscal. No es pot aplicar per defecte la modalitat de factura total anticipada.
+6. Si hi havia cobraments històrics però no es troba factura/registre SIF fiable, iniciar conciliació de l'històric; **no duplicar la factura** ni tractar un cobrament bancari com una rectificativa.
+7. Un reemborsament és un moviment `REFUND`. La necessitat d'una rectificativa és una **decisió fiscal separada** (UC-074, UC-027/072); una fracció fallida no genera automàticament rectificativa.
+8. Els cobraments de grup es distribueixen entre les línies segons l'atribució econòmica reconciliada; `sum(payment_allocation)` i `sum(EXTERNAL_ALLOCATION)` han de quadrar amb l'import real del rebut, respectant el titular dels fons.
+9. Els pagaments d'empresa/factura abans de pagar i els cobraments per transferència han d'utilitzar el mateix llibre mestre i la mateixa protecció contra duplicats.
+
+## Implementació revisada a main el 11/10 i delta d'aquesta branca
+
+| Peça | Estat real / acció |
+| --- | --- |
+| `web/ajax/enviarInscripcio.php` i `codi-drive/web-actual/ajax/enviarInscripcio.php` | **CORREGIT EN BRANCA**: no rebutgen AP+FRACCIONAT; es preserva control de preu servidor, elegibilitat i no acumulació promocional |
+| `sif/tests/Integration/LegacyPrismaStudentEnrollmentAuthorityBoundaryTest.php` | **ACTUALITZAT EN BRANCA** amb contracte de l'alta |
+| `CourseInstallmentFiscalControl` | **NOU EN BRANCA**: decisió read-only, preu contractual/cobrat/pendent; classifica factura existent, avançament o conciliació; mai autoritza una factura nova silenciosa |
+| `RedsysCourseInstallmentPaymentService` | **NOU EN BRANCA, ENCARA NO CONNECTAT AL WORKER**: construeix un `CHARGE` validat pel parell intent-notificació Redsys, vinculat a factura ja emesa, amb idempotència per DS_ORDER i cobertura de matrícula exigida per PaymentRepository |
+| `ManualInstallmentPaymentService`, `PaymentService`, `PaymentRepository` | **EXISTENTS**: API de fraccions manuals, control de saldo pendent i `payment_allocation`; cal E2E MySQL i concurrència |
+| `CourseLegacyPaymentSyncService` | **EXISTENT**, projecta pagat/pendent des del SIF; verificar si els reintents i la reversió del cobrament produeixen un resultat idempotent |
+| `JasomNovicePaymentGate` a `codi-drive/web-actual/inc` i `codi-drive/pay-prisma-cat-canvis-verifactu/inc` | **PENDENT**: encara rebutja AP+fraccionat abans del pagament; no retirar fins que el nou callback i l'emissió fiscal siguin E2E |
+| `RedsysCoursePaymentIntentService` | **PENDENT**: bloqueja AP+fraccionat/reprès; cal contracte de múltiples ordres per matrícula amb saldo SIF autoritatiu |
+| `PrismaStudentCourseCheckoutService` | **PENDENT**: operació de preu únic però `UUID_INTENT` singular; ha de permetre noves fraccions amb DS_ORDER diferents sense crear noves operacions comercials ni substituir l'intent històric |
+| `CourseIntentSnapshotValidator` | **PENDENT**: compara el descompte total contra l'import de la fracció; ha de validar descompte contra `contract_total`, i rebut contra `payment.amount` |
+| `LegacyCourseInvoicePayloadBuilder`, `RedsysInvoicePayloadBuilder`, `InvoiceService` | **BLOQUEJANT**: el primer pot utilitzar la fracció com a total de factura; el segon usa idempotència fiscal per DS_ORDER; el tercer exigeix idempotència del payload complet i no accepta un nou cobrament com si fos reemissió d'una factura. Cal separar emissió fiscal i cada rebut. |
+| `RedsysCourseInvoiceService`, `RedsysCallbackWorker`, `CourseEnrollmentFundAllocationService` | **BLOQUEJANT**: worker exigeix factura + pagament per job; allocator d'UC-014 exigeix import de la factura = import del rebut. Refactoritzar perquè un job pugui aportar un rebut a una factura existent, i per reservar la via d'avançaments. |
+| `RedsysLegacySyncingProcessor` | **PENDENT**: sincronitzar cada fracció pel saldo del SIF, no marcar tota la inscripció com pagada abans d'hora |
+| `UC-016` i `GroupPaymentAllocationPlanner` | **PARCIAL**: existeix planificador pur 80/120 però la distribució persistent i fons/grup encara no acreditada E2E |
+| Packs, grups, factura manual, transferència, canvi curs, baixa, retorn i compensació | **PENDENT auditoria E2E de fraccions amb actors/rols i família fiscal** |
+
+## Ordre de treball mínim per activar la targeta pública AP fraccionada
+
+1. Fixar política fiscal versionada per producte/moment: factura total ja emesa, factura d'avançaments, factura final i ajustaments. Validació fiscal/secretaria abans d'activar el flag.
+2. Reorganitzar `PrismaStudentCourseCheckoutService` i `RedsysCoursePaymentIntentService` perquè un `IDPAG` admeti intents successius, cada un amb import ≤ pendent de pagaments confirmats en SIF.
+3. Corregir el snapshot: `contract_total` + `discount` fixos, `payment.amount` variable. Cap nova factura fiscal automàtica per una segona fracció.
+4. Wire del `RedsysCourseInstallmentPaymentService` a la notificació validada i al worker per factures existents; implementar per separat la via de factura d'avançament amb la seva regularització.
+5. Adaptar l'assignació de fons `CourseEnrollmentFundAllocationService`, traçabilitat `fact_rels`, estats de pagament i projecció web/intranet.
+6. Després de tests E2E MySQL+Redsys de reintents, concurrència, refunds i fiscalitat, retirar el guard AP del portal. Mai abans.
+7. Proves de regressió: AP amb 2 fraccions, curs normal, 80+120 grup, pack, anticipi, factura manual, transferència, 409 per excés, DS_ORDER duplicat, import diferent mateix DS_ORDER, devolució parcial, canvi de curs ja facturat i cap doble factura.
+
+## Criteri de GO
+
+`paid_before + receipt = paid_after` i `0 <= paid_after <= contract_total` en cèntims, cada `UUID_PAYMENT` vinculat a prova bancària, `payment_allocation` quadrat, cap factura duplicada per fracció i cada factura/avançament fiscal amb XML/QR/registre AEAT segons obligació efectiva. No activar el pagament fraccionat AP en PAY fins a certificar-ho a `sif_dev` i `sif_pre`.
+
+**Referències AEAT:** RD 1007/2023 (BOE-A-2023-24840), FAQ AEAT de registre de facturació d'alta i criteris de meritació d'IVA (avançaments vs ajornaments).
