@@ -1,0 +1,19 @@
+-- READ ONLY. Executar amb phpMyAdmin al servidor de WEB.
+-- No exportar camps personals d'inscripcions.
+
+-- DESAR COM: web_fact_rels.csv
+SELECT FACTURA_RELACIONADA, SIF_UUID_FACTURA, TIPUS_DOCUMENT, SYNC_STATE
+FROM web_dev.fact_rels ORDER BY ID;
+
+-- DESAR COM: web_inscripcions.csv
+SELECT ID AS ID_INSC, FACTURA_RELACIONADA
+FROM web_dev.inscripcions
+WHERE FACTURA_RELACIONADA IS NOT NULL
+ORDER BY ID;
+
+-- Sense suposar cardinalitat 1:1
+SELECT FACTURA_RELACIONADA, COUNT(*) AS N_INSCRIPCIONS
+FROM web_dev.inscripcions
+WHERE FACTURA_RELACIONADA IS NOT NULL
+GROUP BY FACTURA_RELACIONADA HAVING COUNT(*) > 1
+ORDER BY N_INSCRIPCIONS DESC LIMIT 50;
