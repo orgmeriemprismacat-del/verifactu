@@ -4,6 +4,7 @@ namespace Prisma\Sif\Repository;
 
 use Prisma\Sif\Domain\PaymentStatusCalculator;
 use Prisma\Sif\Domain\ExactSqlDecimal;
+use Prisma\Sif\Domain\StrictMoneyCents;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
@@ -202,7 +203,8 @@ final class PaymentRepository
             "SELECT COALESCE(SUM(pa.IMPORT_ASSIGNAT), 0)
              FROM payment_allocation pa
              JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
-             WHERE pa.UUID_FACTURA = ? AND pt.TIPUS_MOVIMENT IN ({$marks})"
+             WHERE pa.UUID_FACTURA = ? AND pt.TIPUS_MOVIMENT IN ({$marks})
+               AND pt.ESTAT = 'CONFIRMED'"
         );
         $stmt->execute(array_merge([$uuidFactura], $movementTypes));
 
@@ -442,17 +444,7 @@ final class PaymentRepository
 
     private function toCents(string $amount): int
     {
-        $normalized = str_replace(',', '.', trim($amount));
-        $negative = str_starts_with($normalized, '-');
-        if ($negative) {
-            $normalized = substr($normalized, 1);
-        }
-
-        [$whole, $decimal] = array_pad(explode('.', $normalized, 2), 2, '0');
-        $decimal = substr(str_pad($decimal, 2, '0'), 0, 2);
-        $cents = ((int) $whole * 100) + (int) $decimal;
-
-        return $negative ? -$cents : $cents;
+        return StrictMoneyCents::parse($amount);
     }
 
     private function hashPayload(array $payload): string
