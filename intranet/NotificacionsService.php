@@ -298,7 +298,7 @@ final class NotificacionsService
         if ($date === false || $date->format(substr($format, 1)) !== $value) {
             throw new DomainException('Invalid notification timestamp');
         }
-        return $value;
+        return $date->format('Y-m-d H:i:s.u');
     }
 
     private static function isUuid(string $uuid): bool
