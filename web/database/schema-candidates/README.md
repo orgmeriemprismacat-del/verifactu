@@ -21,4 +21,4 @@ Postflight MySQL read-only **després d'una importació aprovada**:
 
 [Contracte detallat i límits de consulta per inscripció](../../../documentacio/05-bases-de-dades/CONTRACTE-WEB-FACT-RELS-GRUP-FACTURA-SIF-2026-10-11.md).
 
-**PENDENT d'una altra tasca:** migració i conciliació d'històric de factures i relacions (`gestio.factures`, `gestio.facts_rels`, inscripcions i projecció WEB) cap a una representació arxivística SIF **NO VERI*FACTU** (`LEGACY_NO_VERIFACTU`). Aquesta PR no importa dades ni emet noves factures històriques. Vegeu [pla pendent](../../documentacio/05-bases-de-dades/PENDENT-MIGRACIO-FACTURES-HISTORIQUES-NO-VERIFACTU-2026-10-11.md).
+**PENDENT d'una altra tasca:** reaprofitar la UC-011 SIF ja implementada (`HISTORICAL/NO_VERIFACTU`), correlacionar les factures de `gestio.factures` i relacions de `gestio.facts_rels` amb inscripcions i sincronitzar després `web.fact_rels`. **No** crear una columna `LEGACY_NO_VERIFACTU` nova. Revisar abans el flag `E_FACT`, l'estat llegat i numeració multientitat. [Pla](../../documentacio/05-bases-de-dades/PENDENT-MIGRACIO-FACTURES-HISTORIQUES-NO-VERIFACTU-2026-10-11.md).
