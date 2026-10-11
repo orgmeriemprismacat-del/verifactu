@@ -47,10 +47,20 @@ final class ManualRefundPayloadBuilder
             ['source_enrollment_id', 'id_insc_origin', 'id_insc_origen']
         );
         if ($sourceEnrollmentId !== null && $sourceEnrollmentId !== '') {
-            if (!is_numeric($sourceEnrollmentId) || (int) $sourceEnrollmentId <= 0) {
-                throw SifException::validation('Invalid source enrollment ID for refund');
+            if (!is_int($sourceEnrollmentId) && !is_string($sourceEnrollmentId)) {
+                throw SifException::validation('Refund source enrollment ID must be an integer');
             }
-            $payload['source_enrollment_id'] = (int) $sourceEnrollmentId;
+            $literal = (string) $sourceEnrollmentId;
+            if (preg_match('/^[1-9][0-9]{0,17}$/D', $literal) !== 1) {
+                throw SifException::validation('Refund source enrollment ID must be an exact positive integer');
+            }
+            $sourceId = filter_var($literal, FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 1],
+            ]);
+            if ($sourceId === false) {
+                throw SifException::validation('Refund source enrollment ID is outside integer range');
+            }
+            $payload['source_enrollment_id'] = $sourceId;
         }
 
         foreach ([
