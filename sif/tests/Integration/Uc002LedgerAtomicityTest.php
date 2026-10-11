@@ -192,6 +192,51 @@ final class Uc002LedgerAtomicityTest
         );
     }
 
+    public function testContradictoryBankAndProviderIdentifiersCannotJoinDifferentCharges(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = $this->invoice($db);
+        $invoiceId = (string) $invoice['uuid_factura'];
+
+        $firstPayload = $this->payload($invoiceId, 'LEDGER-MULTI-BANK-A');
+        $firstPayload['amount'] = '60.00';
+        $firstPayload['allocations'][0]['amount'] = '60.00';
+        $firstPayload['enrollment_allocations'][0]['amount'] = '60.00';
+        $firstPayload['provider_ref'] = 'LEDGER-PSP-A';
+
+        $secondPayload = $this->payload($invoiceId, 'LEDGER-MULTI-BANK-B');
+        $secondPayload['amount'] = '60.00';
+        $secondPayload['allocations'][0]['amount'] = '60.00';
+        $secondPayload['enrollment_allocations'][0]['amount'] = '60.00';
+        $secondPayload['provider_ref'] = 'LEDGER-PSP-B';
+
+        $first = $this->register($db, $firstPayload, 'req-ledger-multi-a');
+        $second = $this->register($db, $secondPayload, 'req-ledger-multi-b');
+        Assert::notSame($first['uuid_payment'], $second['uuid_payment']);
+
+        $contradictory = $firstPayload;
+        $contradictory['idempotency_key'] = 'UC002|LEDGER|CROSS-RECEIPT-CONFLICT';
+        $contradictory['provider_ref'] = 'LEDGER-PSP-B';
+
+        Assert::throws(
+            SifException::class,
+            fn () => $this->register($db, $contradictory, 'req-ledger-multi-conflict'),
+            409
+        );
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(4, (int) $db->query('SELECT COUNT(*) FROM payment_external_receipt_claim')->fetchColumn());
+        Assert::same(2, (int) $db->query(
+            "SELECT COUNT(*) FROM enrollment_fund_movement
+             WHERE MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'"
+        )->fetchColumn());
+        Assert::same(
+            ['REQUESTED', 'SUCCEEDED', 'REQUESTED', 'SUCCEEDED', 'REQUESTED', 'FAILED'],
+            $db->query('SELECT RESULT FROM payment_action_event ORDER BY ID')
+                ->fetchAll(\PDO::FETCH_COLUMN)
+        );
+    }
+
     private function invoice(\PDO $db): array
     {
         return IssueInvoiceTest::serviceFor($db)->issueInvoice(
