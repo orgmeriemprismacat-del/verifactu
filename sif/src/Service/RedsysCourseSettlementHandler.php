@@ -183,17 +183,6 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
             // amounts (base and discount) apply only to this receipt.
             $invoiceSnapshot['payment']['paid_before'] = $this->money($confirmedCents);
             $invoiceSnapshot['payment']['fiscal_treatment'] = $classification;
-            if (isset($invoiceSnapshot['discount'])) {
-                if (!is_array($invoiceSnapshot['discount'])) {
-                    throw SifException::validation('Invalid frozen course discount');
-                }
-                $invoiceSnapshot['discount'] = (new CourseFractionDiscountAllocator())->apportion(
-                    $invoiceSnapshot['discount'],
-                    $this->money($contractCents),
-                    $this->money($confirmedCents),
-                    $this->money($amountCents)
-                );
-            }
             $result = $this->invoiceHandler->issueFromIntentSnapshot($db, $dsOrder, $invoiceSnapshot);
             $result['fiscal_payment_type'] = $classification;
         }
