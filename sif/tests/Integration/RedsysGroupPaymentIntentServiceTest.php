@@ -29,13 +29,13 @@ final class RedsysGroupPaymentIntentServiceTest
 
         $first = $service->create($db, $legacy, [
             'idpag' => 950,
-            'requested_amount' => '80.00',
+            'requested_amount' => '200.00',
             'terminal' => '1',
             'created_by' => 'group-checkout-test',
         ]);
         $second = $service->create($db, $legacy, [
             'idpag' => 950,
-            'requested_amount' => '80.00',
+            'requested_amount' => '200.00',
             'terminal' => '1',
             'created_by' => 'group-checkout-test',
         ]);
@@ -79,7 +79,7 @@ final class RedsysGroupPaymentIntentServiceTest
             JSON_THROW_ON_ERROR
         );
         Assert::same($first['uuid_operation'], $snapshot['operation']['uuid']);
-        Assert::same('80.00', $snapshot['payment']['amount']);
+        Assert::same('200.00', $snapshot['payment']['amount']);
         Assert::same('0.00', $snapshot['payment']['paid_before']);
         Assert::same(true, trim((string) $snapshot['items'][0]['operation_line_uuid']) !== '');
         Assert::same(true, trim((string) $snapshot['items'][1]['operation_line_uuid']) !== '');
@@ -88,6 +88,7 @@ final class RedsysGroupPaymentIntentServiceTest
     public function testDifferentAmountCannotReuseSamePendingGroupState(): void
     {
         $db = TestDatabase::fresh();
+        $this->issueGroupBeforePayment($db);
         $legacy = $this->legacyDb('0.00', '0.00', 2);
         $service = $this->intentService();
 
@@ -113,6 +114,7 @@ final class RedsysGroupPaymentIntentServiceTest
     public function testValidatedCallbackBlocksRetryUntilLegacyPaidStateAdvances(): void
     {
         $db = TestDatabase::fresh();
+        $this->issueGroupBeforePayment($db);
         $legacy = $this->legacyDb('0.00', '0.00', 2);
         $service = $this->intentService();
 
@@ -316,9 +318,26 @@ final class RedsysGroupPaymentIntentServiceTest
         )->fetchColumn());
     }
 
+    public function testFirstPartialGroupIntentIsRejectedBeforeExternalRedsysCharge(): void
+    {
+        $db = TestDatabase::fresh();
+        Assert::throws(SifException::class, function () use ($db): void {
+            $this->intentService()->create(
+                $db,
+                $this->legacyDb('0.00', '0.00', 1),
+                ['idpag' => 950, 'requested_amount' => '80.00', 'terminal' => '1']
+            );
+        }, 409);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+    }
+
     public function testPartialThenFinalPaymentUsesOneInvoiceAndTwoPayments(): void
     {
         $db = TestDatabase::fresh();
+        $before = $this->issueGroupBeforePayment($db);
         $notifications = new RedsysNotificationRepository();
         $intentService = $this->intentService();
 
@@ -349,6 +368,7 @@ final class RedsysGroupPaymentIntentServiceTest
             $firstSnapshot
         );
 
+        Assert::same($before['uuid_factura'], $firstResult['uuid_factura']);
         Assert::same('PARTIAL', $firstResult['status']['payment']);
         Assert::same('80.00', $firstResult['legacy_sync']['paid_total']);
         Assert::same('GROUP_PAYMENT', $firstResult['legacy_sync']['mode']);
