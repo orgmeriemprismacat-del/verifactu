@@ -63,6 +63,20 @@ final class CommercialCourseInvoiceCoverageRepository
             throw SifException::conflict('Course invoice must cover exactly its canonical enrollment');
         }
 
+        $lines = $payload['lines'] ?? [];
+        if (!is_array($lines) || $lines === []) {
+            throw SifException::validation('Course installment requires fiscal lines');
+        }
+        foreach ($lines as $line) {
+            if (!is_array($line)
+                || strtoupper(trim((string) ($line['source_type'] ?? ''))) !== 'INSCRIPCIO'
+                || (string) ($line['source_id'] ?? '') !== $sourceId) {
+                throw SifException::conflict(
+                    'Course installment line cannot invoice another enrollment or unknown source'
+                );
+            }
+        }
+
         $sourceOperations = $this->operations->findBySource($db, $sourceType, $sourceId, true);
         $found = false;
         $contractTotal = null;
