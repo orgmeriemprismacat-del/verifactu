@@ -426,6 +426,73 @@ final class InvoiceQueryServiceTest
         Assert::same($original['uuid_factura'], $resolvedEnrollment[0]['UUID_FACTURA']);
     }
 
+    public function testNestedRectificationResolvesRootOriginRelations(): void
+    {
+        $db = TestDatabase::fresh();
+        $original = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'QUERY|RECTIFICATION|ROOT-RELATIONS',
+            'relations' => [[
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => 779,
+                'factura_relacionada' => 90779,
+                'idpag' => 80779,
+                'ds_order' => 'RECTROOT779',
+                'visible_alumne' => 1,
+            ]],
+        ]));
+
+        $rectificationService = new ManualRectificationService(
+            new ManualPaymentInvoiceRepository(),
+            new RectificationRepository(),
+            new ManualRectificationPayloadBuilder(),
+            IssueInvoiceTest::serviceFor($db)
+        );
+        $first = $rectificationService->issueByUuid($db, $original['uuid_factura'], [
+            'amount' => '-20.00',
+            'reason' => 'DEVOLUCIO_PARCIAL',
+            'mode' => 'DIFERENCIES',
+            'concept' => 'Primera rectificacio',
+        ]);
+        $second = $rectificationService->issueByUuid($db, $first['uuid_factura'], [
+            'amount' => '-5.00',
+            'reason' => 'DEVOLUCIO_PARCIAL',
+            'mode' => 'DIFERENCIES',
+            'concept' => 'Rectificacio de rectificativa',
+        ]);
+
+        $query = new InvoiceQueryService($db, new InvoiceReadRepository(), $this->allowAllPolicy());
+        $view = $query->view(['actor_id' => 'operator-test'], $second['uuid_factura']);
+        $byEnrollment = $query->search(
+            ['actor_id' => 'operator-test'],
+            ['source_type' => 'INSCRIPCIO', 'source_ids' => [779]]
+        );
+
+        $resolvedEnrollment = array_values(array_filter(
+            $view['resolved_relations'],
+            static fn (array $relation): bool =>
+                ($relation['SOURCE_TYPE'] ?? '') === 'INSCRIPCIO'
+                && (int) ($relation['SOURCE_ID'] ?? 0) === 779
+        ));
+
+        Assert::same(1, count($resolvedEnrollment));
+        Assert::same('RECTIFIED_ORIGIN', $resolvedEnrollment[0]['RELATION_RESOLUTION']);
+        Assert::same($original['uuid_factura'], $resolvedEnrollment[0]['UUID_FACTURA']);
+        Assert::same($second['uuid_factura'], $resolvedEnrollment[0]['RESOLVED_FOR_UUID']);
+        Assert::same(2, count($view['rectifications']));
+        Assert::same(
+            [$first['uuid_factura'], $second['uuid_factura']],
+            array_column($view['rectifications'], 'UUID_FACTURA_RECTIFICATIVA')
+        );
+        Assert::same(
+            [$original['uuid_factura'], $first['uuid_factura']],
+            array_column($view['rectifications'], 'UUID_FACTURA_RECTIFICADA')
+        );
+        Assert::same(
+            true,
+            in_array($second['uuid_factura'], array_column($byEnrollment['results'], 'uuid_factura'), true)
+        );
+    }
+
     public function testRectificationAuthorizationUsesInheritedParticipantVisibility(): void
     {
         $db = TestDatabase::fresh();
