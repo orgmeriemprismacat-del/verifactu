@@ -9,21 +9,28 @@ declare(strict_types=1);
  */
 require __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/Unit/ManualRefundPayloadBuilderTest.php';
+require_once __DIR__ . '/Unit/EnrollmentCancellationFundReconciliationMoneyTest.php';
 
-$test = new \Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest();
+$classes = [
+    \Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::class,
+    \Prisma\Sif\Tests\Unit\EnrollmentCancellationFundReconciliationMoneyTest::class,
+];
 $passed = 0;
 $failed = 0;
-foreach ((new ReflectionClass($test))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
-    if (!str_starts_with($method->getName(), 'test')) {
-        continue;
-    }
-    try {
-        $method->invoke($test);
-        echo '[PASS] ', $method->getName(), PHP_EOL;
-        ++$passed;
-    } catch (Throwable $exception) {
-        echo '[FAIL] ', $method->getName(), ': ', $exception->getMessage(), PHP_EOL;
-        ++$failed;
+foreach ($classes as $class) {
+    $test = new $class();
+    foreach ((new ReflectionClass($test))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+        if (!str_starts_with($method->getName(), 'test')) {
+            continue;
+        }
+        try {
+            $method->invoke($test);
+            echo '[PASS] ', $class, '::', $method->getName(), PHP_EOL;
+            ++$passed;
+        } catch (Throwable $exception) {
+            echo '[FAIL] ', $class, '::', $method->getName(), ': ', $exception->getMessage(), PHP_EOL;
+            ++$failed;
+        }
     }
 }
 echo "UC-006 exact refund contract: {$passed} passed, {$failed} failed", PHP_EOL;
