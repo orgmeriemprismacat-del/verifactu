@@ -1,0 +1,42 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const repo = path.resolve(__dirname, '../..');
+const support = path.join(repo, 'web/checkout-support');
+const pay = path.join(repo, 'sif/checkout-legacy');
+const stage = fs.readFileSync(path.join(repo, 'sif/scripts/stage-pay-checkout.php'), 'utf8');
+const preflight = fs.readFileSync(path.join(repo, 'sif/scripts/preflight-pay-domain.php'), 'utf8');
+const router = fs.readFileSync(path.join(repo, 'sif/public/pay-web.php'), 'utf8');
+
+function walk(folder) {
+    return fs.readdirSync(folder, {withFileTypes:true}).flatMap(e => {
+        const full = path.join(folder,e.name);
+        return e.isDirectory() ? walk(full) : [full];
+    });
+}
+const supported = walk(support);
+assert.equal(supported.length,75);
+assert.ok(supported.every(f => f.endsWith('.php')));
+const template = fs.readFileSync(path.join(support,'Template.php'),'utf8');
+const refs = [...template.matchAll(/include\s*\(\s*['"](templates\/[^'"]+)['"]\s*\)/g)].map(m=>m[1]);
+assert.equal(new Set(refs).size,43);
+for (const f of refs) assert.ok(fs.existsSync(path.join(support,f)),f);
+for (const name of ['SIF_PAY_WEB_ROUTER_ENABLED','.pay-stage-manifest.json','SIF_PAY_WEB_ROOT']) {
+    assert.ok(router.includes(name), name);
+}
+for (const name of ['web/checkout-support','inc/payMeta.php','OUTSIDE_REPOSITORY']) {
+    assert.ok(stage.includes(name),name);
+}
+for (const name of ['legacy_db_config_private','stage_manifest_sha256','parametres_connexio.php']) {
+    assert.ok(preflight.includes(name),name);
+}
+const pages = fs.readdirSync(pay).filter(f=>/^pagina_(confirmacio|pagament|efectuar_pagament)_/.test(f) && f.endsWith('.php'));
+assert.equal(pages.length,14);
+for(const file of pages) {
+    const body=fs.readFileSync(path.join(pay,file),'utf8');
+    assert.ok(body.includes('inc/payMeta.php'),file);
+    assert.ok(!body.includes('buscarMetaTags.php')&&!body.includes('buscarMetaTagsStmt.php'),file);
+}
+console.log('PAY canonical source/layout/metadata contracts PASS (static only)');
