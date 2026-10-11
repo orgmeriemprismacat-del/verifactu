@@ -75,13 +75,13 @@ def inspect_gestio() -> list[str]:
         errors.append(f"gestio_dev must have exactly 14 expected tables: {sorted(set(tables)^expected)}")
     if any(x in tables for x in ("facts_rels", "fact_rels", "mailing", "model_calendaris")):
         errors.append("gestio_dev must not duplicate invoice relationship, mailing or unused calendar model")
-    if len(re.findall(r"(?m)^\\) ENGINE=InnoDB ", schema)) != 14:
+    if len(re.findall(r"(?m)^\) ENGINE=InnoDB ", schema)) != 14:
         errors.append("gestio_dev schema must define 14 InnoDB tables")
     if set(ALTER_RE.findall(schema)) - set(tables):
         errors.append("gestio_dev ALTER TABLE targets do not exist")
     if not re.search(r"(?m)^USE `gestio_dev`;", schema):
         errors.append("gestio_dev script has wrong or missing USE")
-    if re.search(r"(?im)^\\s*(?:DROP|TRUNCATE|DELETE|REPLACE|UPDATE|INSERT)\\b", schema):
+    if re.search(r"(?im)^\s*(?:DROP|TRUNCATE|DELETE|REPLACE|UPDATE|INSERT)\b", schema):
         errors.append("gestio_dev script has destructive/data-writing statements")
     return errors
 
