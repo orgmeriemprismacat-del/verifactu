@@ -93,3 +93,13 @@ Vegeu [DECISIO-FACTURA-LOG-LEGACY-I-TRACABILITAT-2026-10-11.md](DECISIO-FACTURA-
 - [ ] PRE i validació fiscal/funcional abans d'obrir canvis a producció.
 
 **No-GO producció** mentre faltin aquests punts. Aquestes modificacions són preparació real en una PR en revisió, no desplegament declarat.
+
+## Evidència local d'execució, sense accés MySQL (11/10/2026)
+
+**PASS verificat i reproduïble:** el PHP 8.4 ha validat amb `php -l` els fitxers versionats `intranet/SifIncidentNotificationProjection.php` i `sif/src/Service/WebInvoiceRelationProjectionPlan.php`; els seus tests unitaris de normalització/privacitat i factures multi-inscripció/rectificatives han passat. S'ha contrastat que el SHA Git dels dos fitxers provats coincideix amb el de la branca PR.
+
+**PASS estructural dels dumps aportats:** 187 taules (SIF 90, INTRA 17, WEB 67, GESTIÓ 13), 141 FK declarades, sense cap camp crític absent en els circuits proposats. **No implica prova de dades de negoci.**
+
+**PASS conciliador offline:** quatre tests Python amb CSV sintètics; al GitHub es troba el programa exactament provat (`reconcile_4bd.py`), el test, quatre SQL de només lectura per servidor i els hashes del DDL, a [`diagnostics/exports_4bd_2026_10_11/`](diagnostics/exports_4bd_2026_10_11/README.md). Aquesta és la ruta recomanada quan cada BD viu en un servidor diferent. Els SQL antics amb `JOIN` inter-BD només són aplicables si les BDs estan al mateix servidor i el compte disposa de permisos sobre totes elles.
+
+**PENDENT:** no hi ha credencials d'accés a les files MySQL de DEV, ni les vuit exportacions CSV de les dades reals, ni esquema/arxiu de `factura_log`. Per tant, ni l'assignació real dels usuaris, ni la integritat de cada factura històrica, ni els reintents/evolucions del SIF estan verificats funcionalment. No tancar el punt com a E2E PASS ni fusionar com a desplegament de producció.
