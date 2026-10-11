@@ -40,6 +40,19 @@ final class Uc002LedgerAtomicityTest
             ['REQUESTED', 'SUCCEEDED'],
             $db->query('SELECT RESULT FROM payment_action_event ORDER BY ID')->fetchAll(\PDO::FETCH_COLUMN)
         );
+        $linked = $db->query(
+            "SELECT m.UUID_PAYMENT, m.UUID_FACTURA, m.ID_INSC_DESTI,
+                    m.IMPORT, fl.SOURCE_ID, fl.SOURCE_TYPE
+             FROM enrollment_fund_movement m
+             INNER JOIN factura_linia fl ON fl.ID = m.ID_FACTURA_LINIA
+             WHERE m.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'"
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same((string) $result['uuid_payment'], (string) $linked['UUID_PAYMENT']);
+        Assert::same((string) $invoice['uuid_factura'], (string) $linked['UUID_FACTURA']);
+        Assert::same(10, (int) $linked['ID_INSC_DESTI']);
+        Assert::same(10, (int) $linked['SOURCE_ID']);
+        Assert::same('INSCRIPCIO', (string) $linked['SOURCE_TYPE']);
+        Assert::same(12000, (int) round((float) $linked['IMPORT'] * 100));
     }
 
     public function testSameIdempotencyRetryReusesPaymentAndEnrollmentMovement(): void
