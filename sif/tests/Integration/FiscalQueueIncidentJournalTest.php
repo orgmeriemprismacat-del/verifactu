@@ -7,6 +7,9 @@ namespace Prisma\Sif\Tests\Integration;
 use Prisma\Sif\Contract\AeatTransport;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Exception\AeatDeliveryUncertainException;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\IncidentActionRepository;
+use Prisma\Sif\Repository\IncidentRepository;
 use Prisma\Sif\Repository\FiscalQueueRepository;
 use Prisma\Sif\Service\FiscalQueueProcessor;
 use Prisma\Sif\Tests\Support\Assert;
@@ -95,6 +98,60 @@ final class FiscalQueueIncidentJournalTest
         Assert::same('REVIEW', $result['queue_status']);
         Assert::same(true, $result['requires_review']);
         $this->assertSingleOpen($db, 'AEAT_DELIVERY_UNCERTAIN');
+    }
+
+    public function testJournalConflictRollsBackStaleQueueReviewAndIncident(): void
+    {
+        $db = TestDatabase::fresh();
+        IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'UC008|AEAT|ROLLBACK|JOURNAL',
+        ]));
+        $queueId = (int) $db->query('SELECT ID FROM fiscal_queue LIMIT 1')->fetchColumn();
+
+        // A deliberate idempotency-key conflict only within sif_test*:
+        // appending OPEN must fail after incident INSERT; the worker must
+        // rollback BOTH the newly inserted incident and REVIEW transition.
+        $sentinel = (new IncidentRepository())->openDetailedWithJournal($db, [
+            'type' => 'TEST_JOURNAL_SENTINEL',
+            'message' => 'Test-only seed to reject a later journal insert',
+            'idempotency_key' => 'UC008|AEAT|ROLLBACK|SENTINEL',
+        ]);
+        (new IncidentActionRepository())->append($db, [
+            'incident_id' => $sentinel['incident_id'],
+            'action_type' => 'TEST_CONFLICT',
+            'new_status' => 'OPEN',
+            'severity' => 'MEDIUM',
+            'actor_id' => 'test-journal-guard',
+            'actor_role' => 'SYSTEM',
+            'reason_code' => 'TEST_JOURNAL_CONFLICT',
+            'correlation_id' => 'UC008-ROLLBACK-JOURNAL',
+            'idempotency_key' => 'INCIDENT|OPEN|' . hash(
+                'sha256', 'AEAT_STALE_PROCESSING|QUEUE:' . $queueId
+            ),
+        ]);
+
+        $db->exec(
+            "UPDATE fiscal_queue
+             SET STATUS = 'PROCESSING', LOCKED_AT = '2026-01-01 00:00:00'"
+        );
+
+        Assert::throws(
+            SifException::class,
+            fn () => $this->processor($db, false)->recoverStaleLocks(
+                60, new \DateTimeImmutable('2026-01-02 00:00:00')
+            ),
+            409
+        );
+
+        Assert::same('PROCESSING', (string) $db->query(
+            'SELECT STATUS FROM fiscal_queue LIMIT 1'
+        )->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM sif_incident_action')->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM errors_verifactu WHERE TIPUS_INCIDENCIA = 'AEAT_STALE_PROCESSING'"
+        )->fetchColumn());
+        Assert::same(false, $db->inTransaction());
     }
 
     private function assertSingleOpen(\PDO $db, string $type): void
