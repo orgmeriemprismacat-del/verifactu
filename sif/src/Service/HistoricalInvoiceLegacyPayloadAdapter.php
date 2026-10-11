@@ -113,6 +113,21 @@ final class HistoricalInvoiceLegacyPayloadAdapter
                 throw SifException::validation("Missing verified historical {$field}");
             }
         }
+        // The legacy ENTITAT code is not a NIF. Mapping to a specific
+        // fiscal issuer must be reviewed independently, not guessed.
+        if (($evidence['issuer_mapping_verified'] ?? null) !== true
+            || strcasecmp(trim((string) ($evidence['issuer_legacy_entity'] ?? '')), $entity) !== 0
+        ) {
+            throw SifException::validation('Legacy entity-to-fiscal-issuer mapping is not verified');
+        }
+
+        // Avoid quietly replacing an original recipient with a different one.
+        // A genuine historic correction requires a separate reviewed exception.
+        $originalNif = strtoupper(trim((string) ($invoice['cif'] ?? '')));
+        $reviewedNif = strtoupper(trim((string) ($evidence['billing']['nif'] ?? '')));
+        if ($originalNif !== '' && $originalNif !== $reviewedNif) {
+            throw SifException::validation('Reviewed billing NIF differs from legacy invoice');
+        }
         $type = trim((string) ($evidence['fiscal_type'] ?? ''));
         if ($type === '') {
             throw SifException::validation('Historical fiscal type must be explicitly verified (especially R1-R5)');
