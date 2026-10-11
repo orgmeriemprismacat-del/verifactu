@@ -302,7 +302,7 @@ final class UsocCancellationExecutionService
         foreach ($payerResults as $payerResult) {
             if (
                 in_array($payerResult['fiscal_action'], ['DEFER_FISCAL'], true)
-                || in_array($payerResult['economic_action'], ['DEFER_REFUND'], true)
+                || in_array($payerResult['economic_action'], ['DEFER_REFUND', 'REFUND'], true)
             ) {
                 $requiresFollowUp = true;
             }
@@ -316,6 +316,14 @@ final class UsocCancellationExecutionService
             'operation' => 'cancellation',
             'reason_code' => $request['reason_code'],
             'requires_follow_up' => $requiresFollowUp,
+            // REFUND means a confirmed SIF transaction plus ledger exit, not
+            // independent bank settlement. Never silently mark bank verified.
+            'requires_bank_reconciliation' => in_array(
+                'REFUND',
+                array_column($payerResults, 'economic_action'),
+                true
+            ),
+            'bank_settlement_verified' => false,
             'payers' => $payerResults,
             'idempotency_reused' => false,
         ];
@@ -454,6 +462,7 @@ final class UsocCancellationExecutionService
             'fiscal_invoice_type' => $fiscalApproval['classification']['invoice_type'] ?? null,
             'fiscal_policy_version' => $fiscalApproval['classification']['policy_version'] ?? null,
             'uc005_preview_fingerprint' => $progress['uc005_preview_fingerprint'],
+            'bank_settlement_verified' => false,
             'uuid_refund_payment' => $refund['uuid_payment'] ?? null,
             'max_refundable' => (string) ($plan['max_refundable'] ?? '0.00'),
         ];
@@ -503,7 +512,7 @@ final class UsocCancellationExecutionService
             'economic_impact' => $refunded ? 'REFUND' : 'NONE',
             'status' => (
                 $decision['fiscal_action'] === 'DEFER_FISCAL'
-                || $decision['economic_action'] === 'DEFER_REFUND'
+                || in_array($decision['economic_action'], ['DEFER_REFUND', 'REFUND'], true)
             ) ? 'COMPLETED_WITH_PENDING' : 'COMPLETED',
             'reason_code' => $request['reason_code'],
             'before_snapshot' => $plan,
