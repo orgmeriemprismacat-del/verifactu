@@ -84,3 +84,33 @@ wire-up dels builders de packs/grups: **NO-GO**.
   incloses rectificatives/descomptes i destinataris, abans d'invocar-lo.
 - Tests de guards sense BD incorporats al runner pur; proves reals MySQL,
   replays/transaccions i integració als dos circuits **no executades**.
+
+## Revalidació alternativa sense GitHub Actions — 12/10/2026
+
+La responsable ha reiterat que Actions no executa els jobs i ha demanat
+«de moment es fusiona aixi o fes els checks». L'autorització és només per
+a la **integració parcial de desenvolupament documentada**; no implica
+activar PACK/GRUP, donar GO fiscal, PRE, AEAT ni producció.
+
+Evidència consultada: el head de #665 mostrava 12 workflows amb estat
+failure, però els jobs examinats no aportaven identificador de runner ni
+cap pas executat. No és una bateria CI fallida en PHP: no consta execució.
+
+Comprovacions alternatives efectuades sobre els fitxers de la branca
+llegits directament de GitHub:
+- 10 fitxers PHP: delimitadors, cadenes i comentaris amb tancament consistent
+  mitjançant escàner de font; **no equival a php -l**.
+- 12 invariants estàtics seleccionats sense error: reutilització del routing
+  de #655, planner de #627, bloqueig per receptor discordant,
+  igualtat de distribució, transacció exigida, relectura de payment_allocation,
+  no emissió ni segon CHARGE al connector, relacions factura/línia/inscripció,
+  persistència de titularitat amb evidència, conciliació de descomptes,
+  inclusió al runner i DDL additiu sense DROP/ALTER.
+- S'ha comprovat que la PR només afegeix classes, tests, documentació
+  i migració additiva; **no modifica encara els workers reals**.
+
+**No executats:** php -l, runner PHP, proves MySQL, CI i E2E:
+no hi ha checkout local accessible del repositori privat en l'entorn
+d'aquesta sessió. Aquestes proves queden exigides abans de connectar
+el runtime PACK/GRUP, de qualificar fiscalment o de desplegar.
+No es presenta la comprovació estàtica com a PASS de proves funcionals.
