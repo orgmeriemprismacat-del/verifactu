@@ -97,6 +97,24 @@ final class CourseChangeFundReconciliationService
                         );
                     }
 
+                    // Reconcile from the actual per-enrollment ledger first.
+                    // The invoice's payment allocation is not the student's
+                    // share when one invoice covers multiple inscriptions.
+                    $attribution = $this->funds
+                        ->reconcileExistingPaymentAttributions(
+                            $this->db,
+                            $uuidPayment,
+                            $uuidFactura,
+                            $type,
+                            (int) $line['ID'],
+                            $sourceEnrollmentId,
+                            $amount
+                        );
+                    if ($attribution['covered']) {
+                        array_push($results, ...$attribution['movements']);
+                        continue;
+                    }
+
                     if ($type === 'CHARGE') {
                         if (strtoupper((string) $locked['TIPUS_MOVIMENT'])
                             !== 'CHARGE'
