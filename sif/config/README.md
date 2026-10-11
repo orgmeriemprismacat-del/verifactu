@@ -533,3 +533,14 @@ Les dues factures d'alumne i entitat es tracten separadament i cap registre `pay
 Abans de marcar qualsevol flag amb `1`: validar HMAC, assignació explícita de rols, funcionalitat intranet/CSRF, migració de l'índex d'auditoria UC-074, writer de procedència UC-006 (#545), proves MySQL 8 a `sif_test`, classificació AEAT TEST i evidència bancària externa. **No activar a PROD ni PRE en l'estat actual de la PR #557.**
 
 Per provar les garanties que no necessiten MySQL: `php sif/tests/run-uc013-usoc-s-mode-no-db.php` i `php sif/tests/run-uc013-permissions-no-db.php`; el runner complet `php sif/tests/run-tests.php` és destructiu i només s'executa sobre una instància local aïllada `sif_test*`. Aquests comandos s'han documentat però **no s'han executat al checkout del HEAD**.
+
+
+## UC-002/UC-006 — entrada de devolucions amb procedència (11/10/2026)
+
+- L'endpoint HMAC genèric `/api/payments/register.php` **rebutja `movement_type=REFUND`** perquè no disposa de la comprovació de titular/inscripció ni del writer `REFUND_EXIT` per a aquesta acció. No fer servir `SIF_PAYMENT_WRITE_ROLES` per autoritzar devolucions econòmiques; aquest rol cobreix la resta de registres de pagament.
+- `sif/scripts/process-manual-refund.php` i `preview-manual-refund.php` continuen reservats a entorns no productius. Exigeixen `--source-enrollment-id=ID`, import decimal literal de dos decimals com a màxim, clau idempotent vàlida i referència de retorn. El script de procés escriu `payment_transaction` i `REFUND_EXIT` amb procedència a través del servei UC-006 i la PR #545. Cap `float` al parser CLI.
+- `ManualRefundActionService` (camí auditat `LINK_REFUND`) exigeix també origen explícit; en absència registra un intent `REQUESTED` i `FAILED`, però cap pagament. El builder intern manté tipus fix `INVOICE_REFUND`, identificador enter d'inscripció i límit de clau idempotent de 120 caràcters.
+- **Pendent de disseny funcional:** una API específica de devolucions per a la intranet amb autorització econòmica diferenciada, justificació de beneficiari, conciliació de banc/PSP, idempotència i tractament separat de rectificació fiscal. No habilitar ara una entrada HTTP que salti aquestes garanties. Les factures compartides amb diverses inscripcions necessiten assignació explícita de propietari/import; no repartir automàticament el refund per la simple existència d'un `IDPAG`.
+- Encara existeix el mètode de baix nivell `ManualRefundService` amb contracte històric sense `source_enrollment_id`, utilitzat per tests legacy: **no usar-lo com a caller públic** sense passar abans pel guard auditat amb procedència. Queda pendent inventari exhaustiu de tots els seus usos abans de garantir traçabilitat universal.
+
+Els canvis són de repositori/PR; cap test PHP/MySQL o AEAT TEST s'ha executat amb PASS al checkout del HEAD i cap funció s'ha desplegat a PRE/PROD.
