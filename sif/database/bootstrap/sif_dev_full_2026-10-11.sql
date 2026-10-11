@@ -3566,3 +3566,15 @@ ALTER TABLE course_change_fiscal_effect
         REFERENCES operational_event(UUID_OPERATIONAL_EVENT);
 INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_08_000003_extend_course_change_fiscal_effect_evidence.sql', '6d75e254275579c7382e94f3d5e0b7e2c3f7b2f2af86d8da5af5e863e2fdffcd');
 -- END 2026_10_08_000003_extend_course_change_fiscal_effect_evidence.sql
+
+-- SEED ORIGINAL: 2026_06_02_000001_seed_sif_core.sql
+INSERT INTO fiscal_chain_state (ID, LAST_FISCAL_ORDER, LAST_HASH)
+VALUES (1, 0, NULL)
+ON DUPLICATE KEY UPDATE LAST_FISCAL_ORDER = LAST_FISCAL_ORDER;
+
+-- POSTFLIGHT NOMES LECTURA: no confondre nombre de taules amb verificacio E2E.
+SELECT DATABASE() AS db_actual;
+SELECT COUNT(*) AS migracions_aplicades FROM sif_schema_migration;
+SELECT COUNT(*) AS taules_actuals FROM information_schema.TABLES WHERE TABLE_SCHEMA='sif_dev' AND TABLE_TYPE='BASE TABLE';
+SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA='sif_dev' AND TABLE_TYPE='BASE TABLE' ORDER BY TABLE_NAME;
+SELECT 'SQL IMPORT COMPLETED - VALIDATE SCHEMA, CHECKS, AND PHP RUNTIME BEFORE USE' AS bootstrap_result;
