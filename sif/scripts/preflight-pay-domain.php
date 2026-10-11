@@ -45,6 +45,29 @@ if ($checks['private_runtime']) {
 }
 $checks['entrypoints_present'] = $checks['private_runtime'] && $missing === [];
 $checks['minimum_runtime_dependencies_present'] = $checks['private_runtime'] && $missingDependencies === [];
+
+// Static PAY security gates. No checkout code is executed, and no HTTP/DB is used.
+$includeAudit = ['ok' => false, 'dynamic_includes_pending' => null, 'missing' => []];
+$scriptAudit = ['ok' => false, 'checked_pages' => 0, 'blocked_dependencies' => [], 'kit_issues' => []];
+if ($checks['private_runtime'] && $missing === []) {
+    require_once dirname(__DIR__) . '/src/Service/PayCheckoutIncludeAudit.php';
+    require_once dirname(__DIR__) . '/src/Service/PayCheckoutRemoteScriptAudit.php';
+    try {
+        $includeAudit = \Prisma\Sif\Service\PayCheckoutIncludeAudit::inspect($runtime);
+    } catch (Throwable) {
+        $includeAudit['ok'] = false;
+    }
+    try {
+        $scriptAudit = \Prisma\Sif\Service\PayCheckoutRemoteScriptAudit::inspect($runtime, $routes);
+    } catch (Throwable) {
+        $scriptAudit['ok'] = false;
+    }
+}
+$checks['literal_php_includes_resolved'] = ($includeAudit['ok'] ?? false) === true;
+$checks['dynamic_php_includes_resolved'] = ($includeAudit['ok'] ?? false) === true
+    && ($includeAudit['dynamic_includes_pending'] ?? null) === 0;
+$checks['frontend_scripts_approved'] = ($scriptAudit['ok'] ?? false) === true;
+
 $ok = !in_array(false, $checks, true);
 echo json_encode([
     'ok' => $ok,
@@ -53,6 +76,8 @@ echo json_encode([
     'checks' => $checks,
     'missing_entrypoints' => $missing,
     'missing_runtime_dependencies' => $missingDependencies,
+    'literal_php_include_audit' => $includeAudit,
+    'external_script_audit' => $scriptAudit,
     'pending' => ['DNS/TLS/Apache', 'browser E2E', 'Redsys sandbox delivery', 'legacy order drain and reconciliation'],
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
 exit($ok ? 0 : 1);
