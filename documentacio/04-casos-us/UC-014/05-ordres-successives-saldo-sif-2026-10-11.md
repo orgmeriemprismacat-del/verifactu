@@ -11,7 +11,7 @@
 
 ## Important: historials anteriors al SIF
 
-La primera intenció pot capturar imports antics que només consten al sistema legacy, com opening_legacy_paid. S'identifiquen amb historical_opening_unmigrated. Aquests imports NO són pagaments verificats pel SIF. Cal migrar-los o conciliar-los formalment abans del GO-LIVE i retirar aquesta excepció transitòria. Els cobraments nous només avancen el saldo després de constar al SIF.
+En execució normal, si hi ha imports antics que només consten al sistema legacy, l'endpoint bloqueja la primera intenció amb 409. Cal migrar-los i atribuir-los a enrollment_fund_movement abans de cobrar res més. L'opció interna permitUnmigratedLegacyOpening només existeix per reproduir fixtures històriques en proves; NO s'habilita a l'endpoint de producció. Els cobraments nous només avancen el saldo després de constar com a confirmats i atribuïts al SIF.
 
 ## Abast pendent
 
