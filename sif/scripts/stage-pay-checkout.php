@@ -117,17 +117,28 @@ if (isset($opts['check']) || !isset($opts['output'])) {
 }
 
 $output = $opts['output'];
-if (!is_string($output) || $output === '' || $output[0] !== '/'
-    || str_contains($output, "\0") || str_contains($output, '..')) {
+$absoluteUnix = is_string($output) && str_starts_with($output, '/');
+$absoluteWindows = DIRECTORY_SEPARATOR === '\\' && is_string($output)
+    && preg_match('~^[A-Za-z]:[\\\\/]~', $output) === 1;
+$parts = is_string($output)
+    ? explode('/', str_replace('\\', '/', $output))
+    : [];
+if (!is_string($output) || $output === '' || (!$absoluteUnix && !$absoluteWindows)
+    || str_contains($output, "\0")
+    || in_array('..', $parts, true) || in_array('.', $parts, true)) {
     fwrite(STDERR, "OUTPUT_MUST_BE_SAFE_ABSOLUTE_PATH\n");
     exit(2);
 }
-$output = rtrim($output, '/');
+$output = rtrim($output, '/\\');
 $parent = realpath(dirname($output));
+$repositoryNorm = rtrim(str_replace('\\', '/', $repo), '/');
+$parentNorm = $parent === false ? '' : rtrim(str_replace('\\', '/', $parent), '/');
+$base = basename($output);
 if ($parent === false || is_dir($output) || is_link($output)
-    || $parent === $repo || str_starts_with($parent . '/', $repo . '/')
-    || $parent === '/' || $output === '/'
-    || basename($output) === '' || str_starts_with(basename($output), '.')) {
+    || $parentNorm === $repositoryNorm
+    || str_starts_with($parentNorm . '/', $repositoryNorm . '/')
+    || dirname($parent) === $parent
+    || $output === '' || $base === '' || str_starts_with($base, '.')) {
     fwrite(STDERR, "OUTPUT_MUST_NOT_EXIST_AND_MUST_BE_OUTSIDE_REPOSITORY\n");
     exit(2);
 }
