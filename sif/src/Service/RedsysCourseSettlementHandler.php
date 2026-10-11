@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\CommercialOperationRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
 
 /**
@@ -188,7 +189,48 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
         // The ledger is idempotent per DS_ORDER + enrolment and is retried
         // independently of the committed bank receipt.
         $result['fund_allocations'] = $this->funds->allocate($db, $dsOrder, $snapshot, $result);
+        $this->linkCommercialPaymentEvent($db, $dsOrder, $snapshot, $uuidFactura, $idInsc);
         return $result;
+    }
+
+
+    private function linkCommercialPaymentEvent(
+        \PDO $db, string $dsOrder, array $snapshot, string $uuidFactura, int $idInsc
+    ): void {
+        $uuidOperation = trim((string) ($snapshot['operation']['uuid'] ?? ''));
+        if ($uuidOperation === '') {
+            return;
+        }
+        $stmt = $db->prepare(
+            "SELECT i.SOURCE_TYPE, i.SOURCE_ID, co.UUID_OPERATION
+             FROM redsys_payment_intent i
+             JOIN commercial_operation co ON co.UUID_INTENT = i.UUID_INTENT
+             WHERE i.DS_ORDER = ?"
+        );
+        $stmt->execute([$dsOrder]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($rows) !== 1 || (string) $rows[0]['SOURCE_TYPE'] !== 'CURS'
+            || (int) $rows[0]['SOURCE_ID'] !== $idInsc
+            || (string) $rows[0]['UUID_OPERATION'] !== $uuidOperation
+        ) {
+            throw SifException::conflict('Redsys commercial event does not match the enrolled invoice');
+        }
+
+        $owned = !$db->inTransaction();
+        if ($owned) {
+            $db->beginTransaction();
+        }
+        try {
+            (new CommercialOperationRepository())->linkInvoice($db, $uuidOperation, $uuidFactura);
+            if ($owned) {
+                $db->commit();
+            }
+        } catch (\Throwable $exception) {
+            if ($owned && $db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $exception;
+        }
     }
 
     private function selectCollectibleInvoice(\PDO $db, int $idInsc, int $amountCents, bool $priorAdvance): ?array
