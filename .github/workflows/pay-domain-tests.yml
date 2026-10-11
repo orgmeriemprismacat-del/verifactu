@@ -45,6 +45,7 @@ jobs:
           node-version: "22"
       - run: php sif/tests/run-pay-domain-tests.php --mysql
       - run: node web/tests/pay_domain_frontend_test.cjs
+      - run: node web/tests/fontawesome_svg_kit_contract_test.cjs
       - run: node web/tests/pay_domain_http_test.cjs
       - run: node web/tests/uc108_frontend_contract_test.js
       - run: node web/tests/pay_domain_release_test.cjs

@@ -55,3 +55,25 @@ plantilles reals en DEV/PRE/PROD amb metadades i BD sintètiques.
 Per als entorns buits `web_dev` i `web_pre` hi ha dos SQL de creació fidel de **80 taules legacy** a [`web/database/bootstrap/`](database/bootstrap/). Cada fitxer porta `USE` fix al seu destí, només conté DDL i es pot importar per phpMyAdmin.
 
 **Abans d'importar:** consulta [procediment i preflight](../documentacio/05-bases-de-dades/BOOTSTRAP-WEB-INTRANET-DEV-PRE-2026-10-10.md). Sense cap còpia de dades, paràmetres, alumnes ni credencials. No migrar la fiscalitat del SIF replicant les seves taules aquí. Els canvis de bridge dependran de l'auditoria de codi PHP/JS.
+
+## Font Awesome 7.3.1 — Kit Free SVG + JavaScript (11/10/2026)
+
+Les 25 pàgines canòniques de WEB/PAY (`pagina_*.php` i els quatre retorns Redsys)
+fan servir un únic script diferit `https://kit.fontawesome.com/4243633f4a.js`.
+Al panell Font Awesome configurar **7.3.1**, tecnologia **SVG + JavaScript**,
+**Free Full Library** i compatibilitat amb noms/estils anteriors activada.
+Les opcions By Style/By Icon i CSS-only no són necessàries i poden requerir Pro.
+SVG+JS converteix els elements `<i>` i detecta per defecte els fragments AJAX
+mitjançant MutationObserver. No afegir Kits o `font-awesome-prisma.min.css` a JS.
+Les fletxes del footer mòbil es dibuixen amb CSS natiu en el fragment AJAX;
+no es necessita carregar `Font Awesome 5 Free` només pels pseudo-elements.
+jQuery 3.5.1 i Bootstrap 4.5.0 es mantenen; no fer upgrades de dependències
+durant aquesta migració. El full històric de `codi-drive/` no s'ha modificat.
+
+**Important:** l'script no revela ni garanteix la tecnologia/versió real
+configurada al Kit remot. És imprescindible una prova de navegador DEV/PRE,
+amb capçal/peu i formularis via AJAX, icones de marques, console errors,
+transferència i CSP/tercers. Scripts externs en PAY poden veure tokens de la URL:
+revisar explícitament exposició de tokens i autorització abans del desplegament.
+No activar PAY ni considerar el checkout apte per producció amb aquest canvi.
+Prova estàtica: `node web/tests/fontawesome_svg_kit_contract_test.cjs`.
