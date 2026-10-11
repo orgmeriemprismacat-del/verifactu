@@ -95,6 +95,36 @@ final class PaymentAuditFieldLimitsTest
         $this->expectFailure(['request_id' => 123], []);
     }
 
+    public function testAuditUsesEffectiveAuthorizedRoleInsteadOfFirstRole(): void
+    {
+        $event = (new PaymentAuditContextFactory())->build(
+            ['env' => 'test'],
+            [
+                'request_id' => 'request-multi-role',
+                'roles' => ['AUDITOR', 'PAYMENT_WRITER'],
+                'effective_role' => 'PAYMENT_WRITER',
+                'actor_id' => 'actor-1',
+            ],
+            [],
+            'CREATE'
+        );
+        if ($event['actor_role'] !== 'PAYMENT_WRITER') {
+            throw new \RuntimeException('Payment audit did not record effective authorized role');
+        }
+    }
+
+    public function testAuditRejectsEffectiveRoleNotGrantedToActor(): void
+    {
+        $this->expectFailure(
+            [
+                'request_id' => 'request-invalid-role',
+                'roles' => ['AUDITOR'],
+                'effective_role' => 'PAYMENT_WRITER',
+            ],
+            []
+        );
+    }
+
     public function testInvalidAuditFieldsAreValidationErrorsNotServerFailures(): void
     {
         $mapper = new PaymentOutcomeMapper();
