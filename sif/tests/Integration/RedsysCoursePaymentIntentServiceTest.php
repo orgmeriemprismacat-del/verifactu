@@ -245,6 +245,55 @@ final class RedsysCoursePaymentIntentServiceTest
         ], $sources);
     }
 
+    public function testMigratedSifOpeningEnablesSeveralOrdersWithIndependentAmounts(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $this->recordMigratedOpening($sifDb, '20.00');
+        $service = $this->service(false);
+
+        $first = $service->create($sifDb, $this->legacyDb(true, '120.00', '20.00'), [
+            'idpag' => 700,
+            'requested_amount' => '40.00',
+            'terminal' => '1',
+            'ds_order' => '700000000028',
+        ]);
+        Assert::same('40.00', $first['amount']);
+        $this->recordConfirmedSifInstallment($sifDb, $first, '40.00');
+
+        $second = $service->create($sifDb, $this->legacyDb(true, '120.00', '60.00'), [
+            'idpag' => 700,
+            'requested_amount' => '60.00',
+            'terminal' => '1',
+            'ds_order' => '700000000029',
+        ]);
+        Assert::notSame($first['ds_order'], $second['ds_order']);
+        Assert::notSame($first['uuid_intent'], $second['uuid_intent']);
+        Assert::same('60.00', $second['amount']);
+        Assert::same('60.00', $second['pending_before']);
+        Assert::same(2, (int) $sifDb->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
+    private function recordMigratedOpening(\PDO $sifDb, string $amount): void
+    {
+        $uuidPayment = '6a53711b-3e14-4d3b-8aaa-112233445566';
+        $sifDb->prepare(
+            "INSERT INTO payment_transaction (
+                UUID_PAYMENT, IDEMPOTENCY_KEY, TIPUS_MOVIMENT, METODE, SOURCE_CHANNEL,
+                IMPORT, DATA_MOVIMENT, IDPAG, PAYLOAD_HASH, ESTAT
+             ) VALUES (?, 'TEST|HISTORIC|700', 'CHARGE', 'TRANSFERENCIA', 'INTRANET',
+                       ?, NOW(), 700, ?, 'CONFIRMED')"
+        )->execute([$uuidPayment, $amount, hash('sha256', $amount)]);
+
+        $sifDb->prepare(
+            "INSERT INTO enrollment_fund_movement (
+                UUID_MOVEMENT, IDEMPOTENCY_KEY, MOVEMENT_TYPE, ORDRE,
+                UUID_PAYMENT, ID_INSC_DESTI, IMPORT, CURRENCY, CORRELATION_ID
+             ) VALUES ('6a53711b-3e14-4d3b-8aaa-667788990011',
+                       'TEST|FUND|HISTORIC|700', 'EXTERNAL_ALLOCATION', 1,
+                       ?, 710, ?, 'EUR', 'MIGRATION|700')"
+        )->execute([$uuidPayment, $amount]);
+    }
+
     public function testProductionRejectsUnmigratedLegacyOpeningBalance(): void
     {
         $sifDb = TestDatabase::fresh();
