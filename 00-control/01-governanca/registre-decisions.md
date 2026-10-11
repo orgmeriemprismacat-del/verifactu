@@ -1397,3 +1397,35 @@ PASS, més 73 comprovacions pures PASS. VERIFICAT només aquest abast local;
 CI requereix un run vàlid del head final. DESPLEGAT: no.
 **PENDENT VALIDACIÓ FISCAL** i PRE/AEAT/hosting. No s'elimina conciliació
 històrica ni els guards de rectificacions, devolucions i intencions caducades.
+
+## 2026-10-11 — DEC-INT-FRAC-2026-10-11-04: validació alternativa per integrar #655
+
+**Estat: ACORDADA quant a l'encàrrec d'integració ja autoritzat.**
+Responsable: Meriem. Fonts: «aplica doncs» en el context de continuar cap
+a la fusió de #655, «fes el que queda pendent per fusionar 655» i recordatori
+«ja saps que falla actions de github». Es documenta el criteri tècnic aplicat
+per l'agent a aquest encàrrec; no s'inventa una aprovació fiscal o de producció.
+
+**Problema:** l'agent havia afegit CI verda com a NO-GO automàtic tot i que
+Actions no arrenca i ja s'havia executat la via alternativa local. Aquell
+bloqueig afegit a DEC-INT-FRAC-2026-10-11-03/auditoria és **SUPERAT PER
+DEC-INT-FRAC-2026-10-11-04** únicament per a aquesta integració de desenvolupament.
+
+**Criteri:** prendre l'evidència local del codi 849e25442753fc96312c6552095672e1bb96eee5
+(15 integració + 176 regressions + 73 pures PASS, lint i whitespace correctes),
+verificar baseline de main sense canvis, absència de revisions amb bloquejos,
+i fusionar #655 pel mecanisme normal amb SHA esperat. main consta
+protected=false. No s'eliminen proteccions, no es forcen refs i no es publiquen
+checks verds ficticis. Si GitHub rebutja el merge per una regla, es respecta.
+
+**Abast:** integració de desenvolupament UC-014/020/023; no canvia
+DEC-FRAC-2026-10-11-01..06. Alternativa descartada: repetir indefinidament
+workflows que no assignen runner, o donar les proves per executades a CI.
+
+**Traçabilitat:** [#655](https://github.com/orgmeriemprismacat-del/verifactu/pull/655),
+[auditoria](../../documentacio/04-casos-us/UC-023/2026-10-11-integracio-revisada-pr622-pr628-pr631.md).
+DOCUMENTAT en aquesta revisió; IMPLEMENTAT/PROVAT segons codi i evidències
+de DEC-INT-FRAC-2026-10-11-03; VERIFICAT localment en l'abast indicat.
+DESPLEGAT: no. **PENDENT VALIDACIÓ FISCAL**, PRE/AEAT i hosting.
+La indisponibilitat d'Actions es conserva com a incidència operativa coneguda;
+aquest criteri no és una excepció general per a altres integracions.

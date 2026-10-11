@@ -2,7 +2,7 @@
 
 Estat: implementació i proves locals completades en la branca de #655.
 Migracions aplicades únicament a MySQL 8 aïllat amb dades sintètiques.
-**Merge pendent de CI vàlida; PENDENT VALIDACIÓ FISCAL.** Sense desplegament.
+**Validació local alternativa per a integració de desenvolupament; PENDENT VALIDACIÓ FISCAL.** Sense desplegament.
 No substitueix la qualificació PRE/AEAT, fiscal o del hosting.
 
 ## Baseline i selecció
@@ -99,8 +99,9 @@ La clau antiga es conserva només per compatibilitat de reintents.
 
 1. **CI:** els runs anteriors fallen sense passos ni runner assignat;
    logs 404 BlobNotFound. No s'ha acreditat la causa i no es presenta com a
-   error del codi o de facturació del compte. Cal execució vàlida de la CI
-   sobre el nou head. Les proves locals no substitueixen aquest gate de merge.
+   error del codi o de facturació del compte. La indisponibilitat d'Actions ja era coneguda. La validació alternativa
+   local documentada s'aplica a aquesta integració de desenvolupament;
+   no s'inventa un requisit de CI verda absent de la protecció de branca.
 2. **Històric fiscal:** nova cobertura rebutjada si hi ha factures antigues
    sense conciliació explícita al ledger. No es fa backfill automàtic.
 3. **Rectificatives, canvis, baixes, devolucions:** es mantenen els guards;
@@ -160,7 +161,28 @@ s'ha reintentat una vegada; també falla abans d'executar passos.
 El log del segon job retorna 404 BlobNotFound. Les anotacions dels checks no
 són accessibles mitjançant el connector disponible; no s'ha acreditat la
 causa. No atribuir-ho a codi, billing o quota sense recuperar el missatge.
-No retirar gates ni publicar checks satisfactoris ficticis. La responsable
-amb accés a GitHub ha de revisar les anotacions/avisos d'Actions i restablir
-una execució vàlida; després cal repetir CI al head vigent. #655 continua
-en esborrany: els pendents locals són resolts, el gate CI és obert.
+No publicar checks satisfactoris ficticis ni retirar proteccions de branca.
+Aquest resultat es conserva com a evidència d'Actions indisponible; no és
+un nou bloqueig automàtic de la integració. La validació alternativa local
+és la descrita més amunt, sobre el codi 849e2544.
+
+## Correcció del criteri d'integració — DEC-INT-FRAC-2026-10-11-04
+
+Meriem ha recordat «ja saps que falla actions de github» després de
+l'encàrrec de completar #655 per fusionar-la. La indisponibilitat d'Actions
+era coneguda; presentar-la com un nou bloqueig automàtic va ser un error
+de criteri de l'agent. El requisit afegit aquí de CI verda queda SUPERAT
+PEL criteri de validació alternativa d'aquesta integració de desenvolupament.
+
+Verificació GitHub: main a 2dcee01273b6525941218bbf787ad373ee3d2eb1,
+protected=false; PR mergeable=true, sense revisions ni fils pendents.
+La lectura de branch protection retorna 403 per permisos de la integració;
+rulesets retorna 403 indicant que la funcionalitat requereix GitHub Pro o
+repositori públic. No es modifica cap protecció ni es força un ref de main.
+
+Criteri aplicat: codi exacte verificat localment amb 15 proves d'integració,
+176 regressions seleccionades, 73 comprovacions pures i lint; main no ha
+canviat des de la integració de baseline. Es fusiona mitjançant el mecanisme
+normal de PR amb SHA esperat, conservant l'evidència dels checks fallits.
+Aquest criteri és específic d'aquesta integració, no una excepció permanent
+per a futures PR ni una aprovació de PRE, fiscalitat o desplegament.
