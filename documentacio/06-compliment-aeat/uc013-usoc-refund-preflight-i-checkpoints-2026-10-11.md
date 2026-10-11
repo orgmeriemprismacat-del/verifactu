@@ -249,3 +249,33 @@ Si els dos pagadors ja tenen R/REFUND confirmats en operacions independents i fa
 ### Límits restants
 
 Aquestes mesures no resolen encara tot el catàleg fiscal ni l'automatització bancària: R1/R3/R4 per causa documentada i variants substitutives S han de passar la política UC-074/UC-005; les devolucions requereixen prova externa del banc. Un estat de `COMPLETED` intern **mai** acredita per si mateix liquidació bancària. Pendent UI/proxy fiscal de la intranet, migracions controlades en `sif_dev`/`sif_test`, PHP lint, MySQL tests, AEAT TEST i consolidació de la PR base #545 contra `main`. **NO-GO per desplegament o fusió.**
+
+
+## 17. Auditoria de permisos econòmics i coherència de les decisions (11/10)
+
+### Separació obligatòria entre gestió, emissió fiscal i registre de devolucions
+
+L'endpoint signat `/api/usoc/manage.php` ja exigia `SIF_USOC_MANAGE_ROLES` per a les operacions USOC, i `SIF_RECTIFICATION_WRITE_ROLES` per a les rectificatives UC-005, però **no** disposava de permisos independents per executar una baixa i registrar un REFUND. Això feia que un rol general de gestió, sense atribucions econòmiques expressament concedides, pogués arribar a executar una baixa sense R però amb sortida REFUND al SIF.
+
+Ara `UsocCancellationExecutionScopeGuard` valida abans de construir els serveis de pagament:
+
+| Acció | Feature flag, desactivat per defecte | Rols independents requerits |
+|---|---|---|
+| `execute_cancellation` | `SIF_USOC_CANCELLATION_EXECUTION_ENABLED=1` | `SIF_USOC_MANAGE_ROLES` **i** `SIF_USOC_CANCELLATION_WRITE_ROLES` |
+| Qualsevol `economic_action=REFUND` dins la baixa | `SIF_USOC_REFUND_REGISTRATION_ENABLED=1` | Els anteriors **i** `SIF_USOC_REFUND_WRITE_ROLES` |
+| Qualsevol `fiscal_action=RECTIFY` dins la baixa | `SIF_UC005_RECTIFICATION_ENABLED=1` | Els anteriors **i** `SIF_RECTIFICATION_WRITE_ROLES`, a més de la decisió UC-074 independent |
+| `cancellation_fiscal_proposal` de només lectura | No necessita els flags d'execució/REFUND | `SIF_USOC_MANAGE_ROLES` |
+
+Un sol usuari pot posseir diverses funcions només si la política interna ho permet i els rols estan assignats explícitament. No activar aquests interruptors fins verificar l'assignació de rols, la UI, l'autenticació/CSRF, el preflight d'origen i les regressions a MySQL/AEAT. Els valors no es configuren en codi de producció ni al client.
+
+**Proves:** `sif/tests/Unit/UsocCancellationExecutionScopeGuardTest.php` comprova que USOC.manage no autoritza per si sol l'execució, que cancel·lació i REFUND tenen interruptors i rols diferents i que un payload econòmic malformat falla abans de l'execució. Runner independent de BD: `php sif/tests/run-uc013-permissions-no-db.php`. Les proves full-suite `sif/tests/run-tests.php` també detecten la classe per glob. **No s'ha executat el runner al HEAD en un checkout PHP complet.**
+
+### Autorització vs imports executats
+
+L'inspector de recuperació també compara la rectificativa real contra la factura original i l'import fiscal signat de la decisió, i el moviment `REFUND` contra el `refund_amount` de la mateixa decisió emmagatzemada. Una traça d'imports internament coherents **no** prova que l'import estigués autoritzat. Si apareixen R o REFUND per un pagador que havia declarat `NO_FISCAL_EFFECT`, `DEFER_FISCAL`, `NO_REFUND` o `DEFER_REFUND`, s'emet `UNEXPECTED_RECTIFICATION_FOR_DECISION` o `UNEXPECTED_REFUND_FOR_DECISION` i la inspecció exigeix conciliació manual. Els codis nous són `RECTIFICATION_SOURCE_OR_AMOUNT_MISMATCH` i `REFUND_AMOUNT_DIFFERS_FROM_APPROVED_DECISION`. Regressions afegides al test d'integració UC-013, **pendents de MySQL**.
+
+### Runner UC-013 sense base de dades, reparat
+
+`sif/tests/run-uc013-usoc-s-mode-no-db.php` havia quedat desfasat en exigir el normalitzador un `uc74_decision_event_uuid` i una `fiscal_reason` en cada `RECTIFY`. S'han restaurat aquests camps a les fixtures positives i s'han afegit casos negatius per manca de justificació, aprovació absent o UUID incorrecte. Això evita falsos errors del runner pur abans de comprovar la semàntica de les rectificacions per diferències I i el bloqueig S. No afirmar PASS fins a executar-lo.
+
+**NO-GO global:** no habilitar cancel·lacions ni registres de devolucions, no fusionar #545/#557 ni desplegar fins a proves reals en `sif_test`, comprovació del contracte AEAT i prova d'origen i liquidació bancària. L'execució sota preproducció és posterior a aquesta qualificació, no la substitueix.
