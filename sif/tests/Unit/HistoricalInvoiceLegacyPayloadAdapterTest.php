@@ -119,6 +119,33 @@ final class HistoricalInvoiceLegacyPayloadAdapterTest
         );
     }
 
+    public function testRequiresVerifiedIssuerAndRecipientIdentityMapping(): void
+    {
+        $evidence = $this->evidence();
+        $evidence['issuer_mapping_verified'] = false;
+        Assert::throws(
+            SifException::class,
+            fn (): array => $this->adapter()->prepare($this->invoice(), $this->links(), $evidence),
+            422
+        );
+
+        $evidence = $this->evidence();
+        $evidence['issuer_legacy_entity'] = 'OTHER';
+        Assert::throws(
+            SifException::class,
+            fn (): array => $this->adapter()->prepare($this->invoice(), $this->links(), $evidence),
+            422
+        );
+
+        $evidence = $this->evidence();
+        $evidence['billing']['nif'] = '87654321X';
+        Assert::throws(
+            SifException::class,
+            fn (): array => $this->adapter()->prepare($this->invoice(), $this->links(), $evidence),
+            422
+        );
+    }
+
     public function testNeverDeducesInscriptionOriginsFromGroupMembership(): void
     {
         $evidence = $this->evidence();
@@ -190,6 +217,7 @@ final class HistoricalInvoiceLegacyPayloadAdapterTest
             'factura_relacionada' => 700,
             'data' => '2024-03-15 10:00:00',
             'import' => '100.00',
+            'cif' => '12345678Z',
             'E_FACT' => 1,
         ];
     }
@@ -213,6 +241,8 @@ final class HistoricalInvoiceLegacyPayloadAdapterTest
             'original_invoice_verified' => true,
             'non_verifactu_verified' => true,
             'fiscal_details_verified' => true,
+            'issuer_mapping_verified' => true,
+            'issuer_legacy_entity' => 'Asso',
             'emesa_abans_cobrament' => 0,
             'fiscal_type' => 'F1',
             'issuer' => ['nif' => 'G12345678', 'name' => 'Emissor test'],
