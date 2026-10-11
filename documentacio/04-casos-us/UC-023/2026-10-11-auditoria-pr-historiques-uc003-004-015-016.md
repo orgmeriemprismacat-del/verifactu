@@ -62,3 +62,47 @@ La presència de codi a `main` o d'un test històric **no equival** a `VERIFICAT
 - **NO-GO** per merge de la integració funcional PACK/GRUP, activació de flags o desplegament en PRE/PROD fins a tests de cobertura, concurrència, multi-pagador i fiscalitat.
 
 **No s'han modificat dades, migracions SQL ni factures.** Aquesta branca corregeix exclusivament una frontera monetària i incorpora un informe de reconciliació.
+
+## Continuació: recuperació #627 i repartiment fiscal PACK/GRUP (12/10/2026)
+
+**Canvis estrictament de desenvolupament; sense aprovar cap regla fiscal nova.** S'apliquen les decisions registrades DEC-FRAC-2026-10-11-01..06 i les de #655.
+
+### Codi recuperat amb comprovació SHA
+
+Es traslladen quatre fitxers de [PR #627](https://github.com/orgmeriemprismacat-del/verifactu/pull/627) a aquesta branca post-#655. A la còpia inicial, els quatre SHA de blob coincideixen amb l'original:
+
+- `sif/src/Service/EconomicPaymentDistributionPlanner.php` (SHA d'origen `37798d62...`): assignacions explícites a línies, factures i inscripcions, segregant pagador i titular; cap nova factura ni cobrament.
+- `sif/tests/Unit/EconomicPaymentDistributionPlannerTest.php` (SHA `1d9dd57b...`): cobertura parcial, dues matrícules, titularitat, replay, rebuig de quotes truncades/sobreassignades.
+- `sif/tests/run-economic-payment-distribution-pure.php` (SHA `f5343058...`): runner offline.
+- `sif/docs/economic-payment-distribution-contract-2026-10-11.md` (SHA `c4bf5c18...`): antecedent i contracte d'integració.
+
+Posteriorment el planificador s'ha endurit per comprovar límits per línia **abans de sumar** (evita desbordament aritmètic). **No tancar #627** fins que es comprovi que l'eventual workflow i tots els deltes necessaris han quedat substituïts.
+
+### Separació correcta dels imports
+
+S'incorpora `GroupedInstallmentDiscountAllocationPlanner`, reutilitzant l'algoritme canònic `CourseInstallmentDiscountAllocator` de `main`.
+
+- Entrada obligatòria per participant: `ID_INSC`, preu base total, descompte aprovat, net contractual, `invoiced_before` real i `new_invoice_amount` fiscal autoritzat.
+- `invoiced_before` **és cobertura fiscal ja emesa, no `payment_transaction.IMPORT` ni `inscripcions.PAGAMENT`**. La distribució autoritativa del rebut ha de calcular abans la part que queda per facturar.
+- La suma dels nets contractuals de **tots** els participants ha de quadrar amb el contracte complet; el nou import fiscal ha de quadrar amb totes les noves parts. Un participant ja completament facturat pot aparèixer en el snapshot però té `new_invoice_amount=0` i no produeix nova línia.
+- El resultat retorna **slices nets, bases i descomptes** ordenats per inscripció. L'emissor fiscal haurà de crear línies de preu original i descompte separat amb `InvoiceService` i classificació fiscal aprovada. Aquest planificador no escriu factures ni crea `CHARGE`.
+- Es rebutgen cèntims sobrants, imports subcèntim, `float`, participants repetits, preus o descomptes incompatibles, sobrecobertura i negatives; acumulació amb control de límits.
+- `RedsysGroupInvoiceService::paidTotalForInvoice` ara interpreta el SUM DECIMAL de SIF exactament en cèntims i no amaga saldos nets negatius amb `max(0.0, float)`.
+
+### Proves creades, encara sense evidència d'execució
+
+- `sif/tests/Unit/GroupedInstallmentDiscountAllocationPlannerTest.php`: dues factures 80 + 120 = contracte 200 amb base/descompte totals coherents; participant ja facturat; rebut mixt amb part anterior; regressions de duplicats, subcèntims i totals.
+- `sif/tests/Unit/GroupedInstallmentFiscalRoutingContractTest.php`: integra les **dues polítiques pures** per als casos `50 cobrat, 30 factura anterior + 20 factura nova`, factura completa prèvia i primer rebut parcial sense factura.
+- `php sif/tests/run-pack-group-fractions-pure.php`: runner offline dels contractes recuperats, nous i del guard de Redsys. S'afegeixen també a `sif/tests/run-uc015-tests.php`.
+
+**PROVAT al HEAD actual de #658:** pendent d'execució real d'aquests nous tests. GitHub Actions continua amb jobs sense passos; no marcar PASS. **VERIFICAT amb MySQL/PRE:** no. **DESPLEGAT:** no.
+
+### Mancances de connexió que impedeixen donar GO
+
+1. El planificador de distribució requereix un lector **DB-authoritative, sota lock**, que obtingui les quotes **netes** per línia/inscripció. Una línia de preu brut + una altra de descompte negatiu no pot interpretar-se directament com a diners pendents de la línia positiva.
+2. Cal modelar la correspondència de `new_invoice_amount` entre participants, descomptes i `factura_linia`, amb classificació AEAT, emissió fiscal i `payment_allocation` en la **mateixa transacció** de cobrament. El planificador no acredita aquesta connexió.
+3. Persistir la titularitat jurídica i autorització de tercers (especialment empresa i USOC); no deduir-les dels imports o de `ID_INSC`.
+4. Proves MySQL 8 amb callbacks duplicats, bloquejos, replay, descompte distribuït, rebut mixt, retorn parcial i E2E en `sif_test/sif_pre`; registrar la sortida, SHA i requisits de release.
+5. Fins que existeixi la ruta completa, conservar el bloqueig preventiu de primera fracció GRUP no coberta i no habilitar PACK/GRUP fraccionat en producció.
+
+**PR #658 segueix DRAFT i NO-GO de rollout.** No es tanca ni es fusiona automàticament cap PR històrica.
