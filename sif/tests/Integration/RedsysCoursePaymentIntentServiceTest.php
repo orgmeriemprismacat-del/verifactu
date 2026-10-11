@@ -10,6 +10,7 @@ use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 use Prisma\Sif\Service\LegacyUsocInvoicePayloadBuilder;
 use Prisma\Sif\Service\LegacyUsocPriceSnapshotResolver;
 use Prisma\Sif\Service\RedsysCoursePaymentIntentService;
+use Prisma\Sif\Service\RedsysCourseSifBalanceGuard;
 use Prisma\Sif\Service\RedsysDsOrderGenerator;
 use Prisma\Sif\Service\RedsysPaymentIntentService;
 use Prisma\Sif\Service\UsocCommercialStager;
@@ -242,6 +243,20 @@ final class RedsysCoursePaymentIntentServiceTest
             'ID_INSC:710|IDPAG:700|PAID_BEFORE:2000',
             'ID_INSC:710|IDPAG:700|PAID_BEFORE:7000',
         ], $sources);
+    }
+
+    public function testProductionRejectsUnmigratedLegacyOpeningBalance(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        Assert::throws(SifException::class, function () use ($sifDb): void {
+            $this->service(false)->create($sifDb, $this->legacyDb(true), [
+                'idpag' => 700,
+                'requested_amount' => '50.00',
+                'terminal' => '1',
+                'ds_order' => '700000000027',
+            ]);
+        }, 409);
+        Assert::same(0, (int) $sifDb->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
     }
 
     public function testSecondOrderIsBlockedIfOnlyLegacyPaidAmountAdvances(): void
@@ -578,7 +593,7 @@ final class RedsysCoursePaymentIntentServiceTest
         }, 422);
     }
 
-    private function service(): RedsysCoursePaymentIntentService
+    private function service(bool $allowLegacyFixture = true): RedsysCoursePaymentIntentService
     {
         return new RedsysCoursePaymentIntentService(
             new LegacyCourseSnapshotRepository(),
@@ -586,7 +601,8 @@ final class RedsysCoursePaymentIntentServiceTest
                 new RedsysPaymentIntentRepository(),
                 new UuidGenerator()
             ),
-            new RedsysDsOrderGenerator()
+            new RedsysDsOrderGenerator(),
+            sifBalance: new RedsysCourseSifBalanceGuard($allowLegacyFixture)
         );
     }
 
