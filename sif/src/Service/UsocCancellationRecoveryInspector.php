@@ -300,12 +300,14 @@ final class UsocCancellationRecoveryInspector
             if ($ledgerExit !== null && (
                 (string) ($ledgerExit['UUID_FACTURA'] ?? '') !== $invoice
                 || (int) ($ledgerExit['ID_INSC_ORIGEN'] ?? 0) !== (int) $execution['ID_INSC']
+                || strtoupper((string) ($ledgerExit['CURRENCY'] ?? '')) !== 'EUR'
             )) {
                 $warnings[] = $role . ':REFUND_EXIT_WRONG_ORIGIN';
             }
             if ($ledgerExit !== null && (
                 $provenance === null
                 || (int) ($ledgerExit['IS_REVERSED'] ?? 0) !== 0
+                || strtoupper((string) ($ledgerExit['CURRENCY'] ?? '')) !== 'EUR'
                 || (int) $provenance['bad_edges'] > 0
                 || (int) $provenance['edge_count'] < 1
                 || $this->moneyCents((string) $provenance['covered_amount'])
@@ -351,6 +353,7 @@ final class UsocCancellationRecoveryInspector
                     $ledgerExit !== null
                     && $provenance !== null
                     && (int) ($ledgerExit['IS_REVERSED'] ?? 0) === 0
+                    && strtoupper((string) ($ledgerExit['CURRENCY'] ?? '')) === 'EUR'
                     && (int) $provenance['bad_edges'] === 0
                     && (int) $provenance['edge_count'] > 0
                     && $this->moneyCents((string) $provenance['covered_amount'])
