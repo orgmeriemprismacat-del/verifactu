@@ -22,6 +22,8 @@ use Prisma\Sif\Repository\EnrollmentCancellationEventRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\RectificationRepository;
 use Prisma\Sif\Repository\UsocLifecycleExecutionRepository;
+use Prisma\Sif\Repository\DocumentJobRepository;
+use Prisma\Sif\Repository\SifAuditEventRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\InvoiceService;
@@ -41,6 +43,14 @@ use Prisma\Sif\Service\ManualRectificationService;
 use Prisma\Sif\Service\ManualRefundPayloadBuilder;
 use Prisma\Sif\Service\ManualRefundService;
 use Prisma\Sif\Service\UsocCancellationExecutionService;
+use Prisma\Sif\Service\UsocCancellationExecutionScopeGuard;
+use Prisma\Sif\Service\UsocCancellationRecoveryInspector;
+use Prisma\Sif\Service\UsocCancellationFiscalCommandBridge;
+use Prisma\Sif\Service\RectificationCommandService;
+use Prisma\Sif\Service\InternalRectificationScopeResolver;
+use Prisma\Sif\Service\FiscalCorrectionDecisionGuard;
+use Prisma\Sif\Service\PayloadIdempotencyValidator;
+use Prisma\Sif\Service\AeatRectificationMapper;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -208,12 +218,43 @@ try {
         return;
     }
 
-    if ($action === 'execute_cancellation') {
+    // Authenticated and authorized READ-ONLY fiscal/economic recovery check.
+    // Never trust an unscoped request ID: preserve the same actor ownership
+    // guard as cancellation_execution_status. No sensitive ledger amounts or
+    // bank identifiers are returned by the inspector.
+    if ($action === 'cancellation_recovery_inspection') {
+        $requestId = requiredRequestId($payload['request_id'] ?? null);
+        $execution = (new UsocLifecycleExecutionRepository(new UuidGenerator()))
+            ->findByRequestId($db, $requestId);
+        if ($execution === null) {
+            throw SifException::conflict('USOC cancellation execution not found');
+        }
+        if ((string) $execution['ACTOR_ID'] !== (string) ($actor['actor_id'] ?? '')) {
+            throw SifException::forbidden('USOC cancellation execution belongs to another actor');
+        }
+
+        JsonResponse::send([
+            'ok' => true,
+            'inspection' => (new UsocCancellationRecoveryInspector())
+                ->inspect($db, $requestId),
+        ]);
+        return;
+    }
+
+    if (in_array($action, ['execute_cancellation', 'cancellation_fiscal_proposal'], true)) {
         $idInsc = positiveInt($payload['id_insc'] ?? null, 'Invalid USOC inscription ID');
         $idpag = positiveInt($payload['idpag'] ?? null, 'Invalid USOC IDPAG');
         $input = $payload['input'] ?? null;
         if (!is_array($input)) {
             throw SifException::validation('Invalid USOC cancellation execution input');
+        }
+
+        if ($action === 'execute_cancellation') {
+            (new UsocCancellationExecutionScopeGuard())->assertAllowed(
+                $actor,
+                (array) $usocConfig,
+                $input
+            );
         }
 
         $paymentService = new PaymentService(
@@ -222,6 +263,69 @@ try {
             new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
         );
         $guard = new UsocLifecycleGuardService($cases);
+
+        // UC-005 is an independent fiscal security boundary. An actor
+        // authorized for USOC management is NOT automatically authorized to
+        // issue rectifying invoices. Refuse RECTIFY when UC-005 is disabled.
+        $rectificationBridge = null;
+        $wantsFiscal = $action === 'execute_cancellation' && (
+            strtoupper(trim((string) ($input['student']['fiscal_action'] ?? ''))) === 'RECTIFY'
+            || strtoupper(trim((string) ($input['entity']['fiscal_action'] ?? ''))) === 'RECTIFY'
+        );
+        if ($wantsFiscal) {
+            $fiscalConfig = (array) ($config['rectification'] ?? []);
+            if (($fiscalConfig['enabled'] ?? false) !== true) {
+                throw SifException::forbidden('UC-005 fiscal rectification is disabled');
+            }
+            $fiscalScope = new InternalRectificationScopeResolver(
+                (array) ($fiscalConfig['write_roles'] ?? [])
+            );
+            $fiscalScope->resolve($actor);
+            $fiscalInvoices = new ManualPaymentInvoiceRepository();
+            $fiscalBuilder = new ManualRectificationPayloadBuilder();
+            $issuer = (array) ($config['issuer'] ?? []);
+            $aeat = (array) ($config['aeat'] ?? []);
+            $environment = strtoupper(trim((string) ($config['env'] ?? 'local')));
+            $mapper = new AeatRectificationMapper(
+                $fiscalInvoices,
+                (string) ($issuer['nif'] ?? ''),
+                (string) ($issuer['name'] ?? ''),
+                [
+                    'system_name' => (string) ($aeat['system_name'] ?? ''),
+                    'system_id' => (string) ($aeat['system_id'] ?? ''),
+                    'system_version' => (string) ($aeat['system_version'] ?? ''),
+                    'installation_id' => (string) ($aeat['installation_id'] ?? ''),
+                ],
+                in_array(
+                    $environment,
+                    ['PROD', 'PRODUCTION', 'PREPROD', 'PREPRODUCTION'],
+                    true
+                )
+            );
+            $documents = (array) ($config['documents'] ?? []);
+            $rectificationBridge = new UsocCancellationFiscalCommandBridge(
+                new RectificationCommandService(
+                    $db,
+                    $fiscalInvoices,
+                    $fiscalBuilder,
+                    new ManualRectificationService(
+                        $fiscalInvoices,
+                        new RectificationRepository(),
+                        $fiscalBuilder,
+                        buildInvoiceService($db)
+                    ),
+                    new FiscalCorrectionDecisionGuard(),
+                    new PayloadIdempotencyValidator(),
+                    new SifAuditEventRepository(new UuidGenerator()),
+                    new OperationalEventRepository(new UuidGenerator()),
+                    (string) ($config['env'] ?? 'unknown'),
+                    $mapper,
+                    new DocumentJobRepository(new UuidGenerator()),
+                    (string) ($documents['generator_version'] ?? 'invoice-documents-v1')
+                ),
+                $fiscalScope
+            );
+        }
 
         $service = new UsocCancellationExecutionService(
             new UsocLifecyclePlanService($cases, $guard),
@@ -238,8 +342,26 @@ try {
                 $paymentService
             ),
             new OperationalEventRepository(new UuidGenerator()),
-            new EnrollmentCancellationEventRepository(new UuidGenerator())
+            new EnrollmentCancellationEventRepository(new UuidGenerator()),
+            null,
+            null,
+            $rectificationBridge
         );
+
+        if ($action === 'cancellation_fiscal_proposal') {
+            JsonResponse::send([
+                'ok' => true,
+                'proposal' => $service->fiscalProposal(
+                    $db,
+                    $idInsc,
+                    $idpag,
+                    requiredRequestId($payload['request_id'] ?? null),
+                    (string) ($actor['actor_id'] ?? ''),
+                    $input
+                ),
+            ]);
+            return;
+        }
 
         JsonResponse::send([
             'ok' => true,
@@ -382,11 +504,20 @@ function requiredRequestId(mixed $value): string
 
 function positiveInt(mixed $value, string $message): int
 {
-    if (!is_numeric($value) || (int) $value <= 0) {
+    if (!is_int($value) && !is_string($value)) {
         throw SifException::validation($message);
     }
-
-    return (int) $value;
+    $literal = (string) $value;
+    if (preg_match('/^[1-9][0-9]{0,17}$/D', $literal) !== 1) {
+        throw SifException::validation($message);
+    }
+    $id = filter_var($literal, FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1],
+    ]);
+    if ($id === false) {
+        throw SifException::validation($message);
+    }
+    return $id;
 }
 
 function buildInvoiceService(\PDO $db): InvoiceService
