@@ -34,6 +34,11 @@ try {
     assert.ok(fs.existsSync(path.join(stage, target)),target);
     assert.ok(manifest.files[target],target);
   }
+  assert.match(fs.readFileSync(path.join(stage, 'js1619773569/lazysizes.min.js'), 'utf8'),
+    /lazySizes/, 'lazysizes must contain its own library, not prisma-pay.js');
+  assert.match(fs.readFileSync(path.join(stage, 'js1619773569/obrirTancar.min.js'), 'utf8'),
+    /canviarEstat/, 'obrirTancar must contain the accordion handler');
+
   for(const [name,info] of Object.entries(manifest.files)){
     assert.ok(!name.includes('..') && !path.isAbsolute(name),name);
     assert.ok(!info.source.includes('codi-drive/'),name);
