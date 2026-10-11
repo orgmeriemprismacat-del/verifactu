@@ -128,6 +128,13 @@ try {
     if ($execute && (!$confirmed || !$privacyApproved)) {
         stopCopy('EXECUTION_NEEDS_APPROVAL_AND_PRIVACY_GATE');
     }
+    // Raw production rows include personal information, operational flags,
+    // settings and possibly live notification recipients. Never execute this
+    // copy unless DEV network/SMTP/payment integrations are isolated, access
+    // is restricted, and the destination has an approved retention policy.
+    if ($execute && getenv('PRISMA_COPY_DEV_ISOLATED') !== 'YES') {
+        stopCopy('DEV_MUST_BE_ISOLATED_FROM_EMAIL_PAYMENTS_AND_PRODUCTION_ACTIONS');
+    }
     if (!$execute && ($confirmed || $privacyApproved)) {
         stopCopy('APPROVAL_FLAGS_ONLY_FOR_EXECUTION');
     }
