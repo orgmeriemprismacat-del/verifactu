@@ -149,3 +149,22 @@ d'integració (intent, factura i worker). No s'han executat proves
 PHP/MySQL o E2E en aquesta sessió (checkout privat inaccesible en el
 runtime local; Actions no ha arribat a executar els passos).
 El pas a PRE/PROD continua **NO-GO**.
+
+### Evidència alternativa de revisió de la branca
+
+Fitxers revisats directament amb GitHub en la branca: vuit PHP
+(servei de guarda, dos serveis runtime, tres proves d'integració,
+una prova unitària i un runner). Escàner estàtic de comentaris,
+cadenes i delimitadors: 8/8 sense anomalies. Reconciliació de
+nou invariants de font: guarda d'intent, guarda del callback,
+guarda en afterPersist, transacció + locks, lectura dels
+vincles multi-factura, imports exactes sense float, verificació
+abans de crear l'intent Redsys, inclusió al runner i expectativa
+E2E corregida: 9/9 sense anomalies.
+
+No s'ha invocat `php -l` ni els tests reals. L'entorn local
+disposa de PHP, però el checkout privat via git no és accessible
+(DNS de GitHub); aquestes inspeccions no substitueixen les
+proves MySQL/CI/WEB-PAY. **Autoritzat només com a fusió preventiva
+de desenvolupament si la PR no té conflictes.** El bloqueig de
+producció continua vigent.
