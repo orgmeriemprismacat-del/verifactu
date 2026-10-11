@@ -62,7 +62,7 @@ final class HistoricalInvoicePayloadBuilder
                 || $input['emesa_abans_cobrament'] === '')
         ) {
             throw SifException::validation(
-                'Historical electronic invoice requires explicit emesa_abans_cobrament; E_FACT is not payment timing'
+                'Historical electronic invoice requires explicit emesa_abans_cobrament (before-payment); E_FACT is not payment timing'
             );
         }
         $payload['emesa_abans_cobrament'] = $this->optionalFlag(
