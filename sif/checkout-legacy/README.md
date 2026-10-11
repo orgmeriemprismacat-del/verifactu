@@ -140,8 +140,8 @@ php sif/scripts/stage-pay-checkout.php --output=/ruta/privada/nova/pay-checkout
 ```
 
 El directori de sortida no pot existir abans, ha de tenir pare existent
-i ha de quedar fora del repositori/DocumentRoot. Conté **129 fitxers
-controlats** (48 handlers únics del mapa de 49 rutes, 3 helpers i 78 dependències) i
+i ha de quedar fora del repositori/DocumentRoot. Conté **131 fitxers
+controlats** (50 handlers i assets únics del mapa de 51 entrades, 3 helpers i 78 dependències) i
 el manifest privat `.pay-stage-manifest.json` amb hash SHA-256 per fitxer.
 
 **El resultat continua essent parcial:** no inclou
@@ -201,7 +201,7 @@ real al servidor i els formularis en navegadors de DEV/PRE.
 ### Auditoria de dependències PHP i Windows
 
 El runtime no s'ha de considerar complet només perquè hi siguin els
-controladors i els 129 fitxers del staging. El preflight consulta
+controladors i els 131 fitxers del staging. El preflight consulta
 `PayCheckoutIncludeAudit`, que inspecciona `include` i `require`
 literals sense executar PHP. Si falta qualsevol import estàtic, dona
 **NO-GO**. Els imports construïts dinàmicament queden explícitament
@@ -272,3 +272,24 @@ la preparació de la pantalla de cobrament.
 correctament, dates, URL segura i casos invàlids. La validació SQL
 real i les proves Redsys amb import/idempotència continuen pendents;
 aquesta modificació no implica cap canvi de dades ni de preus.
+
+
+### Dependències JavaScript i bloqueig de seguretat
+
+Els assets estàtics `lazysizes.min.js` i `obrirTancar.min.js`
+s'han promocionat a `web/js1619773569/` i es lliuren també
+a `/js1619773569/` del checkout PAY privat. Els fitxers originals
+continuen a `codi-drive` com a material històric, però ja no
+s'han d'utilitzar com a font executable. El router verifica
+els seus SHA-256 igual que els controladors.
+
+L'auditoria `PayCheckoutRemoteScriptAudit` inspecciona
+els `<script src>` literals de les pàgines del checkout
+i exigeix que no executin scripts de CDN o de WWW. Les
+14 pàgines encara carreguen almenys jQuery i Bootstrap des
+de CDN externes i algunes inclouen Font Awesome: per això
+**el preflight continua en NO-GO**. No es permet habilitar el
+router només perquè els dos assets locals ja estiguin copiats.
+Cal distribuir i verificar les llibreries frontals pendents
+i provar els fluxos en DEV/PRE; els imports generats dinàmicament
+també requereixen revisió E2E.
