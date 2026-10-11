@@ -279,3 +279,17 @@ L'inspector de recuperació també compara la rectificativa real contra la factu
 `sif/tests/run-uc013-usoc-s-mode-no-db.php` havia quedat desfasat en exigir el normalitzador un `uc74_decision_event_uuid` i una `fiscal_reason` en cada `RECTIFY`. S'han restaurat aquests camps a les fixtures positives i s'han afegit casos negatius per manca de justificació, aprovació absent o UUID incorrecte. Això evita falsos errors del runner pur abans de comprovar la semàntica de les rectificacions per diferències I i el bloqueig S. No afirmar PASS fins a executar-lo.
 
 **NO-GO global:** no habilitar cancel·lacions ni registres de devolucions, no fusionar #545/#557 ni desplegar fins a proves reals en `sif_test`, comprovació del contracte AEAT i prova d'origen i liquidació bancària. L'execució sota preproducció és posterior a aquesta qualificació, no la substitueix.
+
+
+## 18. Auditoria d'integritat: origen de cada R, tipus de moviment i assignacions REFUND
+
+L'esquema base de `factura_rectificacio` defineix `UNIQUE(UUID_FACTURA_RECTIFICATIVA, UUID_FACTURA_RECTIFICADA)`, no `UNIQUE(UUID_FACTURA_RECTIFICATIVA)`. Per tant, una R amb dos orígens diferents és físicament representable a MySQL. **UC-013 requereix exactament un origen fiscal per cada factura dels dos pagadors**. L'inspector usa ara comptatges i origen determinista; no es basa en un `LEFT JOIN` que triï arbitràriament la primera fila. Si `SOURCE_LINK_COUNT != 1`, origen diferent, sèrie diferent de `R` o import fiscal diferent del delta autoritzat, mostra `RECTIFICATION_SOURCE_OR_AMOUNT_MISMATCH` i bloqueja el diagnòstic net.
+
+Per al pagament de sortida `REFUND`, l'inspector exigeix `payment_transaction.TIPUS_MOVIMENT=REFUND` i `ESTAT=CONFIRMED` (estat **intern**), `payment_allocation.TIPUS_ASSIGNACIO=INVOICE_REFUND` íntegrament atribuït a la factura exacta i un únic `REFUND_EXIT` amb import igual al moviment. Si la clau idempotent del REFUND correspon a un tipus de pagament diferent, l'advertiment és `PAYMENT_MOVEMENT_IS_NOT_REFUND`. Si falla el tipus d'assignació, import o quantitat de sortides, `REFUND_ALLOCATION_OR_EXIT_TOTAL_MISMATCH`. Els imports també han de correspondre a la decisió USOC emmagatzemada, no només quadrar entre taules.
+
+**Regressions afegides però pendents d'execució MySQL:**
+- `testInspectorRejectsMultipleOriginalInvoiceLinksForOneUsocRectification`: segon origen fiscal afegit només a la base test aïllada; inspector ha de fallar, encara que un enllaç correcte continuï existint.
+- `testInspectorRejectsWrongPaymentAllocationType`: corrupció controlada de `TIPUS_ASSIGNACIO` a `INVOICE_PAYMENT` en un REFUND; no es pot considerar correcte.
+- `testInspectorDetectsRectifyingInvoiceWithWrongDeltaAmount`, `testInspectorDetectsRefundDifferingFromRecordedDecision`, `testInspectorFlagsUnexpectedMoneyAndFiscalSideEffects`: origen/import/tipus del moviment versus petició guardada.
+
+Els registres de banc/TPV independents continuen sense consultar-se: `bank_settlement_verified=false` i `requires_bank_reconciliation=true` per a tots els REFUND que aquesta operació registra, malgrat qualsevol PASS intern. **DRAFT NO-GO.**
