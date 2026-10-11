@@ -135,6 +135,14 @@ final class HistoricalInvoiceLegacyPayloadAdapter
         if ($originalNif !== '' && $originalNif !== $reviewedNif) {
             throw SifException::validation('Reviewed billing NIF differs from legacy invoice');
         }
+        // The current UC-011 repository stores historical header, lines and
+        // source relations, but does not reconstruct factura_rectificacio for
+        // a historical R-series document. Do not create orphan corrections.
+        if ($series === 'R') {
+            throw SifException::validation(
+                'Historical R-series invoice requires reviewed original-invoice linkage and rectification mode; migration is blocked'
+            );
+        }
         $type = trim((string) ($evidence['fiscal_type'] ?? ''));
         if ($type === '') {
             throw SifException::validation('Historical fiscal type must be explicitly verified (especially R1-R5)');
