@@ -409,12 +409,32 @@ final class UsocCancellationRecoveryInspector
                                    AND source.UUID_FACTURA = ?
                                    AND source.ID_INSC_DESTI = ?
                                    AND source.CURRENCY = 'EUR'
+                                   AND EXISTS (
+                                       SELECT 1 FROM payment_transaction paid
+                                       WHERE paid.UUID_PAYMENT = source.UUID_PAYMENT
+                                         AND paid.TIPUS_MOVIMENT = 'CHARGE'
+                                         AND paid.ESTAT = 'CONFIRMED'
+                                   )
                                    AND NOT EXISTS (
                                        SELECT 1 FROM enrollment_fund_movement rev
                                        WHERE rev.MOVEMENT_TYPE = 'REVERSAL'
                                          AND rev.REVERSES_UUID_MOVEMENT =
                                              source.UUID_MOVEMENT
                                    )
+                                   AND source.IMPORT >= COALESCE((
+                                       SELECT SUM(used.IMPORT)
+                                       FROM enrollment_fund_movement_provenance used
+                                       INNER JOIN enrollment_fund_movement consumer
+                                         ON consumer.UUID_MOVEMENT = used.UUID_MOVEMENT
+                                       WHERE used.UUID_SOURCE_MOVEMENT = source.UUID_MOVEMENT
+                                         AND used.RELATION_TYPE = 'CONSUMES'
+                                         AND NOT EXISTS (
+                                             SELECT 1 FROM enrollment_fund_movement reversal
+                                             WHERE reversal.MOVEMENT_TYPE = 'REVERSAL'
+                                               AND reversal.REVERSES_UUID_MOVEMENT =
+                                                   consumer.UUID_MOVEMENT
+                                         )
+                                   ), 0)
                              THEN 0 ELSE 1 END
                     ), 0) AS bad_edges
              FROM enrollment_fund_movement_provenance p
