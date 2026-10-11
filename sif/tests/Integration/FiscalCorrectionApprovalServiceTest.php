@@ -112,6 +112,56 @@ final class FiscalCorrectionApprovalServiceTest
         ), 409);
     }
 
+    public function testFiscalApprovalIsInvalidatedIfOriginalFiscalSourceChanges(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['idempotency_key' => 'UC074|SOURCE|005'])
+        );
+        $result = $this->service()->approve(
+            $db, $this->fiscalActor('uc074-approve-case-005'),
+            $invoice['uuid_factura'],
+            $this->correction(), $this->classification(), $this->evidence()
+        );
+
+        // The approval is bound to the original SIF fiscal/source snapshot:
+        // changing even a mutable amount must invalidate its use.
+        $stmt = $db->prepare('UPDATE factura SET TOTAL = TOTAL + 1 WHERE UUID_FACTURA = ?');
+        $stmt->execute([$invoice['uuid_factura']]);
+
+        Assert::throws(SifException::class, fn () =>
+            (new FiscalCorrectionDecisionResolver(
+                new FiscalCorrectionDecisionRepository(),
+                new FiscalCorrectionDecisionGuard()
+            ))->resolve(
+                $db, $result['decision_event_uuid'],
+                $invoice['uuid_factura'], $this->correction()
+            ), 409);
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'"
+        )->fetchColumn());
+    }
+
+    public function testExplicitBusinessKeyCanBeReusedWithDifferentSignedTransportIds(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['idempotency_key' => 'UC074|SOURCE|006'])
+        );
+        $first = $this->service()->approve(
+            $db, $this->fiscalActor('http-transport-001'),
+            $invoice['uuid_factura'], $this->correction(),
+            $this->classification(), $this->evidence(), 'uc074-business-006'
+        );
+        $second = $this->service()->approve(
+            $db, $this->fiscalActor('http-transport-002'),
+            $invoice['uuid_factura'], $this->correction(),
+            $this->classification(), $this->evidence(), 'uc074-business-006'
+        );
+        Assert::same($first['decision_event_uuid'], $second['decision_event_uuid']);
+        Assert::same(true, $second['idempotency_reused']);
+    }
+
     private function fiscalActor(string $requestId): array
     {
         return (new InternalFiscalCorrectionScopeResolver(['RESPONSABLE_FISCAL']))
