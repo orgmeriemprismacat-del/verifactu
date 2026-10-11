@@ -18,6 +18,7 @@ use Prisma\Sif\Service\PaymentActionGateway;
 use Prisma\Sif\Service\PaymentAuditContextFactory;
 use Prisma\Sif\Service\PaymentEnrollmentFundAllocationService;
 use Prisma\Sif\Service\PaymentOutcomeMapper;
+use Prisma\Sif\Service\PaymentRegistrationReceiptGuard;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PaymentService;
 
@@ -122,15 +123,13 @@ try {
         throw SifException::validation('Intranet manual payments require a stable external reference');
     }
 
-    // A signed request with another allowed source channel must still carry
-    // a durable receipt identity. Otherwise a changed idempotency key could
-    // create an indistinguishable second manual/transfer charge.
-    if (in_array($method, ['TRANSFERENCIA', 'MANUAL'], true)
-        && trim((string) ($payload['reference'] ?? '')) === ''
-        && trim((string) ($payload['provider_ref'] ?? '')) === ''
-        && trim((string) ($payload['ds_order'] ?? '')) === '') {
+    // Receipt identity is distinct from request idempotency. The pure guard
+    // is unit-testable and rejects untraceable manual/transfer money receipts.
+    try {
+        (new PaymentRegistrationReceiptGuard())->assertPresent($payload);
+    } catch (SifException $exception) {
         $rejected('VALIDATION_REJECTED', 'UC002_RECEIPT_IDENTITY_REQUIRED');
-        throw SifException::validation('Payment registration requires a stable external receipt identity');
+        throw $exception;
     }
 
     $transactions = new TransactionRunner($db);
