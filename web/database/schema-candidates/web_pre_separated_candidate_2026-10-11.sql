@@ -1,7 +1,7 @@
 -- ===================== DOMAIN SPLIT CANDIDATE — WEB web_pre =====================
 -- CANDIDATE ONLY / NO-GO for deployment pending writer/reader audit.
 -- User proposal 2026-10-11: only WEB-owned tables here, admin legacy remains gestio.
--- 68 tables: from 81 minus 12 gestio-only and 2 legacy invoice tables, plus 1 new WEB fact_rels projection.
+-- 66 tables: 81 compatibility minus 13 gestio-only (incl. estat), minus 1 unused model_calendaris, minus 2 legacy invoice tables, plus 1 new WEB fact_rels projection.
 -- calendari_moduls already absent in the source. WEB facts_rels is LEGACY;
 -- PAY/SIF has a DIFFERENT, canonical fact_rels with UUID_FACTURA and source IDs.
 -- mailing is retained in WEB, and its historical subscription/consent records
@@ -388,13 +388,7 @@ CREATE TABLE `descomptes_grup` (
 -- Estructura de tabla para la tabla `estat`
 --
 
-CREATE TABLE `estat` (
-  `ID` int NOT NULL,
-  `DNI` varchar(9) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `SITUACIO` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `DATA` date NOT NULL,
-  `observacions` varchar(254) COLLATE utf8mb4_unicode_ci DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- Omitted from WEB (managed in gestio_dev): `estat`
 
 -- --------------------------------------------------------
 
@@ -870,15 +864,7 @@ CREATE TABLE `meta` (
 -- Estructura de tabla para la tabla `model_calendaris`
 --
 
-CREATE TABLE `model_calendaris` (
-  `id` int NOT NULL,
-  `curs` varchar(15) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `contingut` text COLLATE utf8mb4_unicode_ci NOT NULL,
-  `dilluns` int NOT NULL,
-  `dimarts` int NOT NULL,
-  `dimecres` int NOT NULL,
-  `tasca` int NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- Excluded as UNUSED: `model_calendaris`
 
 -- --------------------------------------------------------
 
@@ -1559,8 +1545,7 @@ ALTER TABLE `descomptes_grup`
 --
 -- Indices de la tabla `estat`
 --
-ALTER TABLE `estat`
-  ADD PRIMARY KEY (`ID`);
+-- Excluded ALTER for `estat` (not in WEB)
 
 --
 -- Indices de la tabla `events`
@@ -1730,8 +1715,7 @@ ALTER TABLE `meta`
 --
 -- Indices de la tabla `model_calendaris`
 --
-ALTER TABLE `model_calendaris`
-  ADD PRIMARY KEY (`id`);
+-- Excluded ALTER for `model_calendaris` (not in WEB)
 
 --
 -- Indices de la tabla `nivells`
@@ -2058,8 +2042,7 @@ ALTER TABLE `descomptes_grup`
 --
 -- AUTO_INCREMENT de la tabla `estat`
 --
-ALTER TABLE `estat`
-  MODIFY `ID` int NOT NULL AUTO_INCREMENT;
+-- Excluded ALTER for `estat` (not in WEB)
 
 --
 -- AUTO_INCREMENT de la tabla `events`
@@ -2209,8 +2192,7 @@ ALTER TABLE `meta`
 --
 -- AUTO_INCREMENT de la tabla `model_calendaris`
 --
-ALTER TABLE `model_calendaris`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+-- Excluded ALTER for `model_calendaris` (not in WEB)
 
 --
 -- AUTO_INCREMENT de la tabla `nivells`
