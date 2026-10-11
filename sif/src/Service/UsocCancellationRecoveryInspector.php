@@ -214,7 +214,8 @@ final class UsocCancellationRecoveryInspector
             'requires_manual_reconciliation' =>
                 $execution['STATE'] !== 'COMPLETED'
                 || $warnings !== []
-                || $bankReconciliationPending,
+                || $bankReconciliationPending
+                || ($result['requires_follow_up'] ?? false) === true,
             'read_only' => true,
         ];
     }
