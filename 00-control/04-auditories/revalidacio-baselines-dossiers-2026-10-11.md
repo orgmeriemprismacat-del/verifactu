@@ -43,7 +43,7 @@ Aquesta taula és una **cua de revalidació**; no afirma que totes les declaraci
 - Migracions aplicades i contracte físic MySQL comprovat; no només SQL versionat.
 - Tests executats sobre SHA documentat, regressions de pagaments parcials, factures compartides i pagadors diferents; proves de concurrència i recuperació després del commit.
 - Rols, flags, HMAC/CSRF, documents i transport extern comprovats en l'entorn corresponent.
-- Decisions fiscals/negoci aprovades traçades al GitHub; les PR #622/#631 del fraccionament són branques pendents, no garantia integrada.
+- Decisions fiscals/negoci aprovades traçades al GitHub. **Fraccionament en curs:** #622, #628 i #631 consten tancades sense merge directe, i #655 és oberta/draft (consulta posterior al tall de `main` indicat). No atribuir a `main` el disseny executable de #655 ni marcar UC-001/002/003/004/006/013/014/015/016/023 com a validades per aquesta PR; revalidar-les de nou després de la integració i les proves del fraccionament.
 - Evidència de desplegament per entorn separada de CI i d'acceptació funcional.
 
 ## 5. Seguiment
