@@ -78,19 +78,11 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
 
     private function assertPaymentMatchesInvoice(array $payload): void
     {
-        $invoiceTotal = $payload['totals']['total'] ?? null;
-        $paymentAmount = $payload['payment']['amount'] ?? null;
-
-        if (!is_numeric($invoiceTotal) || !is_numeric($paymentAmount)) {
-            throw SifException::validation('Pack invoice/payment reconciliation data is incomplete');
-        }
-
-        $invoiceTotal = number_format((float) $invoiceTotal, 2, '.', '');
-        $paymentAmount = number_format((float) $paymentAmount, 2, '.', '');
-
-        if ($invoiceTotal !== $paymentAmount) {
-            throw SifException::conflict('Pack invoice total does not match validated Redsys amount');
-        }
+        (new RedsysFullInvoiceAmountGuard())->assertExactReceiptCoverage(
+            $payload['totals']['total'] ?? null,
+            $payload['payment']['amount'] ?? null,
+            'PACK'
+        );
     }
 
     private function validatedNotification(\PDO $sifDb, string $dsOrder): array
@@ -123,10 +115,9 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
 
     private function amount(array $notification): string
     {
-        if (!array_key_exists('IMPORT', $notification) || !is_numeric($notification['IMPORT'])) {
-            throw SifException::validation('Invalid Redsys pack amount');
-        }
-
-        return number_format((float) $notification['IMPORT'], 2, '.', '');
+        return (new RedsysFullInvoiceAmountGuard())->canonicalNotificationAmount(
+            $notification['IMPORT'] ?? null,
+            'PACK'
+        );
     }
 }
