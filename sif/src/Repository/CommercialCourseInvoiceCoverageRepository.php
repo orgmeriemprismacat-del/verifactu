@@ -1,0 +1,229 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Repository;
+
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * UC-023: guarded opt-in course fractional invoice coverage, not a payment ledger.
+ *
+ * All methods MUST run in InvoiceService's same InnoDB transaction. The
+ * commercial source range is locked before fiscal numbering, and no historic
+ * invoice may silently disappear from the baseline. For now only one course
+ * enrollment per issued invoice is supported; shared pack/group lines require
+ * explicit per-enrollment coverage and cannot take this route.
+ */
+final class CommercialCourseInvoiceCoverageRepository
+{
+    private CommercialOperationRepository $operations;
+
+    public function __construct(?CommercialOperationRepository $operations = null)
+    {
+        $this->operations = $operations ?? new CommercialOperationRepository();
+    }
+
+    /** @return array{uuid_operation:string,source_type:string,source_id:string,amount:string,billing_nif:string,issue_key:string} */
+    public function lockAndAssertCanIssue(\PDO $db, array $payload): array
+    {
+        if (!$db->inTransaction()) {
+            throw SifException::conflict('Partial invoice coverage requires the SIF fiscal transaction');
+        }
+
+        $uuidOperation = strtolower(trim((string) ($payload['uuid_operation'] ?? '')));
+        $type = strtoupper(trim((string) ($payload['type'] ?? '')));
+        $issued = $this->cents($payload['totals']['total'] ?? null);
+        $billing = trim((string) ($payload['billing']['nif'] ?? ''));
+        $issueKey = trim((string) ($payload['idempotency_key'] ?? ''));
+
+        if ($uuidOperation === '' || $type !== 'F1' || $issued <= 0 || $billing === '' || $issueKey === '') {
+            throw SifException::validation('Course installment must be a positive, attributed F1 with frozen fiscal receiver');
+        }
+        if (strlen($billing) > 20 || strlen($issueKey) > 100
+            || (int) ($payload['uc004_invoice_before_payment'] ?? 0) === 1) {
+            throw SifException::conflict('Course installment cannot replace invoice-before-payment or invalid billing');
+        }
+
+        $operation = $this->operations->findByUuid($db, $uuidOperation, false);
+        if ($operation === null) {
+            throw SifException::notFound('Course commercial operation not found');
+        }
+
+        $sourceType = strtoupper(trim((string) ($operation['SOURCE_TYPE'] ?? '')));
+        $sourceId = trim((string) ($operation['SOURCE_ID'] ?? ''));
+        if ($sourceType !== 'CURS' || preg_match('/^[1-9][0-9]*$/D', $sourceId) !== 1) {
+            throw SifException::conflict('Partial invoice route is restricted to a canonical course enrollment');
+        }
+        $relations = $payload['relations'] ?? [];
+        if (!is_array($relations) || count($relations) !== 1
+            || !is_array($relations[0])
+            || strtoupper(trim((string) ($relations[0]['source_type'] ?? ''))) !== 'INSCRIPCIO'
+            || (string) ($relations[0]['source_id'] ?? '') !== $sourceId) {
+            throw SifException::conflict('Course invoice must cover exactly its canonical enrollment');
+        }
+
+        $sourceOperations = $this->operations->findBySource($db, $sourceType, $sourceId, true);
+        $found = false;
+        $contractTotal = null;
+        foreach ($sourceOperations as $op) {
+            $candidateTotal = $this->cents($op['NET_AMOUNT'] ?? null);
+            $candidateCurrency = strtoupper(trim((string) ($op['CURRENCY'] ?? '')));
+            if ($candidateTotal <= 0 || $candidateCurrency !== 'EUR') {
+                throw SifException::conflict('Commercial source price or currency is not reconciled');
+            }
+            if ($contractTotal === null) {
+                $contractTotal = $candidateTotal;
+            } elseif ($contractTotal !== $candidateTotal) {
+                throw SifException::conflict('Divergent commercial totals for the same enrollment');
+            }
+            if (strtolower(trim((string) ($op['UUID_OPERATION'] ?? ''))) === $uuidOperation) {
+                $found = true;
+            }
+        }
+        if (!$found || $contractTotal === null) {
+            throw SifException::conflict('Course operation changed before partial fiscal issuance');
+        }
+
+        $priorStmt = $db->prepare(
+            'SELECT UUID_FACTURA, COVERED_AMOUNT, BILLING_NIF_CIF
+             FROM commercial_course_invoice_coverage
+             WHERE SOURCE_TYPE = ? AND SOURCE_ID = ?
+             ORDER BY UUID_FACTURA FOR UPDATE'
+        );
+        $priorStmt->execute([$sourceType, $sourceId]);
+        $prior = $priorStmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($prior)) {
+            throw SifException::conflict('Cannot read course invoice coverage ledger');
+        }
+
+        $covered = [];
+        $totalCovered = 0;
+        foreach ($prior as $row) {
+            $uuid = strtolower(trim((string) $row['UUID_FACTURA']));
+            if (isset($covered[$uuid]) || $uuid === '') {
+                throw SifException::conflict('Duplicate course fiscal coverage');
+            }
+            $amount = $this->cents($row['COVERED_AMOUNT']);
+            if ($amount <= 0 || trim((string) $row['BILLING_NIF_CIF']) !== $billing) {
+                throw SifException::conflict('Historic course invoice has an inconsistent amount or receiver');
+            }
+            $covered[$uuid] = $amount;
+            $totalCovered += $amount;
+        }
+
+        // All historical course invoice relations must be represented exactly in
+        // the append-only coverage ledger. This deliberately blocks unbackfilled
+        // full/manual company invoices, rectified invoices and unknown history.
+        $actualStmt = $db->prepare(
+            'SELECT r.UUID_FACTURA, f.TIPUS_FACTURA, f.TOTAL,
+                    f.BILLING_NIF_CIF, f.ESTAT_FACTURA,
+                    x.UUID_FACTURA_RECTIFICATIVA
+             FROM fact_rels r
+             INNER JOIN factura f ON f.UUID_FACTURA = r.UUID_FACTURA
+             LEFT JOIN factura_rectificacio x
+                ON x.UUID_FACTURA_RECTIFICADA = f.UUID_FACTURA
+             WHERE r.SOURCE_TYPE = ? AND r.SOURCE_ID = ?
+             ORDER BY r.UUID_FACTURA FOR UPDATE'
+        );
+        $actualStmt->execute(['INSCRIPCIO', $sourceId]);
+        $actual = $actualStmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($actual)) {
+            throw SifException::conflict('Cannot read existing course invoice relations');
+        }
+        $seenActual = [];
+        foreach ($actual as $row) {
+            $uuid = strtolower(trim((string) ($row['UUID_FACTURA'] ?? '')));
+            if (isset($seenActual[$uuid])) {
+                continue; // Same invoice can have more than one relationship row.
+            }
+            $seenActual[$uuid] = true;
+            if (($row['TIPUS_FACTURA'] ?? null) !== 'F1'
+                || ($row['ESTAT_FACTURA'] ?? null) !== 'ISSUED'
+                || !empty($row['UUID_FACTURA_RECTIFICATIVA'])
+                || !array_key_exists($uuid, $covered)
+                || $covered[$uuid] !== $this->cents($row['TOTAL'])
+                || trim((string) $row['BILLING_NIF_CIF']) !== $billing) {
+                throw SifException::conflict('Historic course invoice needs manual fiscal reconciliation before another fraction');
+            }
+        }
+        if (count($seenActual) !== count($covered)) {
+            throw SifException::conflict('Coverage ledger contains invoices without canonical enrollment relation');
+        }
+
+        foreach ($sourceOperations as $operationRow) {
+            $legacyUuid = strtolower(trim((string) ($operationRow['UUID_FACTURA'] ?? '')));
+            if ($legacyUuid !== '' && !isset($covered[$legacyUuid])) {
+                throw SifException::conflict('Legacy operation invoice has no reconciled partial fiscal coverage');
+            }
+        }
+        if ($totalCovered + $issued > $contractTotal) {
+            throw SifException::conflict('New course installment would over-invoice the commercial obligation');
+        }
+
+        return [
+            'uuid_operation' => $uuidOperation,
+            'source_type' => $sourceType,
+            'source_id' => $sourceId,
+            'amount' => $this->money($issued),
+            'billing_nif' => $billing,
+            'issue_key' => $issueKey,
+        ];
+    }
+
+    /** Insert within the SAME transaction that minted the immutable fiscal invoice. */
+    public function claim(\PDO $db, array $lockedScope, string $uuidFactura): void
+    {
+        if (!$db->inTransaction()) {
+            throw SifException::conflict('Course invoice coverage must be written atomically');
+        }
+        $stmt = $db->prepare(
+            'INSERT INTO commercial_course_invoice_coverage (
+                UUID_FACTURA, UUID_OPERATION, SOURCE_TYPE, SOURCE_ID,
+                COVERED_AMOUNT, ISSUANCE_KEY, BILLING_NIF_CIF
+             ) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([
+            $uuidFactura, $lockedScope['uuid_operation'], $lockedScope['source_type'],
+            $lockedScope['source_id'], $lockedScope['amount'],
+            $lockedScope['issue_key'], $lockedScope['billing_nif'],
+        ]);
+    }
+
+    /** Existing invoice replays must resolve the same recorded exact claim. */
+    public function assertReplay(\PDO $db, array $payload, string $uuidFactura): void
+    {
+        if (!$db->inTransaction()) {
+            throw SifException::conflict('Course installment replay requires a transaction');
+        }
+        $stmt = $db->prepare(
+            'SELECT UUID_OPERATION, COVERED_AMOUNT, ISSUANCE_KEY, BILLING_NIF_CIF
+             FROM commercial_course_invoice_coverage WHERE UUID_FACTURA = ? FOR UPDATE'
+        );
+        $stmt->execute([$uuidFactura]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($row)
+            || strtolower(trim((string) $row['UUID_OPERATION']))
+                !== strtolower(trim((string) ($payload['uuid_operation'] ?? '')))
+            || $this->cents($row['COVERED_AMOUNT']) !== $this->cents($payload['totals']['total'] ?? null)
+            || (string) $row['ISSUANCE_KEY'] !== (string) ($payload['idempotency_key'] ?? '')
+            || (string) $row['BILLING_NIF_CIF'] !== (string) ($payload['billing']['nif'] ?? '')) {
+            throw SifException::conflict('Retry does not match original course invoice coverage');
+        }
+    }
+
+    private function cents(mixed $amount): int
+    {
+        if (!is_string($amount) ||
+            preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $amount) !== 1) {
+            throw SifException::validation('Course fiscal coverage requires exact string amounts');
+        }
+        [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '');
+        return (int) $whole * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
+    }
+
+    private function money(int $cents): string
+    {
+        return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    }
+}
