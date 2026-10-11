@@ -318,3 +318,30 @@ L'inspector `UsocCancellationRecoveryInspector` no es limita a trobar la factura
 A més dels lots `EXTERNAL_ALLOCATION` en EUR, l'inspector ara comprova que el propi `REFUND_EXIT.CURRENCY=EUR`; si no, adverteix `REFUND_EXIT_WRONG_ORIGIN` i `REFUND_PROVENANCE_INCOMPLETE_OR_WRONG_OWNER`. Hi ha test amb alteració sintètica d'una sortida a USD. Les proves d'origen/suma de lots no substitueixen la conciliació de banca externa.
 
 **Bloqueig:** sense tests MySQL, prova AEAT TEST, confirmació fiscal per causa i prova bancària independent, continua el NO-GO de #545 i #557. No activar flags, ni migrar PRE/PROD, ni fusionar.
+
+
+## 20. Tancament de superfícies econòmiques UC-006/013 (11/10, segona revisió)
+
+### Builder manual de REFUND: coherència del contracte MySQL
+
+La definició real de `payment_transaction.IDEMPOTENCY_KEY` i `PaymentPayloadValidator` imposa **120 caràcters**. `ManualRefundPayloadBuilder` acceptava 160: s'ha corregit el límit a 120 per detectar l'error abans de començar cap inserció. El mateix builder permetia sobrescriure `allocation_type` amb qualsevol cadena, malgrat crear sempre `movement_type=REFUND`. Ara exigeix i normalitza `INVOICE_REFUND` (mai `INVOICE_PAYMENT` ni tipus de crèdit). El camp `source_enrollment_id`, si es proporciona explícitament, no pot ser buit o nul per esquivar inadvertidament la traça dels fons.
+
+Aquestes validacions s'han incorporat a `ManualRefundPayloadBuilderTest` amb `testCannotOverrideFiscalRefundAllocationType`, `testRefundKeyCannotExceedPaymentTransactionColumn` i `testExplicitEmptyEnrollmentIdDoesNotBypassFundLedger`.
+
+### Proveniència dels diners: límit global de consum i cobrament original
+
+L'inspector read-only comprovava la suma de les arestes `CONSUMES` de cada sortida REFUND, però una corrupció posterior de l'import d'un lot original podia mantenir aquesta suma local aparentment correcta. Ara `refundProvenance()` verifica també, **per a cada font consumida**, que:
+
+1. `source.MOVEMENT_TYPE = EXTERNAL_ALLOCATION` i `UUID_FACTURA`, inscripció i moneda EUR corresponen a aquell pagador;
+2. `source.UUID_PAYMENT` referencia un pagament original `CHARGE` amb estat **intern** `CONFIRMED`, no una compensació de crèdit, ni un REFUND ni un pagament pendent;
+3. el total de les arestes actives `CONSUMES` d'aquella font **no supera `source.IMPORT`**, excloent només els consumidors realment revertits.
+
+S'han escrit proves per a un lot reduït a 74€ després d'un REFUND de 75€ i per a un cobrament d'origen degradat artificialment a `PENDING`; ambdós han de produir `REFUND_PROVENANCE_INCOMPLETE_OR_WRONG_OWNER` i `fund_origin_provenance_verified=false`.
+
+### Precisió en la reconciliació de lots
+
+`EnrollmentCancellationFundReconciliationService::money()` ja no converteix `IMPORT_ASSIGNAT` de MySQL a `float` i posteriorment a `number_format`: normalitza strings decimals conservant directament els cèntims i rebutja precisió superior a dos decimals. La nova suite `EnrollmentCancellationFundReconciliationMoneyTest` es pot executar sense BD juntament amb `ManualRefundPayloadBuilderTest` a `php sif/tests/run-uc006-refund-money-no-db.php`.
+
+### Límits de la validació
+
+Les verificacions del pagament `CHARGE.CONFIRMED` i del REFUND continuen sent **internes al SIF**; sense informació independent de banca/Redsys no es pot certificar liquidació real ni devolució efectiva de diners. Les noves proves de concurrència i integració necessiten MySQL 8 aïllat, i els runners purs necessiten un checkout PHP complet. **NO-GO per fusió, AEAT real, migracions PRE/PROD i desplegament.**
