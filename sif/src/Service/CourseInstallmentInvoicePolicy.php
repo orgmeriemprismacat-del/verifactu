@@ -97,6 +97,36 @@ final class CourseInstallmentInvoicePolicy
         ];
     }
 
+    /**
+     * Evaluate academic progression independently of fiscal obligation.
+     * No receipt => no automatic per-installment invoice for a private
+     * exempt-education consumer, even on completion. An explicit statutory
+     * or recipient obligation must be evidenced by the calling fiscal policy.
+     * This decision never authorizes postponing a legally required invoice.
+     *
+     * @return array{fiscal_action: string, issue_new_invoice: bool, debt_pending: string}
+     */
+    public function unpaidObligation(
+        string $contractTotal,
+        string $confirmedPaid,
+        bool $invoiceLegallyRequiredNow
+    ): array {
+        $total = $this->cents($contractTotal);
+        $paid = $this->cents($confirmedPaid);
+        if ($total <= 0 || $paid < 0 || $paid > $total) {
+            throw SifException::conflict('Course invoice timing has an invalid confirmed balance');
+        }
+        $pending = $total - $paid;
+
+        return [
+            'fiscal_action' => $pending === 0
+                ? 'NO_OUTSTANDING_DEBT'
+                : ($invoiceLegallyRequiredNow ? 'REQUIRES_EARLY_INVOICE_REVIEW' : 'KEEP_UNINVOICED_DEBT'),
+            'issue_new_invoice' => false,
+            'debt_pending' => $this->amount($pending),
+        ];
+    }
+
     private function cents(string $money): int
     {
         if (preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', trim($money)) !== 1) {
