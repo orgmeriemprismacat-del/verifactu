@@ -19,6 +19,8 @@ $delta = [
     'rectification_mode' => 'DIFERENCIES',
     'rectification_amount' => '-75.00',
     'rectification_reason' => 'ANULACIO_TOTAL',
+    'fiscal_reason' => 'Causa fiscal documentada de la baixa USOC',
+    'uc74_decision_event_uuid' => '11111111-1111-4111-8111-111111111111',
 ];
 $cases = [
     ['I student', $delta, null, '-75.00'],
@@ -28,6 +30,12 @@ $cases = [
     ['unknown mode', array_replace($delta, ['rectification_mode' => 'DIRECTE']), 422, null],
     ['empty mode', array_replace($delta, ['rectification_mode' => '']), 422, null],
     ['missing reason', array_replace($delta, ['rectification_reason' => '']), 422, null],
+    ['missing fiscal cause', array_replace($delta, ['fiscal_reason' => '']), 422, null],
+    ['missing UC074 approval UUID', array_replace($delta, ['uc74_decision_event_uuid' => '']), 422, null],
+    ['invalid UC074 approval UUID', array_replace($delta, ['uc74_decision_event_uuid' => 'not-a-uuid']), 422, null],
+    ['approval cannot authorize deferred decision', array_replace($delta, [
+        'fiscal_action' => 'DEFER_FISCAL',
+    ]), 422, null],
     ['no fiscal effect', ['fiscal_action' => 'NO_FISCAL_EFFECT', 'economic_action' => 'NO_REFUND'], null, '0.00'],
     ['deferred', ['fiscal_action' => 'DEFER_FISCAL', 'economic_action' => 'DEFER_REFUND'], null, '0.00'],
     ['unknown fiscal action', array_replace($delta, ['fiscal_action' => 'SEND']), 422, null],
