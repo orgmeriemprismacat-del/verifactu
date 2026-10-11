@@ -34,7 +34,18 @@ final class UsocCancellationExecutionScopeGuard
                     'UC-013 cancellation requires a payer decision for ' . $role
                 );
             }
-            $action = strtoupper(trim((string) ($decision['economic_action'] ?? '')));
+            $rawAction = $decision['economic_action'] ?? null;
+            if (!is_string($rawAction)) {
+                throw SifException::validation(
+                    'UC-013 economic action must be a string for ' . $role
+                );
+            }
+            $action = strtoupper(trim($rawAction));
+            if (!in_array($action, ['REFUND', 'NO_REFUND', 'DEFER_REFUND'], true)) {
+                throw SifException::validation(
+                    'UC-013 economic action is not supported for ' . $role
+                );
+            }
             if ($action === 'REFUND') {
                 $wantsRefund = true;
             }
