@@ -277,9 +277,20 @@ que analitza imports literals sense executar PHP i nega el preflight
 si hi ha absències. Els imports dinàmics continuen pendents de proves.
 
 Dependències directes de `Curs.php` promocionades:
-`Imatge.php`, `Perfil.php`, `Video.php`. Resta pendent resoldre
-la dependència `EdicioPack.php -> Info.php` i el seu arbre de
-classes de contingut; per tant **packs no verificats E2E**.
+`Imatge.php`, `Perfil.php`, `Video.php`. La dependència dels packs
+`EdicioPack.php -> Info.php` s'ha **eliminat del flux PAY**:
+`PagamentGrupAutomatic.php` consulta ara `c.NOM_CURS` i `a.URL`
+amb un JOIN `curs + informacio + amigable` i construeix un
+`PayPackEditionSummary` immutable per a la presentació de les
+dades. La classe original `EdicioPack.php` es preserva a
+`web/legacy-content/` i no s'inclou en el paquet PAY.
+
+**Encara cal validar packs E2E** en BD real i provar que cap
+registre admès pel checkout antic té URL o nom incomplets.
+La decisió de cobrament i l'import continuen a `PackPaymentGate`,
+no al nou objecte de presentació. L'escàner PHP reconeix també
+`__DIR__` i `dirname(__DIR__)`; els imports dinàmics sense resoldre
+són bloquejants al preflight.
 
 El muntador accepta tant camins absoluts Linux com Windows en PHP
 CLI natiu, fora del repositori i amb directori pare existent.
