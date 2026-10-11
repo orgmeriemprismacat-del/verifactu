@@ -62,7 +62,7 @@ jobs:
           # L'auditoria és un diagnòstic, no un aval de producció.
           php sif/scripts/audit-pay-runtime-includes.php "$root/pay-checkout" > "$root/includes.json" || true
           node -e 'const a=require(process.argv[1]); if(typeof a.missing_count!=="number"||!Array.isArray(a.missing))process.exit(1);' "$root/includes.json"
-          php -r '$m=json_decode(file_get_contents($argv[1]),true); if (count($m["files"]??[])<129 || ($m["deploy_ready"]??null)!==false) exit(1);' "$root/pay-checkout/.pay-stage-manifest.json"
+          php -r '$m=json_decode(file_get_contents($argv[1]),true); if (count($m["files"]??[])<131 || ($m["deploy_ready"]??null)!==false) exit(1);' "$root/pay-checkout/.pay-stage-manifest.json"
           set +e
           SIF_PAY_WEB_ROOT="$root/pay-checkout" php sif/scripts/preflight-pay-domain.php > "$root/preflight.json"
           status=$?
