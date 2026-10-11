@@ -59,6 +59,22 @@ try {
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
 
+    if ($action === 'sync_page') {
+        $cursor = filter_var($payload['after_id'] ?? 0, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 0],
+        ]);
+        $limit = filter_var($payload['limit'] ?? 50, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1, 'max_range' => 100],
+        ]);
+        if ($cursor === false || $limit === false) {
+            throw SifException::validation('Invalid notification sync paging parameters');
+        }
+        $page = $service->syncPage($actor, (int) $cursor, (int) $limit);
+        $page['source_environment'] = strtolower(trim((string) ($config['env'] ?? '')));
+        JsonResponse::send($page);
+        return;
+    }
+
     if ($action === 'summary') {
         JsonResponse::send($service->summary($actor));
         return;
