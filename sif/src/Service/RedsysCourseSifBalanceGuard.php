@@ -16,6 +16,10 @@ use Prisma\Sif\Exception\SifException;
  */
 final class RedsysCourseSifBalanceGuard
 {
+    public function __construct(private bool $permitUnmigratedLegacyOpening = false)
+    {
+    }
+
     public function reconcile(
         \PDO $db,
         int $idInsc,
@@ -142,6 +146,12 @@ final class RedsysCourseSifBalanceGuard
             // Freeze any old amount: later browser changes cannot create
             // another checkout until the SIF ledger advances too.
             $opening = $legacyPaidCents - $sifPaidCents;
+        }
+
+        if ($opening > 0 && !$this->permitUnmigratedLegacyOpening) {
+            throw SifException::conflict(
+                'Pre-SIF course payments have not been reconciled into the SIF ledger.'
+            );
         }
 
         $authoritativePaid = $opening + $sifPaidCents;
