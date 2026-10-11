@@ -37,8 +37,8 @@ Alternatives rebutjades: descartar l’evidència tardana; emetre automàticamen
 - `sif/src/Service/RedsysCallbackService.php`: transacció curta sota lock d’intenció i notificació; classificació i journal.
 - `sif/src/Repository/RedsysPaymentIntentRepository.php`: marcat REVIEW.
 - `sif/tests/Integration/RedsysCallbackTest.php`: autorització tardana idempotent (CURS/GRUP/USOC_ALUMNE), duplicat terminal, duplicat pendent, denegació i contradicció. La fixture terminal representa estat del worker, no un E2E fiscal real.
-- Runner existent: `php sif/tests/run-uc014-tests.php` amb PHP i MySQL local aïllat de test. Regressió ampliada: `php sif/tests/run-tests.php`.
+- Runner selectiu: `php sif/tests/run-redsys-callback-review-tests.php` (receptor, intencions i worker; 65 proves). Suite UC més extensa: `php sif/tests/run-uc014-tests.php`.
 
-**DOCUMENTAT:** aquesta decisió i registre. **IMPLEMENTAT:** branca d’aquesta PR. **PROVAT/VERIFICAT dinàmicament:** NO EXECUTAT; entorn de treball sense executable PHP ni MySQL. Revisió estàtica del delta, sense acreditar PASS. **DESPLEGAT:** no. PR draft fins a execució dels tests; no s’autoritza producció.
+**DOCUMENTAT:** aquesta decisió i registre. **IMPLEMENTAT:** PR #660. **PROVAT/VERIFICAT localment:** 65 proves PASS / 0 FAIL amb PHP 8.3.6 i MySQL 8.0.46, després d’instal·lar el runtime local; lint correcte. [Evidència](../05-proves-i-evidencies/REDSYS-CALLBACKS-CADUCATS-PR660-2026-10-12.md). GitHub Actions no executa passos; no és PASS de CI. **DESPLEGAT:** no. Meriem encarrega «passa els checks i fusiona»: GO d’integració de desenvolupament amb aquesta evidència local, sense autorització de producció.
 
 Pendents operatius separats: prova Redsys real en PRE, conciliació manual i política d’impedir nous checkouts de l’origen mentre hi ha REVIEW en tots els canals. No inferir aquest bloqueig global de la implementació del receptor. La regla de no emissió automàtica d’aquest callback queda implementada perquè REVIEW no genera job.

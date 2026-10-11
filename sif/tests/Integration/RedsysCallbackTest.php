@@ -349,7 +349,12 @@ final class RedsysCallbackTest
             Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
             $row = $db->query('SELECT SIGNATURE_VALID, RAW_PAYLOAD_JSON, PAYLOAD_HASH FROM redsys_notifications')->fetch(\PDO::FETCH_ASSOC);
             Assert::same(1, (int) $row['SIGNATURE_VALID']);
-            Assert::same($payload, json_decode($row['RAW_PAYLOAD_JSON'], true));
+            // MySQL JSON storage can reorder object keys; compare their values.
+            $storedPayload = json_decode($row['RAW_PAYLOAD_JSON'], true);
+            $expectedPayload = $payload;
+            ksort($storedPayload);
+            ksort($expectedPayload);
+            Assert::same($expectedPayload, $storedPayload);
             Assert::same($payload['payload_hash'], $row['PAYLOAD_HASH']);
             foreach (['redsys_callback_queue', 'factura', 'payment_transaction', 'fiscal_queue'] as $table) {
                 Assert::same(0, (int) $db->query("SELECT COUNT(*) FROM {$table}")->fetchColumn());
