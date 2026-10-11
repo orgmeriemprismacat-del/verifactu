@@ -17,8 +17,17 @@ function walk(folder) {
     });
 }
 const supported = walk(support);
-assert.ok(supported.length >= 78);
+assert.equal(supported.length,78);
 assert.ok(supported.every(f => f.endsWith('.php')));
+assert.ok(fs.existsSync(path.join(support,'PayPackEditionSummary.php')));
+assert.ok(!fs.existsSync(path.join(support,'EdicioPack.php')));
+assert.ok(!fs.existsSync(path.join(support,'Info.php')));
+assert.ok(fs.existsSync(path.join(repo,'web/legacy-content/EdicioPack.php')));
+const group = fs.readFileSync(path.join(pay,'PagamentGrupAutomatic.php'),'utf8');
+assert.ok(group.includes('new PayPackEditionSummary('));
+assert.ok(group.includes('c.NOM_CURS, a.URL'));
+assert.ok(!group.includes("require_once 'EdicioPack.php'"));
+assert.ok(!group.includes('->setInfo()'));
 const template = fs.readFileSync(path.join(support,'Template.php'),'utf8');
 const refs = [...template.matchAll(/include\s*\(\s*['"](templates\/[^'"]+)['"]\s*\)/g)].map(m=>m[1]);
 assert.equal(new Set(refs).size,43);
