@@ -1,0 +1,96 @@
+name: Developed channels checks
+
+# These isolated checks cover promoted code, not deployed HTTP/MySQL flows.
+on:
+  pull_request:
+    paths:
+      - 'intranet/**'
+      - 'intranet-alumne/**'
+      - 'intranet-tutor/**'
+      - 'web/**'
+      - 'codi-drive/intranet-actual/ConnexioWeb.php'
+      - 'codi-drive/intranet-actual/Intranet.php'
+      - 'codi-drive/intranet-actual/LegacyNoviceValidationLookup.php'
+      - 'documentacio/04-casos-us/UC-001/**'
+      - 'documentacio/04-casos-us/UC-002/**'
+      - 'documentacio/04-casos-us/UC-007/**'
+      - 'documentacio/04-casos-us/UC-012/**'
+      - 'documentacio/04-casos-us/UC-108/**'
+      - 'documentacio/04-casos-us/UC-111/**'
+      - '.github/workflows/developed-channels-checks.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'intranet/**'
+      - 'intranet-alumne/**'
+      - 'intranet-tutor/**'
+      - 'web/**'
+      - 'codi-drive/intranet-actual/ConnexioWeb.php'
+      - 'codi-drive/intranet-actual/Intranet.php'
+      - 'codi-drive/intranet-actual/LegacyNoviceValidationLookup.php'
+      - 'documentacio/04-casos-us/UC-001/**'
+      - 'documentacio/04-casos-us/UC-002/**'
+      - 'documentacio/04-casos-us/UC-007/**'
+      - 'documentacio/04-casos-us/UC-012/**'
+      - 'documentacio/04-casos-us/UC-108/**'
+      - 'documentacio/04-casos-us/UC-111/**'
+      - '.github/workflows/developed-channels-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: developed-channels-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  isolated-php-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      - name: Lint PHP in developed channels
+        run: find intranet intranet-alumne intranet-tutor web -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: UC-001 shared intranet boundary (isolated client)
+        run: bash intranet/tests/run-uc001-boundary.sh
+
+      - name: UC-002 retired payment endpoints (CLI)
+        run: bash intranet/tests/run-uc002-tombstones.sh
+
+      - name: UC-012 claim mutation guard (unit)
+        run: bash intranet/tests/run-uc012-guard.sh
+
+      - name: UC-007 invoice read authorization (fake database)
+        run: bash intranet/tests/run-uc007-read-boundary.sh
+
+      - name: UC-108 frontend transport and validation (static and unit)
+        run: bash web/tests/run_uc108_transport_checks.sh
+
+      - name: UC-108 backend submission boundary (unit)
+        run: bash web/tests/run_uc108_backend_boundary_checks.sh
+
+      - name: UC-111 request memo unit
+        run: php intranet/tests/uc111-decision-request-memo-unit-test.php
+
+      - name: UC-111 legacy lookup source contract (no database)
+        run: php intranet/tests/uc111-novice-lookup-source-test.php
