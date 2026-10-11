@@ -35,6 +35,8 @@ final class CommercialCourseInstallmentInvoiceCoverageTest
         $db = TestDatabase::fresh();
         $this->operation($db);
         $issuer = $this->issuer($db);
+        $this->verifiedReceipt($db, 'COURSE-PART-001', '50.00');
+        $this->verifiedReceipt($db, 'COURSE-PART-002', '40.00');
 
         $first = $this->payload('50.00', 'COURSE-PART-001');
         $second = $this->payload('40.00', 'COURSE-PART-002');
@@ -67,6 +69,9 @@ final class CommercialCourseInstallmentInvoiceCoverageTest
         $db = TestDatabase::fresh();
         $this->operation($db);
         $issuer = $this->issuer($db);
+        $this->verifiedReceipt($db, 'COURSE-TEST-A', '50.00');
+        $this->verifiedReceipt($db, 'COURSE-TEST-B', '40.00');
+        $this->verifiedReceipt($db, 'COURSE-TEST-C', '0.01');
         $issuer->issueCourseInstallmentInvoice($this->payload('50.00', 'COURSE-TEST-A'));
         $issuer->issueCourseInstallmentInvoice($this->payload('40.00', 'COURSE-TEST-B'));
 
@@ -89,6 +94,7 @@ final class CommercialCourseInstallmentInvoiceCoverageTest
         ]);
         // Intentionally no UUID_OPERATION: simulate a prior manual invoice.
         $issuer->issueInvoice($legacy);
+        $this->verifiedReceipt($db, 'COURSE-TEST-NEW', '50.00');
 
         Assert::throws(SifException::class, fn () => $issuer->issueCourseInstallmentInvoice(
             $this->payload('50.00', 'COURSE-TEST-NEW')
@@ -106,6 +112,16 @@ final class CommercialCourseInstallmentInvoiceCoverageTest
         unset($payload['payment']);
         Assert::throws(SifException::class, fn () => $issuer->issueCourseInstallmentInvoice($payload), 422);
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+    }
+
+    private function verifiedReceipt(\PDO $db, string $dsOrder, string $amount): void
+    {
+        $db->prepare(
+            'INSERT INTO redsys_notifications (
+                DS_ORDER, IDPAG, IMPORT, RESPONSE_CODE, STATUS,
+                SIGNATURE_VALID, PAYLOAD_HASH
+             ) VALUES (?, 123, ?, ?, ?, 1, ?)'
+        )->execute([$dsOrder, $amount, '0000', 'VALIDATED', hash('sha256', $dsOrder . '|' . $amount)]);
     }
 
     private function operation(\PDO $db): void
@@ -165,6 +181,10 @@ final class CommercialCourseInstallmentInvoiceCoverageTest
                 'import_base' => $amount,
                 'taxable_base' => $amount,
                 'total' => $amount,
+            ]],
+            'relations' => [[
+                'idpag' => 123,
+                'ds_order' => $receipt,
             ]],
             'payment' => [
                 'idempotency_key' => 'PAYMENT|ISSUE|' . $receipt,
