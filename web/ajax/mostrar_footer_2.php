@@ -216,6 +216,26 @@ try {
 		<button onclick='acceptCookies()'>Accepta</button>
 	</div>");
 
+
+    // SVG + JS no renderitza pseudo-elements de les fonts FA5 antigues:
+    // fletxes amb CSS natiu, sense fonts, ni Kit duplicat, ni noves peticions.
+    $mostrar .= '<style>
+    @media screen and (max-width:600px) {
+      .prisma-footer .accordion-footer::after {
+        content: "" !important;
+        display: inline-block;
+        width: .45rem;
+        height: .45rem;
+        border-right: 2px solid currentColor;
+        border-bottom: 2px solid currentColor;
+        transform: rotate(45deg);
+        font-family: inherit !important;
+        margin-left: .6rem;
+      }
+      .prisma-footer .accordion-footer.active::after { transform: rotate(225deg); }
+    }
+    </style>';
+
 	echo $mostrar;
 }
 catch(Exception $e) {
