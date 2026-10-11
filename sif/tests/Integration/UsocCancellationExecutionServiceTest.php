@@ -215,6 +215,7 @@ final class UsocCancellationExecutionServiceTest
             Assert::same(true, $inspection['payer_evidence'][$payer]['fund_origin_provenance_verified']);
             Assert::same(true, $inspection['payer_evidence'][$payer]['refund_allocation_and_exit_verified']);
             Assert::same(true, $inspection['payer_evidence'][$payer]['rectification_source_and_amount_verified']);
+            Assert::same(true, $inspection['payer_evidence'][$payer]['fiscal_alta_record_verified']);
             Assert::same(true, $inspection['payer_evidence'][$payer]['refund_matches_approved_amount']);
             Assert::same(1, $inspection['payer_evidence'][$payer]['refund_exit_count']);
             Assert::same(true, $inspection['payer_evidence'][$payer]['uc74_approval_source_verified']);
@@ -250,6 +251,40 @@ final class UsocCancellationExecutionServiceTest
                 $inspection['warnings'], true
             )
         );
+        Assert::same(true, $inspection['requires_manual_reconciliation']);
+    }
+
+    public function testInspectorRejectsRectificationWithoutValidFiscalAltaPayload(): void
+    {
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $requestId = 'uc013-inspect-rectification-alta-payload';
+        $result = $this->service($db)->execute(
+            $db, 880, 980, $requestId,
+            'secretaria-test', ['ADMIN'],
+            $this->approvedExecutionInput($db, $student, $entity, $requestId)
+        );
+
+        // Alter the fiscal JSON only in the isolated disposable test DB.
+        // The rectification invoice and its origin link still exist, but
+        // there is no valid RegistroAlta payload to attest.
+        $stmt = $db->prepare(
+            'UPDATE factura_registres SET PAYLOAD_JSON = ?
+             WHERE UUID_FACTURA = ?'
+        );
+        $stmt->execute([
+            json_encode(['aeat' => ['type' => 'UNKNOWN']], JSON_THROW_ON_ERROR),
+            $result['payers']['entity']['uuid_rectifying_invoice'],
+        ]);
+
+        $inspection = (new UsocCancellationRecoveryInspector())->inspect($db, $requestId);
+        Assert::same(
+            false,
+            $inspection['payer_evidence']['entity']['fiscal_alta_record_verified']
+        );
+        Assert::same(true, in_array(
+            'entity:RECTIFICATION_FISCAL_ALTA_MISSING_OR_INVALID',
+            $inspection['warnings'], true
+        ));
         Assert::same(true, $inspection['requires_manual_reconciliation']);
     }
 
