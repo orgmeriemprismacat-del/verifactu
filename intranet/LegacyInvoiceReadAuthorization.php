@@ -13,15 +13,15 @@ final class LegacyInvoiceReadAuthorization
         try {
             $connection->connectarBD();
             $stmt = $connection->prepare(
-                'SELECT ROLS_VISUALITZAR FROM apartats WHERE URL = ? LIMIT 1'
+                'SELECT ROLS_VISUALITZAR FROM apartats WHERE URL = ? LIMIT 2'
             );
             $stmt->bind_param('s', $page);
             $stmt->execute();
             $stmt->store_result();
 
-            if ($stmt->num_rows() <= 0) {
+            if ($stmt->num_rows !== 1) {
                 $connection->closeStmt();
-                throw new RuntimeException('No s’ha trobat la política de visualització', 403);
+                throw new RuntimeException('Política de visualització absent o ambigua', 403);
             }
 
             $stmt->bind_result($rolesVisualitzar);
