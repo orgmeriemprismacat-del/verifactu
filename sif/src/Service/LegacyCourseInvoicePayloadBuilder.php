@@ -219,6 +219,10 @@ final class LegacyCourseInvoicePayloadBuilder
             $detail .= '. Pagament fraccionat';
         }
 
+        // E1 in the XML is not a replacement for the explicit legal wording
+        // already shown to PrisMa students on exempt-course invoices.
+        $detail .= ". Operació exempta d'IVA segons l'article 20.Uno.9 de la Llei 37/1992.";
+
         return $detail;
     }
 
