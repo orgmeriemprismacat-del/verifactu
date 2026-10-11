@@ -88,6 +88,14 @@ $check('first installment fiscal payload totals only current receipt', static fu
     $eq('50.00', $out['totals']['total']);
     $eq('83.33', $out['totals']['import_base']);
     $eq('33.33', $out['totals']['discount']);
+    $eq(2, count($out['lines']));
+    $eq('83.33', $out['lines'][0]['total']);
+    $eq('0.00', $out['lines'][0]['discount_amount']);
+    $eq('-33.33', $out['lines'][1]['total']);
+    $eq('-33.33', $out['lines'][1]['unit_price']);
+    $eq('33.33', $out['lines'][1]['discount_amount']);
+    $eq('ALUMNE_PRISMA', $out['lines'][1]['discount_origin']);
+    $eq(false, isset($out['lines'][1]['source_id']));
 });
 $check('second installment uses remaining discount but never repeats first invoice amounts', static function () use ($snapshot, $eq): void {
     $second = $snapshot;
@@ -98,6 +106,8 @@ $check('second installment uses remaining discount but never repeats first invoi
     $eq('40.00', $out['totals']['total']);
     $eq('66.67', $out['totals']['import_base']);
     $eq('26.67', $out['totals']['discount']);
+    $eq('66.67', $out['lines'][0]['total']);
+    $eq('-26.67', $out['lines'][1]['total']);
 });
 $check('frozen discount cannot be applied twice or to a different contract', static function () use ($snapshot, $reject): void {
     $invalid = $snapshot;
