@@ -13,6 +13,7 @@ use Prisma\Sif\Repository\RectificationRepository;
 use Prisma\Sif\Repository\UsocFinancingCaseRepository;
 use Prisma\Sif\Repository\UsocLifecycleExecutionRepository;
 use Prisma\Sif\Repository\SifAuditEventRepository;
+use Prisma\Sif\Repository\DocumentJobRepository;
 use Prisma\Sif\Service\ManualRectificationPayloadBuilder;
 use Prisma\Sif\Service\ManualRectificationService;
 use Prisma\Sif\Service\EnrollmentCancellationFundReconciliationService;
@@ -20,6 +21,11 @@ use Prisma\Sif\Service\ManualRefundPayloadBuilder;
 use Prisma\Sif\Service\ManualRefundService;
 use Prisma\Sif\Service\UsocCancellationExecutionService;
 use Prisma\Sif\Service\RectificationDecisionFingerprint;
+use Prisma\Sif\Service\RectificationCommandService;
+use Prisma\Sif\Service\UsocCancellationFiscalCommandBridge;
+use Prisma\Sif\Service\InternalRectificationScopeResolver;
+use Prisma\Sif\Service\FiscalCorrectionDecisionGuard;
+use Prisma\Sif\Service\PayloadIdempotencyValidator;
 use Prisma\Sif\Service\UsocCancellationRecoveryInspector;
 use Prisma\Sif\Service\UsocLifecycleGuardService;
 use Prisma\Sif\Service\UsocLifecyclePlanService;
@@ -116,6 +122,19 @@ final class UsocCancellationExecutionServiceTest
         Assert::same('10.00', $first['payers']['entity']['refund_amount']);
         Assert::same('R4', $first['payers']['student']['fiscal_invoice_type']);
         Assert::same('R1', $first['payers']['entity']['fiscal_invoice_type']);
+        Assert::same(true, (bool) ($first['payers']['student']['uc005_preview_fingerprint'] ?? false));
+        Assert::same(true, (bool) ($first['payers']['entity']['uc005_preview_fingerprint'] ?? false));
+        Assert::same(2, (int) $db->query(
+            "SELECT COUNT(*) FROM sif_audit_event
+             WHERE ACTION = 'RECTIFICATION_CONFIRM' AND RESULT = 'SUCCEEDED'"
+        )->fetchColumn());
+        Assert::same(2, (int) $db->query(
+            "SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = 'RECTIFICATION_PREVIEW'"
+        )->fetchColumn());
+        Assert::same(6, (int) $db->query(
+            "SELECT COUNT(*) FROM document_job
+             WHERE DOCUMENT_TYPE IN ('PDF','QR','XML')"
+        )->fetchColumn());
         Assert::same(1, (int) $db->query(
             "SELECT COUNT(*) FROM factura WHERE TIPUS_FACTURA = 'R4'"
         )->fetchColumn());
@@ -251,7 +270,7 @@ final class UsocCancellationExecutionServiceTest
         $partial = json_decode($resultJson, true, 512, JSON_THROW_ON_ERROR);
         Assert::same('entity', $partial['failed_role']);
         Assert::same('COMPLETED', $partial['payer_progress']['student']['phase']);
-        Assert::same('FISCAL_REQUESTED', $partial['payer_progress']['entity']['phase']);
+        Assert::same('FISCAL_PREVIEW_REQUESTED', $partial['payer_progress']['entity']['phase']);
         Assert::same(true, isset($partial['payer_progress']['student']['uuid_rectifying_invoice']));
         Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
@@ -771,7 +790,31 @@ final class UsocCancellationExecutionServiceTest
                 RegisterPaymentTest::paymentServiceFor($db)
             ),
             new OperationalEventRepository(new UuidGenerator()),
-            new EnrollmentCancellationEventRepository(new UuidGenerator())
+            new EnrollmentCancellationEventRepository(new UuidGenerator()),
+            null,
+            null,
+            new UsocCancellationFiscalCommandBridge(
+                new RectificationCommandService(
+                    $db,
+                    new ManualPaymentInvoiceRepository(),
+                    new ManualRectificationPayloadBuilder(),
+                    new ManualRectificationService(
+                        new ManualPaymentInvoiceRepository(),
+                        new RectificationRepository(),
+                        new ManualRectificationPayloadBuilder(),
+                        IssueInvoiceTest::serviceFor($db)
+                    ),
+                    new FiscalCorrectionDecisionGuard(),
+                    new PayloadIdempotencyValidator(),
+                    new SifAuditEventRepository(new UuidGenerator()),
+                    new OperationalEventRepository(new UuidGenerator()),
+                    'test',
+                    null,
+                    new DocumentJobRepository(new UuidGenerator()),
+                    'uc013-test-documents-v1'
+                ),
+                new InternalRectificationScopeResolver(['ADMIN'])
+            )
         );
     }
 
