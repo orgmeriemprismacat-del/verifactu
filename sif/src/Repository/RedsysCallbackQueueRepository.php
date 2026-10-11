@@ -49,6 +49,9 @@ final class RedsysCallbackQueueRepository
 
     public function claimNext(\PDO $db, string $workerId, \DateTimeImmutable $now): ?array
     {
+        if (trim($workerId) === '') {
+            throw SifException::validation('Redsys worker identity is required');
+        }
         $timestamp = $now->format('Y-m-d H:i:s');
         $db->beginTransaction();
 
@@ -72,12 +75,16 @@ final class RedsysCallbackQueueRepository
                 return null;
             }
 
-            $db->prepare(
+            $update = $db->prepare(
                 "UPDATE redsys_callback_queue
                  SET STATUS = 'PROCESSING', ATTEMPTS = ATTEMPTS + 1,
                      LOCKED_AT = ?, LOCKED_BY = ?
-                 WHERE ID = ?"
-            )->execute([$timestamp, $workerId, $job['ID']]);
+                 WHERE ID = ? AND STATUS IN ('QUEUED', 'RETRY')"
+            );
+            $update->execute([$timestamp, $workerId, $job['ID']]);
+            if ($update->rowCount() !== 1) {
+                throw SifException::conflict('Redsys callback claim lost during acquisition');
+            }
             $db->commit();
 
             $job['STATUS'] = 'PROCESSING';
@@ -97,6 +104,16 @@ final class RedsysCallbackQueueRepository
 
     public function markProcessed(\PDO $db, int $id, array $result, \DateTimeImmutable $now): void
     {
+        // Defend against direct repository callers bypassing the worker postcondition.
+        if (($result['ok'] ?? null) !== true) {
+            throw SifException::conflict('Cannot mark Redsys callback processed without success');
+        }
+        foreach (['uuid_factura', 'uuid_payment'] as $field) {
+            if (!isset($result[$field]) || !is_string($result[$field]) || trim($result[$field]) === '') {
+                throw SifException::conflict('Cannot mark Redsys callback processed without ' . $field);
+            }
+        }
+
         $json = json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($json === false) {
             throw SifException::validation('Invalid Redsys callback result');
