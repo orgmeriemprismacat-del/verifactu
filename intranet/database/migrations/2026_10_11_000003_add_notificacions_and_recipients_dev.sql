@@ -30,6 +30,7 @@ CREATE TABLE `notificacions` (
   `URL_DESTI` VARCHAR(400) DEFAULT NULL,
   `ACCIO_REQUERIDA` TINYINT(1) NOT NULL DEFAULT 0,
   `OCCURRED_AT` DATETIME(6) NOT NULL,
+  `ORIGEN_UPDATED_AT` DATETIME(6) DEFAULT NULL,
   `SYNCED_AT` DATETIME(6) DEFAULT NULL,
   `CREATED_AT` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `UPDATED_AT` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
@@ -39,6 +40,7 @@ CREATE TABLE `notificacions` (
   UNIQUE KEY `uq_intra_notif_origin_event` (`ORIGEN_SISTEMA`, `ID_EVENT_ORIGEN`),
   KEY `idx_intra_notif_sif_incident` (`UUID_INCIDENCIA_SIF`),
   KEY `idx_intra_notif_correlation` (`CORRELATION_ID`),
+  KEY `idx_intra_notif_source_version` (`ORIGEN_SISTEMA`, `ORIGEN_UPDATED_AT`),
   KEY `idx_intra_notif_origin_status` (`ORIGEN_SISTEMA`, `ESTAT_ORIGEN`, `CREATED_AT`),
   KEY `idx_intra_notif_severity` (`SEVERITAT`, `CREATED_AT`),
   KEY `idx_intra_notif_resource` (`RECURS_TIPUS`, `RECURS_ID`),
