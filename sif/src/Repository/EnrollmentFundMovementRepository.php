@@ -2249,11 +2249,8 @@ final class EnrollmentFundMovementRepository
 
     private function money(mixed $value): string
     {
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid enrollment fund amount');
-        }
-
-        return number_format((float) $value, 2, '.', '');
+        // Never round a fund lot: fractional cents would mint or lose money.
+        return $this->amount($this->cents($value));
     }
 
     private function cents(mixed $value): int
