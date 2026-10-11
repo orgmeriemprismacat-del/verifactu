@@ -1346,3 +1346,16 @@ Font de desenvolupament: documentacio/01-arquitectura-i-context/DECISIO-FACTURAC
 **Traçabilitat:** [auditoria integrada](../../documentacio/04-casos-us/UC-023/2026-10-11-integracio-revisada-pr622-pr628-pr631.md), que recull codi, heads, alternatives i pendents.
 
 **Estats separats:** DOCUMENTAT en aquesta branca; IMPLEMENTAT com a proposta; PROVAT localment amb PHP 8.3 (73 proves pures, 51 fitxers amb lint); VERIFICAT només aquests contractes locals; DESPLEGAT: no. MySQL, concurrència, recuperació i PRE/AEAT pendents. NO-GO de merge/activació fins a tancar els bloquejos documentats.
+
+
+## 2026-10-11 — DEC-INT-FRAC-2026-10-11-02: substituir les PR originals per #655
+
+**Estat de decisió: ACORDADA.** Responsable: Meriem. Font: confirmació expressa «aplica doncs» després de la proposta de tancar #622/#628/#631 com a substituïdes i continuar sobre #655. Abast: organització de la integració; no canvia DEC-FRAC-2026-10-11-01..06 ni aprova criteris fiscals nous.
+
+**Regla:** PR #622, #628 i #631 tancades sense fusionar, amb enllaç de substitució a [#655](https://github.com/orgmeriemprismacat-del/verifactu/pull/655). Es preserven branques i historial. #655 és la proposta que s'ha de completar i verificar abans de valorar el merge.
+
+**Motiu i alternativa descartada:** evitar integrar per separat versions que contenen incompatibilitats ja corregides en #655. No es descarta tot el treball: es conserven les parts seleccionades en la integració revisada.
+
+**Traçabilitat:** [auditoria integrada](../../documentacio/04-casos-us/UC-023/2026-10-11-integracio-revisada-pr622-pr628-pr631.md); DEC-INT-FRAC-2026-10-11-01 continua PROPOSADA com a implementació tècnica pendent de verificació.
+
+**Lliurament:** DOCUMENTAT en aquesta branca; IMPLEMENTAT el tancament de les tres PR i les referències; VERIFICAT que són closed i merged=false. Proves de codi sense canvi: 73 comprovacions pures locals i lint de 51 fitxers. CI, MySQL i persistència mixta pendents; PENDENT VALIDACIÓ FISCAL. DESPLEGAT: no. #655 continua en esborrany, NO-GO de merge/activació.

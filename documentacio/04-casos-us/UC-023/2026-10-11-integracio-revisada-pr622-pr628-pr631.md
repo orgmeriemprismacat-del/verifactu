@@ -106,3 +106,15 @@ No aplicar les tres PR originals per separat ni desplegar-ne un paquet complet.
 PHP 8.3: 73 comprovacions pures PASS, 0 FAIL. Aquests runners comproven
 polítiques i contractes; no acrediten persistència MySQL, concurrència,
 recuperació després de commit ni emissió PRE/AEAT.
+
+
+## Substitució aprovada de les PR originals
+
+Meriem ha confirmat «aplica doncs» el 2026-10-11: #622, #628 i #631
+queden tancades sense fusionar i substituïdes per [#655](https://github.com/orgmeriemprismacat-del/verifactu/pull/655).
+Les branques i l'historial es conserven. Decisió canònica:
+DEC-INT-FRAC-2026-10-11-02, al registre de decisions d'aquesta branca.
+
+Aquesta aprovació només concentra el treball d'integració a #655.
+No autoritza el merge ni el desplegament i no elimina els pendents de
+persistència mixta, MySQL, CI i validació fiscal/PRE.
