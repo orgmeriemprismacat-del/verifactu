@@ -1,5 +1,7 @@
 # 05 - Model de base de dades del SIF
 
+> **Diccionari funcional verificat contra el DDL (11/10/2026):** [89 taules PAY/SIF, finalitat, relacions i migració d'origen](../../documentacio/05-bases-de-dades/DICCIONARI-FUNCIONAL-SIF-DEV-2026-10-11.md). És un catàleg de definicions SQL, **no una evidència de desplegament ni una certificació d'ús del codi**.
+
 
 > **Bases de dades (confirmació 10/10/2026):** [Catàleg vigent dels noms físics](../../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md). PAY = `sif_dev`/`sif_test`/`sif_pre`/`factures`; WEB = `web_dev`/`web_pre`/`gestio`; INTRANET = `intra_dev`/`intra_pre`/`intranet_prisma`. WEB i INTRANET **no tenen una BD TEST independent confirmada**. La nomenclatura no acredita connexions ni migracions desplegades.
 
