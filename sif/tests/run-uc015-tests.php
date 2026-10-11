@@ -53,6 +53,7 @@ $relativeFiles = [
     'Unit/PackPaymentGateTest.php',
     'Unit/EconomicPaymentDistributionPlannerTest.php',
     'Unit/GroupedInstallmentDiscountAllocationPlannerTest.php',
+    'Unit/GroupedInstallmentFiscalRoutingContractTest.php',
     'Unit/RedsysFullInvoiceAmountGuardTest.php',
     'Unit/RedsysPackWorkerAcceptanceGateTest.php',
     'Unit/RedsysSignatureValidatorTest.php',
