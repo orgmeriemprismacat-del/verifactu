@@ -57,6 +57,21 @@ try {
   assert.equal(status.ok,false);
   assert.equal(status.checks.legacy_db_config_private,false);
   assert.equal(status.checks.stage_manifest_sha256,true);
+  assert.equal(status.checks.runtime_file_inventory,true);
+  const unexpected = path.join(stage, 'unreviewed.php');
+  fs.writeFileSync(unexpected, '<?php echo "unreviewed";');
+  result = run(preflight,[],{
+    SIF_ENV:'test',SIF_PAY_WEB_ROOT:stage,
+    SIF_REDSYS_CALLBACK_URL:'https://pay-test.prisma.cat/api/redsys/callback.php',
+    SIF_RUNTIME_SECRETS_FILE:path.join(temp,'absent.ini')
+  });
+  assert.equal(result.status,1);
+  const dirty = JSON.parse(result.stdout);
+  assert.equal(dirty.checks.stage_manifest_sha256,true);
+  assert.equal(dirty.checks.runtime_file_inventory,false);
+  assert.ok(dirty.unexpected_runtime_files.includes('unreviewed.php'));
+  fs.unlinkSync(unexpected);
+
   assert.equal(status.production_authorized,false);
   console.log('PAY staging: real PHP stage, 129 SHA-256, alias, no-overwrite, audit, fail-closed preflight PASS');
 } finally {
