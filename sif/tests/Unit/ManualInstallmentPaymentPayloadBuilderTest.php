@@ -56,6 +56,37 @@ final class ManualInstallmentPaymentPayloadBuilderTest
         (new PaymentPayloadValidator())->validate($payload);
     }
 
+    public function testInstallmentAmountNeverRoundsAThirdDecimal(): void
+    {
+        foreach (['1.005', '0.004', '40.999', '1e3'] as $invalid) {
+            Assert::throws(SifException::class, function () use ($invalid): void {
+                (new ManualInstallmentPaymentPayloadBuilder())->forExistingInvoice(
+                    '11111111-1111-4111-8111-111111111111',
+                    [
+                        'amount' => $invalid,
+                        'movement_date' => '2026-10-11',
+                        'id_insc' => 77,
+                        'user' => 'auditoria',
+                    ]
+                );
+            }, 422);
+        }
+    }
+
+    public function testInstallmentExactCentIsPreserved(): void
+    {
+        $payload = (new ManualInstallmentPaymentPayloadBuilder())->forExistingInvoice(
+            '11111111-1111-4111-8111-111111111111',
+            [
+                'amount' => '0.01',
+                'movement_date' => '2026-10-11',
+                'id_insc' => 77,
+                'user' => 'auditoria',
+            ]
+        );
+        Assert::same('0.01', $payload['amount']);
+    }
+
     public function testRejectsMissingInstallmentInscription(): void
     {
         Assert::throws(SifException::class, static function (): void {
