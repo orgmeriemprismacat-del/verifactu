@@ -87,6 +87,9 @@ try {
         $fiscalActor = (new InternalFiscalCorrectionScopeResolver(
             (array) ($fiscalConfig['write_roles'] ?? [])
         ))->resolve($actor);
+        if (trim((string) ($payload['approval_request_id'] ?? '')) === '') {
+            throw SifException::validation('UC-074 approval_request_id is required');
+        }
         foreach (['correction', 'classification', 'approval_evidence'] as $field) {
             if (!is_array($payload[$field] ?? null)) {
                 throw SifException::validation('UC-074 requires ' . $field);
@@ -107,7 +110,8 @@ try {
             trim((string) ($payload['uuid_factura'] ?? '')),
             $payload['correction'],
             $payload['classification'],
-            $payload['approval_evidence']
+            $payload['approval_evidence'],
+            trim((string) ($payload['approval_request_id'] ?? ''))
         ));
         return;
     }
