@@ -74,7 +74,7 @@ final class CommercialCourseInstallmentInvoiceCoverageTest
             $this->payload('0.01', 'COURSE-TEST-C')
         ), 409);
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
-        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM fiscal_sequence')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT LAST_NUM FROM fiscal_sequence WHERE TIPUS_SERIE = "A" AND ANY_FACT = 2026')->fetchColumn());
     }
 
     public function testLegacyInvoiceBeforePaymentMustBeReconciledBeforeAnyNewFraction(): void
