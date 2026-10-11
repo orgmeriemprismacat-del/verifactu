@@ -90,6 +90,8 @@ El nou `sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php` és un compon
 | Evidència temporal | `emesa_abans_cobrament` explícit `0` o `1` | Independent de `E_FACT`; `E_FACT` només representa factura electrònica |
 | Inscripcions del document | `verified_inscription_ids` i `per_document_inscriptions_verified=true` només quan s'han validat | No s'afegeix cap `INSCRIPCIO` a partir de `FACTURA_RELACIONADA` sol |
 
+**Bloqueig P0 de rectificatives antigues:** el nou adaptador **rebutja qualsevol document de sèrie `R`**, encara que el seu subtipus s'hagi informat, perquè el repositori actual `HistoricalInvoiceMigrationRepository` no reconstrueix automàticament la fila de `sif.factura_rectificacio` ni el mode de rectificació respecte de l'original. Cal conciliar emissor/número/UUID original i el mode real abans d'habilitar aquest import. No interpretar la sèrie `R` com una devolució de diners ni deduir R1–R5 sense prova.
+
 **Sortida:** `read_only=true` amb les relacions canòniques del SIF, `payment_status='UNKNOWN'` (no inventa cobraments) i una clau d'idempotència d'origen amb entitat i ID. Els UUID de SIF no es creen fins a un flux posterior autoritzat d'importació. Els documents històrics també han de superar els controls de custòdia i integritat. **Aquesta preparació NO és un certificat fiscal ni un GO per migrar.**
 
 Els casos de regressió de `sif/tests/Unit/HistoricalInvoiceLegacyPayloadAdapterTest.php` cobreixen estats exclosos, grups/numeració incompatibles, totals, emissor, NIF del destinatari, revisió identificable, relacions múltiples, factures rectificatives i absència d'atribució automàtica a inscripcions. El runner `php sif/tests/run-uc011-historical-payload-no-db.php` ara executa tant les proves del `HistoricalInvoicePayloadBuilder` com les de l'adaptador. **Les proves no han estat executades encara en aquesta sessió.**
@@ -113,6 +115,7 @@ La primera ordre llegeix una mostra **fictícia** i retorna únicament metadades
 - [ ] Executar **suite d'integració amb MySQL dedicat**: `php sif/tests/run-tests.php` només amb `SIF_ENV=test`, servidor local i una BD `sif_test*` aïllada (el runner reinicialitza dades); revisar resultat real abans de desplegar.
 - [ ] Auditar la semàntica i justificar explícitament l'indicador de cobrament de cada payload històric abans d'importar-lo.
 - [ ] Validar identificador únic per factura original (emissor, sèrie, any, ordre, PK) i política multientitat.
+- [ ] **P0 rectificatives:** establir i provar correspondència entre factura R històrica, factura original, tipus/mode fiscal i `sif.factura_rectificacio`; fins llavors l'adaptador rebutja tota sèrie R.
 - [x] Preparar **adaptador pur i fail-closed** llegat → payload UC-011 amb evidència explícita, sense inferir matrícules, IVA, imports o tipus; proves unitàries escrites, encara NO executades.
 - [ ] Integrar dades reals autoritzades amb l'adaptador: lectura només de l'origen, conciliació amb documents SIF existents, atribució exacta de matrícules i línies, proveïment/custòdia documental i gestor de lots idempotent.
 - [ ] Separar imports originals del llibre real de cobraments/devolucions; conciliar pagaments acreditats.
