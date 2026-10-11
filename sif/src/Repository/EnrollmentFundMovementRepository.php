@@ -516,13 +516,8 @@ final class EnrollmentFundMovementRepository
             );
         }
         if ($covered === $expectedCents) {
-            // An already attributed shared charge is not proof that THIS
-            // inscription owns any of its value. Zero is not inferred.
-            if ($matching === []) {
-                throw SifException::conflict(
-                    'Confirmed payment has no attributable fund lot for this enrollment'
-                );
-            }
+            // A zero share is proven when other participants own the entire
+            // invoice payment amount; never manufacture another lot.
             return ['covered' => true, 'movements' => $matching];
         }
         if ($covered > 0) {
