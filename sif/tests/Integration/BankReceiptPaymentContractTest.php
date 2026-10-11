@@ -24,7 +24,7 @@ final class BankReceiptPaymentContractTest
             'PaymentActionGateway',
             'PaymentActionEventRepository',
             'register($txDb, $payload)',
-            "$payload['created_by'] = (string) ($actor['actor_id']",
+            "\$payload['created_by'] = (string) (\$actor['actor_id']",
             'external_receipt_type',
             'external_receipt_id',
         ] as $required) {
@@ -41,8 +41,8 @@ final class BankReceiptPaymentContractTest
         );
 
         foreach ([
-            "$payload['actor_id']",
-            "$payload['roles']",
+            "\$payload['actor_id']",
+            "\$payload['roles']",
             'SIF_INTERNAL_API_SECRET',
         ] as $browserControlled) {
             if (str_contains($api, $browserControlled)) {

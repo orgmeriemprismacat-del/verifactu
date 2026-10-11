@@ -70,7 +70,9 @@ final class CreditBalancePayloadBuilder
         }
 
         $amount = $this->amount($this->required($input, ['amount', 'import'], 'compensation amount'));
-        $movementDate = $this->movementDate(\n            $this->requiredString($input, ['movement_date', 'data_moviment', 'data'], 'movement_date')\n        );
+        $movementDate = $this->movementDate(
+            $this->requiredString($input, ['movement_date', 'data_moviment', 'data'], 'movement_date')
+        );
         $invoiceRef = trim((string) ($invoice['NUM_VISIBLE'] ?? $uuidFactura));
 
         $explicitIdempotencyKey = $this->optionalString($input, ['idempotency_key']);

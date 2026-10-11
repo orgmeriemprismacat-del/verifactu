@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Tests\Integration;
 
 use PDO;
+use PDOStatement;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\LegacyGroupSnapshotRepository;
