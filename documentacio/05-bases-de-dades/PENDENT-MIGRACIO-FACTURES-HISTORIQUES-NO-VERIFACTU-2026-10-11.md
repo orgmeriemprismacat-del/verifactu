@@ -85,14 +85,23 @@ El nou `sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php` és un compon
 | --- | --- | --- |
 | `gestio.factures` | `id`, `num`, `tipus`, `any`, `ordre`, `entitat`, `factura_relacionada`, `data`, `import`, `E_FACT`, `cif` quan existeix | Identitat fiscal/documental consistent i import total comparable |
 | `gestio.facts_rels` | `ID`, `TIPUS`, `ANY`, `ORDRE`, `ENTITAT`, `FACTURA_RELACIONADA`, `ESTAT` | Totes les files passades han de correspondre al mateix document i ser `generada`; mai `no_generada`/`verifactu` |
-| Evidència humana / documental | `original_invoice_verified`, `non_verifactu_verified`, `fiscal_details_verified`, `issuer_mapping_verified`, `issuer_legacy_entity` | Booleans explícits; no es dedueixen dels noms de taula o d'un estat llegat |
+| Evidència humana / documental | `original_invoice_verified`, `non_verifactu_verified`, `fiscal_details_verified`, `issuer_mapping_verified`, `issuer_legacy_entity`, `reviewer_id`, `review_reference` | Cal identificar responsable i referència documental; no es dedueix cap prova de l'estat llegat |
 | Evidència fiscal revisada | `issuer`, `billing`, `fiscal_type`, `totals`, `lines` | Mai inferir R1–R5, exempció, quotes, línies o emissor des del total o codi `ENTITAT` |
 | Evidència temporal | `emesa_abans_cobrament` explícit `0` o `1` | Independent de `E_FACT`; `E_FACT` només representa factura electrònica |
 | Inscripcions del document | `verified_inscription_ids` i `per_document_inscriptions_verified=true` només quan s'han validat | No s'afegeix cap `INSCRIPCIO` a partir de `FACTURA_RELACIONADA` sol |
 
 **Sortida:** `read_only=true` amb les relacions canòniques del SIF, `payment_status='UNKNOWN'` (no inventa cobraments) i una clau d'idempotència d'origen amb entitat i ID. Els UUID de SIF no es creen fins a un flux posterior autoritzat d'importació. Els documents històrics també han de superar els controls de custòdia i integritat. **Aquesta preparació NO és un certificat fiscal ni un GO per migrar.**
 
-Els casos de regressió de `sif/tests/Unit/HistoricalInvoiceLegacyPayloadAdapterTest.php` cobreixen estats exclosos, grups/numeració incompatibles, totals, emissor, NIF del destinatari, relacions múltiples, factures rectificatives i absència d'atribució automàtica a inscripcions. El runner `php sif/tests/run-uc011-historical-payload-no-db.php` ara executa tant les proves del `HistoricalInvoicePayloadBuilder` com les de l'adaptador. **Les proves no han estat executades encara en aquesta sessió.**
+Els casos de regressió de `sif/tests/Unit/HistoricalInvoiceLegacyPayloadAdapterTest.php` cobreixen estats exclosos, grups/numeració incompatibles, totals, emissor, NIF del destinatari, revisió identificable, relacions múltiples, factures rectificatives i absència d'atribució automàtica a inscripcions. El runner `php sif/tests/run-uc011-historical-payload-no-db.php` ara executa tant les proves del `HistoricalInvoicePayloadBuilder` com les de l'adaptador. **Les proves no han estat executades encara en aquesta sessió.**
+
+**Previsualització offline disponible (només CLI, sense connexió SIF ni DB):**
+
+```bash
+php sif/scripts/preview-legacy-invoice-uc011.php sif/tests/fixtures/uc011-legacy-preview.synthetic.json
+php sif/tests/run-uc011-historical-payload-no-db.php
+```
+
+La primera ordre llegeix una mostra **fictícia** i retorna únicament metadades de validació, sense imprimir NIF, noms, línies, imports, adreces ni rutes dels documents. No envia res a AEAT, no fa `INSERT` i retorna `ready_for_import=false`. Per a dades reals, el JSON ha d'estar en espai privat, fora del webroot i fora del repositori; cal gestionar autoritzacions, protecció de dades i eliminació segura dels fitxers temporals. Les ordres estan documentades, però **no s'han executat aquí**.
 
 **Important per a registres ja importats:** el nou adaptador proposa una clau `HISTORIC|LEGACY:<ENTITAT>:<ID>`, diferent de l'antiga clau per número. Abans d'usar-lo sobre dades existents, cal conciliar `HISTORIC_WEB_FACTURES/SOURCE_ID` i `NUM_VISIBLE` per no reimportar factures, ni crear conflictes de numeració en SIF. El preflight del SIF continuarà bloquejant col·lisions.
 
@@ -104,7 +113,8 @@ Els casos de regressió de `sif/tests/Unit/HistoricalInvoiceLegacyPayloadAdapter
 - [ ] Executar **suite d'integració amb MySQL dedicat**: `php sif/tests/run-tests.php` només amb `SIF_ENV=test`, servidor local i una BD `sif_test*` aïllada (el runner reinicialitza dades); revisar resultat real abans de desplegar.
 - [ ] Auditar la semàntica i justificar explícitament l'indicador de cobrament de cada payload històric abans d'importar-lo.
 - [ ] Validar identificador únic per factura original (emissor, sèrie, any, ordre, PK) i política multientitat.
-- [ ] Construir la transformació llegat → payload UC-011, amb atribució exacta de matrícules, línies i documents; no inventar camps fiscals/IVA si no hi ha evidència.
+- [x] Preparar **adaptador pur i fail-closed** llegat → payload UC-011 amb evidència explícita, sense inferir matrícules, IVA, imports o tipus; proves unitàries escrites, encara NO executades.
+- [ ] Integrar dades reals autoritzades amb l'adaptador: lectura només de l'origen, conciliació amb documents SIF existents, atribució exacta de matrícules i línies, proveïment/custòdia documental i gestor de lots idempotent.
 - [ ] Separar imports originals del llibre real de cobraments/devolucions; conciliar pagaments acreditats.
 - [ ] Garantir que cada factura importada té `ESTAT_AEAT=NO_VERIFACTU`, `ESTAT_FACTURA=HISTORICAL` i no provoca `fiscal_queue` ni `factura_registres`.
 - [ ] Verificar idempotència, conflictes d'emissor/número, documents privats, hash de custòdia, permisos de vista/descàrrega i excepcions.
