@@ -59,6 +59,15 @@ try {
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
 
+    if ($action === 'notification_projection_page') {
+        JsonResponse::send($service->notificationProjectionPage(
+            $actor,
+            (int) ($payload['after_id'] ?? 0),
+            (int) ($payload['limit'] ?? 100)
+        ));
+        return;
+    }
+
     if ($action === 'summary') {
         JsonResponse::send($service->summary($actor));
         return;
