@@ -105,7 +105,7 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
                 throw SifException::conflict('Redsys order already claimed by a different economic receipt');
             }
             $classification = $this->knownClassification($db, $dsOrder)
-                ?? $this->classifyInvoice($db, $idInsc, $receipt, $amountCents, $contractCents);
+                ?? $this->classifyInvoice($db, $snapshot, $dsOrder, $idpag, $receipt, $amountCents, $contractCents);
             $result = [
                 'ok' => true,
                 'idempotency_reused' => true,
@@ -159,9 +159,10 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
             // proves that the receipt preceded the service; academic status
             // never creates an invoice for amounts that have not been received.
             $isBeforeStart = $this->receivedBeforeCourseStart($snapshot, $notification);
-            $classification = ($amountCents === $contractCents && !$priorAdvance)
-                ? 'FULL_PAYMENT_INVOICE'
-                : ($isBeforeStart ? 'ADVANCE' : 'INSTALLMENT_INVOICE');
+            $classification = $isBeforeStart
+                ? 'ADVANCE'
+                : (($amountCents === $contractCents && !$priorAdvance)
+                    ? 'FULL_PAYMENT_INVOICE' : 'INSTALLMENT_INVOICE');
             $snapshot['payment']['fiscal_treatment'] = $classification;
             $result = $this->invoiceHandler->issueFromIntentSnapshot($db, $dsOrder, $snapshot);
             $result['fiscal_payment_type'] = $classification;
@@ -384,23 +385,45 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
     }
 
     private function classifyInvoice(
-        \PDO $db, int $idInsc, array $receipt, int $amountCents, int $contractCents
+        \PDO $db, array $snapshot, string $dsOrder, int $idpag,
+        array $receipt, int $amountCents, int $contractCents
     ): string {
-        $stmt = $db->prepare('SELECT TOTAL FROM factura WHERE UUID_FACTURA = ?');
-        $stmt->execute([$receipt['UUID_FACTURA']]);
-        $total = $stmt->fetchColumn();
-        if ($total === false) {
-            throw SifException::conflict('Payment invoice disappeared');
-        }
-        if ($this->cents($total) > $amountCents) {
-            return 'INVOICE_COLLECTION';
-        }
-        // Replays created before this link migration cannot safely infer the
-        // original service date from the current date. Keep them visible for
-        // reconciliation instead of guessing ADVANCE vs INSTALLMENT.
-        throw SifException::conflict(
-            'Unclassified legacy course invoice needs explicit fiscal lineage'
+        $stmt = $db->prepare(
+            'SELECT IDEMPOTENCY_KEY, TOTAL, ESTAT_FACTURA
+             FROM factura WHERE UUID_FACTURA = ?'
         );
+        $stmt->execute([$receipt['UUID_FACTURA']]);
+        $invoice = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if ($invoice === false || (string) $invoice['ESTAT_FACTURA'] !== 'ISSUED') {
+            throw SifException::conflict('Payment invoice is missing or not issued');
+        }
+
+        $actualTotal = $this->cents($invoice['TOTAL']);
+        if ($actualTotal < $amountCents) {
+            throw SifException::conflict('Receipt exceeds its original invoiced coverage');
+        }
+
+        $ownInvoiceKey = 'REDSYS|CURS|IDPAG:' . $idpag . '|ORDER:' . $dsOrder;
+        if ((string) $invoice['IDEMPOTENCY_KEY'] === $ownInvoiceKey
+            && $actualTotal === $amountCents
+        ) {
+            // Recover after the fiscal invoice/payment transaction committed
+            // but the cross-system fiscal link was not yet recorded.
+            $notification = $this->notifications->findByDsOrder($db, $dsOrder);
+            if ($notification === null) {
+                throw SifException::conflict('Missing notification for invoice replay');
+            }
+            if ($this->receivedBeforeCourseStart($snapshot, $notification)) {
+                return 'ADVANCE';
+            }
+            return $amountCents === $contractCents
+                ? 'FULL_PAYMENT_INVOICE' : 'INSTALLMENT_INVOICE';
+        }
+
+        // Invoice created independently (e.g. before collecting the money).
+        // The receipt is allocation to that already issued invoice, regardless
+        // of whether it happens to equal the whole invoice amount.
+        return 'INVOICE_COLLECTION';
     }
 
     private function recordFiscalLink(
