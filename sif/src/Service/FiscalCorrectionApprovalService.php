@@ -32,7 +32,8 @@ final class FiscalCorrectionApprovalService
         string $uuidInvoice,
         array $correction,
         array $classification,
-        array $evidence
+        array $evidence,
+        ?string $approvalRequestId = null
     ): array {
         if (($actor['fiscal_correction_scope']['approve_rectification'] ?? false) !== true
             || trim((string) ($actor['fiscal_correction_role'] ?? '')) === ''
@@ -41,9 +42,11 @@ final class FiscalCorrectionApprovalService
         }
 
         $actorId = trim((string) ($actor['actor_id'] ?? ''));
-        $requestId = trim((string) ($actor['request_id'] ?? ''));
+        $transportRequestId = trim((string) ($actor['request_id'] ?? ''));
+        $requestId = trim((string) ($approvalRequestId ?? $transportRequestId));
         $uuidInvoice = trim($uuidInvoice);
-        if ($actorId === '' || $requestId === '' || strlen($requestId) > 120
+        if ($actorId === '' || $requestId === '' || $transportRequestId === ''
+            || preg_match('/^[A-Za-z0-9._:-]{1,120}$/D', $requestId) !== 1
             || $uuidInvoice === ''
         ) {
             throw SifException::validation('UC-074 actor, request and invoice identity are required');
@@ -86,7 +89,7 @@ final class FiscalCorrectionApprovalService
                 $invoice, $fiscalRecord
             );
             $stmt = $db->prepare(
-                "SELECT UUID_EVENT, RESOURCE_ID, CHANGESET_JSON
+                "SELECT UUID_EVENT, RESOURCE_ID, ACTOR_ID, CHANGESET_JSON
                  FROM sif_audit_event
                  WHERE REQUEST_ID = ? AND ACTION = 'FISCAL_CORRECTION_CLASSIFIED'
                  ORDER BY ID LIMIT 1 FOR UPDATE"
@@ -98,6 +101,7 @@ final class FiscalCorrectionApprovalService
                     (string) ($existing['CHANGESET_JSON'] ?? ''), true
                 );
                 if (($existing['RESOURCE_ID'] ?? '') !== $uuidInvoice
+                    || ($existing['ACTOR_ID'] ?? '') !== $actorId
                     || !is_array($stored)
                     || ($stored['classification'] ?? null) !== $resolved
                     || ($stored['correction_fingerprint'] ?? '') !== $fingerprint
@@ -119,7 +123,7 @@ final class FiscalCorrectionApprovalService
 
             $eventUuid = $this->audit->append($db, [
                 'request_id' => $requestId,
-                'correlation_id' => substr(hash('sha256', $uuidInvoice), 0, 40),
+                'correlation_id' => $transportRequestId,
                 'action' => 'FISCAL_CORRECTION_CLASSIFIED',
                 'result' => 'SUCCEEDED',
                 'resource_type' => 'FACTURA',
