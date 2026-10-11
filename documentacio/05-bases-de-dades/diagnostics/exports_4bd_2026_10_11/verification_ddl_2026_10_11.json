@@ -1,0 +1,46 @@
+{
+  "scope": "STRUCTURE_ONLY",
+  "schemas": {
+    "sif_dev": {
+      "tables": 90,
+      "fks": 132,
+      "required_missing": [],
+      "sha256": "16fa6a869e48f758f6dcf0b86ee25052843875394018614a9d2af6d41d32fc59",
+      "contains_dump_insert_statements": true
+    },
+    "intra_dev": {
+      "tables": 17,
+      "fks": 9,
+      "required_missing": [],
+      "sha256": "f4ea57083113fdcbd33aba33642564a8c0e20ba0f6ed25da40c43cf4605910f1",
+      "contains_dump_insert_statements": false
+    },
+    "web_dev": {
+      "tables": 67,
+      "fks": 0,
+      "required_missing": [],
+      "sha256": "52a048fb0e8b33a5f8afd98cccd94535ff3569294c465ff393ab0cd1be3a19fa",
+      "contains_dump_insert_statements": false
+    },
+    "gestio_dev": {
+      "tables": 13,
+      "fks": 0,
+      "required_missing": [],
+      "sha256": "40c1780ec422f71ec2712863b6f3b2204be02e18808fb8e524a5b23fb061346f",
+      "contains_dump_insert_statements": false
+    }
+  },
+  "total_tables": 187,
+  "total_fks": 141,
+  "all_required_tables_columns": true,
+  "not_a_real_db_test": true,
+  "note": "Three INSERT statements in sif_dev.sql appear in a schema dump and do not constitute business-record exports; integrity across real invoice/incident rows cannot be certified.",
+  "local_tests": {
+    "php SifIncidentNotificationProjection.php": "PASS php -l; unit normalize PASS",
+    "php WebInvoiceRelationProjectionPlan.php": "PASS php -l; unit grouped invoice scenarios PASS",
+    "python reconcile_4bd.py": "PASS compileall",
+    "python test_reconcile_4bd.py": "PASS 4 tests, synthetic CSV only",
+    "phpMyAdmin real DEV": "NOT_EXECUTED",
+    "mysql database runtime": "NOT_EXECUTED"
+  }
+}
