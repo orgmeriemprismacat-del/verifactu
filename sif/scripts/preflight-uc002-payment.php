@@ -52,6 +52,8 @@ foreach ([
     $checks[$table . '_table'] = false;
 }
 
+$checks['payment_idempotency_single_column_unique'] = false;
+$checks['external_receipt_key_single_column_unique'] = false;
 $checks['external_receipt_claim_unique_key'] = false;
 $checks['external_receipt_claim_delete_cascade'] = false;
 $checks['enrollment_fund_idempotency_unique_key'] = false;
@@ -87,7 +89,20 @@ try {
         );
     }
 
+    if ($checks['payment_transaction_table']) {
+        $checks['payment_idempotency_single_column_unique'] = singleColumnUniqueIndexExists(
+            $db,
+            'payment_transaction',
+            'IDEMPOTENCY_KEY'
+        );
+    }
+
     if ($checks['payment_external_receipt_claim_table']) {
+        $checks['external_receipt_key_single_column_unique'] = singleColumnUniqueIndexExists(
+            $db,
+            'payment_external_receipt_claim',
+            'RECEIPT_KEY'
+        );
         $checks['external_receipt_claim_unique_key'] = uniqueIndexExists(
             $db,
             'payment_external_receipt_claim',
@@ -101,7 +116,7 @@ try {
     }
 
     if ($checks['enrollment_fund_movement_table']) {
-        $checks['enrollment_fund_idempotency_unique_key'] = uniqueIndexExists(
+        $checks['enrollment_fund_idempotency_unique_key'] = singleColumnUniqueIndexExists(
             $db,
             'enrollment_fund_movement',
             'IDEMPOTENCY_KEY'
@@ -169,6 +184,27 @@ function uniqueIndexExists(\PDO $db, string $table, string $indexOrColumn): bool
     $stmt->execute([$table, $indexOrColumn, $indexOrColumn]);
 
     return (int) $stmt->fetchColumn() > 0;
+}
+
+/**
+ * A composite UNIQUE (a, b) does not prevent duplicate values of a alone.
+ * Payment identities and fund idempotency each require single-column UNIQUE.
+ */
+function singleColumnUniqueIndexExists(\PDO $db, string $table, string $column): bool
+{
+    $stmt = $db->prepare(
+        'SELECT INDEX_NAME
+         FROM information_schema.STATISTICS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = ?
+           AND NON_UNIQUE = 0
+         GROUP BY INDEX_NAME
+         HAVING COUNT(*) = 1
+            AND MAX(COLUMN_NAME) = ?'
+    );
+    $stmt->execute([$table, $column]);
+
+    return $stmt->fetchColumn() !== false;
 }
 
 function cascadeForeignKeyExists(
