@@ -11,6 +11,7 @@ use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\FiscalSequenceRepository;
 use Prisma\Sif\Repository\IncidentRepository;
 use Prisma\Sif\Repository\InvoiceRepository;
+use Prisma\Sif\Repository\CommercialCourseInvoiceCoverageRepository;
 use Prisma\Sif\Repository\LegacyCourseSnapshotRepository;
 use Prisma\Sif\Repository\LegacyGiftSnapshotRepository;
 use Prisma\Sif\Repository\LegacyGroupSnapshotRepository;
@@ -97,13 +98,23 @@ try {
     $db = ConnectionFactory::make($config);
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $notifications = new RedsysNotificationRepository();
+    // The explicit partial F1 issuer lives in PR #622. This worker branch
+    // remains usable for complete legacy receipts before the shared merge,
+    // but fails CLOSED for partial receipts until the issuer/coverage module
+    // exists and is migrated. PHP accepts trailing positional arguments when
+    // reading this draft branch's older InvoiceService constructor.
+    $courseCoverage = class_exists(CommercialCourseInvoiceCoverageRepository::class)
+        ? new CommercialCourseInvoiceCoverageRepository()
+        : null;
     $invoiceService = new InvoiceService(
         new TransactionRunner($db),
         new InvoicePayloadValidator(),
         new FiscalSequenceRepository(),
         new InvoiceRepository(new UuidGenerator(), new HashCalculator()),
         new PaymentPayloadValidator(),
-        new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
+        new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator()),
+        null, null, null, null, null, null, null,
+        $courseCoverage
     );
     $redsysPayloads = new RedsysInvoicePayloadBuilder($notifications);
     $noviceLinks = new NovicePromotionInvoiceLinkService();
