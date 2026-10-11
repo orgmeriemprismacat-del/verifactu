@@ -241,6 +241,36 @@ class SifInternalApiClient
         ]);
     }
 
+    /**
+     * UC-074 explicit human fiscal classification. Never infer invoice_type
+     * from refund amounts or USOC cancellation. The SIF endpoint performs
+     * independent fiscal permission and source-fingerprint verification.
+     */
+    public function approveFiscalCorrection(
+        string $actorId,
+        array $roles,
+        string $uuidFactura,
+        array $correction,
+        array $classification,
+        array $approvalEvidence
+    ): array {
+        $this->assertRectificationConfigured();
+
+        return $this->requestTo(
+            $this->rectificationUrl,
+            $this->rectificationSignedPath,
+            $actorId,
+            $roles,
+            [
+                'action' => 'approve_classification',
+                'uuid_factura' => trim($uuidFactura),
+                'correction' => $correction,
+                'classification' => $classification,
+                'approval_evidence' => $approvalEvidence,
+            ]
+        );
+    }
+
     public function previewRectification(
         string $actorId,
         array $roles,
