@@ -67,6 +67,16 @@ La mateixa regla s'aplica a CURS, Alumne PrisMa, USOC, PACK, GRUP i factures man
 
 **ATENCIÓ:** els planificadors i els tests purs NO constitueixen emissió fiscal efectiva; falta vincular-los al worker, a factura existent o al camí d'alta, a enrollment_fund_movement i a l'històric abans de qualsevol GO de la web.
 
+## Bloqueig arquitectònic verificat: comercial_operation i InvoiceService
+
+L'auditoria de main mostra que InvoiceService::assertCommercialCoverageAvailable rebutja la segona factura quan la seva comercial_operation ja apunta a UUID_FACTURA o quan hi ha una altra operació amb el mateix SOURCE_TYPE + SOURCE_ID facturat. CommercialOperationRepository::linkInvoice conserva UUID_FACTURA singular i PrismaStudentCourseCheckoutService::stageAndCreateIntent conserva UUID_INTENT singular. **Cap d'aquests dos camps pot fer de relació un-a-molts entre contracte, ordres Redsys i factures fraccionades.**
+
+No s'ha d'eliminar el guard global del servei fiscal. Cal conservar una operació comercial pare única amb el preu íntegre i afegir una identitat/registre de cada cobrament-facturació (fracció) que permeti distingir cobertura d'import, línia i ordre, en una relació un-a-molts. En el camí d'emissió fiscal, la comprovació de cobertura ha de ser monetària sobre la inscripció i les factures prèvies (incloses rectificatives), amb transacció i bloqueig, no només existència d'alguna factura. S'han de diferenciar factura total prèvia i factures només per fraccions.
+
+Els canvis del constructor de factura i del validador són compatibles amb aquest model, però **no autoritzen bypass del guard** i no representen un circuit E2E acabat. Els cobraments sobre una factura total prèvia fan servir PaymentService amb referència de factura, sense noves emissions.
+
+**Dependència:** PR #628 per ordre Redsys i saldo; PR #622 per el planificador i els imports fiscals; falta PR/implementació del worker/operacions-factures un-a-molts i proves MySQL transaccionals de cobertura. No fusionar a producció per separat.
+
 ## Ordre de treball mínim per activar la targeta pública AP fraccionada
 
 1. Fixar política fiscal versionada per producte/moment: factura total ja emesa, factura d'avançaments, factura final i ajustaments. Validació fiscal/secretaria abans d'activar el flag.
