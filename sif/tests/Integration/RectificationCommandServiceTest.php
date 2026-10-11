@@ -136,6 +136,51 @@ final class RectificationCommandServiceTest
         Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM document_job')->fetchColumn());
     }
 
+    public function testUsocConfirmRefusesAnotherRectificationOfAnAlreadyRectifiedOriginal(): void
+    {
+        $db = TestDatabase::fresh();
+        $original = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['idempotency_key' => 'UC013|UC005|CONCURRENT-ORIGINAL'])
+        );
+        $commands = $this->commands($db);
+
+        // A separate, legitimate UC-005 operation rectifies the original.
+        $firstPreview = $commands->preview(
+            $this->actor('uc005-external-first-preview'),
+            $original['uuid_factura'], $this->input(), $this->classification()
+        );
+        $commands->confirm(
+            $this->actor('uc005-external-first-confirm'),
+            $original['uuid_factura'], $this->input(), $this->classification(),
+            $firstPreview['fingerprint']
+        );
+
+        // Another pending USOC correction has a distinct amount/idempotency
+        // key. Preview by itself must not emit anything. At locked commit,
+        // the USOC-only context flag rejects a pre-existing rectification.
+        $otherCorrection = $this->input();
+        $otherCorrection['amount'] = '-10.00';
+        $usocPreview = $commands->preview(
+            $this->actor('uc013-stale-usoc-preview'),
+            $original['uuid_factura'], $otherCorrection, $this->classification()
+        );
+        Assert::throws(\Prisma\Sif\Exception\SifException::class, fn () =>
+            $commands->confirm(
+                $this->actor('uc013-stale-usoc-confirm'),
+                $original['uuid_factura'], $otherCorrection, $this->classification(),
+                $usocPreview['fingerprint'],
+                ['reject_previously_rectified_original' => true]
+            ), 409);
+
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM factura_rectificacio'
+        )->fetchColumn());
+        Assert::same(3, (int) $db->query(
+            'SELECT COUNT(*) FROM document_job'
+        )->fetchColumn());
+    }
+
     public function testConfirmRejectsChangedPayloadBeforeIssuing(): void
     {
         $db = TestDatabase::fresh();
