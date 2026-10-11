@@ -10,6 +10,7 @@
 4. [Proves, riscos, evidències, criteris d'acceptació](03-proves-evidencies-i-bloquejos.md).
 5. [A111-03 — bloqueig P0 de l'ordre de mutació legacy, SMTP i projecció SIF (NO-GO)](05-bloqueig-secretaria-smtp-sif-2026-10-09.md).
 7. [A111-03 — lector de validació sobre BD WEB, d'acord amb la connexió del writer](07-lector-validacio-bd-web-2026-10-09.md).
+8. [A111-03 — writer transaccional llegat sense SMTP (candidat inactiu, MySQL pendent)](08-writer-validacio-sense-smtp-2026-10-09.md).
 
 ## Procedència i documentació històrica preservada
 
