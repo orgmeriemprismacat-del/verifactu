@@ -71,6 +71,10 @@ Conté preguntes SQL sobre estats, documents orfes, duplicats de numeració, gru
 
 `sif/database/diagnostics/2026_10_11_historical_no_verifactu_reconciliation_readonly.sql` — consulta complementària a SIF: inconsistències `HISTORICAL/NO_VERIFACTU`, presència indeguda de registres/cua AEAT, procedència `HISTORIC_WEB_FACTURES`, duplicacions, cobertura per inscripció i assignacions de pagament. **NO executat**. Com que les bases poden estar en hosts diferents, comparar els resultats en un procés autoritzat, no mitjançant una FK o JOIN entre servidors.
 
+### Classificació preliminar llegat (sense migració)
+
+`gestio/database/diagnostics/2026_10_11_historic_invoice_eligibility_readonly.sql`: classifica cada capçalera històrica segons les relacions `facts_rels`, l'estat `generada`/`no_generada`/`verifactu`, grup, numeració i emissor. Només retorna `PRELIMINARY_CANDIDATE_MANUAL_REVIEW` quan les dades bàsiques són coherents; **no dóna cap autorització de càrrega**. Requereix encara evidència de document, normativa, dades fiscals exactes, inscripcions efectives i aprovació humana. Les factures `E_FACT=1` queden a `REVIEW_ELECTRONIC_TIMING_EVIDENCE` fins a establir l'indicador explícit `emesa_abans_cobrament`.
+
 ## 5. Criteris d'acceptació pendents
 
 - [ ] Inventari real i adequadament autoritzat de `factures`, `facts_rels` i `inscripcions`; explicar cada estat `ESTAT`.
