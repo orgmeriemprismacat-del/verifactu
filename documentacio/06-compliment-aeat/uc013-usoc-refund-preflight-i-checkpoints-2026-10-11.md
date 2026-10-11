@@ -198,7 +198,7 @@ Si falla la previsualització de la factura de l'entitat, **no** s'ha emès la d
 
 ### Approvacions concurrents UC-074
 
-`sif_audit_event.REQUEST_ID` és una columna indexada lògicament però **no única** al model base. El nou writer UC-074 fa servir `GET_LOCK('sif:uc074:<SHA-prefix>',5)` a MySQL, manté el lock fins al commit i l'allibera en `finally`; no admet la mateixa clau funcional per altra factura, actor o fingerprint diferent. Això evita una doble aprovació concurrent entre factures amb la mateixa clau en aquest writer; resta pendent test MySQL amb dues connexions simultànies i revisar qualsevol altre writer que insereixi `FISCAL_CORRECTION_CLASSIFIED` directament.
+Al model base, `sif_audit_event.REQUEST_ID` **no és únic i tampoc no tenia un índex específic**. La migració additiva `2026_10_11_000001_index_uc074_approval_lookup.sql` afegeix l'índex no únic `(ACTION, REQUEST_ID, ID)` per fer eficient la consulta idempotent. El nou writer UC-074 fa servir `GET_LOCK('sif:uc074:<SHA-prefix>',5)` a MySQL, manté el lock fins al commit i l'allibera en `finally`; no admet la mateixa clau funcional per altra factura, actor o fingerprint diferent. Això evita una doble aprovació concurrent entre factures amb la mateixa clau en aquest writer; resta pendent test MySQL amb dues connexions simultànies i revisar qualsevol altre writer que insereixi `FISCAL_CORRECTION_CLASSIFIED` directament.
 
 ### Banc i prova econòmica real
 
@@ -210,3 +210,13 @@ Si falla la previsualització de la factura de l'entitat, **no** s'ha emès la d
 - `POST /api/factures/rectify.php`, `action=approve_classification`: rol fiscal UC-074, `approval_request_id` estable, causa legal i fets verificats. `action=preview/confirm`: rol UC-005 amb feature gate separat. **Cap acció no és pública ni desplegada**.
 - Control estructural textual fet contra els fitxers del HEAD (no execució de PHP): 20 de 20 invariants esperats presents. Aquesta dada **no** és PHP lint, prova de MySQL ni validació funcional.
 - Queden pendents PHP lint del checkout complet, MySQL 8 real, tests de concurrència, AEAT test/validacions fiscals, panell intranet amb autenticació/CSRF i proves bancàries independents. GitHub Actions continua informant errors sense logs disponibles (404 BlobNotFound) en els jobs consultats. **NO-GO / no fusionar**.
+
+
+## 15. Tancament d'invariants de la segona revisió
+
+- **Dues factures independents:** si `plan.student.invoice_uuid = plan.entity.invoice_uuid`, la baixa i la proposta fiscal es deneguen amb conflicte abans de cap R. La BD de `usoc_financing_case` té índexs UNIQUE separats per columna, però això **no** exclou que les dues columnes de la mateixa fila continguin el mateix UUID. Test dedicat.
+- **Índex d'aprovació UC-074:** migració additiva `2026_10_11_000001_index_uc074_approval_lookup.sql` sobre `sif_audit_event (ACTION, REQUEST_ID, ID)`. L'índex **no és UNIQUE**, perquè la taula d'auditoria és transversal a moltes accions. La concurrència del writer d'aprovacions es protegeix amb `GET_LOCK` + revisió del contingut sota transacció. L'índex té un test de `information_schema.STATISTICS`. Aplicar-lo només després de validar el pla en una BD MySQL de prova i abans d'activar la funció.
+- **Verificació fiscal a la inspecció:** el diagnòstic no es limita al UUID UC-074, al tipus R i a la factura: ara reconstrueix la mateixa correcció des de `REQUEST_JSON`, resol la decisió UC-074 amb el `correction_fingerprint` i recalcula el `source_fingerprint` de la factura/ALTA. Una mutació posterior invalida `uc74_approval_source_verified` i emet advertiment. Test específic.
+- **Devolució registrada ≠ liquidació bancària:** sempre `bank_settlement_verified=false` fins a evidència independent. Un `REFUND` obliga `requires_bank_reconciliation=true`, `requires_follow_up=true` i la inspecció retorna reconciliació pendent, sense emetre automàticament una altra sortida.
+
+**Prova final pendent:** executar `php -l` als fitxers de la PR, `php sif/tests/run-uc005-tests.php`, `php sif/tests/run-tests.php` en BD `sif_test*` aïllada, revisar logs d'error, comprovar que la nova migració s'aplica i és estable i provar preview/confirm i AEAT test amb dos pagadors. Els scripts de test complets poden reinicialitzar `sif_test*`, mai no executar-los contra `sif_pre` o `factures`. El navegador/proxy de la intranet i el banc continuen pendents. **No-GO.**
