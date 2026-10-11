@@ -7,6 +7,11 @@ on:
       - "sif/tests/run-confirmed-receipt-fiscal-routing-pure.php"
       - "sif/src/Service/CourseInstallmentInvoicePolicy.php"
       - "sif/tests/run-uc023-invoice-per-installment-pure.php"
+      - "sif/src/Repository/CommercialCourseInvoiceCoverageRepository.php"
+      - "sif/src/Repository/CommercialOperationRepository.php"
+      - "sif/src/Service/InvoiceService.php"
+      - "sif/database/migrations/2026_10_11_000002_add_commercial_course_invoice_coverage.sql"
+      - "sif/tests/Integration/CommercialCourseInstallmentInvoiceCoverageTest.php"
       - ".github/workflows/confirmed-receipt-routing.yml"
   pull_request:
     paths:
@@ -14,6 +19,11 @@ on:
       - "sif/tests/run-confirmed-receipt-fiscal-routing-pure.php"
       - "sif/src/Service/CourseInstallmentInvoicePolicy.php"
       - "sif/tests/run-uc023-invoice-per-installment-pure.php"
+      - "sif/src/Repository/CommercialCourseInvoiceCoverageRepository.php"
+      - "sif/src/Repository/CommercialOperationRepository.php"
+      - "sif/src/Service/InvoiceService.php"
+      - "sif/database/migrations/2026_10_11_000002_add_commercial_course_invoice_coverage.sql"
+      - "sif/tests/Integration/CommercialCourseInstallmentInvoiceCoverageTest.php"
       - ".github/workflows/confirmed-receipt-routing.yml"
 
 jobs:
@@ -25,5 +35,9 @@ jobs:
         with:
           php-version: "8.2"
       - run: php -l sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php
+      - run: php -l sif/src/Repository/CommercialCourseInvoiceCoverageRepository.php
+      - run: php -l sif/src/Repository/CommercialOperationRepository.php
+      - run: php -l sif/src/Service/InvoiceService.php
+      - run: php -l sif/tests/Integration/CommercialCourseInstallmentInvoiceCoverageTest.php
       - run: php sif/tests/run-confirmed-receipt-fiscal-routing-pure.php
       - run: php sif/tests/run-uc023-invoice-per-installment-pure.php
