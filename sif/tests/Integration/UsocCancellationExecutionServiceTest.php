@@ -97,6 +97,11 @@ final class UsocCancellationExecutionServiceTest
         );
 
         Assert::same(true, $first['ok']);
+        Assert::same(true, $first['requires_follow_up']);
+        Assert::same(true, $first['requires_bank_reconciliation']);
+        Assert::same(false, $first['bank_settlement_verified']);
+        Assert::same(false, $first['payers']['student']['bank_settlement_verified']);
+        Assert::same(false, $first['payers']['entity']['bank_settlement_verified']);
         Assert::same(false, $first['idempotency_reused']);
         Assert::same(true, $retry['idempotency_reused']);
         Assert::same(
@@ -133,6 +138,11 @@ final class UsocCancellationExecutionServiceTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM usoc_lifecycle_execution')->fetchColumn());
         Assert::same(2, (int) $db->query(
             "SELECT COUNT(*) FROM operational_event WHERE OPERATION_TYPE LIKE 'USOC_CANCELLATION_%'"
+        )->fetchColumn());
+        Assert::same(2, (int) $db->query(
+            "SELECT COUNT(*) FROM operational_event
+             WHERE OPERATION_TYPE LIKE 'USOC_CANCELLATION_%'
+               AND STATUS = 'COMPLETED_WITH_PENDING'"
         )->fetchColumn());
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM enrollment_cancellation_event')->fetchColumn());
 
