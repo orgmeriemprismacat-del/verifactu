@@ -65,3 +65,53 @@ SELECT r.UUID_FACTURA_RECTIFICADA AS UUID_FACTURA_ORIGINAL,
          WHERE pa.UUID_FACTURA = r.UUID_FACTURA_RECTIFICATIVA) AS RECTIFICATION_PAYMENT_ALLOCATIONS
 FROM factura_rectificacio r
 ORDER BY r.CREATED_AT DESC, r.ID DESC;
+
+
+-- 4. Global CHARGE audit per UUID_PAYMENT. Crucially this starts at the
+--    real receipt table: missing invoice allocations or missing fund lots
+--    must be visible. GIFTS, other non-enrollment charges and historical
+--    unbackfilled records require classification, NOT automatic reconstruction.
+--    Never join payment_allocation directly to fund rows: NxM multiplies money.
+WITH invoice_totals AS (
+    SELECT UUID_PAYMENT, SUM(IMPORT_ASSIGNAT) AS INVOICE_AMOUNT
+    FROM payment_allocation
+    GROUP BY UUID_PAYMENT
+), enrollment_totals AS (
+    SELECT UUID_PAYMENT, SUM(IMPORT) AS FUND_AMOUNT
+    FROM enrollment_fund_movement
+    WHERE MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+      AND UUID_PAYMENT IS NOT NULL
+    GROUP BY UUID_PAYMENT
+)
+SELECT pt.UUID_PAYMENT, pt.IMPORT AS REAL_CHARGE,
+       COALESCE(pa.INVOICE_AMOUNT, 0.00) AS INVOICE_AMOUNT,
+       COALESCE(fm.FUND_AMOUNT, 0.00) AS FUND_AMOUNT,
+       CASE
+           WHEN COALESCE(pa.INVOICE_AMOUNT, 0.00) <> pt.IMPORT
+               THEN 'PAYMENT_ALLOCATION_MISMATCH'
+           WHEN COALESCE(fm.FUND_AMOUNT, 0.00) <> pt.IMPORT
+               THEN 'ENROLLMENT_LOTS_UNRECONCILED_OR_OUT_OF_SCOPE'
+           ELSE 'BALANCED'
+       END AS REVIEW_REASON
+FROM payment_transaction pt
+LEFT JOIN invoice_totals pa ON pa.UUID_PAYMENT = pt.UUID_PAYMENT
+LEFT JOIN enrollment_totals fm ON fm.UUID_PAYMENT = pt.UUID_PAYMENT
+WHERE pt.ESTAT = 'CONFIRMED'
+  AND pt.TIPUS_MOVIMENT = 'CHARGE'
+  AND (
+      COALESCE(pa.INVOICE_AMOUNT, 0.00) <> pt.IMPORT
+      OR COALESCE(fm.FUND_AMOUNT, 0.00) <> pt.IMPORT
+  )
+ORDER BY pt.UUID_PAYMENT;
+
+-- 5. A positive fund movement must reference a line of the SAME invoice.
+--    Foreign keys on ID_FACTURA_LINIA and UUID_FACTURA alone cannot prove
+--    that they belong to each other.
+SELECT m.UUID_MOVEMENT, m.UUID_PAYMENT, m.UUID_FACTURA,
+       m.ID_FACTURA_LINIA, fl.UUID_FACTURA AS ACTUAL_LINE_INVOICE,
+       m.ID_INSC_DESTI, m.IMPORT
+FROM enrollment_fund_movement m
+LEFT JOIN factura_linia fl ON fl.ID = m.ID_FACTURA_LINIA
+WHERE m.MOVEMENT_TYPE IN ('EXTERNAL_ALLOCATION', 'COMPENSATION_ALLOCATION')
+  AND (fl.ID IS NULL OR fl.UUID_FACTURA <> m.UUID_FACTURA)
+ORDER BY m.UUID_PAYMENT, m.UUID_FACTURA, m.ID;
