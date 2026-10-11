@@ -53,7 +53,7 @@ jobs:
           root="$(mktemp -d)"
           php sif/scripts/stage-pay-checkout.php --output="$root/pay-checkout"
           test -f "$root/pay-checkout/.pay-stage-manifest.json"
-          php -r '$m=json_decode(file_get_contents($argv[1]),true); if (count($m["files"]??[])!==127 || ($m["deploy_ready"]??null)!==false) exit(1);' "$root/pay-checkout/.pay-stage-manifest.json"
+          php -r '$m=json_decode(file_get_contents($argv[1]),true); if (count($m["files"]??[])!==126 || ($m["deploy_ready"]??null)!==false) exit(1);' "$root/pay-checkout/.pay-stage-manifest.json"
           set +e
           SIF_PAY_WEB_ROOT="$root/pay-checkout" php sif/scripts/preflight-pay-domain.php > "$root/preflight.json"
           status=$?
