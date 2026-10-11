@@ -20,8 +20,9 @@ if (PHP_SAPI !== 'cli') {
 }
 
 $config = require dirname(__DIR__) . '/config/sif.php';
-if (strtolower((string) ($config['env'] ?? '')) === 'production') {
-    fwrite(STDERR, "Refusing recovery inspection under production runtime configuration.\n");
+$environment = strtolower(trim((string) ($config['env'] ?? '')));
+if (!in_array($environment, ['local', 'development', 'dev', 'test'], true)) {
+    fwrite(STDERR, "Recovery CLI is restricted to local/development/test environments.\n");
     exit(1);
 }
 
@@ -37,6 +38,12 @@ try {
     }
 
     $db = ConnectionFactory::make($config);
+    $databaseName = (string) $db->query('SELECT DATABASE()')->fetchColumn();
+    if (preg_match('/^sif_(?:dev|test)(?:_[a-z0-9_]+)?$/D', $databaseName) !== 1) {
+        throw SifException::forbidden(
+            'Recovery CLI requires an explicitly named sif_dev or sif_test database'
+        );
+    }
     $inspection = (new UsocCancellationRecoveryInspector())->inspect($db, $requestId);
     echo json_encode(
         ['ok' => true, 'inspection' => $inspection],
