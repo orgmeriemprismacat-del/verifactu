@@ -69,3 +69,17 @@ Per als casos de fallada de transport SIF→intranet, la projecció ha de tenir 
 - Prova rols: un usuari no veu notificacions d'un altre; lectura/descart per usuari independents; protecció XSS, CSRF i URLs.
 - Prova de projecció, revisió/reobertura, retries i recuperació de caiguda SIF/INTRANET; mai enviar canvis fiscals a SIF en marcar com a llegit.
 - Planificació de migracions homòlogues a `intra_pre` i `intranet_prisma` **després** de la validació DEV, sense executar cap DDL en producció.
+
+
+## Implementació preparada a la PR #594 (pendent de validació)
+
+- \`intranet/NotificacionsService.php\`: normalització amb origen/categoria/severitat, \`upsert\` MySQLi sota transacció i clau idempotent, protecció de regressions per \`ORIGEN_UPDATED_AT\`, marca com a llegit/descart per usuari i llistat limitat al destinatari autenticat.
+- \`intranet/ajax/notificacions.php\`: consulta GET i mutacions POST amb sessió real, usuari resolt a \`usuaris.ID\`, CSRF, mateix origen i comprovació \`USUARI_ID\`; **bloqueig per defecte** amb \`INTRA_NOTIFICACIONS_ENABLED=0\`.
+- \`intranet/notificacions.php\` i \`intranet/js/notificacions.js\`: pàgina administrativa mínima, no integrada al menú; DOM generat amb \`textContent\` per evitar injecció HTML.
+- \`intranet/tests/test-notificacions-service.php\`: contractes purs de l'esdeveniment; no necessiten BD per executar-se. Cal executar-los en una màquina amb PHP i provar el DDL i el servei MySQLi en \`intra_dev\`.
+
+**Requisit d'origen SIF:** l'API autoritzada ha de retornar \`UUID_INCIDENT\`, \`TIPUS_INCIDENCIA\`, \`SEVERITY\`, \`ESTAT\`, \`CREATED_AT\` i \`UPDATED_AT\`. \`ORIGEN_UPDATED_AT\` conserva la versió de l'origen per rebutjar projeccions endarrerides. Si dos canvis de SIF tenen el mateix \`UPDATED_AT\` i estats incompatibles, el servei rebutja l'actualització fins a reconciliar-la. El codi no copia \`DETAILS\`, identificadors fiscals ni evidències de l'incident.
+
+**NO ACTIVAT:** encara no hi ha worker ni ingesta externa automàtica d'incidències, ni assignació de destinataris per RBAC, ni integració del menú a la intranet real. El nou endpoint està apagat perquè només mostrarà elements quan un servei autoritzat cridi \`upsert\` i \`assignRecipient\`. El SIF es manté com a única font d'estat/accions. No activar el flag ni fer cutover sense proves MySQL/HTTP/session/rol/CSRF/col·lisions i una política de rols.
+
+**Requisits per a la integració FTP DEV:** conservar la capa de sessió existent (\`inc/comprovarSessio.php\`, \`ConnexioIntranet.php\`), assegurar que l'overlay \`intranet/\` apunta a \`intra_dev\`, no a \`intranet_prisma\`, i configurar \`INTRANET_ALLOWED_ORIGINS\` per l'host DEV real. No traspassar credencials al repositori.
