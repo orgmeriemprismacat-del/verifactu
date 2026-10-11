@@ -6,6 +6,7 @@ $passed = $failed = 0;
 $files = [
     'Unit/PayWebRouterTest.php', 'Unit/PrismaPayUrlsTest.php',
     'Unit/PayCheckoutIncludeAuditTest.php',
+    'Unit/PayCheckoutRemoteScriptAuditTest.php',
     'Unit/PayPackEditionSummaryTest.php',
     'Unit/RedsysSignatureValidatorTest.php',
     'Integration/RedsysCourseCutoverBoundaryTest.php',
