@@ -61,17 +61,23 @@ final class UsocCancellationRecoveryInspector
             $issuedR = $this->byKey(
                 $db,
                 'SELECT f.UUID_FACTURA AS UUID, f.NUM_VISIBLE AS REFERENCE,
-                        f.TIPUS_FACTURA, f.TOTAL,
-                        r.UUID_FACTURA_RECTIFICADA AS SOURCE_INVOICE_UUID
+                        f.TIPUS_FACTURA, f.TIPUS_SERIE, f.TOTAL,
+                        (SELECT COUNT(*)
+                           FROM factura_rectificacio r
+                          WHERE r.UUID_FACTURA_RECTIFICATIVA = f.UUID_FACTURA
+                        ) AS SOURCE_LINK_COUNT,
+                        (SELECT MIN(r.UUID_FACTURA_RECTIFICADA)
+                           FROM factura_rectificacio r
+                          WHERE r.UUID_FACTURA_RECTIFICATIVA = f.UUID_FACTURA
+                        ) AS SOURCE_INVOICE_UUID
                  FROM factura f
-                 LEFT JOIN factura_rectificacio r
-                   ON r.UUID_FACTURA_RECTIFICATIVA = f.UUID_FACTURA
                  WHERE f.IDEMPOTENCY_KEY = ?',
                 $rectificationKey
             );
             $recordedRefund = $this->byKey(
                 $db,
-                'SELECT UUID_PAYMENT AS UUID, ESTAT AS PAYMENT_STATUS, IMPORT AS PAYMENT_AMOUNT
+                'SELECT UUID_PAYMENT AS UUID, TIPUS_MOVIMENT AS MOVEMENT_TYPE,
+                        ESTAT AS PAYMENT_STATUS, IMPORT AS PAYMENT_AMOUNT
                  FROM payment_transaction WHERE IDEMPOTENCY_KEY = ?',
                 $refundKey
             );
@@ -84,7 +90,9 @@ final class UsocCancellationRecoveryInspector
                     "SELECT COUNT(*) AS ALLOCATION_COUNT,
                             COALESCE(SUM(IMPORT_ASSIGNAT),0) AS ALLOCATION_TOTAL,
                             COALESCE(SUM(
-                                CASE WHEN UUID_FACTURA = ? THEN IMPORT_ASSIGNAT ELSE 0 END
+                                CASE WHEN UUID_FACTURA = ? AND
+                                    TIPUS_ASSIGNACIO = 'INVOICE_REFUND'
+                                THEN IMPORT_ASSIGNAT ELSE 0 END
                             ),0) AS SOURCE_INVOICE_ALLOCATION
                      FROM payment_allocation WHERE UUID_PAYMENT = ?"
                 );
@@ -191,6 +199,8 @@ final class UsocCancellationRecoveryInspector
             }
             if ($requiresR && $issuedR !== null && (
                 (string) ($issuedR['SOURCE_INVOICE_UUID'] ?? '') !== $invoice
+                || (int) ($issuedR['SOURCE_LINK_COUNT'] ?? 0) !== 1
+                || strtoupper((string) ($issuedR['TIPUS_SERIE'] ?? '')) !== 'R'
                 || $this->moneyCents((string) ($issuedR['TOTAL'] ?? '0.00'))
                     !== $this->moneyCents((string) ($decision['rectification_amount'] ?? '0.00'))
             )) {
@@ -231,6 +241,7 @@ final class UsocCancellationRecoveryInspector
             $allocationVerified = $uuidRefund !== ''
                 && $refundAllocation !== null
                 && $paymentCents > 0
+                && strtoupper((string) ($recordedRefund['MOVEMENT_TYPE'] ?? '')) === 'REFUND'
                 && $requiresRefund
                 && $paymentCents === $expectedRefundCents
                 && (int) $refundAllocation['ALLOCATION_COUNT'] >= 1
@@ -242,6 +253,11 @@ final class UsocCancellationRecoveryInspector
                 && $this->moneyCents((string) $refundExitSummary['EXIT_TOTAL']) === $paymentCents;
             if ($uuidRefund !== '' && !$allocationVerified) {
                 $warnings[] = $role . ':REFUND_ALLOCATION_OR_EXIT_TOTAL_MISMATCH';
+            }
+            if ($uuidRefund !== ''
+                && strtoupper((string) ($recordedRefund['MOVEMENT_TYPE'] ?? '')) !== 'REFUND'
+            ) {
+                $warnings[] = $role . ':PAYMENT_MOVEMENT_IS_NOT_REFUND';
             }
             if ($uuidRefund !== '' && strtoupper((string) ($recordedRefund['PAYMENT_STATUS'] ?? '')) !== 'CONFIRMED') {
                 $warnings[] = $role . ':INTERNAL_REFUND_NOT_CONFIRMED';
@@ -275,6 +291,8 @@ final class UsocCancellationRecoveryInspector
                 'rectification_source_and_amount_verified' =>
                     $requiresR && $issuedR !== null
                     && (string) ($issuedR['SOURCE_INVOICE_UUID'] ?? '') === $invoice
+                    && (int) ($issuedR['SOURCE_LINK_COUNT'] ?? 0) === 1
+                    && strtoupper((string) ($issuedR['TIPUS_SERIE'] ?? '')) === 'R'
                     && $this->moneyCents((string) ($issuedR['TOTAL'] ?? '0.00'))
                         === $this->moneyCents((string) ($decision['rectification_amount'] ?? '0.00')),
                 'refund_matches_approved_amount' =>
