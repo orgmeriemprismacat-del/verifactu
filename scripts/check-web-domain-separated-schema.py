@@ -13,12 +13,13 @@ BASE = ROOT / "web/database/schema-next"
 CANDIDATES = ROOT / "web/database/schema-candidates"
 GESTIO_ONLY = {
     "aobservacions", "bestretes", "calendaris", "calendari_moduls",
-    "cobraments", "dates_cobraments", "informe_tutor", "intranet",
+    "cobraments", "dates_cobraments", "estat", "informe_tutor", "intranet",
     "mailing_centres", "mailing_trobades", "mesos",
     "revisio_tutor", "suspesos",
 }
 INVOICE_LEGACY = {"factures", "facts_rels"}
-ABSENT = GESTIO_ONLY | INVOICE_LEGACY
+DEPRECATED = {"model_calendaris"}
+ABSENT = GESTIO_ONLY | INVOICE_LEGACY | DEPRECATED
 BRIDGES = {"web_sif_integration_outbox", "web_sif_resource_link"}
 SCHEMA_RE = re.compile(r"(?m)^CREATE TABLE `([^`]+)`")
 ALTER_RE = re.compile(r"(?m)^ALTER TABLE `([^`]+)`")
@@ -33,7 +34,7 @@ def inspect(environment: str) -> list[str]:
     expected = (set(old_names) - ABSENT) | {'fact_rels'}
     if len(old_names) != 81:
         errors.append(f"compatibility baseline changed: {len(old_names)} != 81")
-    if len(expected) != 68 or len(new_names) != 68 or len(set(new_names)) != 68:
+    if len(expected) != 66 or len(new_names) != 66 or len(set(new_names)) != 66:
         errors.append(f"target counts changed: expected={len(expected)} created={len(new_names)}")
     if set(new_names) != expected:
         errors.append(f"missing={sorted(expected-set(new_names))} unexpected={sorted(set(new_names)-expected)}")
@@ -56,8 +57,8 @@ def inspect(environment: str) -> list[str]:
         errors.append("more than one USE statement")
     if re.search(r"(?im)^\s*(?:DROP|TRUNCATE|DELETE|REPLACE|UPDATE|INSERT)\b", new):
         errors.append("unexpected DML/destructive statement")
-    if len(re.findall(r"(?m)^\) ENGINE=InnoDB ", new)) != 68:
-        errors.append("CREATE TABLE engine count is not 68")
+    if len(re.findall(r"(?m)^\) ENGINE=InnoDB ", new)) != 66:
+        errors.append("CREATE TABLE engine count is not 66")
     if "NO-GO" not in new or "mailing" not in new or "SIF" not in new:
         errors.append("missing explicit staged-use and mailing routing caution")
     return errors
@@ -66,7 +67,7 @@ def main() -> int:
     fail = False
     for env in ("web_dev", "web_pre"):
         errors = inspect(env)
-        print(("FAIL" if errors else "PASS") + f" {env}: 68-table segregated DDL candidate (STATIC only)")
+        print(("FAIL" if errors else "PASS") + f" {env}: 66-table segregated DDL candidate (STATIC only)")
         for error in errors:
             print("  - " + error)
         fail |= bool(errors)
