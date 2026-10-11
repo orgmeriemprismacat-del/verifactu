@@ -42,6 +42,7 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
 }
 
 require_once $root . '/NotificacionsService.php';
+require_once $root . '/NotificationAudienceResolver.php';
 require_once $root . '/LegacyInvoiceMutationAuthorization.php';
 
 $user = null;
@@ -78,6 +79,26 @@ try {
         throw new RuntimeException('Ambiguous or missing user identity', 403);
     }
     $userId = $matched[0];
+    // Recompute permissions from the current normalized RBAC every request.
+    // Empty configuration or revoked grants must never reveal assigned rows.
+    $origins = NotificationAudienceResolver::allowedOriginsForUser(
+        $db,
+        $userId,
+        [
+            'SIF' => NotificationAudienceResolver::parseRoleNames(
+                (string) (getenv('INTRA_NOTIFICACIONS_SIF_ROLS') ?: '')
+            ),
+            'WEB' => NotificationAudienceResolver::parseRoleNames(
+                (string) (getenv('INTRA_NOTIFICACIONS_WEB_ROLS') ?: '')
+            ),
+            'INTRANET' => NotificationAudienceResolver::parseRoleNames(
+                (string) (getenv('INTRA_NOTIFICACIONS_INTRANET_ROLS') ?: '')
+            ),
+        ]
+    );
+    if ($origins === []) {
+        throw new RuntimeException('Notification access forbidden', 403);
+    }
 
     if ($method === 'GET') {
         $token = (string) ($_SESSION['intra_notificacions_csrf'] ?? '');
@@ -89,8 +110,8 @@ try {
         echo json_encode([
             'ok' => true,
             'csrf_token' => $token,
-            'notifications' => NotificacionsService::listForUser($db, $userId, $limit),
-            'unread_total' => NotificacionsService::unreadCountForUser($db, $userId),
+            'notifications' => NotificacionsService::listForUser($db, $userId, $limit, $origins),
+            'unread_total' => NotificacionsService::unreadCountForUser($db, $userId, $origins),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         exit;
     }
@@ -116,7 +137,7 @@ try {
     if ($notificationId === false || !in_array($action, ['read', 'seen', 'dismiss', 'acknowledge'], true)) {
         throw new RuntimeException('Invalid notification action', 422);
     }
-    if (!NotificacionsService::markForUser($db, (int) $notificationId, $userId, $action)) {
+    if (!NotificacionsService::markForUser($db, (int) $notificationId, $userId, $action, $origins)) {
         throw new RuntimeException('Notification not found', 404);
     }
     echo json_encode(['ok' => true, 'notification_id' => (int) $notificationId], JSON_THROW_ON_ERROR);
