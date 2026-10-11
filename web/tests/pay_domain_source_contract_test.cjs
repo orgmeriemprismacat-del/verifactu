@@ -38,5 +38,6 @@ for(const file of pages) {
     const body=fs.readFileSync(path.join(pay,file),'utf8');
     assert.ok(body.includes('inc/payMeta.php'),file);
     assert.ok(!body.includes('buscarMetaTags.php')&&!body.includes('buscarMetaTagsStmt.php'),file);
+    assert.ok(!body.includes('googletagmanager.com/gtag/js'),file);
 }
 console.log('PAY canonical source/layout/metadata contracts PASS (static only)');
