@@ -1,0 +1,124 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * Exact-cent reconciliation after trusted lot materialization.
+ * Requires the same active transaction as the confirmed receipt.
+ */
+final class PaymentFundAttributionIntegrityGuard
+{
+    public function assertCompleteCharge(\PDO $db, string $uuidPayment): array
+    {
+        if (!$db->inTransaction() || trim($uuidPayment) === '') {
+            throw new \RuntimeException('Payment fund reconciliation requires a locked transaction');
+        }
+        $pay = $db->prepare('SELECT IMPORT, TIPUS_MOVIMENT, ESTAT
+            FROM payment_transaction WHERE UUID_PAYMENT = ? FOR UPDATE');
+        $pay->execute([$uuidPayment]);
+        $payment = $pay->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($payment) || $payment['TIPUS_MOVIMENT'] !== 'CHARGE'
+            || $payment['ESTAT'] !== 'CONFIRMED') {
+            throw SifException::conflict('Fund reconciliation requires a confirmed CHARGE');
+        }
+        $total = $this->cents($payment['IMPORT']);
+        if ($total <= 0) {
+            throw SifException::conflict('Confirmed payment amount must be positive');
+        }
+
+        $allocations = $db->prepare('SELECT UUID_FACTURA, IMPORT_ASSIGNAT
+            FROM payment_allocation WHERE UUID_PAYMENT = ? ORDER BY ID FOR UPDATE');
+        $allocations->execute([$uuidPayment]);
+        $expected = [];
+        $allocated = 0;
+        foreach ($allocations->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $uuid = trim((string) ($row['UUID_FACTURA'] ?? ''));
+            $cents = $this->cents($row['IMPORT_ASSIGNAT'] ?? null);
+            if ($uuid === '' || $cents <= 0) {
+                throw SifException::conflict('Invalid confirmed invoice payment allocation');
+            }
+            $expected[$uuid] = ($expected[$uuid] ?? 0) + $cents;
+            $allocated += $cents;
+        }
+        if (!$expected || $allocated !== $total) {
+            throw SifException::conflict('Invoice allocations do not conserve the confirmed payment');
+        }
+
+        $movements = $db->prepare("SELECT UUID_FACTURA, ID_FACTURA_LINIA,
+                ID_INSC_DESTI, IMPORT
+            FROM enrollment_fund_movement
+            WHERE UUID_PAYMENT = ? AND MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+            ORDER BY ID FOR UPDATE");
+        $movements->execute([$uuidPayment]);
+        $actual = [];
+        $seen = [];
+        $lots = 0;
+        foreach ($movements->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $uuid = trim((string) ($row['UUID_FACTURA'] ?? ''));
+            $idLine = (int) ($row['ID_FACTURA_LINIA'] ?? 0);
+            $idInsc = (int) ($row['ID_INSC_DESTI'] ?? 0);
+            $amount = $this->cents($row['IMPORT'] ?? null);
+            if (!isset($expected[$uuid]) || $idLine <= 0 || $idInsc <= 0 || $amount <= 0) {
+                throw SifException::conflict('Orphan or invalid enrollment fund lot');
+            }
+            $key = $uuid . '|' . $idLine . '|' . $idInsc;
+            if (isset($seen[$key])) {
+                throw SifException::conflict('One payment cannot claim the same invoice line and enrollment twice');
+            }
+            $seen[$key] = true;
+
+            $line = $db->prepare('SELECT UUID_FACTURA, SOURCE_TYPE, SOURCE_ID
+                FROM factura_linia WHERE ID = ? FOR UPDATE');
+            $line->execute([$idLine]);
+            $invoiceLine = $line->fetch(\PDO::FETCH_ASSOC);
+            if (!is_array($invoiceLine) || (string) $invoiceLine['UUID_FACTURA'] !== $uuid) {
+                throw SifException::conflict('Fund lot points to an unrelated invoice line');
+            }
+            if (strtoupper((string) ($invoiceLine['SOURCE_TYPE'] ?? '')) !== 'INSCRIPCIO'
+                || (int) ($invoiceLine['SOURCE_ID'] ?? 0) !== $idInsc) {
+                $link = $db->prepare("SELECT ID FROM fact_rels
+                    WHERE UUID_FACTURA = ? AND ID_FACTURA_LINIA = ?
+                    AND SOURCE_TYPE = 'INSCRIPCIO' AND SOURCE_ID = ? LIMIT 1 FOR UPDATE");
+                $link->execute([$uuid, $idLine, $idInsc]);
+                if ($link->fetchColumn() === false) {
+                    throw SifException::conflict('Fund lot lacks invoice-line enrollment relationship');
+                }
+            }
+            $actual[$uuid] = ($actual[$uuid] ?? 0) + $amount;
+            $lots++;
+        }
+        ksort($actual, SORT_STRING);
+        ksort($expected, SORT_STRING);
+        if ($lots === 0 || $actual !== $expected) {
+            throw SifException::conflict('Enrollment fund lots do not match payment allocations per invoice');
+        }
+        return [
+            'uuid_payment' => $uuidPayment,
+            'amount' => $this->money($total),
+            'invoice_count' => count($expected),
+            'lot_count' => $lots,
+        ];
+    }
+
+    private function cents(mixed $value): int
+    {
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation('Invalid exact monetary value');
+        }
+        $raw = trim((string) $value);
+        if (preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $raw) !== 1) {
+            throw SifException::validation('Invalid exact monetary value');
+        }
+        [$whole, $fraction] = array_pad(explode('.', $raw, 2), 2, '');
+        return (int) $whole * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
+    }
+
+    private function money(int $cents): string
+    {
+        return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    }
+}

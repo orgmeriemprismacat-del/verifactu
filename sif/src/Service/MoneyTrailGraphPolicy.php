@@ -153,6 +153,37 @@ final class MoneyTrailGraphPolicy
             }
         }
 
+        // Read-only lineage for every derived movement, not just refunds.
+        // These identifiers show which original installment lots are reachable
+        // through the recorded transfer/credit/refund graph. They DO NOT prove
+        // bank settlement, payer identity or the share of a mixed lot.
+        $originLotsByMovement = [];
+        foreach ($nodes as $id => $node) {
+            if (!in_array($node['_type'], $consumers, true) || isset($reversed[$id])) {
+                continue;
+            }
+            $rootIds = [];
+            $this->roots($id, $nodes, $byConsumer, $rootIds, [], $issues);
+            $lots = [];
+            foreach (array_keys($rootIds) as $rootId) {
+                $root = $nodes[$rootId];
+                $isCharge = $root['_type'] === 'EXTERNAL_ALLOCATION';
+                $lots[] = [
+                    'source_movement_uuid' => $rootId,
+                    'source_kind' => $root['_type'],
+                    'original_payment_uuid' => $isCharge
+                        ? (string) ($root['UUID_PAYMENT'] ?? '')
+                        : null,
+                    'original_invoice_uuid' => (string) ($root['UUID_FACTURA'] ?? ''),
+                    'original_enrollment_id' => (int) ($root['ID_INSC_DESTI'] ?? 0),
+                ];
+            }
+            usort($lots, static fn (array $a, array $b): int =>
+                strcmp($a['source_movement_uuid'], $b['source_movement_uuid'])
+            );
+            $originLotsByMovement[$id] = $lots;
+        }
+
         $rootsByRefund = [];
         foreach ($nodes as $id => $node) {
             if ($node['_type'] !== 'REFUND_EXIT' || isset($reversed[$id])) {
@@ -196,6 +227,7 @@ final class MoneyTrailGraphPolicy
             'nodes_examined' => count($nodes),
             'edges_examined' => count($edges),
             'refund_source_movement_uuids' => $rootsByRefund,
+            'origin_lots_by_movement' => $originLotsByMovement,
             'payer_identity_verified' => false,
             'bank_settlement_verified' => false,
             'complete_database_scope_verified' => false,

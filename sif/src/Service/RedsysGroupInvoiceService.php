@@ -104,7 +104,19 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
             $dsOrder,
             $basePayload
         );
-        $result = $this->invoices->issueInvoice($payload);
+        $result = $this->invoices->issueInvoice(
+            $payload,
+            function (\PDO $db, array $issued) use ($dsOrder): void {
+                if (isset($issued['uuid_payment'], $issued['uuid_factura'])) {
+                    $this->allocateGroupReceipt(
+                        $db,
+                        (string) $issued['uuid_factura'],
+                        (string) $issued['uuid_payment'],
+                        $dsOrder
+                    );
+                }
+            }
+        );
         $result['legacy_sync'] = $this->legacySyncPayload(
             $payload['relations'] ?? [],
             $notification,
@@ -164,7 +176,14 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
                 'amount' => $amount,
                 'allocation_type' => 'INVOICE_PAYMENT',
             ]],
-        ]);
+        ], function (\PDO $db, array $command, array $recorded) use ($uuidFactura, $dsOrder): void {
+            $this->allocateGroupReceipt(
+                $db,
+                $uuidFactura,
+                (string) ($recorded['uuid_payment'] ?? ''),
+                $dsOrder
+            );
+        });
 
         $stmt = $sifDb->prepare(
             'SELECT NUM_VISIBLE, ESTAT_COBRAMENT, ESTAT_FACTURA, ESTAT_AEAT
@@ -197,6 +216,20 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
                 $this->paidTotalForInvoice($sifDb, $uuidFactura)
             ),
         ];
+    }
+
+    private function allocateGroupReceipt(
+        \PDO $db,
+        string $uuidFactura,
+        string $uuidPayment,
+        string $dsOrder
+    ): void {
+        (new GroupConfirmedReceiptFundAttributionService())->allocate(
+            $db,
+            $uuidFactura,
+            $uuidPayment,
+            'REDSYS|' . $dsOrder
+        );
     }
 
     private function legacySyncPayload(
