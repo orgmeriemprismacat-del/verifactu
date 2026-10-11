@@ -35,6 +35,71 @@ if ($checks['private_runtime']) {
         }
     }
 }
+
+// El staging de fonts NO inclou les credencials de la BD WEB.
+// El fitxer es crea i custodia únicament al runtime privat de l'entorn.
+// No s'accepten symlinks a configuracions sensibles.
+$missingDependencies = [];
+$checks['legacy_db_config_private'] = false;
+$checks['required_checkout_dependencies'] = false;
+$checks['stage_manifest_sha256'] = false;
+$checks['php_checkout_extensions'] = extension_loaded('mysqli') && extension_loaded('openssl');
+if ($checks['private_runtime']) {
+    $required = [
+        'ConnexioBBDD_PreparedStatment.php', 'Template.php', 'Text.php',
+        'Numero.php', 'Curs.php', 'Edicio.php', 'EdicioPack.php',
+        'Mail.php', 'MailSMTP.php', 'MailSMTPComvive.php',
+        'PaginaConfirmacioTastet.php', 'Uc108ConfirmationToken.php',
+        'GiftLegacyLinkToken.php', 'GiftCheckoutToken.php',
+        'inc/buscarPaginaStmt.php', 'inc/missatgesError.php', 'inc/apiRedsys.php',
+        'inc/LegacyPaymentToken.php', 'inc/PackConfirmationToken.php',
+        'inc/PackPaymentGate.php', 'inc/JasomNovicePaymentGate.php',
+        'inc/SifPaymentIntentClient.php', 'inc/SifRedsysGroupIntentClient.php',
+        'inc/PrismaPayUrls.php', 'inc/PublicWebMutationAuthorization.php',
+        'inc/payMeta.php',
+        'templates/vistes/paginaPagaments/curs.php',
+        'templates/vistes/paginaPagaments/grup.php',
+        'templates/vistes/paginaPagaments/pack.php',
+        'templates/vistes/paginaPagaments/regal.php',
+    ];
+    foreach ($required as $relative) {
+        if (!is_file($runtime . '/' . $relative)) {
+            $missingDependencies[] = $relative;
+        }
+    }
+    $checks['required_checkout_dependencies'] = $missingDependencies === [];
+    $secretConfig = $runtime . '/parametres_connexio.php';
+    $secretMode = is_file($secretConfig) && !is_link($secretConfig)
+        ? (fileperms($secretConfig) & 0007)
+        : null;
+    $checks['legacy_db_config_private'] = $secretMode === 0 && is_readable($secretConfig);
+
+    $manifestFile = $runtime . '/.pay-stage-manifest.json';
+    if (is_file($manifestFile) && !is_link($manifestFile)) {
+        $manifest = json_decode((string) file_get_contents($manifestFile), true);
+        $valid = is_array($manifest)
+            && ($manifest['schema'] ?? '') === 'prisma-pay-checkout-stage-v1'
+            && ($manifest['deploy_ready'] ?? null) === false
+            && is_array($manifest['files'] ?? null)
+            && count($manifest['files']) >= 52;
+        if ($valid) {
+            foreach ($manifest['files'] as $relative => $metadata) {
+                if (!is_string($relative)
+                    || preg_match('#^(?:[A-Za-z0-9._-]+/)*[A-Za-z0-9._-]+$#D', $relative) !== 1
+                    || !is_array($metadata)
+                    || !preg_match('/^[a-f0-9]{64}$/D', (string) ($metadata['sha256'] ?? ''))
+                    || !is_file($runtime . '/' . $relative)
+                    || is_link($runtime . '/' . $relative)
+                    || !hash_equals((string) $metadata['sha256'], (string) hash_file('sha256', $runtime . '/' . $relative))) {
+                    $valid = false;
+                    break;
+                }
+            }
+        }
+        $checks['stage_manifest_sha256'] = $valid;
+    }
+}
+
 $checks['entrypoints_present'] = $checks['private_runtime'] && $missing === [];
 $ok = !in_array(false, $checks, true);
 echo json_encode([
@@ -43,6 +108,7 @@ echo json_encode([
     'production_authorized' => false,
     'checks' => $checks,
     'missing_entrypoints' => $missing,
+    'missing_checkout_dependencies' => $missingDependencies,
     'pending' => ['DNS/TLS/Apache', 'browser E2E', 'Redsys sandbox delivery', 'legacy order drain and reconciliation'],
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
 exit($ok ? 0 : 1);
