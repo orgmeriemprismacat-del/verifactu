@@ -1,5 +1,7 @@
 # UC-006 — Punt de control per al Codex general (09-10-2026)
 
+> **AVÍS DE VIGÈNCIA (11/10/2026):** les classificacions i estats de PR d'aquest punt de control són històrics. La [revalidació UC-006 a main](../../documentacio/04-casos-us/UC-006/07-revalidacio-baseline-main-2026-10-11.md) constata executor econòmic, `ECONOMIC_PENDING`, endpoint i migracions a `main`. Una PR tancada sense merge directe no és prova d'absència de codi. Proves MySQL/E2E/PRE i desplegament continuen no acreditats en aquesta revisió.
+
 > **Actualització 10/10/2026, reentrada completa:** [#475](https://github.com/orgmeriemprismacat-del/verifactu/pull/475) (**DRAFT** sobre #470 → #465) porta a candidat el gate **T006-45**: consulta `MOTIU_BAIXA` de la inscripció origen per recuperar un únic `SIF_COURSE_CHANGE_COMPLETE:UUID`; comprova per HMAC `status(COMPLETED)`, `source_enrollment_id`, `target_enrollment_id`, `target_course` i `preview_fingerprint` persistits, i valida la projecció destí amb marcadors acadèmics i any/mes/curs abans de retornar `OK`. **No** recalcula el pagament ni obre efectes econòmics. Conserva els controls de sessió, CSRF, origen, rols i guard USOC. **Implementació candidata; tests PHP/MySQL/PRE i límit del guard USOC encara NO VERIFICATS**, no és un GO. Manté 45 escenaris definits.
 
 
