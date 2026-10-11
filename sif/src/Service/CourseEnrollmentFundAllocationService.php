@@ -78,9 +78,39 @@ final class CourseEnrollmentFundAllocationService
                 $uuidFactura,
                 $idInsc
             );
-            if ($this->cents($line['TOTAL']) !== $this->cents($invoiceTotal)) {
+            // A discounted invoice contains a gross enrollment line and
+            // separate negative discount rows. Their NET sum, not the gross
+            // enrollment row by itself, is what the confirmed receipt covers.
+            $linesStmt = $db->prepare(
+                'SELECT TOTAL, SOURCE_TYPE, SOURCE_ID
+                 FROM factura_linia
+                 WHERE UUID_FACTURA = ?
+                 ORDER BY ORDRE FOR UPDATE'
+            );
+            $linesStmt->execute([$uuidFactura]);
+            $invoiceLines = $linesStmt->fetchAll(\PDO::FETCH_ASSOC);
+            $sumCents = 0;
+            $productFound = false;
+            foreach ($invoiceLines as $fiscalLine) {
+                $amountCents = $this->signedCents($fiscalLine['TOTAL']);
+                if ((string) ($fiscalLine['SOURCE_TYPE'] ?? '') === 'INSCRIPCIO'
+                    && (int) ($fiscalLine['SOURCE_ID'] ?? 0) === $idInsc) {
+                    if ($productFound || $amountCents <= 0) {
+                        throw SifException::conflict('Ambiguous enrollment product line');
+                    }
+                    $productFound = true;
+                } elseif ($amountCents >= 0
+                    || trim((string) ($fiscalLine['SOURCE_TYPE'] ?? '')) !== ''
+                    || $fiscalLine['SOURCE_ID'] !== null
+                ) {
+                    throw SifException::conflict('Course invoice contains unrelated financial lines');
+                }
+                $sumCents += $amountCents;
+            }
+            if (!$productFound || $sumCents !== $this->cents($invoiceTotal)
+                || $this->cents($line['TOTAL']) < $expectedCents) {
                 throw SifException::conflict(
-                    'Course invoice line does not cover the full enrollment obligation'
+                    'Course invoice gross/discount lines do not reconcile with confirmed net receipt'
                 );
             }
 
@@ -132,6 +162,17 @@ final class CourseEnrollmentFundAllocationService
         [$euros, $decimal] = array_pad(explode('.', $value, 2), 2, '');
 
         return (int) $euros * 100 + (int) str_pad($decimal, 2, '0');
+    }
+
+    private function signedCents(mixed $value): int
+    {
+        $raw = trim((string) $value);
+        $negative = str_starts_with($raw, '-');
+        if ($negative) {
+            $raw = substr($raw, 1);
+        }
+        $cents = $this->cents($raw);
+        return $negative ? -$cents : $cents;
     }
 
     private function amount(int $cents): string
