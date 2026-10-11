@@ -359,20 +359,29 @@ final class DocumentJobRepository
         return $updated;
     }
 
-    public function findTerminalErrorsWithoutIncident(\PDO $db, int $limit = 20): array
-    {
+    public function findTerminalErrorsWithoutIncident(
+        \PDO $db,
+        int $limit = 20,
+        ?string $documentType = null
+    ): array {
         $limit = max(1, min(100, $limit));
+        if ($documentType !== null && !in_array($documentType, ['PDF', 'XML', 'QR'], true)) {
+            throw SifException::validation('Invalid document worker type filter');
+        }
 
-        $rows = $db->query(
-            "SELECT j.*
-             FROM document_job j
-             LEFT JOIN errors_verifactu e
-               ON e.IDEMPOTENCY_KEY = CONCAT('DOCUMENT_JOB_ERROR|', j.UUID_JOB)
-             WHERE j.STATUS = 'ERROR'
-               AND e.ID IS NULL
-             ORDER BY j.FINISHED_AT ASC, j.ID ASC
-             LIMIT " . $limit
-        )->fetchAll(\PDO::FETCH_ASSOC);
+        $sql = "SELECT j.*
+                FROM document_job j
+                LEFT JOIN errors_verifactu e
+                  ON e.IDEMPOTENCY_KEY = CONCAT('DOCUMENT_JOB_ERROR|', j.UUID_JOB)
+                WHERE j.STATUS = 'ERROR'
+                  AND e.ID IS NULL";
+        if ($documentType !== null) {
+            $sql .= " AND j.DOCUMENT_TYPE = ?";
+        }
+        $sql .= " ORDER BY j.FINISHED_AT ASC, j.ID ASC LIMIT " . $limit;
+        $stmt = $db->prepare($sql);
+        $stmt->execute($documentType === null ? [] : [$documentType]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 
         return is_array($rows) ? $rows : [];
     }
