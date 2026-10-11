@@ -22,7 +22,7 @@ final class UsocCancellationRecoveryInspector
         }
 
         $stmt = $db->prepare(
-            'SELECT REQUEST_ID, ID_INSC, IDPAG, STATE, REVIEW_REASON,
+            'SELECT REQUEST_ID, ID_INSC, IDPAG, ACTOR_ID, STATE, REVIEW_REASON,
                     REQUEST_JSON, PLAN_JSON, RESULT_JSON
              FROM usoc_lifecycle_execution WHERE REQUEST_ID = ?'
         );
@@ -114,6 +114,31 @@ final class UsocCancellationRecoveryInspector
                 && (string) ($fiscalEvidence['RESOURCE_ID'] ?? '') === $invoice
                 && (string) ($fiscalClassification['source_uc'] ?? '') === 'UC-74'
                 && in_array($approvedRType, ['R1','R3','R4'], true);
+            if ($requiresR && $approvalValid) {
+                try {
+                    // Re-resolve the exact classified correction and the
+                    // immutable source fingerprint; matching type/UUID alone
+                    // is NOT enough to attest fiscal authorization.
+                    $correction = (new UsocCancellationFiscalApprovalService())
+                        ->correctionForPayer(
+                            $requestId,
+                            (string) ($execution['ACTOR_ID'] ?? ''),
+                            $role,
+                            $decision
+                        );
+                    $resolved = (new FiscalCorrectionDecisionResolver(
+                        new \Prisma\Sif\Repository\FiscalCorrectionDecisionRepository(),
+                        new FiscalCorrectionDecisionGuard()
+                    ))->resolve($db, $decisionEventUuid, $invoice, $correction);
+                    $approvalValid = ($resolved['invoice_type'] ?? null) === $approvedRType
+                        && preg_match(
+                            '/^[a-f0-9]{64}$/D',
+                            (string) ($resolved['source_fingerprint'] ?? '')
+                        ) === 1;
+                } catch (\Throwable) {
+                    $approvalValid = false;
+                }
+            }
             if ($requiresR && !$approvalValid) {
                 $warnings[] = $role . ':UC074_APPROVAL_MISSING_OR_WRONG_SOURCE';
             }
