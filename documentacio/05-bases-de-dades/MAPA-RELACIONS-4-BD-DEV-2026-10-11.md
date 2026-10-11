@@ -95,6 +95,10 @@ No crear FK inter-DB ni `INSERT...SELECT *` entre `web.fact_rels` i `sif.fact_re
 
 **Queda pendent:** contrastar repositoris PHP, endpoint segur de projecció SIF→INTRANET, assignació per rols, permisos i lectura, panell SIF i proves d'incidències, reintents, deduplicació i resolució. Existència al DDL ≠ funcionament de l'aplicació.
 
+### Migració de reconstrucció, no d'aplicació sobre la BD actual
+
+S'ha versionat [`2026_10_11_000003_add_notifications_greenfield.sql`](../../intranet/database/migrations/2026_10_11_000003_add_notifications_greenfield.sql) a partir dels tipus, índexs i FKs de l'export real. **Només és per a esquemes INTRA nous** que encara no tinguin les dues taules; **no executar a `intra_dev` actual**. Abans de validar aquest SQL cal una prova MySQL aïllada; `IF NOT EXISTS` no detecta deriva d'esquemes ja existents.
+
 ## 5. `factura_log`: no recrear-la per inèrcia
 
 Cap dels quatre dumps crea `factura_log`, `session_log` o `reg_pagament`. El model actual té `sif_audit_event`, `operational_event`, `factura_registres`, `factura_registre_control` i altres registres especialitzats. Encara cal recuperar l'esquema **i el contingut històric** de la BD fiscal parcial original, si estan disponibles, per decidir la migració, retenció o consulta en mode read-only. L'absència en DEV no prova que aquests registres hagin estat recuperats.
