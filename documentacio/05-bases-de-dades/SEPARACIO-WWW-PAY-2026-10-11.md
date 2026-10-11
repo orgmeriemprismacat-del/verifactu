@@ -228,7 +228,7 @@ Aquestes dependències **no** es copien a `sif/public/`.
 
 El nou muntador [`stage-pay-checkout.php`](../../sif/scripts/stage-pay-checkout.php)
 utilitza només fonts canòniques de `web/` i `sif/checkout-legacy/`.
-Genera en un directori privat i nou un **overlay parcial de 131 fitxers únics**
+Genera en un directori privat i nou un **overlay parcial de 134 fitxers únics**
 i `.pay-stage-manifest.json` amb SHA-256 per cada fitxer.
 No copia configuracions de BD, credencials, dades ni `codi-drive`.
 
@@ -267,7 +267,7 @@ El control inicial del muntador detectava erròniament com a col·lisió que
 S'ha corregit: es tolera la mateixa parella destí/font, però es bloqueja
 una col·lisió de fonts diferents. Això fa **50 handlers i assets físics per
 51 entrades de rutes**, 3 fitxers auxiliars i 78 PHP de suport
-(35 classes/clients i 43 plantilles): **131 fitxers únics**.
+(35 classes/clients i 43 plantilles): **134 fitxers únics**.
 
 El router HTTP comprova ara SHA-256 del controlador d'entrada contra
 `.pay-stage-manifest.json` abans d'executar-lo. El preflight exigeix
@@ -309,7 +309,7 @@ la validació bancària/fiscal real.
 S'han copiat els blobs originals de `lazysizes.min.js` i
 `obrirTancar.min.js` a `web/js1619773569/` i el checkout
 ja els demana a PAY, amb rutes explícites i manifest SHA-256.
-El total del staging passa de 129 a **131 fitxers únics**.
+El total del staging passa de 129 a **134 fitxers únics**.
 
 Un nou gate `remote_scripts_absent` examina els `src`
 literals dels scripts de les pàgines transaccionals. Es manté
@@ -318,3 +318,31 @@ Font Awesome extern o qualsevol altre script remot que pugui
 llegir tokens de confirmació. És una inspecció estàtica;
 les inclusions JavaScript construïdes en temps d'execució
 no queden acreditades i caldrà provar-les en DEV/PRE.
+
+### Optimització de dependències frontals i Font Awesome (11/10)
+
+S'han mantingut les biblioteques jQuery 3.5.1 i Bootstrap 4.5.0,
+ja que el codi WEB/PAY en depèn. El preflight autoritza només les
+URLs CDN exactes existents i un Kit Font Awesome de PrisMa,
+i bloqueja altres scripts remots, duplicats del Kit i CSS antic
+`font-awesome-prisma.min.css` injectat als HTML revisats.
+
+Les 14 pàgines transaccionals i quatre retorns Redsys inclouen
+un únic `https://kit.fontawesome.com/5b3303ad4a.js` amb `defer`.
+**No consta verificació de la versió real del Kit:** s'ha de
+configurar a Font Awesome 7.2, habilitar compatibilitat v4/v5
+i verificar icones (incloses les que arriben per AJAX) abans
+de registrar `SIF_PAY_FONTAWESOME_V7_KIT_VERIFIED=1` a PRE.
+
+Els quatre retorns també han deixat d'importar GA/GTM i JS
+transaccional de WWW. Els tres scripts propis de retorn estan
+promocionats a `sif/checkout-legacy/js1619773569/`, carreguen
+capçal/peu AJAX de PAY i no injecten el CSS Font Awesome antic.
+Resultat: **134 fitxers únics al manifest** de la distribució
+i 54 entrades de rutes, de les quals 53 destins són únics.
+
+L'actualització de les pàgines públiques WWW, que encara tenen
+un full històric barrejat Font Awesome 4.7/5.x, queda separada
+del tall de domini PAY. El Kit no s'ha modificat al panell
+extern i no s'ha executat una prova visual/browser sobre
+l'entorn real.
