@@ -1297,3 +1297,16 @@ Traçabilitat:
 **Regla:** `original/` immutable; `sif/` ja desenvolupat, no duplicar ni moure; `codi-drive/` de contrast; traslladar únicament canvis validats a `web/`, `intranet/`, `intranet-alumne/` o `intranet-tutor/`; fitxa, UML i traçabilitat vigents a `documentacio/04-casos-us/UC-XXX/`; documentació històrica preservada. Els components compartits tenen ubicació única. Separar DOCUMENTAT, IMPLEMENTAT, PROVAT, VERIFICAT, DESPLEGAT i PENDENT. No fusionar canvis insegurs ni assumir que main és PROD.
 
 **Aplicació:** [protocol complet](../04-auditories/protocol-auditoria-i-reorganitzacio-per-uc-2026-10-09.md) i [instrucció per als xats](../04-auditories/instruccio-xat-uc-2026-10-09.md). Aquesta decisió **no valida automàticament** cap UC ni modifica els xats que ja estan oberts.
+
+
+## 2026-10-11 — DEC-GOV-2026-10-11-01: totes les decisions aprovades han d'estar a GitHub
+
+**Estat: ACORDADA (instrucció explícita de la responsable, 11/10/2026).** El repositori és la memòria durable i la font de veritat del projecte. Totes les decisions aprovades (funcionals, fiscals, de dades, arquitectura, tècniques, seguretat, integracions i desplegament) s'han de registrar, versionar i connectar a UC, PR, codi, proves i evidències. ChatGPT, Work i Codex no poden dependre de converses prèvies per reconstruir-les. Una proposta sense confirmació és PENDENT; una decisió modificada es marca SUPERADA, mai s'esborra. Distingir aprovació funcional de validació fiscal, proves, integració i desplegament.
+
+**Contracte normatiu:** [PROTOCOL-DECISIONS-2026-10-11.md](PROTOCOL-DECISIONS-2026-10-11.md). **Instrucció per Codex:** [AGENTS.md](../../AGENTS.md). **Control PR:** [.github/PULL_REQUEST_TEMPLATE.md](../../.github/PULL_REQUEST_TEMPLATE.md).
+
+## 2026-10-11 — DEC-FRAC-2026-10-11-01..06: facturació fraccionada i cobertura econòmica
+
+**Estat: ACORDADES com a regles de negoci, NO-GO E2E/fiscal.** Cada cobrament confirmat no cobert per factura ja emesa requereix nova cobertura fiscal segons l'obligació legal; fraccions ja facturades no bloquegen les futures. Si hi ha factura prèvia pel total, els cobraments només s'assignen. El fraccionament és possible abans i després de començar el curs; cap inici/final acadèmic genera factures fictícies ni extingeix el deute. Descomptes amb línies separades i sense duplicar import; distingir descompte d'afiliació USOC del curs personalitzat amb alumne de 10 EUR i entitat pagadora de la resta. Preservar procedència econòmica en canvis, baixes, compensacions, devolucions i rectificacions, separant devolució financera de rectificativa fiscal. Exempció art. 20.Uno.9 LIVA només quan procedeixi; requisits legals i qualificació fiscal pendents de comprovació per cas.
+
+**Fitxa i exemples:** [DECISIONS-FRACCIONAMENT-2026-10-11.md](DECISIONS-FRACCIONAMENT-2026-10-11.md). **Desenvolupament obert:** PR [#622](https://github.com/orgmeriemprismacat-del/verifactu/pull/622) i [#631](https://github.com/orgmeriemprismacat-del/verifactu/pull/631), no fusionades ni desplegades a data d'aquest registre. Contrast amb el contracte extens dins #622 abans d'integrar-lo.

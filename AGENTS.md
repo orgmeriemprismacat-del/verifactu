@@ -1,5 +1,16 @@
 # Estructura de treball de PrisMa
 
+## Decisió obligatòria: memòria del projecte a GitHub (11/10/2026)
+
+**Abans de modificar una UC, servei, migració, regla de negoci o PR**, consultar:
+1. `00-control/01-governanca/registre-decisions.md` (registre canònic).
+2. `00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md` (regles i estats).
+3. Les decisions transversals i fitxes UC relacionades; per fraccionament, `00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md`.
+4. Les PR afectades, especialment si una decisió nova existeix en branca i encara no és a `main`.
+
+**Tota decisió expressament aprovada per la responsable (a ChatGPT, Work, Codex o fora d'aquestes eines) s'ha de documentar i versionar al repositori, amb ID, aprovació, motiu, abast, alternatives i traçabilitat, abans o conjuntament amb la seva implementació.** Les converses i la memòria d'un model no són font de veritat; no aprovar implícitament una proposta ni substituir una regla prèvia sense registrar `SUPERADA PER`. Si una decisió només figura en una PR oberta, Codex a `main` ha d'assenyalar la dependència i no assumir que està integrada. Diferenciar sempre DOCUMENTAT, IMPLEMENTAT, PROVAT, VERIFICAT i DESPLEGAT. Si la PR canvia criteris fiscals pendents d'assessorament, marcar explícitament **PENDENT VALIDACIÓ FISCAL**. Consultar la checklist de `.github/PULL_REQUEST_TEMPLATE.md`.
+
+
 Llegir `README.md`, `documentacio/README.md` i el README de l'aplicació afectada.
 Aquestes regles recullen la decisió de carpetes de GitHub i la instrucció explícita
 de la responsable en aquesta tasca (11/10/2026).
