@@ -2,6 +2,9 @@
 
 **PR #558 · CANDIDAT / NO IMPORTAT AL SERVIDOR · NOMÉS DEV · NO-GO SI HI HA TAULES.**
 
+**Actualització d'estat 11/10/2026:** l'usuària confirma que **`sif_dev` ja conté l'estructura, però cap factura històrica migrada**. Per aquest entorn **NO utilitzar aquest bootstrap**: és només un candidat per a instal·lació nova en BD buida, i no serveix per carregar dades. Cal inventariar migracions i taules existents de manera no destructiva, després seguir l'ETL UC-011 de la [issue #561](https://github.com/orgmeriemprismacat-del/verifactu/issues/561). No s'ha verificat encara el recompte físic en servidor.
+
+
 El fitxer [`sif_dev_mysql8_empty_bootstrap_2026-10-11.sql`](sif_dev_mysql8_empty_bootstrap_2026-10-11.sql) concatena exactament, en l'ordre lexicogràfic utilitzat per `MigrationRunner::files()`, les **60 migracions SIF** de la branca en data 11/10/2026. Després de cadascuna registra el nom i la petjada SHA-256 a `sif_schema_migration`. Finalment executa la llavor `seeds/2026_06_02_000001_seed_sif_core.sql` (`fiscal_chain_state`).
 
 No és una extracció física de dades ni una fotografia certificada de MySQL, sinó una **instal·lació inicial generada a partir del repositori**. El contingut no s'ha executat en MySQL, ni en preproducció ni en producció. No copiar cap dada d'alumnes o empreses de PROD a DEV.
