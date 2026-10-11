@@ -31,7 +31,10 @@ final class PayWebRouter
         }
         foreach ($this->routes['ajax'] as $file) {
             if ($path === '/ajax/' . $file) {
-                return $this->result('ajax/' . $file, $method, ['GET', 'HEAD', 'POST']);
+                $methods = $file === 'mostrar_confirmacio_inscripcio_tastet_automatic.php'
+                    ? ['POST']
+                    : ['GET', 'HEAD', 'POST'];
+                return $this->result('ajax/' . $file, $method, $methods);
             }
         }
         foreach ($this->routes['scripts'] as $file) {
