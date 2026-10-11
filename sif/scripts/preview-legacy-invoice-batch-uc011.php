@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * Offline source-index audit. No database connection, no fiscal emission.
- * Run with a protected JSON containing \`invoices\` and \`links\` arrays.
+ * Run with a protected JSON containing `invoices` and `links` arrays.
  */
 require dirname(__DIR__) . '/src/autoload.php';
 
