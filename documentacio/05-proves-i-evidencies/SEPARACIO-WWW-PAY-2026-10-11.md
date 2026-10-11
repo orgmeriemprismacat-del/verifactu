@@ -200,7 +200,7 @@ Executat el 11/10/2026 sobre una còpia local temporal, **sense tocar cap servid
   `18 PASS, 0 FAIL`; Git blob SHA provat
   `0387cb552b9f2b3716a2a4feea96342e14980121`.
 - Fitxer `sif/public/.htaccess`: SHA exacta provada
-  `c16789cbf3665e1fcf2d171a58d6361afd15a0a8`.
+  `2dd77b4c43283197f2a6abd51f46c7919c253ccf`.
 - Apache `Syntax OK` amb `mod_headers`, `mod_rewrite`,
   `mod_authz_core` i `AllowOverride All` sobre un DocumentRoot simulat.
 - `GET /robots.txt`: 200 + `X-Robots-Tag: noindex, nofollow, noarchive`
@@ -208,8 +208,7 @@ Executat el 11/10/2026 sobre una còpia local temporal, **sense tocar cap servid
 - `/.env`, `/test.sql`, `/private/key.pem`: **403** amb els headers.
 - `/api/redsys/callback.php` fictici: 200 sense rewrite al host local
   (únicament comprova que la regla no el bloqueja, no processa Redsys).
-- Amb host `pay-dev.prisma.cat` i HTTP: **302** a
-  `https://pay-dev.prisma.cat/robots.txt`.
+- Amb host `pay-dev.prisma.cat` i HTTP: GET/HEAD **302** al mateix host HTTPS; POST HTTP a `/api/redsys/callback.php`: **403 sense redirecció** per no perdre el body.
 
 Aquests resultats **no** validen la configuració d'Apache Comvive,
 el terminador TLS, PHP-FPM, cookies, l'accés a BDs ni la signatura Redsys.
