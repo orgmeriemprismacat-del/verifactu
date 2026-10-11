@@ -2441,50 +2441,32 @@ CREATE TABLE `web_sif_integration_outbox` (
     (`STATUS` IN ('PENDING','PROCESSING','ACKNOWLEDGED','FAILED','REVIEW_REQUIRED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- IMPORTANT: SOURCE_TYPE='INSCRIPCIO' + SOURCE_ID = exact web.inscripcions.ID.
--- SOURCE_ID is NOT necessarily the source/original course-change enrollment.
--- FACTURA_RELACIONADA = OPTIONAL legacy correlation/group number already present
--- in inscripcions.FACTURA_RELACIONADA. It is NOT the fiscal invoice number.
--- Multiple records with the same SOURCE_ID/group can point to different
--- SIF_UUID_FACTURA values; one UUID may relate to multiple inscriptions.
--- UC004 invoice-before-payment currently creates SIF origin relations from
--- selected inscription IDs but does NOT allocate/populate this legacy group.
--- A blank FACTURA_RELACIONADA does not mean the enrollment has no SIF invoice.
--- MODEL POSITIU/NEGATIU: una fila per inscripcio i factura concreta.
--- Reutilitzar FACTURA_RELACIONADA entre documents d'una mateixa agrupacio.
--- TIPUS_DOCUMENT (INVOICE/RECTIFICATIVA) NO determina SIGNE_EFECTE.
--- DIFERENCIES: el SIF confirma l'import d'ajust; SUBSTITUCIO: calcular
--- efecte net comparant import original vs import corregit, NO usar TOTAL
--- de la rectificativa com si fos ajust ni crear "abonaments" ficticis.
--- IMPORT_EFECTE_NET pot quedar NULL/PENDENT fins reconciliacio SIF.
--- El valor pot ser especific per inscripcio o per linia, no duplicar el
--- total d'una factura agrupada a cadascuna de les seves inscripcions.
--- FORMA_PAGAMENT es informativa; els moviments cobrats/retornats viuen SIF.
--- Specialised WEB business-to-SIF invoice relationship projection (NOT the SIF fiscal ledger).
--- The SIF owns canonical factura/fact_rels and fiscal audit. WEB proposes or mirrors
--- business links and corrections only after authenticated SIF confirmation.
--- A repair is a NEW superseding row with actor, reason and idempotency;
--- never overwrite an already confirmed fiscal identifier here.
+-- MODEL OPERATIU APROVAT PER REVISIO (NO-GO RUNTIME):
+-- una fila per FACTURA_RELACIONADA x SIF_UUID_FACTURA emesa, NO per inscripcio.
+-- Les inscripcions del grup es recuperen de web.inscripcions.FACTURA_RELACIONADA.
+-- NO guardar SOURCE_ID a WEB: per a factura parcial / atribucio per alumne,
+-- el SIF continua tenint fact_rels.SOURCE_TYPE/SOURCE_ID/ID_FACTURA_LINIA.
+-- El grup es OBLIGATORI aci; factura sense grup legacy no es pot unir des
+-- de WEB amb aquest contracte. UC004 avui pot emetre sense grup: fer
+-- assignacio idempotent del grup de negoci abans d'usar aquest pont,
+-- o consultar la factura directament al SIF per SOURCE_ID.
+-- SIF_UUID_FACTURA OBLIGATORI: registrar nomes quan el SIF confirmi
+-- un UUID REAL de factura emesa, mai un identificador inventat.
+-- FORMA_PAGAMENT es orientativa; estats fiscals, import i moviments reals
+-- es consulten al SIF. TIPUS_DOCUMENT no determina import/signe.
+-- SYNC_STATE es estat del vincle, no estat AEAT ni estat de cobrament.
+-- No hi ha FK entre hosts ni unicitat sobre FACTURA_RELACIONADA.
+-- No assignar automàticament una factura només a una inscripció concreta
+-- quan el grup engloba diversos alumnes; verificar atribució al SIF.
+-- No escriptor PHP E2E ni backfill certificats; NO-GO per produccio.
+
 CREATE TABLE `fact_rels` (
   `ID` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `FACTURA_RELACIONADA` int DEFAULT NULL,
-  `SOURCE_TYPE` varchar(30) NOT NULL DEFAULT 'INSCRIPCIO',
-  `SOURCE_ID` bigint NOT NULL,
-  `IDPAG` int DEFAULT NULL,
-  `DS_ORDER` varchar(40) DEFAULT NULL,
-  `SIF_UUID_FACTURA` char(36) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
-  `SIF_RELATION_ID` bigint unsigned DEFAULT NULL,
-  `RELATION_TYPE` varchar(30) NOT NULL DEFAULT 'ORIGIN',
-  `TIPUS_DOCUMENT` varchar(20) NOT NULL DEFAULT 'INVOICE' COMMENT 'INVOICE o RECTIFICATIVA; independent del signe',
-  `TIPUS_FACTURA_AEAT` varchar(5) DEFAULT NULL COMMENT 'F1/R1/R3/R4 etc, mirall del SIF',
-  `MODE_RECTIFICACIO` varchar(16) DEFAULT NULL COMMENT 'DIFERENCIES/SUBSTITUCIO, resolt al SIF',
-  `ESTAT_FACTURA_SIF` varchar(30) DEFAULT NULL COMMENT 'Mirall de factura.ESTAT_FACTURA; diferent de SYNC_STATE',
-  `ESTAT_COBRAMENT_SIF` varchar(30) DEFAULT NULL COMMENT 'Mirall de factura.ESTAT_COBRAMENT, no llibre monetari',
-  `ESTAT_AEAT_SIF` varchar(30) DEFAULT NULL COMMENT 'Mirall de factura.ESTAT_AEAT',
-  `FORMA_PAGAMENT` varchar(40) DEFAULT NULL COMMENT 'Forma prevista/visible; cobraments reals nomes SIF',
-  `SIGNE_EFECTE` varchar(12) NOT NULL DEFAULT 'PENDENT' COMMENT 'POSITIU/NEGATIU/NEUTRE/PENDENT; no deriva del TIPUS_DOCUMENT',
-  `IMPORT_EFECTE_NET` decimal(12,2) DEFAULT NULL COMMENT 'Efecte NET atribuit a aquesta inscripcio, no total factura ni diners retornats',
-  `SYNC_STATE` varchar(24) NOT NULL DEFAULT 'PENDING',
+  `FACTURA_RELACIONADA` int NOT NULL COMMENT 'Agrupador de web.inscripcions.FACTURA_RELACIONADA',
+  `SIF_UUID_FACTURA` char(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'Factura ja emesa i confirmada pel SIF',
+  `TIPUS_DOCUMENT` varchar(20) NOT NULL COMMENT 'INVOICE o RECTIFICATIVA; no determina signe',
+  `FORMA_PAGAMENT` varchar(40) DEFAULT NULL COMMENT 'Forma prevista en emetre; no registra cobrament ni devolucio reals',
+  `SYNC_STATE` varchar(24) NOT NULL DEFAULT 'PENDING' COMMENT 'Estat del vincle WEB/SIF, no estat fiscal de factura',
   `IDEMPOTENCY_KEY` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   `SUPERSEDES_ID` bigint unsigned DEFAULT NULL,
   `CORRECTION_REASON` varchar(255) DEFAULT NULL,
@@ -2493,28 +2475,14 @@ CREATE TABLE `fact_rels` (
   `UPDATED_AT` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
   PRIMARY KEY (`ID`),
   UNIQUE KEY `uq_web_fact_rels_idempotency` (`IDEMPOTENCY_KEY`),
-  KEY `idx_web_fact_rels_source` (`SOURCE_TYPE`,`SOURCE_ID`,`SYNC_STATE`),
-  KEY `idx_web_fact_rels_type_state` (`TIPUS_DOCUMENT`,`ESTAT_FACTURA_SIF`),
-  KEY `idx_web_fact_rels_group` (`FACTURA_RELACIONADA`,`SOURCE_TYPE`,`SOURCE_ID`),
-  KEY `idx_web_fact_rels_idpag` (`IDPAG`),
-  KEY `idx_web_fact_rels_order` (`DS_ORDER`),
-  KEY `idx_web_fact_rels_invoice` (`SIF_UUID_FACTURA`,`RELATION_TYPE`),
-  KEY `idx_web_fact_rels_sync` (`SYNC_STATE`,`UPDATED_AT`),
+  KEY `idx_web_fact_rels_group` (`FACTURA_RELACIONADA`,`SYNC_STATE`),
+  KEY `idx_web_fact_rels_invoice` (`SIF_UUID_FACTURA`,`FACTURA_RELACIONADA`),
   KEY `idx_web_fact_rels_supersedes` (`SUPERSEDES_ID`),
   CONSTRAINT `fk_web_fact_rels_supersedes` FOREIGN KEY (`SUPERSEDES_ID`)
     REFERENCES `fact_rels` (`ID`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `chk_web_fact_rels_group_positive` CHECK (`FACTURA_RELACIONADA` > 0),
   CONSTRAINT `chk_web_fact_rels_document_type` CHECK
     (`TIPUS_DOCUMENT` IN ('INVOICE','RECTIFICATIVA')),
-  CONSTRAINT `chk_web_fact_rels_rectification_mode` CHECK
-    ((`TIPUS_DOCUMENT`='INVOICE' AND `MODE_RECTIFICACIO` IS NULL)
-      OR (`TIPUS_DOCUMENT`='RECTIFICATIVA' AND
-          (`MODE_RECTIFICACIO` IS NULL OR
-           `MODE_RECTIFICACIO` IN ('DIFERENCIES','SUBSTITUCIO')))),
-  CONSTRAINT `chk_web_fact_rels_signed_effect` CHECK
-    ((`SIGNE_EFECTE`='PENDENT' AND `IMPORT_EFECTE_NET` IS NULL)
-      OR (`SIGNE_EFECTE`='POSITIU' AND `IMPORT_EFECTE_NET` IS NOT NULL AND `IMPORT_EFECTE_NET`>0)
-      OR (`SIGNE_EFECTE`='NEGATIU' AND `IMPORT_EFECTE_NET` IS NOT NULL AND `IMPORT_EFECTE_NET`<0)
-      OR (`SIGNE_EFECTE`='NEUTRE' AND `IMPORT_EFECTE_NET` IS NOT NULL AND `IMPORT_EFECTE_NET`=0)),
   CONSTRAINT `chk_web_fact_rels_state` CHECK
     (`SYNC_STATE` IN ('PENDING','VERIFIED','REVIEW_REQUIRED','SUPERSEDED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
