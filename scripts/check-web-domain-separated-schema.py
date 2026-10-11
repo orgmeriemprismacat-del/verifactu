@@ -65,6 +65,26 @@ def inspect(environment: str) -> list[str]:
         errors.append("missing explicit staged-use and mailing routing caution")
     return errors
 
+def inspect_gestio() -> list[str]:
+    errors = []
+    path = ROOT / "gestio/database/schema-candidates/gestio_dev_admin_historic_candidate_2026-10-11.sql"
+    schema = path.read_text()
+    tables = SCHEMA_RE.findall(schema)
+    expected = (GESTIO_ONLY - {"calendari_moduls"}) | {"factures"}
+    if len(tables) != 14 or len(set(tables)) != 14 or set(tables) != expected:
+        errors.append(f"gestio_dev must have exactly 14 expected tables: {sorted(set(tables)^expected)}")
+    if any(x in tables for x in ("facts_rels", "fact_rels", "mailing", "model_calendaris")):
+        errors.append("gestio_dev must not duplicate invoice relationship, mailing or unused calendar model")
+    if len(re.findall(r"(?m)^\\) ENGINE=InnoDB ", schema)) != 14:
+        errors.append("gestio_dev schema must define 14 InnoDB tables")
+    if set(ALTER_RE.findall(schema)) - set(tables):
+        errors.append("gestio_dev ALTER TABLE targets do not exist")
+    if not re.search(r"(?m)^USE `gestio_dev`;", schema):
+        errors.append("gestio_dev script has wrong or missing USE")
+    if re.search(r"(?im)^\\s*(?:DROP|TRUNCATE|DELETE|REPLACE|UPDATE|INSERT)\\b", schema):
+        errors.append("gestio_dev script has destructive/data-writing statements")
+    return errors
+
 def main() -> int:
     fail = False
     for env in ("web_dev", "web_pre"):
@@ -73,7 +93,12 @@ def main() -> int:
         for error in errors:
             print("  - " + error)
         fail |= bool(errors)
-    print("NO-GO: old PHP consumers are not yet redirected; do not import to MySQL.")
+    gestio_errors = inspect_gestio()
+    print(("FAIL" if gestio_errors else "PASS") + " gestio_dev: 14-table admin + historical invoice schema (STATIC only)")
+    for error in gestio_errors:
+        print("  - " + error)
+    fail |= bool(gestio_errors)
+    print("NO-GO for application cutover: PHP consumers and invoice bridge services require runtime tests.")
     return 1 if fail else 0
 
 if __name__ == "__main__":
