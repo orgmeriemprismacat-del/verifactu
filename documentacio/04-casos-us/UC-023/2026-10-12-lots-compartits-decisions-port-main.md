@@ -25,3 +25,14 @@
 
 ## Regla per a Codex / Work
 No fusionar ni donar per operatiu el fraccionament compartit basant-se només en #627 o #629; crear la implementació persistent sota les invariants anteriors i exigir-ne proves reals abans de desplegar.
+
+## Punts d'entrada comprovats sobre main@c85ae538 — bloquejos reals
+| Punt | Estat actual comprovat | Acció requerida |
+| --- | --- | --- |
+| `RedsysPackInvoiceService::assertPaymentMatchesInvoice` | Exigeix factura igual al cobrament i la `PackEnrollmentFundAllocationService` atribueix imports comercials de l'snapshot de pack com a lots. No cobreix fraccions mixtes de diverses factures. | Derivar imports de fraccions congelades, emetre només import descobert, aplicar una única transacció i dividir per línia i inscripció. |
+| `RedsysGroupInvoiceService::registerFollowUpPayment` | Rebut posterior es guarda a `payment_allocation`, sense hook que enregistri els lots per inscripció; la primera emissió segueix la ruta especial de grup. | Adaptar `GroupPaymentAllocationPlanner` / `GroupPaymentAllocationPayloadAdapter` des de dades SIF bloquejades i invocar la persistència del lot **dins** el callback transaccional; revisar també primer cobrament. |
+| `JointInvoiceEnrollmentFundAllocationService::allocate` | Valida import del cobrament igual a **una sola factura**. | Ampliar el contracte a múltiples factures i a línies amb descomptes nets; sense inventar cobraments ni repartir imports per defecte. |
+| `ManualPaymentService` | Crida `PaymentService` amb assignació principal per factura; no exigeix, per si sol, atribució confirmada a cada participant de factura conjunta. | Entrada manual multiinscripció signada i congelada, assignacions quantitatives i lots dins la mateixa transacció. |
+| `GroupPaymentAllocationPlanner` i `GroupPaymentAllocationPayloadAdapter` | Polítiques pures existents, però els `paid_before` i les línies no es comproven contra ledger SIF real en el punt de cobrament. | Bloquejar i derivar saldo des del SIF, comprovar idempotència i persisitir el resultat. |
+
+**No utilitzar el valor brut `TOTAL` de les línies positives com a saldo net quan la factura separa els descomptes en línies negatives.** Cal fixar la regla d'atribució de descompte per inscripció a nivell de contracte immutable abans d'activar aquest camí. La PR actual no toca aquests serveis per evitar una alteració fiscal sense E2E.
