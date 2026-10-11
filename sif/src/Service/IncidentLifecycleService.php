@@ -44,6 +44,60 @@ final class IncidentLifecycleService
         ];
     }
 
+    /**
+     * Paginated and redacted snapshot for the INTRANET notification projector.
+     *
+     * Re-scan from after_id=0 on each synchronization cycle to pick up changes
+     * to old incidents, including automatic queue resolution without a journal
+     * action. No DETAILS, resolution notes, PII or billing information leaves SIF.
+     */
+    public function notificationProjectionPage(array $actor, int $afterId = 0, int $limit = 100): array
+    {
+        $this->assertRead($actor);
+        if ($afterId < 0 || $limit < 1 || $limit > 200) {
+            throw SifException::validation('Invalid incident notification cursor');
+        }
+
+        $stmt = $this->db->prepare(
+            'SELECT ID, UUID_INCIDENT, TIPUS_INCIDENCIA, SEVERITY, ESTAT,
+                    RESOURCE_TYPE, RESOURCE_ID, CORRELATION_ID, CREATED_AT, UPDATED_AT
+             FROM errors_verifactu
+             WHERE ID > ?
+             ORDER BY ID ASC LIMIT ' . ($limit + 1)
+        );
+        $stmt->execute([$afterId]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        $hasMore = count($rows) > $limit;
+        if ($hasMore) {
+            $rows = array_slice($rows, 0, $limit);
+        }
+
+        $incidents = [];
+        foreach ($rows as $row) {
+            $incidents[] = [
+                'ID' => (int) $row['ID'],
+                'UUID_INCIDENT' => $row['UUID_INCIDENT'],
+                'TIPUS_INCIDENCIA' => $row['TIPUS_INCIDENCIA'],
+                'SEVERITY' => $row['SEVERITY'],
+                'ESTAT' => $row['ESTAT'],
+                'RESOURCE_TYPE' => $row['RESOURCE_TYPE'],
+                // Resource ids may contain student/payment PII; never project them.
+                'CORRELATION_ID' => $row['CORRELATION_ID'],
+                'CREATED_AT' => $row['CREATED_AT'],
+                'UPDATED_AT' => $row['UPDATED_AT'],
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'incidents' => $incidents,
+            'next_after_id' => $rows === []
+                ? $afterId
+                : (int) end($rows)['ID'],
+            'has_more' => $hasMore,
+        ];
+    }
+
     public function summary(array $actor): array
     {
         $this->assertRead($actor);
