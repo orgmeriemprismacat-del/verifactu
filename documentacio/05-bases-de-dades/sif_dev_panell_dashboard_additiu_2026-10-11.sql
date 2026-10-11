@@ -1,5 +1,8 @@
 -- PrisMa / SIF: executar NOMES a sif_dev (desenvolupament).
--- MySQL 8.0.16+ / phpMyAdmin. No executar a produccio.
+-- Compatible amb parsers phpMyAdmin que rebutgen CHECK.
+-- Restriccions de dominis SEVERITY/STATUS/CHANNEL/TARGET_TYPE/etc.: validar en serveis PHP.
+-- No confondre aquest SQL manual amb la migracio versionada amb CHECK.
+-- No executar a produccio.
 -- Si ja heu aplicat la migracio versionada, NO repetiu la instal·lacio manual.
 USE sif_dev;
 
@@ -33,9 +36,7 @@ CREATE TABLE IF NOT EXISTS sif_panel_notification (
     UNIQUE KEY uq_sif_panel_notification_event (EVENT_KEY),
     KEY idx_sif_panel_notification_feed (STATUS, SEVERITY, PUBLISHED_AT),
     KEY idx_sif_panel_notification_resource (RESOURCE_TYPE, RESOURCE_ID),
-    KEY idx_sif_panel_notification_correlation (CORRELATION_ID),
-    CONSTRAINT chk_sif_panel_notification_severity CHECK (SEVERITY IN ('INFO','LOW','MEDIUM','HIGH','CRITICAL')),
-    CONSTRAINT chk_sif_panel_notification_status CHECK (STATUS IN ('ACTIVE','RESOLVED','WITHDRAWN'))
+    KEY idx_sif_panel_notification_correlation (CORRELATION_ID)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Destinataris per canal i rol/usuari/tothom. Sense FK a INTRANET o WEB.
@@ -51,10 +52,7 @@ CREATE TABLE IF NOT EXISTS sif_panel_notification_target (
     UNIQUE KEY uq_sif_panel_target (UUID_NOTIFICATION, CHANNEL, TARGET_TYPE, TARGET_KEY),
     KEY idx_sif_panel_target_feed (CHANNEL, TARGET_TYPE, TARGET_KEY, UUID_NOTIFICATION),
     CONSTRAINT fk_sif_panel_target_notification
-        FOREIGN KEY (UUID_NOTIFICATION) REFERENCES sif_panel_notification(UUID_NOTIFICATION),
-    CONSTRAINT chk_sif_panel_target_channel CHECK (CHANNEL IN ('SIF_PANEL','INTRANET')),
-    CONSTRAINT chk_sif_panel_target_type CHECK (TARGET_TYPE IN ('USER','ROLE','ALL')),
-    CONSTRAINT chk_sif_panel_target_all CHECK (TARGET_TYPE <> 'ALL' OR TARGET_KEY = '*')
+        FOREIGN KEY (UUID_NOTIFICATION) REFERENCES sif_panel_notification(UUID_NOTIFICATION)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- L'estat de lectura d'una alerta compartida es privat de cada actor.
@@ -72,8 +70,7 @@ CREATE TABLE IF NOT EXISTS sif_panel_notification_user_state (
     UNIQUE KEY uq_sif_panel_user_state (UUID_NOTIFICATION, CHANNEL, ACTOR_SOURCE, ACTOR_ID),
     KEY idx_sif_panel_user_unread (CHANNEL, ACTOR_SOURCE, ACTOR_ID, READ_AT),
     CONSTRAINT fk_sif_panel_user_state_notification
-        FOREIGN KEY (UUID_NOTIFICATION) REFERENCES sif_panel_notification(UUID_NOTIFICATION),
-    CONSTRAINT chk_sif_panel_user_state_channel CHECK (CHANNEL IN ('SIF_PANEL','INTRANET'))
+        FOREIGN KEY (UUID_NOTIFICATION) REFERENCES sif_panel_notification(UUID_NOTIFICATION)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Preferencies de widgets i filtres. Validar schema JSON i permisos al servidor.
@@ -106,9 +103,7 @@ CREATE TABLE IF NOT EXISTS sif_dashboard_alert_rule (
     UPDATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     PRIMARY KEY (UUID_RULE),
     UNIQUE KEY uq_sif_dashboard_alert_rule_code (RULE_CODE),
-    KEY idx_sif_dashboard_alert_metric (ENABLED, METRIC_CODE),
-    CONSTRAINT chk_sif_dashboard_alert_operator CHECK (COMPARISON_OPERATOR IN ('>','>=','<','<=','=','!=')),
-    CONSTRAINT chk_sif_dashboard_alert_severity CHECK (SEVERITY IN ('INFO','LOW','MEDIUM','HIGH','CRITICAL'))
+    KEY idx_sif_dashboard_alert_metric (ENABLED, METRIC_CODE)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Comprovacio no destructiva del resultat.
