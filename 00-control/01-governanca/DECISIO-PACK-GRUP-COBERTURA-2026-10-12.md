@@ -114,3 +114,38 @@ no hi ha checkout local accessible del repositori privat en l'entorn
 d'aquesta sessió. Aquestes proves queden exigides abans de connectar
 el runtime PACK/GRUP, de qualificar fiscalment o de desplegar.
 No es presenta la comprovació estàtica com a PASS de proves funcionals.
+
+## Continuació: control de cobertura al runtime legacy de GRUP (12/10/2026)
+
+La branca `fix/group-legacy-fiscal-coverage-gate-20261012` afegeix
+`GroupLegacyFullInvoiceGuard` a la creació d'intent i als punts de
+commit del worker. **No és un nou criteri fiscal**, sinó una protecció
+de DEC-INT-PACK-GRUP-2026-10-12-01 contra el comportament incompatible
+de la factura completa al primer cobrament parcial.
+
+- Sense factura SIF prèvia per al grup: si el primer rebut és inferior
+  al contracte net, **no s'inicia la nova ordre Redsys** al camí legacy.
+  Un callback antic que ja existeixi es bloqueja abans de l'emissió;
+  correspon conciliació/manual REVIEW, sense tornar a cobrar ni
+  fabricar una factura de l'import complet.
+- Amb factura anterior: abans de permetre nous intents Redsys, es
+  bloqueja i compara `commercial_operation` amb la factura SIF, exigint
+  cobertura completa, estat `ISSUED`, import exacte i absència
+  d'una segona factura vinculada per línia. La mateixa comprovació es
+  repeteix dins la transacció de persistència del CHARGE i fons.
+- Preemesa completa compatible: pot rebre cobrament parcial sense
+  factura nova, respectant l'assignació existent.
+- Les assignacions mixtes, les primeres fraccions sense factura i les
+  factures de múltiples destinataris **segueixen NO IMPLEMENTADES** al
+  worker GRUP. Cal el connector complet #665, el nou builder proporcional,
+  ledger multi-factura i proves MySQL.
+- Tests del model anterior que assumien primera factura del 100% amb
+  només 80/200 EUR cobrats s'han substituït o reconduït cap a la ruta
+  legítima de factura emesa prèviament. La ruta antiga no és un contracte
+  a conservar quan contradiu DEC-FRAC.
+
+**Estat de prova:** regressions afegides a runner i als tests
+d'integració (intent, factura i worker). No s'han executat proves
+PHP/MySQL o E2E en aquesta sessió (checkout privat inaccesible en el
+runtime local; Actions no ha arribat a executar els passos).
+El pas a PRE/PROD continua **NO-GO**.
