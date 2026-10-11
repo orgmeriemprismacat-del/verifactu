@@ -8,10 +8,11 @@ use Prisma\Sif\Tests\Unit\SharedReceiptDistributionCoordinatorTest;
 use Prisma\Sif\Tests\Unit\EconomicPaymentDistributionPlannerTest;
 use Prisma\Sif\Tests\Unit\SharedInvoiceNetCoverageProjectorTest;
 use Prisma\Sif\Tests\Unit\SharedReceiptFundPersistenceServiceTest;
+use Prisma\Sif\Tests\Unit\GroupLegacyFullInvoiceGuardTest;
 
 $passed = 0;
 $failed = 0;
-foreach ([new EconomicPaymentDistributionPlannerTest(), new SharedReceiptDistributionCoordinatorTest(), new SharedInvoiceNetCoverageProjectorTest(), new SharedReceiptFundPersistenceServiceTest()] as $test) {
+foreach ([new EconomicPaymentDistributionPlannerTest(), new SharedReceiptDistributionCoordinatorTest(), new SharedInvoiceNetCoverageProjectorTest(), new SharedReceiptFundPersistenceServiceTest(), new GroupLegacyFullInvoiceGuardTest()] as $test) {
     foreach ((new ReflectionClass($test))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
         if (!str_starts_with($method->getName(), 'test')) {
             continue;
