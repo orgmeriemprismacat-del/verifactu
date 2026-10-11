@@ -78,3 +78,12 @@ Abans de considerar una taula agregada o una cache persistent, mesurar rendiment
 - Reconciliar el ledger i proves ja conegudes de migracions antigues abans de cap desplegament a `sif_pre` o `factures`. No modificar migracions antigues registrades.
 
 **Estats separats:** documentat i SQL versionat = sí; proves MySQL = no; aplicat a `sif_dev` = no; backend/dashboard complet = no; producció = no.
+
+
+## Incidència phpMyAdmin / CHECK (2026-10-11)
+
+El parser de phpMyAdmin ha mostrat errors d'**anàlisi estàtica** davant `CHECK (... IN (...))`. Aquest avís no és prova que MySQL hagi rebutjat el DDL. Executar `SELECT VERSION(), DATABASE()` per confirmar motor i destí.
+
+Per a instal·lació **manual i exclusivament DEV** disposem del SQL autònom sense `CHECK`, que manté PK, UNIQUE, índexs i FK. Els valors `SEVERITY`, `STATUS`, `CHANNEL`, `TARGET_TYPE`, `COMPARISON_OPERATOR` s'han de validar des de PHP amb llistes tancades. No es considera substitut de constraints de BD quan el motor els suporta.
+
+**Important:** la migració canònica `2026_10_11_000001_add_sif_panel_dashboard.sql` no es reescriu: el `MigrationRunner` exigeix hashes inalterables. Si el servidor no accepta `CHECK` realment, cal acordar estratègia de migració/compatibilitat, no modificar fitxers ja aplicats ni marcar-los falsament al ledger. Si s'executa el SQL manual, registrar/reconciliar l'estat al ledger abans de córrer el runner.
