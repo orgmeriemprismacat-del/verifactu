@@ -54,11 +54,10 @@ final class PaymentService
         $payload['idempotency_key'] = $idempotencyKey;
         $existing = $this->payments->findByIdempotencyKey($db, $idempotencyKey, true);
         if ($existing !== null) {
-            $this->assertSamePayload($payload, $existing);
-            return $this->finalizeResult(
+            return $this->reuseSameIdempotencyPayment(
                 $db,
                 $payload,
-                $this->existingResult($existing),
+                $existing,
                 $afterPersist
             );
         }
@@ -67,25 +66,34 @@ final class PaymentService
 
         $external = $this->payments->findByExternalReceipt($db, $payload, true);
         if ($external !== null) {
-            $this->assertSameEconomicReceipt($db, $payload, $external);
-            return $this->finalizeResult(
+            return $this->reuseVerifiedExternalReceipt(
                 $db,
                 $payload,
-                $this->existingResult($external, true),
+                $external,
                 $afterPersist
             );
         }
 
+        $savepoint = 'sif_payment_create_' . bin2hex(random_bytes(8));
+        $db->exec('SAVEPOINT ' . $savepoint);
+
         try {
             $created = $this->payments->createPayment($db, $payload);
-
-            return $this->finalizeResult($db, $payload, [
+            $result = $this->finalizeResult($db, $payload, [
                 'ok' => true,
                 'idempotency_reused' => false,
                 'uuid_payment' => $created['uuid_payment'],
             ], $afterPersist);
-        } catch (\PDOException $exception) {
-            if (!$this->isDuplicateKeyException($exception)) {
+            // A failed audit callback must not leave a created payment if an
+            // outer caller catches the failure and commits unrelated work.
+            $db->exec('RELEASE SAVEPOINT ' . $savepoint);
+            return $result;
+        } catch (\Throwable $exception) {
+            $this->rollbackCreateAttempt($db, $savepoint);
+
+            if (!$exception instanceof \PDOException
+                || !$this->isDuplicateKeyException($exception)
+            ) {
                 throw $exception;
             }
 
@@ -95,28 +103,32 @@ final class PaymentService
                 true
             );
             if ($existing !== null) {
-                $this->assertSamePayload($payload, $existing);
-                return $this->finalizeResult(
+                return $this->reuseSameIdempotencyPayment(
                     $db,
                     $payload,
-                    $this->existingResult($existing),
+                    $existing,
                     $afterPersist
                 );
             }
 
-            $external = $this->payments->findByExternalReceipt($db, $payload, true);
+            $external = $this->payments->findByExternalReceipt(
+                $db,
+                $payload,
+                true
+            );
             if ($external !== null) {
-                $this->assertSameEconomicReceipt($db, $payload, $external);
-                return $this->finalizeResult(
+                return $this->reuseVerifiedExternalReceipt(
                     $db,
                     $payload,
-                    $this->existingResult($external, true),
+                    $external,
                     $afterPersist
                 );
             }
 
             throw $exception;
         }
+
+
     }
 
     private function createOrReusePayment(
@@ -128,11 +140,10 @@ final class PaymentService
             function (\PDO $db) use ($payload, $idempotencyKey, $afterPersist): array {
                 $existing = $this->payments->findByIdempotencyKey($db, $idempotencyKey, true);
                 if ($existing !== null) {
-                    $this->assertSamePayload($payload, $existing);
-                    return $this->finalizeResult(
+                    return $this->reuseSameIdempotencyPayment(
                         $db,
                         $payload,
-                        $this->existingResult($existing),
+                        $existing,
                         $afterPersist
                     );
                 }
@@ -141,11 +152,10 @@ final class PaymentService
 
                 $external = $this->payments->findByExternalReceipt($db, $validatedPayload, true);
                 if ($external !== null) {
-                    $this->assertSameEconomicReceipt($db, $validatedPayload, $external);
-                    return $this->finalizeResult(
+                    return $this->reuseVerifiedExternalReceipt(
                         $db,
                         $validatedPayload,
-                        $this->existingResult($external, true),
+                        $external,
                         $afterPersist
                     );
                 }
@@ -176,11 +186,10 @@ final class PaymentService
                 );
 
                 if ($existing !== null) {
-                    $this->assertSamePayload($payload, $existing);
-                    return $this->finalizeResult(
+                    return $this->reuseSameIdempotencyPayment(
                         $db,
                         $payload,
-                        $this->existingResult($existing),
+                        $existing,
                         $afterPersist
                     );
                 }
@@ -188,11 +197,10 @@ final class PaymentService
                 $validatedPayload = $this->validator->validate($payload);
                 $external = $this->payments->findByExternalReceipt($db, $validatedPayload, true);
                 if ($external !== null) {
-                    $this->assertSameEconomicReceipt($db, $validatedPayload, $external);
-                    return $this->finalizeResult(
+                    return $this->reuseVerifiedExternalReceipt(
                         $db,
                         $validatedPayload,
-                        $this->existingResult($external, true),
+                        $external,
                         $afterPersist
                     );
                 }
@@ -200,6 +208,97 @@ final class PaymentService
                 throw $original;
             }
         );
+    }
+
+    /**
+     * Guard post-persist callbacks for an already-registered idempotency key.
+     * A caller may catch a callback exception and commit unrelated work;
+     * it must not preserve partial writes made by the callback.
+     */
+    private function reuseSameIdempotencyPayment(
+        \PDO $db,
+        array $payload,
+        array $existing,
+        ?callable $afterPersist
+    ): array {
+        $savepoint = 'sif_idempotent_reuse_' . bin2hex(random_bytes(8));
+        $db->exec('SAVEPOINT ' . $savepoint);
+        try {
+            $this->assertSamePayload($payload, $existing);
+            $result = $this->finalizeResult(
+                $db,
+                $payload,
+                $this->existingResult($existing),
+                $afterPersist
+            );
+            $db->exec('RELEASE SAVEPOINT ' . $savepoint);
+            return $result;
+        } catch (\Throwable $exception) {
+            try {
+                $db->exec('ROLLBACK TO SAVEPOINT ' . $savepoint);
+                $db->exec('RELEASE SAVEPOINT ' . $savepoint);
+            } catch (\Throwable $rollbackException) {
+                throw new \RuntimeException(
+                    'Could not rollback idempotent payment reuse',
+                    0,
+                    $rollbackException
+                );
+            }
+            throw $exception;
+        }
+    }
+
+    /**
+     * The external receipt match, new aliases and the audit hook must be one
+     * savepoint-atomic step when used inside an existing transaction.
+     */
+    private function reuseVerifiedExternalReceipt(
+        \PDO $db,
+        array $payload,
+        array $existing,
+        ?callable $afterPersist
+    ): array {
+        $savepoint = 'sif_external_reuse_' . bin2hex(random_bytes(8));
+        $db->exec('SAVEPOINT ' . $savepoint);
+        try {
+            $this->assertSameEconomicReceipt($db, $payload, $existing);
+            $result = $this->finalizeResult(
+                $db,
+                $payload,
+                $this->existingResult($existing, true),
+                $afterPersist
+            );
+            $db->exec('RELEASE SAVEPOINT ' . $savepoint);
+            return $result;
+        } catch (\Throwable $exception) {
+            try {
+                $db->exec('ROLLBACK TO SAVEPOINT ' . $savepoint);
+                $db->exec('RELEASE SAVEPOINT ' . $savepoint);
+            } catch (\Throwable $rollbackException) {
+                throw new \RuntimeException(
+                    'Could not rollback external receipt reuse',
+                    0,
+                    $rollbackException
+                );
+            }
+            throw $exception;
+        }
+    }
+
+    private function rollbackCreateAttempt(
+        \PDO $db,
+        string $savepoint
+    ): void {
+        try {
+            $db->exec('ROLLBACK TO SAVEPOINT ' . $savepoint);
+            $db->exec('RELEASE SAVEPOINT ' . $savepoint);
+        } catch (\Throwable $rollbackException) {
+            throw new \RuntimeException(
+                'Could not rollback partial payment create attempt',
+                0,
+                $rollbackException
+            );
+        }
     }
 
     private function finalizeResult(
@@ -264,6 +363,9 @@ final class PaymentService
             $expected[] = [
                 'uuid_factura' => trim((string) ($allocation['uuid_factura'] ?? '')),
                 'amount_cents' => $this->toCents((string) ($allocation['amount'] ?? '0')),
+                'allocation_type' => strtoupper(
+                    trim((string) ($allocation['allocation_type'] ?? ''))
+                ),
             ];
         }
 
@@ -272,19 +374,39 @@ final class PaymentService
             $actual[] = [
                 'uuid_factura' => trim((string) ($allocation['UUID_FACTURA'] ?? '')),
                 'amount_cents' => $this->toCents((string) ($allocation['IMPORT_ASSIGNAT'] ?? '0')),
+                'allocation_type' => strtoupper(
+                    trim((string) ($allocation['TIPUS_ASSIGNACIO'] ?? ''))
+                ),
             ];
         }
 
-        usort($expected, static fn (array $a, array $b): int => ($a['uuid_factura'] <=> $b['uuid_factura'])
-            ?: ($a['amount_cents'] <=> $b['amount_cents']));
-        usort($actual, static fn (array $a, array $b): int => ($a['uuid_factura'] <=> $b['uuid_factura'])
-            ?: ($a['amount_cents'] <=> $b['amount_cents']));
+        usort(
+            $expected,
+            static fn (array $a, array $b): int =>
+                ($a['uuid_factura'] <=> $b['uuid_factura'])
+                ?: ($a['amount_cents'] <=> $b['amount_cents'])
+                ?: ($a['allocation_type'] <=> $b['allocation_type'])
+        );
+        usort(
+            $actual,
+            static fn (array $a, array $b): int =>
+                ($a['uuid_factura'] <=> $b['uuid_factura'])
+                ?: ($a['amount_cents'] <=> $b['amount_cents'])
+                ?: ($a['allocation_type'] <=> $b['allocation_type'])
+        );
 
         if ($expected !== $actual) {
             throw \Prisma\Sif\Exception\SifException::conflict(
-                'External receipt already exists with different invoice allocations'
+                'External receipt already exists with different invoice allocation semantics'
             );
         }
+
+        // Persist aliases only after the original economic movement is verified.
+        $this->payments->claimVerifiedExternalReceipts(
+            $db,
+            $payload,
+            (string) ($existing['UUID_PAYMENT'] ?? '')
+        );
     }
 
     private function toCents(string $amount): int
