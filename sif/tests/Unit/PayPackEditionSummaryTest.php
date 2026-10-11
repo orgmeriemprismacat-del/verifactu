@@ -55,6 +55,10 @@ final class PayPackEditionSummaryTest
         $body = (string) file_get_contents($root . '/sif/checkout-legacy/PagamentGrupAutomatic.php');
         Assert::same(true, str_contains($body, 'new PayPackEditionSummary('));
         Assert::same(true, str_contains($body, 'c.NOM_CURS, a.URL'));
+        Assert::same(true, str_contains($body, "INNER JOIN amigable AS a ON a.ID = i.ID_AMIGABLE"));
+        Assert::same(true, str_contains($body, 'PACK_COURSE_METADATA_AMBIGUOUS'));
+        Assert::same(true, str_contains($body, '$stmtInfoCurs->store_result();'));
+        Assert::same(true, str_contains($body, '$stmtInfoCurs->free_result();'));
         Assert::same(false, str_contains($body, "require_once 'EdicioPack.php'"));
         Assert::same(false, str_contains($body, '->setInfo()'));
         Assert::same(false, is_file($root . '/web/checkout-support/EdicioPack.php'));
