@@ -19,6 +19,17 @@ final class ManualRefundPayloadBuilder
         $reference = $this->optionalString($input, ['reference', 'referencia', 'referencia_bancaria']);
         $bank = $this->optionalString($input, ['bank', 'banc']);
 
+        // REFUND allocation semantics are owned by this builder, not by a
+        // caller-controlled generic payment classification.
+        if (array_key_exists('allocation_type', $input)) {
+            $requestedAllocationType = $input['allocation_type'];
+            if (!is_string($requestedAllocationType)
+                || strtoupper(trim($requestedAllocationType)) !== 'INVOICE_REFUND'
+            ) {
+                throw SifException::validation('Manual refund requires INVOICE_REFUND allocation type');
+            }
+        }
+
         $explicitIdempotencyKey = $this->optionalString($input, ['idempotency_key']);
         $payload = [
             'idempotency_key' => $explicitIdempotencyKey !== null
@@ -32,7 +43,7 @@ final class ManualRefundPayloadBuilder
             'allocations' => [[
                 'uuid_factura' => $uuidFactura,
                 'amount' => $amount,
-                'allocation_type' => $this->optionalString($input, ['allocation_type'], 'INVOICE_REFUND'),
+                'allocation_type' => 'INVOICE_REFUND',
             ]],
         ];
 
@@ -46,11 +57,24 @@ final class ManualRefundPayloadBuilder
             $input,
             ['source_enrollment_id', 'id_insc_origin', 'id_insc_origen']
         );
-        if ($sourceEnrollmentId !== null && $sourceEnrollmentId !== '') {
-            if (!is_numeric($sourceEnrollmentId) || (int) $sourceEnrollmentId <= 0) {
-                throw SifException::validation('Invalid source enrollment ID for refund');
+        $explicitEnrollmentSource = array_key_exists('source_enrollment_id', $input)
+            || array_key_exists('id_insc_origin', $input)
+            || array_key_exists('id_insc_origen', $input);
+        if ($explicitEnrollmentSource) {
+            if (!is_int($sourceEnrollmentId) && !is_string($sourceEnrollmentId)) {
+                throw SifException::validation('Refund source enrollment ID must be an integer');
             }
-            $payload['source_enrollment_id'] = (int) $sourceEnrollmentId;
+            $literal = (string) $sourceEnrollmentId;
+            if (preg_match('/^[1-9][0-9]{0,17}$/D', $literal) !== 1) {
+                throw SifException::validation('Refund source enrollment ID must be an exact positive integer');
+            }
+            $sourceId = filter_var($literal, FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 1],
+            ]);
+            if ($sourceId === false) {
+                throw SifException::validation('Refund source enrollment ID is outside integer range');
+            }
+            $payload['source_enrollment_id'] = $sourceId;
         }
 
         foreach ([
@@ -63,7 +87,7 @@ final class ManualRefundPayloadBuilder
             }
         }
 
-        if (mb_strlen((string) $payload['idempotency_key'], 'UTF-8') > 160) {
+        if (mb_strlen((string) $payload['idempotency_key'], 'UTF-8') > 120) {
             throw SifException::validation('Refund idempotency key is too long');
         }
 
@@ -110,16 +134,22 @@ final class ManualRefundPayloadBuilder
 
     private function amount(mixed $value): string
     {
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid refund amount');
+        // The refund amount is persisted, allocated and consumed from a fund
+        // lot. Never silently round a third decimal or accept float/scientific
+        // JSON amounts. Use the precise DECIMAL(12,2) wire contract.
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation('Refund amount must be an exact decimal string or integer');
         }
-
-        $amount = (float) $value;
-        if ($amount <= 0.0) {
-            throw SifException::validation('Invalid refund amount');
+        $literal = trim((string) $value);
+        if (preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $literal) !== 1) {
+            throw SifException::validation('Refund amount exceeds exact DECIMAL(12,2) precision');
         }
-
-        return number_format($amount, 2, '.', '');
+        [$whole, $fraction] = array_pad(explode('.', $literal, 2), 2, '');
+        $amount = $whole . '.' . str_pad($fraction, 2, '0');
+        if ($amount === '0.00') {
+            throw SifException::validation('Refund amount must be positive');
+        }
+        return $amount;
     }
 
     private function requiredString(array $data, array $keys, string $label): string
