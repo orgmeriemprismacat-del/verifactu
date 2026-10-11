@@ -6,6 +6,7 @@ on:
       - "web/**"
       - "sif/public/**"
       - "sif/config/pay-web-routes.php"
+      - "sif/scripts/**"
       - "sif/src/Http/PayWebRouter.php"
       - "sif/src/Service/RedsysGroupInvoiceService.php"
       - "sif/tests/**"
@@ -41,6 +42,24 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - run: php -l sif/scripts/stage-pay-checkout.php
+      - run: php -l sif/scripts/preflight-pay-domain.php
+      - run: php sif/scripts/stage-pay-checkout.php --check
+      - run: node web/tests/pay_domain_source_contract_test.cjs
+      - name: Confirmar paquet privat parcial i preflight NO-GO sense secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$(mktemp -d)"
+          php sif/scripts/stage-pay-checkout.php --output="$root/pay-checkout"
+          test -f "$root/pay-checkout/.pay-stage-manifest.json"
+          php -r '$m=json_decode(file_get_contents($argv[1]),true); if (count($m["files"]??[])!==127 || ($m["deploy_ready"]??null)!==false) exit(1);' "$root/pay-checkout/.pay-stage-manifest.json"
+          set +e
+          SIF_PAY_WEB_ROOT="$root/pay-checkout" php sif/scripts/preflight-pay-domain.php > "$root/preflight.json"
+          status=$?
+          set -e
+          test "$status" -eq 1
+          node -e 'const x=require(process.argv[1]); if(x.ok!==false || x.checks.legacy_db_config_private!==false || x.production_authorized!==false) process.exit(1);' "$root/preflight.json"
       - run: php sif/tests/run-pay-domain-tests.php --mysql
       - run: node web/tests/pay_domain_frontend_test.cjs
       - run: node web/tests/pay_domain_http_test.cjs
