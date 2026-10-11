@@ -20,7 +20,7 @@ USOC pot compartir una `ID_INSC` entre **dues factures i dos pagadors**. Un sald
 * Cas inicial 75€ alumne / 25€ factura entitat amb 10€ cobrats: s'esperen 2 `EXTERNAL_ALLOCATION`, 2 `REFUND_EXIT` i dues arestes `CONSUMES` on factura origen=destí, sense duplicats en reintent.
 * A→B després d'usar 10€ dels 75€ de l'alumne: el preflight ha de denegar el refund íntegre d'alumne **abans de generar cap R**; el `CHARGE` continua existint, però el lot disponible ja és menor.
 * Si el refund del segon pagador té una referència massa llarga, error 422 abans de cap rectificativa o devolució.
-* Si la segona factura té un snapshot fiscal incoherent després que s'hagi finalitzat l'operació de l'alumne, el procés ha de quedar `REVIEW_REQUIRED`, amb constància de la rectificativa i el refund de l'alumne, no `COMPLETED` ni reexecució cega.
+* Si la segona factura té un snapshot fiscal incoherent, **les dues previews UC-005 es comproven abans de la primera R**: cap pagador no pot rebre una nova rectificativa ni un refund. Si la font canvia després del preflight, el confirm torna a validar el fingerprint i un error posterior requeriria recuperació per checkpoints.
 
 ## Limitacions explícites
 
@@ -52,7 +52,7 @@ S'ha identificat un cas no cobert per la versió inicial de #557: mort del proc�
 - `checkpointPayer` persisteix `STARTED`, `FISCAL_REQUESTED`, `FISCAL_COMMITTED`, `ECONOMIC_REQUESTED`, `ECONOMIC_COMMITTED`, `COMPLETED` per cada pagador. El checkpoint s'escriu **abans i després** de les crides amb commit propi. Un tall entre commit i checkpoint pot deixar un estat conservador `*_REQUESTED`; mai implica que l'efecte no existeixi.
 - Dues peticions diferents de baixa sobre el mateix `ID_INSC+IDPAG` queden bloquejades mitjançant `SELECT ... FOR UPDATE` de `usoc_financing_case` (clau única existent), abans de crear la segona fila d'execució. Una petició anterior abandonada/rebutjada que ha creat fila pot requerir revisió, no reemissió amb un altre ID.
 - En fallades recuperables, `REVIEW_REQUIRED` reté `payer_progress` parcial amb els UUID dels passos confirmats internament; cap compensació fiscal automàtica. Una operació `COMPLETED` segueix reutilitzant el resultat per al mateix identificador i payload.
-- `UsocCancellationRecoveryInspector` i `sif/scripts/inspect-usoc-cancellation-recovery.php` són **només de lectura**. Amb `php sif/scripts/inspect-usoc-cancellation-recovery.php --request-id=ID`, el diagnòstic contrasta les claus idempotents dels registres R i REFUND i el REFUND_EXIT, l'enllaç d'inscripció i factura i el total de provenance `CONSUMES` de fonts `EXTERNAL_ALLOCATION` de la mateixa factura. `bank_settlement_verified=false` **sempre**: aquest informe no consulta un banc ni acredita transferència real. Codi de sortida 2 si exigeix conciliació manual, 0 si no hi ha discrepàncies internes; ni 0 ni 2 equivalen a GO fiscal/bancari. CLI prohibit en configuració `production`.
+- `UsocCancellationRecoveryInspector` i `sif/scripts/inspect-usoc-cancellation-recovery.php` són **només de lectura**. Amb `php sif/scripts/inspect-usoc-cancellation-recovery.php --request-id=ID`, el diagnòstic contrasta les claus idempotents dels registres R i REFUND i el REFUND_EXIT, l'enllaç d'inscripció i factura i el total de provenance `CONSUMES` de fonts `EXTERNAL_ALLOCATION` de la mateixa factura. `bank_settlement_verified=false` **sempre**: aquest informe no consulta un banc ni acredita transferència real. Codi de sortida 2 si hi ha evidència pendent o discrepàncies, inclosa **qualsevol devolució encara sense prova bancària independent**; 0 només quan no hi ha discrepàncies ni seguiments pendents. Cap codi equival a autorització GO. CLI restringit a entorns local/development/test i bases `sif_dev*` o `sif_test*`.
 
 ### Flux de recuperació manual esperat
 
@@ -64,7 +64,7 @@ S'ha identificat un cas no cobert per la versió inicial de #557: mort del proc�
 
 ### Gates que continuen bloquejant el GO
 
-- **UC-074/UC-005:** La UC-013 ja exigeix una decisió UC-074 específica per factura, validada via `FiscalCorrectionDecisionResolver` (origen immutable, mode, fingerprint, R1/R3/R4 i política), i passa el tipus R resolt al builder; **no usa el R1 per defecte en aquesta ruta**. Encara manca demostrar el flux real que emet i aprova decisions UC-074 per a cada pagador USOC i el tancament complet d'UC-005 (preview/confirm, E2E AEAT i política de classificació per causa). El fallback genèric de `ManualRectificationPayloadBuilder` no ha estat eliminat i s'ha d'auditar transversalment.
+- **UC-074/UC-005:** La UC-013 ja exigeix una decisió UC-074 específica per factura, validada via `FiscalCorrectionDecisionResolver` (origen immutable, mode, fingerprint, R1/R3/R4 i política), i passa el tipus R resolt al builder; **no usa el R1 per defecte en aquesta ruta**. S'ha incorporat el servei i l'API signada que registra aprovacions UC-074 humanes, i la UC-013 reutilitza el comandament UC-005 preview/confirm. Encara falten les proves E2E MySQL/AEAT, la configuració i el proxy/UX real de la intranet i la política fiscal justificada per causa. El fallback genèric de `ManualRectificationPayloadBuilder` no ha estat eliminat i s'ha d'auditar transversalment.
 - Recuperació crash, dues peticions paral·leles amb diferent ID, fases durables i inspector: proves d'integració afegides però no executades en `sif_test`; no afirmar PASS.
 - Les 3 execucions Actions inspeccionades del primer HEAD #557 figuren com fallides; la descàrrega de logs ha retornat 404 BlobNotFound i els passos no estan disponibles. El SHA final és diferent: tornar-ne a comprovar els checks abans de fusionar.
 
@@ -88,7 +88,7 @@ Cada pagador requereix el **seu propi UUID** d'esdeveniment. `NO_FISCAL_EFFECT` 
 
 El servei `UsocCancellationFiscalApprovalService` reutilitza `FiscalCorrectionDecisionResolver` i valida: `RESOURCE_TYPE=FACTURA`, `RESOURCE_ID=UUID_FACTURA`, `ACTION=FISCAL_CORRECTION_CLASSIFIED`, `RESULT=SUCCEEDED`, decisió `RECTIFICATION` de `source_uc=UC-74`, `policy_version`, `reason_code`, `invoice_type=R1/R3/R4`, mode I/S i petjada canònica exacta del payload previst. Com que la baixa USOC només admet **DIFERENCIES** avui, una classificació S no autoritza cap R. El tipus R del caller s'ignora: s'escriu al payload `type` **únicament** el tipus classificat. S'emmagatzemen UUID d'aprovació, política i tipus al `payer_progress`, el resultat de l'orquestració i l'eventual `after_snapshot` operacional.
 
-**No assignar R1 o R4 per la paraula baixa.** Cal avaluar causa fiscal independentment de la devolució i documentar-la amb el classificador UC-074. A les fixtures, R4 per alumne i R1 per entitat són valors deliberadament diferents per comprovar la transmissió del tipus aprovat; **no determinen la política fiscal real**. Com que `ManualRectificationService` és una via interna diferent de `RectificationCommandService`, continuen pendents la integració completa amb el confirm amb fingerprint fiscal del comandament UC-005 i les proves AEAT test.
+**No assignar R1 o R4 per la paraula baixa.** Cal avaluar causa fiscal independentment de la devolució i documentar-la amb el classificador UC-074. A les fixtures, R4 per alumne i R1 per entitat són valors deliberadament diferents per comprovar la transmissió del tipus aprovat; **no determinen la política fiscal real**. La UC-013 usa ja `RectificationCommandService::preview/confirm` amb el fingerprint aprovat; el generador manual genèric manté el fallback R1 fora d'aquest circuit, que exigeix auditoria transversal, i falten proves AEAT test.
 
 ### Proves noves escrites
 
@@ -133,7 +133,7 @@ Els exemples següents són hipòtesis de prova del flux, **no una assignació a
 | No es pot acreditar el titular d'un crèdit rebut d'un tercer | Variable | Variable | No deduir tipus fiscal a partir d'aquell saldo | No admetre refund directe amb lots d'una altra factura: revisió de propietat i autorització |
 | Baixa amb rectificació per substitució `S` | Variable | Variable | **NO SUPORTADA** per la petició USOC actual: l'import existent és un delta signat I, no total fiscal final S | La devolució segueix sent un fet diferent de la rectificació |
 
-**Gates restants:** completar la creació de les decisions reals UC-074 des de la intranet, demostrar que les autoritzacions estan vinculades a les dues factures, cobrir el comandament UC-005 i la política de tipus, executar els tests de MySQL i AEAT test i verificar pagaments bancaris de forma independent. La consulta read-only de l'API utilitza el mateix `usoc.manage` role, està signada i no és pública.
+**Gates restants:** fer disponible l'aprovació UC-074 al front autenticat de la intranet i acreditar els permisos/CSRF, executar els tests MySQL i AEAT, aprovar la política fiscal per causa i verificar pagaments bancaris de forma independent. La consulta read-only de l'API utilitza el mateix `usoc.manage` role, està signada i no és pública.
 
 ## 13. UC-074 aprovació humana i confirmació UC-005 reals (11/10)
 
@@ -185,4 +185,28 @@ En executar la baixa, UC-013 valida les dues aprovacions **abans** d'emetre la p
 
 S'han afegit `FiscalCorrectionApprovalServiceTest` (aprovar, recuperar mateixa petició funcional amb un transport signat nou, impedir reutilització de dades diferents, requerir justificació i permís, invalidar la font fiscal) al runner `sif/tests/run-uc005-tests.php`. La fixture E2E `UsocCancellationExecutionServiceTest` genera les **aprovacions reals** UC-074 abans de les dues R i comprova que els dos `RECTIFICATION_CONFIRM`, dos `RECTIFICATION_PREVIEW` i sis tasques documentals són creats a l'execució USOC.
 
-**NO-GO explícit**: falta completar l'aplicació visual de l'aprovació fiscal a la intranet, perquè els proxys/cutover UC-001/UC-005 no estan tots acreditats a la ubicació canònica; no inventar cap formulari ni endpoint insegur. La generació de la proposta exacta del payload UC-074 des de la UI continua pendent; de moment el client signat necessita les dades construïdes pel flux autoritzat. Les proves no s'han executat a MySQL 8 ni AEAT TEST, els workflows no han ofert resultats verificables i no hi ha conciliació externa de devolucions bancàries. No s'ha habilitat cap feature flag ni s'ha desplegat res a `sif_dev`, `sif_test`, `sif_pre` o `factures`.
+**NO-GO explícit**: falta completar l'aplicació visual de l'aprovació fiscal a la intranet, perquè els proxys/cutover UC-001/UC-005 no estan tots acreditats a la ubicació canònica; no inventar cap formulari ni endpoint insegur. L'API USOC incorpora ara `cancellation_fiscal_proposal` (només lectura) que genera la correcció canònica dels dos pagadors abans de l'aprovació, però la seva representació a la UI segura continua pendent. Les proves no s'han executat a MySQL 8 ni AEAT TEST, els workflows no han ofert resultats verificables i no hi ha conciliació externa de devolucions bancàries. No s'ha habilitat cap feature flag ni s'ha desplegat res a `sif_dev`, `sif_test`, `sif_pre` o `factures`.
+
+
+## 14. Segona auditoria de consistència: saga USOC, concurrency i font bancària (11/10)
+
+### Nova seqüència: totes dues previews abans de la primera R
+
+`validar actor i idempotència → preparar la proposta fiscal read-only UC-013 per a l'aprovador → registrar dues decisions humanes UC-074 amb causes i fingerprints independents → verificar les dues decisions i els seus snapshots fiscals → obtenir i verificar les dues previews UC-005 → preflight dels lots i del payload refund → reservar REQUESTED/claim → confirmar les R amb fingerprint (primer alumne, després entitat) → registrar REFUND+REFUND_EXIT de cada pagador per la pròpia factura → persistir els events i checkpoints → COMPLETED intern amb seguiment bancari pendent`.
+
+Si falla la previsualització de la factura de l'entitat, **no** s'ha emès la de l'alumne: la prova `testInvalidEntityFiscalPreviewBlocksBothRectificationsAndRefunds` comprova que no hi ha R, refunds ni reserva `REQUESTED`. Una invalidació entre preview i confirm continua sent possible en concurrència, però provoca error i checkpoint de recuperació, mai replay fiscal cec.
+
+### Approvacions concurrents UC-074
+
+`sif_audit_event.REQUEST_ID` és una columna indexada lògicament però **no única** al model base. El nou writer UC-074 fa servir `GET_LOCK('sif:uc074:<SHA-prefix>',5)` a MySQL, manté el lock fins al commit i l'allibera en `finally`; no admet la mateixa clau funcional per altra factura, actor o fingerprint diferent. Això evita una doble aprovació concurrent entre factures amb la mateixa clau en aquest writer; resta pendent test MySQL amb dues connexions simultànies i revisar qualsevol altre writer que insereixi `FISCAL_CORRECTION_CLASSIFIED` directament.
+
+### Banc i prova econòmica real
+
+`payment_transaction(REFUND).ESTAT=CONFIRMED` és un registre intern del SIF; no prova que el banc o TPV hagi liquidat la devolució. Quan qualsevol pagador té `economic_action=REFUND`, el resultat UC-013 inclou `requires_bank_reconciliation=true`, `bank_settlement_verified=false` i `requires_follow_up=true`. Els `operational_event` es marquen `COMPLETED_WITH_PENDING` i la inspecció read-only torna `requires_manual_reconciliation=true`, encara que no existeixi cap discrepància fiscal/ledger. Les conciliacions es mantindran pendents fins a tenir una font externa acreditada i un flux d'aprovació auditat. La inspecció verifica també `REVERSAL` dels lots i refund, titularitat `ID_INSC_DESTI`, moneda EUR i import de provenance `CONSUMES`.
+
+### Superfícies i evidències
+
+- `POST /api/usoc/manage.php`, `action=cancellation_fiscal_proposal`: retorna payload fiscal per estudiant/entitat **sense efectuar cap alta R, REFUND, reserva d'execució ni decisió UC-074**. Manté signatura HMAC i rol USOC.manage. `action=cancellation_recovery_inspection`: consulta read-only del ledger i fiscal, amb comprovació de propietat de l'actor.
+- `POST /api/factures/rectify.php`, `action=approve_classification`: rol fiscal UC-074, `approval_request_id` estable, causa legal i fets verificats. `action=preview/confirm`: rol UC-005 amb feature gate separat. **Cap acció no és pública ni desplegada**.
+- Control estructural textual fet contra els fitxers del HEAD (no execució de PHP): 20 de 20 invariants esperats presents. Aquesta dada **no** és PHP lint, prova de MySQL ni validació funcional.
+- Queden pendents PHP lint del checkout complet, MySQL 8 real, tests de concurrència, AEAT test/validacions fiscals, panell intranet amb autenticació/CSRF i proves bancàries independents. GitHub Actions continua informant errors sense logs disponibles (404 BlobNotFound) en els jobs consultats. **NO-GO / no fusionar**.
