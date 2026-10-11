@@ -25,6 +25,7 @@ El SIF concentra o ha de concentrar:
 
 - `src/`: domini, serveis, repositoris, contractes, HTTP, AEAT i infraestructura.
 - `public/`: endpoints HTTP i panell/recursos exposables.
+- [`checkout-legacy/`](checkout-legacy/README.md): overlay privat temporal dels controllers de confirmació, checkout, AJAX i callbacks legacy de PAY; **mai un DocumentRoot ni una implementació fiscal nova**.
 - `database/`: migracions, permisos i seeds.
 - `scripts/`: preflight, previews, processos, workers, reconciliacions i eines operatives.
 - `tests/`: proves unitàries, integració i suport de test.
