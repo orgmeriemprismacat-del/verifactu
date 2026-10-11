@@ -19,6 +19,29 @@ final class UsocCancellationFiscalApprovalService
         );
     }
 
+    public function correctionForPayer(
+        string $requestId,
+        string $actorId,
+        string $role,
+        array $decision
+    ): array {
+        if (!in_array($role, ['student', 'entity'], true)
+            || ($decision['fiscal_action'] ?? '') !== 'RECTIFY'
+        ) {
+            throw SifException::validation('USOC fiscal correction must identify a rectifying payer');
+        }
+        return [
+            'amount' => $decision['rectification_amount'],
+            'reason' => $decision['rectification_reason'],
+            'mode' => $decision['rectification_mode'],
+            'concept' => 'Baixa USOC · ' . $role,
+            'detail' => $decision['fiscal_reason'],
+            'created_by' => $actorId,
+            'reference' => 'USOC|CANCEL|' . substr(hash('sha256', $requestId), 0, 32)
+                . '|ROLE:' . strtoupper($role) . '|RECT',
+        ];
+    }
+
     public function approve(
         \PDO $db,
         string $requestId,
@@ -50,16 +73,7 @@ final class UsocCancellationFiscalApprovalService
             }
             $seen[$eventUuid] = true;
 
-            $input = [
-                'amount' => $decision['rectification_amount'],
-                'reason' => $decision['rectification_reason'],
-                'mode' => $decision['rectification_mode'],
-                'concept' => 'Baixa USOC · ' . $role,
-                'detail' => $decision['fiscal_reason'],
-                'created_by' => $actorId,
-                'reference' => 'USOC|CANCEL|' . substr(hash('sha256', $requestId), 0, 32)
-                    . '|ROLE:' . strtoupper($role) . '|RECT',
-            ];
+            $input = $this->correctionForPayer($requestId, $actorId, $role, $decision);
             $classification = $this->resolver->resolve($db, $eventUuid, $invoiceUuid, $input);
             if (preg_match(
                 '/^[a-f0-9]{64}$/D',
