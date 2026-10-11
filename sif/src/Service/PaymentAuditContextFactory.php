@@ -2,6 +2,8 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Exception\SifException;
+
 final class PaymentAuditContextFactory
 {
     public function build(
@@ -14,14 +16,14 @@ final class PaymentAuditContextFactory
     ): array {
         $requestRaw = $actor['request_id'] ?? ($_SERVER['HTTP_X_SIF_REQUEST_ID'] ?? null);
         if (!is_string($requestRaw) || trim($requestRaw) === '' || mb_strlen(trim($requestRaw), 'UTF-8') > 120) {
-            throw new \RuntimeException('Payment audit requires a valid request_id');
+            throw SifException::validation('Payment audit requires a valid request_id');
         }
         $requestId = trim($requestRaw);
 
         $correlationRaw = $payload['correlation_id'] ?? $requestId;
         if (!is_string($correlationRaw) || trim($correlationRaw) === ''
             || mb_strlen(trim($correlationRaw), 'UTF-8') > 120) {
-            throw new \RuntimeException('Payment audit requires a valid correlation_id');
+            throw SifException::validation('Payment audit requires a valid correlation_id');
         }
         $correlationId = trim($correlationRaw);
 
@@ -64,7 +66,7 @@ final class PaymentAuditContextFactory
         }
         if (!is_string($data[$key]) || trim($data[$key]) === ''
             || mb_strlen(trim($data[$key]), 'UTF-8') > $limit) {
-            throw new \RuntimeException('Invalid payment audit field: ' . $key);
+            throw SifException::validation('Invalid payment audit field: ' . $key);
         }
         return trim($data[$key]);
     }
