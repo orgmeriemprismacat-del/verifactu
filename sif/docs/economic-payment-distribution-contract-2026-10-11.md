@@ -1,41 +1,63 @@
-# UC-002 / UC-015 / UC-016 / UC-023 — fraccions, packs, grups i factures manuals
+# UC-002 / UC-015 / UC-016 / UC-023 — registre econòmic i facturació per cobrament confirmat
 
-**Estat: contracte i proves pures introduïts; NO GO per activació E2E.**
+**Decisió transversal vigent: 2026-10-11. Estat: NO-GO E2E.**
 
-## Registre econòmic únic
+La decisió fiscal acordada preval sobre qualsevol especificació anterior que obligui a facturar el preu complet d'un curs/pack/grup per defecte, o que bloquegi diverses factures per una mateixa inscripció. Vegeu PR #622 (política UC-023) i PR #627 (atribució econòmica). Quan una norma requereix facturar abans de cobrar, s'ha d'emetre legalment la factura prèvia i atribuir els cobraments a aquesta.
 
-1. Cada fet real confirmat de Redsys/transferència/manual crea **un únic** \`payment_transaction\` (un \`UUID_PAYMENT\`, una referència externa i una clau idempotent amb hash del payload). Les diferents ordres Redsys són moviments separats; no són factures noves.
-2. \`payment_allocation\` reparteix aquell cobrament entre una o més **factures ja existents**, sense superar el saldo pendent de cadascuna. La factura es documenta pel **total contractual**, no per cada fracció.
-3. Per cada inscripció vinculada a una línia fiscal concreta, \`enrollment_fund_movement\` conserva l'atribució quantitativa \`UUID_PAYMENT -> UUID_FACTURA -> ID_FACTURA_LINIA -> ID_INSC\`. No es multiplica el cobrament per nombre d'inscripcions.
-4. **Pagador, receptor fiscal, alumne i titular dels diners són quatre rols diferents.** No es dedueix automàticament el titular de cap dels altres rols. Si difereix del pagador verificat, cal acord/autorització documentada i classificació del dret (p. ex. USOC). Les devolucions són moviments separats, no conseqüències automàtiques de rectificar.
-5. \`web_dev.fact_rels\` és el pont de visibilitat/sincronització. **No** ha de contenir saldos, diners assignats ni totals de fraccions: el SIF és l'autoritat econòmica.
+## 1. Distingir quatre imports, sense confondre'ls
 
-## Component implementat en aquesta branca
+- **Obligació comercial**: total contractual i descompte fixos, inclòs Alumne PrisMa + fraccionament.
+- **Cobrament real**: import efectivament rebut i confirmat. Un `payment_transaction` per moviment real, reintents idempotents i sense inventar ingressos.
+- **Cobertura fiscal ja emesa**: import de factures vigents que cobreix aquesta obligació, i saldo no cobrat de cada factura; `fact_rels` pot relacionar moltes factures amb una inscripció.
+- **Import pendent de facturar**: part del cobrament actual que no està coberta per cap factura fiscal prèvia. Es factura ara segons el règim fiscal autoritzat; el deute que encara no s'ha cobrat no es factura automàticament pel simple inici/final acadèmic quan no hi ha obligació legal de fer-ho.
 
-\`EconomicPaymentDistributionPlanner::plan(coverage, requested, paymentAmount, payer)\` és una política **pura** comuna a curs, pack, grup i factura manual. Rep línies/relacions fiscals congelades i saldos anteriors extrets del SIF, el cobrament real verificat i la distribució explícita; retorna:
-- \`invoice_allocations\` per \`UUID_FACTURA\`, agregades sense duplicar l'ingrés.
-- \`attributions\` per \`UUID_FACTURA\`, \`invoice_line_id\`, \`id_insc\` (nullable per factura manual sense inscripció), pagador i titular/evidència.
-- \`pending_after\` per cobertura d'inscripció i línia.
+## 2. Enrutament de cada rebut confirmat (obligatori)
 
-Verifica imports en cèntims, exactitud, unicitat, cobertura, desbordament de saldo, mateixa suma de cobrament i assignacions, i evidència quan el titular dels diners difereix del pagador.
+Dins d'una transacció SIF: bloquejar obligació, rebuts, factures, `payment_allocation`, `enrollment_fund_movement`, relacions fiscals i clau idempotent del rebut. Classificar la legalitat d'emissió abans del cobrament segons destinatari i exempció.
 
-**Límit deliberat:** aquest component no consulta l'AEAT, no carrega la BD, no és un nou ledger, no persisteix els titulars i **no autoritza crear un pagament**. Sense integració transaccional posterior és una política preparada, no una funció desplegada.
+1. Si tot el rebut té cobertura en **factures ja emeses**, registrar-ne **només** el `CHARGE` i les assignacions; no emetre una factura.
+2. Si no té cap cobertura: **una nova factura només per l'import rebut**. La factura fiscal té UUID/numero/registre VERI*FACTU/document PDF+QR, i la mateixa inscripció pot tornar a aparèixer en factures posteriors.
+3. Si una part està coberta i una altra no: assignar la part coberta a factures existents i emetre una nova factura **només per la diferència no facturada**. Cap doble facturació.
+4. Si el destinatari obliga a una factura anterior, o hi ha anticips/correccions/rectificacions dubtosos: no emitir tard i sense evidència; passar a revisió/conciliació, mantenint la traça del cobrament quan legalment sigui procedent.
+5. Cada notificació Redsys duplicada o reintent de treballador ha de retornar el mateix conjunt `UUID_PAYMENT` i factures. No es reemeten imports per un replay.
+6. Si la prestació comença o finalitza sense cobrament nou, mantenir deute/venciment/reclamació, estat acadèmic independent. No inventar factures automàticament quan no les exigeixi la normativa.
 
-## Integració pendent abans de GO (ordre proposat)
+**Font normativa:** art. 2 i 3 del RD 1619/2012 (https://www.boe.es/eli/es/rd/2012/11/30/1619/). Una factura de formació exempta sota l'art. 20.Uno.9 de la Llei 37/1992 ha d'incorporar la menció normativa d'exempció al document (també quan és un avançament o una factura de fracció). La clau E1 del mapping fiscal no substitueix la comprovació visual del PDF.
 
-- [ ] Carregar dins de la mateixa transacció \`factura_linia\`, \`fact_rels\`, \`payment_allocation\`, \`payment_transaction\` i saldos \`enrollment_fund_movement\` amb bloquejos. Comprovar que les particions de cada línia sumen exactament el seu total immutable. Les dades del navegador són meres peticions.
-- [ ] Guardar **de manera immutable** titularitat/evidència per cada imputació econòmica (incloses factures manuals sense inscripció) i fer el replay idempotent amb comparació del payload econòmic. No amagar-ho a \`NOTES\` o \`OBSERVACIONS\`.
-- [ ] Packs UC-015: \`PackPaymentCommercialStager\`, \`RedsysPackPaymentIntentService\` i \`PackEnrollmentFundAllocationService\` encara assumeixen en fluxos normals el **pagament complet**. Separar import contractual vs import cobrat, recuperar fraccions anteriors reals SIF, reprendre la mateixa operació/factura i repartir la fracció sobre línies explícites.
-- [ ] Grups UC-016: connectar \`GroupPaymentAllocationPlanner\`/\`PayloadAdapter\` a les línies fiscals reals, validar cada pas sobre saldo SIF i titular acreditat; no atribuir indistintament totes les factures del grup a cada inscripció.
-- [ ] Curs UC-014: \`CourseEnrollmentFundAllocationService\` compara avui \`factura.TOTAL\` i \`factura_linia.TOTAL\` amb la **fracció**; eliminar aquesta precondició en favor de cobertura plena + import real de fracció, sense canviar \`factura.TOTAL\`.
-- [ ] Factura manual UC-023: \`ManualInstallmentPaymentPayloadBuilder\` requereix actualment un únic \`id_insc\`. Adaptar \`PaymentRepository::assertInstallmentAllocationsAllowed\` perquè validi cada inscripció i cada línia individualment (no un únic \`inscription_id\` global), i afegir titular/evidència; el registre real ha de seguir \`PaymentService\`.
-- [ ] E2E: pack 3 fraccions, grup amb dos alumnes i una sola ordre, factura manual que cobreix subconjunt, receptor empresa/pagador alumne, dos titulars diferents, USOC alumne+entitat, 0,01 €, canvis entre fraccions, callback Redsys duplicat, sobrecobrament, rectificativa sense reemborsament, baixa amb devolució per conciliar.
-- [ ] GO únicament després de migracions provades a \`sif_dev\`, rols/HMAC/seguretat, tests MySQL i preproducció; sense desplegament automàtic en producció.
+## 3. Reutilitzar un únic llibre econòmic
 
-## Proves de la política
+- `payment_transaction`: cobrament real, `UUID_PAYMENT`, DS_ORDER o identificador immutable de transferència.
+- `payment_allocation`: import d'aquell cobrament assignat a cadascuna de les factures existents o acabades d'emetre (després de reservar el número fiscal de manera idempotent).
+- `enrollment_fund_movement`: part del cobrament que correspon a cada inscripció i línia `factura_linia`, sense duplicar `CHARGE`.
+- `enrollment_fund_movement_provenance`: origens i destins de transfers/devolucions/compensacions, preservant la procedència d'un cobrament.
+- `factura`, `factura_linia`, `fact_rels`: cada factura pot cobrir una part de l'obligació i cada inscripció pot aparèixer en diverses factures. Per a factura manual multiinscripció, cada línia i cobertura són explícites.
+- `web_dev.fact_rels` i projeccions de gestió només reflecteixen les referències. El saldo i els imports de fraccions són autoritat del SIF.
 
-\`\`\`bash
-php sif/tests/run-economic-payment-distribution-pure.php
-\`\`\`
+**Titularitat**: pagador, receptor fiscal, alumne i titular dels diners poden ser diferents. El planificador `EconomicPaymentDistributionPlanner` valida cèntims, quotes i evidència quan no coincideixen, però **encara no guarda** la titularitat. No inferir un dret de devolució només a partir de l'alumne o del NIF del pagador.
 
-Aquestes són proves **sense BD**. No substitueixen els tests d'integració del registre real ni garanteixen que la funcionalitat estigui activada.
+## 4. Integració pendent i prioritats
+
+- [ ] P1: integrar classificació de rebut existent/no facturat/mixt als workers Redsys i transferències, emissió fiscal i `PaymentService` amb transacció i replay; no bloquejar els rebuts només perquè ja hi ha factures **parcials**.
+- [ ] P2: múltiples `UUID_INTENT`/DS_ORDER per `IDPAG`, saldos SIF reals, i snapshot de contracte immutable separat de `payment.amount`.
+- [ ] P3: packs, grups i manuals han de fer distribució **per rebut**, amb línies de factura proporcionals a les fraccions facturades; línies de factura per import complet **només** si la factura completa ja era legalment emesa. Els serveis `PackPaymentCommercialStager`, `PackEnrollmentFundAllocationService`, `ManualInstallmentPaymentPayloadBuilder` i `PaymentRepository::assertInstallmentAllocationsAllowed` encara exigeixen adaptacions.
+- [ ] P4: devolucions, transferències, compensacions, canvis i baixes han de conservar la genealogia monetària; rectificativa i retorn són decisions independents.
+
+## 5. Abast real d'aquesta branca
+
+`EconomicPaymentDistributionPlanner` **només distribueix cobraments contra cobertura fiscal existent**. Si cal una factura nova, primer s'ha de planificar l'emissió de la part no coberta i crear-ne les línies fiscals pertinents; després s'utilitzen les referències reals per a l'assignació. Aquest component no emet factures, no persisteix diners ni decideix tipus rectificatiu.
+
+La política `ConfirmedReceiptInvoiceRoutingPolicy` incorporada a PR #622 cobreix els casos d'assignació a factura prèvia, emissió de part no coberta i rebut mixt, **encara com a codi pur, no connectat**.
+
+## 6. Proves de GO
+
+- [ ] Rebut 50+40 per curs 90: dues factures, dos cobraments, mateixa inscripció, cap factura de 90.
+- [ ] Factura empresa 90 emesa abans de pagar: dos cobraments, **una sola** factura.
+- [ ] Rebut 50 on una factura prèvia té 20 pendents: assignació 20 + factura nova 30.
+- [ ] Pack amb 3 fraccions, grup amb dues inscripcions i titular diferent, factura manual amb diverses inscripcions; totals per línia i titular exactes a cèntim.
+- [ ] Curs completat però impagat: ni factura d'ofici ni pèrdua de deute (si legalment no és obligatòria); pagament posterior emet la part no coberta.
+- [ ] Article 20.Uno.9 llegible al document d'emissió de cada factura de curs exempt; PDF+QR/XML i registre fiscal individual.
+- [ ] Callback/reintent/concurrència: mateixa factura/UUID payment i cap duplicat; import diferent pel mateix DS_ORDER, 409.
+- [ ] Rectificativa sense reemborsament, reemborsament sense rectificativa, compensació, canvi de curs i baixa: traça origen/destí completa.
+- [ ] MySQL `sif_dev` + `web_dev` i preproducció amb evidència; permisos, rols/HMAC/certificat; sense desplegament de producció fins aprovació.
+
+Les proves pures, sense BD, no impliquen disponibilitat del circuit operatiu.
