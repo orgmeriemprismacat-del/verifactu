@@ -258,7 +258,8 @@ final class InvoiceRepository
                     $db,
                     $uuidOperationLine,
                     $invoiceLineId,
-                    $linkedAmount
+                    $linkedAmount,
+                    $this->commercialLineNetAmount($db, $uuidOperationLine)
                 );
             }
         }
@@ -301,14 +302,52 @@ final class InvoiceRepository
         $fiscalLineAmount = $this->hasSeparatedDiscountRows($payload)
             ? ($payload['totals']['total'] ?? null)
             : ($line['total'] ?? null);
-        if (!is_numeric($fiscalLineAmount)
-            || number_format((float) $commercialLine['NET_AMOUNT'], 2, '.', '')
-                !== number_format((float) $fiscalLineAmount, 2, '.', '')
-        ) {
+        $current = $this->exactCents($fiscalLineAmount);
+        $contract = $this->exactCents($commercialLine['NET_AMOUNT']);
+        if ($current <= 0 || $contract <= 0 || $current > $contract) {
             throw SifException::conflict(
-                'Commercial operation line amount does not match invoice line total'
+                'Fiscal installment must be positive and within the commercial operation line net total'
             );
         }
+
+        // Do not require one fiscal invoice to materialize the WHOLE
+        // commercial obligation: 50 + 40 may materialize one 90 EUR
+        // operation line. The cumulative cap is enforced when linking.
+    }
+
+    private function commercialLineNetAmount(\\PDO $db, string $uuidOperationLine): string
+    {
+        $stmt = $db->prepare(
+            'SELECT NET_AMOUNT FROM commercial_operation_line WHERE UUID_LINE = ? FOR UPDATE'
+        );
+        $stmt->execute([$uuidOperationLine]);
+        $amount = $stmt->fetchColumn();
+        if ($amount === false) {
+            throw SifException::conflict('Missing commercial operation line for invoice coverage');
+        }
+        return (string) $amount;
+    }
+
+    /**
+     * Exact signed DECIMAL parser. No float and no silent rounding of cents.
+     */
+    private function exactCents(mixed $amount, bool $allowNegative = false): int
+    {
+        if (!is_string($amount)) {
+            throw SifException::validation('Expected exact fiscal DECIMAL string');
+        }
+        $raw = trim($amount);
+        if (preg_match('/^(-?)(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $raw) !== 1) {
+            throw SifException::validation('Invalid precision in fiscal amount');
+        }
+        if (!$allowNegative && str_starts_with($raw, '-')) {
+            throw SifException::validation('Unexpected negative fiscal amount');
+        }
+        $negative = str_starts_with($raw, '-');
+        $digits = $negative ? substr($raw, 1) : $raw;
+        [$whole, $frac] = array_pad(explode('.', $digits, 2), 2, '');
+        $cents = (int) $whole * 100 + (int) str_pad($frac, 2, '0', STR_PAD_RIGHT);
+        return $negative ? -$cents : $cents;
     }
 
     /**
@@ -328,25 +367,28 @@ final class InvoiceRepository
         ) {
             return false;
         }
-        $net = (int) round((float) $product['total'] * 100);
+        $net = $this->exactCents((string) $product['total']);
         $adjustments = 0;
         foreach (array_slice($lines, 1) as $line) {
             if (!is_array($line)
                 || trim((string) ($line['uuid_operation_line'] ?? '')) !== ''
                 || isset($line['source_id'])
                 || isset($line['source_type'])
-                || !is_numeric($line['total'] ?? null)
-                || !is_numeric($line['discount_amount'] ?? null)
-                || (float) $line['total'] >= 0
-                || (float) $line['discount_amount'] <= 0
+                || !is_string($line['total'] ?? null)
+                || !is_string($line['discount_amount'] ?? null)
             ) {
                 return false;
             }
-            $net += (int) round((float) $line['total'] * 100);
-            $adjustments++;
+            $negative = $this->exactCents($line['total'], true);
+            $discount = $this->exactCents($line['discount_amount']);
+            if ($negative >= 0 || $discount <= 0 || -$negative !== $discount) {
+                return false;
+            }
+            $net += $negative;
+            ++$adjustments;
         }
         return $adjustments > 0
-            && $net === (int) round((float) ($payload['totals']['total'] ?? 0) * 100);
+            && $net === $this->exactCents((string) ($payload['totals']['total'] ?? ''));
     }
 
     private function insertFiscalRecord(
