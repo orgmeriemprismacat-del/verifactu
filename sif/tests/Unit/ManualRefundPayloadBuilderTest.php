@@ -100,6 +100,30 @@ final class ManualRefundPayloadBuilderTest
         Assert::same('10.50', $payload['allocations'][0]['amount']);
     }
 
+    public function testRejectsNonIntegralRefundSourceEnrollmentIds(): void
+    {
+        foreach (['10.5', '1e2', '0', '-10', '0010', 10.5] as $invalid) {
+            Assert::throws(SifException::class, fn () =>
+                (new ManualRefundPayloadBuilder())->forExistingInvoice(
+                    '11111111-1111-4111-8111-111111111111',
+                    [
+                        'amount' => '10.00',
+                        'movement_date' => '2026-10-11 10:00:00',
+                        'source_enrollment_id' => $invalid,
+                    ]
+                ), 422);
+        }
+        $valid = (new ManualRefundPayloadBuilder())->forExistingInvoice(
+            '11111111-1111-4111-8111-111111111111',
+            [
+                'amount' => '10.00',
+                'movement_date' => '2026-10-11 10:00:00',
+                'source_enrollment_id' => '10',
+            ]
+        );
+        Assert::same(10, $valid['source_enrollment_id']);
+    }
+
     public function testRejectsInvalidRefundAmount(): void
     {
         Assert::throws(SifException::class, function (): void {
