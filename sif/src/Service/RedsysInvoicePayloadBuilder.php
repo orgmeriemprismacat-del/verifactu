@@ -82,7 +82,7 @@ final class RedsysInvoicePayloadBuilder
     {
         $dsOrder = (string) $notification['DS_ORDER'];
         $idpag = $notification['IDPAG'] === null ? null : (int) $notification['IDPAG'];
-        $amount = number_format((float) $notification['IMPORT'], 2, '.', '');
+        $amount = $this->exactReceiptAmount($notification['IMPORT'] ?? null);
         $sourceType = $this->invoiceSourceType($payload);
 
         $payload['idempotency_key'] = $this->invoiceIdempotencyKey(
@@ -132,6 +132,25 @@ final class RedsysInvoicePayloadBuilder
             'ds_order' => $dsOrder,
             'idpag' => $idpag,
         ]);
+    }
+
+    /**
+     * Redsys receipt amount is a DECIMAL, never an approximate PHP float.
+     * Third decimal digits are rejected rather than silently rounded.
+     */
+    private function exactReceiptAmount(mixed $value): string
+    {
+        $raw = trim((string) $value);
+        if (preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $raw) !== 1) {
+            throw SifException::validation('Invalid exact confirmed Redsys invoice amount');
+        }
+        [$whole, $fraction] = array_pad(explode('.', $raw, 2), 2, '');
+        $cents = (int) $whole * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
+        if ($cents <= 0) {
+            throw SifException::validation('Redsys invoice amount must be positive');
+        }
+        return intdiv($cents, 100) . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 
     private function invoiceIdempotencyKey(
