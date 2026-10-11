@@ -75,11 +75,15 @@ final class PayWebRouterTest
     public function testMappedRuntimeFilesExist(): void
     {
         $routes = require dirname(__DIR__, 2) . '/config/pay-web-routes.php';
-        $root = dirname(__DIR__, 3) . '/codi-drive/web-actual/';
+        $root = dirname(__DIR__, 2) . '/checkout-legacy/';
+        $sharedJs = dirname(__DIR__, 3) . '/web/js1619773569/prisma-pay.js';
         foreach (['pages', 'post', 'callbacks', 'returns', 'ajax', 'scripts'] as $group) {
             foreach ($routes[$group] as $file) {
                 $prefix = ['ajax' => 'ajax/', 'scripts' => 'js1619773569/'][$group] ?? '';
-                if (!is_file($root . $prefix . $file)) Assert::fail('Missing PAY runtime file: ' . $prefix . $file);
+                $candidate = $group === 'scripts' && $file === 'prisma-pay.js'
+                    ? $sharedJs
+                    : $root . $prefix . $file;
+                if (!is_file($candidate)) Assert::fail('Missing canonical PAY runtime file: ' . $prefix . $file);
             }
         }
     }
