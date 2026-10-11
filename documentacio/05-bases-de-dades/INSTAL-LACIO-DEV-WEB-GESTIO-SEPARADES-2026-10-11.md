@@ -40,3 +40,7 @@ Els dos fitxers duen `USE` fix i **no s'han de concatenar**. Si es fa un import 
 - `web_pre` candidata amb 66 taules es provarà després; de `web_pre` a `web` final **només DDL validat**, les dades productives vindran de `gestio` separadament.
 
 **Gates per GO d'aplicació:** postflights, proves reals d'inscripcions i mailing, consulta històrica vs SIF, correccions `fact_rels`, pagaments, seqüència IDPAG, permisos i errors/recuperació.
+
+## Tasca separada — històric NO VERI*FACTU
+
+**PENDENT, fora d'aquesta instal·lació:** preparar l'ETL de dades de `gestio.factures` i les relacions històriques `gestio.facts_rels` / `inscripcions.FACTURA_RELACIONADA`, conciliar-les amb el pont `web.fact_rels` i el model històric SIF encara per dissenyar. La càrrega ha de conservar l'origen `LEGACY_NO_VERIFACTU` i no crear cap registre AEAT, cua fiscal ni nova emissió. Consultar [pla pendent](PENDENT-MIGRACIO-FACTURES-HISTORIQUES-NO-VERIFACTU-2026-10-11.md). No executar cap ETL sobre DEV/PRE/PROD fins a la seva validació específica.
