@@ -1,5 +1,7 @@
 # VERI*FACTU / SIF PrisMa
 
+**Catàleg complet PAY/SIF (89 taules declarades):** [diccionari funcional per taula, relacions i migracions](documentacio/05-bases-de-dades/DICCIONARI-FUNCIONAL-SIF-DEV-2026-10-11.md), complement dels annexos de columnes. Per a una `sif_dev` **buida**: [bootstrap SQL preparat, encara pendent de prova MySQL](sif/database/bootstrap/sif_dev_full_2026-10-11.sql).
+
 
 > **Bases de dades (confirmació 10/10/2026):** [Mapa de bases de dades i entorns confirmats](documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md). PAY = `sif_dev`/`sif_test`/`sif_pre`/`factures`; WEB = `web_dev`/`web_pre`/`gestio`; INTRANET = `intra_dev`/`intra_pre`/`intranet_prisma`. WEB i INTRANET **no tenen un esquema TEST independent confirmat**. Aquesta informació és de nomenclatura, no acredita el desplegament ni la configuració efectiva.
 
