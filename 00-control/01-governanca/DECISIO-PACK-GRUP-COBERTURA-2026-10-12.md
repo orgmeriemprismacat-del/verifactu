@@ -168,3 +168,41 @@ disposa de PHP, però el checkout privat via git no és accessible
 proves MySQL/CI/WEB-PAY. **Autoritzat només com a fusió preventiva
 de desenvolupament si la PR no té conflictes.** El bloqueig de
 producció continua vigent.
+
+## Lector fiscal transaccional multi-factura (continuació tècnica 12/10/2026)
+
+Branca `feat/shared-commercial-invoice-coverage-reader-20261012`:
+`SharedCommercialInvoiceCoverageRepository::lockCoverage(PDO,UUID_OPERATION)`
+materialitza un snapshot verificable de `commercial_operation`,
+`commercial_operation_line`, `operation_line_invoice_link`,
+`factura_linia`, `factura`, `factura_registres`,
+`factura_rectificacio`, `payment_allocation` i
+`payment_transaction`.
+
+**Propietats exigides abans de donar-lo per font de ruta:**
+- Transacció activa + locks; totals comercials quadrats amb totes
+  les línies i cobertures positives fins al màxim de cada línia.
+- Cap línia fiscal enllaçada dues vegades, cap canvi de la inscripció
+  d'origen d'una línia comercial; import materialitzat no superior
+  a la línia fiscal positiva d'origen.
+- Factura `ISSUED/F1` no rectificada, ordre fiscal inequívoc, receptor
+  NIF coherent amb totes les altres factures de l'operació; cobertura
+  per factura igual al seu net real, no el seu total brut.
+- El ledger només computa `CHARGE/CONFIRMED`, amb tota compensació,
+  devolució o moviment no confirmat cap a REVIEW fins que hi hagi
+  regla i evidència explícita; mai s'infereix saldo lliure.
+- Resultat: `contract_total`, `paid_before`, `recipient_key` i
+  llista ordenada d'`issued_coverage` per cada factura, consumible
+  per `SharedReceiptDistributionCoordinator`.
+
+El `GroupLegacyFullInvoiceGuard` passa a reutilitzar aquest lector,
+amb exigència addicional de **factura única del 100%** abans de seguir
+el camí antic; el lector no habilita per si mateix fraccions noves
+ni reconfigura el worker Redsys.
+
+**Límits no resolts:** snapshot de participants i titularitat dels
+fons verificat des de BD, projector complet de descomptes i assignació
+per producte/línia/inscripció, emissão fiscal del romanent, CHARGE
+multi-factura en una única transacció, races d'intents i devolucions,
+E2E MySQL. Cap connexió al worker compartit fins a fer aquestes proves.
+**No s'ha executat la migració, ni un entorn real, ni el runner PHP.**
