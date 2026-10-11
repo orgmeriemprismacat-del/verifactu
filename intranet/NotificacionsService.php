@@ -38,8 +38,12 @@ final class NotificacionsService
             throw new DomainException('Only SIF events may reference a SIF incident');
         }
 
-        $when = self::required($event, 'occurred_at', 26);
-        $when = self::validateDateTime($when);
+        $when = self::validateDateTime(self::required($event, 'occurred_at', 26));
+        $updated = self::optional($event, 'updated_at', 26);
+        if ($origin === 'SIF' && $updated === null) {
+            throw new DomainException('Missing SIF incident version');
+        }
+        $updated = $updated === null ? null : self::validateDateTime($updated);
         $title = self::required($event, 'title', 200);
         $message = self::required($event, 'message', 4000);
         $correlation = self::optional($event, 'correlation_id', 120);
@@ -56,6 +60,7 @@ final class NotificacionsService
             'message' => $message,
             'action_required' => in_array($status, ['OPEN', 'IN_PROGRESS', 'FAILED', 'REVIEW_REQUIRED'], true) ? 1 : 0,
             'occurred_at' => $when,
+            'updated_at' => $updated,
         ];
     }
 
@@ -86,6 +91,7 @@ final class NotificacionsService
             'title' => 'SIF: ' . $code,
             'message' => 'Incidència registrada al SIF. Estat: ' . $status . '. Consulteu el panell SIF autoritzat.',
             'occurred_at' => $row['CREATED_AT'] ?? '',
+            'updated_at' => $row['UPDATED_AT'] ?? null,
         ]);
     }
 
@@ -113,6 +119,7 @@ final class NotificacionsService
         $message = $data['message'];
         $required = $data['action_required'];
         $when = $data['occurred_at'];
+        $updated = $data['updated_at'];
 
         $db->begin_transaction();
         try {
@@ -121,23 +128,23 @@ final class NotificacionsService
                     (UUID_NOTIFICACIO, ORIGEN_SISTEMA, ID_EVENT_ORIGEN,
                      UUID_INCIDENCIA_SIF, CORRELATION_ID, CATEGORIA, CODI,
                      SEVERITAT, ESTAT_ORIGEN, TITOL, MISSATGE,
-                     ACCIO_REQUERIDA, OCCURRED_AT)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     ACCIO_REQUERIDA, OCCURRED_AT, ORIGEN_UPDATED_AT)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                  ON DUPLICATE KEY UPDATE ID = LAST_INSERT_ID(ID)'
             );
-            $stmt->bind_param('sssssssssssis', $uuid, $origin, $eventId, $incident,
-                $correlation, $category, $code, $severity, $status, $title, $message, $required, $when);
+            $stmt->bind_param('sssssssssssiss', $uuid, $origin, $eventId, $incident,
+                $correlation, $category, $code, $severity, $status, $title, $message, $required, $when, $updated);
             $stmt->execute();
             $stmt->close();
 
             $stmt = $db->prepare(
-                'SELECT ID, UUID_INCIDENCIA_SIF, CATEGORIA, CODI, ESTAT_ORIGEN
+                'SELECT ID, UUID_INCIDENCIA_SIF, CATEGORIA, CODI, ESTAT_ORIGEN, ORIGEN_UPDATED_AT
                  FROM notificacions WHERE ORIGEN_SISTEMA = ? AND ID_EVENT_ORIGEN = ?
                  FOR UPDATE'
             );
             $stmt->bind_param('ss', $origin, $eventId);
             $stmt->execute();
-            $stmt->bind_result($id, $storedIncident, $storedCategory, $storedCode, $previousStatus);
+            $stmt->bind_result($id, $storedIncident, $storedCategory, $storedCode, $previousStatus, $storedUpdated);
             if (!$stmt->fetch()) {
                 throw new RuntimeException('Notification was not found after upsert');
             }
@@ -147,12 +154,22 @@ final class NotificacionsService
                 throw new DomainException('Conflicting notification event identity');
             }
             $id = (int) $id;
+            // Evitar regressions amb projeccions SIF rebudes fora d'ordre.
+            if ($origin === 'SIF' && $storedUpdated !== null) {
+                if (strcmp($updated, (string) $storedUpdated) < 0) {
+                    $db->commit();
+                    return $id;
+                }
+                if (strcmp($updated, (string) $storedUpdated) === 0 && $previousStatus !== $status) {
+                    throw new DomainException('Conflicting SIF incident state at same source version');
+                }
+            }
             $stmt = $db->prepare(
                 'UPDATE notificacions SET SEVERITAT=?, ESTAT_ORIGEN=?, TITOL=?,
-                 MISSATGE=?, ACCIO_REQUERIDA=?, SYNCED_AT=UTC_TIMESTAMP(6)
+                 MISSATGE=?, ACCIO_REQUERIDA=?, ORIGEN_UPDATED_AT=?, SYNCED_AT=UTC_TIMESTAMP(6)
                  WHERE ID=?'
             );
-            $stmt->bind_param('ssssii', $severity, $status, $title, $message, $required, $id);
+            $stmt->bind_param('ssssisi', $severity, $status, $title, $message, $required, $updated, $id);
             $stmt->execute();
             $stmt->close();
 
