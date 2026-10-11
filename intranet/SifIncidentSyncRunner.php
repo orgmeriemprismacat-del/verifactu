@@ -50,46 +50,7 @@ final class SifIncidentSyncRunner
         try {
             do {
                 $response = $fetchSignedPage($after, $pageSize);
-                if (!is_array($response) || ($response['ok'] ?? null) !== true
-                    || !array_key_exists('has_more', $response)
-                    || !is_bool($response['has_more'])
-                    || !is_array($response['incidents'] ?? null)
-                    || !is_int($response['next_after_id'] ?? null)) {
-                    throw new DomainException('Invalid signed SIF synchronization response');
-                }
-
-                $sourceEnvironment = strtolower(trim((string) ($response['source_environment'] ?? '')));
-                $expected = in_array($expectedSourceEnvironment, ['dev', 'development'], true)
-                    ? ['dev', 'development'] : (in_array($expectedSourceEnvironment, ['pre', 'preproduction'], true)
-                        ? ['pre', 'preproduction'] : [$expectedSourceEnvironment]);
-                if (!in_array($sourceEnvironment, $expected, true)) {
-                    throw new DomainException('SIF source environment mismatch');
-                }
-
-                $incidents = $response['incidents'];
-                $count = count($incidents);
-                if ($count > $pageSize || ($response['has_more'] && $count === 0)) {
-                    throw new DomainException('SIF synchronization page exceeds bounds');
-                }
-
-                // No side effects before validation of identifiers and order.
-                $last = $after;
-                foreach ($incidents as $row) {
-                    $rowId = is_array($row)
-                        ? filter_var($row['ID'] ?? null, FILTER_VALIDATE_INT, [
-                            'options' => ['min_range' => 1],
-                        ])
-                        : false;
-                    if ($rowId === false || $rowId <= $last) {
-                        throw new DomainException('Unordered or repeated SIF incident ID');
-                    }
-                    $last = (int) $rowId;
-                }
-
-                if (($count > 0 && $response['next_after_id'] !== $last)
-                    || ($count === 0 && $response['next_after_id'] !== $after)) {
-                    throw new DomainException('SIF synchronization cursor did not match page');
-                }
+                self::validatePage($response, $after, $pageSize, $expectedSourceEnvironment);
                 $result = SifIncidentNotificationBridge::projectAuthorizedPage(
                     $db, $response, $authorizedUserIds
                 );
@@ -116,4 +77,58 @@ final class SifIncidentSyncRunner
             }
         }
     }
+    /**
+     * Valida paginacio i entorn abans de qualsevol escrit al MySQL de la intranet.
+     * Contracte pur, sense connexions a SIF ni a cap base de dades.
+     */
+    public static function validatePage(
+        mixed $response,
+        int $afterId,
+        int $pageSize,
+        string $expectedEnvironment
+    ): void {
+        if (!is_array($response) || ($response['ok'] ?? null) !== true
+            || !is_bool($response['has_more'] ?? null)
+            || !is_array($response['incidents'] ?? null)
+            || !is_int($response['next_after_id'] ?? null)
+            || !is_int($response['count'] ?? null)) {
+            throw new DomainException('Invalid signed SIF synchronization response');
+        }
+        $expectedEnvironment = strtolower(trim($expectedEnvironment));
+        $environment = strtolower(trim((string) ($response['source_environment'] ?? '')));
+        $allowed = in_array($expectedEnvironment, ['dev','development'], true)
+            ? ['dev','development']
+            : (in_array($expectedEnvironment, ['pre','preproduction'], true)
+                ? ['pre','preproduction'] : [$expectedEnvironment]);
+        if (!in_array($environment, $allowed, true)) {
+            throw new DomainException('SIF source environment mismatch');
+        }
+
+        $rows = $response['incidents'];
+        $count = count($rows);
+        if ($count !== $response['count'] || $count > $pageSize
+            || ($response['has_more'] && $count === 0)) {
+            throw new DomainException('SIF sync page count and pagination are inconsistent');
+        }
+        $last = $afterId;
+        foreach ($rows as $row) {
+            $rowId = is_array($row)
+                ? filter_var($row['ID'] ?? null, FILTER_VALIDATE_INT, [
+                    'options' => ['min_range' => 1],
+                ])
+                : false;
+            if ($rowId === false || $rowId <= $last) {
+                throw new DomainException('Unordered or repeated SIF incident ID');
+            }
+            $last = (int) $rowId;
+        }
+        if ($response['next_after_id'] !== $last) {
+            throw new DomainException('SIF sync cursor did not match page');
+        }
+
+        // Fail the entire page on legacy NULL UUID, confidential unexpected
+        // fields or invalid status/version before any rows are imported.
+        SifIncidentNotificationBridge::normalizeAuthorizedPage($response);
+    }
+
 }
