@@ -2,8 +2,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-const root = path.resolve(__dirname, '../../codi-drive/web-actual');
+const root = path.resolve(__dirname, '..');
+const payRoot = path.resolve(__dirname, '../../sif/checkout-legacy');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const readPay = f => fs.readFileSync(path.join(payRoot, f), 'utf8');
 const source = read('js1619773569/prisma-pay.js');
 for (const [host,pay] of [
     ['www.prisma.cat','pay.prisma.cat'], ['prisma.cat','pay.prisma.cat'],
@@ -43,5 +45,5 @@ for (const file of fs.readdirSync(root).filter(f => /^pagina.*\.php$/.test(f) &&
 const pack = read('js1619773569/mostrarInscripcioPack.min.js');
 assert.match(pack, /formConfirmacio\.method\s*=\s*["']POST["']/i);
 assert.match(pack, /formConfirmacio\.action\s*=\s*PrismaPay\.url\(['"]\/packs\/confirmacio\/['"]\)/);
-assert.doesNotMatch(read('js1619773569/mostrarEfectuarPagamentRegal.min.js'), /ajax\/efectuarPagamentRegalAutomatic/);
+assert.doesNotMatch(readPay('js1619773569/mostrarEfectuarPagamentRegal.min.js'), /ajax\/efectuarPagamentRegalAutomatic/);
 console.log('PAY frontend: environment URLs, direct pack POST, helper ordering and cache versions PASS');
