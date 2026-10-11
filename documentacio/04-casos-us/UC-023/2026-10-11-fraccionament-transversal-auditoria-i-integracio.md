@@ -8,7 +8,7 @@ La modalitat habitual per a cursos no prestats, quan no hi ha factura total prè
 
 **Excepció:** si existeix una factura emesa vàlidament pel total (p. ex. factura manual d'empresa, factura abans de pagar o servei ja facturat), no s'han d'emetre noves factures per les fraccions; cal imputar cadascun dels cobraments a la factura existent.
 
-**Control tècnic nou en aquesta PR:** `CourseInstallmentInvoicePolicy` és un planificador fiscal sense efectes de base de dades. Amb preu total, cobrat confirmat precedent i import d'avançaments ja facturat, retorna `ISSUE_ADVANCE_INVOICE` amb import *només de la fracció* i clau fiscal idempotent derivada de `IDPAG` + referència immutable del rebut, o `REGISTER_COLLECTION_ON_ISSUED_INVOICE` si hi ha cobertura fiscal total comprovada. Bloqueja excés, historial no conciliat, import de factura equivocada i nous avançaments quan el servei ja s'ha prestat/iniciat sense revisió. **Encara no està connectat al worker**: el connector ha de construir el payload fiscal amb descompte prorratejat si escau, fer la seqüència/registre fiscal real i el moviment de cobrament en la mateixa transacció que `InvoiceService` amb idempotència.
+**Control tècnic nou en aquesta PR:** `CourseInstallmentInvoicePolicy` és un planificador fiscal sense efectes de base de dades. Amb preu total, cobrat confirmat precedent i import d'avançaments ja facturat, retorna `ISSUE_ADVANCE_INVOICE` amb import *només de la fracció* i clau fiscal idempotent derivada de `IDPAG` + referència immutable del rebut, o `REGISTER_COLLECTION_ON_ISSUED_INVOICE` si hi ha cobertura fiscal total comprovada. Bloqueja excés, historial no conciliat i import de factura equivocada. L'estat acadèmic no bloqueja per si mateix una fracció cobrada: quan el curs ja s'ha iniciat o completat, la política planifica ISSUE_INSTALLMENT_INVOICE, subjecta igualment a verificació legal i de cobertura fiscal abans d'executar-la. **Encara no està connectat al worker**: el connector ha de construir el payload fiscal amb descompte prorratejat si escau, fer la seqüència/registre fiscal real i el moviment de cobrament en la mateixa transacció que `InvoiceService` amb idempotència.
 
 El flux `RedsysCourseInstallmentPaymentService` creat abans continua destinat només a factures ja emeses. **No** es pot aplicar aquest servei al primer avançament a falta de factura; ha d'anar per la via d'emissió fiscal de l'avançament.
 
@@ -32,7 +32,7 @@ Referències: [Reglament de facturació, RD 1619/2012, art. 2](https://www.boe.e
 | --- | --- |
 | `web/ajax/enviarInscripcio.php` i `codi-drive/web-actual/ajax/enviarInscripcio.php` | **CORREGIT EN BRANCA**: no rebutgen AP+FRACCIONAT; es preserva control de preu servidor, elegibilitat i no acumulació promocional |
 | `sif/tests/Integration/LegacyPrismaStudentEnrollmentAuthorityBoundaryTest.php` | **ACTUALITZAT EN BRANCA** amb contracte de l'alta |
-| `CourseInstallmentFiscalControl` i `CourseInstallmentInvoicePolicy` | **NOU EN BRANCA**: decisió read-only, preu contractual/cobrat/pendent; classifica factura existent, avançament o conciliació; mai autoritza una factura nova silenciosa |
+| `CourseInstallmentFiscalControl` i `CourseInstallmentInvoicePolicy` | **NOU EN BRANCA**: classificació read-only. La segona política distingeix ISSUE_ADVANCE_INVOICE de ISSUE_INSTALLMENT_INVOICE sense imposar bloqueig per curs començat, subjecte a cobertura SIF i requisits legals. Encara no executa factures. |
 | `RedsysCourseInstallmentPaymentService` | **NOU EN BRANCA, ENCARA NO CONNECTAT AL WORKER**: construeix un `CHARGE` validat pel parell intent-notificació Redsys, vinculat a factura ja emesa, amb idempotència per DS_ORDER i cobertura de matrícula exigida per PaymentRepository |
 | `ManualInstallmentPaymentService`, `PaymentService`, `PaymentRepository` | **EXISTENTS**: API de fraccions manuals, control de saldo pendent i `payment_allocation`; cal E2E MySQL i concurrència |
 | `CourseLegacyPaymentSyncService` | **EXISTENT**, projecta pagat/pendent des del SIF; verificar si els reintents i la reversió del cobrament produeixen un resultat idempotent |
@@ -45,6 +45,27 @@ Referències: [Reglament de facturació, RD 1619/2012, art. 2](https://www.boe.e
 | `RedsysLegacySyncingProcessor` | **PENDENT**: sincronitzar cada fracció pel saldo del SIF, no marcar tota la inscripció com pagada abans d'hora |
 | `UC-016` i `GroupPaymentAllocationPlanner` | **PARCIAL**: existeix planificador pur 80/120 però la distribució persistent i fons/grup encara no acreditada E2E |
 | Packs, grups, factura manual, transferència, canvi curs, baixa, retorn i compensació | **PENDENT auditoria E2E de fraccions amb actors/rols i família fiscal** |
+
+## Decisió transversal ratificada: cobraments, factures i estat acadèmic
+
+La mateixa regla s'aplica a CURS, Alumne PrisMa, USOC, PACK, GRUP i factures manuals, amb comprovació específica de cobertura i titulars.
+
+| Situació econòmica confirmada | Acció fiscal planificada |
+| --- | --- |
+| Rebut de 50 € i cap factura anterior que cobreixi l'import | Emetre factura de 50 €, no del preu contractual sencer |
+| Rebut posterior de 40 € amb només factura anterior de 50 € | Emetre una factura nova de 40 € |
+| Factura fiscal completa de 90 € ja emesa i vinculada | Registrar cobrament de 50 € o 40 € contra la mateixa factura, sense nova emissió |
+| Finalització acadèmica amb 40 € impagats i sense obligació de facturar | No emetre cap factura automàtica pel fet de finalitzar; continuar venciment/morositat |
+| Rebut després de començament o finalització | Comprovar cobertura i, si és import no facturat, planificar factura només per l'import rebut (si la política fiscal aplicable ho exigeix/ha aprovat); no impedir el cobrament per estat acadèmic |
+| Devolució, compensació, canvi o baixa | Moviment econòmic independent; rectificació només si la seva causa fiscal ho exigeix |
+
+**Alumne PrisMa:** la tarifa aprovada és una única obligació de 90 € (150 € bruts − 60 € de descompte). Les factures de 50 € i 40 € han de representar, respectivament, 83,33 € base − 33,33 € descompte i 66,67 € base − 26,67 € descompte. El total agregat ha de ser 150 € bruts, 60 € de descompte i 90 € nets. La nova classe CourseInstallmentDiscountAllocator distribueix en cèntims enters; s'integra a LegacyCourseInvoicePayloadBuilder quan el snapshot fixa contract_total i paid_before. CourseIntentSnapshotValidator comprova el descompte sobre el contracte sencer, no sobre la quota.
+
+**USOC:** cal distingir l'import de l'alumne de l'import de l'entitat i les respectives obligacions i titulars, sense repetir el descompte de l'alumne en cada fracció. Mantindre els bloquejos de l'actual checkout USOC fins que aquesta distribució tingui E2E. No es tracta de prohibir fraccionament funcionalment.
+
+**Exempció educativa:** quan s'emet una factura per cursos de PrisMa amb exempció confirmada, conservar la menció aplicable a art. 20.Uno.9 LIVA a més de la classificació fiscal i XML/QR. Segons RD 1619/2012 art. 2 i 3, certes operacions exemptes no comporten factura obligatòria per defecte a particulars, mentre que la factura és exigible en supòsits especials, com destinataris empresaris que actuen com a tals. L'obligació legal de facturar és independent de l'inici acadèmic.
+
+**ATENCIÓ:** els planificadors i els tests purs NO constitueixen emissió fiscal efectiva; falta vincular-los al worker, a factura existent o al camí d'alta, a enrollment_fund_movement i a l'històric abans de qualsevol GO de la web.
 
 ## Ordre de treball mínim per activar la targeta pública AP fraccionada
 
