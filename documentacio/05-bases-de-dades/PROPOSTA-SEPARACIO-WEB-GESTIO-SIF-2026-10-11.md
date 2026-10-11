@@ -54,7 +54,7 @@ La taula **`mailing` sí que es queda a WEB**. El codi de matriculació ja la co
 
 **Camps temporals i sincronització:** `CREATED_AT` i `UPDATED_AT` es mantenen; `SYNC_STATE` només pot ser `PENDING`, `VERIFIED` o `REVIEW_REQUIRED`. Les rectificacions i motius fiscals són al SIF. Les reparacions manuals del vincle WEB han de quedar bloquejades fins a disposar d'auditoria immutable separada amb actor, motiu, valors abans/després i aprovació/conciliació SIF.
 
-**Migració històrica (PENDENT, NO VERI*FACTU):** cal inventariar `gestio.factures` i `gestio.facts_rels` (la nova `web.fact_rels` encara no conté històric), resoldre el mapa d'inscripcions i carregar/consultar l'arxiu històric al SIF amb classificació explícita `LEGACY_NO_VERIFACTU`, segons un model de destí encara per decidir. No emetre de nou, no incloure a `fiscal_queue`, no enviar registres a AEAT i no crear un nou hash fiscal per mera importació històrica. Vegeu [pla pendent](PENDENT-MIGRACIO-FACTURES-HISTORIQUES-NO-VERIFACTU-2026-10-11.md). Aquesta tasca **no s'implementa ni s'executa** en aquesta PR.
+**Migració històrica (PENDENT de conciliació):** el SIF ja incorpora la UC-011 d'importació amb `ESTAT_FACTURA='HISTORICAL'` i `ESTAT_AEAT='NO_VERIFACTU'`, sense crear cua fiscal per la mera càrrega. Cal correlacionar `gestio.factures`, `gestio.facts_rels` i inscripcions amb `sif.fact_rels`, i posteriorment projectar l'UUID a `web.fact_rels`. **Bloquejos:** `E_FACT`, estats llegats i multientitat. No crear nou camp `LEGACY_NO_VERIFACTU`; [pla vigent](PENDENT-MIGRACIO-FACTURES-HISTORIQUES-NO-VERIFACTU-2026-10-11.md).
 
 Document únic i complet que preval per al pont: [**CONTRACTE-WEB-FACT-RELS-GRUP-FACTURA-SIF-2026-10-11.md**](CONTRACTE-WEB-FACT-RELS-GRUP-FACTURA-SIF-2026-10-11.md). Els dissenys anteriors per inscripció/efecte signat són històrics del procés de decisió i **no són els SQL vigents**.
 
@@ -110,7 +110,7 @@ Aquesta secció **no certifica** que totes les pantalles ja estiguin adaptades; 
 
 1. Auditar en el codi tots els readers/writers de les taules excloses i de `factures`/`facts_rels` legacy, inclosos INTRA tutors/alumne/col·laboradors i tasques programades.
 2. Implementar i provar el flux **WEB fact_rels ↔ SIF fact_rels**, autorització de correcció amb auditoria externa immutable, consulta de factures des d'INTRA, i estratègia clara d'enllaços fiscals.
-3. **PENDENT separat ([issue #561](https://github.com/orgmeriemprismacat-del/verifactu/issues/561)):** inventariar i dissenyar la migració d'històric NO VERI*FACTU de `gestio.factures`/`gestio.facts_rels` cap a consulta/arxiu SIF sense nova emissió, registres AEAT ni cua fiscal.
+3. **PENDENT separat ([issue #561](https://github.com/orgmeriemprismacat-del/verifactu/issues/561)):** completar el mapa de dades d'històric de `gestio.factures`/`gestio.facts_rels` utilitzant l'importador SIF UC-011 existent sense nova emissió, registres AEAT ni cua fiscal.
 4. Tancar catàleg WEB, camp de `IDPAG`, charset, historial `mailing` i credencials per a connexions opcionals `gestio_dev`.
 5. Importar esquemes només a `web_dev` buida **quan la PR estigui aprovada**; el postflight ha de trobar 66 taules, `mailing`, `fact_rels` i els dos bridges i **cap** `facts_rels` ni `factures` legacy.
 6. A PRE repetir proves E2E i d'integritat. Copiar a futura `web` només DDL **efectivament validat a `web_pre`**, mai les seves dades; migrar dades reals després per ETL selectiu de `gestio`.
