@@ -33,9 +33,7 @@
     }
     csrf = data.csrf_token;
     const fragment = document.createDocumentFragment();
-    let unread = 0;
     for (const item of data.notifications) {
-      if (!item.read_at) unread++;
       const article = el("article", undefined, "intra-notificacio");
       const heading = el("h3", item.title || "Notificació");
       const metadata = el("p", [item.origin, item.severity, item.status].filter(Boolean).join(" · "));
@@ -47,7 +45,8 @@
       fragment.append(article);
     }
     list.replaceChildren(fragment);
-    if (counter) counter.textContent = String(unread);
+    if (counter) counter.textContent = Number.isInteger(data.unread_total)
+      ? String(data.unread_total) : "—";
     if (!data.notifications.length) showMessage("No tens notificacions pendents.");
   }
 
