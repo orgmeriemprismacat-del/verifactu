@@ -17,7 +17,8 @@ $pdf = "%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n";
 $tests = [
     'status correct UUID and JSON accepted' => static function () use ($uuid, $statusHeaders): void {
         SifUc004DocumentResponseGuard::assertStatusPayload(
-            ['ok' => true, 'uuid_factura' => $uuid, 'document_status' => 'PENDING'],
+            ['ok' => true, 'uuid_factura' => $uuid, 'document_status' => 'PENDING',
+                'download_available' => false, 'document_id' => null],
             $statusHeaders,
             $uuid
         );
@@ -53,6 +54,61 @@ $tests = [
             if ($error->getCode() === 502) return;
         }
         throw new RuntimeException('Expected 502 for malformed 200 status');
+    },
+    'status READY with integer PDF document ID accepted' => static function () use ($uuid, $statusHeaders): void {
+        SifUc004DocumentResponseGuard::assertStatusPayload([
+            'ok' => true, 'uuid_factura' => $uuid, 'document_status' => 'READY',
+            'download_available' => true, 'document_id' => 12,
+        ], $statusHeaders, $uuid);
+    },
+    'status non-ready unavailable with null ID accepted' => static function () use ($uuid, $statusHeaders): void {
+        foreach (['PENDING', 'FAILED', 'ERROR', 'NOT_ENQUEUED'] as $status) {
+            SifUc004DocumentResponseGuard::assertStatusPayload([
+                'ok' => true, 'uuid_factura' => $uuid, 'document_status' => $status,
+                'download_available' => false, 'document_id' => null,
+            ], $statusHeaders, $uuid);
+        }
+    },
+    'status malformed READY IDs fail closed with 502' => static function () use ($uuid, $statusHeaders): void {
+        foreach (['12', '1bad', 0, -1, 1.5, PHP_INT_MAX, null, true] as $id) {
+            $payload = [
+                'ok' => true, 'uuid_factura' => $uuid, 'document_status' => 'READY',
+                'download_available' => true, 'document_id' => $id,
+            ];
+            try {
+                SifUc004DocumentResponseGuard::assertStatusPayload($payload, $statusHeaders, $uuid);
+            } catch (RuntimeException $error) {
+                if ($error->getCode() === 502) {
+                    continue;
+                }
+            }
+            throw new RuntimeException('Expected 502 for malformed READY document ID');
+        }
+    },
+    'status inconsistent availability fails closed with 502' => static function () use ($uuid, $statusHeaders): void {
+        $base = ['ok' => true, 'uuid_factura' => $uuid,
+            'document_status' => 'PENDING', 'download_available' => false, 'document_id' => null];
+        foreach ([
+            ['document_status' => 'READY', 'download_available' => false, 'document_id' => 12],
+            ['document_status' => 'PENDING', 'download_available' => true, 'document_id' => 12],
+            ['document_status' => 'ERROR', 'download_available' => false, 'document_id' => 12],
+            ['document_status' => 'READY', 'download_available' => true, 'document_id' => null],
+            ['document_status' => 'PENDING', 'download_available' => 'false'],
+            ['document_status' => ' READY'],
+            ['document_status' => []],
+            ['document_status' => ''],
+        ] as $patch) {
+            try {
+                SifUc004DocumentResponseGuard::assertStatusPayload(
+                    array_replace($base, $patch), $statusHeaders, $uuid
+                );
+            } catch (RuntimeException $error) {
+                if ($error->getCode() === 502) {
+                    continue;
+                }
+            }
+            throw new RuntimeException('Expected 502 for inconsistent document status');
+        }
     },
     'bridge enforces status and PDF checks' => static function (): void {
         $bridge = file_get_contents(dirname(__DIR__) . '/ajax/alumnes/sifFacturaAbansPagarDocument.php');
