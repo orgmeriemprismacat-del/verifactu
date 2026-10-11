@@ -18,7 +18,7 @@ header('X-Content-Type-Options: nosniff');
    <link rel='stylesheet' href='https://www.prisma.cat/css1619773569/header.min.css?ver=5.0' />
    <link rel='stylesheet' href='https://www.prisma.cat/css1619773569/footer.min.css?ver=5.0' />
    <link rel='shortcut icon' type='image/x-icon' href='https://www.prisma.cat/favicon.ico'/>
-   <script defer src="https://kit.fontawesome.com/5b3303ad4a.js" crossorigin="anonymous"></script>
+   <script defer src="https://kit.fontawesome.com/4243633f4a.js" crossorigin="anonymous"></script>
 </head>
 <body class="index">
    <header></header>
