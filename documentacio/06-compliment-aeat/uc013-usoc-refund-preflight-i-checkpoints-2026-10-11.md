@@ -293,3 +293,28 @@ Per al pagament de sortida `REFUND`, l'inspector exigeix `payment_transaction.TI
 - `testInspectorDetectsRectifyingInvoiceWithWrongDeltaAmount`, `testInspectorDetectsRefundDifferingFromRecordedDecision`, `testInspectorFlagsUnexpectedMoneyAndFiscalSideEffects`: origen/import/tipus del moviment versus petició guardada.
 
 Els registres de banc/TPV independents continuen sense consultar-se: `bank_settlement_verified=false` i `requires_bank_reconciliation=true` per a tots els REFUND que aquesta operació registra, malgrat qualsevol PASS intern. **DRAFT NO-GO.**
+
+
+## 19. Auditories monetàries i ALTA de rectificatives (11/10/2026)
+
+### Precisió decimal exacta; sense conversió flotant
+
+**Defecte detectat:** `UsocCancellationExecutionService::money/signedMoney` i `ManualRefundPayloadBuilder::amount` acceptaven `is_numeric` i feien `(float)` seguit de `number_format(..., 2)`. Per tant un valor `10.005` podia alterar-se silenciosament en el punt de normalització abans d'emetre efectes fiscals/econòmics o calcular fingerprints. Això s'ha substituït per un contracte estricte `DECIMAL(12,2)`: màxim deu dígits enters i dos decimals, valors exactes en forma de **string** (o enter PHP). Exponents, `float` JSON, decimals amb tres xifres, valors negatius de devolució, zero fiscal i overflow són denegats amb 422. `"10.5"` es normalitza a `"10.50"` sense cap arrodoniment.
+
+**Identitat del titular/inscripció:** el builder de refund abans acceptava `source_enrollment_id="10.5"` i l'assignava a `10` amb `(int)`. L'API `/api/usoc/manage.php` feia el mateix amb `ID_INSC` i `IDPAG`. Ara tots aquests identificadors exigeixen enters positius exactes representables en PHP, sense decimals, notació científica ni truncament. Els ID d'inscripció no s'infereixen a partir d'import ni d'assignacions compartides.
+
+- `sif/tests/run-uc013-usoc-s-mode-no-db.php`: regressions sobre precisió decimal, overflow, floats i imports negatius; conserva tests de mode I/S i evidència UC-074.
+- `sif/tests/Unit/ManualRefundPayloadBuilderTest.php`: noves proves d'import manual UC-006 sense arrodoniment i `source_enrollment_id` enter exacte.
+- `sif/tests/run-uc006-refund-money-no-db.php`: runner pur d'aquests tests sense DB ni side-effects fiscals, creat per executar-lo localment en PHP.
+
+**No s'ha executat cap runner al checkout del HEAD.** Les implementacions i els tests s'han incorporat a la branca i queden pendents de `php -l`, les proves pures i les integracions sobre `sif_test` aïllada.
+
+### Registre fiscal ALTA independent de la factura R
+
+L'inspector `UsocCancellationRecoveryInspector` no es limita a trobar la factura R i el seu enllaç `factura_rectificacio`: consulta el `factura_registres` més recent de la R i comprova `TIPUS_REGISTRE=ALTA`, el format del hash `HASH_FACT` i la presència de `PAYLOAD_JSON.aeat.type=RegistroAlta` i `record`. Un registre invàlid produeix `RECTIFICATION_FISCAL_ALTA_MISSING_OR_INVALID`; el resultat inclou `fiscal_alta_record_verified` i l'`ESTAT_AEAT` intern. **Important:** això no demostra la recepció ni acceptació AEAT; l'estat fiscal extern s'ha de verificar amb evidència del registre de resposta i la cua real.
+
+### Moneda del moviment de devolució
+
+A més dels lots `EXTERNAL_ALLOCATION` en EUR, l'inspector ara comprova que el propi `REFUND_EXIT.CURRENCY=EUR`; si no, adverteix `REFUND_EXIT_WRONG_ORIGIN` i `REFUND_PROVENANCE_INCOMPLETE_OR_WRONG_OWNER`. Hi ha test amb alteració sintètica d'una sortida a USD. Les proves d'origen/suma de lots no substitueixen la conciliació de banca externa.
+
+**Bloqueig:** sense tests MySQL, prova AEAT TEST, confirmació fiscal per causa i prova bancària independent, continua el NO-GO de #545 i #557. No activar flags, ni migrar PRE/PROD, ni fusionar.
