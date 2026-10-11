@@ -3,7 +3,9 @@
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This script can only run from CLI.\n");
@@ -199,7 +201,19 @@ try {
     }
 
     $isInstallment = isset($allocationTypes['INSTALLMENT_PAYMENT']);
-    $fundRequired = $isInstallment || $allAllocatedInvoicesFullyEnrollmentBacked;
+
+    // Align evidence with PaymentEnrollmentFundAllocationService's fail-closed
+    // rule: even a PARTIAL payment needs full fund traceability if its invoice
+    // contains enrollment-origin lines or enrollment-origin relationships.
+    $hasEnrollmentCoverage = false;
+    $fundRepository = new EnrollmentFundMovementRepository(new UuidGenerator());
+    foreach (array_keys($invoiceLines) as $uuidFactura) {
+        if ($fundRepository->invoiceHasEnrollmentCoverage($db, $uuidFactura)) {
+            $hasEnrollmentCoverage = true;
+            break;
+        }
+    }
+    $fundRequired = $isInstallment || $hasEnrollmentCoverage;
 
     // Check each economic receipt identifier separately: the presence of an
     // unrelated alias is insufficient evidence of idempotent ownership.
@@ -308,6 +322,7 @@ try {
         'allocation_sum' => amount($allocationCents),
         'fund_sum' => amount($fundCents),
         'fund_required' => $fundRequired,
+        'has_enrollment_coverage' => $hasEnrollmentCoverage,
         'all_allocated_invoices_fully_enrollment_backed' =>
             $allAllocatedInvoicesFullyEnrollmentBacked,
         'allocations' => array_map(
