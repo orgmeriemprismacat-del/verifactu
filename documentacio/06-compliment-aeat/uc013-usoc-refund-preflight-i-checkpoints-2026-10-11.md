@@ -134,3 +134,55 @@ Els exemples següents són hipòtesis de prova del flux, **no una assignació a
 | Baixa amb rectificació per substitució `S` | Variable | Variable | **NO SUPORTADA** per la petició USOC actual: l'import existent és un delta signat I, no total fiscal final S | La devolució segueix sent un fet diferent de la rectificació |
 
 **Gates restants:** completar la creació de les decisions reals UC-074 des de la intranet, demostrar que les autoritzacions estan vinculades a les dues factures, cobrir el comandament UC-005 i la política de tipus, executar els tests de MySQL i AEAT test i verificar pagaments bancaris de forma independent. La consulta read-only de l'API utilitza el mateix `usoc.manage` role, està signada i no és pública.
+
+## 13. UC-074 aprovació humana i confirmació UC-005 reals (11/10)
+
+**Integració implementada en aquesta branca, no desplegada.** La UC-013 ja no emet R mitjançant la ruta manual sense el comandament fiscal; si una baixa porta `RECTIFY` exigeix: (a) una decisió UC-074 independent per factura, (b) drets de rectificació UC-005 de l'actor, (c) `SIF_UC005_RECTIFICATION_ENABLED=1`, (d) `SIF_RECTIFICATION_WRITE_ROLES` configurats, i (e) els preflights de diners i el control d'errors de la saga. La ruta reutilitza `RectificationCommandService::preview` i `::confirm`, desa la petjada de previsualització abans del commit fiscal i crea les traces de confirmació i les tasques de documents PDF/QR/XML.
+
+### Creació d'una decisió fiscal UC-074
+
+`POST /api/factures/rectify.php` amb signatura d'API interna, `action=approve_classification`, activat només amb `SIF_UC074_CLASSIFICATION_ENABLED=1` i `SIF_UC074_CLASSIFICATION_WRITE_ROLES=ROL_FISCAL`. El rol d'aprovació fiscal **és separat** del permís USOC.manage i del permís UC-005 d'emissió. El client de la intranet `SifInternalApiClient::approveFiscalCorrection(..., approvalRequestId)` tramet les dades amb HMAC; cal la mateixa infraestructura CSRF/sessió/actor al proxy que en UC-005 abans d'exposar-ho als botons de la intranet.
+
+Exemple **esquemàtic** de cos signat per aprovar la rectificació de l'alumne (els UUID i els imports han de provenir del cas real; el tipus R l'ha de decidir el responsable fiscal, no el sistema):
+
+```json
+{
+  "action": "approve_classification",
+  "approval_request_id": "uc074-usoc-880-student-001",
+  "uuid_factura": "UUID_FACTURA_ALUMNE",
+  "correction": {
+    "amount": "-75.00",
+    "reason": "ANULACIO_TOTAL",
+    "mode": "DIFERENCIES",
+    "concept": "Baixa USOC · student",
+    "detail": "Causa fiscal concreta validada",
+    "reference": "USOC|CANCEL|HASH_SHA256_REQUEST_ID_32|ROLE:STUDENT|RECT"
+  },
+  "classification": {
+    "decision": "RECTIFICATION",
+    "source_uc": "UC-74",
+    "reason_code": "BAIXA_SOLLICITADA",
+    "policy_version": "VERSIO_POLITICA_APROVADA",
+    "invoice_type": "R4",
+    "rectification_mode": "DIFERENCIES"
+  },
+  "approval_evidence": {
+    "legal_basis": "Fonament legal examinat i acreditat per la persona responsable",
+    "business_facts": "Fets comprovats que justifiquen la correccio fiscal"
+  }
+}
+```
+
+**R4 és només un valor il·lustratiu**, no una conclusió fiscal que s'atribueixi a les baixes USOC. Cal repetir l'aprovació independentment per l'altra factura amb el seu UUID, import, circumstàncies i criteri R. El camp `reference` de la correcció ha de coincidir exactament amb la clau estable derivada de `request_id` que UC-013 calcula; si difereix, el fingerprint denega l'execució.
+
+L'aprovació verifica que la font és una ALTA fiscal, que el tipus R és compatible amb l'abast declarat, que existeix una justificació legal i factual, i registra `FISCAL_CORRECTION_CLASSIFIED` amb: decisió del responsable fiscal, factura d'origen, actor/rol, `approval_request_id` funcional estable, fingerprint del contingut que es vol corregir i fingerprint de la factura/registre fiscal original. Una nova petició signada pot reutilitzar la mateixa clau funcional sense duplicar l'aprovació si les dades i l'actor són idèntics. El `FiscalCorrectionDecisionResolver` compara també la petjada de la font quan existeix; UC-013 **rebutja** decisions antigues sense aquesta evidència.
+
+### Confirmació fiscal i custòdia
+
+En executar la baixa, UC-013 valida les dues aprovacions **abans** d'emetre la primera R; cada pas després utilitza el comandament UC-005 de `preview` + `confirm(expected_fingerprint)`. El procés conserva `uc005_preview_fingerprint`, `uc74_decision_event_uuid`, `fiscal_invoice_type`, `fiscal_policy_version`, UUID de R i checkpoints abans/després de les crides que confirmen transaccions. Si un pas queda dubtós per timeout/crash, la petició queda retinguda per recuperació, no es repeteix automàticament.
+
+### Proves i límits
+
+S'han afegit `FiscalCorrectionApprovalServiceTest` (aprovar, recuperar mateixa petició funcional amb un transport signat nou, impedir reutilització de dades diferents, requerir justificació i permís, invalidar la font fiscal) al runner `sif/tests/run-uc005-tests.php`. La fixture E2E `UsocCancellationExecutionServiceTest` genera les **aprovacions reals** UC-074 abans de les dues R i comprova que els dos `RECTIFICATION_CONFIRM`, dos `RECTIFICATION_PREVIEW` i sis tasques documentals són creats a l'execució USOC.
+
+**NO-GO explícit**: falta completar l'aplicació visual de l'aprovació fiscal a la intranet, perquè els proxys/cutover UC-001/UC-005 no estan tots acreditats a la ubicació canònica; no inventar cap formulari ni endpoint insegur. La generació de la proposta exacta del payload UC-074 des de la UI continua pendent; de moment el client signat necessita les dades construïdes pel flux autoritzat. Les proves no s'han executat a MySQL 8 ni AEAT TEST, els workflows no han ofert resultats verificables i no hi ha conciliació externa de devolucions bancàries. No s'ha habilitat cap feature flag ni s'ha desplegat res a `sif_dev`, `sif_test`, `sif_pre` o `factures`.
