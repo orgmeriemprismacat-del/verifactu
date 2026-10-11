@@ -26,6 +26,11 @@ use Prisma\Sif\Service\UsocCancellationFiscalCommandBridge;
 use Prisma\Sif\Service\InternalRectificationScopeResolver;
 use Prisma\Sif\Service\FiscalCorrectionDecisionGuard;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
+use Prisma\Sif\Service\FiscalCorrectionApprovalService;
+use Prisma\Sif\Service\FiscalCorrectionSourceGuard;
+use Prisma\Sif\Service\FiscalCorrectionSourceFingerprint;
+use Prisma\Sif\Service\FiscalRectificationTypeCompatibility;
+use Prisma\Sif\Service\InternalFiscalCorrectionScopeResolver;
 use Prisma\Sif\Service\UsocCancellationRecoveryInspector;
 use Prisma\Sif\Service\UsocLifecycleGuardService;
 use Prisma\Sif\Service\UsocLifecyclePlanService;
@@ -127,6 +132,9 @@ final class UsocCancellationExecutionServiceTest
         Assert::same(2, (int) $db->query(
             "SELECT COUNT(*) FROM sif_audit_event
              WHERE ACTION = 'RECTIFICATION_CONFIRM' AND RESULT = 'SUCCEEDED'"
+        )->fetchColumn());
+        Assert::same(2, (int) $db->query(
+            "SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'"
         )->fetchColumn());
         Assert::same(2, (int) $db->query(
             "SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = 'RECTIFICATION_PREVIEW'"
@@ -717,8 +725,16 @@ final class UsocCancellationExecutionServiceTest
         ?array $input = null
     ): array {
         $input ??= $this->executionInput();
-        $audit = new SifAuditEventRepository(new UuidGenerator());
-        $fingerprints = new RectificationDecisionFingerprint();
+        $approvalService = new FiscalCorrectionApprovalService(
+            new ManualPaymentInvoiceRepository(),
+            new SifAuditEventRepository(new UuidGenerator()),
+            new FiscalCorrectionDecisionGuard(),
+            new FiscalRectificationTypeCompatibility(),
+            new FiscalCorrectionSourceGuard(),
+            new FiscalCorrectionSourceFingerprint(),
+            new RectificationDecisionFingerprint(),
+            'test'
+        );
 
         foreach ([
             'student' => [$student['uuid_factura'], 'R4'],
@@ -746,24 +762,24 @@ final class UsocCancellationExecutionServiceTest
                 'invoice_type' => $invoiceType,
                 'rectification_mode' => $input[$role]['rectification_mode'],
             ];
-            $eventId = $audit->append($db, [
-                'request_id' => 'UC074|' . $requestId . '|' . $role,
-                'correlation_id' => $requestId,
-                'action' => 'FISCAL_CORRECTION_CLASSIFIED',
-                'result' => 'SUCCEEDED',
-                'resource_type' => 'FACTURA',
-                'resource_id' => $invoiceUuid,
-                'source_environment' => 'TEST',
-                'source_channel' => 'INTRANET',
-                'actor_type' => 'USER',
+            $actor = (new InternalFiscalCorrectionScopeResolver(['ADMIN']))->resolve([
                 'actor_id' => 'secretaria-test',
-                'reason_code' => 'BAIXA_SOLLICITADA',
-                'changeset' => [
-                    'classification' => $classification,
-                    'correction_fingerprint' => $fingerprints->calculate($correction),
-                ],
+                'roles' => ['ADMIN'],
+                'request_id' => 'UC074|' . $requestId . '|' . $role,
             ]);
-            $input[$role]['uc74_decision_event_uuid'] = $eventId;
+            $approval = $approvalService->approve(
+                $db,
+                $actor,
+                $invoiceUuid,
+                $correction,
+                $classification,
+                [
+                    'legal_basis' => 'UC074 test-only human-selected rectification basis',
+                    'business_facts' => 'Synthetic cancellation with independent payer invoice and confirmed enrollment',
+                ]
+            );
+            $input[$role]['uc74_decision_event_uuid'] =
+                $approval['decision_event_uuid'];
         }
         return $input;
     }
