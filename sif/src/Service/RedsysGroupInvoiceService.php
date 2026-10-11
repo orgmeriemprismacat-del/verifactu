@@ -99,6 +99,15 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
             );
         }
 
+        // UC-016 / post-#655: this legacy branch emits the complete group
+        // invoice. A first partial receipt must NOT make the unpaid balance
+        // appear fiscally invoiced. A linked full invoice uses the branch above.
+        (new RedsysFullInvoiceAmountGuard())->assertExactReceiptCoverage(
+            $basePayload['totals']['total'] ?? null,
+            $notification['IMPORT'] ?? null,
+            'GRUP'
+        );
+
         $payload = $this->redsysPayloads->buildFromValidatedNotification(
             $sifDb,
             $dsOrder,
@@ -310,10 +319,9 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
 
     private function amount(array $notification): string
     {
-        if (!array_key_exists('IMPORT', $notification) || !is_numeric($notification['IMPORT'])) {
-            throw SifException::validation('Invalid Redsys group amount');
-        }
-
-        return number_format((float) $notification['IMPORT'], 2, '.', '');
+        return (new RedsysFullInvoiceAmountGuard())->canonicalNotificationAmount(
+            $notification['IMPORT'] ?? null,
+            'GRUP'
+        );
     }
 }
