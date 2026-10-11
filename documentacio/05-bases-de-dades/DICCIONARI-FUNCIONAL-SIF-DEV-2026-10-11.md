@@ -228,7 +228,7 @@ L'export `sif_dev` inclou 90 taules però només **58 files al ledger `sif_schem
 
 ### Diagrames transversals
 
-Consultar el [Mapa de relacions físic i lògic WEB–INTRANET–GESTIO–SIF](MAPA-RELACIONS-4-BD-DEV-2026-10-11.md), font de veritat del recompte de la fotografia DEV. Els diagrames identifiquen fletxes lògiques, FKs reals i hipòtesis pendents.
+Consultar el [Mapa de relacions físic i lògic WEB–INTRANET–GESTIO–SIF](MAPA_RELACIONS_4_BD_DEV_2026-10-11.md), font de veritat del recompte de la fotografia DEV. Els diagrames identifiquen fletxes lògiques, FKs reals i hipòtesis pendents.
 
 **Trello:** [decisió de nova safata INTRANET](https://trello.com/c/tWCn88Mb/1065-decisi%C3%B3-presa-notificacions-ser%C3%A0-una-taula-nova-a-la-intranet), [seguiment SQL/integració](https://trello.com/c/Cc2RbKGC/2816-sql-model-de-dades-taula-notificacions-a-bd-intranet), [decisió de migració `factura_log`](https://trello.com/c/KoOBDAbE/594-migraci%C3%B3-legacy-decidir-tractament-de-facturalog).
 
