@@ -100,7 +100,7 @@ final class RedsysGroupWorkerEndToEndTest
         Assert::same('200.00', $first['legacy_sync']['paid_total']);
         Assert::same('120.00', $legacyProjection->rows[751]['PAGAMENT']);
         Assert::same('80.00', $legacyProjection->rows[752]['PAGAMENT']);
-        Assert::same('M', $legacyProjection->rows[751]['INSC CURS']);
+        Assert::same('1', $legacyProjection->rows[751]['INSC CURS']);
 
         $this->assertSingleFullGraph($db, (string) $first['uuid_factura']);
 
