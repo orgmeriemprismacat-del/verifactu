@@ -5,11 +5,11 @@ namespace Prisma\Sif\Service;
 use Prisma\Sif\Exception\SifException;
 
 /**
- * Adds the immutable VERI*FACTU/AEAT registration fields required when UC-017
- * issues a fiscal invoice in preproduction/production.
+ * Carries the configured gift tax profile into the central fiscal snapshot.
  *
- * Tax classification is configuration, never inferred from the browser or
- * hardcoded from a generic "EXEMPT" flag.
+ * Native AEAT fields and runtime issuer/system identity belong to the central
+ * mapper. Keep the existing constructor/configuration checks for callers, but
+ * never serialize that identity here or override an existing tax classification.
  */
 final class GiftAeatInvoicePayloadEnricher
 {
@@ -21,18 +21,18 @@ final class GiftAeatInvoicePayloadEnricher
 
     public function enrich(array $payload): array
     {
-        $issuerName = $this->required($this->issuer['name'] ?? null, 'AEAT issuer name');
-        $issuerNif = $this->required($this->issuer['nif'] ?? null, 'AEAT issuer NIF');
+        $this->required($this->issuer['name'] ?? null, 'AEAT issuer name');
+        $this->required($this->issuer['nif'] ?? null, 'AEAT issuer NIF');
 
-        $producerName = $this->required(
+        $this->required(
             $this->aeat['producer_name'] ?? null,
             'AEAT system producer name'
         );
-        $producerNif = $this->required(
+        $this->required(
             $this->aeat['producer_nif'] ?? null,
             'AEAT system producer NIF'
         );
-        $systemName = $this->required(
+        $this->required(
             $this->aeat['system_name'] ?? null,
             'AEAT system name'
         );
@@ -44,11 +44,11 @@ final class GiftAeatInvoicePayloadEnricher
             throw SifException::validation('AEAT system ID must contain one or two alphanumeric characters');
         }
 
-        $systemVersion = $this->required(
+        $this->required(
             $this->aeat['system_version'] ?? null,
             'AEAT system version'
         );
-        $installationId = $this->required(
+        $this->required(
             $this->aeat['installation_id'] ?? null,
             'AEAT installation ID'
         );
@@ -79,43 +79,25 @@ final class GiftAeatInvoicePayloadEnricher
             throw SifException::validation('Invalid AEAT gift exemption code');
         }
 
-        $base = $this->money(
-            $payload['totals']['taxable_base'] ?? $payload['totals']['total'] ?? null,
-            'AEAT gift taxable base'
-        );
-        $concept = trim((string) ($payload['lines'][0]['concept'] ?? 'Val regal formació'));
-        if ($concept === '') {
-            $concept = 'Val regal formació';
+        $totals = $payload['totals'] ?? null;
+        $lines = $payload['lines'] ?? null;
+        if (!is_array($totals) || !is_array($lines) || $lines === [] || !array_is_list($lines)) {
+            throw SifException::validation('Gift fiscal profile requires totals and a non-empty line list');
         }
 
-        $payload['aeat_header'] = [
-            'ObligadoEmision' => [
-                'NombreRazon' => $issuerName,
-                'NIF' => $issuerNif,
-            ],
-        ];
-        $payload['aeat_fields'] = [
-            'DescripcionOperacion' => mb_substr($concept, 0, 500, 'UTF-8'),
-            'Desglose' => [
-                'DetalleDesglose' => [[
-                    'Impuesto' => $taxCode,
-                    'ClaveRegimen' => $regimeKey,
-                    'OperacionExenta' => $exemptionCode,
-                    'BaseImponibleOimporteNoSujeto' => $base,
-                ]],
-            ],
-            'SistemaInformatico' => [
-                'NombreRazon' => $producerName,
-                'NIF' => $producerNif,
-                'NombreSistemaInformatico' => $systemName,
-                'IdSistemaInformatico' => $systemId,
-                'Version' => $systemVersion,
-                'NumeroInstalacion' => $installationId,
-                'TipoUsoPosibleSoloVerifactu' => 'S',
-                'TipoUsoPosibleMultiOT' => 'N',
-                'IndicadorMultiplesOT' => 'N',
-            ],
-        ];
+        $this->assertExemptionMatches($totals, $exemptionCode);
+        foreach ($lines as $index => $line) {
+            if (!is_array($line)) {
+                throw SifException::validation('Invalid gift fiscal line');
+            }
+            $this->assertExemptionMatches($line, $exemptionCode);
+            foreach (['tax_code' => $taxCode, 'tax_regime_key' => $regimeKey] as $key => $value) {
+                if (array_key_exists($key, $line) && $line[$key] !== $value) {
+                    throw SifException::validation('Configured gift tax profile conflicts with fiscal line');
+                }
+                $payload['lines'][$index][$key] = $value;
+            }
+        }
 
         return $payload;
     }
@@ -130,12 +112,12 @@ final class GiftAeatInvoicePayloadEnricher
         return $value;
     }
 
-    private function money(mixed $value, string $label): string
+    private function assertExemptionMatches(array $taxData, string $exemptionCode): void
     {
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid ' . $label);
+        if (strtoupper(trim((string) ($taxData['iva_regim'] ?? ''))) !== 'EXEMPT'
+            || strtoupper(trim((string) ($taxData['exemption_reason'] ?? ''))) !== $exemptionCode
+        ) {
+            throw SifException::validation('Configured gift exemption conflicts with fiscal payload');
         }
-
-        return number_format((float) $value, 2, '.', '');
     }
 }
