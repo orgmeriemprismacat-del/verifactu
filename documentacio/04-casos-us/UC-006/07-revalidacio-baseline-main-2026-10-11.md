@@ -38,7 +38,7 @@ Els fitxers històrics i les seves línies/blobs antics **no s'eliminen ni es re
 | U006-P1-05 fiscal UC-005/074 | **No resolt per mera presència de codi** | Decisió fiscal persistent, rectificació i proves de productor/consumidor |
 | U006-P1 vinculació factura destí | **Requereix nova revisió del binder real** | No crear relació sense atribució provada, regressions factura compartida |
 | Reserva immutable destí / recuperació post-commit | **No acreditat el contracte complet en la frontera API/intranet**; #475 segueix open/draft | Exposició segura, restriccions a DB, proves de reentrada i carrera |
-| Facturació fraccionada 11/10 | **Decisions transversals aprovades a GitHub; PR #622/#631 encara obertes a data del tall** | Regresions amb múltiples factures, pagadors i `payment_allocation`; no inferir cobertura fiscal d'una fracció anterior |
+| Facturació fraccionada 11/10 | **TREBALL EN CURS / NO CONSOLIDAT A MAIN:** decisions transversals registrades; PR #622, #628 i #631 tancades sense merge directe, i PR #655 oberta/draft. Aquesta situació de PR s'ha consultat després del tall estàtic `main@2dcee012`. | No certificar ni reconstruir com a definitiva la facturació per fraccions fins que #655 (o l'alternativa aprovada) s'integri i se'n validin regressions: diverses factures, pagadors, `payment_allocation` i UC-006 |
 | Suites, MySQL, CI, PRE, PROD | **NO VERIFICATS EN AQUESTA REVISIÓ** | Resultat amb SHA, comanda, dades de prova, logs redactats i sign-off |
 
 ## 4. Estats verificables, separats
