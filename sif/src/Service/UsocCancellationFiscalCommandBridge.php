@@ -67,7 +67,10 @@ final class UsocCancellationFiscalCommandBridge
             $this->correction($approval),
             $this->classification($approval),
             $fingerprint,
-            ['correlation_id' => $this->correlation($requestId, $payerRole)]
+            [
+                'correlation_id' => $this->correlation($requestId, $payerRole),
+                'reject_previously_rectified_original' => true,
+            ]
         );
     }
 
