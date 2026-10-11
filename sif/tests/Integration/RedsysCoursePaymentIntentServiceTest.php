@@ -521,6 +521,7 @@ final class RedsysCoursePaymentIntentServiceTest
                 'FRACCIONAT' => 0,
                 'FRACCIO' => 0,
                 'TIPUS_DESC' => 4,
+                'USOC_PAYMENT_MODEL' => 'ENTITY_FINANCING',
                 'VALID_DESC' => $validDesc,
             ],
             [
