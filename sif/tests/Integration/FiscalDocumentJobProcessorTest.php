@@ -556,27 +556,9 @@ final class FiscalDocumentJobProcessorTest
     public function testPdfWorkerDoesNotClaimOrRecoverXmlAndQrJobs(): void
     {
         $db = TestDatabase::fresh();
-        $queue = new InvoiceBeforePaymentDocumentQueueService(
-            new TransactionRunner($db),
-            new DocumentJobRepository(),
-            'uc004-fiscal-pdf-v1'
-        );
         $ids = [];
         foreach (['PDF', 'XML', 'QR'] as $type) {
-            $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
-                Fixtures::invoicePayload([
-                    'idempotency_key' => 'TEST|PDF-FILTER|' . $type,
-                ])
-            );
-            $queued = $queue->ensurePdf(
-                $invoice['uuid_factura'],
-                'INTRANET|FACTURA_ABANS_COBRAR|REF:FILTER-' . $type
-            );
-            $ids[$type] = (int) $queued['document_job_id'];
-            if ($type !== 'PDF') {
-                $db->prepare('UPDATE document_job SET DOCUMENT_TYPE = ? WHERE ID = ?')
-                    ->execute([$type, $ids[$type]]);
-            }
+            $ids[$type] = $this->queuedTypedJob($db, $type, 'FILTER');
         }
 
         $db->prepare(
@@ -618,30 +600,16 @@ final class FiscalDocumentJobProcessorTest
     public function testPdfRecoveryAtMaxAttemptsDoesNotTerminalizeXmlOrQr(): void
     {
         $db = TestDatabase::fresh();
-        $queue = new InvoiceBeforePaymentDocumentQueueService(
-            new TransactionRunner($db),
-            new DocumentJobRepository(),
-            'uc004-fiscal-pdf-v1'
-        );
         $ids = [];
         foreach (['PDF', 'XML', 'QR'] as $type) {
-            $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
-                Fixtures::invoicePayload([
-                    'idempotency_key' => 'TEST|PDF-TERMINAL-FILTER|' . $type,
-                ])
-            );
-            $queued = $queue->ensurePdf(
-                $invoice['uuid_factura'],
-                'INTRANET|FACTURA_ABANS_COBRAR|REF:TERMINAL-' . $type
-            );
-            $ids[$type] = (int) $queued['document_job_id'];
+            $ids[$type] = $this->queuedTypedJob($db, $type, 'TERMINAL');
             $db->prepare(
                 "UPDATE document_job
-                 SET DOCUMENT_TYPE = ?, STATUS = 'PROCESSING',
+                 SET STATUS = 'PROCESSING',
                      ATTEMPTS = MAX_ATTEMPTS,
                      LOCKED_AT = '2026-01-01 00:00:00.000000'
                  WHERE ID = ?"
-            )->execute([$type, $ids[$type]]);
+            )->execute([$ids[$type]]);
         }
 
         $jobs = new DocumentJobRepository();
@@ -668,31 +636,17 @@ final class FiscalDocumentJobProcessorTest
     public function testPdfWorkerReportsOnlyPdfTerminalIncidents(): void
     {
         $db = TestDatabase::fresh();
-        $queue = new InvoiceBeforePaymentDocumentQueueService(
-            new TransactionRunner($db),
-            new DocumentJobRepository(),
-            'uc004-fiscal-pdf-v1'
-        );
         $ids = [];
         foreach (['PDF', 'XML', 'QR'] as $type) {
-            $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
-                Fixtures::invoicePayload([
-                    'idempotency_key' => 'TEST|PDF-INCIDENT-FILTER|' . $type,
-                ])
-            );
-            $queued = $queue->ensurePdf(
-                $invoice['uuid_factura'],
-                'INTRANET|FACTURA_ABANS_COBRAR|REF:INCIDENT-' . $type
-            );
-            $ids[$type] = (int) $queued['document_job_id'];
+            $ids[$type] = $this->queuedTypedJob($db, $type, 'INCIDENT');
             $db->prepare(
                 "UPDATE document_job
-                 SET DOCUMENT_TYPE = ?, STATUS = 'ERROR',
+                 SET STATUS = 'ERROR',
                      ATTEMPTS = MAX_ATTEMPTS,
                      LAST_ERROR = 'synthetic terminal incident',
                      FINISHED_AT = '2026-10-11 09:00:00.000000'
                  WHERE ID = ?"
-            )->execute([$type, $ids[$type]]);
+            )->execute([$ids[$type]]);
         }
 
         $root = $this->temporaryDirectory();
@@ -729,6 +683,37 @@ final class FiscalDocumentJobProcessorTest
         } finally {
             $this->removeDirectory($root);
         }
+    }
+
+    private function queuedTypedJob(\PDO $db, string $documentType, string $scenario): int
+    {
+        $originId = match ($documentType) {
+            'PDF' => 1101,
+            'XML' => 1102,
+            'QR' => 1103,
+            default => throw new \InvalidArgumentException('Unsupported test document type'),
+        };
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'TEST|DOCUMENT-TYPE|' . $scenario . '|' . $documentType,
+                'lines' => [['source_id' => $originId]],
+                'relations' => [[
+                    'source_id' => $originId,
+                    'idpag' => $originId,
+                    'ds_order' => (string) (900000 + $originId),
+                ]],
+            ])
+        );
+        $queued = (new TransactionRunner($db))->run(
+            fn (\PDO $connection): array => (new DocumentJobRepository())->ensurePending(
+                $connection,
+                $invoice['uuid_factura'],
+                $documentType,
+                'test-document-' . strtolower($documentType) . '-v1',
+                'TEST-DOCUMENT|' . $scenario . '|' . $documentType
+            )
+        );
+        return (int) $queued['document_job_id'];
     }
 
     private function temporaryDirectory(): string
