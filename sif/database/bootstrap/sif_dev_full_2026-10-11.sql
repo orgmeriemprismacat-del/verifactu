@@ -2117,3 +2117,238 @@ CREATE TABLE IF NOT EXISTS novice_promotion_root_refund_review (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_27_000021_add_novice_root_refund_review.sql', '1ae4c0de36cdefc291c1dc3b81e28cee939de2f71e0fc31cb9a3dd888364b362');
 -- END 2026_09_27_000021_add_novice_root_refund_review.sql
+
+-- BEGIN 2026_09_27_000022_add_novice_root_refund_recovery_items.sql SHA256=299314a97a3905c63feb9edfcdba9f90392d844c20c88cfe621d5cae81bac3dc
+-- UC-111 / DEC-23: approved root-JASOM refund commercial consequences.
+--
+-- Recovery items are AUDIT/WORKFLOW records for promotional value that is
+-- still applied to active courses. They are NOT payment_transaction CHARGE,
+-- factura, credit_balance or an automatic debt collection.
+ALTER TABLE novice_promotion_root_refund_review
+    ADD COLUMN APPROVAL_DECISION_ID VARCHAR(100) NULL,
+    ADD COLUMN APPROVAL_EVIDENCE_REF VARCHAR(140) NULL,
+    ADD UNIQUE KEY uq_novice_root_refund_decision (APPROVAL_DECISION_ID);
+
+CREATE TABLE IF NOT EXISTS novice_promotion_root_refund_recovery (
+    UUID_RECOVERY CHAR(36) NOT NULL PRIMARY KEY,
+    UUID_REVIEW CHAR(36) NOT NULL,
+    ROOT_UUID_ENTITLEMENT CHAR(36) NOT NULL,
+    LOGICAL_APPLICATION_ID VARCHAR(120) NOT NULL,
+    SOURCE_KIND VARCHAR(30) NOT NULL,
+    SOURCE_UUID CHAR(36) NOT NULL,
+    UUID_DESTINATION_OPERATION CHAR(36) NOT NULL,
+    AMOUNT DECIMAL(12,2) NOT NULL,
+    STATUS VARCHAR(30) NOT NULL DEFAULT 'PENDING_RECOVERY',
+    CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    RESOLVED_AT DATETIME NULL,
+    RESOLUTION_CODE VARCHAR(80) NULL,
+    UNIQUE KEY uq_novice_root_refund_recovery_item
+        (UUID_REVIEW, LOGICAL_APPLICATION_ID),
+    KEY idx_novice_root_refund_recovery_root
+        (ROOT_UUID_ENTITLEMENT, STATUS),
+    CONSTRAINT fk_novice_root_refund_recovery_review
+        FOREIGN KEY (UUID_REVIEW)
+        REFERENCES novice_promotion_root_refund_review(UUID_REVIEW),
+    CONSTRAINT fk_novice_root_refund_recovery_root
+        FOREIGN KEY (ROOT_UUID_ENTITLEMENT)
+        REFERENCES novice_promotion_grant(UUID_ENTITLEMENT),
+    CONSTRAINT fk_novice_root_refund_recovery_operation
+        FOREIGN KEY (UUID_DESTINATION_OPERATION)
+        REFERENCES commercial_operation(UUID_OPERATION),
+    CONSTRAINT chk_novice_root_refund_recovery_amount CHECK (AMOUNT > 0),
+    CONSTRAINT chk_novice_root_refund_recovery_source CHECK (
+        SOURCE_KIND IN ('ORIGINAL_APPLICATION','DERIVED_APPLICATION','TRANSFER')
+    ),
+    CONSTRAINT chk_novice_root_refund_recovery_status CHECK (
+        STATUS IN ('PENDING_RECOVERY','RECOVERED','WAIVED','CANCELLED')
+    ),
+    CONSTRAINT chk_novice_root_refund_recovery_resolution CHECK (
+        (STATUS = 'PENDING_RECOVERY'
+            AND RESOLVED_AT IS NULL AND RESOLUTION_CODE IS NULL)
+        OR (STATUS <> 'PENDING_RECOVERY'
+            AND RESOLVED_AT IS NOT NULL AND RESOLUTION_CODE IS NOT NULL)
+    )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_27_000022_add_novice_root_refund_recovery_items.sql', '299314a97a3905c63feb9edfcdba9f90392d844c20c88cfe621d5cae81bac3dc');
+-- END 2026_09_27_000022_add_novice_root_refund_recovery_items.sql
+
+
+-- BEGIN 2026_09_27_000023_add_novice_recovery_resolution_evidence.sql SHA256=3046955b02a0e356c5e6203359ebbd5f979ce5a4429771e1baa346ec49482d90
+-- UC-111 / DEC-23:
+-- Resolution of a PENDING_RECOVERY is evidence from an external/accounting
+-- workflow. It does NOT create or infer a payment_transaction/factura.
+ALTER TABLE novice_promotion_root_refund_recovery
+    ADD COLUMN RESOLUTION_ID VARCHAR(100) NULL,
+    ADD COLUMN RESOLVED_BY VARCHAR(100) NULL,
+    ADD COLUMN RESOLUTION_EVIDENCE_REF VARCHAR(140) NULL,
+    ADD UNIQUE KEY uq_novice_recovery_resolution_id (RESOLUTION_ID),
+    ADD CONSTRAINT chk_novice_recovery_resolution_evidence CHECK (
+        (STATUS = 'PENDING_RECOVERY'
+            AND RESOLUTION_ID IS NULL
+            AND RESOLVED_BY IS NULL
+            AND RESOLUTION_EVIDENCE_REF IS NULL)
+        OR (STATUS <> 'PENDING_RECOVERY'
+            AND RESOLUTION_ID IS NOT NULL
+            AND RESOLVED_BY IS NOT NULL
+            AND RESOLUTION_EVIDENCE_REF IS NOT NULL)
+    );
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_27_000023_add_novice_recovery_resolution_evidence.sql', '3046955b02a0e356c5e6203359ebbd5f979ce5a4429771e1baa346ec49482d90');
+-- END 2026_09_27_000023_add_novice_recovery_resolution_evidence.sql
+
+
+-- BEGIN 2026_09_27_000024_add_novice_origin_refund_evidence.sql SHA256=7ec9296fe78773b03044d0b42adf57e768044f70768e30eccee505794b683c89
+-- UC-111 / DEC-23:
+-- Commercial cancellation/recovery items must execute AFTER the actual JASOM
+-- refund is confirmed, while the root remains frozen in REFUND_REVIEW.
+ALTER TABLE novice_promotion_root_refund_review
+    ADD COLUMN ORIGIN_REFUND_EVIDENCE_ID VARCHAR(140) NULL,
+    ADD COLUMN ORIGIN_REFUND_CONFIRMED_AT DATETIME NULL,
+    ADD COLUMN ORIGIN_REFUNDED_AMOUNT DECIMAL(12,2) NULL,
+    ADD UNIQUE KEY uq_novice_origin_refund_evidence (ORIGIN_REFUND_EVIDENCE_ID),
+    ADD CONSTRAINT chk_novice_origin_refund_execution_evidence CHECK (
+        (STATUS <> 'EXECUTED')
+        OR (
+            ORIGIN_REFUND_EVIDENCE_ID IS NOT NULL
+            AND ORIGIN_REFUND_CONFIRMED_AT IS NOT NULL
+            AND ORIGIN_REFUNDED_AMOUNT IS NOT NULL
+            AND ORIGIN_REFUNDED_AMOUNT > 0
+        )
+    );
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_27_000024_add_novice_origin_refund_evidence.sql', '7ec9296fe78773b03044d0b42adf57e768044f70768e30eccee505794b683c89');
+-- END 2026_09_27_000024_add_novice_origin_refund_evidence.sql
+
+
+-- BEGIN 2026_09_27_000025_add_root_refund_approved_waiting_state.sql SHA256=93f17b35929af786ba32f9384b62aa133fd002435044f5cbbed966dad938a637
+-- UC-111 / DEC-23:
+-- Persist the handoff between FINAL business approval and the external bank
+-- refund. The promotion stays frozen in commercial_entitlement.REFUND_REVIEW.
+--
+-- APPROVED_WAITING_REFUND is NOT execution and contains no bank-refund proof.
+ALTER TABLE novice_promotion_root_refund_review
+    DROP CHECK chk_novice_root_refund_status,
+    DROP CHECK chk_novice_root_refund_decision,
+    ADD CONSTRAINT chk_novice_root_refund_status CHECK (
+        STATUS IN (
+            'PENDING_APPROVAL',
+            'APPROVED_WAITING_REFUND',
+            'REJECTED',
+            'CANCELLED',
+            'EXECUTED'
+        )
+    ),
+    ADD CONSTRAINT chk_novice_root_refund_decision CHECK (
+        (
+            STATUS = 'PENDING_APPROVAL'
+            AND DECIDED_BY IS NULL
+            AND DECISION_REASON IS NULL
+            AND DECIDED_AT IS NULL
+            AND EXECUTED_AT IS NULL
+            AND APPROVAL_DECISION_ID IS NULL
+            AND APPROVAL_EVIDENCE_REF IS NULL
+            AND ORIGIN_REFUND_EVIDENCE_ID IS NULL
+            AND ORIGIN_REFUND_CONFIRMED_AT IS NULL
+            AND ORIGIN_REFUNDED_AMOUNT IS NULL
+        )
+        OR (
+            STATUS = 'APPROVED_WAITING_REFUND'
+            AND DECIDED_BY IS NOT NULL
+            AND DECISION_REASON = 'APPROVED_ROOT_REFUND'
+            AND DECIDED_AT IS NOT NULL
+            AND EXECUTED_AT IS NULL
+            AND APPROVAL_DECISION_ID IS NOT NULL
+            AND APPROVAL_EVIDENCE_REF IS NOT NULL
+            AND ORIGIN_REFUND_EVIDENCE_ID IS NULL
+            AND ORIGIN_REFUND_CONFIRMED_AT IS NULL
+            AND ORIGIN_REFUNDED_AMOUNT IS NULL
+        )
+        OR (
+            STATUS IN ('REJECTED','CANCELLED')
+            AND DECIDED_BY IS NOT NULL
+            AND DECISION_REASON IS NOT NULL
+            AND DECIDED_AT IS NOT NULL
+            AND EXECUTED_AT IS NULL
+            AND ORIGIN_REFUND_EVIDENCE_ID IS NULL
+            AND ORIGIN_REFUND_CONFIRMED_AT IS NULL
+            AND ORIGIN_REFUNDED_AMOUNT IS NULL
+        )
+        OR (
+            STATUS = 'EXECUTED'
+            AND DECIDED_BY IS NOT NULL
+            AND DECISION_REASON = 'APPROVED_ROOT_REFUND'
+            AND DECIDED_AT IS NOT NULL
+            AND EXECUTED_AT IS NOT NULL
+            AND APPROVAL_DECISION_ID IS NOT NULL
+            AND APPROVAL_EVIDENCE_REF IS NOT NULL
+            AND ORIGIN_REFUND_EVIDENCE_ID IS NOT NULL
+            AND ORIGIN_REFUND_CONFIRMED_AT IS NOT NULL
+            AND ORIGIN_REFUNDED_AMOUNT IS NOT NULL
+            AND ORIGIN_REFUNDED_AMOUNT > 0
+        )
+    );
+
+CREATE INDEX idx_novice_root_refund_handoff
+    ON novice_promotion_root_refund_review (STATUS, DECIDED_AT, REQUESTED_AT);
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_27_000025_add_root_refund_approved_waiting_state.sql', '93f17b35929af786ba32f9384b62aa133fd002435044f5cbbed966dad938a637');
+-- END 2026_09_27_000025_add_root_refund_approved_waiting_state.sql
+
+
+-- BEGIN 2026_09_27_000025_close_novice_root_refund_recovery_workflow.sql SHA256=96348c3c1e75106fc89a6736e6f5f6ae57f3b1310010628f12887a8b9d228b2f
+-- UC-111 / DEC-23:
+-- Close the recovery WORKFLOW only after every recovery item has a verified
+-- final resolution. RECOVERY_RESOLVED does NOT mean every amount was paid:
+-- items may be RECOVERED, WAIVED or CANCELLED, each with its own evidence.
+--
+-- Additive migration: preserve prior migration hashes.
+ALTER TABLE novice_promotion_root_refund_review
+    DROP CHECK chk_novice_root_refund_status,
+    DROP CHECK chk_novice_root_refund_decision,
+    ADD COLUMN RECOVERY_COMPLETED_AT DATETIME NULL,
+    ADD COLUMN RECOVERY_SUMMARY_JSON JSON NULL,
+    ADD CONSTRAINT chk_novice_root_refund_status CHECK (
+        STATUS IN (
+            'PENDING_APPROVAL','REJECTED','CANCELLED',
+            'EXECUTED','RECOVERY_RESOLVED'
+        )
+    ),
+    ADD CONSTRAINT chk_novice_root_refund_decision CHECK (
+        (STATUS = 'PENDING_APPROVAL'
+            AND DECIDED_BY IS NULL AND DECISION_REASON IS NULL
+            AND DECIDED_AT IS NULL AND EXECUTED_AT IS NULL
+            AND RECOVERY_COMPLETED_AT IS NULL AND RECOVERY_SUMMARY_JSON IS NULL)
+        OR (STATUS IN ('REJECTED','CANCELLED')
+            AND DECIDED_BY IS NOT NULL AND DECISION_REASON IS NOT NULL
+            AND DECIDED_AT IS NOT NULL AND EXECUTED_AT IS NULL
+            AND RECOVERY_COMPLETED_AT IS NULL AND RECOVERY_SUMMARY_JSON IS NULL)
+        OR (STATUS = 'EXECUTED'
+            AND DECIDED_BY IS NOT NULL AND DECISION_REASON IS NOT NULL
+            AND DECIDED_AT IS NOT NULL AND EXECUTED_AT IS NOT NULL
+            AND RECOVERY_COMPLETED_AT IS NULL AND RECOVERY_SUMMARY_JSON IS NULL)
+        OR (STATUS = 'RECOVERY_RESOLVED'
+            AND DECIDED_BY IS NOT NULL AND DECISION_REASON IS NOT NULL
+            AND DECIDED_AT IS NOT NULL AND EXECUTED_AT IS NOT NULL
+            AND RECOVERY_COMPLETED_AT IS NOT NULL
+            AND RECOVERY_SUMMARY_JSON IS NOT NULL)
+    );
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_27_000025_close_novice_root_refund_recovery_workflow.sql', '96348c3c1e75106fc89a6736e6f5f6ae57f3b1310010628f12887a8b9d228b2f');
+-- END 2026_09_27_000025_close_novice_root_refund_recovery_workflow.sql
+
+
+-- BEGIN 2026_09_27_000026_keep_origin_refund_evidence_after_recovery_closure.sql SHA256=e053c78bd563a60a1b95ec7c6e4c8ffe6e900866a6d36d7769eaad5067b2be23
+-- UC-111:
+-- RECOVERY_RESOLVED is a state AFTER EXECUTED, therefore it must continue
+-- requiring the already confirmed original-JASOM refund evidence.
+--
+-- Additive corrective migration: do not rewrite 000024/000025 hashes.
+ALTER TABLE novice_promotion_root_refund_review
+    DROP CHECK chk_novice_origin_refund_execution_evidence,
+    ADD CONSTRAINT chk_novice_origin_refund_execution_evidence CHECK (
+        (STATUS NOT IN ('EXECUTED','RECOVERY_RESOLVED'))
+        OR (
+            ORIGIN_REFUND_EVIDENCE_ID IS NOT NULL
+            AND ORIGIN_REFUND_CONFIRMED_AT IS NOT NULL
+            AND ORIGIN_REFUNDED_AMOUNT IS NOT NULL
+            AND ORIGIN_REFUNDED_AMOUNT > 0
+        )
+    );
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_27_000026_keep_origin_refund_evidence_after_recovery_closure.sql', 'e053c78bd563a60a1b95ec7c6e4c8ffe6e900866a6d36d7769eaad5067b2be23');
+-- END 2026_09_27_000026_keep_origin_refund_evidence_after_recovery_closure.sql
