@@ -72,8 +72,8 @@ final class PayCheckoutRemoteScriptAudit
                     }
                 }
                 // Font Awesome carrega les icones del header/footer AJAX també.
-                // Els handlers de retorn Redsys no necessiten aquest Kit.
-                if ($group !== 'returns' && $kitCount !== 1) {
+                // Els retorns Redsys també mostren el capçal i peu i exigeixen el Kit.
+                if ($kitCount !== 1) {
                     $missingOrRepeatedKit[] = ['page' => $handler, 'kit_count' => $kitCount];
                 }
                 if (str_contains($data, 'font-awesome-prisma.min.css')) {
