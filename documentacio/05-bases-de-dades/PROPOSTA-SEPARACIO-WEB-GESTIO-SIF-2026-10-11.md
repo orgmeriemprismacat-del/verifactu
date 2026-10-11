@@ -1,14 +1,14 @@
 # Separació de BDs WEB / gestio / SIF — decisió revisada (11/10/2026)
 
 **ESTAT: DISSENY I SQL CANDIDAT, NO-GO PER DESPLEGAMENT FINS PROVES DE CODI.**
-Aquesta versió preval sobre el candidat anterior de 66 taules. `web_dev` és buida segons la responsable; cap SQL de la branca no s'ha executat al seu MySQL.
+Aquesta versió preval sobre el candidat anterior de 68 taules. `web_dev` és buida segons la responsable; cap SQL de la branca no s'ha executat al seu MySQL.
 
 ## 1. Regles de propietat acordades
 
 - **WEB DEV `web_dev` i WEB PRE `web_pre`**: dades pròpies del negoci WEB, inscripcions, catàleg, packs, descomptes, mailing, relació operativa vers factures del SIF.
 - **WEB PROD futura `web`**: només estructura aprovada i validada de `web_pre`, **sense dades de PRE**; ETL de les dades necessàries de `gestio` després, com a pas separat. `gestio` PROD segueix intacta durant proves.
 - **`gestio` antiga**: taules administratives que no viatgen a `web`, i `factures` / `facts_rels` **legacy** per a l'històric fins a reconciliació. No emetre documents fiscals nous via `gestio.factures` després del cutover SIF.
-- **DEV per a processos legacy opcionals**: si cal provar codi que usa taules que romanen a `gestio`, crear una segona **base de dades germana** (`gestio_dev`, nom proposat) al servidor de desenvolupament, amb DDL/fixtures sintètics seleccionats. **No és una taula dins de `web_dev`**, ni cal crear-la ara si el codi nou no la necessita. **No apuntar DEV a `gestio` de producció**, ni importar dades personals reals sense tractament i autorització.
+- **DEV per a processos legacy opcionals**: per provar codi que usa taules que romanen a `gestio`, utilitzar la **base de dades germana** (`gestio_dev`, ja creada per la responsable) al servidor de desenvolupament, amb DDL/fixtures sintètics seleccionats. **No és una taula dins de `web_dev`**; ja existeix com a BD, però està pendent d'importar l'esquema. **No apuntar DEV a `gestio` de producció**, ni importar dades personals reals sense tractament i autorització.
 - **PAY/SIF**: factura emesa, rectificatives, documents, registre tributari, cobraments/devolucions i llibre econòmic autoritatius. Sense FK física entre servidors.
 
 ## 2. Taules conservades a `gestio` però no migrades a WEB
@@ -21,6 +21,7 @@ Aquesta versió preval sobre el candidat anterior de 66 taules. `web_dev` és bu
 | `calendari_moduls` | Ja exclosa del greenfield anterior |
 | `cobraments` | Control de remuneració/liquidació de col·laboradors; **no** llibre d'ingressos dels alumnes |
 | `dates_cobraments` | Dates de liquidacions |
+| `estat` | Històric d'estat laboral de col·laboradors |
 | `informe_tutor` | Informes de tutories |
 | `intranet` | Dades de l'antiga intranet |
 | `mailing_centres` | Mailing centres |
@@ -55,10 +56,11 @@ Per a una factura pendent d'emetre, `web.fact_rels.SIF_UUID_FACTURA` pot ser `NU
 ## 4. Recompte d'esquema
 
 - Greenfield original WEB: **81** taules.
-- Es deixen fora **12** taules administratives presents al greenfield (més `calendari_moduls` que ja era absent).
+- Es deixen fora **13** taules administratives presents al greenfield (més `calendari_moduls` que ja era absent).
+- S'exclou completament `model_calendaris` per no ús (**1**).
 - Es deixen fora `factures` i `facts_rels` antics (**2**).
 - Es conserva `mailing` i s'afegeix una taula **nova** `fact_rels` WEB (**+1**, diferent de `facts_rels`).
-- **Total candidat: 81 − 12 − 2 + 1 = 66 taules**.
+- **Total candidat: 81 − 13 − 1 − 2 + 1 = 66 taules WEB**, més 14 a GESTIO DEV.
 - Candidats: `web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql` i `web_pre_separated_candidate_2026-10-11.sql`.
 - Postflight adaptat: `web/database/diagnostics/2026_10_11_web_domain_split_66_postflight_readonly.sql`.
 
