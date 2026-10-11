@@ -46,7 +46,7 @@ def inspect(environment: str) -> list[str]:
     # WEB owns ONE row per commercial group x issued SIF invoice. A single
     # group may have many inscriptions; exact source/line attribution stays SIF.
     group_match = re.search(
-        r"(?ms)^CREATE TABLE `fact_rels` \\([\\s\\S]*?^\\) ENGINE=InnoDB [^;]*;",
+        r"(?ms)^CREATE TABLE `fact_rels` \([\s\S]*?^\) ENGINE=InnoDB [^;]*;",
         new,
     )
     if group_match is None:
@@ -59,7 +59,7 @@ def inspect(environment: str) -> list[str]:
             "SUPERSEDES_ID", "CORRECTION_REASON", "ACTOR_ID",
             "CREATED_AT", "UPDATED_AT",
         }
-        fields = set(re.findall(r"(?m)^  `([A-Z_]+)`\\s", bridge))
+        fields = set(re.findall(r"(?m)^  `([A-Z_]+)`\s", bridge))
         if fields != expected_fields:
             errors.append(f"WEB fact_rels unexpected columns: {sorted(fields ^ expected_fields)}")
         if "`FACTURA_RELACIONADA` int NOT NULL" not in bridge:
@@ -95,7 +95,7 @@ def inspect(environment: str) -> list[str]:
     if len(re.findall(r"(?m)^\) ENGINE=InnoDB ", new)) != 66:
         errors.append("CREATE TABLE engine count is not 66")
     postflight = (ROOT / "web/database/diagnostics/2026_10_11_web_domain_split_66_postflight_readonly.sql").read_text()
-    manifests = re.findall(r"'(\\[[^\\n]*\\])'", postflight)
+    manifests = re.findall(r"'(\[[^\n]*\])'", postflight)
     if len(manifests) != 2:
         errors.append("WEB postflight must contain two expected-table JSON manifests")
     else:
