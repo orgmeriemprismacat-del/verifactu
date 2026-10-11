@@ -1,5 +1,7 @@
 # UC-006 — UML per superfície, ACTUAL de codi i FINAL candidat
 
+> **AVÍS DE VIGÈNCIA (11/10/2026):** Aquest document descriu una baseline històrica i conserva les troballes de la data del seu títol. Les frases «l'executor econòmic no existeix a main», «`ECONOMIC_PENDING`/acció `economic_complete` només #217», «migracions només PR» i les corresponents etiquetes `ACTUAL/FINAL` **han quedat superades** per codi present a `main@2dcee01273b6525941218bbf787ad373ee3d2eb1`. Abans de concloure sobre UC-006, llegir la [revalidació del HEAD de l'11/10](07-revalidacio-baseline-main-2026-10-11.md). Implementat a main no vol dir provat, verificat ni desplegat. L'auditoria històrica es conserva íntegra.
+
 **Important:** `ACTUAL` significa **codi observat a `main@6912af0207c4125d2244aacb022a9bba4e628d25`**, **no** producció. `FINAL CANDIDAT` significa estructura documentada a la PR #217, **no** implementació fusionada, provada o desplegada. Les classes/mètodes representats tenen fonts identificades a [fitxa i matriu](01-fitxa-funcional-i-tracabilitat.md); els detalls no llegits no s'han inventat. Renderització Mermaid pendent de CI.
 
 ## D0. Casos d'ús i actors (nivell de decisió)
