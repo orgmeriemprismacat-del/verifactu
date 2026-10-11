@@ -192,6 +192,10 @@ final class LegacyCourseInvoicePayloadBuilder
             $detail .= '. Pagament fraccionat';
         }
 
+        // E1 alone is an AEAT technical reason, not the human-readable legal
+        // reference required in the fiscal document for exempt Prisma training.
+        $detail .= ". Operació exempta d'IVA segons l'article 20.Uno.9 de la Llei 37/1992.";
+
         return $detail;
     }
 
