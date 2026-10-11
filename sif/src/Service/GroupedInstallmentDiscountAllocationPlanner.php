@@ -105,6 +105,10 @@ final class GroupedInstallmentDiscountAllocationPlanner
                 throw SifException::conflict('Grouped fiscal product and discount slices do not reconcile');
             }
 
+            if ($sliceBase > PHP_INT_MAX - $baseSum
+                || $sliceDiscount > PHP_INT_MAX - $discountSum) {
+                throw SifException::validation('Grouped cumulative fiscal totals exceed supported range');
+            }
             $baseSum += $sliceBase;
             $discountSum += $sliceDiscount;
             $rows[] = [
