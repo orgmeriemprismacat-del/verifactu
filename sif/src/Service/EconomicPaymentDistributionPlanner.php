@@ -65,12 +65,14 @@ final class EconomicPaymentDistributionPlanner
             } elseif ($fiscalLines[$lineKey]['total'] !== $lineTotal) {
                 throw SifException::conflict('Conflicting immutable total for the same fiscal invoice line');
             }
-            $fiscalLines[$lineKey]['assigned'] += $total;
-            $fiscalLines[$lineKey]['paid'] += $previous;
-            if ($fiscalLines[$lineKey]['assigned'] > $lineTotal
-                || $fiscalLines[$lineKey]['paid'] > $lineTotal) {
+            // Subtract before addition: neither an enormous imported history
+            // nor duplicate shares may overflow into a floating point number.
+            if ($total > $lineTotal - $fiscalLines[$lineKey]['assigned']
+                || $previous > $lineTotal - $fiscalLines[$lineKey]['paid']) {
                 throw SifException::conflict('Invoice line is over-covered by its enrollment partitions');
             }
+            $fiscalLines[$lineKey]['assigned'] += $total;
+            $fiscalLines[$lineKey]['paid'] += $previous;
 
             $due[$key] = [
                 'uuid_factura' => $invoice,
