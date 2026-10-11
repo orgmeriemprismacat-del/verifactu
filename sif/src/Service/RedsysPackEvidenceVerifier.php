@@ -145,7 +145,9 @@ final class RedsysPackEvidenceVerifier
 
         $inscriptionIds = [];
         $packRelations = 0;
+        $intentIdpag = (int) ($intent['IDPAG'] ?? 0);
         $relationOrdersMatch = true;
+        $relationIdpagsMatch = true;
         foreach ($relations as $relation) {
             $sourceType = strtoupper((string) ($relation['SOURCE_TYPE'] ?? ''));
             if ($sourceType === 'PACK') {
@@ -156,6 +158,9 @@ final class RedsysPackEvidenceVerifier
 
             if ((string) ($relation['DS_ORDER'] ?? '') !== $dsOrder) {
                 $relationOrdersMatch = false;
+            }
+            if ($intentIdpag <= 0 || (int) ($relation['IDPAG'] ?? 0) !== $intentIdpag) {
+                $relationIdpagsMatch = false;
             }
         }
         $inscriptionIds = array_values(array_unique($inscriptionIds));
@@ -215,6 +220,9 @@ final class RedsysPackEvidenceVerifier
                 && (string) ($payment['METODE'] ?? '') === 'REDSYS'
                 && (string) ($payment['ESTAT'] ?? '') === 'CONFIRMED'
                 && (string) ($payment['DS_ORDER'] ?? '') === $dsOrder,
+            'payment_identity_matches' => $payment !== null && $intentIdpag > 0
+                && (int) ($payment['IDPAG'] ?? 0) === $intentIdpag
+                && (string) ($payment['SOURCE_CHANNEL'] ?? '') === 'REDSYS',
             'invoice_lines_present' => count($lines) >= 2,
             'commercial_operation_linked' => $commercialOperation !== null
                 && (string) ($commercialOperation['SOURCE_TYPE'] ?? '') === 'PACK_PAYMENT'
@@ -231,6 +239,8 @@ final class RedsysPackEvidenceVerifier
             'relations_complete' => $packRelations === 1
                 && count($inscriptionIds) >= 2
                 && $relationOrdersMatch,
+            'relation_idpags_match' => $relations !== [] && $intentIdpag > 0
+                && $relationIdpagsMatch,
             'single_invoice_allocation' => (int) ($paymentAllocation['CNT'] ?? 0) === 1,
             'fund_ledger_complete' => (int) ($funds['CNT'] ?? 0) === count($inscriptionIds)
                 && (int) ($funds['INSCRIPTIONS'] ?? 0) === count($inscriptionIds),
