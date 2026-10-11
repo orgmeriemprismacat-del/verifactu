@@ -593,6 +593,17 @@ final class UsocCancellationExecutionService
         foreach (['student', 'entity'] as $role) {
             $payerPlan = $this->payerPlan($plan, $role);
             $decision = $request[$role];
+            // A prior R/CANCELLED invoice cannot be silently treated as an
+            // administrative no-effect cancellation. The planner explicitly
+            // assigns REVIEW_REQUIRED; the executor must enforce that veto
+            // BEFORE it creates an execution, another R or any REFUND_EXIT.
+            if (($payerPlan['invoice_action'] ?? '') === 'REVIEW_REQUIRED'
+                || ($payerPlan['economic_action'] ?? '') === 'REVIEW_REQUIRED'
+            ) {
+                throw SifException::conflict(
+                    'USOC ' . $role . ' source invoice was already rectified or cancelled; reconcile existing fiscal/economic effects'
+                );
+            }
             $invoiceUuid = trim((string) ($payerPlan['invoice_uuid'] ?? ''));
 
             if ($invoiceUuid === '') {
