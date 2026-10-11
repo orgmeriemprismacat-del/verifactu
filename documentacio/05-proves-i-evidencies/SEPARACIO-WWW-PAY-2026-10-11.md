@@ -214,3 +214,23 @@ Executat el 11/10/2026 sobre una còpia local temporal, **sense tocar cap servid
 Aquests resultats **no** validen la configuració d'Apache Comvive,
 el terminador TLS, PHP-FPM, cookies, l'accés a BDs ni la signatura Redsys.
 Cal repetir en PAY-DEV/PRE real abans de copiar a producció.
+
+### Smoke Apache de la plantilla WWW (encara NO activa)
+
+Còpia exacta del blob `df73cc50f4157cb1af40e108f0171ff6dbbf7b04`
+provat amb Apache 2.4.68, sobre un host simulat `www.prisma.cat`:
+
+| Petició sintètica | Resposta | Resultat |
+| --- | --- | --- |
+| GET `/confirmacio/curs/ABC+/DEF==?camp=ok` | 302 a PAY amb path i query intactes | PASS |
+| HEAD `/pagament/ABC==?x=1` | 302 a PAY amb query intacta | PASS |
+| POST `/confirmacio/curs/ABC+` | 404 del servidor simulat, **sense redirect** | PASS |
+| GET `/packs/confirmacio/v2.XYZ` | 404 del servidor simulat, **sense redirect** | PASS (cookie encara pendent) |
+| GET `/pagamentProva/TEST` | 404 del servidor simulat, **sense redirect** | PASS |
+| GET `/regal/confirmacio/X` | 302 a PAY | PASS |
+| GET `/tastets/confirmacio/X` | 302 a PAY | PASS |
+| POST `/efectPagAuto/` | 404 del servidor simulat, **sense redirect** | PASS |
+
+L'HTTP 404 només expressa que el DocumentRoot sintètic de prova **no té
+controladors legacy**; no s'ha validat el flux funcional, ni el comportament
+quan es combina el fragment amb el `.htaccess` complet de producció.
