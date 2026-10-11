@@ -51,6 +51,8 @@ $relativeFiles = [
     'Unit/LegacyPackSnapshotRepositoryTest.php',
     'Unit/PackConfirmationTokenTest.php',
     'Unit/PackPaymentGateTest.php',
+    'Unit/EconomicPaymentDistributionPlannerTest.php',
+    'Unit/GroupedInstallmentDiscountAllocationPlannerTest.php',
     'Unit/RedsysFullInvoiceAmountGuardTest.php',
     'Unit/RedsysPackWorkerAcceptanceGateTest.php',
     'Unit/RedsysSignatureValidatorTest.php',
