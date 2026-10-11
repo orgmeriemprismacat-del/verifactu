@@ -103,10 +103,11 @@ try {
             'payment_external_receipt_claim',
             'RECEIPT_KEY'
         );
-        $checks['external_receipt_claim_unique_key'] = uniqueIndexExists(
+        $checks['external_receipt_claim_unique_key'] = exactUniqueIndexColumnsExist(
             $db,
             'payment_external_receipt_claim',
-            'uq_payment_external_receipt_type_value'
+            'uq_payment_external_receipt_type_value',
+            ['RECEIPT_TYPE', 'RECEIPT_VALUE']
         );
         $checks['external_receipt_claim_delete_cascade'] = cascadeForeignKeyExists(
             $db,
@@ -205,6 +206,27 @@ function singleColumnUniqueIndexExists(\PDO $db, string $table, string $column):
     $stmt->execute([$table, $column]);
 
     return $stmt->fetchColumn() !== false;
+}
+
+/** Confirm the exact ordered columns of the external receipt identity key. */
+function exactUniqueIndexColumnsExist(
+    \PDO $db,
+    string $table,
+    string $index,
+    array $expectedColumns
+): bool {
+    $stmt = $db->prepare(
+        'SELECT COLUMN_NAME
+         FROM information_schema.STATISTICS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = ?
+           AND INDEX_NAME = ?
+           AND NON_UNIQUE = 0
+         ORDER BY SEQ_IN_INDEX'
+    );
+    $stmt->execute([$table, $index]);
+
+    return $stmt->fetchAll(\PDO::FETCH_COLUMN) === $expectedColumns;
 }
 
 function cascadeForeignKeyExists(
