@@ -239,9 +239,15 @@ final class NotificacionsService
     }
 
     /** L'usuari autenticat ha de ser l'ID resolt del servidor, mai del JSON del client. */
-    public static function markForUser(mysqli $db, int $notificationId, int $userId, string $action): bool
-    {
+    public static function markForUser(
+        mysqli $db,
+        int $notificationId,
+        int $userId,
+        string $action,
+        array $allowedOrigins
+    ): bool {
         self::assertIds($notificationId, $userId);
+        $origins = self::validateAllowedOrigins($allowedOrigins);
         $field = match ($action) {
             'read' => 'LLEGIDA_AT',
             'seen' => 'VISTA_AT',
@@ -249,19 +255,28 @@ final class NotificacionsService
             'acknowledge' => 'CONFIRMADA_AT',
             default => throw new DomainException('Unknown notification interaction'),
         };
+        $marks = implode(', ', array_fill(0, count($origins), '?'));
         $stmt = $db->prepare(
-            'UPDATE notificacions_usuaris SET ' . $field .
-            ' = COALESCE(' . $field . ', UTC_TIMESTAMP(6))
-             WHERE NOTIFICACIO_ID = ? AND USUARI_ID = ?'
+            'UPDATE notificacions_usuaris nu
+             JOIN notificacions n ON n.ID = nu.NOTIFICACIO_ID
+             SET nu.' . $field . ' = COALESCE(nu.' . $field . ', UTC_TIMESTAMP(6))
+             WHERE nu.NOTIFICACIO_ID = ? AND nu.USUARI_ID = ?
+             AND n.ORIGEN_SISTEMA IN (' . $marks . ')'
         );
-        $stmt->bind_param('ii', $notificationId, $userId);
+        $params = array_merge([$notificationId, $userId], $origins);
+        $types = 'ii' . str_repeat('s', count($origins));
+        $stmt->bind_param($types, ...$params);
         $stmt->execute();
         $stmt->close();
-        // Una fila ja marcada pot tenir affected_rows=0: no confondre-ho amb un error.
+
+        // No es pot endevinar l'existencia de notificacions d'orígens no autoritzats.
         $stmt = $db->prepare(
-            'SELECT 1 FROM notificacions_usuaris WHERE NOTIFICACIO_ID=? AND USUARI_ID=?'
+            'SELECT 1 FROM notificacions_usuaris nu
+             JOIN notificacions n ON n.ID = nu.NOTIFICACIO_ID
+             WHERE nu.NOTIFICACIO_ID = ? AND nu.USUARI_ID = ?
+               AND n.ORIGEN_SISTEMA IN (' . $marks . ')'
         );
-        $stmt->bind_param('ii', $notificationId, $userId);
+        $stmt->bind_param($types, ...$params);
         $stmt->execute();
         $stmt->bind_result($exists);
         $found = $stmt->fetch() === true;
@@ -269,16 +284,22 @@ final class NotificacionsService
         return $found;
     }
 
-    public static function unreadCountForUser(mysqli $db, int $userId): int
+    public static function unreadCountForUser(mysqli $db, int $userId, array $allowedOrigins): int
     {
         if ($userId < 1) {
             throw new DomainException('Invalid user');
         }
+        $origins = self::validateAllowedOrigins($allowedOrigins);
+        $marks = implode(', ', array_fill(0, count($origins), '?'));
         $stmt = $db->prepare(
-            'SELECT COUNT(*) FROM notificacions_usuaris
-             WHERE USUARI_ID = ? AND LLEGIDA_AT IS NULL AND DESCARTADA_AT IS NULL'
+            'SELECT COUNT(*) FROM notificacions_usuaris nu
+             JOIN notificacions n ON n.ID = nu.NOTIFICACIO_ID
+             WHERE nu.USUARI_ID = ?
+               AND nu.LLEGIDA_AT IS NULL AND nu.DESCARTADA_AT IS NULL
+               AND n.ORIGEN_SISTEMA IN (' . $marks . ')'
         );
-        $stmt->bind_param('i', $userId);
+        $params = array_merge([$userId], $origins);
+        $stmt->bind_param('i' . str_repeat('s', count($origins)), ...$params);
         $stmt->execute();
         $stmt->bind_result($count);
         if (!$stmt->fetch()) {
@@ -288,26 +309,34 @@ final class NotificacionsService
         return (int) $count;
     }
 
-    public static function listForUser(mysqli $db, int $userId, int $limit = 30): array
-    {
+    public static function listForUser(
+        mysqli $db,
+        int $userId,
+        int $limit,
+        array $allowedOrigins
+    ): array {
         if ($userId < 1) {
             throw new DomainException('Invalid user');
         }
+        $origins = self::validateAllowedOrigins($allowedOrigins);
         $limit = max(1, min(50, $limit));
+        $marks = implode(', ', array_fill(0, count($origins), '?'));
         $stmt = $db->prepare(
             'SELECT n.ID, n.ORIGEN_SISTEMA, n.CATEGORIA, n.CODI, n.SEVERITAT,
                     n.ESTAT_ORIGEN, n.TITOL, n.MISSATGE, n.UUID_INCIDENCIA_SIF,
                     n.ACCIO_REQUERIDA, n.OCCURRED_AT,
-                    nu.LLEGIDA_AT, nu.DESCARTADA_AT
+                    nu.LLEGIDA_AT
              FROM notificacions_usuaris nu
              JOIN notificacions n ON n.ID = nu.NOTIFICACIO_ID
              WHERE nu.USUARI_ID = ? AND nu.DESCARTADA_AT IS NULL
+               AND n.ORIGEN_SISTEMA IN (' . $marks . ')
              ORDER BY n.OCCURRED_AT DESC, n.ID DESC LIMIT ?'
         );
-        $stmt->bind_param('ii', $userId, $limit);
+        $params = array_merge([$userId], $origins, [$limit]);
+        $stmt->bind_param('i' . str_repeat('s', count($origins)) . 'i', ...$params);
         $stmt->execute();
         $stmt->bind_result($id, $origin, $category, $code, $severity,
-            $status, $title, $message, $incident, $required, $occurred, $readAt, $dismissedAt);
+            $status, $title, $message, $incident, $required, $occurred, $readAt);
         $rows = [];
         while ($stmt->fetch()) {
             $rows[] = [
@@ -322,6 +351,21 @@ final class NotificacionsService
         }
         $stmt->close();
         return $rows;
+    }
+
+    private static function validateAllowedOrigins(array $allowedOrigins): array
+    {
+        $origins = [];
+        foreach ($allowedOrigins as $origin) {
+            if (!is_string($origin) || !in_array($origin, ['SIF', 'WEB', 'INTRANET'], true)) {
+                throw new DomainException('Invalid notification origin grant');
+            }
+            $origins[$origin] = true;
+        }
+        if ($origins === []) {
+            throw new DomainException('No notification origin grants');
+        }
+        return array_keys($origins);
     }
 
     private static function required(array $row, string $field, int $max): string
