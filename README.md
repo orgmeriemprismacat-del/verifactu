@@ -1,5 +1,7 @@
 # VERI*FACTU / SIF PrisMa
 
+**Conciliació entre servidors sense accés SSH:** [SQL de només lectura per a cada BD, 8 exportacions CSV i reconciliador Python provat localment](documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/README.md). Els 4 exports originals són DDL, no registres de negoci; no reutilitzar JOIN inter-BD si WEB, PAY i INTRANET són servidors diferents.
+
 **Implementació dels tres circuits (11/10/2026):** [notificacions SIF→INTRANET, pla de ponts WEB i custòdia `factura_log`, amb estat exacte i proves pendents](documentacio/05-bases-de-dades/IMPLEMENTACIO-TRES-CIRCUITS-DEV-2026-10-11.md). Aquest codi és **en branca** i no certifica una execució E2E ni un desplegament.
 
 **Revisió dels ponts amb PHP i diagnòstic de només lectura:** [auditoria WEB–SIF–INTRANET–GESTIÓ](documentacio/05-bases-de-dades/AUDITORIA-PONTS-PHP-4-BD-2026-10-11.md), [mapa detallat amb Mermaid](documentacio/05-bases-de-dades/MAPA_RELACIONS_4_BD_DEV_2026-10-11.md), [inventari de taules CSV](documentacio/05-bases-de-dades/inventari_taules_4bd_dev.csv), [inventari de FKs i ponts CSV](documentacio/05-bases-de-dades/inventari_relacions_4bd_dev.csv) i [SQL read-only de contrast](documentacio/05-bases-de-dades/diagnostics/2026_10_11_4bd_cross_db_preflight_readonly.sql). Encara no hi ha evidència de resultats MySQL d'aquestes consultes.
