@@ -71,7 +71,7 @@ function quotedIdentifier(string $name): string
     // "NOM CURS"). The name comes from information_schema or the pinned
     // manifest, never from user SQL. Escape MySQL identifier delimiters.
     if ($name === '' || strlen($name) > 64
-        || preg_match('/[\\x00-\\x1f\\x7f]/', $name) === 1) {
+        || preg_match('/[\x00-\x1f\x7f]/', $name) === 1) {
         stopCopy('INVALID_MYSQL_IDENTIFIER');
     }
     $tick = chr(96);
