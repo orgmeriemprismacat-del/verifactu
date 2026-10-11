@@ -72,6 +72,7 @@ try {
                 efm.ORDRE, efm.UUID_PAYMENT, efm.UUID_FACTURA,
                 efm.ID_FACTURA_LINIA, efm.ID_INSC_DESTI, efm.IMPORT,
                 efm.CURRENCY, efm.CORRELATION_ID,
+                fl.UUID_FACTURA AS LINE_UUID_FACTURA,
                 fl.SOURCE_TYPE AS LINE_SOURCE_TYPE,
                 fl.SOURCE_ID AS LINE_SOURCE_ID,
                 fl.TOTAL AS LINE_TOTAL
@@ -185,16 +186,33 @@ try {
         }
     }
 
+    $allocationByInvoice = [];
+    foreach ($allocations as $allocation) {
+        $invoiceId = trim((string) ($allocation['UUID_FACTURA'] ?? ''));
+        $allocationByInvoice[$invoiceId] = ($allocationByInvoice[$invoiceId] ?? 0)
+            + cents($allocation['IMPORT_ASSIGNAT'] ?? null);
+    }
+
     $fundCents = 0;
     $fundTargetsValid = true;
+    $fundByInvoice = [];
     foreach ($fundMovements as $movement) {
-        $fundCents += cents($movement['IMPORT'] ?? null);
+        $movementCents = cents($movement['IMPORT'] ?? null);
+        $fundCents += $movementCents;
+        $invoiceId = trim((string) ($movement['UUID_FACTURA'] ?? ''));
+        $lineInvoiceId = trim((string) ($movement['LINE_UUID_FACTURA'] ?? ''));
+        $fundByInvoice[$invoiceId] = ($fundByInvoice[$invoiceId] ?? 0)
+            + $movementCents;
+
         if (strtoupper(trim((string) ($movement['LINE_SOURCE_TYPE'] ?? '')))
                 !== 'INSCRIPCIO'
             || (int) ($movement['LINE_SOURCE_ID'] ?? 0)
                 !== (int) ($movement['ID_INSC_DESTI'] ?? 0)
-            || trim((string) ($movement['UUID_FACTURA'] ?? '')) === ''
+            || $invoiceId === ''
+            || $lineInvoiceId !== $invoiceId
+            || !array_key_exists($invoiceId, $allocationByInvoice)
             || (int) ($movement['ID_FACTURA_LINIA'] ?? 0) <= 0
+            || trim((string) ($movement['UUID_PAYMENT'] ?? '')) !== $uuidPayment
         ) {
             $fundTargetsValid = false;
         }
@@ -214,6 +232,17 @@ try {
         }
     }
     $fundRequired = $isInstallment || $hasEnrollmentCoverage;
+
+    // A global amount match can hide a misattribution between two invoices.
+    // Compare invoice-by-invoice whenever fund attribution is expected/present.
+    $fundPerInvoiceMatchesAllocations = true;
+    if ($fundRequired || $fundMovements !== []) {
+        $left = $allocationByInvoice;
+        $right = $fundByInvoice;
+        ksort($left, SORT_STRING);
+        ksort($right, SORT_STRING);
+        $fundPerInvoiceMatchesAllocations = $left === $right;
+    }
 
     // Check each economic receipt identifier separately: the presence of an
     // unrelated alias is insufficient evidence of idempotent ownership.
@@ -296,6 +325,8 @@ try {
             $fundMovements === [] || $fundCents === $paymentCents,
         'fund_targets_match_invoice_lines' =>
             $fundMovements === [] || $fundTargetsValid,
+        'fund_per_invoice_matches_payment_allocations' =>
+            $fundPerInvoiceMatchesAllocations,
     ];
 
     $ok = !in_array(false, $checks, true);
@@ -321,6 +352,7 @@ try {
         'correlation_id' => $correlationId !== '' ? $correlationId : null,
         'allocation_sum' => amount($allocationCents),
         'fund_sum' => amount($fundCents),
+        'fund_per_invoice_matches_allocations' => $fundPerInvoiceMatchesAllocations,
         'fund_required' => $fundRequired,
         'has_enrollment_coverage' => $hasEnrollmentCoverage,
         'all_allocated_invoices_fully_enrollment_backed' =>
@@ -349,6 +381,7 @@ try {
                 'invoice_line_id' => (int) $row['ID_FACTURA_LINIA'],
                 'id_insc' => (int) $row['ID_INSC_DESTI'],
                 'amount' => $row['IMPORT'],
+                'line_uuid_factura' => $row['LINE_UUID_FACTURA'],
                 'line_source_type' => $row['LINE_SOURCE_TYPE'],
                 'line_source_id' => $row['LINE_SOURCE_ID'],
                 'line_total' => $row['LINE_TOTAL'],
