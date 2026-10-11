@@ -46,6 +46,21 @@ Per a una factura pendent d'emetre, `web.fact_rels.SIF_UUID_FACTURA` pot ser `NU
 
 **Reparacions de relacions**: una incidència WEB pot enregistrar una nova fila a `web.fact_rels` amb `SUPERSEDES_ID`, `ACTOR_ID`, `CORRECTION_REASON`, `IDEMPOTENCY_KEY` i estat `PENDING` o `REVIEW_REQUIRED`. El SIF comprova i accepta/rebutja el canvi que afecti el registre fiscal, mitjançant servei autoritzat; només després WEB marca `VERIFIED`. **No modificar a mà `UUID_FACTURA` ni una factura ja emesa** per corregir una incidència. Aquest flux de reparació i sincronització encara s'ha d'implementar i provar; avui només hi ha DDL candidat.
 
+### Contracte del pont WEB/SIF (`fact_rels`)
+
+**Identificadors i cardinalitat**
+- `web.inscripcions.ID` es projecta com `web.fact_rels.SOURCE_TYPE='INSCRIPCIO'` i `SOURCE_ID=ID` quan la font és una inscripció. Per a altres fonts, especificar `SOURCE_TYPE` de forma explícita. `SOURCE_ID` no és un número de factura.
+- `FACTURA_RELACIONADA` **és opcional** en el pont WEB i en `sif.fact_rels`; és el grup comercial legacy quan existeix, no una clau fiscal única. No fer `UNIQUE` sobre aquest camp: una agrupació pot contenir diverses inscripcions, factures, rectificatives o versions.
+- `IDPAG` i `DS_ORDER` es conserven com a **referències tècniques opcionals de conciliació**, no com a anotacions de diners. No assumir `IDPAG = UUID_FACTURA` ni que un IDPAG té una sola factura.
+- `SIF_UUID_FACTURA` és el UUID que el SIF confirma; `SIF_RELATION_ID` és la referència a la relació canònica de `sif.fact_rels`. Cap FK creuada de MySQL entre bases/hosts.
+- `RELATION_TYPE` distingeix el paper de la relació; original, rectificació, canvi de curs, etc. han d'encaixar amb un catàleg compartit de valors validats pel SIF. `sif.factura_rectificacio` conserva el vincle legal entre rectificativa i rectificada; no inferir rectificació automàticament de la presència de dues relacions.
+
+**Flux futur (no implementat):** WEB crea intenció i `PENDING` amb clau idempotent → SIF, via API autenticada, resol/valida factura i vinculació canònica → resposta amb UUID factura i, si escau, ID relació → WEB verifica i marca `VERIFIED`. Un error porta a `REVIEW_REQUIRED`; els reintents no creen duplicats ni factures.
+
+**Correcció futura:** una incidència de relació a WEB és una **nova fila que referencia `SUPERSEDES_ID`**, amb `ACTOR_ID` i `CORRECTION_REASON`, sense eliminar la història. El SIF ha d'aprovar/registrar qualsevol actualització rellevant de la relació fiscal abans de considerar-la `VERIFIED`. No exposar `UPDATE fact_rels SET SIF_UUID_FACTURA=...` manual ni editar una factura emesa amb SQL. Cal una API de consulta i reconciliació que detecti discrepàncies WEB/SIF, permisos i traça.
+
+**Distinció fonamental:** una relació incorrecta WEB/SIF, una factura errònia que necessita rectificativa i una devolució de diners són tres incidències diferents. Ni la reparació del pont ni la rectificativa acrediten per si mateixes un reemborsament.
+
 ### Nova decisió: `estat` i `model_calendaris`
 
 - `estat` passa a `gestio_dev`: el PHP real `codi-drive/intranet-collaboradors/cobraments/estat-laboral.php` fa `INSERT INTO estat (DNI,SITUACIO,DATA,OBSERVACIONS)`. Té **dependència de `personal`**: abans de l'INSERT fa `SELECT NOM,COGNOMS,MAIL_PRISMA,DNI FROM personal` amb el mateix `$connexio`.
