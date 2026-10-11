@@ -452,6 +452,43 @@ class SifInternalApiClient
         }
     }
 
+    /**
+     * One canonical HMAC feed for SIF incident notifications.
+     * Callers must validate the allowed host and source environment independently.
+     * This method reuses the existing signed transport and does not read details.
+     */
+    public function incidentSyncPage(
+        string $actorId,
+        array $roles,
+        int $afterId = 0,
+        int $limit = 50
+    ): array {
+        if ($afterId < 0 || $limit < 1 || $limit > 100) {
+            throw new InvalidArgumentException('Invalid SIF incident sync paging');
+        }
+        $url = trim((string) (getenv('SIF_INTERNAL_INCIDENTS_URL') ?: ''));
+        $path = trim((string) (
+            getenv('SIF_INTERNAL_INCIDENT_SIGNED_PATH') ?: '/api/incidents/manage.php'
+        ));
+        $parts = parse_url($url);
+        if (!is_array($parts)
+            || strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
+            || empty($parts['host'])
+            || (string) ($parts['path'] ?? '') !== $path
+            || isset($parts['user'], $parts['pass'])
+            || isset($parts['query']) || isset($parts['fragment'])
+            || $url === '' || $path === '') {
+            throw new RuntimeException('Unapproved SIF incident sync URL');
+        }
+        $this->assertSecureUrl($url);
+
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'action' => 'sync_page',
+            'after_id' => $afterId,
+            'limit' => $limit,
+        ]);
+    }
+
     private function request(string $actorId, array $roles, array $payload): array
     {
         return $this->requestTo($this->url, $this->signedPath, $actorId, $roles, $payload);
