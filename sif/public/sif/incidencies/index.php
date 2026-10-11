@@ -4,11 +4,18 @@ require dirname(__DIR__, 3) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Http\IncidentPanelSession;
+use Prisma\Sif\Http\IncidentIntranetUrl;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Service\PanelLaunchAuthenticator;
 
 $config = require dirname(__DIR__, 3) . '/config/sif.php';
 $panelConfig = $config['panel'] ?? [];
+$environment = (string) (getenv('SIF_ENV') ?: getenv('PRISMA_ENV') ?: ($config['env'] ?? 'local'));
+$intranetBaseUrl = IncidentIntranetUrl::forEnvironment(
+    $environment,
+    (string) ($panelConfig['intranet_base_url'] ?? '')
+);
+$returnToIntranetUrl = $intranetBaseUrl . '/sif-verifactu.php';
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -55,7 +62,7 @@ if (!is_array($actor)) {
 <title>Incidències SIF</title><link rel="stylesheet" href="./style.css"></head>
 <body><main class="shell"><section class="empty-state"><h1>Incidències SIF</h1>
 <p><?= htmlspecialchars($launchError, ENT_QUOTES, 'UTF-8') ?></p>
-<p><a href="https://intranet.prisma.cat/sif-verifactu.php">Tornar a la intranet</a></p></section></main></body></html><?php
+<p><a href="<?= htmlspecialchars($returnToIntranetUrl, ENT_QUOTES, 'UTF-8') ?>">Tornar a la intranet</a></p></section></main></body></html><?php
     return;
 }
 
@@ -87,7 +94,8 @@ $csrf = $session->csrfToken();
 
 <main id="incident-app" class="shell"
       data-csrf="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>"
-      data-can-manage="<?= $canManage ? '1' : '0' ?>">
+      data-can-manage="<?= $canManage ? '1' : '0' ?>"
+      data-intranet-base="<?= htmlspecialchars($intranetBaseUrl, ENT_QUOTES, 'UTF-8') ?>">
     <section class="hero">
         <div>
             <h1>Gestió d’incidències</h1>
