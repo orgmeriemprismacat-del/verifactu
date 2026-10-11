@@ -64,6 +64,60 @@ final class CommercialCourseInstallmentInvoiceCoverageTest
         )->fetchColumn());
     }
 
+    public function testCourseInstallmentWithGrossAndSeparateNegativeDiscountLineIsValid(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->operation($db);
+        $db->exec(
+            "UPDATE commercial_operation
+             SET GROSS_AMOUNT = '150.00', DISCOUNT_AMOUNT = '60.00'
+             WHERE UUID_OPERATION = '" . self::OP . "'"
+        );
+        $issuer = $this->issuer($db);
+        $receipt = 'COURSE-DISC-050';
+        $this->verifiedReceipt($db, $receipt, '50.00');
+        $payload = $this->payload('50.00', $receipt);
+        $payload['totals']['import_base'] = '83.33';
+        $payload['totals']['discount'] = '33.33';
+        $payload['totals']['taxable_base'] = '50.00';
+        $product = $payload['lines'][0];
+        $product['unit_price'] = '83.33';
+        $product['base'] = '83.33';
+        $product['import_base'] = '83.33';
+        $product['taxable_base'] = '83.33';
+        $product['total'] = '83.33';
+        $product['discount_amount'] = '0.00';
+        $payload['lines'] = [
+            $product,
+            [
+                'concept' => 'Descompte Alumne PrisMa',
+                'detail' => 'Descompte: ALUMNE_PRISMA',
+                'quantity' => '1.00',
+                'unit_price' => '-33.33',
+                'base' => '0.00',
+                'import_base' => '0.00',
+                'discount_amount' => '33.33',
+                'taxable_base' => '-33.33',
+                'iva_regim' => 'EXEMPT',
+                'exemption_reason' => 'E1',
+                'iva_pct' => '0.00',
+                'iva_import' => '0.00',
+                'total' => '-33.33',
+            ],
+        ];
+
+        $result = $issuer->issueCourseInstallmentInvoice($payload);
+        Assert::same(true, $result['ok']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura_linia')->fetchColumn());
+        Assert::same('50.00', (string) $db->query(
+            'SELECT SUM(COVERED_AMOUNT) FROM commercial_course_invoice_coverage'
+        )->fetchColumn());
+        Assert::same('50.00', (string) $db->query(
+            'SELECT SUM(IMPORT) FROM payment_transaction'
+        )->fetchColumn());
+    }
+
     public function testExcessThirdReceiptIsBlockedBeforeFiscalNumbering(): void
     {
         $db = TestDatabase::fresh();
