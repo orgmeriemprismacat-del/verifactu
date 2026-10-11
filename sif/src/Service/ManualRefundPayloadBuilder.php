@@ -19,6 +19,17 @@ final class ManualRefundPayloadBuilder
         $reference = $this->optionalString($input, ['reference', 'referencia', 'referencia_bancaria']);
         $bank = $this->optionalString($input, ['bank', 'banc']);
 
+        // REFUND allocation semantics are owned by this builder, not by a
+        // caller-controlled generic payment classification.
+        if (array_key_exists('allocation_type', $input)) {
+            $requestedAllocationType = $input['allocation_type'];
+            if (!is_string($requestedAllocationType)
+                || strtoupper(trim($requestedAllocationType)) !== 'INVOICE_REFUND'
+            ) {
+                throw SifException::validation('Manual refund requires INVOICE_REFUND allocation type');
+            }
+        }
+
         $explicitIdempotencyKey = $this->optionalString($input, ['idempotency_key']);
         $payload = [
             'idempotency_key' => $explicitIdempotencyKey !== null
@@ -32,7 +43,7 @@ final class ManualRefundPayloadBuilder
             'allocations' => [[
                 'uuid_factura' => $uuidFactura,
                 'amount' => $amount,
-                'allocation_type' => $this->optionalString($input, ['allocation_type'], 'INVOICE_REFUND'),
+                'allocation_type' => 'INVOICE_REFUND',
             ]],
         ];
 
@@ -46,7 +57,10 @@ final class ManualRefundPayloadBuilder
             $input,
             ['source_enrollment_id', 'id_insc_origin', 'id_insc_origen']
         );
-        if ($sourceEnrollmentId !== null && $sourceEnrollmentId !== '') {
+        $explicitEnrollmentSource = array_key_exists('source_enrollment_id', $input)
+            || array_key_exists('id_insc_origin', $input)
+            || array_key_exists('id_insc_origen', $input);
+        if ($explicitEnrollmentSource) {
             if (!is_int($sourceEnrollmentId) && !is_string($sourceEnrollmentId)) {
                 throw SifException::validation('Refund source enrollment ID must be an integer');
             }
@@ -73,7 +87,7 @@ final class ManualRefundPayloadBuilder
             }
         }
 
-        if (mb_strlen((string) $payload['idempotency_key'], 'UTF-8') > 160) {
+        if (mb_strlen((string) $payload['idempotency_key'], 'UTF-8') > 120) {
             throw SifException::validation('Refund idempotency key is too long');
         }
 
