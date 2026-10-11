@@ -77,6 +77,40 @@ FROM information_schema.TABLE_CONSTRAINTS tc
 WHERE tc.TABLE_SCHEMA=DATABASE() AND tc.TABLE_NAME='fact_rels'
 ORDER BY tc.CONSTRAINT_TYPE,tc.CONSTRAINT_NAME;
 
+-- Sign, rectification mode, invoice/document status, payment reference.
+-- All are WEB projections; source of truth remains SIF.
+SELECT COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,COLUMN_DEFAULT
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='fact_rels'
+ AND COLUMN_NAME IN ('TIPUS_DOCUMENT','TIPUS_FACTURA_AEAT',
+ 'MODE_RECTIFICACIO','ESTAT_FACTURA_SIF','ESTAT_COBRAMENT_SIF',
+ 'ESTAT_AEAT_SIF','FORMA_PAGAMENT','SIGNE_EFECTE','IMPORT_EFECTE_NET')
+ORDER BY ORDINAL_POSITION;
+
+-- Exactly these four named constraints govern relationship status and signs.
+SELECT tc.CONSTRAINT_NAME,cc.CHECK_CLAUSE
+FROM information_schema.TABLE_CONSTRAINTS AS tc
+JOIN information_schema.CHECK_CONSTRAINTS AS cc
+ ON cc.CONSTRAINT_SCHEMA=tc.CONSTRAINT_SCHEMA
+ AND cc.CONSTRAINT_NAME=tc.CONSTRAINT_NAME
+WHERE tc.TABLE_SCHEMA=DATABASE() AND tc.TABLE_NAME='fact_rels'
+AND tc.CONSTRAINT_TYPE='CHECK'
+AND tc.CONSTRAINT_NAME IN
+ ('chk_web_fact_rels_state','chk_web_fact_rels_document_type',
+ 'chk_web_fact_rels_rectification_mode','chk_web_fact_rels_signed_effect')
+ORDER BY tc.CONSTRAINT_NAME;
+
+-- Read-only diagnostic of invalid signs, should be zero in any test fixture.
+-- A sign is NOT derived just from TIPUS_DOCUMENT.
+SELECT COUNT(*) AS invalid_effect_signs FROM fact_rels
+WHERE NOT (
+ (SIGNE_EFECTE='PENDENT' AND IMPORT_EFECTE_NET IS NULL)
+ OR (SIGNE_EFECTE='POSITIU' AND IMPORT_EFECTE_NET IS NOT NULL AND IMPORT_EFECTE_NET>0)
+ OR (SIGNE_EFECTE='NEGATIU' AND IMPORT_EFECTE_NET IS NOT NULL AND IMPORT_EFECTE_NET<0)
+ OR (SIGNE_EFECTE='NEUTRE' AND IMPORT_EFECTE_NET IS NOT NULL AND IMPORT_EFECTE_NET=0)
+);
+-- NOTE: run postflight ONLY AFTER installing the target 66-table WEB candidate.
+
 -- Indexes that support the SIF outbox and UUID links.
 SELECT TABLE_NAME,INDEX_NAME,NON_UNIQUE,
  GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX SEPARATOR ',') AS indexed_columns
