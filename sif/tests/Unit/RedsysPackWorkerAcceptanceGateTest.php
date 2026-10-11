@@ -60,6 +60,61 @@ final class RedsysPackWorkerAcceptanceGateTest
         Assert::same(true, in_array(false, Gate::workerChecks(array_replace($this->ok(), ['ok' => false]), self::DS_ORDER, 0), true));
     }
 
+    public function testCommentOnlyCliIsRejectedBeforeAnyWorker(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'uc015-cli-');
+        if ($path === false) {
+            Assert::fail('Could not create temporary CLI source');
+        }
+        try {
+            file_put_contents($path, "<?php\n// '--ds-order=' runOneForDsOrder(\necho 'not targeted';\n");
+            Assert::same(false, Gate::hasTargetedCliImplementation($path));
+        } finally {
+            @unlink($path);
+        }
+    }
+
+    public function testQuotedMethodNameDoesNotProveTargetedInvocation(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'uc015-cli-');
+        if ($path === false) {
+            Assert::fail('Could not create temporary CLI source');
+        }
+        try {
+            file_put_contents($path, <<<'PHP'
+<?php
+$targeted = str_starts_with($argument, '--ds-order=');
+$description = 'runOneForDsOrder(';
+echo 'No targeted worker is called';
+PHP
+            );
+            Assert::same(false, Gate::hasTargetedCliImplementation($path));
+        } finally {
+            @unlink($path);
+        }
+    }
+
+    public function testActiveTargetedCliTokensAreAccepted(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'uc015-cli-');
+        if ($path === false) {
+            Assert::fail('Could not create temporary CLI source');
+        }
+        try {
+            file_put_contents($path, <<<'PHP'
+<?php
+$targeted = str_starts_with($argument, '--ds-order=');
+if ($targeted) {
+    $worker->runOneForDsOrder($db, $dsOrder, $workerId, new DateTimeImmutable());
+}
+PHP
+            );
+            Assert::same(true, Gate::hasTargetedCliImplementation($path));
+        } finally {
+            @unlink($path);
+        }
+    }
+
     public function testMissingWorkerScriptIsFailClosed(): void
     {
         Assert::same(false, Gate::supportsTargetedWorker(__DIR__ . '/never-present-uc015-worker.php'));
