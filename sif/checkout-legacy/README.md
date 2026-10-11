@@ -293,3 +293,82 @@ router només perquè els dos assets locals ja estiguin copiats.
 Cal distribuir i verificar les llibreries frontals pendents
 i provar els fluxos en DEV/PRE; els imports generats dinàmicament
 també requereixen revisió E2E.
+
+
+## jQuery, Bootstrap i migració gradual a Font Awesome 7.2
+
+**No eliminar jQuery ni Bootstrap.** La web legacy encara els necessita
+per AJAX, menús, `collapse`, modals i altres components. El control
+`PayCheckoutRemoteScriptAudit` ja no prohibeix scripts remots per
+defecte. Només permet les URLs de versió exacta verificades al codi:
+
+- `https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js`
+- `https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js`
+- `https://kit.fontawesome.com/5b3303ad4a.js`
+
+Una URL de tercers diferent, un canvi de versió sense revisar, una
+URL `http`, un segon Kit o un fitxer antic
+`font-awesome-prisma.min.css` inserit a les pàgines PAY bloqueja
+el preflight. El control d'URL **no substitueix** l'auditoria de
+vulnerabilitats, CSP, SRI si escau o les proves funcionals d'aquestes
+versions legacy.
+
+### Font Awesome: una sola font externa, sense repetir versions
+
+Les 14 pàgines transaccionals han quedat amb **un sol Kit extern**
+de PrisMa, carregat amb `defer`, sense copiar el JS o les fonts al
+codi del checkout. El Kit és el que ja feien servir les pàgines de
+cobrament; no s'ha creat cap compte ni un Kit fictici.
+
+La versió que serveix `kit.fontawesome.com` **no es pot deduir de
+l'URL del Kit**. Per completar la migració cal anar a
+[Font Awesome Kits](https://fontawesome.com/kits), obrir el Kit
+`5b3303ad4a`, seleccionar la família de versions **7.x
+(7.2 si continua essent la vigent)** i comprovar els dominis
+permesos (WWW, PAY i els entorns DEV/PRE corresponents). Fer-ho
+sobre una còpia del Kit o a PRE primer quan l'entorn ho permeti.
+
+Per a la càrrega més lleugera, **un Kit Pro subsetted «By Icon»**
+pot servir només les icones utilitzades. Les modalitats Free poden
+tenir selecció limitada. Un Kit amb només una petita selecció pot
+deixar icones en blanc si el capçal o peu AJAX introdueixen altres
+noms: per això cal inventariar primer la WEB completa i tots els
+fragments dinàmics. Per començar:
+
+```sh
+node web/tests/pay_fontawesome_inventory.cjs --json
+```
+
+Inventari inicial del capçal i peu de PAY: `bars`, `envelope`,
+`exclamation-circle`, `facebook-f`, `instagram`, `key`,
+`mobile-phone`, `phone`, `tiktok`, `twitter`, `user`,
+`whatsapp`, `youtube`. Els noms antics `fa`/`fas`/`fab`
+necessiten la compatibilitat que ofereix Font Awesome 7.
+
+Quan s'hagin validat les icones (incloses les afegides per AJAX),
+el temps de càrrega i el comportament de modals/collapse,
+es pot registrar al secret privat de l'entorn:
+
+```ini
+SIF_PAY_FONTAWESOME_V7_KIT_VERIFIED="1"
+```
+
+**No activar-lo com a simulació de PASS.** Sense aquesta verificació
+el preflight ha de donar NO-GO. Mantenir `SIF_PAY_WEB_ROUTER_ENABLED=0`
+fins que també passin la resta de gates.
+
+### Segona fase: WWW
+
+`codi-drive/web-actual/css1619773569/font-awesome-prisma.min.css`
+encara conté font-face de Font Awesome 4.7 i 5.x. És una còpia
+històrica que ha de deixar de governar les pàgines públiques quan
+la WEB canònica estigui promocionada i es coneguin tots els punts
+on se l'inclou. No s'ha eliminat ni substituït aquest CSS en
+producció: fer-ho abans d'inventariar les pàgines
+WWW i les regles `:before` pot fer desaparèixer icones.
+
+**Mesura de rendiment** abans/després en pàgines representatives:
+sol·licituds de JS/CSS/fonts, bytes transferits, LCP, CLS, INP i
+temps fins que són visibles les icones del capçal, inclosa la
+càrrega AJAX del footer. No carregar dos Kits ni barrejar FA 4/5
+amb FA 7; revisar a DevTools Network i Computed Fonts.
