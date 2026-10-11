@@ -39,10 +39,11 @@ final class EnrollmentFundReconciliationAttributionTest
         $db = new ReconciliationTestPdo([
             $this->movement('lot-2', 12, 102, '80.00'),
         ], 2, 2);
-        Assert::throws(SifException::class, fn () =>
-            $this->funds()->reconcileExistingPaymentAttributions(
-                $db, 'payment-1', 'invoice-group', 'CHARGE', 101, 11, '80.00'
-            ), 409);
+        $result = $this->funds()->reconcileExistingPaymentAttributions(
+            $db, 'payment-1', 'invoice-group', 'CHARGE', 101, 11, '80.00'
+        );
+        Assert::same(true, $result['covered']);
+        Assert::same([], $result['movements']);
     }
 
     public function testMissingGroupAttributionFailsClosedRatherThanCreatingMoney(): void
