@@ -189,3 +189,28 @@ definitiva ha de comprovar TLS sense `-k`.
   certificat PRE, controls fiscals i facturació real.
 - **Prohibit concloure:** “WWW/PAY separats en producció” o “Redsys migrat”
   sense evidència dels gates anteriors.
+
+## Evidència local real: PHP + Apache 2.4.68
+
+Executat el 11/10/2026 sobre una còpia local temporal, **sense tocar cap servidor PrisMa**.
+
+- Fitxer `web/CheckoutOrigin.php`: `php -l` PASS; Git blob SHA provat
+  `f74f08432cba036d6d84a91477fdf96aa131dd63`.
+- Fitxer `web/tests/checkout_origin_test.php`: `php -l` PASS;
+  `18 PASS, 0 FAIL`; Git blob SHA provat
+  `0387cb552b9f2b3716a2a4feea96342e14980121`.
+- Fitxer `sif/public/.htaccess`: SHA exacta provada
+  `c16789cbf3665e1fcf2d171a58d6361afd15a0a8`.
+- Apache `Syntax OK` amb `mod_headers`, `mod_rewrite`,
+  `mod_authz_core` i `AllowOverride All` sobre un DocumentRoot simulat.
+- `GET /robots.txt`: 200 + `X-Robots-Tag: noindex, nofollow, noarchive`
+  + `Cache-Control: private, no-store, max-age=0, must-revalidate`.
+- `/.env`, `/test.sql`, `/private/key.pem`: **403** amb els headers.
+- `/api/redsys/callback.php` fictici: 200 sense rewrite al host local
+  (únicament comprova que la regla no el bloqueja, no processa Redsys).
+- Amb host `pay-dev.prisma.cat` i HTTP: **302** a
+  `https://pay-dev.prisma.cat/robots.txt`.
+
+Aquests resultats **no** validen la configuració d'Apache Comvive,
+el terminador TLS, PHP-FPM, cookies, l'accés a BDs ni la signatura Redsys.
+Cal repetir en PAY-DEV/PRE real abans de copiar a producció.
