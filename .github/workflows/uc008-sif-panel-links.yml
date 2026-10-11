@@ -1,0 +1,37 @@
+name: UC-008 SIF panel links (no DB)
+
+on:
+  pull_request:
+    paths:
+      - 'sif/config/sif.php'
+      - 'sif/src/Http/IncidentIntranetUrl.php'
+      - 'sif/public/sif/incidencies/index.php'
+      - 'sif/public/sif/incidencies/app.js'
+      - 'sif/tests/Unit/IncidentIntranetUrlTest.php'
+      - 'sif/tests/run-uc008-links-unit.php'
+      - '.github/workflows/uc008-sif-panel-links.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc008-links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: PHP syntax
+        run: |
+          php -l sif/src/Http/IncidentIntranetUrl.php
+          php -l sif/config/sif.php
+          php -l sif/public/sif/incidencies/index.php
+          php -l sif/tests/Unit/IncidentIntranetUrlTest.php
+          php -l sif/tests/run-uc008-links-unit.php
+      - name: JS syntax
+        run: node --check sif/public/sif/incidencies/app.js
+      - name: No-DB UC-008 links suite
+        run: php sif/tests/run-uc008-links-unit.php
