@@ -94,31 +94,65 @@ try {
     $claimStmt->execute([$uuidPayment]);
     $receiptClaims = $claimStmt->fetchAll(\PDO::FETCH_ASSOC);
 
+    // Capture every completed request linked to this payment, not only the
+    // latest correlation. REQUESTED events have a null UUID_PAYMENT, so use
+    // each terminal REQUEST_ID to reconstruct its complete audit pair.
     $terminalStmt = $db->prepare(
-        "SELECT CORRELATION_ID
+        "SELECT REQUEST_ID, CORRELATION_ID
          FROM payment_action_event
          WHERE UUID_PAYMENT = ?
            AND IS_TERMINAL = 1
-         ORDER BY ID DESC
-         LIMIT 1"
+           AND RESULT IN ('SUCCEEDED', 'REUSED', 'NO_CHANGE')
+         ORDER BY ID"
     );
     $terminalStmt->execute([$uuidPayment]);
-    $correlationId = trim((string) ($terminalStmt->fetchColumn() ?: ''));
+    $completedRequests = $terminalStmt->fetchAll(\PDO::FETCH_ASSOC);
+
+    $paymentRequestIds = [];
+    $correlationIds = [];
+    $correlationId = '';
+    foreach ($completedRequests as $completed) {
+        $requestId = trim((string) ($completed['REQUEST_ID'] ?? ''));
+        $correlation = trim((string) ($completed['CORRELATION_ID'] ?? ''));
+        if ($requestId !== '') {
+            $paymentRequestIds[$requestId] = true;
+        }
+        if ($correlation !== '') {
+            $correlationIds[$correlation] = true;
+            $correlationId = $correlation;
+        }
+    }
 
     $paymentEvents = [];
-    if ($correlationId !== '') {
+    if ($paymentRequestIds !== []) {
+        $ids = array_keys($paymentRequestIds);
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
         $eventStmt = $db->prepare(
             'SELECT UUID_EVENT, UUID_PAYMENT, PAYMENT_IDEMPOTENCY_KEY,
                     REQUEST_ID, CORRELATION_ID, ACTION, RESULT, IS_TERMINAL,
                     SOURCE_ENVIRONMENT, SOURCE_CHANNEL, ACTOR_TYPE,
                     ACTOR_ID, ACTOR_ROLE, REASON_CODE, ERROR_CODE, OCCURRED_AT
              FROM payment_action_event
-             WHERE CORRELATION_ID = ?
+             WHERE REQUEST_ID IN (' . $placeholders . ')
              ORDER BY ID'
         );
-        $eventStmt->execute([$correlationId]);
+        $eventStmt->execute($ids);
         $paymentEvents = $eventStmt->fetchAll(\PDO::FETCH_ASSOC);
     }
+
+    // Verify the original attempted action was recorded for every success
+    // and every idempotent replay, not just for one arbitrary correlation.
+    $requestedAuditIds = [];
+    foreach ($paymentEvents as $event) {
+        if (strtoupper(trim((string) ($event['RESULT'] ?? ''))) === 'REQUESTED') {
+            $requestId = trim((string) ($event['REQUEST_ID'] ?? ''));
+            $requestedAuditIds[$requestId] = true;
+        }
+    }
+    $allCompletedRequestsHaveStart = array_diff_key(
+        $paymentRequestIds,
+        $requestedAuditIds
+    ) === [];
 
     $requestIds = [];
     foreach ($paymentEvents as $event) {
@@ -315,6 +349,7 @@ try {
             $missingReceiptClaims === [],
         'has_correlation' => $correlationId !== '',
         'has_requested_payment_event' => in_array('REQUESTED', $results, true),
+        'all_completed_requests_have_requested_event' => $allCompletedRequestsHaveStart,
         'has_success_terminal_payment_event' =>
             in_array('SUCCEEDED', $terminalResults, true)
             || in_array('REUSED', $terminalResults, true),
@@ -350,6 +385,8 @@ try {
             'status' => $payment['ESTAT'],
         ],
         'correlation_id' => $correlationId !== '' ? $correlationId : null,
+        'correlation_ids' => array_keys($correlationIds),
+        'payment_request_ids' => array_keys($paymentRequestIds),
         'allocation_sum' => amount($allocationCents),
         'fund_sum' => amount($fundCents),
         'fund_per_invoice_matches_allocations' => $fundPerInvoiceMatchesAllocations,
