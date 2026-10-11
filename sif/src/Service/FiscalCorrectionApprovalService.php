@@ -69,9 +69,21 @@ final class FiscalCorrectionApprovalService
             throw SifException::conflict('UC-074 approval requires an independent transaction');
         }
 
-        $db->beginTransaction();
+        // sif_audit_event.REQUEST_ID is indexed but NOT unique. A shared,
+        // MySQL-session advisory lock serializes the functional approval key
+        // even when concurrent requests target DIFFERENT source invoices.
+        // The lock name stays below MySQL's 64-character limit.
+        $lockName = 'sif:uc074:' . substr(hash('sha256', $requestId), 0, 48);
+        $lockStatement = $db->prepare('SELECT GET_LOCK(?, 5)');
+        $lockStatement->execute([$lockName]);
+        if ((int) $lockStatement->fetchColumn() !== 1) {
+            throw SifException::conflict('UC-074 approval request is currently locked');
+        }
+
         try {
-            $invoice = $this->invoices->findByUuid($db, $uuidInvoice, true);
+            $db->beginTransaction();
+            try {
+                $invoice = $this->invoices->findByUuid($db, $uuidInvoice, true);
             if ($invoice === null) {
                 throw SifException::validation('UC-074 source invoice does not exist');
             }
@@ -152,11 +164,16 @@ final class FiscalCorrectionApprovalService
                 'classification' => $resolved,
                 'correction_fingerprint' => $fingerprint,
             ];
-        } catch (\Throwable $exception) {
-            if ($db->inTransaction()) {
-                $db->rollBack();
+            } catch (\Throwable $exception) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+                throw $exception;
             }
-            throw $exception;
+        } finally {
+            // The lock is session-scoped and must never leak into the next
+            // request served on a persistent connection.
+            $db->prepare('SELECT RELEASE_LOCK(?)')->execute([$lockName]);
         }
     }
 }
