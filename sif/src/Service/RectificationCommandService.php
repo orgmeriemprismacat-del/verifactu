@@ -60,6 +60,8 @@ final class RectificationCommandService
             'num_visible_rectificada' => $prepared['invoice']['NUM_VISIBLE'],
             'classification' => $prepared['classification'],
             'fingerprint' => $prepared['fingerprint'],
+            // Fiscal delta only: this is NOT a refund or a balance to pay.
+            'fiscal_effect' => $prepared['fiscal_effect'],
             'billing' => $prepared['payload']['billing'],
             'totals' => $prepared['payload']['totals'],
             'lines' => $prepared['payload']['lines'],
@@ -253,11 +255,39 @@ final class RectificationCommandService
             );
         }
 
+        // Net fiscal effect is not a bank refund or a receivable.
+        // Substitution needs the immutable AEAT original amount.
+        $effectSource = 'RECTIFICATION_DELTA';
+        $effectTotal = null;
+        if ($decision['rectification_mode'] === 'DIFERENCIES') {
+            $effectTotal = (new RectificationFiscalEffectCalculator())->effect(
+                'DIFERENCIES',
+                (string) $payload['totals']['total']
+            );
+        } else {
+            $originalRecordTotal = $originalAeat['record']['ImporteTotal'] ?? null;
+            if (is_string($originalRecordTotal) || is_numeric($originalRecordTotal)) {
+                $effectTotal = (new RectificationFiscalEffectCalculator())->effect(
+                    'SUBSTITUCIO',
+                    (string) $payload['totals']['total'],
+                    (string) $originalRecordTotal
+                );
+                $effectSource = 'IMMUTABLE_AEAT_ORIGINAL';
+            } else {
+                $effectSource = 'IMMUTABLE_ORIGINAL_UNAVAILABLE';
+            }
+        }
+
         return [
             'invoice' => $invoice,
             'input' => $input,
             'classification' => $decision,
             'payload' => $payload,
+            'fiscal_effect' => [
+                'amount' => $effectTotal,
+                'source' => $effectSource,
+                'refund_amount' => null,
+            ],
             'fingerprint' => $this->fingerprint($invoice, $payload, $decision),
         ];
     }
