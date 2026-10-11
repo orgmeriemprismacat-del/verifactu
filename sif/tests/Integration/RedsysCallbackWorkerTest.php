@@ -416,6 +416,52 @@ final class RedsysCallbackWorkerTest
         Assert::same(1, (int) $target['ATTEMPTS']);
     }
 
+    public function testTargetedWorkerMustNotClaimOrRecoverDifferentCaseDsOrder(): void
+    {
+        $db = TestDatabase::fresh();
+        $job = $this->queuedJob($db, 'ORDERCASEUC003');
+        $queue = new RedsysCallbackQueueRepository(new UuidGenerator());
+        $worker = new RedsysCallbackWorker(
+            $queue,
+            new RecordingRedsysJobProcessor(),
+            new IncidentRepository(),
+            5
+        );
+        $now = new \DateTimeImmutable('2030-06-19 10:00:00');
+        // utf8mb4_unicode_ci may match case-insensitively in the index.
+        Assert::same(
+            null,
+            $worker->runOneForDsOrder($db, 'ordercaseuc003', 'target-worker', $now)
+        );
+
+        $db->prepare(
+            "UPDATE redsys_callback_queue
+             SET STATUS = 'PROCESSING', ATTEMPTS = 1,
+                 LOCKED_BY = 'old-worker', LOCKED_AT = '2026-01-01 00:00:00'
+             WHERE UUID_JOB = ?"
+        )->execute([$job['UUID_JOB']]);
+
+        Assert::same(
+            null,
+            $worker->runOneForDsOrder($db, 'ordercaseuc003', 'target-worker', $now)
+        );
+        $stmt = $db->prepare(
+            'SELECT STATUS, ATTEMPTS, LOCKED_BY FROM redsys_callback_queue WHERE UUID_JOB = ?'
+        );
+        $stmt->execute([$job['UUID_JOB']]);
+        $unchanged = $stmt->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('PROCESSING', $unchanged['STATUS']);
+        Assert::same(1, (int) $unchanged['ATTEMPTS']);
+        Assert::same('old-worker', $unchanged['LOCKED_BY']);
+
+        $result = $worker->runOneForDsOrder($db, 'ORDERCASEUC003', 'target-worker', $now);
+        Assert::same($job['UUID_JOB'], $result['uuid_job']);
+        $stmt->execute([$job['UUID_JOB']]);
+        $finished = $stmt->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('PROCESSED', $finished['STATUS']);
+        Assert::same(2, (int) $finished['ATTEMPTS']);
+    }
+
     public function testOldWorkerCannotCompleteOrRetryClaimReacquiredByAnotherWorker(): void
     {
         $db = TestDatabase::fresh();
