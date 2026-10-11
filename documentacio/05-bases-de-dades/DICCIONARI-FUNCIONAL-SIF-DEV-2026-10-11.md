@@ -208,6 +208,35 @@ Les fletxes expressen **relacions de negoci**, no necessàriament FKs directes. 
 - **Integritat fiscal:** provar ordinàries, rectificatives per diferència/substitució, reemborsaments, subsanacions, rebuigs, factures abans de pagar, entitat/alumne USOC i migració de legacy.
 - **No esborrar per similitud de noms:** la retirada o fusió de taules requereix revisió d'ús al codi, dades preexistents, retenció, migració reversible i aprovació funcional/fiscal.
 
+
+## Annex: taules previstes que NO formen part dels 89 noms de la baseline
+
+**Revisió del 11/10/2026. Estat = discrepància entre disseny/Trello i DDL, no autorització de desplegament.**
+
+| Taula del disseny inicial | Base de dades i situació documentada | Què existeix al model actual | Decisió/acció pendent |
+|---|---|---|---|
+| `notificacions` (també citada com `NOTIFICATIONS`) | **INTRANET**: prevista explícitament al model 05 i a Trello, però **absent** del SQL `intra_dev_greenfield_2026-10-10.sql` i de les migracions INTRANET del tall. La seva absència no prova res sobre una BD física sense inventari. | A SIF existeixen `errors_verifactu`, `sif_incident_action`, `notification_outbox` i `notification_delivery_attempt`; cadascuna té un altre propòsit. | Afegir safata d'avisos operatius i avaluar estat per usuari, rols, destinatari i referència a l'incident original; migració i prova en DEV. |
+| `notificacions_usuaris` | Proposta de desnormalització de lectura per múltiples destinataris, **no present al DDL** i no certificada com a decisió física aprovada. | La `notification_outbox` de SIF registra destinataris de missatges però no estat de lectura a intranet. | Confirmar necessitat d'estat per usuari (`LLEGIDA`, `DESCARTADA`, etc.) per la safata. |
+| `factura_log` | **Legacy fiscal**: l'històric de decisions cita la BD fiscal parcial amb aquesta taula; absent de les 60 migracions i del bootstrap SIF actual. La base antiga física i els seus camps encara requereixen inventari. | `sif_audit_event` (auditoria transversal), `operational_event` (esdeveniment de negoci), `factura_registres` / `factura_registre_control` (cadena fiscal i controls), i altres logs específics. | Determinar si els events de `factura_log` ja tenen cobertura, si cal importar-los a un event append-only o conservar-los històrics. **No DROP** ni migració sense mapping/evidència. |
+| `session_log` / `reg_pagament` | Altres taules legacy citades conjuntament amb `factura_log`; fora de la baseline nova. | Logs/auditories de sessió/accions i pagaments/RedSys modelats per entitats diferents. | Anàlisi de custòdia, retenció, consultes i imports històrics per separat; no confondre amb taules noves. |
+
+### Diferenciació operativa de notificacions
+
+- **Incidència autoritativa SIF:** `errors_verifactu` i accions a `sif_incident_action`. Una incidència pot originar diversos avisos, però no se'n duplica l'expedient fiscal.
+- **Lliurament de missatges:** `notification_outbox` i `notification_delivery_attempt` — estat d'enviament i reintents; no són una safata «vista/llegida» per a cada usuari.
+- **Safata INTRANET / panell SIF:** `notificacions` (pendent) amb origen, referència segura, gravetat, estat i control d'accés, compartint la mateixa causa quan es mostra en tots dos panells.
+- **Lectura per usuari:** possible `notificacions_usuaris` si un avís es mostra a múltiples rols o destinataris. La marca global `LLEGIDA` del DDL orientatiu de 2026-06 **no pot representar correctament més d'un destinatari**.
+
+### Disseny existent, verificació i Trello
+
+- [Model de BD amb `CREATE TABLE notificacions` orientatiu](../../documentacio-pendent-validacio/04-estat-final/05-model-bd-sif.md) (secció 9.1). No és una migració aplicada.
+- [Decisió a Trello: crear una nova taula a INTRANET](https://trello.com/c/tWCn88Mb/1065-decisi%C3%B3-presa-notificacions-ser%C3%A0-una-taula-nova-a-la-intranet).
+- [Tasques de migració i model SQL de notificacions](https://trello.com/c/Cc2RbKGC/2816-sql-model-de-dades-taula-notificacions-a-bd-intranet).
+- [Decisió pendent sobre `factura_log` històrica](https://trello.com/c/KoOBDAbE/594-migraci%C3%B3-legacy-decidir-tractament-de-facturalog).
+- [Tasca mare migració de `factura_log`, `session_log` i `reg_pagament`](https://trello.com/c/zTpXzBIw/593-migrar-o-deixar-hist%C3%B2riques-facturalog-sessionlog-i-regpagament).
+
+**Contradicció detectada:** algunes targetes Trello d'implementació `notificacions` consten «Completat», però el DDL DEV continua sense la taula. Estat del treball **no verificat**, cal reconciliar les targetes amb la migració Git, el SQL instal·lat i l'evidència E2E. No s'ha fet cap canvi de BD ni s'han modificat les targetes en aquesta auditoria.
+
 ## Fonts de manteniment
 
 - [60 migracions PAY](../../sif/database/migrations/), [README de persistència](../../sif/database/README.md) i [SQL de bootstrap `sif_dev`](../../sif/database/bootstrap/sif_dev_full_2026-10-11.sql).
