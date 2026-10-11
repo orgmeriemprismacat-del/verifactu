@@ -7,6 +7,12 @@
     const csrf = app.dataset.csrf || '';
     const canManage = app.dataset.canManage === '1';
     const endpoint = './actions.php';
+    const intranetBaseUrl = String(app.dataset.intranetBase || '').replace(/\/+$/, '');
+    const intranetUrl = path => {
+        if (!intranetBaseUrl) throw new Error('No hi ha una intranet configurada per aquest entorn.');
+        const normalizedPath = String(path || '').startsWith('/') ? String(path) : '/' + String(path || '');
+        return intranetBaseUrl + normalizedPath;
+    };
     const rows = document.getElementById('incident-rows');
     const summaryBox = document.getElementById('summary');
     const detail = document.getElementById('detail');
@@ -153,7 +159,7 @@
         if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(uuidFactura)) {
             repairLinks.push(
                 '<a class="button ghost" target="_blank" rel="noopener noreferrer" href="' +
-                'https://intranet.prisma.cat/alumnes-factura.php?uuid_factura=' + encodeURIComponent(uuidFactura) +
+                intranetUrl('/alumnes-factura.php?uuid_factura=' + encodeURIComponent(uuidFactura)) +
                 '">Obrir factura SIF</a>'
             );
         }
@@ -163,7 +169,7 @@
         if (resourceType === 'FISCAL_QUEUE' && /^\d+$/.test(resourceId) && Number(resourceId) > 0) {
             repairLinks.push(
                 '<a class="button ghost" target="_blank" rel="noopener noreferrer" href="' +
-                'https://intranet.prisma.cat/sif-registres-aeat.php?queue_id=' + encodeURIComponent(resourceId) +
+                intranetUrl('/sif-registres-aeat.php?queue_id=' + encodeURIComponent(resourceId)) +
                 '">Obrir registre AEAT</a>'
             );
         }
@@ -284,7 +290,7 @@
 
     document.getElementById('logout').addEventListener('click', async () => {
         try { await call({action: 'logout'}); } catch (_) {}
-        window.location.href = 'https://intranet.prisma.cat/sif-verifactu.php';
+        window.location.href = intranetUrl('/sif-verifactu.php');
     });
 
     refreshAll();
