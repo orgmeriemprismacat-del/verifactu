@@ -112,9 +112,12 @@ final class RedsysCoursePaymentIntentService
             if ((int) ($inscription['VALID_DESC'] ?? 0) !== 1) {
                 throw SifException::conflict('Alumne PrisMa discount is not in a payable state.');
             }
-            if ($fractional || $paidCents > 0 || $requestedCents !== $pendingCents) {
+            // Alumne PrisMa is a frozen NET course price, not an all-at-once
+            // payment restriction. The checkout service reconciles the
+            // authoritative SIF ledger before permitting each DS_ORDER.
+            if (!$fractional && $paidCents > 0) {
                 throw SifException::conflict(
-                    'Alumne PrisMa fractional or resumed payment requires an explicit fiscal checkout model.'
+                    'A non-fractional Alumne PrisMa course has previous payments requiring reconciliation'
                 );
             }
 
@@ -133,6 +136,10 @@ final class RedsysCoursePaymentIntentService
                 [
                     'ds_order' => $dsOrder,
                     'terminal' => $terminal,
+                    'expected_amount' => $requested,
+                    'contract_total' => $total,
+                    'paid_before' => $paid,
+                    'fractional' => $fractional,
                     'created_by' => trim((string) ($input['created_by'] ?? 'pay-prisma-cat')),
                     'expires_at' => isset($input['expires_at']) ? trim((string) $input['expires_at']) : null,
                 ]
@@ -141,7 +148,7 @@ final class RedsysCoursePaymentIntentService
             return $staged + [
                 'idpag' => $idpag,
                 'source_id' => (int) $inscription['ID'],
-                'amount' => $trustedPrice['net_amount'],
+                'amount' => $requested,
                 'pending_before' => $pending,
                 'currency' => 'EUR',
                 'terminal' => $terminal,
