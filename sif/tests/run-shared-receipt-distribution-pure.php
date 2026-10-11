@@ -6,10 +6,11 @@ require __DIR__ . '/bootstrap.php';
 
 use Prisma\Sif\Tests\Unit\SharedReceiptDistributionCoordinatorTest;
 use Prisma\Sif\Tests\Unit\EconomicPaymentDistributionPlannerTest;
+use Prisma\Sif\Tests\Unit\SharedInvoiceNetCoverageProjectorTest;
 
 $passed = 0;
 $failed = 0;
-foreach ([new EconomicPaymentDistributionPlannerTest(), new SharedReceiptDistributionCoordinatorTest()] as $test) {
+foreach ([new EconomicPaymentDistributionPlannerTest(), new SharedReceiptDistributionCoordinatorTest(), new SharedInvoiceNetCoverageProjectorTest()] as $test) {
     foreach ((new ReflectionClass($test))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
         if (!str_starts_with($method->getName(), 'test')) {
             continue;
