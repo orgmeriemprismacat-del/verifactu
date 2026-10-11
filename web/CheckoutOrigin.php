@@ -94,7 +94,7 @@ final class CheckoutOrigin
     private static function isSafeOpaquePath(string $token): bool
     {
         if (strlen($token) > 4096
-            || preg_match('~^[A-Za-z0-9._~+/%=-]+$~D', $token) !== 1
+            || preg_match('#^[A-Za-z0-9._~+/%=-]+$#D', $token) !== 1
             || preg_match('~(?:^|/)\.{1,2}(?:/|$)~', $token) === 1
             || preg_match('/%(?:0[0-9a-f]|1[0-9a-f]|7f)/i', $token) === 1
         ) {
