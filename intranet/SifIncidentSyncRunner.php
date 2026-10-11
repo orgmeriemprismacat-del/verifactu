@@ -16,9 +16,14 @@ final class SifIncidentSyncRunner
         mysqli $db,
         callable $fetchSignedPage,
         array $authorizedUserIds,
+        string $expectedSourceEnvironment,
         int $pageSize = 50,
         int $maxPages = 10000
     ): array {
+        $expectedSourceEnvironment = strtolower(trim($expectedSourceEnvironment));
+        if (!in_array($expectedSourceEnvironment, ['dev', 'development', 'test', 'pre', 'preproduction', 'production'], true)) {
+            throw new DomainException('Unknown expected SIF source environment');
+        }
         if ($authorizedUserIds === []) {
             throw new DomainException('Missing authorized recipients');
         }
@@ -42,7 +47,6 @@ final class SifIncidentSyncRunner
         $after = 0;
         $pages = 0;
         $processed = 0;
-        $seen = [];
         try {
             do {
                 $response = $fetchSignedPage($after, $pageSize);
@@ -52,6 +56,14 @@ final class SifIncidentSyncRunner
                     || !is_array($response['incidents'] ?? null)
                     || !is_int($response['next_after_id'] ?? null)) {
                     throw new DomainException('Invalid signed SIF synchronization response');
+                }
+
+                $sourceEnvironment = strtolower(trim((string) ($response['source_environment'] ?? '')));
+                $expected = in_array($expectedSourceEnvironment, ['dev', 'development'], true)
+                    ? ['dev', 'development'] : (in_array($expectedSourceEnvironment, ['pre', 'preproduction'], true)
+                        ? ['pre', 'preproduction'] : [$expectedSourceEnvironment]);
+                if (!in_array($sourceEnvironment, $expected, true)) {
+                    throw new DomainException('SIF source environment mismatch');
                 }
 
                 $incidents = $response['incidents'];
@@ -67,11 +79,6 @@ final class SifIncidentSyncRunner
                         throw new DomainException('Unordered or repeated SIF incident ID');
                     }
                     $last = $row['ID'];
-                    $uuid = strtolower((string) ($row['UUID_INCIDENT'] ?? ''));
-                    if (isset($seen[$uuid])) {
-                        throw new DomainException('SIF synchronization repeated an incident UUID');
-                    }
-                    $seen[$uuid] = true;
                 }
 
                 if (($count > 0 && $response['next_after_id'] !== $last)
