@@ -162,8 +162,23 @@ final class SifIncidentNotificationProjection
                  WHERE ur.USUARI_ID = nu.USUARI_ID AND ur.ROL_ID IN ($slots)
                )"
         );
-        $stmt->execute(array_merge([$notificationId, $actorId], $this->allowedRoleIds));
-        return $stmt->rowCount() > 0;
+        $params = array_merge([$notificationId, $actorId], $this->allowedRoleIds);
+        $stmt->execute($params);
+        if ($stmt->rowCount() > 0) {
+            return true;
+        }
+        // Repeat mark-read must succeed for an already-read, still authorized
+        // user; SQL affected-rows=0 does not distinguish that from forbidden.
+        $check = $this->db->prepare(
+            "SELECT 1 FROM notificacions_usuaris nu
+             WHERE nu.NOTIFICACIO_ID = ? AND nu.USUARI_ID = ?
+               AND EXISTS (
+                 SELECT 1 FROM intra_user_role ur
+                 WHERE ur.USUARI_ID = nu.USUARI_ID AND ur.ROL_ID IN ($slots)
+               ) LIMIT 1"
+        );
+        $check->execute($params);
+        return $check->fetchColumn() !== false;
     }
 
     /** No free-form details, resource ids, addresses or URLs enter the inbox. */
