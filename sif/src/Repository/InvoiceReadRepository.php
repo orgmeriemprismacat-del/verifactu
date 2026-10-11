@@ -94,6 +94,26 @@ final class InvoiceReadRepository
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
+    /**
+     * One row per confirmed payment/invoice pair. Several payment_allocation
+     * records may refer to the same invoice: sum them before fund reconciliation.
+     */
+    public function findReconciliationPayments(\PDO $db, string $uuidFactura): array
+    {
+        $stmt = $db->prepare(
+            'SELECT pt.UUID_PAYMENT, pt.TIPUS_MOVIMENT, pt.ESTAT, pt.PROVIDER_REF,
+                    SUM(pa.IMPORT_ASSIGNAT) AS IMPORT_ASSIGNAT
+             FROM payment_allocation pa
+             JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
+             WHERE pa.UUID_FACTURA = ?
+             GROUP BY pt.UUID_PAYMENT, pt.TIPUS_MOVIMENT, pt.ESTAT, pt.PROVIDER_REF
+             ORDER BY MIN(pt.DATA_MOVIMENT) ASC, MIN(pa.ID) ASC'
+        );
+        $stmt->execute([$uuidFactura]);
+
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
     public function findPayments(\PDO $db, string $uuidFactura): array
     {
         $stmt = $db->prepare(
