@@ -111,6 +111,10 @@ if ($checks['private_runtime']) {
     }
 }
 $checks['static_php_includes'] = $includeReport['ok'];
+// Imports calculats en temps d'execució: necessiten revisió explicita,
+// no poden qualificar automàticament una distribució com a llesta.
+$checks['no_unresolved_php_includes'] = $includeReport['ok']
+    && $includeReport['dynamic_includes_pending'] === 0;
 
 $checks['entrypoints_present'] = $checks['private_runtime'] && $missing === [];
 $ok = !in_array(false, $checks, true);
