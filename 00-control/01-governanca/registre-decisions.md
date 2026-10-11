@@ -1513,7 +1513,7 @@ utilitzar #627 com si ja fos un settlement transaccional.
 
 **Traça:** [contracte de decisió](DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md);
 PR #240, #627, #655 i nova PR de reconciliació. UC-002/015/016/021/023.
-DOCUMENTAT en branca, IMPLEMENTACIÓ PARCIAL en classe pura més tests,
+DOCUMENTAT en branca, IMPLEMENTACIÓ PARCIAL en classes pures, connector de persistència transaccional additiu i proves sense executar; workers PACK/GRUP no connectats,
 PROVAT/VERIFICAT MySQL: NO ACREDITAT, DESPLEGAT: no; PENDENT VALIDACIÓ FISCAL.
 Encara falten connectors SIF, propietat immutable, workers, proves reals i
 E2E. No canvia DEC-FRAC-2026-10-11-01..06.
