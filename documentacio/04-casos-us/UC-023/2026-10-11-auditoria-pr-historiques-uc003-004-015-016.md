@@ -116,3 +116,9 @@ En inspeccionar el camí efectiu `RedsysGroupPaymentIntentService::create`, s'ha
 Proves MySQL actualitzades a `RedsysGroupPaymentIntentServiceTest`: els casos de reintent, import diferent i notificació validada conserven semàntiques coherents; el cas de dues fraccions s'executa sobre **factura completa ja emesa** (no és una prova d'una nova factura per cada fracció); s'afegeix el cas que verifica **0 intencions / 0 factures / 0 CHARGE** després de rebutjar un primer cobrament parcial. **Aquesta prova encara no s'ha executat en un MySQL real des d'aquesta sessió.**
 
 **NO-GO pendent explícit:** l'objectiu de negociar fraccions GRUP sense factura prèvia encara requereix connectar el planificador/issuer de #658 al worker, obtenir snapshots nets i titularitat, fer transacció atòmica i validar fiscalment la nova factura. No activar aquesta via parcial a Redsys només perquè existeixen proves pures.
+
+### Auditoria d'intencions Redsys ja creades abans del bloqueig
+
+S'ha afegit `sif/database/diagnostics/2026_10_12_group_partial_intents_readonly.sql`: consulta només-lectura de `redsys_payment_intent` + `commercial_operation` + `redsys_notifications` per detectar primeres intencions de grup amb rebut parcial però sense factura completa vinculada. Identifica `DS_ORDER`, quantitats contractuals i estats de notificació, **sense assumir** que una notificació absent implica que el pagament no s'ha cobrat. Requereix verificar el gateway i el ledger abans de qualsevol conciliació. **No executada**, no altera BD ni permet inferir GO.
+
+En contrastar el camí PACK s'ha confirmat que `PackPaymentCommercialStager::stage` ja exigeix que `NET_AMOUNT` comercial coincideixi amb `expected_amount` de la intenció: la ruta històrica continua essent de pagament complet; no habilita parcial PACK. El cas GRUP, que sí acceptava primera intenció parcial sense suport de worker, ha rebut el guard específic.
