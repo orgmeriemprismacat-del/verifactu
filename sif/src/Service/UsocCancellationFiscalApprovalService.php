@@ -61,6 +61,14 @@ final class UsocCancellationFiscalApprovalService
                     . '|ROLE:' . strtoupper($role) . '|RECT',
             ];
             $classification = $this->resolver->resolve($db, $eventUuid, $invoiceUuid, $input);
+            if (preg_match(
+                '/^[a-f0-9]{64}$/D',
+                (string) ($classification['source_fingerprint'] ?? '')
+            ) !== 1) {
+                throw SifException::conflict(
+                    'USOC requires modern UC-074 approval with immutable fiscal source evidence'
+                );
+            }
             $input['type'] = $classification['invoice_type'];
             $approved[$role] = ['input' => $input, 'classification' => $classification];
         }
