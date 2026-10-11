@@ -63,7 +63,7 @@ final class RedsysCourseSifBalanceGuard
         // enrollment-attributed SIF movements enter the paid balance.
         $stmt = $db->prepare(
             "SELECT m.MOVEMENT_TYPE, m.IMPORT, m.UUID_PAYMENT,
-                    p.TIPUS_MOVIMENT, p.ESTAT
+                    p.TIPUS_MOVIMENT, p.ESTAT, p.IDPAG
              FROM enrollment_fund_movement m
              LEFT JOIN payment_transaction p ON p.UUID_PAYMENT = m.UUID_PAYMENT
              WHERE m.ID_INSC_DESTI = ? OR m.ID_INSC_ORIGEN = ?
@@ -77,6 +77,11 @@ final class RedsysCourseSifBalanceGuard
             ], true)) {
                 throw SifException::conflict(
                     'Course has a transfer, refund or reversal requiring SIF balance reconciliation.'
+                );
+            }
+            if ((int) ($movement['IDPAG'] ?? 0) !== $idpag) {
+                throw SifException::conflict(
+                    'Enrollment fund receipt has no matching IDPAG; reconcile its payment attribution.'
                 );
             }
             if ((string) $movement['ESTAT'] !== 'CONFIRMED'
