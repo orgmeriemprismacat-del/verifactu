@@ -17,7 +17,7 @@ final class IncidentRepository
     {
         $uuid = $this->uuidGenerator->generate();
 
-        $result = $this->openDetailed($db, [
+        $result = $this->openDetailedWithJournal($db, [
             'uuid_factura' => $uuidFactura,
             'resource_type' => $uuidFactura === null ? null : 'INVOICE',
             'resource_id' => $uuidFactura,
@@ -180,6 +180,76 @@ final class IncidentRepository
             'uuid_incident' => $uuidIncident,
             'status' => 'OPEN',
         ];
+    }
+
+    public function openDetailedWithJournal(
+        \PDO $db,
+        array $payload,
+        array $actor = []
+    ): array {
+        $ownsTransaction = !$db->inTransaction();
+        if ($ownsTransaction) {
+            $db->beginTransaction();
+        }
+
+        try {
+            $result = $this->openDetailed($db, $payload);
+
+            if (!($result['reused'] ?? false)) {
+                $incidentId = (int) ($result['incident_id'] ?? 0);
+                $incident = $this->findById($db, $incidentId, true);
+                if ($incident === null) {
+                    throw SifException::notFound('Incident not found after creation');
+                }
+
+                $actorId = trim((string) ($actor['actor_id'] ?? ''));
+                if ($actorId === '') {
+                    $actorId = trim((string) ($incident['SOURCE_ID'] ?? ''));
+                }
+                if ($actorId === '') {
+                    $actorId = 'sif-system';
+                }
+
+                $actorRole = strtoupper(trim((string) ($actor['actor_role'] ?? '')));
+                if ($actorRole === '') {
+                    $actorRole = 'SYSTEM';
+                }
+
+                $seed = trim((string) ($payload['idempotency_key'] ?? ''));
+                if ($seed === '') {
+                    $seed = (string) ($result['uuid_incident'] ?? '');
+                }
+
+                (new IncidentActionRepository())->append($db, [
+                    'incident_id' => $incidentId,
+                    'action_type' => 'OPEN',
+                    'previous_status' => null,
+                    'new_status' => 'OPEN',
+                    'severity' => (string) ($incident['SEVERITY'] ?? 'MEDIUM'),
+                    'assignee_id' => null,
+                    'actor_id' => $actorId,
+                    'actor_role' => $actorRole,
+                    'reason_code' => (string) ($incident['REASON_CODE'] ?? 'INCIDENT_OPENED'),
+                    'details' => (string) ($incident['DETAILS'] ?? ''),
+                    'evidence' => is_array($payload['evidence'] ?? null)
+                        ? $payload['evidence']
+                        : null,
+                    'correlation_id' => (string) ($incident['CORRELATION_ID'] ?? ''),
+                    'idempotency_key' => 'INCIDENT|OPEN|' . hash('sha256', $seed),
+                ]);
+            }
+
+            if ($ownsTransaction) {
+                $db->commit();
+            }
+
+            return $result;
+        } catch (\Throwable $exception) {
+            if ($ownsTransaction && $db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $exception;
+        }
     }
 
     public function findById(\PDO $db, int $incidentId, bool $forUpdate = false): ?array
