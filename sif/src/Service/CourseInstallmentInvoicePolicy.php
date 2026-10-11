@@ -73,17 +73,22 @@ final class CourseInstallmentInvoicePolicy
         if ($existingFullInvoiceTotal !== null) {
             throw SifException::conflict('Invoice total without a verified invoice reference');
         }
-        if (!$serviceNotYetProvided) {
-            throw SifException::conflict('Service already started or completed: fiscal review required before invoicing receipt');
-        }
+        // Academic progress must not by itself turn a confirmed,
+        // previously uninvoiced receipt into an impossible invoice.
+        // Whether this is an advance or a payment for an already supplied
+        // exempt course remains a fiscal classification, not a blocker.
         if ($invoiced !== $paid) {
             throw SifException::conflict('Prior confirmed receipts and advance invoices are not reconciled');
         }
 
         // The receipt identity, not the HTTP request or invoice sequence, drives
         // fiscal idempotency. Same bank/callback event -> same issuing command.
+        // Callers must still verify the legal obligation, billing party and
+        // existing SIF invoice coverage before executing this planning result.
         return $common + [
-            'fiscal_action' => 'ISSUE_ADVANCE_INVOICE',
+            'fiscal_action' => $serviceNotYetProvided
+                ? 'ISSUE_ADVANCE_INVOICE'
+                : 'ISSUE_INSTALLMENT_INVOICE',
             'issue_new_invoice' => true,
             'invoice_amount' => $this->amount($receipt),
             'uuid_factura' => null,
