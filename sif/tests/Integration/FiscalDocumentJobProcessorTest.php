@@ -415,6 +415,15 @@ final class FiscalDocumentJobProcessorTest
             Assert::same('DOCUMENT_JOB_EXHAUSTED', $incident['TIPUS_INCIDENCIA']);
             Assert::same('OPEN', $incident['ESTAT']);
             Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
+            $journal = $db->query(
+                "SELECT ACTION_TYPE, NEW_STATUS, ACTOR_ID, ACTOR_ROLE
+                 FROM sif_incident_action"
+            )->fetch(\PDO::FETCH_ASSOC);
+            Assert::same('OPEN', $journal['ACTION_TYPE']);
+            Assert::same('OPEN', $journal['NEW_STATUS']);
+            Assert::same('fiscal-document-worker', $journal['ACTOR_ID']);
+            Assert::same('SYSTEM', $journal['ACTOR_ROLE']);
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM sif_incident_action')->fetchColumn());
 
             Assert::same(null, $processor->processNext());
             Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
@@ -546,8 +555,19 @@ final class FiscalDocumentJobProcessorTest
             Assert::same('DOCUMENT_RETRIES_EXHAUSTED', $incident['REASON_CODE']);
             Assert::same('OPEN', $incident['ESTAT']);
             Assert::same('ERROR', $job['STATUS']);
+            $openActions = $db->query(
+                "SELECT INCIDENT_ID, ACTION_TYPE, NEW_STATUS, ACTOR_ID, ACTOR_ROLE
+                 FROM sif_incident_action"
+            )->fetchAll(\PDO::FETCH_ASSOC);
+            Assert::same(1, count($openActions));
+            Assert::same((int) $result['incident_id'], (int) $openActions[0]['INCIDENT_ID']);
+            Assert::same('OPEN', $openActions[0]['ACTION_TYPE']);
+            Assert::same('OPEN', $openActions[0]['NEW_STATUS']);
+            Assert::same('fiscal-document-worker', $openActions[0]['ACTOR_ID']);
+            Assert::same('SYSTEM', $openActions[0]['ACTOR_ROLE']);
             Assert::same(null, $processor->processNext());
             Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM sif_incident_action')->fetchColumn());
         } finally {
             $this->removeDirectory($root);
         }
