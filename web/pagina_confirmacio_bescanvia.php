@@ -85,7 +85,7 @@
 	   $('head').append(headerCSS);
    </script>
    <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/confirmacioBescanvia.min.css?ver=5.0' />
-   <script async src="/js1619773569/mostrarConfirmacioBescanvia.min.js?ver=pay-2"></script>
+   <script async src="/js1619773569/mostrarConfirmacioBescanvia.min.js?ver=pay-3"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/obrirTancar.min.js?ver=5.0"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=5.0"></script>
    <script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
