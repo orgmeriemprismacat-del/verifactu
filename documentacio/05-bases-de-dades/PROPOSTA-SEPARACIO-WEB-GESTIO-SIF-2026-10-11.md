@@ -61,6 +61,36 @@ Per a una factura pendent d'emetre, `web.fact_rels.SIF_UUID_FACTURA` pot ser `NU
 
 **Distinció fonamental:** una relació incorrecta WEB/SIF, una factura errònia que necessita rectificativa i una devolució de diners són tres incidències diferents. Ni la reparació del pont ni la rectificativa acrediten per si mateixes un reemborsament.
 
+### Aclariment de `FACTURA_RELACIONADA` i UC-004 «factura abans de pagar» (11/10/2026)
+
+**No confondre els tres eixos de relació:**
+
+1. **Inscripció concreta:** `SOURCE_TYPE='INSCRIPCIO'`, `SOURCE_ID=web.inscripcions.ID`. Aquest camp indica la inscripció a què correspon la relació, **no per defecte la inscripció d'origen d'un canvi de curs**. En un canvi UC-071, cada enllaç ha d'indicar si apunta a la matrícula d'origen o a la destinació; el flux d'esdeveniments UC-071 conserva el vincle d'origen/destinació separat.
+2. **Agrupació antiga:** `FACTURA_RELACIONADA` és l'identificador de correlació legacy que ja figura a `web.inscripcions.FACTURA_RELACIONADA`, `gestio.factures.factura_relacionada` i a l'antiga `gestio.facts_rels.FACTURA_RELACIONADA`. Pot unir diverses inscripcions/factures d'una agrupació, però **no és la numeració fiscal ni un UUID i no se'n pot suposar unicitat global**. Anomenar-lo "grup relacionat" només és un terme explicatiu, no un camp addicional.
+3. **Factura efectiva:** `SIF_UUID_FACTURA` és una factura concreta de SIF, confirmada via API. Una mateixa inscripció pot correspondre a més d'una factura, incloent-hi rectificatives. Una factura pot tenir diverses relacions amb inscripcions, segons les línies incloses. **Una fila del pont representa una associació**, no tot el grup ni tota la història de la inscripció.
+
+**Exemples d'identificadors ficticis (només il·lustratius):**
+
+| `SOURCE_ID` WEB | `FACTURA_RELACIONADA` | `SIF_UUID_FACTURA` | `RELATION_TYPE` | Lectura |
+| ---: | ---: | --- | --- | --- |
+| 120 | 4500 | UUID-A | ORIGIN | Inscripció 120 vinculada a factura A |
+| 120 | 4500 | UUID-B | RECTIFICATION (valor pendent de catàleg) | Una segona factura relacionada amb la inscripció 120 |
+| 121 | 4500 | UUID-A | ORIGIN | Inscripció 121 també vinculada a la factura A |
+| 122 | NULL | UUID-C | ORIGIN | Factura abans de pagar sense número legacy d'agrupació |
+
+`UUID-A`, `UUID-B` i `UUID-C` són marcadors explicatius, no valors UUID vàlids per inserir a MySQL. **El valor `RECTIFICATION` és només conceptual i ha de ser verificat contra el catàleg funcional abans d'implementar-lo.** El vincle fiscal jurídic de les rectificatives segueix a `sif.factura_rectificacio`.
+
+**Comportament real verificat al codi UC-004**:
+
+- `sif/src/Repository/InvoiceBeforePaymentSelectionRepository.php` carrega `inscripcions.ID`, `IDPAG`, `FACTURA_RELACIONADA` i altres camps de les matrícules seleccionades.
+- `sif/src/Service/InvoiceBeforePaymentServerPayloadAssembler.php` **rebutja** les inscripcions que ja tenen `FACTURA_RELACIONADA` i també les que tenen pagament registrat. Crea una relació de tipus `INSCRIPCIO` amb `source_id=ID`, `relation_type='ORIGIN'` i `idpag` si n'hi ha, **però no hi posa `factura_relacionada`**.
+- `sif/src/Service/InvoiceBeforePaymentPayloadBuilder.php` exigeix una o més relacions `INSCRIPCIO` amb `source_id` positiu. La `idempotency_key` pot venir d'una referència externa, fins i tot d'un camp d'entrada `factura_relacionada`, però això **no vol dir que es guardi automàticament `fact_rels.FACTURA_RELACIONADA`**.
+- `sif/src/Repository/InvoiceRepository.php::insertRelations()` crea al SIF `fact_rels` usant `$rel['factura_relacionada'] ?? null`; per al payload assemblejat de la selecció UC-004, el valor de `FACTURA_RELACIONADA` queda normalment **NULL**, tot i que la relació matrícula→UUID és present.
+
+**Conseqüència i decisió de disseny**: `FACTURA_RELACIONADA` continua sent un **camp útil i preservat**, però no és imprescindible per consultar les factures d'una matrícula amb el model nou: la cerca per `SOURCE_TYPE+SOURCE_ID` al SIF funciona sense número legacy. Si PrisMa necessita continuar creant i propagant un *identificador d'agrupació de negoci* per a les factures abans de pagar, és una **funcionalitat pendent**: cal definir-ne l'assignador central, quan es crea, si s'actualitza la inscripció, com es propaga als dos `fact_rels`, idempotència i la política de no inventar-ne una referència després de l'emissió. No atribuir aquesta propagació al codi actual.
+
+**Acceptació E2E pendent**: consulta d'una matrícula amb 0, 1 i 2+ factures; factura abans del pagament amb `FACTURA_RELACIONADA=NULL`; facturació grupal que cobreix dues inscripcions; rectificativa i factura original; canvi UC-071 amb matrícula d'origen i de destinació; verificació que cap modificació WEB altera una factura fiscal; diferència entre correcció de relació, rectificació i devolució de diners.
+
 ### Nova decisió: `estat` i `model_calendaris`
 
 - `estat` passa a `gestio_dev`: el PHP real `codi-drive/intranet-collaboradors/cobraments/estat-laboral.php` fa `INSERT INTO estat (DNI,SITUACIO,DATA,OBSERVACIONS)`. Té **dependència de `personal`**: abans de l'INSERT fa `SELECT NOM,COGNOMS,MAIL_PRISMA,DNI FROM personal` amb el mateix `$connexio`.
