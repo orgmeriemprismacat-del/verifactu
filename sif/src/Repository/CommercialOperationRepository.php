@@ -193,6 +193,26 @@ final class CommercialOperationRepository
         }
     }
 
+    /**
+     * Legacy projection: the FIRST invoice stays on commercial_operation.
+     * Later fractional invoices belong to commercial_course_invoice_coverage
+     * and must not overwrite the first invoice's immutable pointer.
+     */
+    public function linkFirstInvoiceIfAbsent(
+        \PDO $db,
+        string $uuidOperation,
+        string $uuidFactura
+    ): void {
+        $operation = $this->findByUuid($db, $uuidOperation, true);
+        if ($operation === null) {
+            throw SifException::notFound('Commercial operation not found');
+        }
+        if ($this->nullableString($operation['UUID_FACTURA'] ?? null) !== null) {
+            return;
+        }
+        $this->linkInvoice($db, $uuidOperation, $uuidFactura);
+    }
+
     public function updateStatus(\PDO $db, string $uuidOperation, string $status): void
     {
         $stmt = $db->prepare(
