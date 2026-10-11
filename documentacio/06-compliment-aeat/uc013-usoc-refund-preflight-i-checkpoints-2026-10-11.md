@@ -1,6 +1,6 @@
 # UC-013 / UC-006 — Preflight fiscal-econòmic abans de baixa USOC
 
-**Data:** 2026-10-11 · **Estat:** implementació de la branca apilada sobre PR #545, DRAFT / NO-GO fins executar regressions MySQL i AEAT TEST.
+**Data:** 2026-10-11 · **Estat actual (11/10/2026):** candidata a `main` a la PR #608 (DRAFT / NO-GO fins executar regressions MySQL i AEAT TEST). PR #545 tancada, amb els 3 fitxers ja presents a `main`; PR #557 tancada i substituïda per #608.
 
 ## Objectiu i dependència
 
@@ -28,7 +28,7 @@ USOC pot compartir una `ID_INSC` entre **dues factures i dos pagadors**. Un sald
 - Els pagaments `ESTAT=CONFIRMED` a MySQL **no són evidència bancària independent** de transferència ni de devolució executada. `refund_reference`, data i banc aportats per la intranet tampoc acrediten per si sols que el proveïdor hagi completat l'operació. Cal prova externa i conciliació per afirmar `REFUND_CONFIRMED`.
 - El preflight és deliberadament estricte: si els diners procedeixen de `INTERNAL_TRANSFER`, saldo compensat, regal o canvis de titular, **requereix un flux aprovat diferent**; no es consumeixen com a fonts directes USOC.
 - Encara falta completar el flux fiscal UC-074/UC-005 abans de declarar suport integral a R1/R4, I/S i correccions R sobre R. Aquesta PR no modifica ni inventa la classificació fiscal de les baixes.
-- Es tracta d'una PR **apilada sobre #545**, no integrable de manera aïllada a main. La PR #550 cobreix una variant de guard similar sobre una base antiga; reconciliar les dues per evitar canvis duplicats.
+- **Actualització d'integració (11/10):** el text anterior descrivia la situació inicial de #557. La PR #608 trasllada aquest contracte directament sobre `main`, on les modificacions de #545 ja eren presents. La PR #550 continua essent una possible variant històrica a contrastar si es pretén integrar-la.
 - No hi ha SQL de migració nou. Cal verificar que `enrollment_fund_movement_provenance` està aplicada a `sif_test` i `sif_pre`. `sif_dev/sif_test/sif_pre` i intranet no han estat modificades.
 
 ## Gates de validació
@@ -278,7 +278,7 @@ L'inspector de recuperació també compara la rectificativa real contra la factu
 
 `sif/tests/run-uc013-usoc-s-mode-no-db.php` havia quedat desfasat en exigir el normalitzador un `uc74_decision_event_uuid` i una `fiscal_reason` en cada `RECTIFY`. S'han restaurat aquests camps a les fixtures positives i s'han afegit casos negatius per manca de justificació, aprovació absent o UUID incorrecte. Això evita falsos errors del runner pur abans de comprovar la semàntica de les rectificacions per diferències I i el bloqueig S. No afirmar PASS fins a executar-lo.
 
-**NO-GO global:** no habilitar cancel·lacions ni registres de devolucions, no fusionar #545/#557 ni desplegar fins a proves reals en `sif_test`, comprovació del contracte AEAT i prova d'origen i liquidació bancària. L'execució sota preproducció és posterior a aquesta qualificació, no la substitueix.
+**NO-GO global:** no habilitar cancel·lacions ni registres de devolucions ni fusionar #608 fins a proves reals en `sif_test`, comprovació del contracte AEAT i prova d'origen i liquidació bancària. #545 i #557 estan tancades sense fusió pròpia, amb aportacions traslladades a `main` i #608 respectivament. L'execució sota preproducció és posterior a aquesta qualificació, no la substitueix.
 
 
 ## 18. Auditoria d'integritat: origen de cada R, tipus de moviment i assignacions REFUND
@@ -317,7 +317,7 @@ L'inspector `UsocCancellationRecoveryInspector` no es limita a trobar la factura
 
 A més dels lots `EXTERNAL_ALLOCATION` en EUR, l'inspector ara comprova que el propi `REFUND_EXIT.CURRENCY=EUR`; si no, adverteix `REFUND_EXIT_WRONG_ORIGIN` i `REFUND_PROVENANCE_INCOMPLETE_OR_WRONG_OWNER`. Hi ha test amb alteració sintètica d'una sortida a USD. Les proves d'origen/suma de lots no substitueixen la conciliació de banca externa.
 
-**Bloqueig:** sense tests MySQL, prova AEAT TEST, confirmació fiscal per causa i prova bancària independent, continua el NO-GO de #545 i #557. No activar flags, ni migrar PRE/PROD, ni fusionar.
+**Bloqueig:** sense tests MySQL, prova AEAT TEST, confirmació fiscal per causa i prova bancària independent, continua el NO-GO de #608. No activar flags, ni migrar PRE/PROD, ni fusionar.
 
 
 ## 20. Tancament de superfícies econòmiques UC-006/013 (11/10, segona revisió)
@@ -365,3 +365,8 @@ Les verificacions del pagament `CHARGE.CONFIRMED` i del REFUND continuen sent **
 **Límit pendent explícit:** `ManualRefundService` continua essent un servei de baix nivell amb ramal antic sense `source_enrollment_id`, perquè alguns tests i possibles callers històrics no disposen de fons d'inscripció. Les **vies conegudes de processament CLI, API genèrica i accions auditades** ja no poden usar-lo per crear un refund unscoped. Abans de qualificar que qualsevol possible caller futur també compleix el contracte, cal inventari complet de callers i un guard transversal del servei amb una política explícita per a factures sense inscripció (no inventar propietari de diners en factures compartides). No executar/fusionar fins a proves i aprovar la política.
 
 **NO-GO:** cap script s'ha executat contra la BD real; no hi ha evidència de liquidació bancària ni acceptació AEAT. No activar funcions de devolucions en producció fins a prova MySQL/AEAT i autorització formal.
+
+
+## 22. Port net a main (PR #608)
+
+L'11/10/2026 els **38 fitxers** modificats a #557 s'han portat amb patch de contingut a la branca `sync/uc013-uc006-main-2026-10-11` creada directament de `main`. El runner UC-005 ha preservat els tests recents de PDF/QR del `main` i incorpora `FiscalCorrectionApprovalServiceTest`. #545 tenia els seus 3 blobs idèntics a `main`; es va tancar sense merge explícit. #557 es va tancar com a substituïda per #608, conservant historial. La PR #608 es pot fusionar des del punt de vista dels conflictes Git, però els workflows no estan verds: **cap PASS runtime verificat ni autorització de desplegament**.
