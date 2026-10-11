@@ -1,0 +1,189 @@
+<?php
+
+final class GroupedPaymentAccessToken
+{
+    const PREFIX = 'gp2.';
+    const CIPHER = 'AES-256-CBC';
+    const MAC_BYTES = 32;
+    const DOMAIN = "GROUPED_PAYMENT_ACCESS_V2\0";
+    const MAX_LIFETIME_SECONDS = 30 * 86400;
+    const CLOCK_SKEW_SECONDS = 120;
+
+    public static function encode($idPag, $keyEncr, DateTimeImmutable $expiresAt, ?DateTimeImmutable $now = null)
+    {
+        $idPag = filter_var(
+            $idPag,
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1]]
+        );
+        $keyEncr = (string) $keyEncr;
+
+        if ($idPag === false || $keyEncr === '') {
+            throw new RuntimeException('No es pot generar el token d’accés al pagament');
+        }
+
+        // The caller chooses the expiry; this is a security ceiling, not a
+        // business-defined validity period for a payment invitation.
+        $issuedAt = ($now ?? new DateTimeImmutable('now'))->getTimestamp();
+        $expiry = $expiresAt->getTimestamp();
+        if ($issuedAt < 1 || $expiry <= $issuedAt
+            || $expiry - $issuedAt > self::MAX_LIFETIME_SECONDS
+        ) {
+            throw new RuntimeException('Caducitat del token de pagament invàlida');
+        }
+
+        $plain = json_encode([
+            'idpag' => (int) $idPag,
+            'iat' => $issuedAt,
+            'exp' => $expiry,
+        ], JSON_THROW_ON_ERROR);
+
+        $ivLength = openssl_cipher_iv_length(self::CIPHER);
+        if (!is_int($ivLength) || $ivLength <= 0) {
+            throw new RuntimeException('Xifrat d’accés al pagament no disponible');
+        }
+
+        $iv = random_bytes($ivLength);
+        $ciphertext = openssl_encrypt(
+            $plain,
+            self::CIPHER,
+            self::encryptionKey($keyEncr),
+            OPENSSL_RAW_DATA,
+            $iv
+        );
+        if (!is_string($ciphertext) || $ciphertext === '') {
+            throw new RuntimeException('No es pot xifrar l’accés al pagament');
+        }
+
+        $mac = hash_hmac(
+            'sha256',
+            self::DOMAIN . $iv . $ciphertext,
+            self::macKey($keyEncr),
+            true
+        );
+
+        return self::PREFIX . self::base64UrlEncode($iv . $mac . $ciphertext);
+    }
+
+    public static function decode($token, $keyEncr, ?DateTimeImmutable $now = null)
+    {
+        $token = trim((string) $token);
+        $keyEncr = (string) $keyEncr;
+
+        if ($keyEncr === ''
+            || strpos($token, self::PREFIX) !== 0
+            || strlen($token) > 2048
+        ) {
+            throw new RuntimeException('Token d’accés al pagament invàlid');
+        }
+
+        $raw = self::base64UrlDecode(substr($token, strlen(self::PREFIX)));
+        $ivLength = openssl_cipher_iv_length(self::CIPHER);
+        if (!is_int($ivLength) || $ivLength <= 0) {
+            throw new RuntimeException('Xifrat d’accés al pagament no disponible');
+        }
+
+        $minimumLength = $ivLength + self::MAC_BYTES + 1;
+        if (strlen($raw) < $minimumLength) {
+            throw new RuntimeException('Token d’accés al pagament incomplet');
+        }
+
+        $iv = substr($raw, 0, $ivLength);
+        $mac = substr($raw, $ivLength, self::MAC_BYTES);
+        $ciphertext = substr($raw, $ivLength + self::MAC_BYTES);
+
+        $calculatedMac = hash_hmac(
+            'sha256',
+            self::DOMAIN . $iv . $ciphertext,
+            self::macKey($keyEncr),
+            true
+        );
+
+        if (!hash_equals($mac, $calculatedMac)) {
+            throw new RuntimeException('Integritat del token d’accés al pagament no vàlida');
+        }
+
+        $plain = openssl_decrypt(
+            $ciphertext,
+            self::CIPHER,
+            self::encryptionKey($keyEncr),
+            OPENSSL_RAW_DATA,
+            $iv
+        );
+        // Bare legacy gp2 plaintext without expiry must be rejected.
+        $claims = is_string($plain) ? json_decode($plain, true, 4) : null;
+        if (!is_array($claims) || !isset($claims['idpag'], $claims['iat'], $claims['exp'])
+            || !is_int($claims['idpag'])
+            || !is_int($claims['iat'])
+            || !is_int($claims['exp'])
+        ) {
+            throw new RuntimeException('Token sense identitat i caducitat vàlides');
+        }
+        $time = ($now ?? new DateTimeImmutable('now'))->getTimestamp();
+        if ($claims['iat'] < 1 || $claims['exp'] <= $claims['iat']
+            || $claims['exp'] - $claims['iat'] > self::MAX_LIFETIME_SECONDS
+            || $claims['iat'] > $time + self::CLOCK_SKEW_SECONDS
+            || $time >= $claims['exp']
+        ) {
+            throw new RuntimeException('Token de pagament caducat o no vigent');
+        }
+
+        $idPag = filter_var(
+            $claims['idpag'],
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1]]
+        );
+        if ($idPag === false) {
+            throw new RuntimeException('Identitat de pagament fora de rang');
+        }
+
+        return (int) $idPag;
+    }
+
+    private static function encryptionKey($masterKey)
+    {
+        return hash_hmac(
+            'sha256',
+            "GROUPED_PAYMENT_ACCESS_V2_ENCRYPTION\0",
+            (string) $masterKey,
+            true
+        );
+    }
+
+    private static function macKey($masterKey)
+    {
+        return hash_hmac(
+            'sha256',
+            "GROUPED_PAYMENT_ACCESS_V2_MAC\0",
+            (string) $masterKey,
+            true
+        );
+    }
+
+    private static function base64UrlEncode($raw)
+    {
+        return rtrim(strtr(base64_encode($raw), '+/', '-_'), '=');
+    }
+
+    private static function base64UrlDecode($encoded)
+    {
+        $encoded = (string) $encoded;
+        if ($encoded === ''
+            || preg_match('/^[A-Za-z0-9_-]+$/D', $encoded) !== 1
+        ) {
+            throw new RuntimeException('Codificació del token d’accés al pagament invàlida');
+        }
+
+        $remainder = strlen($encoded) % 4;
+        if ($remainder !== 0) {
+            $encoded .= str_repeat('=', 4 - $remainder);
+        }
+
+        $raw = base64_decode(strtr($encoded, '-_', '+/'), true);
+        if (!is_string($raw)) {
+            throw new RuntimeException('No es pot descodificar el token d’accés al pagament');
+        }
+
+        return $raw;
+    }
+}
