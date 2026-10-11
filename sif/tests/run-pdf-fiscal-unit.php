@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Safe focused test runner: pure unit tests only. No PDO, migrations,
+// Safe focused test runner: unit tests with simulated PDO only. No DB connections, migrations,
 // TRUNCATE, AEAT requests, external services or fiscal document publication.
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -12,10 +12,14 @@ if (PHP_SAPI !== 'cli') {
 require __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/Unit/VerifactuFiscalPdfRendererTest.php';
 require_once __DIR__ . '/Unit/FiscalIssuerAddressSnapshotTest.php';
+require_once __DIR__ . '/Unit/InvoiceDocumentPrevalidationTest.php';
+require_once __DIR__ . '/Unit/InvoicePayloadValidatorTest.php';
 
 $testClasses = [
     \Prisma\Sif\Tests\Unit\VerifactuFiscalPdfRendererTest::class,
     \Prisma\Sif\Tests\Unit\FiscalIssuerAddressSnapshotTest::class,
+    \Prisma\Sif\Tests\Unit\InvoiceDocumentPrevalidationTest::class,
+    \Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::class,
 ];
 $passed = 0;
 $failed = 0;

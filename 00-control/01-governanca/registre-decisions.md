@@ -1488,3 +1488,30 @@ executada a Actions. main consta protected=false, sense reviews/threads bloqueja
 Merge normal amb SHA esperat: no forçar main, retirar proteccions ni marcar CI fictícia.
 GO d'integració de desenvolupament per l'encàrrec de Meriem i evidència local;
 la capa genèrica de fons d'altres canals continua com a pendent separat.
+
+## 2026-10-12 — DEC-PDF-DEV-2026-10-12-01: prevalidació coherent amb el render en DEV
+
+**Estat: ACORDADA quant a l'encàrrec tècnic.** Responsable: Meriem.
+Font expressa: «Alinear la prevalidació d'emissió amb els requisists del render
+ i completar les fixtures DEV. Detectar els camps obligatoris absents abans d'emetre».
+
+**Problema:** el gate postal de FiscalSnapshotFactory només actuava a PRE/PROD;
+DEV podia congelar dades insuficients per generar el PDF. **Regla:** aplicar
+els requisits documentals existents en tots els entorns, compartir-los amb
+el render i comprovar l'emissor abans de reservar numeració nova. No inventar
+adreces en el codi fiscal. F2 conserva l'excepció postal; no ampliar l'abast
+fiscal ni habilitar F3/R2/R5. El replay conserva la identitat immutable.
+
+**Abast:** UC-001/004/005/078, validador, snapshot, servei d'emissió, render,
+fixtures de proves i plantilla de configuració DEV. Alternatives descartades:
+permetre registres impossibles de renderitzar en DEV; substituir dades
+absents amb valors ficticis en runtime; ampliar tipus fiscals exclosos.
+
+**Traçabilitat:** [contracte i evidència local](../../documentacio/05-proves-i-evidencies/DEV-EMISSIO-PDF-PREVALIDACIO-2026-10-12.md).
+DOCUMENTAT/IMPLEMENTAT en branca codex/dev-invoice-pdf-prevalidation;
+PROVAT/VERIFICAT localment: 42 proves dirigides PASS, sense MySQL ni hosting.
+DESPLEGAT: no. No canvia el tractament fiscal aprovat ni acredita E2E DEV.
+
+## 2026-10-12 — DEC-QR-2026-10-12-01: validació estricta de dates i imports QR
+
+ACORDADA per encàrrec explícit de la responsable en aquest xat. [Contracte i evidència local](QR-VALIDACIO-ESTRICTA-2026-10-12.md): decimals exactes sense arrodoniment, rebuig de subcèntims/notació científica/float i dates o hores impossibles. Abast AeatInvoiceQrUrlBuilder i UC-078. DOCUMENTAT/IMPLEMENTAT localment; 13 proves dirigides PASS/0 FAIL, lint i diff correctes. DESPLEGAT: no.

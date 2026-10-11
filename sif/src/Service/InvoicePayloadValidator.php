@@ -66,6 +66,11 @@ final class InvoicePayloadValidator
             $payload['billing'][$key] = trim($payload['billing'][$key]);
         }
 
+        $documentErrors = InvoiceDocumentRequirements::recipientErrors($payload['type'], $payload['billing']);
+        if ($documentErrors !== []) {
+            throw SifException::validation('Missing mandatory full invoice recipient fields: ' . implode(', ', $documentErrors));
+        }
+
         if (!is_array($payload['totals'])) {
             throw SifException::validation('Invalid totals block');
         }

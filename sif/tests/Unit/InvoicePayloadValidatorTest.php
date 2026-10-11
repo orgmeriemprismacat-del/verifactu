@@ -393,6 +393,9 @@ final class InvoicePayloadValidatorTest
             'billing' => [
                 'name' => 'Client Exemple',
                 'nif' => '12345678Z',
+                'address' => 'Carrer Exemple 1',
+                'cp' => '08001',
+                'city' => 'Barcelona',
                 'country' => 'ES',
             ],
             'totals' => [

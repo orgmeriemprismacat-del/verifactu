@@ -37,6 +37,18 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         }
 
         $frozenIssuer = $this->frozenIssuerIdentity($payload);
+        $documentErrors = array_merge(
+            InvoiceDocumentRequirements::recipientErrors(
+                (string) ($payload['type'] ?? ''),
+                is_array($payload['billing'] ?? null) ? $payload['billing'] : []
+            ),
+            InvoiceDocumentRequirements::issuerErrors(
+                is_array($payload['fiscal_snapshot']['issuer'] ?? null) ? $payload['fiscal_snapshot']['issuer'] : []
+            )
+        );
+        if ($documentErrors !== []) {
+            throw SifException::conflict('Invalid immutable invoice document fields: ' . implode(', ', $documentErrors));
+        }
         $total = (string) ($payload['totals']['total'] ?? '');
         $qr = $this->qrUrlBuilder->build(
             $frozenIssuer['nif'],

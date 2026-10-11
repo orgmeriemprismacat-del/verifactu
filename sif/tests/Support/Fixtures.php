@@ -4,6 +4,21 @@ namespace Prisma\Sif\Tests\Support;
 
 final class Fixtures
 {
+    /** Explicit synthetic runtime configuration, never applied by production code. */
+    public static function issuerEnvironment(): array
+    {
+        return [
+            'SIF_ENV' => 'development',
+            'SIF_ISSUER_NIF' => 'G00000000',
+            'SIF_ISSUER_NAME' => 'Emissor sintetic DEV',
+            'SIF_ISSUER_ADDRESS' => 'Carrer Exemple 1',
+            'SIF_ISSUER_POSTAL_CODE' => '08001',
+            'SIF_ISSUER_CITY' => 'Barcelona',
+            'SIF_ISSUER_PROVINCE' => 'Barcelona',
+            'SIF_ISSUER_COUNTRY' => 'ES',
+        ];
+    }
+
     public static function invoicePayload(array $overrides = []): array
     {
         return array_replace_recursive([

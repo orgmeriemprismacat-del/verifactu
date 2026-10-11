@@ -166,6 +166,8 @@ final class InvoiceService
                 return $result;
             }
 
+            (new \Prisma\Sif\Aeat\FiscalSnapshotFactory())->prevalidate($payload);
+
             // The legacy single-invoice guard is unchanged for all existing callers.
             // Only explicit SIF-only installment issuance enters the coverage ledger.
             $lockedCoverage = $courseInstallment
