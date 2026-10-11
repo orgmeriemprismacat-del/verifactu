@@ -81,26 +81,21 @@ final class LegacyPrismaStudentEnrollmentAuthorityBoundaryTest
         Assert::same(true, $conflict < $serverOverride && $serverOverride < $insert);
     }
 
-    public function testPrismaStudentFractionalEnrollmentFailsClosedBeforePersistence(): void
+    public function testPrismaStudentFractionalEnrollmentPreservesServerPriceAndInstallmentChoice(): void
     {
-        $source = $this->read('codi-drive/web-actual/ajax/enviarInscripcio.php');
-
-        $apBranch = strpos($source, 'if ($tipusDescompte == 1) {');
-        $fractionalGuard = strpos(
-            $source,
-            'if ((string) $pagFrac === \'1\')',
-            $apBranch === false ? 0 : $apBranch
-        );
-        $insert = strpos($source, 'INSERT INTO inscripcions');
-
-        Assert::same(true, $apBranch !== false);
-        Assert::same(true, $fractionalGuard !== false);
-        Assert::same(true, $insert !== false);
-        Assert::same(true, $apBranch < $fractionalGuard && $fractionalGuard < $insert);
-        Assert::stringContainsString(
-            'pagament fraccionat amb Alumne PrisMa encara no està disponible',
-            $source
-        );
+        // Canonical deployed WEB is the only editable implementation.
+        // codi-drive is a preserved comparison snapshot (AGENTS.md).
+        foreach (['web/ajax/enviarInscripcio.php'] as $path) {
+            $source = $this->read($path);
+            $apBranch = strpos($source, 'if ($tipusDescompte == 1) {');
+            $serverPrice = strpos($source, '$preuDescompte = (float) $preuApServidor;');
+            $insert = strpos($source, 'INSERT INTO inscripcions');
+            Assert::same(true, $apBranch !== false && $serverPrice !== false && $insert !== false);
+            Assert::same(true, $apBranch < $serverPrice && $serverPrice < $insert);
+            Assert::same(false, str_contains($source, 'pagament fraccionat amb Alumne PrisMa encara no està disponible'));
+            Assert::stringContainsString('FRACCIONAT, INSC_MAILING', $source);
+            Assert::stringContainsString('$pagFraccBD', $source);
+        }
     }
 
     public function testPrismaStudentTariffIsResolvedFromFinalCourseEditionBeforeInsert(): void
@@ -209,3 +204,4 @@ final class LegacyPrismaStudentEnrollmentAuthorityBoundaryTest
         return $content;
     }
 }
+

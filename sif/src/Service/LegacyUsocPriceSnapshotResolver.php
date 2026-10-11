@@ -19,6 +19,16 @@ final class LegacyUsocPriceSnapshotResolver
         ) {
             throw SifException::conflict('USOC discount is not validated for payment');
         }
+        // This resolver models an entity-funded contractual course only.
+        // It must never infer an entity debt from an ordinary USOC affiliate
+        // discount identified by the same legacy TIPUS_DESC.
+        if (($context['usoc_checkout_model'] ?? null)
+            !== UsocCheckoutModelPolicy::ENTITY_FINANCING
+        ) {
+            throw SifException::conflict(
+                'USOC entity financing requires explicitly classified trusted checkout context'
+            );
+        }
 
         $priceId = (int) ($course['ID_PREU'] ?? 0);
         if ($priceId <= 0) {
@@ -73,7 +83,10 @@ final class LegacyUsocPriceSnapshotResolver
             'base_amount' => $this->amount($baseCents),
             'student_amount' => $this->amount($studentCents),
             'entity_amount' => $this->amount($baseCents - $studentCents),
-            'discount_amount' => $this->amount($baseCents - $studentCents),
+            // The entity's real payment is a financing share, NOT a
+            // discount granted by PrisMa to the student.
+            'discount_amount' => '0.00',
+            'financing_mode' => 'ENTITY_SHARE',
             'discount_type' => 4,
         ];
     }
@@ -101,3 +114,4 @@ final class LegacyUsocPriceSnapshotResolver
             . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
+

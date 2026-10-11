@@ -328,7 +328,124 @@ final class RedsysCallbackTest
         Assert::same(1, (int) $row['SIGNATURE_VALID']);
     }
 
-    private function createIntent(\PDO $db, string $dsOrder, string $sourceType, string $amount): array
+    public function testExpiredAuthorizationIsReviewAndReplayHasNoAutomaticEffects(): void
+    {
+        foreach (['CURS', 'GRUP', 'USOC_ALUMNE'] as $sourceType) {
+            $db = TestDatabase::fresh();
+            $this->createIntent($db, 'LATE00001', $sourceType, '80.00', '2000-01-01 00:00:00');
+            $service = $this->callbackService();
+            $payload = $this->latePayload();
+            $first = $service->receiveCallback($db, $payload, true);
+            $second = $service->receiveCallback($db, $payload, true);
+            Assert::same('REVIEW', $first['status']);
+            Assert::same(false, $first['duplicate']);
+            Assert::same('REVIEW', $second['status']);
+            Assert::same(true, $second['duplicate']);
+            Assert::same(null, $first['uuid_job']);
+            Assert::same(null, $second['uuid_job']);
+            Assert::same('REVIEW', $db->query('SELECT STATUS FROM redsys_payment_intent')->fetchColumn());
+            Assert::same('REVIEW', $db->query('SELECT STATUS FROM redsys_notifications')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_notifications')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
+            $row = $db->query('SELECT SIGNATURE_VALID, RAW_PAYLOAD_JSON, PAYLOAD_HASH FROM redsys_notifications')->fetch(\PDO::FETCH_ASSOC);
+            Assert::same(1, (int) $row['SIGNATURE_VALID']);
+            // MySQL JSON storage can reorder object keys; compare their values.
+            $storedPayload = json_decode($row['RAW_PAYLOAD_JSON'], true);
+            $expectedPayload = $payload;
+            ksort($storedPayload);
+            ksort($expectedPayload);
+            Assert::same($expectedPayload, $storedPayload);
+            Assert::same($payload['payload_hash'], $row['PAYLOAD_HASH']);
+            foreach (['redsys_callback_queue', 'factura', 'payment_transaction', 'fiscal_queue'] as $table) {
+                Assert::same(0, (int) $db->query("SELECT COUNT(*) FROM {$table}")->fetchColumn());
+            }
+        }
+    }
+
+    public function testProcessedDuplicateAfterExpiryKeepsSettlementAndCreatesNothing(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->createIntent($db, 'LATE00001', 'CURS', '80.00', '2099-01-01 00:00:00');
+        $service = $this->callbackService();
+        $payload = $this->latePayload();
+        $first = $service->receiveCallback($db, $payload, true);
+        // Fixture represents the worker's terminal state, not a real fiscal E2E.
+        $invoice = (new UuidGenerator())->generate();
+        $payment = (new UuidGenerator())->generate();
+        $db->prepare("UPDATE redsys_callback_queue SET STATUS='PROCESSED', UUID_FACTURA=?, UUID_PAYMENT=?")->execute([$invoice, $payment]);
+        $db->exec("UPDATE redsys_payment_intent SET EXPIRES_AT='2000-01-01 00:00:00'");
+        $replay = $service->receiveCallback($db, $payload, true);
+        Assert::same('DUPLICATE', $replay['status']);
+        Assert::same(true, $replay['duplicate']);
+        Assert::same('PROCESSED', $replay['queue_status']);
+        Assert::same($first['uuid_job'], $replay['uuid_job']);
+        $job = $db->query('SELECT * FROM redsys_callback_queue')->fetch(\PDO::FETCH_ASSOC);
+        Assert::same($invoice, $job['UUID_FACTURA']);
+        Assert::same($payment, $job['UUID_PAYMENT']);
+        Assert::same('VALIDATED', $db->query('SELECT STATUS FROM redsys_notifications')->fetchColumn());
+        Assert::same('PENDING', $db->query('SELECT STATUS FROM redsys_payment_intent')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_callback_queue')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
+    }
+
+    public function testQueuedDuplicateAfterExpiryIsNotDowngradedToReview(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->createIntent($db, 'LATE00001', 'CURS', '80.00', '2099-01-01 00:00:00');
+        $service = $this->callbackService();
+        $payload = $this->latePayload();
+        $first = $service->receiveCallback($db, $payload, true);
+        $db->exec("UPDATE redsys_payment_intent SET EXPIRES_AT='2000-01-01 00:00:00'");
+        $replay = $service->receiveCallback($db, $payload, true);
+        Assert::same('DUPLICATE', $replay['status']);
+        Assert::same('QUEUED', $replay['queue_status']);
+        Assert::same($first['uuid_job'], $replay['uuid_job']);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
+    }
+
+    public function testExpiredDeniedCallbackStaysError(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->createIntent($db, 'LATE00001', 'CURS', '80.00', '2000-01-01 00:00:00');
+        $payload = $this->latePayload();
+        $payload['response_code'] = '0101';
+        $result = $this->callbackService()->receiveCallback($db, $payload, true);
+        Assert::same('ERROR', $result['status']);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_callback_queue')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
+    }
+
+    public function testContradictoryReviewReplayIsRejectedAndCannotQueue(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->createIntent($db, 'LATE00001', 'CURS', '80.00', '2000-01-01 00:00:00');
+        $service = $this->callbackService();
+        $payload = $this->latePayload();
+        $service->receiveCallback($db, $payload, true);
+        $payload['payload_hash'] = str_repeat('9', 64);
+        Assert::throws(SifException::class, static function () use ($db, $service, $payload): void {
+            $service->receiveCallback($db, $payload, true);
+        }, 409);
+        Assert::same('REVIEW', $db->query('SELECT STATUS FROM redsys_notifications')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_notifications')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_callback_queue')->fetchColumn());
+    }
+
+    private function latePayload(): array
+    {
+        return [
+            'ds_order' => 'LATE00001',
+            'amount' => '80.00',
+            'response_code' => '0000',
+            'currency' => 'EUR',
+            'currency_code' => '978',
+            'terminal' => '1',
+            'signature_version' => 'HMAC_SHA512_V2',
+            'payload_hash' => str_repeat('6', 64),
+        ];
+    }
+
+    private function createIntent(\PDO $db, string $dsOrder, string $sourceType, string $amount, ?string $expiresAt = null): array
     {
         return (new RedsysPaymentIntentService(
             new RedsysPaymentIntentRepository(),
@@ -339,6 +456,7 @@ final class RedsysCallbackTest
             'source_type' => $sourceType,
             'source_id' => '700',
             'expected_amount' => $amount,
+            'expires_at' => $expiresAt,
             'currency' => 'EUR',
             'terminal' => '1',
             'snapshot' => $sourceType === 'CURS'

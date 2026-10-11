@@ -102,7 +102,7 @@ final class InvoiceRepository
         ];
     }
 
-    public function createInvoiceGraph(\PDO $db, array $payload, int $seq, array $chainState): array
+    public function createInvoiceGraph(\PDO $db, array $payload, int $seq, array $chainState, bool $courseInstallment = false): array
     {
         $uuid = $this->uuidGenerator->generate();
         $year = (int) ($payload['year'] ?? date('Y'));
@@ -137,7 +137,7 @@ final class InvoiceRepository
         $jsonPayload = $this->encodePayload($recordPayload);
 
         $this->insertInvoice($db, $payload, $uuid, $year, $seq, $numVisible, $issuedAt);
-        $lineIdsBySource = $this->insertLines($db, $payload, $uuid);
+        $lineIdsBySource = $this->insertLines($db, $payload, $uuid, $courseInstallment);
         $fiscalRecordId = $this->insertFiscalRecord(
             $db,
             $uuid,
@@ -207,7 +207,7 @@ final class InvoiceRepository
         ]);
     }
 
-    private function insertLines(\PDO $db, array $payload, string $uuid): array
+    private function insertLines(\PDO $db, array $payload, string $uuid, bool $courseInstallment): array
     {
         $stmt = $db->prepare(
             'INSERT INTO factura_linia (
@@ -247,13 +247,20 @@ final class InvoiceRepository
                     $db,
                     $payload,
                     $line,
-                    $uuidOperationLine
+                    $uuidOperationLine,
+                    $courseInstallment
                 );
+                // With separate discount rows, the commercial operation
+                // covers the NET invoice amount, not the positive price row.
+                $linkedAmount = $this->hasSeparatedDiscountRows($payload)
+                    ? (string) $payload['totals']['total']
+                    : (string) $line['total'];
                 $this->operationLineLinks->link(
                     $db,
                     $uuidOperationLine,
                     $invoiceLineId,
-                    (string) $line['total']
+                    $linkedAmount,
+                    $this->commercialLineNetAmount($db, $uuidOperationLine)
                 );
             }
         }
@@ -265,7 +272,8 @@ final class InvoiceRepository
         \PDO $db,
         array $payload,
         array $line,
-        string $uuidOperationLine
+        string $uuidOperationLine,
+        bool $courseInstallment
     ): void {
         $uuidOperation = strtolower(trim((string) ($payload['uuid_operation'] ?? '')));
         $uuidOperationLine = strtolower(trim($uuidOperationLine));
@@ -293,14 +301,97 @@ final class InvoiceRepository
             );
         }
 
-        if (!is_numeric($line['total'] ?? null)
-            || number_format((float) $commercialLine['NET_AMOUNT'], 2, '.', '')
-                !== number_format((float) $line['total'], 2, '.', '')
-        ) {
+        $fiscalLineAmount = $this->hasSeparatedDiscountRows($payload)
+            ? ($payload['totals']['total'] ?? null)
+            : ($line['total'] ?? null);
+        $current = $this->exactCents($fiscalLineAmount);
+        $contract = $this->exactCents($commercialLine['NET_AMOUNT']);
+        if ($current <= 0 || $contract <= 0 || $current > $contract
+            || (!$courseInstallment && $current !== $contract)) {
             throw SifException::conflict(
-                'Commercial operation line amount does not match invoice line total'
+                'Fiscal installment must be positive and within the commercial operation line net total'
             );
         }
+
+        // Do not require one fiscal invoice to materialize the WHOLE
+        // commercial obligation: 50 + 40 may materialize one 90 EUR
+        // operation line. The cumulative cap is enforced when linking.
+    }
+
+    private function commercialLineNetAmount(\PDO $db, string $uuidOperationLine): string
+    {
+        $stmt = $db->prepare(
+            'SELECT NET_AMOUNT FROM commercial_operation_line WHERE UUID_LINE = ? FOR UPDATE'
+        );
+        $stmt->execute([$uuidOperationLine]);
+        $amount = $stmt->fetchColumn();
+        if ($amount === false) {
+            throw SifException::conflict('Missing commercial operation line for invoice coverage');
+        }
+        return (string) $amount;
+    }
+
+    /**
+     * Exact signed DECIMAL parser. No float and no silent rounding of cents.
+     */
+    private function exactCents(mixed $amount, bool $allowNegative = false): int
+    {
+        if (!is_string($amount)) {
+            throw SifException::validation('Expected exact fiscal DECIMAL string');
+        }
+        $raw = trim($amount);
+        if (preg_match('/^(-?)(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $raw) !== 1) {
+            throw SifException::validation('Invalid precision in fiscal amount');
+        }
+        if (!$allowNegative && str_starts_with($raw, '-')) {
+            throw SifException::validation('Unexpected negative fiscal amount');
+        }
+        $negative = str_starts_with($raw, '-');
+        $digits = $negative ? substr($raw, 1) : $raw;
+        [$whole, $frac] = array_pad(explode('.', $digits, 2), 2, '');
+        $cents = (int) $whole * 100 + (int) str_pad($frac, 2, '0', STR_PAD_RIGHT);
+        return $negative ? -$cents : $cents;
+    }
+
+    /**
+     * Only an attributed positive product row plus unattributed discount
+     * rows can share one commercial operation line. Reject other multi-line
+     * layouts instead of masking an unrelated line with the invoice total.
+     */
+    private function hasSeparatedDiscountRows(array $payload): bool
+    {
+        $lines = $payload['lines'] ?? [];
+        if (!is_array($lines) || count($lines) < 2) {
+            return false;
+        }
+        $product = $lines[0] ?? null;
+        if (!is_array($product) || trim((string) ($product['uuid_operation_line'] ?? '')) === ''
+            || !is_numeric($product['total'] ?? null)
+        ) {
+            return false;
+        }
+        $net = $this->exactCents((string) $product['total']);
+        $adjustments = 0;
+        foreach (array_slice($lines, 1) as $line) {
+            if (!is_array($line)
+                || trim((string) ($line['uuid_operation_line'] ?? '')) !== ''
+                || isset($line['source_id'])
+                || isset($line['source_type'])
+                || !is_string($line['total'] ?? null)
+                || !is_string($line['discount_amount'] ?? null)
+            ) {
+                return false;
+            }
+            $negative = $this->exactCents($line['total'], true);
+            $discount = $this->exactCents($line['discount_amount']);
+            if ($negative >= 0 || $discount <= 0 || -$negative !== $discount) {
+                return false;
+            }
+            $net += $negative;
+            ++$adjustments;
+        }
+        return $adjustments > 0
+            && $net === $this->exactCents((string) ($payload['totals']['total'] ?? ''));
     }
 
     private function insertFiscalRecord(
@@ -445,3 +536,4 @@ final class InvoiceRepository
         return $json;
     }
 }
+
