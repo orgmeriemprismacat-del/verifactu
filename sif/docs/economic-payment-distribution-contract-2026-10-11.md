@@ -48,6 +48,12 @@ Dins d'una transacció SIF: bloquejar obligació, rebuts, factures, `payment_all
 
 La política `ConfirmedReceiptInvoiceRoutingPolicy` incorporada a PR #622 cobreix els casos d'assignació a factura prèvia, emissió de part no coberta i rebut mixt, **encara com a codi pur, no connectat**.
 
+## Invariant fiscal per línia, corregit en aquesta branca
+
+El paràmetre `coverage` de `EconomicPaymentDistributionPlanner` exigeix ara **`line_total` per a cada fila d'atribució**. No és suficient que cadascuna tingui una quota vàlida: si diverses inscripcions comparteixen una sola `factura_linia`, la suma de les quotes `total` ha de coincidir exactament amb el `TOTAL` immutable real de la línia i tots els `line_total` d'aquella línia han de ser idèntics.
+
+Això evita tant una assignació incompleta (70 € declarats sobre línia fiscal de 100 €) com una duplicació (70 + 40 sobre 100 €). S'han incorporat casos de prova específica de 70 + 30 i errors. El planificador **encara no consulta** `factura_linia` a MySQL: el constructor de `coverage` haurà d'obtenir `line_total` directament de la factura immutable, no de la petició HTTP.
+
 ## 6. Proves de GO
 
 - [ ] Rebut 50+40 per curs 90: dues factures, dos cobraments, mateixa inscripció, cap factura de 90.
