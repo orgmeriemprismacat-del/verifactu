@@ -147,6 +147,11 @@ final class UsocCancellationExecutionServiceTest
         Assert::same([], $inspection['warnings']);
         foreach (['student', 'entity'] as $payer) {
             Assert::same(true, $inspection['payer_evidence'][$payer]['fund_origin_provenance_verified']);
+            Assert::same(true, $inspection['payer_evidence'][$payer]['uc74_approval_source_verified']);
+            Assert::same(
+                $inspection['payer_evidence'][$payer]['uc74_approved_invoice_type'],
+                $inspection['payer_evidence'][$payer]['issued_rectification_type']
+            );
             Assert::same(false, $inspection['payer_evidence'][$payer]['bank_settlement_verified']);
         }
     }
