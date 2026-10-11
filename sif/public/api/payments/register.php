@@ -122,6 +122,17 @@ try {
         throw SifException::validation('Intranet manual payments require a stable external reference');
     }
 
+    // A signed request with another allowed source channel must still carry
+    // a durable receipt identity. Otherwise a changed idempotency key could
+    // create an indistinguishable second manual/transfer charge.
+    if (in_array($method, ['TRANSFERENCIA', 'MANUAL'], true)
+        && trim((string) ($payload['reference'] ?? '')) === ''
+        && trim((string) ($payload['provider_ref'] ?? '')) === ''
+        && trim((string) ($payload['ds_order'] ?? '')) === '') {
+        $rejected('VALIDATION_REJECTED', 'UC002_RECEIPT_IDENTITY_REQUIRED');
+        throw SifException::validation('Payment registration requires a stable external receipt identity');
+    }
+
     $transactions = new TransactionRunner($db);
     $service = new PaymentService(
         $transactions,
