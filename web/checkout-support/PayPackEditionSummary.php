@@ -22,7 +22,7 @@ final class PayPackEditionSummary
         string $ends
     ) {
         $title = trim($title);
-        if ($title === '' || mb_strlen($title, 'UTF-8') > 512) {
+        if ($title === '' || strlen($title) > 2048 || preg_match('//u', $title) !== 1) {
             throw new \RuntimeException('PACK_COURSE_TITLE_INVALID');
         }
         $path = trim($path);
