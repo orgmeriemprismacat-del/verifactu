@@ -40,6 +40,8 @@ use Prisma\Sif\Service\PackPaymentNotificationService;
 use Prisma\Sif\Service\RedsysCallbackDispatcher;
 use Prisma\Sif\Service\RedsysCallbackWorker;
 use Prisma\Sif\Service\RedsysCourseInvoiceService;
+use Prisma\Sif\Service\PaymentService;
+use Prisma\Sif\Service\RedsysCourseSettlementHandler;
 use Prisma\Sif\Service\NovicePromotionInvoiceLinkService;
 use Prisma\Sif\Service\NovicePromotionGrantService;
 use Prisma\Sif\Service\NovicePromotionCodePreparationService;
@@ -109,20 +111,31 @@ try {
     $noviceCodes = new NovicePromotionCodePreparationService(new UuidGenerator());
     $noviceConfig = $config['novice_promotion'] ?? [];
     $dispatcher = new RedsysCallbackDispatcher([
-        new RedsysCourseInvoiceService(
-            $notifications,
-            new LegacyCourseSnapshotRepository(),
-            new LegacyCourseInvoicePayloadBuilder(),
-            $redsysPayloads,
-            $invoiceService,
-            $noviceLinks,
-            $noviceGrants,
-            $noviceCodes,
-            (string) ($noviceConfig['wrapping_key_hex'] ?? ''),
-            (string) ($noviceConfig['key_version'] ?? 'v1'),
+        new RedsysCourseSettlementHandler(
+            new RedsysCourseInvoiceService(
+                $notifications,
+                new LegacyCourseSnapshotRepository(),
+                new LegacyCourseInvoicePayloadBuilder(),
+                $redsysPayloads,
+                $invoiceService,
+                $noviceLinks,
+                $noviceGrants,
+                $noviceCodes,
+                (string) ($noviceConfig['wrapping_key_hex'] ?? ''),
+                (string) ($noviceConfig['key_version'] ?? 'v1'),
+                new CourseEnrollmentFundAllocationService(
+                    new EnrollmentFundMovementRepository(new UuidGenerator())
+                )
+            ),
+            new PaymentService(
+                new TransactionRunner($db),
+                new PaymentPayloadValidator(),
+                new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
+            ),
             new CourseEnrollmentFundAllocationService(
                 new EnrollmentFundMovementRepository(new UuidGenerator())
-            )
+            ),
+            $notifications
         ),
         new RedsysPackInvoiceService(
             $notifications,
