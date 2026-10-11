@@ -90,6 +90,7 @@ try {
             'ok' => true,
             'csrf_token' => $token,
             'notifications' => NotificacionsService::listForUser($db, $userId, $limit),
+            'unread_total' => NotificacionsService::unreadCountForUser($db, $userId),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         exit;
     }
