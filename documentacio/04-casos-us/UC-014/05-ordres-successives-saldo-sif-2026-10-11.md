@@ -11,7 +11,7 @@
 
 ## Important: historials anteriors al SIF
 
-En execució normal, si hi ha imports antics que només consten al sistema legacy, l'endpoint bloqueja la primera intenció amb 409. Cal migrar-los i atribuir-los a enrollment_fund_movement abans de cobrar res més. L'opció interna permitUnmigratedLegacyOpening només existeix per reproduir fixtures històriques en proves; NO s'habilita a l'endpoint de producció. Els cobraments nous només avancen el saldo després de constar com a confirmats i atribuïts al SIF.
+En execució normal, si hi ha imports antics que només consten al sistema legacy, l'endpoint bloqueja la primera intenció amb 409. Cal migrar-los com a payment_transaction amb IDPAG coherent i atribuir-los a enrollment_fund_movement amb ID_INSC_DESTI correcte abans de cobrar res més. CourseLegacyPaymentSyncService suma els moviments confirmats amb IDPAG; un moviment sense aquest camp faria perdre l'acumulat a la projecció web. L'opció interna permitUnmigratedLegacyOpening només existeix per reproduir fixtures històriques en proves; NO s'habilita a l'endpoint de producció. Els cobraments nous només avancen el saldo després de constar com a confirmats i atribuïts al SIF.
 
 ## Abast pendent
 
