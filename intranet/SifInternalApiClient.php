@@ -475,7 +475,7 @@ class SifInternalApiClient
             || strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
             || empty($parts['host'])
             || (string) ($parts['path'] ?? '') !== $path
-            || isset($parts['user'], $parts['pass'])
+            || isset($parts['user']) || isset($parts['pass'])
             || isset($parts['query']) || isset($parts['fragment'])
             || $url === '' || $path === '') {
             throw new RuntimeException('Unapproved SIF incident sync URL');
@@ -589,6 +589,8 @@ class SifInternalApiClient
                 'content' => $body,
                 'timeout' => $this->timeout,
                 'ignore_errors' => true,
+                'follow_location' => 0,
+                'max_redirects' => 0,
             ],
         ]);
 
