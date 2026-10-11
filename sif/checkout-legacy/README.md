@@ -140,7 +140,7 @@ php sif/scripts/stage-pay-checkout.php --output=/ruta/privada/nova/pay-checkout
 ```
 
 El directori de sortida no pot existir abans, ha de tenir pare existent
-i ha de quedar fora del repositori/DocumentRoot. Conté **127 fitxers
+i ha de quedar fora del repositori/DocumentRoot. Conté **126 fitxers
 controlats** (49 entrypoints, 3 helpers del router i 75 dependències) i
 el manifest privat `.pay-stage-manifest.json` amb hash SHA-256 per fitxer.
 
