@@ -469,6 +469,31 @@ final class EnrollmentFundMovementRepository
             throw SifException::validation('Missing payment, invoice, line or enrollment identity');
         }
 
+        // A confirmed physical UUID_PAYMENT must reconcile across ALL of its
+        // invoice allocations, including a receipt split between invoices.
+        $payment = $this->lockPayment($db, $uuidPayment);
+        if (strtoupper((string) $payment['ESTAT']) !== 'CONFIRMED'
+            || strtoupper((string) $payment['TIPUS_MOVIMENT']) !== strtoupper(trim($paymentType))
+        ) {
+            throw SifException::conflict('Payment changed while reconciling its invoice lots');
+        }
+        $stmt = $db->prepare(
+            'SELECT IMPORT_ASSIGNAT
+             FROM payment_allocation
+             WHERE UUID_PAYMENT = ?
+             FOR UPDATE'
+        );
+        $stmt->execute([$uuidPayment]);
+        $allInvoiceCents = 0;
+        foreach ($stmt->fetchAll(\PDO::FETCH_COLUMN) as $amount) {
+            $allInvoiceCents += $this->cents($amount);
+        }
+        if ($allInvoiceCents !== $this->cents($payment['IMPORT'])) {
+            throw SifException::conflict(
+                'Confirmed UUID_PAYMENT does not match its cross-invoice payment allocations'
+            );
+        }
+
         // Read the authoritative payment allocation. It may contain several
         // rows for the same payment and invoice, so never trust one row alone.
         $stmt = $db->prepare(
