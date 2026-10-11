@@ -235,7 +235,10 @@ final class RedsysPaymentIntentService
             return false;
         }
 
-        return $this->nullableInt($existing['IDPAG']) === $intent['idpag']
+        // The DB collation can match distinct Redsys identifiers by case.
+        // A successful index lookup is not sufficient for idempotent replay.
+        return (string) $existing['DS_ORDER'] === $intent['ds_order']
+            && $this->nullableInt($existing['IDPAG']) === $intent['idpag']
             && (string) $existing['SOURCE_TYPE'] === $intent['source_type']
             && $this->nullableString($existing['SOURCE_ID']) === $intent['source_id']
             && $this->amount($existing['EXPECTED_AMOUNT']) === $intent['expected_amount']
