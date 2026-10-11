@@ -1534,7 +1534,7 @@ exactes, sense amagar reemborsaments superiors al cobrat. Diagnòstics
 globals de només lectura per detectar cobraments sense assignació i
 vincles de línia/factura incorrectes.
 
-**Traça:** [PR nova (veure commits de la branca)](../../../sif/src/Service/ConfirmedInvoicePaymentBalanceReader.php),
+**Traça:** [PR nova (veure commits de la branca)](../../sif/src/Service/ConfirmedInvoicePaymentBalanceReader.php),
 [revalidació UC-023](../../documentacio/04-casos-us/UC-023/2026-10-12-revalidacio-main-664-665.md),
 antecedents #627/#629/#633/#664/#665/#667. Proves PHP/MySQL i E2E
 **no executades aquí**; sense autorització de PRE, AEAT o producció.
