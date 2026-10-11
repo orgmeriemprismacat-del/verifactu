@@ -240,6 +240,11 @@ class PagamentGrupAutomatic {
             $cursInsc = $cursEd;
 
             $stmtInfoCurs->execute();
+            $stmtInfoCurs->store_result();
+            if ((int) $stmtInfoCurs->num_rows !== 1) {
+               // Empty or ambiguous course metadata must block the checkout.
+               throw new RuntimeException('PACK_COURSE_METADATA_AMBIGUOUS');
+            }
             $stmtInfoCurs->bind_result($dataiEd, $datafEd, $cursEscEd, $fissEd, $gtafEd,
              $dataResEd, $horesEd, $nomCursEd, $urlCursEd, $estatEd);
              if (!$stmtInfoCurs->fetch()) {
@@ -254,7 +259,8 @@ class PagamentGrupAutomatic {
                 (string) $dataiEd,
                 (string) $datafEd
              );
-             $cnt++;
+             $stmtInfoCurs->free_result();
+              $cnt++;
           }
 
         }
