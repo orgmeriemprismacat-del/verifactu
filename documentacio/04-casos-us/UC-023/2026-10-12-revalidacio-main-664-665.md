@@ -29,3 +29,12 @@ La regla fiscal DEC-FRAC-2026-10-11-01..06 no canvia.
 No s'han fet `php -l`, proves amb MySQL ni E2E en aquesta sessió.
 GitHub Actions amb `steps=null` no és una execució de tests.
 Ni PRE ni producció estan aprovades per aquesta branca.
+
+## Entrades de pagament manual CLI
+
+Els scripts `process-manual-payment.php` i `process-manual-installment.php`
+passaven l'import d'usuari per `(float)` i `number_format()`, que
+autoritzava un arrodoniment silenciós abans de validar el rebut al SIF.
+Ara utilitzen `ManualCliMoneyAmount`: decimal explícit de 0,01 EUR,
+màxim dos decimals, sense notació científica ni `float`; no es reescriu
+un rebut de 12.001 en 12.00/12.01. Regressions afegides al runner dirigit.
