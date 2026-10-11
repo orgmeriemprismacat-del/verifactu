@@ -39,15 +39,31 @@ if ($runtime === false || $runtime === $public
     http_response_code(503);
     exit('El servei de pagament no està disponible temporalment.');
 }
-// Un checkout privat ha de provenir de la promoció canònica controlada.
-if (!is_file($runtime . '/.pay-stage-manifest.json')) {
+// No executar mai un handler modificat després del staging: el manifest
+// s'ha de validar en el preflight i cada petició comprova el hash del fitxer
+// d'entrada que realment s'executarà. NO és una prova de confiança del hosting.
+$manifestFile = $runtime . '/.pay-stage-manifest.json';
+$manifest = is_file($manifestFile) && !is_link($manifestFile)
+    ? json_decode((string) file_get_contents($manifestFile), true)
+    : null;
+$relative = $route['file'];
+$record = is_array($manifest) && is_array($manifest['files'] ?? null)
+    ? ($manifest['files'][$relative] ?? null)
+    : null;
+$expectedSha = is_array($record) ? ($record['sha256'] ?? null) : null;
+$file = realpath($runtime . '/' . $relative);
+if (!is_array($manifest)
+    || ($manifest['schema'] ?? null) !== 'prisma-pay-checkout-stage-v1'
+    || ($manifest['deploy_ready'] ?? null) !== false
+    || !is_string($expectedSha)
+    || preg_match('/^[a-f0-9]{64}$/D', $expectedSha) !== 1
+    || $file === false
+    || !str_starts_with($file, $runtime . DIRECTORY_SEPARATOR)
+    || is_link($runtime . '/' . $relative)
+    || !hash_equals($expectedSha, (string) hash_file('sha256', $file))
+) {
     http_response_code(503);
     exit('El servei de confirmació i pagament no està preparat.');
-}
-$file = realpath($runtime . '/' . $route['file']);
-if ($file === false || !str_starts_with($file, $runtime . DIRECTORY_SEPARATOR)) {
-    http_response_code(503);
-    exit('El servei de pagament no està disponible temporalment.');
 }
 if (isset($route['type'])) {
     header('Content-Type: ' . $route['type']);
