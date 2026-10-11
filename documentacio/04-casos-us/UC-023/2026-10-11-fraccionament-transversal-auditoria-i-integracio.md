@@ -44,7 +44,7 @@ Referències: [Reglament de facturació, RD 1619/2012, art. 2](https://www.boe.e
 | `RedsysCourseInvoiceService`, `RedsysCallbackWorker`, `CourseEnrollmentFundAllocationService` | **PARCIALMENT CORREGIT EN BRANCA**: l'allocator UC-014 ja admet cobrar una fracció sobre la línia d'una factura completa, amb test 60+90 sobre factura de 150 (NO EXECUTAT); el worker encara exigeix factura + pagament per job i falta orquestrar el segon rebut i la via fiscal d'avançaments. |
 | `RedsysLegacySyncingProcessor` | **PENDENT**: sincronitzar cada fracció pel saldo del SIF, no marcar tota la inscripció com pagada abans d'hora |
 | `UC-016` i `GroupPaymentAllocationPlanner` | **PARCIAL**: existeix planificador pur 80/120 però la distribució persistent i fons/grup encara no acreditada E2E |
-| Packs, grups, factura manual, transferència, canvi curs, baixa, retorn i compensació | **PENDENT auditoria E2E de fraccions amb actors/rols i família fiscal** |
+| Packs, grups, factura manual, transferència, canvi curs, baixa, retorn i compensació | **PENDENT**: integrar `InstallmentInvoiceCoveragePlanner` amb la família fiscal efectiva, rols/titular, pagaments parcials i proves E2E MySQL. Els casos amb múltiples factures no s'han d'assumir resolts. |
 
 ## Decisió transversal ratificada: cobraments, factures i estat acadèmic
 
@@ -71,9 +71,9 @@ La mateixa regla s'aplica a CURS, Alumne PrisMa, USOC, PACK, GRUP i factures man
 
 1. Fixar política fiscal versionada per producte/moment: factura total ja emesa, factura d'avançaments, factura final i ajustaments. Validació fiscal/secretaria abans d'activar el flag.
 2. Reorganitzar `PrismaStudentCourseCheckoutService` i `RedsysCoursePaymentIntentService` perquè un `IDPAG` admeti intents successius, cada un amb import ≤ pendent de pagaments confirmats en SIF.
-3. Corregir el snapshot: `contract_total` + `discount` fixos, `payment.amount` variable. Cap nova factura fiscal automàtica per una segona fracció.
+3. Corregir el snapshot: `contract_total` + `discount` fixos, `payment.amount` variable. La segona fracció **sí genera una factura pròpia pel seu import quan la cobertura fiscal anterior només correspon a les fraccions ja cobrades**; si existeix factura vàlida que cobreix el cobrament, aquest es registra sense una altra factura.
 4. Wire del `RedsysCourseInstallmentPaymentService` a la notificació validada i al worker per factures existents; implementar per separat la via de factura d'avançament amb la seva regularització.
-5. Adaptar l'assignació de fons `CourseEnrollmentFundAllocationService`, traçabilitat `fact_rels`, estats de pagament i projecció web/intranet.
+5. Adaptar l'assignació de fons `CourseEnrollmentFundAllocationService`, traçabilitat `fact_rels`, estats de pagament i projecció web/intranet. Integrar el planificador de cobertura fiscal perquè una factura de fracció prèvia no bloquegi la factura de la fracció actual no coberta.
 6. Després de tests E2E MySQL+Redsys de reintents, concurrència, refunds i fiscalitat, retirar el guard AP del portal. Mai abans.
 7. Proves de regressió: AP amb 2 fraccions, curs normal, 80+120 grup, pack, anticipi, factura manual, transferència, 409 per excés, DS_ORDER duplicat, import diferent mateix DS_ORDER, devolució parcial, canvi de curs ja facturat i cap doble factura.
 
@@ -82,3 +82,33 @@ La mateixa regla s'aplica a CURS, Alumne PrisMa, USOC, PACK, GRUP i factures man
 `paid_before + receipt = paid_after` i `0 <= paid_after <= contract_total` en cèntims, cada `UUID_PAYMENT` vinculat a prova bancària, `payment_allocation` quadrat, cap factura duplicada per fracció i cada factura/avançament fiscal amb XML/QR/registre AEAT segons obligació efectiva. No activar el pagament fraccionat AP en PAY fins a certificar-ho a `sif_dev` i `sif_pre`.
 
 **Referències AEAT:** RD 1007/2023 (BOE-A-2023-24840), FAQ AEAT de registre de facturació d'alta i criteris de meritació d'IVA (avançaments vs ajornaments).
+
+
+## Decisió transversal definitiva de facturació fraccionada
+
+**Preval sobre qualsevol frase antiga d'aquest dossier.** El preu contractual complet no és l'import fiscal de cada cobrament. Per cada `CHARGE` confirmat, el SIF ha de classificar la cobertura efectiva de **tota la família de factures de la inscripció** i generar una factura nova **només per l'import no cobert** si correspon facturar-lo. Les factures per fraccions ja anteriors no bloquegen aquesta emissió. Si una factura prèvia ja cobreix un import encara pendent de cobrament (total o parcial), aquest import s'assigna a aquella factura, sense duplicar facturació. Una mateixa fracció pot requerir una imputació mixta: part a factura existent i part nova.
+
+Exemples (assumint que procedeix facturar):
+- Curs 90 €, primera fracció 50 € confirmada => F1 50 €. Segona fracció 40 € => **altra F1 40 €**, no un cobrament de la factura de 50 € ja saldada.
+- Factura emesa prèviament per 90 €; cobraments posteriors de 50 € i 40 € => **una sola factura** i **dos `payment_transaction`** assignats a la mateixa.
+- Factura anterior de 50 € amb 20 € cobrats; es reben 50 € més: 30 € cobreixen aquella factura, **20 € s'han de facturar separadament** si compleix els requisits.
+- Alumne que comença/acaba el curs amb 40 € pendents: el deute i les reclamacions segueixen actius. **No es crea cap cobrament ni factura per avançament fictici** pel sol canvi d'estat acadèmic; revisar separadament quan existeix obligació legal d'expedir factura.
+
+El `InstallmentInvoiceCoveragePlanner` només prepara la distribució d'un rebut quan rep, dins transacció i després de la verificació fiscal, la relació **completa** de factures vàlides i l'import ja efectivament cobrat sobre cada una. Rebutja inconsistències i no pot decidir ni verificar per si sol si hi ha obligació legal d'emetre factura, si existeixen rectificatives que modifiquen cobertura, la identitat del titular, l'estat bancari o la validesa del registre AEAT.
+
+### Independència d'estats i condicions fiscals
+- `academic_status` no ha de governar directament `fiscal_action`. Assistir o superar una formació no equival a pagar. Els venciments impagats es registren en morositat (UC-012).
+- Factures de formació que compleixi els requisits de l'article **20.Uno.9 de la LIVA**: mantenir referència explícita d'exempció en el document fiscal (`RD 1619/2012, art. 6.1.j`). Cal validació del tractament fiscal per tipus de destinatari i moment de l'operació.
+- En activitats exemptes existeixen excepcions a l'obligació de facturar, però l'article **2.2 del RD 1619/2012** imposa supòsits obligatoris, inclòs destinatari empresari/professional actuant com a tal. No bloquejar ni forçar una factura únicament en funció d'una marca comercial.
+- Cada factura emesa vàlidament requereix el seu UUID, sèrie/numeració, registre fiscal VERI*FACTU corresponent i document PDF/QR segons les condicions aplicables. La rectificativa conserva la factura original sense edicions retroactives.
+- `payment_transaction`, `payment_allocation`, `factura`, `fact_rels`, `enrollment_fund_movement` i procedència formen una única pista auditada. Reintents o callbacks duplicats reutilitzen el fet econòmic original.
+
+### Estat real i bloquejadors de les quatre prioritats
+1. **Worker:** pendent de vincular factura completa o factura per fracció, registrar el pagament i els moviments en un flux idempotent, sense deixar cobraments orfes ni emetre dos cops. Si hi ha pagaments antics sense cobertura fiscal fiable, conciliació manual/fiscal abans de procedir.
+2. **Intencions Redsys:** pendent múltiples `DS_ORDER` per inscripció, reservant l'import en concurrència i comprovant el saldo real SIF; no fer servir `inscripcions.PAGAMENT` com a autoritat fiscal/econòmica.
+3. **Packs/grups/manuals:** pendent d'atribució per línia/inscripció/titular i cobertura fiscal prèvia. No tractar un pagament d'empresa com a diners propis de l'alumne.
+4. **Canvis/baixes/devolucions:** pendent reconciliar totes les fraccions i factures de la inscripció (inclosa família rectificativa), vincular els lots d'origen a cada devolució/compensació i distingir decisió fiscal de moviment bancari. La ruta actual de baixa encara falla per múltiples factures i **no es pot certificar E2E**.
+
+**Proves:** `php sif/tests/run-uc023-invoice-coverage-pure.php` cobreix la política read-only. **No substitueix** MySQL 8, callback Redsys signat, processos concurrents, generació AEAT/XML/QR ni proves de `sif_dev`/`sif_pre`. Cap canvi de flag de producció sense aquestes proves.
+
+Referències legals: [BOE RD 1619/2012](https://www.boe.es/eli/es/rd/2012/11/30/1619/); [AEAT obligació de facturar](https://www3.agenciatributaria.gob.es/Sede/iva/facturacion-registro/facturacion-iva/obligacion-facturar.html); [Llei 37/1992, art. 20.Uno.9](https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740).
