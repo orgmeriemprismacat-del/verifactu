@@ -73,7 +73,7 @@ try {
     });
 	}
 </script>
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-DD77YFRVS0"></script>
+<!-- PAY: no carregar Google Analytics/GTM en pàgines amb tokens transaccionals. -->
 <script>
   gtag('js', new Date());
   gtag('config', 'G-DD77YFRVS0');gtag('config', 'AW-10936157157');
