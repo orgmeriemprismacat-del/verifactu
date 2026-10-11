@@ -504,11 +504,20 @@ function requiredRequestId(mixed $value): string
 
 function positiveInt(mixed $value, string $message): int
 {
-    if (!is_numeric($value) || (int) $value <= 0) {
+    if (!is_int($value) && !is_string($value)) {
         throw SifException::validation($message);
     }
-
-    return (int) $value;
+    $literal = (string) $value;
+    if (preg_match('/^[1-9][0-9]{0,17}$/D', $literal) !== 1) {
+        throw SifException::validation($message);
+    }
+    $id = filter_var($literal, FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1],
+    ]);
+    if ($id === false) {
+        throw SifException::validation($message);
+    }
+    return $id;
 }
 
 function buildInvoiceService(\PDO $db): InvoiceService
