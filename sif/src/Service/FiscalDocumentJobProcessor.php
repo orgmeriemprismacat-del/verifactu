@@ -24,7 +24,8 @@ final class FiscalDocumentJobProcessor
         private int $maxRetrySeconds = 3600,
         private int $leaseSeconds = 900,
         private ?InvoiceDocumentSnapshotRepository $snapshots = null,
-        private ?IncidentRepository $incidents = null
+        private ?IncidentRepository $incidents = null,
+        private ?string $documentTypeFilter = null
     ) {
         $this->baseRetrySeconds = max(1, $this->baseRetrySeconds);
         $this->maxRetrySeconds = max($this->baseRetrySeconds, $this->maxRetrySeconds);
@@ -38,7 +39,7 @@ final class FiscalDocumentJobProcessor
         $job = $this->transactions->run(function (\PDO $db): ?array {
             $this->jobs->recoverStaleProcessing($db, $this->leaseSeconds);
 
-            return $this->jobs->claimNext($db);
+            return $this->jobs->claimNext($db, null, $this->documentTypeFilter);
         });
 
         $this->recordUnreportedTerminalIncidents();
