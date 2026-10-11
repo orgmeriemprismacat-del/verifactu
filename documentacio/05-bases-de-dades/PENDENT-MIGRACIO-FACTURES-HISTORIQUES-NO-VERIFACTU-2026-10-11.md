@@ -39,7 +39,7 @@ La classificació ha de tenir en compte igualment data real d'emissió, període
 
 ## 3. Bloquejos concrets detectats al codi
 
-1. **E_FACT té semàntiques en conflicte (P0).** El DDL llegat `factures.E_FACT` diu textualment: «Si és 1, es tracta d'una factura electrònica». Però `HistoricalInvoicePayloadBuilder` fa `emesa_abans_cobrament = legacy_e_fact` i `HistoricalInvoiceMigrationService` reclama cobertura de matrícula abans de pagament quan `E_FACT=1`. Això **no és equivalent** a factura electrònica. Cal auditar usos de negoci, determinar què significa realment i separar flags abans de processar registres `E_FACT=1`. No alterar el comportament sense proves.
+1. **E_FACT: correcció aplicada a la PR #558; verificació runtime PENDENT.** El DDL llegat defineix `factures.E_FACT` com a factura electrònica, no com a factura emesa abans de cobrar. `HistoricalInvoicePayloadBuilder` ja desa l'indicador electrònic separadament de `emesa_abans_cobrament`; **exigeix un valor explícit** de `emesa_abans_cobrament` quan `E_FACT=1`. `HistoricalInvoiceMigrationService` només reclama cobertura de matrícula amb `emesa_abans_cobrament=1`, i l'inventari deixa de comparar implícitament tots dos flags. S'han afegit tests unitaris i d'integració, però **encara no s'han executat en aquesta sessió**. La semàntica concreta de cada factura històrica i la transformació ETL continuen pendents de confirmar abans de càrregues reals.
 2. **La relació d'inscripcions no es reconstrueix sola (P0).** El payload per defecte crea `SOURCE_TYPE='HISTORIC_WEB_FACTURES'` amb `SOURCE_ID=legacy_id`; les relacions `INSCRIPCIO` s'han de construir a partir de la font amb política de permisos i cardinalitat. Una matrícula d'un grup no és necessàriament present en totes les factures del grup.
 3. **Migració multientitat/numeració (P0).** `factura.NUM_VISIBLE` és globalment únic; el preflight bloqueja números reclamats per un altre emissor. L'idempotència per defecte basada només en número visible tampoc distingeix emissors. Resoldre la convivència i identitats originals abans de migrar dues entitats.
 4. **`facts_rels.ESTAT` encara no s'incorpora automàticament al filtre de l'inventari SIF.** L'inventari existent consulta `factures`; necessita una capa de correlació amb `facts_rels` per distingir generades/no generades/possibles VERI*FACTU.
@@ -74,7 +74,8 @@ Conté preguntes SQL sobre estats, documents orfes, duplicats de numeració, gru
 ## 5. Criteris d'acceptació pendents
 
 - [ ] Inventari real i adequadament autoritzat de `factures`, `facts_rels` i `inscripcions`; explicar cada estat `ESTAT`.
-- [ ] Aclarir i corregir amb prova de regressió la semàntica `E_FACT` versus `EMESA_ABANS_COBRAMENT` **abans de processar l'històric afectat**.
+- [x] Corregir a la branca el mapping de `E_FACT` vs `EMESA_ABANS_COBRAMENT` i preparar tests de regressió. **Encara no validat per execució runtime**.
+- [ ] Executar tests UC-011 en el runner PHP/MySQL, auditar la semàntica i justificar explícitament l'indicador de cobrament de cada payload històric abans d'importar-lo.
 - [ ] Validar identificador únic per factura original (emissor, sèrie, any, ordre, PK) i política multientitat.
 - [ ] Construir la transformació llegat → payload UC-011, amb atribució exacta de matrícules, línies i documents; no inventar camps fiscals/IVA si no hi ha evidència.
 - [ ] Separar imports originals del llibre real de cobraments/devolucions; conciliar pagaments acreditats.
