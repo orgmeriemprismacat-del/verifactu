@@ -168,22 +168,27 @@ final class DocumentJobRepository
         return $recovered + $terminal->rowCount();
     }
 
-    public function claimNext(\PDO $db, ?\DateTimeImmutable $now = null): ?array
+    public function claimNext(\PDO $db, ?\DateTimeImmutable $now = null, ?string $documentType = null): ?array
     {
         $now ??= new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid'));
         $timestamp = $now->format('Y-m-d H:i:s.u');
+
+        if ($documentType !== null && !in_array($documentType, ['PDF', 'XML', 'QR'], true)) {
+            throw SifException::validation('Invalid document worker type filter');
+        }
 
         $stmt = $db->prepare(
             "SELECT *
              FROM document_job
              WHERE STATUS IN ('PENDING', 'RETRY')
                AND ATTEMPTS < MAX_ATTEMPTS
+               AND (? IS NULL OR DOCUMENT_TYPE = ?)
                AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT <= ?)
              ORDER BY CREATED_AT ASC, ID ASC
              LIMIT 1
              FOR UPDATE SKIP LOCKED"
         );
-        $stmt->execute([$timestamp]);
+        $stmt->execute([$documentType, $documentType, $timestamp]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         if (!is_array($row)) {
