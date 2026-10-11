@@ -45,15 +45,22 @@ Per a una factura pendent d'emetre, `web.fact_rels.SIF_UUID_FACTURA` pot ser `NU
 
 **Reparacions de relacions**: una incidència WEB pot enregistrar una nova fila a `web.fact_rels` amb `SUPERSEDES_ID`, `ACTOR_ID`, `CORRECTION_REASON`, `IDEMPOTENCY_KEY` i estat `PENDING` o `REVIEW_REQUIRED`. El SIF comprova i accepta/rebutja el canvi que afecti el registre fiscal, mitjançant servei autoritzat; només després WEB marca `VERIFIED`. **No modificar a mà `UUID_FACTURA` ni una factura ja emesa** per corregir una incidència. Aquest flux de reparació i sincronització encara s'ha d'implementar i provar; avui només hi ha DDL candidat.
 
+### Nova decisió: `estat` i `model_calendaris`
+
+- `estat` passa a `gestio_dev`: el PHP real `codi-drive/intranet-collaboradors/cobraments/estat-laboral.php` fa `INSERT INTO estat (DNI,SITUACIO,DATA,OBSERVACIONS)`. Té **dependència de `personal`**: abans de l'INSERT fa `SELECT NOM,COGNOMS,MAIL_PRISMA,DNI FROM personal` amb el mateix `$connexio`.
+- `personal` continua a WEB perquè `codi-drive/web-actual/Tutor.php`, `Docent.php`, `Curs.php` i `Pack.php` la consulten; `honoraris` també s'usa a les fitxes de cursos/docents. La separació no funciona simplement movent `estat`: modificar el formulari per llegir WEB i escriure en GESTIO via credencials limitades o API, sense assumir host únic ni fer consultes SQL interpolades.
+- `model_calendaris` s'elimina dels candidats de nova WEB i INTRA, per no ús confirmat; cap `DROP` a producció.
+- El recompte es redueix respecte dels 68 anteriors: WEB **66** i GESTIO DEV **14**, sense `facts_rels` legacy.
+
 ## 4. Recompte d'esquema
 
 - Greenfield original WEB: **81** taules.
 - Es deixen fora **12** taules administratives presents al greenfield (més `calendari_moduls` que ja era absent).
 - Es deixen fora `factures` i `facts_rels` antics (**2**).
 - Es conserva `mailing` i s'afegeix una taula **nova** `fact_rels` WEB (**+1**, diferent de `facts_rels`).
-- **Total candidat: 81 − 12 − 2 + 1 = 68 taules**.
+- **Total candidat: 81 − 12 − 2 + 1 = 66 taules**.
 - Candidats: `web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql` i `web_pre_separated_candidate_2026-10-11.sql`.
-- Postflight adaptat: `web/database/diagnostics/2026_10_11_web_domain_split_68_postflight_readonly.sql`.
+- Postflight adaptat: `web/database/diagnostics/2026_10_11_web_domain_split_66_postflight_readonly.sql`.
 
 Aquests dos SQL són **candidats NO-GO**, malgrat que els noms, engines i exclusions s'han comprovat estàticament contra GitHub.
 
@@ -90,7 +97,7 @@ Aquesta secció **no certifica** que totes les pantalles ja estiguin adaptades; 
 1. Auditar en el codi tots els readers/writers de les taules excloses i de `factures`/`facts_rels` legacy, inclosos INTRA tutors/alumne/col·laboradors i tasques programades.
 2. Implementar i provar el flux **WEB fact_rels ↔ SIF fact_rels**, autorització de correcció amb evidència, consulta de factures des d'INTRA, i estratègia clara d'enllaços fiscals.
 3. Tancar catàleg WEB, camp de `IDPAG`, charset, historial `mailing` i credencials per a connexions opcionals `gestio_dev`.
-4. Importar esquemes només a `web_dev` buida **quan la PR estigui aprovada**; el postflight ha de trobar 68 taules, `mailing`, `fact_rels` i els dos bridges i **cap** `facts_rels` ni `factures` legacy.
+4. Importar esquemes només a `web_dev` buida **quan la PR estigui aprovada**; el postflight ha de trobar 66 taules, `mailing`, `fact_rels` i els dos bridges i **cap** `facts_rels` ni `factures` legacy.
 5. A PRE repetir proves E2E i d'integritat. Copiar a futura `web` només DDL **efectivament validat a `web_pre`**, mai les seves dades; migrar dades reals després per ETL selectiu de `gestio`.
 
 **No executar DDL a producció ni donar per validada una correcció directa de relacions fiscals.**
