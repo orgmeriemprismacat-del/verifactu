@@ -51,3 +51,21 @@ No emetre factures automàticament per inici o final de curs quan no correspon l
 **Verificació requerida:** MySQL real `sif_dev`, 2 intents Redsys successius, casos mixtos, condició de carrera, PDF/QR verificat, conciliació amb `web_dev`/`gestio_dev`, i preproducció. Els tests purs no donen GO.
 
 Normativa principal: https://www.boe.es/eli/es/rd/2012/11/30/1619/ i https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/manual-iva-2026/capitulo-10-obligac-formales-suj-registro/obligaciones-materia-facturacion/obligacion-facturar.html
+
+## Implementació concreta a la PR #622 (11/10, cap desplegament)
+
+La primera etapa de la limitació 1:N ja està codificada **exclusivament per a una inscripció CURS amb rebut Redsys verificat**. No està encara connectada al callback/worker públic.
+
+- Migració additiva `2026_10_11_000002_add_commercial_course_invoice_coverage.sql`: registra cada factura fiscal parcial, import exacte, matrícula i operació comercial, amb FK i clau d'idempotència fiscal. És complementària a `fact_rels` i a `payment_transaction`; **no** ha de duplicar els saldos de cobrament.
+- `CommercialCourseInvoiceCoverageRepository`: bloqueja la font comercial amb `FOR UPDATE`, comprova preu immutable, història `fact_rels` + `factura`, primer vincle llegat, receptor fiscal, import acumulat i factura no rectificada. Exigeix que el rebut `DS_ORDER` coincideixi amb una notificació Redsys **VALIDATED**, signatura validada i resposta aprovada, i amb l'import exactament igual.
+- `InvoiceService::issueCourseInstallmentInvoice()`: entrada interna diferenciada, dins de la transacció fiscal existent: emissió F1 per fracció, vinculació `commercial_course_invoice_coverage`, projecció immutabilitzada de la primera factura a `commercial_operation.UUID_FACTURA` i cobrament real amb `payment_allocation`. Un replay recupera el registre fiscal original.
+- `CommercialOperationRepository::linkFirstInvoiceIfAbsent()`: no substitueix la referència històrica singular de la primera factura quan se n'emet una altra.
+- `CommercialCourseInstallmentInvoiceCoverageTest`: prova MySQL prevista de 50 + 40, mateixa ordre repetida, intent de sobrecobrament, factura manual prèvia i absència de rebut. El runner utilitza exclusivament `sif_test*`, **no** `sif_dev`.
+
+**Límits deliberats i NO-GO:**
+1. No s'ha aplicat la migració a cap BD real. No s'ha invocat cap worker Redsys nou ni s'ha activat la web.
+2. La via d'entrada actual només admet F1 de curs individual amb un rebut **Redsys** confirmat i sense cobertura en factures prèvies: la factura nova correspon íntegrament a aquell rebut. Un rebut parcialment cobert per factures anteriors segueix pendent d'una orquestració mixta de `InvoiceService` + `PaymentService`, sense crear dos `CHARGE`.
+3. Packs, grups, empresa/factura anterior, transferència i manual necessiten el seu propi model de cobertura per línia/inscripció/titular i autorització. No cridar aquesta entrada per aquestes vies.
+4. Històric no conciliat o factura rectificada: **bloqueig intencional**. No s'admet backfill automàtic ni alteració de factures emeses. Cal reconciliar i aprovar fiscalment.
+5. La classificació del destinatari i les excepcions d'emissió anticipada han de ser comprovades **abans** que el worker triï aquesta via. El fet que hi hagi Redsys validat no prova per si sol que es pugui haver ajornat la factura.
+6. DDL MySQL, proves reals i reproducció de fallades amb el mateix `DS_ORDER` encara no executades. GitHub Actions ha mostrat fallades sense passos disponibles; no són evidència verda.
