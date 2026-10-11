@@ -52,10 +52,23 @@ final class PaymentAuditFieldLimitsTest
             [],
             str_repeat('E', 81)
         );
-        $this->expectFailure(
-            ['request_id' => 'req-1', 'roles' => ['']],
-            []
+    }
+
+    public function testEmptyAuthenticatedRoleCanBeAuditedAsNull(): void
+    {
+        $event = (new PaymentAuditContextFactory())->build(
+            ['env' => 'test'],
+            ['request_id' => 'req-unauthorized', 'roles' => ['']],
+            [],
+            'ACCESS_DENIED',
+            'SIF_API',
+            'UC002_ACCESS_DENIED'
         );
+        if ($event['actor_role'] !== null
+            || $event['action'] !== 'ACCESS_DENIED'
+            || $event['reason_code'] !== 'UC002_ACCESS_DENIED') {
+            throw new \RuntimeException('Unauthorized audit event has invalid nullable role');
+        }
     }
 
     public function testOptionalNullFieldsAreAllowed(): void
