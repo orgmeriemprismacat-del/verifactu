@@ -222,6 +222,33 @@ final class UsocCancellationExecutionServiceTest
         }
     }
 
+    public function testInspectorFlagsInvalidatedUc074SourceFingerprint(): void
+    {
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $requestId = 'uc013-inspection-fiscal-source-changed';
+        $this->service($db)->execute(
+            $db, 880, 980, $requestId,
+            'secretaria-test', ['ADMIN'],
+            $this->approvedExecutionInput($db, $student, $entity, $requestId)
+        );
+
+        // Simulate source corruption AFTER both fiscal confirmations, only
+        // within the isolated test DB. The inspector must not call an earlier
+        // UC-074 event valid merely because its UUID and R type match.
+        $stmt = $db->prepare('UPDATE factura SET TOTAL = TOTAL + 1 WHERE UUID_FACTURA = ?');
+        $stmt->execute([$student['uuid_factura']]);
+
+        $inspection = (new UsocCancellationRecoveryInspector())->inspect($db, $requestId);
+        Assert::same(false, $inspection['payer_evidence']['student']['uc74_approval_source_verified']);
+        Assert::same(
+            true, in_array(
+                'student:UC074_APPROVAL_MISSING_OR_WRONG_SOURCE',
+                $inspection['warnings'], true
+            )
+        );
+        Assert::same(true, $inspection['requires_manual_reconciliation']);
+    }
+
     public function testInspectorRejectsProvenanceLotWithWrongCurrency(): void
     {
         [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
