@@ -210,11 +210,21 @@ final class LegacyCourseInvoicePayloadBuilder
             throw SifException::validation('Missing payment.amount');
         }
 
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid course payment amount');
+        $raw = trim((string) $value);
+        if (preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $raw) !== 1) {
+            throw SifException::validation(
+                'Invalid course payment amount; receipt must have exact cents'
+            );
+        }
+        [$euros, $fraction] = array_pad(explode('.', $raw, 2), 2, '');
+        $cents = (int) $euros * 100
+            + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
+        if ($cents <= 0) {
+            throw SifException::validation('Course receipt amount must be positive');
         }
 
-        return number_format((float) $value, 2, '.', '');
+        return intdiv($cents, 100) . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 
     private function lineAmounts(array $snapshot, array $inscription, string $total): array
