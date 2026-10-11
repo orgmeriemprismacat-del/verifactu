@@ -75,7 +75,28 @@ Conté preguntes SQL sobre estats, documents orfes, duplicats de numeració, gru
 
 `gestio/database/diagnostics/2026_10_11_historic_invoice_eligibility_readonly.sql`: classifica cada capçalera històrica segons les relacions `facts_rels`, l'estat `generada`/`no_generada`/`verifactu`, grup, numeració i emissor. Només retorna `PRELIMINARY_CANDIDATE_MANUAL_REVIEW` quan les dades bàsiques són coherents; **no dóna cap autorització de càrrega**. Requereix encara evidència de document, normativa, dades fiscals exactes, inscripcions efectives i aprovació humana. Les factures `E_FACT=1` queden a `REVIEW_ELECTRONIC_TIMING_EVIDENCE` fins a establir l'indicador explícit `emesa_abans_cobrament`.
 
-## 5. Criteris d'acceptació pendents
+## 5. Adaptador llegat → payload UC-011 (implementat a PR #558, només preparació)
+
+El nou `sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php` és un component **pur i sense accés a MySQL**. Accepta una fila de `gestio.factures`, les files documentals corresponents de `gestio.facts_rels` i un conjunt d'evidències fiscals verificades; retorna un **payload normalitzat per `HistoricalInvoicePayloadBuilder` i metadades de procedència**, sense executar `HistoricalInvoiceMigrationService` ni tocar dades. Encara **no** hi ha procés que recuperi les dades dels servidors i invoqui aquest adaptador en lots, ni permisos/autorització final per a una càrrega real.
+
+### Contracte d'entrada
+
+| Origen | Camps que s'utilitzen | Condició |
+| --- | --- | --- |
+| `gestio.factures` | `id`, `num`, `tipus`, `any`, `ordre`, `entitat`, `factura_relacionada`, `data`, `import`, `E_FACT`, `cif` quan existeix | Identitat fiscal/documental consistent i import total comparable |
+| `gestio.facts_rels` | `ID`, `TIPUS`, `ANY`, `ORDRE`, `ENTITAT`, `FACTURA_RELACIONADA`, `ESTAT` | Totes les files passades han de correspondre al mateix document i ser `generada`; mai `no_generada`/`verifactu` |
+| Evidència humana / documental | `original_invoice_verified`, `non_verifactu_verified`, `fiscal_details_verified`, `issuer_mapping_verified`, `issuer_legacy_entity` | Booleans explícits; no es dedueixen dels noms de taula o d'un estat llegat |
+| Evidència fiscal revisada | `issuer`, `billing`, `fiscal_type`, `totals`, `lines` | Mai inferir R1–R5, exempció, quotes, línies o emissor des del total o codi `ENTITAT` |
+| Evidència temporal | `emesa_abans_cobrament` explícit `0` o `1` | Independent de `E_FACT`; `E_FACT` només representa factura electrònica |
+| Inscripcions del document | `verified_inscription_ids` i `per_document_inscriptions_verified=true` només quan s'han validat | No s'afegeix cap `INSCRIPCIO` a partir de `FACTURA_RELACIONADA` sol |
+
+**Sortida:** `read_only=true` amb les relacions canòniques del SIF, `payment_status='UNKNOWN'` (no inventa cobraments) i una clau d'idempotència d'origen amb entitat i ID. Els UUID de SIF no es creen fins a un flux posterior autoritzat d'importació. Els documents històrics també han de superar els controls de custòdia i integritat. **Aquesta preparació NO és un certificat fiscal ni un GO per migrar.**
+
+Els casos de regressió de `sif/tests/Unit/HistoricalInvoiceLegacyPayloadAdapterTest.php` cobreixen estats exclosos, grups/numeració incompatibles, totals, emissor, NIF del destinatari, relacions múltiples, factures rectificatives i absència d'atribució automàtica a inscripcions. El runner `php sif/tests/run-uc011-historical-payload-no-db.php` ara executa tant les proves del `HistoricalInvoicePayloadBuilder` com les de l'adaptador. **Les proves no han estat executades encara en aquesta sessió.**
+
+**Important per a registres ja importats:** el nou adaptador proposa una clau `HISTORIC|LEGACY:<ENTITAT>:<ID>`, diferent de l'antiga clau per número. Abans d'usar-lo sobre dades existents, cal conciliar `HISTORIC_WEB_FACTURES/SOURCE_ID` i `NUM_VISIBLE` per no reimportar factures, ni crear conflictes de numeració en SIF. El preflight del SIF continuarà bloquejant col·lisions.
+
+## 6. Criteris d'acceptació pendents
 
 - [ ] Inventari real i adequadament autoritzat de `factures`, `facts_rels` i `inscripcions`; explicar cada estat `ESTAT`.
 - [x] Corregir a la branca el mapping de `E_FACT` vs `EMESA_ABANS_COBRAMENT` i preparar tests de regressió. **Encara no validat per execució runtime**.
