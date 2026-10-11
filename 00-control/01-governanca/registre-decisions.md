@@ -1429,3 +1429,13 @@ de DEC-INT-FRAC-2026-10-11-03; VERIFICAT localment en l'abast indicat.
 DESPLEGAT: no. **PENDENT VALIDACIÓ FISCAL**, PRE/AEAT i hosting.
 La indisponibilitat d'Actions es conserva com a incidència operativa coneguda;
 aquest criteri no és una excepció general per a altres integracions.
+
+## 2026-10-12 — DEC-REDSYS-2026-10-12-01: callback autoritzat tardà i duplicat liquidat
+
+**ACORDADA:** encàrrec explícit de Meriem del 12/10/2026, «cobrament signat tardà conservat per conciliació, estat REVIEW i cap emissió automàtica nova. Distingir-lo d’un duplicat ja liquidat. Recuperar el delta pertinent de #227».
+
+Contracte: [callbacks caducats](../../documentacio/03-contractes-i-integracions/REDSYS-CALLBACKS-CADUCATS-2026-10-12.md). Primera autorització amb intenció caducada: persistir evidència signada, REVIEW i incidència idempotent sense job/CHARGE/factura automàtics. Replay idèntic d’una autorització ja acceptada conserva el job i eventual liquidació; no degradar-los per caducitat posterior. Contradiccions mantenen el rebuig. Abast: receptor canònic de tots els canals Redsys.
+
+Motiu: conservar diners potencialment cobrats sense fiscalitzar un context caducat. Alternatives descartades: perdre evidència, emetre automàticament o tractar un duplicat liquidat com a primer cobrament tardà. Recuperació selectiva de #227 sobre main 61168923b4502aa0d4161b5900f497138e479328; no incorpora tota la PR antiga ni canvia DEC-FRAC-2026-10-11-01..06.
+
+DOCUMENTAT/IMPLEMENTAT en branca; proves afegides, execució PHP/MySQL NO EXECUTADA en aquest entorn. DESPLEGAT: no. Conciliació i bloqueig global de nous checkouts pendents separats; no es dedueixen del receptor.
