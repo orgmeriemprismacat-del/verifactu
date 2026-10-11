@@ -248,3 +248,27 @@ credencials.
 `node web/tests/pay_domain_staging_test.cjs` prova el muntatge via
 un procés PHP local, les empremtes, l'àlies de rutes, la prohibició
 de sobreescriptura i el preflight de denegació sense secrets.
+
+
+### Comprovació de metadades dels packs a la BD WEB
+
+Abans de provar `/packs/confirmacio` en DEV/PRE, executar la consulta
+**només lectura** `web/sql/auditoria_packs_checkout_pay.sql` sobre la
+base de dades WEB correcta de l'entorn (no sobre `sif_dev`,
+`sif_test`, `sif_pre` o `factures`). Mostra els `IDPAG`
+i cursos amb informació absent, duplicada, URL inadequada, títol
+buit, dates incoherents o hores invàlides; no retorna dades personals
+ni modifica registres.
+
+A `PagamentGrupAutomatic.php` cada curs del pack ha de trobar
+**exactament una fitxa activa** després del JOIN
+`curs + informacio + amigable`. Per això s'utilitza
+`store_result()`, es valida `num_rows === 1` i s'allibera amb
+`free_result()` abans del curs següent. Si falta o sobra cap fila,
+l'execució retorna `PACK_COURSE_METADATA_AMBIGUOUS` i no pot continuar
+la preparació de la pantalla de cobrament.
+
+`PayPackEditionSummaryTest.php` comprova el títol escapçat
+correctament, dates, URL segura i casos invàlids. La validació SQL
+real i les proves Redsys amb import/idempotència continuen pendents;
+aquesta modificació no implica cap canvi de dades ni de preus.
