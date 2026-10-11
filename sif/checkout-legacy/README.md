@@ -140,7 +140,7 @@ php sif/scripts/stage-pay-checkout.php --output=/ruta/privada/nova/pay-checkout
 ```
 
 El directori de sortida no pot existir abans, ha de tenir pare existent
-i ha de quedar fora del repositori/DocumentRoot. Conté **131 fitxers
+i ha de quedar fora del repositori/DocumentRoot. Conté **134 fitxers
 controlats** (50 handlers i assets únics del mapa de 51 entrades, 3 helpers i 78 dependències) i
 el manifest privat `.pay-stage-manifest.json` amb hash SHA-256 per fitxer.
 
@@ -201,7 +201,7 @@ real al servidor i els formularis en navegadors de DEV/PRE.
 ### Auditoria de dependències PHP i Windows
 
 El runtime no s'ha de considerar complet només perquè hi siguin els
-controladors i els 131 fitxers del staging. El preflight consulta
+controladors i els 134 fitxers del staging. El preflight consulta
 `PayCheckoutIncludeAudit`, que inspecciona `include` i `require`
 literals sense executar PHP. Si falta qualsevol import estàtic, dona
 **NO-GO**. Els imports construïts dinàmicament queden explícitament
@@ -372,3 +372,23 @@ sol·licituds de JS/CSS/fonts, bytes transferits, LCP, CLS, INP i
 temps fins que són visibles les icones del capçal, inclosa la
 càrrega AJAX del footer. No carregar dos Kits ni barrejar FA 4/5
 amb FA 7; revisar a DevTools Network i Computed Fonts.
+
+### Retorns Redsys: també són pàgines HTML del checkout
+
+A més de les 14 pàgines de confirmació/pagament, s'han revisat
+els quatre retorns del navegador de Redsys (`respostaOk*` i `respostaKo*`).
+Aquests retorns tenien encara GTM/GA i JS de la WEB pública.
+
+El codi nou conserva jQuery 3.5.1 i Bootstrap 4.5.0, elimina la càrrega
+de Google Tag Manager, fa servir **un sol Kit Font Awesome extern**
+amb `defer`, i carrega els scripts de retorn a `/js1619773569/`
+del PAY. S'han incorporat a `sif/checkout-legacy/js1619773569/`
+els tres JS necessaris. Les crides de capçal/peu AJAX s'han convertit
+a rutes de PAY i se suprimeix el formulari de newsletter del footer
+transaccional. El JS de retorn de regal ja no injecta
+`font-awesome-prisma.min.css`.
+
+El paquet privat arriba a **134 fitxers únics**: 53 handlers i assets
+per a 54 entrades de rutes, 3 helpers i 78 PHP de suport.
+La política d'assets revisa **18 HTML** (14 checkout + 4 retorns).
+L'endpoint de callback fiscal SIF no s'ha alterat.
