@@ -45,13 +45,14 @@ final class CourseIntentSnapshotValidator
         }
 
         $paymentAmount = $payment['amount'] ?? $payment['IMPORT'] ?? $payment['import'] ?? null;
-        if (!is_numeric($paymentAmount) || (float) $paymentAmount <= 0) {
+        $receiptCents = $this->moneyToCents((string) $paymentAmount);
+        if ($receiptCents <= 0) {
             throw SifException::validation('Invalid Redsys course snapshot payment amount');
         }
-        $paymentAmount = number_format((float) $paymentAmount, 2, '.', '');
-        if ($paymentAmount !== $expectedAmount) {
+        if ($receiptCents !== $this->moneyToCents($expectedAmount)) {
             throw SifException::conflict('Redsys course snapshot payment amount does not match expected amount');
         }
+        $paymentAmount = $this->formatCents($receiptCents);
 
         $discount = $snapshot['discount'] ?? null;
         if ($discount === null) {
@@ -69,9 +70,10 @@ final class CourseIntentSnapshotValidator
 
         $base = $discount['base'] ?? $discount['IMPORT_BASE'] ?? $discount['import_base'] ?? null;
         $amount = $discount['amount'] ?? $discount['DESC_IMPORT'] ?? $discount['discount_amount'] ?? null;
-        if (!is_numeric($base) || (float) $base <= 0 || !is_numeric($amount) || (float) $amount < 0) {
-            throw SifException::validation('Invalid Redsys course discount amounts');
+        if ($this->moneyToCents((string) $base) <= 0) {
+            throw SifException::validation('Invalid Redsys course discount base');
         }
+        $this->moneyToCents((string) $amount);
 
         // For installments, the discount is frozen for the entire
         // commercial obligation, not re-applied to each Redsys receipt.
@@ -103,6 +105,11 @@ final class CourseIntentSnapshotValidator
         }
         [$whole, $decimals] = array_pad(explode('.', $value, 2), 2, '');
         return (int) $whole * 100 + (int) str_pad($decimals, 2, '0');
+    }
+
+    private function formatCents(int $cents): string
+    {
+        return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 
     private function positiveInt(mixed $value, string $field): int
