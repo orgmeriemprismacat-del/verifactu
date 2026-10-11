@@ -68,7 +68,13 @@ FROM information_schema.COLUMNS
 WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='fact_rels'
 ORDER BY ORDINAL_POSITION;
 
--- Expect exactly three CHECKs + self-reference FK, and indexes for group and UUID.
+-- PASS: zero rows. Internal correction fields must not exist in WEB bridge.
+SELECT COLUMN_NAME AS unexpected_bridge_column
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='fact_rels'
+  AND COLUMN_NAME IN ('SUPERSEDES_ID','CORRECTION_REASON','ACTOR_ID');
+
+-- Expect exactly three CHECKs, no self-reference FK, and indexes for group and UUID.
 SELECT tc.CONSTRAINT_NAME,tc.CONSTRAINT_TYPE,
        cc.CHECK_CLAUSE
 FROM information_schema.TABLE_CONSTRAINTS AS tc
@@ -80,8 +86,8 @@ ORDER BY tc.CONSTRAINT_TYPE,tc.CONSTRAINT_NAME;
 
 -- A group can correspond to MULTIPLE invoices, and an invoice can be used
 -- across different groups only after reconciliation with the SIF.
--- Duplicate rows for the same group + UUID need manual audit; self-superseded
--- history may legitimately create multiple historical versions.
+-- Duplicate rows for the same group + UUID require manual audit/reconciliation.
+-- Correction history belongs to a separate immutable audit trail.
 SELECT FACTURA_RELACIONADA,SIF_UUID_FACTURA,COUNT(*) AS related_rows
 FROM fact_rels
 GROUP BY FACTURA_RELACIONADA,SIF_UUID_FACTURA
