@@ -208,7 +208,8 @@ final class UsocCancellationExecutionServiceTest
             $db, 'uc013-cancel-880-1'
         );
         Assert::same('COMPLETED', $inspection['state']);
-        Assert::same(false, $inspection['requires_manual_reconciliation']);
+        Assert::same(true, $inspection['requires_manual_reconciliation']);
+        Assert::same(true, $inspection['requires_bank_reconciliation']);
         Assert::same([], $inspection['warnings']);
         foreach (['student', 'entity'] as $payer) {
             Assert::same(true, $inspection['payer_evidence'][$payer]['fund_origin_provenance_verified']);
@@ -219,6 +220,40 @@ final class UsocCancellationExecutionServiceTest
             );
             Assert::same(false, $inspection['payer_evidence'][$payer]['bank_settlement_verified']);
         }
+    }
+
+    public function testInspectorRejectsProvenanceLotWithWrongCurrency(): void
+    {
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $input = $this->approvedExecutionInput(
+            $db, $student, $entity, 'uc013-inspection-currency-corrupted'
+        );
+        $this->service($db)->execute(
+            $db, 880, 980, 'uc013-inspection-currency-corrupted',
+            'secretaria-test', ['ADMIN'], $input
+        );
+
+        // Corrupt a source lot ONLY in the isolated test database: a matching
+        // invoice and amount cannot compensate for an invalid currency.
+        $stmt = $db->prepare(
+            "UPDATE enrollment_fund_movement SET CURRENCY = 'USD'
+             WHERE MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION' AND UUID_FACTURA = ?"
+        );
+        $stmt->execute([$student['uuid_factura']]);
+        $inspection = (new UsocCancellationRecoveryInspector())->inspect(
+            $db, 'uc013-inspection-currency-corrupted'
+        );
+        Assert::same(
+            false, $inspection['payer_evidence']['student']['fund_origin_provenance_verified']
+        );
+        Assert::same(
+            true,
+            in_array(
+                'student:REFUND_PROVENANCE_INCOMPLETE_OR_WRONG_OWNER',
+                $inspection['warnings'], true
+            )
+        );
+        Assert::same(true, $inspection['requires_manual_reconciliation']);
     }
 
     public function testPreflightRejectsSpentSourceFundsBeforeAnyFiscalMutation(): void
