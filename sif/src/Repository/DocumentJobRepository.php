@@ -117,8 +117,12 @@ final class DocumentJobRepository
     public function recoverStaleProcessing(
         \PDO $db,
         int $leaseSeconds = 900,
-        ?\DateTimeImmutable $now = null
+        ?\DateTimeImmutable $now = null,
+        ?string $documentType = null
     ): int {
+        if ($documentType !== null && !in_array($documentType, ['PDF', 'XML', 'QR'], true)) {
+            throw SifException::validation('Invalid document worker type filter');
+        }
         $leaseSeconds = max(60, $leaseSeconds);
         $now ??= new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid'));
         $staleBefore = $now->modify('-' . $leaseSeconds . ' seconds');
@@ -136,11 +140,14 @@ final class DocumentJobRepository
              WHERE STATUS = 'PROCESSING'
                AND LOCKED_AT IS NOT NULL
                AND LOCKED_AT < ?
-               AND ATTEMPTS < MAX_ATTEMPTS"
+               AND ATTEMPTS < MAX_ATTEMPTS
+               AND (? IS NULL OR DOCUMENT_TYPE = ?)"
         );
         $retry->execute([
             $now->format('Y-m-d H:i:s.u'),
             $staleBefore->format('Y-m-d H:i:s.u'),
+            $documentType,
+            $documentType,
         ]);
         $recovered = $retry->rowCount();
 
@@ -158,11 +165,14 @@ final class DocumentJobRepository
              WHERE STATUS = 'PROCESSING'
                AND LOCKED_AT IS NOT NULL
                AND LOCKED_AT < ?
-               AND ATTEMPTS >= MAX_ATTEMPTS"
+               AND ATTEMPTS >= MAX_ATTEMPTS
+               AND (? IS NULL OR DOCUMENT_TYPE = ?)"
         );
         $terminal->execute([
             $now->format('Y-m-d H:i:s.u'),
             $staleBefore->format('Y-m-d H:i:s.u'),
+            $documentType,
+            $documentType,
         ]);
 
         return $recovered + $terminal->rowCount();
