@@ -92,7 +92,7 @@ final class CourseInstallmentInvoicePolicy
             'issue_new_invoice' => true,
             'invoice_amount' => $this->amount($receipt),
             'uuid_factura' => null,
-            'invoice_idempotency_key' => 'UC023|ADVANCE|IDPAG:' . $idpag
+            'invoice_idempotency_key' => 'UC023|RECEIPT|IDPAG:' . $idpag
                 . '|RECEIPT:' . hash('sha256', $receiptReference),
         ];
     }
