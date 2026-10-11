@@ -5,6 +5,9 @@ const path = require('node:path');
 
 const repo = path.resolve(__dirname, '../..');
 const support = path.join(repo, 'web/checkout-support');
+for(const asset of ['lazysizes.min.js','obrirTancar.min.js']) {
+    assert.ok(fs.existsSync(path.join(repo, 'web/js1619773569', asset)),asset);
+}
 const pay = path.join(repo, 'sif/checkout-legacy');
 const stage = fs.readFileSync(path.join(repo, 'sif/scripts/stage-pay-checkout.php'), 'utf8');
 const preflight = fs.readFileSync(path.join(repo, 'sif/scripts/preflight-pay-domain.php'), 'utf8');
@@ -57,5 +60,7 @@ for(const file of pages) {
     assert.ok(body.includes('inc/payMeta.php'),file);
     assert.ok(!body.includes('buscarMetaTags.php')&&!body.includes('buscarMetaTagsStmt.php'),file);
     assert.ok(!body.includes('googletagmanager.com/gtag/js'),file);
+    assert.ok(!body.includes('https://www.prisma.cat/js1619773569/lazysizes.min.js'),file);
+    assert.ok(!body.includes('https://www.prisma.cat/js1619773569/obrirTancar.min.js'),file);
 }
 console.log('PAY canonical source/layout/metadata contracts PASS (static only)');
