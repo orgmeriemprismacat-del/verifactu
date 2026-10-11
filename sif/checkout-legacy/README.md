@@ -121,3 +121,67 @@ proven la instal·lació FTP ni l'activació real d'Apache, MySQL i Redsys.
   promocionats** difereixin intencionadament dels blobs de la còpia
   `codi-drive/`; els altres 72 es conserven byte a byte.
   `codi-drive/` no ha estat modificat.
+
+
+## Muntatge reproduïble per FTP — lot posterior a la promoció
+
+Després de la migració inicial, també s'han promocionat a
+`web/checkout-support/` **32 classes/clients/guards PHP i 43 fragments
+de plantilla** com a fonts úniques. Les pàgines transaccionals PAY utilitzen
+ara `inc/payMeta.php` en comptes de buscar metadades a la BD de continguts.
+No es copien fitxers secrets al repositori.
+
+El muntador `sif/scripts/stage-pay-checkout.php` és executable **en un
+ordinador local amb PHP 8.4**, sense SSH ni accés al servidor:
+
+```sh
+php sif/scripts/stage-pay-checkout.php --check
+php sif/scripts/stage-pay-checkout.php --output=/ruta/privada/nova/pay-checkout
+```
+
+El directori de sortida no pot existir abans, ha de tenir pare existent
+i ha de quedar fora del repositori/DocumentRoot. Conté **127 fitxers
+controlats** (49 entrypoints, 3 helpers del router i 75 dependències) i
+el manifest privat `.pay-stage-manifest.json` amb hash SHA-256 per fitxer.
+
+**El resultat continua essent parcial:** no inclou
+`parametres_connexio.php` ni credencials, bases de dades ni fitxers
+d'entorn. No configurar la connexió real fins a verificar la destinació
+física del document root del hosting i els permisos. No canviar les
+credencials o copiar la configuració d'un entorn a un altre.
+
+```sh
+SIF_PAY_WEB_ROOT=/ruta/privada/nova/pay-checkout \
+  php sif/scripts/preflight-pay-domain.php
+```
+
+El preflight verifica la presència dels 49 entrypoints, classes de
+checkout essencials, manifest/hash, extensió MySQLi/OpenSSL i el fitxer
+de paràmetres privats (sense mostrar-ne el contingut). **En una còpia
+acabada de muntar ha de donar NO-GO**, perquè li faltarà la configuració
+privada. Només després d'afegir-la i validar E2E s'ha de considerar
+l'activació.
+
+La nova variable `SIF_PAY_WEB_ROUTER_ENABLED` és **0 per defecte**
+i és independent dels `SIF_REDSYS_*_CUTOVER_ENABLED`.
+El codi públic `sif/public/pay-web.php` refusa executar handlers
+del checkout legacy quan aquest flag no és actiu o manca el manifest.
+El SIF natiu `/api/redsys/callback.php` no depèn d'aquest flag.
+
+Com que el hosting PAY s'administra principalment per FTP, el muntatge
+es pot preparar localment i pujar al directori privat de cada entorn;
+el preflight CLI local **no acredita** els permisos, TLS, MySQL ni
+l'execució PHP-FPM del servidor. Cal evidència d'entorn real abans del GO.
+Mantenir el callback WWW en drenatge fins a conciliar ordres pendents.
+
+### Regressions versionades
+
+- `node web/tests/pay_domain_source_contract_test.cjs`
+- `php sif/scripts/stage-pay-checkout.php --check`
+- `php sif/tests/run-pay-domain-tests.php`
+- `node web/tests/pay_domain_http_test.cjs`
+
+El workflow `pay-domain-tests.yml` inclou també un muntatge sintètic
+sense secrets i exigeix que el preflight acabi en NO-GO. Si GitHub Actions
+no està operatiu, cal reproduir les ordres localment; no marcar-les com
+a superades sense executar-les.
