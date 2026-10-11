@@ -247,12 +247,13 @@ final class UsocCancellationExecutionServiceTest
         )->fetchColumn());
     }
 
-    public function testLaterPayerFailureDoesNotMarkAlreadyCommittedFirstPayerAsCompleted(): void
+    public function testInvalidEntityFiscalPreviewBlocksBothRectificationsAndRefunds(): void
     {
         [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
 
-        // Corrupt the entity's mutable invoice number relative to its immutable
-        // fiscal ALTA: fiscal builder rejects entity after student has completed.
+        // Corrupt the entity's visible invoice number relative to its
+        // immutable AEAT ALTA. Both previews now run before the first R, so
+        // student fiscal/economic effects must remain untouched.
         $stmt = $db->prepare(
             'UPDATE factura SET NUM_VISIBLE = ? WHERE UUID_FACTURA = ?'
         );
@@ -265,40 +266,20 @@ final class UsocCancellationExecutionServiceTest
             $this->service($db)->execute(
                 $db, 880, 980, 'uc013-second-payer-fiscal-failure',
                 'secretaria-test', ['ADMIN'], $input
-            ));
+            ), 422);
 
-        Assert::same('REVIEW_REQUIRED', (string) $db->query(
-            "SELECT STATE FROM usoc_lifecycle_execution
-             WHERE REQUEST_ID = 'uc013-second-payer-fiscal-failure'"
-        )->fetchColumn());
-        $resultJson = (string) $db->query(
-            "SELECT RESULT_JSON FROM usoc_lifecycle_execution
-             WHERE REQUEST_ID = 'uc013-second-payer-fiscal-failure'"
-        )->fetchColumn();
-        $partial = json_decode($resultJson, true, 512, JSON_THROW_ON_ERROR);
-        Assert::same('entity', $partial['failed_role']);
-        Assert::same('COMPLETED', $partial['payer_progress']['student']['phase']);
-        Assert::same('FISCAL_PREVIEW_REQUESTED', $partial['payer_progress']['entity']['phase']);
-        Assert::same(true, isset($partial['payer_progress']['student']['uuid_rectifying_invoice']));
-        Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
-        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
-        Assert::same(1, (int) $db->query(
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+        Assert::same(0, (int) $db->query(
             "SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT = 'REFUND'"
         )->fetchColumn());
-
-        $inspection = (new UsocCancellationRecoveryInspector())->inspect(
-            $db, 'uc013-second-payer-fiscal-failure'
-        );
-        Assert::same('REVIEW_REQUIRED', $inspection['state']);
-        Assert::same(true, $inspection['requires_manual_reconciliation']);
-        Assert::same(true, in_array('entity:FISCAL_NOT_FOUND', $inspection['warnings'], true));
-        Assert::same(true, $inspection['payer_evidence']['student']['fund_origin_provenance_verified']);
-
-        Assert::throws(SifException::class, fn () =>
-            $this->service($db)->execute(
-                $db, 880, 980, 'uc013-second-payer-fiscal-failure',
-                'secretaria-test', ['ADMIN'], $input
-            ), 409);
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM enrollment_fund_movement WHERE MOVEMENT_TYPE = 'REFUND_EXIT'"
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM usoc_lifecycle_execution')->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = 'RECTIFICATION_PREVIEW'"
+        )->fetchColumn());
     }
 
     public function testDurableClaimAndPayerCheckpointBlockSpeculativeReplay(): void
