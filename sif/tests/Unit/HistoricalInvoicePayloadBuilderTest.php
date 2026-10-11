@@ -275,6 +275,61 @@ final class HistoricalInvoicePayloadBuilderTest
         Assert::same(0, $payload['totals']['inversion_subjecte_passiu']);
     }
 
+    public function testCanonicalizesExplicitHistoricalOriginRelationWithoutChangingOtherSources(): void
+    {
+        $payload = (new HistoricalInvoicePayloadBuilder())->build($this->input([
+            'legacy_id' => 9123,
+            'relations' => [
+                [
+                    'source_type' => ' historic_web_factures ',
+                    'source_id' => 9123,
+                    'relation_type' => ' historic_link ',
+                ],
+                [
+                    'source_type' => 'inscripcio',
+                    'source_id' => 811,
+                    'relation_type' => 'origin',
+                ],
+            ],
+        ]));
+
+        Assert::same('HISTORIC_WEB_FACTURES', $payload['relations'][0]['source_type']);
+        Assert::same('HISTORIC_LINK', $payload['relations'][0]['relation_type']);
+        Assert::same('inscripcio', $payload['relations'][1]['source_type']);
+        Assert::same('origin', $payload['relations'][1]['relation_type']);
+    }
+
+    public function testEquivalentHistoricalLineAndRelationOriginTokensBuildIdenticalMaterial(): void
+    {
+        $builder = new HistoricalInvoicePayloadBuilder();
+        $canonical = $builder->build($this->input([
+            'legacy_id' => 9123,
+            'lines' => [['source_type' => 'HISTORIC_WEB_FACTURES']],
+            'relations' => [[
+                'source_type' => 'HISTORIC_WEB_FACTURES',
+                'source_id' => 9123,
+                'relation_type' => 'HISTORIC_LINK',
+            ]],
+        ]));
+        $variant = $builder->build($this->input([
+            'legacy_id' => 9123,
+            'lines' => [['source_type' => ' historic_web_factures ']],
+            'relations' => [[
+                'source_type' => ' historic_web_factures ',
+                'source_id' => 9123,
+                'relation_type' => ' historic_link ',
+            ]],
+        ]));
+        Assert::same($canonical['lines'], $variant['lines']);
+        Assert::same($canonical['relations'], $variant['relations']);
+        Assert::same('HISTORIC_WEB_FACTURES', $variant['lines'][0]['source_type']);
+
+        $other = $builder->build($this->input([
+            'lines' => [['source_type' => 'inscripcio']],
+        ]));
+        Assert::same('inscripcio', $other['lines'][0]['source_type']);
+    }
+
     public function testRejectsInvalidExplicitRelation(): void
     {
         Assert::throws(SifException::class, function (): void {
