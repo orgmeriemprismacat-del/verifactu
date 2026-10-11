@@ -1518,7 +1518,7 @@ i considerar presència de fitxers com a evidència d'una compra completa.
 **Traçabilitat:** [runbook de release](../../documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md),
 manifest `sif/config/pay-domain-deployment.json`, inventari de dependències,
 generador `build-pay-dev-overlay.cjs` i proves de runtime/empaquetat.
-Baseline `main@3d72b711d55ee86d2cc6b12420b1fe4305487bd7`.
+Baseline `main@5dd50b55f2926b7142ef2780cd04bfedf3c3749b`.
 DOCUMENTAT/IMPLEMENTAT en la branca de release; proves locals segons
 l'evidència del 12/10. VERIFICAT només l'abast local. DESPLEGAT: no.
 Aquesta decisió no aprova merge, activació de cutover, ús de dades reals,

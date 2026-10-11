@@ -2,7 +2,7 @@
 
 Decisió: **DEC-REL-WEBPAY-2026-10-12-01**, registrada a
 [`registre-decisions.md`](../../00-control/01-governanca/registre-decisions.md).
-Baseline: `main@3d72b711d55ee86d2cc6b12420b1fe4305487bd7`.
+Baseline: `main@5dd50b55f2926b7142ef2780cd04bfedf3c3749b`.
 
 ## Abast i fonts
 
