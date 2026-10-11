@@ -13,7 +13,7 @@ header('Referrer-Policy: no-referrer');
 		<?php require __DIR__ . "/inc/payMeta.php"; flush();?>
 		<link rel='stylesheet' href='https://www.prisma.cat/css1619773569/estructura.min.css?ver=5.0' />
 		<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
-        <script defer src="https://kit.fontawesome.com/5b3303ad4a.js" crossorigin="anonymous"></script>
+        <script defer src="https://kit.fontawesome.com/4243633f4a.js" crossorigin="anonymous"></script>
 	</head>
 	<body class="index" style='height: 100vh !important'>
 		<header></header>
