@@ -68,10 +68,12 @@ try {
   assert.equal(status.checks.legacy_db_config_private,false);
   assert.equal(status.checks.stage_manifest_sha256,true);
   assert.equal(status.checks.runtime_file_inventory,true);
-  assert.equal(status.checks.remote_scripts_absent,false,
-    'Release must remain NO-GO while external scripts run on PAY pages');
-  assert.ok(status.external_js_audit.remote_script_count >= 14,
-    'Every current transactional page still imports remote JavaScript');
+  assert.equal(status.checks.approved_frontend_scripts,true,
+    'jQuery + Bootstrap legacy and the exact Font Awesome Kit are permitted');
+  assert.equal(status.external_js_audit.blocked_dependency_count,0);
+  assert.equal(status.external_js_audit.kit_issues.length,0);
+  assert.equal(status.checks.fontawesome_v7_kit_confirmed,false,
+    'Kit v7.2 must be verified outside GitHub before GO');
 
   const unexpected = path.join(stage, 'unreviewed.php');
   fs.writeFileSync(unexpected, '<?php echo "unreviewed";');
