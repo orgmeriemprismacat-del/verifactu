@@ -185,3 +185,14 @@ El workflow `pay-domain-tests.yml` inclou també un muntatge sintètic
 sense secrets i exigeix que el preflight acabi en NO-GO. Si GitHub Actions
 no està operatiu, cal reproduir les ordres localment; no marcar-les com
 a superades sense executar-les.
+
+
+### Privacitat dels tokens durant el checkout
+
+Les 14 pàgines transaccionals mantenen la política `noindex` i la
+prohibició de memòria cau. S'ha suprimit la càrrega externa
+`googletagmanager.com/gtag/js` de les 13 pàgines on existia;
+la pàgina de tastets ja no la carregava. Aquesta mesura limita
+l'exposició de tokens d'URL als scripts d'analítica, però **encara cal
+auditar totes les biblioteques JavaScript de tercers**, el `Referrer-Policy`
+real al servidor i els formularis en navegadors de DEV/PRE.
