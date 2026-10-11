@@ -72,11 +72,11 @@ La consulta dels **documents vinculats al grup 4500** retorna UUID-A i UUID-B, t
 - **Duplicats:** la `IDEMPOTENCY_KEY` és única a la taula. L'aplicació també ha de detectar reintents amb payload diferent i duplicats operatius `(FACTURA_RELACIONADA, SIF_UUID_FACTURA)`. No establir encara UNIQUE d'aquest parell fins a definir el tractament de dades prèvies i el mecanisme auditat de reconciliació; les correccions no disposen de `SUPERSEDES_ID` ni de l'estat `SUPERSEDED`.
 - **No desplegar:** els SQL DEV/PRE candidats són estructurals. No tenim aquí evidència d'execució MySQL, backfill de grups, API de sincronització ni proves E2E. La PR es manté DRAFT.
 
-## 5. Migració històrica NO VERI*FACTU — PENDENT
+## 5. Migració històrica NO VERI*FACTU — PENDENT de conciliació
 
-La càrrega d'històric **no forma part d'aquesta PR**. La nova `web.fact_rels` és una projecció inicialment buida; la font històrica efectiva s'ha d'inventariar a `gestio.factures`, `gestio.facts_rels` i `inscripcions.FACTURA_RELACIONADA`. Abans de poblar el pont WEB, resoldre les correspondències amb registres històrics del SIF sense reemetre factures, generar registres VERI*FACTU ni enviar-les a l'AEAT per aquesta migració. Cal un **marcador explícit d'origen històric `LEGACY_NO_VERIFACTU` al model de destí que es dissenyi**, sense assumir que avui existeix com a camp de la BD.
+La UC-011 del SIF **ja existeix**: importa a `sif.factura`, `factura_linia`, `fact_rels` i documents, amb `ESTAT_FACTURA='HISTORICAL'`, `ESTAT_AEAT='NO_VERIFACTU'` i `SOURCE_CHANNEL='MIGRACIO'`. Els tests contemplen absència de `fiscal_queue` i `factura_registres` per la mera importació. **No cal crear un camp `LEGACY_NO_VERIFACTU` ni un segon importador.**
 
-Vegeu [pla pendent de migració històrica NO VERI*FACTU](PENDENT-MIGRACIO-FACTURES-HISTORIQUES-NO-VERIFACTU-2026-10-11.md). L'elecció de taules i el mecanisme d'accés/consulta resten pendents de revisió tècnica i fiscal.
+**PENDENT, issue #561:** correlacionar `gestio.factures`, `gestio.facts_rels` (`no_generada`/`generada`/`verifactu`), inscripcions i la projecció `web.fact_rels`. Bloquejos: semàntica contradictòria d'`E_FACT`, numeració multientitat i atribució personal d'una factura parcial de grup. Cap migració real acreditada. [Pla](PENDENT-MIGRACIO-FACTURES-HISTORIQUES-NO-VERIFACTU-2026-10-11.md) · [SQL només lectura](../../gestio/database/diagnostics/2026_10_11_historic_invoices_relation_readonly.sql).
 
 ## 6. Enllaços als SQLs
 
