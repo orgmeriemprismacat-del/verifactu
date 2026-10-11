@@ -110,9 +110,9 @@ Aquesta secció **no certifica** que totes les pantalles ja estiguin adaptades; 
 
 1. Auditar en el codi tots els readers/writers de les taules excloses i de `factures`/`facts_rels` legacy, inclosos INTRA tutors/alumne/col·laboradors i tasques programades.
 2. Implementar i provar el flux **WEB fact_rels ↔ SIF fact_rels**, autorització de correcció amb auditoria externa immutable, consulta de factures des d'INTRA, i estratègia clara d'enllaços fiscals.
-3. **PENDENT separat:** inventariar i dissenyar la migració d'històric NO VERI*FACTU de `gestio.factures`/`gestio.facts_rels` cap a consulta/arxiu SIF sense nova emissió, registres AEAT ni cua fiscal.
-3. Tancar catàleg WEB, camp de `IDPAG`, charset, historial `mailing` i credencials per a connexions opcionals `gestio_dev`.
-4. Importar esquemes només a `web_dev` buida **quan la PR estigui aprovada**; el postflight ha de trobar 66 taules, `mailing`, `fact_rels` i els dos bridges i **cap** `facts_rels` ni `factures` legacy.
-5. A PRE repetir proves E2E i d'integritat. Copiar a futura `web` només DDL **efectivament validat a `web_pre`**, mai les seves dades; migrar dades reals després per ETL selectiu de `gestio`.
+3. **PENDENT separat ([issue #561](https://github.com/orgmeriemprismacat-del/verifactu/issues/561)):** inventariar i dissenyar la migració d'històric NO VERI*FACTU de `gestio.factures`/`gestio.facts_rels` cap a consulta/arxiu SIF sense nova emissió, registres AEAT ni cua fiscal.
+4. Tancar catàleg WEB, camp de `IDPAG`, charset, historial `mailing` i credencials per a connexions opcionals `gestio_dev`.
+5. Importar esquemes només a `web_dev` buida **quan la PR estigui aprovada**; el postflight ha de trobar 66 taules, `mailing`, `fact_rels` i els dos bridges i **cap** `facts_rels` ni `factures` legacy.
+6. A PRE repetir proves E2E i d'integritat. Copiar a futura `web` només DDL **efectivament validat a `web_pre`**, mai les seves dades; migrar dades reals després per ETL selectiu de `gestio`.
 
 **No executar DDL a producció ni donar per validada una correcció directa de relacions fiscals.**
