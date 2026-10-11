@@ -97,6 +97,13 @@ final class HistoricalInvoiceLegacyPayloadAdapter
                 throw SifException::validation("Missing reviewed historical evidence: {$flag}");
             }
         }
+        $reviewer = trim((string) ($evidence['reviewer_id'] ?? ''));
+        $reviewReference = trim((string) ($evidence['review_reference'] ?? ''));
+        if ($reviewer === '' || strlen($reviewer) > 80
+            || $reviewReference === '' || strlen($reviewReference) > 160
+        ) {
+            throw SifException::validation('A reviewer and documentary reference are required');
+        }
         $eFact = $this->binaryFlag($invoice['E_FACT'] ?? null, 'legacy E_FACT');
         if (!array_key_exists('emesa_abans_cobrament', $evidence)) {
             throw SifException::validation('Missing explicit historical before-payment evidence');
@@ -194,7 +201,9 @@ final class HistoricalInvoiceLegacyPayloadAdapter
             'totals' => $evidence['totals'],
             'lines' => $evidence['lines'],
             'relations' => $relations,
-            'created_by' => 'historic-migration-preview',
+            'created_by' => $reviewer,
+            'actor_id' => $reviewer,
+            'actor_type' => 'HUMAN',
         ];
         if (isset($evidence['document'])) {
             $raw['document'] = $evidence['document'];
@@ -212,6 +221,7 @@ final class HistoricalInvoiceLegacyPayloadAdapter
                 'explicit_inscription_count' => count($enrollments),
                 'payment_status_not_inferred' => true,
                 'legacy_e_fact_is_electronic' => true,
+                'review_reference_sha256' => hash('sha256', $reviewReference),
             ],
             'payload' => $payload,
         ];
