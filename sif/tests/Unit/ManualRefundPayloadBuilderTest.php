@@ -73,6 +73,118 @@ final class ManualRefundPayloadBuilderTest
         Assert::same('RDS-RETURN-42', $payload['reference']);
     }
 
+    public function testRejectsRoundedOrApproximateMoneyInRefundBuilder(): void
+    {
+        foreach (['10.005', '1e2', '10000000000.00', '-1.00', '0.000', 10.5] as $invalid) {
+            Assert::throws(SifException::class, fn () =>
+                (new ManualRefundPayloadBuilder())->forExistingInvoice(
+                    '11111111-1111-4111-8111-111111111111',
+                    [
+                        'amount' => $invalid,
+                        'movement_date' => '2026-10-11 10:00:00',
+                    ]
+                ), 422);
+        }
+    }
+
+    public function testExactOneDecimalRefundDoesNotRoundOrChangeAllocation(): void
+    {
+        $payload = (new ManualRefundPayloadBuilder())->forExistingInvoice(
+            '11111111-1111-4111-8111-111111111111',
+            [
+                'amount' => '10.5',
+                'movement_date' => '2026-10-11 10:00:00',
+            ]
+        );
+        Assert::same('10.50', $payload['amount']);
+        Assert::same('10.50', $payload['allocations'][0]['amount']);
+    }
+
+    public function testRejectsNonIntegralRefundSourceEnrollmentIds(): void
+    {
+        foreach (['10.5', '1e2', '0', '-10', '0010', 10.5] as $invalid) {
+            Assert::throws(SifException::class, fn () =>
+                (new ManualRefundPayloadBuilder())->forExistingInvoice(
+                    '11111111-1111-4111-8111-111111111111',
+                    [
+                        'amount' => '10.00',
+                        'movement_date' => '2026-10-11 10:00:00',
+                        'source_enrollment_id' => $invalid,
+                    ]
+                ), 422);
+        }
+        $valid = (new ManualRefundPayloadBuilder())->forExistingInvoice(
+            '11111111-1111-4111-8111-111111111111',
+            [
+                'amount' => '10.00',
+                'movement_date' => '2026-10-11 10:00:00',
+                'source_enrollment_id' => '10',
+            ]
+        );
+        Assert::same(10, $valid['source_enrollment_id']);
+    }
+
+    public function testCannotOverrideFiscalRefundAllocationType(): void
+    {
+        foreach (['INVOICE_PAYMENT', 'CREDIT_ALLOCATION', '', 100] as $invalidType) {
+            Assert::throws(SifException::class, fn () =>
+                (new ManualRefundPayloadBuilder())->forExistingInvoice(
+                    '11111111-1111-4111-8111-111111111111',
+                    [
+                        'amount' => '10.00',
+                        'movement_date' => '2026-10-11 10:00:00',
+                        'allocation_type' => $invalidType,
+                    ]
+                ), 422);
+        }
+        $normalized = (new ManualRefundPayloadBuilder())->forExistingInvoice(
+            '11111111-1111-4111-8111-111111111111',
+            [
+                'amount' => '10.00',
+                'movement_date' => '2026-10-11 10:00:00',
+                'allocation_type' => 'invoice_refund',
+            ]
+        );
+        Assert::same('INVOICE_REFUND', $normalized['allocations'][0]['allocation_type']);
+    }
+
+    public function testRefundKeyCannotExceedPaymentTransactionColumn(): void
+    {
+        Assert::throws(SifException::class, fn () =>
+            (new ManualRefundPayloadBuilder())->forExistingInvoice(
+                '11111111-1111-4111-8111-111111111111',
+                [
+                    'amount' => '10.00',
+                    'movement_date' => '2026-10-11 10:00:00',
+                    'idempotency_key' => str_repeat('A', 121),
+                ]
+            ), 422);
+        $accepted = (new ManualRefundPayloadBuilder())->forExistingInvoice(
+            '11111111-1111-4111-8111-111111111111',
+            [
+                'amount' => '10.00',
+                'movement_date' => '2026-10-11 10:00:00',
+                'idempotency_key' => str_repeat('A', 120),
+            ]
+        );
+        Assert::same(120, strlen($accepted['idempotency_key']));
+    }
+
+    public function testExplicitEmptyEnrollmentIdDoesNotBypassFundLedger(): void
+    {
+        foreach (['', null] as $invalid) {
+            Assert::throws(SifException::class, fn () =>
+                (new ManualRefundPayloadBuilder())->forExistingInvoice(
+                    '11111111-1111-4111-8111-111111111111',
+                    [
+                        'amount' => '10.00',
+                        'movement_date' => '2026-10-11 10:00:00',
+                        'source_enrollment_id' => $invalid,
+                    ]
+                ), 422);
+        }
+    }
+
     public function testRejectsInvalidRefundAmount(): void
     {
         Assert::throws(SifException::class, function (): void {
