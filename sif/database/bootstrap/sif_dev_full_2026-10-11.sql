@@ -2352,3 +2352,237 @@ ALTER TABLE novice_promotion_root_refund_review
     );
 INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_27_000026_keep_origin_refund_evidence_after_recovery_closure.sql', 'e053c78bd563a60a1b95ec7c6e4c8ffe6e900866a6d36d7769eaad5067b2be23');
 -- END 2026_09_27_000026_keep_origin_refund_evidence_after_recovery_closure.sql
+
+-- BEGIN 2026_09_27_000027_reconcile_novice_root_refund_states.sql SHA256=48f5a98bc4aacaef3b94ae6e2fe441cc08f9d01c306a50fd307070b7008487d8
+-- UC-111 / DEC-23:
+-- Reconcile the two historical 000025 migrations. Both legitimately added
+-- lifecycle states but each redefined the SAME CHECK constraint. After both
+-- files run lexicographically, APPROVED_WAITING_REFUND would otherwise be
+-- removed by the recovery-closure migration.
+--
+-- Additive corrective migration: do NOT rewrite either 000025 file because
+-- migration hashes may already have been recorded elsewhere.
+ALTER TABLE novice_promotion_root_refund_review
+    DROP CHECK chk_novice_root_refund_status,
+    DROP CHECK chk_novice_root_refund_decision,
+    ADD CONSTRAINT chk_novice_root_refund_status CHECK (
+        STATUS IN (
+            'PENDING_APPROVAL',
+            'APPROVED_WAITING_REFUND',
+            'REJECTED',
+            'CANCELLED',
+            'EXECUTED',
+            'RECOVERY_RESOLVED'
+        )
+    ),
+    ADD CONSTRAINT chk_novice_root_refund_decision CHECK (
+        (
+            STATUS = 'PENDING_APPROVAL'
+            AND DECIDED_BY IS NULL
+            AND DECISION_REASON IS NULL
+            AND DECIDED_AT IS NULL
+            AND EXECUTED_AT IS NULL
+            AND APPROVAL_DECISION_ID IS NULL
+            AND APPROVAL_EVIDENCE_REF IS NULL
+            AND ORIGIN_REFUND_EVIDENCE_ID IS NULL
+            AND ORIGIN_REFUND_CONFIRMED_AT IS NULL
+            AND ORIGIN_REFUNDED_AMOUNT IS NULL
+            AND RECOVERY_COMPLETED_AT IS NULL
+            AND RECOVERY_SUMMARY_JSON IS NULL
+        )
+        OR (
+            STATUS = 'APPROVED_WAITING_REFUND'
+            AND DECIDED_BY IS NOT NULL
+            AND DECISION_REASON = 'APPROVED_ROOT_REFUND'
+            AND DECIDED_AT IS NOT NULL
+            AND EXECUTED_AT IS NULL
+            AND APPROVAL_DECISION_ID IS NOT NULL
+            AND APPROVAL_EVIDENCE_REF IS NOT NULL
+            AND ORIGIN_REFUND_EVIDENCE_ID IS NULL
+            AND ORIGIN_REFUND_CONFIRMED_AT IS NULL
+            AND ORIGIN_REFUNDED_AMOUNT IS NULL
+            AND RECOVERY_COMPLETED_AT IS NULL
+            AND RECOVERY_SUMMARY_JSON IS NULL
+        )
+        OR (
+            STATUS IN ('REJECTED','CANCELLED')
+            AND DECIDED_BY IS NOT NULL
+            AND DECISION_REASON IS NOT NULL
+            AND DECIDED_AT IS NOT NULL
+            AND EXECUTED_AT IS NULL
+            AND ORIGIN_REFUND_EVIDENCE_ID IS NULL
+            AND ORIGIN_REFUND_CONFIRMED_AT IS NULL
+            AND ORIGIN_REFUNDED_AMOUNT IS NULL
+            AND RECOVERY_COMPLETED_AT IS NULL
+            AND RECOVERY_SUMMARY_JSON IS NULL
+        )
+        OR (
+            STATUS = 'EXECUTED'
+            AND DECIDED_BY IS NOT NULL
+            AND DECISION_REASON = 'APPROVED_ROOT_REFUND'
+            AND DECIDED_AT IS NOT NULL
+            AND EXECUTED_AT IS NOT NULL
+            AND APPROVAL_DECISION_ID IS NOT NULL
+            AND APPROVAL_EVIDENCE_REF IS NOT NULL
+            AND ORIGIN_REFUND_EVIDENCE_ID IS NOT NULL
+            AND ORIGIN_REFUND_CONFIRMED_AT IS NOT NULL
+            AND ORIGIN_REFUNDED_AMOUNT IS NOT NULL
+            AND ORIGIN_REFUNDED_AMOUNT > 0
+            AND RECOVERY_COMPLETED_AT IS NULL
+            AND RECOVERY_SUMMARY_JSON IS NULL
+        )
+        OR (
+            STATUS = 'RECOVERY_RESOLVED'
+            AND DECIDED_BY IS NOT NULL
+            AND DECISION_REASON = 'APPROVED_ROOT_REFUND'
+            AND DECIDED_AT IS NOT NULL
+            AND EXECUTED_AT IS NOT NULL
+            AND APPROVAL_DECISION_ID IS NOT NULL
+            AND APPROVAL_EVIDENCE_REF IS NOT NULL
+            AND ORIGIN_REFUND_EVIDENCE_ID IS NOT NULL
+            AND ORIGIN_REFUND_CONFIRMED_AT IS NOT NULL
+            AND ORIGIN_REFUNDED_AMOUNT IS NOT NULL
+            AND ORIGIN_REFUNDED_AMOUNT > 0
+            AND RECOVERY_COMPLETED_AT IS NOT NULL
+            AND RECOVERY_SUMMARY_JSON IS NOT NULL
+        )
+    );
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_27_000027_reconcile_novice_root_refund_states.sql', '48f5a98bc4aacaef3b94ae6e2fe441cc08f9d01c306a50fd307070b7008487d8');
+-- END 2026_09_27_000027_reconcile_novice_root_refund_states.sql
+
+
+-- BEGIN 2026_09_29_000009_add_internal_api_replay_guard.sql SHA256=418bbcfa93da02feecd1ea8b7b6af785860a450b72a9601652928f9abdf985bc
+CREATE TABLE IF NOT EXISTS internal_api_request (
+    ID BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    REQUEST_ID CHAR(36) NOT NULL,
+    KEY_ID VARCHAR(80) NOT NULL,
+    ACTOR_ID VARCHAR(120) NOT NULL,
+    ACTOR_ROLES VARCHAR(500) NOT NULL,
+    HTTP_METHOD VARCHAR(12) NOT NULL,
+    REQUEST_PATH VARCHAR(255) NOT NULL,
+    BODY_HASH CHAR(64) NOT NULL,
+    REQUESTED_AT DATETIME NOT NULL,
+    RECORDED_AT TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_internal_api_request_id (REQUEST_ID),
+    KEY idx_internal_api_actor (ACTOR_ID, RECORDED_AT),
+    KEY idx_internal_api_recorded (RECORDED_AT)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_29_000009_add_internal_api_replay_guard.sql', '418bbcfa93da02feecd1ea8b7b6af785860a450b72a9601652928f9abdf985bc');
+-- END 2026_09_29_000009_add_internal_api_replay_guard.sql
+
+
+-- BEGIN 2026_09_29_000009_guard_uc004_inscription_coverage.sql SHA256=7112556c76d31a633e7ca5b01b9dfff0471a5283fb77aa0b1063d7f5afac7661
+-- UC-004: serialize and persist the inscription origins claimed by
+-- invoice-before-payment operations without imposing a global one-invoice-per-
+-- inscription rule on every invoice flow.
+--
+-- A different idempotency key cannot claim the same INSCRIPCIO origin twice
+-- through the UC-004 service. The claim is inserted in the same transaction as
+-- the fiscal graph, so a conflict rolls the invoice, sequence, chain and queue
+-- back together.
+--
+-- This table is deliberately UC-004-specific. Cross-channel business rules
+-- (split payer, USOC, group/entity participation, rectifications, etc.) still
+-- require their own coverage classifier and must not be encoded as a global
+-- UNIQUE on fact_rels.
+--
+-- Existing SIF invoices already marked EMESA_ABANS_COBRAMENT are backfilled
+-- from their INSCRIPCIO/ORIGIN fact_rels. If historical UC-004 data contains
+-- more than one invoice claiming the same inscription, the UNIQUE constraint
+-- makes the INSERT fail closed. Reconcile that fiscal conflict explicitly
+-- before marking this migration as applied.
+
+CREATE TABLE IF NOT EXISTS invoice_before_payment_coverage (
+    ID BIGINT AUTO_INCREMENT PRIMARY KEY,
+    SOURCE_TYPE VARCHAR(30) NOT NULL,
+    SOURCE_ID BIGINT NOT NULL,
+    UUID_FACTURA CHAR(36) NOT NULL,
+    IDEMPOTENCY_KEY VARCHAR(100) NOT NULL,
+    CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_invoice_before_payment_source (SOURCE_TYPE, SOURCE_ID),
+    KEY idx_invoice_before_payment_uuid (UUID_FACTURA),
+    KEY idx_invoice_before_payment_idempotency (IDEMPOTENCY_KEY),
+    CONSTRAINT fk_invoice_before_payment_factura
+        FOREIGN KEY (UUID_FACTURA) REFERENCES factura(UUID_FACTURA)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO invoice_before_payment_coverage (
+    SOURCE_TYPE,
+    SOURCE_ID,
+    UUID_FACTURA,
+    IDEMPOTENCY_KEY
+)
+SELECT
+    'INSCRIPCIO',
+    fr.SOURCE_ID,
+    f.UUID_FACTURA,
+    f.IDEMPOTENCY_KEY
+FROM factura AS f
+INNER JOIN fact_rels AS fr
+    ON fr.UUID_FACTURA = f.UUID_FACTURA
+WHERE f.EMESA_ABANS_COBRAMENT = 1
+  AND fr.SOURCE_TYPE = 'INSCRIPCIO'
+  AND fr.RELATION_TYPE = 'ORIGIN'
+  AND fr.SOURCE_ID IS NOT NULL;
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_29_000009_guard_uc004_inscription_coverage.sql', '7112556c76d31a633e7ca5b01b9dfff0471a5283fb77aa0b1063d7f5afac7661');
+-- END 2026_09_29_000009_guard_uc004_inscription_coverage.sql
+
+
+-- BEGIN 2026_09_29_000010_add_aeat_queue_claim_token.sql SHA256=fa8ecd949a2b38a9a6946729926855627206f41484aacb1fe12d195d0ac05934
+-- UC-009: fencing token for fiscal queue ownership.
+-- A recovered/reclaimed job must not be completed by an obsolete worker attempt.
+ALTER TABLE fiscal_queue
+    ADD COLUMN CLAIM_TOKEN CHAR(36) NULL AFTER LOCKED_AT,
+    ADD KEY idx_fiscal_queue_claim (STATUS, CLAIM_TOKEN);
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_29_000010_add_aeat_queue_claim_token.sql', 'fa8ecd949a2b38a9a6946729926855627206f41484aacb1fe12d195d0ac05934');
+-- END 2026_09_29_000010_add_aeat_queue_claim_token.sql
+
+
+-- BEGIN 2026_09_29_000010_add_incident_lifecycle.sql SHA256=cd2eb9ecd085b475e64c253b242d45434910fe8d57a95d364f3ab42fff4989e4
+ALTER TABLE errors_verifactu
+    ADD COLUMN UUID_INCIDENT CHAR(36) NULL AFTER ID,
+    ADD COLUMN UUID_PAYMENT CHAR(36) NULL AFTER UUID_FACTURA,
+    ADD COLUMN RESOURCE_TYPE VARCHAR(40) NULL AFTER UUID_PAYMENT,
+    ADD COLUMN RESOURCE_ID VARCHAR(120) NULL AFTER RESOURCE_TYPE,
+    ADD COLUMN SOURCE_TYPE VARCHAR(40) NULL AFTER RESOURCE_ID,
+    ADD COLUMN SOURCE_ID VARCHAR(120) NULL AFTER SOURCE_TYPE,
+    ADD COLUMN SEVERITY VARCHAR(20) NOT NULL DEFAULT 'MEDIUM' AFTER TIPUS_INCIDENCIA,
+    ADD COLUMN ASSIGNED_TO VARCHAR(120) NULL AFTER SEVERITY,
+    ADD COLUMN CORRELATION_ID VARCHAR(120) NULL AFTER ASSIGNED_TO,
+    ADD COLUMN IDEMPOTENCY_KEY VARCHAR(140) NULL AFTER CORRELATION_ID,
+    ADD COLUMN IDEMPOTENCY_PAYLOAD_HASH CHAR(64) NULL AFTER IDEMPOTENCY_KEY,
+    ADD COLUMN REASON_CODE VARCHAR(80) NULL AFTER IDEMPOTENCY_PAYLOAD_HASH,
+    ADD COLUMN RESOLVED_AT DATETIME(6) NULL AFTER DETAILS,
+    ADD COLUMN RESOLUTION_NOTES TEXT NULL AFTER RESOLVED_AT,
+    ADD COLUMN CLOSURE_CRITERIA TEXT NULL AFTER RESOLUTION_NOTES,
+    ADD UNIQUE KEY uq_errors_verifactu_uuid_incident (UUID_INCIDENT),
+    ADD UNIQUE KEY uq_errors_verifactu_idempotency (IDEMPOTENCY_KEY),
+    ADD KEY idx_errors_verifactu_payment (UUID_PAYMENT),
+    ADD KEY idx_errors_verifactu_resource (RESOURCE_TYPE, RESOURCE_ID, ESTAT),
+    ADD KEY idx_errors_verifactu_assignee (ASSIGNED_TO, ESTAT),
+    ADD KEY idx_errors_verifactu_correlation (CORRELATION_ID, CREATED_AT);
+
+ALTER TABLE sif_incident_action
+    ADD COLUMN IDEMPOTENCY_KEY VARCHAR(140) NULL AFTER UUID_ACTION,
+    ADD COLUMN PAYLOAD_HASH CHAR(64) NULL AFTER IDEMPOTENCY_KEY,
+    ADD UNIQUE KEY uq_sif_incident_action_idempotency (IDEMPOTENCY_KEY);
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_29_000010_add_incident_lifecycle.sql', 'cd2eb9ecd085b475e64c253b242d45434910fe8d57a95d364f3ab42fff4989e4');
+-- END 2026_09_29_000010_add_incident_lifecycle.sql
+
+
+-- BEGIN 2026_09_29_000028_close_derived_application_into_child_balance.sql SHA256=e567acd443137ce1b5a189d9133e79e0c35558b13e3c71b43f00e0353fe7a767
+-- UC-111: when an APPLIED use of a cancellation-derived promotional balance
+-- is itself cancelled and converted into another derived balance, the source
+-- application becomes historical. It must not remain an active exposure and
+-- it must not restore its parent balance.
+--
+-- Additive migration; do not rewrite 000013/000017/000020 hashes.
+ALTER TABLE novice_promotion_derived_application
+    ADD CONSTRAINT chk_novice_derived_application_converted CHECK (
+        (STATUS = 'CONVERTED_TO_DERIVED'
+            AND CLOSED_AT IS NOT NULL
+            AND REASON_CODE = 'CONVERTED_TO_DERIVED')
+        OR STATUS <> 'CONVERTED_TO_DERIVED'
+    );
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_29_000028_close_derived_application_into_child_balance.sql', 'e567acd443137ce1b5a189d9133e79e0c35558b13e3c71b43f00e0353fe7a767');
+-- END 2026_09_29_000028_close_derived_application_into_child_balance.sql
