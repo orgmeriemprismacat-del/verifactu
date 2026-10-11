@@ -15,8 +15,8 @@ Data: 11/10/2026. Destins: **`web_dev` i `gestio_dev` ja creades** segons la res
 
 | BD | Fitxer SQL únic | Postflight |
 | --- | --- | --- |
-| `web_dev` | [68 taules WEB](../../web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql) | [SELECT: 68 taules, mailing, fact_rels i 2 bridges](../../web/database/diagnostics/2026_10_11_web_domain_split_68_postflight_readonly.sql) |
-| `gestio_dev` | [13 taules administratives + factures històriques](../../gestio/database/schema-candidates/gestio_dev_admin_historic_candidate_2026-10-11.sql) | [SELECT: 13 taules, factures, cap fact_rels](../../gestio/database/diagnostics/2026_10_11_gestio_dev_13_tables_pre_postflight_readonly.sql) |
+| `web_dev` | [66 taules WEB](../../web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql) | [SELECT: 66 taules, mailing, fact_rels i 2 bridges](../../web/database/diagnostics/2026_10_11_web_domain_split_66_postflight_readonly.sql) |
+| `gestio_dev` | [14 taules administratives + factures històriques](../../gestio/database/schema-candidates/gestio_dev_admin_historic_candidate_2026-10-11.sql) | [SELECT: 14 taules, factures, cap fact_rels](../../gestio/database/diagnostics/2026_10_11_gestio_dev_14_tables_pre_postflight_readonly.sql) |
 
 Els dos fitxers duen `USE` fix i **no s'han de concatenar**. Si es fa un import parcial amb error, no tornar a executar la importació completa sobre les taules creades; inventariar noms i DDL.
 
@@ -26,16 +26,17 @@ Els dos fitxers duen `USE` fix i **no s'han de concatenar**. Si es fa un import 
 2. `web_dev.fact_rels` **només aporta l'estructura**, no el servei de sincronització, verificació o reparació amb SIF. `sif_dev.fact_rels` conserva l'autoritat de vincular `UUID_FACTURA`; no editar la relació fiscal manualment des de WEB sense procediment auditat.
 3. `mailing` és a WEB: migrar els consentiments, baixes i estat històric de `gestio.mailing` durant el cutover per evitar doble font de veritat. El SQL d'instal·lació no copia cap dada.
 4. `web-actual/ConnexioBBDD_PreparedStatment.php` usa `utf8` i `MAX(IDPAG)+1` des d'`inscripcions`; validar charset, no reiniciar IDPAG i comparar referències de SIF/històric.
-5. Si una funció administrativa requereix dades de les 13 taules auxiliars, el seu codi haurà d'usar un DSN `gestio_dev` restringit o un servei dedicat; no intentar trobar aquestes taules dins de `web_dev`.
+5. Si una funció administrativa requereix dades de les 14 taules auxiliars, el seu codi haurà d'usar un DSN `gestio_dev` restringit o un servei dedicat; no intentar trobar aquestes taules dins de `web_dev`.
 6. `gestio_dev.factures` no emet factures ni conté encara cap fila històrica; una ETL selectiva i reconciliada serà necessària per provar dades històriques en un entorn adequat (sense copiar dades personals reals directament a DEV).
 
 ## Comptatge esperat i històric
 
+- S'exclou `model_calendaris` perquè no s'utilitza, i es trasllada `estat` a `gestio_dev`. El formulari de col·laboradors `estat-laboral.php` avui fa `SELECT personal` i `INSERT estat` amb una sola connexió; adaptar-lo abans de provar-lo amb les BDs separades.
 - WEB original de compatibilitat: **81 taules**.
 - WEB depurada candidata: **68**.
 - Gestió administrativa històrica DEV: **13**.
 - L'absència de `facts_rels` (nom antic) als dos esquemes **NO autoritza l'eliminació** de `gestio.facts_rels` de producció. Abans cal recuperar la traça de tota factura antiga, enllaços amb ID d'inscripció i sèries si és necessari.
 - `gestio.factures` producció històrica no es modifica en aquest procés.
-- `web_pre` candidata amb 68 taules es provarà després; de `web_pre` a `web` final **només DDL validat**, les dades productives vindran de `gestio` separadament.
+- `web_pre` candidata amb 66 taules es provarà després; de `web_pre` a `web` final **només DDL validat**, les dades productives vindran de `gestio` separadament.
 
 **Gates per GO d'aplicació:** postflights, proves reals d'inscripcions i mailing, consulta històrica vs SIF, correccions `fact_rels`, pagaments, seqüència IDPAG, permisos i errors/recuperació.
