@@ -60,8 +60,13 @@ final class UsocCancellationRecoveryInspector
 
             $issuedR = $this->byKey(
                 $db,
-                'SELECT UUID_FACTURA AS UUID, NUM_VISIBLE AS REFERENCE, TIPUS_FACTURA
-                 FROM factura WHERE IDEMPOTENCY_KEY = ?',
+                'SELECT f.UUID_FACTURA AS UUID, f.NUM_VISIBLE AS REFERENCE,
+                        f.TIPUS_FACTURA, f.TOTAL,
+                        r.UUID_FACTURA_RECTIFICADA AS SOURCE_INVOICE_UUID
+                 FROM factura f
+                 LEFT JOIN factura_rectificacio r
+                   ON r.UUID_FACTURA_RECTIFICATIVA = f.UUID_FACTURA
+                 WHERE f.IDEMPOTENCY_KEY = ?',
                 $rectificationKey
             );
             $recordedRefund = $this->byKey(
@@ -184,8 +189,21 @@ final class UsocCancellationRecoveryInspector
             } elseif ($uuidR !== '' && $checkpointR === '') {
                 $warnings[] = $role . ':FISCAL_CHECKPOINT_LAG';
             }
+            if ($requiresR && $issuedR !== null && (
+                (string) ($issuedR['SOURCE_INVOICE_UUID'] ?? '') !== $invoice
+                || $this->moneyCents((string) ($issuedR['TOTAL'] ?? '0.00'))
+                    !== $this->moneyCents((string) ($decision['rectification_amount'] ?? '0.00'))
+            )) {
+                $warnings[] = $role . ':RECTIFICATION_SOURCE_OR_AMOUNT_MISMATCH';
+            }
+            if (!$requiresR && $uuidR !== '') {
+                $warnings[] = $role . ':UNEXPECTED_RECTIFICATION_FOR_DECISION';
+            }
             if ($requiresRefund && $uuidRefund === '') {
                 $warnings[] = $role . ':REFUND_NOT_FOUND';
+            }
+            if (!$requiresRefund && $uuidRefund !== '') {
+                $warnings[] = $role . ':UNEXPECTED_REFUND_FOR_DECISION';
             }
             if ($uuidRefund !== '' && $checkpointRefund !== '' && $uuidRefund !== $checkpointRefund) {
                 $warnings[] = $role . ':REFUND_CHECKPOINT_CONFLICT';
@@ -202,8 +220,19 @@ final class UsocCancellationRecoveryInspector
             $paymentCents = $uuidRefund !== ''
                 ? $this->moneyCents((string) ($recordedRefund['PAYMENT_AMOUNT'] ?? '0.00'))
                 : 0;
+            $expectedRefundCents = $requiresRefund
+                ? $this->moneyCents((string) ($decision['refund_amount'] ?? '0.00'))
+                : 0;
+            if ($requiresRefund && $uuidRefund !== ''
+                && ($paymentCents <= 0 || $paymentCents !== $expectedRefundCents)
+            ) {
+                $warnings[] = $role . ':REFUND_AMOUNT_DIFFERS_FROM_APPROVED_DECISION';
+            }
             $allocationVerified = $uuidRefund !== ''
                 && $refundAllocation !== null
+                && $paymentCents > 0
+                && $requiresRefund
+                && $paymentCents === $expectedRefundCents
                 && (int) $refundAllocation['ALLOCATION_COUNT'] >= 1
                 && $this->moneyCents((string) $refundAllocation['ALLOCATION_TOTAL']) === $paymentCents
                 && $this->moneyCents((string) $refundAllocation['SOURCE_INVOICE_ALLOCATION']) === $paymentCents
@@ -243,6 +272,14 @@ final class UsocCancellationRecoveryInspector
                 'uc74_approval_source_verified' => $requiresR ? $approvalValid : null,
                 'uc74_approved_invoice_type' => $approvedRType !== '' ? $approvedRType : null,
                 'issued_rectification_type' => $issuedR['TIPUS_FACTURA'] ?? null,
+                'rectification_source_and_amount_verified' =>
+                    $requiresR && $issuedR !== null
+                    && (string) ($issuedR['SOURCE_INVOICE_UUID'] ?? '') === $invoice
+                    && $this->moneyCents((string) ($issuedR['TOTAL'] ?? '0.00'))
+                        === $this->moneyCents((string) ($decision['rectification_amount'] ?? '0.00')),
+                'refund_matches_approved_amount' =>
+                    $requiresRefund ? ($uuidRefund !== ''
+                        && $paymentCents === $expectedRefundCents) : null,
                 'checkpoint_phase' => $checkpoint['phase'] ?? null,
                 'rectifying_invoice_uuid' => $uuidR !== '' ? $uuidR : null,
                 'refund_payment_uuid' => $uuidRefund !== '' ? $uuidRefund : null,
