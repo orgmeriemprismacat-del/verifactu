@@ -12,7 +12,7 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'prisma-pay-http-'));
 const runtime = path.join(temp, 'runtime');
 fs.mkdirSync(path.join(runtime, 'inc'), {recursive:true});
 fs.mkdirSync(path.join(runtime, 'ajax'));
-fs.writeFileSync(path.join(runtime, '.pay-stage-manifest.json'), '{"schema":"prisma-pay-checkout-stage-v1","deploy_ready":false,"files":{}}');
+
 fs.copyFileSync(path.join(root, 'sif/checkout-legacy/pagina_confirmacio_grup_automatic.php'), path.join(runtime, 'pagina_confirmacio_grup_automatic.php'));
 fs.copyFileSync(path.join(root, 'web/inc/PrismaPayUrls.php'), path.join(runtime, 'inc/PrismaPayUrls.php'));
 const echo = '<?php header("Content-Type: application/json"); echo json_encode(["method"=>$_SERVER["REQUEST_METHOD"],"uri"=>$_SERVER["REQUEST_URI"],"query"=>$_GET,"post"=>$_POST,"body"=>file_get_contents("php://input")]);';
@@ -21,6 +21,21 @@ for(const file of ['pagina_confirmacio_inscripcio_automatic.php', 'pagina_efectu
     'ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php']) {
     fs.writeFileSync(path.join(runtime,file), echo);
 }
+// Synthetic fixture mirrors the source file hashes without secrets/DB.
+const crypto = require('node:crypto');
+const files = {};
+for (const folder of ['', 'ajax', 'inc']) {
+    const dir = path.join(runtime, folder);
+    for (const entry of fs.readdirSync(dir, {withFileTypes:true})) {
+        if (!entry.isFile()) continue;
+        const rel = (folder ? folder + '/' : '') + entry.name;
+        const bytes = fs.readFileSync(path.join(dir, entry.name));
+        files[rel] = {sha256:crypto.createHash('sha256').update(bytes).digest('hex')};
+    }
+}
+fs.writeFileSync(path.join(runtime, '.pay-stage-manifest.json'), JSON.stringify({
+    schema:'prisma-pay-checkout-stage-v1',deploy_ready:false,files
+}));
 const quote = s => "'" + s.replace(/\\/g,'/').replace(/'/g,"\\'") + "'";
 const router = path.join(temp, 'router.php');
 fs.writeFileSync(router, '<?php if (str_starts_with($_SERVER["REQUEST_URI"], "/api/redsys/callback.php")) { require ' +
@@ -82,6 +97,13 @@ const request = (port, url, method='GET', body='', host='pay-test.prisma.cat') =
     assert.equal(result.status,200);assert.equal(result.headers.location,undefined);
     assert.match(result.body,/action="https:\/\/pay-test\.prisma\.cat\/packs\/confirmacio\/"/);
     assert.match(result.body,/name="confirmationToken" value="v2.test_token"/);
+    // A handler changed after staging must fail closed even when the manifest exists.
+    const tamperPath = path.join(runtime, 'pagina_pagament_automatic.php');
+    const original = fs.readFileSync(tamperPath);
+    fs.appendFileSync(tamperPath, '\\n/* modified since staging */');
+    assert.equal((await request(port,'/pagament/example')).status,503);
+    fs.writeFileSync(tamperPath, original);
+    assert.equal((await request(port,'/pagament/example')).status,200);
     assert.equal((await request(port,'/api/redsys/callback.php')).status,405);
     assert.equal((await request(port,'/efectPagAuto/')).status,405);
     assert.equal((await request(port,'/ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php')).status,405);
