@@ -213,11 +213,24 @@ php sif/scripts/audit-pay-runtime-includes.php /ruta/privada/checkout
 
 La traçabilitat ha identificat dependències transitives reals:
 `Curs.php` feia servir `Imatge.php`, `Perfil.php` i
-`Video.php`, que ara també tenen font canònica a
-`web/checkout-support/`. En canvi `EdicioPack.php` invoca
-`Info.php` amb `setInfo()`; aquesta classe activa més dependències
-de contingut WEB. És un **bloqueig funcional conegut del checkout de
-packs**, i no es resol copiant sense criteri tota la web dins PAY.
+`Video.php`, que també tenen font canònica a
+`web/checkout-support/`. El checkout dels packs **ja no fa servir**
+`EdicioPack.php -> Info.php`: `PagamentGrupAutomatic.php` ara
+consulta `c.NOM_CURS` i `a.URL` a la BD web i crea un
+`PayPackEditionSummary` immutable per presentar títol, URL, dates
+i hores. No es confia cap import ni permís comercial a aquesta classe.
+`EdicioPack.php` queda conservada a
+`web/legacy-content/EdicioPack.php`, **exclosa** del paquet PAY.
+
+Aquesta correcció elimina la dependència de continguts del resum
+de packs, però **no demostra que el flux E2E funcioni**: cal validar
+el JOIN contra `curs`, `informacio`, `amigable` i els registres
+reals de `intra_dev`/`web` de cada entorn, els formats d'URL
+i els imports amb `PackPaymentGate` i Redsys. L'escàner resol ara
+també `require __DIR__ . '/fitxer.php'` i
+`require dirname(__DIR__) . '/fitxer.php'`, sempre dins el root
+privat. Qualsevol import calculat no resolt manté el preflight en
+**NO-GO**, fins revisió.
 
 A Windows (PHP CLI natiu), l'argument `--output` accepta una ruta
 absoluta de disc, per exemple:
