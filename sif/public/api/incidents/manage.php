@@ -69,7 +69,9 @@ try {
         if ($cursor === false || $limit === false) {
             throw SifException::validation('Invalid notification sync paging parameters');
         }
-        JsonResponse::send($service->syncPage($actor, (int) $cursor, (int) $limit));
+        $page = $service->syncPage($actor, (int) $cursor, (int) $limit);
+        $page['source_environment'] = strtolower(trim((string) ($config['env'] ?? '')));
+        JsonResponse::send($page);
         return;
     }
 
