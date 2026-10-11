@@ -119,8 +119,26 @@ final class RectificationCommandService
                     $prepared,
                     $audit,
                     $resolved,
+                    $context,
                     &$terminal
                 ): void {
+                    // USOC two-payer cancellation is a single economic/fiscal
+                    // lifecycle. Do not create another R if some other process
+                    // has already rectified this original between the two
+                    // early previews and this locked fiscal commit. General
+                    // UC-005 flows may legitimately permit further R records.
+                    if (($context['reject_previously_rectified_original'] ?? false) === true
+                        && in_array(
+                            strtoupper(trim((string) ($lockedOriginal['ESTAT_FACTURA'] ?? ''))),
+                            ['RECTIFIED', 'CANCELLED'],
+                            true
+                        )
+                    ) {
+                        throw SifException::conflict(
+                            'USOC original invoice was rectified or cancelled by another operation before fiscal confirmation'
+                        );
+                    }
+
                     $lockedInput = $normalizedInput;
                     $lockedInput['type'] = $prepared['classification']['invoice_type'];
                     $lockedOriginalAeat = $this->originalAeatSnapshot(
