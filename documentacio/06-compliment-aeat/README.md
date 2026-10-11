@@ -31,3 +31,14 @@
 ## Contracte tècnic de rectificatives
 
 - [Decisió de negoci → snapshot immutable → AEAT](contracte-rectificatives-negoci-mapper-2026-10-10.md): distingeix R, subsanació, anul·lació, imports finals S i diferències I, i les mancances de packs/grups/USOC. **Proposta documentada, sense tests AEAT/MySQL acreditats.** La implementació candidata continua a [PR #526](https://github.com/orgmeriemprismacat-del/verifactu/pull/526).
+
+### Annexos històrics portats selectivament de #496
+
+- [Auditoria de rectificatives I/S (tall 10/10/2026)](auditoria-rectificatives-substitucio-diferencies-2026-10-10.md)
+- [Matriu de devolucions davant rectificatives I/S](matriu-devolucions-vs-rectificatives-S-I-2026-10-10.md)
+- [Impacte fiscal transversal sobre 142 UC](matriu-transversal-142-uc-impacte-fiscal-2026-10-10.md)
+
+Proves incorporades: `sif/tests/Unit/AeatRectificationExamplesTest.php` i
+`sif/tests/run-aeat-invoice-types-pure.php`. **No consta execució PASS sobre
+l'actual HEAD**. Els annexos són evidència històrica, no substitueixen les
+decisions ni els gates legals/fiscals vigents.
