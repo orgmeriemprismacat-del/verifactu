@@ -29,7 +29,7 @@ final class GroupConfirmedReceiptFundAttributionService
             throw new \RuntimeException('Group attribution must be atomic with the confirmed receipt');
         }
         if ($uuidFactura === '' || $uuidPayment === '' || $correlationId === '') {
-            throw SifException::validation('Group attribution requires invoice, payment and DS_ORDER');
+            throw SifException::validation('Group attribution requires invoice, payment and correlation ID');
         }
 
         $invoice = $db->prepare('SELECT TOTAL FROM factura WHERE UUID_FACTURA = ? FOR UPDATE');
