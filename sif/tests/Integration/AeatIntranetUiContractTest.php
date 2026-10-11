@@ -80,7 +80,7 @@ final class AeatIntranetUiContractTest
         Assert::stringContainsString('$hasReadRole', $api);
         Assert::stringContainsString('$hasReconcileRole', $api);
         Assert::stringContainsString('$canReconcile = $hasReadRole && $hasReconcileRole;', $api);
-        Assert::stringContainsString("'reconcile' => $canReconcile", $api);
+        Assert::stringContainsString("'reconcile' => \$canReconcile", $api);
         Assert::stringContainsString('AeatPreflight', $api);
         Assert::stringContainsString("'evidence_directory' => getenv('SIF_AEAT_EVIDENCE_DIR')", $config);
 
