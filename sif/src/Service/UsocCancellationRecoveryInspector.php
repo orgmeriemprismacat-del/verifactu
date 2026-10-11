@@ -66,12 +66,35 @@ final class UsocCancellationRecoveryInspector
             );
             $recordedRefund = $this->byKey(
                 $db,
-                'SELECT UUID_PAYMENT AS UUID, ESTAT AS PAYMENT_STATUS
+                'SELECT UUID_PAYMENT AS UUID, ESTAT AS PAYMENT_STATUS, IMPORT AS PAYMENT_AMOUNT
                  FROM payment_transaction WHERE IDEMPOTENCY_KEY = ?',
                 $refundKey
             );
 
             $uuidRefund = trim((string) ($recordedRefund['UUID'] ?? ''));
+            $refundAllocation = null;
+            $refundExitSummary = null;
+            if ($uuidRefund !== '') {
+                $allocationStmt = $db->prepare(
+                    "SELECT COUNT(*) AS ALLOCATION_COUNT,
+                            COALESCE(SUM(IMPORT_ASSIGNAT),0) AS ALLOCATION_TOTAL,
+                            COALESCE(SUM(
+                                CASE WHEN UUID_FACTURA = ? THEN IMPORT_ASSIGNAT ELSE 0 END
+                            ),0) AS SOURCE_INVOICE_ALLOCATION
+                     FROM payment_allocation WHERE UUID_PAYMENT = ?"
+                );
+                $allocationStmt->execute([$invoice, $uuidRefund]);
+                $refundAllocation = $allocationStmt->fetch(\PDO::FETCH_ASSOC) ?: null;
+
+                $exitStmt = $db->prepare(
+                    "SELECT COUNT(*) AS EXIT_COUNT,
+                            COALESCE(SUM(IMPORT),0) AS EXIT_TOTAL
+                     FROM enrollment_fund_movement
+                     WHERE UUID_PAYMENT = ? AND MOVEMENT_TYPE = 'REFUND_EXIT'"
+                );
+                $exitStmt->execute([$uuidRefund]);
+                $refundExitSummary = $exitStmt->fetch(\PDO::FETCH_ASSOC) ?: null;
+            }
             $ledgerExit = $uuidRefund === '' ? null : $this->byKey(
                 $db,
                 "SELECT m.UUID_MOVEMENT AS UUID, m.UUID_FACTURA, m.ID_INSC_ORIGEN,
@@ -172,6 +195,25 @@ final class UsocCancellationRecoveryInspector
             if ($uuidRefund !== '' && $ledgerExit === null) {
                 $warnings[] = $role . ':REFUND_EXIT_MISSING';
             }
+
+            // A posted REFUND is only internally coherent if the complete
+            // payment amount is assigned to this exact original invoice,
+            // and there is exactly one matching fund exit for that payment.
+            $paymentCents = $uuidRefund !== ''
+                ? $this->moneyCents((string) ($recordedRefund['PAYMENT_AMOUNT'] ?? '0.00'))
+                : 0;
+            $allocationVerified = $uuidRefund !== ''
+                && $refundAllocation !== null
+                && (int) $refundAllocation['ALLOCATION_COUNT'] >= 1
+                && $this->moneyCents((string) $refundAllocation['ALLOCATION_TOTAL']) === $paymentCents
+                && $this->moneyCents((string) $refundAllocation['SOURCE_INVOICE_ALLOCATION']) === $paymentCents
+                && $ledgerExit !== null
+                && $refundExitSummary !== null
+                && (int) $refundExitSummary['EXIT_COUNT'] === 1
+                && $this->moneyCents((string) $refundExitSummary['EXIT_TOTAL']) === $paymentCents;
+            if ($uuidRefund !== '' && !$allocationVerified) {
+                $warnings[] = $role . ':REFUND_ALLOCATION_OR_EXIT_TOTAL_MISMATCH';
+            }
             if ($uuidRefund !== '' && strtoupper((string) ($recordedRefund['PAYMENT_STATUS'] ?? '')) !== 'CONFIRMED') {
                 $warnings[] = $role . ':INTERNAL_REFUND_NOT_CONFIRMED';
             }
@@ -206,6 +248,10 @@ final class UsocCancellationRecoveryInspector
                 'refund_payment_uuid' => $uuidRefund !== '' ? $uuidRefund : null,
                 'refund_payment_internal_state' => $recordedRefund['PAYMENT_STATUS'] ?? null,
                 'refund_exit_uuid' => $ledgerExit['UUID'] ?? null,
+                'refund_allocation_and_exit_verified' =>
+                    $requiresRefund ? $allocationVerified : null,
+                'refund_exit_count' =>
+                    $refundExitSummary !== null ? (int) $refundExitSummary['EXIT_COUNT'] : null,
                 'refund_exit_reversed' =>
                     $ledgerExit !== null && (int) ($ledgerExit['IS_REVERSED'] ?? 0) !== 0,
                 'fund_origin_provenance_verified' =>
