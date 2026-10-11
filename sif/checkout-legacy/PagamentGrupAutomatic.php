@@ -62,11 +62,12 @@ class PagamentGrupAutomatic {
       $cnsInfoPack = "SELECT TITOL FROM info_pack WHERE ID_PACK = ?";
 
       $cnsInfoCurs = "SELECT c.DATAI, c.DATAF, c.CURS_ESCOLAR, c.FISS, c.GTAF,
-      c.DATA_RESOL, c.HORES, i.ID, i.ID_AMIGABLE, c.ESTAT
-   		FROM curs AS c INNER JOIN informacio AS i ON c.CURS = i.CODI_CURS
-   		WHERE ANY = ? AND MES = ? AND CURS = ? AND c.PUBLIC=1 AND c.CURS!='PROVA'
-   		AND c.CURS NOT LIKE '%0%' AND c.ESTAT!='0' AND i.ESTAT = 1
-   		AND c.CURS NOT LIKE '%JOR%' ORDER BY c.DATAI";
+      c.DATA_RESOL, c.HORES, c.NOM_CURS, a.URL, c.ESTAT
+      FROM curs AS c INNER JOIN informacio AS i ON c.CURS = i.CODI_CURS
+      INNER JOIN amigable AS a ON a.ID = i.ID_AMIGABLE
+      WHERE c.ANY = ? AND c.MES = ? AND c.CURS = ? AND c.PUBLIC=1 AND c.CURS!='PROVA'
+      AND c.CURS NOT LIKE '%0%' AND c.ESTAT!='0' AND i.ESTAT = 1
+      AND c.CURS NOT LIKE '%JOR%' ORDER BY c.DATAI";
 
       require_once 'Text.php';
       require_once 'Numero.php';
@@ -230,7 +231,7 @@ class PagamentGrupAutomatic {
 
           $cnt = 0;
 
-          require_once 'EdicioPack.php';
+          require_once 'PayPackEditionSummary.php';
           $stmtInscAlumne->execute();
           $stmtInscAlumne->bind_result($anyEd, $mesEd, $cursEd);
           while ( $stmtInscAlumne->fetch() ) {
@@ -240,15 +241,20 @@ class PagamentGrupAutomatic {
 
             $stmtInfoCurs->execute();
             $stmtInfoCurs->bind_result($dataiEd, $datafEd, $cursEscEd, $fissEd, $gtafEd,
-            $dataResEd, $horesEd, $idInfoEd, $idUrl, $estatEd);
-            $stmtInfoCurs->fetch();
+             $dataResEd, $horesEd, $nomCursEd, $urlCursEd, $estatEd);
+             if (!$stmtInfoCurs->fetch()) {
+                throw new RuntimeException('PACK_COURSE_NOT_FOUND');
+             }
 
-            $this->edicions[$cnt] = new EdicioPack($cursEd, $idUrl, $dispositiu,
-            $anyEd, $mesEd, $horesEd, $dataiEd, $datafEd, $cursEscEd, $gtafEd,
-            $dataResEd, $fissEd, $estatEd);
-
-            $this->edicions[$cnt]->setInfo();
-            $cnt++;
+             // Validations of monetary amounts remain independent in PackPaymentGate.
+             $this->edicions[$cnt] = new PayPackEditionSummary(
+                (string) $nomCursEd,
+                (string) $urlCursEd,
+                (int) $horesEd,
+                (string) $dataiEd,
+                (string) $datafEd
+             );
+             $cnt++;
           }
 
         }
