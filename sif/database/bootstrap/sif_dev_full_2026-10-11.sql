@@ -2586,3 +2586,276 @@ ALTER TABLE novice_promotion_derived_application
     );
 INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_29_000028_close_derived_application_into_child_balance.sql', 'e567acd443137ce1b5a189d9133e79e0c35558b13e3c71b43f00e0353fe7a767');
 -- END 2026_09_29_000028_close_derived_application_into_child_balance.sql
+
+-- BEGIN 2026_09_30_000029_add_usoc_financing_case.sql SHA256=c9fad266444edcfca5b7dd9e436e76bb38593a262b97263ed56e59268892c3e9
+CREATE TABLE IF NOT EXISTS usoc_financing_case (
+    ID BIGINT AUTO_INCREMENT PRIMARY KEY,
+    UUID_CASE CHAR(36) NOT NULL UNIQUE,
+    ID_INSC BIGINT NOT NULL,
+    IDPAG BIGINT NOT NULL,
+    UUID_STUDENT_INVOICE CHAR(36) NOT NULL,
+    UUID_ENTITY_INVOICE CHAR(36) NULL,
+    STUDENT_AMOUNT DECIMAL(12,2) NOT NULL,
+    ENTITY_AMOUNT DECIMAL(12,2) NOT NULL,
+    STUDENT_PAYMENT_STATUS VARCHAR(30) NOT NULL DEFAULT 'PAID',
+    ENTITY_PAYMENT_STATUS VARCHAR(30) NOT NULL DEFAULT 'PENDING',
+    STATUS VARCHAR(40) NOT NULL DEFAULT 'PENDING_ENTITY_INVOICE',
+    CORRELATION_ID VARCHAR(120) NOT NULL,
+    CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    UPDATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    UNIQUE KEY uq_usoc_case_inscription_payment (ID_INSC, IDPAG),
+    UNIQUE KEY uq_usoc_case_student_invoice (UUID_STUDENT_INVOICE),
+    UNIQUE KEY uq_usoc_case_entity_invoice (UUID_ENTITY_INVOICE),
+    KEY idx_usoc_case_status (STATUS, UPDATED_AT),
+    CONSTRAINT fk_usoc_case_student_invoice
+        FOREIGN KEY (UUID_STUDENT_INVOICE) REFERENCES factura(UUID_FACTURA),
+    CONSTRAINT fk_usoc_case_entity_invoice
+        FOREIGN KEY (UUID_ENTITY_INVOICE) REFERENCES factura(UUID_FACTURA)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_30_000029_add_usoc_financing_case.sql', 'c9fad266444edcfca5b7dd9e436e76bb38593a262b97263ed56e59268892c3e9');
+-- END 2026_09_30_000029_add_usoc_financing_case.sql
+
+
+-- BEGIN 2026_09_30_000030_add_enrollment_fund_movement.sql SHA256=6c3aaa1231904e00d603650d3b1fcc69a7b2fe96079e53219891d2bab1b375b6
+-- RM-011 / UC-015. Quantitative money attribution per enrollment.
+-- One external bank movement remains one payment_transaction. This ledger
+-- attributes that immutable payment to one or more ID_INSC without creating
+-- additional CHARGE rows.
+
+CREATE TABLE IF NOT EXISTS enrollment_fund_movement (
+    ID BIGINT AUTO_INCREMENT PRIMARY KEY,
+    UUID_MOVEMENT CHAR(36) NOT NULL UNIQUE,
+    IDEMPOTENCY_KEY VARCHAR(160) NOT NULL UNIQUE,
+    MOVEMENT_TYPE VARCHAR(40) NOT NULL,
+    ORDRE INT NOT NULL,
+    UUID_PAYMENT CHAR(36) NULL,
+    UUID_FACTURA CHAR(36) NULL,
+    ID_FACTURA_LINIA BIGINT NULL,
+    ID_INSC_ORIGEN BIGINT NULL,
+    ID_INSC_DESTI BIGINT NULL,
+    IMPORT DECIMAL(12,2) NOT NULL,
+    CURRENCY CHAR(3) NOT NULL DEFAULT 'EUR',
+    UUID_OPERATION CHAR(36) NULL,
+    CORRELATION_ID VARCHAR(120) NOT NULL,
+    REVERSES_UUID_MOVEMENT CHAR(36) NULL,
+    NOTES VARCHAR(255) NULL,
+    CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+
+    KEY idx_enrollment_fund_payment (UUID_PAYMENT, ORDRE),
+    KEY idx_enrollment_fund_invoice (UUID_FACTURA, ORDRE),
+    KEY idx_enrollment_fund_line (ID_FACTURA_LINIA),
+    KEY idx_enrollment_fund_origin (ID_INSC_ORIGEN, CREATED_AT),
+    KEY idx_enrollment_fund_destination (ID_INSC_DESTI, CREATED_AT),
+    KEY idx_enrollment_fund_operation (UUID_OPERATION, CREATED_AT),
+    KEY idx_enrollment_fund_reversal (REVERSES_UUID_MOVEMENT),
+
+    CONSTRAINT fk_enrollment_fund_payment
+        FOREIGN KEY (UUID_PAYMENT) REFERENCES payment_transaction(UUID_PAYMENT),
+    CONSTRAINT fk_enrollment_fund_invoice
+        FOREIGN KEY (UUID_FACTURA) REFERENCES factura(UUID_FACTURA),
+    CONSTRAINT fk_enrollment_fund_line
+        FOREIGN KEY (ID_FACTURA_LINIA) REFERENCES factura_linia(ID),
+    CONSTRAINT fk_enrollment_fund_operation
+        FOREIGN KEY (UUID_OPERATION) REFERENCES commercial_operation(UUID_OPERATION),
+    CONSTRAINT fk_enrollment_fund_reversal
+        FOREIGN KEY (REVERSES_UUID_MOVEMENT) REFERENCES enrollment_fund_movement(UUID_MOVEMENT),
+
+    CONSTRAINT chk_enrollment_fund_amount CHECK (IMPORT > 0),
+    CONSTRAINT chk_enrollment_fund_order CHECK (ORDRE > 0),
+    CONSTRAINT chk_enrollment_fund_type CHECK (
+        MOVEMENT_TYPE IN (
+            'EXTERNAL_ALLOCATION',
+            'INTERNAL_TRANSFER',
+            'REVERSAL',
+            'COMPENSATION_ALLOCATION'
+        )
+    ),
+    CONSTRAINT chk_enrollment_fund_parties CHECK (
+        (MOVEMENT_TYPE IN ('EXTERNAL_ALLOCATION', 'COMPENSATION_ALLOCATION')
+            AND ID_INSC_ORIGEN IS NULL AND ID_INSC_DESTI IS NOT NULL
+            AND UUID_PAYMENT IS NOT NULL)
+        OR
+        (MOVEMENT_TYPE = 'INTERNAL_TRANSFER'
+            AND ID_INSC_ORIGEN IS NOT NULL AND ID_INSC_DESTI IS NOT NULL
+            AND ID_INSC_ORIGEN <> ID_INSC_DESTI)
+        OR
+        (MOVEMENT_TYPE = 'REVERSAL'
+            AND REVERSES_UUID_MOVEMENT IS NOT NULL)
+    )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_30_000030_add_enrollment_fund_movement.sql', '6c3aaa1231904e00d603650d3b1fcc69a7b2fe96079e53219891d2bab1b375b6');
+-- END 2026_09_30_000030_add_enrollment_fund_movement.sql
+
+
+-- BEGIN 2026_09_30_000031_add_usoc_validation_decision.sql SHA256=7831d2da4ad3c411f3287c6a8159dd99c7e56da3eb4b2e8b5ec7608285a19e07
+CREATE TABLE IF NOT EXISTS usoc_validation_decision (
+    ID BIGINT AUTO_INCREMENT PRIMARY KEY,
+    UUID_DECISION CHAR(36) NOT NULL UNIQUE,
+    REQUEST_ID VARCHAR(120) NOT NULL UNIQUE,
+    CORRELATION_ID VARCHAR(120) NOT NULL,
+    ID_INSC BIGINT NOT NULL,
+    DESIRED_VALID_DESC TINYINT NOT NULL,
+    STATE VARCHAR(30) NOT NULL,
+    ACTOR_ID VARCHAR(120) NOT NULL,
+    ACTOR_ROLES VARCHAR(255) NULL,
+    LEGACY_BEFORE_VALID_DESC TINYINT NOT NULL,
+    LEGACY_AFTER_VALID_DESC TINYINT NULL,
+    LEGACY_STATE_HASH CHAR(64) NULL,
+    REQUESTED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    COMMITTED_AT DATETIME(6) NULL,
+    LAST_RECONCILED_AT DATETIME(6) NULL,
+    REVIEW_REASON VARCHAR(255) NULL,
+    KEY idx_usoc_validation_inscription (ID_INSC, REQUESTED_AT),
+    KEY idx_usoc_validation_state (STATE, REQUESTED_AT),
+    CONSTRAINT chk_usoc_validation_desired CHECK (DESIRED_VALID_DESC IN (1, 2)),
+    CONSTRAINT chk_usoc_validation_state CHECK (STATE IN ('REQUESTED', 'COMMITTED', 'REVIEW_REQUIRED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_30_000031_add_usoc_validation_decision.sql', '7831d2da4ad3c411f3287c6a8159dd99c7e56da3eb4b2e8b5ec7608285a19e07');
+-- END 2026_09_30_000031_add_usoc_validation_decision.sql
+
+
+-- BEGIN 2026_09_30_000031_harden_novice_evidence_storage.sql SHA256=2aa2dd9a748f1cc0caba1fb1d1d47d4144f3a7a236670a6305a9ef127f1dff34
+-- UC-111 / A111-02: auditable private storage lifecycle for documentary
+-- evidence. Existing evidence rows, if any, are deliberately classified as
+-- LEGACY_UNVERIFIED until an explicit reconciliation proves the referenced
+-- object exists in approved private storage.
+--
+-- Renumbered from the stale PR #32 migration 000029 because current main
+-- already contains 000029 (USOC) and 000030 (enrollment fund movement).
+-- No public URL or original filename is persisted by this migration.
+ALTER TABLE discount_evidence
+    ADD COLUMN STORAGE_STATUS VARCHAR(30) NOT NULL DEFAULT 'LEGACY_UNVERIFIED',
+    ADD COLUMN UPLOAD_IDEMPOTENCY_KEY VARCHAR(140) NULL,
+    ADD COLUMN ORIGINAL_NAME_HASH CHAR(64) NULL,
+    ADD COLUMN STORED_AT DATETIME NULL,
+    ADD COLUMN STORAGE_FAILED_AT DATETIME NULL,
+    ADD COLUMN LAST_STORAGE_ERROR_CODE VARCHAR(80) NULL,
+    ADD UNIQUE KEY uq_discount_evidence_upload_idempotency (UPLOAD_IDEMPOTENCY_KEY),
+    ADD KEY idx_discount_evidence_storage_status
+        (UUID_VALIDATION, STORAGE_STATUS, CREATED_AT),
+    ADD CONSTRAINT chk_discount_evidence_storage_status CHECK (
+        STORAGE_STATUS IN (
+            'LEGACY_UNVERIFIED',
+            'PREPARED',
+            'READY',
+            'FAILED',
+            'DELETED'
+        )
+    ),
+    ADD CONSTRAINT chk_discount_evidence_storage_dates CHECK (
+        (STORAGE_STATUS = 'PREPARED'
+            AND STORED_AT IS NULL AND DELETED_AT IS NULL)
+        OR (STORAGE_STATUS = 'READY'
+            AND STORED_AT IS NOT NULL AND DELETED_AT IS NULL)
+        OR (STORAGE_STATUS = 'FAILED'
+            AND STORED_AT IS NULL
+            AND STORAGE_FAILED_AT IS NOT NULL
+            AND LAST_STORAGE_ERROR_CODE IS NOT NULL)
+        OR (STORAGE_STATUS = 'DELETED'
+            AND DELETED_AT IS NOT NULL
+            AND DELETION_PROOF_HASH IS NOT NULL)
+        OR STORAGE_STATUS = 'LEGACY_UNVERIFIED'
+    );
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_30_000031_harden_novice_evidence_storage.sql', '2aa2dd9a748f1cc0caba1fb1d1d47d4144f3a7a236670a6305a9ef127f1dff34');
+-- END 2026_09_30_000031_harden_novice_evidence_storage.sql
+
+
+-- BEGIN 2026_10_02_000032_add_usoc_lifecycle_execution.sql SHA256=62298b45666ed9057b05dfcaa6572c6d5f25dad0fa469845b44679617cb0242c
+CREATE TABLE IF NOT EXISTS usoc_lifecycle_execution (
+    ID BIGINT AUTO_INCREMENT PRIMARY KEY,
+    UUID_EXECUTION CHAR(36) NOT NULL UNIQUE,
+    REQUEST_ID VARCHAR(120) NOT NULL UNIQUE,
+    CORRELATION_ID VARCHAR(120) NOT NULL,
+    ID_INSC BIGINT NOT NULL,
+    IDPAG BIGINT NOT NULL,
+    OPERATION VARCHAR(30) NOT NULL,
+    STATE VARCHAR(30) NOT NULL,
+    ACTOR_ID VARCHAR(120) NOT NULL,
+    ACTOR_ROLES VARCHAR(255) NULL,
+    REQUEST_HASH CHAR(64) NOT NULL,
+    REQUEST_JSON JSON NOT NULL,
+    PLAN_HASH CHAR(64) NOT NULL,
+    PLAN_JSON JSON NOT NULL,
+    RESULT_JSON JSON NULL,
+    REVIEW_REASON VARCHAR(255) NULL,
+    CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    UPDATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+        ON UPDATE CURRENT_TIMESTAMP(6),
+    COMPLETED_AT DATETIME(6) NULL,
+    KEY idx_usoc_lifecycle_case (ID_INSC, IDPAG, CREATED_AT),
+    KEY idx_usoc_lifecycle_state (STATE, CREATED_AT),
+    CONSTRAINT chk_usoc_lifecycle_operation
+        CHECK (OPERATION IN ('CANCELLATION')),
+    CONSTRAINT chk_usoc_lifecycle_state
+        CHECK (STATE IN ('REQUESTED', 'COMPLETED', 'REVIEW_REQUIRED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_02_000032_add_usoc_lifecycle_execution.sql', '62298b45666ed9057b05dfcaa6572c6d5f25dad0fa469845b44679617cb0242c');
+-- END 2026_10_02_000032_add_usoc_lifecycle_execution.sql
+
+
+-- BEGIN 2026_10_03_000001_add_uc010_version_governance.sql SHA256=0abb9ed5a09da3e989d015fa010b5ba17a80f96df0c3a572356189bd94be4cec
+-- UC-010 · Governança de configuració i versió.
+-- Migració additiva: no modifica cap migració ja aplicada.
+--
+-- Objectius:
+--  * idempotència de l'alta de candidata i declaració;
+--  * una única referència serialitzable a la versió activa;
+--  * journal immutable d'activacions amb evidència del runtime observat.
+
+ALTER TABLE sif_version
+    ADD COLUMN IDEMPOTENCY_KEY VARCHAR(140) NULL,
+    ADD COLUMN IDEMPOTENCY_PAYLOAD_HASH CHAR(64) NULL,
+    ADD UNIQUE KEY uq_sif_version_idempotency (IDEMPOTENCY_KEY);
+
+ALTER TABLE sif_declaration
+    ADD COLUMN IDEMPOTENCY_KEY VARCHAR(140) NULL,
+    ADD COLUMN IDEMPOTENCY_PAYLOAD_HASH CHAR(64) NULL,
+    ADD UNIQUE KEY uq_sif_declaration_idempotency (IDEMPOTENCY_KEY);
+
+CREATE TABLE IF NOT EXISTS sif_version_state (
+    ID TINYINT NOT NULL PRIMARY KEY,
+    ACTIVE_UUID_VERSION CHAR(36) NULL,
+    LOCK_VERSION BIGINT NOT NULL DEFAULT 0,
+    UPDATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+        ON UPDATE CURRENT_TIMESTAMP(6),
+    CONSTRAINT fk_sif_version_state_active
+        FOREIGN KEY (ACTIVE_UUID_VERSION) REFERENCES sif_version(UUID_VERSION)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO sif_version_state (ID, ACTIVE_UUID_VERSION, LOCK_VERSION)
+VALUES (1, NULL, 0);
+
+CREATE TABLE IF NOT EXISTS sif_version_activation (
+    ID BIGINT AUTO_INCREMENT PRIMARY KEY,
+    UUID_ACTIVATION CHAR(36) NOT NULL UNIQUE,
+    IDEMPOTENCY_KEY VARCHAR(140) NOT NULL UNIQUE,
+    IDEMPOTENCY_PAYLOAD_HASH CHAR(64) NOT NULL,
+    UUID_VERSION CHAR(36) NOT NULL,
+    PREVIOUS_UUID_VERSION CHAR(36) NULL,
+    UUID_DECLARATION CHAR(36) NOT NULL,
+    UUID_BACKUP_EVIDENCE CHAR(36) NULL,
+    ACTOR_ID VARCHAR(120) NOT NULL,
+    ACTOR_ROLE VARCHAR(80) NOT NULL,
+    REASON_CODE VARCHAR(80) NOT NULL,
+    CORRELATION_ID VARCHAR(120) NOT NULL,
+    ENVIRONMENT VARCHAR(30) NOT NULL,
+    RUNTIME_GIT_REVISION CHAR(40) NOT NULL,
+    RUNTIME_ARTIFACT_HASH CHAR(64) NOT NULL,
+    RUNTIME_CONFIG_HASH CHAR(64) NOT NULL,
+    RUNTIME_DATABASE_VERSION VARCHAR(80) NOT NULL,
+    RUNTIME_EVIDENCE_JSON JSON NOT NULL,
+    STATUS VARCHAR(30) NOT NULL DEFAULT 'ACTIVATED',
+    CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    KEY idx_sif_version_activation_version (UUID_VERSION, CREATED_AT),
+    KEY idx_sif_version_activation_correlation (CORRELATION_ID, CREATED_AT),
+    CONSTRAINT fk_sif_version_activation_version
+        FOREIGN KEY (UUID_VERSION) REFERENCES sif_version(UUID_VERSION),
+    CONSTRAINT fk_sif_version_activation_previous
+        FOREIGN KEY (PREVIOUS_UUID_VERSION) REFERENCES sif_version(UUID_VERSION),
+    CONSTRAINT fk_sif_version_activation_declaration
+        FOREIGN KEY (UUID_DECLARATION) REFERENCES sif_declaration(UUID_DECLARATION),
+    CONSTRAINT fk_sif_version_activation_backup
+        FOREIGN KEY (UUID_BACKUP_EVIDENCE) REFERENCES backup_restore_evidence(UUID_EVIDENCE)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_03_000001_add_uc010_version_governance.sql', '0abb9ed5a09da3e989d015fa010b5ba17a80f96df0c3a572356189bd94be4cec');
+-- END 2026_10_03_000001_add_uc010_version_governance.sql
