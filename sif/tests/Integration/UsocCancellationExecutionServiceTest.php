@@ -40,6 +40,34 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class UsocCancellationExecutionServiceTest
 {
+    public function testFiscalProposalReturnsExactCorrectionForEachPayerWithoutMutation(): void
+    {
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $proposal = $this->service($db)->fiscalProposal(
+            $db, 880, 980, 'uc013-proposal-880',
+            'secretaria-test', $this->executionInput()
+        );
+
+        Assert::same(true, $proposal['ok']);
+        Assert::same(true, $proposal['read_only']);
+        Assert::same($student['uuid_factura'], $proposal['payers']['student']['invoice_uuid']);
+        Assert::same($entity['uuid_factura'], $proposal['payers']['entity']['invoice_uuid']);
+        Assert::same('-75.00', $proposal['payers']['student']['correction']['amount']);
+        Assert::same('-25.00', $proposal['payers']['entity']['correction']['amount']);
+        Assert::same('DIFERENCIES', $proposal['payers']['entity']['correction']['mode']);
+        Assert::same(true, str_contains(
+            $proposal['payers']['student']['correction']['reference'], 'ROLE:STUDENT|RECT'
+        ));
+        Assert::same(true, $proposal['payers']['entity']['requires_uc74_approval']);
+
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM usoc_lifecycle_execution')->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'"
+        )->fetchColumn());
+    }
+
     public function testCancellationExecutesPerPayerAndRetryDoesNotDuplicateFiscalOrEconomicEffects(): void
     {
         [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
