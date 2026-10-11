@@ -83,3 +83,33 @@ Per als casos de fallada de transport SIF→intranet, la projecció ha de tenir 
 **NO ACTIVAT:** encara no hi ha worker ni ingesta externa automàtica d'incidències, ni assignació de destinataris per RBAC, ni integració del menú a la intranet real. El nou endpoint està apagat perquè només mostrarà elements quan un servei autoritzat cridi \`upsert\` i \`assignRecipient\`. El SIF es manté com a única font d'estat/accions. No activar el flag ni fer cutover sense proves MySQL/HTTP/session/rol/CSRF/col·lisions i una política de rols.
 
 **Requisits per a la integració FTP DEV:** conservar la capa de sessió existent (\`inc/comprovarSessio.php\`, \`ConnexioIntranet.php\`), assegurar que l'overlay \`intranet/\` apunta a \`intra_dev\`, no a \`intranet_prisma\`, i configurar \`INTRANET_ALLOWED_ORIGINS\` per l'host DEV real. No traspassar credencials al repositori.
+
+## Evolució posterior: taules importades per la responsable (11/10/2026)
+
+La responsable ha indicat que les taules de notificacions ja estan pujades a `intra_dev`. **No executar de nou el CREATE**, ni substituir el greenfield. No tenim accés MySQL a l'entorn ni captura del resultat de postflight: aquesta importació és **declarada, no verificada tècnicament**.
+
+Canvis addicionals al codi de la PR #594:
+- `NotificacionsService::upsert(..., $recipientIds)` desa les destinacions del mateix avís dins la mateixa transacció, amb deduplicació i verificació de valors `int` positius; no dona permisos automàticament a cap usuari.
+- `unreadCountForUser` consulta el nombre real de pendents del destinatari, independentment de la mida paginada de la pantalla.
+- `SifIncidentNotificationBridge` valida lots del SIF **abans** d'importar avisos, exigeix destinataris explícits i només copia dades administratives mínimes.
+- `intranet/tests/test-sif-incident-notification-bridge.php` comprova el contracte de validació de lots, duplicats i la no-còpia de dades fiscals sensibles.
+- La sincronització SIF continua **NO ACTIVADA**: no s'ha implementat un curs/worker de paginació completa ni s'ha establert la política RBAC de subscripció per tipus d'error, ni es pot acreditar l'estat de la BD remota.
+
+Comprovació operativa en `intra_dev`, només lectura:
+```sql
+SELECT TABLE_NAME, ENGINE
+FROM information_schema.TABLES
+WHERE TABLE_SCHEMA='intra_dev'
+  AND TABLE_NAME IN ('notificacions', 'notificacions_usuaris');
+SELECT COLUMN_NAME
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA='intra_dev'
+  AND TABLE_NAME='notificacions'
+  AND COLUMN_NAME='ORIGEN_UPDATED_AT';
+SELECT COUNT(*) AS avisos FROM intra_dev.notificacions;
+SELECT COUNT(*) AS destinataris FROM intra_dev.notificacions_usuaris;
+```
+
+Els camps fiscals `DETAILS`, `UUID_FACTURA`, registres AEAT, XML/QR, comptes i evidències no s'han de copiar a les notificacions administratives. El tancament/reobertura d'un incident s'ha d'efectuar únicament al SIF.
+
+Revisió estàtica local del codi GitHub: **PASS** (dues taules, sense DROP/ALTER legacy, 14 paràmetres a l'UPSERT i 7 a la projecció, ingesta amb audiència explícita, flag desactivat, CSRF i comptador complet). **No són proves PHP o MySQL executades**.
