@@ -34,7 +34,22 @@ final class PayCheckoutIncludeAuditTest
             Assert::same(true, $result['ok']);
             Assert::same(0, $result['missing_count']);
 
-            file_put_contents($root . '/ajax/handler.php', '<?php require __DIR__ . "/dynamic.php";');
+            file_put_contents($root . '/ajax/handler.php', '<?php require __DIR__ . "/../helper.php";');
+            $result = PayCheckoutIncludeAudit::inspect($root);
+            Assert::same(true, $result['ok']);
+            Assert::same(0, $result['dynamic_includes_pending']);
+
+            file_put_contents($root . '/ajax/handler.php', '<?php require dirname(__DIR__) . "/helper.php";');
+            $result = PayCheckoutIncludeAudit::inspect($root);
+            Assert::same(true, $result['ok']);
+            Assert::same(0, $result['missing_count']);
+
+            file_put_contents($root . '/ajax/handler.php', '<?php require __DIR__ . "/missing.php";');
+            $result = PayCheckoutIncludeAudit::inspect($root);
+            Assert::same(false, $result['ok']);
+            Assert::same(1, $result['missing_count']);
+
+            file_put_contents($root . '/ajax/handler.php', '<?php $path="missing.php"; require $path;');
             $result = PayCheckoutIncludeAudit::inspect($root);
             Assert::same(true, $result['ok']);
             Assert::same(1, $result['dynamic_includes_pending']);
