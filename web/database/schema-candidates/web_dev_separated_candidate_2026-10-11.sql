@@ -2441,6 +2441,15 @@ CREATE TABLE `web_sif_integration_outbox` (
     (`STATUS` IN ('PENDING','PROCESSING','ACKNOWLEDGED','FAILED','REVIEW_REQUIRED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- IMPORTANT: SOURCE_TYPE='INSCRIPCIO' + SOURCE_ID = exact web.inscripcions.ID.
+-- SOURCE_ID is NOT necessarily the source/original course-change enrollment.
+-- FACTURA_RELACIONADA = OPTIONAL legacy correlation/group number already present
+-- in inscripcions.FACTURA_RELACIONADA. It is NOT the fiscal invoice number.
+-- Multiple records with the same SOURCE_ID/group can point to different
+-- SIF_UUID_FACTURA values; one UUID may relate to multiple inscriptions.
+-- UC004 invoice-before-payment currently creates SIF origin relations from
+-- selected inscription IDs but does NOT allocate/populate this legacy group.
+-- A blank FACTURA_RELACIONADA does not mean the enrollment has no SIF invoice.
 -- Specialised WEB business-to-SIF invoice relationship projection (NOT the SIF fiscal ledger).
 -- The SIF owns canonical factura/fact_rels and fiscal audit. WEB proposes or mirrors
 -- business links and corrections only after authenticated SIF confirmation.
