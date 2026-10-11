@@ -74,7 +74,34 @@ final class LegacyCourseInvoicePayloadBuilder
             }
         }
 
-        return (new InvoiceDiscountLineSplitter())->split($payload);
+        // If a trusted commercial decision contains several cumulative
+        // discount components, preserve each as its own negative fiscal line.
+        // Never silently collapse independently approved reductions/codes.
+        $components = null;
+        $discount = $snapshot['discount'] ?? null;
+        if (is_array($discount) && isset($discount['components'])) {
+            if (!is_array($discount['components'])
+                || !is_array($snapshot['payment'] ?? null)
+            ) {
+                throw SifException::validation('Stacked discounts require a frozen trusted payment snapshot');
+            }
+            $payment = $snapshot['payment'];
+            $contractNet = $payment['contract_total'] ?? $amount;
+            $paidBefore = $payment['paid_before'] ?? '0.00';
+            if (!isset($payment['contract_total']) && (string) $paidBefore !== '0.00') {
+                throw SifException::conflict('Cannot allocate discount components without contract total');
+            }
+            $components = (new CourseInstallmentDiscountComponentsAllocator())->allocate(
+                $discount['components'],
+                (string) $contractNet,
+                (string) $paidBefore,
+                $amount,
+                (string) $amounts['discount_amount'],
+                (string) ($discount['amount'] ?? '')
+            );
+        }
+
+        return (new InvoiceDiscountLineSplitter())->split($payload, $components);
     }
 
     private function billing(array $inscription): array
