@@ -112,6 +112,34 @@ final class FiscalCorrectionApprovalServiceTest
         ), 409);
     }
 
+    public function testOneApprovalRequestCannotAuthorizeDifferentInvoices(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoices = IssueInvoiceTest::serviceFor($db);
+        $a = $invoices->issueInvoice(
+            Fixtures::invoicePayload(['idempotency_key' => 'UC074|SOURCE|A'])
+        );
+        $b = $invoices->issueInvoice(
+            Fixtures::invoicePayload(['idempotency_key' => 'UC074|SOURCE|B'])
+        );
+
+        $actor = $this->fiscalActor('uc074-same-business-key');
+        $this->service()->approve(
+            $db, $actor, $a['uuid_factura'],
+            $this->correction(), $this->classification(), $this->evidence()
+        );
+        Assert::throws(SifException::class, fn () =>
+            $this->service()->approve(
+                $db, $actor, $b['uuid_factura'],
+                $this->correction(), $this->classification(), $this->evidence()
+            ), 409);
+
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM sif_audit_event
+             WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'"
+        )->fetchColumn());
+    }
+
     public function testFiscalApprovalIsInvalidatedIfOriginalFiscalSourceChanges(): void
     {
         $db = TestDatabase::fresh();
