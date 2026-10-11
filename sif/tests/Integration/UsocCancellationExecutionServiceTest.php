@@ -348,6 +348,71 @@ final class UsocCancellationExecutionServiceTest
         Assert::same(true, $inspection['requires_manual_reconciliation']);
     }
 
+    public function testInspectorRejectsMultipleOriginalInvoiceLinksForOneUsocRectification(): void
+    {
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $requestId = 'uc013-inspect-ambiguous-rectification-source';
+        $result = $this->service($db)->execute(
+            $db, 880, 980, $requestId,
+            'secretaria-test', ['ADMIN'],
+            $this->approvedExecutionInput($db, $student, $entity, $requestId)
+        );
+
+        // The SQL schema enforces UNIQUE(rectification,original), NOT a
+        // unique rectification: an extra distinct original can be attached.
+        $stmt = $db->prepare(
+            'INSERT INTO factura_rectificacio
+             (UUID_FACTURA_RECTIFICATIVA, UUID_FACTURA_RECTIFICADA,
+              MOTIU, MODE_RECTIFICACIO, DETAILS)
+             VALUES (?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([
+            $result['payers']['student']['uuid_rectifying_invoice'],
+            $entity['uuid_factura'],
+            'TEST_SECOND_SOURCE',
+            'DIFERENCIES',
+            'Synthetic cross-invoice link must trigger review',
+        ]);
+
+        $inspection = (new UsocCancellationRecoveryInspector())->inspect($db, $requestId);
+        Assert::same(
+            false, $inspection['payer_evidence']['student']['rectification_source_and_amount_verified']
+        );
+        Assert::same(true, in_array(
+            'student:RECTIFICATION_SOURCE_OR_AMOUNT_MISMATCH',
+            $inspection['warnings'], true
+        ));
+    }
+
+    public function testInspectorRejectsWrongPaymentAllocationType(): void
+    {
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $requestId = 'uc013-inspect-refund-allocation-type';
+        $this->service($db)->execute(
+            $db, 880, 980, $requestId,
+            'secretaria-test', ['ADMIN'],
+            $this->approvedExecutionInput($db, $student, $entity, $requestId)
+        );
+
+        $stmt = $db->prepare(
+            "UPDATE payment_allocation pa
+             INNER JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
+             SET pa.TIPUS_ASSIGNACIO = 'INVOICE_PAYMENT'
+             WHERE pt.TIPUS_MOVIMENT = 'REFUND'
+               AND pa.UUID_FACTURA = ?"
+        );
+        $stmt->execute([$entity['uuid_factura']]);
+
+        $inspection = (new UsocCancellationRecoveryInspector())->inspect($db, $requestId);
+        Assert::same(
+            false, $inspection['payer_evidence']['entity']['refund_allocation_and_exit_verified']
+        );
+        Assert::same(true, in_array(
+            'entity:REFUND_ALLOCATION_OR_EXIT_TOTAL_MISMATCH',
+            $inspection['warnings'], true
+        ));
+    }
+
     public function testInspectorCatchesIncorrectRefundAllocationEvenWhenFundSourcesBalance(): void
     {
         [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
