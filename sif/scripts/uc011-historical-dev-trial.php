@@ -1,0 +1,239 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * UC-011 controlled migration trial, not fiscal cutover.
+ *
+ * php sif/scripts/uc011-historical-dev-trial.php --manifest=/private/uc011.json
+ * php sif/scripts/uc011-historical-dev-trial.php --manifest=/private/uc011.json \
+ *     --execute-dev --confirm=IMPORT_HISTORICAL_ONLY_TO_SIF_DEV
+ *
+ * Manifest: {"items":[{"legacy_id":123, "evidence":{...reviewed fields...}}]}
+ *
+ * Source: legacy gestio DB, SELECT-only account.
+ * Destination: sif_dev only. Max 10 invoices per invocation.
+ * Never updates web.fact_rels or generates any AEAT fiscal records.
+ */
+require dirname(__DIR__) . '/src/autoload.php';
+
+use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\HistoricalInvoiceMigrationRepository;
+use Prisma\Sif\Service\HistoricalInvoiceLegacyPayloadAdapter;
+use Prisma\Sif\Service\HistoricalInvoiceMigrationService;
+use Prisma\Sif\Service\HistoricalInvoicePayloadBuilder;
+
+const TRIAL_ACK = 'IMPORT_HISTORICAL_ONLY_TO_SIF_DEV';
+
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit(1);
+}
+
+try {
+    $arguments = array_slice($argv, 1);
+    $manifestPath = null;
+    $execute = false;
+    $ack = null;
+    foreach ($arguments as $argument) {
+        if (str_starts_with($argument, '--manifest=')) {
+            if ($manifestPath !== null) {
+                throw new RuntimeException('DUPLICATE_MANIFEST');
+            }
+            $manifestPath = substr($argument, 11);
+        } elseif ($argument === '--execute-dev') {
+            $execute = true;
+        } elseif (str_starts_with($argument, '--confirm=')) {
+            $ack = substr($argument, 10);
+        } else {
+            throw new RuntimeException('INVALID_ARGUMENTS');
+        }
+    }
+    if (!is_string($manifestPath) || $manifestPath === '' || !is_file($manifestPath)
+        || !is_readable($manifestPath) || is_link($manifestPath)) {
+        throw new RuntimeException('INVALID_PRIVATE_MANIFEST');
+    }
+    if ($execute && $ack !== TRIAL_ACK) {
+        throw new RuntimeException('EXPLICIT_DEV_CONFIRMATION_REQUIRED');
+    }
+    if (!$execute && $ack !== null) {
+        throw new RuntimeException('CONFIRMATION_ONLY_FOR_EXECUTION');
+    }
+
+    $config = require dirname(__DIR__) . '/config/sif.php';
+    if (!in_array(strtolower((string) ($config['env'] ?? '')), ['dev', 'development'], true)) {
+        throw new RuntimeException('SIF_ENV_MUST_BE_DEV');
+    }
+
+    // The selected DSN must explicitly point to sif_dev; do not rely on a
+    // default database or only on an environment variable name.
+    $targetDsn = (string) ($config['db']['dsn'] ?? '');
+    $legacyDsn = (string) ($config['legacy_db']['dsn'] ?? '');
+    if (preg_match('/(?:^|;)dbname=sif_dev(?:;|$)/i', $targetDsn) !== 1
+        || $legacyDsn === '' || $legacyDsn === $targetDsn) {
+        throw new RuntimeException('WRONG_OR_MISSING_DATABASE_DSN');
+    }
+
+    $manifest = json_decode((string) file_get_contents($manifestPath), true, 512, JSON_THROW_ON_ERROR);
+    $items = $manifest['items'] ?? null;
+    if (!is_array($items) || !array_is_list($items) || count($items) < 1 || count($items) > 10) {
+        throw new RuntimeException('MANIFEST_REQUIRES_1_TO_10_ITEMS');
+    }
+
+    $seen = [];
+    foreach ($items as $item) {
+        if (!is_array($item)
+            || !is_int($item['legacy_id'] ?? null)
+            || $item['legacy_id'] <= 0
+            || !is_array($item['evidence'] ?? null)) {
+            throw new RuntimeException('INVALID_MANIFEST_ITEM');
+        }
+        if (isset($seen[$item['legacy_id']])) {
+            throw new RuntimeException('DUPLICATE_LEGACY_ID');
+        }
+        $seen[$item['legacy_id']] = true;
+    }
+
+    $sif = ConnectionFactory::make($config);
+    $legacy = ConnectionFactory::makeLegacy($config);
+
+    if ((string) $sif->query('SELECT DATABASE()')->fetchColumn() !== 'sif_dev') {
+        throw new RuntimeException('DESTINATION_MUST_BE_SIF_DEV');
+    }
+    $legacySchema = strtolower((string) $legacy->query('SELECT DATABASE()')->fetchColumn());
+    if ($legacySchema === '' || in_array($legacySchema, ['sif_dev', 'sif_test', 'sif_pre', 'factures'], true)) {
+        throw new RuntimeException('LEGACY_SOURCE_MUST_BE_DIFFERENT_FROM_SIF');
+    }
+
+    // The entire source phase is non-mutating. Grant the legacy DB account
+    // only SELECT privilege to enforce this independently of the PHP code.
+    $sourceInvoice = $legacy->prepare('SELECT * FROM factures WHERE id = ?');
+    $sourceRelations = $legacy->prepare(
+        'SELECT * FROM facts_rels WHERE TIPUS = ? AND ANY = ? AND ORDRE = ? AND ENTITAT = ?'
+    );
+    $conflictingLegacy = $legacy->prepare(
+        'SELECT COUNT(*) FROM factures WHERE id <> ? AND '
+        . '(num = ? OR (tipus = ? AND any = ? AND ordre = ?))'
+    );
+
+    // Keep any write-capable service out of the preview branch.
+    $adapter = new HistoricalInvoiceLegacyPayloadAdapter();
+    $service = $execute
+        ? new HistoricalInvoiceMigrationService(
+            new TransactionRunner($sif),
+            new HistoricalInvoicePayloadBuilder(),
+            new HistoricalInvoiceMigrationRepository(new UuidGenerator())
+        )
+        : null;
+
+    $summary = [];
+    foreach ($items as $item) {
+        $id = $item['legacy_id'];
+        $sourceInvoice->execute([$id]);
+        $invoice = $sourceInvoice->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($invoice)) {
+            throw new RuntimeException('LEGACY_INVOICE_NOT_FOUND');
+        }
+
+        $sourceRelations->execute([
+            $invoice['tipus'], $invoice['any'],
+            $invoice['ordre'], $invoice['entitat'],
+        ]);
+        $links = $sourceRelations->fetchAll(PDO::FETCH_ASSOC);
+
+        // A copied invoice that shares a visible number or legacy series
+        // with another source record is not safe to import without review.
+        $conflictingLegacy->execute([
+            $id, $invoice['num'], $invoice['tipus'], $invoice['any'], $invoice['ordre'],
+        ]);
+        if ((int) $conflictingLegacy->fetchColumn() !== 0) {
+            throw new RuntimeException('AMBIGUOUS_LEGACY_NUMBER');
+        }
+
+        $prepared = $adapter->prepare($invoice, $links, $item['evidence']);
+        $payload = $prepared['payload'];
+        if (($payload['invoice_status'] ?? null) !== 'HISTORICAL'
+            || ($payload['aeat_status'] ?? null) !== 'NO_VERIFACTU'
+            || ($payload['source_channel'] ?? null) !== 'MIGRACIO') {
+            throw new RuntimeException('UNSAFE_HISTORICAL_CLASSIFICATION');
+        }
+
+        // A non-destructive presence check. A match is not proof the same
+        // origin is represented: a reused number with other payload must
+        // still be caught by the existing UC-011 idempotency/preflight.
+        $present = $sif->prepare(
+            'SELECT COUNT(*) FROM factura WHERE IDEMPOTENCY_KEY = ? '
+            . 'OR NUM_VISIBLE = ? OR (TIPUS_SERIE = ? AND ANY_FACT = ? AND NUM_SEQ = ?)'
+        );
+        $present->execute([
+            $payload['idempotency_key'], $payload['num_visible'],
+            $payload['series'], $payload['year'], $payload['num_seq'],
+        ]);
+        $alreadyPresent = (int) $present->fetchColumn() > 0;
+
+        $status = [
+            'legacy_invoice_id' => $id,
+            'legacy_relation_count' => count($links),
+            'explicit_inscription_count' => $prepared['source']['explicit_inscription_count'],
+            'classification' => 'HISTORICAL_NO_VERIFACTU',
+            'document_number' => $payload['num_visible'],
+            'requires_review' => !$execute,
+            'sif_existing_candidate' => $alreadyPresent,
+        ];
+
+        if ($execute) {
+            $result = $service->importHistoricalInvoice($payload);
+            $uuid = (string) ($result['uuid_factura'] ?? '');
+            $check = $sif->prepare(
+                'SELECT ESTAT_FACTURA, ESTAT_AEAT, SOURCE_CHANNEL '
+                . 'FROM factura WHERE UUID_FACTURA = ?'
+            );
+            $check->execute([$uuid]);
+            $stored = $check->fetch(PDO::FETCH_ASSOC);
+            if (!is_array($stored) || ($stored['ESTAT_FACTURA'] ?? null) !== 'HISTORICAL'
+                || ($stored['ESTAT_AEAT'] ?? null) !== 'NO_VERIFACTU'
+                || ($stored['SOURCE_CHANNEL'] ?? null) !== 'MIGRACIO') {
+                throw new RuntimeException('POSTFLIGHT_BAD_HISTORICAL_STATUS');
+            }
+
+            foreach (['factura_registres', 'fiscal_queue'] as $table) {
+                $q = $sif->prepare("SELECT COUNT(*) FROM {$table} WHERE UUID_FACTURA = ?");
+                $q->execute([$uuid]);
+                if ((int) $q->fetchColumn() !== 0) {
+                    throw new RuntimeException('POSTFLIGHT_UNEXPECTED_FISCAL_ACTIVITY');
+                }
+            }
+            $status['sif_uuid_factura'] = $uuid;
+            $status['idempotency_reused'] = (bool) ($result['idempotency_reused'] ?? false);
+            $status['requires_review'] = false;
+            $status['postflight'] = 'PASS_NO_AEAT_RECORDS';
+        }
+        $summary[] = $status;
+    }
+
+    echo json_encode([
+        'ok' => true,
+        'environment' => 'sif_dev',
+        'mode' => $execute ? 'EXECUTED_CONTROLLED_DEV_TRIAL' : 'DRY_RUN',
+        'source_reads_only' => true,
+        'production_cutover' => false,
+        'web_fact_rels_updated' => false,
+        'invoices' => $summary,
+    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), PHP_EOL;
+    exit(0);
+} catch (Throwable $error) {
+    // Never echo original invoice/billing data, file content, SQL or secrets.
+    $safe = $error instanceof RuntimeException ? $error->getMessage() : 'VALIDATION_OR_DATABASE_FAILURE';
+    if (!preg_match('/^[A-Z_]+$/D', $safe)) {
+        $safe = 'VALIDATION_OR_DATABASE_FAILURE';
+    }
+    echo json_encode([
+        'ok' => false,
+        'mode' => 'STOPPED',
+        'error_code' => $safe,
+        'note' => 'Review protected server logs; no automatic retries',
+    ], JSON_PRETTY_PRINT), PHP_EOL;
+    exit(1);
+}
