@@ -23,10 +23,10 @@ final class EconomicPaymentDistributionPlannerTest
         return ['type' => 'PERSON', 'ref' => 'payer-77'];
     }
 
-    private function coverage(int $line, ?int $inscription, string $total, string $paid = '0.00', string $invoice = self::INVOICE): array
+    private function coverage(int $line, ?int $inscription, string $total, string $paid = '0.00', string $invoice = self::INVOICE, ?string $lineTotal = null): array
     {
         return ['uuid_factura' => $invoice, 'invoice_line_id' => $line,
-            'id_insc' => $inscription, 'total' => $total, 'paid_before' => $paid];
+            'id_insc' => $inscription, 'total' => $total, 'line_total' => $lineTotal ?? $total, 'paid_before' => $paid];
     }
 
     private function portion(int $line, ?int $inscription, string $amount, string $invoice = self::INVOICE): array
@@ -147,6 +147,46 @@ final class EconomicPaymentDistributionPlannerTest
             [$this->coverage(1, 8, '100.00')],
             [$this->portion(1, 8, '5.00')], '5.00', ['type' => 'PERSON', 'ref' => '']
         ), 422);
+    }
+
+
+    public function testSharedFiscalLineAcrossTwoEnrollmentsMustBalance(): void
+    {
+        $coverage = [
+            $this->coverage(15, 1, '70.00', '10.00', self::INVOICE, '100.00'),
+            $this->coverage(15, 2, '30.00', '0.00', self::INVOICE, '100.00'),
+        ];
+        $plan = $this->planner()->plan(
+            $coverage,
+            [$this->portion(15, 1, '40.00'), $this->portion(15, 2, '10.00')],
+            '50.00',
+            $this->payer()
+        );
+        Assert::same('50.00', $plan['payment_amount']);
+        Assert::same(['20.00', '20.00'], array_column($plan['pending_after'], 'pending_after'));
+        Assert::same('50.00', $plan['invoice_allocations'][0]['amount']);
+    }
+
+    public function testRejectsTruncatedOrDuplicatedFiscalLineShares(): void
+    {
+        Assert::throws(SifException::class, fn () => $this->planner()->plan(
+            [$this->coverage(15, 1, '70.00', '0.00', self::INVOICE, '100.00')],
+            [$this->portion(15, 1, '20.00')], '20.00', $this->payer()
+        ), 409);
+        Assert::throws(SifException::class, fn () => $this->planner()->plan(
+            [
+                $this->coverage(15, 1, '70.00', '0.00', self::INVOICE, '100.00'),
+                $this->coverage(15, 2, '40.00', '0.00', self::INVOICE, '100.00'),
+            ],
+            [$this->portion(15, 1, '20.00')], '20.00', $this->payer()
+        ), 409);
+        Assert::throws(SifException::class, fn () => $this->planner()->plan(
+            [
+                $this->coverage(15, 1, '70.00', '0.00', self::INVOICE, '100.00'),
+                $this->coverage(15, 2, '30.00', '0.00', self::INVOICE, '99.00'),
+            ],
+            [$this->portion(15, 1, '20.00')], '20.00', $this->payer()
+        ), 409);
     }
 
     public function testReplayAndUnorderedInputGiveIdenticalPlan(): void
