@@ -74,7 +74,7 @@ final class InvoiceDiscountLineSplitter
             }
             $origin = trim((string) ($component['origin'] ?? 'DESCOMPTE'));
             $text = trim((string) ($component['text'] ?? 'Descompte aplicat'));
-            if ($origin === '' || strlen($origin) > 30 || $text === '' || mb_strlen($text) > 165) {
+            if ($origin === '' || strlen($origin) > 30 || $text === '' || strlen($text) > 165) {
                 throw SifException::validation('Invalid invoice discount component identity');
             }
             $minus = '-' . $this->money($amount);
