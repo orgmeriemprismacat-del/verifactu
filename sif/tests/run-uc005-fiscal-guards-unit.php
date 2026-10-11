@@ -14,6 +14,7 @@ require __DIR__ . '/bootstrap.php';
 
 $classes = [
     \Prisma\Sif\Tests\Unit\FiscalRectificationTypeCompatibilityTest::class,
+    \Prisma\Sif\Tests\Unit\RectificationFiscalEffectCalculatorTest::class,
     \Prisma\Sif\Tests\Unit\FiscalCorrectionSourceGuardTest::class,
     \Prisma\Sif\Tests\Unit\FiscalCorrectionSourceFingerprintTest::class,
 ];
