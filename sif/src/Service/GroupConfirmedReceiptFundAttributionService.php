@@ -23,12 +23,12 @@ final class GroupConfirmedReceiptFundAttributionService
         $this->integrity = new PaymentFundAttributionIntegrityGuard();
     }
 
-    public function allocate(\PDO $db, string $uuidFactura, string $uuidPayment, string $dsOrder): array
+    public function allocate(\PDO $db, string $uuidFactura, string $uuidPayment, string $correlationId): array
     {
         if (!$db->inTransaction()) {
             throw new \RuntimeException('Group attribution must be atomic with the confirmed receipt');
         }
-        if ($uuidFactura === '' || $uuidPayment === '' || $dsOrder === '') {
+        if ($uuidFactura === '' || $uuidPayment === '' || $correlationId === '') {
             throw SifException::validation('Group attribution requires invoice, payment and DS_ORDER');
         }
 
@@ -104,7 +104,7 @@ final class GroupConfirmedReceiptFundAttributionService
             $parts[$row['id_insc']] = $row['amount'];
         }
         $result = (new JointInvoiceEnrollmentFundAllocationService($this->movements))
-            ->allocate($db, $uuidPayment, $uuidFactura, $parts, 'REDSYS|' . $dsOrder);
+            ->allocate($db, $uuidPayment, $uuidFactura, $parts, $correlationId);
         $this->integrity->assertCompleteCharge($db, $uuidPayment);
         return $result;
     }
