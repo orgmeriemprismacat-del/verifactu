@@ -1,0 +1,52 @@
+{
+  "__example_only": true,
+  "notes": "All identity and tax details below are fictional. Do not execute against actual legacy records without replacing all evidence from verified documents.",
+  "items": [
+    {
+      "legacy_id": 9123,
+      "evidence": {
+        "original_invoice_verified": true,
+        "non_verifactu_verified": true,
+        "fiscal_details_verified": true,
+        "issuer_mapping_verified": true,
+        "issuer_legacy_entity": "Asso",
+        "emesa_abans_cobrament": 0,
+        "fiscal_type": "F1",
+        "issuer": {
+          "nif": "G12345678",
+          "name": "Emissor completament fictici"
+        },
+        "billing": {
+          "name": "Client fictici",
+          "nif": "12345678Z",
+          "country": "ES"
+        },
+        "totals": {
+          "import_base": "100.00",
+          "discount": "0.00",
+          "taxable_base": "100.00",
+          "iva_regim": "EXEMPT",
+          "iva_pct": "0.00",
+          "iva_import": "0.00",
+          "total": "100.00"
+        },
+        "lines": [
+          {
+            "concept": "Exemple completament fictici",
+            "quantity": "1.00",
+            "unit_price": "100.00",
+            "base": "100.00",
+            "import_base": "100.00",
+            "taxable_base": "100.00",
+            "iva_regim": "EXEMPT",
+            "iva_pct": "0.00",
+            "iva_import": "0.00",
+            "total": "100.00"
+          }
+        ],
+        "reviewer_id": "uc011-reviewer-synthetic",
+        "review_reference": "SYNTHETIC-UC011-2024-123"
+      }
+    }
+  ]
+}
