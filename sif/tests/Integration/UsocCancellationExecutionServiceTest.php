@@ -214,6 +214,8 @@ final class UsocCancellationExecutionServiceTest
         foreach (['student', 'entity'] as $payer) {
             Assert::same(true, $inspection['payer_evidence'][$payer]['fund_origin_provenance_verified']);
             Assert::same(true, $inspection['payer_evidence'][$payer]['refund_allocation_and_exit_verified']);
+            Assert::same(true, $inspection['payer_evidence'][$payer]['rectification_source_and_amount_verified']);
+            Assert::same(true, $inspection['payer_evidence'][$payer]['refund_matches_approved_amount']);
             Assert::same(1, $inspection['payer_evidence'][$payer]['refund_exit_count']);
             Assert::same(true, $inspection['payer_evidence'][$payer]['uc74_approval_source_verified']);
             Assert::same(
@@ -248,6 +250,101 @@ final class UsocCancellationExecutionServiceTest
                 $inspection['warnings'], true
             )
         );
+        Assert::same(true, $inspection['requires_manual_reconciliation']);
+    }
+
+    public function testInspectorDetectsRectifyingInvoiceWithWrongDeltaAmount(): void
+    {
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $requestId = 'uc013-inspect-fiscal-amount-mismatch';
+        $result = $this->service($db)->execute(
+            $db, 880, 980, $requestId,
+            'secretaria-test', ['ADMIN'],
+            $this->approvedExecutionInput($db, $student, $entity, $requestId)
+        );
+
+        $stmt = $db->prepare(
+            'UPDATE factura SET TOTAL = ? WHERE UUID_FACTURA = ?'
+        );
+        $stmt->execute(['-24.00', $result['payers']['entity']['uuid_rectifying_invoice']]);
+
+        $inspection = (new UsocCancellationRecoveryInspector())->inspect($db, $requestId);
+        Assert::same(
+            false, $inspection['payer_evidence']['entity']['rectification_source_and_amount_verified']
+        );
+        Assert::same(true, in_array(
+            'entity:RECTIFICATION_SOURCE_OR_AMOUNT_MISMATCH',
+            $inspection['warnings'], true
+        ));
+    }
+
+    public function testInspectorDetectsRefundDifferingFromRecordedDecision(): void
+    {
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $requestId = 'uc013-inspect-refund-authorized-amount';
+        $this->service($db)->execute(
+            $db, 880, 980, $requestId,
+            'secretaria-test', ['ADMIN'],
+            $this->approvedExecutionInput($db, $student, $entity, $requestId)
+        );
+
+        // Isolated test: corrupt the stored decision, leaving the financial
+        // ledger self-consistent. Inspector must check *both* authorizations.
+        $row = $db->query(
+            'SELECT REQUEST_JSON FROM usoc_lifecycle_execution'
+        )->fetchColumn();
+        $request = json_decode((string) $row, true, 512, JSON_THROW_ON_ERROR);
+        $request['entity']['refund_amount'] = '9.00';
+        $stmt = $db->prepare(
+            'UPDATE usoc_lifecycle_execution SET REQUEST_JSON = ? WHERE REQUEST_ID = ?'
+        );
+        $stmt->execute([
+            json_encode($request, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+            $requestId,
+        ]);
+
+        $inspection = (new UsocCancellationRecoveryInspector())->inspect($db, $requestId);
+        Assert::same(false, $inspection['payer_evidence']['entity']['refund_matches_approved_amount']);
+        Assert::same(false, $inspection['payer_evidence']['entity']['refund_allocation_and_exit_verified']);
+        Assert::same(true, in_array(
+            'entity:REFUND_AMOUNT_DIFFERS_FROM_APPROVED_DECISION',
+            $inspection['warnings'], true
+        ));
+    }
+
+    public function testInspectorFlagsUnexpectedMoneyAndFiscalSideEffects(): void
+    {
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $requestId = 'uc013-inspect-unexpected-effects';
+        $this->service($db)->execute(
+            $db, 880, 980, $requestId,
+            'secretaria-test', ['ADMIN'],
+            $this->approvedExecutionInput($db, $student, $entity, $requestId)
+        );
+
+        $row = $db->query(
+            'SELECT REQUEST_JSON FROM usoc_lifecycle_execution'
+        )->fetchColumn();
+        $request = json_decode((string) $row, true, 512, JSON_THROW_ON_ERROR);
+        $request['student']['fiscal_action'] = 'NO_FISCAL_EFFECT';
+        $request['student']['economic_action'] = 'NO_REFUND';
+        $stmt = $db->prepare(
+            'UPDATE usoc_lifecycle_execution SET REQUEST_JSON = ? WHERE REQUEST_ID = ?'
+        );
+        $stmt->execute([
+            json_encode($request, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+            $requestId,
+        ]);
+
+        $inspection = (new UsocCancellationRecoveryInspector())->inspect($db, $requestId);
+        Assert::same(true, in_array(
+            'student:UNEXPECTED_RECTIFICATION_FOR_DECISION',
+            $inspection['warnings'], true
+        ));
+        Assert::same(true, in_array(
+            'student:UNEXPECTED_REFUND_FOR_DECISION',
+            $inspection['warnings'], true
+        ));
         Assert::same(true, $inspection['requires_manual_reconciliation']);
     }
 
