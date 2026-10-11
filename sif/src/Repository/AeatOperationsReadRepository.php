@@ -74,7 +74,7 @@ final class AeatOperationsReadRepository
         }
 
         $attempts = $db->prepare(
-            'SELECT UUID_ATTEMPT, ATTEMPT_NO, ENVIRONMENT, ENDPOINT_CODE, REQUEST_HASH,
+            'SELECT UUID_ATTEMPT, ATTEMPT_NO, ENVIRONMENT, ENDPOINT_CODE, RELEASE_ID, REQUEST_HASH,
                     EVIDENCE_ID,
                     CASE WHEN EVIDENCE_RESPONSE_SHA256 IS NOT NULL
                               AND EVIDENCE_HTTP_STATUS = 200
