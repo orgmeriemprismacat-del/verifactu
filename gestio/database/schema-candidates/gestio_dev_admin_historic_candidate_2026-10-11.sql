@@ -1,12 +1,12 @@
 -- PrisMa / gestio_dev / ADMIN + HISTORICAL INVOICES (DEV)
--- 2026-10-11; 13 tables, schema ONLY, no business data.
+-- 2026-10-11; 14 tables, schema ONLY, no business data.
 -- This script is an INSTALL FOR AN EXISTING EMPTY gestio_dev DATABASE.
 -- USER CONFIRMED gestio_dev CREATED; verify 0 tables before running.
 -- Never run in gestio production, web_dev, sif_dev or intranet.
 -- All old production tables remain untouched. Never DROP historic facts_rels
 -- based on this file: it may contain archival invoice link information.
 --
--- 12 administrative legacy tables plus 1 legacy historical invoice table.
+-- 13 administrative legacy tables plus 1 legacy historical invoice table.
 -- No `fact_rels` nor old `facts_rels` are created in gestio_dev.
 -- The canonical fiscal fact_rels stays in SIF.
 -- The business/operational fact_rels projection stays in WEB.
@@ -78,6 +78,15 @@ CREATE TABLE `dates_cobraments` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Factures legacy nomes consulta/migracio historica: factures
+-- Estat laboral/historic utilitzat per col·laboradors (INSERT INTO estat).
+CREATE TABLE `estat` (
+  `ID` int NOT NULL,
+  `DNI` varchar(9) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `SITUACIO` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `DATA` date NOT NULL,
+  `observacions` varchar(254) COLLATE utf8mb4_unicode_ci DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE `factures` (
   `id` int NOT NULL,
   `factura_relacionada` int DEFAULT NULL,
@@ -184,6 +193,11 @@ CREATE TABLE `suspesos` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- PK, secondary indexes, AUTOINCREMENT and other ALTER statements from baseline.
+ALTER TABLE `estat`
+  ADD PRIMARY KEY (`ID`);
+
+ALTER TABLE `estat`
+  MODIFY `ID` int NOT NULL AUTO_INCREMENT;
 ALTER TABLE `aobservacions`
   ADD PRIMARY KEY (`id`);
 
