@@ -1,6 +1,6 @@
 # Migracions i taules pendents a PR obertes — 10/10/2026
 
-> **Integració documental selectiva de #454 (10/10/2026):** aquesta auditoria descriu els commits històrics indicats, no un nou contrast MySQL de DEV/TEST/PRE/PROD. El DDL/CSV/script diagnòstic de #454 encara no estan fusionats; no s'han aplicat migracions ni creat taules.
+> **Integració documental selectiva de #454 (10/10/2026):** aquesta auditoria descriu els commits històrics indicats, no un nou contrast MySQL de DEV/TEST/PRE/PROD. El CSV històric i els diagnòstics SQL/PHP de només lectura de #454 ja consten a `main`. Aquesta dada és exclusivament inventari documental: no s'han aplicat migracions ni creat taules. El recompte de 87 taules i 12 candidates és la fotografia del 10/10/2026, **no** un recompte actualitzat després de les fusions.
 
 **Abast:** revisió de les llistes de fitxers de les 95 PR obertes observades a GitHub (primera pàgina de fins a 100 fitxers per PR), més lectura selectiva dels SQL. El mateix fitxer pot aparèixer en diverses PR, incloses PR stacked o reconciliacions; NO se sumen fitxers ni taules duplicades com si fossin noves. NO comprova desplegament real.
 
