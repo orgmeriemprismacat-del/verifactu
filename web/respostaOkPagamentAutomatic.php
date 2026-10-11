@@ -105,7 +105,7 @@ header('X-Content-Type-Options: nosniff');
       }
       $('head').append(headerCSS);
    </script>
-   <script async src="/js1619773569/mostrarRespostaOkPagamentAutomatic.min.js?ver=pay-2"></script>
+   <script async src="/js1619773569/mostrarRespostaOkPagamentAutomatic.min.js?ver=pay-3"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/obrirTancar.min.js?ver=1.0"></script>
    <script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js?ver=1.0"></script>
    <link rel='stylesheet' href='https://fonts.googleapis.com/css?family=Roboto:100,100i,300,400,500,700|Nunito+Sans&display=swap' />

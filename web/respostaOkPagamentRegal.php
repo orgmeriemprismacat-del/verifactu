@@ -105,7 +105,7 @@
       }
       $('head').append(headerCSS);
    </script>
-   <script async src="/js1619773569/mostrarRespostaPagamentRegal.min.js?ver=pay-2"></script>
+   <script async src="/js1619773569/mostrarRespostaPagamentRegal.min.js?ver=pay-3"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/obrirTancar.min.js?ver=1.0"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js"></script>
    <script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js?ver=1.0"></script>
