@@ -553,6 +553,68 @@ final class FiscalDocumentJobProcessorTest
         }
     }
 
+    public function testPdfWorkerDoesNotClaimOrRecoverXmlAndQrJobs(): void
+    {
+        $db = TestDatabase::fresh();
+        $queue = new InvoiceBeforePaymentDocumentQueueService(
+            new TransactionRunner($db),
+            new DocumentJobRepository(),
+            'uc004-fiscal-pdf-v1'
+        );
+        $ids = [];
+        foreach (['PDF', 'XML', 'QR'] as $type) {
+            $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+                Fixtures::invoicePayload([
+                    'idempotency_key' => 'TEST|PDF-FILTER|' . $type,
+                ])
+            );
+            $queued = $queue->ensurePdf(
+                $invoice['uuid_factura'],
+                'INTRANET|FACTURA_ABANS_COBRAR|REF:FILTER-' . $type
+            );
+            $ids[$type] = (int) $queued['document_job_id'];
+            if ($type !== 'PDF') {
+                $db->prepare('UPDATE document_job SET DOCUMENT_TYPE = ? WHERE ID = ?')
+                    ->execute([$type, $ids[$type]]);
+            }
+        }
+
+        $db->prepare(
+            "UPDATE document_job
+             SET STATUS = 'PROCESSING', ATTEMPTS = 1,
+                 LOCKED_AT = '2026-01-01 00:00:00.000000'
+             WHERE DOCUMENT_TYPE IN ('XML', 'QR')"
+        )->execute();
+
+        $jobs = new DocumentJobRepository();
+        $now = new \DateTimeImmutable('2026-10-11 10:00:00', new \DateTimeZone('Europe/Madrid'));
+        $runner = new TransactionRunner($db);
+        $recovered = $runner->run(
+            fn (\PDO $connection): int => $jobs->recoverStaleProcessing(
+                $connection, 60, $now, 'PDF'
+            )
+        );
+        Assert::same(0, $recovered);
+
+        $claimed = $runner->run(
+            fn (\PDO $connection): ?array => $jobs->claimNext(
+                $connection, $now, 'PDF'
+            )
+        );
+        Assert::same($ids['PDF'], (int) $claimed['ID']);
+
+        foreach (['XML', 'QR'] as $type) {
+            $stmt = $db->prepare(
+                'SELECT STATUS, ATTEMPTS, LOCKED_AT FROM document_job WHERE ID = ?'
+            );
+            $stmt->execute([$ids[$type]]);
+            $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+            Assert::same('PROCESSING', $row['STATUS']);
+            Assert::same(1, (int) $row['ATTEMPTS']);
+            Assert::same('2026-01-01 00:00:00.000000', $row['LOCKED_AT']);
+        }
+    }
+
     private function temporaryDirectory(): string
     {
         $root = sys_get_temp_dir()
