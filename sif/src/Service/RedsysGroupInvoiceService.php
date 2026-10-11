@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\StrictMoneyCents;
 use Prisma\Sif\Domain\PaymentStatusCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
@@ -251,7 +252,14 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         );
         $stmt->execute([$uuidFactura]);
 
-        return number_format(max(0.0, (float) $stmt->fetchColumn()), 2, '.', '');
+        $paid = StrictMoneyCents::parse((string) $stmt->fetchColumn());
+        if ($paid < 0) {
+            throw SifException::conflict('Group net paid balance cannot be negative');
+        }
+
+        return intdiv($paid, 100)
+            . '.'
+            . str_pad((string) ($paid % 100), 2, '0', STR_PAD_LEFT);
     }
 
     private function stageCommercialPayload(
