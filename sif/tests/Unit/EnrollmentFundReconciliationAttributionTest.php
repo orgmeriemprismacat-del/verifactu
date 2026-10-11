@@ -96,6 +96,15 @@ final class EnrollmentFundReconciliationAttributionTest
         Assert::same('credit-lot', $result['movements'][0]['uuid_movement']);
     }
 
+    public function testFractionalCentAmountCannotBeReconciled(): void
+    {
+        Assert::throws(SifException::class, fn () =>
+            $this->funds()->reconcileExistingPaymentAttributions(
+                new ReconciliationTestPdo([], 1, 1),
+                'payment-1', 'invoice-single', 'CHARGE', 101, 11, '40.001'
+            ), 422);
+    }
+
     private function funds(): EnrollmentFundMovementRepository
     {
         return new EnrollmentFundMovementRepository(new UuidGenerator());
