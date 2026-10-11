@@ -1,5 +1,18 @@
 # UC-014 · Liquidació de cobraments Redsys sobre factures existents i bestretes
 
+## Actualització transversal 11/10/2026 — preval sobre descripcions anteriors
+
+Aplicar la política de la [PR #622](https://github.com/orgmeriemprismacat-del/verifactu/pull/622) i la decisió d'arquitectura `DECISIO-FACTURACIO-FRACCIONADA-SIF-2026-10-11.md`:
+
+- `ADVANCE` només quan una data de començament comprovable acredita cobrament anterior a la prestació; `INSTALLMENT_INVOICE` per una fracció posterior a l'inici, `INVOICE_COLLECTION` per cobertura fiscal prèvia i `FULL_PAYMENT_INVOICE` per cobrament íntegre sense cobertura anterior. Si la data del curs no és fiable, no inventar classificació d'avançament.
+- El fet que una F1 cobreixi una fracció anterior **no bloqueja** l'emissió d'una altra F1 per un rebut nou i no facturat. No emetre la factura total restant pel simple inici/finalització del curs; separar morositat i resultat acadèmic.
+- `CourseInstallmentDiscountAllocator` i `LegacyCourseInvoicePayloadBuilder` de la PR #622 distribueixen el descompte aprovat per cèntims entre els rebuts; no duplicar la base ni el descompte complet a cada factura.
+- El camp `CAUSA_EXEMPCIO_NO_SUBJECTA=E1` no substitueix la menció visible de l'art. 20.Uno.9 LIVA a les factures de formació exempta.
+- El worker actual no dona suport encara a un únic rebut que exigeixi **imputació mixta** (part a factures prèvies i part en factura nova), ni al cas general de factures amb múltiples inscripcions. Aquests escenaris necessiten el `ConfirmedReceiptInvoiceRoutingPolicy` de la PR #622 connectat amb persistència transaccional i assignacions per línia. No declarar E2E fins verificar-ho.
+- Les branques #622 i #631 s'han de reconciliar abans de fusionar. La PR #631 roman **NO-GO** sense proves MySQL/Redsys/PRE i validació fiscal, incloent obligació de factura abans del cobrament per destinatari empresa/entitat.
+
+
+
 Estat: **implementació de branca / pendent de proves MySQL i qualificació fiscal**. No equival a una autorització de desplegament.
 
 ## Circuit del worker
