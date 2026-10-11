@@ -189,7 +189,7 @@ final class FiscalDocumentJobProcessor
     private function recordUnreportedTerminalIncidents(): void
     {
         $this->transactions->run(function (\PDO $db): void {
-            foreach ($this->jobs->findTerminalErrorsWithoutIncident($db) as $terminalJob) {
+            foreach ($this->jobs->findTerminalErrorsWithoutIncident($db, 20, $this->documentTypeFilter) as $terminalJob) {
                 $this->openTerminalIncident(
                     $db,
                     $terminalJob,
