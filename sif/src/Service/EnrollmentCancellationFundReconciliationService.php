@@ -220,6 +220,10 @@ final class EnrollmentCancellationFundReconciliationService
             );
         }
 
-        return number_format((float) $raw, 2, '.', '');
+        // Confirmed payment allocations come from DECIMAL(12,2).
+        // Preserve their exact cents; never introduce float rounding while
+        // reconstructing the source fund ledger.
+        [$whole, $fraction] = array_pad(explode('.', $raw, 2), 2, '');
+        return (ltrim($whole, '0') ?: '0') . '.' . str_pad($fraction, 2, '0');
     }
 }
