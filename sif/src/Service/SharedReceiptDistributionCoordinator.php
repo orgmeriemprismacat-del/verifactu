@@ -98,6 +98,8 @@ final class SharedReceiptDistributionCoordinator
             $fiscalTiming
         );
         $result['source_type'] = $sourceType;
+        $result['idpag'] = $idpag;
+        $result['receipt_reference'] = $receiptReference;
         $result['fiscal_recipient_key'] = $receiver;
 
         return $result;
