@@ -141,6 +141,22 @@ $checks['static_php_includes'] = $includeReport['ok'];
 $checks['no_unresolved_php_includes'] = $includeReport['ok']
     && $includeReport['dynamic_includes_pending'] === 0;
 
+// JS de tercers (inclosa WWW) pot llegir tokens d'URL del domini PAY.
+// Una distribució no passa el gate mentre contingui imports externs.
+require_once dirname(__DIR__) . '/src/Service/PayCheckoutRemoteScriptAudit.php';
+$assetReport = [
+    'ok' => false, 'checked_pages' => 0, 'remote_script_count' => 0,
+    'remote_scripts' => [], 'production_authorized' => false,
+];
+if ($checks['private_runtime'] && $missing === []) {
+    try {
+        $assetReport = \Prisma\Sif\Service\PayCheckoutRemoteScriptAudit::inspect($runtime, $routes);
+    } catch (Throwable) {
+        $assetReport['ok'] = false;
+    }
+}
+$checks['remote_scripts_absent'] = $assetReport['ok'];
+
 $checks['entrypoints_present'] = $checks['private_runtime'] && $missing === [];
 $ok = !in_array(false, $checks, true);
 echo json_encode([
@@ -152,6 +168,7 @@ echo json_encode([
     'missing_checkout_dependencies' => $missingDependencies,
     'unexpected_runtime_files' => $unexpectedRuntimeFiles,
     'literal_php_include_audit' => $includeReport,
+    'external_js_audit' => $assetReport,
     'pending' => ['DNS/TLS/Apache', 'browser E2E', 'Redsys sandbox delivery', 'legacy order drain and reconciliation'],
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
 exit($ok ? 0 : 1);
