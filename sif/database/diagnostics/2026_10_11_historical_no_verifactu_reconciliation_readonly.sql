@@ -108,7 +108,7 @@ ORDER BY f.`NUM_VISIBLE`;
 -- S09. Pot haver-hi assignacions econòmiques a una factura històrica, però
 -- NO s'han de crear de manera fictícia per la importació d'un camp forma_pagament.
 SELECT f.`UUID_FACTURA`, f.`NUM_VISIBLE`,
-       COUNT(pa.`ID`) AS allocation_rows
+       COUNT(*) AS allocation_rows
 FROM `factura` f
 JOIN `payment_allocation` pa ON pa.`UUID_FACTURA` = f.`UUID_FACTURA`
 WHERE f.`ESTAT_FACTURA` = 'HISTORICAL'
