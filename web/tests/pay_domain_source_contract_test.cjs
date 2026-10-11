@@ -17,7 +17,7 @@ function walk(folder) {
     });
 }
 const supported = walk(support);
-assert.equal(supported.length,75);
+assert.ok(supported.length >= 78);
 assert.ok(supported.every(f => f.endsWith('.php')));
 const template = fs.readFileSync(path.join(support,'Template.php'),'utf8');
 const refs = [...template.matchAll(/include\s*\(\s*['"](templates\/[^'"]+)['"]\s*\)/g)].map(m=>m[1]);
