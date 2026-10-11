@@ -63,6 +63,8 @@
         "iva_import": "0.00",
         "total": "100.00"
       }
-    ]
+    ],
+    "reviewer_id": "uc011-reviewer-synthetic",
+    "review_reference": "SYNTHETIC-UC011-2024-123"
   }
 }
