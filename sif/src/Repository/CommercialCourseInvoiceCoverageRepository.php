@@ -63,6 +63,36 @@ final class CommercialCourseInvoiceCoverageRepository
             throw SifException::conflict('Course invoice must cover exactly its canonical enrollment');
         }
 
+        // The only enabled source of a "confirmed" receipt in this opt-in
+        // path is a previously signature-verified, approved Redsys callback.
+        // Manual/transfer orders need their own authenticated receipt attestation.
+        $payment = $payload['payment'] ?? null;
+        if (!is_array($payment)
+            || strtoupper(trim((string) ($payment['method'] ?? ''))) !== 'REDSYS'
+            || strtoupper(trim((string) ($payment['source_channel'] ?? ''))) !== 'REDSYS'
+            || strtoupper(trim((string) ($payload['source_channel'] ?? ''))) !== 'REDSYS') {
+            throw SifException::conflict('Course partial issuance requires a verified Redsys receipt');
+        }
+        $dsOrder = trim((string) ($payment['ds_order'] ?? ''));
+        $idpag = $payment['idpag'] ?? null;
+        if ($dsOrder === '' || strlen($dsOrder) > 40
+            || !is_numeric($idpag) || (int) $idpag <= 0) {
+            throw SifException::validation('Course receipt is missing its immutable DS_ORDER/IDPAG identity');
+        }
+
+        $notification = (new RedsysNotificationRepository())->findByDsOrder($db, $dsOrder, true);
+        $response = trim((string) ($notification['RESPONSE_CODE'] ?? ''));
+        if ($notification === null
+            || (string) ($notification['STATUS'] ?? '') !== 'VALIDATED'
+            || (int) ($notification['SIGNATURE_VALID'] ?? 0) !== 1
+            || !preg_match('/^[0-9]{1,4}$/D', $response) || (int) $response >= 100
+            || (int) ($notification['IDPAG'] ?? 0) !== (int) $idpag
+            || $this->cents($notification['IMPORT'] ?? null) !== $issued
+            || (int) ($relations[0]['idpag'] ?? 0) !== (int) $idpag
+            || trim((string) ($relations[0]['ds_order'] ?? '')) !== $dsOrder) {
+            throw SifException::conflict('Redsys callback is not a verified matching approved receipt');
+        }
+
         $lines = $payload['lines'] ?? [];
         if (!is_array($lines) || $lines === []) {
             throw SifException::validation('Course installment requires fiscal lines');
