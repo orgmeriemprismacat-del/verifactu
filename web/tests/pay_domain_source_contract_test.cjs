@@ -66,7 +66,7 @@ for(const file of pages) {
     assert.equal(jqueryScripts,1,file+': keep one compatible jQuery');
     assert.equal(bootstrapScripts,1,file+': keep one compatible Bootstrap');
     assert.equal(kitScripts,1,file+': exactly one external Font Awesome Kit');
-    assert.match(body, /<script\\s+defer\\s+src="https:\/\/kit\.fontawesome\.com\/5b3303ad4a\.js"/,file);
+    assert.match(body, /<script\s+defer\s+src="https:\/\/kit\.fontawesome\.com\/5b3303ad4a\.js"/,file);
     assert.ok(!body.includes('font-awesome-prisma.min.css'),file+': do not reenable mixed v4/v5 stylesheet');
 
     assert.ok(!body.includes('https://www.prisma.cat/js1619773569/lazysizes.min.js'),file);
