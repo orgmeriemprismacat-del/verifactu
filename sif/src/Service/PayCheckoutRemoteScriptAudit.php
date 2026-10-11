@@ -99,7 +99,7 @@ final class PayCheckoutRemoteScriptAudit
             'blocked_dependencies' => $blocked,
             'kit_issues' => $missingOrRepeatedKit,
             'kit_version_verified' => false,
-            'pending' => 'Configure Font Awesome Kit for v7.2, subset by icon; review third-party security, dynamic imports and browser E2E',
+            'pending' => 'Configure Font Awesome Kit for v7.3.1, subset by icon; review third-party security, dynamic imports and browser E2E',
             'production_authorized' => false,
         ];
     }

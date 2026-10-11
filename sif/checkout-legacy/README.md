@@ -295,7 +295,7 @@ i provar els fluxos en DEV/PRE; els imports generats dinàmicament
 també requereixen revisió E2E.
 
 
-## jQuery, Bootstrap i migració gradual a Font Awesome 7.2
+## jQuery, Bootstrap i migració gradual a Font Awesome 7.3.1
 
 **No eliminar jQuery ni Bootstrap.** La web legacy encara els necessita
 per AJAX, menús, `collapse`, modals i altres components. El control
@@ -324,7 +324,7 @@ La versió que serveix `kit.fontawesome.com` **no es pot deduir de
 l'URL del Kit**. Per completar la migració cal anar a
 [Font Awesome Kits](https://fontawesome.com/kits), obrir el Kit
 `4243633f4a`, seleccionar la família de versions **7.x
-(7.2 si continua essent la vigent)** i comprovar els dominis
+(7.3.1 si continua essent la vigent)** i comprovar els dominis
 permesos (WWW, PAY i els entorns DEV/PRE corresponents). Fer-ho
 sobre una còpia del Kit o a PRE primer quan l'entorn ho permeti.
 
@@ -419,3 +419,7 @@ contrari, restringir per estils quan sigui possible.
 no executa E2E, i no habilita PAY en producció. No marcar
 `SIF_PAY_FONTAWESOME_V7_KIT_VERIFIED=1` abans de validar la
 configuració al panell i el render real de totes les icones.
+
+Font Awesome **7.3.1** és la darrera release oficial verificada el
+11/10/2026. En el panell del Kit, fixar aquesta versió per a les
+proves DEV/PRE; no pressuposar que el Kit ja la serveix.

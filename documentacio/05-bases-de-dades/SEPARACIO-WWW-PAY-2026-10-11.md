@@ -330,7 +330,7 @@ i bloqueja altres scripts remots, duplicats del Kit i CSS antic
 Les 14 pàgines transaccionals i quatre retorns Redsys inclouen
 un únic `https://kit.fontawesome.com/4243633f4a.js` amb `defer`.
 **No consta verificació de la versió real del Kit:** s'ha de
-configurar a Font Awesome 7.2, habilitar compatibilitat v4/v5
+configurar a Font Awesome 7.3.1, habilitar compatibilitat v4/v5
 i verificar icones (incloses les que arriben per AJAX) abans
 de registrar `SIF_PAY_FONTAWESOME_V7_KIT_VERIFIED=1` a PRE.
 

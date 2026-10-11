@@ -159,7 +159,7 @@ if ($checks['private_runtime'] && $missing === []) {
 }
 $checks['approved_frontend_scripts'] = $assetReport['ok'];
 // La versió servida pel Kit es gestiona a fontawesome.com, NO al Git.
-// Registrar el PASS només després de seleccionar Font Awesome 7.2
+// Registrar el PASS només després de seleccionar Font Awesome 7.3.1
 // i verificar les icones i les crides AJAX en DEV/PRE.
 $checks['fontawesome_v7_kit_confirmed'] = filter_var(
     getenv('SIF_PAY_FONTAWESOME_V7_KIT_VERIFIED') ?: '0',
