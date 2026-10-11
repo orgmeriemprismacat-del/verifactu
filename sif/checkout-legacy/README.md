@@ -353,6 +353,13 @@ es pot registrar al secret privat de l'entorn:
 SIF_PAY_FONTAWESOME_V7_KIT_VERIFIED="1"
 ```
 
+**Risc a validar a PRE:** un script extern, encara que vingui d'una
+URL permesa, s'executa al context de la pàgina PAY i podria llegir
+l'URL del navegador amb un token de confirmació. `Referrer-Policy:
+no-referrer` evita enviar Referer, però no impedeix aquest accés
+des de JavaScript. Revisar tokens en URL i la política CSP/Network
+abans de convertir l'autorització CDN en aprovació de producció.
+
 **No activar-lo com a simulació de PASS.** Sense aquesta verificació
 el preflight ha de donar NO-GO. Mantenir `SIF_PAY_WEB_ROUTER_ENABLED=0`
 fins que també passin la resta de gates.
