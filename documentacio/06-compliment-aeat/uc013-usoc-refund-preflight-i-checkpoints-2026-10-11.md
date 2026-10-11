@@ -120,3 +120,17 @@ Nou ordre funcional:
 Una fallada abans de `REQUESTED` no deixa una fila d'execució pendent, encara que el preflight de fons pugui haver materialitzat, idempotentment, `EXTERNAL_ALLOCATION` des d'un `CHARGE` confirmat (no és un nou càrrec). Les fallades després de claim sí que requereixen revisió i no poden repetir cap R automàticament. Els tests d'esdeveniment fiscal creuat, fingerprint modificat i fons ja consumits comproven ara també l'absència de files `usoc_lifecycle_execution`.
 
 **Advertiment:** la prevalidació no bloqueja l'origen dels fons fins al commit del refund; el writer de #545 és obligatori. Cal provar concurrència real i doble petició simultània amb MySQL 8 abans de donar GO.
+
+## 12. Separació estricta entre import fiscal i diners USOC
+
+Els exemples següents són hipòtesis de prova del flux, **no una assignació automàtica de tipus R**; el tipus requereix UC-074 per a cada factura. El format econòmic indica sortida de diners **registrada internament**, no prova que el banc hagi liquidat el reintegrament.
+
+| Situació real | Factura alumne | Factura entitat | Rectificació fiscal | Sortida econòmica |
+|---|---:|---:|---|---|
+| Baixa completa, 75 € cobrats alumne i 10 € cobrats entitat d'una factura de 25 € | 75 € | 25 € | I -75 € i I -25 €, una R per pagador amb UC-074 propi | REFUND_EXIT 75 € alumne; REFUND_EXIT 10 € entitat; **15 € no cobrats NO es tornen** |
+| Entitat té 25 € facturats i 0 € cobrats | 75 € | 25 € | La rectificació fiscal és independent del cobrament si la causa és procedent | 0 € a l'entitat; no inventar sortida de banc |
+| Alumne té 75 € cobrats, però 10 € transferits a una altra inscripció | 75 € | 25 € | No emetre cap R de la baixa fins que el preflight de fons i els dos UC-074 passin | Reintegrament íntegre de 75 € **bloquejat** pel lot ja consumit; cal resolució econòmica del traspàs |
+| No es pot acreditar el titular d'un crèdit rebut d'un tercer | Variable | Variable | No deduir tipus fiscal a partir d'aquell saldo | No admetre refund directe amb lots d'una altra factura: revisió de propietat i autorització |
+| Baixa amb rectificació per substitució `S` | Variable | Variable | **NO SUPORTADA** per la petició USOC actual: l'import existent és un delta signat I, no total fiscal final S | La devolució segueix sent un fet diferent de la rectificació |
+
+**Gates restants:** completar la creació de les decisions reals UC-074 des de la intranet, demostrar que les autoritzacions estan vinculades a les dues factures, cobrir el comandament UC-005 i la política de tipus, executar els tests de MySQL i AEAT test i verificar pagaments bancaris de forma independent. La consulta read-only de l'API utilitza el mateix `usoc.manage` role, està signada i no és pública.
