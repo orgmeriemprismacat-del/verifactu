@@ -43,6 +43,13 @@ try {
         throw new RuntimeException('MySQL is required for the notification inbox');
     }
 
+    // Single-writer protection: concurrent full snapshots could otherwise
+    // overwrite a more recent incident state with an older page.
+    $lockStatement = $db->query("SELECT GET_LOCK('prisma_intra_sif_notif_sync_v1', 0)");
+    if ((int) $lockStatement->fetchColumn() !== 1) {
+        throw new RuntimeException('Incident notification sync already running');
+    }
+
     $projector = new SifIncidentNotificationProjection($db, $recipientRoleIds);
     $api = new SifInternalApiClient();
     $afterId = 0;
