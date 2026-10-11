@@ -99,7 +99,8 @@ final class CourseEnrollmentFundAllocationService
                     'id_insc' => $idInsc,
                     'amount' => $this->amount($expectedCents),
                     'currency' => 'EUR',
-                    'uuid_operation' => $snapshot['operation']['uuid_operation'] ?? null,
+                    'uuid_operation' => $snapshot['operation']['uuid']
+                        ?? $snapshot['operation']['uuid_operation'] ?? null,
                     'correlation_id' => 'REDSYS|' . $dsOrder,
                     'notes' => 'UC-014 course external payment allocation',
                 ]
