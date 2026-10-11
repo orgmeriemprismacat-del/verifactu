@@ -92,7 +92,7 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
     ): array {
         // First reconcile a callback already committed but retried after a
         // notification, fund-ledger, or fiscal-link failure.
-        $receipt = $this->receiptForOrder($db, $dsOrder);
+        $receipt = $this->receiptForOrder($db, $dsOrder, $idInsc);
         if ($receipt !== null) {
             if ((int) ($receipt['IDPAG'] ?? 0) !== $idpag
                 || $this->cents($receipt['IMPORT']) !== $amountCents
@@ -258,7 +258,7 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
         return $collectible;
     }
 
-    private function receiptForOrder(\PDO $db, string $dsOrder): ?array
+    private function receiptForOrder(\PDO $db, string $dsOrder, int $idInsc): ?array
     {
         $stmt = $db->prepare(
             'SELECT pt.UUID_PAYMENT, pt.IDPAG, pt.IMPORT, pt.TIPUS_MOVIMENT, pt.ESTAT,
@@ -266,9 +266,13 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
              FROM payment_transaction pt
              JOIN payment_allocation pa ON pa.UUID_PAYMENT = pt.UUID_PAYMENT
              JOIN factura f ON f.UUID_FACTURA = pa.UUID_FACTURA
+             JOIN fact_rels rel ON rel.UUID_FACTURA = f.UUID_FACTURA
+               AND rel.SOURCE_TYPE = 'INSCRIPCIO'
+               AND rel.SOURCE_ID = ?
+               AND rel.RELATION_TYPE = 'ORIGIN'
              WHERE pt.DS_ORDER = ?'
         );
-        $stmt->execute([$dsOrder]);
+        $stmt->execute([$idInsc, $dsOrder]);
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
         if (count($rows) > 1) {
             throw SifException::conflict('Course DS_ORDER has multiple invoice allocations');
