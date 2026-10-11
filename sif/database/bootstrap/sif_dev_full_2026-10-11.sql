@@ -3362,3 +3362,207 @@ WHERE SOURCE_TYPE = 'RECTIFICATIVA'
   AND VISIBLE_ALUMNE <> 0;
 INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_04_000035_harden_rectification_visibility.sql', 'd190d78737a82dea4457ca5df35b12dd6d9918ec698d49e7dd8c01f300d38b32');
 -- END 2026_10_04_000035_harden_rectification_visibility.sql
+
+-- BEGIN 2026_10_04_000036_extend_enrollment_fund_non_return.sql SHA256=ee32f979cd545f0881a9cfe0f8c4e25b2a70740a8ad06683f74885a56fb85180
+-- UC-027 / UC-072.
+-- A cancellation decision may explicitly retain already collected funds.
+-- NON_RETURN_EXIT consumes those funds from the enrollment ledger without
+-- fabricating a REFUND, a credit balance or another bank transaction.
+
+ALTER TABLE enrollment_fund_movement
+    DROP CHECK chk_enrollment_fund_type,
+    DROP CHECK chk_enrollment_fund_parties,
+    ADD CONSTRAINT chk_enrollment_fund_type CHECK (
+        MOVEMENT_TYPE IN (
+            'EXTERNAL_ALLOCATION',
+            'INTERNAL_TRANSFER',
+            'REVERSAL',
+            'COMPENSATION_ALLOCATION',
+            'REFUND_EXIT',
+            'CREDIT_CREATE',
+            'NON_RETURN_EXIT'
+        )
+    ),
+    ADD CONSTRAINT chk_enrollment_fund_parties CHECK (
+        (MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+            AND ID_INSC_ORIGEN IS NULL
+            AND ID_INSC_DESTI IS NOT NULL
+            AND UUID_PAYMENT IS NOT NULL
+            AND UUID_CREDIT IS NULL)
+        OR
+        (MOVEMENT_TYPE = 'COMPENSATION_ALLOCATION'
+            AND ID_INSC_ORIGEN IS NULL
+            AND ID_INSC_DESTI IS NOT NULL
+            AND UUID_PAYMENT IS NOT NULL
+            AND (
+                UUID_CREDIT IS NULL
+                OR (
+                    UUID_CREDIT IS NOT NULL
+                    AND UUID_FACTURA IS NOT NULL
+                    AND ID_FACTURA_LINIA IS NOT NULL
+                )
+            ))
+        OR
+        (MOVEMENT_TYPE = 'INTERNAL_TRANSFER'
+            AND ID_INSC_ORIGEN IS NOT NULL
+            AND ID_INSC_DESTI IS NOT NULL
+            AND ID_INSC_ORIGEN <> ID_INSC_DESTI
+            AND UUID_CREDIT IS NULL)
+        OR
+        (MOVEMENT_TYPE = 'REFUND_EXIT'
+            AND ID_INSC_ORIGEN IS NOT NULL
+            AND ID_INSC_DESTI IS NULL
+            AND UUID_PAYMENT IS NOT NULL
+            AND UUID_CREDIT IS NULL)
+        OR
+        (MOVEMENT_TYPE = 'CREDIT_CREATE'
+            AND ID_INSC_ORIGEN IS NOT NULL
+            AND ID_INSC_DESTI IS NULL
+            AND UUID_CREDIT IS NOT NULL)
+        OR
+        (MOVEMENT_TYPE = 'NON_RETURN_EXIT'
+            AND ID_INSC_ORIGEN IS NOT NULL
+            AND ID_INSC_DESTI IS NULL
+            AND UUID_PAYMENT IS NULL
+            AND UUID_CREDIT IS NULL
+            AND UUID_FACTURA IS NULL
+            AND ID_FACTURA_LINIA IS NULL)
+        OR
+        (MOVEMENT_TYPE = 'REVERSAL'
+            AND REVERSES_UUID_MOVEMENT IS NOT NULL)
+    );
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_04_000036_extend_enrollment_fund_non_return.sql', 'ee32f979cd545f0881a9cfe0f8c4e25b2a70740a8ad06683f74885a56fb85180');
+-- END 2026_10_04_000036_extend_enrollment_fund_non_return.sql
+
+
+-- BEGIN 2026_10_04_000037_add_cancellation_decision_revision.sql SHA256=fd135210d8a7439c470ee0e0153dbb78632acfcf6aa15a0eecd30882465eb049
+-- UC-027 / UC-072.
+-- Preserve every pending/resolved cancellation decision revision. A case that
+-- is REVIEW_REQUIRED may legitimately receive a later, different decision
+-- after UC-074/UC-005 or external refund evidence has been completed.
+CREATE TABLE IF NOT EXISTS enrollment_cancellation_case_revision (
+    ID BIGINT AUTO_INCREMENT PRIMARY KEY,
+    UUID_REVISION CHAR(36) NOT NULL UNIQUE,
+    REQUEST_ID VARCHAR(120) NOT NULL,
+    REVISION_NO INT NOT NULL,
+    DECISION_HASH CHAR(64) NOT NULL,
+    DECISION_JSON JSON NOT NULL,
+    RESULT_JSON JSON NOT NULL,
+    REVIEW_REQUIRED TINYINT(1) NOT NULL DEFAULT 0,
+    REVIEW_REASON VARCHAR(255) NULL,
+    ACTOR_ID VARCHAR(120) NOT NULL,
+    CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    UNIQUE KEY uq_cancellation_revision (REQUEST_ID, REVISION_NO),
+    KEY idx_cancellation_revision_request (REQUEST_ID, CREATED_AT),
+    CONSTRAINT fk_cancellation_revision_case
+        FOREIGN KEY (REQUEST_ID)
+        REFERENCES enrollment_cancellation_case(REQUEST_ID)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_04_000037_add_cancellation_decision_revision.sql', 'fd135210d8a7439c470ee0e0153dbb78632acfcf6aa15a0eecd30882465eb049');
+-- END 2026_10_04_000037_add_cancellation_decision_revision.sql
+
+
+-- BEGIN 2026_10_05_000001_add_payment_bank_name.sql SHA256=0a9cff22c0a208e29ca970394df93bea33a61238b0d5322ee8b2184f1ec68568
+-- UC-002/UC-023: preserve the operator-visible bank for manual/transfer payments.
+--
+-- REFERENCIA_BANCARIA remains the external receipt/idempotency evidence.
+-- BANK_NAME is descriptive metadata and must not be used as a deduplication key.
+
+ALTER TABLE payment_transaction
+    ADD COLUMN BANK_NAME VARCHAR(120) NULL AFTER REFERENCIA_BANCARIA;
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_05_000001_add_payment_bank_name.sql', '0a9cff22c0a208e29ca970394df93bea33a61238b0d5322ee8b2184f1ec68568');
+-- END 2026_10_05_000001_add_payment_bank_name.sql
+
+
+-- BEGIN 2026_10_08_000001_add_course_change_economic_pending.sql SHA256=728a95b6a37ec1328d01c35a4b8bce8a4becb0b2d8e417a8eb1f8c5eca53b19c
+-- UC-006 / UC-071. A confirmed course change may require canonical
+-- economic execution after fiscal evidence and before academic/Moodle effects.
+ALTER TABLE course_change_event
+    DROP CHECK chk_course_change_status;
+
+ALTER TABLE course_change_event
+    ADD CONSTRAINT chk_course_change_status CHECK (
+        STATUS IN (
+            'FISCAL_PENDING',
+            'ECONOMIC_PENDING',
+            'ACADEMIC_PENDING',
+            'COMMUNICATION_PENDING',
+            'COMPLETED',
+            'FAILED_REQUIRES_REVIEW'
+        )
+    );
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_08_000001_add_course_change_economic_pending.sql', '728a95b6a37ec1328d01c35a4b8bce8a4becb0b2d8e417a8eb1f8c5eca53b19c');
+-- END 2026_10_08_000001_add_course_change_economic_pending.sql
+
+
+-- BEGIN 2026_10_08_000002_add_enrollment_fund_provenance.sql SHA256=e97c134f5caec5616b6031a91d6fb940eb1bb23a5816c140c865ee5b66e8208c
+-- UC-006. Exact provenance for enrollment-fund consumption.
+-- A consuming movement (transfer/refund/credit/non-return) is partitioned over
+-- the concrete incoming ledger movements that finance it. This preserves the
+-- money trail across successive A -> B -> C course changes without copying or
+-- mutating the original payment identity.
+
+CREATE TABLE IF NOT EXISTS enrollment_fund_movement_provenance (
+    ID BIGINT AUTO_INCREMENT PRIMARY KEY,
+    UUID_MOVEMENT CHAR(36) NOT NULL,
+    UUID_SOURCE_MOVEMENT CHAR(36) NOT NULL,
+    RELATION_TYPE VARCHAR(20) NOT NULL DEFAULT 'CONSUMES',
+    ORDRE INT NOT NULL,
+    IMPORT DECIMAL(12,2) NOT NULL,
+    CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+
+    UNIQUE KEY uq_fund_provenance_source (
+        UUID_MOVEMENT, UUID_SOURCE_MOVEMENT, RELATION_TYPE
+    ),
+    UNIQUE KEY uq_fund_provenance_order (
+        UUID_MOVEMENT, RELATION_TYPE, ORDRE
+    ),
+    KEY idx_fund_provenance_source (
+        UUID_SOURCE_MOVEMENT, RELATION_TYPE, CREATED_AT
+    ),
+    KEY idx_fund_provenance_consumer (
+        UUID_MOVEMENT, RELATION_TYPE, ORDRE
+    ),
+
+    CONSTRAINT fk_fund_provenance_consumer
+        FOREIGN KEY (UUID_MOVEMENT)
+        REFERENCES enrollment_fund_movement(UUID_MOVEMENT),
+    CONSTRAINT fk_fund_provenance_source
+        FOREIGN KEY (UUID_SOURCE_MOVEMENT)
+        REFERENCES enrollment_fund_movement(UUID_MOVEMENT),
+
+    CONSTRAINT chk_fund_provenance_amount CHECK (IMPORT > 0),
+    CONSTRAINT chk_fund_provenance_order CHECK (ORDRE > 0),
+    CONSTRAINT chk_fund_provenance_type CHECK (
+        RELATION_TYPE IN ('CONSUMES')
+    ),
+    CONSTRAINT chk_fund_provenance_not_self CHECK (
+        UUID_MOVEMENT <> UUID_SOURCE_MOVEMENT
+    )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_08_000002_add_enrollment_fund_provenance.sql', 'e97c134f5caec5616b6031a91d6fb940eb1bb23a5816c140c865ee5b66e8208c');
+-- END 2026_10_08_000002_add_enrollment_fund_provenance.sql
+
+
+-- BEGIN 2026_10_08_000003_extend_course_change_fiscal_effect_evidence.sql SHA256=6d75e254275579c7382e94f3d5e0b7e2c3f7b2f2af86d8da5af5e863e2fdffcd
+-- UC-006 / UC-071. Persist terminal UC-005 execution evidence used to
+-- unlock a fiscal-pending course change. Nullable for historical rows.
+ALTER TABLE course_change_fiscal_effect
+    ADD COLUMN RECTIFICATION_AUDIT_EVENT_UUID CHAR(36) NULL
+        AFTER CLASSIFICATION_EVENT_UUID,
+    ADD COLUMN RECTIFICATION_OPERATIONAL_EVENT_UUID CHAR(36) NULL
+        AFTER RECTIFICATION_AUDIT_EVENT_UUID,
+    ADD KEY idx_course_change_fiscal_rect_audit (
+        RECTIFICATION_AUDIT_EVENT_UUID
+    ),
+    ADD KEY idx_course_change_fiscal_rect_operational (
+        RECTIFICATION_OPERATIONAL_EVENT_UUID
+    ),
+    ADD CONSTRAINT fk_course_change_fiscal_rect_audit
+        FOREIGN KEY (RECTIFICATION_AUDIT_EVENT_UUID)
+        REFERENCES sif_audit_event(UUID_EVENT),
+    ADD CONSTRAINT fk_course_change_fiscal_rect_operational
+        FOREIGN KEY (RECTIFICATION_OPERATIONAL_EVENT_UUID)
+        REFERENCES operational_event(UUID_OPERATIONAL_EVENT);
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_08_000003_extend_course_change_fiscal_effect_evidence.sql', '6d75e254275579c7382e94f3d5e0b7e2c3f7b2f2af86d8da5af5e863e2fdffcd');
+-- END 2026_10_08_000003_extend_course_change_fiscal_effect_evidence.sql
