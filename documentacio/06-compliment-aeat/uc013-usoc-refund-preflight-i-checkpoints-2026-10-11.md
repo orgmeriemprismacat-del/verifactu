@@ -220,3 +220,32 @@ Al model base, `sif_audit_event.REQUEST_ID` **no és únic i tampoc no tenia un 
 - **Devolució registrada ≠ liquidació bancària:** sempre `bank_settlement_verified=false` fins a evidència independent. Un `REFUND` obliga `requires_bank_reconciliation=true`, `requires_follow_up=true` i la inspecció retorna reconciliació pendent, sense emetre automàticament una altra sortida.
 
 **Prova final pendent:** executar `php -l` als fitxers de la PR, `php sif/tests/run-uc005-tests.php`, `php sif/tests/run-tests.php` en BD `sif_test*` aïllada, revisar logs d'error, comprovar que la nova migració s'aplica i és estable i provar preview/confirm i AEAT test amb dos pagadors. Els scripts de test complets poden reinicialitzar `sif_test*`, mai no executar-los contra `sif_pre` o `factures`. El navegador/proxy de la intranet i el banc continuen pendents. **No-GO.**
+
+
+## 16. Auditoria de regressió UC-013/005/006: bloquejos addicionals (11/10)
+
+### Revisió pendent si l'original ja havia estat rectificada o anul·lada
+
+`UsocLifecyclePlanService::actionForPayer` deixa `invoice_action/economic_action=REVIEW_REQUIRED` quan l'original consta `RECTIFIED` o `CANCELLED`. La primera versió d'UC-013 comprovava el total però **no** vetava explícitament aquests estats. La branca incorpora un veto dins `validateRequestAgainstPlan` tant per a l'execució com per a la proposta read-only: cap nova baixa amb `NO_FISCAL_EFFECT`/cap nova R/REFUND sense reconciliar la història. Test `testAlreadyRectifiedUsocPayerCannotBeCancelledAgainAsNoFiscalEffect`.
+
+### Veto atòmic per rectificació externa entre preview i confirm
+
+Hi havia una cursa funcional: es calculen les dues previews UC-005, després el registre final d'una altra operació pot rectificar la factura original. `RectificationCommandService::fingerprintSnapshot` no inclou `ESTAT_FACTURA` —permetre reintents idempotents és legítim en UC-005 general— i per tant la igualtat de petjada per si sola no és prova que USOC tingui encara l'original sense rectificar.
+
+`UsocCancellationFiscalCommandBridge::confirm` afegeix explícitament `reject_previously_rectified_original=true`. Dins de `RectificationCommandService::confirm`, el callback de transacció, amb l'original bloquejat, llegeix **l'estat anterior a la pròpia rectificació** i rebutja `RECTIFIED/CANCELLED`. Tot el commit de la R nova queda en rollback. Les altres UC-005 sense aquest flag segueixen el seu contracte, però UC-013 no pot repetir una baixa sota una classificació anterior. Test `RectificationCommandServiceTest::testUsocConfirmRefusesAnotherRectificationOfAnAlreadyRectifiedOriginal`.
+
+### Completitud dels moviments d'una devolució
+
+`UsocCancellationRecoveryInspector` ara verifica que cada `REFUND` confirmat internament tingui assignacions `payment_allocation` que sumin **tot l'import** i totes pertanyin a la factura original correcta. També exigeix exactament un `REFUND_EXIT` en aquest cas USOC, amb import total igual al moviment REFUND, sense font diferent, moneda diferent ni reversió. El nou avis `REFUND_ALLOCATION_OR_EXIT_TOTAL_MISMATCH` detecta desviacions que els lots `CONSUMES` sols no detectarien. Test amb alteració controlada de `IMPORT_ASSIGNAT` en la base **aïllada**.
+
+### Fallada del commit final de la saga
+
+Si els dos pagadors ja tenen R/REFUND confirmats en operacions independents i falla el `persistPayerEvent` o `complete` de la transacció final, el servei fa rollback d'aquella transacció i intenta `markReviewRequired(..., FINAL_OPERATIONAL_COMMIT_FAILED)` amb els checkpoints complets dels dos pagadors i `bank_settlement_verified=false`. Si ni tan sols es pot persistir REVIEW_REQUIRED (per exemple, desconnexió de BD), els checkpoints originals del `claim` continuen protegint contra replay, i l'operació exigeix inspecció manual. **Pendent** test amb fallada injectada en la transacció de finalització i doble connexió MySQL real.
+
+### Prova de bloqueig de dues sessions UC-074
+
+`FiscalCorrectionApprovalServiceTest::testConcurrentApprovalKeyFailsClosedWhileHeldByAnotherMysqlSession` obre dues connexions `TestDatabase::connect` sobre la mateixa BD test, manté `GET_LOCK` en la primera i comprova que la segona no aprova ni insereix un esdeveniment fins a alliberar-lo. Aquesta prova requereix el servidor MySQL local per executar-se i pot trigar fins a 5 segons pel timeout deliberat de lock. **No és un PASS fins executar-la.**
+
+### Límits restants
+
+Aquestes mesures no resolen encara tot el catàleg fiscal ni l'automatització bancària: R1/R3/R4 per causa documentada i variants substitutives S han de passar la política UC-074/UC-005; les devolucions requereixen prova externa del banc. Un estat de `COMPLETED` intern **mai** acredita per si mateix liquidació bancària. Pendent UI/proxy fiscal de la intranet, migracions controlades en `sif_dev`/`sif_test`, PHP lint, MySQL tests, AEAT TEST i consolidació de la PR base #545 contra `main`. **NO-GO per desplegament o fusió.**
