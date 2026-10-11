@@ -12,6 +12,7 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'prisma-pay-http-'));
 const runtime = path.join(temp, 'runtime');
 fs.mkdirSync(path.join(runtime, 'inc'), {recursive:true});
 fs.mkdirSync(path.join(runtime, 'ajax'));
+fs.writeFileSync(path.join(runtime, '.pay-stage-manifest.json'), '{"schema":"prisma-pay-checkout-stage-v1","deploy_ready":false,"files":{}}');
 fs.copyFileSync(path.join(root, 'sif/checkout-legacy/pagina_confirmacio_grup_automatic.php'), path.join(runtime, 'pagina_confirmacio_grup_automatic.php'));
 fs.copyFileSync(path.join(root, 'web/inc/PrismaPayUrls.php'), path.join(runtime, 'inc/PrismaPayUrls.php'));
 const echo = '<?php header("Content-Type: application/json"); echo json_encode(["method"=>$_SERVER["REQUEST_METHOD"],"uri"=>$_SERVER["REQUEST_URI"],"query"=>$_GET,"post"=>$_POST,"body"=>file_get_contents("php://input")]);';
@@ -40,7 +41,7 @@ const request = (port, url, method='GET', body='', host='pay-test.prisma.cat') =
     const port=socket.address().port; await new Promise(r=>socket.close(r));
     child=spawn(process.env.PHP_BINARY || 'php',['-S','127.0.0.1:'+port,router],{
         cwd:temp,windowsHide:true,stdio:['ignore','pipe','pipe'],
-        env:{...process.env,SIF_ENV:'test',SIF_PAY_WEB_ROOT:runtime,SIF_RUNTIME_SECRETS_FILE:path.join(temp,'absent.ini')}
+        env:{...process.env,SIF_ENV:'test',SIF_PAY_WEB_ROUTER_ENABLED:'1',SIF_PAY_WEB_ROOT:runtime,SIF_RUNTIME_SECRETS_FILE:path.join(temp,'absent.ini')}
     });
     let log='';child.stderr.on('data',c=>log+=c);child.stdout.on('data',c=>log+=c);
     child.on('error',e=>{log+=e.message;});

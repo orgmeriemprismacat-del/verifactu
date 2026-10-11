@@ -16,6 +16,18 @@ if ($route['status'] !== 200) {
     exit;
 }
 
+// Activació exclusiva del router checkout legacy, independent del SIF i dels
+// CUTOVER Redsys. Per defecte cap handler públic de PAY legacy s'executa.
+$payWebEnabled = filter_var(
+    getenv('SIF_PAY_WEB_ROUTER_ENABLED') ?: '0',
+    FILTER_VALIDATE_BOOLEAN
+);
+if (!$payWebEnabled) {
+    http_response_code(503);
+    header('Retry-After: 3600');
+    exit('El servei de confirmació i pagament no està activat.');
+}
+
 // Load the existing private configuration loader, also used by native SIF APIs.
 require_once dirname(__DIR__) . '/config/load-runtime-secrets.php';
 $configuredRoot = trim((string) getenv('SIF_PAY_WEB_ROOT'));
@@ -26,6 +38,11 @@ if ($runtime === false || $runtime === $public
 ) {
     http_response_code(503);
     exit('El servei de pagament no està disponible temporalment.');
+}
+// Un checkout privat ha de provenir de la promoció canònica controlada.
+if (!is_file($runtime . '/.pay-stage-manifest.json')) {
+    http_response_code(503);
+    exit('El servei de confirmació i pagament no està preparat.');
 }
 $file = realpath($runtime . '/' . $route['file']);
 if ($file === false || !str_starts_with($file, $runtime . DIRECTORY_SEPARATOR)) {

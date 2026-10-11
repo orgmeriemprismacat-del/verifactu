@@ -69,7 +69,7 @@ foreach ($iterator as $file) {
         throw new RuntimeException('UNSAFE_CANONICAL_CHECKOUT_SUPPORT_ENTRY');
     }
     $relative = substr($file->getPathname(), strlen($supportRoot) + 1);
-    $relative = str_replace('\\\\', '/', $relative);
+    $relative = str_replace(DIRECTORY_SEPARATOR, '/', $relative);
     if (preg_match('#^(?:[A-Za-z0-9._-]+/)*[A-Za-z0-9._-]+\\.php$#D', $relative) !== 1) {
         throw new RuntimeException('UNEXPECTED_CANONICAL_SUPPORT_FILE');
     }
