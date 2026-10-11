@@ -1,70 +1,84 @@
-# PENDENT — migració i consulta de factures històriques NO VERI*FACTU (WEB/gestio → SIF)
+# PENDENT — completar la migració de factures històriques (NO VERI*FACTU) i la sincronització WEB–SIF
 
-**Data:** 11/10/2026  
-**Estat:** PENDENT / NO IMPLEMENTAT / NO-GO en DEV, PRE i PROD.  
-**Abast d'aquesta PR #558:** documentar el requisit i la separació de responsabilitats; **no** migrar dades, **no** activar nous serveis, **no** modificar la base de dades SIF.
+**Data:** 11/10/2026. **Seguiment:** [issue #561](https://github.com/orgmeriemprismacat-del/verifactu/issues/561). **Origen:** PR #558.  
+**Estat real:** components de migració **JA IMPLEMENTATS** al SIF; inventari físic d'origen, transformació automàtica `gestio.factures` + `gestio.facts_rels` + inscripcions, sincronització `web.fact_rels` i validació end-to-end **PENDENTS**. **NO-GO** per importar dades reals.
 
-## 1. Objectiu i semàntica
+## 1. No reinventar la UC-011
 
-Conservar i consultar des del nou sistema l'històric de factures **emeses abans del tall al SIF VERI*FACTU**, sense perdre la vinculació a inscripcions, grups de facturació, rectificatives o documents originals.
+Ja existeixen a `main`:
 
-**Classificació funcional obligatòria proposada: `LEGACY_NO_VERIFACTU`**. És un valor **pendent d'implementar al model destí**, no un camp existent avui. Cal diferenciar de manera inequívoca:
+| Implementació | Funció existent |
+| --- | --- |
+| `sif/src/Service/HistoricalInvoiceInventoryService.php` | Inventaria `factures` llegat i compara amb factures SIF de procedència `HISTORIC_WEB_FACTURES` |
+| `sif/src/Service/HistoricalInvoicePayloadBuilder.php` | Valida números, línies, totals, tipus, factures rectificatives i relacions |
+| `sif/src/Service/HistoricalInvoiceMigrationPreflight.php` | Protecció de numeració global / emissor / seqüència |
+| `sif/src/Service/HistoricalInvoiceMigrationService.php` | Orquestra la importació, idempotència, cobertura abans de pagament i auditoria |
+| `sif/src/Repository/HistoricalInvoiceMigrationRepository.php` | Insereix històric a `sif.factura`, `factura_linia`, `fact_rels` i `factura_documents` quan correspon |
+| `sif/scripts/inventory-historical-invoices.php`, `preflight-historical-invoices.php`, `preview-historical-invoice-migration.php`, `process-historical-invoice-migration.php` | Inventari, preflight, previsualització, procés de JSON; scripts CLI amb bloqueig explícit de producció en preflight/preview/process |
+| `sif/tests/Integration/HistoricalInvoiceMigrationServiceTest.php`, `HistoricalInvoiceMigrationGovernanceTest.php` i altres proves UC-011 | Comproven classificació històrica, reintents, conflictes i absència de cua AEAT |
 
-1. **Factura històrica existent** importada/consultada: document antic, amb emissió ja produïda, **NO VERI*FACTU per la importació**; preservar data i número originals i estat de verificació de l'origen. No executar `issueInvoice`, no reservar números de la sèrie fiscal nova, no generar nous registres de facturació, QR ni hash de cadena fiscal pel simple trasllat documental, i **no enviar automàticament res a l'AEAT**.
-2. **Factura nova SIF** emesa pel flux fiscal ordinari: sotmesa a les regles del seu règim i als controls d'emissió/cua tributària.
-3. **Rectificació nova d'una factura històrica**: cas diferent de migrar l'històric. Cal resolució fiscal i funcional específica abans d'implementar el flux; no etiquetar la nova rectificativa com a històrica per evitar controls. Igualment, "no VERI*FACTU" no vol dir que l'original mai no tingués altres obligacions tributàries.
+**Classificació ja existent al SIF:** `ESTAT_FACTURA='HISTORICAL'`, `ESTAT_AEAT='NO_VERIFACTU'`, `SOURCE_CHANNEL='MIGRACIO'`; els esdeveniments registren `HISTORICAL_NO_VERIFACTU`. No inventar un nou camp `LEGACY_NO_VERIFACTU` ni un segon servei importador sense justificació. El repositori existent **no crea** `factura_registres`, `fiscal_queue`, ni incrementa la cadena fiscal per mera importació històrica, segons el flux i les proves del projecte. **No està acreditada l'execució real contra bases de dades del servidor.**
 
-La classificació és una declaració de **procedència i tractament de la migració**, no una certificació automàtica sobre la validesa tributària de cada factura antiga. La política final s'ha de revisar amb la normativa aplicable abans de desplegar.
+## 2. Font llegat: noms i significats reals
 
-## 2. Fonts d'origen: no confondre `facts_rels` antiga amb `fact_rels` nova
-
-| Font | Contingut/funció | Política |
+| Taula/camp | Significat observat | Precaució |
 | --- | --- | --- |
-| `gestio.factures` (PROD llegat) | Capçaleres i numeració, data, destinatari, conceptes, import, forma de pagament històrica | Inventari i lectura/ETL amb integritat; no reemetre |
-| `gestio.facts_rels` (PROD llegat) | Relacions antigues entre factures i agrupacions/inscripcions; confirmar camps reals | Inventariar i reconstruir atribució, sense esborrar-la |
-| `gestio.inscripcions` / futur `web.inscripcions` | `ID`, `FACTURA_RELACIONADA`, altres referències de matrícula | Correlació de grup i inscripcions després d'ETL validat |
-| **nova** `web.fact_rels` (candidat PR #558) | **Projecció** `FACTURA_RELACIONADA` → `SIF_UUID_FACTURA`, una fila per grup i document | **No és l'origen històric**; no inventar UUID ni poblar-la sense representació verificable al SIF |
-| `sif.fact_rels` (SIF existent) | Relació granular `UUID_FACTURA` / `SOURCE_TYPE` / `SOURCE_ID` i línia | Només per documents representats legítimament al SIF, amb claus coherents |
+| `gestio.factures` | Capçaleres històriques, `id`, `factura_relacionada`, `tipus`, `any`, `ordre`, `num`, `entitat`, import, E_FACT | Font real de factures ja emeses, verificar dades |
+| **`gestio.facts_rels`** | Identitat de relació `ID`, `FACTURA_RELACIONADA`, `TIPUS`, `ANY`, `ORDRE`, `ENTITAT`, `FORMA_PAGAMENT`, `ESTAT`, `E_FACT` | No confondre-la amb `web.fact_rels` ni `sif.fact_rels` |
+| `gestio.inscripcions` (abans de separar) | `ID`, `FACTURA_RELACIONADA`, `ANY`, dades de curs | Reconstruir matrícules exactes, també grups de diversos anys |
+| **nova** `web.fact_rels` | Una fila `FACTURA_RELACIONADA` × `SIF_UUID_FACTURA`, amb sincronització | És una **projecció** buida; no contenidor fiscal ni font de dades històriques |
+| `sif.fact_rels` | `UUID_FACTURA`, `SOURCE_TYPE`, `SOURCE_ID`, `ID_FACTURA_LINIA`, `FACTURA_RELACIONADA` | Relació exacta per document/matrícula; no atribuir factura a tot el grup sense evidència |
 
-**Nota:** `gestio_dev.factures` és un esquema de prova; el candidat `gestio_dev` no crea `facts_rels` històrica. No assumir que té dades de producció. Tampoc assumir que tots els números `FACTURA_RELACIONADA` són únics entre anys/entitats. Identificar el domini de clau real abans de crear enllaços.
+**`gestio.facts_rels.ESTAT`** té tres valors documentats en el DDL antic:
 
-## 3. Possibles taules SIF implicades — model definitiu PENDENT
+- `no_generada`: factura no generada; **no importar com a factura ja emesa** sense verificar.
+- `generada`: generada sense VERI*FACTU segons el comentari del DDL; **candidata** al flux històric, no és validació automàtica.
+- `verifactu`: marcada com a generada amb VERI*FACTU; **no classificar com a `NO_VERIFACTU`** sense comprovacions del registre fiscal i conciliació SIF/AEAT.
 
-- `sif.factura` i `sif.factura_linia`: les taules existents són del **flux d'emissió fiscal** i requereixen `ESTAT_AEAT`, `IDEMPOTENCY_KEY`, numeració de sèrie i altres dades. **No fer INSERT directes d'històric** ni simular `ESTAT_AEAT='PENDING'` o `ISSUED` sense definir un mode d'arxiu compatible.
-- `sif.fact_rels`: és canònica per matrícula/línia; definir si ha d'enllaçar només documents fiscals nous o també identitats d'arxiu, en funció del disseny de destí.
-- `sif.factura_rectificacio`: conservar les relacions de rectificació **antigues** quan es puguin acreditar, sense inventar modalitat fiscal o canviar l'històric.
-- `sif.factura_documents` o un catàleg d'arxiu privat a dissenyar: conservar PDF/XML originals, identificador i hash de custòdia, diferenciant **hash documental de custòdia** de l'encadenament fiscal VERI*FACTU.
-- `sif.payment_transaction` / `payment_allocation`: **no crear moviments de diners ficticis** des del camp antic `forma_pagament` o `data_pagament`. Reconstruir només moviments acreditats i traçables, amb marca d'origen i conciliació; si no, mantenir estat històric desconegut/pendent.
-- **Alternativa preferent per estudiar:** arxiu històric SIF separat de l'emissor (p. ex. catàleg de factures i relacions `LEGACY_NO_VERIFACTU`), amb API de consulta unificada i prohibició d'accions fiscals. **Nom i DDL pendents**, no crear aquesta taula ara.
+La classificació ha de tenir en compte igualment data real d'emissió, període de tall, capçaleres originals i documents. Una etiqueta local per si sola no certifica res davant de l'AEAT.
 
-Les claus UUID d'arxiu, si s'introdueixen, han de tenir semàntica i espai de noms inequívocs: mai prendre-les com a prova que l'original va ser emès pel SIF. Revisar també si la nova `web.fact_rels` pot representar correctament aquesta categoria sense trencar el seu contracte actual de **factura ja emesa/confirmada pel SIF**.
+## 3. Bloquejos concrets detectats al codi
 
-## 4. Mapa de dades que s'ha de preparar
+1. **E_FACT té semàntiques en conflicte (P0).** El DDL llegat `factures.E_FACT` diu textualment: «Si és 1, es tracta d'una factura electrònica». Però `HistoricalInvoicePayloadBuilder` fa `emesa_abans_cobrament = legacy_e_fact` i `HistoricalInvoiceMigrationService` reclama cobertura de matrícula abans de pagament quan `E_FACT=1`. Això **no és equivalent** a factura electrònica. Cal auditar usos de negoci, determinar què significa realment i separar flags abans de processar registres `E_FACT=1`. No alterar el comportament sense proves.
+2. **La relació d'inscripcions no es reconstrueix sola (P0).** El payload per defecte crea `SOURCE_TYPE='HISTORIC_WEB_FACTURES'` amb `SOURCE_ID=legacy_id`; les relacions `INSCRIPCIO` s'han de construir a partir de la font amb política de permisos i cardinalitat. Una matrícula d'un grup no és necessàriament present en totes les factures del grup.
+3. **Migració multientitat/numeració (P0).** `factura.NUM_VISIBLE` és globalment únic; el preflight bloqueja números reclamats per un altre emissor. L'idempotència per defecte basada només en número visible tampoc distingeix emissors. Resoldre la convivència i identitats originals abans de migrar dues entitats.
+4. **`facts_rels.ESTAT` encara no s'incorpora automàticament al filtre de l'inventari SIF.** L'inventari existent consulta `factures`; necessita una capa de correlació amb `facts_rels` per distingir generades/no generades/possibles VERI*FACTU.
+5. **No hi ha ETL de correlació completa ni sincronització de projecció WEB verificades.** `process-historical-invoice-migration.php` accepta un JSON normalitzat; no consta un procés E2E que llegeixi totes les taules antigues i ompli `web.fact_rels` amb identitats SIF verificades.
+6. **Pagaments i rectificatives.** `forma_pagament` i `data_pagament` de l'històric no són prova de moviment bancari. No crear `payment_transaction`/devolucions sense evidència. La sèrie R no permet inferir de manera fiable R1–R5 ni substitució versus diferències; separar el procediment fiscal de qualsevol reemborsament.
 
-- Identitat original: BD d'origen, taula, PK, sèrie, exercici, número complet, entitat, data d'emissió, tipologia, idioma/tipus document, E_FACT; conservar-ne l'original i registre de procedència.
-- Dades de capçalera/línies: destinatari, CIF/NIF, conceptes, descomptes, base, quota i total quan realment existeixin; **no inferir IVA/exempció** d'un import únic sense evidència.
-- Vincles: `FACTURA_RELACIONADA`, `ANY`, `ENTITAT`, ID d'inscripció, possibles canvis de curs, agrupacions i factura rectificada, amb cardinalitats N:N quan correspongui.
-- Estat de pagament: rebut, retornat, reassignat, pendent o desconegut; imports i extractes comprovats, separats de la rectificació fiscal.
-- Documents: PDF/XML efectivament conservats, origen, integritat, ruta privada, checksum de custòdia, data de càrrega i permisos.
-- Auditoria i deduplicació: clau estable composta de l'origen + PK/sèrie-any-número/entitat, batch, estat, hash del registre importat, recompte d'intents i errors. Una importació repetida no pot duplicar documents ni moviments.
-- Registre de cobertura: enllaços no trobats, factures sense línies, factures de grup parcial, anys/entitats homònims, documents absents, retencions i incidències.
+## 4. Esquema de conciliació que hem d'obtenir
 
-## 5. Criteris d'acceptació (tots PENDENTS)
+```text
+gestio.factures (capçalera històrica)
+    |  coincidència documental controlada: TIPUS/ANY/ORDRE/ENTITAT
+gestio.facts_rels (ESTAT, grup, E_FACT, referències)
+    |  FACTURA_RELACIONADA amb àmbit verificat (any, emissor...)
+gestio.inscripcions  --->  llista real d'inscripcions que cobreix el document
+    |  ETL determinista, amb evidència i excepcions
+UC-011 del SIF (HISTORICAL / NO_VERIFACTU)
+    |  sif.factura + sif.factura_linia + sif.fact_rels + documents privats
+    |  sense registre fiscal/AEAT per mera migració
+web.fact_rels (projecció grup × UUID SIF, només després de verificació)
+```
 
-- [ ] Inventariar l'esquema i les files reals de `gestio.factures`, `gestio.facts_rels`, `inscripcions` i relacions existents al SIF. Només lectura, sense dades personals al repositori.
-- [ ] Decidir el període/criteri de tall, procedència `LEGACY_NO_VERIFACTU`, règim fiscal i validació de la semàntica amb responsable tributari.
-- [ ] Aprovar el model d'arxiu SIF i l'API de consulta, **sense encavalcar estat AEAT / fiscal_queue / hash de cadena** ni col·lisions amb numeració nova.
-- [ ] Dissenyar ETL repetible i de només lectura en origen, còpies segures, evidències de custòdia i registre de procedència reversible.
-- [ ] Reconstruir relacions factura–inscripció–grup sense assignar automàticament totes les factures d'un grup a totes les matrícules; controlar un mateix grup en anys/entitats diferents.
-- [ ] Preservar factures originals/rectificatives i documents sense generar registres fiscals nous; definir per separat rectificacions futures de documents històrics.
-- [ ] Conciliar imports/totals amb l'origen i els cobraments acreditats, sense derivar pagaments de metadades incertes.
-- [ ] Reconciliar registres 1:1 / 1:N / N:1, duplicats, omesos, conflictes i reintents idempotents; report d'excepcions.
-- [ ] Provar DEV amb dades sintètiques/anonimitzades, PRE amb autorització i permisos, després pla de tall/reversió; cap càrrega productiva sense aprovació.
-- [ ] Comprovar que les factures arxivades es consulten a INTRANET amb permisos, retenció i distinció visual clara **HISTÒRICA — NO VERI*FACTU (migrada)** i que **no** entren a `fiscal_queue`.
+**Atenció:** `FACTURA_RELACIONADA` és una referència de negoci, **no** el número de factura fiscal. No usar `IDPAG` per deduir l'UUID ni la propietat personal de la factura. No fer FK entre hosts. Mantenir `gestio.facts_rels` i `gestio.factures` intactes fins a conciliació completa.
 
-## 6. Restriccions de seguretat i desplegament
+### Diagnòstic només lectura preparat
 
-- **NO-GO:** cap `INSERT` a `sif.factura`, `factura_linia`, `fact_rels`, `fiscal_queue` ni `payment_transaction` per dades històriques a través d'aquesta PR.
-- No suprimir ni modificar `gestio.factures` ni `gestio.facts_rels` de producció; conservar origen i còpies abans de qualsevol tall.
-- No carregar dades reals d'alumnat al DEV; aplicar minimització, pseudonimització o dades sintètiques.
-- No anunciar aquesta migració com a feta ni com a certificació de VERI*FACTU; és **una tasca pendent diferenciada**.
+`gestio/database/diagnostics/2026_10_11_historic_invoices_relation_readonly.sql`
+
+Conté preguntes SQL sobre estats, documents orfes, duplicats de numeració, grups reutilitzats, discrepàncies de `E_FACT` i agrupadors, sense alterar dades. **No s'ha executat.** Cal fer-lo anar en una còpia autoritzada de l'esquema llegat, no contra `gestio_dev` buida ni contra producció per defecte.
+
+## 5. Criteris d'acceptació pendents
+
+- [ ] Inventari real i adequadament autoritzat de `factures`, `facts_rels` i `inscripcions`; explicar cada estat `ESTAT`.
+- [ ] Aclarir i corregir amb prova de regressió la semàntica `E_FACT` versus `EMESA_ABANS_COBRAMENT` **abans de processar l'històric afectat**.
+- [ ] Validar identificador únic per factura original (emissor, sèrie, any, ordre, PK) i política multientitat.
+- [ ] Construir la transformació llegat → payload UC-011, amb atribució exacta de matrícules, línies i documents; no inventar camps fiscals/IVA si no hi ha evidència.
+- [ ] Separar imports originals del llibre real de cobraments/devolucions; conciliar pagaments acreditats.
+- [ ] Garantir que cada factura importada té `ESTAT_AEAT=NO_VERIFACTU`, `ESTAT_FACTURA=HISTORICAL` i no provoca `fiscal_queue` ni `factura_registres`.
+- [ ] Verificar idempotència, conflictes d'emissor/número, documents privats, hash de custòdia, permisos de vista/descàrrega i excepcions.
+- [ ] Sincronitzar `web.fact_rels` només després d'identificar UUID i grup legítims i autoritzar la vista individual mitjançant `sif.fact_rels`.
+- [ ] Reutilitzar scripts i proves UC-011; demostrar resultats en DEV/PRE amb dades sintètiques/protegides, amb prova de recuperació i aprovació fiscal abans de qualsevol càrrega real.
+
+**L'estat d'aquesta tasca és PENDENT, però el codi bàsic d'importació històrica JA EXISTEIX.** No fer un segon importador ni una migració manual SQL directa. La PR #558 no executa ETL ni modifica bases de dades.
