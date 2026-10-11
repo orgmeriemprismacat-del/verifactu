@@ -191,6 +191,7 @@ final class UsocCancellationExecutionServiceTest
         Assert::same(0, (int) $db->query(
             "SELECT COUNT(*) FROM enrollment_fund_movement WHERE MOVEMENT_TYPE = 'REFUND_EXIT'"
         )->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM usoc_lifecycle_execution')->fetchColumn());
     }
 
     public function testMalformedSecondPayerRefundIsRejectedBeforeFirstRectification(): void
@@ -380,6 +381,7 @@ final class UsocCancellationExecutionServiceTest
             ), 409);
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM usoc_lifecycle_execution')->fetchColumn());
     }
 
     public function testUc074RejectsAnAmountChangedAfterApprovalBeforeAnyFiscalMutation(): void
@@ -396,6 +398,7 @@ final class UsocCancellationExecutionServiceTest
             ), 409);
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM usoc_lifecycle_execution')->fetchColumn());
     }
 
     public function testCancellationRejectsSubstitutionOfSignedDeltaBeforeAnyMutation(): void
