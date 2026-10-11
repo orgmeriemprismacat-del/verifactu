@@ -85,6 +85,22 @@ final class UsocCancellationExecutionScopeGuardTest
             ), 422);
     }
 
+    public function testMalformedEconomicActionFailsClosed(): void
+    {
+        $request = $this->request('NO_REFUND', 'NO_REFUND');
+        $request['entity']['economic_action'] = ['REFUND'];
+
+        Assert::throws(SifException::class, fn () =>
+            (new UsocCancellationExecutionScopeGuard())->assertAllowed(
+                $this->actor(['UC013_OPERATOR', 'REFUND_OPERATOR']),
+                $this->config([
+                    'cancellation_enabled' => true,
+                    'refund_registration_enabled' => true,
+                ]),
+                $request
+            ), 422);
+    }
+
     private function actor(array $roles): array
     {
         return ['actor_id' => 'operator-test', 'roles' => $roles];
