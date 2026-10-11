@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../inc/PayBrowserAccess.php';
 
 include("../ConnexioBBDD_PreparedStatment.php");
 include("../inc/buscarPaginaStmt.php");
@@ -23,7 +24,7 @@ try {
 	$connexio->closeStmt();
 
 	$mostrar = '';
-	$originalId = LegacyPaymentToken::decode((string) ($_GET['keyEncr'] ?? ''), (string) $keyEncr);
+	$originalId = LegacyPaymentToken::decode(PayBrowserAccess::token('mostrar_confirmacio_inscripcio_automatic.php'), (string) $keyEncr);
 
 	$cnsInsc = "SELECT IDPAG FROM inscripcions WHERE ID=?";
 	$stmt=$connexio->prepare($cnsInsc);

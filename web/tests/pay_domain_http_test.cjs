@@ -112,13 +112,12 @@ const request = (port, url, method='GET', body='', host='pay-test.prisma.cat') =
         }
     }
     let result=await request(port,'/confirmacio/course/a%2Bb%2Fc%3D?key=attacker&q=%2B%2F%3D');
-    assert.equal(result.status,200);
-    let parsed=JSON.parse(result.body);
-    assert.equal(parsed.query.key,'course/a+b/c=');
-    assert.equal(parsed.query.q,'+/=');
-    assert.equal(result.headers.location,undefined);
+    assert.equal(result.status,303);
+    assert.match(result.headers.location,/^\/confirmacio\/\?view=[a-f0-9]{16}$/);
+    assert.match(result.headers['set-cookie'][0], /secure; HttpOnly; SameSite=Strict/i);
     assert.match(result.headers['cache-control'],/no-store/);
     assert.match(result.headers['x-robots-tag'],/noindex, nofollow, noarchive/);
+    let parsed;
     const body='Ds_MerchantParameters=a%2Bb%2Fc%3D&Ds_Signature=sign%2B%2F%3D';
     for(const url of ['/efectPagAuto','/efectPagAuto/','/realitzaPagamentAutomatic.php?x=1']) {
         for(let i=0;i<2;i++) {
@@ -165,3 +164,4 @@ const request = (port, url, method='GET', body='', host='pay-test.prisma.cat') =
         await new Promise(resolve=>{child.once('exit',resolve);child.kill();});
     if(!process.exitCode) fs.rmSync(temp,{recursive:true,force:true,maxRetries:5,retryDelay:100});
 });
+

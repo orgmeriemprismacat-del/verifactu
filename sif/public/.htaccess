@@ -21,7 +21,8 @@ Header always set Pragma "no-cache"
 Header always set Referrer-Policy "no-referrer"
 Header always set X-Content-Type-Options "nosniff"
 Header always set X-Frame-Options "DENY"
-Header always set Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'"
+# PHP emits the environment-specific resource policy. This fallback also protects errors.
+Header always add Content-Security-Policy "default-src 'none'; script-src 'self' https://web-dev.prisma.cat https://web-pre.prisma.cat https://www.prisma.cat 'unsafe-inline'; connect-src 'self' https://web-dev.prisma.cat https://web-pre.prisma.cat https://www.prisma.cat; style-src 'self' https://web-dev.prisma.cat https://web-pre.prisma.cat https://www.prisma.cat 'unsafe-inline'; img-src 'self' https://web-dev.prisma.cat https://web-pre.prisma.cat https://www.prisma.cat data:; font-src 'self' https://web-dev.prisma.cat https://web-pre.prisma.cat https://www.prisma.cat data:; object-src 'none'; frame-src 'none'; form-action 'self' https://sis.redsys.es/sis/realizarPago https://sis-t.redsys.es:25443/sis/realizarPago; frame-ancestors 'none'; base-uri 'self'"
 <IfModule mod_expires.c>
     ExpiresActive Off
 </IfModule>
@@ -35,3 +36,4 @@ RewriteRule ^maintenance/ - [R=404,END]
 RewriteRule ^(?:api|sif|maintenance)/ - [L]
 RewriteRule ^robots\.txt$ - [END]
 RewriteRule ^ pay-web.php [END]
+

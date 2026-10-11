@@ -6,6 +6,7 @@ include("../inc/missatgesError.php");
 include("../Text.php");
 
 try {
+    $isPayBrowser = preg_match('/^pay(?:-dev|-test|-pre)?\.prisma\.cat$/D', (string) ($_SERVER['HTTP_HOST'] ?? '')) === 1;
 
 	$mostrar = "<div class='prisma-footer-content color-footer'>";
 	$mostrar .= "<div class='container'>";
@@ -210,12 +211,15 @@ try {
    $mostrar .= "<a role='button' class='btn boto-blau color-white font-weight-bold500' id='close-sucess' aria-label='Close' data-dismiss='modal'>Tanca</a>";
    $mostrar .= "</div></div></div></div>";
 
-	$mostrar .= ("
+	if (!$isPayBrowser) $mostrar .= ("
 	<div id='cntCookies' class='cntCookies cookiesShow'>
 		<p>Aquest lloc web utilitza cookies per millorar la vostra experiència. Si continueu navegant, considerarem que n'accepteu el seu ús. <a href='" . PrismaPayUrls::webBase() . "/cookies' target='_blank' rel='noopener nofollow' title='Més informació sobre les cookies del lloc'>Més informació</a></p>
 		<button onclick='acceptCookies()'>Accepta</button>
 	</div>");
 
+    if ($isPayBrowser) {
+        $mostrar .= "<style>@media(max-width:600px){.prisma-footer .accordion-footer::after{content:'';display:inline-block;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);font-family:inherit}.prisma-footer .accordion-footer.active::after{transform:rotate(225deg)}}</style>";
+    }
 	echo $mostrar;
 }
 catch(Exception $e) {

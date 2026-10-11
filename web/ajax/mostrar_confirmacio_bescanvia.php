@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../inc/PayBrowserAccess.php';
 require_once dirname(__DIR__) . '/inc/PrismaPayUrls.php';
 include("../ConnexioBBDD_PreparedStatment.php");
 include("../inc/buscarPaginaStmt.php");
@@ -8,7 +9,7 @@ include("../Numero.php");
 include("../PagamentRegal.php");
 
 try {
-	$encr = substr(explode("?", $_SERVER["REQUEST_URI"])[1], "8", "-16");
+	$encr = PayBrowserAccess::token('mostrar_confirmacio_bescanvia.php');
 
 	$connexio = new ConnexioBBDDSTMT();
 	$connexio->connectarBD();

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../inc/PayBrowserAccess.php';
 
 include("../ConnexioBBDD_PreparedStatment.php");
 include("../inc/buscarPaginaStmt.php");
@@ -8,7 +9,7 @@ include("../Numero.php");
 include("../PagamentTallerAutomatic.php");
 
 try {
-	$encr = substr(explode("?", $_SERVER["REQUEST_URI"])[1], "8", "-16");
+	$encr = PayBrowserAccess::token('mostrar_confirmacio_taller_automatic.php');
 
 	$connexio = new ConnexioBBDDSTMT();
 	$connexio->connectarBD();

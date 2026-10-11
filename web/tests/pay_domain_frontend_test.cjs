@@ -64,7 +64,7 @@ for (const file of ['mostrarRespostaOkPagamentAutomatic.min.js', 'mostrarRespost
     assert.match(source, /url:\s*window\.location\.origin\s*\+\s*["']\/ajax\//, file);
 }
 for (const file of ['respostaOkPagamentAutomatic.php', 'respostaKoPagamentAutomatic.php', 'respostaOkPagamentRegal.php', 'respostaKoPagamentRegal.php']) {
-    assert.match(read(file), /src="\/js1619773569\/mostrarResposta[^"?]+\?ver=pay-2"/, file);
+    assert.match(read(file), /src="\/js1619773569\/mostrarResposta[^"?]+\?ver=pay-privacy-1"/, file);
 }
 
 // Execute real initiating bundles with a DOM/AJAX double; no network or user data.
@@ -97,3 +97,4 @@ for (const file of initiating) {
     for(const fragment of html) assert.doesNotMatch(fragment,/https?:\/\/(?:www\.)?prisma\.cat\//,file);
 }
 console.log('WEB/PAY frontend: isolated environment URLs, initiating AJAX/assets, direct pack POST and cache versions PASS');
+

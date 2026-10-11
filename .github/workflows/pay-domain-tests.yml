@@ -45,6 +45,13 @@ jobs:
           node-version: "22"
       - run: php sif/tests/run-pay-domain-tests.php --mysql
       - run: node web/tests/pay_domain_frontend_test.cjs
+      - run: node web/tests/pay_browser_privacy_contract_test.cjs
+      - run: node web/tests/pay_browser_privacy_http_test.cjs
+      - name: Install browser privacy fixture runtime
+        run: |
+          npm install --no-save --package-lock=false playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - run: node web/tests/pay_browser_network_test.cjs
       - run: node web/tests/pay_domain_http_test.cjs
       - run: node web/tests/uc108_frontend_contract_test.js
       - run: node web/tests/pay_domain_release_test.cjs
@@ -59,3 +66,4 @@ jobs:
           PHP_CGI_BINARY: /usr/bin/php-cgi8.4
           PHP_BINARY: /usr/bin/php8.4
         run: node web/tests/pay_domain_apache_test.cjs
+

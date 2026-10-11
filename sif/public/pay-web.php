@@ -8,6 +8,9 @@ header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 
+require_once dirname(__DIR__) . '/config/load-runtime-secrets.php';
+header('Content-Security-Policy: ' . \Prisma\Sif\Http\PayBrowserPrivacy::policy(trim((string) getenv('SIF_ENV'))));
+
 $router = new \Prisma\Sif\Http\PayWebRouter(require dirname(__DIR__) . '/config/pay-web-routes.php');
 $route = $router->resolve($_SERVER['REQUEST_URI'] ?? '/', $_SERVER['REQUEST_METHOD'] ?? 'GET');
 if ($route['status'] !== 200) {
@@ -15,6 +18,8 @@ if ($route['status'] !== 200) {
     if (isset($route['allow'])) header('Allow: ' . $route['allow']);
     exit;
 }
+
+if (\Prisma\Sif\Http\PayBrowserPrivacy::exchange($route, $_SERVER['REQUEST_URI'] ?? '/', $_SERVER['REQUEST_METHOD'] ?? 'GET')) exit;
 
 // Load the existing private configuration loader, also used by native SIF APIs.
 require_once dirname(__DIR__) . '/config/load-runtime-secrets.php';

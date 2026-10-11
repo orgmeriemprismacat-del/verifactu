@@ -7,7 +7,10 @@
     "src/Http/PayWebRouter.php",
     "config/pay-web-routes.php",
     "config/pay-web-dependencies.php",
-    "scripts/preflight-pay-domain.php"
+    "scripts/preflight-pay-domain.php",
+    "src/Http/PayBrowserPrivacy.php",
+    "src/Service/PayCheckoutRemoteScriptAudit.php",
+    "src/Service/PayCheckoutIncludeAudit.php"
   ],
   "webFiles": [
     ".htaccess",
@@ -90,6 +93,12 @@
     "respostaKoPagamentAutomatic.php",
     "respostaKoPagamentRegal.php",
     "respostaOkPagamentAutomatic.php",
-    "respostaOkPagamentRegal.php"
+    "respostaOkPagamentRegal.php",
+    "inc/PayBrowserAccess.php",
+    "js1619773569/pay-browser-privacy.js",
+    "js1619773569/jquery-3.5.1.min.js",
+    "js1619773569/bootstrap-4.5.0.min.js",
+    "js1619773569/fontawesome-free-7.3.1.min.js",
+    "js1619773569/pay-vendors.json"
   ]
 }
