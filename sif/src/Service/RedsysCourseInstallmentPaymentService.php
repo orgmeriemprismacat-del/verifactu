@@ -42,7 +42,7 @@ final class RedsysCourseInstallmentPaymentService
             throw SifException::conflict('A confirmed Redsys intent and notification are required');
         }
 
-        $payload = $this->buildConfirmedPaymentPayload($intent, $notification, $uuidFactura, $inscriptionId);
+        $payload = self::buildConfirmedPaymentPayload($intent, $notification, $uuidFactura, $inscriptionId);
         $result = $this->payments->registerPayment($payload);
         $result['uuid_factura'] = $uuidFactura;
         $result['ds_order'] = $dsOrder;
@@ -53,7 +53,7 @@ final class RedsysCourseInstallmentPaymentService
     /**
      * Pure boundary suitable for unit tests; no money is persisted here.
      */
-    public function buildConfirmedPaymentPayload(
+    public static function buildConfirmedPaymentPayload(
         array $intent,
         array $notification,
         string $uuidFactura,
@@ -74,8 +74,8 @@ final class RedsysCourseInstallmentPaymentService
             throw SifException::conflict('Redsys installment fiscal identity or confirmation mismatch');
         }
 
-        $expected = $this->cents((string) ($intent['EXPECTED_AMOUNT'] ?? ''));
-        $received = $this->cents((string) ($notification['IMPORT'] ?? ''));
+        $expected = self::cents((string) ($intent['EXPECTED_AMOUNT'] ?? ''));
+        $received = self::cents((string) ($notification['IMPORT'] ?? ''));
         if ($received <= 0 || $expected !== $received) {
             throw SifException::conflict('Confirmed installment does not match the signed payment intent');
         }
@@ -85,7 +85,7 @@ final class RedsysCourseInstallmentPaymentService
             throw SifException::validation('Redsys installment receipt date is required');
         }
 
-        $amount = $this->money($received);
+        $amount = self::money($received);
         return [
             'idempotency_key' => 'PAYMENT|REDSYS|ORDER:' . $dsOrder,
             'movement_type' => 'CHARGE',
@@ -105,7 +105,7 @@ final class RedsysCourseInstallmentPaymentService
         ];
     }
 
-    private function cents(string $amount): int
+    private static function cents(string $amount): int
     {
         $value = trim($amount);
         if (preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $value) !== 1) {
@@ -115,7 +115,7 @@ final class RedsysCourseInstallmentPaymentService
         return (int) $whole * 100 + (int) str_pad($decimal, 2, '0');
     }
 
-    private function money(int $cents): string
+    private static function money(int $cents): string
     {
         return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
