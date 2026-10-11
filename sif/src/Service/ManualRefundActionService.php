@@ -2,6 +2,8 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Exception\SifException;
+
 final class ManualRefundActionService
 {
     public function __construct(
@@ -54,7 +56,28 @@ final class ManualRefundActionService
             ),
         ]);
 
-        return $this->gateway->run($context, $operation);
+        return $this->gateway->run(
+            $context,
+            static function (\PDO $db) use ($input, $operation): array {
+                // An audited refund without a source enrollment would
+                // create payment_transaction without REFUND_EXIT/provenance.
+                // Reject inside the gateway so REQUESTED/FAILED is audited.
+                $hasSource = false;
+                foreach (['source_enrollment_id', 'id_insc_origin', 'id_insc_origen'] as $key) {
+                    if (array_key_exists($key, $input)) {
+                        $hasSource = true;
+                        break;
+                    }
+                }
+                if (!$hasSource) {
+                    throw SifException::validation(
+                        'Audited manual refund requires an enrollment source for REFUND_EXIT provenance'
+                    );
+                }
+
+                return $operation($db);
+            }
+        );
     }
 
     private function auditKey(mixed $value): ?string
