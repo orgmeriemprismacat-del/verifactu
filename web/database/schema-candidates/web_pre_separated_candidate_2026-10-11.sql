@@ -2450,6 +2450,16 @@ CREATE TABLE `web_sif_integration_outbox` (
 -- UC004 invoice-before-payment currently creates SIF origin relations from
 -- selected inscription IDs but does NOT allocate/populate this legacy group.
 -- A blank FACTURA_RELACIONADA does not mean the enrollment has no SIF invoice.
+-- MODEL POSITIU/NEGATIU: una fila per inscripcio i factura concreta.
+-- Reutilitzar FACTURA_RELACIONADA entre documents d'una mateixa agrupacio.
+-- TIPUS_DOCUMENT (INVOICE/RECTIFICATIVA) NO determina SIGNE_EFECTE.
+-- DIFERENCIES: el SIF confirma l'import d'ajust; SUBSTITUCIO: calcular
+-- efecte net comparant import original vs import corregit, NO usar TOTAL
+-- de la rectificativa com si fos ajust ni crear "abonaments" ficticis.
+-- IMPORT_EFECTE_NET pot quedar NULL/PENDENT fins reconciliacio SIF.
+-- El valor pot ser especific per inscripcio o per linia, no duplicar el
+-- total d'una factura agrupada a cadascuna de les seves inscripcions.
+-- FORMA_PAGAMENT es informativa; els moviments cobrats/retornats viuen SIF.
 -- Specialised WEB business-to-SIF invoice relationship projection (NOT the SIF fiscal ledger).
 -- The SIF owns canonical factura/fact_rels and fiscal audit. WEB proposes or mirrors
 -- business links and corrections only after authenticated SIF confirmation.
@@ -2465,6 +2475,15 @@ CREATE TABLE `fact_rels` (
   `SIF_UUID_FACTURA` char(36) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
   `SIF_RELATION_ID` bigint unsigned DEFAULT NULL,
   `RELATION_TYPE` varchar(30) NOT NULL DEFAULT 'ORIGIN',
+  `TIPUS_DOCUMENT` varchar(20) NOT NULL DEFAULT 'INVOICE' COMMENT 'INVOICE o RECTIFICATIVA; independent del signe',
+  `TIPUS_FACTURA_AEAT` varchar(5) DEFAULT NULL COMMENT 'F1/R1/R3/R4 etc, mirall del SIF',
+  `MODE_RECTIFICACIO` varchar(16) DEFAULT NULL COMMENT 'DIFERENCIES/SUBSTITUCIO, resolt al SIF',
+  `ESTAT_FACTURA_SIF` varchar(30) DEFAULT NULL COMMENT 'Mirall de factura.ESTAT_FACTURA; diferent de SYNC_STATE',
+  `ESTAT_COBRAMENT_SIF` varchar(30) DEFAULT NULL COMMENT 'Mirall de factura.ESTAT_COBRAMENT, no llibre monetari',
+  `ESTAT_AEAT_SIF` varchar(30) DEFAULT NULL COMMENT 'Mirall de factura.ESTAT_AEAT',
+  `FORMA_PAGAMENT` varchar(40) DEFAULT NULL COMMENT 'Forma prevista/visible; cobraments reals nomes SIF',
+  `SIGNE_EFECTE` varchar(12) NOT NULL DEFAULT 'PENDENT' COMMENT 'POSITIU/NEGATIU/NEUTRE/PENDENT; no deriva del TIPUS_DOCUMENT',
+  `IMPORT_EFECTE_NET` decimal(12,2) DEFAULT NULL COMMENT 'Efecte NET atribuit a aquesta inscripcio, no total factura ni diners retornats',
   `SYNC_STATE` varchar(24) NOT NULL DEFAULT 'PENDING',
   `IDEMPOTENCY_KEY` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   `SUPERSEDES_ID` bigint unsigned DEFAULT NULL,
@@ -2474,6 +2493,8 @@ CREATE TABLE `fact_rels` (
   `UPDATED_AT` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
   PRIMARY KEY (`ID`),
   UNIQUE KEY `uq_web_fact_rels_idempotency` (`IDEMPOTENCY_KEY`),
+  KEY `idx_web_fact_rels_source` (`SOURCE_TYPE`,`SOURCE_ID`,`SYNC_STATE`),
+  KEY `idx_web_fact_rels_type_state` (`TIPUS_DOCUMENT`,`ESTAT_FACTURA_SIF`),
   KEY `idx_web_fact_rels_group` (`FACTURA_RELACIONADA`,`SOURCE_TYPE`,`SOURCE_ID`),
   KEY `idx_web_fact_rels_idpag` (`IDPAG`),
   KEY `idx_web_fact_rels_order` (`DS_ORDER`),
@@ -2482,6 +2503,18 @@ CREATE TABLE `fact_rels` (
   KEY `idx_web_fact_rels_supersedes` (`SUPERSEDES_ID`),
   CONSTRAINT `fk_web_fact_rels_supersedes` FOREIGN KEY (`SUPERSEDES_ID`)
     REFERENCES `fact_rels` (`ID`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `chk_web_fact_rels_document_type` CHECK
+    (`TIPUS_DOCUMENT` IN ('INVOICE','RECTIFICATIVA')),
+  CONSTRAINT `chk_web_fact_rels_rectification_mode` CHECK
+    ((`TIPUS_DOCUMENT`='INVOICE' AND `MODE_RECTIFICACIO` IS NULL)
+      OR (`TIPUS_DOCUMENT`='RECTIFICATIVA' AND
+          (`MODE_RECTIFICACIO` IS NULL OR
+           `MODE_RECTIFICACIO` IN ('DIFERENCIES','SUBSTITUCIO')))),
+  CONSTRAINT `chk_web_fact_rels_signed_effect` CHECK
+    ((`SIGNE_EFECTE`='PENDENT' AND `IMPORT_EFECTE_NET` IS NULL)
+      OR (`SIGNE_EFECTE`='POSITIU' AND `IMPORT_EFECTE_NET`>0)
+      OR (`SIGNE_EFECTE`='NEGATIU' AND `IMPORT_EFECTE_NET`<0)
+      OR (`SIGNE_EFECTE`='NEUTRE' AND `IMPORT_EFECTE_NET`=0)),
   CONSTRAINT `chk_web_fact_rels_state` CHECK
     (`SYNC_STATE` IN ('PENDING','VERIFIED','REVIEW_REQUIRED','SUPERSEDED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
