@@ -2859,3 +2859,139 @@ CREATE TABLE IF NOT EXISTS sif_version_activation (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_03_000001_add_uc010_version_governance.sql', '0abb9ed5a09da3e989d015fa010b5ba17a80f96df0c3a572356189bd94be4cec');
 -- END 2026_10_03_000001_add_uc010_version_governance.sql
+
+-- BEGIN 2026_10_03_000033_add_credit_balance_idempotency.sql SHA256=d879834162350b6812f582aae7a2aedc6f2a75328bf534f64ef6a04c0bfcb651
+-- UC-006 / UC-029: optional caller-provided idempotency for generic credit balances.
+-- Existing balances remain valid with NULL idempotency fields. New callers that
+-- supply a key get payload-equivalence protection without guessing business
+-- identity from SOURCE_TYPE/SOURCE_ID.
+
+ALTER TABLE credit_balance
+    ADD COLUMN IDEMPOTENCY_KEY VARCHAR(160) NULL AFTER UUID_CREDIT,
+    ADD COLUMN IDEMPOTENCY_PAYLOAD_HASH CHAR(64) NULL AFTER IDEMPOTENCY_KEY,
+    ADD UNIQUE KEY uq_credit_balance_idempotency (IDEMPOTENCY_KEY),
+    ADD CONSTRAINT chk_credit_balance_idempotency_pair CHECK (
+        (IDEMPOTENCY_KEY IS NULL AND IDEMPOTENCY_PAYLOAD_HASH IS NULL)
+        OR
+        (IDEMPOTENCY_KEY IS NOT NULL AND IDEMPOTENCY_PAYLOAD_HASH IS NOT NULL)
+    );
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_03_000033_add_credit_balance_idempotency.sql', 'd879834162350b6812f582aae7a2aedc6f2a75328bf534f64ef6a04c0bfcb651');
+-- END 2026_10_03_000033_add_credit_balance_idempotency.sql
+
+
+-- BEGIN 2026_10_04_000001_harden_uc010_version_governance.sql SHA256=600454d266ef322ee8b8f36e71a800c45d519e3d6e4ac39ca48d1859ad8c8b92
+-- UC-010 · Hardening de persistència per governança de versió.
+-- Migració additiva: no modifica 2026_10_03_000001_add_uc010_version_governance.sql.
+--
+-- Garanties:
+--  * com a màxim una fila sif_version amb STATUS='ACTIVE', fins i tot amb SQL directe;
+--  * estats UC-010 de sif_version i journal limitats al contracte documentat;
+--  * sif_version_activation és append-only també a nivell de base de dades.
+
+ALTER TABLE sif_version
+    ADD COLUMN ACTIVE_UNIQUE_GUARD TINYINT
+        GENERATED ALWAYS AS (
+            CASE WHEN STATUS = 'ACTIVE' THEN 1 ELSE NULL END
+        ) STORED,
+    ADD UNIQUE KEY uq_sif_version_single_active (ACTIVE_UNIQUE_GUARD),
+    ADD CONSTRAINT chk_sif_version_status_uc010
+        CHECK (STATUS IN ('DRAFT', 'ACTIVE', 'SUPERSEDED'));
+
+ALTER TABLE sif_version_activation
+    ADD CONSTRAINT chk_sif_version_activation_status_uc010
+        CHECK (STATUS = 'ACTIVATED');
+
+DROP TRIGGER IF EXISTS trg_sif_version_activation_no_update;
+CREATE TRIGGER trg_sif_version_activation_no_update
+BEFORE UPDATE ON sif_version_activation
+FOR EACH ROW
+SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'sif_version_activation is immutable';
+
+DROP TRIGGER IF EXISTS trg_sif_version_activation_no_delete;
+CREATE TRIGGER trg_sif_version_activation_no_delete
+BEFORE DELETE ON sif_version_activation
+FOR EACH ROW
+SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'sif_version_activation is immutable';
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_04_000001_harden_uc010_version_governance.sql', '600454d266ef322ee8b8f36e71a800c45d519e3d6e4ac39ca48d1859ad8c8b92');
+-- END 2026_10_04_000001_harden_uc010_version_governance.sql
+
+
+-- BEGIN 2026_10_04_000002_harden_uc010_singleton_state.sql SHA256=704a939f1fec6c4d2ea4dc7972871e4f9daa15b8e2e685312afb770fbea3385a
+-- UC-010 · Hardening addicional del singleton d'activació.
+-- Migració additiva: conserva les migracions UC-010 anteriors.
+--
+-- Objectius:
+--  * migrar de manera segura una ACTIVE preexistent al pointer singleton;
+--  * impedir files singleton amb ID diferent d'1;
+--  * impedir DELETE directe del pointer de governança.
+
+UPDATE sif_version_state AS state_row
+JOIN (
+    SELECT MIN(UUID_VERSION) AS UUID_VERSION, COUNT(*) AS ACTIVE_COUNT
+    FROM sif_version
+    WHERE STATUS = 'ACTIVE'
+) AS active_state
+    ON active_state.ACTIVE_COUNT = 1
+SET state_row.ACTIVE_UUID_VERSION = active_state.UUID_VERSION
+WHERE state_row.ID = 1
+  AND state_row.ACTIVE_UUID_VERSION IS NULL;
+
+ALTER TABLE sif_version_state
+    ADD CONSTRAINT chk_sif_version_state_singleton_uc010
+        CHECK (ID = 1);
+
+DROP TRIGGER IF EXISTS trg_sif_version_state_no_delete;
+CREATE TRIGGER trg_sif_version_state_no_delete
+BEFORE DELETE ON sif_version_state
+FOR EACH ROW
+SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'sif_version_state singleton cannot be deleted';
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_04_000002_harden_uc010_singleton_state.sql', '704a939f1fec6c4d2ea4dc7972871e4f9daa15b8e2e685312afb770fbea3385a');
+-- END 2026_10_04_000002_harden_uc010_singleton_state.sql
+
+
+-- BEGIN 2026_10_04_000033_add_aeat_attempt_evidence_id.sql SHA256=d0dc1e46137214f907f60a99378c834503fb317672fbb431904635ef15dd3014
+-- UC-009: structured link between a local submission attempt and its private AEAT evidence bundle.
+-- Existing attempts remain NULL; no heuristic backfill is performed.
+ALTER TABLE aeat_submission_attempt
+    ADD COLUMN EVIDENCE_ID VARCHAR(64) NULL AFTER REQUEST_HASH,
+    ADD UNIQUE KEY uq_aeat_attempt_evidence (EVIDENCE_ID);
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_04_000033_add_aeat_attempt_evidence_id.sql', 'd0dc1e46137214f907f60a99378c834503fb317672fbb431904635ef15dd3014');
+-- END 2026_10_04_000033_add_aeat_attempt_evidence_id.sql
+
+
+-- BEGIN 2026_10_04_000033_add_payment_external_receipt_claim.sql SHA256=2899a022ffd4eeebc878e368ebe6a215ffcd2be96a703947d5d8b89bf4acce85
+-- UC-023: cross-channel claim for one real external receipt.
+--
+-- The payment IDENTITY key is channel/use-case specific; this table provides
+-- a second, global uniqueness boundary for the external economic fact.
+-- Historical rows are not auto-backfilled because duplicate legacy bank
+-- references require explicit reconciliation. New writes claim the receipt
+-- atomically and a historical receipt is claimed when it is first reconciled.
+
+CREATE TABLE IF NOT EXISTS payment_external_receipt_claim (
+    RECEIPT_KEY VARCHAR(180) PRIMARY KEY,
+    RECEIPT_TYPE VARCHAR(30) NOT NULL,
+    RECEIPT_VALUE VARCHAR(120) NOT NULL,
+    UUID_PAYMENT CHAR(36) NOT NULL,
+    CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_payment_external_receipt_type_value (RECEIPT_TYPE, RECEIPT_VALUE),
+    KEY idx_payment_external_receipt_payment (UUID_PAYMENT),
+    CONSTRAINT fk_payment_external_receipt_payment
+        FOREIGN KEY (UUID_PAYMENT) REFERENCES payment_transaction(UUID_PAYMENT)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_04_000033_add_payment_external_receipt_claim.sql', '2899a022ffd4eeebc878e368ebe6a215ffcd2be96a703947d5d8b89bf4acce85');
+-- END 2026_10_04_000033_add_payment_external_receipt_claim.sql
+
+
+-- BEGIN 2026_10_04_000034_anchor_aeat_evidence_response.sql SHA256=82556a5e5683ed71872031dc0751de80d0847bf4a7896a4b7f7a3b393063e940
+-- UC-009: DB anchor for the protected AEAT response bundle.
+-- Automatic evidence reconciliation requires these values to match the verified private files.
+ALTER TABLE aeat_submission_attempt
+    ADD COLUMN EVIDENCE_RESPONSE_SHA256 CHAR(64) NULL AFTER EVIDENCE_ID,
+    ADD COLUMN EVIDENCE_HTTP_STATUS INT NULL AFTER EVIDENCE_RESPONSE_SHA256;
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_04_000034_anchor_aeat_evidence_response.sql', '82556a5e5683ed71872031dc0751de80d0847bf4a7896a4b7f7a3b393063e940');
+-- END 2026_10_04_000034_anchor_aeat_evidence_response.sql
