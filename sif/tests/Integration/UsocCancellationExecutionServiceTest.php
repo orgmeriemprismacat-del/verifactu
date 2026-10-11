@@ -482,6 +482,68 @@ final class UsocCancellationExecutionServiceTest
         Assert::same(true, $inspection['requires_manual_reconciliation']);
     }
 
+    public function testRecoveryInspectorRejectsGloballyOverConsumedOriginalFundLot(): void
+    {
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $requestId = 'uc013-overconsumed-direct-source';
+        $this->service($db)->execute(
+            $db, 880, 980, $requestId,
+            'secretaria-test', ['ADMIN'],
+            $this->approvedExecutionInput($db, $student, $entity, $requestId)
+        );
+
+        // A source of 74 EUR cannot cover the recorded 75 EUR CONSUMES edge,
+        // even when the REFUND payment/allocation and exit agree on 75 EUR.
+        $stmt = $db->prepare(
+            "UPDATE enrollment_fund_movement
+             SET IMPORT = '74.00'
+             WHERE MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+               AND UUID_FACTURA = ?"
+        );
+        $stmt->execute([$student['uuid_factura']]);
+
+        $inspection = (new UsocCancellationRecoveryInspector())->inspect($db, $requestId);
+        Assert::same(
+            false, $inspection['payer_evidence']['student']['fund_origin_provenance_verified']
+        );
+        Assert::same(true, in_array(
+            'student:REFUND_PROVENANCE_INCOMPLETE_OR_WRONG_OWNER',
+            $inspection['warnings'], true
+        ));
+    }
+
+    public function testRecoveryInspectorRejectsUnconfirmedOriginalCharge(): void
+    {
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $requestId = 'uc013-unconfirmed-charge-origin';
+        $this->service($db)->execute(
+            $db, 880, 980, $requestId,
+            'secretaria-test', ['ADMIN'],
+            $this->approvedExecutionInput($db, $student, $entity, $requestId)
+        );
+
+        // Isolated corruption after the refund: source provenance still
+        // references the payment, but it no longer establishes real funds.
+        $stmt = $db->prepare(
+            "UPDATE payment_transaction pt
+             INNER JOIN payment_allocation pa
+                ON pa.UUID_PAYMENT = pt.UUID_PAYMENT
+             SET pt.ESTAT = 'PENDING'
+             WHERE pt.TIPUS_MOVIMENT = 'CHARGE'
+               AND pa.UUID_FACTURA = ?"
+        );
+        $stmt->execute([$student['uuid_factura']]);
+
+        $inspection = (new UsocCancellationRecoveryInspector())->inspect($db, $requestId);
+        Assert::same(
+            false, $inspection['payer_evidence']['student']['fund_origin_provenance_verified']
+        );
+        Assert::same(true, in_array(
+            'student:REFUND_PROVENANCE_INCOMPLETE_OR_WRONG_OWNER',
+            $inspection['warnings'], true
+        ));
+    }
+
     public function testInspectorRejectsRefundExitInWrongCurrency(): void
     {
         [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
