@@ -685,6 +685,70 @@ final class FiscalDocumentJobProcessorTest
         }
     }
 
+    public function testPdfProcessorEndToEndKeepsOtherTypedLeasesUntouched(): void
+    {
+        $db = TestDatabase::fresh();
+        $ids = [];
+        foreach (['PDF', 'XML', 'QR'] as $type) {
+            $ids[$type] = $this->queuedTypedJob($db, $type, 'PROCESSOR');
+        }
+        $db->prepare(
+            "UPDATE document_job
+             SET STATUS = 'PROCESSING', ATTEMPTS = 1,
+                 LOCKED_AT = '2026-01-01 00:00:00.000000'
+             WHERE DOCUMENT_TYPE IN ('XML', 'QR')"
+        )->execute();
+
+        $root = $this->temporaryDirectory();
+        try {
+            $renderer = new class implements FiscalDocumentRendererInterface {
+                public function render(array $snapshot, array $job): array
+                {
+                    return [
+                        'contents' => '%PDF-1.4 typed-worker-' . $job['UUID_JOB'],
+                        'extension' => 'pdf',
+                    ];
+                }
+            };
+            $processor = new FiscalDocumentJobProcessor(
+                $db,
+                new TransactionRunner($db),
+                new DocumentJobRepository(),
+                $renderer,
+                new PrivateDocumentWriter($root),
+                new DocumentRepository(),
+                documentTypeFilter: 'PDF'
+            );
+
+            $result = $processor->processNext();
+            Assert::same(true, $result['ok']);
+            Assert::same('COMPLETED', $result['status']);
+            Assert::same('PDF', $result['document_type']);
+            Assert::same($ids['PDF'], (int) $result['job_id']);
+            Assert::same(1, (int) $db->query(
+                'SELECT COUNT(*) FROM factura_documents'
+            )->fetchColumn());
+            Assert::same(0, (int) $db->query(
+                'SELECT COUNT(*) FROM errors_verifactu'
+            )->fetchColumn());
+
+            foreach (['XML', 'QR'] as $type) {
+                $stmt = $db->prepare(
+                    'SELECT STATUS, ATTEMPTS, LOCKED_AT
+                     FROM document_job WHERE ID = ?'
+                );
+                $stmt->execute([$ids[$type]]);
+                $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+                Assert::same('PROCESSING', $row['STATUS']);
+                Assert::same(1, (int) $row['ATTEMPTS']);
+                Assert::same('2026-01-01 00:00:00.000000', $row['LOCKED_AT']);
+            }
+            Assert::same(null, $processor->processNext());
+        } finally {
+            $this->removeDirectory($root);
+        }
+    }
+
     private function queuedTypedJob(\PDO $db, string $documentType, string $scenario): int
     {
         $originId = match ($documentType) {
