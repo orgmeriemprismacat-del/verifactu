@@ -8,6 +8,7 @@ require __DIR__ . '/bootstrap.php';
 
 use Prisma\Sif\Tests\Unit\HistoricalInvoicePayloadBuilderTest;
 use Prisma\Sif\Tests\Unit\HistoricalInvoiceLegacyPayloadAdapterTest;
+use Prisma\Sif\Tests\Unit\HistoricalInvoiceLegacyBatchIndexTest;
 
 $passed = 0;
 $failed = 0;
@@ -15,6 +16,7 @@ $failed = 0;
 foreach ([
     HistoricalInvoicePayloadBuilderTest::class,
     HistoricalInvoiceLegacyPayloadAdapterTest::class,
+    HistoricalInvoiceLegacyBatchIndexTest::class,
 ] as $testClass) {
     $reflection = new ReflectionClass($testClass);
     $test = $reflection->newInstance();
