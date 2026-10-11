@@ -249,11 +249,16 @@ final class InvoiceRepository
                     $line,
                     $uuidOperationLine
                 );
+                // With separate discount rows, the commercial operation
+                // covers the NET invoice amount, not the positive price row.
+                $linkedAmount = $this->hasSeparatedDiscountRows($payload)
+                    ? (string) $payload['totals']['total']
+                    : (string) $line['total'];
                 $this->operationLineLinks->link(
                     $db,
                     $uuidOperationLine,
                     $invoiceLineId,
-                    (string) $line['total']
+                    $linkedAmount
                 );
             }
         }
@@ -293,14 +298,55 @@ final class InvoiceRepository
             );
         }
 
-        if (!is_numeric($line['total'] ?? null)
+        $fiscalLineAmount = $this->hasSeparatedDiscountRows($payload)
+            ? ($payload['totals']['total'] ?? null)
+            : ($line['total'] ?? null);
+        if (!is_numeric($fiscalLineAmount)
             || number_format((float) $commercialLine['NET_AMOUNT'], 2, '.', '')
-                !== number_format((float) $line['total'], 2, '.', '')
+                !== number_format((float) $fiscalLineAmount, 2, '.', '')
         ) {
             throw SifException::conflict(
                 'Commercial operation line amount does not match invoice line total'
             );
         }
+    }
+
+    /**
+     * Only an attributed positive product row plus unattributed discount
+     * rows can share one commercial operation line. Reject other multi-line
+     * layouts instead of masking an unrelated line with the invoice total.
+     */
+    private function hasSeparatedDiscountRows(array $payload): bool
+    {
+        $lines = $payload['lines'] ?? [];
+        if (!is_array($lines) || count($lines) < 2) {
+            return false;
+        }
+        $product = $lines[0] ?? null;
+        if (!is_array($product) || trim((string) ($product['uuid_operation_line'] ?? '')) === ''
+            || !is_numeric($product['total'] ?? null)
+        ) {
+            return false;
+        }
+        $net = (int) round((float) $product['total'] * 100);
+        $adjustments = 0;
+        foreach (array_slice($lines, 1) as $line) {
+            if (!is_array($line)
+                || trim((string) ($line['uuid_operation_line'] ?? '')) !== ''
+                || isset($line['source_id'])
+                || isset($line['source_type'])
+                || !is_numeric($line['total'] ?? null)
+                || !is_numeric($line['discount_amount'] ?? null)
+                || (float) $line['total'] >= 0
+                || (float) $line['discount_amount'] <= 0
+            ) {
+                return false;
+            }
+            $net += (int) round((float) $line['total'] * 100);
+            $adjustments++;
+        }
+        return $adjustments > 0
+            && $net === (int) round((float) ($payload['totals']['total'] ?? 0) * 100);
     }
 
     private function insertFiscalRecord(
