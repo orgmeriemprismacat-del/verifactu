@@ -228,6 +228,28 @@ final class LegacyCourseInvoicePayloadBuilder
             ];
         }
 
+        // An installment invoice must contain only this confirmed receipt.
+        // The discount in the frozen snapshot belongs to the WHOLE course:
+        // calculate this invoice's proportional slice from cumulative receipts.
+        // The final installment absorbs only the rounding remainder.
+        $payment = $snapshot['payment'] ?? [];
+        if (is_array($payment) && isset($payment['contract_total'])) {
+            $base = $this->optional($discount, ['base', 'IMPORT_BASE', 'import_base', 'BASE']);
+            $reduction = $this->optional($discount, ['amount', 'DESC_IMPORT', 'discount_amount']);
+            if ($base === null || $reduction === null || !isset($payment['paid_before'])) {
+                throw SifException::conflict('Discounted installment lacks frozen contract and prior receipt amounts');
+            }
+            $amounts = (new CourseInstallmentDiscountAllocator())->allocate(
+                (string) $base,
+                (string) $reduction,
+                (string) $payment['contract_total'],
+                (string) $payment['paid_before'],
+                $total
+            );
+            $amounts['discount'] = $discount;
+            return $amounts;
+        }
+
         $discountAmountInput = $this->optional($discount, ['amount', 'DESC_IMPORT', 'discount_amount']);
         $baseInput = $this->optional($discount, ['base', 'IMPORT_BASE', 'import_base', 'BASE']);
 
