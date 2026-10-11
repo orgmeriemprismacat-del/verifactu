@@ -108,4 +108,10 @@ $check('frozen discount cannot be applied twice or to a different contract', sta
     $reject(static fn() => (new CourseIntentSnapshotValidator())->validate($invalid, 777, '801', '95.00'));
 });
 
+$check('course invoice payload must never silently round a third decimal', static function () use ($snapshot, $reject): void {
+    $fraction = $snapshot;
+    $fraction['payment']['amount'] = '50.005';
+    $reject(static fn () => (new LegacyCourseInvoicePayloadBuilder())->build($fraction));
+});
+
 echo "UC023 discount installments: {$tests} PASS\n";
