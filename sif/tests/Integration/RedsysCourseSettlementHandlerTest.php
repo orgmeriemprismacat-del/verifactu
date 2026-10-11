@@ -101,6 +101,66 @@ final class RedsysCourseSettlementHandlerTest
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM course_payment_fiscal_link')->fetchColumn());
     }
 
+    public function testPreissuedDiscountedInvoiceWithTwoLinesCollectsFractionsWithoutNewInvoice(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoices = $this->invoiceService($db);
+        $payload = Fixtures::invoicePayload([
+            'idempotency_key' => 'COURSE|PREISSUED|DISCOUNT|410',
+            'totals' => [
+                'import_base' => '150.00',
+                'discount' => '30.00',
+                'taxable_base' => '120.00',
+                'total' => '120.00',
+            ],
+            'relations' => [['source_id' => 410, 'idpag' => 700]],
+        ]);
+        $positive = $payload['lines'][0];
+        $positive['source_id'] = 410;
+        $positive['unit_price'] = '150.00';
+        $positive['base'] = '150.00';
+        $positive['import_base'] = '150.00';
+        $positive['taxable_base'] = '150.00';
+        $positive['total'] = '150.00';
+        $payload['lines'] = [
+            $positive,
+            [
+                'concept' => 'Descompte Alumne PrisMa',
+                'detail' => 'Descompte: ALUMNE_PRISMA',
+                'quantity' => '1.00',
+                'unit_price' => '-30.00',
+                'base' => '0.00',
+                'import_base' => '0.00',
+                'discount_amount' => '30.00',
+                'taxable_base' => '-30.00',
+                'iva_regim' => 'EXEMPT',
+                'exemption_reason' => 'E1',
+                'iva_pct' => '0.00',
+                'iva_import' => '0.00',
+                'total' => '-30.00',
+            ],
+        ];
+        $issued = $invoices->issueInvoice($payload);
+        $handler = $this->handler($db, $invoices);
+
+        $this->notify($db, 'DISCOUNT50001', '50.00');
+        $first = $handler->issueFromIntentSnapshot(
+            $db, 'DISCOUNT50001', $this->snapshot('50.00', '0.00')
+        );
+        Assert::same('INVOICE_COLLECTION', $first['fiscal_payment_type']);
+        Assert::same($issued['uuid_factura'], $first['uuid_factura']);
+
+        $this->notify($db, 'DISCOUNT70002', '70.00');
+        $second = $handler->issueFromIntentSnapshot(
+            $db, 'DISCOUNT70002', $this->snapshot('70.00', '50.00')
+        );
+        Assert::same('INVOICE_COLLECTION', $second['fiscal_payment_type']);
+        Assert::same($issued['uuid_factura'], $second['uuid_factura']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same('PAID', (string) $db->query('SELECT ESTAT_COBRAMENT FROM factura')->fetchColumn());
+    }
+
     public function testBeforeInvoiceEachAdvanceKeepsItsOwnReceiptAndFiscalLink(): void
     {
         $db = TestDatabase::fresh();
