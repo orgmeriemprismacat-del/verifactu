@@ -53,6 +53,7 @@ final class CourseInstallmentDiscountComponentsAllocator
             $full = $this->cents((string) $component['amount']);
             if ($index === count($contractComponents) - 1) {
                 $current = $remaining;
+                $remaining = 0;
             } else {
                 // The approved net is the same for every component; its
                 // independent cumulative slice uses exact integer cents.
