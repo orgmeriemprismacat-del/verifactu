@@ -69,6 +69,8 @@ web.fact_rels (projecció grup × UUID SIF, només després de verificació)
 
 Conté preguntes SQL sobre estats, documents orfes, duplicats de numeració, grups reutilitzats, discrepàncies de `E_FACT` i agrupadors, sense alterar dades. **No s'ha executat.** Cal fer-lo anar en una còpia autoritzada de l'esquema llegat, no contra `gestio_dev` buida ni contra producció per defecte.
 
+`sif/database/diagnostics/2026_10_11_historical_no_verifactu_reconciliation_readonly.sql` — consulta complementària a SIF: inconsistències `HISTORICAL/NO_VERIFACTU`, presència indeguda de registres/cua AEAT, procedència `HISTORIC_WEB_FACTURES`, duplicacions, cobertura per inscripció i assignacions de pagament. **NO executat**. Com que les bases poden estar en hosts diferents, comparar els resultats en un procés autoritzat, no mitjançant una FK o JOIN entre servidors.
+
 ## 5. Criteris d'acceptació pendents
 
 - [ ] Inventari real i adequadament autoritzat de `factures`, `facts_rels` i `inscripcions`; explicar cada estat `ESTAT`.
