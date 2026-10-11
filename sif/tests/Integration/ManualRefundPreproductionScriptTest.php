@@ -28,6 +28,13 @@ final class ManualRefundPreproductionScriptTest
         Assert::stringContainsString('registerByNumVisible', $source);
         Assert::stringContainsString('--idempotency-key=', $source);
         Assert::stringContainsString('--source-enrollment-id=', $source);
+        Assert::stringContainsString(
+            'Manual refund requires --source-enrollment-id for money provenance',
+            $source
+        );
+        Assert::stringContainsString('return trim((string) $value);', $source);
+        Assert::same(false, str_contains($source, 'number_format($amount, 2'));
+        Assert::same(false, str_contains($source, '$amount = (float) $value'));
         Assert::stringContainsString('--correlation-id=', $source);
         Assert::stringContainsString('--uuid-operation=', $source);
         Assert::stringContainsString('JSON_PRETTY_PRINT', $source);
