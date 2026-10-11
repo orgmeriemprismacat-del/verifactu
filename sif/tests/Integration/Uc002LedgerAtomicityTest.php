@@ -55,6 +55,34 @@ final class Uc002LedgerAtomicityTest
         Assert::same(12000, (int) round((float) $linked['IMPORT'] * 100));
     }
 
+    public function testPartialChargeKeepsInvoicePartialButFullyAttributesReceivedFunds(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = $this->invoice($db);
+        $payload = $this->payload((string) $invoice['uuid_factura'], 'LEDGER-PARTIAL-60');
+        $payload['amount'] = '60.00';
+        $payload['allocations'][0]['amount'] = '60.00';
+        $payload['enrollment_allocations'][0]['amount'] = '60.00';
+
+        $result = $this->register($db, $payload, 'req-ledger-partial');
+        Assert::same(false, $result['idempotency_reused']);
+        Assert::same('PARTIAL', (string) $db->query(
+            'SELECT ESTAT_COBRAMENT FROM factura LIMIT 1'
+        )->fetchColumn());
+        $fundSum = $db->prepare(
+            "SELECT COALESCE(SUM(IMPORT), 0)
+             FROM enrollment_fund_movement
+             WHERE UUID_PAYMENT = ?
+               AND MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'"
+        );
+        $fundSum->execute([(string) $result['uuid_payment']]);
+        Assert::same(6000, (int) round((float) $fundSum->fetchColumn() * 100));
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM enrollment_fund_movement
+             WHERE MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'"
+        )->fetchColumn());
+    }
+
     public function testSameIdempotencyRetryReusesPaymentAndEnrollmentMovement(): void
     {
         $db = TestDatabase::fresh();
