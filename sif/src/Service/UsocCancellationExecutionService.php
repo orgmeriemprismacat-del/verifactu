@@ -365,6 +365,36 @@ final class UsocCancellationExecutionService
             if ($db->inTransaction()) {
                 $db->rollBack();
             }
+
+            // Both payer side effects may already be permanently committed.
+            // A failure while writing the final operational events MUST be
+            // durable REVIEW_REQUIRED, never a free-standing REQUESTED row
+            // that looks safe to re-run or an unqualified COMPLETED result.
+            try {
+                $db->beginTransaction();
+                $this->executions->markReviewRequired(
+                    $db,
+                    $requestId,
+                    'FINAL_OPERATIONAL_COMMIT_FAILED',
+                    [
+                        'phase' => 'FINALIZATION_FAILED',
+                        'payer_progress' => $payerResults,
+                        'requires_bank_reconciliation' => $result['requires_bank_reconciliation'],
+                        'bank_settlement_verified' => false,
+                        'failed_stage' => 'OPERATIONAL_EVENTS_AND_COMPLETE',
+                    ]
+                );
+                $db->commit();
+            } catch (\Throwable $reviewFailure) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+                // The earlier payer checkpoints remain durable; do not
+                // retry any fiscal or economic side effects automatically.
+                throw SifException::conflict(
+                    'USOC finalization failed and manual inspection of durable payer checkpoints is required'
+                );
+            }
             throw $exception;
         }
 
