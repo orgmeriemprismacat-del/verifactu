@@ -40,7 +40,24 @@ final class RedsysCourseInvoiceService implements RedsysIntentHandler
         }
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
 
-        $invoice = $this->invoices->issueInvoice($payload);
+        // An uncovered fraction with a frozen commercial course contract
+        // MUST use UC-023's atomic issuance + confirmed charge + immutable
+        // course coverage ledger. issueInvoice() retains the legacy guard
+        // against issuing a second fiscal invoice for the same operation.
+        $contract = $snapshot['payment']['contract_total'] ?? null;
+        $receipt = $snapshot['payment']['amount'] ?? null;
+        $isFraction = $contract !== null
+            && $this->exactCents($receipt) < $this->exactCents($contract);
+        if ($isFraction) {
+            if (!method_exists($this->invoices, 'issueCourseInstallmentInvoice')) {
+                throw SifException::conflict(
+                    'Partial course fiscal issuer is not integrated; merge and verify UC-023 first'
+                );
+            }
+            $invoice = $this->invoices->issueCourseInstallmentInvoice($payload);
+        } else {
+            $invoice = $this->invoices->issueInvoice($payload);
+        }
 
         return $this->afterCommittedCourseInvoice($sifDb, $dsOrder, $snapshot, $invoice);
     }
@@ -169,6 +186,16 @@ final class RedsysCourseInvoiceService implements RedsysIntentHandler
         }
 
         return $idpag;
+    }
+
+    private function exactCents(mixed $raw): int
+    {
+        if (!is_string($raw)
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $raw) !== 1) {
+            throw SifException::validation('Invalid exact course contract/receipt amount');
+        }
+        [$euros, $fraction] = array_pad(explode('.', $raw, 2), 2, '');
+        return (int) $euros * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
     }
 
     private function amount(array $notification): string
