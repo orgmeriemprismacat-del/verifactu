@@ -19,6 +19,7 @@ require_once __DIR__ . '/inc/PrismaPayUrls.php';
    <style>.url-no-mostrar{display:none}</style>
    <link rel='stylesheet' href='https://www.prisma.cat/css1619773569/estructura.min.css?ver=5.0' />
    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+        <script defer src="https://kit.fontawesome.com/5b3303ad4a.js" crossorigin="anonymous"></script>
    <script>
       let pathNom = "/json/efectuar_pagament_regal.jsonld";
       $.getJSON(pathNom,function(data){$("<script/>",{"type":"application/ld+json",html:JSON.stringify(data)}).appendTo("head");});

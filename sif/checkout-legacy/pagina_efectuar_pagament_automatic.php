@@ -110,8 +110,9 @@ try {
    <style>.url-no-mostrar{display:none}</style>
    <link rel='stylesheet' href='https://www.prisma.cat/css1619773569/estructura.min.css?ver=5.0' />
    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+        <script defer src="https://kit.fontawesome.com/5b3303ad4a.js" crossorigin="anonymous"></script>
    <link rel='shortcut icon' type='image/x-icon' href='https://www.prisma.cat/favicon.ico'/>
-   <script src="https://kit.fontawesome.com/5b3303ad4a.js"></script>
+   
 </head>
 <body class="index">
    <header></header>
