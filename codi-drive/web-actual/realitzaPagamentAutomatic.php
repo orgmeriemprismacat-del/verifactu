@@ -14,7 +14,6 @@ if ($courseCutoverEnabled && $legacyDrainConfirmed) {
     exit('Callback legacy de curs retirat. El pagament es processa pel SIF.');
 }
 
-	require_once __DIR__ . '/inc/PrismaPayUrls.php';
 	include("./ConnexioBBDD_PreparedStatment.php");
 	include("./inc/apiRedsys.php");
 	include("./Text.php");
@@ -404,7 +403,7 @@ if ($courseCutoverEnabled && $legacyDrainConfirmed) {
 			$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
 			$hashIdPag = base64_encode( $iv.$hmac.$ciphertext_raw );
 
-			$urlPagament = PrismaPayUrls::url('/pagament/').$hashIdPag;
+			$urlPagament = "https://www.prisma.cat/pagament/".$hashIdPag;
 
 			/* Calculem la diferència en dies entre la data d'avui i la data d'inici.
 			Si la diferència es positiva vol dir que la data d'inici  és posterior a l'actual */
@@ -854,7 +853,7 @@ if ($courseCutoverEnabled && $legacyDrainConfirmed) {
 			$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
 			$hashIdPag = base64_encode( $iv.$hmac.$ciphertext_raw );
 
-			$urlPagament = PrismaPayUrls::url('/pagament/').$hashIdPag;
+			$urlPagament = "https://www.prisma.cat/pagament/".$hashIdPag;
 
 			/* Enviem el missatge */
 			$mailGestio = new Mail();

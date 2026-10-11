@@ -5,23 +5,73 @@ const path = require('node:path');
 const os = require('node:os');
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const vm = require('node:vm');
 const net = require('node:net');
-const {spawn} = require('node:child_process');
+const {spawn, execFileSync} = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'prisma-pay-http-'));
 const runtime = path.join(temp, 'runtime');
 fs.mkdirSync(path.join(runtime, 'inc'), {recursive:true});
 fs.mkdirSync(path.join(runtime, 'ajax'));
-fs.copyFileSync(path.join(root, 'codi-drive/web-actual/pagina_confirmacio_grup_automatic.php'), path.join(runtime, 'pagina_confirmacio_grup_automatic.php'));
-fs.copyFileSync(path.join(root, 'codi-drive/web-actual/inc/PrismaPayUrls.php'), path.join(runtime, 'inc/PrismaPayUrls.php'));
+fs.copyFileSync(path.join(root, 'web/pagina_confirmacio_grup_automatic.php'), path.join(runtime, 'pagina_confirmacio_grup_automatic.php'));
+fs.copyFileSync(path.join(root, 'web/inc/PrismaPayUrls.php'), path.join(runtime, 'inc/PrismaPayUrls.php'));
+fs.copyFileSync(path.join(root, 'web/ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php'), path.join(runtime, 'ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php'));
+fs.copyFileSync(path.join(root, 'web/Uc108ConfirmationToken.php'), path.join(runtime, 'Uc108ConfirmationToken.php'));
+// Read-only DB and rendering stand-ins isolate the real tastet transport/token code.
+fs.writeFileSync(path.join(runtime, 'ConnexioBBDD_PreparedStatment.php'), `<?php
+class ConnexioBBDDSTMT {
+    function connectarBD() {} function desconectarBD() {} function closeStmt() {}
+    function prepare($sql) { return new PayTestStatement(); }
+}
+class PayTestStatement {
+    function bind_param($type, &$value) {} function execute() {}
+    function bind_result(&$value) { $value = 'test-only-key'; }
+    function fetch() { return true; }
+}`);
+for (const file of ['inc/buscarPaginaStmt.php', 'Text.php', 'Numero.php']) fs.writeFileSync(path.join(runtime, file), '<?php');
+fs.writeFileSync(path.join(runtime, 'inc/missatgesError.php'), '<?php function missatgeError($code) { return "INVALID_TOKEN"; }');
+fs.writeFileSync(path.join(runtime, 'PaginaConfirmacioTastet.php'), '<?php class PaginaConfirmacioTastet { function __construct(private $id) {} function mostrarPaginaConfirmacio() { return "CONFIRMED:" . $this->id; } }');
 const echo = '<?php header("Content-Type: application/json"); echo json_encode(["method"=>$_SERVER["REQUEST_METHOD"],"uri"=>$_SERVER["REQUEST_URI"],"query"=>$_GET,"post"=>$_POST,"body"=>file_get_contents("php://input")]);';
 for(const file of ['pagina_confirmacio_inscripcio_automatic.php', 'pagina_efectuar_pagament_automatic.php','realitzaPagamentAutomatic.php',
     'respostaOkPagamentAutomatic.php','respostaKoPagamentAutomatic.php','ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php']) {
     fs.writeFileSync(path.join(runtime,file), echo);
 }
 const quote = s => "'" + s.replace(/\\/g,'/').replace(/'/g,"\\'") + "'";
+// Render real WEB/PAY templates, replacing only missing metadata/DB dependencies.
+const webFixture=path.join(temp,'web-render');
+const webPages=['pagina_inscripcions.php','pagina_inscripcio_pack.php','pagina_inscripcio_taller.php',
+    'pagina_inscripcio_afiliats.php','pagina_inscripcions_tastets.php','pagina_confirmacio_inscripcio_automatic.php',
+    'pagina_confirmacio_bescanvia.php',
+    'respostaOkPagamentAutomatic.php','respostaKoPagamentAutomatic.php',
+    'respostaOkPagamentRegal.php','respostaKoPagamentRegal.php','ajax/mostrar_header_2.php','ajax/mostrar_footer_2.php'];
+for(const file of [...webPages,'inc/PrismaPayUrls.php']) {
+    const target=path.join(webFixture,file);fs.mkdirSync(path.dirname(target),{recursive:true});
+    fs.copyFileSync(path.join(root,'web',file),target);
+}
+for(const file of ['inc/buscarMetaTags.php','inc/buscarMetaTagsStmt.php','inc/buscarPaginaStmt.php','inc/missatgesError.php','Text.php'])
+    fs.writeFileSync(path.join(webFixture,file),'<?php // Synthetic metadata/calendar fixture.');
+fs.writeFileSync(path.join(webFixture,'ConnexioBBDD_PreparedStatment.php'),`<?php
+class ConnexioBBDDSTMT {
+    function connectarBD() {} function desconectarBD() {} function closeStmt() {}
+    function prepare($sql) { return new EmptyCalendarStatement(); }
+}
+class EmptyCalendarStatement {
+    function execute() {} function bind_result(&...$values) {} function fetch() { return false; }
+}`);
+const webRender=path.join(temp,'web-render.php');
+fs.writeFileSync(webRender,`<?php
+$file = $_GET['file'] ?? ''; $env = $_GET['env'] ?? '';
+$allowed = json_decode(${quote(JSON.stringify(webPages))}, true);
+if (!in_array($file, $allowed, true) || !in_array($env, ['development','preproduction','production'], true)) { http_response_code(404); exit; }
+putenv('SIF_ENV=' . $env);
+$target = ${quote(webFixture)} . '/' . $file;
+chdir(dirname($target)); require $target;
+`);
+const tastetToken = execFileSync(process.env.PHP_BINARY || 'php', ['-r',
+    'require ' + quote(path.join(runtime, 'Uc108ConfirmationToken.php')) + '; echo Uc108ConfirmationToken::issue(123, "/tastets/example", "test-only-key");'
+], {encoding: 'utf8', windowsHide: true});
 const router = path.join(temp, 'router.php');
-fs.writeFileSync(router, '<?php if (str_starts_with($_SERVER["REQUEST_URI"], "/api/redsys/callback.php")) { require ' +
+fs.writeFileSync(router, '<?php if (str_starts_with($_SERVER["REQUEST_URI"], "/__web-render?")) { require '+quote(webRender)+'; } elseif (str_starts_with($_SERVER["REQUEST_URI"], "/api/redsys/callback.php")) { require ' +
     quote(path.join(root,'sif/public/api/redsys/callback.php')) + '; } else { require ' + quote(path.join(root,'sif/public/pay-web.php')) + '; }');
 let child;
 const request = (port, url, method='GET', body='', host='pay-test.prisma.cat') => new Promise((resolve,reject)=>{
@@ -48,6 +98,19 @@ const request = (port, url, method='GET', body='', host='pay-test.prisma.cat') =
         try{await request(port,'/missing');ready=true;break;}catch{await new Promise(r=>setTimeout(r,100));}
     }
     assert.ok(ready,log);
+    for(const [env,host] of [['development','web-dev.prisma.cat'],['preproduction','web-pre.prisma.cat'],['production','www.prisma.cat']]) {
+        for(const file of webPages) {
+            const rendered=await request(port,'/__web-render?'+new URLSearchParams({env,file}),'GET','',host);
+            assert.equal(rendered.status,200,env+': '+file);
+            assert.doesNotMatch(rendered.body,/(?:Fatal error|Warning|Parse error|ENVIRONMENT_NOT_CONFIGURED)/,file);
+            assert.ok(rendered.body.includes('https://'+host+'/'),file);
+            if(env!=='production') assert.doesNotMatch(rendered.body,/https?:\/\/(?:www\.)?prisma\.cat\//,file);
+            for(const [, ,href] of rendered.body.matchAll(/<link\b[^>]*href\s*=\s*(["'])(.*?)\1[^>]*>/gi))
+                assert.match(href,/^(https:\/\/|\/)/,file+': invalid resource URL '+href);
+            for(const [,inline] of rendered.body.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi))
+                new vm.Script(inline,{filename:env+':'+file});
+        }
+    }
     let result=await request(port,'/confirmacio/course/a%2Bb%2Fc%3D?key=attacker&q=%2B%2F%3D');
     assert.equal(result.status,200);
     let parsed=JSON.parse(result.body);
@@ -81,14 +144,24 @@ const request = (port, url, method='GET', body='', host='pay-test.prisma.cat') =
     assert.match(result.body,/action="https:\/\/pay-test\.prisma\.cat\/packs\/confirmacio\/"/);
     assert.match(result.body,/name="confirmationToken" value="v2.test_token"/);
     assert.equal((await request(port,'/api/redsys/callback.php')).status,405);
+    const tastetUrl = '/ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php';
+    const tastetBody = new URLSearchParams({keyEncr:tastetToken,urlTastet:'/tastets/example'}).toString();
+    result = await request(port,tastetUrl + '?keyEncr=ignored','POST',tastetBody);
+    assert.equal(result.status,200); assert.equal(result.body,'CONFIRMED:123');
+    assert.match(result.headers['cache-control'],/no-store/);
+    result = await request(port,tastetUrl,'POST',new URLSearchParams({keyEncr:tastetToken,urlTastet:'/tastets/another'}).toString());
+    assert.equal(result.status,400); assert.equal(result.body,'INVALID_TOKEN');
+    assert.equal((await request(port,tastetUrl + '?' + tastetBody)).status,405);
+    assert.equal((await request(port,tastetUrl + '?' + tastetBody,'POST')).status,400);
     assert.equal((await request(port,'/efectPagAuto/')).status,405);
     assert.equal((await request(port,'/confirmacio/a','HEAD')).body,'');
     for(const url of ['/confirmacioProva/a','/regal/pagamentProva/a','/.env','/dump.sql','/private/config/runtime-secrets.ini','/ajax/enviarInscripcio.php','/cursos/foo']) {
         result=await request(port,url);assert.equal(result.status,404,url);
         assert.match(result.headers['cache-control'],/no-store/);
     }
-    console.log('PAY HTTP: POST body/signature preservation, tokens/query, returns, pack cookies/relay, HEAD and protected paths PASS');
-})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{
-    if(child)child.kill();
-    // Deliberately retain this small synthetic fixture for failure diagnosis.
+    console.log('WEB/PAY HTTP: 39 real template renders across DEV/PRE/PROD, resource URLs, inline JS syntax, POST/signatures, tastet, pack and protected paths PASS');
+})().catch(e=>{console.error(e);console.error('Inspect '+temp);process.exitCode=1;}).finally(async()=>{
+    if(child && child.pid && child.exitCode===null && child.signalCode===null)
+        await new Promise(resolve=>{child.once('exit',resolve);child.kill();});
+    if(!process.exitCode) fs.rmSync(temp,{recursive:true,force:true,maxRetries:5,retryDelay:100});
 });

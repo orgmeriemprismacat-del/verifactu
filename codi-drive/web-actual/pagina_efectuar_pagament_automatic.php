@@ -1,5 +1,4 @@
 <?php
-require_once __DIR__ . '/inc/PrismaPayUrls.php';
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('Referrer-Policy: no-referrer');
@@ -166,9 +165,9 @@ try {
       $id = $order;
 
       // El context funcional viatja dins DS_MERCHANT_MERCHANTDATA signat, no al query-string.
-      $url=PrismaPayUrls::url('/realitzaPagamentAutomatic.php');
-      $urlOK=PrismaPayUrls::url('/respostaOkPagamentAutomatic.php');
-      $urlKO=PrismaPayUrls::url('/respostaKoPagamentAutomatic.php');
+      $url="https://www.prisma.cat/realitzaPagamentAutomatic.php";
+      $urlOK="https://www.prisma.cat/respostaOkPagamentAutomatic.php";
+      $urlKO="https://www.prisma.cat/respostaKoPagamentAutomatic.php";
 
       if (!preg_match('/^\d{1,10}\.\d{2}$/D', $importPagare)) {
          throw new RuntimeException('INVALID_AUTHORISED_PAYMENT_AMOUNT');
@@ -268,7 +267,7 @@ try {
       $('head').append(headerCSS);
       $('head').append(footerCSS);
    </script>
-   <script async src="/js1619773569/mostrarEfectuarPagamentAutomatic.js?ver=pay-1"></script>
+   <script async src="https://www.prisma.cat/js1619773569/mostrarEfectuarPagamentAutomatic.js?ver=2.0"></script>
    <link rel="stylesheet" href="https://www.prisma.cat/css1619773569/efectuarPagament.min.css?ver=5.0"/>
    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:100,100i,300,400,500,700|Nunito+Sans&display=swap"/>
    <link rel="stylesheet" href="https://www.prisma.cat/css1619773569/404.min.css?ver=1.0"/>

@@ -2,10 +2,12 @@ name: PAY domain boundary
 on:
   pull_request:
     paths:
-      - "codi-drive/web-actual/**"
       - "web/**"
       - "sif/public/**"
-      - "sif/config/pay-web-routes.php"
+      - "sif/config/pay-*.php"
+      - "sif/config/pay-domain*.json"
+      - "sif/scripts/preflight-pay-domain.php"
+      - "sif/scripts/build-pay-dev-overlay.cjs"
       - "sif/src/Http/PayWebRouter.php"
       - "sif/src/Service/RedsysGroupInvoiceService.php"
       - "sif/tests/**"
@@ -45,3 +47,15 @@ jobs:
       - run: node web/tests/pay_domain_frontend_test.cjs
       - run: node web/tests/pay_domain_http_test.cjs
       - run: node web/tests/uc108_frontend_contract_test.js
+      - run: node web/tests/pay_domain_release_test.cjs
+      - name: Install local Apache and PHP FastCGI test runtimes
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apache2-bin php8.4-cgi
+      - name: Verify Apache HTTPS domain boundary
+        env:
+          APACHE_BINARY: /usr/sbin/apache2
+          APACHE_MODULE_DIR: /usr/lib/apache2/modules
+          PHP_CGI_BINARY: /usr/bin/php-cgi8.4
+          PHP_BINARY: /usr/bin/php8.4
+        run: node web/tests/pay_domain_apache_test.cjs

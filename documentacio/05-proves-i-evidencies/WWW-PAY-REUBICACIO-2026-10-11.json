@@ -1,0 +1,307 @@
+[
+  {
+    "source": "codi-drive/web-actual/.htaccess",
+    "target": "web/.htaccess",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/DescompteAmic.php",
+    "target": "web/DescompteAmic.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/DescompteGrup.php",
+    "target": "web/DescompteGrup.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/PagamentCursAutomatic.php",
+    "target": "web/PagamentCursAutomatic.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/PagamentGrupAutomatic.php",
+    "target": "web/PagamentGrupAutomatic.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/PagamentRegalAutomatic.php",
+    "target": "web/PagamentRegalAutomatic.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/PagamentTallerAutomatic.php",
+    "target": "web/PagamentTallerAutomatic.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/RegalCurs.php",
+    "target": "web/RegalCurs.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/ajax/enviarInscripcio.php",
+    "target": "web/ajax/enviarInscripcio.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/ajax/enviarInscripcioAfiliat.php",
+    "target": "web/ajax/enviarInscripcioAfiliat.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/ajax/enviarInscripcioPack.php",
+    "target": "web/ajax/enviarInscripcioPack.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/ajax/enviarInscripcioTaller.php",
+    "target": "web/ajax/enviarInscripcioTaller.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/inc/PrismaPayUrls.php",
+    "target": "web/inc/PrismaPayUrls.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/inc/PublicWebMutationAuthorization.php",
+    "target": "web/inc/PublicWebMutationAuthorization.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/js1619773569/mostrarBescanvia.min.js",
+    "target": "web/js1619773569/mostrarBescanvia.min.js",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/js1619773569/mostrarConfirmacioBescanvia.min.js",
+    "target": "web/js1619773569/mostrarConfirmacioBescanvia.min.js",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js",
+    "target": "web/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js",
+    "target": "web/js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js",
+    "action": "preserved canonical UC-108"
+  },
+  {
+    "source": "codi-drive/web-actual/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
+    "target": "web/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/js1619773569/mostrarConfirmacioRegal.min.js",
+    "target": "web/js1619773569/mostrarConfirmacioRegal.min.js",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/js1619773569/mostrarConfirmacioTallerAutomatic.min.js",
+    "target": "web/js1619773569/mostrarConfirmacioTallerAutomatic.min.js",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/js1619773569/mostrarEfectuarPagamentAutomatic.js",
+    "target": "web/js1619773569/mostrarEfectuarPagamentAutomatic.js",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/js1619773569/mostrarEfectuarPagamentGrupAutomatic.min.js",
+    "target": "web/js1619773569/mostrarEfectuarPagamentGrupAutomatic.min.js",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/js1619773569/mostrarEfectuarPagamentRegal.min.js",
+    "target": "web/js1619773569/mostrarEfectuarPagamentRegal.min.js",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/js1619773569/mostrarEfectuarPagamentTallerAutomatic.js",
+    "target": "web/js1619773569/mostrarEfectuarPagamentTallerAutomatic.js",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/js1619773569/mostrarInscripcioPack.min.js",
+    "target": "web/js1619773569/mostrarInscripcioPack.min.js",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/js1619773569/mostrarInscripcioTaller.min.js",
+    "target": "web/js1619773569/mostrarInscripcioTaller.min.js",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/js1619773569/mostrarInscripcions.min.js",
+    "target": "web/js1619773569/mostrarInscripcions.min.js",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/js1619773569/mostrarInscripcionsAfiliats.min.js",
+    "target": "web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/js1619773569/mostrarInscripcionsDescomptesUsoc.min.js",
+    "target": "web/js1619773569/mostrarInscripcionsDescomptesUsoc.min.js",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/js1619773569/mostrarInscripcionsTastets.min.js",
+    "target": "web/js1619773569/mostrarInscripcionsTastets.min.js",
+    "action": "preserved canonical UC-108"
+  },
+  {
+    "source": "codi-drive/web-actual/js1619773569/mostrarPagamentAutomatic.min.js",
+    "target": "web/js1619773569/mostrarPagamentAutomatic.min.js",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/js1619773569/mostrarPagamentGrupAutomatic.min.js",
+    "target": "web/js1619773569/mostrarPagamentGrupAutomatic.min.js",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/js1619773569/mostrarPagamentRegal.min.js",
+    "target": "web/js1619773569/mostrarPagamentRegal.min.js",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/js1619773569/mostrarRegal.min.js",
+    "target": "web/js1619773569/mostrarRegal.min.js",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/js1619773569/prisma-pay.js",
+    "target": "web/js1619773569/prisma-pay.js",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/pagina_bescanvia.php",
+    "target": "web/pagina_bescanvia.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/pagina_confirmacio_bescanvia.php",
+    "target": "web/pagina_confirmacio_bescanvia.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/pagina_confirmacio_descompte_grup.php",
+    "target": "web/pagina_confirmacio_descompte_grup.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/pagina_confirmacio_grup_automatic.php",
+    "target": "web/pagina_confirmacio_grup_automatic.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/pagina_confirmacio_inscripcio_automatic.php",
+    "target": "web/pagina_confirmacio_inscripcio_automatic.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/pagina_confirmacio_regal_automatic.php",
+    "target": "web/pagina_confirmacio_regal_automatic.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/pagina_confirmacio_taller_automatic.php",
+    "target": "web/pagina_confirmacio_taller_automatic.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/pagina_confirmacio_tastets_automatic.php",
+    "target": "web/pagina_confirmacio_tastets_automatic.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/pagina_efectuar_pagament_automatic.php",
+    "target": "web/pagina_efectuar_pagament_automatic.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php",
+    "target": "web/pagina_efectuar_pagament_grup_automatic.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/pagina_efectuar_pagament_regal_automatic.php",
+    "target": "web/pagina_efectuar_pagament_regal_automatic.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/pagina_efectuar_pagament_taller_automatic.php",
+    "target": "web/pagina_efectuar_pagament_taller_automatic.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/pagina_inscripcio_afiliats.php",
+    "target": "web/pagina_inscripcio_afiliats.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/pagina_inscripcio_pack.php",
+    "target": "web/pagina_inscripcio_pack.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/pagina_inscripcio_taller.php",
+    "target": "web/pagina_inscripcio_taller.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/pagina_inscripcions.php",
+    "target": "web/pagina_inscripcions.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/pagina_inscripcions_tastets.php",
+    "target": "web/pagina_inscripcions_tastets.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/pagina_pagament_automatic.php",
+    "target": "web/pagina_pagament_automatic.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/pagina_pagament_grup_automatic.php",
+    "target": "web/pagina_pagament_grup_automatic.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/pagina_pagament_regal_automatic.php",
+    "target": "web/pagina_pagament_regal_automatic.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/pagina_regal.php",
+    "target": "web/pagina_regal.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/realitzaPagamentAutomatic.php",
+    "target": "web/realitzaPagamentAutomatic.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/realitzaPagamentGrupAutomatic.php",
+    "target": "web/realitzaPagamentGrupAutomatic.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/realitzaPagamentRegalAutomatic.php",
+    "target": "web/realitzaPagamentRegalAutomatic.php",
+    "action": "moved change"
+  },
+  {
+    "source": "codi-drive/web-actual/realitzaPagamentTallerAutomatic.php",
+    "target": "web/realitzaPagamentTallerAutomatic.php",
+    "action": "moved change"
+  }
+]

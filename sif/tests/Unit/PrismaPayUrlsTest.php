@@ -4,10 +4,30 @@ namespace Prisma\Sif\Tests\Unit;
 
 use Prisma\Sif\Tests\Support\Assert;
 
-require_once dirname(__DIR__, 3) . '/codi-drive/web-actual/inc/PrismaPayUrls.php';
+require_once dirname(__DIR__, 3) . '/web/inc/PrismaPayUrls.php';
 
 final class PrismaPayUrlsTest
 {
+    public function testPublicWebLinksStayInTheSelectedEnvironment(): void
+    {
+        $previous = getenv('SIF_ENV');
+        try {
+            foreach (['development' => 'web-dev.prisma.cat', 'preproduction' => 'web-pre.prisma.cat',
+                'production' => 'www.prisma.cat'] as $env => $host) {
+                putenv('SIF_ENV=' . $env);
+                Assert::same('https://' . $host . '/cursos/example?x=%2B',
+                    \PrismaPayUrls::webUrl('/cursos/example?x=%2B'));
+                Assert::throws(\InvalidArgumentException::class, fn () => \PrismaPayUrls::webUrl('//evil/'));
+            }
+            putenv('SIF_ENV=test');
+            Assert::throws(\RuntimeException::class, fn () => \PrismaPayUrls::webUrl('/'));
+            putenv('SIF_ENV');
+            Assert::throws(\RuntimeException::class, fn () => \PrismaPayUrls::webUrl('/'));
+        } finally {
+            putenv($previous === false ? 'SIF_ENV' : 'SIF_ENV=' . $previous);
+        }
+    }
+
     public function testEnvironmentSelectsDirectPayOriginWithoutUsingHostHeader(): void
     {
         $previous = getenv('SIF_ENV');

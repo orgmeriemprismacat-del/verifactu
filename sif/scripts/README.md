@@ -2,6 +2,15 @@
 
 Aquesta carpeta conté utilitats executables per preparar, validar i operar fluxos del SIF.
 
+Per a la separació WWW/PAY:
+
+- `preflight-pay-domain.php`: comprova fitxers i variables, sense escriure a BD
+  ni contactar el hosting; rebutja un checkout parcial. No certifica un E2E.
+- `build-pay-dev-overlay.cjs`: amb Node.js, genera un paquet opcional a
+  `.codex-temp/` a partir de les fonts `web/` i `sif/`. No puja ni activa res.
+  Es prova amb `web/tests/pay_domain_release_test.cjs`. FileZilla és un possible
+  client de transferència, no una dependència del codi.
+
 ## Famílies
 
 - `preflight-*.php`: comproven prerequisits i bloquejos abans d'activar un flux.

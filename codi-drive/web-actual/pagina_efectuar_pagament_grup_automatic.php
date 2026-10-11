@@ -1,9 +1,4 @@
 <?php
-require_once __DIR__ . '/inc/PrismaPayUrls.php';
-// Validate the direct callback origin before any SIF intent can be created.
-if (trim((string) getenv('SIF_REDSYS_CALLBACK_URL')) !== '') {
-    PrismaPayUrls::assertPayUrl(trim((string) getenv('SIF_REDSYS_CALLBACK_URL')));
-}
 // UC-015: prepare PACK checkouts from server-side data and create the SIF intent
 // before building any Redsys merchant parameters.
 $validatedPackCheckout = null;
@@ -403,9 +398,9 @@ if ($validatedGroupIntent !== null) {
          $order = strval($id);
       }
 
-      $url=PrismaPayUrls::url('/realitzaPagamentGrupAutomatic.php?idPag=').$idPag."&dni=".$dniTitularPag."&order=".$order."&import=".$importPagare."&tipusInsc=".$tipusInsc;
-      $urlOK=PrismaPayUrls::url('/respostaOkPagamentAutomatic.php');
-      $urlKO=PrismaPayUrls::url('/respostaKoPagamentAutomatic.php');
+      $url="https://www.prisma.cat/realitzaPagamentGrupAutomatic.php?idPag=".$idPag."&dni=".$dniTitularPag."&order=".$order."&import=".$importPagare."&tipusInsc=".$tipusInsc;
+      $urlOK="https://www.prisma.cat/respostaOkPagamentAutomatic.php";
+      $urlKO="https://www.prisma.cat/respostaKoPagamentAutomatic.php";
       if ($validatedPackCheckout === null) {
          $urlOK .= "?email=".rawurlencode($email);
          $urlKO .= "?email=".rawurlencode($email);
@@ -420,7 +415,7 @@ if ($validatedGroupIntent !== null) {
             $url = $groupCallbackUrl;
          }
          else {
-            $url=PrismaPayUrls::url('/realitzaPagamentGrupAutomatic.php?idPag=').$idPag."&dni=".$dniTitularPag."&order=".$order."&import=".$importPagare."&tipusInsc=".$tipusInsc;
+            $url="https://www.prisma.cat/realitzaPagamentGrupAutomatic.php?idPag=".$idPag."&dni=".$dniTitularPag."&order=".$order."&import=".$importPagare."&tipusInsc=".$tipusInsc;
          }
       }
       if ( $tipusInsc == 'P' ) {
@@ -519,7 +514,7 @@ if ($validatedGroupIntent !== null) {
       $('head').append(footerCSS);
    </script>
    <link rel="stylesheet" href="https://www.prisma.cat/css1619773569/efectuarPagamentGrup.min.css?ver=5.0"/>
-   <script async src="/js1619773569/mostrarEfectuarPagamentGrupAutomatic.min.js?ver=pay-1"></script>
+   <script async src="https://www.prisma.cat/js1619773569/mostrarEfectuarPagamentGrupAutomatic.min.js?ver=2.0"></script>
    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:100,100i,300,400,500,700|Nunito+Sans&display=swap"/>
    <link rel="stylesheet" href="https://www.prisma.cat/css1619773569/404.min.css?ver=1.0"/>
    <script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>

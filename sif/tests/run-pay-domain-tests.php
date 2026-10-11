@@ -5,6 +5,7 @@ require __DIR__ . '/bootstrap.php';
 $passed = $failed = 0;
 $files = [
     'Unit/PayWebRouterTest.php', 'Unit/PrismaPayUrlsTest.php',
+    'Unit/TastetConfirmationTokenTest.php',
     'Unit/RedsysSignatureValidatorTest.php',
     'Integration/RedsysCourseCutoverBoundaryTest.php',
     'Integration/RedsysCourseReturnBoundaryTest.php',

@@ -75,7 +75,7 @@ final class PayWebRouterTest
     public function testMappedRuntimeFilesExist(): void
     {
         $routes = require dirname(__DIR__, 2) . '/config/pay-web-routes.php';
-        $root = dirname(__DIR__, 3) . '/codi-drive/web-actual/';
+        $root = dirname(__DIR__, 3) . '/web/';
         foreach (['pages', 'post', 'callbacks', 'returns', 'ajax', 'scripts'] as $group) {
             foreach ($routes[$group] as $file) {
                 $prefix = ['ajax' => 'ajax/', 'scripts' => 'js1619773569/'][$group] ?? '';

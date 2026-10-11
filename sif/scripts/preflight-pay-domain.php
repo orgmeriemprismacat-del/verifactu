@@ -11,11 +11,19 @@ $checks['private_runtime'] = $runtime !== false && $runtime !== $public
     && !str_starts_with(str_replace('\\', '/', $runtime) . '/', str_replace('\\', '/', $public) . '/');
 $routes = require dirname(__DIR__) . '/config/pay-web-routes.php';
 $missing = [];
+$missingDependencies = [];
 if ($checks['private_runtime']) {
     foreach (['pages', 'post', 'callbacks', 'returns', 'ajax', 'scripts'] as $group) {
         foreach ($routes[$group] as $file) {
             $prefix = ['ajax' => 'ajax/', 'scripts' => 'js1619773569/'][$group] ?? '';
             if (!is_file($runtime . '/' . $prefix . $file)) $missing[] = $prefix . $file;
+        }
+    }
+    foreach (require dirname(__DIR__) . '/config/pay-web-dependencies.php' as $dependency) {
+        $resolved = realpath($runtime . '/' . $dependency);
+        if ($resolved === false || !is_file($resolved)
+            || !str_starts_with($resolved, $runtime . DIRECTORY_SEPARATOR)) {
+            $missingDependencies[] = $dependency;
         }
     }
     $helper = $runtime . '/inc/PrismaPayUrls.php';
@@ -36,6 +44,7 @@ if ($checks['private_runtime']) {
     }
 }
 $checks['entrypoints_present'] = $checks['private_runtime'] && $missing === [];
+$checks['minimum_runtime_dependencies_present'] = $checks['private_runtime'] && $missingDependencies === [];
 $ok = !in_array(false, $checks, true);
 echo json_encode([
     'ok' => $ok,
@@ -43,6 +52,7 @@ echo json_encode([
     'production_authorized' => false,
     'checks' => $checks,
     'missing_entrypoints' => $missing,
+    'missing_runtime_dependencies' => $missingDependencies,
     'pending' => ['DNS/TLS/Apache', 'browser E2E', 'Redsys sandbox delivery', 'legacy order drain and reconciliation'],
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
 exit($ok ? 0 : 1);

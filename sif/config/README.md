@@ -7,6 +7,15 @@
 
 Aquest README és el catàleg de configuració versionada del SIF. Les **variables i contractes** es documenten aquí, però els **valors secrets o específics d'entorn no es guarden al repositori**.
 
+Per a WWW/PAY, `pay-web-routes.php` defineix les rutes exposades i
+`pay-web-dependencies.php` les dependències mínimes comprovades pel preflight.
+`pay-domain*.example.ini` i `apache-pay-vhost.example.conf` són plantilles de
+referència, no configuracions activades. Apache i `httpd` designen el mateix
+servidor web; el fitxer `.conf` no instal·la cap programa.
+`pay-domain-deployment.json` enumera fonts per generar un paquet opcional DEV;
+no es carrega durant les peticions HTTP.
+Vegeu el [procediment PAY-DEV](../../documentacio/07-operacio-i-desplegaments/DESPLEGAMENT-PAY-DEV-2026-10-11.md).
+
 Famílies que s'han de mantenir documentades a mesura que creix el projecte:
 
 - connexions BD;

@@ -1,4 +1,4 @@
-var marginTop, path = window.location.origin + '/';
+var marginTop, path = 'https://www.prisma.cat/';
 
 function mostrarHeaderFooter() {
 	$.ajax({
@@ -30,7 +30,6 @@ function mostrarHeaderFooter() {
 		type: "GET",
 		success: function(pagina) {
 			$("footer").html(pagina);
-			if (/^pay(?:-dev|-test|-pre)?\.prisma\.cat$/.test(window.location.hostname)) $(".form-footer").remove();
 
 			$('.form-footer').on('focus', '.form-control', function() {
 				$('.form-footer label').hide();

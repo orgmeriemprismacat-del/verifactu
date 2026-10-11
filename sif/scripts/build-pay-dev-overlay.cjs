@@ -1,0 +1,36 @@
+// Optional DEV transfer package, generated from web/ and sif/ only.
+// FileZilla is one possible transfer client, not a runtime dependency.
+// No network, DB, secrets or activation.
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const root = path.resolve(__dirname, '../..');
+const manifest = require('../config/pay-domain-deployment.json');
+const output = path.resolve(process.argv[2] || path.join(root,'.codex-temp/pay-dev-overlay'));
+if (fs.existsSync(output)) throw new Error('Output already exists; use a fresh directory.');
+const files = [];
+function copy(source, destination) {
+    if (!/^(web|sif)\//.test(source) || source.includes('..')
+        || /(?:^|\/)(?:private|secrets|tests|database|\.git)(?:\/|$)/.test(source)
+        || /(?:runtime-secrets\.ini|parametres[-_]connexio|\.env|\.(?:sql|pem|key|p12|pfx))$/i.test(source)) {
+        throw new Error('Source outside the code-only allowlist: ' + source);
+    }
+    const bytes = fs.readFileSync(path.join(root,source));
+    const target = path.join(output,destination);
+    fs.mkdirSync(path.dirname(target),{recursive:true});
+    fs.writeFileSync(target,bytes);
+    files.push({source,destination,sha256:crypto.createHash('sha256').update(bytes).digest('hex')});
+}
+for (const file of manifest.sifFiles) copy('sif/'+file,'pay-dev/htdocs/'+file);
+for (const file of manifest.webFiles) {
+    // The private PAY copy never becomes a public DocumentRoot.
+    if (file !== '.htaccess') copy('web/'+file,'pay-dev/htdocs/private/checkout-release/'+file);
+    copy('web/'+file,'web-dev/htdocs/'+file);
+}
+copy('sif/config/pay-domain.development.runtime-secrets.example.ini','configuration/pay-domain.development.runtime-secrets.example.ini');
+fs.writeFileSync(path.join(output,'manifest.json'),JSON.stringify({
+    environment:'development',hosts:['pay-dev.prisma.cat','web-dev.prisma.cat'],
+    kind:'overlay_requires_existing_reviewed_release',readyToActivate:false,files
+},null,2)+'\n');
+fs.copyFileSync(path.join(root,'documentacio/07-operacio-i-desplegaments/DESPLEGAMENT-PAY-DEV-2026-10-11.md'),path.join(output,'LLEGIU-ABANS-DE-PUJAR.md'));
+console.log(JSON.stringify({output,files:files.length,readyToActivate:false,containsSecrets:false}));

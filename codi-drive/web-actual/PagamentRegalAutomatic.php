@@ -1,5 +1,4 @@
 <?php
-require_once __DIR__ . '/inc/PrismaPayUrls.php';
 /**
 * @class InscripcioCurs
 * @brief Conté tota la informació relacionada amb una InscripcioCurs.
@@ -231,10 +230,9 @@ class PagamentRegal {
          if (!str_starts_with($urlEfectPagament, 'https://')) {
             throw new RuntimeException('SIF_GIFT_CHECKOUT_URL_NOT_CONFIGURED', 500);
          }
-         PrismaPayUrls::assertPayUrl($urlEfectPagament);
       }
       else {
-         $urlEfectPagament = PrismaPayUrls::url('/regal/efectuarPagament/');
+         $urlEfectPagament = "https://www.prisma.cat/regal/efectuarPagament/";
       }
 
       $inputNom = $templates->getTemplate_Web_Formulari_Nom();

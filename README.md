@@ -35,6 +35,7 @@ Principis: immutabilitat fiscal, rectificació en lloc d'edició destructiva, nu
 | Àmbit | Font principal |
 | --- | --- |
 | Codi SIF executable | `sif/` |
+| Codi dels canals | `web/`, `intranet/`, `intranet-tutor/`, `intranet-alumne/` |
 | Model físic | `sif/database/migrations/` |
 | Proves executables | `sif/tests/` i workflows de `.github/` |
 | Estat i decisions del projecte | `00-control/` |
@@ -48,10 +49,31 @@ Principis: immutabilitat fiscal, rectificació en lloc d'edició destructiva, nu
 ## Estructura del repositori
 
 - `sif/`: **nucli executable** del SIF: domini, serveis, repositoris, API, scripts, migracions i proves.
+- `web/`: canvis de la web pública i adaptacions dels fluxos de confirmació/pagament cap a PAY.
+- `intranet/`: canvis de la intranet de gestió.
+- `intranet-tutor/`: canvis del portal de tutors i col·laboradors.
+- `intranet-alumne/`: canvis del portal de l'alumne.
+- `original/`: referència històrica immutable.
+- `documentacio/`: contingut revisat, classificat segons el seu [índex](documentacio/README.md).
 - `documentacio-pendent-validacio/`: documentació històrica conservada, encara no revalidada. Els dossiers revisats es publiquen progressivament a `documentacio/04-casos-us/UC-XXX/`, amb estat i evidències diferenciats.
 - `00-control/`: estat del projecte, decisions, planificació, auditories i criteris de seguiment.
 - `codi-drive/`: còpies de sistemes actuals/històrics per contrastar integració i migració; **no és el nou SIF desplegable**.
 - `.github/`: automatització CI i controls del repositori.
+
+Els canvis es fan a la carpeta de l'aplicació corresponent; `codi-drive/` serveix
+per comparar, sense editar-lo ni desplegar-lo. La promoció de codi és selectiva:
+les carpetes dels canals poden ser parcials i no impliquen una release completa.
+Les instruccions persistents per treballar-hi són a [AGENTS.md](AGENTS.md).
+
+Apache (el seu executable s'anomena `httpd`) i MySQL són eines del servidor i de
+proves. FileZilla és el client de transferència de fitxers. No són carpetes
+d'aplicació del projecte. Els binaris descarregats, bases de dades sintètiques i
+paquets generats van a `.codex-temp/`, exclosa de Git, i es retiren en acabar.
+Les regles `.htaccess`, plantilles de `sif/config/` i proves sí que són fonts
+versionades. No s'ha de pujar `.codex-temp/` al hosting.
+
+Separació WWW/PAY: [arquitectura i verificació](documentacio/01-arquitectura-i-context/SEPARACIO-WWW-PAY-2026-10-11.md)
+i [procediment PAY-DEV](documentacio/07-operacio-i-desplegaments/DESPLEGAMENT-PAY-DEV-2026-10-11.md).
 
 ## Estat: com s'ha de llegir
 

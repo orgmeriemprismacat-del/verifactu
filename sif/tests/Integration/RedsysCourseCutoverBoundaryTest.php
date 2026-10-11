@@ -55,7 +55,7 @@ final class RedsysCourseCutoverBoundaryTest
     public function testMerchantUrlCarriesNoUnsignedFunctionalContext(): void
     {
         foreach ([
-            'codi-drive/web-actual/pagina_efectuar_pagament_automatic.php',
+            'web/pagina_efectuar_pagament_automatic.php',
             'codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_automatic.php',
         ] as $relativePath) {
             $source = $this->read($relativePath);
@@ -70,7 +70,7 @@ final class RedsysCourseCutoverBoundaryTest
             }
         }
 
-        $actual = $this->read('codi-drive/web-actual/pagina_efectuar_pagament_automatic.php');
+        $actual = $this->read('web/pagina_efectuar_pagament_automatic.php');
         if (str_contains($actual, 'respostaOkPagamentAutomatic.php?email=')
             || str_contains($actual, 'respostaKoPagamentAutomatic.php?email=')
         ) {
@@ -190,7 +190,7 @@ final class RedsysCourseCutoverBoundaryTest
     public function testActualCheckoutStopsCreatingLegacySessionsDuringDrain(): void
     {
         $source = $this->read(
-            'codi-drive/web-actual/pagina_efectuar_pagament_automatic.php'
+            'web/pagina_efectuar_pagament_automatic.php'
         );
 
         Assert::stringContainsString('SIF_REDSYS_COURSE_CUTOVER_ENABLED', $source);

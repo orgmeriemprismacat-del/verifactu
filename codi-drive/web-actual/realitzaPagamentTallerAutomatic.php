@@ -1,5 +1,4 @@
 <?php
-	require_once __DIR__ . '/inc/PrismaPayUrls.php';
 	include("./ConnexioBBDD_PreparedStatment.php");
 	include("./inc/apiRedsys.php");
 	include("./Text.php");
@@ -341,7 +340,7 @@
 			$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
 			$hashIdPag = base64_encode( $iv.$hmac.$ciphertext_raw );
 
-			$urlPagament = PrismaPayUrls::url('/pagament/').$hashIdPag;
+			$urlPagament = "https://www.prisma.cat/pagament/".$hashIdPag;
 
 			/* Calculem la diferència en dies entre la data d'avui i la data d'inici.
 			Si la diferència es positiva vol dir que la data d'inici  és posterior a l'actual */
@@ -758,7 +757,7 @@
 			$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
 			$hashIdPag = base64_encode( $iv.$hmac.$ciphertext_raw );
 
-			$urlPagament = PrismaPayUrls::url('/pagament/').$hashIdPag;
+			$urlPagament = "https://www.prisma.cat/pagament/".$hashIdPag;
 
 			/* Enviem el missatge */
 			$mailGestio = new Mail();

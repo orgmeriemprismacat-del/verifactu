@@ -1,31 +1,5 @@
 Options +FollowSymlinks
 RewriteEngine on
-# BEGIN PAY migration: temporary GET/HEAD compatibility only
-RewriteCond %{HTTP_HOST} ^(?:www\.)?prisma\.cat$ [NC]
-RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
-RewriteRule ^(?:confirmacio|pagament|pagaments|(?:packs|tallers|regal|bescanvia|tastets|descompte-amic|descompte-curs-grup)/confirmacio|regal/pagament)(?:/.*)?$ - [E=PRISMA_PAY_REDIRECT:1]
-RewriteCond %{HTTP_HOST} ^(?:www\.)?prisma\.cat$ [NC]
-RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
-RewriteCond %{THE_REQUEST} "\s(/[^\s?]*)(?:\?[^\s]*)?\s"
-RewriteRule ^(?:confirmacio|pagament|pagaments|(?:packs|tallers|regal|bescanvia|tastets|descompte-amic|descompte-curs-grup)/confirmacio|regal/pagament)(?:/.*)?$ https://pay.prisma.cat%1 [R=302,END,NE]
-RewriteCond %{HTTP_HOST} ^web-dev\.prisma\.cat$ [NC]
-RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
-RewriteRule ^(?:confirmacio|pagament|pagaments|(?:packs|tallers|regal|bescanvia|tastets|descompte-amic|descompte-curs-grup)/confirmacio|regal/pagament)(?:/.*)?$ - [E=PRISMA_PAY_REDIRECT:1]
-RewriteCond %{HTTP_HOST} ^web-dev\.prisma\.cat$ [NC]
-RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
-RewriteCond %{THE_REQUEST} "\s(/[^\s?]*)(?:\?[^\s]*)?\s"
-RewriteRule ^(?:confirmacio|pagament|pagaments|(?:packs|tallers|regal|bescanvia|tastets|descompte-amic|descompte-curs-grup)/confirmacio|regal/pagament)(?:/.*)?$ https://pay-dev.prisma.cat%1 [R=302,END,NE]
-RewriteCond %{HTTP_HOST} ^web-pre\.prisma\.cat$ [NC]
-RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
-RewriteRule ^(?:confirmacio|pagament|pagaments|(?:packs|tallers|regal|bescanvia|tastets|descompte-amic|descompte-curs-grup)/confirmacio|regal/pagament)(?:/.*)?$ - [E=PRISMA_PAY_REDIRECT:1]
-RewriteCond %{HTTP_HOST} ^web-pre\.prisma\.cat$ [NC]
-RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
-RewriteCond %{THE_REQUEST} "\s(/[^\s?]*)(?:\?[^\s]*)?\s"
-RewriteRule ^(?:confirmacio|pagament|pagaments|(?:packs|tallers|regal|bescanvia|tastets|descompte-amic|descompte-curs-grup)/confirmacio|regal/pagament)(?:/.*)?$ https://pay-pre.prisma.cat%1 [R=302,END,NE]
-Header always set Cache-Control "private, no-store, max-age=0" env=PRISMA_PAY_REDIRECT
-Header always set X-Robots-Tag "noindex, nofollow, noarchive" env=PRISMA_PAY_REDIRECT
-# END PAY migration
-
 errorDocument 404 /pagina.php
 
 Order Allow,Deny
@@ -33,9 +7,8 @@ Allow from all
 Deny from 91.192.110.79
 
 <IfModule mod_rewrite.c>
-RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
-RewriteCond %{HTTP_HOST} ^prisma\.cat$ [NC]
-RewriteRule ^ https://www.prisma.cat%{REQUEST_URI} [R=301,L,NE]
+RewriteCond %{HTTP_HOST} ^prisma.cat [NC]
+RewriteRule ^(.*)$ /$1 [R=301,L]
 </IfModule>
 
 Redirect 302 /documents/test/med/kilman/kilman.php /403
@@ -81,7 +54,6 @@ ExpiresByType application/pdf "access plus 1 month"
 </IfModule>
 
 RewriteEngine on
-RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
 RewriteCond %{HTTPS} !=on
 RewriteRule .* https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 

@@ -33,7 +33,7 @@ header('Referrer-Policy: no-referrer');
 			$('head').append(footerCSS);
 		</script>
 		<link rel='stylesheet' href='https://www.prisma.cat/css1619773569/confirmacioInscripcio.min.css?ver=5.0' />
-		<script async src="/js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js?ver=pay-1"></script>
+		<script async src="https://www.prisma.cat/js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js?ver=2.2"></script>
 		<script async src="https://www.prisma.cat/js1619773569/lazysizes.min.js?ver=1.0"></script>
 		<script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
 	</body>

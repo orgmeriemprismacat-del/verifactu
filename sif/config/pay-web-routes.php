@@ -59,5 +59,8 @@ return [
         'mostrarEfectuarPagamentGrupAutomatic.min.js',
         'mostrarEfectuarPagamentTallerAutomatic.js',
         'mostrarEfectuarPagamentRegal.min.js',
+        'mostrarRespostaOkPagamentAutomatic.min.js',
+        'mostrarRespostaKoPagamentAutomatic.min.js',
+        'mostrarRespostaPagamentRegal.min.js',
     ],
 ];

@@ -1,5 +1,4 @@
 <?php
-require_once dirname(__DIR__) . '/inc/PrismaPayUrls.php';
 
 include("../ConnexioBBDD_PreparedStatment.php");
 include("../inc/buscarPaginaStmt.php");
@@ -480,7 +479,7 @@ try {
 	$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
 	$hashIdPag = base64_encode( $iv.$hmac.$ciphertext_raw );
 
-	$urlIdPag = PrismaPayUrls::url('/pagaments/').$hashIdPag;
+	$urlIdPag = "https://www.prisma.cat/pagaments/".$hashIdPag;
 
 	$titolPack = $textTitolCurs->obtenirText();
 	$pagFrac = $textPagFrac->obtenirText();

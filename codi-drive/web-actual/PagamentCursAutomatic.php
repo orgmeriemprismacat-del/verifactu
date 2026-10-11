@@ -1,5 +1,4 @@
 <?php
-require_once __DIR__ . '/inc/PrismaPayUrls.php';
 /**
 * @class InscripcioCurs
 * @brief Conté tota la informació relacionada amb una InscripcioCurs.
@@ -436,7 +435,7 @@ class PagamentCursAutomatic {
 
       require_once 'Template.php';
       $templates = new Template();
-      $urlEfectPagament = PrismaPayUrls::url('/efectPagAuto/');
+      $urlEfectPagament = "https://www.prisma.cat/efectPagAuto/";
 
       if ( $this->validDesc == 1 && !($this->tipusDesc == 1 && $this->obtenirFraccionat()) ) {
          $inputNom = $templates->getTemplate_Web_Formulari_Nom();
@@ -475,7 +474,7 @@ class PagamentCursAutomatic {
          /* #################################################################### */
 
          $templates = new Template();
-         $urlEfectPagament = PrismaPayUrls::url('/efectPagAuto/');
+         $urlEfectPagament = "https://www.prisma.cat/efectPagAuto/";
          // $urlEfectPagament = "https://www.prisma.cat/efectPagAutoProva/";
 
          $inputNom = $templates->getTemplate_Web_Formulari_Nom();

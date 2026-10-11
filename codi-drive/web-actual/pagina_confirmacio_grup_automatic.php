@@ -1,5 +1,4 @@
 <?php
-require_once __DIR__ . '/inc/PrismaPayUrls.php';
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('Referrer-Policy: no-referrer');
@@ -29,20 +28,8 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) === 'POST') {
     if (strlen($postedToken) <= 2048
         && preg_match('/^v2\.[A-Za-z0-9_-]+$/D', $postedToken) === 1
     ) {
-        // In-flight forms from www transfer the token with a fresh POST.
-        // Cookies set on www are not available to AJAX on pay.
-        if (strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== parse_url(PrismaPayUrls::base(), PHP_URL_HOST)) {
-            $action = htmlspecialchars(PrismaPayUrls::url('/packs/confirmacio/'), ENT_QUOTES, 'UTF-8');
-            $token = htmlspecialchars($postedToken, ENT_QUOTES, 'UTF-8');
-            echo '<!doctype html><html lang="ca"><meta charset="utf-8"><title>Confirmació</title>'
-                . '<form id="pay-transfer" method="post" action="' . $action . '">'
-                . '<input type="hidden" name="confirmationToken" value="' . $token . '">'
-                . '<button type="submit">Continuar a la confirmació</button></form>'
-                . '<script>document.getElementById("pay-transfer").submit();</script></html>';
-            exit;
-        }
         $setUc015ConfirmationCookie($postedToken);
-        header('Location: /packs/confirmacio/', true, 303);
+        header('Location: https://www.prisma.cat/packs/confirmacio/', true, 303);
         exit;
     }
     else {
@@ -61,7 +48,7 @@ else {
         ) === 1
     ) {
         $setUc015ConfirmationCookie($pathMatch[1]);
-        header('Location: /packs/confirmacio/', true, 303);
+        header('Location: https://www.prisma.cat/packs/confirmacio/', true, 303);
         exit;
     }
 }
@@ -69,7 +56,6 @@ else {
 <!DOCTYPE HTML PUBLIC "-/W3C/DTD HTML 4.01/EN" "http:/www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http:/ogp.me/ns# fb: http:/ogp.me/ns/fb# video: http:/ogp.me/ns/video#">
 <head>
-    <script src="/js1619773569/prisma-pay.js?ver=1"></script>
 	<script>
 	(function uc015FragmentMigration() {
 		if (!window.location.hash || window.location.hash.length <= 1) return;
@@ -87,7 +73,7 @@ else {
 		window.history.replaceState(null, document.title, '/packs/confirmacio/');
 		var form = document.createElement('form');
 		form.method = 'POST';
-		form.action = PrismaPay.url('/packs/confirmacio/');
+		form.action = 'https://www.prisma.cat/packs/confirmacio/';
 		var input = document.createElement('input');
 		input.type = 'hidden';
 		input.name = 'confirmationToken';
@@ -182,7 +168,7 @@ else {
       $('head').append(footerCSS);
    </script>
    <link rel='stylesheet' href='https://www.prisma.cat/css1619773569/pagamentGrup.min.css?ver=5.0' />
-   <script async src="/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js?ver=pay-1"></script>
+   <script async src="https://www.prisma.cat/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js?ver=2.3"></script>
    <script async src="https://www.prisma.cat/js1619773569/obrirTancar.min.js"></script>
    <script async src="https://www.prisma.cat/js1619773569/lazysizes.min.js"></script>
    <script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>

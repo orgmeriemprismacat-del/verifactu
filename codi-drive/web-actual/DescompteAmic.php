@@ -1,5 +1,4 @@
 <?php
-require_once __DIR__ . '/inc/PrismaPayUrls.php';
 
 /**
 * @class DescompteAmic
@@ -247,7 +246,7 @@ class DescompteAmic {
    	$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
    	$hashIdPag = base64_encode( $iv.$hmac.$ciphertext_raw );
 
-	$urlIdPag = PrismaPayUrls::url('/pagaments/').$hashIdPag;
+   	$urlIdPag = "https://www.prisma.cat/pagaments/".$hashIdPag;
 
      return $urlIdPag;
    }

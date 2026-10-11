@@ -1,6 +1,6 @@
 <?php
 
-/** URL boundary shared by forms, email links and Redsys parameters. */
+/** Project helper for the WEB/PAY boundary; shared by pages, emails and Redsys. */
 final class PrismaPayUrls
 {
     public static function base(): string
@@ -20,12 +20,39 @@ final class PrismaPayUrls
 
     public static function url(string $path): string
     {
+        self::assertPath($path);
+        return self::base() . $path;
+    }
+
+    /** Public pages/assets remain on WEB in the same environment as PAY. */
+    public static function webBase(): string
+    {
+        $hosts = [
+            'development' => 'web-dev.prisma.cat',
+            'preproduction' => 'web-pre.prisma.cat',
+            'production' => 'www.prisma.cat',
+        ];
+        $environment = trim((string) getenv('SIF_ENV'));
+        if (!isset($hosts[$environment])) {
+            // No independent WEB TEST environment has been agreed.
+            throw new RuntimeException('WEB_URL_ENVIRONMENT_NOT_CONFIGURED');
+        }
+        return 'https://' . $hosts[$environment];
+    }
+
+    public static function webUrl(string $path): string
+    {
+        self::assertPath($path);
+        return self::webBase() . $path;
+    }
+
+    private static function assertPath(string $path): void
+    {
         if (!str_starts_with($path, '/') || str_starts_with($path, '//')
             || str_contains($path, '\\') || preg_match('/[\x00-\x20]/', $path)
         ) {
             throw new InvalidArgumentException('INVALID_PAY_URL_PATH');
         }
-        return self::base() . $path;
     }
 
     /** Never send Redsys to www, another environment, credentials or a fragment. */
