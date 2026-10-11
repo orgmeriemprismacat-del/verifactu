@@ -32,6 +32,18 @@ final class PaymentAuditContextFactory
             (array) ($actor['roles'] ?? [])
         )));
 
+        $effectiveRole = $roles[0] ?? null;
+        if (array_key_exists('effective_role', $actor)) {
+            $requestedRole = $actor['effective_role'];
+            if (!is_string($requestedRole) || trim($requestedRole) === '') {
+                throw SifException::validation('Invalid payment audit effective role');
+            }
+            $effectiveRole = strtoupper(trim($requestedRole));
+            if (!in_array($effectiveRole, $roles, true)) {
+                throw SifException::validation('Payment audit effective role must be granted to the actor');
+            }
+        }
+
         $channel = strtoupper(trim((string) (
             $sourceChannel
             ?? ($payload['source_channel'] ?? 'SIF_API')
@@ -53,7 +65,7 @@ final class PaymentAuditContextFactory
                 ? 'HUMAN'
                 : 'PROCESS',
             'actor_id' => $this->optionalAuditField($actor, 'actor_id', 120),
-            'actor_role' => $this->optionalAuditField(['role' => $roles[0] ?? null], 'role', 80),
+            'actor_role' => $this->optionalAuditField(['role' => $effectiveRole], 'role', 80),
             'reason_code' => $this->optionalAuditField(['reason_code' => $reasonCode], 'reason_code', 80),
             'occurred_at' => gmdate('Y-m-d H:i:s'),
         ];
