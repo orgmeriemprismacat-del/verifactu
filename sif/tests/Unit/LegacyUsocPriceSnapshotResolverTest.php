@@ -24,7 +24,8 @@ final class LegacyUsocPriceSnapshotResolverTest
         Assert::same('100.00', $result['base_amount']);
         Assert::same('75.00', $result['student_amount']);
         Assert::same('25.00', $result['entity_amount']);
-        Assert::same('25.00', $result['discount_amount']);
+        Assert::same('0.00', $result['discount_amount']);
+        Assert::same('ENTITY_SHARE', $result['financing_mode']);
         Assert::same(4, $result['discount_type']);
         Assert::same([10], $db->executedParams[0]);
         Assert::stringContainsString('d.TIPUS = 4', $db->preparedSql[0]);
@@ -76,6 +77,7 @@ final class LegacyUsocPriceSnapshotResolverTest
                 'VALID_DESC' => 1,
                 'A_PAGAR' => $payable,
             ],
+            'usoc_checkout_model' => 'ENTITY_FINANCING',
             'course' => [
                 'ID_PREU' => 10,
             ],
@@ -128,3 +130,4 @@ final class LegacyUsocPriceSpyStatement extends \PDOStatement
         return $this->db->rows();
     }
 }
+

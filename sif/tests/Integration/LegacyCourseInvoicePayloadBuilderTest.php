@@ -41,7 +41,7 @@ final class LegacyCourseInvoicePayloadBuilderTest
         Assert::same('0.00', $payload['totals']['iva_import']);
 
         Assert::same('Curs Gestio emocional', $payload['lines'][0]['concept']);
-        Assert::same('Convocatoria 06 2026. Pagament fraccionat', $payload['lines'][0]['detail']);
+        Assert::same('Convocatoria 06 2026. Pagament fraccionat. Operació exempta d\'IVA segons l\'article 20.Uno.9 de la Llei 37/1992.', $payload['lines'][0]['detail']);
         Assert::same('1.00', $payload['lines'][0]['quantity']);
         Assert::same('120.00', $payload['lines'][0]['unit_price']);
         Assert::same('INSCRIPCIO', $payload['lines'][0]['source_type']);
@@ -112,7 +112,7 @@ final class LegacyCourseInvoicePayloadBuilderTest
             ->fetch(\PDO::FETCH_ASSOC);
 
         Assert::same('Curs Gestio emocional', $line['CONCEPTE']);
-        Assert::same('Convocatoria 06 2026. Pagament fraccionat', $line['DETALL']);
+        Assert::same('Convocatoria 06 2026. Pagament fraccionat. Operació exempta d\'IVA segons l\'article 20.Uno.9 de la Llei 37/1992.', $line['DETALL']);
         Assert::same('120.00', $line['TOTAL']);
         Assert::same('INSCRIPCIO', $line['SOURCE_TYPE']);
         Assert::same(300, (int) $line['SOURCE_ID']);
@@ -150,17 +150,18 @@ final class LegacyCourseInvoicePayloadBuilderTest
         Assert::same('90.00', $payload['totals']['taxable_base']);
         Assert::same('90.00', $payload['totals']['total']);
         Assert::same('120.00', $payload['lines'][0]['import_base']);
-        Assert::same('CODI_PROMO', $payload['lines'][0]['discount_origin']);
-        Assert::same('PERCENT', $payload['lines'][0]['discount_mode']);
-        Assert::same('MACABODETITULAR#300', $payload['lines'][0]['discount_code']);
-        Assert::same('25.00', $payload['lines'][0]['discount_pct']);
-        Assert::same('30.00', $payload['lines'][0]['discount_amount']);
-        Assert::same('Descompte promocional aplicat', $payload['lines'][0]['discount_text']);
+        Assert::same('CODI_PROMO', $payload['lines'][1]['discount_origin']);
+        Assert::same('PERCENT', $payload['lines'][1]['discount_mode']);
+        Assert::same('MACABODETITULAR#300', $payload['lines'][1]['discount_code']);
+        Assert::same('25.00', $payload['lines'][1]['discount_pct']);
+        Assert::same('30.00', $payload['lines'][1]['discount_amount']);
+        Assert::same('Descompte promocional aplicat', $payload['lines'][1]['discount_text']);
         Assert::same(
             'promocions.CODI_DESCOMPTE validat abans de Redsys',
-            $payload['lines'][0]['discount_internal_reason']
+            $payload['lines'][1]['discount_internal_reason']
         );
-        Assert::same('90.00', $payload['lines'][0]['total']);
+        Assert::same('120.00', $payload['lines'][0]['total']);
+        Assert::same('-30.00', $payload['lines'][1]['total']);
     }
 
     public function testPersistsPromotionalCodeDiscountFieldsWhenIssuedWithRedsys(): void
@@ -197,20 +198,23 @@ final class LegacyCourseInvoicePayloadBuilderTest
 
         IssueInvoiceTest::serviceFor($db)->issueInvoice($payload);
 
-        $line = $db->query(
+        $rows = $db->query(
             'SELECT IMPORT_BASE, DESC_ORIGEN, DESC_MODE, DESC_CODI_PROMO,
                     DESC_PCT, DESC_IMPORT, DESC_TEXT_VISIBLE, TOTAL
-             FROM factura_linia'
-        )->fetch(\PDO::FETCH_ASSOC);
+             FROM factura_linia ORDER BY ORDRE'
+        )->fetchAll(\PDO::FETCH_ASSOC);
+        Assert::same(2, count($rows));
+        Assert::same('120.00', $rows[0]['TOTAL']);
+        $line = $rows[1];
 
-        Assert::same('120.00', $line['IMPORT_BASE']);
+        Assert::same('0.00', $line['IMPORT_BASE']);
         Assert::same('CODI_PROMO', $line['DESC_ORIGEN']);
         Assert::same('PERCENT', $line['DESC_MODE']);
         Assert::same('MACABODETITULAR#300', $line['DESC_CODI_PROMO']);
         Assert::same('25.00', $line['DESC_PCT']);
         Assert::same('30.00', $line['DESC_IMPORT']);
         Assert::same('Descompte promocional aplicat', $line['DESC_TEXT_VISIBLE']);
-        Assert::same('90.00', $line['TOTAL']);
+        Assert::same('-30.00', $line['TOTAL']);
     }
 
     public function testFreezesTemporaryPromotionDiscountIdFromSnapshot(): void
@@ -230,11 +234,12 @@ final class LegacyCourseInvoicePayloadBuilderTest
 
         $payload = (new LegacyCourseInvoicePayloadBuilder())->build($snapshot);
 
-        Assert::same('PROMOCIO_TEMPORAL', $payload['lines'][0]['discount_origin']);
-        Assert::same(44, $payload['lines'][0]['discount_id']);
-        Assert::same('20.00', $payload['lines'][0]['discount_pct']);
-        Assert::same('24.00', $payload['lines'][0]['discount_amount']);
-        Assert::same('96.00', $payload['lines'][0]['total']);
+        Assert::same('PROMOCIO_TEMPORAL', $payload['lines'][1]['discount_origin']);
+        Assert::same(44, $payload['lines'][1]['discount_id']);
+        Assert::same('20.00', $payload['lines'][1]['discount_pct']);
+        Assert::same('24.00', $payload['lines'][1]['discount_amount']);
+        Assert::same('120.00', $payload['lines'][0]['total']);
+        Assert::same('-24.00', $payload['lines'][1]['total']);
     }
 
     public function testRequiresInscriptionIdentifier(): void
@@ -270,7 +275,7 @@ final class LegacyCourseInvoicePayloadBuilderTest
         $payload = $builder->build($snapshot);
 
         Assert::same(2027, $payload['year']);
-        Assert::same('Convocatoria 06 2025. Pagament fraccionat', $payload['lines'][0]['detail']);
+        Assert::same('Convocatoria 06 2025. Pagament fraccionat. Operació exempta d\'IVA segons l\'article 20.Uno.9 de la Llei 37/1992.', $payload['lines'][0]['detail']);
     }
 
     private function courseSnapshot(): array
@@ -305,3 +310,4 @@ final class LegacyCourseInvoicePayloadBuilderTest
         ];
     }
 }
+

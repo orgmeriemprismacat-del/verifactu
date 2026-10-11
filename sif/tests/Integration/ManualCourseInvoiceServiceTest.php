@@ -103,7 +103,7 @@ final class ManualCourseInvoiceServiceTest
         $line = $sifDb->query(
             'SELECT IMPORT_BASE, DESC_ORIGEN, DESC_MODE, DESC_CODI_PROMO,
                     DESC_PCT, DESC_IMPORT, DESC_TEXT_VISIBLE, TOTAL
-             FROM factura_linia'
+             FROM factura_linia WHERE TOTAL > 0'
         )->fetch(\PDO::FETCH_ASSOC);
         $payment = $sifDb->query('SELECT METODE, IMPORT, REFERENCIA_BANCARIA FROM payment_transaction')
             ->fetch(\PDO::FETCH_ASSOC);
@@ -112,13 +112,16 @@ final class ManualCourseInvoiceServiceTest
         Assert::same('90.00', $invoice['TOTAL']);
         Assert::same('30.00', $invoice['DESC_IMPORT']);
         Assert::same('120.00', $line['IMPORT_BASE']);
+        Assert::same('120.00', $line['TOTAL']);
+        Assert::same('0.00', $line['DESC_IMPORT']);
+        $line=$sifDb->query('SELECT * FROM factura_linia WHERE TOTAL < 0')->fetch(\PDO::FETCH_ASSOC);
         Assert::same('CODI_PROMO', $line['DESC_ORIGEN']);
         Assert::same('PERCENT', $line['DESC_MODE']);
         Assert::same('MACABODETITULAR#600', $line['DESC_CODI_PROMO']);
         Assert::same('25.00', $line['DESC_PCT']);
         Assert::same('30.00', $line['DESC_IMPORT']);
         Assert::same('Descompte promocional aplicat', $line['DESC_TEXT_VISIBLE']);
-        Assert::same('90.00', $line['TOTAL']);
+        Assert::same('-30.00', $line['TOTAL']);
         Assert::same('TRANSFERENCIA', $payment['METODE']);
         Assert::same('90.00', $payment['IMPORT']);
         Assert::same('TRFPROMO600', $payment['REFERENCIA_BANCARIA']);

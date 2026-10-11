@@ -74,7 +74,34 @@ final class LegacyCourseInvoicePayloadBuilder
             }
         }
 
-        return $payload;
+        // If a trusted commercial decision contains several cumulative
+        // discount components, preserve each as its own negative fiscal line.
+        // Never silently collapse independently approved reductions/codes.
+        $components = null;
+        $discount = $snapshot['discount'] ?? null;
+        if (is_array($discount) && isset($discount['components'])) {
+            if (!is_array($discount['components'])
+                || !is_array($snapshot['payment'] ?? null)
+            ) {
+                throw SifException::validation('Stacked discounts require a frozen trusted payment snapshot');
+            }
+            $payment = $snapshot['payment'];
+            $contractNet = $payment['contract_total'] ?? $amount;
+            $paidBefore = $payment['paid_before'] ?? '0.00';
+            if (!isset($payment['contract_total']) && (string) $paidBefore !== '0.00') {
+                throw SifException::conflict('Cannot allocate discount components without contract total');
+            }
+            $components = (new CourseInstallmentDiscountComponentsAllocator())->allocate(
+                $discount['components'],
+                (string) $contractNet,
+                (string) $paidBefore,
+                $amount,
+                (string) $amounts['discount_amount'],
+                (string) ($discount['amount'] ?? '')
+            );
+        }
+
+        return (new InvoiceDiscountLineSplitter())->split($payload, $components);
     }
 
     private function billing(array $inscription): array
@@ -192,6 +219,10 @@ final class LegacyCourseInvoicePayloadBuilder
             $detail .= '. Pagament fraccionat';
         }
 
+        // E1 in the XML is not a replacement for the explicit legal wording
+        // already shown to PrisMa students on exempt-course invoices.
+        $detail .= ". Operació exempta d'IVA segons l'article 20.Uno.9 de la Llei 37/1992.";
+
         return $detail;
     }
 
@@ -210,11 +241,21 @@ final class LegacyCourseInvoicePayloadBuilder
             throw SifException::validation('Missing payment.amount');
         }
 
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid course payment amount');
+        $raw = trim((string) $value);
+        if (preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $raw) !== 1) {
+            throw SifException::validation(
+                'Invalid course payment amount; receipt must have exact cents'
+            );
+        }
+        [$euros, $fraction] = array_pad(explode('.', $raw, 2), 2, '');
+        $cents = (int) $euros * 100
+            + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
+        if ($cents <= 0) {
+            throw SifException::validation('Course receipt amount must be positive');
         }
 
-        return number_format((float) $value, 2, '.', '');
+        return intdiv($cents, 100) . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 
     private function lineAmounts(array $snapshot, array $inscription, string $total): array
@@ -226,6 +267,28 @@ final class LegacyCourseInvoicePayloadBuilder
                 'discount_amount' => '0.00',
                 'total' => $total,
             ];
+        }
+
+        // An installment invoice must contain only this confirmed receipt.
+        // The discount in the frozen snapshot belongs to the WHOLE course:
+        // calculate this invoice's proportional slice from cumulative receipts.
+        // The final installment absorbs only the rounding remainder.
+        $payment = $snapshot['payment'] ?? [];
+        if (is_array($payment) && isset($payment['contract_total'])) {
+            $base = $this->optional($discount, ['base', 'IMPORT_BASE', 'import_base', 'BASE']);
+            $reduction = $this->optional($discount, ['amount', 'DESC_IMPORT', 'discount_amount']);
+            if ($base === null || $reduction === null || !isset($payment['paid_before'])) {
+                throw SifException::conflict('Discounted installment lacks frozen contract and prior receipt amounts');
+            }
+            $amounts = (new CourseInstallmentDiscountAllocator())->allocate(
+                (string) $base,
+                (string) $reduction,
+                (string) $payment['contract_total'],
+                (string) $payment['paid_before'],
+                $total
+            );
+            $amounts['discount'] = $discount;
+            return $amounts;
         }
 
         $discountAmountInput = $this->optional($discount, ['amount', 'DESC_IMPORT', 'discount_amount']);
@@ -452,3 +515,4 @@ final class LegacyCourseInvoicePayloadBuilder
         return true;
     }
 }
+
