@@ -60,7 +60,8 @@ final class UsocCancellationRecoveryInspector
 
             $issuedR = $this->byKey(
                 $db,
-                'SELECT UUID_FACTURA AS UUID, NUM_VISIBLE AS REFERENCE FROM factura WHERE IDEMPOTENCY_KEY = ?',
+                'SELECT UUID_FACTURA AS UUID, NUM_VISIBLE AS REFERENCE, TIPUS_FACTURA
+                 FROM factura WHERE IDEMPOTENCY_KEY = ?',
                 $rectificationKey
             );
             $recordedRefund = $this->byKey(
@@ -84,6 +85,38 @@ final class UsocCancellationRecoveryInspector
             );
 
             $requiresR = ($decision['fiscal_action'] ?? null) === 'RECTIFY';
+            $decisionEventUuid = strtolower(trim((string) ($decision['uc74_decision_event_uuid'] ?? '')));
+            $fiscalEvidence = $decisionEventUuid === '' ? null : $this->byKey(
+                $db,
+                "SELECT UUID_EVENT, ACTION, RESULT, RESOURCE_TYPE, RESOURCE_ID,
+                        CHANGESET_JSON
+                 FROM sif_audit_event WHERE UUID_EVENT = ?",
+                $decisionEventUuid
+            );
+            $fiscalClassification = $fiscalEvidence === null
+                ? []
+                : json_decode((string) ($fiscalEvidence['CHANGESET_JSON'] ?? '{}'), true);
+            $fiscalClassification = is_array($fiscalClassification)
+                && is_array($fiscalClassification['classification'] ?? null)
+                ? $fiscalClassification['classification']
+                : [];
+            $approvedRType = strtoupper(trim((string) ($fiscalClassification['invoice_type'] ?? '')));
+            $approvalValid = $fiscalEvidence !== null
+                && (string) ($fiscalEvidence['ACTION'] ?? '') === 'FISCAL_CORRECTION_CLASSIFIED'
+                && (string) ($fiscalEvidence['RESULT'] ?? '') === 'SUCCEEDED'
+                && (string) ($fiscalEvidence['RESOURCE_TYPE'] ?? '') === 'FACTURA'
+                && (string) ($fiscalEvidence['RESOURCE_ID'] ?? '') === $invoice
+                && (string) ($fiscalClassification['source_uc'] ?? '') === 'UC-74'
+                && in_array($approvedRType, ['R1','R3','R4'], true);
+            if ($requiresR && !$approvalValid) {
+                $warnings[] = $role . ':UC074_APPROVAL_MISSING_OR_WRONG_SOURCE';
+            }
+            if ($requiresR && $issuedR !== null
+                && $approvedRType !== ''
+                && strtoupper((string) ($issuedR['TIPUS_FACTURA'] ?? '')) !== $approvedRType
+            ) {
+                $warnings[] = $role . ':RECTIFICATION_TYPE_DIFFERS_FROM_UC074';
+            }
             $requiresRefund = ($decision['economic_action'] ?? null) === 'REFUND';
             $uuidR = trim((string) ($issuedR['UUID'] ?? ''));
             $checkpointR = trim((string) ($checkpoint['uuid_rectifying_invoice'] ?? ''));
@@ -126,6 +159,10 @@ final class UsocCancellationRecoveryInspector
 
             $payers[$role] = [
                 'source_invoice_uuid' => $invoice !== '' ? $invoice : null,
+                'uc74_decision_event_uuid' => $decisionEventUuid !== '' ? $decisionEventUuid : null,
+                'uc74_approval_source_verified' => $requiresR ? $approvalValid : null,
+                'uc74_approved_invoice_type' => $approvedRType !== '' ? $approvedRType : null,
+                'issued_rectification_type' => $issuedR['TIPUS_FACTURA'] ?? null,
                 'checkpoint_phase' => $checkpoint['phase'] ?? null,
                 'rectifying_invoice_uuid' => $uuidR !== '' ? $uuidR : null,
                 'refund_payment_uuid' => $uuidRefund !== '' ? $uuidRefund : null,
