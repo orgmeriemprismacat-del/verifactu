@@ -69,11 +69,12 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
     public function testLegacyAdapterRunsWithInlineCommunicationsDisabled(): void
     {
         $source = $this->readEndpoint();
-        Assert::stringContainsString("'true',
-                $tipusDesc,
-                $validDesc,
-                true,
-                true", $source);
+        // Verify both boolean arguments, independent of indentation. The
+        // original interpolated $tipusDesc/$validDesc inside double quotes.
+        $argumentPattern = <<<'REGEX'
+/'true',\s*\$tipusDesc,\s*\$validDesc,\s*true,\s*true\s*\)/
+REGEX;
+        Assert::same(1, preg_match($argumentPattern, $source));
 
         $root = dirname(__DIR__, 3);
         $intranet = file_get_contents($root . '/codi-drive/intranet-actual/Intranet.php');
