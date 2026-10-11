@@ -54,6 +54,28 @@ foreach ($routes['scripts'] as $handler) {
 $add('inc/PrismaPayUrls.php', $repo . '/web/inc/PrismaPayUrls.php');
 $add('inc/PublicWebMutationAuthorization.php', $repo . '/web/inc/PublicWebMutationAuthorization.php');
 $add('inc/payMeta.php', $sourceRoot . '/inc/payMeta.php');
+ 
+// Dependències PHP i plantilles revisades: font única WEB, paquet privat PAY.
+// Cap altre fitxer del WEB públic ni de codi-drive es copia automàticament.
+$supportRoot = $repo . '/web/checkout-support';
+if (!is_dir($supportRoot)) {
+    throw new RuntimeException('MISSING_CANONICAL_CHECKOUT_SUPPORT');
+}
+$iterator = new RecursiveIteratorIterator(
+    new RecursiveDirectoryIterator($supportRoot, FilesystemIterator::SKIP_DOTS)
+);
+foreach ($iterator as $file) {
+    if (!$file->isFile() || $file->isLink()) {
+        throw new RuntimeException('UNSAFE_CANONICAL_CHECKOUT_SUPPORT_ENTRY');
+    }
+    $relative = substr($file->getPathname(), strlen($supportRoot) + 1);
+    $relative = str_replace('\\\\', '/', $relative);
+    if (preg_match('#^(?:[A-Za-z0-9._-]+/)*[A-Za-z0-9._-]+\\.php$#D', $relative) !== 1) {
+        throw new RuntimeException('UNEXPECTED_CANONICAL_SUPPORT_FILE');
+    }
+    $add($relative, $file->getPathname());
+}
+
 
 $errors = [];
 $hashes = [];
