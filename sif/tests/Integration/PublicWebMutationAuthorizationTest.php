@@ -24,6 +24,28 @@ final class PublicWebMutationAuthorizationTest
         }
     }
 
+    public function testWebDevAndPreOriginsAreIsolatedByDefault(): void
+    {
+        $oldHost = $_SERVER['HTTP_HOST'] ?? null;
+        try {
+            foreach (['web-dev.prisma.cat', 'web-pre.prisma.cat'] as $host) {
+                $_SERVER['HTTP_HOST'] = $host;
+                $this->withGuardEnvironment('https://' . $host, '', 'XMLHttpRequest',
+                    static fn () => \PublicWebMutationAuthorization::assertSameOriginAjax(), '');
+                $this->withGuardEnvironment('https://www.prisma.cat', '', 'XMLHttpRequest',
+                    static fn () => Assert::throws(\RuntimeException::class,
+                        static fn () => \PublicWebMutationAuthorization::assertSameOriginAjax(), 403), '');
+            }
+            $_SERVER['HTTP_HOST'] = 'unknown.invalid';
+            $this->withGuardEnvironment('https://www.prisma.cat', '', 'XMLHttpRequest',
+                static fn () => Assert::throws(\RuntimeException::class,
+                    static fn () => \PublicWebMutationAuthorization::assertSameOriginAjax(), 403), '');
+        } finally {
+            if ($oldHost === null) unset($_SERVER['HTTP_HOST']);
+            else $_SERVER['HTTP_HOST'] = $oldHost;
+        }
+    }
+
     public function testAllowsConfiguredSameOriginAjaxRequest(): void
     {
         $this->withGuardEnvironment(
@@ -107,7 +129,7 @@ final class PublicWebMutationAuthorizationTest
         string $allowedOrigins = 'https://www.prisma.cat;https://prisma.cat'
     ): void {
         require_once dirname(__DIR__, 3)
-            . '/codi-drive/web-actual/inc/PublicWebMutationAuthorization.php';
+            . '/web/inc/PublicWebMutationAuthorization.php';
 
         $oldAllowed = getenv('WEB_ALLOWED_ORIGINS');
         $oldOrigin = $_SERVER['HTTP_ORIGIN'] ?? null;
