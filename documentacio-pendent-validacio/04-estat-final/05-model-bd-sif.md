@@ -1,5 +1,7 @@
 # 05 - Model de base de dades del SIF
 
+> **Correcció 11/10/2026 amb quatre exports phpMyAdmin:** [Mapa relacional real WEB, INTRANET, GESTIO i SIF](../../documentacio/05-bases-de-dades/MAPA-RELACIONS-4-BD-DEV-2026-10-11.md). `intra_dev.notificacions` i `notificacions_usuaris` ja existeixen, `gestio_dev` és una BD separada i `factura_log` no consta a cap dump. Les propostes SQL antigues d'aquest document NO són migracions pendents automàticament.
+
 > **Diccionari funcional verificat contra el DDL (11/10/2026):** [89 taules PAY/SIF, finalitat, relacions i migració d'origen](../../documentacio/05-bases-de-dades/DICCIONARI-FUNCIONAL-SIF-DEV-2026-10-11.md). És un catàleg de definicions SQL, **no una evidència de desplegament ni una certificació d'ús del codi**.
 
 
