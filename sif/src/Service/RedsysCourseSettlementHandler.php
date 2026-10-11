@@ -98,7 +98,9 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
             if ((int) ($receipt['IDPAG'] ?? 0) !== $idpag
                 || $this->cents($receipt['IMPORT']) !== $amountCents
                 || (string) $receipt['TIPUS_MOVIMENT'] !== 'CHARGE'
+                || (string) $receipt['METODE'] !== 'REDSYS'
                 || (string) $receipt['ESTAT'] !== 'CONFIRMED'
+                || $this->cents($receipt['IMPORT_ASSIGNAT']) !== $amountCents
             ) {
                 throw SifException::conflict('Redsys order already claimed by a different economic receipt');
             }
@@ -303,8 +305,8 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
     private function receiptForOrder(\PDO $db, string $dsOrder, int $idInsc): ?array
     {
         $stmt = $db->prepare(
-            "SELECT pt.UUID_PAYMENT, pt.IDPAG, pt.IMPORT, pt.TIPUS_MOVIMENT, pt.ESTAT,
-                    pa.UUID_FACTURA, f.NUM_VISIBLE
+            "SELECT pt.UUID_PAYMENT, pt.IDPAG, pt.IMPORT, pt.TIPUS_MOVIMENT, pt.METODE,
+                    pt.ESTAT, pa.IMPORT_ASSIGNAT, pa.UUID_FACTURA, f.NUM_VISIBLE
              FROM payment_transaction pt
              JOIN payment_allocation pa ON pa.UUID_PAYMENT = pt.UUID_PAYMENT
              JOIN factura f ON f.UUID_FACTURA = pa.UUID_FACTURA
