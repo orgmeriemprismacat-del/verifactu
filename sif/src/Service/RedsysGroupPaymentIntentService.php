@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Domain\StrictMoneyCents;
 use Prisma\Sif\Repository\CommercialOperationRepository;
 use Prisma\Sif\Repository\LegacyGroupSnapshotRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
@@ -415,7 +416,11 @@ final class RedsysGroupPaymentIntentService
         );
         $stmt->execute([$uuidFactura]);
 
-        return number_format(max(0.0, (float) $stmt->fetchColumn()), 2, '.', '');
+        $paid = StrictMoneyCents::parse((string) $stmt->fetchColumn());
+        if ($paid < 0) {
+            throw SifException::conflict('Group net paid balance cannot be negative');
+        }
+        return $this->amount($paid);
     }
 
     private function positiveInt(mixed $value, string $label): int
@@ -458,10 +463,16 @@ final class RedsysGroupPaymentIntentService
 
     private function moneyEquals(mixed $left, mixed $right): bool
     {
-        return is_numeric($left)
-            && is_numeric($right)
-            && number_format((float) $left, 2, '.', '')
-                === number_format((float) $right, 2, '.', '');
+        if ((!is_string($left) && !is_int($left))
+            || (!is_string($right) && !is_int($right))) {
+            return false;
+        }
+        try {
+            return StrictMoneyCents::parse((string) $left)
+                === StrictMoneyCents::parse((string) $right);
+        } catch (SifException) {
+            return false;
+        }
     }
 
     private function canonicalSnapshot(string|array $snapshot): string
