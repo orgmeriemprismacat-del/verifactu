@@ -13,6 +13,7 @@ $environment = (string) ($config['env'] ?? 'local');
 
 $args = array_slice($argv, 1);
 $execute = in_array('--execute', $args, true);
+$diagnosticProcess = in_array('--diagnostic-process', $args, true);
 $syncLegacy = in_array('--sync-legacy', $args, true);
 $verifyEvidence = in_array('--verify-evidence', $args, true);
 $dsOrder = '';
@@ -32,11 +33,30 @@ $result = [
     'environment' => $environment,
     'executed_at' => (new DateTimeImmutable('now'))->format(DATE_ATOM),
     'php_version' => PHP_VERSION,
-    'mode' => $execute ? 'execute' : 'dry-run',
+    'mode' => $execute
+        ? 'execute-worker'
+        : ($diagnosticProcess ? 'diagnostic-process' : 'dry-run'),
     'sync_legacy_requested' => $syncLegacy,
     'verify_evidence_requested' => $verifyEvidence,
     'checks' => [],
 ];
+
+if ($execute && $diagnosticProcess) {
+    $result['checks']['execution_mode_is_unambiguous'] = false;
+    $result['failed'] = ['execution_mode_is_unambiguous'];
+    $result['usage'] = 'php sif/scripts/verify-redsys-pack-preproduction.php DS_ORDER [--execute|--diagnostic-process] [--sync-legacy] [--verify-evidence]';
+    output($result, 1);
+}
+
+if ($syncLegacy && !$diagnosticProcess) {
+    $result['checks']['sync_legacy_only_for_diagnostic_process'] = false;
+    $result['failed'] = ['sync_legacy_only_for_diagnostic_process'];
+    $result['usage'] = 'php sif/scripts/verify-redsys-pack-preproduction.php DS_ORDER [--execute|--diagnostic-process] [--sync-legacy] [--verify-evidence]';
+    output($result, 1);
+}
+
+$result['checks']['execution_mode_is_unambiguous'] = true;
+$result['checks']['sync_legacy_mode_is_valid'] = !$syncLegacy || $diagnosticProcess;
 
 if (!in_array($environment, ['test', 'preproduction'], true)) {
     $result['checks']['environment_is_test_or_preproduction'] = false;
@@ -44,6 +64,37 @@ if (!in_array($environment, ['test', 'preproduction'], true)) {
     output($result, 1);
 }
 $result['checks']['environment_is_test_or_preproduction'] = true;
+
+if ($dsOrder === '') {
+    $result['checks']['ds_order_provided'] = false;
+    $result['failed'] = array_values(array_unique(array_merge(
+        array_keys(array_filter($result['checks'], static fn ($ok): bool => $ok !== true)),
+        ['ds_order_provided']
+    )));
+    $result['usage'] = 'php sif/scripts/verify-redsys-pack-preproduction.php DS_ORDER [--execute|--diagnostic-process] [--sync-legacy] [--verify-evidence]';
+    output($result, 1);
+}
+$result['checks']['ds_order_provided'] = true;
+$result['ds_order'] = $dsOrder;
+
+if (!\Prisma\Sif\Service\RedsysPackWorkerAcceptanceGate::validDsOrder($dsOrder)) {
+    $result['checks']['ds_order_valid'] = false;
+    $result['failed'] = ['ds_order_valid'];
+    output($result, 1);
+}
+$result['checks']['ds_order_valid'] = true;
+
+// Fail closed before preflight or processing. Check that the currently deployed
+// UC-003 worker supports a targeted DS_ORDER invocation, regardless of PR status.
+if ($execute) {
+    $workerScript = $baseDir . '/scripts/process-redsys-callback-queue.php';
+    $targetedAvailable = \Prisma\Sif\Service\RedsysPackWorkerAcceptanceGate::supportsTargetedWorker($workerScript);
+    $result['checks']['targeted_worker_available'] = $targetedAvailable;
+    if (!$targetedAvailable) {
+        $result['failed'] = ['targeted_worker_available'];
+        output($result, 1);
+    }
+}
 
 $preflightPack = runJsonScript(
     [PHP_BINARY, $baseDir . '/scripts/preflight-redsys-pack.php'],
@@ -61,18 +112,6 @@ $result['preflight_queue'] = $preflightQueue['json'];
 $result['checks']['preflight_queue_exit_zero'] = $preflightQueue['exit_code'] === 0;
 $result['checks']['preflight_queue_ok'] = ($preflightQueue['json']['ok'] ?? false) === true;
 
-if ($dsOrder === '') {
-    $result['checks']['ds_order_provided'] = false;
-    $result['failed'] = array_values(array_unique(array_merge(
-        array_keys(array_filter($result['checks'], static fn ($ok): bool => $ok !== true)),
-        ['ds_order_provided']
-    )));
-    $result['usage'] = 'php sif/scripts/verify-redsys-pack-preproduction.php DS_ORDER [--execute] [--sync-legacy] [--verify-evidence]';
-    output($result, 1);
-}
-$result['checks']['ds_order_provided'] = true;
-$result['ds_order'] = $dsOrder;
-
 $preview = runJsonScript(
     [PHP_BINARY, $baseDir . '/scripts/preview-redsys-pack.php', $dsOrder],
     $baseDir
@@ -80,6 +119,7 @@ $preview = runJsonScript(
 $previewJson = $preview['json'];
 $result['checks']['preview_exit_zero'] = $preview['exit_code'] === 0;
 $result['checks']['preview_ok'] = ($previewJson['ok'] ?? false) === true;
+$result['checks']['preview_ds_order_matches'] = (string) ($previewJson['ds_order'] ?? '') === $dsOrder;
 $result['checks']['preview_is_dry_run'] = ($previewJson['dry_run'] ?? false) === true;
 $result['checks']['preview_has_valid_idpag'] = is_numeric($previewJson['idpag'] ?? null)
     && (int) ($previewJson['idpag'] ?? 0) > 0;
@@ -107,61 +147,67 @@ $result['preview'] = [
     'payment_amount' => is_numeric($previewPaymentAmount) ? money($previewPaymentAmount) : null,
 ];
 
+$preExecutionFailures = array_keys(array_filter(
+    $result['checks'],
+    static fn ($ok): bool => $ok !== true
+));
+$result['checks']['pre_execution_ready'] = $preExecutionFailures === [];
+
+if (($execute || $diagnosticProcess) && $preExecutionFailures !== []) {
+    $result['failed'] = array_values(array_unique(array_merge(
+        $preExecutionFailures,
+        ['pre_execution_ready']
+    )));
+    output($result, 1);
+}
+
 if ($execute) {
+    $workerId = 'uc015-evidence-' . substr(hash('sha256', $dsOrder), 0, 12);
+    $worker = runJsonScript(
+        [
+            PHP_BINARY,
+            $baseDir . '/scripts/process-redsys-callback-queue.php',
+            '--limit=1',
+            '--worker-id=' . $workerId,
+            '--ds-order=' . $dsOrder,
+        ],
+        $baseDir
+    );
+    $result['worker'] = $worker['json'];
+    foreach (\Prisma\Sif\Service\RedsysPackWorkerAcceptanceGate::workerChecks(
+        (array) $worker['json'],
+        $dsOrder,
+        (int) $worker['exit_code']
+    ) as $name => $ok) {
+        $result['checks'][$name] = $ok;
+    }
+
+    $evidence = runJsonScript(
+        [PHP_BINARY, $baseDir . '/scripts/verify-redsys-pack-evidence.php', $dsOrder],
+        $baseDir
+    );
+    $result['evidence'] = $evidence['json'];
+    $result['checks']['evidence_exit_zero'] = $evidence['exit_code'] === 0;
+    $result['checks']['evidence_ok'] = ($evidence['json']['ok'] ?? false) === true;
+
+    foreach (($evidence['json']['checks'] ?? []) as $name => $ok) {
+        $result['checks']['evidence_' . $name] = $ok === true;
+    }
+}
+
+if ($diagnosticProcess) {
     $command = [PHP_BINARY, $baseDir . '/scripts/process-redsys-pack.php', $dsOrder];
     if ($syncLegacy) {
         $command[] = '--sync-legacy';
     }
 
     $process = runJsonScript($command, $baseDir);
-    $result['process'] = $process['json'];
-    $result['checks']['process_exit_zero'] = $process['exit_code'] === 0;
-    $result['checks']['process_ok'] = ($process['json']['ok'] ?? false) === true;
-
-    $uuidFactura = trim((string) ($process['json']['uuid_factura'] ?? ''));
-    $numVisible = trim((string) ($process['json']['num_visible'] ?? ''));
-    $uuidPayment = trim((string) ($process['json']['uuid_payment'] ?? ''));
-    $result['checks']['process_has_invoice_identity'] = $uuidFactura !== '' && $numVisible !== '';
-    $result['checks']['process_has_payment_identity'] = $uuidPayment !== '';
-
-    $fundAllocations = $process['json']['fund_allocations'] ?? null;
-    $fundMovements = is_array($fundAllocations) ? ($fundAllocations['movements'] ?? null) : null;
-    $fundCount = is_array($fundAllocations) ? (int) ($fundAllocations['count'] ?? 0) : 0;
-    $fundAmount = is_array($fundAllocations) ? ($fundAllocations['amount'] ?? null) : null;
-
-    $result['checks']['fund_allocation_present'] = is_array($fundAllocations);
-    $result['checks']['fund_allocation_has_multiple_components'] = is_array($fundMovements)
-        && $fundCount >= 2
-        && count($fundMovements) === $fundCount;
-    $result['checks']['fund_allocation_amount_positive'] = is_numeric($fundAmount)
-        && (float) $fundAmount > 0.0;
-    $result['checks']['fund_allocation_matches_preview_total'] = is_numeric($fundAmount)
-        && is_numeric($previewTotal)
-        && money($fundAmount) === money($previewTotal);
-    $result['checks']['fund_allocation_movements_have_identity'] = is_array($fundMovements)
-        && $fundMovements !== []
-        && array_reduce(
-            $fundMovements,
-            static fn (bool $valid, mixed $movement): bool => $valid
-                && is_array($movement)
-                && trim((string) ($movement['uuid_movement'] ?? '')) !== ''
-                && (int) ($movement['id_insc'] ?? 0) > 0,
-            true
-        );
-
-    $notificationOutbox = $process['json']['notification_outbox'] ?? null;
-    $result['checks']['notification_outbox_present'] = is_array($notificationOutbox);
-    $result['checks']['notification_outbox_has_identity'] = is_array($notificationOutbox)
-        && trim((string) ($notificationOutbox['uuid_notification'] ?? '')) !== ''
-        && trim((string) ($notificationOutbox['status'] ?? '')) !== '';
-
-    if ($syncLegacy) {
-        $result['checks']['legacy_sync_executed'] =
-            ($process['json']['legacy_sync_executed'] ?? false) === true;
-    }
+    $result['diagnostic_process'] = $process['json'];
+    $result['checks']['diagnostic_process_exit_zero'] = $process['exit_code'] === 0;
+    $result['checks']['diagnostic_process_ok'] = ($process['json']['ok'] ?? false) === true;
 }
 
-if ($verifyEvidence) {
+if ($verifyEvidence && !$execute) {
     $evidence = runJsonScript(
         [PHP_BINARY, $baseDir . '/scripts/verify-redsys-pack-evidence.php', $dsOrder],
         $baseDir

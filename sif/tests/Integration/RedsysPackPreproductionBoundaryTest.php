@@ -36,27 +36,43 @@ final class RedsysPackPreproductionBoundaryTest
         }
     }
 
-    public function testVerifierRequiresExplicitExecuteBeforePackProcessor(): void
+    public function testVerifierRequiresTargetedWorkerBeforeAnyPreflight(): void
     {
         $source = $this->read('sif/scripts/verify-redsys-pack-preproduction.php');
+        Assert::stringContainsString('$execute = in_array(\'--execute\', $args, true);', $source);
+        Assert::stringContainsString("if ($execute && $diagnosticProcess)", $source);
+        Assert::stringContainsString("if ($syncLegacy && !$diagnosticProcess)", $source);
+        Assert::stringContainsString('supportsTargetedWorker($workerScript)', $source);
+        Assert::stringContainsString("'targeted_worker_available'", $source);
+        Assert::stringContainsString("'ds_order_valid'", $source);
+        Assert::stringContainsString("'preview_ds_order_matches'", $source);
+        Assert::stringContainsString("'pre_execution_ready'", $source);
+        Assert::same(true, strpos($source, 'supportsTargetedWorker(') <
+            strpos($source, '$preflightPack = runJsonScript('));
+        Assert::same(true, strpos($source, '$preExecutionFailures = array_keys(') <
+            strpos($source, 'if ($execute) {', strpos($source, '$preExecutionFailures = array_keys(')));
+    }
 
+    public function testExecuteRoutesOnlyToQueueAndManualProcessorIsDiagnostic(): void
+    {
+        $source = $this->read('sif/scripts/verify-redsys-pack-preproduction.php');
+        Assert::stringContainsString('/scripts/process-redsys-callback-queue.php', $source);
+        Assert::stringContainsString("'--limit=1'", $source);
+        Assert::stringContainsString("'--ds-order=' . \$dsOrder", $source);
+        Assert::stringContainsString('RedsysPackWorkerAcceptanceGate::workerChecks(', $source);
+        Assert::stringContainsString("'evidence_' . \$name", $source);
+
+        $executeBlock = strpos($source, "if (\$execute) {", strpos($source, '$preExecutionFailures'));
+        $diagnosticBlock = strpos($source, 'if ($diagnosticProcess) {', $executeBlock);
+        Assert::same(true, $executeBlock !== false && $diagnosticBlock !== false);
+        Assert::same(false, str_contains(
+            substr($source, $executeBlock, $diagnosticBlock - $executeBlock),
+            '/scripts/process-redsys-pack.php'
+        ));
         Assert::stringContainsString(
-            '$execute = in_array(\'--execute\', $args, true);',
-            $source
+            '/scripts/process-redsys-pack.php',
+            substr($source, $diagnosticBlock)
         );
-        Assert::stringContainsString('if ($execute) {', $source);
-
-        $executePosition = strpos($source, 'if ($execute) {');
-        if ($executePosition === false) {
-            Assert::fail('Execute block not found');
-        }
-
-        $beforeExecute = substr($source, 0, $executePosition);
-        Assert::same(false, str_contains($beforeExecute, '/scripts/process-redsys-pack.php'));
-
-        $executeBlock = substr($source, $executePosition);
-        Assert::stringContainsString('/scripts/process-redsys-pack.php', $executeBlock);
-        Assert::stringContainsString('--sync-legacy', $executeBlock);
     }
 
     public function testVerifierCanRequirePersistedEndToEndEvidence(): void
@@ -67,41 +83,39 @@ final class RedsysPackPreproductionBoundaryTest
             '$verifyEvidence = in_array(\'--verify-evidence\', $args, true);',
             $source
         );
-        Assert::stringContainsString('if ($verifyEvidence) {', $source);
+        Assert::stringContainsString('if ($verifyEvidence && !$execute) {', $source);
         Assert::stringContainsString('/scripts/verify-redsys-pack-evidence.php', $source);
         Assert::stringContainsString("'evidence_exit_zero'", $source);
         Assert::stringContainsString("'evidence_ok'", $source);
         Assert::stringContainsString('[--verify-evidence]', $source);
     }
 
-    public function testVerifierRequiresPackEconomicAndNotificationEvidence(): void
+    public function testVerifierRequiresPersistedPackEconomicAndNotificationEvidence(): void
     {
         $source = $this->read('sif/scripts/verify-redsys-pack-preproduction.php');
-
         foreach ([
-            'process_has_invoice_identity',
-            'process_has_payment_identity',
-            'fund_allocation_present',
-            'fund_allocation_has_multiple_components',
-            'fund_allocation_amount_positive',
-            'fund_allocation_matches_preview_total',
-            'fund_allocation_movements_have_identity',
-            'notification_outbox_present',
-            'notification_outbox_has_identity',
-            'legacy_sync_executed',
-            'preview_payment_matches_total',
+            'evidence_exit_zero', 'evidence_ok', 'preview_payment_matches_total',
         ] as $check) {
             Assert::stringContainsString("'" . $check . "'", $source);
         }
+        Assert::stringContainsString('RedsysPackWorkerAcceptanceGate::workerChecks', $source);
+        Assert::stringContainsString("'evidence_' . \$name", $source);
 
-        Assert::stringContainsString(
-            "count(\$fundMovements) === \$fundCount",
-            $source
-        );
-        Assert::stringContainsString(
-            "money(\$fundAmount) === money(\$previewTotal)",
-            $source
-        );
+        $gate = $this->read('sif/src/Service/RedsysPackWorkerAcceptanceGate.php');
+        foreach ([
+            'worker_no_retries', 'worker_no_incidents',
+            'worker_claimed_one', 'worker_processed_one', 'worker_targeted',
+        ] as $check) {
+            Assert::stringContainsString("'" . $check . "'", $gate);
+        }
+        $verifier = $this->read('sif/src/Service/RedsysPackEvidenceVerifier.php');
+        foreach ([
+            'callback_processed', 'single_confirmed_charge', 'invoice_paid',
+            'fund_ledger_complete', 'single_notification_outbox',
+            'fiscal_queue_present', 'legacy_sync_reported',
+        ] as $check) {
+            Assert::stringContainsString("'" . $check . "'", $verifier);
+        }
     }
 
     public function testVerifierSanitizesEvidenceBeforePrintingIt(): void
