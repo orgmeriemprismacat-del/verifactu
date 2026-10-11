@@ -1517,3 +1517,24 @@ DOCUMENTAT en branca, IMPLEMENTACIÓ PARCIAL en classes pures, connector de pers
 PROVAT/VERIFICAT MySQL: NO ACREDITAT, DESPLEGAT: no; PENDENT VALIDACIÓ FISCAL.
 Encara falten connectors SIF, propietat immutable, workers, proves reals i
 E2E. No canvia DEC-FRAC-2026-10-11-01..06.
+
+## 2026-10-12 — REV-UC023-LEDGER-2026-10-12-01: revalidació posterior #664/#665
+
+**Tipus: revalidació tècnica de DEC-FRAC-2026-10-11-01..06, no nova decisió fiscal.**
+Constatat sobre main `e0a97dbd823bb4c306eedd6cf5feaa52875e6830`:
+#664 i #665 ja han incorporat lots per inscripció, connectors inicials
+grup/pack, planificador, evidència de titularitat i guards. La #667
+esdevé una branca històrica amb solapaments; NO importar-la en bloc.
+
+Delta complementari: validar tipus de cobrament sota lock en canvi/baixa,
+rebutjar lots registrats nuls o corruptes, revalidar tot
+`UUID_PAYMENT` abans del COMMIT del connector compartit, i calcular
+`paid_total` de GRUP només amb transaccions confirmades i cèntims
+exactes, sense amagar reemborsaments superiors al cobrat. Diagnòstics
+globals de només lectura per detectar cobraments sense assignació i
+vincles de línia/factura incorrectes.
+
+**Traça:** [PR nova (veure commits de la branca)](../../../sif/src/Service/ConfirmedInvoicePaymentBalanceReader.php),
+[revalidació UC-023](../../documentacio/04-casos-us/UC-023/2026-10-12-revalidacio-main-664-665.md),
+antecedents #627/#629/#633/#664/#665/#667. Proves PHP/MySQL i E2E
+**no executades aquí**; sense autorització de PRE, AEAT o producció.
