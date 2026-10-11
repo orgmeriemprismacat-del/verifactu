@@ -67,10 +67,15 @@ function databaseName(PDO $connection): string
 
 function quotedIdentifier(string $name): string
 {
-    if (preg_match('/^[a-zA-Z0-9_]+$/D', $name) !== 1) {
-        stopCopy('INVALID_TABLE_IDENTIFIER');
+    // Production WEB contains original column names with spaces (e.g.
+    // "NOM CURS"). The name comes from information_schema or the pinned
+    // manifest, never from user SQL. Escape MySQL identifier delimiters.
+    if ($name === '' || strlen($name) > 64
+        || preg_match('/[\\x00-\\x1f\\x7f]/', $name) === 1) {
+        stopCopy('INVALID_MYSQL_IDENTIFIER');
     }
-    return chr(96) . $name . chr(96);
+    $tick = chr(96);
+    return $tick . str_replace($tick, $tick . $tick, $name) . $tick;
 }
 
 function tableColumns(PDO $connection, string $schema, string $table): array
