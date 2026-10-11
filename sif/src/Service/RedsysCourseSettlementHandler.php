@@ -227,16 +227,24 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
         if ($uuidOperation === '') {
             return;
         }
+        // UUID_INTENT on commercial_operation is only the FIRST/primary
+        // checkout pointer. Later legitimate DS_ORDER attempts belong to the
+        // same operation through the immutable intent's source + snapshot.
         $stmt = $db->prepare(
-            "SELECT i.SOURCE_TYPE, i.SOURCE_ID, co.UUID_OPERATION
+            "SELECT i.SOURCE_TYPE, i.SOURCE_ID, i.IDPAG,
+                    co.UUID_OPERATION, co.SOURCE_TYPE AS OP_SOURCE_TYPE,
+                    co.SOURCE_ID AS OP_SOURCE_ID
              FROM redsys_payment_intent i
-             JOIN commercial_operation co ON co.UUID_INTENT = i.UUID_INTENT
+             JOIN commercial_operation co ON co.UUID_OPERATION = ?
              WHERE i.DS_ORDER = ?"
         );
-        $stmt->execute([$dsOrder]);
+        $stmt->execute([$uuidOperation, $dsOrder]);
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
         if (count($rows) !== 1 || (string) $rows[0]['SOURCE_TYPE'] !== 'CURS'
             || (int) $rows[0]['SOURCE_ID'] !== $idInsc
+            || (int) $rows[0]['IDPAG'] !== (int) ($snapshot['payment']['idpag'] ?? 0)
+            || (string) $rows[0]['OP_SOURCE_TYPE'] !== 'CURS'
+            || (int) $rows[0]['OP_SOURCE_ID'] !== $idInsc
             || (string) $rows[0]['UUID_OPERATION'] !== $uuidOperation
         ) {
             throw SifException::conflict('Redsys commercial event does not match the enrolled invoice');
@@ -247,7 +255,7 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
             $db->beginTransaction();
         }
         try {
-            (new CommercialOperationRepository())->linkInvoice($db, $uuidOperation, $uuidFactura);
+            (new CommercialOperationRepository())->linkOrVerifyFiscalInvoice($db, $uuidOperation, $uuidFactura);
             if ($owned) {
                 $db->commit();
             }
@@ -288,19 +296,40 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
                 throw SifException::conflict('Course invoice has a fiscal status requiring manual reconciliation');
             }
 
+            // F1 for one enrolment can contain 1 positive course line and
+            // multiple negative discount rows (PR #622). It is NOT a group
+            // invoice merely because it has more than one factura_linia.
             $lineStmt = $db->prepare(
-                "SELECT COUNT(*),
-                   SUM(CASE WHEN SOURCE_TYPE = 'INSCRIPCIO' AND SOURCE_ID = ? THEN 1 ELSE 0 END),
-                   COALESCE(MAX(TOTAL), 0)
-                 FROM factura_linia WHERE UUID_FACTURA = ?"
+                'SELECT TOTAL, DESC_IMPORT, SOURCE_TYPE, SOURCE_ID
+                 FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ORDRE FOR UPDATE'
             );
-            $lineStmt->execute([$idInsc, $row['UUID_FACTURA']]);
-            $line = $lineStmt->fetch(\PDO::FETCH_NUM);
-            if ((int) ($line[0] ?? 0) !== 1
-                || (int) ($line[1] ?? 0) !== 1
-                || $this->cents($line[2] ?? null) !== $this->cents($row['TOTAL'])
-            ) {
-                throw SifException::conflict('Shared or ambiguous invoice needs an explicit allocation plan');
+            $lineStmt->execute([$row['UUID_FACTURA']]);
+            $lines = $lineStmt->fetchAll(\PDO::FETCH_ASSOC);
+            if ($lines === [] || count($lines) > 21) {
+                throw SifException::conflict('Missing or ambiguous course invoice lines');
+            }
+            $productCount = 0;
+            $totalLines = 0;
+            foreach ($lines as $invoiceLine) {
+                $lineAmount = $this->signedCents($invoiceLine['TOTAL']);
+                $sourceType = trim((string) ($invoiceLine['SOURCE_TYPE'] ?? ''));
+                $sourceId = trim((string) ($invoiceLine['SOURCE_ID'] ?? ''));
+                if ($sourceType === 'INSCRIPCIO' && $sourceId === (string) $idInsc) {
+                    if ($lineAmount <= 0 || ++$productCount !== 1) {
+                        throw SifException::conflict('Course invoice has multiple enrolment product lines');
+                    }
+                } else {
+                    // Discounts carry no separate commercial source and must
+                    // deduct exactly the value of their explicit adjustment.
+                    if ($lineAmount >= 0 || $sourceType !== '' || $sourceId !== ''
+                        || $this->cents($invoiceLine['DESC_IMPORT'] ?? null) !== -$lineAmount) {
+                        throw SifException::conflict('Shared invoice or non-reconciled discount line');
+                    }
+                }
+                $totalLines += $lineAmount;
+            }
+            if ($productCount !== 1 || $totalLines !== $this->cents($row['TOTAL'])) {
+                throw SifException::conflict('Course invoice lines do not match invoice net total');
             }
 
             $balanceStmt = $db->prepare(
@@ -506,6 +535,14 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
         }
         [$euros, $decimal] = array_pad(explode('.', $raw, 2), 2, '');
         return ((int) $euros * 100) + (int) str_pad($decimal, 2, '0');
+    }
+
+    private function signedCents(mixed $value): int
+    {
+        $raw = trim((string) $value);
+        return str_starts_with($raw, '-')
+            ? -$this->cents(substr($raw, 1))
+            : $this->cents($raw);
     }
 
     private function money(int $cents): string
