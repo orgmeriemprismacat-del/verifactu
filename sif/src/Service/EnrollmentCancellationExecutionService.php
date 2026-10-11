@@ -445,21 +445,39 @@ final class EnrollmentCancellationExecutionService
         }
 
         if ($decision['fiscal_action'] === 'RECTIFICATION_COMPLETED') {
-            $found = false;
+            $matchingRelation = null;
             foreach ($this->invoices->findRectifications($this->db, $uuidOriginal) as $row) {
                 if ((string) ($row['UUID_FACTURA_RECTIFICADA'] ?? '') === $uuidOriginal
                     && strtolower((string) ($row['UUID_FACTURA_RECTIFICATIVA'] ?? ''))
                         === strtolower((string) $decision['uuid_rectifying_invoice'])
                 ) {
-                    $found = true;
+                    $matchingRelation = $row;
                     break;
                 }
             }
-            if (!$found) {
+            if ($matchingRelation === null) {
                 throw SifException::conflict(
                     'Declared rectification is not linked to the cancellation invoice'
                 );
             }
+
+            $rectification = $this->invoices->findByUuid(
+                $this->db,
+                (string) $decision['uuid_rectifying_invoice']
+            );
+            if ($rectification === null) {
+                throw SifException::conflict('Declared rectifying invoice was not found');
+            }
+            $event = $this->fiscalDecisions->findApprovedByUuid(
+                $this->db,
+                (string) $decision['classification_event_uuid']
+            );
+            (new CancellationRectificationEvidenceGuard())->assertApproved(
+                $event,
+                $uuidOriginal,
+                $rectification,
+                (string) ($matchingRelation['MODE_RECTIFICACIO'] ?? '')
+            );
             return;
         }
 
