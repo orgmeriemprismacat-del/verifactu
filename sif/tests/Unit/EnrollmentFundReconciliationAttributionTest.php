@@ -102,6 +102,37 @@ final class EnrollmentFundReconciliationAttributionTest
             ), 409);
     }
 
+    public function testCrossInvoicePaymentMustBalancePhysicalReceipt(): void
+    {
+        // This invoice owns 30 EUR but the same physical receipt covers 80 EUR
+        // across invoices; a missing 10 EUR in payment_allocation is blocked.
+        Assert::throws(SifException::class, fn () =>
+            $this->funds()->reconcileExistingPaymentAttributions(
+                new SharedFundReconciliationPdo(
+                    [$this->lot('lot-a', 11, 101, '30.00')],
+                    ['30.00'],
+                    [],
+                    [],
+                    ['30.00', '40.00'],
+                    '80.00'
+                ),
+                'pay-1', 'invoice-1', 'CHARGE', 101, 11, '30.00'
+            ), 409);
+
+        $result = $this->funds()->reconcileExistingPaymentAttributions(
+            new SharedFundReconciliationPdo(
+                [$this->lot('lot-a', 11, 101, '30.00')],
+                ['30.00'],
+                [],
+                [],
+                ['30.00', '50.00'],
+                '80.00'
+            ),
+            'pay-1', 'invoice-1', 'CHARGE', 101, 11, '30.00'
+        );
+        Assert::same(true, $result['covered']);
+    }
+
     public function testRefundAndCreditCompensationReuseOriginalAttribution(): void
     {
         $refund = $this->lot('refund-lot', 0, 0, '20.00', 'REFUND_EXIT');
@@ -149,14 +180,38 @@ final class SharedFundReconciliationPdo extends PDO
         private array $lots,
         private array $amounts,
         private array $lines = [],
-        private array $relations = []
+        private array $relations = [],
+        private ?array $globalAmounts = null,
+        private ?string $paymentAmount = null
     ) {
     }
 
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
+        if (str_contains($query, 'FROM payment_transaction')) {
+            $all = $this->globalAmounts ?? $this->amounts;
+            $movementType = $this->lots[0]['MOVEMENT_TYPE'] ?? 'EXTERNAL_ALLOCATION';
+            $paymentType = match ($movementType) {
+                'REFUND_EXIT' => 'REFUND',
+                'COMPENSATION_ALLOCATION' => 'COMPENSATION',
+                default => 'CHARGE',
+            };
+            $row = [
+                'UUID_PAYMENT' => 'pay-1',
+                'TIPUS_MOVIMENT' => $paymentType,
+                'IMPORT' => $this->paymentAmount ?? number_format(
+                    array_sum(array_map('floatval', $all)), 2, '.', ''
+                ),
+                'ESTAT' => 'CONFIRMED',
+                'PROVIDER_REF' => null,
+            ];
+            return new SharedFundReconciliationStatement([$row], 'rows');
+        }
         if (str_contains($query, 'FROM payment_allocation')) {
-            return new SharedFundReconciliationStatement($this->amounts, 'columns');
+            $amounts = str_contains($query, 'AND UUID_FACTURA = ?')
+                ? $this->amounts
+                : ($this->globalAmounts ?? $this->amounts);
+            return new SharedFundReconciliationStatement($amounts, 'columns');
         }
         if (str_contains($query, 'FROM enrollment_fund_movement')) {
             return new SharedFundReconciliationStatement($this->lots, 'lots');
@@ -192,5 +247,10 @@ final class SharedFundReconciliationStatement extends PDOStatement
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
     {
         return $this->rows;
+    }
+
+    public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
+    {
+        return $this->rows[0] ?? false;
     }
 }
