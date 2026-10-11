@@ -150,6 +150,14 @@ final class SharedReceiptFundPersistenceService
             throw SifException::conflict('Shared receipt has no enrollment money attribution');
         }
 
+        // Re-read every linked invoice, participant and fund lot before
+        // returning to the caller's enclosing payment transaction. The caller
+        // owns the COMMIT; an inconsistency propagates and must roll it back.
+        (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge(
+            $db,
+            $uuidPayment
+        );
+
         return [
             'uuid_payment' => $uuidPayment,
             'amount' => (string) $plan['payment_amount'],

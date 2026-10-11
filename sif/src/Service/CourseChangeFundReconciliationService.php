@@ -97,6 +97,14 @@ final class CourseChangeFundReconciliationService
                         );
                     }
 
+                    // A stale invoice view must not override the payment's
+                    // authoritative movement type under the transaction lock.
+                    if (strtoupper((string) $locked['TIPUS_MOVIMENT']) !== $type) {
+                        throw SifException::conflict(
+                            'Confirmed payment type differs from locked SIF ledger'
+                        );
+                    }
+
                     // Reconcile from the actual per-enrollment ledger first.
                     // The invoice's payment allocation is not the student's
                     // share when one invoice covers multiple inscriptions.

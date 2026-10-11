@@ -493,7 +493,11 @@ final class EnrollmentFundMovementRepository
         $covered = 0;
         $matching = [];
         foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
-            $covered += $this->cents($row['IMPORT']);
+            $rowCents = $this->cents($row['IMPORT']);
+            if ($rowCents <= 0 || trim((string) ($row['UUID_MOVEMENT'] ?? '')) === '') {
+                throw SifException::conflict('Invalid recorded installment fund lot');
+            }
+            $covered += $rowCents;
             $belongs = $movementType === 'REFUND_EXIT'
                 ? (int) ($row['ID_INSC_ORIGEN'] ?? 0) === $idInsc
                 : (
