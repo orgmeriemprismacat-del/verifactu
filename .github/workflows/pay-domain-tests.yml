@@ -45,6 +45,8 @@ jobs:
       - run: php -l sif/scripts/stage-pay-checkout.php
       - run: php -l sif/scripts/preflight-pay-domain.php
       - run: php -l sif/src/Service/PayCheckoutIncludeAudit.php
+      - run: php -l sif/src/Service/PayCheckoutRemoteScriptAudit.php
+      - run: php -l sif/tests/Unit/PayCheckoutRemoteScriptAuditTest.php
       - run: php -l sif/scripts/audit-pay-runtime-includes.php
       - run: php sif/scripts/stage-pay-checkout.php --check
       - run: node web/tests/pay_domain_source_contract_test.cjs
