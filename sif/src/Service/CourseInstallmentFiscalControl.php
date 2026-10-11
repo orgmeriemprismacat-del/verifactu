@@ -18,7 +18,8 @@ final class CourseInstallmentFiscalControl
         string $paidBefore,
         string $receiptAmount,
         ?string $issuedInvoiceUuid = null,
-        ?string $issuedInvoiceTotal = null
+        ?string $issuedInvoiceTotal = null,
+        ?string $reconciledPriorFractionInvoices = null
     ): array {
         $total = $this->cents($contractTotal);
         $paid = $this->cents($paidBefore);
@@ -36,8 +37,15 @@ final class CourseInstallmentFiscalControl
                 throw SifException::conflict('Existing invoice does not cover the full commercial obligation');
             }
             $action = 'REGISTER_PAYMENT_ON_EXISTING_INVOICE';
+        } elseif ($reconciledPriorFractionInvoices !== null
+            && $this->cents($reconciledPriorFractionInvoices) === $paid
+        ) {
+            // Previous partial invoices are already reconciled: they must not
+            // prohibit a new invoice for the newly confirmed, uncovered receipt.
+            $action = 'ISSUE_INVOICE_FOR_CONFIRMED_UNCOVERED_FRACTION';
         } elseif ($paid > 0) {
-            // No fabricated invoice for a legacy receipt whose fiscal lineage is unknown.
+            // Previous legacy payments without proven invoice coverage are
+            // ambiguous and cannot be invoiced again until reconciled.
             $action = 'RECONCILE_EXISTING_ADVANCES';
         } else {
             // Depends on operation date, exemption/tax regime and fiscal decision.
@@ -56,7 +64,9 @@ final class CourseInstallmentFiscalControl
             'payment_status_after' => $after === $total ? 'PAID' : 'PARTIALLY_PAID',
             'fiscal_action' => $action,
             'uuid_factura' => $uuid === '' ? null : $uuid,
-            'issue_new_invoice' => false,
+            'issue_new_invoice' => $action === 'ISSUE_INVOICE_FOR_CONFIRMED_UNCOVERED_FRACTION',
+            'invoice_amount' => $action === 'ISSUE_INVOICE_FOR_CONFIRMED_UNCOVERED_FRACTION'
+                ? $this->money($receipt) : null,
         ];
     }
 
