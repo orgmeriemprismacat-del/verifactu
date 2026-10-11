@@ -94,17 +94,40 @@ final class CommercialCourseInvoiceCoverageRepository
         }
 
         $lines = $payload['lines'] ?? [];
-        if (!is_array($lines) || $lines === []) {
-            throw SifException::validation('Course installment requires fiscal lines');
+        if (!is_array($lines) || $lines === [] || count($lines) > 21) {
+            throw SifException::validation('Course installment requires bounded fiscal lines');
         }
+        // InvoiceDiscountLineSplitter represents a discount as a negative
+        // un-attributed line. It is part of the SAME fiscal course invoice,
+        // not a second enrollment or a second commercial operation.
+        $productCount = 0;
+        $sumNet = 0;
         foreach ($lines as $line) {
-            if (!is_array($line)
-                || strtoupper(trim((string) ($line['source_type'] ?? ''))) !== 'INSCRIPCIO'
-                || (string) ($line['source_id'] ?? '') !== $sourceId) {
-                throw SifException::conflict(
-                    'Course installment line cannot invoice another enrollment or unknown source'
-                );
+            if (!is_array($line)) {
+                throw SifException::validation('Invalid course installment fiscal line');
             }
+            $lineTotal = $this->signedCents($line['total'] ?? null);
+            $lineSourceType = strtoupper(trim((string) ($line['source_type'] ?? '')));
+            $lineSourceId = trim((string) ($line['source_id'] ?? ''));
+            if ($lineSourceType === 'INSCRIPCIO' && $lineSourceId === $sourceId) {
+                if ($lineTotal <= 0 || ++$productCount !== 1) {
+                    throw SifException::conflict('Course installment has ambiguous positive origin line');
+                }
+            } else {
+                if ($lineSourceType !== '' || $lineSourceId !== ''
+                    || $lineTotal >= 0
+                    || $this->cents($line['discount_amount'] ?? null) !== -$lineTotal) {
+                    throw SifException::conflict(
+                        'Course discount line must be negative and cannot claim another enrollment'
+                    );
+                }
+            }
+            $sumNet += $lineTotal;
+        }
+        if ($productCount !== 1 || $sumNet !== $issued) {
+            throw SifException::conflict(
+                'Course gross and discount lines do not reconcile with the confirmed receipt'
+            );
         }
 
         $sourceOperations = $this->operations->findBySource($db, $sourceType, $sourceId, true);
@@ -254,6 +277,18 @@ final class CommercialCourseInvoiceCoverageRepository
             || (string) $row['BILLING_NIF_CIF'] !== (string) ($payload['billing']['nif'] ?? '')) {
             throw SifException::conflict('Retry does not match original course invoice coverage');
         }
+    }
+
+    private function signedCents(mixed $amount): int
+    {
+        if (!is_string($amount)) {
+            throw SifException::validation('Course fiscal line must be an exact string amount');
+        }
+        $raw = trim($amount);
+        if (str_starts_with($raw, '-')) {
+            return -$this->cents(substr($raw, 1));
+        }
+        return $this->cents($raw);
     }
 
     private function cents(mixed $amount): int
