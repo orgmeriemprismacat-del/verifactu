@@ -50,6 +50,19 @@ try {
         throw new RuntimeException('Incident notification sync already running');
     }
 
+    // Do not silently duplicate previously projected UUID-keyed incidents.
+    // The migration from UUID-origin to stable numeric origin requires an
+    // explicit id-mapping review if older SIF_INCIDENT rows exist.
+    $legacyProjected = (int) $db->query(
+        "SELECT COUNT(*) FROM notificacions
+         WHERE ORIGEN_SISTEMA = 'SIF'
+           AND CATEGORIA = 'SIF_INCIDENT'
+           AND ID_EVENT_ORIGEN NOT LIKE 'INCIDENT:%'"
+    )->fetchColumn();
+    if ($legacyProjected > 0) {
+        throw new RuntimeException('Legacy incident projection origin mapping requires review');
+    }
+
     $projector = new SifIncidentNotificationProjection($db, $recipientRoleIds);
     $api = new SifInternalApiClient();
     $afterId = 0;
