@@ -26,7 +26,7 @@ require_once __DIR__ . '/inc/PrismaPayUrls.php';
 </head>
 <body class="index">
    <header></header>
-   <?php include('inc/analitics.html'); ?>
+   <?php /* No carregar analítica als callbacks ni al checkout privat PAY. */ ?>
    <div id='cnt-pagament' class="prisma-container container separacio-peu" role="main">
 		<div id='codiCurs' style='display:none'><?php echo htmlspecialchars((string) ($_POST['codiCurs'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></div>
 		<div id='codiRegal' style='display:none'><?php echo htmlspecialchars((string) ($_POST['codiRegal'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></div>

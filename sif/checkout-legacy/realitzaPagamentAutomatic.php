@@ -30,7 +30,7 @@ if ($courseCutoverEnabled && $legacyDrainConfirmed) {
 	$idPag = 0;
 	$order = '';
 
-	include('inc/analitics.html');
+	/* No carregar analítica als callbacks ni al checkout privat PAY. */
 
 	$mostrar = '';
 

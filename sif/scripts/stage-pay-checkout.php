@@ -53,6 +53,7 @@ foreach ($routes['scripts'] as $handler) {
 }
 $add('inc/PrismaPayUrls.php', $repo . '/web/inc/PrismaPayUrls.php');
 $add('inc/PublicWebMutationAuthorization.php', $repo . '/web/inc/PublicWebMutationAuthorization.php');
+$add('inc/payMeta.php', $sourceRoot . '/inc/payMeta.php');
 
 $errors = [];
 $hashes = [];

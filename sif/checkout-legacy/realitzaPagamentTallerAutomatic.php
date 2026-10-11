@@ -15,7 +15,7 @@
 	$idPag = $_GET['idPag'];
 	$order = $_GET['order'];
 
-	include('inc/analitics.html');
+	/* No carregar analítica als callbacks ni al checkout privat PAY. */
 
 	$nomMe = 'Meriem';
 	$correuMe = "meriem.prisma.cat@gmail.com";
