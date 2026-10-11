@@ -20,7 +20,7 @@ use Prisma\Sif\Exception\SifException;
 final class EconomicPaymentDistributionPlanner
 {
     /**
-     * @param list<array{uuid_factura:string,invoice_line_id:int,id_insc:?int,total:string,paid_before:string}> $coverage
+     * @param list<array{uuid_factura:string,invoice_line_id:int,id_insc:?int,total:string,line_total:string,paid_before:string}> $coverage
      * @param list<array{uuid_factura:string,invoice_line_id:int,id_insc:?int,amount:string,owner_type:string,owner_ref:string,ownership_basis:string,evidence_ref?:?string}> $requested
      * @param array{type:string,ref:string} $payer
      * @return array{payment_amount:string,invoice_allocations:list<array{uuid_factura:string,amount:string}>,attributions:list<array<string,mixed>>,pending_after:list<array<string,mixed>>}
@@ -35,6 +35,7 @@ final class EconomicPaymentDistributionPlanner
         $payerType = $this->partyType($payer['type'] ?? null);
         $payerRef = $this->partyRef($payer['ref'] ?? null);
         $due = [];
+        $fiscalLines = [];
         $invoices = [];
 
         foreach ($coverage as $row) {
@@ -50,9 +51,25 @@ final class EconomicPaymentDistributionPlanner
             }
 
             $total = $this->cents($row['total'] ?? null);
+            $lineTotal = $this->cents($row['line_total'] ?? null);
             $previous = $this->cents($row['paid_before'] ?? null);
-            if ($total <= 0 || $previous > $total) {
+            if ($total <= 0 || $lineTotal <= 0 || $total > $lineTotal || $previous > $total) {
                 throw SifException::conflict('Inconsistent or exhausted frozen invoice coverage');
+            }
+
+            // An invoice line can cover multiple enrollments. A row's share
+            // alone is not proof that the entire fiscal line is reconciled.
+            $lineKey = $invoice . '|' . $line;
+            if (!isset($fiscalLines[$lineKey])) {
+                $fiscalLines[$lineKey] = ['total' => $lineTotal, 'assigned' => 0, 'paid' => 0];
+            } elseif ($fiscalLines[$lineKey]['total'] !== $lineTotal) {
+                throw SifException::conflict('Conflicting immutable total for the same fiscal invoice line');
+            }
+            $fiscalLines[$lineKey]['assigned'] += $total;
+            $fiscalLines[$lineKey]['paid'] += $previous;
+            if ($fiscalLines[$lineKey]['assigned'] > $lineTotal
+                || $fiscalLines[$lineKey]['paid'] > $lineTotal) {
+                throw SifException::conflict('Invoice line is over-covered by its enrollment partitions');
             }
 
             $due[$key] = [
@@ -63,6 +80,14 @@ final class EconomicPaymentDistributionPlanner
                 'paid_before' => $previous,
                 'added' => 0,
             ];
+        }
+
+        foreach ($fiscalLines as $line) {
+            if ($line['assigned'] !== $line['total']) {
+                throw SifException::conflict(
+                    'Invoice line partition is incomplete; every fiscal cent must have explicit coverage'
+                );
+            }
         }
 
         $assigned = [];
