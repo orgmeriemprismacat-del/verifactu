@@ -304,7 +304,7 @@ defecte. Només permet les URLs de versió exacta verificades al codi:
 
 - `https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js`
 - `https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js`
-- `https://kit.fontawesome.com/5b3303ad4a.js`
+- `https://kit.fontawesome.com/4243633f4a.js`
 
 Una URL de tercers diferent, un canvi de versió sense revisar, una
 URL `http`, un segon Kit o un fitxer antic
@@ -323,7 +323,7 @@ cobrament; no s'ha creat cap compte ni un Kit fictici.
 La versió que serveix `kit.fontawesome.com` **no es pot deduir de
 l'URL del Kit**. Per completar la migració cal anar a
 [Font Awesome Kits](https://fontawesome.com/kits), obrir el Kit
-`5b3303ad4a`, seleccionar la família de versions **7.x
+`4243633f4a`, seleccionar la família de versions **7.x
 (7.2 si continua essent la vigent)** i comprovar els dominis
 permesos (WWW, PAY i els entorns DEV/PRE corresponents). Fer-ho
 sobre una còpia del Kit o a PRE primer quan l'entorn ho permeti.
@@ -399,3 +399,23 @@ El paquet privat arriba a **134 fitxers únics**: 53 handlers i assets
 per a 54 entrades de rutes, 3 helpers i 78 PHP de suport.
 La política d'assets revisa **18 HTML** (14 checkout + 4 retorns).
 L'endpoint de callback fiscal SIF no s'ha alterat.
+
+### Tecnologia del Kit SIF 4243633f4a: Web Fonts (11/10/2026)
+
+El Kit indicat per al SIF és `4243633f4a`. **Seleccionar Web Fonts + CSS**
+(no SVG + JS), versió 7.x vigent, i activar la compatibilitat de
+classes i noms d'icones v4/v5. La tecnologia i versió són ajustos
+del panell Font Awesome, NO paràmetres de l'script que hi ha a GitHub.
+
+Comprovar en un navegador DEV/PRE `fa`, `fas`, `far`, `fab`,
+pseudo-elements `::before` i el capçal/peu incorporats via AJAX.
+Conservar jQuery 3.5.1 i Bootstrap 4.5.0. Evitar dobles Kits o estils
+Font Awesome 4/5 al mateix document, i fer inventari complet de WWW
+abans d'eliminar els seus CSS antics. Un Kit «By Icon» només s'ha
+activar si l'inventari està complet i el compte ho permet; en cas
+contrari, restringir per estils quan sigui possible.
+
+**Sense GO automàtic:** aquest canvi no configura el Kit remot,
+no executa E2E, i no habilita PAY en producció. No marcar
+`SIF_PAY_FONTAWESOME_V7_KIT_VERIFIED=1` abans de validar la
+configuració al panell i el render real de totes les icones.

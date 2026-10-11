@@ -62,11 +62,11 @@ for(const file of pages) {
     assert.ok(!body.includes('googletagmanager.com/gtag/js'),file);
     const jqueryScripts = (body.match(/https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/jquery\/3\.5\.1\/jquery\.min\.js/g)||[]).length;
     const bootstrapScripts = (body.match(/https:\/\/stackpath\.bootstrapcdn\.com\/bootstrap\/4\.5\.0\/js\/bootstrap\.min\.js/g)||[]).length;
-    const kitScripts = (body.match(/https:\/\/kit\.fontawesome\.com\/5b3303ad4a\.js/g)||[]).length;
+    const kitScripts = (body.match(/https:\/\/kit\.fontawesome\.com\/4243633f4a\.js/g)||[]).length;
     assert.equal(jqueryScripts,1,file+': keep one compatible jQuery');
     assert.equal(bootstrapScripts,1,file+': keep one compatible Bootstrap');
     assert.equal(kitScripts,1,file+': exactly one external Font Awesome Kit');
-    assert.match(body, /<script\s+defer\s+src="https:\/\/kit\.fontawesome\.com\/5b3303ad4a\.js"/,file);
+    assert.match(body, /<script\s+defer\s+src="https:\/\/kit\.fontawesome\.com\/4243633f4a\.js"/,file);
     assert.ok(!body.includes('font-awesome-prisma.min.css'),file+': do not reenable mixed v4/v5 stylesheet');
 
     assert.ok(!body.includes('https://www.prisma.cat/js1619773569/lazysizes.min.js'),file);
@@ -80,8 +80,8 @@ const returns = [
 ];
 for(const file of returns){
     const body=fs.readFileSync(path.join(pay,file),'utf8');
-    assert.equal((body.match(/https:\/\/kit\.fontawesome\.com\/5b3303ad4a\.js/g)||[]).length,1,file);
-    assert.match(body, /<script\s+defer\s+src="https:\/\/kit\.fontawesome\.com\/5b3303ad4a\.js"/,file);
+    assert.equal((body.match(/https:\/\/kit\.fontawesome\.com\/4243633f4a\.js/g)||[]).length,1,file);
+    assert.match(body, /<script\s+defer\s+src="https:\/\/kit\.fontawesome\.com\/4243633f4a\.js"/,file);
     assert.equal((body.match(/https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/jquery\/3\.5\.1\/jquery\.min\.js/g)||[]).length,1,file);
     assert.equal((body.match(/https:\/\/stackpath\.bootstrapcdn\.com\/bootstrap\/4\.5\.0\/js\/bootstrap\.min\.js/g)||[]).length,1,file);
     assert.ok(!body.includes('googletagmanager.com'),file);

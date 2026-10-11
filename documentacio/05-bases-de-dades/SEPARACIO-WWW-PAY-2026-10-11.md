@@ -328,7 +328,7 @@ i bloqueja altres scripts remots, duplicats del Kit i CSS antic
 `font-awesome-prisma.min.css` injectat als HTML revisats.
 
 Les 14 pàgines transaccionals i quatre retorns Redsys inclouen
-un únic `https://kit.fontawesome.com/5b3303ad4a.js` amb `defer`.
+un únic `https://kit.fontawesome.com/4243633f4a.js` amb `defer`.
 **No consta verificació de la versió real del Kit:** s'ha de
 configurar a Font Awesome 7.2, habilitar compatibilitat v4/v5
 i verificar icones (incloses les que arriben per AJAX) abans
@@ -346,3 +346,15 @@ un full històric barrejat Font Awesome 4.7/5.x, queda separada
 del tall de domini PAY. El Kit no s'ha modificat al panell
 extern i no s'ha executat una prova visual/browser sobre
 l'entorn real.
+
+### Decisió de Font Awesome en PAY (11/10/2026)
+
+El Kit correcte comunicat per al SIF és `4243633f4a`, carregat
+una sola vegada per pàgina PAY. Seleccionar al seu panell la
+tecnologia **Web Fonts + CSS**, Font Awesome 7.x i la compatibilitat
+v4/v5; l'script incorporat al repositori no configura el mode remot.
+La versió de jQuery 3.5.1 i Bootstrap 4.5.0 es manté per compatibilitat.
+Comprovar capçaleres AJAX, icones `fab`, regles `::before`,
+seguretat dels scripts tercers i rendiment de fonts abans de GO.
+WWW continua pendent d'inventari i migració del CSS legacy;
+no s'ha canviat el Kit SaaS ni desplegat aquest canvi.

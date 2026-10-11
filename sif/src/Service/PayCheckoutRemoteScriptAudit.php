@@ -18,10 +18,10 @@ final class PayCheckoutRemoteScriptAudit
     private const APPROVED_URLS = [
         'https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js' => 'jquery-3.5.1',
         'https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js' => 'bootstrap-4.5.0',
-        'https://kit.fontawesome.com/5b3303ad4a.js' => 'fontawesome-kit',
+        'https://kit.fontawesome.com/4243633f4a.js' => 'fontawesome-kit',
     ];
 
-    private const FONT_AWESOME_KIT = 'https://kit.fontawesome.com/5b3303ad4a.js';
+    private const FONT_AWESOME_KIT = 'https://kit.fontawesome.com/4243633f4a.js';
 
     public static function inspect(string $runtime, array $routeConfig): array
     {

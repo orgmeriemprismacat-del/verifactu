@@ -16,7 +16,7 @@ final class PayCheckoutRemoteScriptAuditTest
         if (!mkdir($root, 0700)) {
             throw new \RuntimeException('Could not create PAY fixture');
         }
-        $kit = '<script defer src="https://kit.fontawesome.com/5b3303ad4a.js" crossorigin="anonymous"></script>';
+        $kit = '<script defer src="https://kit.fontawesome.com/4243633f4a.js" crossorigin="anonymous"></script>';
         $jquery = '<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>';
         $bootstrap = '<script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>';
         $config = [
