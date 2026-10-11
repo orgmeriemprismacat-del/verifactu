@@ -159,9 +159,7 @@ final class RedsysCourseSettlementHandlerTest
     {
         $db = TestDatabase::fresh();
         $handler = $this->handler($db);
-        (new RedsysNotificationRepository())->recordReceived(
-            $db, 'WRONGAMOUNT001', 700, '60.00', '0000', true, null, 'VALIDATED'
-        );
+        $this->notify($db, 'WRONGAMOUNT001', '60.00');
 
         Assert::throws(SifException::class, function () use ($handler, $db): void {
             $handler->issueFromIntentSnapshot($db, 'WRONGAMOUNT001', $this->snapshot('50.00', '0.00'));
@@ -214,6 +212,16 @@ final class RedsysCourseSettlementHandlerTest
 
     private function notify(\PDO $db, string $dsOrder, string $amount): void
     {
+        $stmt = $db->prepare(
+            'INSERT INTO redsys_payment_intent (
+                UUID_INTENT, DS_ORDER, IDPAG, SOURCE_TYPE, SOURCE_ID,
+                EXPECTED_AMOUNT, CURRENCY, TERMINAL, SNAPSHOT_JSON, STATUS
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([
+            (new UuidGenerator())->generate(), $dsOrder, 700, 'CURS', '410',
+            $amount, 'EUR', '1', json_encode($this->snapshot($amount, '0.00')), 'PENDING',
+        ]);
         (new RedsysNotificationRepository())->recordReceived(
             $db, $dsOrder, 700, $amount, '0000', true, null, 'VALIDATED'
         );
