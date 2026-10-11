@@ -56,7 +56,6 @@ def inspect(environment: str) -> list[str]:
         expected_fields = {
             "ID", "FACTURA_RELACIONADA", "SIF_UUID_FACTURA", "TIPUS_DOCUMENT",
             "FORMA_PAGAMENT", "SYNC_STATE", "IDEMPOTENCY_KEY",
-            "SUPERSEDES_ID", "CORRECTION_REASON", "ACTOR_ID",
             "CREATED_AT", "UPDATED_AT",
         }
         fields = set(re.findall(r"(?m)^  `([A-Z_]+)`\s", bridge))
@@ -78,8 +77,13 @@ def inspect(environment: str) -> list[str]:
                 errors.append(f"WEB bridge constraint/index absent: {required}")
         if "`TIPUS_DOCUMENT` IN ('INVOICE','RECTIFICATIVA')" not in bridge:
             errors.append("WEB invoice/rectification type constraint absent")
-        if "IMPORT_EFECTE_NET" in bridge or "SIGNE_EFECTE" in bridge or "SOURCE_ID" in bridge:
-            errors.append("WEB group bridge must not store per-enrollment IDs or signed amounts")
+        forbidden = ("IMPORT_EFECTE_NET", "SIGNE_EFECTE", "SOURCE_ID", "SUPERSEDES_ID", "CORRECTION_REASON", "ACTOR_ID")
+        if any(f"`{name}`" in bridge for name in forbidden):
+            errors.append("WEB bridge must not store money, per-enrollment IDs or correction audit fields")
+        if "`SYNC_STATE` IN (\x27PENDING\x27,\x27VERIFIED\x27,\x27REVIEW_REQUIRED\x27)" not in bridge:
+            errors.append("WEB bridge must have exactly the three agreed sync states")
+        if "SUPERSEDED" in bridge or "idx_web_fact_rels_supersedes" in bridge or "fk_web_fact_rels_supersedes" in bridge:
+            errors.append("Legacy supersedes links must not be present in WEB fact_rels")
     if BRIDGES - set(new_names):
         errors.append("WEB/SIF integration bridge absent")
     if ABSENT.intersection(ALTER_RE.findall(new)):
