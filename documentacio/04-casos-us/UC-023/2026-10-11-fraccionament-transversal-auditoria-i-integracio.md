@@ -2,6 +2,18 @@
 
 **Decisió funcional:** el pagament fraccionat està permès, també amb la tarifa Alumne PrisMa (UC-020). La tarifa comercial total i cada cobrament són objectes econòmics diferents. No s'aprova cap emissió fiscal fictícia, ni cap desviació de l'elegibilitat AP.
 
+## Política fiscal acordada: una factura per cada fracció anticipada
+
+La modalitat habitual per a cursos no prestats, quan no hi ha factura total prèvia, és emetre **una factura fiscal per cada cobrament anticipat confirmat**, no només un apunt de cobrament. Ex.: curs 90 €, rebut 50 € el dia 1 -> factura avançament 50 €; rebut 40 € el dia 30 -> factura avançament 40 €. Ambdues factures tenen UUID, número fiscal, PDF/QR, registre d'alta VERI*FACTU i relació amb la mateixa INSCRIPCIO, però amb DS_ORDER i UUID_PAYMENT diferents. Cal regularitzar documentalment la prestació final sense duplicar els 90 €.
+
+**Excepció:** si existeix una factura emesa vàlidament pel total (p. ex. factura manual d'empresa, factura abans de pagar o servei ja facturat), no s'han d'emetre noves factures per les fraccions; cal imputar cadascun dels cobraments a la factura existent.
+
+**Control tècnic nou en aquesta PR:** `CourseInstallmentInvoicePolicy` és un planificador fiscal sense efectes de base de dades. Amb preu total, cobrat confirmat precedent i import d'avançaments ja facturat, retorna `ISSUE_ADVANCE_INVOICE` amb import *només de la fracció* i clau fiscal idempotent derivada de `IDPAG` + referència immutable del rebut, o `REGISTER_COLLECTION_ON_ISSUED_INVOICE` si hi ha cobertura fiscal total comprovada. Bloqueja excés, historial no conciliat, import de factura equivocada i nous avançaments quan el servei ja s'ha prestat/iniciat sense revisió. **Encara no està connectat al worker**: el connector ha de construir el payload fiscal amb descompte prorratejat si escau, fer la seqüència/registre fiscal real i el moviment de cobrament en la mateixa transacció que `InvoiceService` amb idempotència.
+
+El flux `RedsysCourseInstallmentPaymentService` creat abans continua destinat només a factures ja emeses. **No** es pot aplicar aquest servei al primer avançament a falta de factura; ha d'anar per la via d'emissió fiscal de l'avançament.
+
+Referències: [Reglament de facturació, RD 1619/2012, art. 2](https://www.boe.es/eli/es/rd/2012/11/30/1619/); [AEAT: registre de facturació d'alta VERI*FACTU](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/registros-facturacion-alta.html).
+
 ## Regles obligatòries
 
 1. `inscripcions.A_PAGAR` = preu **total** del curs després del descompte aprovat; `FRACCIONAT=1` indica modalitat de cobrament, no una altra tarifa. `PAGAMENT` és només projecció llegada, no el llibre mestre.
@@ -20,7 +32,7 @@
 | --- | --- |
 | `web/ajax/enviarInscripcio.php` i `codi-drive/web-actual/ajax/enviarInscripcio.php` | **CORREGIT EN BRANCA**: no rebutgen AP+FRACCIONAT; es preserva control de preu servidor, elegibilitat i no acumulació promocional |
 | `sif/tests/Integration/LegacyPrismaStudentEnrollmentAuthorityBoundaryTest.php` | **ACTUALITZAT EN BRANCA** amb contracte de l'alta |
-| `CourseInstallmentFiscalControl` | **NOU EN BRANCA**: decisió read-only, preu contractual/cobrat/pendent; classifica factura existent, avançament o conciliació; mai autoritza una factura nova silenciosa |
+| `CourseInstallmentFiscalControl` i `CourseInstallmentInvoicePolicy` | **NOU EN BRANCA**: decisió read-only, preu contractual/cobrat/pendent; classifica factura existent, avançament o conciliació; mai autoritza una factura nova silenciosa |
 | `RedsysCourseInstallmentPaymentService` | **NOU EN BRANCA, ENCARA NO CONNECTAT AL WORKER**: construeix un `CHARGE` validat pel parell intent-notificació Redsys, vinculat a factura ja emesa, amb idempotència per DS_ORDER i cobertura de matrícula exigida per PaymentRepository |
 | `ManualInstallmentPaymentService`, `PaymentService`, `PaymentRepository` | **EXISTENTS**: API de fraccions manuals, control de saldo pendent i `payment_allocation`; cal E2E MySQL i concurrència |
 | `CourseLegacyPaymentSyncService` | **EXISTENT**, projecta pagat/pendent des del SIF; verificar si els reintents i la reversió del cobrament produeixen un resultat idempotent |
