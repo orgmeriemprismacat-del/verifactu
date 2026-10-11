@@ -83,10 +83,9 @@ final class LegacyPrismaStudentEnrollmentAuthorityBoundaryTest
 
     public function testPrismaStudentFractionalEnrollmentPreservesServerPriceAndInstallmentChoice(): void
     {
-        foreach ([
-            'codi-drive/web-actual/ajax/enviarInscripcio.php',
-            'web/ajax/enviarInscripcio.php',
-        ] as $path) {
+        // Canonical deployed WEB is the only editable implementation.
+        // codi-drive is a preserved comparison snapshot (AGENTS.md).
+        foreach (['web/ajax/enviarInscripcio.php'] as $path) {
             $source = $this->read($path);
             $apBranch = strpos($source, 'if ($tipusDescompte == 1) {');
             $serverPrice = strpos($source, '$preuDescompte = (float) $preuApServidor;');
