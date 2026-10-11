@@ -50,6 +50,24 @@ final class RedsysCoursePaymentIntentService
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
     {
         $idpag = $this->positiveInt($input['idpag'] ?? null, 'IDPAG');
+        // Recover #227's serialization without replacing #655's staging,
+        // balance guards or atomic receipt settlement.
+        $lockName = 'uc014:course-checkout:' . $idpag;
+        $lock = $sifDb->prepare('SELECT GET_LOCK(?, 10)');
+        $lock->execute([$lockName]);
+        if ((int) $lock->fetchColumn() !== 1) {
+            throw SifException::conflict('Course checkout is busy; retry later');
+        }
+        try {
+            return $this->createLocked($sifDb, $legacyDb, $input);
+        } finally {
+            $sifDb->prepare('SELECT RELEASE_LOCK(?)')->execute([$lockName]);
+        }
+    }
+
+    private function createLocked(\PDO $sifDb, \PDO $legacyDb, array $input): array
+    {
+        $idpag = $this->positiveInt($input['idpag'] ?? null, 'IDPAG');
         $terminal = trim((string) ($input['terminal'] ?? ''));
         if (!preg_match('/^[0-9]{1,3}$/D', $terminal)) {
             throw SifException::validation('Invalid Redsys course terminal');
@@ -108,6 +126,24 @@ final class RedsysCoursePaymentIntentService
         }
 
         if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 1) {
+            if ($requestedDsOrder === '') {
+                $unnotified = $this->intentRecords->findUnnotifiedBySource(
+                    $sifDb, 'CURS', (string) $inscription['ID']
+                );
+                if (count($unnotified) > 1) {
+                    throw SifException::conflict('Multiple course intents require reconciliation');
+                }
+                if ($unnotified !== []) {
+                    $existing = $unnotified[0];
+                    $requestedDsOrder = $this->existingIntentResult(
+                        $sifDb, $existing, '', $idpag, (int) $inscription['ID'],
+                        $requested, $terminal, ['uuid_operation' => '', 'uuid_operation_line' => '']
+                    )['ds_order'];
+                    // Expiry is part of the immutable intent fingerprint.
+                    // A browser retry must not renew the original session.
+                    $input['expires_at'] = $existing['EXPIRES_AT'] ?? null;
+                }
+            }
             $dsOrder = $this->dsOrder($requestedDsOrder);
             if ($this->prismaStudentCheckout === null || $this->prismaStudentPrices === null) {
                 throw SifException::conflict('Alumne PrisMa checkout staging is not configured.');

@@ -14,10 +14,10 @@ $legacyDrainConfirmed = filter_var(
     FILTER_VALIDATE_BOOLEAN
 );
 
-if ($courseCutoverEnabled && $legacyDrainConfirmed) {
-    http_response_code(410);
+if (!$courseCutoverEnabled && $legacyDrainConfirmed) {
+    http_response_code(503);
     header('Content-Type: text/plain; charset=utf-8');
-    exit('Checkout legacy de curs retirat. El pagament es prepara pel circuit SIF.');
+    exit('Configuració de tall de pagament no vàlida.');
 }
 if ($courseCutoverEnabled && !$legacyDrainConfirmed) {
     http_response_code(503);
@@ -25,27 +25,77 @@ if ($courseCutoverEnabled && !$legacyDrainConfirmed) {
     exit('Tall SIF en preparació. No es creen noves sessions TPV fins confirmar el drenatge legacy.');
 }
 
+// Validate destinations and terminal configuration before database access.
+try {
+    $gatewayUrl = trim((string) getenv('REDSYS_GATEWAY_URL'));
+    if (!in_array($gatewayUrl, ['https://sis.redsys.es/sis/realizarPago',
+        'https://sis-t.redsys.es:25443/sis/realizarPago'], true)) {
+        throw new RuntimeException('INVALID_REDSYS_GATEWAY_URL');
+    }
+    foreach (['REDSYS_MERCHANT_CODE', 'REDSYS_TERMINAL', 'REDSYS_MERCHANT_KEY'] as $setting) {
+        if (trim((string) getenv($setting)) === '') {
+            throw new RuntimeException('REDSYS_NOT_CONFIGURED');
+        }
+    }
+    $terminal = trim((string) getenv('REDSYS_TERMINAL'));
+    $url = PrismaPayUrls::url('/realitzaPagamentAutomatic.php');
+    if ($courseCutoverEnabled) {
+        require_once __DIR__ . '/inc/SifRedsysCourseIntentClient.php';
+        $url = PrismaPayUrls::assertPayUrl(trim((string) getenv('SIF_REDSYS_CALLBACK_URL')));
+        if (parse_url($url, PHP_URL_PATH) !== '/api/redsys/callback.php'
+            || parse_url($url, PHP_URL_QUERY) !== null) {
+            throw new RuntimeException('INVALID_SIF_CALLBACK_URL');
+        }
+    }
+} catch (Throwable $exception) {
+    http_response_code(503);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit('No podem preparar el pagament en aquest moment.');
+}
+
 // UC-111: authoritative payment gate BEFORE rendering or building Redsys data.
 // This legacy bridge reads the enrollment and secretary decision, never the
 // course/amount/approval from the POST form as its source of truth.
 require_once __DIR__ . '/ConnexioBBDD_PreparedStatment.php';
 require_once __DIR__ . '/inc/JasomNovicePaymentGate.php';
+require_once __DIR__ . '/CourseCheckoutToken.php';
+require_once __DIR__ . '/CourseCheckoutPostGuard.php';
 try {
-    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
-        throw new RuntimeException('PAYMENT_NOT_AVAILABLE');
-    }
-    $paymentGateDb = new ConnexioBBDDSTMT();
-    $paymentGateDb->connectarBD();
-    try {
-        $validatedCheckout = JasomNovicePaymentGate::assertCanPrepare($paymentGateDb->connexio, $_POST);
-    } finally {
-        $paymentGateDb->desconectarBD();
-    }
+    $validatedCheckout = CourseCheckoutPostGuard::authorize(
+        (string) ($_SERVER['REQUEST_METHOD'] ?? ''), $_POST,
+        static function (array $post): array {
+            $paymentGateDb = new ConnexioBBDDSTMT();
+            $paymentGateDb->connectarBD();
+            try {
+                return JasomNovicePaymentGate::assertCanPrepare($paymentGateDb->connexio, $post);
+            } finally {
+                $paymentGateDb->desconectarBD();
+            }
+        }
+    );
 } catch (Throwable $exception) {
     http_response_code(409);
     header('Content-Type: text/plain; charset=utf-8');
     // Do not leak whether the participant's academic documents were approved.
     exit('Aquest pagament no està disponible. Torna a la inscripció o contacta amb secretaria.');
+}
+if ($courseCutoverEnabled) {
+    try {
+        $intent = (new SifRedsysCourseIntentClient())->create(
+            $validatedCheckout['idpag'], $validatedCheckout['payment_amount'], $terminal
+        );
+        if ((int) ($intent['source_id'] ?? 0) !== $validatedCheckout['enrollment_id']) {
+            throw new RuntimeException('COURSE_INTENT_IDENTITY_MISMATCH');
+        }
+        $order = (string) $intent['ds_order'];
+        $validatedCheckout['payment_amount'] = (string) $intent['amount'];
+    } catch (Throwable $exception) {
+        http_response_code(503);
+        header('Content-Type: text/plain; charset=utf-8');
+        exit('No podem preparar el pagament en aquest moment. Torna-ho a provar més tard o contacta amb secretaria.');
+    }
+} else {
+    $order = (string) random_int(100000000000, 999999999999);
 }
 ?>
 <!DOCTYPE HTML PUBLIC "-/W3C/DTD HTML 4.01/EN" "http:/www.w3.org/TR/html4/strict.dtd">
@@ -119,7 +169,7 @@ try {
 
    <div id='cnt-pagament' class="prisma-container container separacio-peu" role="main">
       <div id='codiCurs' style='display:none'><?php echo htmlspecialchars($validatedCheckout['course_code'], ENT_QUOTES, 'UTF-8'); ?></div>
-      <div id='titol' style='display:none'><?php echo htmlspecialchars((string) ($_POST['titol'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></div>
+      <div id='titol' style='display:none'><?php echo htmlspecialchars($validatedCheckout['course_title'], ENT_QUOTES, 'UTF-8'); ?></div>
       <div id='dni' style='display:none'><?php echo htmlspecialchars((string) ($_POST['dni'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></div>
       <div id='nom-titular' style='display:none'><?php echo htmlspecialchars((string) ($_POST['nom-titular'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></div>
       <div id='nom-alumne' style='display:none'><?php echo htmlspecialchars((string) ($_POST['nom-alumne'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></div>
@@ -137,7 +187,7 @@ try {
 
       $idPag = $validatedCheckout['idpag'];
       $cursPag = $validatedCheckout['course_code'];
-      $titolPag = (string) ($_POST['titol'] ?? '');
+      $titolPag = $validatedCheckout['course_title'];
       $dniTitularPag = trim((string) ($_POST['dni'] ?? ''));
       $nomTitularPag = (string) ($_POST['nom-titular'] ?? '');
       $email = (string) ($_POST['email'] ?? '');
@@ -163,11 +213,9 @@ try {
       }
       $moneda="978";
       $trans="0";
-      $order = (string) random_int(100000000000, 999999999999);
       $id = $order;
 
       // El context funcional viatja dins DS_MERCHANT_MERCHANTDATA signat, no al query-string.
-      $url=PrismaPayUrls::url('/realitzaPagamentAutomatic.php');
       $urlOK=PrismaPayUrls::url('/respostaOkPagamentAutomatic.php');
       $urlKO=PrismaPayUrls::url('/respostaKoPagamentAutomatic.php');
 

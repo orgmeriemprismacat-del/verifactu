@@ -98,7 +98,7 @@ try {
         }
     });
     checkGuard('real UC-111 gate pure policy output accepted', static function () use ($token): void {
-        require_once dirname(__DIR__, 2) . '/codi-drive/pay-prisma-cat-canvis-verifactu/inc/JasomNovicePaymentGate.php';
+        require_once dirname(__DIR__) . '/inc/JasomNovicePaymentGate.php';
         $post = formFor($token);
         $authorized = CourseCheckoutPostGuard::authorize('POST', $post, static fn (array $input): array =>
             JasomNovicePaymentGate::authorizeEnrollment([

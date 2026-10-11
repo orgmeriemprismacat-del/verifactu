@@ -23,6 +23,36 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class RedsysCoursePaymentIntentPrismaStudentTest
 {
+    public function testBrowserRetryWithoutOrderReusesPrismaStudentPartialIntent(): void
+    {
+        $db = $this->fixture(true);
+        $service = $this->service();
+        $input = ['idpag' => 900, 'requested_amount' => '45.00', 'terminal' => '1'];
+        $first = $service->create($db, $db, $input);
+        $second = $service->create($db, $db, $input);
+        Assert::same($first['uuid_intent'], $second['uuid_intent']);
+        Assert::same($first['ds_order'], $second['ds_order']);
+        Assert::same(true, $second['idempotency_reused']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        Assert::throws(SifException::class, static function () use ($service, $db, $input): void {
+            $service->create($db, $db, array_replace($input, ['requested_amount' => '40.00']));
+        }, 409);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
+    public function testBrowserRetryDoesNotReplaceExpiredPrismaStudentIntent(): void
+    {
+        $db = $this->fixture(true);
+        $service = $this->service();
+        $input = ['idpag' => 900, 'requested_amount' => '45.00', 'terminal' => '1'];
+        $service->create($db, $db, $input);
+        $db->exec("UPDATE redsys_payment_intent SET EXPIRES_AT = '2020-01-01 00:00:00'");
+        Assert::throws(SifException::class, static function () use ($service, $db, $input): void {
+            $service->create($db, $db, $input);
+        }, 409);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
     public function testPrismaStudentEnrollmentStagesCommercialDecisionBeforeIntent(): void
     {
         $db = $this->fixture(false);

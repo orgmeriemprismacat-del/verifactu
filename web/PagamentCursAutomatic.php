@@ -438,7 +438,8 @@ class PagamentCursAutomatic {
       $templates = new Template();
       $urlEfectPagament = PrismaPayUrls::url('/efectPagAuto/');
 
-      if ( $this->validDesc == 1 && !($this->tipusDesc == 1 && $this->obtenirFraccionat()) ) {
+      if ( $this->validDesc == 1 && !($this->tipusDesc == 1 && $this->obtenirFraccionat()
+         && !filter_var(getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) ) {
          $inputNom = $templates->getTemplate_Web_Formulari_Nom();
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
          $names_function   = array("Nom i cognoms del titular de la targeta", 'nom-titular');
@@ -467,6 +468,9 @@ class PagamentCursAutomatic {
          }
 
          $textInputs = "<input type='hidden' id='idPag' name='idPag' value='".$this->obtenirIdPag()."'>";
+         require_once __DIR__ . '/CourseCheckoutToken.php';
+         $checkoutToken = CourseCheckoutToken::issue((int) $this->obtenirIdPag(), (int) $this->idInsc);
+         $textInputs .= "<input type='hidden' name='checkout_token' value='" . htmlspecialchars($checkoutToken, ENT_QUOTES, 'UTF-8') . "'>";
          $textInputs .= "<input type='hidden' id='codiCurs' name='codiCurs' value='".$this->obtenirCodi()->obtenirText()."'>";
          $textInputs .= "<input type='hidden' id='titol' name='titol' value=\"".$this->obtenirTitol()->obtenirText()."\">";
          $textInputs .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value=\"".$this->obtenirDni()->obtenirText()."\">";

@@ -90,6 +90,7 @@ try {
             'idpag' => $payload['idpag'] ?? null,
             'requested_amount' => $payload['requested_amount'] ?? null,
             'terminal' => $payload['terminal'] ?? null,
+            'expires_at' => date('Y-m-d H:i:s', time() + 1800),
             'created_by' => (string) ($actor['actor_id'] ?? 'pay-prisma-cat'),
         ]),
     ]);

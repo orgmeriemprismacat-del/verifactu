@@ -1429,3 +1429,40 @@ de DEC-INT-FRAC-2026-10-11-03; VERIFICAT localment en l'abast indicat.
 DESPLEGAT: no. **PENDENT VALIDACIÓ FISCAL**, PRE/AEAT i hosting.
 La indisponibilitat d'Actions es conserva com a incidència operativa coneguda;
 aquest criteri no és una excepció general per a altres integracions.
+
+## 2026-10-12 — DEC-UC014-2026-10-12-01: checkout canònic PAY amb intent SIF
+
+**Estat: ACORDADA quant a l'encàrrec de desenvolupament.** Responsable: Meriem.
+Font: instrucció expressa «Connectar la pàgina canònica de PAY amb course-intent.php,
+reutilitzar l'intent i DS_ORDER en reintents i configurar el callback SIF.
+Recuperar selectivament #227/#221, preservant #655» en aquesta sessió.
+
+**Regla i abast:** UC-014/020, navegador PAY, API d'intents i configuració.
+En CUTOVER confirmat, HMAC a course-intent.php, import/ordre persistents SIF i
+callback SIF del mateix entorn. Token verificat abans de BD; reintents reutilitzen
+intent pendent sense renovar caducitat ni generar una ordre nova. Preservar #655,
+les seves liquidacions atòmiques i el cobrament sobre factura prèvia de #221.
+Alternativa descartada: merge massiu de #227/#221 o substituir els serveis fiscals
+vigents. No canvia DEC-FRAC-2026-10-11-01..06 ni autoritza activació/desplegament.
+
+**Traçabilitat i evidència:** [UC-014, recuperació selectiva i proves](../../documentacio/04-casos-us/UC-014/07-checkout-pay-course-intent-2026-10-12.md).
+DOCUMENTAT/IMPLEMENTAT en aquesta branca; PROVAT localment amb transport/BD
+sintètics, proves pures i MySQL aïllat: 37 comprovacions d'intent/settlement i
+15 regressions #655 PASS. Checkout concurrent complet i hosting pendents;
+DESPLEGAT: no. El paquet WEB complet conserva un error de sintaxi preexistent
+al cercador, documentat a la traça UC-014.
+PENDENT VALIDACIÓ FISCAL es manté per al model fiscal preexistent de #655.
+
+## 2026-10-12 — DEC-WEB-2026-10-12-02: reparar sintaxi del cercador home
+
+**Estat: ACORDADA quant a la correcció.** Responsable: Meriem. Font expressa:
+«arregla l'error del cercador», després de detectar el bloqueig del paquet PAY.
+Abast: `web/ajax/mostrar_cercador_home.php`. Afegir el punt i coma absent a
+l'assignació de `$mostrar`, mantenint la resposta buida existent. Alternativa
+descartada: excloure el fitxer de la comprovació de sintaxi o inventar una nova
+funcionalitat de cerca. Traça: DEC-UC014-2026-10-12-01 i dossier UC-014/07.
+DOCUMENTAT/IMPLEMENTAT localment; lint PHP superat. DESPLEGAT: no.
+Verificació de DEC-WEB-2026-10-12-02: `pay_domain_release_test.cjs` PASS
+(1.359 hashes de fitxers, dependències completes, destins DEV i rebuig de runtime
+incomplet). El bloqueig de sintaxi del cercador anotat a DEC-UC014-2026-10-12-01
+queda resolt localment; activació i hosting continuen pendents.

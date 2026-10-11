@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * UC-014: short-lived, integrity-protected handoff from course checkout to the payment page.
  * Not an authorization to charge: the receiving endpoint MUST reread the enrollment and balance.
- * This class is inactive until the checkout endpoints are deliberately wired to it.
+ * Issued by PagamentCursAutomatic and verified before checkout database access.
  */
 final class CourseCheckoutToken
 {

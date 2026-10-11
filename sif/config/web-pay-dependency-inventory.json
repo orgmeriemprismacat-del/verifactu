@@ -1,0 +1,491 @@
+{
+  "baseline": "4a0e1db4b320e97880f26c7387fff7ca58b182c9",
+  "scope": "dependency_inventory_not_authorization_to_copy_or_deploy",
+  "promoted": [
+    {
+      "source": "codi-drive/web-actual/Text.php",
+      "target": "web/Text.php",
+      "sha256": "2e51546708c3e3f5f16dd9193ad1b6f2bcad4a63161a99c1a6bbdc563cea8778"
+    },
+    {
+      "source": "codi-drive/web-actual/Numero.php",
+      "target": "web/Numero.php",
+      "sha256": "97d87c819778e0faa1c3abef2fa8c40cfb44a6b8a135fa4ef6e0edcd0631bf0b"
+    },
+    {
+      "source": "codi-drive/web-actual/Date.php",
+      "target": "web/Date.php",
+      "sha256": "a1c781b60265c3b544bd71f696fb5c956f6782f82d9df26845a74ad3a449fca2"
+    },
+    {
+      "source": "codi-drive/web-actual/Imatge.php",
+      "target": "web/Imatge.php",
+      "sha256": "081814dfbba199d31f8ea40fd4c60c2a4c4dd43eb6d63506c696ed97ec14a108"
+    }
+  ],
+  "candidates": [
+    {
+      "target": "ConnexioBBDD_PreparedStatment.php",
+      "reference": "codi-drive/web-actual/ConnexioBBDD_PreparedStatment.php",
+      "sha256": "8762cc57dd52dccdc5a0e5975dcb6f78f5bba46c07d4edc6e47aea6d4ea32ec3",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "Curs.php",
+      "reference": "codi-drive/web-actual/Curs.php",
+      "sha256": "4a45ea06ebdf2ca775aac9ec3804a1770fd12f45333e5a8fc74834167a484121",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "Edicio.php",
+      "reference": "codi-drive/web-actual/Edicio.php",
+      "sha256": "e4a5bb1eb0ff39141e95f4e9cc6862909ee367852ecee9a710d1f6c74c3f44df",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "EdicioPack.php",
+      "reference": "codi-drive/web-actual/EdicioPack.php",
+      "sha256": "427a915ed029a8dddb28171479bf64cc9abf3169a1dc1137489adc39805f353b",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "GiftCheckoutToken.php",
+      "reference": "codi-drive/web-actual/GiftCheckoutToken.php",
+      "sha256": "d984af0429c2866734c8d54d6631735a132c6160a9f0ba33687af58e5af4a4f5",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "GiftLegacyLinkToken.php",
+      "reference": "codi-drive/web-actual/GiftLegacyLinkToken.php",
+      "sha256": "59c0fc8226d1f036cb5567c685761967193341a7a86d666fb3cdf6838256cfdb",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "Mail.php",
+      "reference": "codi-drive/web-actual/Mail.php",
+      "sha256": "a1c330131c9a1ab22b15ff13ff05c5e31d64aeb3330e90b6f55c55b0b8e5709d",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "MailSMTP.php",
+      "reference": "codi-drive/web-actual/MailSMTP.php",
+      "sha256": "e378e1331dea9ac6673431a4acf229041920b62ad1821b615c8956305e6094c8",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "MailSMTPComvive.php",
+      "reference": "codi-drive/web-actual/MailSMTPComvive.php",
+      "sha256": "941fe1412dcb602e60171900b381731ee515b1998dd2b1d463f69ccdab9209d7",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "PagamentRegal.php",
+      "reference": "codi-drive/web-actual/PagamentRegal.php",
+      "sha256": "c43f660b47852f30aeab56ca865895cfb4cc04e538280e0990f47fc097a45a45",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "PaginaConfirmacioTastet.php",
+      "reference": "codi-drive/web-actual/PaginaConfirmacioTastet.php",
+      "sha256": "c68b1c5de53589d4867c5b0f90005a9d67b4a4133f00cf816bfe73f641ad5d82",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "Template.php",
+      "reference": "codi-drive/web-actual/Template.php",
+      "sha256": "154a84c4456c4dd3f8be050401349299bb519122df521f18899ebfcef63cc409",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "inc/JasomNovicePaymentGate.php",
+      "reference": "codi-drive/web-actual/inc/JasomNovicePaymentGate.php",
+      "sha256": "270fe4383251d7e3212fcacecded7860e2e1afbd3bd830bf5ebb21952e7a12ed",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "inc/LegacyPaymentToken.php",
+      "reference": "codi-drive/web-actual/inc/LegacyPaymentToken.php",
+      "sha256": "56cf76d350283310d1858b04675b8f99a35dae2b42fe5edafdc0eb1de111408a",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "inc/PackConfirmationToken.php",
+      "reference": "codi-drive/web-actual/inc/PackConfirmationToken.php",
+      "sha256": "01cc98ea66026e2846dedfa0c51f78952f91ff0399deb03f21f4a005a691baef",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "inc/PackPaymentGate.php",
+      "reference": "codi-drive/web-actual/inc/PackPaymentGate.php",
+      "sha256": "7b5ea3c086240ef52e7a0e4da5c98f605797f5721f8a6563ea11dffff4590ecb",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "inc/SifPaymentIntentClient.php",
+      "reference": "codi-drive/web-actual/inc/SifPaymentIntentClient.php",
+      "sha256": "9f246ed4f1873410f0f825c93d6eb1d7b32b1c95cbb5118b62ec30d594df57df",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "inc/SifRedsysGroupIntentClient.php",
+      "reference": "codi-drive/web-actual/inc/SifRedsysGroupIntentClient.php",
+      "sha256": "179600d014f161af9a9c88ed457b22e78be597d6974b7194ce696fb6c6882f0a",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "inc/apiRedsys.php",
+      "reference": "codi-drive/web-actual/inc/apiRedsys.php",
+      "sha256": "cb6e8a14e5fcc5f6295678905942682b36bb9ceff096f6f63e501864b44f37eb",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "inc/buscarMetaTags.php",
+      "reference": "codi-drive/web-actual/inc/buscarMetaTags.php",
+      "sha256": "b840e014c08c8be4c05620c8211faa25f47b340bc9c73b4903ba4f1ddfc189cf",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "inc/buscarPaginaStmt.php",
+      "reference": "codi-drive/web-actual/inc/buscarPaginaStmt.php",
+      "sha256": "33d17ae507ae6ba16881dbd2ce160de164ba1c45d996782489f1582d6291145b",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "inc/missatgesError.php",
+      "reference": "codi-drive/web-actual/inc/missatgesError.php",
+      "sha256": "8316fd88397018cf8083d1aad220428e6d46bf09b6c1c13a25a199b891c1703e",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/bescanviaUnCurs.php",
+      "reference": "codi-drive/web-actual/ajax/bescanviaUnCurs.php",
+      "sha256": "331a1396ab443e1b089f2710539d6153e247b7e37d41796f4fe81baa6b131f04",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/buscarCodiCursDeriva.php",
+      "reference": "codi-drive/web-actual/ajax/buscarCodiCursDeriva.php",
+      "sha256": "c59351a48d34f7d37e4b929b4d50cb6501b59269da243b48dd62d7a7510d4ac7",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/buscarCorreusNoValid.php",
+      "reference": "codi-drive/web-actual/ajax/buscarCorreusNoValid.php",
+      "sha256": "df2a2a064318ef012ba6f21b0635eb78d2081826d5d0d86f015a7e2c5c6f1ac1",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/buscarCursRegalat.php",
+      "reference": "codi-drive/web-actual/ajax/buscarCursRegalat.php",
+      "sha256": "87956adaf8a19c26d6677f85bcb269fa32ef8ac1d1dd47913e4099adb0c5154f",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/buscarPoblacio.php",
+      "reference": "codi-drive/web-actual/ajax/buscarPoblacio.php",
+      "sha256": "811a5b007a320a92712ce0b944ee58b69e762bc8ba7dea7455b80c205eec84cb",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/buscarSiHaRealitzatElCurs.php",
+      "reference": "codi-drive/web-actual/ajax/buscarSiHaRealitzatElCurs.php",
+      "sha256": "b87b52777b49b2ba4c3d1e6329cd824f54903b330d55fa0eddca71c370b9fae2",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/buscarSiHaRealitzatElTastet.php",
+      "reference": "codi-drive/web-actual/ajax/buscarSiHaRealitzatElTastet.php",
+      "sha256": "a8d22b3a13b5aeba085fa8a9e7d6a962d737523d842fa3a2f81c218181dd056f",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/calcularPreu.php",
+      "reference": "codi-drive/web-actual/ajax/calcularPreu.php",
+      "sha256": "4826e719312fccf765d2643a3f8a5fda48a96d41b513b509c7732064d37fc1a9",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/calcularPreu_prova_usoc.php",
+      "reference": null,
+      "sha256": null,
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/canviaCurs.php",
+      "reference": "codi-drive/web-actual/ajax/canviaCurs.php",
+      "sha256": "eacb666c30104ed304b23e868e7eafff4d21d602a738b2fd960dc0526d39ace4",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/codiRegalValid.php",
+      "reference": "codi-drive/web-actual/ajax/codiRegalValid.php",
+      "sha256": "6404b3366aa49f6bc7ef64df66e7e4d878ffd2a6dbd168735af372f58429cea0",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/comHasConegutPrisma.php",
+      "reference": "codi-drive/web-actual/ajax/comHasConegutPrisma.php",
+      "sha256": "573996ded215bb48b62c6f7961e286d8b37c1e933b574ba0eef459a08a2a407c",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/cursTePerfil.php",
+      "reference": "codi-drive/web-actual/ajax/cursTePerfil.php",
+      "sha256": "41e279bfbfe82ba1cd8d5a66be78c47078586a417ab15f862dd48d7db19d327e",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/edicioNoReconeguda.php",
+      "reference": "codi-drive/web-actual/ajax/edicioNoReconeguda.php",
+      "sha256": "88ce9da7854f3f4267f74c57d8d562845c92badd90bf28e5824a0aa4ca351d87",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/edicioTePerfil.php",
+      "reference": "codi-drive/web-actual/ajax/edicioTePerfil.php",
+      "sha256": "c2fb53ab0f81436597bbe9f211372d4128bfe044d40551bca5e8866480dc30df",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/enviamentPubli.php",
+      "reference": "codi-drive/web-actual/ajax/enviamentPubli.php",
+      "sha256": "0dcf8e1c5b81b95dad6969a4fd1c805bdd43cac67e1b181a368fc28d682d0912",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/enviarImatgeCarnetInscripcio.php",
+      "reference": "codi-drive/web-actual/ajax/enviarImatgeCarnetInscripcio.php",
+      "sha256": "7b0c89ed41375305b511fa88c5566c7999e002803fa3396818d6b275130d697c",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/enviarImatgeSocRecentTitulat.php",
+      "reference": "codi-drive/web-actual/ajax/enviarImatgeSocRecentTitulat.php",
+      "sha256": "091e9e0f25ecaa49844c975a32c6ca50c78b62894d4208e2906057ba59c35e37",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/enviarInscripcioBescanvia.php",
+      "reference": "codi-drive/web-actual/ajax/enviarInscripcioBescanvia.php",
+      "sha256": "c2a75d823b0db4aeda18424b72f4b4e880d2f703070bcfa15ff11f495be2a813",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/enviarInscripcioRegal.php",
+      "reference": "codi-drive/web-actual/ajax/enviarInscripcioRegal.php",
+      "sha256": "91271bb8f6712146a9b18c47e052986c1512f5385ba1e96996896194f0d39658",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/enviarInscripcioTastet.php",
+      "reference": "codi-drive/web-actual/ajax/enviarInscripcioTastet.php",
+      "sha256": "096dcb9ec45d15a99ef2c6c7a077fbc2228f4ecf74a56797181bd0c5eb7d9ea1",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/enviarInscripcio_prova_usoc.php",
+      "reference": null,
+      "sha256": null,
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/escollirCurs.php",
+      "reference": "codi-drive/web-actual/ajax/escollirCurs.php",
+      "sha256": "53e1223482e6fac1e317dc1dc3d1055b4420065b148adcc27d519b364ac5c4b5",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/inscripcioDuplicada.php",
+      "reference": "codi-drive/web-actual/ajax/inscripcioDuplicada.php",
+      "sha256": "9331b2e274a8ede638e32300780e2daf39a8259bb1cbf3eb5c4921466963e343",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/mailingNou.php",
+      "reference": "codi-drive/web-actual/ajax/mailingNou.php",
+      "sha256": "b18399496207131cf86717c74c50fe20e39244fb5872243b117e00520fef4f5c",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/mostrar_cursos_regal.php",
+      "reference": "codi-drive/web-actual/ajax/mostrar_cursos_regal.php",
+      "sha256": "f61d3a15f65c345fc97c4fd417e07f49ee4eb00ba08db0e36962ac7aad302433",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/mostrar_footer_usoc.php",
+      "reference": "codi-drive/web-actual/ajax/mostrar_footer_usoc.php",
+      "sha256": "d500800a573d3ed967c252738e57a680059c060ee297d93a06a248f0f023b558",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/mostrar_formulari_afortunat_regal.php",
+      "reference": "codi-drive/web-actual/ajax/mostrar_formulari_afortunat_regal.php",
+      "sha256": "b075b2fbcd050bcad14ab53cfba4b3e5f6ec813a779a193c6dac4f7ea45f6bc4",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/mostrar_formulari_comprador.php",
+      "reference": "codi-drive/web-actual/ajax/mostrar_formulari_comprador.php",
+      "sha256": "39adbf73d7eb3b28a7db6a0df10fc42fcc8212194742bdd61a3c221b1abddda6",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/mostrar_header_usoc.php",
+      "reference": "codi-drive/web-actual/ajax/mostrar_header_usoc.php",
+      "sha256": "f23087707664b701a6c02fb06289264fc459e4939eae5ae51d3a1b71f5521ab0",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/mostrar_inscripcio.php",
+      "reference": "codi-drive/web-actual/ajax/mostrar_inscripcio.php",
+      "sha256": "dcc35d1af0be30716f17f5554efa45b86fd9568d61b98fd29c02c0cda4cb9252",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/mostrar_inscripcio_afiliat.php",
+      "reference": "codi-drive/web-actual/ajax/mostrar_inscripcio_afiliat.php",
+      "sha256": "0fea4d528471fe89e07b3065fe15c62e223b78c1abfff56335e7ad598a7ae166",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/mostrar_inscripcio_packs.php",
+      "reference": "codi-drive/web-actual/ajax/mostrar_inscripcio_packs.php",
+      "sha256": "f5bee631ae89ba189295f4f4d03bd58404534951536511a8e60037b53a0bdf01",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/mostrar_inscripcio_prova_usoc.php",
+      "reference": null,
+      "sha256": null,
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/mostrar_inscripcio_taller.php",
+      "reference": "codi-drive/web-actual/ajax/mostrar_inscripcio_taller.php",
+      "sha256": "161ce9b572e2f13762fff6bf78f3dce8e127fbed51deb6cd4928cae9c8e7925f",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/mostrar_inscripcio_tastets.php",
+      "reference": "codi-drive/web-actual/ajax/mostrar_inscripcio_tastets.php",
+      "sha256": "1971a0a12a482ab7a51a2ad17fe577e44259a3cd306fc7eac7adc5d2ec4a9451",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/mostrar_pagina_bescanvia.php",
+      "reference": "codi-drive/web-actual/ajax/mostrar_pagina_bescanvia.php",
+      "sha256": "8c8396ca432af22c86fd31ed510b940b6578323b24c67bb84f824733523d4180",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/mostrar_pagina_regal.php",
+      "reference": "codi-drive/web-actual/ajax/mostrar_pagina_regal.php",
+      "sha256": "21efe347bfada9931e0e369925194d2dbbb9632d1c0c4459c04c69cfc4a6eec4",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/mostrar_tastet.php",
+      "reference": "codi-drive/web-actual/ajax/mostrar_tastet.php",
+      "sha256": "16a5e2f7d8ee8da9c282d72ac7d4172601678910ed2a0b339adb30521d2a8608",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/obtenirCodiCurs.php",
+      "reference": "codi-drive/web-actual/ajax/obtenirCodiCurs.php",
+      "sha256": "55929bb5ffde73cf2205adc53f2e5efe6bb2a6f853b354a88f8159ec4b1279a6",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/obtenirCodiTastet.php",
+      "reference": "codi-drive/web-actual/ajax/obtenirCodiTastet.php",
+      "sha256": "1211de08ad8b77da95422834e6b0e23b116242e2c4742ac1f8d0c56753c5aa5e",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/obtenirCodiTipusCurs.php",
+      "reference": "codi-drive/web-actual/ajax/obtenirCodiTipusCurs.php",
+      "sha256": "0ef7d634895927da5d1262154177a072a4366f8bd013086db5bb872f760dd7a9",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/obtenirCodisPromo.php",
+      "reference": "codi-drive/web-actual/ajax/obtenirCodisPromo.php",
+      "sha256": "2f846ac6df9bbf5adc2beafd57dc86e14e9071fc15d1e74c677968e9086823a9",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/obtenirDadesPromo.php",
+      "reference": "codi-drive/web-actual/ajax/obtenirDadesPromo.php",
+      "sha256": "4fde1c2d4db7e58e813653fcfb0fea66db292cd8237a2bd2d1696dbeed212027",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/obtenirIdPack.php",
+      "reference": "codi-drive/web-actual/ajax/obtenirIdPack.php",
+      "sha256": "d255a3cd6264f4503a88e936efb49cf39c15f395faa8b99d1576dc8172a21484",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/obtenirIdPreu.php",
+      "reference": "codi-drive/web-actual/ajax/obtenirIdPreu.php",
+      "sha256": "577c292ce8d9777534163462fdd9c14668da408f284b6edabd7418a467e72125",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/obtenirIdPreuPack.php",
+      "reference": "codi-drive/web-actual/ajax/obtenirIdPreuPack.php",
+      "sha256": "0c9fa571bf9ff7a040bb74cbba262f2b4830f6151c56a5322817a674104e802e",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/obtenirIdPreuTaller.php",
+      "reference": "codi-drive/web-actual/ajax/obtenirIdPreuTaller.php",
+      "sha256": "328de3410575d1b5ea5a95cb8527bb4cc6b8b468d7e3167a43dbc7f5b2aa04db",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/obtenirIdTaller.php",
+      "reference": "codi-drive/web-actual/ajax/obtenirIdTaller.php",
+      "sha256": "6e7529a8d46d9e1ae79978e5078decfd017f266ed14a6e53a579a4496bddfa5e",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/obtenirPreuCar.php",
+      "reference": "codi-drive/web-actual/ajax/obtenirPreuCar.php",
+      "sha256": "53a04da4a68d1f4b19adb7f9630833438f69943996bf3e9840429e235b558816",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/obtenirPreuHoresNomCursRegal.php",
+      "reference": "codi-drive/web-actual/ajax/obtenirPreuHoresNomCursRegal.php",
+      "sha256": "c34f0b13913b8e99894f28fb0b36e8c8a6e0d5fb71ce0c8638d51465d9e9d4de",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/obtenirPreuTaller.php",
+      "reference": "codi-drive/web-actual/ajax/obtenirPreuTaller.php",
+      "sha256": "a7056e7d07d63afdcfc832626697ff8e8271739a7cf16f0040b36290aef5292f",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/obtenirPreusPack.php",
+      "reference": "codi-drive/web-actual/ajax/obtenirPreusPack.php",
+      "sha256": "d2f988cf098314e2608d72e9e0b109ff2d7de067215daae7bdd748e24f2b2af1",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "ajax/previsualitza_regal.php",
+      "reference": "codi-drive/web-actual/ajax/previsualitza_regal.php",
+      "sha256": "d28abf7a889d1e5cc937a6ba181d7dab79e1481659249fbd124d7fa833ff7aef",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    },
+    {
+      "target": "index.php",
+      "reference": "codi-drive/web-actual/index.php",
+      "sha256": "13439e19b0f5248dd48d41a2822cffb9e4937b08ee7b38daee197c1e54e7b36f",
+      "state": "NOT_PROMOTED_REQUIRES_REVIEW"
+    }
+  ],
+  "codeComplete": false
+}
