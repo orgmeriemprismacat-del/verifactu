@@ -201,8 +201,36 @@ try {
     $isInstallment = isset($allocationTypes['INSTALLMENT_PAYMENT']);
     $fundRequired = $isInstallment || $allAllocatedInvoicesFullyEnrollmentBacked;
 
-    $hasExternalReceipt = trim((string) ($payment['DS_ORDER'] ?? '')) !== ''
-        || trim((string) ($payment['REFERENCIA_BANCARIA'] ?? '')) !== '';
+    // Check each economic receipt identifier separately: the presence of an
+    // unrelated alias is insufficient evidence of idempotent ownership.
+    $expectedReceipts = [];
+    foreach ([
+        'DS_ORDER' => 'DS_ORDER',
+        'PROVIDER_REF' => 'PROVIDER_REF',
+        'REFERENCIA_BANCARIA' => 'BANK_REFERENCE',
+    ] as $column => $receiptType) {
+        $value = trim((string) ($payment[$column] ?? ''));
+        if ($value !== '') {
+            $expectedReceipts[] = ['type' => $receiptType, 'value' => $value];
+        }
+    }
+
+    $missingReceiptClaims = [];
+    foreach ($expectedReceipts as $expected) {
+        $found = false;
+        foreach ($receiptClaims as $claim) {
+            if ((string) ($claim['RECEIPT_TYPE'] ?? '') === $expected['type']
+                && (string) ($claim['RECEIPT_VALUE'] ?? '') === $expected['value']
+                && (string) ($claim['UUID_PAYMENT'] ?? '') === $uuidPayment
+            ) {
+                $found = true;
+                break;
+            }
+        }
+        if (!$found) {
+            $missingReceiptClaims[] = $expected;
+        }
+    }
 
     $results = array_map(
         static fn (array $event): string => strtoupper(
@@ -240,8 +268,8 @@ try {
             && strtoupper((string) ($payment['ESTAT'] ?? '')) === 'CONFIRMED',
         'has_invoice_allocation' => $allocations !== [],
         'allocation_sum_matches_payment' => $allocationCents === $paymentCents,
-        'has_external_receipt_claim_when_expected' =>
-            !$hasExternalReceipt || $receiptClaims !== [],
+        'all_external_receipt_identifiers_claimed' =>
+            $missingReceiptClaims === [],
         'has_correlation' => $correlationId !== '',
         'has_requested_payment_event' => in_array('REQUESTED', $results, true),
         'has_success_terminal_payment_event' =>
@@ -314,6 +342,8 @@ try {
             $fundMovements
         ),
         'external_receipt_claims' => $receiptClaims,
+        'expected_external_receipts' => $expectedReceipts,
+        'missing_external_receipt_claims' => $missingReceiptClaims,
         'payment_action_events' => $paymentEvents,
         'internal_api_requests' => $internalRequests,
         'checks' => $checks,
@@ -345,6 +375,7 @@ function parseSelector(array $args): ?array
         foreach ([
             'uuid_payment' => '--uuid-payment=',
             'reference' => '--reference=',
+            'provider_ref' => '--provider-ref=',
             'ds_order' => '--ds-order=',
         ] as $type => $prefix) {
             if (!str_starts_with($arg, $prefix)) {
@@ -382,7 +413,8 @@ function loadPayment(\PDO $db, array $selector): ?array
     }
 
     $receiptTypes = [
-        'reference' => ['BANK_REF', 'REFERENCIA_BANCARIA'],
+        'reference' => ['BANK_REFERENCE', 'REFERENCIA_BANCARIA'],
+        'provider_ref' => ['PROVIDER_REF', 'PROVIDER_REF'],
         'ds_order' => ['DS_ORDER', 'DS_ORDER'],
     ];
     if (!isset($receiptTypes[$type])) {
@@ -456,7 +488,7 @@ function usage(): void
 {
     fwrite(
         STDERR,
-        "Usage: php sif/scripts/verify-uc002-payment-evidence.php (--uuid-payment=UUID|--reference=REF|--ds-order=ORDER)\n"
+        "Usage: php sif/scripts/verify-uc002-payment-evidence.php (--uuid-payment=UUID|--reference=REF|--provider-ref=PROVIDER_REF|--ds-order=ORDER)\n"
     );
     exit(1);
 }
