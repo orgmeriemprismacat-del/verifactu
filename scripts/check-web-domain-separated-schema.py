@@ -42,9 +42,11 @@ def inspect(environment: str) -> list[str]:
         errors.append("mailing must remain in WEB")
     if "fact_rels" not in new_names or "facts_rels" in new_names or "factures" in new_names:
         errors.append("new WEB fact_rels projection missing or legacy invoice tables present")
-    for identifier in ("SIF_UUID_FACTURA", "SUPERSEDES_ID", "CORRECTION_REASON", "IDEMPOTENCY_KEY", "SYNC_STATE"):
+    for identifier in ("SIF_UUID_FACTURA", "SUPERSEDES_ID", "CORRECTION_REASON", "IDEMPOTENCY_KEY", "SYNC_STATE", "IDPAG", "DS_ORDER"):
         if identifier not in new:
             errors.append(f"WEB fact_rels projection column missing: {identifier}")
+    if "`FACTURA_RELACIONADA` int DEFAULT NULL" not in new:
+        errors.append("WEB fact_rels must accept missing legacy group")
     if BRIDGES - set(new_names):
         errors.append("WEB/SIF integration bridge absent")
     if ABSENT.intersection(ALTER_RE.findall(new)):
