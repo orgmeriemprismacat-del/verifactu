@@ -31,9 +31,17 @@ Options -Indexes
     # La URL de callback SIF es consumeix directament a /api/redsys/callback.php.
     # Mai redirigir POST, callbacks, ni reescriure'ls a www.
 
-    # HTTPS: 302 reversible, nomes pels hosts PAY coneguts.
+    # HTTP insegur: cap POST/callback es redirigeix per evitar perdre el body.
+    # Qualsevol mutacio ha d'arribar directament a HTTPS.
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP_HOST} ^(pay(?:-dev|-test|-pre)?\.prisma\.cat)(?::[0-9]{1,5})?$ [NC]
+    RewriteCond %{REQUEST_METHOD} !^(GET|HEAD)$
+    RewriteRule ^ - [F,L]
+
+    # HTTPS GET/HEAD: 302 reversible per als hosts PAY coneguts.
     # Verificar SSL natiu/terminacio TLS abans de desplegar (evitar bucle al proxy).
     RewriteCond %{HTTPS} !=on
-    RewriteCond %{HTTP_HOST} ^(pay(?:-dev|-test|-pre)?\.prisma\.cat)$ [NC]
+    RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+    RewriteCond %{HTTP_HOST} ^(pay(?:-dev|-test|-pre)?\.prisma\.cat)(?::[0-9]{1,5})?$ [NC]
     RewriteRule ^ https://%1%{REQUEST_URI} [R=302,L,NE]
 </IfModule>
