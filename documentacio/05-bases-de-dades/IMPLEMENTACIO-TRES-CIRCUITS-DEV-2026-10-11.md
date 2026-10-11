@@ -65,8 +65,8 @@ Després, des de phpMyAdmin amb un compte només lectura, executar `intranet/dat
 
 `sif/src/Service/WebInvoiceRelationProjectionPlan.php` construeix un pla únic per cada parella **(`FACTURA_RELACIONADA`, `SIF_UUID_FACTURA`)**, sense multiplicar files WEB quan hi ha N inscripcions sota el mateix grup. La llista de `INSCRIPCIONS_SIF` es conserva com a evidència per comprovar a `web_dev.inscripcions`; no s'emmagatzema en un nou `SOURCE_ID` WEB.
 
-- `TIPUS_FACTURA` amb prefix F → `TIPUS_DOCUMENT=INVOICE`.
-- `TIPUS_FACTURA` amb prefix R → `TIPUS_DOCUMENT=RECTIFICATION`. **No deduir devolució de diners** del tipus de factura.
+- `TIPUS_FACTURA` **F1/F2** → `TIPUS_DOCUMENT=INVOICE`. El projecte exclou F3.
+- `TIPUS_FACTURA` **R1/R3/R4** → `TIPUS_DOCUMENT=RECTIFICATION`. El projecte exclou R2/R5 i **no dedueix devolució de diners** del tipus de factura.
 - `HISTORICAL` / `NO_VERIFACTU` → revisió abans de projectar, mai alta fiscal automàtica.
 - `SOURCE_TYPE` diferent d'INSCRIPCIO, o grup absent → `unmapped_relations`, no inventar origen d'inscripció per REGAL, PACK, USOC o manual.
 - `ready_to_write=false` fins a comprovar físicament la correspondència i el cicle SIF. És un **planificador de validació**, no encara una sincronització WEB desplegada.
