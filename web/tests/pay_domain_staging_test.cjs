@@ -28,7 +28,12 @@ try {
   const manifest = JSON.parse(fs.readFileSync(path.join(stage,'.pay-stage-manifest.json'),'utf8'));
   assert.equal(manifest.schema,'prisma-pay-checkout-stage-v1');
   assert.equal(manifest.deploy_ready,false);
-  assert.equal(Object.keys(manifest.files).length,129);
+  assert.equal(Object.keys(manifest.files).length,131);
+  for (const asset of ['lazysizes.min.js', 'obrirTancar.min.js']) {
+    const target = 'js1619773569/' + asset;
+    assert.ok(fs.existsSync(path.join(stage, target)),target);
+    assert.ok(manifest.files[target],target);
+  }
   for(const [name,info] of Object.entries(manifest.files)){
     assert.ok(!name.includes('..') && !path.isAbsolute(name),name);
     assert.ok(!info.source.includes('codi-drive/'),name);
@@ -78,7 +83,7 @@ try {
   fs.unlinkSync(unexpected);
 
   assert.equal(status.production_authorized,false);
-  console.log('PAY staging: real PHP stage, 129 SHA-256, alias, no-overwrite, audit, fail-closed preflight PASS');
+  console.log('PAY staging: real PHP stage, 131 SHA-256, alias, no-overwrite, audit, fail-closed preflight PASS');
 } finally {
   fs.rmSync(temp,{recursive:true,force:true});
 }
