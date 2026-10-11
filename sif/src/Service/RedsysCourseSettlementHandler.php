@@ -261,7 +261,7 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
     private function receiptForOrder(\PDO $db, string $dsOrder, int $idInsc): ?array
     {
         $stmt = $db->prepare(
-            'SELECT pt.UUID_PAYMENT, pt.IDPAG, pt.IMPORT, pt.TIPUS_MOVIMENT, pt.ESTAT,
+            "SELECT pt.UUID_PAYMENT, pt.IDPAG, pt.IMPORT, pt.TIPUS_MOVIMENT, pt.ESTAT,
                     pa.UUID_FACTURA, f.NUM_VISIBLE
              FROM payment_transaction pt
              JOIN payment_allocation pa ON pa.UUID_PAYMENT = pt.UUID_PAYMENT
@@ -270,7 +270,7 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
                AND rel.SOURCE_TYPE = 'INSCRIPCIO'
                AND rel.SOURCE_ID = ?
                AND rel.RELATION_TYPE = 'ORIGIN'
-             WHERE pt.DS_ORDER = ?'
+             WHERE pt.DS_ORDER = ?"
         );
         $stmt->execute([$idInsc, $dsOrder]);
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
