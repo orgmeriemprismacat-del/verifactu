@@ -37,51 +37,21 @@ final class GroupLegacyFullInvoiceGuard
         if (!$db->inTransaction()) {
             throw new \RuntimeException('Group fiscal coverage must be verified inside a transaction');
         }
-        $operation = $db->prepare(
-            'SELECT UUID_FACTURA, NET_AMOUNT, SOURCE_TYPE, SOURCE_ID
-             FROM commercial_operation WHERE UUID_OPERATION = ? FOR UPDATE'
-        );
-        $operation->execute([$uuidOperation]);
-        $row = $operation->fetch(\PDO::FETCH_ASSOC);
-        if (!is_array($row)
-            || (string) ($row['UUID_FACTURA'] ?? '') !== $uuidFactura
-            || (string) ($row['SOURCE_TYPE'] ?? '') !== 'GRUP_INVOICE'
-            || trim((string) ($row['SOURCE_ID'] ?? '')) === '') {
-            throw SifException::conflict('Group invoice is not the verified primary invoice of this operation');
-        }
-        $operationNet = $this->cents((string) ($row['NET_AMOUNT'] ?? ''));
-        if ($operationNet === 0 || $operationNet !== $this->cents($contractTotal)) {
-            throw SifException::conflict('Group commercial obligation and frozen billing amount differ');
-        }
-
-        $invoice = $db->prepare(
-            'SELECT TOTAL, ESTAT_FACTURA
-             FROM factura WHERE UUID_FACTURA = ? FOR UPDATE'
-        );
-        $invoice->execute([$uuidFactura]);
-        $fiscal = $invoice->fetch(\PDO::FETCH_ASSOC);
-        if (!is_array($fiscal)
-            || (string) ($fiscal['ESTAT_FACTURA'] ?? '') !== 'ISSUED'
-            || $this->cents((string) ($fiscal['TOTAL'] ?? '')) !== $operationNet) {
+        // The complete SIF fiscal family is authoritative. UUID_FACTURA is
+        // only a first-invoice projection and cannot stand for full coverage.
+        $snapshot = (new \Prisma\Sif\Repository\SharedCommercialInvoiceCoverageRepository())
+            ->lockCoverage($db, $uuidOperation);
+        $rows = $snapshot['issued_coverage'];
+        $expected = strtolower(trim($uuidFactura));
+        if ($snapshot['source_type'] !== 'GRUP'
+            || $this->cents($snapshot['contract_total']) !== $this->cents($contractTotal)
+            || count($rows) !== 1
+            || $rows[0]['uuid_factura'] !== $expected
+            || $this->cents($rows[0]['covered_amount']) !== $this->cents($contractTotal)
+            || !is_string($snapshot['recipient_key'])
+            || $snapshot['recipient_key'] === '') {
             throw SifException::conflict(
-                'Group prior invoice does not fully cover the commercial obligation; shared route required'
-            );
-        }
-
-        // UUID_FACTURA is only the FIRST pointer; never assume it enumerates
-        // every invoice linked to a commercial operation.
-        $other = $db->prepare(
-            'SELECT fl.UUID_FACTURA
-             FROM commercial_operation_line col
-             JOIN operation_line_invoice_link l ON l.UUID_LINE = col.UUID_LINE
-             JOIN factura_linia fl ON fl.ID = l.FACTURA_LINE_ID
-             WHERE col.UUID_OPERATION = ? AND fl.UUID_FACTURA <> ?
-             LIMIT 1 FOR UPDATE'
-        );
-        $other->execute([$uuidOperation, $uuidFactura]);
-        if ($other->fetchColumn() !== false) {
-            throw SifException::conflict(
-                'Group has several linked invoices; legacy single-invoice payment route is blocked'
+                'Group prior invoice is not one verified full-coverage SIF invoice'
             );
         }
     }
