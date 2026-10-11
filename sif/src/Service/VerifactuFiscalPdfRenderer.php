@@ -91,8 +91,11 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
                 throw SifException::conflict('Invoice PDF requires each operation to have a description');
             }
             $discount = $line['discount_amount'] ?? null;
+            // A separate negative discount row already explains the
+            // deduction in the table. Do not add a duplicate inline note.
             if ($discount !== null
-                && $this->moneyInCents((string) $discount) !== 0) {
+                && $this->moneyInCents((string) $discount) !== 0
+                && $this->moneyInCents((string) ($line['total'] ?? '0.00')) >= 0) {
                 $concept .= ' — Descompte no inclòs al preu unitari: '
                     . $this->centsAsMoney($this->moneyInCents((string) $discount)) . ' EUR';
             }
