@@ -72,6 +72,14 @@ final class PayWebRouterTest
         Assert::same(200, $this->router()->resolve('/confirmacio/AbProvaCd', 'GET')['status']);
     }
 
+    public function testUc108TokenConfirmationRequiresPost(): void
+    {
+        $path = '/ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php';
+        Assert::same(405, $this->router()->resolve($path, 'GET')['status']);
+        Assert::same(405, $this->router()->resolve($path, 'HEAD')['status']);
+        Assert::same(200, $this->router()->resolve($path, 'POST')['status']);
+    }
+
     public function testMappedRuntimeFilesExist(): void
     {
         $routes = require dirname(__DIR__, 2) . '/config/pay-web-routes.php';
