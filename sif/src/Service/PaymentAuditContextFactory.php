@@ -2,6 +2,8 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Exception\SifException;
+
 final class PaymentAuditContextFactory
 {
     public function build(
@@ -12,23 +14,35 @@ final class PaymentAuditContextFactory
         ?string $sourceChannel = null,
         ?string $reasonCode = null
     ): array {
-        $requestId = trim((string) (
-            $actor['request_id']
-            ?? ($_SERVER['HTTP_X_SIF_REQUEST_ID'] ?? '')
-        ));
-        if ($requestId === '') {
-            throw new \RuntimeException('Payment audit requires request_id');
+        $requestRaw = $actor['request_id'] ?? ($_SERVER['HTTP_X_SIF_REQUEST_ID'] ?? null);
+        if (!is_string($requestRaw) || trim($requestRaw) === '' || mb_strlen(trim($requestRaw), 'UTF-8') > 120) {
+            throw SifException::validation('Payment audit requires a valid request_id');
         }
+        $requestId = trim($requestRaw);
 
-        $correlationId = trim((string) ($payload['correlation_id'] ?? $requestId));
-        if ($correlationId === '') {
-            $correlationId = $requestId;
+        $correlationRaw = $payload['correlation_id'] ?? $requestId;
+        if (!is_string($correlationRaw) || trim($correlationRaw) === ''
+            || mb_strlen(trim($correlationRaw), 'UTF-8') > 120) {
+            throw SifException::validation('Payment audit requires a valid correlation_id');
         }
+        $correlationId = trim($correlationRaw);
 
         $roles = array_values(array_filter(array_map(
             static fn (mixed $role): string => strtoupper(trim((string) $role)),
             (array) ($actor['roles'] ?? [])
         )));
+
+        $effectiveRole = $roles[0] ?? null;
+        if (array_key_exists('effective_role', $actor)) {
+            $requestedRole = $actor['effective_role'];
+            if (!is_string($requestedRole) || trim($requestedRole) === '') {
+                throw SifException::validation('Invalid payment audit effective role');
+            }
+            $effectiveRole = strtoupper(trim($requestedRole));
+            if (!in_array($effectiveRole, $roles, true)) {
+                throw SifException::validation('Payment audit effective role must be granted to the actor');
+            }
+        }
 
         $channel = strtoupper(trim((string) (
             $sourceChannel
@@ -38,14 +52,10 @@ final class PaymentAuditContextFactory
 
         return [
             'uuid_payment' => null,
-            'payment_idempotency_key' => isset($payload['idempotency_key'])
-                ? trim((string) $payload['idempotency_key'])
-                : null,
+            'payment_idempotency_key' => $this->optionalAuditField($payload, 'idempotency_key', 120),
             'request_id' => $requestId,
             'correlation_id' => $correlationId,
-            'causation_id' => isset($payload['causation_id'])
-                ? trim((string) $payload['causation_id'])
-                : null,
+            'causation_id' => $this->optionalAuditField($payload, 'causation_id', 120),
             'action' => strtoupper(trim($action)),
             'source_environment' => $this->environment(
                 (string) ($config['env'] ?? 'local')
@@ -54,11 +64,23 @@ final class PaymentAuditContextFactory
             'actor_type' => in_array($channel, ['INTRANET', 'ADMIN_TOOL'], true)
                 ? 'HUMAN'
                 : 'PROCESS',
-            'actor_id' => trim((string) ($actor['actor_id'] ?? '')),
-            'actor_role' => $roles[0] ?? null,
-            'reason_code' => $reasonCode,
+            'actor_id' => $this->optionalAuditField($actor, 'actor_id', 120),
+            'actor_role' => $this->optionalAuditField(['role' => $effectiveRole], 'role', 80),
+            'reason_code' => $this->optionalAuditField(['reason_code' => $reasonCode], 'reason_code', 80),
             'occurred_at' => gmdate('Y-m-d H:i:s'),
         ];
+    }
+
+    private function optionalAuditField(array $data, string $key, int $limit): ?string
+    {
+        if (!array_key_exists($key, $data) || $data[$key] === null) {
+            return null;
+        }
+        if (!is_string($data[$key]) || trim($data[$key]) === ''
+            || mb_strlen(trim($data[$key]), 'UTF-8') > $limit) {
+            throw SifException::validation('Invalid payment audit field: ' . $key);
+        }
+        return trim($data[$key]);
     }
 
     private function environment(string $environment): string
