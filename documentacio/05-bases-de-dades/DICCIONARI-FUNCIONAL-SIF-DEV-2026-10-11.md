@@ -197,7 +197,7 @@ Les fletxes expressen **relacions de negoci**, no necessàriament FKs directes. 
 3. **Canvi de curs:** `course_change_event_legacy_20260915` conserva decisions històriques; la nova `course_change_event` orquestra els passos i és el contracte canònic executable. No eliminar l'arxiu sense auditoria d'usos/retenció.
 4. **USOC i decisions fiscals:** `usoc_validation_decision` versa sobre validació USOC/estat legacy, no acredita per si sola una **decisió UC-074 de classificació fiscal per a cadascuna de les dues factures**.
 5. **Devolució vs rectificació:** una devolució requereix traça de pagament i destí dels fons; una rectificació requereix factura rectificativa i classificació fiscal. Poden coexistir, però ni l'una ni l'altra impliquen automàticament l'altra.
-6. **Retenció i privacitat:** els `JSON`, evidències, emails, hashes i documents fiscals requereixen política d'accés, minimimització i conservació; el DDL no demostra compliment jurídic per si sol.
+6. **Retenció i privacitat:** els `JSON`, evidències, emails, hashes i documents fiscals requereixen política d'accés, minimització i conservació; el DDL no demostra compliment jurídic per si sol.
 
 ## Validació pendent abans de certificar «necessària» o «operativa» una taula
 
