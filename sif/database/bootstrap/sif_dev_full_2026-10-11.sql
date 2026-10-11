@@ -2995,3 +2995,370 @@ ALTER TABLE aeat_submission_attempt
     ADD COLUMN EVIDENCE_HTTP_STATUS INT NULL AFTER EVIDENCE_RESPONSE_SHA256;
 INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_04_000034_anchor_aeat_evidence_response.sql', '82556a5e5683ed71872031dc0751de80d0847bf4a7896a4b7f7a3b393063e940');
 -- END 2026_10_04_000034_anchor_aeat_evidence_response.sql
+
+-- BEGIN 2026_10_04_000034_extend_enrollment_fund_exits.sql SHA256=32b3a8e214004227dee3c611183d8f2f4d0bc74c982fc9858680b629859eb41f
+-- UC-006 / UC-028 / UC-029.
+-- Extend the enrollment fund ledger so a paid amount attributed to an
+-- enrollment can leave that enrollment exactly once either as a confirmed
+-- REFUND or as a credit balance. This does not create a second bank movement:
+-- REFUND_EXIT references the real REFUND payment; CREDIT_CREATE references
+-- the internal credit_balance row.
+
+ALTER TABLE enrollment_fund_movement
+    ADD COLUMN UUID_CREDIT CHAR(36) NULL AFTER UUID_PAYMENT,
+    ADD KEY idx_enrollment_fund_credit (UUID_CREDIT),
+    ADD CONSTRAINT fk_enrollment_fund_credit
+        FOREIGN KEY (UUID_CREDIT) REFERENCES credit_balance(UUID_CREDIT);
+
+ALTER TABLE enrollment_fund_movement
+    DROP CHECK chk_enrollment_fund_type,
+    DROP CHECK chk_enrollment_fund_parties,
+    ADD CONSTRAINT chk_enrollment_fund_type CHECK (
+        MOVEMENT_TYPE IN (
+            'EXTERNAL_ALLOCATION',
+            'INTERNAL_TRANSFER',
+            'REVERSAL',
+            'COMPENSATION_ALLOCATION',
+            'REFUND_EXIT',
+            'CREDIT_CREATE'
+        )
+    ),
+    ADD CONSTRAINT chk_enrollment_fund_parties CHECK (
+        (MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+            AND ID_INSC_ORIGEN IS NULL
+            AND ID_INSC_DESTI IS NOT NULL
+            AND UUID_PAYMENT IS NOT NULL
+            AND UUID_CREDIT IS NULL)
+        OR
+        (MOVEMENT_TYPE = 'COMPENSATION_ALLOCATION'
+            AND ID_INSC_ORIGEN IS NULL
+            AND ID_INSC_DESTI IS NOT NULL
+            AND UUID_PAYMENT IS NOT NULL
+            AND (
+                UUID_CREDIT IS NULL
+                OR (
+                    UUID_CREDIT IS NOT NULL
+                    AND UUID_FACTURA IS NOT NULL
+                    AND ID_FACTURA_LINIA IS NOT NULL
+                )
+            ))
+        OR
+        (MOVEMENT_TYPE = 'INTERNAL_TRANSFER'
+            AND ID_INSC_ORIGEN IS NOT NULL
+            AND ID_INSC_DESTI IS NOT NULL
+            AND ID_INSC_ORIGEN <> ID_INSC_DESTI
+            AND UUID_CREDIT IS NULL)
+        OR
+        (MOVEMENT_TYPE = 'REFUND_EXIT'
+            AND ID_INSC_ORIGEN IS NOT NULL
+            AND ID_INSC_DESTI IS NULL
+            AND UUID_PAYMENT IS NOT NULL
+            AND UUID_CREDIT IS NULL)
+        OR
+        (MOVEMENT_TYPE = 'CREDIT_CREATE'
+            AND ID_INSC_ORIGEN IS NOT NULL
+            AND ID_INSC_DESTI IS NULL
+            AND UUID_CREDIT IS NOT NULL)
+        OR
+        (MOVEMENT_TYPE = 'REVERSAL'
+            AND REVERSES_UUID_MOVEMENT IS NOT NULL)
+    );
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_04_000034_extend_enrollment_fund_exits.sql', '32b3a8e214004227dee3c611183d8f2f4d0bc74c982fc9858680b629859eb41f');
+-- END 2026_10_04_000034_extend_enrollment_fund_exits.sql
+
+
+-- BEGIN 2026_10_04_000034_prepare_course_change_event_legacy.sql SHA256=90404886d132e8a17e24cf7f9be08eb6520c19f723f23caa91d88499c9d90eb1
+-- UC-006 / UC-071 migration-order repair.
+-- 2026_09_15_000003 created a legacy table named course_change_event with
+-- UUID_CHANGE. The canonical 2026_10_04_000035 migration needs the same name
+-- for the new UUID_EVENT orchestration aggregate. This additive migration is
+-- intentionally named 000034_* so MigrationRunner executes it before 000035,
+-- without changing the SHA of any already-applied migration.
+
+SET @cc_table_exists := (
+    SELECT COUNT(*)
+    FROM information_schema.TABLES
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'course_change_event'
+);
+
+SET @cc_has_uuid_change := (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'course_change_event'
+      AND COLUMN_NAME = 'UUID_CHANGE'
+);
+
+SET @cc_has_uuid_event := (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'course_change_event'
+      AND COLUMN_NAME = 'UUID_EVENT'
+);
+
+SET @cc_legacy_exists := (
+    SELECT COUNT(*)
+    FROM information_schema.TABLES
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'course_change_event_legacy_20260915'
+);
+
+SET @cc_prepare_sql := CASE
+    WHEN @cc_table_exists = 1
+      AND @cc_has_uuid_change = 1
+      AND @cc_has_uuid_event = 0
+      AND @cc_legacy_exists = 0
+    THEN 'RENAME TABLE course_change_event TO course_change_event_legacy_20260915'
+    ELSE 'SELECT 1'
+END;
+
+PREPARE cc_prepare_stmt FROM @cc_prepare_sql;
+EXECUTE cc_prepare_stmt;
+DEALLOCATE PREPARE cc_prepare_stmt;
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_04_000034_prepare_course_change_event_legacy.sql', '90404886d132e8a17e24cf7f9be08eb6520c19f723f23caa91d88499c9d90eb1');
+-- END 2026_10_04_000034_prepare_course_change_event_legacy.sql
+
+
+-- BEGIN 2026_10_04_000035_add_course_change_orchestration.sql SHA256=2164c2ad299b71c626b25b23bd069f74bfdafb829cdc2a04246f001d2731a672
+-- UC-026 / UC-071. SIF-owned course-change orchestration.
+-- The legacy enrollment row is no longer the economic/fiscal source of truth.
+-- Phase order is: PREVIEW -> CONFIRMATION -> EVENT -> ECONOMIC -> FISCAL
+-- -> ACADEMIC/MOODLE -> COMMUNICATIONS.
+
+CREATE TABLE IF NOT EXISTS course_change_enrollment_lock (
+    SOURCE_ENROLLMENT_ID BIGINT NOT NULL PRIMARY KEY,
+    UPDATED_AT TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS course_change_event (
+    UUID_EVENT CHAR(36) NOT NULL PRIMARY KEY,
+    IDEMPOTENCY_KEY VARCHAR(160) NOT NULL UNIQUE,
+    SOURCE_ENROLLMENT_ID BIGINT NOT NULL,
+    TARGET_ENROLLMENT_ID BIGINT NULL,
+    PARENT_UUID_EVENT CHAR(36) NULL,
+    SOURCE_COURSE VARCHAR(180) NOT NULL,
+    TARGET_COURSE VARCHAR(180) NOT NULL,
+    PREVIEW_FINGERPRINT CHAR(64) NOT NULL,
+    PREVIEW_JSON JSON NOT NULL,
+    DECISION_JSON JSON NOT NULL,
+    ECONOMIC_ACTION VARCHAR(60) NOT NULL,
+    FISCAL_ACTION VARCHAR(60) NOT NULL,
+    STATUS VARCHAR(40) NOT NULL,
+    ACTOR_ID VARCHAR(100) NOT NULL,
+    ACTOR_ROLE VARCHAR(100) NULL,
+    CORRELATION_ID VARCHAR(120) NOT NULL,
+    REASON VARCHAR(500) NOT NULL,
+    CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    CONFIRMED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    ACADEMIC_COMPLETED_AT DATETIME(6) NULL,
+    COMPLETED_AT DATETIME(6) NULL,
+
+    KEY idx_course_change_source (SOURCE_ENROLLMENT_ID, CREATED_AT),
+    KEY idx_course_change_target (TARGET_ENROLLMENT_ID, CREATED_AT),
+    KEY idx_course_change_parent (PARENT_UUID_EVENT),
+    KEY idx_course_change_status (STATUS, CREATED_AT),
+    KEY idx_course_change_correlation (CORRELATION_ID),
+
+    CONSTRAINT fk_course_change_parent
+        FOREIGN KEY (PARENT_UUID_EVENT) REFERENCES course_change_event(UUID_EVENT),
+
+    CONSTRAINT chk_course_change_status CHECK (
+        STATUS IN (
+            'FISCAL_PENDING',
+            'ACADEMIC_PENDING',
+            'COMMUNICATION_PENDING',
+            'COMPLETED',
+            'FAILED_REQUIRES_REVIEW'
+        )
+    )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS course_change_economic_movement (
+    UUID_MOVEMENT CHAR(36) NOT NULL PRIMARY KEY,
+    UUID_EVENT CHAR(36) NOT NULL,
+    IDEMPOTENCY_KEY VARCHAR(180) NOT NULL UNIQUE,
+    MOVEMENT_TYPE VARCHAR(50) NOT NULL,
+    AMOUNT DECIMAL(12,2) NOT NULL,
+    CURRENCY CHAR(3) NOT NULL DEFAULT 'EUR',
+    STATUS VARCHAR(30) NOT NULL DEFAULT 'COMMITTED',
+    DETAILS_JSON JSON NOT NULL,
+    CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+
+    KEY idx_course_change_economic_event (UUID_EVENT, CREATED_AT),
+    CONSTRAINT fk_course_change_economic_event
+        FOREIGN KEY (UUID_EVENT) REFERENCES course_change_event(UUID_EVENT),
+    CONSTRAINT chk_course_change_economic_amount CHECK (AMOUNT >= 0),
+    CONSTRAINT chk_course_change_economic_type CHECK (
+        MOVEMENT_TYPE IN (
+            'REALLOCATE_COLLECTED_FUNDS',
+            'RECEIVABLE',
+            'APPLY_CREDIT',
+            'REFUND_EXCESS',
+            'CREATE_CREDIT_EXCESS',
+            'NO_MOVEMENT'
+        )
+    )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS course_change_phase_event (
+    ID BIGINT AUTO_INCREMENT PRIMARY KEY,
+    UUID_PHASE_EVENT CHAR(36) NOT NULL UNIQUE,
+    UUID_EVENT CHAR(36) NOT NULL,
+    PHASE VARCHAR(30) NOT NULL,
+    RESULT VARCHAR(30) NOT NULL,
+    DETAILS_JSON JSON NULL,
+    ACTOR_ID VARCHAR(100) NULL,
+    OCCURRED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+
+    KEY idx_course_change_phase (UUID_EVENT, ID),
+    CONSTRAINT fk_course_change_phase_event
+        FOREIGN KEY (UUID_EVENT) REFERENCES course_change_event(UUID_EVENT),
+    CONSTRAINT chk_course_change_phase CHECK (
+        PHASE IN (
+            'CONFIRMATION',
+            'EVENT',
+            'ECONOMIC',
+            'FISCAL',
+            'ACADEMIC',
+            'COMMUNICATIONS'
+        )
+    )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+CREATE TABLE IF NOT EXISTS course_change_fiscal_effect (
+    UUID_EVENT CHAR(36) NOT NULL PRIMARY KEY,
+    CLASSIFICATION_EVENT_UUID CHAR(36) NOT NULL,
+    UUID_FACTURA_ORIGINAL CHAR(36) NOT NULL,
+    UUID_FACTURA_RECTIFICATIVA CHAR(36) NOT NULL,
+    UUID_FACTURA_REEMESA CHAR(36) NULL,
+    STATUS VARCHAR(30) NOT NULL DEFAULT 'VERIFIED',
+    VERIFIED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+
+    KEY idx_course_change_fiscal_original (UUID_FACTURA_ORIGINAL),
+    KEY idx_course_change_fiscal_rectification (UUID_FACTURA_RECTIFICATIVA),
+    KEY idx_course_change_fiscal_reissued (UUID_FACTURA_REEMESA),
+
+    CONSTRAINT fk_course_change_fiscal_event
+        FOREIGN KEY (UUID_EVENT) REFERENCES course_change_event(UUID_EVENT),
+    CONSTRAINT fk_course_change_fiscal_original
+        FOREIGN KEY (UUID_FACTURA_ORIGINAL) REFERENCES factura(UUID_FACTURA),
+    CONSTRAINT fk_course_change_fiscal_rectification
+        FOREIGN KEY (UUID_FACTURA_RECTIFICATIVA) REFERENCES factura(UUID_FACTURA),
+    CONSTRAINT fk_course_change_fiscal_reissued
+        FOREIGN KEY (UUID_FACTURA_REEMESA) REFERENCES factura(UUID_FACTURA)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_04_000035_add_course_change_orchestration.sql', '2164c2ad299b71c626b25b23bd069f74bfdafb829cdc2a04246f001d2731a672');
+-- END 2026_10_04_000035_add_course_change_orchestration.sql
+
+
+-- BEGIN 2026_10_04_000035_add_enrollment_cancellation_case.sql SHA256=ddab5fcff78844c8bede5cac1133740c89b6d82434bcbc6f6b544b545abc2018
+-- UC-027 / UC-072. Canonical, idempotent cancellation orchestration.
+-- The administrative request is registered here before the economic/fiscal
+-- snapshot is resolved. Academic/Moodle effects remain a later explicit phase.
+CREATE TABLE IF NOT EXISTS enrollment_cancellation_case (
+    ID BIGINT AUTO_INCREMENT PRIMARY KEY,
+    UUID_CASE CHAR(36) NOT NULL UNIQUE,
+    REQUEST_ID VARCHAR(120) NOT NULL UNIQUE,
+    CORRELATION_ID VARCHAR(120) NOT NULL,
+    ENROLLMENT_ID BIGINT NOT NULL,
+    STATE VARCHAR(40) NOT NULL,
+    REASON_CODE VARCHAR(80) NOT NULL,
+    ACTOR_ID VARCHAR(120) NOT NULL,
+    ACTOR_ROLES VARCHAR(255) NULL,
+    REQUEST_HASH CHAR(64) NOT NULL,
+    REQUEST_JSON JSON NOT NULL,
+    SNAPSHOT_HASH CHAR(64) NULL,
+    SNAPSHOT_JSON JSON NULL,
+    DECISION_HASH CHAR(64) NULL,
+    DECISION_JSON JSON NULL,
+    RESULT_JSON JSON NULL,
+    REVIEW_REASON VARCHAR(255) NULL,
+    CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    UPDATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+        ON UPDATE CURRENT_TIMESTAMP(6),
+    COMPLETED_AT DATETIME(6) NULL,
+    KEY idx_cancellation_case_enrollment (ENROLLMENT_ID, CREATED_AT),
+    KEY idx_cancellation_case_state (STATE, CREATED_AT),
+    CONSTRAINT chk_cancellation_case_state CHECK (
+        STATE IN (
+            'ADMIN_REGISTERED',
+            'DECISION_REQUIRED',
+            'ECONOMIC_FISCAL_APPLIED',
+            'ACADEMIC_APPLIED',
+            'ACADEMIC_REVIEW_REQUIRED',
+            'COMMUNICATION_QUEUED',
+            'COMPLETED',
+            'REVIEW_REQUIRED'
+        )
+    )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_04_000035_add_enrollment_cancellation_case.sql', 'ddab5fcff78844c8bede5cac1133740c89b6d82434bcbc6f6b544b545abc2018');
+-- END 2026_10_04_000035_add_enrollment_cancellation_case.sql
+
+
+-- BEGIN 2026_10_04_000035_add_tpv_reconciliation_ledger.sql SHA256=5545456b30277365d28bdc0da1adbbe245c59ed3b1e266aa717686cb55764bdd
+-- UC-025 / TPV reconciliation ledger for /alumnes/pagaments/.
+-- Diagnostic only: these tables never create payment_transaction rows.
+
+CREATE TABLE IF NOT EXISTS reconciliation_run (
+    ID BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    UUID_RUN CHAR(36) NOT NULL,
+    RECONCILIATION_TYPE VARCHAR(40) NOT NULL,
+    SOURCE_SYSTEM VARCHAR(40) NOT NULL,
+    INPUT_HASH CHAR(64) NOT NULL,
+    IDEMPOTENCY_KEY VARCHAR(191) NOT NULL,
+    STATUS VARCHAR(30) NOT NULL,
+    STARTED_BY VARCHAR(191) NOT NULL,
+    CORRELATION_ID VARCHAR(191) NOT NULL,
+    SUMMARY_JSON JSON NULL,
+    STARTED_AT DATETIME(6) NOT NULL,
+    FINISHED_AT DATETIME(6) NULL,
+    PRIMARY KEY (ID),
+    UNIQUE KEY UQ_RECONCILIATION_RUN_UUID (UUID_RUN),
+    UNIQUE KEY UQ_RECONCILIATION_RUN_IDEMPOTENCY (IDEMPOTENCY_KEY),
+    KEY IX_RECONCILIATION_RUN_HASH (INPUT_HASH),
+    KEY IX_RECONCILIATION_RUN_STATUS (STATUS, STARTED_AT)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS reconciliation_item (
+    ID BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    UUID_ITEM CHAR(36) NOT NULL,
+    UUID_RUN CHAR(36) NOT NULL,
+    ITEM_TYPE VARCHAR(40) NOT NULL,
+    SOURCE_REFERENCE VARCHAR(191) NULL,
+    UUID_FACTURA CHAR(36) NULL,
+    UUID_PAYMENT CHAR(36) NULL,
+    RESULT VARCHAR(30) NOT NULL,
+    DIFFERENCE_CODE VARCHAR(80) NULL,
+    DIFFERENCE_JSON JSON NULL,
+    RESOLUTION_STATUS VARCHAR(30) NOT NULL DEFAULT 'PENDING',
+    RESOLUTION_ACTION VARCHAR(80) NULL,
+    CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (ID),
+    UNIQUE KEY UQ_RECONCILIATION_ITEM_UUID (UUID_ITEM),
+    KEY IX_RECONCILIATION_ITEM_RUN (UUID_RUN, ID),
+    KEY IX_RECONCILIATION_ITEM_SOURCE (SOURCE_REFERENCE),
+    KEY IX_RECONCILIATION_ITEM_PAYMENT (UUID_PAYMENT),
+    KEY IX_RECONCILIATION_ITEM_INVOICE (UUID_FACTURA),
+    CONSTRAINT FK_RECONCILIATION_ITEM_RUN
+        FOREIGN KEY (UUID_RUN) REFERENCES reconciliation_run (UUID_RUN)
+        ON UPDATE RESTRICT ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_04_000035_add_tpv_reconciliation_ledger.sql', '5545456b30277365d28bdc0da1adbbe245c59ed3b1e266aa717686cb55764bdd');
+-- END 2026_10_04_000035_add_tpv_reconciliation_ledger.sql
+
+
+-- BEGIN 2026_10_04_000035_harden_rectification_visibility.sql SHA256=d190d78737a82dea4457ca5df35b12dd6d9918ec698d49e7dd8c01f300d38b32
+-- A RECTIFICATIVA/RECTIFIES relation is fiscal lineage only.
+-- It must never be interpreted as a student-visibility grant.
+UPDATE fact_rels
+SET VISIBLE_ALUMNE = 0
+WHERE SOURCE_TYPE = 'RECTIFICATIVA'
+  AND RELATION_TYPE = 'RECTIFIES'
+  AND VISIBLE_ALUMNE <> 0;
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_10_04_000035_harden_rectification_visibility.sql', 'd190d78737a82dea4457ca5df35b12dd6d9918ec698d49e7dd8c01f300d38b32');
+-- END 2026_10_04_000035_harden_rectification_visibility.sql
