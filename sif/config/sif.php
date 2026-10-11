@@ -110,6 +110,18 @@ return [
             explode(',', getenv('SIF_RECTIFICATION_WRITE_ROLES') ?: '')
         ))),
     ],
+    // Independent UC-074 human fiscal classification approval; never implied
+    // by USOC manage or UC-005 invoice issue privileges.
+    'fiscal_correction' => [
+        'enabled' => filter_var(
+            getenv('SIF_UC074_CLASSIFICATION_ENABLED') ?: '0',
+            FILTER_VALIDATE_BOOL
+        ),
+        'write_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_UC074_CLASSIFICATION_WRITE_ROLES') ?: '')
+        ))),
+    ],
     'invoice_query' => [
         'full_read_roles' => array_values(array_filter(array_map(
             'trim',
@@ -243,6 +255,24 @@ return [
         'manage_roles' => array_values(array_filter(array_map(
             'trim',
             explode(',', getenv('SIF_USOC_MANAGE_ROLES') ?: '')
+        ))),
+        // A generic USOC management permission must never silently enable
+        // issuance of fiscal documents or registration of money movements.
+        'cancellation_enabled' => filter_var(
+            getenv('SIF_USOC_CANCELLATION_EXECUTION_ENABLED') ?: '0',
+            FILTER_VALIDATE_BOOL
+        ),
+        'cancellation_write_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_USOC_CANCELLATION_WRITE_ROLES') ?: '')
+        ))),
+        'refund_registration_enabled' => filter_var(
+            getenv('SIF_USOC_REFUND_REGISTRATION_ENABLED') ?: '0',
+            FILTER_VALIDATE_BOOL
+        ),
+        'refund_write_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_USOC_REFUND_WRITE_ROLES') ?: '')
         ))),
     ],
     'claim_payments' => [
