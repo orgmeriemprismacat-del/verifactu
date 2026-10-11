@@ -309,6 +309,49 @@ final class IncidentRepository
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Read-only keyset scan for administrative inbox projection.
+     *
+     * Re-run from afterId=0 on each synchronization pass: this is deliberately
+     * not an incremental update cursor, as old incident rows may change state.
+     * No DETAILS, fiscal UUID, evidence, audit keys, or personal data are sent.
+     */
+    public function syncPage(\PDO $db, int $afterId = 0, int $limit = 50): array
+    {
+        if ($afterId < 0) {
+            throw SifException::validation('Invalid notification sync cursor');
+        }
+        if ($limit < 1 || $limit > 100) {
+            throw SifException::validation('Invalid notification sync page limit');
+        }
+        // Fetch one additional row to unambiguously detect the next page.
+        $fetchLimit = $limit + 1;
+        $stmt = $db->prepare(
+            'SELECT ID, UUID_INCIDENT, TIPUS_INCIDENCIA, SEVERITY, ESTAT,
+                    CORRELATION_ID, CREATED_AT, UPDATED_AT
+             FROM errors_verifactu
+             WHERE ID > ?
+             ORDER BY ID ASC
+             LIMIT ' . $fetchLimit
+        );
+        $stmt->bindValue(1, $afterId, \PDO::PARAM_INT);
+        $stmt->execute();
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        $hasMore = count($rows) > $limit;
+        if ($hasMore) {
+            array_pop($rows);
+        }
+        $nextId = $rows === [] ? $afterId : (int) $rows[count($rows) - 1]['ID'];
+
+        return [
+            'ok' => true,
+            'count' => count($rows),
+            'has_more' => $hasMore,
+            'next_after_id' => $nextId,
+            'incidents' => $rows,
+        ];
+    }
+
     public function summary(\PDO $db): array
     {
         $rows = $db->query(
