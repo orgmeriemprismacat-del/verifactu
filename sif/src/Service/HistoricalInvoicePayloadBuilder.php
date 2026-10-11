@@ -162,7 +162,15 @@ final class HistoricalInvoicePayloadBuilder
             $taxableBase = $line['taxable_base'] ?? $line['base'] ?? null;
             $this->assertNumeric($base, "historical invoice line {$index} import base");
             $this->assertNumeric($taxableBase, "historical invoice line {$index} taxable base");
-            $lines[$index] = $this->normalizeFiscalBlock($line);
+            $normalized = $this->normalizeFiscalBlock($line);
+            // The persisted line origin also participates in the material
+            // idempotency payload; match the canonical fact_rels origin token.
+            if (isset($normalized['source_type'])
+                && strtoupper(trim((string) $normalized['source_type'])) === 'HISTORIC_WEB_FACTURES'
+            ) {
+                $normalized['source_type'] = 'HISTORIC_WEB_FACTURES';
+            }
+            $lines[$index] = $normalized;
         }
 
         return $lines;
@@ -432,6 +440,15 @@ final class HistoricalInvoicePayloadBuilder
                     30,
                     "historical invoice relation {$index} relation type"
                 );
+                // Historical origin tokens are persisted in fact_rels and must
+                // use the same canonical spelling as legacy coverage claims.
+                // Do not rewrite unrelated relation types (shared with other UCs).
+                if (strtoupper($sourceType) === 'HISTORIC_WEB_FACTURES') {
+                    $sourceType = 'HISTORIC_WEB_FACTURES';
+                    if (strtoupper($relationType) === 'HISTORIC_LINK') {
+                        $relationType = 'HISTORIC_LINK';
+                    }
+                }
                 $visible = $this->optionalInt($relation, ['visible_alumne']) ?? 0;
                 if (!in_array($visible, [0, 1], true)) {
                     throw SifException::validation("Invalid historical invoice relation {$index} visibility");
