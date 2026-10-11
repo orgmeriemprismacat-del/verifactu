@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Exception\StaleRedsysJobClaimException;
 use Prisma\Sif\Repository\IncidentRepository;
 use Prisma\Sif\Repository\RedsysCallbackQueueRepository;
 
@@ -20,19 +21,56 @@ final class RedsysCallbackWorker
 
     public function runOne(\PDO $db, string $workerId, \DateTimeImmutable $now): ?array
     {
+        // An invalid invocation must never reclaim another worker's queue lease.
+        if (trim($workerId) === '') {
+            throw SifException::validation('Redsys worker identity is required');
+        }
         $this->queue->recoverStaleLocks($db, $now);
         $job = $this->queue->claimNext($db, $workerId, $now);
+
+        return $this->processClaimedJob($db, $job, $now);
+    }
+
+    public function runOneForDsOrder(
+        \PDO $db,
+        string $dsOrder,
+        string $workerId,
+        \DateTimeImmutable $now
+    ): ?array {
+        // Validate before recovery: a malformed targeted request must be read-only.
+        if (trim($workerId) === '' || trim($dsOrder) === '' || strlen(trim($dsOrder)) > 40) {
+            throw SifException::validation('Valid DS_ORDER and Redsys worker identity are required');
+        }
+        $this->queue->recoverStaleLockByDsOrder($db, $dsOrder, $now);
+        $job = $this->queue->claimByDsOrder($db, $dsOrder, $workerId, $now);
+
+        return $this->processClaimedJob($db, $job, $now);
+    }
+
+    private function processClaimedJob(
+        \PDO $db,
+        ?array $job,
+        \DateTimeImmutable $now
+    ): ?array {
         if ($job === null) {
             return null;
         }
 
         try {
             $result = $this->processor->process($db, $job);
+            // UC-003: a callback must not complete without fiscal invoice and payment.
             $this->assertCompletedResult($result);
-            $this->queue->markProcessed($db, (int) $job['ID'], $result, $now);
+            $this->queue->markProcessed(
+                $db, (int) $job['ID'], $result, $now,
+                (string) $job['LOCKED_BY'], (int) $job['ATTEMPTS']
+            );
 
             return $result;
         } catch (\Throwable $exception) {
+            if ($exception instanceof StaleRedsysJobClaimException) {
+                // Another worker now owns this claim; leave its state untouched.
+                throw $exception;
+            }
             $attempts = (int) $job['ATTEMPTS'];
             $safeMessage = $this->redactor->redact($exception->getMessage());
             $functional = $exception instanceof SifException
@@ -54,7 +92,9 @@ final class RedsysCallbackWorker
                 $db,
                 (int) $job['ID'],
                 $now->modify("+{$delay} minutes"),
-                $safeMessage
+                $safeMessage,
+                (string) $job['LOCKED_BY'],
+                (int) $job['ATTEMPTS']
             );
 
             return ['ok' => false, 'status' => 'RETRY'];
@@ -73,7 +113,10 @@ final class RedsysCallbackWorker
         }
 
         try {
-            $this->queue->markIncident($db, (int) $job['ID'], $safeMessage);
+            $this->queue->markIncident(
+                $db, (int) $job['ID'], $safeMessage,
+                (string) $job['LOCKED_BY'], (int) $job['ATTEMPTS']
+            );
             $incident = $this->incidents->openDetailed($db, [
                 'uuid_factura' => $job['UUID_FACTURA'] ?? null,
                 'resource_type' => 'REDSYS_CALLBACK_JOB',
