@@ -1912,3 +1912,208 @@ ALTER TABLE novice_promotion_derived_balance
     );
 INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_25_000015_reject_pending_novice_derived_review.sql', 'ee153c1915308f9950559759917da36e722bb382499278959dd70d893e5c02c2');
 -- END 2026_09_25_000015_reject_pending_novice_derived_review.sql
+
+-- BEGIN 2026_09_25_000016_confirm_novice_promotion_course_transfer.sql SHA256=18122992dd1798c68012a56dbd1fe43b0aa6e84a4cd89589189887318265d29c
+-- UC-111: an approved transfer is attribution of PREVIOUSLY consumed promotion,
+-- not a new debit/grant/application or a new bank payment. Record the
+-- replacement final invoice and its already settled amount for audit.
+-- Pending reviews remain unissued and cannot be treated as confirmed.
+ALTER TABLE novice_promotion_application_transfer
+    ADD COLUMN UUID_DESTINATION_FACTURA CHAR(36) NULL,
+    ADD COLUMN FINAL_NET_AMOUNT DECIMAL(12,2) NULL,
+    ADD COLUMN ORDINARY_NET_BEFORE_PROMOTION DECIMAL(12,2) NULL,
+    ADD COLUMN APPROVAL_DECISION_ID VARCHAR(100) NULL,
+    ADD COLUMN APPROVED_BY VARCHAR(100) NULL,
+    ADD COLUMN APPROVED_AT DATETIME NULL,
+    ADD UNIQUE KEY uq_novice_transfer_destination (TO_UUID_OPERATION),
+    ADD UNIQUE KEY uq_novice_transfer_final_decision (APPROVAL_DECISION_ID),
+    ADD CONSTRAINT fk_novice_transfer_destination_invoice
+        FOREIGN KEY (UUID_DESTINATION_FACTURA) REFERENCES factura(UUID_FACTURA),
+    ADD CONSTRAINT chk_novice_transfer_confirmation_evidence CHECK (
+        (STATUS <> 'CONFIRMED')
+        OR (CONFIRMED_AT IS NOT NULL
+            AND UUID_DESTINATION_FACTURA IS NOT NULL
+            AND FINAL_NET_AMOUNT IS NOT NULL AND FINAL_NET_AMOUNT >= 0
+            AND ORDINARY_NET_BEFORE_PROMOTION IS NOT NULL
+            AND ORDINARY_NET_BEFORE_PROMOTION >= AMOUNT
+            AND FINAL_NET_AMOUNT = ORDINARY_NET_BEFORE_PROMOTION - AMOUNT
+            AND APPROVAL_DECISION_ID IS NOT NULL
+            AND APPROVED_BY IS NOT NULL AND APPROVED_AT IS NOT NULL)
+    );
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_25_000016_confirm_novice_promotion_course_transfer.sql', '18122992dd1798c68012a56dbd1fe43b0aa6e84a4cd89589189887318265d29c');
+-- END 2026_09_25_000016_confirm_novice_promotion_course_transfer.sql
+
+
+-- BEGIN 2026_09_26_000017_harden_novice_derived_application_redemption.sql SHA256=8b1cf6c92cf1f94b7c0291423c55716175e18bd65e02920f9123234afac7bd1e
+-- UC-111 / DEC-23: make every use of a cancellation-derived promotional
+-- balance independently reservable, idempotent and auditable.
+--
+-- The derived balance is COMMERCIAL PROMOTIONAL value, never prepaid cash.
+-- RESERVED already debits AVAILABLE_PROMOTIONAL_AMOUNT so concurrent checkouts
+-- cannot spend the same value twice. APPLIED must not debit it a second time.
+ALTER TABLE novice_promotion_derived_application
+    ADD COLUMN REQUEST_FINGERPRINT CHAR(64) NULL,
+    ADD COLUMN DESTINATION_ORDINARY_NET_AMOUNT DECIMAL(12,2) NULL,
+    ADD COLUMN RESERVATION_EXPIRES_AT DATETIME NULL,
+    ADD COLUMN RELEASED_AT DATETIME NULL,
+    ADD COLUMN REASON_CODE VARCHAR(80) NULL,
+    ADD CONSTRAINT chk_novice_derived_application_reservation CHECK (
+        (STATUS = 'RESERVED'
+            AND REQUEST_FINGERPRINT IS NOT NULL
+            AND DESTINATION_ORDINARY_NET_AMOUNT IS NOT NULL
+            AND DESTINATION_ORDINARY_NET_AMOUNT >= AMOUNT
+            AND RESERVATION_EXPIRES_AT IS NOT NULL
+            AND RESERVATION_EXPIRES_AT > RESERVED_AT
+            AND APPLIED_AT IS NULL AND RELEASED_AT IS NULL)
+        OR STATUS <> 'RESERVED'
+    ),
+    ADD CONSTRAINT chk_novice_derived_application_applied CHECK (
+        (STATUS = 'APPLIED'
+            AND UUID_DESTINATION_FACTURA IS NOT NULL
+            AND APPLIED_AT IS NOT NULL
+            AND DESTINATION_ORDINARY_NET_AMOUNT IS NOT NULL
+            AND DESTINATION_ORDINARY_NET_AMOUNT >= AMOUNT)
+        OR STATUS <> 'APPLIED'
+    ),
+    ADD CONSTRAINT chk_novice_derived_application_released CHECK (
+        (STATUS = 'RELEASED' AND RELEASED_AT IS NOT NULL AND REASON_CODE IS NOT NULL)
+        OR STATUS <> 'RELEASED'
+    );
+
+CREATE INDEX idx_novice_derived_application_expiry
+    ON novice_promotion_derived_application (STATUS, RESERVATION_EXPIRES_AT);
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_26_000017_harden_novice_derived_application_redemption.sql', '8b1cf6c92cf1f94b7c0291423c55716175e18bd65e02920f9123234afac7bd1e');
+-- END 2026_09_26_000017_harden_novice_derived_application_redemption.sql
+
+
+-- BEGIN 2026_09_26_000018_allow_derived_balance_from_confirmed_transfer.sql SHA256=530ef2f3e4258f24521a39abef63bb481903a0c68f36fc23570124db33108e52
+-- UC-111 / DEC-18/21/23:
+-- A course reached through one or more CONFIRMED transfers may itself be
+-- cancelled. Its new cancellation-derived balance must point to the CURRENT
+-- transfer, not back to the historical application before the course change.
+--
+-- Additive migration: preserve historical migration hashes.
+ALTER TABLE novice_promotion_derived_balance
+    DROP CHECK chk_novice_derived_source,
+    ADD COLUMN SOURCE_UUID_TRANSFER CHAR(36) NULL AFTER SOURCE_UUID_DERIVED_APPLICATION,
+    ADD UNIQUE KEY uq_novice_derived_source_transfer (SOURCE_UUID_TRANSFER),
+    ADD CONSTRAINT fk_novice_derived_source_transfer
+        FOREIGN KEY (SOURCE_UUID_TRANSFER)
+        REFERENCES novice_promotion_application_transfer(UUID_TRANSFER),
+    ADD CONSTRAINT chk_novice_derived_source CHECK (
+        (
+            SOURCE_UUID_APPLICATION IS NOT NULL
+            AND SOURCE_UUID_DERIVED_APPLICATION IS NULL
+            AND SOURCE_UUID_TRANSFER IS NULL
+            AND PARENT_UUID_DERIVED_BALANCE IS NULL
+        )
+        OR (
+            SOURCE_UUID_APPLICATION IS NULL
+            AND SOURCE_UUID_DERIVED_APPLICATION IS NOT NULL
+            AND SOURCE_UUID_TRANSFER IS NULL
+            AND PARENT_UUID_DERIVED_BALANCE IS NOT NULL
+        )
+        OR (
+            SOURCE_UUID_APPLICATION IS NULL
+            AND SOURCE_UUID_DERIVED_APPLICATION IS NULL
+            AND SOURCE_UUID_TRANSFER IS NOT NULL
+        )
+    );
+
+CREATE INDEX idx_novice_derived_source_transfer
+    ON novice_promotion_derived_balance (SOURCE_UUID_TRANSFER, STATUS);
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_26_000018_allow_derived_balance_from_confirmed_transfer.sql', '530ef2f3e4258f24521a39abef63bb481903a0c68f36fc23570124db33108e52');
+-- END 2026_09_26_000018_allow_derived_balance_from_confirmed_transfer.sql
+
+
+-- BEGIN 2026_09_26_000019_close_confirmed_transfer_into_derived_balance.sql SHA256=10875a85ee054def7f4c1f2b587fdfc8ee5013143f8bf2aa9ee4a5f77139e8b4
+-- UC-111: when the CURRENT course represented by a CONFIRMED transfer is
+-- later cancelled and converted into a new derived cancellation balance,
+-- preserve why/when that transfer ceased to be the active application.
+--
+-- CANCELLED + CLOSE_REASON=CONVERTED_TO_DERIVED is historical provenance,
+-- NOT a refund of the original JASOM and NOT restoration of its balance.
+ALTER TABLE novice_promotion_application_transfer
+    ADD COLUMN CLOSED_AT DATETIME NULL,
+    ADD COLUMN CLOSE_REASON VARCHAR(80) NULL,
+    ADD CONSTRAINT chk_novice_transfer_closed_state CHECK (
+        (STATUS = 'CANCELLED' AND CLOSED_AT IS NOT NULL AND CLOSE_REASON IS NOT NULL)
+        OR STATUS <> 'CANCELLED'
+    );
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_26_000019_close_confirmed_transfer_into_derived_balance.sql', '10875a85ee054def7f4c1f2b587fdfc8ee5013143f8bf2aa9ee4a5f77139e8b4');
+-- END 2026_09_26_000019_close_confirmed_transfer_into_derived_balance.sql
+
+
+-- BEGIN 2026_09_27_000020_harden_successive_novice_transfer_sources.sql SHA256=a43a01627ba860c9e7b57074b47e7fc717ae06454fb5f3737111d8d5d606f784
+-- UC-111 / DEC-18:
+-- When an APPLIED derived-balance use is moved to another course, it becomes
+-- historical TRANSFERRED evidence. It must not remain an active exposure in
+-- root-refund planning and it must never restore the parent derived balance.
+ALTER TABLE novice_promotion_derived_application
+    ADD CONSTRAINT chk_novice_derived_application_transferred CHECK (
+        (STATUS = 'TRANSFERRED'
+            AND CLOSED_AT IS NOT NULL
+            AND REASON_CODE = 'TRANSFERRED_TO_COURSE')
+        OR STATUS <> 'TRANSFERRED'
+    );
+
+-- A successive transfer closes its predecessor transfer as historical
+-- CANCELLED/TRANSFERRED_TO_COURSE. The current exposure is the child transfer,
+-- never both predecessor and child.
+CREATE INDEX idx_novice_transfer_previous_status
+    ON novice_promotion_application_transfer (PREVIOUS_UUID_TRANSFER, STATUS);
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_27_000020_harden_successive_novice_transfer_sources.sql', 'a43a01627ba860c9e7b57074b47e7fc717ae06454fb5f3737111d8d5d606f784');
+-- END 2026_09_27_000020_harden_successive_novice_transfer_sources.sql
+
+
+-- BEGIN 2026_09_27_000021_add_novice_root_refund_review.sql SHA256=1ae4c0de36cdefc291c1dc3b81e28cee939de2f71e0fc31cb9a3dd888364b362
+-- UC-111 / DEC-23: persistent review of the commercial consequences of
+-- returning the original JASOM after novice promotion value has been issued.
+--
+-- This table does NOT issue a bank REFUND, debt CHARGE, invoice or credit.
+-- While STATUS=PENDING_APPROVAL, commercial_entitlement.STATUS is frozen as
+-- REFUND_REVIEW by the service so existing UC-111 spend/transfer services
+-- (which require ACTIVE) fail closed.
+CREATE TABLE IF NOT EXISTS novice_promotion_root_refund_review (
+    UUID_REVIEW CHAR(36) NOT NULL PRIMARY KEY,
+    ROOT_UUID_ENTITLEMENT CHAR(36) NOT NULL,
+    HOLDER_PARTY_KEY VARCHAR(100) NOT NULL,
+    ORIGIN_UUID_OPERATION CHAR(36) NOT NULL,
+    PLAN_HASH CHAR(64) NOT NULL,
+    PLAN_JSON JSON NOT NULL,
+    STATUS VARCHAR(30) NOT NULL,
+    REQUESTED_BY VARCHAR(100) NOT NULL,
+    REQUEST_EVIDENCE_REF VARCHAR(140) NOT NULL,
+    REQUESTED_AT DATETIME NOT NULL,
+    DECIDED_BY VARCHAR(100) NULL,
+    DECISION_REASON VARCHAR(80) NULL,
+    DECIDED_AT DATETIME NULL,
+    EXECUTED_AT DATETIME NULL,
+    IDEMPOTENCY_KEY VARCHAR(140) NOT NULL,
+    CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_novice_root_refund_idempotency (IDEMPOTENCY_KEY),
+    KEY idx_novice_root_refund_root_status (ROOT_UUID_ENTITLEMENT, STATUS),
+    KEY idx_novice_root_refund_origin (ORIGIN_UUID_OPERATION),
+    CONSTRAINT fk_novice_root_refund_root
+        FOREIGN KEY (ROOT_UUID_ENTITLEMENT)
+        REFERENCES novice_promotion_grant(UUID_ENTITLEMENT),
+    CONSTRAINT fk_novice_root_refund_origin
+        FOREIGN KEY (ORIGIN_UUID_OPERATION)
+        REFERENCES commercial_operation(UUID_OPERATION),
+    CONSTRAINT chk_novice_root_refund_status CHECK (
+        STATUS IN ('PENDING_APPROVAL','REJECTED','CANCELLED','EXECUTED')
+    ),
+    CONSTRAINT chk_novice_root_refund_decision CHECK (
+        (STATUS = 'PENDING_APPROVAL'
+            AND DECIDED_BY IS NULL AND DECISION_REASON IS NULL
+            AND DECIDED_AT IS NULL AND EXECUTED_AT IS NULL)
+        OR (STATUS IN ('REJECTED','CANCELLED')
+            AND DECIDED_BY IS NOT NULL AND DECISION_REASON IS NOT NULL
+            AND DECIDED_AT IS NOT NULL AND EXECUTED_AT IS NULL)
+        OR (STATUS = 'EXECUTED'
+            AND DECIDED_BY IS NOT NULL AND DECISION_REASON IS NOT NULL
+            AND DECIDED_AT IS NOT NULL AND EXECUTED_AT IS NOT NULL)
+    )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES ('2026_09_27_000021_add_novice_root_refund_review.sql', '1ae4c0de36cdefc291c1dc3b81e28cee939de2f71e0fc31cb9a3dd888364b362');
+-- END 2026_09_27_000021_add_novice_root_refund_review.sql
