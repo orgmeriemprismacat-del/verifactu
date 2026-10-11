@@ -23,6 +23,24 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class FiscalCorrectionApprovalServiceTest
 {
+    public function testUc074AuditFunctionalKeyLookupHasAnIndex(): void
+    {
+        $db = TestDatabase::fresh();
+        $stmt = $db->prepare(
+            "SELECT COLUMN_NAME
+             FROM information_schema.STATISTICS
+             WHERE TABLE_SCHEMA = DATABASE()
+               AND TABLE_NAME = 'sif_audit_event'
+               AND INDEX_NAME = 'idx_sif_audit_uc074_lookup'
+             ORDER BY SEQ_IN_INDEX"
+        );
+        $stmt->execute();
+        Assert::same(
+            ['ACTION', 'REQUEST_ID', 'ID'],
+            $stmt->fetchAll(\PDO::FETCH_COLUMN)
+        );
+    }
+
     public function testHumanApprovalProducesReusableBoundUc074Evidence(): void
     {
         $db = TestDatabase::fresh();
