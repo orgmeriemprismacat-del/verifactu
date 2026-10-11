@@ -1,0 +1,29 @@
+name: SIF confirmed receipt fiscal routing
+
+on:
+  push:
+    paths:
+      - "sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php"
+      - "sif/tests/run-confirmed-receipt-fiscal-routing-pure.php"
+      - "sif/src/Service/CourseInstallmentInvoicePolicy.php"
+      - "sif/tests/run-uc023-invoice-per-installment-pure.php"
+      - ".github/workflows/confirmed-receipt-routing.yml"
+  pull_request:
+    paths:
+      - "sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php"
+      - "sif/tests/run-confirmed-receipt-fiscal-routing-pure.php"
+      - "sif/src/Service/CourseInstallmentInvoicePolicy.php"
+      - "sif/tests/run-uc023-invoice-per-installment-pure.php"
+      - ".github/workflows/confirmed-receipt-routing.yml"
+
+jobs:
+  pure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+      - run: php -l sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php
+      - run: php sif/tests/run-confirmed-receipt-fiscal-routing-pure.php
+      - run: php sif/tests/run-uc023-invoice-per-installment-pure.php
