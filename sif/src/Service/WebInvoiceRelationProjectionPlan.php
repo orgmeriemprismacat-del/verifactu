@@ -21,7 +21,8 @@ final class WebInvoiceRelationProjectionPlan
         $this->uuid($uuid);
 
         $invoiceType = strtoupper(trim((string) ($invoice['TIPUS_FACTURA'] ?? '')));
-        if (!preg_match('/^[FR][1-5]$/D', $invoiceType)) {
+        // This is PrisMa's approved scope: no F3, R2, R5 or invented F4/F5.
+        if (!in_array($invoiceType, ['F1', 'F2', 'R1', 'R3', 'R4'], true)) {
             throw new \DomainException('Unsupported fiscal invoice type for WEB projection');
         }
         $documentType = $invoiceType[0] === 'R' ? 'RECTIFICATION' : 'INVOICE';
