@@ -119,6 +119,27 @@ final class HistoricalInvoiceLegacyPayloadAdapterTest
         );
     }
 
+    public function testRequiresReviewActorAndDocumentedEvidenceReference(): void
+    {
+        foreach (['reviewer_id', 'review_reference'] as $missingField) {
+            $evidence = $this->evidence();
+            unset($evidence[$missingField]);
+            Assert::throws(
+                SifException::class,
+                fn (): array => $this->adapter()->prepare($this->invoice(), $this->links(), $evidence),
+                422
+            );
+        }
+
+        $proposal = $this->adapter()->prepare($this->invoice(), $this->links(), $this->evidence());
+        Assert::same('uc011-reviewer-test', $proposal['payload']['created_by']);
+        Assert::same('HUMAN', $proposal['payload']['actor_type']);
+        Assert::same(
+            hash('sha256', 'TEST-LEGACY-9123-EVIDENCE'),
+            $proposal['source']['review_reference_sha256']
+        );
+    }
+
     public function testRequiresVerifiedIssuerAndRecipientIdentityMapping(): void
     {
         $evidence = $this->evidence();
@@ -274,6 +295,8 @@ final class HistoricalInvoiceLegacyPayloadAdapterTest
             'original_invoice_verified' => true,
             'non_verifactu_verified' => true,
             'fiscal_details_verified' => true,
+            'reviewer_id' => 'uc011-reviewer-test',
+            'review_reference' => 'TEST-LEGACY-9123-EVIDENCE',
             'issuer_mapping_verified' => true,
             'issuer_legacy_entity' => 'Asso',
             'emesa_abans_cobrament' => 0,
