@@ -238,6 +238,11 @@ try {
         'destinations' => ['web_dev', 'gestio_dev'],
         'table_count' => count($plans),
         'source_rows_to_copy' => $totalRows,
+        'tables' => array_map(static fn (array $p): array => [
+            'source' => $p[0],
+            'destination' => $p[2] . '.' . $p[1],
+            'rows' => $p[5],
+        ], $plans),
         'web_new_fact_rels_untouched' => true,
         'sif_dev_untouched' => true,
         'source_is_read_only_transaction' => true,
