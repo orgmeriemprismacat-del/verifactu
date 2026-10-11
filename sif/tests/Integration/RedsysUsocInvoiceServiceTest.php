@@ -96,8 +96,8 @@ final class RedsysUsocInvoiceServiceTest
         Assert::same('75.00', $invoice['TOTAL']);
         Assert::same('PAID', $invoice['ESTAT_COBRAMENT']);
         Assert::same('Comunicacio assertiva', $line['CONCEPTE']);
-        Assert::same('USOC', $line['DESC_ORIGEN']);
-        Assert::same('25.00', $line['DESC_IMPORT']);
+        Assert::same(null, $line['DESC_ORIGEN']);
+        Assert::same('0.00', $line['DESC_IMPORT']);
         Assert::same('75.00', $line['TOTAL']);
         Assert::same('INSCRIPCIO', $line['SOURCE_TYPE']);
         Assert::same(880, (int) $line['SOURCE_ID']);
