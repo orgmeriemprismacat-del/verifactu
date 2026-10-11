@@ -120,15 +120,7 @@ final class PrismaStudentCourseCheckoutService
             // Do not launch another checkout while an older DS_ORDER has no
             // notification: prevents concurrent oversubscription. The same
             // DS_ORDER is still accepted for the idempotent retry.
-            foreach ($this->intentRecords->findUnnotifiedBySource(
-                $sifDb, 'CURS', (string) $enrollmentId
-            ) as $unresolved) {
-                if ((string) $unresolved['DS_ORDER'] !== $dsOrder) {
-                    throw SifException::conflict(
-                        'A previous Redsys checkout is unresolved; reconcile it before another fraction'
-                    );
-                }
-            }
+            $this->assertNoUnsettledIntent($sifDb, $enrollmentId, (int) $enrollment['IDPAG'], $dsOrder);
 
             $linkedIntent = '';
             $createdOperation = false;
@@ -358,6 +350,51 @@ final class PrismaStudentCourseCheckoutService
      * Do not use the browser, pending bank intents or the legacy balance as
      * the fiscal source of truth for a new Alumne PrisMa installment.
      */
+    /**
+     * A notification alone is not paid money. Require every earlier validated
+     * bank notification to have a confirmed SIF CHARGE before staging a new
+     * installment; reject unknown callback outcomes for manual reconciliation.
+     */
+    private function assertNoUnsettledIntent(
+        \PDO $db, int $enrollmentId, int $idpag, string $requestedDsOrder
+    ): void {
+        $stmt = $db->prepare(
+            "SELECT i.DS_ORDER, i.IDPAG, n.STATUS AS NOTIFICATION_STATUS,
+                    n.ID AS NOTIFICATION_ID,
+                    (SELECT COUNT(*)
+                       FROM payment_transaction p
+                      WHERE p.DS_ORDER = i.DS_ORDER
+                        AND p.IDPAG = i.IDPAG
+                        AND p.METODE = 'REDSYS'
+                        AND p.ESTAT = 'CONFIRMED'
+                        AND p.TIPUS_MOVIMENT = 'CHARGE') AS CONFIRMED_RECEIPTS
+             FROM redsys_payment_intent i
+             LEFT JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
+             WHERE i.SOURCE_TYPE = 'CURS' AND i.SOURCE_ID = ?
+             ORDER BY i.DS_ORDER FOR UPDATE"
+        );
+        $stmt->execute([(string) $enrollmentId]);
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $intent) {
+            if ((int) $intent['IDPAG'] !== $idpag) {
+                throw SifException::conflict('Redsys intent IDPAG differs from enrollment');
+            }
+            $sameDsOrder = (string) $intent['DS_ORDER'] === $requestedDsOrder;
+            $notificationId = $intent['NOTIFICATION_ID'] ?? null;
+            $recorded = (int) $intent['CONFIRMED_RECEIPTS'];
+            if ($sameDsOrder && $notificationId === null && $recorded === 0) {
+                continue; // Idempotent retry of the same pending checkout.
+            }
+            if (!$sameDsOrder && $notificationId !== null
+                && (string) $intent['NOTIFICATION_STATUS'] === 'VALIDATED'
+                && $recorded === 1) {
+                continue; // An earlier installment was settled in SIF.
+            }
+            throw SifException::conflict(
+                'Existing course bank intent is not reconciled; no new fiscal checkout allowed'
+            );
+        }
+    }
+
     private function confirmedSifCents(\PDO $db, int $idpag): int
     {
         $stmt = $db->prepare(
