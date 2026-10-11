@@ -308,6 +308,29 @@ final class RedsysCoursePaymentIntentServiceTest
         Assert::same(0, (int) $sifDb->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
     }
 
+    public function testCoursePriceChangeRequiresFiscalReconciliationBeforeNewOrder(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $service = $this->service();
+        $service->create($sifDb, $this->legacyDb(true, '120.00', '20.00'), [
+            'idpag' => 700,
+            'requested_amount' => '50.00',
+            'terminal' => '1',
+            'ds_order' => '700000000031',
+        ]);
+
+        Assert::throws(SifException::class, function () use ($sifDb, $service): void {
+            $service->create($sifDb, $this->legacyDb(true, '130.00', '20.00'), [
+                'idpag' => 700,
+                'requested_amount' => '50.00',
+                'terminal' => '1',
+                'ds_order' => '700000000032',
+            ]);
+        }, 409);
+
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
     public function testSecondOrderIsBlockedIfOnlyLegacyPaidAmountAdvances(): void
     {
         $sifDb = TestDatabase::fresh();
