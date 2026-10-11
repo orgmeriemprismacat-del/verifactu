@@ -47,7 +47,7 @@ $checks['php_checkout_extensions'] = extension_loaded('mysqli') && extension_loa
 if ($checks['private_runtime']) {
     $required = [
         'ConnexioBBDD_PreparedStatment.php', 'Template.php', 'Text.php',
-        'Numero.php', 'Curs.php', 'Edicio.php', 'EdicioPack.php',
+        'Numero.php', 'Curs.php', 'Edicio.php', 'PayPackEditionSummary.php',
         'Mail.php', 'MailSMTP.php', 'MailSMTPComvive.php',
         'PaginaConfirmacioTastet.php', 'Uc108ConfirmationToken.php',
         'GiftLegacyLinkToken.php', 'GiftCheckoutToken.php',
