@@ -158,13 +158,13 @@ final class InvoiceIssuePreproductionVerificationTest
         }
 
         foreach ([
-            "str_contains($normalized, 'secret')",
-            "str_contains($normalized, 'password')",
-            "str_contains($normalized, 'signature')",
-            "str_contains($normalized, 'raw_payload')",
-            "str_contains($normalized, 'billing')",
-            "str_contains($normalized, 'nif')",
-            "str_contains($normalized, 'email')",
+            "str_contains(\$normalized, 'secret')",
+            "str_contains(\$normalized, 'password')",
+            "str_contains(\$normalized, 'signature')",
+            "str_contains(\$normalized, 'raw_payload')",
+            "str_contains(\$normalized, 'billing')",
+            "str_contains(\$normalized, 'nif')",
+            "str_contains(\$normalized, 'email')",
         ] as $guard) {
             Assert::stringContainsString($guard, $source);
         }
