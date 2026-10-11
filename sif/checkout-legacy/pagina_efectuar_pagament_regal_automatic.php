@@ -15,7 +15,7 @@ require_once __DIR__ . '/inc/PrismaPayUrls.php';
    <meta charset="utf-8">
    <meta http-equiv="X-UA-Compatible" content="IE=edge">
    <meta name="viewport" content="width=device-width, initial-scale=1">
-   <?php include("./inc/buscarMetaTags.php");flush();?>
+   <?php require __DIR__ . "/inc/payMeta.php"; flush();?>
    <style>.url-no-mostrar{display:none}</style>
    <link rel='stylesheet' href='https://www.prisma.cat/css1619773569/estructura.min.css?ver=5.0' />
    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>

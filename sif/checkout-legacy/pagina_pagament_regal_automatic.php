@@ -57,7 +57,7 @@
    <meta http-equiv="X-UA-Compatible" content="IE=edge">
    <meta name="viewport" content="width=device-width, initial-scale=1">
 	 <meta name="theme-color" content="#496BAA"/>
- 	<?php include("./inc/buscarMetaTagsStmt.php");flush();?>
+ 	<?php require __DIR__ . "/inc/payMeta.php"; flush();?>
  	<link rel="manifest" href="https://www.prisma.cat/manifest.json">
  	<link rel="apple-touch-icon" href="https://www.prisma.cat/apple-touch-icon-120x120.png">
  	<link rel='shortcut icon' type='image/x-icon' href='https://www.prisma.cat/favicon.ico'/>
