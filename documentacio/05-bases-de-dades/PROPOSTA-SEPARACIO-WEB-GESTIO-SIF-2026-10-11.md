@@ -91,6 +91,38 @@ Per a una factura pendent d'emetre, `web.fact_rels.SIF_UUID_FACTURA` pot ser `NU
 
 **Acceptació E2E pendent**: consulta d'una matrícula amb 0, 1 i 2+ factures; factura abans del pagament amb `FACTURA_RELACIONADA=NULL`; facturació grupal que cobreix dues inscripcions; rectificativa i factura original; canvi UC-071 amb matrícula d'origen i de destinació; verificació que cap modificació WEB altera una factura fiscal; diferència entre correcció de relació, rectificació i devolució de diners.
 
+### Model de factura positiva/negativa en `web.fact_rels` (11/10/2026)
+
+**Decisió de negoci:** conservar una fila per **inscripció concreta × factura concreta**; les files poden compartir `FACTURA_RELACIONADA`. `SOURCE_TYPE='INSCRIPCIO'` i `SOURCE_ID` identifiquen la matrícula, mentre `SIF_UUID_FACTURA` identifica el document fiscal. **Ni el número d'agrupació ni l'ID d'inscripció s'han de confondre amb un número de factura.**
+
+| Columna del pont WEB | Valor i responsabilitat |
+| --- | --- |
+| `FACTURA_RELACIONADA` | Referència/grup legacy opcional, repetible en múltiples factures i inscripcions |
+| `TIPUS_DOCUMENT` | `INVOICE` o `RECTIFICATIVA`: família de document, **no signe** |
+| `TIPUS_FACTURA_AEAT` | Codi fiscal real informat pel SIF (`F1`, `R1`, `R4`, etc.), sense imposar codis no desplegats |
+| `MODE_RECTIFICACIO` | `DIFERENCIES`, `SUBSTITUCIO` o `NULL`; només per a rectificatives |
+| `ESTAT_FACTURA_SIF` | Estat de la factura al SIF, diferent de l'estat de relació WEB |
+| `ESTAT_COBRAMENT_SIF` | Estat del cobrament fiscal/econòmic resumit pel SIF, només informatiu |
+| `ESTAT_AEAT_SIF` | Estat de tramitació AEAT informat pel SIF, només informatiu |
+| `FORMA_PAGAMENT` | Forma prevista/declarada a efectes de pantalla (pot ser NULL o haver-hi mètodes mixtos); els moviments reals **no** van aquí |
+| `SIGNE_EFECTE` | `POSITIU`, `NEGATIU`, `NEUTRE` o `PENDENT`. **No es dedueix del tipus** |
+| `IMPORT_EFECTE_NET` | Valor amb signe atribuït **a aquesta inscripció**; pot ser `NULL` mentre no estigui reconciliat |
+| `SIF_UUID_FACTURA` | UUID de factura (origen fiscal real), `NULL` fins confirmació |
+| `SIF_RELATION_ID` | Referència a `sif.fact_rels.ID`, quan el SIF l'ha confirmada |
+| `SYNC_STATE` | `PENDING`, `VERIFIED`, `REVIEW_REQUIRED` o `SUPERSEDED` en la sincronització WEB/SIF; **no és l'estat de factura** |
+
+**Exemple didàctic, valors ficticis:** la inscripció 120, `FACTURA_RELACIONADA=4500`, té factura inicial `UUID-A` de 150 EUR amb efecte `+150` i una rectificativa per **diferències** `UUID-B` de `-50`: hi ha **dues files** amb mateix grup i mateixa matrícula, però UUID diferents. L'efecte net és `+100` EUR per aquella matrícula. Una altra matrícula 121 pot compartir `UUID-A` si la factura original agrupa dues persones, **però llavors cal atribuir imports per línia/persona** i **no replicar +150 íntegre a cada matrícula**.
+
+**Regles crucials per la rectificació i els imports:**
+1. Una rectificativa **no sempre és negativa**; pot augmentar (+), reduir (-) o corregir dades sense variació (0). Per tant, no activar `SIGNE_EFECTE='NEGATIU'` automàticament per `TIPUS_DOCUMENT='RECTIFICATIVA'`.
+2. En rectificació **per diferències**, el SIF aporta l'ajust; en rectificació **per substitució**, la factura pot expressar l'import final correcte, no l'ajust net. Cal calcular l'efecte sobre la inscripció a partir de la factura original i la nova, amb els justificants fiscals. **Mai copiar `sif.factura.TOTAL` directament a `IMPORT_EFECTE_NET` per un mode de substitució**.
+3. Si falta import atribuïble verificat, posar `SIGNE_EFECTE='PENDENT'` i `IMPORT_EFECTE_NET=NULL`; no mostrar saldo acumulat com a definitiu. El DDL té `CHECK` perquè `POSITIU` exigeixi >0, `NEGATIU` <0 i `NEUTRE` =0.
+4. Una factura agrupada pot tenir diversos `fact_rels` cap a matrícules diferents i una rectificació pot afectar diverses factures originals. El SIF conserva la descomposició i els vincles canònics a `factura_linia`, `fact_rels` i `factura_rectificacio`. La WEB presenta una **projecció** i no pot inferir automàticament el seu efecte d'un total fiscal genèric.
+5. `FORMA_PAGAMENT` no és el mateix que **moviment de diners**: un pagament amb targeta, transferència, fraccionament, devolució o saldo s'ha de consultar des de `sif.payment_transaction`, `payment_allocation` i la resta de taules de procedència dels fons. Rectificació d'una factura i devolució de diners són esdeveniments diferents.
+6. `ESTAT_FACTURA_SIF`, `ESTAT_COBRAMENT_SIF` i `ESTAT_AEAT_SIF` són instantànies del SIF; mai el mecanisme per canviar el seu estat fiscal des de WEB. La correcció WEB segueix `SYNC_STATE` + API validada per SIF, usuari i motiu, amb idempotència.
+
+**Estat de la implementació**: aquestes columnes, índexs i `CHECK` ja formen part dels **dos SQL candidats** de WEB DEV/PRE de la PR #558. **Encara NO existeix un servei PHP que empleni/sincronitzi aquests camps ni un test MySQL o E2E acreditat**. Abans d'activar-ho: (a) definir una atribució fiable per matrícula/línia, (b) propagar tipus, mode i estats reals del SIF, (c) sincronitzar del SIF cap a WEB sense doble autoritat, (d) revisar rectificatives per diferència/substitució i (e) detectar duplicats i desacords d'UUID.
+
 ### Nova decisió: `estat` i `model_calendaris`
 
 - `estat` passa a `gestio_dev`: el PHP real `codi-drive/intranet-collaboradors/cobraments/estat-laboral.php` fa `INSERT INTO estat (DNI,SITUACIO,DATA,OBSERVACIONS)`. Té **dependència de `personal`**: abans de l'INSERT fa `SELECT NOM,COGNOMS,MAIL_PRISMA,DNI FROM personal` amb el mateix `$connexio`.
