@@ -228,6 +228,10 @@ final class CourseChangeFundReconciliationService
             );
         }
 
-        return number_format((float) $raw, 2, '.', '');
+        [$euros, $fraction] = array_pad(explode('.', $raw, 2), 2, '');
+        $cents = (int) $euros * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
+
+        return intdiv($cents, 100) . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
