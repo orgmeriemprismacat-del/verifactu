@@ -228,7 +228,7 @@ Aquestes dependències **no** es copien a `sif/public/`.
 
 El nou muntador [`stage-pay-checkout.php`](../../sif/scripts/stage-pay-checkout.php)
 utilitza només fonts canòniques de `web/` i `sif/checkout-legacy/`.
-Genera en un directori privat i nou un **overlay parcial de 129 fitxers únics**
+Genera en un directori privat i nou un **overlay parcial de 131 fitxers únics**
 i `.pay-stage-manifest.json` amb SHA-256 per cada fitxer.
 No copia configuracions de BD, credencials, dades ni `codi-drive`.
 
@@ -265,9 +265,9 @@ El control inicial del muntador detectava erròniament com a col·lisió que
 `/descompte-amic/confirmacio` i
 `/descompte-curs-grup/confirmacio` compartissin el mateix PHP.
 S'ha corregit: es tolera la mateixa parella destí/font, però es bloqueja
-una col·lisió de fonts diferents. Això fa **48 handlers físics per
-49 entrades de rutes**, 3 fitxers auxiliars i 78 PHP de suport
-(35 classes/clients i 43 plantilles): **129 fitxers únics**.
+una col·lisió de fonts diferents. Això fa **50 handlers i assets físics per
+51 entrades de rutes**, 3 fitxers auxiliars i 78 PHP de suport
+(35 classes/clients i 43 plantilles): **131 fitxers únics**.
 
 El router HTTP comprova ara SHA-256 del controlador d'entrada contra
 `.pay-stage-manifest.json` abans d'executar-lo. El preflight exigeix
@@ -302,3 +302,19 @@ al repositori i s'han afegit proves executables, però no consta
 execució d'aquest lot en un checkout local complet ni en PAY-DEV/PRE.
 El preflight no substitueix el control d'accés, CSRF, idempotència ni
 la validació bancària/fiscal real.
+
+
+### Control addicional dels scripts de les pàgines PAY
+
+S'han copiat els blobs originals de `lazysizes.min.js` i
+`obrirTancar.min.js` a `web/js1619773569/` i el checkout
+ja els demana a PAY, amb rutes explícites i manifest SHA-256.
+El total del staging passa de 129 a **131 fitxers únics**.
+
+Un nou gate `remote_scripts_absent` examina els `src`
+literals dels scripts de les pàgines transaccionals. Es manté
+**NO-GO** mentre hi hagi càrregues de jQuery/Bootstrap per CDN,
+Font Awesome extern o qualsevol altre script remot que pugui
+llegir tokens de confirmació. És una inspecció estàtica;
+les inclusions JavaScript construïdes en temps d'execució
+no queden acreditades i caldrà provar-les en DEV/PRE.
