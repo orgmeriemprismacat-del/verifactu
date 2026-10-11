@@ -17,7 +17,8 @@ final class UsocCancellationExecutionService
         private OperationalEventRepository $operationalEvents,
         private EnrollmentCancellationEventRepository $cancellations,
         private ?UsocCancellationRefundPreflightService $refundPreflight = null,
-        private ?UsocCancellationFiscalApprovalService $fiscalApprovals = null
+        private ?UsocCancellationFiscalApprovalService $fiscalApprovals = null,
+        private ?UsocCancellationFiscalCommandBridge $fiscalBridge = null
     ) {
     }
 
@@ -104,6 +105,23 @@ final class UsocCancellationExecutionService
             $request
         );
 
+        // The UC-005 route has an independent feature gate and fiscal
+        // authorization; USOC manage permission alone cannot issue a R.
+        $fiscalActors = [];
+        foreach (['student', 'entity'] as $role) {
+            if (($request[$role]['fiscal_action'] ?? '') !== 'RECTIFY') {
+                continue;
+            }
+            if ($this->fiscalBridge === null) {
+                throw SifException::forbidden(
+                    'UC-005 rectification command is disabled for USOC cancellation'
+                );
+            }
+            $fiscalActors[$role] = $this->fiscalBridge->authorizedActor(
+                $actorId, $roles, $requestId, $role
+            );
+        }
+
         // Reconcile AND check both payer-specific source lots before the first
         // fiscal invoice is issued. The UC-006 transactional writer still
         // enforces same-invoice provenance at refund time (PR #545).
@@ -175,7 +193,8 @@ final class UsocCancellationExecutionService
                     $payerPlan,
                     $request[$role],
                     $payerResults[$role],
-                    $approvedFiscal[$role] ?? null
+                    $approvedFiscal[$role] ?? null,
+                    $fiscalActors[$role] ?? null
                 );
                 $payerResults[$role] = array_merge($payerResults[$role], $completed);
             }
@@ -281,7 +300,8 @@ final class UsocCancellationExecutionService
         array $plan,
         array $decision,
         array &$progress,
-        ?array $fiscalApproval
+        ?array $fiscalApproval,
+        ?array $fiscalActor
     ): array {
         $invoiceUuid = trim((string) ($plan['invoice_uuid'] ?? ''));
         $rectification = null;
@@ -296,21 +316,42 @@ final class UsocCancellationExecutionService
             'phase' => 'STARTED',
             'uc74_decision_event_uuid' => $fiscalApproval['classification']['decision_event_uuid'] ?? null,
             'fiscal_invoice_type' => $fiscalApproval['classification']['invoice_type'] ?? null,
+            'uc005_preview_fingerprint' => null,
             'fiscal_policy_version' => $fiscalApproval['classification']['policy_version'] ?? null,
         ];
 
         // Persist intent BEFORE calls that can commit their own transactions.
         $this->checkpoint($db, $requestId, $role, $progress);
         if ($decision['fiscal_action'] === 'RECTIFY') {
-            if ($fiscalApproval === null || !is_array($fiscalApproval['input'] ?? null)) {
-                throw SifException::conflict('Missing resolved UC-074 authorization for USOC ' . $role);
+            if ($this->fiscalBridge === null || $fiscalApproval === null || $fiscalActor === null) {
+                throw SifException::forbidden('USOC rectification requires authorized UC-005 command');
             }
+            $progress['phase'] = 'FISCAL_PREVIEW_REQUESTED';
+            $this->checkpoint($db, $requestId, $role, $progress);
+            $preview = $this->fiscalBridge->preview(
+                $fiscalActor,
+                $invoiceUuid,
+                $fiscalApproval,
+                $requestId,
+                $role
+            );
+            $fingerprint = trim((string) ($preview['fingerprint'] ?? ''));
+            if (preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1) {
+                throw SifException::conflict('UC-005 fiscal preview has no valid fingerprint');
+            }
+            $progress['uc005_preview_fingerprint'] = $fingerprint;
+            $progress['phase'] = 'FISCAL_PREVIEWED';
+            $this->checkpoint($db, $requestId, $role, $progress);
+
             $progress['phase'] = 'FISCAL_REQUESTED';
             $this->checkpoint($db, $requestId, $role, $progress);
-            $rectification = $this->rectifications->issueByUuid(
-                $db,
+            $rectification = $this->fiscalBridge->confirm(
+                $fiscalActor,
                 $invoiceUuid,
-                $fiscalApproval['input']
+                $fiscalApproval,
+                $fingerprint,
+                $requestId,
+                $role
             );
             $progress['uuid_rectifying_invoice'] = $rectification['uuid_factura'] ?? null;
             $progress['phase'] = 'FISCAL_COMMITTED';
@@ -352,6 +393,7 @@ final class UsocCancellationExecutionService
             'uc74_decision_event_uuid' => $fiscalApproval['classification']['decision_event_uuid'] ?? null,
             'fiscal_invoice_type' => $fiscalApproval['classification']['invoice_type'] ?? null,
             'fiscal_policy_version' => $fiscalApproval['classification']['policy_version'] ?? null,
+            'uc005_preview_fingerprint' => $progress['uc005_preview_fingerprint'],
             'uuid_refund_payment' => $refund['uuid_payment'] ?? null,
             'max_refundable' => (string) ($plan['max_refundable'] ?? '0.00'),
         ];
