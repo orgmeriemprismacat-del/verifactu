@@ -14,6 +14,7 @@ include ('../../SifAuthenticatedActor.php');
 include ('../../LegacyDiscountValidationLookup.php');
 session_start();
 
+$structuredResponse = (string) ($_POST['responseFormat'] ?? '') === 'json';
 $usuariDeserialitzat = false;
 $intranetDeserialitzada = false;
 
@@ -79,15 +80,82 @@ try {
 		$_SESSION['validar_descomptes_requests'] = [];
 	}
 
-	if (array_key_exists($requestId, $_SESSION['validar_descomptes_requests'])) {
-		echo (string) $_SESSION['validar_descomptes_requests'][$requestId];
-		return;
-	}
-
 	$idInsc = (int) $idInscRaw;
 	$verificat = (int) $verificatRaw;
 	$desiredValidDesc = $verificat === 1 ? 1 : 2;
-	$isUsoc = (new LegacyDiscountValidationLookup())->isUsoc($idInsc);
+
+	if (array_key_exists($requestId, $_SESSION['validar_descomptes_requests'])) {
+		$cached = $_SESSION['validar_descomptes_requests'][$requestId];
+		// Previous session entries held only the message, so their payload
+		// cannot be verified. Reject them rather than replaying across decisions.
+		if (!is_array($cached)
+			|| !isset($cached['idInsc'], $cached['verificat'], $cached['message'])
+			|| (int) $cached['idInsc'] !== $idInsc
+			|| (int) $cached['verificat'] !== $verificat
+		) {
+			http_response_code(409);
+			throw new Exception('Error: requestId reutilitzat amb dades diferents o sense una vinculació verificable.');
+		}
+
+		emitDiscountValidationResponse(
+			$structuredResponse,
+			true,
+			'IDEMPOTENT_REPLAY',
+			(string) $cached['message'],
+			['requestId' => $requestId, 'idInsc' => $idInsc]
+		);
+		return;
+	}
+	$lookup = new LegacyDiscountValidationLookup();
+	$enrollment = $lookup->enrollment($idInsc);
+	$currentValidDesc = (int) ($enrollment['VALID_DESC'] ?? 0);
+	$isUsoc = (int) ($enrollment['TIPUS_DESC'] ?? 0) === 4;
+
+	if ($currentValidDesc !== 0) {
+		if ($currentValidDesc === $desiredValidDesc) {
+			// The legacy write may have completed before the SIF acknowledgement.
+			// Never return ALREADY_APPLIED for an active USOC discount before
+			// the durable SIF decision is reconciled as COMMITTED.
+			if ($isUsoc) {
+				[$actorId, $actorRoles] = SifAuthenticatedActor::fromUser($_SESSION['usuari']);
+				$sifClient = new SifInternalUsocClient();
+				$alreadyDecision = assertSifValidationDecisionResponse(
+					$sifClient->beginValidationDecision(
+						$actorId,
+						$actorRoles,
+						$requestId,
+						$idInsc,
+						$desiredValidDesc
+					)
+				);
+				if (($alreadyDecision['tracked'] ?? false) !== true
+					|| (string) ($alreadyDecision['state'] ?? '') !== 'COMMITTED'
+					|| ($alreadyDecision['should_apply_legacy'] ?? true) !== false
+				) {
+					http_response_code(409);
+					throw new Exception('Error: la decisió USOC existent no està conciliada amb el SIF.');
+				}
+			}
+			$resultat = 'La decisió de descompte ja constava aplicada amb el mateix resultat.';
+			rememberDiscountValidationRequest($requestId, $idInsc, $verificat, $resultat);
+			emitDiscountValidationResponse(
+				$structuredResponse,
+				true,
+				'ALREADY_APPLIED',
+				$resultat,
+				[
+					'requestId' => $requestId,
+					'idInsc' => $idInsc,
+					'validDesc' => $currentValidDesc,
+				]
+			);
+			return;
+		}
+
+		http_response_code(409);
+		throw new Exception('Error: la inscripció ja té una decisió de descompte diferent. Recarrega la cua abans de continuar.');
+	}
+
 	$beginDecision = ['tracked' => false, 'should_apply_legacy' => true];
 	$sifClient = null;
 	$actorId = '';
@@ -135,24 +203,35 @@ try {
 		}
 	}
 
-	$_SESSION['validar_descomptes_requests'][$requestId] = $resultat;
-	if (count($_SESSION['validar_descomptes_requests']) > 50) {
-		$_SESSION['validar_descomptes_requests'] = array_slice(
-			$_SESSION['validar_descomptes_requests'],
-			-50,
-			null,
-			true
-		);
-	}
+	rememberDiscountValidationRequest($requestId, $idInsc, $verificat, $resultat);
 
-	echo $resultat;
+	emitDiscountValidationResponse(
+		$structuredResponse,
+		true,
+		'APPLIED',
+		$resultat,
+		[
+			'requestId' => $requestId,
+			'idInsc' => $idInsc,
+			'validDesc' => $desiredValidDesc,
+		]
+	);
 
 } catch (Exception $e) {
-	if ($e->getCode() !== 0) {
-		echo missatgeError($e->getCode());
-	} else {
-		echo $e->getMessage();
+	$message = $e->getCode() !== 0 ? missatgeError($e->getCode()) : $e->getMessage();
+	$status = http_response_code();
+	if ($status < 400) {
+		$exceptionStatus = (int) $e->getCode();
+		$status = ($exceptionStatus >= 400 && $exceptionStatus <= 599) ? $exceptionStatus : 500;
+		http_response_code($status);
 	}
+	emitDiscountValidationResponse(
+		$structuredResponse,
+		false,
+		'ERROR',
+		$message,
+		['httpStatus' => $status]
+	);
 } finally {
 	if ($usuariDeserialitzat && is_object($_SESSION['usuari'] ?? null)) {
 		$_SESSION['usuari'] = serialize($_SESSION['usuari']);
@@ -162,6 +241,53 @@ try {
 	}
 }
 
+
+function rememberDiscountValidationRequest(
+	string $requestId,
+	int $idInsc,
+	int $verificat,
+	string $message
+): void {
+	$_SESSION['validar_descomptes_requests'][$requestId] = [
+		'idInsc' => $idInsc,
+		'verificat' => $verificat,
+		'message' => $message,
+	];
+	if (count($_SESSION['validar_descomptes_requests']) > 50) {
+		$_SESSION['validar_descomptes_requests'] = array_slice(
+			$_SESSION['validar_descomptes_requests'],
+			-50,
+			null,
+			true
+		);
+	}
+}
+
+function emitDiscountValidationResponse(
+	bool $structuredResponse,
+	bool $ok,
+	string $status,
+	string $message,
+	array $context = []
+): void {
+	if (!$structuredResponse) {
+		echo $message;
+		return;
+	}
+
+	header('Content-Type: application/json; charset=utf-8');
+	echo json_encode(
+		array_merge(
+			[
+				'ok' => $ok,
+				'status' => $status,
+				'message' => $message,
+			],
+			$context
+		),
+		JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+	);
+}
 
 function assertSifValidationDecisionResponse(array $response): array
 {
