@@ -82,7 +82,7 @@ final class CourseEnrollmentFundAllocationService
             // separate negative discount rows. Their NET sum, not the gross
             // enrollment row by itself, is what the confirmed receipt covers.
             $linesStmt = $db->prepare(
-                'SELECT TOTAL, SOURCE_TYPE, SOURCE_ID
+                'SELECT TOTAL, SOURCE_TYPE, SOURCE_ID, IMPORT_BASE, DESC_IMPORT
                  FROM factura_linia
                  WHERE UUID_FACTURA = ?
                  ORDER BY ORDRE FOR UPDATE'
@@ -95,13 +95,17 @@ final class CourseEnrollmentFundAllocationService
                 $amountCents = $this->signedCents($fiscalLine['TOTAL']);
                 if ((string) ($fiscalLine['SOURCE_TYPE'] ?? '') === 'INSCRIPCIO'
                     && (int) ($fiscalLine['SOURCE_ID'] ?? 0) === $idInsc) {
-                    if ($productFound || $amountCents <= 0) {
+                    if ($productFound || $amountCents <= 0
+                        || $this->cents($fiscalLine['DESC_IMPORT']) !== 0
+                    ) {
                         throw SifException::conflict('Ambiguous enrollment product line');
                     }
                     $productFound = true;
                 } elseif ($amountCents >= 0
                     || trim((string) ($fiscalLine['SOURCE_TYPE'] ?? '')) !== ''
                     || $fiscalLine['SOURCE_ID'] !== null
+                    || $this->cents($fiscalLine['IMPORT_BASE']) !== 0
+                    || $this->cents($fiscalLine['DESC_IMPORT']) !== -$amountCents
                 ) {
                     throw SifException::conflict('Course invoice contains unrelated financial lines');
                 }
