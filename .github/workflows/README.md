@@ -42,3 +42,9 @@ Quan una UC crítica necessita una porta pròpia, el workflow ha de complementar
 - `uc111-integration.yml` s'ha acotat a les rutes de codi i documentació rellevants (abans s'executava per canvis de qualsevol fitxer) i s'ha alineat amb PHP 8.4.
 - Comprovació reproduïda **fora de GitHub Actions**: `python3 .github/scripts/test-channel-route-checks.py` ha passat 10/10 casos sintètics contra els scripts amb SHA de GitHub contrastat. No és un PASS dels tests UC-108 reals ni dels jobs Actions.
 - Les execucions Actions que acaben abans d'assignar runner continuen recollides a [incidència #235](https://github.com/orgmeriemprismacat-del/verifactu/issues/235). Aquestes fallades no permeten concloure que el codi PHP/MySQL hagi fallat, ni autoritzen un desplegament.
+
+## Comprovacions aïllades dels canals desenvolupats
+
+- [`developed-channels-checks.yml`](developed-channels-checks.yml): *lint* PHP 8.4, Node 22 i runners CLI dels canals `intranet/`, `intranet-alumne/`, `intranet-tutor/` i `web/` (UC-001/002/007/012/108/111). Inclou els dos runners UC-108 de transport i backend.
+- És cobertura addicional sobre el codi integrat, **no** una prova HTTP/MySQL/AEAT ni una autorització de desplegament. Cal resultat del HEAD exacte; la incidència de runners #235 continua pendent.
+- Port selectiu de la [PR #308](https://github.com/orgmeriemprismacat-del/verifactu/pull/308), sense substituir l'índex actual ni eliminar els controls de la [PR #551](https://github.com/orgmeriemprismacat-del/verifactu/pull/551).
