@@ -25,7 +25,7 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class RedsysGroupWorkerEndToEndTest
 {
-    public function testPartialGroupWorkerReplayDoesNotDuplicateFiscalOrEconomicEffects(): void
+    public function testFullyCoveredGroupWorkerReplayDoesNotDuplicateFiscalOrEconomicEffects(): void
     {
         $db = TestDatabase::fresh();
         $notifications = new RedsysNotificationRepository();
@@ -46,7 +46,7 @@ final class RedsysGroupWorkerEndToEndTest
             $this->intentLegacyDb(),
             [
                 'idpag' => 950,
-                'requested_amount' => '80.00',
+                'requested_amount' => '200.00',
                 'terminal' => '1',
                 'created_by' => 'group-worker-e2e',
             ]
@@ -57,7 +57,7 @@ final class RedsysGroupWorkerEndToEndTest
             $db,
             $dsOrder,
             950,
-            '80.00',
+            '200.00',
             '0000',
             true,
             [
@@ -96,13 +96,13 @@ final class RedsysGroupWorkerEndToEndTest
 
         Assert::same(true, $first['ok']);
         Assert::same(true, $first['legacy_sync_executed']);
-        Assert::same('PARTIAL', $first['status']['payment']);
-        Assert::same('80.00', $first['legacy_sync']['paid_total']);
-        Assert::same('80.00', $legacyProjection->rows[751]['PAGAMENT']);
-        Assert::same('0.00', $legacyProjection->rows[752]['PAGAMENT']);
-        Assert::same('M', $legacyProjection->rows[751]['INSC CURS']);
+        Assert::same('PAID', $first['status']['payment']);
+        Assert::same('200.00', $first['legacy_sync']['paid_total']);
+        Assert::same('120.00', $legacyProjection->rows[751]['PAGAMENT']);
+        Assert::same('80.00', $legacyProjection->rows[752]['PAGAMENT']);
+        Assert::same('1', $legacyProjection->rows[751]['INSC CURS']);
 
-        $this->assertSinglePartialGraph($db, (string) $first['uuid_factura']);
+        $this->assertSingleFullGraph($db, (string) $first['uuid_factura']);
 
         $afterFirst = $db->query(
             'SELECT STATUS, ATTEMPTS, UUID_FACTURA, UUID_PAYMENT
@@ -133,10 +133,10 @@ final class RedsysGroupWorkerEndToEndTest
         Assert::same($first['uuid_factura'], $second['uuid_factura']);
         Assert::same($first['uuid_payment'], $second['uuid_payment']);
         Assert::same($writesAfterFirst, $legacyProjection->paymentWrites);
-        Assert::same('80.00', $legacyProjection->rows[751]['PAGAMENT']);
-        Assert::same('0.00', $legacyProjection->rows[752]['PAGAMENT']);
+        Assert::same('120.00', $legacyProjection->rows[751]['PAGAMENT']);
+        Assert::same('80.00', $legacyProjection->rows[752]['PAGAMENT']);
 
-        $this->assertSinglePartialGraph($db, (string) $first['uuid_factura']);
+        $this->assertSingleFullGraph($db, (string) $first['uuid_factura']);
 
         $afterSecond = $db->query(
             'SELECT STATUS, ATTEMPTS, UUID_FACTURA, UUID_PAYMENT
@@ -148,7 +148,7 @@ final class RedsysGroupWorkerEndToEndTest
         Assert::same($afterFirst['UUID_PAYMENT'], $afterSecond['UUID_PAYMENT']);
     }
 
-    private function assertSinglePartialGraph(\PDO $db, string $uuidFactura): void
+    private function assertSingleFullGraph(\PDO $db, string $uuidFactura): void
     {
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura_linia')->fetchColumn());
@@ -173,7 +173,7 @@ final class RedsysGroupWorkerEndToEndTest
             )->fetchColumn()
         );
         Assert::same(
-            '80.00',
+            '200.00',
             number_format(
                 (float) $db->query(
                     'SELECT COALESCE(SUM(IMPORT_ASSIGNAT), 0)
