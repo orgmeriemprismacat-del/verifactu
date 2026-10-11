@@ -139,6 +139,7 @@ final class RedsysCoursePaymentIntentService
                     'expected_amount' => $requested,
                     'contract_total' => $total,
                     'paid_before' => $paid,
+                    'course_start_date' => $context['course']['DATAI'] ?? null,
                     'fractional' => $fractional,
                     'created_by' => trim((string) ($input['created_by'] ?? 'pay-prisma-cat')),
                     'expires_at' => isset($input['expires_at']) ? trim((string) $input['expires_at']) : null,
