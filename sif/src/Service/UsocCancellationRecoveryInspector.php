@@ -74,6 +74,35 @@ final class UsocCancellationRecoveryInspector
                  WHERE f.IDEMPOTENCY_KEY = ?',
                 $rectificationKey
             );
+            $rectificationFiscalRecord = null;
+            $rectificationAltaVerified = false;
+            if (is_array($issuedR)) {
+                $fiscalStmt = $db->prepare(
+                    "SELECT TIPUS_REGISTRE, HASH_FACT, PAYLOAD_JSON, ESTAT_AEAT
+                     FROM factura_registres
+                     WHERE UUID_FACTURA = ?
+                     ORDER BY FISCAL_ORDER DESC LIMIT 1"
+                );
+                $fiscalStmt->execute([(string) $issuedR['UUID']]);
+                $rectificationFiscalRecord = $fiscalStmt->fetch(\PDO::FETCH_ASSOC) ?: null;
+                if ($rectificationFiscalRecord !== null) {
+                    $fiscalJson = json_decode(
+                        (string) ($rectificationFiscalRecord['PAYLOAD_JSON'] ?? ''),
+                        true
+                    );
+                    $rectificationAltaVerified =
+                        strtoupper((string) ($rectificationFiscalRecord['TIPUS_REGISTRE'] ?? '')) === 'ALTA'
+                        && preg_match(
+                            '/^[0-9a-f]{64}$/Di',
+                            (string) ($rectificationFiscalRecord['HASH_FACT'] ?? '')
+                        ) === 1
+                        && is_array($fiscalJson)
+                        && ($fiscalJson['aeat']['type'] ?? null) === 'RegistroAlta'
+                        && isset($fiscalJson['aeat']['record'])
+                        && is_array($fiscalJson['aeat']['record']);
+                }
+            }
+
             $recordedRefund = $this->byKey(
                 $db,
                 'SELECT UUID_PAYMENT AS UUID, TIPUS_MOVIMENT AS MOVEMENT_TYPE,
@@ -192,6 +221,9 @@ final class UsocCancellationRecoveryInspector
             if ($requiresR && $uuidR === '') {
                 $warnings[] = $role . ':FISCAL_NOT_FOUND';
             }
+            if ($requiresR && $uuidR !== '' && !$rectificationAltaVerified) {
+                $warnings[] = $role . ':RECTIFICATION_FISCAL_ALTA_MISSING_OR_INVALID';
+            }
             if ($uuidR !== '' && $checkpointR !== '' && $uuidR !== $checkpointR) {
                 $warnings[] = $role . ':FISCAL_CHECKPOINT_CONFLICT';
             } elseif ($uuidR !== '' && $checkpointR === '') {
@@ -288,6 +320,12 @@ final class UsocCancellationRecoveryInspector
                 'uc74_approval_source_verified' => $requiresR ? $approvalValid : null,
                 'uc74_approved_invoice_type' => $approvedRType !== '' ? $approvedRType : null,
                 'issued_rectification_type' => $issuedR['TIPUS_FACTURA'] ?? null,
+                'fiscal_alta_record_verified' =>
+                    $requiresR ? $rectificationAltaVerified : null,
+                // This reflects only internal AEAT state; it is NOT proof
+                // of independent tax-authority acceptance.
+                'fiscal_alta_aeat_internal_status' =>
+                    $rectificationFiscalRecord['ESTAT_AEAT'] ?? null,
                 'rectification_source_and_amount_verified' =>
                     $requiresR && $issuedR !== null
                     && (string) ($issuedR['SOURCE_INVOICE_UUID'] ?? '') === $invoice
