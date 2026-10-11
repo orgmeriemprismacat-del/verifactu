@@ -234,13 +234,9 @@ try {
 	 * legacy no és executable amb "!= NULL" i, per tant, no concedeix el dret.
 	 */
 	if ($tipusDescompte == 1) {
-		if ((string) $pagFrac === '1') {
-			http_response_code(409);
-			$connexio->desconectarBD();
-			echo "Error: el pagament fraccionat amb Alumne PrisMa encara no està disponible. Contacta amb secretaria.";
-			return;
-		}
-
+		// UC-020/UC-023: el fraccionament és una modalitat de cobrament;
+		// l'elegibilitat i el preu total AP es validen igualment al servidor.
+		// Cada cobrament s'ha de vincular al seu tractament fiscal al SIF.
 		if ($promocioATrobadaplicada != '' || $promocioAplicada != '') {
 			http_response_code(409);
 			$connexio->desconectarBD();
