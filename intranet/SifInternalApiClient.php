@@ -469,6 +469,7 @@ class SifInternalApiClient
         if ($url === '' || $path !== '/api/incidents/manage.php') {
             throw new RuntimeException('SIF incident sync endpoint is not configured');
         }
+        $this->assertSecureUrl($url);
         if ($afterId < 0 || $limit < 1 || $limit > 200) {
             throw new InvalidArgumentException('Invalid incident sync cursor');
         }
