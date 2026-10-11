@@ -58,7 +58,7 @@ try {
 
     // Persist rejections independently of a payment transaction. Never store raw
     // request bodies, bank data or other sensitive payload fields in audit events.
-    $rejected = static function (string $action, string $reason, array $safePayload = []) use ($db, $config, $actor): void {
+    $rejected = static function (string $action, string $reason, array $safePayload = []) use ($db, $config, &$actor): void {
         $context = (new PaymentAuditContextFactory())->build(
             $config, $actor, $safePayload, $action, 'SIF_API', $reason
         );
@@ -85,6 +85,8 @@ try {
         $rejected('ACCESS_DENIED', 'UC002_ACCESS_DENIED');
         throw SifException::forbidden('Payment registration role is not authorized');
     }
+
+    $actor['effective_role'] = array_values(array_intersect($allowedRoles, $roles))[0];
 
     // UC-002 only accepts direct manual charge registrations. Other economic
     // operations must use their dedicated authenticated reconciliation flows.
@@ -130,12 +132,19 @@ try {
         )
     );
 
-    $auditContext = (new PaymentAuditContextFactory())->build(
-        $config,
-        $actor,
-        $payload,
-        'CREATE'
-    );
+    try {
+        $auditContext = (new PaymentAuditContextFactory())->build(
+            $config,
+            $actor,
+            $payload,
+            'CREATE'
+        );
+    } catch (SifException $exception) {
+        // Invalid optional audit metadata must not create a payment or ledger
+        // movement; persist a reason-only rejection using trusted identifiers.
+        $rejected('VALIDATION_REJECTED', 'UC002_INVALID_AUDIT_METADATA');
+        throw $exception;
+    }
 
     $funds = new PaymentEnrollmentFundAllocationService(
         new EnrollmentFundMovementRepository(new UuidGenerator())
