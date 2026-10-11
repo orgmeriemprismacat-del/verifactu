@@ -85,16 +85,18 @@ final class ManualInstallmentPaymentPayloadBuilder
 
     private function amount(mixed $value): string
     {
-        if (!is_numeric($value)) {
+        $raw = trim((string) $value);
+        if (preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $raw) !== 1) {
+            throw SifException::validation('Invalid installment amount');
+        }
+        [$euros, $fraction] = array_pad(explode('.', $raw, 2), 2, '');
+        $cents = (int) $euros * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
+        if ($cents <= 0) {
             throw SifException::validation('Invalid installment amount');
         }
 
-        $amount = (float) $value;
-        if ($amount <= 0.0) {
-            throw SifException::validation('Invalid installment amount');
-        }
-
-        return number_format($amount, 2, '.', '');
+        return intdiv($cents, 100) . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 
     private function requiredInt(array $data, array $keys, string $label): int

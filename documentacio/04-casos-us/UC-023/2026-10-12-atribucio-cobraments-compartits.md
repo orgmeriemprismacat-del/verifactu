@@ -1,0 +1,30 @@
+# UC-002/006/021/023 — Atribució de cobraments compartits (12/10/2026)
+
+**Estat: IMPLEMENTACIÓ PARCIAL EN BRANCA — NO-GO DE MERGE I DESPLEGAMENT.** Referències #629, #633 i #655 (aquesta última ja fusionada a main). No introdueix una nova decisió fiscal. Regles funcionals: DEC-FRAC-2026-10-11-01..06.
+
+## Invariant monetari
+- Un `UUID_PAYMENT` és un cobrament confirmat real; `payment_allocation` reparteix l'import per `UUID_FACTURA`; `enrollment_fund_movement` materialitza lots quantitatius per `UUID_PAYMENT`, `UUID_FACTURA`, `ID_FACTURA_LINIA`, `ID_INSC_DESTI`, tipus i cèntims.
+- La suma d'assignacions per factura i les atribucions de l'operació han de quadrar. Una factura compartida NO autoritza repartir automàticament l'import total a cada inscripció.
+- En canvi, baixa o devolució només es reutilitzen lots verificats d'aquella inscripció. Si hi ha atribució parcial, discrepància, o el pagament està íntegrament atribuït a altres persones, retornar conflicte 409 i obrir revisió. La manca de lots NO equival a quota zero demostrada.
+- Reconstrucció històrica sense prova només per factura de línia única i destinatari/inscripció únics; en factura conjunta exigir prova quantitativa de l'origen.
+- Línia de rectificativa fiscal i reemborsament bancari són esdeveniments diferents. No presumir propietari del compte a partir de la factura.
+
+## Deltas aplicats selectivament de #629
+- Reutilització dels lots als conciliadors de canvi i baixa, fail-closed per factures compartides i per pagament atribuït íntegrament a una altra inscripció.
+- Exactitud a dos decimals als payloads manuals de fraccions/devolucions, sense arrodoniment automàtic.
+- Lectura dels lots originals en el graf de procedència; diagnòstic SQL de només lectura; proves pures de regressió.
+
+## #633 — analitzada, no activada
+La PR #633 només aporta la taula i el repositori de bloqueig `enrollment_payment_flow_lock` però encara no els integra als canals UC-021 ni Redsys. Afegir la migració sense l'adquisició ordenada real dels locks NO resoldria la concurrència. Es deixa separada, pendent d'una integració amb dues connexions MySQL, sense forçar un merge.
+
+## Pendents BLOQUEJANTS de l'atribució completa
+1. Connectar un **únic contracte de distribució exacta** als canals Redsys GRUP/PACK i factures manuals compartides, incloses fraccions successives i imports coberts per factures prèvies. Avui existeixen `JointInvoiceEnrollmentFundAllocationService`, `PackEnrollmentFundAllocationService`, `GroupPaymentAllocationPlanner` i `GroupPaymentAllocationPayloadAdapter`, però el contracte E2E no està activat uniformement.
+2. Confirmar sota una transacció els imports immobilitzats per línia i inscripció (no imports del navegador), `SUM(payment_allocation)` per `UUID_PAYMENT` i `SUM(enrollment_fund_movement)` per factura/pagament. No crear diners per reconciliació i no duplicar lots per reintents.
+3. Repassar l'atribució entre diverses factures, descomptes i destinataris diferents (USOC, grup i pack) i tractar zero acreditat separadament de manca de dades.
+4. Proves reals MySQL 8 amb transaccions, replays, rollback, pagaments parcials, baixa, canvi, devolució i compensació. Sense aquesta evidència no marcar VERIFICAT ni fusionar.
+5. Validar preproducció/PDF/QR/AEAT per separat.
+
+## Evidència
+Port selectiu sobre el main del 12/10. Els tests de la PR #629 s'incorporen com a codi però en aquesta intervenció encara NO consten executats en MySQL 8 ni CI. Actions té la incidència coneguda de runners indisponibles. No qualificar-los com PASS sense una execució real.
+
+**No s'apliquen migracions ni canvis a sif_dev/sif_pre/PROD.**
