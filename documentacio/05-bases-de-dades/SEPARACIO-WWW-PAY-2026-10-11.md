@@ -222,7 +222,7 @@ Les proves es mantenen ara contra les fonts canòniques i ja no contra
 ## Lliurament de runtime privat i activació segura (continuació 11/10/2026)
 
 La promoció de codi inclou ara el directori
-[`web/checkout-support/`](../../web/checkout-support/) amb 32 fitxers
+[`web/checkout-support/`](../../web/checkout-support/) amb 35 fitxers
 de suport PHP i 43 fragments utilitzats per `Template.php`.
 Aquestes dependències **no** es copien a `sif/public/`.
 
@@ -258,3 +258,36 @@ canòniques ja s'ha comprovat mitjançant GitHub. Els canvis nous de
 muntatge, proves i preflight requereixen encara l'execució de PHP/Node
 sobre una còpia de la PR i E2E en PAY-DEV/PRE. Cap desplegament
 real, canvi de DNS, migració de BD ni autorització productiva.
+
+### Auditoria reforçada del paquet candidat
+
+El control inicial del muntador detectava erròniament com a col·lisió que
+`/descompte-amic/confirmacio` i
+`/descompte-curs-grup/confirmacio` compartissin el mateix PHP.
+S'ha corregit: es tolera la mateixa parella destí/font, però es bloqueja
+una col·lisió de fonts diferents. Això fa **48 handlers físics per
+49 entrades de rutes**, 3 fitxers auxiliars i 78 PHP de suport
+(35 classes/clients i 43 plantilles): **129 fitxers únics**.
+
+El router HTTP comprova ara SHA-256 del controlador d'entrada contra
+`.pay-stage-manifest.json` abans d'executar-lo. El preflight exigeix
+empremtes correctes per tots els fitxers del manifest. En aquest lot
+s'ha afegit l'auditoria `sif/scripts/audit-pay-runtime-includes.php`,
+que analitza imports literals sense executar PHP i nega el preflight
+si hi ha absències. Els imports dinàmics continuen pendents de proves.
+
+Dependències directes de `Curs.php` promocionades:
+`Imatge.php`, `Perfil.php`, `Video.php`. Resta pendent resoldre
+la dependència `EdicioPack.php -> Info.php` i el seu arbre de
+classes de contingut; per tant **packs no verificats E2E**.
+
+El muntador accepta tant camins absoluts Linux com Windows en PHP
+CLI natiu, fora del repositori i amb directori pare existent.
+Les proves versionades comproven integritat, duplicats d'àlies,
+denegació de sobrescriptura, manca de configuració privada i imports.
+
+**Verificació honesta:** aquests canvis s'han revisat com a codi font
+al repositori i s'han afegit proves executables, però no consta
+execució d'aquest lot en un checkout local complet ni en PAY-DEV/PRE.
+El preflight no substitueix el control d'accés, CSRF, idempotència ni
+la validació bancària/fiscal real.
