@@ -30,15 +30,7 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
         $this->assertPaymentMatchesInvoice($payload);
 
-        $result = $this->invoices->issueInvoice($payload);
-        if ($this->fundAllocations !== null) {
-            $result['fund_allocations'] = $this->fundAllocations->allocate(
-                $sifDb,
-                $dsOrder,
-                $snapshot,
-                $result
-            );
-        }
+        $result = $this->issueAndAttribute($dsOrder, $snapshot, $payload);
         if ($this->packNotifications !== null) {
             $result['notification_outbox'] = $this->packNotifications->enqueue(
                 $sifDb,
@@ -67,12 +59,52 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
         $basePayload = $this->legacyPayloads->build($snapshot);
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
         $this->assertPaymentMatchesInvoice($payload);
-        $result = $this->invoices->issueInvoice($payload);
+        $result = $this->issueAndAttribute($dsOrder, $snapshot, $payload);
         $result['legacy_sync'] = [
             'relations' => $payload['relations'] ?? [],
             'estat_cobrament' => isset($payload['payment']) ? 'PAID' : 'PENDING',
         ];
 
+        return $result;
+    }
+
+    /**
+     * The payment and its per-enrollment lots must commit atomically.
+     * Both snapshot and legacy notification paths use this same boundary.
+     */
+    private function issueAndAttribute(string $dsOrder, array $snapshot, array $payload): array
+    {
+        $fundResult = null;
+        $result = $this->invoices->issueInvoice(
+            $payload,
+            function (\PDO $db, array $issued) use ($dsOrder, $snapshot, &$fundResult, $payload): void {
+                if (!isset($payload['payment'])) {
+                    return;
+                }
+                if (empty($issued['uuid_payment']) || empty($issued['uuid_factura'])) {
+                    throw SifException::conflict('Confirmed pack receipt lacks invoice or payment UUID');
+                }
+                $funds = $this->fundAllocations
+                    ?? new PackEnrollmentFundAllocationService(
+                        new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(
+                            new \Prisma\Sif\Domain\UuidGenerator()
+                        )
+                    );
+                $fundResult = $funds->allocate(
+                    $db,
+                    $dsOrder,
+                    $snapshot,
+                    $issued
+                );
+                (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge(
+                    $db,
+                    (string) $issued['uuid_payment']
+                );
+            }
+        );
+        if ($fundResult !== null) {
+            $result['fund_allocations'] = $fundResult;
+        }
         return $result;
     }
 
