@@ -2,7 +2,12 @@
 
 namespace Prisma\Sif\Tests\Integration;
 
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\PaymentStatusCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\PaymentRepository;
+use Prisma\Sif\Service\PaymentPayloadValidator;
+use Prisma\Sif\Service\PaymentService;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Service\CourseEnrollmentFundAllocationService;
@@ -239,6 +244,66 @@ final class CourseEnrollmentFundAllocationServiceTest
         );
     }
 
+    public function testTwoSeparateChargesFundOneFullInvoiceWithoutCreatingAnotherInvoice(): void
+    {
+        $db = TestDatabase::fresh();
+        [$uuidFactura, $firstPayment] = $this->persistInvoiceAndPayment(
+            $db,
+            410,
+            '150.00',
+            '60.00'
+        );
+
+        $payments = new PaymentService(
+            new TransactionRunner($db),
+            new PaymentPayloadValidator(),
+            new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
+        );
+        $second = $payments->registerPayment([
+            'idempotency_key' => 'PAYMENT|REDSYS|ORDER:COURSEPART2',
+            'movement_type' => 'CHARGE',
+            'method' => 'REDSYS',
+            'source_channel' => 'REDSYS',
+            'amount' => '90.00',
+            'movement_date' => '2026-10-12 10:00:00',
+            'provider_ref' => 'COURSEPART2',
+            'ds_order' => 'COURSEPART2',
+            'idpag' => 401,
+            'inscription_id' => 410,
+            'allocations' => [[
+                'uuid_factura' => $uuidFactura,
+                'amount' => '90.00',
+                'allocation_type' => 'INSTALLMENT_PAYMENT',
+            ]],
+        ]);
+
+        $funds = $this->service();
+        $funds->allocate(
+            $db,
+            'COURSEPART1',
+            $this->snapshot(410, '60.00', '150.00'),
+            ['uuid_factura' => $uuidFactura, 'uuid_payment' => $firstPayment]
+        );
+        $funds->allocate(
+            $db,
+            'COURSEPART2',
+            $this->snapshot(410, '90.00', '150.00'),
+            ['uuid_factura' => $uuidFactura, 'uuid_payment' => $second['uuid_payment']]
+        );
+
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(2, (int) $db->query(
+            "SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT = 'CHARGE'"
+        )->fetchColumn());
+        Assert::same(2, (int) $db->query(
+            "SELECT COUNT(*) FROM enrollment_fund_movement WHERE MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'"
+        )->fetchColumn());
+        Assert::same('150.00', number_format((float) $db->query(
+            "SELECT SUM(IMPORT) FROM enrollment_fund_movement WHERE ID_INSC_DESTI = 410"
+        )->fetchColumn(), 2, '.', ''));
+        Assert::same('PAID', $db->query('SELECT ESTAT_COBRAMENT FROM factura LIMIT 1')->fetchColumn());
+    }
+
     public function testRejectsAllocationWhenPaymentAmountDoesNotMatchSnapshot(): void
     {
         $db = TestDatabase::fresh();
@@ -288,8 +353,10 @@ final class CourseEnrollmentFundAllocationServiceTest
     private function persistInvoiceAndPayment(
         \PDO $db,
         int $idInsc,
-        string $amount
+        string $amount,
+        ?string $receiptAmount = null
     ): array {
+        $receiptAmount ??= $amount;
         $ordinal = (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn() + 1;
         $order = 'COURSE-FUND-' . str_pad((string) $ordinal, 4, '0', STR_PAD_LEFT);
         $idpag = 400 + $ordinal;
@@ -334,7 +401,7 @@ final class CourseEnrollmentFundAllocationServiceTest
                 'movement_type' => 'CHARGE',
                 'method' => 'REDSYS',
                 'source_channel' => 'REDSYS',
-                'amount' => $amount,
+                'amount' => $receiptAmount,
                 'movement_date' => '2026-10-02 01:00:00',
                 'ds_order' => $order,
                 'idpag' => $idpag,
