@@ -39,14 +39,19 @@ final class RedsysCourseSifBalanceGuard
         // An actual row lock is required: locking an empty intent result set
         // does not serialize two first checkouts for the same enrollment.
         $db->prepare(
-            'INSERT IGNORE INTO redsys_course_balance_lock (ID_INSC, IDPAG) VALUES (?, ?)'
-        )->execute([$idInsc, $idpag]);
+            'INSERT IGNORE INTO redsys_course_balance_lock (ID_INSC, IDPAG, CONTRACT_TOTAL) VALUES (?, ?, ?)'
+        )->execute([$idInsc, $idpag, $this->money($totalCents)]);
         $lock = $db->prepare(
-            'SELECT IDPAG FROM redsys_course_balance_lock WHERE ID_INSC = ? FOR UPDATE'
+            'SELECT IDPAG, CONTRACT_TOTAL FROM redsys_course_balance_lock WHERE ID_INSC = ? FOR UPDATE'
         );
         $lock->execute([$idInsc]);
-        if ((int) $lock->fetchColumn() !== $idpag) {
-            throw SifException::conflict('Course installment IDPAG differs from the locked enrollment.');
+        $locked = $lock->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($locked) || (int) $locked['IDPAG'] !== $idpag
+            || $this->cents($locked['CONTRACT_TOTAL']) !== $totalCents
+        ) {
+            throw SifException::conflict(
+                'Course payment total or IDPAG differs from the SIF frozen obligation; fiscal review required.'
+            );
         }
 
         $stmt = $db->prepare(
