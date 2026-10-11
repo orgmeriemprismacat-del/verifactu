@@ -74,6 +74,31 @@ final class FiscalCorrectionDecisionResolver
         $resolved = $this->guard->assertRectification($classification, $input);
         $resolved['correction_fingerprint'] = $expectedCorrectionFingerprint;
 
+        // Modern human UC-074 approvals also bind the immutable invoice
+        // source. A changed ALTA/hash invalidates the approval before UC-005
+        // preview/confirm; older evidence remains recognized only by legacy
+        // callers until they migrate to this stronger contract.
+        $sourceExpected = strtolower(trim((string) ($changeset['source_fingerprint'] ?? '')));
+        if ($sourceExpected !== '') {
+            if (preg_match('/^[a-f0-9]{64}$/D', $sourceExpected) !== 1) {
+                throw SifException::conflict('UC-074 source fingerprint is malformed');
+            }
+            $invoices = new \Prisma\Sif\Repository\ManualPaymentInvoiceRepository();
+            $invoice = $invoices->findByUuid($db, $uuidFactura);
+            $fiscalRecord = $invoices->findLatestFiscalRecordByUuid($db, $uuidFactura);
+            if ($invoice === null || $fiscalRecord === null) {
+                throw SifException::conflict('UC-074 source fiscal invoice is no longer available');
+            }
+            $currentSource = (new FiscalCorrectionSourceFingerprint())
+                ->calculate($invoice, $fiscalRecord);
+            if (!hash_equals($sourceExpected, $currentSource)) {
+                throw SifException::conflict(
+                    'UC-074 classification source invoice changed after fiscal approval'
+                );
+            }
+            $resolved['source_fingerprint'] = $sourceExpected;
+        }
+
         $eventReason = strtoupper(trim((string) ($event['REASON_CODE'] ?? '')));
         if ($eventReason === '' || !hash_equals($resolved['reason_code'], $eventReason)) {
             throw SifException::conflict('UC-74 classification reason does not match audit evidence');
