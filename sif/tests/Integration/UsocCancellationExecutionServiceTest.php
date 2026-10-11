@@ -347,6 +347,38 @@ final class UsocCancellationExecutionServiceTest
         )->fetchColumn());
     }
 
+    public function testAlreadyRectifiedUsocPayerCannotBeCancelledAgainAsNoFiscalEffect(): void
+    {
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+
+        $stmt = $db->prepare(
+            "UPDATE factura SET ESTAT_FACTURA = 'RECTIFIED' WHERE UUID_FACTURA = ?"
+        );
+        $stmt->execute([$student['uuid_factura']]);
+
+        $input = $this->executionInput();
+        $input['student']['fiscal_action'] = 'NO_FISCAL_EFFECT';
+        $input['student']['fiscal_reason'] =
+            'Already rectified invoice requires existing-history reconciliation';
+        $input['student']['economic_action'] = 'NO_REFUND';
+        $input['student']['economic_reason'] = 'Manual review of previous refund and status';
+
+        Assert::throws(SifException::class, fn () =>
+            $this->service($db)->fiscalProposal(
+                $db, 880, 980, 'uc013-already-rectified-student',
+                'secretaria-test', $input
+            ), 409);
+        Assert::same(0, (int) $db->query(
+            'SELECT COUNT(*) FROM usoc_lifecycle_execution'
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            'SELECT COUNT(*) FROM factura_rectificacio'
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT='REFUND'"
+        )->fetchColumn());
+    }
+
     public function testSameSourceInvoiceForBothUsocPayersIsRejectedBeforeMutation(): void
     {
         [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
