@@ -116,19 +116,22 @@ try {
     unset($payload['billing']['nif']);
     $expectFailure(static fn () => $validator->validate($payload), 422, 'F2 without NIF');
 
-    foreach (['R1', 'R2', 'R3', 'R4'] as $type) {
+    // The current UC-005 policy expressly excludes R2 and R5 even for F1.
+    foreach (['R1', 'R3', 'R4'] as $type) {
         $compatibility->assertCompatible(['TIPUS_FACTURA' => 'F1', 'TIPUS_SERIE' => 'A'], $type);
         $assert(true, 'F1 can enter ' . $type . ' policy');
     }
 
-    $expectFailure(
-        static fn () => $compatibility->assertCompatible(
-            ['TIPUS_FACTURA' => 'F1', 'TIPUS_SERIE' => 'A'],
-            'R5'
-        ),
-        409,
-        'F1 cannot use R5'
-    );
+    foreach (['R2', 'R5'] as $outOfScope) {
+        $expectFailure(
+            static fn () => $compatibility->assertCompatible(
+                ['TIPUS_FACTURA' => 'F1', 'TIPUS_SERIE' => 'A'],
+                $outOfScope
+            ),
+            409,
+            'F1 cannot use ' . $outOfScope
+        );
+    }
 
     foreach (['R1', 'R2', 'R3', 'R4', 'R5'] as $type) {
         $expectFailure(
