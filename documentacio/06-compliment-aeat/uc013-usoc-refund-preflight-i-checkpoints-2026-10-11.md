@@ -108,3 +108,15 @@ El POST autenticat i signat `/api/usoc/manage.php`, amb rol **USOC manage**, adm
 Abans de consultar, el handler comprova que `ACTOR_ID` del request coincideixi amb l'usuari autenticat. La resposta conté UUID de R, REFUND, REFUND_EXIT, fases i indicadors de provenance, però **cap validació bancària externa** (`bank_settlement_verified=false`). No s'ha exposat un GET públic, no s'han afegit controls al front de la intranet i no s'ha desplegat al servidor.
 
 **No donar GO ni fusionar** fins a MySQL test, prova AEAT, dades bancàries independents i auditoria de la integració real d'UC-074. L'endpoint en la PR és una capacitat de servidor proposada, no publicada.
+
+## 11. Ordre correcte de preflight i no-bloqueig d'entrades invàlides
+
+La primera versió de l'orquestrador persistia `REQUESTED` **abans** de resoldre les proves UC-074 i l'existència de fons per pagador. Amb el nou bloqueig `ID_INSC+IDPAG`, una classificació invàlida podia fer impossible iniciar una petició corregida amb un altre `REQUEST_ID`, tot i no haver emès cap R ni refund.
+
+Nou ordre funcional:
+
+`normalitzar i validar decisions → calcular plan USOC → resoldre les dues decisions UC-074 → reconciliar i comprovar fons per factura → adquirir lock usoc_financing_case i registrar REQUESTED → claim CAS durador → checkpoints per pagador i side effects → escriure events i COMPLETED`.
+
+Una fallada abans de `REQUESTED` no deixa una fila d'execució pendent, encara que el preflight de fons pugui haver materialitzat, idempotentment, `EXTERNAL_ALLOCATION` des d'un `CHARGE` confirmat (no és un nou càrrec). Les fallades després de claim sí que requereixen revisió i no poden repetir cap R automàticament. Els tests d'esdeveniment fiscal creuat, fingerprint modificat i fons ja consumits comproven ara també l'absència de files `usoc_lifecycle_execution`.
+
+**Advertiment:** la prevalidació no bloqueja l'origen dels fons fins al commit del refund; el writer de #545 és obligatori. Cal provar concurrència real i doble petició simultània amb MySQL 8 abans de donar GO.
