@@ -217,3 +217,44 @@ Les proves es mantenen ara contra les fonts canòniques i ja no contra
   **codi reubicat**, no de dependències PHP completes del runtime.
 - Proves actualitzades: UC-108 frontend, contracte HTTP, router i
   autorització AJAX, sempre contra fonts canòniques.
+
+
+## Lliurament de runtime privat i activació segura (continuació 11/10/2026)
+
+La promoció de codi inclou ara el directori
+[`web/checkout-support/`](../../web/checkout-support/) amb 32 fitxers
+de suport PHP i 43 fragments utilitzats per `Template.php`.
+Aquestes dependències **no** es copien a `sif/public/`.
+
+El nou muntador [`stage-pay-checkout.php`](../../sif/scripts/stage-pay-checkout.php)
+utilitza només fonts canòniques de `web/` i `sif/checkout-legacy/`.
+Genera en un directori privat i nou un **overlay parcial de 127 fitxers**
+i `.pay-stage-manifest.json` amb SHA-256 per cada fitxer.
+No copia configuracions de BD, credencials, dades ni `codi-drive`.
+
+Les pàgines PAY ja no consulten `buscarMetaTags.php` ni
+`buscarMetaTagsStmt.php`: les 14 pàgines de confirmació/pagament/checkout
+carreguen metadades estàtiques amb `noindex`; això elimina una
+dependència de consulta SEO legacy del domini transaccional.
+
+**Control d'activació nou:** `SIF_PAY_WEB_ROUTER_ENABLED=0` per defecte.
+Encara que existeixin els handlers, `sif/public/pay-web.php`
+no els executa sense activació expressa i manifest del runtime.
+Això és independent del callback SIF natiu i dels flags de cutover Redsys.
+
+[`preflight-pay-domain.php`](../../sif/scripts/preflight-pay-domain.php)
+comprova ara també els fitxers de negoci mínims, les extensions
+`mysqli` i `openssl`, les empremtes del staging i la presència
+privada de `parametres_connexio.php` amb permisos restrictius.
+Aquest últim fitxer **no es versiona** i s'ha de configurar únicament
+a l'entorn corresponent. No s'ha introduït cap secret al Git.
+
+Proves/versionat: `web/tests/pay_domain_source_contract_test.cjs` i
+workflow `.github/workflows/pay-domain-tests.yml` inclouen validació
+del muntatge i el rebuig esperat de preflight sense secrets.
+
+**Estat verificat:** la correspondència de les 49 rutes amb fonts
+canòniques ja s'ha comprovat mitjançant GitHub. Els canvis nous de
+muntatge, proves i preflight requereixen encara l'execució de PHP/Node
+sobre una còpia de la PR i E2E en PAY-DEV/PRE. Cap desplegament
+real, canvi de DNS, migració de BD ni autorització productiva.
