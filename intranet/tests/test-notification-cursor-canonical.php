@@ -40,6 +40,7 @@ rejected(array_replace($page, ['count' => 2]));
 rejected(array_replace($page, ['incidents' => [$incident, $incident], 'count' => 2]));
 rejected(array_replace($page, ['incidents' => [array_replace($incident, ['UUID_INCIDENT' => null])]]));
 rejected(array_replace($page, ['incidents' => [array_replace($incident, ['ESTAT' => 'UNKNOWN'])]]));
+rejected(array_replace($page, ['incidents' => [array_replace($incident, ['DETAILS' => 'private'])]]));
 rejected(array_replace($page, ['incidents' => [array_replace($incident, ['ID' => 7])]]), 7);
 $empty = array_replace($page, ['incidents' => [], 'count' => 0, 'next_after_id' => 7]);
 SifIncidentSyncRunner::validatePage($empty, 7, 2, 'dev');
