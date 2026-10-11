@@ -28,7 +28,7 @@ try {
   const manifest = JSON.parse(fs.readFileSync(path.join(stage,'.pay-stage-manifest.json'),'utf8'));
   assert.equal(manifest.schema,'prisma-pay-checkout-stage-v1');
   assert.equal(manifest.deploy_ready,false);
-  assert.equal(Object.keys(manifest.files).length,131);
+  assert.equal(Object.keys(manifest.files).length,134);
   for (const asset of ['lazysizes.min.js', 'obrirTancar.min.js']) {
     const target = 'js1619773569/' + asset;
     assert.ok(fs.existsSync(path.join(stage, target)),target);
