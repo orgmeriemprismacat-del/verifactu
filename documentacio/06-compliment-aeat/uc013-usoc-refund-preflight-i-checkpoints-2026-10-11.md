@@ -345,3 +345,23 @@ S'han escrit proves per a un lot reduït a 74€ després d'un REFUND de 75€ i
 ### Límits de la validació
 
 Les verificacions del pagament `CHARGE.CONFIRMED` i del REFUND continuen sent **internes al SIF**; sense informació independent de banca/Redsys no es pot certificar liquidació real ni devolució efectiva de diners. Les noves proves de concurrència i integració necessiten MySQL 8 aïllat, i els runners purs necessiten un checkout PHP complet. **NO-GO per fusió, AEAT real, migracions PRE/PROD i desplegament.**
+
+
+## 21. Tancament de les vies públiques/auditades de REFUND sense procedència (11/10, 17:xx)
+
+**Vies de bypass realment identificades:**
+
+1. `sif/public/api/payments/register.php` era un endpoint HMAC signat d'UC-002 amb rol genèric de pagaments, però acceptava `movement_type=REFUND` passant directament per `PaymentService`. No s'invocava `ManualRefundService` ni `EnrollmentFundMovementRepository`, de manera que podia registrar `payment_transaction(REFUND)` sense `REFUND_EXIT` ni arestes `CONSUMES`. Ara aquesta via **rebutja REFUND amb 403**; `CHARGE` i `COMPENSATION` no canvien per aquesta regla. No s'ha creat cap bypass nou ni activat una API pública de devolucions. Una API futura UC-006 exigirà rol econòmic propi i aprovació, procedència d'inscripció, prova de titular, idempotència, auditoria i conciliació.
+2. `sif/scripts/process-manual-refund.php` i `preview-manual-refund.php` prenien imports CLI via `(float)` i `number_format` abans d'invocar el validador exacte. Ara retornen el text literal de l'import i deleguen la validació `DECIMAL(12,2)` al builder, que rebutja decimals de tres xifres, exponents i valors fora d'interval. Els dos scripts **exigeixen `--source-enrollment-id`**, abans d'obrir la connexió fiscal, perquè cap processament CLI oficial pugui sortir pel ramal sense `REFUND_EXIT`.
+3. `ManualRefundActionService` permetia un pagament auditat `LINK_REFUND` sense inscripció d'origen. Ara rebutja qualsevol petició sense camp d'origen abans del writer, **dins** del `PaymentActionGateway`. El gateway escriu `REQUESTED` i `FAILED`; el pagament i el moviment de fons no es creen. Els aliases existents `source_enrollment_id`, `id_insc_origin`, `id_insc_origen` passen a la validació estricta del builder.
+
+**Regressions:**
+
+- `ManualRefundActionServiceTest::testAuditedRefundRejectsMissingSourceWithFailedAuditAndNoEconomicSideEffects` comprova els dos esdeveniments d'auditoria i zero `REFUND`/`REFUND_EXIT`.
+- `Uc002PaymentApiBoundaryTest::testGenericPaymentApiCannotBypassUc006RefundProvenance` verifica la barrera de l'API abans de construir el servei general.
+- `ManualRefundPreproductionScriptTest` i `ManualRefundPreviewScriptTest` comproven els flags CLI i que no s'arrodoneix a `float`.
+- El runner sense BD `sif/tests/run-uc006-refund-money-no-db.php` inclou les proves estátiques dels tres scripts/API, així com els tests monetaris del builder i de la reconciliació.
+
+**Límit pendent explícit:** `ManualRefundService` continua essent un servei de baix nivell amb ramal antic sense `source_enrollment_id`, perquè alguns tests i possibles callers històrics no disposen de fons d'inscripció. Les **vies conegudes de processament CLI, API genèrica i accions auditades** ja no poden usar-lo per crear un refund unscoped. Abans de qualificar que qualsevol possible caller futur també compleix el contracte, cal inventari complet de callers i un guard transversal del servei amb una política explícita per a factures sense inscripció (no inventar propietari de diners en factures compartides). No executar/fusionar fins a proves i aprovar la política.
+
+**NO-GO:** cap script s'ha executat contra la BD real; no hi ha evidència de liquidació bancària ni acceptació AEAT. No activar funcions de devolucions en producció fins a prova MySQL/AEAT i autorització formal.
