@@ -109,13 +109,13 @@ try {
 
     // The entire source phase is non-mutating. Grant the legacy DB account
     // only SELECT privilege to enforce this independently of the PHP code.
-    $sourceInvoice = $legacy->prepare('SELECT * FROM factures WHERE id = ?');
+    $sourceInvoice = $legacy->prepare('SELECT * FROM `factures` WHERE `id` = ?');
     $sourceRelations = $legacy->prepare(
-        'SELECT * FROM facts_rels WHERE TIPUS = ? AND ANY = ? AND ORDRE = ? AND ENTITAT = ?'
+        'SELECT * FROM `facts_rels` WHERE `TIPUS` = ? AND `ANY` = ? AND `ORDRE` = ? AND `ENTITAT` = ?'
     );
     $conflictingLegacy = $legacy->prepare(
-        'SELECT COUNT(*) FROM factures WHERE id <> ? AND '
-        . '(num = ? OR (tipus = ? AND any = ? AND ordre = ?))'
+        'SELECT COUNT(*) FROM `factures` WHERE `id` <> ? AND '
+        . '(`num` = ? OR (`tipus` = ? AND `any` = ? AND `ordre` = ?))'
     );
 
     // Keep any write-capable service out of the preview branch.
