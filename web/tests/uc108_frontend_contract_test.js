@@ -11,6 +11,9 @@ const check = (name, fn) => tests.push([name, fn]);
 
 const form = read("mostrarInscripcionsTastets.min.js");
 const confirmation = read("mostrarConfirmacioInscripcioTastetAutomatic.min.js");
+const payConfirmation = fs.readFileSync(
+  path.join(root, "..", "sif", "checkout-legacy", "js1619773569", "mostrarConfirmacioInscripcioTastetAutomatic.min.js"), "utf8"
+);
 const submit = form.match(/url:\s*path\s*\+\s*"ajax\/enviarInscripcioTastet\.php"\s*,\s*data:\s*\{([\s\S]*?)\}\s*,\s*method:\s*"POST"/);
 const confirmCall = confirmation.match(/url:\s*path\s*\+\s*"ajax\/mostrar_confirmacio_inscripcio_tastet_automatic\.php"\s*,\s*cache:\s*false\s*,\s*type:\s*"POST"\s*,\s*data:\s*\{([\s\S]*?)\}/);
 
@@ -42,6 +45,9 @@ check("AJAX d'inscripció same-origin i confirmació directa a PAY", () => {
   assert.match(form, /path\s*=\s*window\.location\.origin\s*\+\s*'\/'/);
   assert.match(form, /var urlConf\s*=\s*PrismaPay\.url\("\/tastets\/confirmacio\/"\)/);
   assert.doesNotMatch(form, /url:\s*"https:\/\/www\.prisma\.cat\/ajax\//);
+});
+check("PAY UC-108 manté el mateix POST segur que la versió web contrastada", () => {
+  assert.equal(payConfirmation, confirmation);
 });
 check("Confirmació fa servir same-origin", () => {
   assert.match(confirmation, /path\s*=\s*window\.location\.origin\s*\+\s*'\/'/);
