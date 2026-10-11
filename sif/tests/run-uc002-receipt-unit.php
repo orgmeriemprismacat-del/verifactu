@@ -16,6 +16,8 @@ require __DIR__ . '/bootstrap.php';
 $tests = [
     \Prisma\Sif\Tests\Unit\PaymentActionGatewayTransactionTest::class
         => __DIR__ . '/Unit/PaymentActionGatewayTransactionTest.php',
+    \Prisma\Sif\Tests\Unit\PaymentRegistrationReceiptGuardTest::class
+        => __DIR__ . '/Unit/PaymentRegistrationReceiptGuardTest.php',
     \Prisma\Sif\Tests\Unit\PaymentAuditFieldLimitsTest::class
         => __DIR__ . '/Unit/PaymentAuditFieldLimitsTest.php',
     \Prisma\Sif\Tests\Unit\PaymentReceiptIdentityTest::class
