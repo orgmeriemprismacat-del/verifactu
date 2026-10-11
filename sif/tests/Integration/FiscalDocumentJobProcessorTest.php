@@ -15,6 +15,119 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class FiscalDocumentJobProcessorTest
 {
+    public function testRealTfpdfRetryAfterPublicationAndBeforeCommitKeepsImmutableHash(): void
+    {
+        $this->assertRealTfpdfRecovery(false);
+    }
+
+    public function testRealTfpdfExpiredLeaseReusesPublishedBytesBeforeCommit(): void
+    {
+        $this->assertRealTfpdfRecovery(true);
+    }
+
+    private function assertRealTfpdfRecovery(bool $expiredLease): void
+    {
+        TestDatabase::fresh();
+        $config = require dirname(__DIR__, 2) . '/config/sif.php';
+        TestDatabase::assertSafeTestConfig($config);
+        $db = new class($config['db']) extends \PDO {
+            public bool $interruptCompletion = true;
+
+            public function __construct(array $config)
+            {
+                parent::__construct($config['dsn'], $config['user'], $config['password'],
+                    [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
+                $this->exec('SET NAMES utf8mb4');
+            }
+
+            public function commit(): bool
+            {
+                if ($this->interruptCompletion
+                    && (int) $this->query('SELECT COUNT(*) FROM factura_documents')->fetchColumn() > 0
+                ) {
+                    $this->interruptCompletion = false;
+                    throw new \RuntimeException('Synthetic interruption before document commit');
+                }
+                return parent::commit();
+            }
+        };
+        $variables = [
+            'SIF_ISSUER_NIF' => 'G00000000', 'SIF_ISSUER_NAME' => 'Associacio PrisMa',
+            'SIF_ISSUER_ADDRESS' => 'Carrer Sintetic 1', 'SIF_ISSUER_POSTAL_CODE' => '08001',
+            'SIF_ISSUER_CITY' => 'Barcelona', 'SIF_ISSUER_PROVINCE' => 'Barcelona',
+            'SIF_ISSUER_COUNTRY' => 'ES',
+        ];
+        $previous = [];
+        foreach ($variables as $name => $value) {
+            $previous[$name] = getenv($name);
+            putenv($name . '=' . $value);
+        }
+        try {
+            $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+                Fixtures::invoicePayload(['idempotency_key' => 'TEST|PDF|PUBLISHED-BEFORE-COMMIT'])
+            );
+        } finally {
+            foreach ($previous as $name => $value) {
+                putenv($value === false ? $name : $name . '=' . $value);
+            }
+        }
+        (new InvoiceBeforePaymentDocumentQueueService(
+            new TransactionRunner($db), new DocumentJobRepository(), 'uc004-fiscal-pdf-v1'
+        ))->ensurePdf($invoice['uuid_factura'], 'TEST|PDF|PUBLISHED-BEFORE-COMMIT');
+        $root = $this->temporaryDirectory();
+        $sifRoot = dirname(__DIR__, 2);
+        try {
+            $renderer = new \Prisma\Sif\Service\VerifactuFiscalPdfRenderer(
+                new \Prisma\Sif\Service\TfpdfPdfEngine(
+                    $sifRoot . '/vendor/tfpdf/tfpdf.php', $sifRoot . '/vendor/tfpdf/font/unifont'
+                ),
+                new \Prisma\Sif\Service\PhpQrCodePngEncoder($sifRoot . '/vendor/phpqrcode/phpqrcode.php'),
+                new \Prisma\Sif\Service\AeatInvoiceQrUrlBuilder('https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR'),
+                'G00000000', 'Associació PrisMa'
+            );
+            $processor = new FiscalDocumentJobProcessor($db, new TransactionRunner($db),
+                new DocumentJobRepository(), $renderer, new PrivateDocumentWriter($root),
+                new DocumentRepository(), 1, 10);
+            $failed = $processor->processNext();
+            Assert::same('RETRY', $failed['status']);
+            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_documents')->fetchColumn());
+            $error = (string) $db->query('SELECT LAST_ERROR FROM document_job')->fetchColumn();
+            if (!str_contains($error, 'Synthetic interruption before document commit')) {
+                throw new \RuntimeException('Unexpected failure before fault injection: ' . $error);
+            }
+            $files = iterator_to_array(new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(
+                $root, \FilesystemIterator::SKIP_DOTS
+            )));
+            Assert::same(1, count($files));
+            $path = reset($files)->getPathname();
+            $original = file_get_contents($path);
+            $hash = hash('sha256', $original);
+            $mtime = filemtime($path);
+            sleep(2);
+            $db->exec("UPDATE document_job SET NEXT_ATTEMPT_AT = '2026-01-01 00:00:00.000000'");
+            if ($expiredLease) {
+                // Model the durable state left by process death, where no fail()
+                // transaction ran: recovery must reclaim the same UUID_JOB.
+                $db->exec("UPDATE document_job SET STATUS = 'PROCESSING',
+                    LOCKED_AT = '2026-01-01 00:00:00.000000', NEXT_ATTEMPT_AT = NULL");
+            }
+            $retried = $processor->processNext();
+            Assert::same('COMPLETED', $retried['status']);
+            Assert::same(true, $retried['storage_reused']);
+            Assert::same($hash, $retried['output_hash']);
+            Assert::same($original, file_get_contents($path));
+            clearstatcache(true, $path);
+            Assert::same($mtime, filemtime($path));
+            Assert::same($hash, $db->query('SELECT HASH_FITXER FROM factura_documents')->fetchColumn());
+            Assert::same($hash, $db->query('SELECT OUTPUT_HASH FROM document_job')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_documents')->fetchColumn());
+            Assert::same(2, (int) $db->query('SELECT ATTEMPTS FROM document_job')->fetchColumn());
+            Assert::same(null, $processor->processNext());
+        } finally {
+            $this->removeDirectory($root);
+        }
+    }
+
     public function testProcessesPendingPdfIntoReadyDocumentAndCompletesJob(): void
     {
         $db = TestDatabase::fresh();

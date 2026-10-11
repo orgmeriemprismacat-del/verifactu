@@ -52,7 +52,17 @@ final class TfpdfPdfEngine implements PdfEngineInterface
         $dom = $this->parseHtml($html);
         $xpath = new \DOMXPath($dom);
 
-        $pdf = new \tFPDF('P', 'mm', 'A4');
+        $pdf = new class('P', 'mm', 'A4') extends \tFPDF {
+            protected function _putinfo()
+            {
+                // The invoice date belongs to the frozen fiscal content. A wall-clock
+                // CreationDate would change the bytes on retry after publication,
+                // preventing verification/reuse of the already immutable file.
+                foreach ($this->metadata as $key => $value) {
+                    $this->_put('/' . $key . ' ' . $this->_textstring($value));
+                }
+            }
+        };
         $pdf->SetMargins(14, 14, 14);
         $pdf->SetAutoPageBreak(true, 15);
         $pdf->AddPage();

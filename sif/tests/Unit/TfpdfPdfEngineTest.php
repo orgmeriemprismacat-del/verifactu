@@ -45,6 +45,22 @@ final class TfpdfPdfEngineTest
         Assert::stringContainsString('%%EOF', $pdf);
         Assert::stringContainsString('/Subtype /Image', $pdf);
         Assert::same(true, strlen($pdf) > 5000);
+        // Cross a clock tick and change the host timezone: neither may affect
+        // bytes that an interrupted worker must verify against private custody.
+        sleep(2);
+        $timezone = date_default_timezone_get();
+        try {
+            date_default_timezone_set('Pacific/Auckland');
+            $retried = (new TfpdfPdfEngine(
+                $sifRoot . '/vendor/tfpdf/tfpdf.php',
+                $sifRoot . '/vendor/tfpdf/font/unifont'
+            ))->renderHtml($html);
+            Assert::same($pdf, $retried);
+            Assert::same(hash('sha256', $pdf), hash('sha256', $retried));
+            Assert::same(false, str_contains($pdf, '/CreationDate'));
+        } finally {
+            date_default_timezone_set($timezone);
+        }
     }
 
     public function testRendersRuntimeProbeHtml(): void

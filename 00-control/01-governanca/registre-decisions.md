@@ -1,5 +1,31 @@
 # Registre de decisions
 
+## 2026-10-12 — DEC-PDF-2026-10-12-01: reintent amb bytes deterministes
+
+**Estat: ACORDADA quant a l'encàrrec i criteri de recuperació.** Font:
+instrucció de la responsable en aquesta tasca: «Escollir una recuperació que
+reutilitzi els bytes originals verificats o produeixi bytes deterministes.
+Provar caiguda després descriure i abans del commit amb tFPDF real.
+Conservar el mateix hash i la custòdia immutable».
+
+**Problema:** publicació del PDF abans del commit i `CreationDate` de tFPDF
+variable fan divergir el hash en reintentar el mateix job.
+**Regla escollida dins l'encàrrec:** bytes deterministes amb el mateix
+snapshot i runtime; ometre la metadada de creació del procés, conservar la
+data fiscal congelada i verificar els bytes contra el fitxer ja publicat.
+No sobreescriure custòdia ni tolerar hashes diferents.
+**Alternatives:** reutilitzar bytes amb una prova durable d'integritat és
+admissible però no s'implementa aquí; acceptar qualsevol fitxer només perquè
+existeix o substituir-lo es descarta. Els orfes del motor anterior que
+divergeixin continuen protegits i requereixen recuperació específica.
+
+**Abast:** UC-078, PDF fiscal, `TfpdfPdfEngine`, worker i custòdia privada.
+**Traçabilitat:** `sif/tests/run-pdf-retry.php`, proves del motor, worker i
+writer, [evidència](../../documentacio/05-proves-i-evidencies/PDF-REINTENT-IMMUTABLE-2026-10-12.md).
+DOCUMENTAT/IMPLEMENTAT localment; PROVAT/VERIFICAT localment: 23 PASS, 0 FAIL,
+amb tFPDF/QR reals i MySQL, inclòs rollback abans del commit i lease caducat.
+DESPLEGAT: no; main/CI/hosting no acreditats. No altera criteris fiscals.
+
 Aquest fitxer recull decisions importants del projecte. Cada xat nou l'ha de llegir abans de proposar canvis de criteri.
 
 ## 2026-05-19 - Crear projecte pont
