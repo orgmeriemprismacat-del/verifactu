@@ -77,16 +77,24 @@ final class ManualPaymentPayloadBuilder
 
     private function amount(mixed $value): string
     {
-        if (!is_numeric($value)) {
+        if (!is_int($value) && !is_float($value) && !is_string($value)) {
             throw SifException::validation('Invalid payment amount');
         }
 
-        $amount = (float) $value;
-        if ($amount <= 0.0) {
+        $raw = trim(str_replace(',', '.', (string) $value));
+        if (preg_match('/^\\d{1,10}(?:\\.\\d{1,2})?$/D', $raw) !== 1) {
             throw SifException::validation('Invalid payment amount');
         }
 
-        return number_format($amount, 2, '.', '');
+        [$euros, $decimals] = array_pad(explode('.', $raw, 2), 2, '');
+        $cents = ((int) $euros * 100) + (int) str_pad($decimals, 2, '0');
+        if ($cents <= 0) {
+            throw SifException::validation('Invalid payment amount');
+        }
+
+        return intdiv($cents, 100)
+            . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 
     private function requiredString(array $data, array $keys, string $label): string
