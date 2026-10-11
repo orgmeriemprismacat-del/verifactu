@@ -2,7 +2,7 @@ name: PAY domain boundary
 on:
   pull_request:
     paths:
-      - "codi-drive/web-actual/**"
+      - "sif/checkout-legacy/**"
       - "web/**"
       - "sif/public/**"
       - "sif/config/pay-web-routes.php"
