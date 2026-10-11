@@ -183,8 +183,8 @@ final class SifLegacyInvoiceMutationGuard
 
             $stmt->bind_result($relation);
             if ($stmt->fetch() !== true) {
-                $stmt->close();
-                throw new RuntimeException('Legacy invoice relation fetch failed', 503);
+                $connection->closeStmt();
+                throw new RuntimeException('No s’ha pogut recuperar la relació llegada', 503);
             }
             $connection->closeStmt();
 
