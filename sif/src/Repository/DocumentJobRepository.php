@@ -117,8 +117,12 @@ final class DocumentJobRepository
     public function recoverStaleProcessing(
         \PDO $db,
         int $leaseSeconds = 900,
-        ?\DateTimeImmutable $now = null
+        ?\DateTimeImmutable $now = null,
+        ?string $documentType = null
     ): int {
+        if ($documentType !== null && !in_array($documentType, ['PDF', 'XML', 'QR'], true)) {
+            throw SifException::validation('Invalid document worker type filter');
+        }
         $leaseSeconds = max(60, $leaseSeconds);
         $now ??= new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid'));
         $staleBefore = $now->modify('-' . $leaseSeconds . ' seconds');
@@ -136,11 +140,14 @@ final class DocumentJobRepository
              WHERE STATUS = 'PROCESSING'
                AND LOCKED_AT IS NOT NULL
                AND LOCKED_AT < ?
-               AND ATTEMPTS < MAX_ATTEMPTS"
+               AND ATTEMPTS < MAX_ATTEMPTS
+               AND (? IS NULL OR DOCUMENT_TYPE = ?)"
         );
         $retry->execute([
             $now->format('Y-m-d H:i:s.u'),
             $staleBefore->format('Y-m-d H:i:s.u'),
+            $documentType,
+            $documentType,
         ]);
         $recovered = $retry->rowCount();
 
@@ -158,32 +165,40 @@ final class DocumentJobRepository
              WHERE STATUS = 'PROCESSING'
                AND LOCKED_AT IS NOT NULL
                AND LOCKED_AT < ?
-               AND ATTEMPTS >= MAX_ATTEMPTS"
+               AND ATTEMPTS >= MAX_ATTEMPTS
+               AND (? IS NULL OR DOCUMENT_TYPE = ?)"
         );
         $terminal->execute([
             $now->format('Y-m-d H:i:s.u'),
             $staleBefore->format('Y-m-d H:i:s.u'),
+            $documentType,
+            $documentType,
         ]);
 
         return $recovered + $terminal->rowCount();
     }
 
-    public function claimNext(\PDO $db, ?\DateTimeImmutable $now = null): ?array
+    public function claimNext(\PDO $db, ?\DateTimeImmutable $now = null, ?string $documentType = null): ?array
     {
         $now ??= new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid'));
         $timestamp = $now->format('Y-m-d H:i:s.u');
+
+        if ($documentType !== null && !in_array($documentType, ['PDF', 'XML', 'QR'], true)) {
+            throw SifException::validation('Invalid document worker type filter');
+        }
 
         $stmt = $db->prepare(
             "SELECT *
              FROM document_job
              WHERE STATUS IN ('PENDING', 'RETRY')
                AND ATTEMPTS < MAX_ATTEMPTS
+               AND (? IS NULL OR DOCUMENT_TYPE = ?)
                AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT <= ?)
              ORDER BY CREATED_AT ASC, ID ASC
              LIMIT 1
              FOR UPDATE SKIP LOCKED"
         );
-        $stmt->execute([$timestamp]);
+        $stmt->execute([$documentType, $documentType, $timestamp]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         if (!is_array($row)) {
@@ -344,20 +359,29 @@ final class DocumentJobRepository
         return $updated;
     }
 
-    public function findTerminalErrorsWithoutIncident(\PDO $db, int $limit = 20): array
-    {
+    public function findTerminalErrorsWithoutIncident(
+        \PDO $db,
+        int $limit = 20,
+        ?string $documentType = null
+    ): array {
         $limit = max(1, min(100, $limit));
+        if ($documentType !== null && !in_array($documentType, ['PDF', 'XML', 'QR'], true)) {
+            throw SifException::validation('Invalid document worker type filter');
+        }
 
-        $rows = $db->query(
-            "SELECT j.*
-             FROM document_job j
-             LEFT JOIN errors_verifactu e
-               ON e.IDEMPOTENCY_KEY = CONCAT('DOCUMENT_JOB_ERROR|', j.UUID_JOB)
-             WHERE j.STATUS = 'ERROR'
-               AND e.ID IS NULL
-             ORDER BY j.FINISHED_AT ASC, j.ID ASC
-             LIMIT " . $limit
-        )->fetchAll(\PDO::FETCH_ASSOC);
+        $sql = "SELECT j.*
+                FROM document_job j
+                LEFT JOIN errors_verifactu e
+                  ON e.IDEMPOTENCY_KEY = CONCAT('DOCUMENT_JOB_ERROR|', j.UUID_JOB)
+                WHERE j.STATUS = 'ERROR'
+                  AND e.ID IS NULL";
+        if ($documentType !== null) {
+            $sql .= " AND j.DOCUMENT_TYPE = ?";
+        }
+        $sql .= " ORDER BY j.FINISHED_AT ASC, j.ID ASC LIMIT " . $limit;
+        $stmt = $db->prepare($sql);
+        $stmt->execute($documentType === null ? [] : [$documentType]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 
         return is_array($rows) ? $rows : [];
     }
