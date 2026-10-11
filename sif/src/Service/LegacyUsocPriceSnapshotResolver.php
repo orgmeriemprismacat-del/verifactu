@@ -73,7 +73,10 @@ final class LegacyUsocPriceSnapshotResolver
             'base_amount' => $this->amount($baseCents),
             'student_amount' => $this->amount($studentCents),
             'entity_amount' => $this->amount($baseCents - $studentCents),
-            'discount_amount' => $this->amount($baseCents - $studentCents),
+            // The entity's real payment is a financing share, NOT a
+            // discount granted by PrisMa to the student.
+            'discount_amount' => '0.00',
+            'financing_mode' => 'ENTITY_SHARE',
             'discount_type' => 4,
         ];
     }
