@@ -37,7 +37,7 @@ final class FiscalDocumentJobProcessor
     public function processNext(): ?array
     {
         $job = $this->transactions->run(function (\PDO $db): ?array {
-            $this->jobs->recoverStaleProcessing($db, $this->leaseSeconds);
+            $this->jobs->recoverStaleProcessing($db, $this->leaseSeconds, null, $this->documentTypeFilter);
 
             return $this->jobs->claimNext($db, null, $this->documentTypeFilter);
         });
