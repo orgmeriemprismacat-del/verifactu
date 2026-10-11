@@ -2,6 +2,7 @@
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http:/ogp.me/ns# fb: http:/ogp.me/ns/fb# video: http:/ogp.me/ns/video#">
 <head>
+  <script defer src="https://kit.fontawesome.com/4243633f4a.js" crossorigin="anonymous"></script>
 <script src="/js1619773569/prisma-pay.js?ver=2"></script>
 	<script>
   window.dataLayer = window.dataLayer || [];
