@@ -51,7 +51,8 @@ try {
             $root,
             (int) ($documents['max_bytes'] ?? 20971520)
         ),
-        new DocumentRepository()
+        new DocumentRepository(),
+        documentTypeFilter: 'PDF'
     );
 
     $result = $processor->processNext();
