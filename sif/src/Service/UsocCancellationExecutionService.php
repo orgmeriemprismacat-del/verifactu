@@ -604,7 +604,7 @@ final class UsocCancellationExecutionService
         throw SifException::conflict('Missing USOC lifecycle plan for payer: ' . $role);
     }
 
-    private function normalizeRequest(array $input): array
+    private function normalizeRequest(array $input, bool $requireFiscalApproval = true): array
     {
         $reason = strtoupper(trim((string) ($input['reason_code'] ?? '')));
         $effectiveAt = trim((string) ($input['effective_at'] ?? ''));
@@ -636,12 +636,20 @@ final class UsocCancellationExecutionService
         return [
             'reason_code' => $reason,
             'effective_at' => $effectiveAt,
-            'student' => $this->normalizePayerDecision($input['student'] ?? null, 'student'),
-            'entity' => $this->normalizePayerDecision($input['entity'] ?? null, 'entity'),
+            'student' => $this->normalizePayerDecision(
+                $input['student'] ?? null, 'student', $requireFiscalApproval
+            ),
+            'entity' => $this->normalizePayerDecision(
+                $input['entity'] ?? null, 'entity', $requireFiscalApproval
+            ),
         ];
     }
 
-    private function normalizePayerDecision(mixed $value, string $role): array
+    private function normalizePayerDecision(
+        mixed $value,
+        string $role,
+        bool $requireFiscalApproval = true
+    ): array
     {
         if (!is_array($value)) {
             throw SifException::validation('Missing USOC cancellation decision for ' . $role);
@@ -675,7 +683,7 @@ final class UsocCancellationExecutionService
 
         $rectificationReason = strtoupper(trim((string) ($value['rectification_reason'] ?? '')));
         $uc74EventUuid = strtolower(trim((string) ($value['uc74_decision_event_uuid'] ?? '')));
-        if ($fiscalAction === 'RECTIFY' && $uc74EventUuid === '') {
+        if ($requireFiscalApproval && $fiscalAction === 'RECTIFY' && $uc74EventUuid === '') {
             throw SifException::validation('USOC ' . $role . ' requires approved UC-074 decision event UUID');
         }
         if ($uc74EventUuid !== '' && preg_match(
