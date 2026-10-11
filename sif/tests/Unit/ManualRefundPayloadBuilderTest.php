@@ -73,6 +73,33 @@ final class ManualRefundPayloadBuilderTest
         Assert::same('RDS-RETURN-42', $payload['reference']);
     }
 
+    public function testRejectsRoundedOrApproximateMoneyInRefundBuilder(): void
+    {
+        foreach (['10.005', '1e2', '10000000000.00', '-1.00', '0.000', 10.5] as $invalid) {
+            Assert::throws(SifException::class, fn () =>
+                (new ManualRefundPayloadBuilder())->forExistingInvoice(
+                    '11111111-1111-4111-8111-111111111111',
+                    [
+                        'amount' => $invalid,
+                        'movement_date' => '2026-10-11 10:00:00',
+                    ]
+                ), 422);
+        }
+    }
+
+    public function testExactOneDecimalRefundDoesNotRoundOrChangeAllocation(): void
+    {
+        $payload = (new ManualRefundPayloadBuilder())->forExistingInvoice(
+            '11111111-1111-4111-8111-111111111111',
+            [
+                'amount' => '10.5',
+                'movement_date' => '2026-10-11 10:00:00',
+            ]
+        );
+        Assert::same('10.50', $payload['amount']);
+        Assert::same('10.50', $payload['allocations'][0]['amount']);
+    }
+
     public function testRejectsInvalidRefundAmount(): void
     {
         Assert::throws(SifException::class, function (): void {
