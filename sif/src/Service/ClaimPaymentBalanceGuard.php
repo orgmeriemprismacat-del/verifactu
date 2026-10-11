@@ -82,6 +82,14 @@ final class ClaimPaymentBalanceGuard
 
     private function fromCents(int $cents): string
     {
-        return number_format($cents / 100, 2, '.', '');
+        // MySQL DECIMAL money must never pass through binary floating point.
+        // The ledger's outstanding balance is positive at the call site.
+        if ($cents < 0) {
+            throw SifException::conflict('Negative claim-payment balance');
+        }
+
+        return intdiv($cents, 100)
+            . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
