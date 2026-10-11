@@ -1,0 +1,247 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * Offline, fail-closed adapter for UC-011.
+ *
+ * Does not query databases, import invoices, reserve numbers or send anything
+ * to AEAT. Source rows and reviewed evidence must be supplied separately.
+ * In particular, grouping a set of registrations does not prove that every
+ * registration appears on a specific invoice.
+ */
+final class HistoricalInvoiceLegacyPayloadAdapter
+{
+    public function __construct(
+        private ?HistoricalInvoicePayloadBuilder $builder = null
+    ) {
+        $this->builder ??= new HistoricalInvoicePayloadBuilder();
+    }
+
+    /**
+     * @param array<string,mixed> $invoice One historical gestio.factures row
+     * @param list<array<string,mixed>> $links Matching gestio.facts_rels rows
+     * @param array<string,mixed> $evidence Independently reviewed fiscal facts
+     * @return array{read_only:bool,source:array<string,mixed>,payload:array<string,mixed>}
+     */
+    public function prepare(array $invoice, array $links, array $evidence): array
+    {
+        // Reject ambiguous legacy rows before any fiscal payload is built.
+        $id = $this->positiveInt($invoice['id'] ?? null, 'legacy invoice id');
+        $number = trim((string) ($invoice['num'] ?? ''));
+        if (preg_match('/^([AR])(\d{4})\/0*(\d+)$/iD', $number, $match) !== 1) {
+            throw SifException::validation('Legacy invoice number must be A/R + year + sequence');
+        }
+
+        $series = strtoupper($match[1]);
+        $year = (int) $match[2];
+        $sequence = (int) $match[3];
+        if ($year < 1 || $sequence < 1
+            || strtoupper(trim((string) ($invoice['tipus'] ?? ''))) !== $series
+            || $this->positiveInt($invoice['any'] ?? null, 'legacy year') !== $year
+            || $this->positiveInt($invoice['ordre'] ?? null, 'legacy order') !== $sequence
+        ) {
+            throw SifException::validation('Legacy invoice number and series/year/order disagree');
+        }
+
+        $entity = trim((string) ($invoice['entitat'] ?? ''));
+        if ($entity === '' || strlen($entity) > 5 || !preg_match('/^[a-z0-9_-]+$/iD', $entity)) {
+            throw SifException::validation('Invalid legacy invoice entity');
+        }
+        if ($links === []) {
+            throw SifException::validation('Legacy invoice relations are absent; manual reconciliation required');
+        }
+
+        $group = $this->nullablePositiveInt(
+            $invoice['factura_relacionada'] ?? null,
+            'legacy invoice business group'
+        );
+        $relationIds = [];
+        foreach ($links as $link) {
+            if (!is_array($link)) {
+                throw SifException::validation('Invalid legacy invoice relation');
+            }
+            if (strtoupper(trim((string) ($link['TIPUS'] ?? ''))) !== $series
+                || $this->positiveInt($link['ANY'] ?? null, 'legacy relation year') !== $year
+                || $this->positiveInt($link['ORDRE'] ?? null, 'legacy relation order') !== $sequence
+                || strcasecmp(trim((string) ($link['ENTITAT'] ?? '')), $entity) !== 0
+            ) {
+                throw SifException::validation('Legacy relation belongs to a different invoice');
+            }
+
+            $state = strtolower(trim((string) ($link['ESTAT'] ?? '')));
+            if ($state !== 'generada') {
+                throw SifException::validation(
+                    'Historical import blocked: legacy relation is not confirmed generated/non-VERIFACTU'
+                );
+            }
+            $linkGroup = $this->positiveInt(
+                $link['FACTURA_RELACIONADA'] ?? null,
+                'legacy relation business group'
+            );
+            if ($group === null || $group !== $linkGroup) {
+                throw SifException::validation('Legacy invoice and relation groups disagree');
+            }
+            $relationIds[] = $this->positiveInt($link['ID'] ?? null, 'legacy relation ID');
+        }
+
+        if (count(array_unique($relationIds)) !== count($relationIds)) {
+            throw SifException::validation('Duplicate legacy relation IDs');
+        }
+        foreach (['original_invoice_verified', 'non_verifactu_verified', 'fiscal_details_verified'] as $flag) {
+            if (($evidence[$flag] ?? null) !== true) {
+                throw SifException::validation("Missing reviewed historical evidence: {$flag}");
+            }
+        }
+        $eFact = $this->binaryFlag($invoice['E_FACT'] ?? null, 'legacy E_FACT');
+        if (!array_key_exists('emesa_abans_cobrament', $evidence)) {
+            throw SifException::validation('Missing explicit historical before-payment evidence');
+        }
+        $beforePayment = $this->binaryFlag(
+            $evidence['emesa_abans_cobrament'],
+            'historical before-payment evidence'
+        );
+
+        // Tax rates, exemption reason, original line allocation, issuer and
+        // payment timing must NEVER be inferred from the single legacy total.
+        foreach (['issuer', 'billing', 'totals', 'lines'] as $field) {
+            if (!is_array($evidence[$field] ?? null) || $evidence[$field] === []) {
+                throw SifException::validation("Missing verified historical {$field}");
+            }
+        }
+        $type = trim((string) ($evidence['fiscal_type'] ?? ''));
+        if ($type === '') {
+            throw SifException::validation('Historical fiscal type must be explicitly verified (especially R1-R5)');
+        }
+
+        $total = $this->moneyCents($invoice['import'] ?? null, 'legacy invoice total');
+        $evidenceTotal = $this->moneyCents($evidence['totals']['total'] ?? null, 'reviewed invoice total');
+        if ($total !== $evidenceTotal) {
+            throw SifException::validation('Legacy invoice total differs from independently reviewed lines/totals');
+        }
+
+        // The only automatic link is to the original historical invoice ID.
+        // Even a verified group does not imply that all its enrolments appear
+        // on the individual document. Explicit enrolment evidence is required.
+        $relations = [[
+            'source_type' => 'HISTORIC_WEB_FACTURES',
+            'source_id' => $id,
+            'relation_type' => 'HISTORIC_LINK',
+            'factura_relacionada' => $group,
+            'visible_alumne' => 0,
+        ]];
+        $enrollments = $evidence['verified_inscription_ids'] ?? [];
+        if (!is_array($enrollments)) {
+            throw SifException::validation('Invalid explicitly verified enrolment IDs');
+        }
+        if ($enrollments !== []) {
+            if (($evidence['per_document_inscriptions_verified'] ?? null) !== true) {
+                throw SifException::validation('Group membership alone is not enrolment evidence');
+            }
+        }
+        $dedupe = [];
+        foreach ($enrollments as $enrollment) {
+            $enrollmentId = $this->positiveInt($enrollment, 'verified enrolment ID');
+            if (isset($dedupe[$enrollmentId])) {
+                throw SifException::validation('Duplicate enrolment evidence');
+            }
+            $dedupe[$enrollmentId] = true;
+            $relations[] = [
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => $enrollmentId,
+                'relation_type' => 'ORIGIN',
+                'factura_relacionada' => $group,
+                'visible_alumne' => 0,
+            ];
+        }
+        if ($beforePayment === 1 && $enrollments === []) {
+            throw SifException::validation('Before-payment invoice requires verified inscription origins');
+        }
+
+        $raw = [
+            'num_visible' => $number,
+            'series' => $series,
+            'year' => $year,
+            'num_seq' => $sequence,
+            'type' => $type,
+            'idempotency_key' => 'HISTORIC|LEGACY:' . strtoupper($entity) . ':' . $id,
+            'legacy_id' => $id,
+            'issue_date' => trim((string) ($invoice['data'] ?? '')),
+            'E_FACT' => $eFact,
+            'emesa_abans_cobrament' => $beforePayment,
+            'payment_status' => 'UNKNOWN',
+            'issuer' => $evidence['issuer'],
+            'billing' => $evidence['billing'],
+            'totals' => $evidence['totals'],
+            'lines' => $evidence['lines'],
+            'relations' => $relations,
+            'created_by' => 'historic-migration-preview',
+        ];
+        if (isset($evidence['document'])) {
+            $raw['document'] = $evidence['document'];
+        }
+
+        $payload = $this->builder->build($raw);
+
+        return [
+            'read_only' => true,
+            'source' => [
+                'legacy_invoice_id' => $id,
+                'legacy_entity' => $entity,
+                'legacy_relation_ids' => $relationIds,
+                'factura_relacionada' => $group,
+                'explicit_inscription_count' => count($enrollments),
+                'payment_status_not_inferred' => true,
+                'legacy_e_fact_is_electronic' => true,
+            ],
+            'payload' => $payload,
+        ];
+    }
+
+    private function positiveInt(mixed $value, string $name): int
+    {
+        if (!is_int($value) && !(is_string($value) && ctype_digit($value))) {
+            throw SifException::validation("Invalid {$name}");
+        }
+        $parsed = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($parsed === false) {
+            throw SifException::validation("Invalid {$name}");
+        }
+        return $parsed;
+    }
+
+    private function nullablePositiveInt(mixed $value, string $name): ?int
+    {
+        return $value === null || $value === ''
+            ? null
+            : $this->positiveInt($value, $name);
+    }
+
+    private function binaryFlag(mixed $value, string $name): int
+    {
+        if (!in_array($value, [0, 1, '0', '1'], true)) {
+            throw SifException::validation("Invalid {$name}");
+        }
+        return (int) $value;
+    }
+
+    private function moneyCents(mixed $value, string $name): int
+    {
+        if (!is_string($value) && !is_int($value) && !is_float($value)) {
+            throw SifException::validation("Invalid {$name}");
+        }
+        $number = trim((string) $value);
+        if (!preg_match('/^-?\d+(?:\.\d{1,2})?$/D', $number)) {
+            throw SifException::validation("Invalid {$name}");
+        }
+        $negative = str_starts_with($number, '-');
+        $parts = explode('.', ltrim($number, '-'));
+        $whole = (int) $parts[0];
+        $cents = (int) str_pad($parts[1] ?? '', 2, '0', STR_PAD_RIGHT);
+        return ($negative ? -1 : 1) * ($whole * 100 + $cents);
+    }
+}
