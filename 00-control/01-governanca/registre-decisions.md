@@ -1297,3 +1297,22 @@ Traçabilitat:
 **Regla:** `original/` immutable; `sif/` ja desenvolupat, no duplicar ni moure; `codi-drive/` de contrast; traslladar únicament canvis validats a `web/`, `intranet/`, `intranet-alumne/` o `intranet-tutor/`; fitxa, UML i traçabilitat vigents a `documentacio/04-casos-us/UC-XXX/`; documentació històrica preservada. Els components compartits tenen ubicació única. Separar DOCUMENTAT, IMPLEMENTAT, PROVAT, VERIFICAT, DESPLEGAT i PENDENT. No fusionar canvis insegurs ni assumir que main és PROD.
 
 **Aplicació:** [protocol complet](../04-auditories/protocol-auditoria-i-reorganitzacio-per-uc-2026-10-09.md) i [instrucció per als xats](../04-auditories/instruccio-xat-uc-2026-10-09.md). Aquesta decisió **no valida automàticament** cap UC ni modifica els xats que ja estan oberts.
+
+
+## 2026-10-11 - Facturació fraccionada per cobrament no cobert (DEC-FACT-FRACC-2026-10-11)
+
+**Decisió expressa de PrisMa:** per als cursos de formació exempts de l'article 20.Uno.9 LIVA, la modalitat operativa habitual és emetre una factura per **cada cobrament confirmat que no estigui cobert** per una factura anterior. Exemple: inscripció 90 €, cobrament 50 € + cobrament 40 € = dues factures F1 de 50 € i 40 €, vinculades a la mateixa inscripció i operació comercial. Les factures de fraccions ja cobrades no bloquegen la facturació d'una fracció posterior.
+
+**Excepció:** si la inscripció ja té una factura real emesa abans de cobrar (o altra factura vàlida que cobreix l'import), els cobraments posteriors es vinculen a aquella cobertura fiscal, sense emissió duplicada. Una part coberta i una altra no coberta d'un mateix rebut requereixen assignació mixta explícita, no una nova factura pel total del rebut.
+
+**Morositat:** PrisMa permet fer i finalitzar el curs sense haver cobrat totes les fraccions. Quan un alumne particular d'un curs exempt no està subjecte a una obligació concreta d'emissió prèvia, el simple inici o final del curs no origina per si sol una factura pel saldo impagat; el deute queda registrat i es reclama. Les obligacions legals d'emetre factura per destinatari/cas, incloses empresa o professional, sempre prevalen sobre el criteri operatiu de facturació al cobrament.
+
+**Descompte Alumne PrisMa:** compatible amb fraccionament. Una única operació comercial conté preu brut/descompte/net congelats; cada DS_ORDER identifica un cobrament únic pel seu import, sense recalcular o duplicar descomptes. Les factures han de tenir línies explícites de curs i descompte(s) i quadrar en cèntims. Quan hi ha més d'un pagador real (p. ex. curs personalitzat USOC), s'ha de preservar el tractament diferencial, que no equival al descompte d'afiliació USOC.
+
+**Separació d'identitats:** UUID_OPERATION identifica una operació/contracte, UUID_INTENT+DS_ORDER cada intent bancari, UUID_PAYMENT cada moviment confirmat i UUID_FACTURA cada factura. Els camps singulars UUID_INTENT/UUID_FACTURA de commercial_operation són punters primaris històrics, no una prohibició de segones intencions/factures. La cobertura de múltiples factures s'audita per operation_line_invoice_link, factura_linia, fact_rels i payment_allocation.
+
+**Rectificació documental anterior:** la decisió del 12/06/2026 que modelava UC-023 com registerPayment() sobre una factura ja emesa es manté **només per imports realment coberts per factura prèvia**. No s'ha d'estendre a inscripcions amb fraccions parcials encara no facturades. De la mateixa manera, UC-012 ha de poder reclamar deutes encara no facturats quan legalment és admissible, no només factures impagades.
+
+**Aplicació:** PR #622 (UC-020/023) i PR #631 (worker UC-014), coordinades sense duplicar la política de cobertura fiscal. Els canvis i tests proposats estan només en branques DRAFT; **NO-GO** fins a integració real MySQL, validació de les PR superposades, CI satisfactòria, proves fiscals/AEAT, PRE i aprovació. No es modifica main ni PROD per aquesta decisió.
+
+Font de desenvolupament: documentacio/01-arquitectura-i-context/DECISIO-FACTURACIO-FRACCIONADA-SIF-2026-10-11.md; documentacio/04-casos-us/UC-023/2026-10-11-auditoria-preintegracio-pr622-pr631.md.
