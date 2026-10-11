@@ -83,7 +83,7 @@ if ($checks['private_runtime']) {
             && ($manifest['schema'] ?? '') === 'prisma-pay-checkout-stage-v1'
             && ($manifest['deploy_ready'] ?? null) === false
             && is_array($manifest['files'] ?? null)
-            && count($manifest['files']) >= 129;
+            && count($manifest['files']) >= 131;
         if ($valid) {
             foreach ($manifest['files'] as $relative => $metadata) {
                 if (!is_string($relative)
