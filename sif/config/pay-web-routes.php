@@ -48,6 +48,9 @@ return [
     'scripts' => [
         'prisma-pay.js',
         'lazysizes.min.js', 'obrirTancar.min.js',
+        'mostrarRespostaOkPagamentAutomatic.min.js',
+        'mostrarRespostaKoPagamentAutomatic.min.js',
+        'mostrarRespostaPagamentRegal.min.js',
         'mostrarConfirmacioInscripcioAutomatic.min.js',
         'mostrarPagamentAutomatic.min.js',
         'mostrarConfirmacioPagamentGrupAutomatic.min.js',
