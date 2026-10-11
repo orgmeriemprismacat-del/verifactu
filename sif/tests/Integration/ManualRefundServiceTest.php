@@ -335,6 +335,125 @@ final class ManualRefundServiceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
     }
 
+    public function testRefundUsesStudentInvoiceFundsEvenWhenUsocEntityFundsWereReceivedFirst(): void
+    {
+        $db = TestDatabase::fresh();
+        $entity = $this->paidEnrollmentWithFunds($db, 'USOC-ENTITY-PAID-FIRST');
+        $student = $this->paidEnrollmentWithFunds($db, 'USOC-STUDENT-PAID-SECOND');
+
+        Assert::same(false, $entity['uuid_factura'] === $student['uuid_factura']);
+
+        $refund = $this->refundService($db)->registerByUuid(
+            $db,
+            $student['uuid_factura'],
+            [
+                'amount' => '40.00',
+                'movement_date' => '2026-10-10 14:00:00',
+                'reference' => 'USOC-STUDENT-ONLY-REFUND-001',
+                'source_enrollment_id' => 10,
+            ]
+        );
+
+        Assert::same(true, $refund['ok']);
+        $sources = $db->query(
+            "SELECT src.UUID_FACTURA AS SOURCE_INVOICE, src.MOVEMENT_TYPE,
+                    p.IMPORT AS CONSUMED_AMOUNT
+             FROM enrollment_fund_movement_provenance p
+             JOIN enrollment_fund_movement exit_m
+               ON exit_m.UUID_MOVEMENT = p.UUID_MOVEMENT
+             JOIN enrollment_fund_movement src
+               ON src.UUID_MOVEMENT = p.UUID_SOURCE_MOVEMENT
+             WHERE exit_m.MOVEMENT_TYPE = 'REFUND_EXIT'
+             ORDER BY p.ORDRE"
+        )->fetchAll(\PDO::FETCH_ASSOC);
+
+        Assert::same(1, count($sources));
+        Assert::same($student['uuid_factura'], $sources[0]['SOURCE_INVOICE']);
+        Assert::same('EXTERNAL_ALLOCATION', $sources[0]['MOVEMENT_TYPE']);
+        Assert::same('40.00', $sources[0]['CONSUMED_AMOUNT']);
+    }
+
+    public function testRefundCannotConsumeEntityMoneyWhenStudentInvoiceFundsAreInsufficient(): void
+    {
+        $db = TestDatabase::fresh();
+        $entity = $this->paidEnrollmentWithFunds($db, 'USOC-ENTITY-FUNDS-AVAILABLE');
+        $student = $this->paidEnrollmentWithFunds($db, 'USOC-STUDENT-FUNDS-120');
+
+        Assert::throws(SifException::class, function () use ($db, $student): void {
+            $this->refundService($db)->registerByUuid(
+                $db,
+                $student['uuid_factura'],
+                [
+                    'amount' => '130.00',
+                    'movement_date' => '2026-10-10 15:00:00',
+                    'reference' => 'USOC-STUDENT-130-UNBACKED',
+                    'source_enrollment_id' => 10,
+                ]
+            );
+        }, 409);
+
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM payment_transaction
+             WHERE TIPUS_MOVIMENT = 'REFUND'"
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM enrollment_fund_movement
+             WHERE MOVEMENT_TYPE = 'REFUND_EXIT'"
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            'SELECT COUNT(*) FROM enrollment_fund_movement_provenance'
+        )->fetchColumn());
+        Assert::same('240.00',
+            (new EnrollmentFundMovementRepository(new UuidGenerator()))
+                ->availableAmountForInscription($db, 10)
+        );
+        Assert::same(false, $entity['uuid_factura'] === $student['uuid_factura']);
+    }
+
+    public function testRefundOfTransferredMoneyRequiresApprovedSourceOwnerFlow(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = $this->paidEnrollmentWithFunds($db, 'REFUND-TRANSFER-REQUIRES-PROOF');
+        $funds = new EnrollmentFundMovementRepository(new UuidGenerator());
+        $db->beginTransaction();
+        try {
+            $funds->insertOrReuseInternalTransfer($db, [
+                'idempotency_key' => 'TRANSFER|REFUND-PROOF|A-TO-B',
+                'order' => 1,
+                'id_insc_origin' => 10,
+                'id_insc_destination' => 11,
+                'amount' => '50.00',
+                'correlation_id' => 'REFUND-PROOF|A-TO-B',
+            ]);
+            $db->commit();
+        } catch (\Throwable $error) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $error;
+        }
+
+        Assert::throws(SifException::class, function () use ($db, $invoice): void {
+            $this->refundService($db)->registerByUuid(
+                $db,
+                $invoice['uuid_factura'],
+                [
+                    'amount' => '30.00',
+                    'movement_date' => '2026-10-10 18:00:00',
+                    'reference' => 'REFUND-TRANSFER-NO-OWNER-PROOF',
+                    'source_enrollment_id' => 11,
+                ]
+            );
+        }, 409);
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT = 'REFUND'"
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM enrollment_fund_movement WHERE MOVEMENT_TYPE = 'REFUND_EXIT'"
+        )->fetchColumn());
+        Assert::same('50.00', $funds->availableAmountForInscription($db, 11));
+    }
+
     private function paidEnrollmentWithFunds(\PDO $db, string $order): array
     {
         $payload = Fixtures::invoicePayload([

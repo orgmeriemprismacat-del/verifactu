@@ -1291,7 +1291,7 @@ final class EnrollmentFundMovementRepository
         }
 
         $stmt = $db->prepare(
-            "SELECT ID, UUID_MOVEMENT, MOVEMENT_TYPE, IMPORT, CURRENCY
+            "SELECT ID, UUID_MOVEMENT, MOVEMENT_TYPE, IMPORT, CURRENCY, UUID_FACTURA
              FROM enrollment_fund_movement
              WHERE ID_INSC_ORIGEN = ?
                AND ID <= ?
@@ -1347,6 +1347,20 @@ final class EnrollmentFundMovementRepository
         $currency = strtoupper(trim((string) (
             $consumer['CURRENCY'] ?? 'EUR'
         )));
+        // For a direct REFUND, never pay the student from the entity's
+        // funding just because both lots belong to the same enrollment.
+        // Refunds of transferred credits/A→B→C need an explicit owner-proof
+        // contract; the generic FIFO allocator cannot authorize those.
+        $isRefund = strtoupper((string) ($consumer['MOVEMENT_TYPE'] ?? ''))
+            === 'REFUND_EXIT';
+        $refundInvoice = $isRefund
+            ? strtolower(trim((string) ($consumer['UUID_FACTURA'] ?? '')))
+            : '';
+        if ($isRefund && $refundInvoice === '') {
+            throw SifException::conflict(
+                'Refund provenance requires an explicitly referenced source invoice'
+            );
+        }
         if ($uuidConsumer === ''
             || $consumerId <= 0
             || $consumerAmount <= 0
@@ -1371,6 +1385,15 @@ final class EnrollmentFundMovementRepository
                 $sourceType = strtoupper((string) (
                     $row['SOURCE_MOVEMENT_TYPE'] ?? ''
                 ));
+                if ($isRefund && (
+                    $sourceType !== 'EXTERNAL_ALLOCATION'
+                    || strtolower(trim((string) ($row['SOURCE_UUID_FACTURA'] ?? '')))
+                        !== $refundInvoice
+                )) {
+                    throw SifException::conflict(
+                        'Refund provenance references funds of a different invoice or unverified transfer'
+                    );
+                }
                 if (!in_array(
                     $sourceType,
                     [
@@ -1447,6 +1470,13 @@ final class EnrollmentFundMovementRepository
             if ($remaining <= 0) {
                 break;
             }
+            if ($isRefund && (
+                strtoupper((string) $source['MOVEMENT_TYPE']) !== 'EXTERNAL_ALLOCATION'
+                || strtolower(trim((string) ($source['UUID_FACTURA'] ?? '')))
+                    !== $refundInvoice
+            )) {
+                continue;
+            }
 
             $sourceAmount = $this->cents(
                 (string) $source['IMPORT']
@@ -1479,7 +1509,9 @@ final class EnrollmentFundMovementRepository
 
         if ($remaining !== 0) {
             throw SifException::conflict(
-                'Enrollment fund provenance cannot cover the consumer amount'
+                $isRefund
+                    ? 'Refund has insufficient unconsumed funds from the same source invoice; review other payer or transfer'
+                    : 'Enrollment fund provenance cannot cover the consumer amount'
             );
         }
 
