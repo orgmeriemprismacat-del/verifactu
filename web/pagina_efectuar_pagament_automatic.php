@@ -112,7 +112,7 @@ try {
    <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/estructura.min.css?ver=5.0' />
    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
    <link rel='shortcut icon' type='image/x-icon' href='<?= PrismaPayUrls::webBase() ?>/favicon.ico'/>
-   <script src="https://kit.fontawesome.com/5b3303ad4a.js"></script>
+   <script defer src="https://kit.fontawesome.com/4243633f4a.js" crossorigin="anonymous"></script>
 </head>
 <body class="index">
    <header></header>
