@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Repository;
 
 use Prisma\Sif\Domain\PaymentStatusCalculator;
+use Prisma\Sif\Domain\ExactSqlDecimal;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
@@ -205,7 +206,7 @@ final class PaymentRepository
         );
         $stmt->execute(array_merge([$uuidFactura], $movementTypes));
 
-        return number_format((float) $stmt->fetchColumn(), 2, '.', '');
+        return ExactSqlDecimal::normalize($stmt->fetchColumn());
     }
 
     private function claimExternalReceipt(\PDO $db, array $payload, string $uuidPayment): void
