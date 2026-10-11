@@ -74,7 +74,7 @@ final class LegacyCourseInvoicePayloadBuilder
             }
         }
 
-        return $payload;
+        return (new InvoiceDiscountLineSplitter())->split($payload);
     }
 
     private function billing(array $inscription): array
