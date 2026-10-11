@@ -84,12 +84,14 @@ final class PayWebRouterTest
     {
         $routes = require dirname(__DIR__, 2) . '/config/pay-web-routes.php';
         $root = dirname(__DIR__, 2) . '/checkout-legacy/';
-        $sharedJs = dirname(__DIR__, 3) . '/web/js1619773569/prisma-pay.js';
+        $sharedJsRoot = dirname(__DIR__, 3) . '/web/js1619773569/';
         foreach (['pages', 'post', 'callbacks', 'returns', 'ajax', 'scripts'] as $group) {
             foreach ($routes[$group] as $file) {
                 $prefix = ['ajax' => 'ajax/', 'scripts' => 'js1619773569/'][$group] ?? '';
-                $candidate = $group === 'scripts' && $file === 'prisma-pay.js'
-                    ? $sharedJs
+                $candidate = $group === 'scripts' && in_array($file, [
+                    'prisma-pay.js', 'lazysizes.min.js', 'obrirTancar.min.js',
+                ], true)
+                    ? $sharedJsRoot . $file
                     : $root . $prefix . $file;
                 if (!is_file($candidate)) Assert::fail('Missing canonical PAY runtime file: ' . $prefix . $file);
             }
