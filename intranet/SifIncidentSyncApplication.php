@@ -64,18 +64,14 @@ final class SifIncidentSyncApplication
         $recipients = NotificationAudienceResolver::usersWithRoles($db, $audienceRoles);
 
         // Runtime legacy component already present in intranet actual, not in this overlay.
-        $clientPath = __DIR__ . '/SifInternalIncidentClient.php';
+        $clientPath = __DIR__ . '/SifInternalApiClient.php';
         if (!is_file($clientPath)) {
             throw new RuntimeException('SIF signed client missing from intranet runtime');
         }
         require_once $clientPath;
-        $client = new SifInternalIncidentClient();
+        $client = new SifInternalApiClient();
         $fetch = static function (int $afterId, int $limit) use ($client, $actorId, $signedRoles): array {
-            $response = $client->request($actorId, $signedRoles, [
-                'action' => 'sync_page',
-                'after_id' => $afterId,
-                'limit' => $limit,
-            ]);
+            $response = $client->incidentSyncPage($actorId, $signedRoles, $afterId, $limit);
             if (($response['_http_status'] ?? null) !== 200) {
                 throw new RuntimeException('SIF sync page request failed');
             }
