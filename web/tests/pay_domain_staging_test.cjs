@@ -58,6 +58,11 @@ try {
   assert.equal(status.checks.legacy_db_config_private,false);
   assert.equal(status.checks.stage_manifest_sha256,true);
   assert.equal(status.checks.runtime_file_inventory,true);
+  assert.equal(status.checks.remote_scripts_absent,false,
+    'Release must remain NO-GO while external scripts run on PAY pages');
+  assert.ok(status.external_js_audit.remote_script_count >= 14,
+    'Every current transactional page still imports remote JavaScript');
+
   const unexpected = path.join(stage, 'unreviewed.php');
   fs.writeFileSync(unexpected, '<?php echo "unreviewed";');
   result = run(preflight,[],{
