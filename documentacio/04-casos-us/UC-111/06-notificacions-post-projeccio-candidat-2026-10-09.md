@@ -80,3 +80,8 @@ end note
 | Desplegament / PROD | **NO VERIFICAT**; no s'ha desplegat res |
 
 **Condició de merge:** aplicar/compilar els tests integració MySQL 8 sobre SHA final, verificar esquema, donar suport al cas de dues connexions i fixar CI. Només després es pot considerar integrar aquests serveis **inerts**. Activar el flux de secretaria és una fase posterior diferent i bloquejada per la issue #311.
+
+
+## Estat de la integració preparatòria (11/10/2026)
+
+Aquest servei es pot conservar a `main` **sense ser invocat per cap endpoint**. No hi ha coordinador actiu de decisió de secretaria ni connexió al handler SMTP; per tant, afegir la classe i els tests no encola cap notificació. Fins tenir proves MySQL reals amb dues connexions, prova de rollback de la segona notificació, decisió durable, identitat del receptor i revisió de permisos, **NO-GO de connexió funcional, enviament i desplegament**. La classe no resol l'atomicitat WEB→SIF.
