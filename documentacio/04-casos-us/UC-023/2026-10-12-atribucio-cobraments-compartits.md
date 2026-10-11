@@ -1,6 +1,6 @@
 # UC-002/006/021/023 — Atribució de cobraments compartits (12/10/2026)
 
-**Estat: IMPLEMENTACIÓ PARCIAL EN BRANCA — NO-GO DE MERGE I DESPLEGAMENT.** Referències #629, #633 i #655 (aquesta última ja fusionada a main). No introdueix una nova decisió fiscal. Regles funcionals: DEC-FRAC-2026-10-11-01..06.
+**Estat: IMPLEMENTACIÓ PARCIAL — FUSIÓ A MAIN AUTORITZADA COM A DESENVOLUPAMENT AMB CHECKS LIMITATS, NO-GO DE DESPLEGAMENT.** Referències #629, #633 i #655 (aquesta última ja fusionada a main). No introdueix una nova decisió fiscal. Regles funcionals: DEC-FRAC-2026-10-11-01..06.
 
 ## Invariant monetari
 - Un `UUID_PAYMENT` és un cobrament confirmat real; `payment_allocation` reparteix l'import per `UUID_FACTURA`; `enrollment_fund_movement` materialitza lots quantitatius per `UUID_PAYMENT`, `UUID_FACTURA`, `ID_FACTURA_LINIA`, `ID_INSC_DESTI`, tipus i cèntims.
@@ -29,10 +29,14 @@ La PR #633 només aporta la taula i el repositori de bloqueig `enrollment_paymen
 1. Validar el contracte ara connectat provisionalment a Redsys GRUP/PACK i als cobraments inicials manuals GRUP/PACK; completar els pagaments manuals sobre factura prèvia i els rebuts mixtos entre factures de diversos participants, encara no admesos de manera general.
 2. Confirmar sota una transacció els imports immobilitzats per línia i inscripció (no imports del navegador), `SUM(payment_allocation)` per `UUID_PAYMENT` i `SUM(enrollment_fund_movement)` per factura/pagament. No crear diners per reconciliació i no duplicar lots per reintents.
 3. Repassar l'atribució entre diverses factures, descomptes i destinataris diferents (USOC, grup i pack) i tractar zero acreditat separadament de manca de dades.
-4. Proves reals MySQL 8 amb transaccions, replays, rollback, pagaments parcials, baixa, canvi, devolució i compensació. Sense aquesta evidència no marcar VERIFICAT ni fusionar.
+4. Proves reals MySQL 8 amb transaccions, replays, rollback, pagaments parcials, baixa, canvi, devolució i compensació. Sense aquesta evidència no marcar VERIFICAT ni desplegar. La fusió de desenvolupament segueix l'excepció acotada documentada a DEC-INT-ATTR-2026-10-12.
 5. Validar preproducció/PDF/QR/AEAT per separat.
 
 ## Evidència
 Port selectiu sobre el main del 12/10. Els tests de la PR #629 s'incorporen com a codi però en aquesta intervenció encara NO consten executats en MySQL 8 ni CI. Actions té la incidència coneguda de runners indisponibles. No qualificar-los com PASS sense una execució real.
 
 **No s'apliquen migracions ni canvis a sif_dev/sif_pre/PROD.**
+
+
+## Excepció d'integració de desenvolupament (12/10/2026)
+Autoritzada la fusió de #664 amb validació alternativa parcial perquè GitHub Actions no executa els jobs (runner_id=0, steps=[]). No s'eliminen els controls fiscals ni els pendents MySQL/E2E; NO-GO de PRE/PROD. Vegeu [DEC-INT-ATTR-2026-10-12](2026-10-12-criteri-integracio-pr664-ci-indisponible.md).
