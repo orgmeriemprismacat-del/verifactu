@@ -352,6 +352,22 @@ final class UsocCancellationExecutionServiceTest
         )->fetchColumn());
     }
 
+    public function testEmptyFiscalCauseCannotUseApprovedEvent(): void
+    {
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $requestId = 'uc013-uc074-empty-fiscal-cause';
+        $input = $this->approvedExecutionInput($db, $student, $entity, $requestId);
+        $input['entity']['fiscal_reason'] = '';
+
+        Assert::throws(SifException::class, fn () =>
+            $this->service($db)->execute(
+                $db, 880, 980, $requestId,
+                'secretaria-test', ['ADMIN'], $input
+            ), 422);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM usoc_lifecycle_execution')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+    }
+
     public function testUc074DecisionIsMandatoryPerPayerBeforeAnyInvoiceOrRefund(): void
     {
         [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
