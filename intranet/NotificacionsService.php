@@ -100,9 +100,10 @@ final class NotificacionsService
      * Retorna la mateixa ID per reintents; una reobertura torna a avisar destinataris.
      * Les autoritzacions d'origen i destinataris les ha de verificar el caller.
      */
-    public static function upsert(mysqli $db, array $event): int
+    public static function upsert(mysqli $db, array $event, array $recipientIds = []): int
     {
         $data = self::normalize($event);
+        $recipients = self::normalizeRecipients($recipientIds);
         if (!$db->set_charset('utf8mb4')) {
             throw new RuntimeException('Cannot select utf8mb4');
         }
@@ -157,6 +158,9 @@ final class NotificacionsService
             // Evitar regressions amb projeccions SIF rebudes fora d'ordre.
             if ($origin === 'SIF' && $storedUpdated !== null) {
                 if (strcmp($updated, (string) $storedUpdated) < 0) {
+                    // Una projeccio antiga no ha de rebaixar l'estat, pero encara
+                    // pot incorporar nous destinataris autoritzats.
+                    self::insertRecipients($db, $id, $recipients);
                     $db->commit();
                     return $id;
                 }
@@ -183,11 +187,41 @@ final class NotificacionsService
                 $stmt->execute();
                 $stmt->close();
             }
+            // Inserir els destinataris dins la mateixa transaccio: mai
+            // publicar una notificacio sense els seus destinataris previstos.
+            self::insertRecipients($db, $id, $recipients);
             $db->commit();
             return $id;
         } catch (Throwable $e) {
             $db->rollback();
             throw $e;
+        }
+    }
+
+    /**
+     * Un objecte de notificacio no concedeix permisos: la llista de destinataris
+     * es calcula al caller amb una politica RBAC verificable.
+     * No accepta valors string ni objectes que puguin forcar identitats.
+     */
+    private static function normalizeRecipients(array $ids): array
+    {
+        if (count($ids) > 100) {
+            throw new DomainException('Too many notification recipients');
+        }
+        $normalized = [];
+        foreach ($ids as $id) {
+            if (!is_int($id) || $id < 1) {
+                throw new DomainException('Invalid notification recipient');
+            }
+            $normalized[$id] = true;
+        }
+        return array_keys($normalized);
+    }
+
+    private static function insertRecipients(mysqli $db, int $id, array $recipients): void
+    {
+        foreach ($recipients as $userId) {
+            self::assignRecipient($db, $id, $userId);
         }
     }
 
@@ -233,6 +267,25 @@ final class NotificacionsService
         $found = $stmt->fetch() === true;
         $stmt->close();
         return $found;
+    }
+
+    public static function unreadCountForUser(mysqli $db, int $userId): int
+    {
+        if ($userId < 1) {
+            throw new DomainException('Invalid user');
+        }
+        $stmt = $db->prepare(
+            'SELECT COUNT(*) FROM notificacions_usuaris
+             WHERE USUARI_ID = ? AND LLEGIDA_AT IS NULL AND DESCARTADA_AT IS NULL'
+        );
+        $stmt->bind_param('i', $userId);
+        $stmt->execute();
+        $stmt->bind_result($count);
+        if (!$stmt->fetch()) {
+            throw new RuntimeException('Could not count unread notifications');
+        }
+        $stmt->close();
+        return (int) $count;
     }
 
     public static function listForUser(mysqli $db, int $userId, int $limit = 30): array
