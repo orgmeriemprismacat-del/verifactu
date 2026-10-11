@@ -44,3 +44,8 @@ En particular, `codi-drive/intranet-actual/ajax/alumnes/sifFactures.php` i `sifD
 | Política FULL/MINIMAL i dossier | PR #301 | DRAFT, manca revisió |
 
 **Decisió:** deixar aquesta PR en esborrany fins a una integració real de sessió, permisos, actors i endpoints. No copiar `Intranet.php` complet ni migrar `original/`, `codi-drive/` o `sif/`. Cal revisar coordinadament UC-001/005/042/080 abans del cutover.
+
+
+## Integració de codi inactiu a `main` (11/10/2026)
+
+El helper `SifInvoiceReadContext` i les seves proves poden residir a `main` **sense que cap endpoint els invoqui**. El bootstrap `intranet/inc/comprovarSessio.php` encara no està integrat: `authenticate()` comprova `is_file()` i retorna error 503 de forma fail-closed. No s'autoritza la substitució dels handlers legacy ni el tall de sessió. Abans de connectar-lo, cal integrar i provar el bootstrap #409 i fer proves HTTP de permisos, sessions, cookies, CSRF i revalidació real.
