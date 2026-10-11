@@ -14,6 +14,9 @@ const confirmation = read("mostrarConfirmacioInscripcioTastetAutomatic.min.js");
 const payConfirmation = fs.readFileSync(
   path.join(root, "..", "sif", "checkout-legacy", "js1619773569", "mostrarConfirmacioInscripcioTastetAutomatic.min.js"), "utf8"
 );
+const payConfirmationHandler = fs.readFileSync(
+  path.join(root, "..", "sif", "checkout-legacy", "ajax", "mostrar_confirmacio_inscripcio_tastet_automatic.php"), "utf8"
+);
 const submit = form.match(/url:\s*path\s*\+\s*"ajax\/enviarInscripcioTastet\.php"\s*,\s*data:\s*\{([\s\S]*?)\}\s*,\s*method:\s*"POST"/);
 const confirmCall = confirmation.match(/url:\s*path\s*\+\s*"ajax\/mostrar_confirmacio_inscripcio_tastet_automatic\.php"\s*,\s*cache:\s*false\s*,\s*type:\s*"POST"\s*,\s*data:\s*\{([\s\S]*?)\}/);
 
@@ -48,6 +51,11 @@ check("AJAX d'inscripció same-origin i confirmació directa a PAY", () => {
 });
 check("PAY UC-108 manté el mateix POST segur que la versió web contrastada", () => {
   assert.equal(payConfirmation, confirmation);
+});
+check("PAY UC-108 rep keyEncr al cos POST, mai en GET", () => {
+  assert.match(payConfirmationHandler, /\\$_POST\\['keyEncr'\\]/);
+  assert.doesNotMatch(payConfirmationHandler, /\\$_GET\\['keyEncr'\\]/);
+  assert.match(payConfirmationHandler, /REQUEST_METHOD/);
 });
 check("Confirmació fa servir same-origin", () => {
   assert.match(confirmation, /path\s*=\s*window\.location\.origin\s*\+\s*'\/'/);
