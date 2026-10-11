@@ -67,9 +67,9 @@ final class CourseEnrollmentFundAllocationService
             );
             $invoiceStmt->execute([$uuidFactura]);
             $invoiceTotal = $invoiceStmt->fetchColumn();
-            if ($invoiceTotal === false || $this->cents($invoiceTotal) !== $expectedCents) {
+            if ($invoiceTotal === false || $expectedCents > $this->cents($invoiceTotal)) {
                 throw SifException::conflict(
-                    'Invoice total does not match course enrollment allocation'
+                    'Confirmed course receipt exceeds invoice total'
                 );
             }
 
@@ -78,9 +78,9 @@ final class CourseEnrollmentFundAllocationService
                 $uuidFactura,
                 $idInsc
             );
-            if ($this->cents($line['TOTAL']) !== $expectedCents) {
+            if ($this->cents($line['TOTAL']) !== $this->cents($invoiceTotal)) {
                 throw SifException::conflict(
-                    'Invoice line total does not match course enrollment allocation'
+                    'Course invoice line does not cover the full enrollment obligation'
                 );
             }
 
