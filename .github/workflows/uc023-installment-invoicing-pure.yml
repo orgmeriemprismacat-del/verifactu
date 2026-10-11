@@ -1,0 +1,53 @@
+name: UC-023 installment invoice and discount pure contracts
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/CourseInstallmentInvoicePolicy.php'
+      - 'sif/src/Service/CourseInstallmentDiscountAllocator.php'
+      - 'sif/src/Service/LegacyCourseInvoicePayloadBuilder.php'
+      - 'sif/src/Service/CourseIntentSnapshotValidator.php'
+      - 'sif/tests/run-uc023-invoice-per-installment-pure.php'
+      - 'sif/tests/run-uc023-discount-installments-pure.php'
+      - '.github/workflows/uc023-installment-invoicing-pure.yml'
+  push:
+    branches:
+      - main
+      - fix/uc020-uc023-allow-enrollment-fractions-2026-10-11
+    paths:
+      - 'sif/src/Service/CourseInstallmentInvoicePolicy.php'
+      - 'sif/src/Service/CourseInstallmentDiscountAllocator.php'
+      - 'sif/src/Service/LegacyCourseInvoicePayloadBuilder.php'
+      - 'sif/src/Service/CourseIntentSnapshotValidator.php'
+      - 'sif/tests/run-uc023-invoice-per-installment-pure.php'
+      - 'sif/tests/run-uc023-discount-installments-pure.php'
+      - '.github/workflows/uc023-installment-invoicing-pure.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fiscal-installments:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: PHP syntax
+        run: |
+          php -l sif/src/Service/CourseInstallmentInvoicePolicy.php
+          php -l sif/src/Service/CourseInstallmentDiscountAllocator.php
+          php -l sif/src/Service/LegacyCourseInvoicePayloadBuilder.php
+          php -l sif/src/Service/CourseIntentSnapshotValidator.php
+          php -l sif/tests/run-uc023-invoice-per-installment-pure.php
+          php -l sif/tests/run-uc023-discount-installments-pure.php
+      - name: Receipt and fiscal installment policy
+        run: php sif/tests/run-uc023-invoice-per-installment-pure.php
+      - name: Discount proration and invoice payload
+        run: php sif/tests/run-uc023-discount-installments-pure.php
