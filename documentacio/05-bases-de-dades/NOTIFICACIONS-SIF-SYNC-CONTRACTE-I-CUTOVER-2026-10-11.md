@@ -98,3 +98,23 @@ Pujar els fitxers PHP revisats al DEV no basta per executar-los periòdicament. 
 ## 6. Estat de fusió
 
 PR #594 (\`feat/intra-dev-notificacions-2026-10-11\` → \`main\`). Revisar i validar abans de fusionar; NO activar a producció automàticament.
+
+
+## 7. Revocació de permisos a la safata
+
+A més de l'assignació a \`notificacions_usuaris\`, l'endpoint \`intranet/ajax/notificacions.php\` consulta **cada vegada** els rols vigents de \`intra_user_role\` i \`rols\`. La funció \`NotificationAudienceResolver::allowedOriginsForUser\` calcula els orígens permesos per usuari amb aquestes variables:
+
+\`\`\`dotenv
+INTRA_NOTIFICACIONS_SIF_ROLS=<noms normalitzats de rols amb accés als avisos SIF>
+INTRA_NOTIFICACIONS_WEB_ROLS=<noms normalitzats de rols amb accés als avisos WEB>
+INTRA_NOTIFICACIONS_INTRANET_ROLS=<noms normalitzats de rols amb accés als avisos INTRANET>
+\`\`\`
+
+Una variable absent equival a **denegació d'aquell origen**; no a accés universal.
+
+- GET: \`listForUser\` i \`unreadCountForUser\` filtren \`USUARI_ID\` **i** \`ORIGEN_SISTEMA\` segons els rols actuals.
+- POST: \`markForUser\` només marca una fila si pertany a la persona autenticada **i** l'origen continua autoritzat. Revocar un rol no elimina les files històriques, però les fa invisibles i no modificables per l'usuari revocat.
+- La consulta del panell fiscal, amb detalls sensibles, requereix **addicionalment** el permís SIF propi. La safata no concedeix mai autoritat fiscal.
+- Si \`intra_user_role\` no s'ha poblat encara, ningú no podrà veure les notificacions. No interpretar \`usuaris.ROLS\` com a font suficient fins a una migració RBAC validada.
+
+**Pendent provar en MySQL DEV** la revocació de rols durant una sessió oberta, les consultes a \`notificacions_usuaris\` i l'estat del comptador.
