@@ -85,7 +85,7 @@
 		</script>
     <link rel='stylesheet' href='https://www.prisma.cat/css1619773569/pagamentInscripcio.min.css?ver=5.0' />
    <script async src="/js1619773569/mostrarPagamentRegal.min.js?ver=pay-1"></script>
-   <script async src="https://www.prisma.cat/js1619773569/lazysizes.min.js"></script>
+   <script async src="/js1619773569/lazysizes.min.js"></script>
    <script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
 </body>
 </html>
