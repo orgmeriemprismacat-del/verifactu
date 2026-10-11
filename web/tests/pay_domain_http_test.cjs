@@ -12,8 +12,8 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'prisma-pay-http-'));
 const runtime = path.join(temp, 'runtime');
 fs.mkdirSync(path.join(runtime, 'inc'), {recursive:true});
 fs.mkdirSync(path.join(runtime, 'ajax'));
-fs.copyFileSync(path.join(root, 'codi-drive/web-actual/pagina_confirmacio_grup_automatic.php'), path.join(runtime, 'pagina_confirmacio_grup_automatic.php'));
-fs.copyFileSync(path.join(root, 'codi-drive/web-actual/inc/PrismaPayUrls.php'), path.join(runtime, 'inc/PrismaPayUrls.php'));
+fs.copyFileSync(path.join(root, 'sif/checkout-legacy/pagina_confirmacio_grup_automatic.php'), path.join(runtime, 'pagina_confirmacio_grup_automatic.php'));
+fs.copyFileSync(path.join(root, 'web/inc/PrismaPayUrls.php'), path.join(runtime, 'inc/PrismaPayUrls.php'));
 const echo = '<?php header("Content-Type: application/json"); echo json_encode(["method"=>$_SERVER["REQUEST_METHOD"],"uri"=>$_SERVER["REQUEST_URI"],"query"=>$_GET,"post"=>$_POST,"body"=>file_get_contents("php://input")]);';
 for(const file of ['pagina_confirmacio_inscripcio_automatic.php', 'pagina_efectuar_pagament_automatic.php','realitzaPagamentAutomatic.php',
     'respostaOkPagamentAutomatic.php','respostaKoPagamentAutomatic.php','ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php']) {
