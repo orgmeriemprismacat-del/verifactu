@@ -1488,3 +1488,26 @@ executada a Actions. main consta protected=false, sense reviews/threads bloqueja
 Merge normal amb SHA esperat: no forçar main, retirar proteccions ni marcar CI fictícia.
 GO d'integració de desenvolupament per l'encàrrec de Meriem i evidència local;
 la capa genèrica de fons d'altres canals continua com a pendent separat.
+
+## 2026-10-12 — DEC-UC023-ATTR-2026-10-12-01: cobraments compartits i lots
+
+**ACORDADA com a regla d'integritat i encàrrec d'implementació** segons la
+decisió transversal de fraccionament de l'11/10 i «Fes» del 12/10 sobre
+l'atribució de cobraments compartits. No autoritza desplegament ni certifica
+tota la funcionalitat packs/grups.
+
+**Regla:** cada `UUID_PAYMENT` identifica un cobrament real i només un; la
+seva atribució a factures, línies i inscripcions ha de quadrar exactament a
+cèntim amb `payment_allocation` i els lots de
+`enrollment_fund_movement`. Canvis, baixes i devolucions reutilitzen la
+quota comprovada del participant, no l'import total de la factura compartida.
+Les atribucions parcials, històriques ambigus o sense prova es bloquegen
+amb 409/REVIEW; pagador i titular dels fons no són necessàriament el mateix.
+
+**Traçabilitat:** [PR #667](https://github.com/orgmeriemprismacat-del/verifactu/pull/667),
+[contracte de port i pendents](../../documentacio/04-casos-us/UC-023/2026-10-12-lots-compartits-decisions-port-main.md),
+antecedents #629/#627/#633, i DEC-FRAC-2026-10-11-01..06.
+**Estat de lliurament:** DOCUMENTAT; conciliació defensiva i planificador pur
+IMPLEMENTATS en PR #667, **NO CONNECTATS E2E** a tots els canals.
+PHP/MySQL de la PR pendent; cap validació fiscal ni de PRE/PROD. L'alternativa
+d'Actions de DEC-INT-FRAC-2026-10-11-04 no és una exempció general de proves.
