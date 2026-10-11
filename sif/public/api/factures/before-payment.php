@@ -20,6 +20,7 @@ use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\InternalInvoiceBeforePaymentScopeResolver;
 use Prisma\Sif\Service\InvoiceBeforePaymentCommandService;
 use Prisma\Sif\Service\InvoiceBeforePaymentDocumentQueueService;
+use Prisma\Sif\Service\InvoiceBeforePaymentHttpInputValidator;
 use Prisma\Sif\Service\InvoiceBeforePaymentLegacyPreparationService;
 use Prisma\Sif\Service\InvoiceBeforePaymentPayloadBuilder;
 use Prisma\Sif\Service\InvoiceBeforePaymentServerPayloadAssembler;
@@ -70,31 +71,11 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
-    $contractVersion = trim((string) ($payload['contract_version'] ?? ''));
-    if ($contractVersion !== 'UC004-V1') {
-        throw SifException::validation('Unsupported invoice-before-payment contract version');
-    }
-
-    $inscriptionIds = $payload['inscription_ids'] ?? null;
-    if (!is_array($inscriptionIds) || $inscriptionIds === []) {
-        throw SifException::validation('Invoice before payment requires inscription_ids');
-    }
-
-    $entityId = (int) ($payload['entity_id'] ?? 0);
-    if ($entityId <= 0) {
-        throw SifException::validation('Invalid invoice before payment entity_id');
-    }
-
-    $context = [];
-    if (array_key_exists('observations', $payload)) {
-        $observations = trim((string) $payload['observations']);
-        if (mb_strlen($observations, 'UTF-8') > 500) {
-            throw SifException::validation('Invoice before payment observations are too long');
-        }
-        if ($observations !== '') {
-            $context['observations'] = $observations;
-        }
-    }
+    $validated = InvoiceBeforePaymentHttpInputValidator::normalize($payload);
+    $contractVersion = $validated['contract_version'];
+    $inscriptionIds = $validated['inscription_ids'];
+    $entityId = $validated['entity_id'];
+    $context = $validated['context'];
 
     $legacyWebDb = ConnectionFactory::makeLegacy($config);
     $legacyIntranetDb = ConnectionFactory::makeLegacyIntranet($config);
@@ -140,7 +121,7 @@ try {
         $coverage
     );
 
-    $action = strtolower(trim((string) ($payload['action'] ?? '')));
+    $action = $validated['action'];
 
     if ($action === 'preview') {
         $preview = $commands->preview(
@@ -160,7 +141,7 @@ try {
             $inscriptionIds,
             $entityId,
             (string) $actor['actor_id'],
-            (string) ($payload['expected_fingerprint'] ?? ''),
+            $validated['expected_fingerprint'],
             $context
         );
         $confirmed['contract_version'] = $contractVersion;

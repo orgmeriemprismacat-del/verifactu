@@ -1,0 +1,121 @@
+<?php
+
+namespace Prisma\Sif\Tests\Unit;
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\InvoiceBeforePaymentHttpInputValidator;
+use Prisma\Sif\Tests\Support\Assert;
+
+final class InvoiceBeforePaymentHttpInputValidatorTest
+{
+    private function payload(): array
+    {
+        return ['contract_version' => 'UC004-V1', 'action' => 'preview', 'inscription_ids' => [10], 'entity_id' => 42];
+    }
+
+    public function testValidPreviewPreservesSelectionAndOmitsEmptyObservations(): void
+    {
+        $result = InvoiceBeforePaymentHttpInputValidator::normalize($this->payload());
+        Assert::same(42, $result['entity_id']);
+        Assert::same([10], $result['inscription_ids']);
+        Assert::same([], $result['context']);
+        Assert::same(null, $result['expected_fingerprint']);
+    }
+
+    public function testValidConfirmNormalizesFingerprintAndObservations(): void
+    {
+        $payload = $this->payload();
+        $payload['action'] = ' CONFIRM ';
+        $payload['entity_id'] = '42';
+        $payload['observations'] = '  Enviar a empresa  ';
+        $payload['expected_fingerprint'] = strtoupper(str_repeat('ab', 32));
+        $result = InvoiceBeforePaymentHttpInputValidator::normalize($payload);
+        Assert::same('confirm', $result['action']);
+        Assert::same(42, $result['entity_id']);
+        Assert::same(['observations' => 'Enviar a empresa'], $result['context']);
+        Assert::same(str_repeat('ab', 32), $result['expected_fingerprint']);
+    }
+
+    public function testRejectsMalformedEntityIdsWithoutNumericCoercion(): void
+    {
+        foreach ([null, 0, -1, true, false, 1.5, [], ['42'], '0', '01', '+1', ' 42 ', '42rest', '1e2', (string) PHP_INT_MAX . '0'] as $bad) {
+            $payload = $this->payload();
+            $payload['entity_id'] = $bad;
+            Assert::throws(SifException::class, static fn () => InvoiceBeforePaymentHttpInputValidator::normalize($payload), 422);
+        }
+    }
+
+    public function testRejectsMalformedObservationsAndLength(): void
+    {
+        foreach ([null, false, 15, [], ['content']] as $bad) {
+            $payload = $this->payload();
+            $payload['observations'] = $bad;
+            Assert::throws(SifException::class, static fn () => InvoiceBeforePaymentHttpInputValidator::normalize($payload), 422);
+        }
+        $payload = $this->payload();
+        $payload['observations'] = str_repeat('à', 501);
+        Assert::throws(SifException::class, static fn () => InvoiceBeforePaymentHttpInputValidator::normalize($payload), 422);
+        $payload['observations'] = str_repeat('à', 500);
+        Assert::same(str_repeat('à', 500), InvoiceBeforePaymentHttpInputValidator::normalize($payload)['context']['observations']);
+    }
+
+    public function testRejectsMalformedVersionActionAndSelection(): void
+    {
+        foreach ([[], null, 1, 'UC004-V2'] as $bad) {
+            $payload = $this->payload();
+            $payload['contract_version'] = $bad;
+            Assert::throws(SifException::class, static fn () => InvoiceBeforePaymentHttpInputValidator::normalize($payload), 422);
+        }
+        foreach ([[], null, false, 'register_payment'] as $bad) {
+            $payload = $this->payload();
+            $payload['action'] = $bad;
+            Assert::throws(SifException::class, static fn () => InvoiceBeforePaymentHttpInputValidator::normalize($payload), 422);
+        }
+        foreach ([null, [], '10'] as $bad) {
+            $payload = $this->payload();
+            $payload['inscription_ids'] = $bad;
+            Assert::throws(SifException::class, static fn () => InvoiceBeforePaymentHttpInputValidator::normalize($payload), 422);
+        }
+    }
+
+    public function testNormalizesAndSortsSelectionWithoutChangingEntity(): void
+    {
+        $payload = $this->payload();
+        $payload['inscription_ids'] = ['3', 1, '2'];
+        $result = InvoiceBeforePaymentHttpInputValidator::normalize($payload);
+        Assert::same([1, 2, 3], $result['inscription_ids']);
+        Assert::same(42, $result['entity_id']);
+    }
+
+    public function testRejectsMalformedDuplicatedOrExcessiveSelection(): void
+    {
+        $invalid = [
+            [1, 1], [1, '1'], ['01'], ['0'], ['+1'], [' 1 '],
+            [true], [false], [1.5], [[]], ['1junk'], ['1e2'],
+            [(string) PHP_INT_MAX . '0'],
+            ['a' => 1], range(1, 201),
+        ];
+        foreach ($invalid as $bad) {
+            $payload = $this->payload();
+            $payload['inscription_ids'] = $bad;
+            Assert::throws(
+                SifException::class,
+                static fn () => InvoiceBeforePaymentHttpInputValidator::normalize($payload),
+                422
+            );
+        }
+        $payload = $this->payload();
+        $payload['inscription_ids'] = range(1, 200);
+        Assert::same(200, count(InvoiceBeforePaymentHttpInputValidator::normalize($payload)['inscription_ids']));
+    }
+
+    public function testRejectsInvalidConfirmFingerprint(): void
+    {
+        foreach ([null, false, [], 'bad', str_repeat('x', 64)] as $bad) {
+            $payload = $this->payload();
+            $payload['action'] = 'confirm';
+            $payload['expected_fingerprint'] = $bad;
+            Assert::throws(SifException::class, static fn () => InvoiceBeforePaymentHttpInputValidator::normalize($payload), 422);
+        }
+    }
+}
