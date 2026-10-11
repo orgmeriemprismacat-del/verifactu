@@ -123,11 +123,11 @@ final class RedsysCallbackQueueRepository
                  FROM redsys_callback_queue q
                  JOIN redsys_notifications n ON n.ID = q.NOTIFICATION_ID
                  JOIN redsys_payment_intent i ON i.UUID_INTENT = q.UUID_INTENT
-                 WHERE n.DS_ORDER = ?
+                 WHERE n.DS_ORDER = ? AND BINARY n.DS_ORDER = BINARY ?
                    AND q.STATUS IN ('QUEUED', 'RETRY') AND q.AVAILABLE_AT <= ?
                  ORDER BY q.AVAILABLE_AT, q.ID LIMIT 1 FOR UPDATE"
             );
-            $stmt->execute([$dsOrder, $timestamp]);
+            $stmt->execute([$dsOrder, $dsOrder, $timestamp]);
             $job = $stmt->fetch(\PDO::FETCH_ASSOC);
             if (!$job) {
                 $db->commit();
@@ -245,11 +245,12 @@ final class RedsysCallbackQueueRepository
              JOIN redsys_notifications n ON n.ID = q.NOTIFICATION_ID
              SET q.STATUS = 'RETRY', q.AVAILABLE_AT = ?, q.LOCKED_AT = NULL,
                  q.LOCKED_BY = NULL, q.LAST_ERROR = 'Recovered stale processing lock'
-             WHERE n.DS_ORDER = ?
+             WHERE n.DS_ORDER = ? AND BINARY n.DS_ORDER = BINARY ?
                AND q.STATUS = 'PROCESSING' AND q.LOCKED_AT < ?"
         );
         $stmt->execute([
             $now->format('Y-m-d H:i:s'),
+            $dsOrder,
             $dsOrder,
             $now->modify('-15 minutes')->format('Y-m-d H:i:s'),
         ]);
