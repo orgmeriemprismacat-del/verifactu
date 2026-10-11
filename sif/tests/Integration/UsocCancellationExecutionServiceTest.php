@@ -320,6 +320,29 @@ final class UsocCancellationExecutionServiceTest
         )->fetchColumn());
     }
 
+    public function testSameSourceInvoiceForBothUsocPayersIsRejectedBeforeMutation(): void
+    {
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+
+        // The schema has two distinct unique indexes, not a cross-column
+        // exclusion: explicitly exercise the case-level invariant.
+        $db->exec(
+            'UPDATE usoc_financing_case
+             SET UUID_ENTITY_INVOICE = UUID_STUDENT_INVOICE
+             WHERE ID_INSC = 880 AND IDPAG = 980'
+        );
+
+        Assert::throws(SifException::class, fn () =>
+            $this->service($db)->fiscalProposal(
+                $db, 880, 980, 'uc013-both-payers-same-invoice',
+                'secretaria-test', $this->executionInput()
+            ), 409);
+
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM usoc_lifecycle_execution')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+    }
+
     public function testInvalidEntityFiscalPreviewBlocksBothRectificationsAndRefunds(): void
     {
         [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
