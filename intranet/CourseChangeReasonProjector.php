@@ -26,6 +26,9 @@ final class CourseChangeReasonProjector
         if ($source === false || $target === false) {
             throw new DomainException('Completed course change requires both enrollment IDs');
         }
+        if ($source === $target) {
+            throw new DomainException('Course change requires distinct source and target enrollments');
+        }
 
         $reason = trim((string) ($event['reason'] ?? ''));
         $actor = trim((string) ($event['actor_id'] ?? ''));
