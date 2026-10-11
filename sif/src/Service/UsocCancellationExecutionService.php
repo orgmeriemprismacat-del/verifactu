@@ -82,29 +82,10 @@ final class UsocCancellationExecutionService
                 throw SifException::conflict('USOC cancellation orchestration is not required for this enrollment');
             }
 
+            // Nothing persistent yet: invalid UC-074 evidence or unfunded
+            // refunds must not create a REQUESTED row blocking a corrected
+            // attempt with a new request ID.
             $this->validateRequestAgainstPlan($request, $plan);
-
-            $db->beginTransaction();
-            try {
-                $this->executions->begin(
-                    $db,
-                    $requestId,
-                    'USOC|CANCELLATION|ID_INSC:' . $idInsc,
-                    $idInsc,
-                    $idpag,
-                    'CANCELLATION',
-                    $actorId,
-                    $roles,
-                    $request,
-                    $plan
-                );
-                $db->commit();
-            } catch (\Throwable $exception) {
-                if ($db->inTransaction()) {
-                    $db->rollBack();
-                }
-                throw $exception;
-            }
         }
 
         $this->validateRequestAgainstPlan($request, $plan);
@@ -137,6 +118,33 @@ final class UsocCancellationExecutionService
             ['student' => $request['student'], 'entity' => $request['entity']],
             $this->stableKey($requestId, 'PREFLIGHT', 'FUNDS')
         );
+
+        if ($existing === null) {
+            // Persist the request only after BOTH independent preflights pass.
+            // The repository locks the unique USOC financing case row and
+            // rejects competing request IDs inside this transaction.
+            $db->beginTransaction();
+            try {
+                $this->executions->begin(
+                    $db,
+                    $requestId,
+                    'USOC|CANCELLATION|ID_INSC:' . $idInsc,
+                    $idInsc,
+                    $idpag,
+                    'CANCELLATION',
+                    $actorId,
+                    $roles,
+                    $request,
+                    $plan
+                );
+                $db->commit();
+            } catch (\Throwable $exception) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+                throw $exception;
+            }
+        }
 
         // Atomic compare-and-set prevents concurrent requests with the SAME
         // request ID from both reaching irreversible fiscal side effects.
