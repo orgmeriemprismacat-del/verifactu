@@ -26,6 +26,63 @@ final class NotificationAudienceResolver
         return array_keys($names);
     }
 
+
+    /**
+     * La revocacio del rol ha d'anul.lar IMMEDIATAMENT la consulta d'avisos,
+     * independentment de les files ja assignades a notificacions_usuaris.
+     *
+     * @param array<string,list<string>> $requiredRolesByOrigin
+     * @return list<string>
+     */
+    public static function allowedOriginsForUser(
+        mysqli $db,
+        int $userId,
+        array $requiredRolesByOrigin
+    ): array {
+        if ($userId < 1) {
+            throw new DomainException('Invalid notification user');
+        }
+        if (!$db->set_charset('utf8mb4')) {
+            throw new RuntimeException('Cannot select UTF-8 for notification access');
+        }
+        $stmt = $db->prepare(
+            'SELECT DISTINCT UPPER(r.ROL)
+             FROM intra_user_role ur
+             JOIN rols r ON r.ID = ur.ROL_ID
+             WHERE ur.USUARI_ID = ?'
+        );
+        $stmt->bind_param('i', $userId);
+        $stmt->execute();
+        $stmt->bind_result($role);
+        $currentRoles = [];
+        while ($stmt->fetch()) {
+            $currentRoles[(string) $role] = true;
+        }
+        $stmt->close();
+
+        $allowed = [];
+        foreach ($requiredRolesByOrigin as $origin => $required) {
+            if (!in_array($origin, ['SIF','WEB','INTRANET'], true)
+                || !is_array($required)) {
+                throw new DomainException('Invalid origin access policy');
+            }
+            if ($required === []) {
+                continue; // no configured grants = DENY
+            }
+            foreach ($required as $roleName) {
+                if (!is_string($roleName)
+                    || !in_array($roleName, self::parseRoleNames($roleName), true)) {
+                    throw new DomainException('Invalid notification access role');
+                }
+                if (isset($currentRoles[$roleName])) {
+                    $allowed[] = $origin;
+                    break;
+                }
+            }
+        }
+        return $allowed;
+    }
+
     /**
      * @param list<string> $roles Provenen exclusivament de configuracio servidor.
      * @return list<int> IDs unics dels usuaris del rol, max 100.
