@@ -35,7 +35,7 @@ FROM (
 SELECT COUNT(*) AS WEB_UUID_SENSE_FACTURA_SIF
 FROM web_dev.fact_rels w
 LEFT JOIN sif_dev.factura f
-  ON f.UUID_FACTURA = w.SIF_UUID_FACTURA COLLATE utf8mb4_unicode_ci
+  ON BINARY f.UUID_FACTURA = BINARY w.SIF_UUID_FACTURA
 WHERE f.ID IS NULL;
 
 -- 5) Pont WEB -> origen SIF, amb mateixa factura_relacionada i UUID.
@@ -45,7 +45,7 @@ SELECT COUNT(*) AS WEB_SENSE_RELACIO_SIF_MATCH
 FROM web_dev.fact_rels w
 LEFT JOIN sif_dev.fact_rels sr
   ON sr.FACTURA_RELACIONADA = w.FACTURA_RELACIONADA
- AND sr.UUID_FACTURA = w.SIF_UUID_FACTURA COLLATE utf8mb4_unicode_ci
+ AND BINARY sr.UUID_FACTURA = BINARY w.SIF_UUID_FACTURA
 WHERE sr.ID IS NULL;
 
 -- 6) Parella exacta repetida a WEB: normalment una sola relació de grup
@@ -90,7 +90,7 @@ SELECT
     COUNT(*) AS N
 FROM web_dev.fact_rels w
 JOIN sif_dev.factura f
-  ON f.UUID_FACTURA = w.SIF_UUID_FACTURA COLLATE utf8mb4_unicode_ci
+  ON BINARY f.UUID_FACTURA = BINARY w.SIF_UUID_FACTURA
 GROUP BY f.TIPUS_FACTURA,w.TIPUS_DOCUMENT
 ORDER BY f.TIPUS_FACTURA,w.TIPUS_DOCUMENT;
 
@@ -128,7 +128,7 @@ FROM (
 ) sr
 LEFT JOIN web_dev.fact_rels w
   ON w.FACTURA_RELACIONADA = sr.FACTURA_RELACIONADA
- AND w.SIF_UUID_FACTURA = sr.UUID_FACTURA COLLATE utf8mb4_unicode_ci
+ AND BINARY w.SIF_UUID_FACTURA = BINARY sr.UUID_FACTURA
 WHERE w.ID IS NULL;
 
 -- 15) Cobertura d'auditoria de la migració del llegat, sense mostrar PII.
