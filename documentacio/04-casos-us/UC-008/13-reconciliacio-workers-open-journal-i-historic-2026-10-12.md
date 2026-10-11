@@ -1,6 +1,6 @@
 # UC-008 — OPEN journal als workers i diagnòstic d'històric
 
-**Data:** 12/10/2026 · **Font de veritat:** GitHub · **Origen:** #615, que consolidava #401/#402/#446. **Base reconciliada:** main del 12/10/2026, sense portar els seus fitxers obsolets de manera integral. **Estat:** candidat de codi; NO-GO de merge / desplegament fins a les proves MySQL i regressions.
+**Data:** 12/10/2026 · **Font de veritat:** GitHub · **Origen:** #615, que consolidava #401/#402/#446. **Base reconciliada:** main del 12/10/2026, sense portar els seus fitxers obsolets de manera integral. **Estat de decisió (12/10/2026):** integració a `main` autoritzada expressament tot i el CI GitHub Actions no operatiu. **NO-GO de desplegament** fins a proves MySQL i regressions, independentment de la fusió.
 
 ## Regla aprovada
 
@@ -40,6 +40,14 @@ SQL disponible: `sif/database/diagnostics/2026_10_12_uc008_missing_open_journal_
 - primer esdeveniment posterior sense obertura enregistrada.
 
 **Decisió pendent, condicionada a resultats reals de DEV/TEST/PRE i, amb autorització, PROD:** determinar si cada buit és preexistent, de migració o posterior a la implantació del codi corregit. Preservar `CREATED_AT` original, `ESTAT` i historial. Qualsevol assentament de reparació ha d'identificar explícitament la data **real del backfill**, el responsable, l'origen i la justificació; mai falsejar un OPEN passat ni crear una factura/registre fiscal/intent AEAT. Sense recompte real ni autorització separada, **cap DML històric**.
+
+## Evidència de la decisió de fusió (12/10/2026)
+
+- GitHub Actions continua amb jobs `failure` sense passos visibles; no es considera una execució vàlida de les proves, ni una fallada funcional demostrada.
+- Comprovació directa de fitxers de la branca i invariants dels productors: **20/20 checks estàtics PASS** (API transaccional, sis altes, cap crida legacy, actors, asserts de proves, SQL de només lectura i límits de la BD test).
+- `main` havia avançat vuit commits respecte de la branca: la comparació de fitxers no mostra solapaments amb els deu fitxers de la correcció; GitHub informa `mergeable=true`.
+- PHP 8.4.24 és disponible localment, però no es disposa de `pdo_mysql` ni d'una còpia executable del repositori al mateix entorn: **no** consta `php -l` sobre els fitxers exactes ni suite MySQL real. Proves MySQL, casos de concurrència i E2E pendents.
+- **Decisió operativa**: es permet merge de codi a `main`, **sense** autoritzar desplegament a PRE/PROD, reprocessament de cues, enviament real a AEAT ni reparació de dades històriques. Si es detecta incidència en els tests posteriors, s'haurà de corregir abans del desplegament.
 
 ## Evidència i estat
 
