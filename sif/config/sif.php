@@ -110,6 +110,18 @@ return [
             explode(',', getenv('SIF_RECTIFICATION_WRITE_ROLES') ?: '')
         ))),
     ],
+    // Independent UC-074 human fiscal classification approval; never implied
+    // by USOC manage or UC-005 invoice issue privileges.
+    'fiscal_correction' => [
+        'enabled' => filter_var(
+            getenv('SIF_UC074_CLASSIFICATION_ENABLED') ?: '0',
+            FILTER_VALIDATE_BOOL
+        ),
+        'write_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_UC074_CLASSIFICATION_WRITE_ROLES') ?: '')
+        ))),
+    ],
     'invoice_query' => [
         'full_read_roles' => array_values(array_filter(array_map(
             'trim',
