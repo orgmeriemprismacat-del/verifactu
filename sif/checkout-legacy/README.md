@@ -40,6 +40,9 @@ No moure ni desplegar `codi-drive/web-actual/.htaccess` com a
    - `web/inc/PrismaPayUrls.php` → `SIF_PAY_WEB_ROOT/inc/PrismaPayUrls.php`.
    - `web/js1619773569/prisma-pay.js` →
      `SIF_PAY_WEB_ROOT/js1619773569/prisma-pay.js`.
+   - `web/inc/PublicWebMutationAuthorization.php` →
+     `SIF_PAY_WEB_ROOT/inc/PublicWebMutationAuthorization.php`
+     quan els AJAX del checkout requereixin el guard compartit.
    La font es manté única al repositori; aquests dos són fitxers de
    distribució, no còpies de codi font amb manteniment separat.
 4. Executar `php sif/scripts/preflight-pay-domain.php` amb les
@@ -103,3 +106,18 @@ php sif/scripts/preflight-pay-domain.php
 
 El preflight exigeix runtime i configuració; les proves pures no
 proven la instal·lació FTP ni l'activació real d'Apache, MySQL i Redsys.
+
+## Correccions detectades durant la promoció
+
+- **UC-108 tastets**: el JS de `codi-drive/` reenviava `keyEncr`
+  al query-string AJAX, però la versió canònica de `web/` ja tenia
+  el contracte de token al cos POST. El JS de PAY reutilitza ara el
+  blob canònic segur; el handler PAY llegeix `$_POST['keyEncr']`
+  i el router rebutja GET/HEAD per aquest AJAX.
+- **Autorització AJAX per entorn**: `web/inc/PublicWebMutationAuthorization.php`
+  ja accepta origin propi de `web-dev` i `web-pre` en lloc de
+  fallback a WWW producció; hosts desconeguts fallen sense origen.
+- Les tres correccions anteriors fan que **tres dels 75 fitxers
+  promocionats** difereixin intencionadament dels blobs de la còpia
+  `codi-drive/`; els altres 72 es conserven byte a byte.
+  `codi-drive/` no ha estat modificat.
