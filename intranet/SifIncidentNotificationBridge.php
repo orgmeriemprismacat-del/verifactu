@@ -66,6 +66,15 @@ final class SifIncidentNotificationBridge
             if (!is_array($item)) {
                 throw new DomainException('Invalid SIF incident item');
             }
+            // El contracte HMAC només pot transportar camps operatius minimitzats.
+            // Rebutgem camps inesperats abans de qualsevol escriptura a INTRANET.
+            $allowed = array_fill_keys([
+                'ID', 'UUID_INCIDENT', 'TIPUS_INCIDENCIA', 'SEVERITY',
+                'ESTAT', 'CORRELATION_ID', 'CREATED_AT', 'UPDATED_AT',
+            ], true);
+            if (array_diff_key($item, $allowed) !== []) {
+                throw new DomainException('Unexpected SIF incident fields');
+            }
             // Cal fallar si manca UUID: els errors legacy sense UUID requereixen
             // un proces de normalitzacio al SIF, no inventar identificadors.
             $row = NotificacionsService::fromSifIncident($item);
