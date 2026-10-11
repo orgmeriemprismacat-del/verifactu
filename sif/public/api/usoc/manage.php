@@ -259,8 +259,10 @@ try {
         // authorized for USOC management is NOT automatically authorized to
         // issue rectifying invoices. Refuse RECTIFY when UC-005 is disabled.
         $rectificationBridge = null;
-        $wantsFiscal = (($input['student']['fiscal_action'] ?? '') === 'RECTIFY')
-            || (($input['entity']['fiscal_action'] ?? '') === 'RECTIFY');
+        $wantsFiscal = strtoupper(trim((string) ($input['student']['fiscal_action'] ?? '')))
+                === 'RECTIFY'
+            || strtoupper(trim((string) ($input['entity']['fiscal_action'] ?? '')))
+                === 'RECTIFY';
         if ($wantsFiscal) {
             $fiscalConfig = (array) ($config['rectification'] ?? []);
             if (($fiscalConfig['enabled'] ?? false) !== true) {
