@@ -154,10 +154,14 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
                 'fiscal_payment_type' => 'INVOICE_COLLECTION',
             ];
         } else {
-            // Advance invoice F1 covers only the received amount. The final
-            // invoice must not repeat advances without an explicit settlement.
-            $classification = ($amountCents < $contractCents || $priorAdvance)
-                ? 'ADVANCE' : 'FULL_PAYMENT_INVOICE';
+            // Every confirmed and *uncovered* receipt gets its own fiscal invoice.
+            // Classify as an advance only when a reliable course start date
+            // proves that the receipt preceded the service; academic status
+            // never creates an invoice for amounts that have not been received.
+            $isBeforeStart = $this->receivedBeforeCourseStart($snapshot, $notification);
+            $classification = ($amountCents === $contractCents && !$priorAdvance)
+                ? 'FULL_PAYMENT_INVOICE'
+                : ($isBeforeStart ? 'ADVANCE' : 'INSTALLMENT_INVOICE');
             $snapshot['payment']['fiscal_treatment'] = $classification;
             $result = $this->invoiceHandler->issueFromIntentSnapshot($db, $dsOrder, $snapshot);
             $result['fiscal_payment_type'] = $classification;
@@ -180,7 +184,7 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
         $uuidPayment = trim((string) ($result['uuid_payment'] ?? ''));
         $classification = (string) ($result['fiscal_payment_type'] ?? '');
         if ($uuidFactura === '' || $uuidPayment === '' || !in_array(
-            $classification, ['ADVANCE', 'FULL_PAYMENT_INVOICE', 'INVOICE_COLLECTION'], true
+            $classification, ['ADVANCE', 'INSTALLMENT_INVOICE', 'FULL_PAYMENT_INVOICE', 'INVOICE_COLLECTION'], true
         )) {
             throw SifException::conflict('Incomplete Redsys course fiscal/payment result');
         }
@@ -247,7 +251,8 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
                AND rel.RELATION_TYPE = 'ORIGIN'
                AND NOT EXISTS (
                   SELECT 1 FROM course_payment_fiscal_link l
-                   WHERE l.UUID_FACTURA = f.UUID_FACTURA AND l.FISCAL_TYPE = 'ADVANCE'
+                   WHERE l.UUID_FACTURA = f.UUID_FACTURA
+                     AND l.FISCAL_TYPE IN ('ADVANCE', 'INSTALLMENT_INVOICE')
                )
              ORDER BY f.UUID_FACTURA"
         );
@@ -356,6 +361,28 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
         return $type === false ? null : (string) $type;
     }
 
+    /**
+     * Use only a frozen server-side course start (YYYY-MM-DD) and the confirmed
+     * notification receipt day. If the date is not trustworthy/available, do
+     * not falsely declare an advance.
+     */
+    private function receivedBeforeCourseStart(array $snapshot, array $notification): bool
+    {
+        $rawStart = trim((string) ($snapshot['course']['DATAI'] ?? ''));
+        $rawReceipt = trim((string) ($notification['CREATED_AT'] ?? ''));
+        if (preg_match('/^(\d{4}-\d{2}-\d{2})(?:\s|$)/D', $rawStart, $match) !== 1
+            || preg_match('/^\d{4}-\d{2}-\d{2}(?:\s|$)/D', $rawReceipt) !== 1
+        ) {
+            return false;
+        }
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $match[1]);
+        if ($date === false || $date->format('Y-m-d') !== $match[1]) {
+            return false;
+        }
+
+        return substr($rawReceipt, 0, 10) < $match[1];
+    }
+
     private function classifyInvoice(
         \PDO $db, int $idInsc, array $receipt, int $amountCents, int $contractCents
     ): string {
@@ -368,8 +395,12 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
         if ($this->cents($total) > $amountCents) {
             return 'INVOICE_COLLECTION';
         }
-        return $amountCents < $contractCents || $this->hasPriorAdvance($db, $idInsc)
-            ? 'ADVANCE' : 'FULL_PAYMENT_INVOICE';
+        // Replays created before this link migration cannot safely infer the
+        // original service date from the current date. Keep them visible for
+        // reconciliation instead of guessing ADVANCE vs INSTALLMENT.
+        throw SifException::conflict(
+            'Unclassified legacy course invoice needs explicit fiscal lineage'
+        );
     }
 
     private function recordFiscalLink(
