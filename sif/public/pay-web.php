@@ -16,8 +16,10 @@ if ($route['status'] !== 200) {
     exit;
 }
 
-// Activació exclusiva del router checkout legacy, independent del SIF i dels
-// CUTOVER Redsys. Per defecte cap handler públic de PAY legacy s'executa.
+// Els secrets SIF també poden portar el flag; carregar-los abans d'avaluar-lo.
+require_once dirname(__DIR__) . '/config/load-runtime-secrets.php';
+
+// Activació exclusiva del router checkout legacy, independent dels CUTOVER Redsys.
 $payWebEnabled = filter_var(
     getenv('SIF_PAY_WEB_ROUTER_ENABLED') ?: '0',
     FILTER_VALIDATE_BOOLEAN
@@ -28,8 +30,6 @@ if (!$payWebEnabled) {
     exit('El servei de confirmació i pagament no està activat.');
 }
 
-// Load the existing private configuration loader, also used by native SIF APIs.
-require_once dirname(__DIR__) . '/config/load-runtime-secrets.php';
 $configuredRoot = trim((string) getenv('SIF_PAY_WEB_ROOT'));
 $runtime = $configuredRoot === '' ? false : realpath($configuredRoot);
 $public = realpath(__DIR__);
