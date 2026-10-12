@@ -71,11 +71,19 @@ try {
     $intent = (new SifRedsysGiftIntentClient())->create(
         $giftId, $trusted['amount'], $terminal, $confirmation
     );
-    $order = (string) $intent['ds_order'];
-    $amount = (string) $intent['amount'];
+    $order = (string) ($intent['ds_order'] ?? '');
+    $amount = $intent['amount'] ?? null;
+    // Fail closed if the SIF returns an ambiguous/sub-cent amount. This is
+    // defense in depth after the signed client's own identity checks.
+    if (!is_string($amount)
+        || !preg_match('/^(?:0|[1-9][0-9]{0,9})\\.[0-9]{2}$/D', $amount)
+        || !hash_equals($trusted['amount'], $amount)
+        || !preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order)) {
+        throw new RuntimeException('GIFT_SIF_ORDER_INVALID');
+    }
     [$euros, $cents] = explode('.', $amount, 2);
     $amountCents = (int) $euros * 100 + (int) $cents;
-    if ($amountCents <= 0 || !preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order)) {
+    if ($amountCents <= 0) {
         throw new RuntimeException('GIFT_SIF_ORDER_INVALID');
     }
 
