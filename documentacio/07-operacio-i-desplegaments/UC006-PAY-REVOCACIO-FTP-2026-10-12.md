@@ -51,3 +51,9 @@ Les **9 proves pures** estan versionades a `sif/tests/run-payment-link-revocatio
 **Només codi preparat i diagnòstics escrits.** El bloqueig com a primitiu no equival a la funcionalitat end-to-end d'anul·lar i substituir enllaços. PRE/PROD no autoritzats, no fusionar com a feature acabada i no desplegar amb cap flag ON fins que existeixin les proves d'aquesta fitxa i la interfície operativa autoritzada. Els enllaços bloquejats s'han de mantenir bloquejats durant qualsevol rollback; desactivar la guarda per tornar a una release antiga pot reactivar-los.
 
 **Traçabilitat:** DEC-UC006-BAIXA-DEUTE-ENLLAC-2026-10-12-01, #747, #741, #702, #713, #711, #719, UC-006/021/023.
+
+## 7. Cobertura del manifest de release FTP
+
+El manifest de `sif/config/pay-domain-deployment.json` inclou explícitament els **5 fitxers nous necessaris a PAY/SIF**: les dues migracions, `public/api/redsys/payment-link/block.php`, `PaymentLinkSourceBlockGuard.php` i `PaymentLinkSourceBlockService.php`. Els tres serveis ja existents modificats i `config/sif.php` continuen presents a l'inventari; aquesta comprovació és d'inclusió textual, NO una generació ni inspecció real del ZIP.
+
+**Atenció:** aquest manifest només prepara WEB/PAY. Els dos fitxers d'Intranet, `intranet/SifInternalApiClient.php` i `intranet/SifPaymentLinkAdminService.php`, requereixen el paquet/overlay separat d'Intranet; no s'han desplegat ni connectat al controlador de sessió. No copiar-los a `pay-dev/public`. El recompte final i hashes FTP han de regenerar-se en el paquet complet quan DEV estigui configurat; no reutilitzar el recompte anterior a #747.
