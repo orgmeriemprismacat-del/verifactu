@@ -19,6 +19,7 @@ $cases = [
     [RedsysPackPaymentIntentServiceTest::class, [
         'testOptInFractionalPackReusesPendingOrderThenAdvancesAfterSifCharge',
         'testSharedPackInvoiceWorkerSettlesTwoFractionsAndReplays',
+        'testAtomicPackOutboxIdempotencyConflictRollsBackFiscalAndEconomicWrites',
     ]],
     [RedsysGroupPaymentIntentServiceTest::class, [
         'testDevOptInFirstGroupFractionUsesSifBalanceAndReusesPendingOrder',
