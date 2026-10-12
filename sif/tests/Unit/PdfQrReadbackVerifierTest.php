@@ -44,7 +44,7 @@ final class PdfQrReadbackVerifierTest
         $url = 'https://example.test/ValidarQR?numserie=R1-%C3%80-001';
         putenv('SIF_READBACK_TEST_URL=' . $url);
         try {
-            foreach (['none', 'different', 'duplicate'] as $case) {
+            foreach (['none', 'different', 'duplicate', 'wrong_img', 'wrong_page'] as $case) {
                 putenv('SIF_READBACK_TEST_CASE=' . $case);
                 Assert::throws(SifException::class, function () use ($dir, $url): void {
                     $this->verifier($dir)->verify('%PDF-1.7 synthetic', $url, 35);
@@ -85,8 +85,22 @@ if ($name === 'pdfinfo') {
     exit(0);
 }
 if ($name === 'pdfimages') {
+    if (($argv[1] ?? '') === '-png') {
+        $prefix = $argv[count($argv) - 1];
+        file_put_contents($prefix . '-000.png', 'EMBEDDED-QR');
+        if ($mode === 'wrong_img') {
+            file_put_contents($prefix . '-001.png', 'EMBEDDED-LOGO');
+        }
+        exit(0);
+    }
     echo "page num type width height color comp bpc enc interp object ID x-ppi y-ppi size ratio\n";
-    echo "   2   0 image 400 400 rgb 3 8 image no 12 0 290 290 150K 25%\n";
+    if ($mode === 'wrong_img') {
+        echo "   2   0 image 100 100 rgb 3 8 image no 12 0 200 200 150K 25%\n";
+        echo "   2   1 image 400 400 rgb 3 8 image no 13 0 290 290 150K 25%\n";
+    } else {
+        echo ($mode === 'wrong_page' ? '   1   0 image' : '   2   0 image')
+            . " 400 400 rgb 3 8 image no 12 0 290 290 150K 25%\n";
+    }
     exit(0);
 }
 if ($name === 'pdftoppm') {
@@ -98,7 +112,8 @@ if ($name === 'pdftoppm') {
 }
 if ($name === 'zbarimg') {
     $input = file_get_contents($argv[count($argv) - 1]);
-    if ($mode === 'none' || ($input === 'PAGE:1' && $mode !== 'duplicate')) {
+    if ($mode === 'none' || $input === 'EMBEDDED-LOGO'
+        || ($input === 'PAGE:1' && $mode !== 'duplicate')) {
         exit(4);
     }
     echo $mode === 'different' ? "https://wrong.test/qr\n" : ($url . "\n");
