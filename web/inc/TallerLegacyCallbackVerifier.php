@@ -36,6 +36,14 @@ final class TallerLegacyCallbackVerifier
         $order = (string) $redsys->getParameter('Ds_Order');
         $signedAmount = (string) $redsys->getParameter('Ds_Amount');
         $response = (string) $redsys->getParameter('Ds_Response');
+        $merchant = (string) $redsys->getParameter('Ds_MerchantCode');
+        $terminal = (string) $redsys->getParameter('Ds_Terminal');
+        $currency = (string) $redsys->getParameter('Ds_Currency');
+        if (!hash_equals(trim((string) getenv('REDSYS_MERCHANT_CODE')), $merchant)
+            || !hash_equals(trim((string) getenv('REDSYS_TERMINAL')), $terminal)
+            || $currency !== '978') {
+            throw new RuntimeException('TALLER_REDSYS_MERCHANT_MISMATCH');
+        }
         if (!preg_match('/^[0-9]{4,12}$/D', $order)
             || !preg_match('/^[0-9]{1,9}$/D', $signedAmount)
             || !preg_match('/^[0-9]{4}$/D', $response)) {
