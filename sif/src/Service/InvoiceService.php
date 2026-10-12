@@ -195,6 +195,24 @@ final class InvoiceService
             }
             $idpag = (int) $intent['IDPAG'];
             $receiptAmount = (string) $notification['IMPORT'];
+            $currency = trim((string) ($notification['CURRENCY_CODE'] ?? ''));
+            $terminal = trim((string) ($notification['TERMINAL'] ?? ''));
+            $intentSnapshot = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true);
+            if (($currency !== '' && $currency !== '978')
+                || ($terminal !== ''
+                    && $terminal !== (string) ($intent['TERMINAL'] ?? ''))
+                || !is_array($intentSnapshot)
+                || !is_array($intentSnapshot['operation'] ?? null)
+                || !is_array($intentSnapshot['payment'] ?? null)
+                || strtolower((string) ($intentSnapshot['operation']['uuid'] ?? ''))
+                    !== strtolower(trim($uuidOperation))
+                || (int) ($intentSnapshot['payment']['idpag'] ?? 0) !== $idpag
+                || $this->sharedCents($intentSnapshot['payment']['amount'] ?? null)
+                    !== $this->sharedCents($receiptAmount)) {
+                throw SifException::conflict(
+                    'Shared Redsys replay/receipt is not bound to its signed commercial operation'
+                );
+            }
             $existingStmt = $db->prepare(
                 'SELECT UUID_PAYMENT, IMPORT, DS_ORDER, IDPAG, PROVIDER_REF,
                         METODE, SOURCE_CHANNEL, TIPUS_MOVIMENT, ESTAT
@@ -226,18 +244,32 @@ final class InvoiceService
                        AND o.UUID_PAYMENT = m.UUID_PAYMENT
                      WHERE m.UUID_PAYMENT = ?
                        AND m.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
-                       AND o.UUID_MOVEMENT IS NULL"
+                       AND (o.UUID_MOVEMENT IS NULL OR o.SOURCE_TYPE <> ?)"
                 );
-                $proof->execute([$uuidPayment]);
+                $proof->execute([$uuidPayment, (string) $intent['SOURCE_TYPE']]);
                 if ((int) $proof->fetchColumn() > 0) {
                     throw SifException::conflict('Shared receipt replay lacks immutable original fund ownership');
                 }
-                $allocations = $this->payments->findAllocations($db, $uuidPayment);
+                $allocations = [];
+                foreach ($this->payments->findAllocations($db, $uuidPayment) as $row) {
+                    $allocations[] = [
+                        'uuid_factura' => strtolower((string) $row['UUID_FACTURA']),
+                        'amount' => (string) $row['IMPORT_ASSIGNAT'],
+                    ];
+                }
+                $newKey = 'SIF|ISSUE|IDPAG:' . $idpag
+                    . '|RECEIPT:' . hash('sha256', $dsOrder);
+                $newInvoice = $this->invoices->findByIdempotencyKey($db, $newKey, true);
+                $newUuid = $newInvoice['UUID_FACTURA'] ?? null;
+                if ($newUuid !== null && !in_array(strtolower((string) $newUuid),
+                    array_column($allocations, 'uuid_factura'), true)) {
+                    throw SifException::conflict('Shared replay invoice is not paid by its original receipt');
+                }
                 return [
                     'ok' => true, 'idempotency_reused' => true,
                     'uuid_payment' => $uuidPayment,
                     'invoice_allocations' => $allocations,
-                    'new_invoice_uuid' => null,
+                    'new_invoice_uuid' => $newUuid,
                 ];
             }
 
