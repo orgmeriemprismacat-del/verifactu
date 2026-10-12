@@ -1,37 +1,70 @@
-# PACK/GRUP — Continuïtat del circuit per ordre de pagament
+# PACK/GRUP — Repartiment per inscripció i dades segons el canal
 
 **ID:** DEC-FUNDS-OWNER-PACK-GRUP-2026-10-12-01  
-**Actualització:** 12/10/2026. **Responsable:** Meriem.  
-**Estat:** ACORDADA la continuïtat operativa; DESCARTADA la proposta d'imposar una nova aprovació documental a cada cobrament.
+**Data:** 12/10/2026. **Responsable:** Meriem. **Estat:** ACORDADA la regla funcional expressa.  
+**Correcció:** la interpretació anterior «per ordre de pagament» era incorrecta i queda substituïda per aquesta precisió. La proposta d'aprovació documental manual continua descartada.
 
 ## Instrucció expressa
 
-«NO PERO HAURAS DE FER COM FINS ARA. ARA MATEIX HO FEM PER UN ORDRE I JA ESTÀ».
+«COM QUE PER ORDRE DE PAGAMENT? SI TENS UN PAGAMENT PER MÉS D'UNA INSCRIPCIO ES FA PER ORDRE D'INSCRIPCIÓ PER EXEMPLE. SI EL PAGAMENT EL FA UNA PERSONA PER LA PÀGINA DE PAGAMENT ES POSARÀ EL D'ALLÀ I SI ES FA PER TRANSFERENCIA, PER TRANSFERENCIA. RECORDA QUE HEM D'AFEGIR ENTRE LA PAGINA DE PAGAMENT I EFECTUAR PAGAMENT, UNA PÀGINA PER CONFIRMAR LES DADES DE FACTURACIO».
 
-La responsable rebutja afegir el circuit manual proposat a la primera versió de #713. Cal conservar el funcionament actual per ordre de pagament. No exigir un expedient ni una validació comptable nova per cada cobrament ordinari PACK/GRUP.
+## Regla de repartiment
 
-## Abast i límits
+Un pagament que cobreix diverses inscripcions es reparteix segons l'ordre d'inscripció del circuit existent. L'ordre és el de les inscripcions, no el de DS_ORDER ni el de la creació de factures.
 
-- Conservar l'ordre de pagament com a unitat del cobrament compartit, amb les seves inscripcions i assignacions.
-- En Redsys, conservar DS_ORDER i la seva vinculació server-side amb l'intent congelat, IDPAG i operació comercial; els reintents de la mateixa ordre no generen un segon cobrament.
-- Mantenir un CHARGE per rebut i distribució quantitativa per factura, línia i inscripció segons el contracte integrat; els fraccionaments legítims conserven les ordres corresponents.
-- Recuperar i adaptar el mecanisme actual del repositori abans d'afegir cap procediment operatiu nou.
-- Aquesta instrucció no proporciona una identitat nova de titular ni autoritza inventar-la: una ordre identifica el cobrament, però no acredita per si sola un titular diferent del pagador.
-- No convertir el destinatari fiscal, l'alumne, el responsable del grup o un camp del navegador en prova automàtica de titularitat.
-- No insertar ACCOUNTING_APPROVED/PROVIDER_VERIFIED ficticis per satisfer el lector actual. Si l'adapter exigeix un tipus d'evidència que el circuit existent no aporta, cal reconciliar el contracte tècnic amb el funcionament actual, sense imposar silenciosament un tràmit nou.
-- La instrucció no autoritza activació PRE/PROD, desplegament ni devolucions a un destinatari nou.
+Exemple: dues inscripcions amb pendents de 60 i 50 EUR, en aquest ordre, i un cobrament de 80 EUR: 60 a la primera i 20 a la segona; la segona conserva 30 pendents. Un altre cobrament només cobreix els pendents restants. Exemple explicatiu del repartiment, no prova executada.
 
-## Què es retira de la proposta anterior
+- L'ordre i els pendents es carreguen al servidor i queden congelats; no acceptar un canvi d'ordre enviat pel navegador.
+- Un únic cobrament conserva un CHARGE i les assignacions per factura, línia i inscripció, amb suma exacta igual al cobrament.
+- Si ja hi ha factura vàlida, imputar-hi el cobrament; emetre només pel descobert segons les decisions de fraccionament vigents.
+- Reintents reutilitzen les assignacions originals; no recalcular un pagament ja registrat amb un ordre nou.
+- El codi de fraccions/factures i l'atribució de lots han d'aplicar la mateixa regla; evitar que un planificador generi un repartiment proporcional incompatible.
+- L'ordinal comercial és una possible representació tècnica de l'ordre, però cal contrastar-lo amb l'ordre real del circuit actual abans d'escollir la clau definitiva. No assumir ID_INSC numèric ni data com a política sense aquesta comprovació.
 
-Es retira com a requisit general el backoffice d'expedients, la designació d'un nou aprovador i l'aprovació documental de cada rebut. La proposta anterior es conserva a l'històric Git (commit c07e18c4b3284e689286afab06a675dcdf75007b); no és una regla aprovada ni s'ha implementat.
+## Dades del pagament segons el canal
 
-## Traçabilitat i següent treball tècnic
+| Canal | Origen operatiu de les dades |
+| --- | --- |
+| Pàgina de pagament | Dades de la persona que paga recollides en aquell flux, validades i persistides al servidor |
+| Transferència | Dades enregistrades per al cobrament per transferència i la seva referència |
+| Reintent | Snapshot del cobrament/intenció original; no tornar a llegir valors modificables |
 
-Regles preservades: DEC-INT-PACK-GRUP-2026-10-12-01, DEC-FRAC-2026-10-11-01..06. #701 aporta liquidació i workers; SharedReceiptVerifiedOwnerResolver pressuposa files d'acreditació externes. #533 diagnostica procedència. #707 és la candidata de cobrament manual compartit.
+No imposar una aprovació comptable/documental nova a cada cobrament ordinari. Registrar explícitament el canal i l'origen de les dades.
 
-Cal revisar l'origen de les dades del circuit actual per ordre i reconciliar la dependència del resolver amb aquest origen. Aquesta actualització documental no afirma que el connector ja estigui adaptat ni que s'hagi resolt la identitat dels titulars.
+Aquesta regla determina les dades operatives que s'utilitzen. No convertir les dades declarades a la pàgina en una certificació bancària fictícia ni inserir PROVIDER_VERIFIED/ACCOUNTING_APPROVED sense que existeixi aquella verificació. Cal adaptar el contracte tècnic del resolver a l'origen real de les dades, mantenint separats pagador registrat i destinatari fiscal. No bloquejar el circuit ordinari exigint el nou procediment manual descartat.
 
-**DOCUMENTAT:** instrucció i retirada de la proposta en aquesta branca.  
-**IMPLEMENTAT:** cap canvi de runtime en aquesta PR.  
-**PROVAT / VERIFICAT al hosting / DESPLEGAT:** no.  
-No s'han modificat flags, permisos, dades ni migracions.
+## Confirmació de facturació abans d'efectuar el pagament
+
+**ID vinculat:** DEC-PAY-BILLING-CONFIRM-2026-10-12-01. **ACORDADA per instrucció expressa de Meriem.**
+
+Flux requerit:
+
+**Pàgina de pagament → Confirmar dades de facturació → Efectuar pagament.**
+
+- Mostrar les dades amb què s'expedirà la factura i permetre corregir-les abans de confirmar.
+- Validar les dades al servidor i persistir la versió confirmada, vinculada a l'intenció i a les inscripcions afectades.
+- Distingir els camps del pagador dels del destinatari fiscal; confirmar facturació no canvia automàticament el pagador.
+- El pas d'efectuar pagament comprova que existeix confirmació vigent i que coincideix amb el snapshot; una crida directa no pot saltar aquest pas.
+- Un canvi material de dades abans de pagar requereix nova confirmació i reconciliació de l'intent si ja està creat; no modificar un intent congelat en vol.
+- Confirmar dades no registra un cobrament ni emet una factura. El pagament continua confirmant-se pel canal corresponent.
+- Preservar els tokens, la reutilització d'intents, els guards REVIEW/caducitat, el callback SIF i les decisions de fraccionament.
+- La pàgina intermèdia es requereix en el flux online indicat; no inventar una visita al checkout per al cobrament manual per transferència.
+
+## Fonts revisades i adaptació pendent
+
+PR #701 i SharedReceiptVerifiedOwnerResolver; EconomicPaymentDistributionPlanner i SharedReceiptDistributionCoordinator; PackEnrollmentFundAllocationService, que conserva ordinals del snapshot i avui exigeix pagament complet; document UC-014 08-checkout-canonical-pay-sif-2026-10-12.md. #533 és diagnòstic i #707 tracta la ruta manual.
+
+L'actualització requereix revisar els planificadors de fraccions, el connector de dades de pagador, el cobrament per transferència i el checkout. Aquesta PR és documental; no acredita que aquests canvis runtime ja s'hagin fet.
+
+Regles vigents preservades: DEC-INT-PACK-GRUP-2026-10-12-01 i DEC-FRAC-2026-10-11-01..06. Es precisa el repartiment econòmic sense autoritzar una cessió, devolució a una identitat nova o activació de producció.
+
+## Verificacions requerides quan s'implementi
+
+- Repartiment 60+20 del rebut de 80, següent fracció, saldo zero previ, imports exactes i replay sense redistribució.
+- Ordre d'inscripció contrastat amb el circuit actual; manipular-lo al navegador no té efecte.
+- Mateixes dades de pagador segons pàgina online o transferència, amb origen preservat.
+- Confirmació visible, correcció i nova confirmació; impedir saltar el pas i confirmar una versió obsoleta.
+- Reintent del checkout amb snapshot compatible; cap ordre/cobrament/factura duplicat.
+- Canvi de dades amb intent en vol i factura anterior: conservar snapshots i exigir conciliació quan correspongui.
+
+**DOCUMENTAT:** decisions i correcció en aquesta branca. **IMPLEMENTAT:** cap canvi runtime en #713. **PROVAT / VERIFICAT al hosting / DESPLEGAT:** no. No s'han executat migracions ni modificat flags.
