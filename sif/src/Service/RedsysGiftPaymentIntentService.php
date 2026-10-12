@@ -28,6 +28,13 @@ final class RedsysGiftPaymentIntentService
     {
         $giftId = $this->positiveInt($input['gift_id'] ?? null, 'gift_id');
 
+        // Do not rely solely on the HTTP controller. Any direct/internal SIF
+        // caller must also supply fiscal confirmation once the cutover is ON.
+        if (filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+            && !is_array($input['billing_confirmation'] ?? null)) {
+            throw SifException::validation('Gift billing confirmation is required in SIF cutover');
+        }
+
         $terminal = trim((string) ($input['terminal'] ?? ''));
         if (!preg_match('/^[0-9]{1,3}$/D', $terminal)) {
             throw SifException::validation('Invalid Redsys gift terminal');
