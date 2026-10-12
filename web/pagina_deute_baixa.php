@@ -30,7 +30,7 @@ try {
     if (($preview['read_only'] ?? null) !== true
         || ($preview['can_start_redsys'] ?? null) !== false
         || !is_array($billing) || !is_string($amount)
-        || preg_match('/^[1-9]\d{0,9}\.\d{2}$/D', $amount) !== 1
+        || preg_match('/^(?:0|[1-9]\d{0,9})\.\d{2}$/D', $amount) !== 1
         || !is_string($hash) || preg_match('/^[0-9a-f]{64}$/D', $hash) !== 1
     ) {
         throw new RuntimeException('Withdrawn course fiscal preview is incomplete');
