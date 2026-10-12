@@ -32,6 +32,13 @@ for (const field of outputFields) {
       'unescaped POST output: ' + field);
 }
 
+const enrollment = fs.readFileSync(
+  path.join(__dirname, '..', 'PagamentTallerAutomatic.php'), 'utf8'
+);
+assert.match(enrollment, /function tallerEscape/);
+assert.match(enrollment, /self::tallerEscape\(\$this->obtenirTitol\(\)->obtenirText\(\)\)/);
+assert.match(enrollment, /self::tallerEscape\(\$this->obtenirCorreu\(\)->obtenirText\(\)\)/);
+
 const callback = fs.readFileSync(
   path.join(__dirname, '..', 'realitzaPagamentTallerAutomatic.php'), 'utf8'
 );
