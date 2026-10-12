@@ -51,3 +51,27 @@ Classes noves:
 **Bloqueig de liquidació:** InvoiceService::settleSharedConfirmedReceipt encara assumeix un únic receptor fiscal i una única nova F1. Falta la implementació transaccional completa que creï N F1 amb numeració i cadena fiscal centrals, registri 1 CHARGE, N assignacions i lots, publiqui l'outbox de totes les factures i faci ROLLBACK si falla la segona F1. El nou guard de resultat no és l'executor.
 
 No s'ha modificat el worker ni el checkout productius. Falten php -l, execució de tests pures, MySQL8, dues sessions, Redsys TEST i E2E PDF/QR/AEAT. No desplegar per FTP ni activar funcionalitats en PRE/PROD.
+
+
+## Fase 3 — test MySQL de rebuig segur, pendent d'execució
+
+Fitxers: sif/tests/Integration/PackMultiRecipientLockedPreflightMysqlTest.php
+i runner php sif/tests/run-pack-multi-recipient-mysql.php.
+
+L'entorn local sif_test* es recrea només a través del guard TestDatabase::fresh.
+El test crea el PACK comercial corrent, amb una única part fiscal PAYER,
+un intent SIF i una notificació signada de prova. Verifica que el lector
+multireceptor REBUTJA aquest cas (409) i que no s'han creat factura, CHARGE,
+payment_allocation, moviments de fons ni cua AEAT. La suite de CI només
+comprova la sintaxi d'aquest fixture; no el fa córrer.
+
+No s'ha executat cap test MySQL ni s'ha pujat codi per FTP. No executar aquest
+fixture destructiu sobre sif_dev, PRE, PROD o qualsevol BD del servidor.
+
+Falten els tests positius d'un staging amb múltiples parts BILLING_RECIPIENT,
+N F1 dins d'un únic COMMIT, rollback íntegre quan falla la segona F1,
+reintents Redsys amb dues connexions MySQL, outbox i PDF/QR/AEAT. El preflight
+torna el pla després d'alliberar els locks, per tant l'executor futur HA DE
+repetir tota la relectura dins de la mateixa transacció d'emissió i executar
+PackMultiRecipientAtomicResultGuard abans del COMMIT. No s'ha escrit aquest
+executor fiscal encara; els guards actuals de main continuen vigents.
