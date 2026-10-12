@@ -178,6 +178,113 @@ final class SharedReceiptCheckoutPayerResolver
         return ['payer' => $payer, 'owners' => $owners];
     }
 
+    /**
+     * Lock and audit existing immutable money ownership on a confirmed
+     * receipt replay. This is only an integrity check: never redistribute
+     * funds or persist a new owner in the replay path.
+     *
+     * Legacy receipts without PAY checkout confirmation keep their original
+     * verified-owner provenance; a partial confirmation never falls back.
+     */
+    public function assertReplayEvidence(
+        \PDO $db,
+        array $intent,
+        string $uuidOperation,
+        string $dsOrder,
+        string $uuidPayment,
+        string $receiptAmount
+    ): void {
+        if (!$db->inTransaction()) {
+            throw SifException::conflict('Shared replay owner verification requires a locked SIF transaction');
+        }
+        $snapshot = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true);
+        if (!is_array($snapshot)) {
+            throw SifException::conflict('Shared replay intent has an invalid immutable snapshot');
+        }
+        if (!array_key_exists('declared_payer', $snapshot)
+            && !array_key_exists('confirmed_billing', $snapshot)
+            && !array_key_exists('confirmed_pack_scope', $snapshot)
+            && !array_key_exists('confirmed_group_scope', $snapshot)
+            && !array_key_exists('billing_confirmed_at', $snapshot)) {
+            return;
+        }
+
+        $stmt = $db->prepare(
+            "SELECT m.ID_INSC_DESTI, m.UUID_OPERATION, m.CORRELATION_ID,
+                    o.SOURCE_TYPE, o.PAYER_TYPE, o.PAYER_REF,
+                    o.FUND_OWNER_TYPE, o.FUND_OWNER_REF,
+                    o.OWNERSHIP_BASIS, o.EVIDENCE_REF
+             FROM enrollment_fund_movement m
+             LEFT JOIN shared_receipt_fund_ownership o
+               ON o.UUID_MOVEMENT = m.UUID_MOVEMENT
+              AND o.UUID_PAYMENT = m.UUID_PAYMENT
+             WHERE m.UUID_PAYMENT = ?
+               AND m.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+             ORDER BY m.ID FOR UPDATE"
+        );
+        $stmt->execute([$uuidPayment]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        $this->assertFrozenReplayOwners(
+            $intent,
+            [
+                'source_type' => (string) ($intent['SOURCE_TYPE'] ?? ''),
+                'idpag' => (int) ($intent['IDPAG'] ?? 0),
+                'receipt_reference' => $dsOrder,
+                'uuid_operation' => strtolower($uuidOperation),
+                'receipt_amount' => $receiptAmount,
+            ],
+            is_array($rows) ? $rows : []
+        );
+    }
+
+    /**
+     * Pure counterpart for unit regressions; verifies EVERY original fund
+     * lot against the declared payer and evidence of the exact DS_ORDER.
+     *
+     * @param list<array<string,mixed>> $rows SIF-locked fund ownership rows
+     */
+    public function assertFrozenReplayOwners(
+        array $intent,
+        array $route,
+        array $rows
+    ): void {
+        if ($rows === []) {
+            throw SifException::conflict('Shared replay has no persisted enrollment fund evidence');
+        }
+
+        $coverage = [];
+        foreach ($rows as $row) {
+            $id = $row['ID_INSC_DESTI'] ?? null;
+            if (!is_int($id) && !(is_string($id)
+                && preg_match('/^[1-9][0-9]*$/D', $id) === 1)) {
+                throw SifException::conflict('Shared replay fund has no enrolled beneficiary');
+            }
+            $coverage[] = ['id_insc' => (int) $id];
+        }
+        $expected = $this->fromFrozenIntent($intent, $route, $coverage);
+        $type = (string) $route['source_type'];
+        $dsOrder = (string) $route['receipt_reference'];
+        $operation = strtolower((string) $route['uuid_operation']);
+        foreach ($rows as $row) {
+            $id = (int) $row['ID_INSC_DESTI'];
+            $owner = $expected['owners'][$id] ?? null;
+            if (!is_array($owner)
+                || (string) ($row['SOURCE_TYPE'] ?? '') !== $type
+                || strtolower((string) ($row['UUID_OPERATION'] ?? '')) !== $operation
+                || (string) ($row['CORRELATION_ID'] ?? '') !== 'REDSYS|' . $dsOrder
+                || (string) ($row['PAYER_TYPE'] ?? '') !== $expected['payer']['type']
+                || (string) ($row['PAYER_REF'] ?? '') !== $expected['payer']['ref']
+                || (string) ($row['FUND_OWNER_TYPE'] ?? '') !== $owner['type']
+                || (string) ($row['FUND_OWNER_REF'] ?? '') !== $owner['ref']
+                || (string) ($row['OWNERSHIP_BASIS'] ?? '') !== $owner['ownership_basis']
+                || (string) ($row['EVIDENCE_REF'] ?? '') !== $owner['evidence_ref']) {
+                throw SifException::conflict(
+                    'Shared replay stored fund owner does not match frozen PAY receipt provenance'
+                );
+            }
+        }
+    }
+
     private function cents(mixed $amount): int
     {
         if (!is_string($amount)
