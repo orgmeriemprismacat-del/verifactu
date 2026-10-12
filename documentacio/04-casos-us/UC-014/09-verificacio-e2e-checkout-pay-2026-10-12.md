@@ -7,18 +7,29 @@
 
 - Fer-ho exclusivament a PAY-DEV o PAY-PRE amb Redsys **sandbox**, comerç i terminal de proves, secrets privats per entorn, i còpies netes/consistents de `sif_dev` + la BD web/legacy corresponent. No usar producció ni informació personal real.
 - Confirmar `SIF_ENV`, `REDSYS_GATEWAY_URL`, `REDSYS_TERMINAL`, `REDSYS_MERCHANT_CODE`, claus de signatura, `SIF_INTERNAL_API_BASE_URL`, autenticació HMAC, `SIF_REDSYS_CALLBACK_URL`, hosts esperats, PHP `pdo_mysql` i els workers de Redsys/SIF.
-- Capturar `git rev-parse HEAD`, host i hora UTC, només referències de test i hashes; no desar PAN, claus, signatures, DNI, correus ni MerchantParameters en evidències.
+- Capturar el SHA del **commit de release a GitHub**, host i hora UTC, només referències de test i hashes; no desar PAN, claus, signatures, DNI, correus ni MerchantParameters en evidències.
 - Les flags `0/0`, `1/0`, `0/1`, `1/1` s'han de comprovar en entorns aïllats sense ordres pendents que puguin anar a producció.
 
-## Suites reproduïbles abans de la passarel·la
+## Procediment oficial: FTPS + navegador + phpMyAdmin (SENSE SSH/BASH)
 
-```bash
-php sif/tests/run-uc014-tests.php
-php sif/tests/run-pay-domain-tests.php
-node web/tests/pay_domain_release_test.cjs
-```
+**Entorn i abast:** el desplegament és via **FTPS (FTP sobre TLS)** amb l'eina gràfica del hosting (p. ex. FileZilla) i les comprovacions HTTP són via navegador. No indicar ordres `php`, `node` o `git` per executar **al servidor**: no hi ha consola. Si el certificat FTPS no es pot validar, aturar el trasllat; no acceptar un certificat desconegut.
 
-Anotar PASS/FAIL i sortida completa depurada de secrets. GitHub Actions sense jobs/steps reals **no equival a PASS**. Repetir la prova de concurrència amb **dues connexions MySQL 8 independents**; tests seqüencials de reintent no la substitueixen.
+1. **Preparar la release revisada:** descarregar l'arxiu del SHA de GitHub aprovat per a l'entorn; confirmar el manifest i les dependències. No posar codi de `original/` o `codi-drive/` al lloc del nucli SIF actual. La branca de #698 és una correcció pendent d'integrar, no un paquet validat per publicació.
+2. **Pujar per FTPS segons el DocumentRoot real de PAY-DEV** (`/furanet/sites/pay-dev.prisma.cat/web/htdocs/public`): `sif/public/*` → `htdocs/public/*`; `sif/src/*` → `htdocs/src/*`; `sif/config/*` → `htdocs/config/*`; `sif/database/migrations/*` → `htdocs/database/migrations/*`; runtime privat del checkout `web/*` revisat → `htdocs/private/checkout-release/*` segons manifest. Fer còpia prèvia i no sobreescriure secrets, factures o fitxers modificats al servidor sense comparar-los. WEB-DEV té el seu DocumentRoot separat i només rep els fitxers WEB previstos.
+3. **Diagnòstic HTTP manual de només lectura:** copiar exclusivament `sif/tools/uc014-ftp-preflight.php` a `htdocs/public/uc014-ftp-preflight.php`. Crear fora del DocumentRoot el fitxer `htdocs/private/config/uc014-ftp-preflight.token` amb una clau aleatòria temporal de mínim 32 caràcters (mai al Git ni a URL). Obrir **https://pay-dev.prisma.cat/uc014-ftp-preflight.php** i enviar el token des del formulari POST. A PAY-PRE, repetir amb la seva còpia privada i **https://pay-pre.prisma.cat/uc014-ftp-preflight.php**. El diagnòstic no forma part del desplegament automàtic ni s'ha de deixar a PRODUCCIÓ.
+4. El JSON verifica **només** l'entorn, presència/hash/sintaxi PHP de 12 components, extensió PHP, ruta del callback i coherència de flags. `ok=true` vol dir que **aquest preflight local** passa; NO vol dir tests E2E, MySQL, Redsys, worker ni AEAT PASS. No exposa ni prova credencials. Eliminar amb FTPS el PHP públic **i** el token privat en acabar i tornar a verificar que l'URL respon 404.
+5. **MySQL sense terminal:** utilitzar phpMyAdmin del hosting en mode consulta per inspeccionar les taules de l'entorn de proves (`sif_dev` amb dades sintètiques, o `sif_pre` quan estigui autoritzat) i veure registres abans/després del pagament. No executar `TRUNCATE`, `DELETE` ni cap prova destructiva sobre `sif_dev`, `sif_pre` o `factures`. No exposar phpMyAdmin o credencials dins el diagnòstic.
+6. **E2E real de navegador:** amb una inscripció sintètica existent en WEB-DEV, PAY-DEV i el comerç Redsys **sandbox**, obrir el formulari, fer pagament de prova, tornar i contrastar callback, cua, worker, factura, pagament i assignacions en phpMyAdmin. Els dos clics concurrents es fan des de dues sessions/navegadors sobre la mateixa inscripció, amb dos POST reals, i es comprova una única intenció.
+7. **Workers sense consola:** comprovar amb l'hoster que el worker de Redsys estigui programat i actiu per cron/planificador del panell de control. **No crear cap endpoint web que invoqui arbitràriament workers ni executar-lo amb GET**. La prova de callback no acredita el worker fins que l'estat real de la cua passa a terminal correcte amb factura i pagament.
+8. **Suite MySQL destructiva:** `sif/tests/run-uc014-tests.php` crida `TestDatabase::fresh()` i fa `TRUNCATE`; per tant **no és apta per pujar-la com a URL pública ni executar-la en `sif_dev`**. Requereix `SIF_ENV=test` i una BD física separada `sif_test*` amb host MySQL `localhost/127.0.0.1`, permisos de prova i un executor aïllat. Fins que aquest executor PHP privat i segur existeixi, anotar **NO EXECUTADA**. La suite JS de Node tampoc s'executa al hosting FTP per si sola; validar-la al pipeline/entorn de desenvolupament, no inventar un PASS.
+9. Desar les evidències a la issue #699 sense dades personals ni secrets i decidir NO-GO/GO només sobre proves acreditades.
+
+### Limitacions explícites
+
+- El diagnòstic FTP **no simula Redsys** ni executa el codi de producció per forçar cobraments. És un preflight d'artefactes i entorn.
+- La prova de concurrència de dos navegadors necessita comprovar a MySQL que realment hi ha hagut dues peticions processades i **una única intenció**; una simple segona càrrega de pàgina no ho acredita.
+- Comprovar el drenatge legacy amb ordres ja existents en sandbox i amb flags `1/0`. **No activar `1/1` si queda cap ordre legacy en vol.**
+- Tota evidència s'ha de lligar al SHA del codi realment pujat amb FTPS; si canvia un fitxer PHP, cal repetir l'evidència aplicable.
 
 ## Matriu sandbox obligatòria
 
