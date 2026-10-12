@@ -301,3 +301,14 @@ rebutgi el manifest abans de reservar numeració.
 
 **PHP/MySQL/CI/E2E NO EXECUTATS en aquesta sessió.
 Nova emissió automàtica PACK/GRUP i PRE/PROD continuen NO-GO.**
+
+## PR #687 — enllaç fiscal net multiproducte i cobertura per línia (12/10/2026)
+
+**Canvi de codi en DRAFT. NO es modifica la decisió fiscal aprovada ni s'activa cap worker.**
+
+- `SharedInstallmentFiscalLinkPolicy`: valida `shared_net_line_links` (línia fiscal positiva, `UUID_LINE`, `ID_INSC`, import net exacte) i exigeix que les línies negatives de descompte no tinguin un origen de cobrament; `InvoiceRepository::insertLines` grava aquests links únicament pel net verificat, mai pel brut o el total global, i només per un camí explícit d'instal·lament.
+- `SharedInstallmentNetSharePlanner`: calcula el romanent repartint-lo per la capacitat comercial neta encara sense factura amb cèntims exactes i repartiment determinista dels residus; 80 de 200 amb components nets 120+80 és 48+32. `SharedInstallmentFiscalLineBuilder::buildFromLockedCoverage` integra el planificador i produeix el manifest de línies.
+- `SharedInstallmentCommercialCoverageRepository::lockForNewInvoice`: comença per `SharedCommercialInvoiceCoverageRepository::lockCoverage` i valida novament parts, línies, vincles i descomptes fiscals històrics amb `FOR UPDATE`. Per a descomptes separats, verifica que la diferència per producte entre brut positiu i `LINKED_AMOUNT` net coincideix exactament amb el conjunt de línies fiscals negatives de la factura. No inventa repartiments històrics.
+- Els nous snapshots de línies comercials GROUP/PACK conserven origen i text de descompte per a eventuals fraccions; els antics que no disposin d'evidència suficient han de passar a revisió, sense backfill inferit.
+
+**Limitació determinant:** aquestes peces encara no són l'emissor transaccional ni estan invocades pels workers `RedsysGroupInvoiceService`/`RedsysPackInvoiceService`. Tampoc gestionen el `CHARGE` mixt, `payment_allocation`, `SharedReceiptFundPersistenceService`, factura + fons + outbox en un sol commit. PACK encara exigeix rebut igual a factura i GRUP té el guard legacy. Cal tancar la issue #679. Els tests purs s'han afegit al runner però **no s'han executat PHP/MySQL/E2E en aquesta sessió**; es comproven només els invariants estàtics. **PRE/PROD/AEAT NO-GO.**
