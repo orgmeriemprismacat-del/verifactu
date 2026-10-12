@@ -20,14 +20,14 @@ final class SharedInstallmentFiscalLineBuilderTest
                 'uuid_line' => self::A, 'ordinal' => 1, 'id_insc' => 751,
                 'recipient_key' => 'NIF:44444444G', 'description' => 'Curs A',
                 'gross_amount' => '120.00', 'discount_amount' => '0.00',
-                'net_amount' => '120.00', 'tax_regime' => 'EXEMPT',
+                'net_amount' => '120.00', 'discount_materialized_before' => '0.00', 'tax_regime' => 'EXEMPT',
                 'exemption_reason' => 'E1',
             ],
             [
                 'uuid_line' => self::B, 'ordinal' => 2, 'id_insc' => 752,
                 'recipient_key' => 'NIF:44444444G', 'description' => 'Curs B',
                 'gross_amount' => '100.00', 'discount_amount' => '20.00',
-                'net_amount' => '80.00', 'tax_regime' => 'EXEMPT',
+                'net_amount' => '80.00', 'discount_materialized_before' => '0.00', 'tax_regime' => 'EXEMPT',
                 'exemption_reason' => 'E1',
                 'discount_origin' => 'CARNET_JOVE', 'discount_text' => 'Descompte carnet jove',
             ],
@@ -61,8 +61,10 @@ final class SharedInstallmentFiscalLineBuilderTest
 
     public function testSecondHundredTwentyClosesOriginalDiscountExactly(): void
     {
+        $items = $this->lines();
+        $items[1]['discount_materialized_before'] = '8.00';
         $p = $this->service()->build(
-            $this->lines(),
+            $items,
             [self::A => '48.00', self::B => '32.00'],
             [self::A => '72.00', self::B => '48.00'],
             '120.00', 'NIF:44444444G'
@@ -87,6 +89,18 @@ final class SharedInstallmentFiscalLineBuilderTest
         Assert::same('0.01', $last['totals']['discount']);
         Assert::same('0.02', $last['totals']['import_base']);
         Assert::same('-0.01', $last['lines'][1]['total']);
+    }
+
+    public function testHistoricDiscountWithoutMatchingFiscalEvidenceFailsClosed(): void
+    {
+        // Prior net invoice: 32 EUR of an 80 EUR participant with 20 EUR discount
+        // must have 8 EUR explicit discount in its original fiscal rows.
+        Assert::throws(SifException::class, fn () => $this->service()->build(
+            $this->lines(),
+            [self::A => '48.00', self::B => '32.00'],
+            [self::A => '72.00', self::B => '48.00'],
+            '120.00', 'NIF:44444444G'
+        ), 409);
     }
 
     public function testCannotAllocateMoreThanRemainingCommercialNet(): void
