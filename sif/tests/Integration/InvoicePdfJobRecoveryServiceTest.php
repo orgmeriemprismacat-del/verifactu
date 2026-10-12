@@ -88,6 +88,43 @@ final class InvoicePdfJobRecoveryServiceTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM document_job')->fetchColumn());
     }
 
+    public function testReadyLegacyPdfWithoutJobIsNotRegeneratedOnReplayOrRecovery(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = IssueInvoiceTest::serviceFor($db);
+        $payload = Fixtures::invoicePayload([
+            'idempotency_key' => 'TEST|CENTRAL-PDF|LEGACY-READY',
+        ]);
+        $first = $service->issueInvoice($payload);
+
+        $delete = $db->prepare('DELETE FROM document_job WHERE UUID_FACTURA = ?');
+        $delete->execute([$first['uuid_factura']]);
+        (new \Prisma\Sif\Repository\DocumentRepository())->registerDocument(
+            $db,
+            $first['uuid_factura'],
+            'PDF',
+            'factures/test/legacy.pdf',
+            '%PDF-1.4 ready artifact',
+            'READY'
+        );
+
+        $reused = $service->issueInvoice($payload);
+        Assert::same(true, $reused['idempotency_reused']);
+        Assert::same('READY', $reused['document_status']);
+        Assert::same('READY', $reused['status']['pdf']);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM document_job')->fetchColumn());
+
+        $recovery = new InvoicePdfJobRecoveryService(
+            $db,
+            new TransactionRunner($db),
+            new DocumentJobRepository(),
+            new InvoiceDocumentSnapshotRepository(),
+            'uc004-fiscal-pdf-v1'
+        );
+        Assert::same(0, $recovery->run(100, false)['candidates']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+    }
+
     public function testAFailedInvoiceTransactionDoesNotLeaveOrphanPdfJobs(): void
     {
         $db = TestDatabase::fresh();
