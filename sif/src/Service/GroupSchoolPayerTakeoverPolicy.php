@@ -38,6 +38,15 @@ final class GroupSchoolPayerTakeoverPolicy
             throw SifException::conflict('School takeover requires a locked and reconciled GRUP family');
         }
 
+        // Monetary equality alone does not prove the same historical
+        // invoice/payment family. The trusted SIF reader seals UUIDs and
+        // allocation/intent identities in this hash.
+        $familyHash = $locked['family_identity_hash'] ?? null;
+        if (!is_string($familyHash)
+            || preg_match('/^[0-9a-f]{64}$/D', $familyHash) !== 1) {
+            throw SifException::conflict('Missing authoritative SIF fiscal/payment family fingerprint');
+        }
+
         $schoolRef = $this->identifier($authorization['school_party_ref'] ?? null, 120);
         $actor = $this->identifier($authorization['authorized_actor'] ?? null, 120);
         $authorityRef = $this->identifier($authorization['authorization_ref'] ?? null, 120);
@@ -114,6 +123,7 @@ final class GroupSchoolPayerTakeoverPolicy
         $canonical = [
             'uuid_operation' => $operation,
             'idpag' => $idpag,
+            'family_identity_hash' => $familyHash,
             'school_party_ref' => $schoolRef,
             'authorization_ref' => $authorityRef,
             'authorized_actor' => $actor,
