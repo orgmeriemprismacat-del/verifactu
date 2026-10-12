@@ -97,10 +97,31 @@ final class ManualSharedExistingInvoicePaymentService
             $existing = $existingStmt->fetch(\PDO::FETCH_ASSOC);
             if (is_array($existing)) {
                 $result = $this->assertImmutableReplay(
-                    $db, $existing, $type, $externalId, $amount, $idpag, $target
+                    $db, $existing, $type, $externalId, $amount, $idpag, $source, $operation, $target
                 );
                 $db->commit();
                 return $result;
+            }
+
+            $operationStmt = $db->prepare(
+                'SELECT SOURCE_TYPE, SOURCE_ID, PRODUCT_TYPE, CURRENCY
+                 FROM commercial_operation WHERE UUID_OPERATION = ? FOR UPDATE'
+            );
+            $operationStmt->execute([$operation]);
+            $commercial = $operationStmt->fetch(\PDO::FETCH_ASSOC);
+            $commercialSource = $source === 'GRUP' ? 'GRUP_INVOICE' : 'PACK_PAYMENT';
+            $sourceId = (string) ($commercial['SOURCE_ID'] ?? '');
+            $expectedPrefix = 'IDPAG:' . $idpag;
+            if (!is_array($commercial)
+                || (string) $commercial['SOURCE_TYPE'] !== $commercialSource
+                || (string) $commercial['PRODUCT_TYPE'] !== $source
+                || (string) $commercial['CURRENCY'] !== 'EUR'
+                || ($source === 'GRUP'
+                    ? $sourceId !== $expectedPrefix
+                    : !str_starts_with($sourceId, $expectedPrefix . '|PACK:'))) {
+                throw SifException::conflict(
+                    'Manual shared receipt operation does not match approved IDPAG and product'
+                );
             }
 
             $paidBefore = [];
@@ -284,7 +305,7 @@ final class ManualSharedExistingInvoicePaymentService
 
     private function assertImmutableReplay(
         \PDO $db, array $payment, string $type, string $reference,
-        string $amount, int $idpag, array $target
+        string $amount, int $idpag, string $source, string $operation, array $target
     ): array {
         $uuid = (string) $payment['UUID_PAYMENT'];
         if ((string) $payment['TIPUS_MOVIMENT'] !== 'CHARGE'
@@ -318,9 +339,11 @@ final class ManualSharedExistingInvoicePaymentService
              LEFT JOIN shared_receipt_fund_ownership o
                ON o.UUID_MOVEMENT = m.UUID_MOVEMENT AND o.UUID_PAYMENT = m.UUID_PAYMENT
              WHERE m.UUID_PAYMENT = ? AND m.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
-               AND o.UUID_MOVEMENT IS NULL"
+               AND (o.UUID_MOVEMENT IS NULL
+                    OR o.SOURCE_TYPE <> ?
+                    OR m.UUID_OPERATION <> ?)"
         );
-        $stmt->execute([$uuid]);
+        $stmt->execute([$uuid, $source, $operation]);
         if ((int) $stmt->fetchColumn() !== 0 || (int) $proof['lot_count'] === 0) {
             throw SifException::conflict('Original shared receipt has unaudited fund ownership');
         }
