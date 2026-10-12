@@ -57,6 +57,88 @@ final class SharedReceiptAtomicSettlementTest
         Assert::same(3, (int) $db->query('SELECT LAST_FISCAL_ORDER FROM fiscal_chain_state')->fetchColumn());
     }
 
+    public function testMixedThirtyPreviouslyIssuedPlusTwentyNewUsesOneCharge(): void
+    {
+        $db = TestDatabase::fresh();
+        [$operation, $billing] = $this->stageGroup($db);
+        $previous = $this->issueTestPreinvoice($db, $operation, $billing, '30.00');
+        $this->signedReceipt($db, $operation, 'TESTGROUPMIX950', '50.00', 0);
+        $result = IssueInvoiceTest::serviceFor($db)->settleSharedConfirmedReceipt(
+            $operation, 'TESTGROUPMIX950', $billing, $this->testVerifiedOwner()
+        );
+        Assert::same(true, $result['ok']);
+        Assert::same(2, count($result['invoice_allocations']));
+        Assert::same($previous, $result['invoice_allocations'][0]['uuid_factura']);
+        Assert::same('30.00', $result['invoice_allocations'][0]['amount']);
+        Assert::same('20.00', $result['invoice_allocations'][1]['amount']);
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(4, (int) $db->query(
+            "SELECT COUNT(*) FROM enrollment_fund_movement WHERE MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'"
+        )->fetchColumn());
+        Assert::same(4, (int) $db->query('SELECT COUNT(*) FROM shared_receipt_fund_ownership')->fetchColumn());
+        $replay = IssueInvoiceTest::serviceFor($db)->settleSharedConfirmedReceipt(
+            $operation, 'TESTGROUPMIX950', $billing, $this->testVerifiedOwner()
+        );
+        Assert::same(true, $replay['idempotency_reused']);
+        Assert::same($result['new_invoice_uuid'], $replay['new_invoice_uuid']);
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+    }
+
+    /**
+     * A test-only legitimate preissued 30 EUR F1 commercial coverage.
+     * No payment is written here: the following signed 50 EUR receipt must
+     * collect its 30 EUR balance and create only a 20 EUR new invoice.
+     */
+    private function issueTestPreinvoice(
+        \PDO $db,
+        string $uuidOperation,
+        array $billing,
+        string $amount
+    ): string {
+        $db->beginTransaction();
+        try {
+            $frozen = (new \Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository())
+                ->lockForNewInvoice($db, $uuidOperation, 950);
+            $built = (new \Prisma\Sif\Service\SharedInstallmentFiscalLineBuilder())
+                ->buildFromLockedCoverage($frozen['lines'], $amount, $frozen['recipient_key']);
+            $year = (new \Prisma\Sif\Service\FiscalYearResolver())->resolveNewInvoiceYear(null);
+            $payload = (new \Prisma\Sif\Service\InvoicePayloadValidator())->validate([
+                'idempotency_key' => 'TEST|GROUP|PREINVOICE|30',
+                'series' => 'A', 'year' => $year,
+                'type' => 'F1', 'source_type' => 'GRUP', 'source_channel' => 'REDSYS',
+                'created_by' => 'test-group-preinvoice',
+                'billing' => $billing, 'totals' => $built['totals'],
+                'lines' => $built['lines'],
+                'shared_net_line_links' => $built['shared_net_line_links'],
+                'uuid_operation' => $uuidOperation,
+                'relations' => [
+                    ['source_type'=>'GRUP','source_id'=>950,'idpag'=>950,'visible_alumne'=>0],
+                    ['source_type'=>'INSCRIPCIO','source_id'=>751,'idpag'=>950,'visible_alumne'=>0],
+                    ['source_type'=>'INSCRIPCIO','source_id'=>752,'idpag'=>950,'visible_alumne'=>0],
+                ],
+            ]);
+            $invoices = new \Prisma\Sif\Repository\InvoiceRepository(
+                new UuidGenerator(), new \Prisma\Sif\Domain\HashCalculator()
+            );
+            $sequence = (new \Prisma\Sif\Repository\FiscalSequenceRepository())
+                ->next($db, 'A', $year);
+            $created = $invoices->createInvoiceGraph(
+                $db, $payload, $sequence, $invoices->lockChainState($db), true
+            );
+            (new \Prisma\Sif\Repository\CommercialOperationRepository())
+                ->linkOrVerifyFiscalInvoice($db, $uuidOperation, $created['uuid_factura']);
+            $db->commit();
+            return $created['uuid_factura'];
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
     public function testUnverifiedOwnershipRollsBackInvoiceNumberPaymentAndFunds(): void
     {
         $db = TestDatabase::fresh();
