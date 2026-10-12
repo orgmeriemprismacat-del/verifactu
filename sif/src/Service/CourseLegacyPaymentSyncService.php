@@ -35,7 +35,7 @@ final class CourseLegacyPaymentSyncService
             // querying the authoritative SIF ledger. Reading SIF first would
             // allow an older worker to overwrite a newer projection.
             $legacy = $legacyDb->prepare(
-                'SELECT A_PAGAR, PAGAMENT, FRACCIO, \`INSC CURS\`
+                'SELECT A_PAGAR, PAGAMENT, FRACCIO, `INSC CURS`
                  FROM inscripcions WHERE ID = ? AND IDPAG = ? FOR UPDATE'
             );
             $legacy->execute([$idInsc, $idpag]);
@@ -74,8 +74,8 @@ final class CourseLegacyPaymentSyncService
             $update = $legacyDb->prepare(
                 "UPDATE inscripcions
                  SET PAGAMENT = ?,
-                     \`DATA PAG\` = CASE WHEN ? = 1 THEN COALESCE(\`DATA PAG\`, ?) ELSE \`DATA PAG\` END,
-                     \`INSC CURS\` = CASE WHEN ? = 1 AND \`INSC CURS\` = 'M' THEN '1' ELSE \`INSC CURS\` END,
+                     `DATA PAG` = CASE WHEN ? = 1 THEN COALESCE(`DATA PAG`, ?) ELSE `DATA PAG` END,
+                     `INSC CURS` = CASE WHEN ? = 1 AND `INSC CURS` = 'M' THEN '1' ELSE `INSC CURS` END,
                      OBSERVACIONS = CASE
                         WHEN LOCATE(?, COALESCE(OBSERVACIONS, '')) > 0 THEN OBSERVACIONS
                         ELSE CONCAT(COALESCE(OBSERVACIONS, ''), '\n', ?, ' ', ?, ' ', ?)
