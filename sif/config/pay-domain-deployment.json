@@ -703,6 +703,7 @@
     "src/Service/SharedReceiptLegacyProjectionService.php",
     "src/Service/SharedReceiptRuntimePolicy.php",
     "src/Service/SharedReceiptVerifiedOwnerResolver.php",
+    "src/Service/SharedReceiptCheckoutPayerResolver.php",
     "src/Service/SharedReceiptWorkerBridge.php",
     "src/Service/SharedSifReceiptRoutePreparationService.php",
     "src/Service/SifVersionEvidenceVerifier.php",
