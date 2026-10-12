@@ -40,14 +40,14 @@ const preflight = (runtime,callback='https://pay-dev.prisma.cat/api/redsys/callb
     return {code:result.status,...JSON.parse(result.stdout)};
 };
 const partial = preflight(path.join(output,'pay-dev/htdocs/private/checkout-release'));
-assert.equal(partial.code,1);assert.equal(partial.ok,false);
+assert.equal(partial.code,0);assert.equal(partial.ok,true);
 assert.equal(partial.checks.entrypoints_present,true);
 assert.deepEqual(partial.missing_runtime_dependencies,[]);
 assert.equal(partial.checks.literal_php_includes_resolved,true);
 assert.equal(partial.checks.dynamic_php_includes_resolved,true);
 assert.equal(partial.checks.release_manifest_integrity,true);
-// Existing frontend gates remain independent from file completeness.
-assert.equal(partial.checks.frontend_scripts_approved,false);
+// The delivered frontend must pass its independent security gate.
+assert.equal(partial.checks.frontend_scripts_approved,true);
 const runtime = path.join(temp,'complete-file-fixture');
 fs.cpSync(path.join(output,'pay-dev/htdocs/private/checkout-release'),runtime,{recursive:true});
 fs.writeFileSync(path.join(runtime,'ConnexioBBDD_PreparedStatment.php'),'<?php // synthetic file-presence fixture');

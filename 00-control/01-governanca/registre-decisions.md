@@ -1,5 +1,25 @@
 # Registre de decisions
 
+## 2026-10-12 · DEC-REL-REPAIR-2026-10-12-01 · Reparació local de conflictes de release
+
+**ACORDADA**, per encàrrec explícit de la responsable en aquest xat:
+«arregla els fitxers doncs» i «soluciona doncs». Es retiren conflictes de merge
+de PHPMailer, la seva llicència, el generador WEB/PAY i el document de release.
+Es conserven les classes equivalents, una llicència íntegra i la traça de
+working tree modificat del manifest. La prova de release es reconcilia amb el
+gate frontend implementat actualment, conservant els casos negatius de
+tampering, dependències absents i domini incorrecte. Alternativa descartada:
+relaxar el preflight o copiar handlers fiscals antics per omplir la cobertura.
+També es repara el tokenitzador JavaScript de l'inspector per a bundles grans
+i s'exclou del manifest el bundle de descomptes USOC amb AJAX de prova absents
+i sense consumidor a la release; es conserva la font. La regressió del curs
+s'alinea amb el checkout canònic integrat (intenció SIF després del drenatge).
+Abast: reparació tècnica local, sense nova regla fiscal, import de dades,
+activació de flags ni desplegament. Traça i límits al
+[document de release](../../documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md).
+IMPLEMENTAT localment; resultats de proves a la comunicació de la tasca.
+La cobertura WWW completa i les verificacions d'entorn continuen pendents.
+
 ## 2026-10-12 · DEC-UC005-2026-10-12-01 · Evidència per original
 
 ACORDADA per petició explícita de la responsable: completar el mapa de fingerprints

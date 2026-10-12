@@ -1,0 +1,22 @@
+{
+  "date": "2026-10-12",
+  "scope": "local_release_conflict_and_dependency_repair",
+  "commit": "c61321332eba1bd2f145e83494b2ac7982475e13",
+  "working_tree_modified": true,
+  "results": {
+    "release": "2052 hashes and negative dependency/origin cases PASS",
+    "pay_no_database": "46 passed, 0 failed",
+    "http": "39 renders PASS",
+    "runtime": "MIME/PDF/DB guards PASS",
+    "frontend": "PASS",
+    "protected_dependencies": "FAIL: JasomNovicePaymentGate differs from legacy reference; current course-title and fractional-payment changes require dedicated baseline review"
+  },
+  "pending": [
+    "29 full WEB rewrite targets missing",
+    "MySQL integration",
+    "Redsys sandbox",
+    "Transfer to invoice/PDF E2E",
+    "hosting"
+  ],
+  "deployed": false
+}
