@@ -160,6 +160,30 @@ class SifInternalApiClient
         $this->assertSecureUrl($this->invoiceIssueUrl);
     }
 
+    /**
+     * Finance-only read model. This never commits a school debt transfer or
+     * creates an invoice, bank intent, authorization or payment link.
+     */
+    public function previewGroupSchoolDebt(
+        string $actorId, array $roles, string $uuidOperation, int $idpag
+    ): array {
+        if ($idpag < 1
+            || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',
+                $uuidOperation) !== 1) {
+            throw new InvalidArgumentException('Invalid original group scope', 422);
+        }
+        $path = trim((string) (getenv('SIF_INTERNAL_GROUP_SCHOOL_DEBT_PREVIEW_SIGNED_PATH')
+            ?: '/api/groups/school-debt-preview.php'));
+        $url = trim((string) (getenv('SIF_GROUP_SCHOOL_DEBT_PREVIEW_API_URL')
+            ?: $this->urlWithPath($this->url, $path, $this->signedPath)));
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'action' => 'preview',
+            'uuid_operation' => $uuidOperation,
+            'idpag' => $idpag,
+        ]);
+    }
+
     public function viewInvoice(string $actorId, array $roles, string $uuidFactura): array
     {
         return $this->request($actorId, $roles, [
