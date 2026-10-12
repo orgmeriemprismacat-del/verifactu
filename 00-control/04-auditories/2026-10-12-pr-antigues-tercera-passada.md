@@ -153,3 +153,11 @@ Revisats endpoints status/download, projecció PDF, client HMAC i proxy; sessió
 | #609 | sif/src/Repository/IncidentRepository.php | 83812c081f6a68509af86a91faa70a171a2ce19f | 5d552c5e38661262b9d1ceba48f81ee6e151623f | DIFERENT |
 | #609 | sif/src/Service/IncidentLifecycleService.php | 9bcf9cc80d69498eb783e1c2af82e01535473d5e | cad2943830751fcc14d6907ba908dfd09f05cab9 | DIFERENT |
 | #609 | sif/tests/Integration/IncidentNotificationSyncPageTest.php | 67a5a1c48aa0df4b6de74217c9696394fdf93058 | ABSENT | ABSENT |
+
+
+## Consolidació executada
+
+- #703 oberta com a candidata UC-004 P06; head `7bf4e096dcd8e99e8df2b5f28ef51a629ed5efd1`. Verificats 32 blobs font exactes i config exactament igual al main de base més una línia. Diff: 35 fitxers, 0 línies eliminades. #317/#343 tancades amb enllaç a manifest i pendents; branques preservades. No merge funcional.
+- #681 fusionada per un altre treball al commit `d5c021bd49ca0753b984f7e4da744be64728af83`. #633 contrastada ara: repo, test i runner són idèntics a main; migració antiga `2026_10_04_000001_create_enrollment_payment_flow_lock.sql` és idèntica per blob a `2026_10_12_000006_create_enrollment_payment_flow_lock.sql` (`b54ac79d5cb0ebe2e068e49eff447d4b1302b7c4`). No crear una segona migració amb el nom antic. #633 es pot tancar com a font íntegrament integrada via #681; proves reals dues connexions MySQL i E2E continuen pendents de la integració actual.
+
+[PR #703](https://github.com/orgmeriemprismacat-del/verifactu/pull/703). Manifest de candidata: `documentacio/04-casos-us/UC-004/12-p06-source-manifest-2026-10-12.json`. Les 4 peces de #633 sumen 132 parelles/rutes contrastades en aquesta passada (una amb nou nom de migració). Total acumulat de les passades 2+3: 229 parelles/rutes; és contrast de contingut, no 229 tests.
