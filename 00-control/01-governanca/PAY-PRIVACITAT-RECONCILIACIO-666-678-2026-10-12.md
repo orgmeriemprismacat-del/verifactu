@@ -56,3 +56,20 @@ No fer merge ni activació fins evidència verificable.
 
 **Estat:** política reconciliada, implementació candidata; no navegació real
 confirmada ni desplegament. No confondre tests preparats amb PASS.
+
+## Hardening posterior a la revisió — 3 consumidors legacy
+
+L'auditoria de la candidata ha detectat que els AJAX de confirmació de
+bescanvi, confirmació taller i pagament PACK/GRUP feien
+`openssl_decrypt()` abans de comprovar la HMAC. Es reutilitza el helper
+canònic `LegacyPaymentToken::decode` (base64 estricte, llargada, HMAC del
+ciphertext abans de desxifrar i ID positiu) i es retorna un error genèric
+sense informació criptogràfica. Test sintètic PHP:
+`php web/tests/pay_legacy_token_consumers_test.php`.
+
+**Límit de seguretat encara obert:** el format AES-CBC legacy només autentica
+el ciphertext, **no l'IV**, i no incorpora caducitat ni revocació; no es
+pot acreditar integritat completa ni TTL sense migrar els productors i
+consumidors a `gp2` o un format autenticat equivalent. Cap GO de seguretat
+només amb aquest hardening. No s'ha executat PHP/Node ni navegador en aquesta
+revisió de codi via connector; el workflow és l'ordre de prova, no evidència.
