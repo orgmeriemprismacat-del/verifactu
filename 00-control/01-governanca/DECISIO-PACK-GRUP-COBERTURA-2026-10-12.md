@@ -354,3 +354,12 @@ transacció d'emissió. La BD productiva `factures` no està autoritzada,
 encara que una variable `SIF_ENV` estigui equivocada. Aquest bloqueig
 és intencionat fins a proves/evidència i una aprovació separada de
 promoció a PRE/PROD. No s'ha executat cap migració sobre bases reals.
+
+
+### Reconciliació del gate GRUP #687/#690 i proves dels handlers (12/10/2026)
+
+**Correcció en branca, NO-GO d'entorns operatius.** La crida a `GroupInvoiceCommercialStager::stageAndEnrich` des de `RedsysGroupPaymentIntentService` i `RedsysGroupInvoiceService` passa l'opció de cobertura parcial exclusivament sota `SharedReceiptRuntimePolicy`. La ruta manual/legacy continua aplicant `reuseBeforePaymentInvoiceIfCovered` sense canvis. Si hi ha reclamacions d'una factura anterior, l'opt-in no les ignora: `assertSharedClaimsBelongToFiscalFamily` exigeix que cada inscripció reclamada correspongui a un `operation_line_invoice_link` materialitzat de la mateixa operació comercial, abans de delegar la liquidació a la ruta fiscal bloquejada. Una reclamació aliena exigeix conciliació i no pot generar una nova F1.
+
+**Nous tests d'integració escrits:** `RedsysPackPaymentIntentServiceTest::testSharedPackInvoiceWorkerSettlesTwoFractionsAndReplays` prova el handler PACK real amb 80+130 €, dos DS_ORDER, una F1 i un CHARGE per fracció, idempotència al retry i lots de fons. `SharedReceiptAtomicSettlementTest::testSharedGroupInvoiceWorkerRoutesMixedReceiptAndReplay` passa pel handler GRUP real amb 30 € preemesos + 20 € descoberts cobrats en un únic CHARGE de 50 €, dos `payment_allocation`, reclamacions preinvoice de la mateixa família i replay sense duplicats. Completen les proves directes 80+60+60, mixt i rollback ja disponibles; no substitueixen un E2E de la cua.
+
+**Evidència d'execució:** les Actions del commit reporten `failure` però els logs dels jobs consultats retornen `BlobNotFound`/404, de manera que no hi ha prova recuperable de l'execució de PHP o MySQL. Aquest entorn local té PHP però no `pdo_mysql` ni MySQL 8, i no s'han pogut executar els tests. **No marcar PASS ni integrar PRE/PROD** fins a `php -l`, MySQL i prova E2E dels dos workers i la projecció post-commit. Els flags de DEV/TEST no autoritzen la producció.
