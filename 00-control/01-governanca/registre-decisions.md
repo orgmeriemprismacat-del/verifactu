@@ -1677,3 +1677,8 @@ Primera autorització automàtica només per intenció PENDING no caducada sota 
 ### Setena passada administrativa: fonts UC-003/018/021 i AEAT
 
 Dins DEC-PR-HYGIENE-2026-10-12-01, les fonts històriques #156/#160/#180/#144 s'han tancat com a candidates directes, amb branches i heads originals preservats i manifest de 152 blobs. Deltes pendents a #721/#722/#723/#724; continuacions #211, WEB/SIF actual, #213/#331, #703 i manuals compartits. No es declara absorció íntegra, descart funcional, proves PASS ni GO de merge/desplegament. UC018 necessita recuperació selectiva pròpia; #697 no substitueix el bescanvi. #681 només acredita les peces de lock/guard de UC021, no portal/ACL/concurrència complets. [Troballes, comparacions i límits](../04-auditories/2026-10-12-pr-antigues-setena-passada.md).
+
+
+### Vuitena passada de DEC-PR-HYGIENE-2026-10-12-01 — fonts de privadesa i icones
+
+#700 ja integrada; fonts #666/#678 retirades administrativament amb pendents a #726. #612 retirada amb deltes visuals/JS/WEB a #727; Kit remot a PAY no es recupera segons DEC-PAY-PRIVACY-2026-10-12-01. #271 queda oberta: transport cookie/303 no substitueix gp2, TTL, integritat IV+payload, productors/cutoff ni E2E. Manifest de 239 blobs (inclou 15 de #271) i heads originals preservats. No s'afirma absorció completa, verificació funcional o desplegament. Documents de privadesa actualitzats només per distingir l'estat integrat de la preparació històrica. [Traça i límits](../04-auditories/2026-10-12-pr-antigues-vuitena-passada.md).
