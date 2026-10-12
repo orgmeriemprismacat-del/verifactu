@@ -199,12 +199,24 @@
 
         const total = cents(field('amount').value);
         if (total <= 0) throw new Error('L’import rebut ha de ser positiu.');
-        const ordered = calculateSuggestedInvoices(total, new Set(selected));
+        // A selection must match the earliest pending enrollments across
+        // the *whole* operation, not merely the earliest among selected
+        // invoices. Otherwise the operator could skip an earlier invoice.
+        const all = new Set(preview.invoices.map(function (item) {
+            return item.uuid_factura;
+        }));
+        const ordered = calculateSuggestedInvoices(total, all);
         if (ordered.remaining !== 0) {
-            throw new Error('El rebut supera el pendent per inscripció de les factures seleccionades.');
+            throw new Error('El rebut supera el pendent original de les inscripcions de l’operació.');
         }
-        if (selected.some(function (uuid) { return !ordered.byInvoice.has(uuid); })) {
-            throw new Error('Hi ha una factura seleccionada que no rep cap import per ordre d’inscripció.');
+        const selectedSet = new Set(selected);
+        if (selectedSet.size !== ordered.byInvoice.size
+            || Array.from(ordered.byInvoice.keys()).some(function (uuid) {
+                return !selectedSet.has(uuid);
+            })) {
+            throw new Error(
+                'Selecciona exactament les factures amb inscripcions pendents que corresponen al rebut en ordre d’inscripció.'
+            );
         }
         const reference = field('external_receipt_id').value.trim();
         const receiptType = field('external_receipt_type').value;
