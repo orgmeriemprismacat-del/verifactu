@@ -32,7 +32,11 @@ final class FiscalIssuerAddressSnapshotTest
             $payload = [
                 'type' => 'F1',
                 'source_channel' => 'INTRANET',
-                'billing' => ['name' => 'Destinatari prova', 'nif' => '12345678Z'],
+                'billing' => [
+                    'name' => 'Destinatari prova', 'nif' => '12345678Z',
+                    'address' => 'Carrer Destinatari 1', 'cp' => '08001',
+                    'city' => 'Barcelona', 'country' => 'ES',
+                ],
                 'totals' => [
                     'total' => '120.00',
                     'taxable_base' => '120.00',
@@ -133,7 +137,7 @@ final class FiscalIssuerAddressSnapshotTest
                 'type' => 'F1',
                 'source_channel' => 'INTRANET',
                 'billing' => ['name' => 'Client sintetic', 'nif' => '12345678Z'],
-                'totals' => ['total' => '100.00', 'taxable_base' => '100.00'],
+                'totals' => ['total' => '100.00', 'taxable_base' => '100.00', 'iva_import' => '0.00', 'iva_regim' => 'EXEMPT'],
                 'lines' => [['concept' => 'Prova', 'total' => '100.00']],
             ];
             try {

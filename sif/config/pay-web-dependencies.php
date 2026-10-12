@@ -1,20 +1,13 @@
 <?php
 
-// Minimum dependencies of the reviewed checkout release. Existence is necessary,
-// but does not certify their code, DB configuration, templates or dynamic includes.
-// This prevents treating the partial web/ overlay as a complete installation.
-return [
-    'ConnexioBBDD_PreparedStatment.php', 'Text.php', 'Numero.php', 'Date.php',
-    'Template.php', 'Curs.php', 'Edicio.php', 'EdicioPack.php',
-    'Mail.php', 'MailSMTP.php', 'MailSMTPComvive.php',
-    'PaginaConfirmacioTastet.php', 'PagamentRegal.php',
-    'PagamentCursAutomatic.php', 'PagamentGrupAutomatic.php',
-    'PagamentRegalAutomatic.php', 'PagamentTallerAutomatic.php',
-    'GiftLegacyLinkToken.php', 'GiftCheckoutToken.php', 'Uc108ConfirmationToken.php',
-    'inc/apiRedsys.php', 'inc/buscarPaginaStmt.php', 'inc/buscarMetaTags.php',
-    'inc/missatgesError.php', 'inc/LegacyPaymentToken.php',
-    'inc/PackConfirmationToken.php', 'inc/JasomNovicePaymentGate.php',
-    'inc/PackPaymentGate.php', 'inc/SifPaymentIntentClient.php',
-    'inc/SifRedsysGroupIntentClient.php', 'inc/PublicWebMutationAuthorization.php',
-    'inc/PrismaPayUrls.php',
-];
+// Shared with the code-only Node package builder; no secrets or runtime code.
+$dependencies = json_decode(file_get_contents(__DIR__ . '/pay-web-dependencies.json'), true, 512, JSON_THROW_ON_ERROR);
+if (!is_array($dependencies) || !array_is_list($dependencies)) {
+    throw new RuntimeException('Invalid PAY dependency manifest');
+}
+foreach ($dependencies as $dependency) {
+    if (!is_string($dependency) || preg_match('~^[A-Za-z0-9_/-]+\.php$~D', $dependency) !== 1) {
+        throw new RuntimeException('Invalid PAY dependency path');
+    }
+}
+return $dependencies;
