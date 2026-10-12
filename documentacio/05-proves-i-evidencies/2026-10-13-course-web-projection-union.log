@@ -1,0 +1,30 @@
+PHP 8.3.6; checkout mínim de fonts fixades a GitHub. Sense MySQL ni dades reals.
+
+[PASS] testReadsFreshSifBalanceOnlyAfterLockingWebEnrollment
+[PASS] testFreshConfirmedRefundCanLowerPaidProjection
+[PASS] testSifFailureRollsBackWebTransactionWithoutWrite
+[PASS] testRejectsAmbientWebTransactionBeforeReadingSif
+[PASS] testFailedWebCommitTriggersRollback
+[PASS] testRejectsSifRepeatableReadTransactionBeforeWebLock
+[PASS] testFailedBeginDoesNotReadOrWrite
+[PASS] testFalseUpdateRollsBackWithoutCommit
+[PASS] testProjectsConfirmedSifPaymentsIdempotently
+[PASS] testExistingSifSnapshotIsRejectedBeforeWebWrites
+[PASS] testCapsProjectionAtContractTotal
+[PASS] testBalanceReadAndWebUpdateAreSerializedByEnrollmentMutex
+[PASS] testLockTimeoutCannotPublishStaleBalance
+[PASS] testWebFailureStillReleasesMutex
+[PASS] testLegitimateNegativeCorrectionMayReduceProjectedPayment
+Course WEB projection race: 15 PASS / 0 FAIL
+
+No syntax errors detected in sif/tests/bootstrap.php
+No syntax errors detected in sif/tests/Unit/RedsysLegacySyncingProcessorCourseTest.php
+No syntax errors detected in sif/tests/Unit/CourseLegacyPaymentSyncServiceTest.php
+No syntax errors detected in sif/tests/Unit/CourseLegacyProjectionRaceTest.php
+No syntax errors detected in sif/tests/run-course-legacy-projection-pure.php
+No syntax errors detected in sif/tests/Integration/RedsysCourseEndToEndSimulatedTest.php
+No syntax errors detected in sif/tests/Integration/course-legacy-projection-mysql-race.php
+No syntax errors detected in sif/tests/Support/Assert.php
+No syntax errors detected in sif/src/autoload.php
+No syntax errors detected in sif/src/Service/CourseLegacyPaymentSyncService.php
+No syntax errors detected in sif/src/Exception/SifException.php
