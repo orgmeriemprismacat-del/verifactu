@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "reviewedOn": "2026-10-12",
+  "sourcePr": 697,
+  "sourceIssue": 688,
+  "purpose": "Prevent five unimplemented transactional WEB PHP destinations; all 24 informational page entrypoints are code-staged OFF.",
+  "decisionStatus": "PENDING",
+  "deploymentAuthorized": false,
+  "mergeAsFullWebAuthorized": false,
+  "groupings": [
+    {
+      "group": "legacy_payment_compatibility",
+      "routes": [
+        "pagina_confirmacio_inscripcio.php",
+        "pagina_pagament.php",
+        "pagina_efectuar_pagament.php"
+      ],
+      "disposition": "REPLACE_WITH_PAY_COMPAT_OR_EXPLICIT_RETIRE",
+      "requires": [
+        "Inspect outstanding historical payment intent identifiers and determine trusted server-side provenance — legacy URL path is not itself proof of ownership",
+        "Build authenticated/authorized server-side compatibility lookup; old GET URLs never create charge, invoice or new DS_ORDER",
+        "Require confirmed billing snapshot and server-side confirmation gate (#713) BEFORE any canonical Redsys payment is authorized",
+        "Keep existing original CHARGE/DS_ORDER and callback idempotency; replay, expired orders, paid orders and late callbacks fail safely",
+        "Verify order/amount/channel, no personal data in URLs, 303 only after verified server-side state; do not forward opaque legacy token as canonical token",
+        "Only lift HTTP 404 source and handler guards after WEB/PAY integration tests and explicit release/FTP verification"
+      ]
+    },
+    {
+      "group": "transactional_discounts",
+      "routes": [
+        "pagina_descompte_amic.php",
+        "pagina_descompte_grup.php"
+      ],
+      "disposition": "REPLACE_WITH_SIF_SAFE_FLOW_OR_EXPLICIT_RETIRE",
+      "requires": [
+        "approved discount qualification and calculation in SIF/PAY, not the legacy browser",
+        "person/group attribution and amount snapshot before initiating charge",
+        "registration→billing details confirmation→payment intent→Redsys or bank transfer reconciliation",
+        "idempotency, refund/rectificative handling and real end-to-end evidence"
+      ]
+    }
+  ],
+  "noPrematurePromotion": true,
+  "notE2EValidated": true,
+  "ownerDecisionRequired": true,
+  "notes": "Jornades candidate is NOT production ready: broken legacy, public status and SEO decision still pending.",
+  "apacheFailClosed": {
+    "status": "IMPLEMENTED_IN_BRANCH_NOT_DEPLOYED",
+    "response": 404,
+    "scope": [
+      "pagina_confirmacio_inscripcio.php",
+      "pagina_pagament.php",
+      "pagina_efectuar_pagament.php",
+      "pagina_descompte_amic.php",
+      "pagina_descompte_grup.php"
+    ],
+    "excludes": "Does not block canonical SIF/PAY callbacks; old orders require separate approved compatibility adapter",
+    "conditionToLift": "explicit safe SIF/PAY implementation, historical order review and E2E",
+    "legacySourcePaths": [
+      "confirmacio_antic",
+      "pagament_antic",
+      "efectuarPagament_antic"
+    ],
+    "legacySourceRule": "web/.htaccess: HTTP 404 before WEB→PAY redirects; all methods; no legacy token handoff",
+    "runtimeAuthorization": "NONE — old URL path tokens cannot be promoted to canonical PAY credentials without server validation",
+    "legacyCallbackPolicy": "Do not modify canonical SIF callbacks; late events remain subject to current idempotent workers",
+    "legacyRewritesForAuditOnly": true,
+    "phpHandlerRuleAlreadyPresent": true,
+    "realApacheCoverage": {
+      "file": "web/tests/pay_domain_apache_test.cjs",
+      "status": "ADDED_NOT_EXECUTED",
+      "methods": [
+        "GET",
+        "HEAD",
+        "POST"
+      ],
+      "hosts": [
+        "www",
+        "root",
+        "web-dev",
+        "web-pre"
+      ],
+      "httpAndHttps": true,
+      "testWithUploadedLegacyPhpFixture": true
+    }
+  },
+  "legacyPaymentRecovery": {
+    "status": "PENDING_BACKEND_ADAPTER",
+    "spec": "web/config/legacy-payment-compatibility-matrix.json",
+    "phpMyAdminPreflight": "web/database/diagnostics/WEB_LEGACY_PAYMENTS_PHP_MYADMIN_READ_ONLY.sql",
+    "confirmacionIdentity": "inscripcions.ID -> IDPAG",
+    "pagoIdentity": "IDPAG",
+    "noGETMutation": true,
+    "noLegacyTokenPromotedToPay": true,
+    "reviewedCode": "archived PHP/AJAX",
+    "serverExecuted": false
+  }
+}
