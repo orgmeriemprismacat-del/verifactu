@@ -172,7 +172,7 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         $initialKey->execute([$uuidFactura]);
         $replaysInitialCharge = (string) $initialKey->fetchColumn()
             === 'REDSYS|GRUP|IDPAG:' . $this->idpag($notification) . '|ORDER:' . $dsOrder;
-        $payment = $paymentService->registerPayment([
+        $paymentPayload = [
             'idempotency_key' => 'PAYMENT|REDSYS|ORDER:' . $dsOrder,
             'movement_type' => 'CHARGE',
             'method' => 'REDSYS',
@@ -188,20 +188,59 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
                 'amount' => $amount,
                 'allocation_type' => 'INVOICE_PAYMENT',
             ]],
-        ], function (\PDO $db, array $command, array $recorded) use ($uuidFactura, $dsOrder, $basePayload): void {
-            (new GroupLegacyFullInvoiceGuard())->assertExistingInvoiceHasFullCoverage(
-                $db,
-                (string) ($basePayload['uuid_operation'] ?? ''),
-                $uuidFactura,
-                (string) ($basePayload['totals']['total'] ?? '')
-            );
-            $this->allocateGroupReceipt(
-                $db,
-                $uuidFactura,
-                (string) ($recorded['uuid_payment'] ?? ''),
-                $dsOrder
-            );
-        });
+        ]];
+
+        // Validate the locked, SIF-owned full fiscal route BEFORE recording
+        // the CHARGE. The same transaction then commits money and funds.
+        // An already-committed receipt reuses PaymentService's payload/hash
+        // comparisons; it must not be routed as if it were new money.
+        $payment = (new TransactionRunner($sifDb))->run(
+            function (\PDO $db) use (
+                $paymentService, $paymentPayload, $uuidFactura,
+                $dsOrder, $basePayload, $amount
+            ): array {
+                $receipt = $db->prepare(
+                    'SELECT UUID_PAYMENT FROM payment_transaction
+                     WHERE DS_ORDER = ? ORDER BY UUID_PAYMENT FOR UPDATE'
+                );
+                $receipt->execute([$dsOrder]);
+                $existing = $receipt->fetchAll(\PDO::FETCH_ASSOC);
+                if (count($existing) > 1) {
+                    throw SifException::conflict('Redsys order has multiple economic receipts');
+                }
+                if ($existing === []) {
+                    $route = (new SharedSifReceiptRoutePreparationService())->prepare(
+                        $db,
+                        (string) ($basePayload['uuid_operation'] ?? ''),
+                        $dsOrder,
+                        'ON_RECEIPT'
+                    );
+                    (new GroupCoveredReceiptRouteGate())->assertCompatible(
+                        $route, $uuidFactura, $amount
+                    );
+                }
+
+                return $paymentService->registerPaymentInTransaction(
+                    $db,
+                    $paymentPayload,
+                    function (\PDO $tx, array $command, array $recorded)
+                        use ($uuidFactura, $dsOrder, $basePayload): void {
+                        (new GroupLegacyFullInvoiceGuard())->assertExistingInvoiceHasFullCoverage(
+                            $tx,
+                            (string) ($basePayload['uuid_operation'] ?? ''),
+                            $uuidFactura,
+                            (string) ($basePayload['totals']['total'] ?? '')
+                        );
+                        $this->allocateGroupReceipt(
+                            $tx,
+                            $uuidFactura,
+                            (string) ($recorded['uuid_payment'] ?? ''),
+                            $dsOrder
+                        );
+                    }
+                );
+            }
+        );
 
         $stmt = $sifDb->prepare(
             'SELECT NUM_VISIBLE, ESTAT_COBRAMENT, ESTAT_FACTURA, ESTAT_AEAT
