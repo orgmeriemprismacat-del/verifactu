@@ -955,6 +955,7 @@
     "css1619773569/perfil.min.css",
     "css1619773569/regal.min.css",
     "css1619773569/regal_targetes.min.css",
+    "css1619773569/variables.min.css",
     "errors/404.html",
     "inc/JasomNovicePaymentGate.php",
     "inc/LegacyPaymentToken.php",
