@@ -60,6 +60,15 @@ final class GroupSchoolDebtReadModelTest
         );
     }
 
+    public function testRejectsMalformedOriginalGroupOperation(): void
+    {
+        $snapshot = $this->snapshot();
+        $snapshot['uuid_operation'] = 'invalid';
+        Assert::throws(SifException::class, fn () =>
+            (new GroupSchoolDebtReadModel())->project($snapshot), 409
+        );
+    }
+
     public function testPrecisionExtraAndOverfundingFailClosed(): void
     {
         $snapshot = $this->snapshot();
