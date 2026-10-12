@@ -305,6 +305,7 @@ final class InvoiceQueryService
             'estat_factura' => $invoice['ESTAT_FACTURA'],
             'estat_cobrament' => $invoice['ESTAT_COBRAMENT'],
             'estat_aeat' => $invoiceAeat,
+            'pdf_status' => $this->invoices->latestPdfStatus($this->db, (string) $invoice['UUID_FACTURA']),
             'estat_aeat_factura' => $invoiceAeat,
             'estat_aeat_registre' => $recordAeat,
             'estat_aeat_divergent' => $aeatDivergent,

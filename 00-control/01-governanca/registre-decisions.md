@@ -1604,3 +1604,11 @@ Decisió aprovada per la responsable: un PDF fiscal només es considera verifica
 PAY prepara la intenció econòmica amb `course-intent.php`, recupera l'únic `DS_ORDER` pendent compatible en reintents i notifica Redsys per `/api/redsys/callback.php` del SIF, no per callback legacy. Flags de tall i drenatge, token HMAC, autorització de BD i exclusió mútua per inscripció han de fallar tancat; els intents en estat no pendent o caducats requereixen conciliació i no generen ordre nova automàtica. Els retorns del navegador no confirmen pagament i no han d'incloure identificadors transaccionals en query. No substituir les regles de fraccionament, cobraments mixtos ni facturació de PR #655. Recuperació selectiva de #227, mantenint el worker de #211 sense cherry-pick massiu. **Alternativa descartada:** reactivar la generació aleatòria de `DS_ORDER` des del PHP legacy sota el flag de cutover.
 
 Contracte, dependències, proves pendents i criteri GO/NO-GO: [UC-014 — checkout canònic PAY/SIF](../../documentacio/04-casos-us/UC-014/08-checkout-canonical-pay-sif-2026-10-12.md).
+
+## 2026-10-12 — DEC-DOC-PDF-2026-10-12-01 — Cua PDF transaccional per a totes les emissions
+
+**Estat:** ACORDADA (confirmació expressa de la responsable del 12/10/2026). **Implementació:** branca `fix/central-pdf-jobs-20261012`; proves i integració a main pendents.
+
+Totes les factures noves emeses mitjançant el servei central han de persistir un únic treball PDF idempotent per factura/tipus/versió en la mateixa transacció fiscal. La generació fallida després del commit només pot provocar reintent o incidència documental, no pas una altra factura. Cal recuperar de forma segura factures SIF sense job ni document READY i exposar l'estat del PDF. UC-004 reutilitza el mateix connector.
+
+**Contracte complet, alternatives i traçabilitat:** [DEC-DOC-PDF-2026-10-12-01](DECISIO-PDF-EMISSIO-TRANSVERSAL-2026-10-12.md). **No confondre una PR amb codi validat/desplegat.**
