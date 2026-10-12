@@ -127,13 +127,12 @@ final class RedsysGroupPaymentIntentService
                 // The shared atomic worker cannot derive an online payer
                 // from respGrups, invoice PAYER or legacy POST. Stop before
                 // generating a Redsys order if PAY was not confirmed.
-                if ($confirmation === null
-                    || !is_array($snapshot['declared_payer'] ?? null)
-                    || !is_array($snapshot['confirmed_group_scope'] ?? null)) {
-                    throw SifException::conflict(
-                        'Atomic GRUP checkout requires a validated payer and fiscal confirmation'
-                    );
+                if ($confirmation === null) {
+                    throw SifException::conflict('Atomic GRUP checkout requires SIF-validated PAY fiscal confirmation');
                 }
+                (new SharedAtomicIntentConfirmationGate())->assertConfirmed(
+                    $snapshot, 'GRUP', $idpag, $requestedAmount
+                );
                 (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($sifDb);
                 // This is only a pre-Redsys guard. The callback will re-read
                 // the signed intent, fiscal family and money under its own
