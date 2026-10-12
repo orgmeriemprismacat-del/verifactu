@@ -91,7 +91,7 @@ const markedEntrypoints = staged.map(route => {
     php: route.file,
     sha256: fs.existsSync(absolute) ? sha256(absolute) : null,
     sourceOnly: true,
-    flags: 'OFF',
+    configuredFlagState: 'NOT_INSPECTED_EXPECT_OFF_IN_DEV',
     phpMysqlBrowserEvidence: 'PENDING'
   };
 }).sort((a,b) => a.php.localeCompare(b.php));
@@ -105,6 +105,7 @@ const result = {
   webManifestFiles: all.length,
   missingSourceFiles,
   blockedEntrypoints: expectedBlocked,
+  flagRuntimeProof: false,
   browserProof: false,
   phpMyAdminProof: false,
   ftpUploaded: false,
