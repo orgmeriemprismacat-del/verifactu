@@ -30,3 +30,13 @@
 ## Proves negatives noves preparades després del mirall
 
 `PaymentLinkSourceBlockServiceGateTest` afegeix 5 escenaris: feature OFF, DB de producció, DB PRE disfressada de test, bloqueig del canvi de pagador individual a escola fins a operació atòmica, ID d'inscripció no canònic. Aquestes proves estan **ESCRITES A GITHUB però NO EXECUTADES**; s'inclouen al runner per al futur gate local/FTP. Suma de proves pures de la PR: **9** (4 PASS local mirall reproduït, 5 pendents d'execució). Cap E2E ni prova amb MySQL.
+
+## Continuació — controlador i pantalla Intranet
+
+La branca ara conté `intranet/tests/run-payment-link-admin-pure.php` amb **6 regressions de contracte escrites**, però **NO executades**: actor signat i scope original, denegació a rol no financer, PAYER_TRANSFER 409, error SIF sense falsa confirmació, lectura original sense estat acadèmic actiu i rebuig de resposta SIF amb altra matrícula.
+
+El controlador `intranet/ajax/facturacio/sifBloquejarEnllacPagament.php` ha estat connectat a la pàgina `intranet/facturacio-sif-bloquejar-enllac.php`, amb JS/CSS propis i token de sessió `csrf_sif_link_admin`, però **no existeix cap evidència de lint PHP, prova HTTP d'autenticació, sessió/CSRF, prova de navegador, paquet FTP o desplegament** per aquests fitxers.
+
+**Total de proves de contracte preparades:** 9 SIF (4 mirall local PASS, 5 no executades) + 6 Intranet no executades. Això **no** és una suite E2E funcionalment superada.
+
+SIF `PaymentLinkSourceBlockService` ha afegit relectura de l'original després del lock, guard `DATA_BAIXA` per WITHDRAWAL i cancel·lació conjunta d'intents CURS/USOC. La relectura no equival a transacció distribuïda amb WEB; cal E2E de concurrència amb dos processos i la gestió real de baixes/canvis.
