@@ -316,7 +316,7 @@ final class RedsysPackPaymentIntentServiceTest
         }
     }
 
-    public function testAtomicPackOutboxValidationFailureRollsBackFiscalAndEconomicWrites(): void
+    public function testAtomicPackOutboxIdempotencyConflictRollsBackFiscalAndEconomicWrites(): void
     {
         $db = TestDatabase::fresh();
         $oldEnv = getenv('SIF_ENV');
@@ -352,9 +352,20 @@ final class RedsysPackPaymentIntentServiceTest
             $stmt = $db->prepare('SELECT SNAPSHOT_JSON FROM redsys_payment_intent WHERE DS_ORDER = ?');
             $stmt->execute([$dsOrder]);
             $frozen = json_decode((string) $stmt->fetchColumn(), true, 512, JSON_THROW_ON_ERROR);
-            // The signed SIF intent is intact; only the outbox recipient source
-            // is intentionally corrupted to trigger a failure after settlement.
-            $frozen['items'][0]['inscription']['CORREU'] = 'invalid-email';
+            // A conflicting pre-existing idempotency key forces failure
+            // precisely when the outbox is enqueued, after the SIF receipt
+            // has been prepared in the same transaction.
+            (new \Prisma\Sif\Repository\NotificationOutboxRepository(
+                new UuidGenerator()
+            ))->enqueue($db, [
+                'idempotency_key' => 'NOTIFY|PACK_RECEIPT_CONFIRMED|ORDER:' . $dsOrder,
+                'template_code' => 'CONFLICTING_TEST_MESSAGE',
+                'template_version' => 'v1',
+                'recipient_type' => 'ALUMNE',
+                'recipient_hash' => hash('sha256', 'other@example.test'),
+                'correlation_id' => 'REDSYS|' . $dsOrder,
+                'payload' => ['test_conflict' => true],
+            ]);
             $worker = new \Prisma\Sif\Service\RedsysPackInvoiceService(
                 $notifications,
                 new \Prisma\Sif\Repository\LegacyPackSnapshotRepository(),
@@ -370,11 +381,19 @@ final class RedsysPackPaymentIntentServiceTest
             );
             foreach (['factura', 'factura_registres', 'payment_transaction',
                 'payment_allocation', 'enrollment_fund_movement',
-                'fiscal_queue', 'notification_outbox'] as $table) {
+                'fiscal_queue'] as $table) {
                 Assert::same(0, (int) $db->query(
                     'SELECT COUNT(*) FROM ' . $table
                 )->fetchColumn());
             }
+            Assert::same(1, (int) $db->query(
+                'SELECT COUNT(*) FROM notification_outbox'
+            )->fetchColumn());
+            Assert::same(
+                'CONFLICTING_TEST_MESSAGE',
+                (string) $db->query('SELECT TEMPLATE_CODE FROM notification_outbox')
+                    ->fetchColumn()
+            );
         } finally {
             $oldEnv === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $oldEnv);
             $oldFlag === false ? putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED')
