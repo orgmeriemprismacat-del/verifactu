@@ -29,6 +29,65 @@ final class GroupSchoolPayerTakeoverGuard
     }
 
     /**
+     * A committed SCHOOL assumption also invalidates each person's old
+     * CURS/USOC link, independently of the optional source-revocation flag.
+     * The original ID_INSC must be present in the immutable group scope;
+     * otherwise an inconsistent IDPAG cannot authorize another checkout.
+     */
+    public function assertOriginalIndividualCheckoutAllowed(
+        \PDO $db, int $idInsc, int $idpag
+    ): void {
+        if ($idInsc < 1 || $idpag < 1) {
+            throw SifException::validation('Invalid original school-group enrollment payment scope');
+        }
+        if (!$this->hasLedger($db)) {
+            return;
+        }
+        $sql = 'SELECT STATUS, PARTICIPANTS_JSON FROM group_school_payer_assumption WHERE IDPAG = ?';
+        if ($db->inTransaction()) {
+            $sql .= ' FOR UPDATE';
+        }
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$idpag]);
+        $assumption = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($assumption)) {
+            return;
+        }
+        if (($assumption['STATUS'] ?? null) !== 'COMMITTED') {
+            throw SifException::conflict('Unknown school-group payer-assumption state');
+        }
+        $json = $assumption['PARTICIPANTS_JSON'] ?? null;
+        if (!is_string($json)) {
+            throw SifException::conflict('School takeover has no immutable enrollment scope');
+        }
+        try {
+            $participants = json_decode($json, true, 32, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {
+            throw SifException::conflict('School takeover enrollment scope cannot be verified');
+        }
+        if (!is_array($participants) || $participants === [] || count($participants) > 2000
+            || array_keys($participants) !== range(0, count($participants) - 1)) {
+            throw SifException::conflict('School takeover enrollment scope is invalid');
+        }
+        $seen = [];
+        foreach ($participants as $participant) {
+            $id = is_array($participant) ? ($participant['id_insc'] ?? null) : null;
+            if (!is_int($id) || $id < 1 || isset($seen[$id])) {
+                throw SifException::conflict('School takeover enrollment scope has invalid identity');
+            }
+            $seen[$id] = true;
+        }
+        if (!isset($seen[$idInsc])) {
+            throw SifException::conflict(
+                'Enrollment/IDPAG does not belong to the committed school-group debt'
+            );
+        }
+        throw SifException::conflict(
+            'Original individual payment link is invalid after the school assumed outstanding debt'
+        );
+    }
+
+    /**
      * Callback after takeover: only a PREVIOUSLY CONFIRMED CHARGE may replay.
      * A new or late Redsys receipt must enter REVIEW, not create a new F1 or
      * CHARGE over the obligation assumed by the school.
