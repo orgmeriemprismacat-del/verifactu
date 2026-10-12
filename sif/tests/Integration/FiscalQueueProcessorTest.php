@@ -4,6 +4,7 @@ namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Contract\AeatTransport;
 use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Repository\AeatSubmissionAttemptRepository;
 use Prisma\Sif\Repository\FiscalQueueRepository;
 use Prisma\Sif\Service\FiscalQueueProcessor;
 use Prisma\Sif\Tests\Support\Assert;
@@ -80,6 +81,134 @@ final class FiscalQueueProcessorTest
             (int) $db->query(
                 "SELECT COUNT(*) FROM errors_verifactu
                  WHERE TIPUS_INCIDENCIA IN ('AEAT_DEAD_LETTER', 'AEAT_DELIVERY_UNCERTAIN')"
+            )->fetchColumn()
+        );
+    }
+
+    public function testRectificationIsHeldForReviewWhenOriginalWasRejected(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = IssueInvoiceTest::serviceFor($db);
+
+        $original = $service->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'AEAT|RECTIFICATION-SOURCE|ORIGINAL',
+        ]));
+        $rectification = $service->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'AEAT|RECTIFICATION-SOURCE|R',
+        ]));
+
+        $db->prepare(
+            "INSERT INTO factura_rectificacio (
+                UUID_FACTURA_RECTIFICATIVA,
+                UUID_FACTURA_RECTIFICADA,
+                MOTIU,
+                MODE_RECTIFICACIO
+             ) VALUES (?, ?, 'TEST', 'DIFERENCIES')"
+        )->execute([
+            $rectification['uuid_factura'],
+            $original['uuid_factura'],
+        ]);
+
+        $transport = new class implements AeatTransport {
+            public int $calls = 0;
+
+            public function send(array $fiscalPayload): array
+            {
+                $this->calls++;
+
+                return [
+                    'status' => 'REJECTED',
+                    'request_xml' => '<test-request/>',
+                    'response' => [
+                        'error_code' => 'ORIGINAL_REJECTED',
+                        'error_message' => 'Synthetic rejection',
+                    ],
+                ];
+            }
+        };
+
+        $processor = $this->processor($db, $transport);
+        $first = $processor->processNext();
+        Assert::same('REJECTED', $first['aeat_status']);
+        Assert::same(1, $transport->calls);
+
+        $second = $processor->processNext();
+
+        Assert::same(false, $second['ok']);
+        Assert::same(true, $second['processed']);
+        Assert::same('REVIEW', $second['queue_status']);
+        Assert::same(1, $transport->calls);
+        Assert::same(
+            'REVIEW',
+            (string) $db->query(
+                "SELECT STATUS FROM fiscal_queue
+                 WHERE UUID_FACTURA = " . $db->quote($rectification['uuid_factura'])
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM errors_verifactu
+                 WHERE TIPUS_INCIDENCIA = 'UC005_RECTIFICATION_SOURCE_AEAT_NOT_ACCEPTED'"
+            )->fetchColumn()
+        );
+    }
+
+    public function testOrphanRectificativeNeverReachesAeatTransport(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'AEAT|UC005|ORPHAN-R-WORKER',
+            ])
+        );
+
+        // Simulate an incomplete/corrupted SIF rectification: an R1 invoice
+        // without a required factura_rectificacio relationship.
+        $stmt = $db->prepare(
+            "UPDATE factura SET TIPUS_FACTURA = 'R1' WHERE UUID_FACTURA = ?"
+        );
+        $stmt->execute([$issued['uuid_factura']]);
+
+        $transport = new class implements AeatTransport {
+            public int $calls = 0;
+
+            public function send(array $fiscalPayload): array
+            {
+                ++$this->calls;
+                throw new \RuntimeException('Orphan R must never reach AEAT transport');
+            }
+        };
+
+        $result = $this->processor($db, $transport, true)->processNext();
+        Assert::same(false, $result['ok']);
+        Assert::same(true, $result['processed']);
+        Assert::same('REVIEW', $result['queue_status']);
+        Assert::same(0, $transport->calls);
+
+        // This processor instance has the real AEAT attempt repository.
+        // No transport attempt may be persisted for an orphan R1 held in REVIEW.
+        Assert::same(
+            0,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM aeat_submission_attempt WHERE FISCAL_QUEUE_ID IN '
+                . '(SELECT ID FROM fiscal_queue WHERE UUID_FACTURA = '
+                . $db->quote($issued['uuid_factura']) . ')'
+            )->fetchColumn()
+        );
+
+        Assert::same(
+            'REVIEW',
+            (string) $db->query(
+                'SELECT STATUS FROM fiscal_queue WHERE UUID_FACTURA = '
+                . $db->quote($issued['uuid_factura'])
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM errors_verifactu
+                 WHERE TIPUS_INCIDENCIA = 'UC005_RECTIFICATION_SOURCE_AEAT_NOT_ACCEPTED'"
             )->fetchColumn()
         );
     }
@@ -284,13 +413,19 @@ final class FiscalQueueProcessorTest
         Assert::same($replacementToken, $db->query('SELECT CLAIM_TOKEN FROM fiscal_queue')->fetchColumn());
     }
 
-    private function processor(\PDO $db, AeatTransport $transport): FiscalQueueProcessor
-    {
+    private function processor(
+        \PDO $db,
+        AeatTransport $transport,
+        bool $withAttemptLedger = false
+    ): FiscalQueueProcessor {
         return new FiscalQueueProcessor(
             new TransactionRunner($db),
             new FiscalQueueRepository(),
             $transport,
-            3
+            3,
+            60,
+            3600,
+            $withAttemptLedger ? new AeatSubmissionAttemptRepository() : null
         );
     }
 
