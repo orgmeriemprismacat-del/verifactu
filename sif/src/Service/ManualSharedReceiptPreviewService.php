@@ -239,6 +239,21 @@ final class ManualSharedReceiptPreviewService
         if ($pendingLines === []) {
             throw SifException::conflict('Shared invoice has no verified pending enrollment lines');
         }
+        // A fully paid early line must not make its invoice jump ahead of a
+        // different invoice with an earlier still-pending enrollment.
+        $firstPending = [];
+        foreach ($pendingLines as $line) {
+            $uuid = $line['uuid_factura'];
+            $firstPending[$uuid] ??= $line['id_insc'];
+        }
+        foreach ($invoices as &$entry) {
+            $entry['first_pending_id_insc'] = $firstPending[$entry['uuid_factura']];
+        }
+        unset($entry);
+        usort($invoices, static fn (array $a, array $b): int =>
+            ($a['first_pending_id_insc'] <=> $b['first_pending_id_insc'])
+            ?: strcmp($a['uuid_factura'], $b['uuid_factura'])
+        );
         return [
             'ok' => true,
             'source_type' => $source,
