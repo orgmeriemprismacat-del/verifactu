@@ -80,3 +80,16 @@ Aquesta addenda continua la correcció de la PR **#777** sobre `main` després d
 - **Criteri de fusió/activació:** mantenir #777 en DRAFT i flags a `0` fins resoldre la CI, validar el criteri fiscal comprador/recipient, configurar secrets per entorn i provar WEB→PAY→SIF→Redsys V2/callback/worker/factura amb reintents i drenatge V1.
 
 No confondre `mergeable=true` amb codi provat ni amb autorització per cobrar. La confirmació del destinatari fiscal no acredita la titularitat real de la targeta.
+
+
+## Política de fases d'integració i comprovacions — 12/10/2026
+
+Decisió operativa expressa de la responsable del projecte:
+
+- **Fase 1, ara:** completar i integrar el codi de la confirmació fiscal REGAL a `main` amb el nou circuit desactivat, rutes i dependències preservades, sense desplegar ni iniciar cobraments SIF de REGAL. La impossibilitat de fer proves d'entorn abans de pujar el codi no bloqueja per si mateixa la fusió del codi preparatori.
+- **Fase 2, després de pujar la release via FTP:** comprovacions de configuració privada (HMAC compartit WEB/PAY, API interna, callback, Redsys, extensió PHP, permisos, BD), rutes PAY i formulari editable amb navegador, bloqueig del salt directe i de la ruta legacy, CSRF, sessió, expiració i dos navegadors/pestanyes.
+- **Fase 3, proves funcionals reals:** WEB→PAY→SIF→Redsys sandbox→callback signat→worker→registre de pagament i factura→PDF/QR→AEAT test; idempotència, replays, notificació duplicada, factura prèvia, titular fiscal diferent de qui paga, retorn d'error, REVIEWS, callbacks V1 pendents i conciliació.
+- **Fase 4, GO operatiu:** revisar resultats i documentar evidències abans de canviar explícitament les claus `SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED` i `SIF_REDSYS_GIFT_CUTOVER_ENABLED`; cap flag pot activar-se com a conseqüència d'una fusió.
+- **Distinció d'estats:** `INTEGRAT A MAIN` no significa `PROVAT` ni `DESPLEGAT`. Els errors de GitHub Actions consten a #793 com a incidència transversal independent; no declarar PASS ni falsejar evidències.
+
+Els apartats històrics d'aquest document marcats `NO-GO` fan referència al desplegament/activació i a la manca de proves executades; aquesta addenda estableix la nova seqüència d'integració de codi abans del FTP.
