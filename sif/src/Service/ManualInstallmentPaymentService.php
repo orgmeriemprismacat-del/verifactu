@@ -50,6 +50,9 @@ final class ManualInstallmentPaymentService
         array $input,
         ?callable $afterPersist
     ): array {
+        (new SharedManualPaymentAttributionGuard())->assertGenericRouteAllowed(
+            $sifDb, (string) $invoice['UUID_FACTURA']
+        );
         $payload = $this->installments->forExistingInvoice(
             (string) $invoice['UUID_FACTURA'],
             $input
