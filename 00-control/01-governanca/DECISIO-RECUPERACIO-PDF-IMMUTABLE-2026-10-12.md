@@ -11,7 +11,7 @@
 2. Després de reclamar el job, es comprova sempre el *snapshot fiscal congelat* amb `InvoiceDocumentSnapshotRepository::loadFrozen()`.
 3. **Abans de renderitzar**, el worker intenta llegir el fitxer immutable existent. Si existeix, `PrivateDocumentWriter::readVerifiedIfExists()` restringeix la lectura a l'arrel privada, rebutja enllaços simbòlics/objectes no regulars, limita la mida i comprova estabilitat del SHA-256 i dels bytes en dues lectures. Per als PDF es rebutja també un contingut sense capçalera `%PDF-` i marcador `%%EOF`. El worker comprova una altra vegada la mateixa clau amb `writeVerified()` abans del registre SQL.
 4. Un fitxer existent no s'esborra, reescriu ni regenera. Es registren exactament els **bytes persistits**, el SHA-256 i el path originals, en la mateixa transacció que completa el job. Si hi ha un error de custòdia o estructura, la recuperació falla tancada segons la política de reintents/incidències.
-5. Si el fitxer no existeix, es renderitza i publica de la manera habitual, amb hard link atòmic, sense substituir cap fitxer existent. Un error documental no emet una altra factura.
+5. Si el fitxer no existeix, es renderitza i publica de la manera habitual, amb hard link atòmic, sense substituir cap fitxer existent. Si una altra execució publica el fitxer mentre el worker renderitza, la col·lisió 409 del contingut es reconcilia tornant a llegir el fitxer immutable guanyador, sense sobreescriure'l. Un error documental no emet una altra factura.
 6. L'alternativa de fer la sortida tFPDF determinista modificant la seva metadada `CreationDate=time()` **no s'aplica** a aquesta recuperació: els fitxers existents produïts amb l'engine anterior tenen bytes històrics que cal preservar.
 
 ## Risc i límits
@@ -24,8 +24,10 @@
 
 ## Proves incorporades en aquesta branca
 
+- `FiscalDocumentJobProcessorTest::testRealPhpProcessExitsAfterTfpdfPublicationBeforeSqlCommit`: prova de procés PHP real amb `DocumentCrashAfterPublishWorker.php`; crea PDF amb tFPDF i fa `exit(92)` immediatament després del hard link i abans del registre SQL; el procés pare comprova que només queda el fitxer i recupera els mateixos bytes/hash amb un renderer que no es pot invocar. **Prova definida però no executada en aquest entorn**.
 - `FiscalDocumentJobProcessorTest::testRecoversRealTfpdfPdfAfterCrashBetweenFilePublicationAndCommit`: render tFPDF real, publicació de fitxer, estat `PROCESSING` caducat i absència de registre de BD per simular caiguda abans de `registerDocument/complete`; recuperació amb **renderer que falla si s'invoca**, SHA i bytes exactes, un únic `factura_documents`, mateix UUID i segon intent.
 - `FiscalDocumentJobProcessorTest::testInvalidOrphanPdfIsNotReRenderedOrRegistered`: original amb estructura PDF incompleta -> `RETRY`, cap registre i cap substitució.
+- `FiscalDocumentJobProcessorTest::testConcurrentPublicationKeepsWinningImmutableBytes`: cursa de publicació amb dos renders diferents; la clau immutable guanyadora es conserva i es registra amb el SHA del fitxer guanyador.
 - `PrivateDocumentWriterTest::testReadsOnlyAlreadyPublishedVerifiedOriginalBytes`: lectura absent/present i comprovació de bytes/hash originals.
 
 **Execució:** pendents `php -l`, suite d'integració amb MySQL aïllat `sif_test*` i prova d'hosting. `php sif/tests/run-tests.php` és **destructiva a la BD de proves configurada**: executar exclusivament sota `SIF_ENV=test` amb credencials de prova i lock de suite. No hi ha una evidència de PASS en aquest canvi i no s'autoritza PRE/PROD. No confondre jobs d'Actions sense passos amb proves executades.
