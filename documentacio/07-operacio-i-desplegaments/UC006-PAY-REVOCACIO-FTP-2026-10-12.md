@@ -57,3 +57,18 @@ Les **9 proves pures SIF** estan versionades a `sif/tests/run-payment-link-revoc
 El manifest de `sif/config/pay-domain-deployment.json` inclou explícitament els **5 fitxers nous necessaris a PAY/SIF**: les dues migracions, `public/api/redsys/payment-link/block.php`, `PaymentLinkSourceBlockGuard.php` i `PaymentLinkSourceBlockService.php`. Els tres serveis ja existents modificats i `config/sif.php` continuen presents a l'inventari; aquesta comprovació és d'inclusió textual, NO una generació ni inspecció real del ZIP.
 
 **Atenció:** aquest manifest només prepara WEB/PAY. Els fitxers d'Intranet es distribueixen per l'overlay separat inventariat a `intranet/payment-link-revocation-dev-manifest.json`, incloent `SifInternalApiClient.php`, `SifPaymentLinkAdminService.php`, controlador AJAX, pàgina i JS/CSS. Han estat connectats entre si en codi, però **no s'han desplegat ni validat amb la sessió real**. No copiar-los a `pay-dev/public`. El recompte final i hashes FTP han de regenerar-se en el paquet complet quan DEV estigui configurat; no reutilitzar el recompte anterior a #747.
+
+## 8. Tall WEB/PAY després de l'anul·lació — continuació de PR #747
+
+**Nou límit abans de mostrar i abans de preparar Redsys:**
+
+- Nou endpoint privat signat `POST /api/redsys/payment-link/status.php` (SIF) i client `web/SifPaymentLinkStatusClient.php`. Incloure `payment_link_status_signed_path` i les credencials HMAC existents a la configuració privada. El nou endpoint necessita `payment_link_source_block` ja migrada; falta de taula/configuració és error fail-closed.
+- Si `SIF_PAYMENT_LINK_REVOCATION_ENABLED=1` en WEB/SIF, el checkout de curs només pot treballar amb tall canònic activat i drenatge legacy confirmat; un legacy antic no pot carregar la pàgina de pagament saltant-se el SIF.
+- La WEB comprova l'origen `ID_INSC/IDPAG` a `PagamentCursAutomatic.php` **abans del formulari** i a `pagina_efectuar_pagament_automatic.php` **abans de crear intenció Redsys**. El backend SIF torna a verificar després del lock. Si el control falla, la WEB ha de mostrar missatge genèric sense retornar identificadors bancaris/fiscals.
+- `RedsysCoursePaymentStatusService.php` ha de mostrar `CANCELLED` o `REVIEW` en lloc de `PENDING` per un intent anul·lat. Una confirmació bancària tardana es tramita com a incidència/conciliació.
+- **Nou contingut FTP:** `sif/public/api/redsys/payment-link/status.php` i `web/SifPaymentLinkStatusClient.php`; inventaris `sif/config/pay-domain-deployment.json` i `sif/config/pay-web-dependencies.json` actualitzats. Recalcular manifest final/hash; no reciclar paquet antic.
+- **Proves escrites sense execució acreditada:** 3 integracions de retorn d'estat i 5 regressions pures de `CANCELLED/REVIEW`; a més de les proves SIF/Intranet anteriors. Provar a DEV/TEST amb bloqueig de link, sessió WEB oberta abans d'anul·lar, reintent, timeout SIF, callback tardà, multisesió MySQL i absència de DS_ORDER nou.
+
+Aquesta comprovació WEB és preventiva, **no un mecanisme per cobrar saldo de la baixa**: el nou enllaç de deute fiscalment conciliat i el canvi de pagador a escola segueixen pendents.
+
+[Contracte complet de l'entrada WEB](../04-casos-us/UC-006/2026-10-12-pay-consulta-enllac-revocat.md).
