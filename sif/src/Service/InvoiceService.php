@@ -180,6 +180,7 @@ final class InvoiceService
             $uuidOperation, $dsOrder, $trustedBilling,
             $verifiedOwnershipResolver, $fiscalTiming
         ): array {
+            (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($db);
             // Strictly validate the Redsys signature, approved response and
             // frozen intent EVEN during replay. Untrusted callbacks never
             // cause fiscal or economic writes.
