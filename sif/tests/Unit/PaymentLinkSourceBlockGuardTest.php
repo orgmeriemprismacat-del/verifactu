@@ -74,6 +74,16 @@ final class LinkBlockGuardFakePdo extends PDO
     {
     }
 
+    public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false
+    {
+        if (trim($query) !== 'SELECT DATABASE()') {
+            throw new \RuntimeException('Unexpected school takeover database probe');
+        }
+        // Generic legacy tests run against a simulated non-DEV schema; no
+        // optional school assumption migration exists in this fixture.
+        return new LinkBlockGuardFakeScalarStatement('factures');
+    }
+
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
         if (!str_contains($query, 'FROM payment_link_source_block')) {
@@ -98,5 +108,17 @@ final class LinkBlockGuardFakeStatement extends PDOStatement
     public function fetchColumn(int $column = 0): mixed
     {
         return $this->revoked ? 1 : false;
+    }
+}
+
+final class LinkBlockGuardFakeScalarStatement extends PDOStatement
+{
+    public function __construct(private mixed $value)
+    {
+    }
+
+    public function fetchColumn(int $column = 0): mixed
+    {
+        return $this->value;
     }
 }
