@@ -16,12 +16,13 @@ final class CourseBillingConfirmation
     {
         $identity = CourseCheckoutToken::verify($checkoutToken);
         self::assertIdentity($approved, $identity);
+        $canonicalPayer = self::payer($payer);
         self::start();
         $csrf = bin2hex(random_bytes(32));
         $_SESSION[self::SESSION_KEY] = [
             'key' => self::key($approved, $checkoutToken),
             'csrf' => $csrf,
-            'payer' => self::payer($payer),
+            'payer' => $canonicalPayer,
             'expires_at' => min($identity['expires_at'], time() + self::TTL),
         ];
         session_write_close();
