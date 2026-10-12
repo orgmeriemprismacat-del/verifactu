@@ -746,7 +746,8 @@
     "src/Service/PackBillingConfirmationPolicy.php",
     "src/Service/SharedReceiptCheckoutPayerResolver.php",
     "src/Service/SharedCheckoutFiscalRecipientPreflightGuard.php",
-    "src/Service/SharedAtomicIntentConfirmationGate.php"
+    "src/Service/SharedAtomicIntentConfirmationGate.php",
+    "src/Service/SharedReceiptFirstSettlementIntentGate.php"
   ],
   "webFiles": [
     ".htaccess",
