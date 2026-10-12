@@ -808,7 +808,9 @@
     "js1619773569/jquery-3.5.1.min.js",
     "js1619773569/bootstrap-4.5.0.min.js",
     "js1619773569/fontawesome-free-7.3.1.min.js",
-    "js1619773569/pay-vendors.json"
+    "js1619773569/pay-vendors.json",
+    "inc/TallerLegacyAmountGuard.php",
+    "inc/TallerLegacyCallbackVerifier.php"
   ],
   "webRuntimeFiles": [
     "Article.php",
@@ -1407,4 +1409,3 @@
   "kind": "complete_dev_code_release_requires_server_configuration",
   "webScope": "course_catalog_enrollment_and_existing_pay_routes"
 }
-
