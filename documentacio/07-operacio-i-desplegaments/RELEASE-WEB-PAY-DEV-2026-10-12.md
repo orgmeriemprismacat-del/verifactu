@@ -231,3 +231,37 @@ fins a validació expressa del cutover.
 
 **ESTAT: branca reconciliada / paquet executat NO / desplegament NO /
 PRE-PROD NO-GO / readyToActivate=false.**
+
+
+## Cobertura completa de rutes WWW: gate independent (12/10/2026)
+
+Després del merge [#661](https://github.com/orgmeriemprismacat-del/verifactu/pull/661)
+a main (`dc395c3f9d6062ce7cb22f2b92643c888c2454e3`), l'auditoria estàtica
+de `web/.htaccess` ha identificat **55 destins PHP diferents**, amb
+**26 presents a `web/` i 29 absents**. Dels 29 absents, 27 disposen de
+font a `codi-drive/web-actual/` o `original/web/` i 2
+(`pagina_autor.php`, `pagina_tallers.php`) no tenen font en aquestes
+referències. [Incidència #688](https://github.com/orgmeriemprismacat-del/verifactu/issues/688).
+
+Aquest és un **gate diferent** de la integritat de les 2.037 còpies
+previstes a la #661: que tots els fitxers inventariats hi siguin
+**no significa** que la web sencera estigui publicada.
+
+Preflight estàtic sense xarxa ni BD:
+
+```sh
+node web/tests/web_release_route_coverage.cjs
+node web/tests/web_release_route_coverage_test.cjs
+node web/tests/web_release_route_coverage.cjs --require-all-php-rewrite-targets
+```
+
+La tercera ordre retorna **exit 1** mentre falti alguna pàgina PHP
+de les rutes de `web/.htaccess`, i només ha de ser obligatòria
+per a una release de **WWW sencera**. La primera informa sense bloquejar
+la release limitada al circuit principal i la segona comprova el parser
+amb fixtures sintètiques. Fins i tot amb exit 0, cal inventariar
+AJAX dinàmic, CSS, imatges, fonts/favicon, servidor, permisos, dades i E2E.
+
+No s'han recuperat ni activat automàticament handlers legacy.
+**NO-GO** de substitució completa de WWW i de desplegament FTP
+fins que es resolgui #688 i els gates físics, fiscal i funcional.
