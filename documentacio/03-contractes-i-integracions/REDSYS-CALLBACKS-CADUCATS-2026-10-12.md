@@ -56,3 +56,9 @@ Els replays idèntics de notificacions REVIEW continuen sense feina automàtica.
 **Traça:** PR [#698](https://github.com/orgmeriemprismacat-del/verifactu/pull/698), `RedsysCallbackService::receiveAuthorizedCallback` i `RedsysCallbackTest::testExistingReviewIntentFirstAuthorizationCannotQueueFiscalWork`. Regressió ampliada per CURS/GRUP/USOC_ALUMNE amb termini futur i NULL, primer callback i replay; comprova evidència signada intacta, una notificació/incidència i zero efectes automàtics. PACK/REGAL queden coberts pel guard compartit per inspecció; no s'afirma regressió executada per aquests canals.
 
 **Lliurament d'aquesta ampliació:** DOCUMENTAT i IMPLEMENTAT en branca. Revisió estàtica feta; PHP/MySQL i Redsys sandbox **NO EXECUTATS** en aquesta sessió (PHP no disponible al runtime local; cap accés a MySQL del hosting). VERIFICAT al hosting i DESPLEGAT: NO. No heretar el PASS de 65 proves de #660 com a evidència del codi posterior de #698. Seguiment E2E: #699, procediment FTPS/navegador/phpMyAdmin de la fitxa UC-014. No executar el runner destructiu contra sif_dev.
+
+## Seguiment posterior a la fusió #698
+
+La correcció de producció és **IMPLEMENTADA a main** amb la fusió `d59229027b6167b9370cb90f4243c362c9337206`. La revisió estàtica posterior confirma que el guard continua present; no acredita desplegament ni prova real.
+
+S'amplia la regressió del primer callback REVIEW a **tots cinc canals** (CURS/PACK/GRUP/REGAL/USOC_ALUMNE), caducitat NULL/futura, denegació i replay contradictori. PACK/REGAL utilitzen fixtures comercials validades pel servei d'intencions real; aquesta ampliació queda en branca fins a la seva integració i execució. [Abast i límits](../05-proves-i-evidencies/REDSYS-REVIEW-POST698-2026-10-12.md). PHP/MySQL/sandbox NO EXECUTATS en aquesta continuació. #699 roman pendent d'E2E, amb preparació del hosting ajornada per la responsable.

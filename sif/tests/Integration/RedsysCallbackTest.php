@@ -330,11 +330,11 @@ final class RedsysCallbackTest
 
     public function testExistingReviewIntentFirstAuthorizationCannotQueueFiscalWork(): void
     {
-        foreach (['CURS', 'GRUP', 'USOC_ALUMNE'] as $sourceType) {
+        foreach (['CURS', 'PACK', 'GRUP', 'REGAL', 'USOC_ALUMNE'] as $sourceType) {
             foreach ([null, '2099-01-01 00:00:00'] as $expiresAt) {
                 $db = TestDatabase::fresh();
                 // REVIEW must block even with a future deadline or legacy NULL expiry.
-                $this->createIntent($db, 'REVIEWFIRST1', $sourceType, '80.00', $expiresAt);
+                $this->createIntent($db, 'REVIEWFIRST1', $sourceType, '80.00', $expiresAt, $this->reviewSnapshot($sourceType));
                 $db->exec("UPDATE redsys_payment_intent SET STATUS='REVIEW' WHERE DS_ORDER='REVIEWFIRST1'");
                 $service = $this->callbackService();
                 $payload = [
@@ -480,6 +480,88 @@ final class RedsysCallbackTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_callback_queue')->fetchColumn());
     }
 
+    public function testPreExistingReviewIntentDeniedCallbackCannotQueue(): void
+    {
+        foreach (['CURS', 'PACK', 'GRUP', 'REGAL', 'USOC_ALUMNE'] as $sourceType) {
+            $db = TestDatabase::fresh();
+            $this->createIntent($db, 'REVIEWDENIED1', $sourceType, '80.00', null, $this->reviewSnapshot($sourceType));
+            $db->exec("UPDATE redsys_payment_intent SET STATUS='REVIEW'");
+            $payload = $this->latePayload();
+            $payload['ds_order'] = 'REVIEWDENIED1';
+            $payload['response_code'] = '0101';
+            $service = $this->callbackService();
+
+            $first = $service->receiveCallback($db, $payload, true);
+            $repeat = $service->receiveCallback($db, $payload, true);
+            Assert::same('ERROR', $first['status']);
+            Assert::same(true, $repeat['duplicate']);
+            Assert::same('REVIEW', $db->query('SELECT STATUS FROM redsys_payment_intent')->fetchColumn());
+            Assert::same('ERROR', $db->query('SELECT STATUS FROM redsys_notifications')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_notifications')->fetchColumn());
+            foreach ([$first, $repeat] as $result) {
+                Assert::same(null, $result['uuid_job']);
+                Assert::same(null, $result['queue_status']);
+            }
+            foreach (['redsys_callback_queue', 'factura', 'payment_transaction', 'payment_allocation', 'fiscal_queue'] as $table) {
+                Assert::same(0, (int) $db->query("SELECT COUNT(*) FROM {$table}")->fetchColumn());
+            }
+        }
+    }
+
+    public function testPreExistingReviewIntentContradictoryReplayCannotQueue(): void
+    {
+        foreach (['CURS', 'PACK', 'GRUP', 'REGAL', 'USOC_ALUMNE'] as $sourceType) {
+            $db = TestDatabase::fresh();
+            $this->createIntent($db, 'REVIEWCONFLICT1', $sourceType, '80.00', '2099-01-01 00:00:00', $this->reviewSnapshot($sourceType));
+            $db->exec("UPDATE redsys_payment_intent SET STATUS='REVIEW'");
+            $payload = $this->latePayload();
+            $payload['ds_order'] = 'REVIEWCONFLICT1';
+            $service = $this->callbackService();
+            $service->receiveCallback($db, $payload, true);
+            $payload['payload_hash'] = str_repeat('9', 64);
+
+            Assert::throws(SifException::class, static function () use ($db, $service, $payload): void {
+                $service->receiveCallback($db, $payload, true);
+            }, 409);
+            Assert::same('REVIEW', $db->query('SELECT STATUS FROM redsys_payment_intent')->fetchColumn());
+            Assert::same('REVIEW', $db->query('SELECT STATUS FROM redsys_notifications')->fetchColumn());
+            Assert::same(str_repeat('6', 64), $db->query('SELECT PAYLOAD_HASH FROM redsys_notifications')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_notifications')->fetchColumn());
+            foreach (['redsys_callback_queue', 'factura', 'payment_transaction', 'payment_allocation', 'fiscal_queue'] as $table) {
+                Assert::same(0, (int) $db->query("SELECT COUNT(*) FROM {$table}")->fetchColumn());
+            }
+        }
+    }
+
+    /** Valid commercial fixtures for the 80.00 callback scenarios above. */
+    private function reviewSnapshot(string $sourceType): ?array
+    {
+        if ($sourceType === 'REGAL') {
+            return ['gift' => ['ID' => 700, 'IMPORT' => '80.00', 'CODI' => 'REVIEW-GIFT-700', 'FACT_REL' => null]];
+        }
+        if ($sourceType !== 'PACK') {
+            return null;
+        }
+
+        $items = [];
+        foreach ([1, 2] as $ordinal) {
+            $items[] = [
+                'ordinal' => $ordinal,
+                'inscription' => [
+                    'ID' => 700 + $ordinal,
+                    'IDPAG' => 700,
+                    'ANY' => 2026,
+                    'MES' => '10',
+                    'NOM' => 'Participant de prova',
+                    'DNI' => '12345678Z',
+                    'A_PAGAR' => '40.00',
+                ],
+                'course' => ['NOM_CURS' => 'Curs de prova ' . $ordinal],
+            ];
+        }
+        return ['pack' => ['ID_PACK' => 700], 'items' => $items];
+    }
+
     private function latePayload(): array
     {
         return [
@@ -494,21 +576,21 @@ final class RedsysCallbackTest
         ];
     }
 
-    private function createIntent(\PDO $db, string $dsOrder, string $sourceType, string $amount, ?string $expiresAt = null): array
+    private function createIntent(\PDO $db, string $dsOrder, string $sourceType, string $amount, ?string $expiresAt = null, ?array $snapshot = null): array
     {
         return (new RedsysPaymentIntentService(
             new RedsysPaymentIntentRepository(),
             new UuidGenerator()
         ))->create($db, [
             'ds_order' => $dsOrder,
-            'idpag' => 700,
+            'idpag' => $sourceType === 'REGAL' ? null : 700,
             'source_type' => $sourceType,
             'source_id' => '700',
             'expected_amount' => $amount,
             'expires_at' => $expiresAt,
             'currency' => 'EUR',
             'terminal' => '1',
-            'snapshot' => $sourceType === 'CURS'
+            'snapshot' => $snapshot ?? ($sourceType === 'CURS'
                 ? [
                     'inscription' => [
                         'ID' => 700,
@@ -524,7 +606,7 @@ final class RedsysCallbackTest
                     'course' => ['NOM_CURS' => 'Curs de prova'],
                     'payment' => ['amount' => $amount],
                 ]
-                : ['billing' => ['tax_id' => '12345678Z']],
+                : ['billing' => ['tax_id' => '12345678Z']]),
         ]);
     }
 
