@@ -71,8 +71,8 @@ final class LegacyPackLedgerProjectionGuard
         $allocationQuery = $sifDb->prepare(
             'SELECT pa.UUID_PAYMENT, pa.IMPORT_ASSIGNAT, pt.IMPORT AS RECEIPT_AMOUNT,
                     pt.IDPAG, pt.TIPUS_MOVIMENT, pt.ESTAT,
-                    (SELECT COALESCE(SUM(other.IMPORT_ASSIGNAT), 0)
-                     FROM payment_allocation other WHERE other.UUID_PAYMENT = pa.UUID_PAYMENT) AS GLOBAL_ALLOCATED
+                    (SELECT COALESCE(SUM(pa_other.IMPORT_ASSIGNAT), 0)
+                     FROM payment_allocation pa_other WHERE pa_other.UUID_PAYMENT = pa.UUID_PAYMENT) AS GLOBAL_ALLOCATED
              FROM payment_allocation pa
              JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
              WHERE pa.UUID_FACTURA = ? ORDER BY pa.ID'
