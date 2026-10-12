@@ -39,7 +39,7 @@ try {
     $amount = (string) ($result['amount'] ?? '');
     $terminal = (string) ($result['terminal'] ?? '');
     if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order)
-        || !preg_match('/^[1-9]\d{0,9}\.\d{2}$/D', $amount)
+        || !preg_match('/^(?:0|[1-9]\d{0,9})\.\d{2}$/D', $amount)
         || !preg_match('/^[0-9]{1,3}$/D', $terminal)
         || ($result['ok'] ?? null) !== true
     ) {
