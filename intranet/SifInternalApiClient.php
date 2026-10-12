@@ -452,6 +452,57 @@ class SifInternalApiClient
         }
     }
 
+    /**
+     * Trusted backoffice only. Invalidates the ORIGINAL enrollment IDPAG
+     * authorization, not the course debt, invoice or already collected money.
+     * The SIF will bind the action to the signed actor identity.
+     */
+    public function blockOriginalCoursePaymentLink(
+        string $actorId,
+        array $roles,
+        int $idInsc,
+        int $idpag,
+        string $reasonCode,
+        string $sourceType = 'CURS'
+    ): array {
+        if ($idInsc <= 0 || $idpag <= 0
+            || !in_array($sourceType, ['CURS', 'USOC_ALUMNE'], true)
+        ) {
+            throw new InvalidArgumentException('Invalid original payment link identity');
+        }
+        $signedPath = trim((string) (
+            getenv('SIF_INTERNAL_PAYMENT_LINK_BLOCK_SIGNED_PATH')
+            ?: '/api/redsys/payment-link/block.php'
+        ));
+        if ($signedPath !== '/api/redsys/payment-link/block.php') {
+            throw new RuntimeException('Unexpected signed payment link block path');
+        }
+        $url = trim((string) (
+            getenv('SIF_PAYMENT_LINK_BLOCK_API_URL')
+            ?: $this->urlWithPath($this->url, $signedPath, $this->signedPath)
+        ));
+        $this->assertSecureUrl($url);
+        $parts = parse_url($url);
+        $base = parse_url($this->url);
+        if (!is_array($parts) || !is_array($base)
+            || strtolower((string) ($parts['host'] ?? '')) !== strtolower((string) ($base['host'] ?? ''))
+            || ($parts['path'] ?? '') !== $signedPath
+            || isset($parts['query']) || isset($parts['fragment'])
+        ) {
+            throw new RuntimeException('Payment link block URL must use the configured SIF endpoint');
+        }
+        return $this->requestTo(
+            $url, $signedPath, $actorId, $roles,
+            [
+                'action' => 'block_original_course_link',
+                'source_type' => $sourceType,
+                'source_id' => (string) $idInsc,
+                'idpag' => $idpag,
+                'reason_code' => $reasonCode,
+            ]
+        );
+    }
+
     private function request(string $actorId, array $roles, array $payload): array
     {
         return $this->requestTo($this->url, $this->signedPath, $actorId, $roles, $payload);
