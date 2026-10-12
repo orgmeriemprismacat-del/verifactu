@@ -145,11 +145,11 @@ final class SharedReceiptLegacyProjectionService
                 }
                 $legacyDb->prepare(
                     "UPDATE inscripcions SET PAGAMENT = ?,
-                       \`DATA PAG\` = CASE WHEN ? >= A_PAGAR
-                            THEN COALESCE(NULLIF(\`DATA PAG\`, ''), ?)
-                            ELSE \`DATA PAG\` END,
-                       \`INSC CURS\` = CASE WHEN ? >= A_PAGAR AND \`INSC CURS\` = 'M'
-                            THEN '1' ELSE \`INSC CURS\` END
+                       `DATA PAG` = CASE WHEN ? >= A_PAGAR
+                            THEN COALESCE(NULLIF(`DATA PAG`, ''), ?)
+                            ELSE `DATA PAG` END,
+                       `INSC CURS` = CASE WHEN ? >= A_PAGAR AND `INSC CURS` = 'M'
+                            THEN '1' ELSE `INSC CURS` END
                      WHERE ID = ?"
                 )->execute([
                     $this->money($target['paid']),
