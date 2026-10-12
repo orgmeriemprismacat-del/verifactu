@@ -174,3 +174,10 @@ Acumulat executat per aquesta auditoria: **38 PR retirades** (15 per recuperaci�
 #218/#221/#222 arxivades administrativament amb deltes pendents #734/#736/#737. Font/branch/head preservats, manifest de 286 rutes rellegit (234 fonts retirades i 52 de #320 conservada). #541/#703/#474 mantenen head i estat obert amb referència als nous issues. #320 continua oberta com a candidata canònica UC010 de migracions/versions. [Troballes i manifest](2026-10-12-pr-antigues-onzena-passada.md).
 
 Acumulat executat per aquesta auditoria: **41 PR retirades** (15 recuperació/consolidació/cobertura, 26 arxius administratius amb deltes pendents). Recompte directe REST final: **34 PR obertes**. Tres fonts CLOSED/no-MERGED, mateix head/branch i issues oberts verificats; candidates de treball actual preservades. La cua restant i els deltes administrativament arxivats encara tenen feina. No s'han executat suites funcionals, DDL/imports/backfill, activació o desplegament.
+
+
+## Dotzena passada — vespre 12/10/2026
+
+Recompte REST directe actual: **27 PR obertes**; el pas de 34 a aquest tall prové de treballs simultanis, no d'aquesta passada. Mantingudes #543/#541/#475/#393 amb blocs de codi pendents documentats i seguiment existent. #761/#767 divergents, reorientades a main perquè #743 ja està fusionada, amb heads/branches idèntics als originals. No es tanca cap de les sis.
+
+[Dictamen de vespre i manifest de 208 rutes](2026-10-12-pr-antigues-dotzena-passada-vespre.md). Verificats metadata, bases, branches i manifest remot després de les anotacions; sense proves funcionals noves, merge, DDL, secrets, imports o activació. **Acumulat de tancaments executats per aquesta auditoria: 41**, sense afegir tancaments d'altres tasques. La unificació REGAL i la recuperació de connectors romanen pendents, no una prova de redundància pel títol.
