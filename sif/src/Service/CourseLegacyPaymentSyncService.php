@@ -18,6 +18,41 @@ final class CourseLegacyPaymentSyncService
             throw SifException::validation('Invalid legacy course sync identity');
         }
 
+        // Use the SAME per-enrollment SIF mutex as RedsysCourseSettlementHandler.
+        // The settlement releases it before RedsysLegacySyncingProcessor projects
+        // to WEB. Reacquiring it here serializes both settlements and projections
+        // and ensures the SIF total is read only AFTER winning the mutex.
+        // Never use GREATEST(PAGAMENT, ...): legitimate refunds can lower totals.
+        $lockName = 'SIF.CURS.' . substr(hash('sha256', (string) $idInsc), 0, 40);
+        $lock = $sifDb->prepare('SELECT GET_LOCK(?, 10)');
+        $lock->execute([$lockName]);
+        if ((int) $lock->fetchColumn() !== 1) {
+            throw SifException::conflict('Course legacy projection lock could not be acquired');
+        }
+
+        try {
+            return $this->syncWhileLocked(
+                $sifDb, $legacyDb, $idpag, $idInsc, $uuidFactura, $numVisible
+            );
+        } finally {
+            // Advisory locks are connection scoped, not transaction scoped.
+            // Failure to release must fail closed so the callback is retried.
+            $unlock = $sifDb->prepare('SELECT RELEASE_LOCK(?)');
+            $unlock->execute([$lockName]);
+            if ((int) $unlock->fetchColumn() !== 1) {
+                throw SifException::conflict('Course legacy projection lock could not be released');
+            }
+        }
+    }
+
+    private function syncWhileLocked(
+        \PDO $sifDb,
+        \PDO $legacyDb,
+        int $idpag,
+        int $idInsc,
+        string $uuidFactura,
+        string $numVisible
+    ): array {
         $stmt = $sifDb->prepare(
             "SELECT COALESCE(SUM(CASE
                 WHEN TIPUS_MOVIMENT IN ('CHARGE','COMPENSATION') THEN IMPORT
