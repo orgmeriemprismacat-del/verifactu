@@ -1,0 +1,38 @@
+name: WEB GESTIO SIF split (no data writes)
+
+on:
+  pull_request:
+    paths:
+      - "scripts/migration/**"
+      - "web/database/schema-candidates/**"
+      - "web/database/diagnostics/**"
+      - "gestio/database/**"
+      - "documentacio/05-bases-de-dades/**"
+      - ".github/workflows/web-gestio-split-safety.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-split-gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mysqli, pdo_mysql
+          coverage: none
+      - name: Validate copy CLI PHP syntax (never run import)
+        run: php -l scripts/migration/copy_web_production_to_development.php
+      - name: Validate WEB and GESTIO schemas without MySQL
+        run: python3 scripts/check-web-domain-separated-schema.py
+      - name: Validate consistent snapshot engine gates and read-only diagnostics
+        run: node scripts/migration/tests/web_gestio_split_safety_test.cjs
+      - name: Explicit release boundary
+        run: |
+          echo 'STATIC CHECKS ONLY: NO MySQL, FTPS, live data import, UC-011 or cutover.'
+          echo 'PR #558 remains DRAFT/NO-GO until server postflights and approvals.'
