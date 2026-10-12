@@ -39,9 +39,9 @@ assert.equal(manifest.staging.target_table,'legacy_facts_rels_snapshot');
 assert.deepEqual(manifest.created_only_target_tables.web_dev,['fact_rels']);
 assert.equal(manifest.sif_dev.data_copy,false);
 
-assert.equal((webDiag.match(/JSON_TABLE\(/g)||[]).length,2);
-assert.equal((webDiag.match(/'\$\[\*\]' COLUMNS/g)||[]).length,2,
- 'Both WEB JSON_TABLE lists require $[*] paths');
+assert.equal((webDiag.match(/JSON_TABLE\(/g)||[]).length,3);
+assert.equal((webDiag.match(/'\$\[\*\]' COLUMNS/g)||[]).length,3,
+ 'All three WEB JSON_TABLE lists require $[*] paths');
 assert.match(gestioDiag,/"dates_cobraments","estat","factures"/);
 assert.match(gestioDiag,/legacy_facts_rels_snapshot/);
 assert.match(gestioDiag,/business_tables/);
