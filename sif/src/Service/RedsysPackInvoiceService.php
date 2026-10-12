@@ -27,6 +27,13 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
     public function issueFromIntentSnapshot(\PDO $sifDb, string $dsOrder, array $snapshot): array
     {
         $basePayload = $this->legacyPayloads->build($snapshot);
+        if ((new SharedReceiptRuntimePolicy())->enabled()) {
+            return (new SharedReceiptWorkerBridge())->settle(
+                $sifDb, $this->invoices,
+                (string) ($snapshot['operation']['uuid'] ?? ''),
+                $dsOrder, (array) ($basePayload['billing'] ?? [])
+            );
+        }
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
         $this->assertPaymentMatchesInvoice($payload);
 
@@ -57,6 +64,17 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
 
         $snapshot = $this->legacySnapshots->loadByIdpag($legacyDb, $idpag, $amount);
         $basePayload = $this->legacyPayloads->build($snapshot);
+        if ((new SharedReceiptRuntimePolicy())->enabled()) {
+            $intent = (new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())
+                ->findByDsOrder($sifDb, $dsOrder);
+            $original = is_array($intent)
+                ? json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true) : null;
+            return (new SharedReceiptWorkerBridge())->settle(
+                $sifDb, $this->invoices,
+                is_array($original) ? (string) ($original['operation']['uuid'] ?? '') : '',
+                $dsOrder, (array) ($basePayload['billing'] ?? [])
+            );
+        }
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
         $this->assertPaymentMatchesInvoice($payload);
         $result = $this->issueAndAttribute($dsOrder, $snapshot, $payload);

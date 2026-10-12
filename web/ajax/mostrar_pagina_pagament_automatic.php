@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../inc/PayBrowserAccess.php';
 
 include("../ConnexioBBDD_PreparedStatment.php");
 include("../inc/buscarPaginaStmt.php");
@@ -24,7 +25,7 @@ try {
 	$connexio->closeStmt();
 
 	$mostrar = '';
-	$originalIdPag = LegacyPaymentToken::decode((string) ($_GET['keyEncr'] ?? ''), (string) $keyEncr);
+	$originalIdPag = LegacyPaymentToken::decode(PayBrowserAccess::token('mostrar_pagina_pagament_automatic.php'), (string) $keyEncr);
 
 	$cnsInsc = "SELECT TIPUS_INSC FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1')";
 	$stmt=$connexio->prepare($cnsInsc);

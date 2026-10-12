@@ -167,14 +167,14 @@ php sif/scripts/verify-verifactu-document-runtime.php
 Aquest gate comprova:
 1. construcció de la URL VERI*FACTU amb UTF-8;
 2. generació QR PNG real amb nivell M;
-3. decodificació real amb `zbarimg` quan existeix o, al gate HTTP, amb `jsQR` local al navegador;
+3. lectura del QR del PDF final amb Poppler i `zbarimg`; el PNG original llegit amb `jsQR` no substitueix aquesta prova;
 4. coincidència exacta URL generada = URL decodificada;
 5. generació PDF real amb el motor configurat; per defecte tFPDF pur PHP amb font Unicode inclosa;
 6. QR a 35 mm, text `QR tributario:` i llegenda `VERI*FACTU`.
 
 **No declarar el bloc tancat en un entorn si el gate real no passa en aquell mateix entorn.**
 
-**CLI sense zbarimg:** l'script `verify-verifactu-document-runtime.php` mostra un diagnòstic de descodificació CLI no disponible i surt amb codi 2; no és un error de generació de QR ni equival a un `PASS` de descodificació. Per a PAY sense `zbarimg`, executar la versió HTTP protegida, que finalitza la comprovació amb `jsQR` local i la confirmació del servidor. No cal instal·lar `zbarimg` per generar factures. El gate HTTP ja va obtenir un PASS sintètic el 10/10/2026; vegeu `documentacio/09-evidencies/PDF-QR-CUSTODIA-RUNTIME-PASS-2026-10-10.md`.
+**Hosting sense Poppler/zbarimg:** el verificador HTTP/CLI no pot passar la lectura òptica en aquest servidor. Això no impedeix al worker generar i custodiar el PDF: `run-document-worker.php` usa el renderer PHP i `PrivateDocumentWriter`, sense executar aquestes eines. Segons DEC-QR-LOCAL-2026-10-12-01, la verificació es fa localment sobre els mateixos PDF descarregats de custòdia, amb URL, mida i SHA-256 contrastats amb SIF. Cal superar aquest control abans del GO; no convertir l'absència del lector en un PASS. El PASS del 10/10 només llegia el PNG original i no tanca el gate del PDF final. Procediment: `sif/public/maintenance/README.md`.
 
 
 ### Execució sense SSH: FTP + navegador
@@ -195,7 +195,7 @@ Quan no hi ha accés SSH al servidor, es pot executar el mateix gate des d'un en
    - escriptura, relectura i SHA-256 coincidents;
    - eliminació del fitxer de prova no fiscal.
 6. En un `PASS`, l'endpoint intenta eliminar automàticament `runtime-verification.token`. Després cal eliminar també l'endpoint temporal del servidor quan ja no sigui necessari.
-7. En un `FAIL`, el token es conserva per poder corregir la dependència/configuració i repetir la prova. Si no hi ha `zbarimg`, la pàgina pot mostrar primer `PENDENT DECODIFICACIÓ` i passar a `PASS` quan `jsQR` hagi decodificat el PNG i el servidor n'hagi validat el SHA-256.
+7. En un `FAIL`, el token es conserva. Sense Poppler/zbarimg no hi ha PASS òptic HTTP: utilitzar el procediment local acordat, conservant els bytes exactes i les metadades de custòdia.
 
 El verificador exigeix HTTPS, no s'executa amb GET, envia `no-store`, no mostra credencials ni paths físics i només utilitza una prova sintètica sense dades d'alumnes ni factures reals.
 

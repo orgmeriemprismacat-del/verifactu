@@ -111,3 +111,17 @@ DOCUMENTAT: sí. Comprovació d'ascendència: sí, via GitHub. Tancaments: plani
 Primera passada: #215/#224/#229 tancades, successores #386/#393/#242 reorientades a main. Segona passada: #416/#516/#627/#656 tancades després de contrast de contingut i preservació/correcció documental. El dictamen inicial de conservar #627 queda superat pel contrast de tres blobs de codi/proves idèntics i preservació dels dos artefactes històrics; #687/#690 continuen com a desenvolupament actiu. No s'esborren branques.
 
 [97 parelles de fitxers i evidència detallada](2026-10-12-pr-antigues-contingut-segona-passada.md). #501/#288/#290/#315/#550/#637/#645 tenen contingut absent o diferent i queden pendents de reconciliació. Aquesta actualització no certifica proves runtime ni despliegament.
+
+
+## Tercera passada completada
+
+#317 i #343 tancades després de consolidar tots els deltes en #703 DRAFT (32 blobs exactes + configuració additiva + manifest/procediment). #633 tancada després de comprovar recuperació íntegra via #681, inclosa la migració reanomenada amb mateix blob. Total de tancaments executats per aquesta auditoria: 10 (#215/#224/#229/#416/#516/#627/#656/#317/#343/#633). Branques preservades.
+
+#681 s'ha fusionat en un treball paral·lel; no és una fusió executada per aquesta neteja. #474/#554/#597/#609 conserven deltes realment absents/diferents; #578 requereix mapatge de rutes. [Evidència i candidata #703](2026-10-12-pr-antigues-tercera-passada.md). Recompte remot al final d'aquesta passada: 66 PR obertes; xifra temporal per activitat paral·lela.
+
+
+## Quarta passada completada
+
+#381 tancada com a delta de worker recuperat via #677; document històric arxivat. #366 tancada després de comprovar cobertura en #541 i recuperar-hi el document absent. #541 oberta/DRAFT; #578 i #156 tenen deltes encara no reconciliats. Corregits els delimitadors de conflicte del registre, conservant DEC-QR-LOCAL i DEC-PR-HYGIENE.
+
+Total de tancaments de l'auditoria: 12. PR obertes al tall final: 61. [Mapatge i evidència](2026-10-12-pr-antigues-quarta-passada.md).

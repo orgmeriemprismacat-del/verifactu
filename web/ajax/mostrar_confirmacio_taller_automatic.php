@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../inc/PayBrowserAccess.php';
+require_once __DIR__ . '/../inc/LegacyPaymentToken.php';
 
 include("../ConnexioBBDD_PreparedStatment.php");
 include("../inc/buscarPaginaStmt.php");
@@ -8,7 +10,7 @@ include("../Numero.php");
 include("../PagamentTallerAutomatic.php");
 
 try {
-	$encr = substr(explode("?", $_SERVER["REQUEST_URI"])[1], "8", "-16");
+	$encr = PayBrowserAccess::token('mostrar_confirmacio_taller_automatic.php');
 
 	$connexio = new ConnexioBBDDSTMT();
 	$connexio->connectarBD();
@@ -23,18 +25,10 @@ try {
 	$stmt->fetch();
 	$connexio->closeStmt();
 
-	$cipher = "AES-128-CBC";
 	$mostrar = '';
-
-	$c = base64_decode($encr);
-   $cipher="AES-128-CBC";
-   $ivlen = openssl_cipher_iv_length($cipher);
-   $iv = substr($c, 0, $ivlen);
-   $hmac = substr($c, $ivlen, $sha2len=32);
-   $ciphertext_raw = substr($c, $ivlen+$sha2len);
-   $original_id = openssl_decrypt($ciphertext_raw, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-   $calcmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-   if (hash_equals($hmac, $calcmac)) {
+	// Autenticar abans de desxifrar: rebutjar base64, MAC i ID invalids.
+	$original_id = LegacyPaymentToken::decode($encr, (string) $keyEncr);
+if ($original_id > 0) {
 		$cnsInsc = "SELECT IDPAG FROM inscripcions WHERE ID=?";
 		$stmt=$connexio->prepare($cnsInsc);
 		$stmt->bind_param("d", $original_id);
@@ -56,11 +50,12 @@ try {
 
 	echo $mostrar;
 }
-catch(Exception $e) {
-	if ($e->getCode()==404)
-      echo mostrarPagina404();
-   else
-      echo missatgeError($e->getCode());
+catch(Throwable $e) {
+    if (isset($connexio) && is_object($connexio)) {
+        try { $connexio->desconectarBD(); } catch (Throwable $ignored) {}
+    }
+    if ($e->getCode() === 404) echo mostrarPagina404();
+    else echo missatgeError('1401');
 }
 
 ?>

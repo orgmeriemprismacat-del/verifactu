@@ -1,0 +1,23 @@
+{
+  "jquery-3.5.1.min.js": {
+    "source": "https://github.com/jquery/jquery-dist/blob/3.5.1/dist/jquery.min.js",
+    "git_blob_sha1": "b0614034ad3a95e4ae9f53c2b015eeb3e8d68bde",
+    "sha256": "f7f6a5894f1d19ddad6fa392b2ece2c5e578cbf7da4ea805b6885eb6985b6e3d",
+    "license": "MIT",
+    "original_license_banner_preserved": true
+  },
+  "bootstrap-4.5.0.min.js": {
+    "source": "https://github.com/twbs/bootstrap/blob/v4.5.0/dist/js/bootstrap.min.js",
+    "git_blob_sha1": "3ecf55f28bd98f8b6f25512d7e9a91bc4a60204e",
+    "sha256": "38544024da1a0fc2f706be6582557b5722d17f48ad9a8073594a0cf928e2e3ff",
+    "license": "MIT",
+    "original_license_banner_preserved": true
+  },
+  "fontawesome-free-7.3.1.min.js": {
+    "source": "https://github.com/FortAwesome/Font-Awesome/blob/7.3.1/js/all.min.js",
+    "git_blob_sha1": "bb7d01ab1d8886945432eeb8ca989ae679c2d35a",
+    "sha256": "a037687ecd935e57d214d7003d744ce483896c01f594e137cefa4f7352953118",
+    "license": "Code MIT; Icons CC BY 4.0; Fonts SIL OFL 1.1",
+    "original_license_banner_preserved": true
+  }
+}

@@ -28,6 +28,50 @@ final class SharedInstallmentFiscalLineBuilder
      * @return array{totals:array<string,string>,lines:list<array<string,mixed>>,
      *  net_line_links:list<array{uuid_operation_line:string,id_insc:int,net_amount:string,fiscal_line_index:int}>}
      */
+    /**
+     * Produce both the exact per-line NET distribution and its fiscal rows
+     * from one consistent, already-locked SIF coverage snapshot.
+     *
+     * @param list<array<string,mixed>> $commercialLines Same as build(), plus
+     *   covered_before for each UUID_LINE, verified against immutable links.
+     * @return array<string,mixed>
+     */
+    public function buildFromLockedCoverage(
+        array $commercialLines,
+        string $uncoveredInvoiceAmount,
+        string $recipientKey
+    ): array {
+        $plannerRows = [];
+        $covered = [];
+        foreach ($commercialLines as $row) {
+            if (!is_array($row) || !is_string($row['uuid_line'] ?? null)
+                || !is_string($row['covered_before'] ?? null)) {
+                throw SifException::validation('Incomplete locked shared commercial coverage');
+            }
+            $uuid = strtolower($row['uuid_line']);
+            if (isset($covered[$uuid])) {
+                throw SifException::conflict('Duplicate locked shared commercial line');
+            }
+            $covered[$uuid] = $row['covered_before'];
+            $plannerRows[] = [
+                'uuid_line' => $uuid,
+                'ordinal' => $row['ordinal'] ?? null,
+                'net_amount' => $row['net_amount'] ?? null,
+                'covered_before' => $row['covered_before'],
+            ];
+        }
+        $newNet = (new SharedInstallmentNetSharePlanner())->plan(
+            $plannerRows, $uncoveredInvoiceAmount
+        );
+        $result = $this->build(
+            $commercialLines, $covered, $newNet, $uncoveredInvoiceAmount, $recipientKey
+        );
+        // This mapping must be passed unchanged to the invoice repository's
+        // explicit NET materialization path, never regenerated from gross.
+        $result['shared_net_line_links'] = $result['net_line_links'];
+        return $result;
+    }
+
     public function build(
         array $commercialLines,
         array $fiscalCoveredBefore,
