@@ -109,6 +109,26 @@ final class LegacyGroupInvoicePayloadBuilderTest
         Assert::same(0, (int) $participantRelation['VISIBLE_ALUMNE']);
     }
 
+    public function testConfirmedRecipientIsNotTheOperationalGroupResponsible(): void
+    {
+        $snapshot = $this->groupSnapshot();
+        $snapshot['confirmed_billing'] = [
+            'name' => 'Entitat que rep factura',
+            'nif' => 'B12345678',
+            'address' => 'Avinguda Nova 17',
+            'cp' => '08017',
+            'city' => 'Barcelona',
+            'province' => 'Barcelona',
+            'country' => 'ES',
+            'email' => 'factura@example.org',
+        ];
+        $payload = (new LegacyGroupInvoicePayloadBuilder())->build($snapshot);
+        Assert::same('Entitat que rep factura', $payload['billing']['name']);
+        Assert::same('B12345678', $payload['billing']['nif']);
+        Assert::same('Responsable', $snapshot['responsible']['NOM']);
+        Assert::same('44444444G', $snapshot['responsible']['DNI']);
+    }
+
     public function testRequiresAtLeastOneParticipant(): void
     {
         $snapshot = $this->groupSnapshot();
