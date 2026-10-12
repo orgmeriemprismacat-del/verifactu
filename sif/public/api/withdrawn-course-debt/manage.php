@@ -71,7 +71,7 @@ try {
             throw SifException::validation('Explicit confirmed withdrawal link publication required');
         }
         $response = (new \Prisma\Sif\Service\WithdrawnDebtPaymentLinkService())
-            ->publish($db, $web, $uuidAuth);
+            ->publish($db, $web, $uuidAuth, $data['id_insc']);
     } else {
         $response = $action === 'preview'
             ? $service->inspect($db, $web, $data['id_insc'])
