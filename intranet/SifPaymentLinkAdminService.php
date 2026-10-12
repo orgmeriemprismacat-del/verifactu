@@ -41,6 +41,50 @@ final class SifPaymentLinkAdminService
         return $result;
     }
 
+    /**
+     * Previews or prepares the fiscal case of an ORIGINAL withdrawn course.
+     * PREPARED_NOT_PAYABLE is never a TPV payment link.
+     */
+    public function manageWithdrawnCourseDebt(
+        object $authenticatedUser, int $idInsc,
+        string $action, ?string $fingerprint = null
+    ): array {
+        if ($idInsc <= 0 || !in_array($action, ['preview', 'prepare'], true)) {
+            throw new InvalidArgumentException('Invalid original withdrawn-course request', 422);
+        }
+        [$actorId, $roles] = SifAuthenticatedActor::fromUser($authenticatedUser);
+        $normalized = array_values(array_unique(array_filter(array_map(
+            static fn ($role): string => strtoupper(trim((string) $role)), $roles
+        ))));
+        $allowed = array_values(array_filter(array_map(
+            'trim',
+            explode(',', strtoupper((string) (
+                getenv('SIF_PAYMENT_LINK_REVOCATION_WRITE_ROLES') ?: ''
+            )))
+        )));
+        if ($allowed === [] || array_intersect($allowed, $normalized) === []) {
+            throw new RuntimeException('No autoritzat a preparar deutes de baixes', 403);
+        }
+        $response = ($this->client ?? new SifInternalApiClient())
+            ->manageWithdrawnCourseDebt(
+                $actorId, $normalized, $idInsc, $action, $fingerprint
+            );
+        $result = $response['result'] ?? null;
+        if (($response['ok'] ?? false) !== true
+            || (int) ($response['_http_status'] ?? 0) !== 200
+            || !is_array($result)
+        ) {
+            throw new RuntimeException('El SIF no ha validat el deute del curs original', 409);
+        }
+        if ($action === 'prepare'
+            && (($result['status'] ?? null) !== 'PREPARED_NOT_PAYABLE'
+                || ($result['can_start_redsys'] ?? null) !== false)
+        ) {
+            throw new RuntimeException('Resposta SIF sense garanties de no cobrament', 409);
+        }
+        return $result;
+    }
+
     public function blockOriginalCourseLink(
         object $authenticatedUser,
         int $idInsc,
