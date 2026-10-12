@@ -42,3 +42,19 @@ El deute que continua pendent després d'una baixa pertany a la mateixa inscripc
 **Tot el circuit té peces de codi a la PR #747, però no disposa de proves PHP/MySQL/FTP/Redsys E2E acreditades.** No s'ha activat cap flag ni migració, no s'ha pujat als entorns ni es pot comunicar que funcioni en producció. La PR va per darrere de main i no s'ha fusionat. L'enllaç és exclusivament candidat DEV/TEST fins verificar totes les barreres.
 
 **Traçabilitat:** [PR #747](https://github.com/orgmeriemprismacat-del/verifactu/pull/747), [issue #741](https://github.com/orgmeriemprismacat-del/verifactu/issues/741), [E2E #702](https://github.com/orgmeriemprismacat-del/verifactu/issues/702), [confirmació fiscal #743](https://github.com/orgmeriemprismacat-del/verifactu/pull/743), decisions a `00-control/01-governanca/DEC-UC006-BAIXA-DEUTE-ENLLAC-2026-10-12-01.md`.
+
+## Continuació: anul·lació del nou enllaç i concurrència
+
+**Codi preparat a #747 (NO desplegat):** a més de revocar l'`IDPAG` antic, la secretaria pot cancel·lar la **nova** autorització `withdrawn_course_debt_authorization` pel seu UUID, amb identitat de matrícula original i actor financer signat. La nova acció `cancel_link` és exclusiva d'Intranet i exigeix sessió, mateix origen, CSRF específic, rol financer i confirmació expressa.
+
+- `LINK_ISSUED` sense intenció bancària: es marca `CANCELLED`; el token aleatori anterior deixa de donar accés a PAY.
+- `REDSYS_PENDING` **sense cap notificació ni cobrament**: sota lock de matrícula/autorització/intenció es marca `redsys_payment_intent.STATUS='CANCELLED'` i es registra `redsys_payment_intent_revocation` amb motiu `ADMIN_INVALIDATION`. L'autorització passa també a `CANCELLED`.
+- Les dues variants creen un registre immutable a `withdrawn_course_debt_link_cancellation` (migració **000014**), amb actor i data. Idempotència només per la mateixa identitat d'actor i motiu, sense un segon intent.
+- **Si Redsys ja ha notificat, existeix un CHARGE, l'intent està en REVIEW o l'expedient està SETTLED:** retorn 409 i conciliació; mai es canvia retrospectivament un cobrament confirmat. Callback tardà després de `CANCELLED` passa al circuit REVIEW i incidències.
+- Un enllaç ja cancel·lat no reapareix en recarregar PAY. La pantalla d'Intranet buida l'URL mostrada després d'una cancel·lació confirmada.
+
+**Límit comercial:** la cancel·lació no traspassa automàticament un pendent a una escola ni crea una altra F1 o `CHARGE`. L'operació PARTICULARS→ESCOLA continua pendent de transacció de grup amb fiscalitat reconciliada.
+
+**Correcció de coherència fiscal:** `WithdrawalDebtEligibilityPolicy` comprova ara els mateixos detalls de línies/descomptes que `CourseEnrollmentFundAllocationService`: línia de producte sense descompte incorporat i ajustaments amb `IMPORT_BASE=0.00` i `DESC_IMPORT` equivalent al descompte. Dues regressions pures específiques escrites.
+
+**Proves pendents:** cinc mètodes pures de política de cancel·lació escrits, sense execució MySQL/HTTP/E2E; carrera entre cancel·lació i callback real, confirmació fiscal obsoleta, caducitat i recuperació són NO-GO fins obtenir evidència. La branca no està fusionada ni desplegada.
