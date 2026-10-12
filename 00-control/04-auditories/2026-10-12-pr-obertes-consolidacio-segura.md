@@ -105,3 +105,9 @@ Privadesa #666/#678 i fonts #271/#612; lock #681 amb fonts #144/#633; PACK/GRUP 
 ## Estat de lliurament
 
 DOCUMENTAT: sí. Comprovació d'ascendència: sí, via GitHub. Tancaments: planificats en aquest registre i verificables a l'estat remot de cada PR; no confondre tancament amb merge. Revisió funcional exhaustiva dels deltes restants: PENDENT. Fusió funcional, proves runtime, desplegament: NO.
+
+## Resultat executat i segona passada de contingut
+
+Primera passada: #215/#224/#229 tancades, successores #386/#393/#242 reorientades a main. Segona passada: #416/#516/#627/#656 tancades després de contrast de contingut i preservació/correcció documental. El dictamen inicial de conservar #627 queda superat pel contrast de tres blobs de codi/proves idèntics i preservació dels dos artefactes històrics; #687/#690 continuen com a desenvolupament actiu. No s'esborren branques.
+
+[97 parelles de fitxers i evidència detallada](2026-10-12-pr-antigues-contingut-segona-passada.md). #501/#288/#290/#315/#550/#637/#645 tenen contingut absent o diferent i queden pendents de reconciliació. Aquesta actualització no certifica proves runtime ni despliegament.
