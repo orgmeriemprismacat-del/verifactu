@@ -194,6 +194,7 @@ return [
         'payment_link_block_signed_path' => getenv('SIF_INTERNAL_PAYMENT_LINK_BLOCK_SIGNED_PATH') ?: '/api/redsys/payment-link/block.php',
         'payment_link_status_signed_path' => getenv('SIF_INTERNAL_PAYMENT_LINK_STATUS_SIGNED_PATH') ?: '/api/redsys/payment-link/status.php',
         'withdrawal_debt_signed_path' => getenv('SIF_INTERNAL_WITHDRAWAL_DEBT_SIGNED_PATH') ?: '/api/withdrawn-course-debt/manage.php',
+        'withdrawn_debt_checkout_signed_path' => getenv('SIF_INTERNAL_WITHDRAWN_DEBT_CHECKOUT_SIGNED_PATH') ?: '/api/withdrawn-course-debt/checkout.php',
         'redsys_group_intent_signed_path' => getenv('SIF_INTERNAL_REDSYS_GROUP_INTENT_SIGNED_PATH') ?: '/api/redsys/group-intent.php',
         'redsys_gift_intent_signed_path' => getenv('SIF_INTERNAL_REDSYS_GIFT_INTENT_SIGNED_PATH') ?: '/api/redsys/gift-intent.php',
         'redsys_gift_status_signed_path' => getenv('SIF_INTERNAL_REDSYS_GIFT_STATUS_SIGNED_PATH') ?: '/api/redsys/gift-status.php',
