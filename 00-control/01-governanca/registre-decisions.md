@@ -1687,3 +1687,8 @@ Dins DEC-PR-HYGIENE-2026-10-12-01, les fonts històriques #156/#160/#180/#144 s'
 ### Novena passada de DEC-PR-HYGIENE-2026-10-12-01 — checkout i lifecycle
 
 Fonts #227/#216/#658/#629 arxivades administrativament amb deltes pendents a #728/#729/#730/#731, respectivament. Manifest de 151 rutes/blob i branches/heads originals preservats. #684/#701/#664/#673/#698 ja integrades; no es declara absorció íntegra de les fonts. #271 queda oberta per gp2; #711/#719 i treballs #697/#696/#703/#713/#725 preservats. No restaurem els callbacks/handlers antics ni el guard temporal de factura completa com a bloqueig global del camí atòmic DEV/TEST. Comparacions de SHA i text no són proves funcionals. [Troballes i criteris](../04-auditories/2026-10-12-pr-antigues-novena-passada.md).
+
+
+### Desena passada de DEC-PR-HYGIENE-2026-10-12-01 — AEAT/incidències
+
+Ports #313/#316/#324 tancats per cobertura de fonts a main: 14/15, 5/6 i 8/8 blobs exactes; les dues diferències de proves/runner són subconjunts ordenats íntegres del main. No és execució de suites ni acceptació AEAT. Fonts #213/#236 arxivades administrativament amb deltes pendents #732/#733, sense descart funcional. Candidates intranet #331/#315 preservades i dependències actualitzades: els seus 8/10 fitxers són absents de main, overlay no integrat ni desplegable sol. Manifest de 158 rutes amb branch/head originals verificats. No s'aplica DDL ni es modifiquen criteris fiscals, flags o entorns. [Evidència i límits](../04-auditories/2026-10-12-pr-antigues-desena-passada.md).
