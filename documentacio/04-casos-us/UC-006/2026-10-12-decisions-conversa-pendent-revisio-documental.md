@@ -85,3 +85,9 @@ El client d'intranet calcula una **simulació orientativa en cèntims** sobre aq
 La comprovació de factures de la UI #742 no autoritza a un client intern HMAC a definir lliurement un subconjunt de cobertures. Es prepara el guard de **totes les factures i inscripcions de la mateixa operació** amb locks comuns i una comparació exacta d'import per línia. Si una factura omesa conté una inscripció pendent anterior, el cobrament s'ha de rebutjar.
 
 [Descripció tècnica i punts pendents](2026-10-12-server-global-order-continuacio.md). **REVISIÓ DOCUMENTAL PENDENT** de contractes, UC-006/015/016 i seqüències. Validacions PHP/MySQL, E2E, servidor i deploy continuen expressament **AJORNATS / NO EXECUTATS**. La migració/flag de #742 no s'activa i el codi no autoritza PRE/PROD.
+
+### Seguiment després de la fusió #754
+
+La correcció servidor de l'ordre global queda **fusionada a main** amb la [PR #754](https://github.com/orgmeriemprismacat-del/verifactu/pull/754), commit `a8c0226844302188439a94353b926c57944966b8`. Les frases històriques «es prepara» descriuen l'estat anterior a la fusió.
+
+**PENDENT REVISAR DOCUMENTACIÓ:** diferenciar factures F1 vinculades fiscalment que cobreix la correcció, inscripcions encara sense factura i casos de repartiment mixt/factura nova. Revisar també excepcions de titularitat, històrics incomplets i concurrència d'altres canals. Aquest seguiment no equival a una validació. **PROVES I DESPLEGAMENT AJORNATS**, flags inactius.
