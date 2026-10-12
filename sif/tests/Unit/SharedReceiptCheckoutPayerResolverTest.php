@@ -1,0 +1,132 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Tests\Unit;
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\SharedReceiptCheckoutPayerResolver;
+use Prisma\Sif\Tests\Support\Assert;
+
+final class SharedReceiptCheckoutPayerResolverTest
+{
+    private const OPERATION = '11111111-1111-4111-8111-111111111111';
+
+    private function fixture(string $source = 'GRUP', string $document = '12345678Z'): array
+    {
+        $snapshot = [
+            'operation' => ['uuid' => self::OPERATION],
+            'payment' => ['idpag' => 940, 'amount' => '80.00'],
+            'items' => [
+                ['inscription' => ['ID' => 702]],
+                ['inscription' => ['ID' => 701]],
+            ],
+            'confirmed_billing' => ['name' => 'Receptor fiscal', 'nif' => 'B12345678'],
+            'declared_payer' => [
+                'name' => 'Pagador del checkout',
+                'document' => $document,
+                'source' => 'PAY_CHECKOUT_DECLARED',
+            ],
+            'billing_confirmed_at' => '2026-10-12T15:00:00Z',
+        ];
+        $scope = ['idpag' => 940, 'amount' => '80.00', 'inscription_ids' => [701, 702]];
+        if ($source === 'PACK') {
+            $snapshot['pack'] = ['ID_PACK' => 25];
+            $snapshot['confirmed_pack_scope'] = $scope + ['pack_id' => 25];
+        } else {
+            $snapshot['confirmed_group_scope'] = $scope;
+        }
+        $intent = [
+            'DS_ORDER' => 'ORDER-00001',
+            'SOURCE_TYPE' => $source,
+            'IDPAG' => 940,
+            'EXPECTED_AMOUNT' => '80.00',
+            'SNAPSHOT_JSON' => json_encode($snapshot, JSON_THROW_ON_ERROR),
+        ];
+        $route = [
+            'receipt_reference' => 'ORDER-00001',
+            'source_type' => $source,
+            'idpag' => 940,
+            'uuid_operation' => self::OPERATION,
+            'receipt_amount' => '80.00',
+        ];
+        $coverage = [['id_insc' => 701], ['id_insc' => 702]];
+        return [$intent, $route, $coverage];
+    }
+
+    public function testGroupReadsOneDeclaredCheckoutPayerWithoutBankVerification(): void
+    {
+        [$intent, $route, $coverage] = $this->fixture();
+        $result = (new SharedReceiptCheckoutPayerResolver())->fromFrozenIntent($intent, $route, $coverage);
+        Assert::same('PERSON', $result['payer']['type']);
+        Assert::same('DOC-SHA256:' . hash('sha256', '12345678Z'), $result['payer']['ref']);
+        Assert::same([701, 702], array_keys($result['owners']));
+        Assert::same('DIRECT', $result['owners'][701]['ownership_basis']);
+        Assert::same($result['payer']['ref'], $result['owners'][702]['ref']);
+        Assert::matchesRegularExpression(
+            '/^PAY_CHECKOUT_DECLARED\|SHA256:[a-f0-9]{64}$/D',
+            $result['owners'][701]['evidence_ref']
+        );
+    }
+
+    public function testPackFractionCanHaveOnlyFirstEnrollmentInFiscalCoverage(): void
+    {
+        [$intent, $route, $coverage] = $this->fixture('PACK');
+        $result = (new SharedReceiptCheckoutPayerResolver())->fromFrozenIntent(
+            $intent, $route, [$coverage[0]]
+        );
+        Assert::same([701, 702], array_keys($result['owners']));
+    }
+
+    public function testEntityPayerStaysDifferentFromFiscalRecipient(): void
+    {
+        [$intent, $route, $coverage] = $this->fixture('GRUP', 'B12345678');
+        $result = (new SharedReceiptCheckoutPayerResolver())->fromFrozenIntent($intent, $route, $coverage);
+        Assert::same('ENTITY', $result['payer']['type']);
+        Assert::same('DOC-SHA256:' . hash('sha256', 'B12345678'), $result['owners'][701]['ref']);
+    }
+
+    public function testChangedConfirmedScopeOrReceiptFailsClosed(): void
+    {
+        [$intent, $route, $coverage] = $this->fixture();
+        $route['receipt_amount'] = '79.00';
+        Assert::throws(SifException::class, fn () =>
+            (new SharedReceiptCheckoutPayerResolver())->fromFrozenIntent($intent, $route, $coverage));
+        [$intent, $route, $coverage] = $this->fixture();
+        $snapshot = json_decode($intent['SNAPSHOT_JSON'], true);
+        $snapshot['confirmed_group_scope']['inscription_ids'] = [702];
+        $intent['SNAPSHOT_JSON'] = json_encode($snapshot, JSON_THROW_ON_ERROR);
+        Assert::throws(SifException::class, fn () =>
+            (new SharedReceiptCheckoutPayerResolver())->fromFrozenIntent($intent, $route, $coverage));
+    }
+
+    public function testForeignEnrollmentAndMissingCheckoutIdentityFailClosed(): void
+    {
+        [$intent, $route, $coverage] = $this->fixture();
+        Assert::throws(SifException::class, fn () =>
+            (new SharedReceiptCheckoutPayerResolver())->fromFrozenIntent(
+                $intent, $route, [['id_insc' => 999]]
+            ));
+        $snapshot = json_decode($intent['SNAPSHOT_JSON'], true);
+        unset($snapshot['declared_payer']);
+        $intent['SNAPSHOT_JSON'] = json_encode($snapshot, JSON_THROW_ON_ERROR);
+        Assert::throws(SifException::class, fn () =>
+            (new SharedReceiptCheckoutPayerResolver())->fromFrozenIntent($intent, $route, $coverage));
+    }
+
+    public function testUnsupportedDocumentDoesNotGetInventedEntityType(): void
+    {
+        [$intent, $route, $coverage] = $this->fixture('GRUP', 'FOREIGN123');
+        Assert::throws(SifException::class, fn () =>
+            (new SharedReceiptCheckoutPayerResolver())->fromFrozenIntent($intent, $route, $coverage));
+    }
+
+    public function testOriginalFrozenPayerEvidenceIsDeterministic(): void
+    {
+        [$intent, $route, $coverage] = $this->fixture();
+        $resolver = new SharedReceiptCheckoutPayerResolver();
+        $first = $resolver->fromFrozenIntent($intent, $route, $coverage);
+        $replay = $resolver->fromFrozenIntent($intent, $route, $coverage);
+        Assert::same($first, $replay);
+    }
+}
