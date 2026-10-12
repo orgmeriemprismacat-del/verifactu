@@ -23,6 +23,7 @@ final class SharedReceiptWorkerBridge
         if (!(new SharedReceiptRuntimePolicy())->enabled()) {
             throw SifException::conflict('Shared PACK/GRUP runtime is not authorized');
         }
+        (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($db);
         $intent = (new RedsysPaymentIntentRepository())->findByDsOrder($db, $dsOrder);
         if (!is_array($intent)
             || !in_array((string) $intent['SOURCE_TYPE'], ['PACK','GRUP'], true)
