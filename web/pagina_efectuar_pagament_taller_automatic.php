@@ -99,11 +99,15 @@ function tallerPayEscape(mixed $value): string {
       $gatewayUrl = trim((string) getenv('REDSYS_GATEWAY_URL'));
       $gatewayParts = parse_url($gatewayUrl);
       $expectedHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST')));
-      if (!is_array($gatewayParts) || ($gatewayParts['scheme'] ?? '') !== 'https'
-          || ($gatewayParts['host'] ?? '') === ''
-          || ($expectedHost !== '' && strtolower((string) $gatewayParts['host']) !== $expectedHost)
+      if (!in_array($gatewayUrl, [
+              'https://sis.redsys.es/sis/realizarPago',
+              'https://sis-t.redsys.es:25443/sis/realizarPago',
+          ], true)
+          || $expectedHost === ''
+          || !is_array($gatewayParts)
+          || strtolower((string) ($gatewayParts['host'] ?? '')) !== $expectedHost
           || isset($gatewayParts['user']) || isset($gatewayParts['pass'])
-          || isset($gatewayParts['fragment'])) {
+          || isset($gatewayParts['query']) || isset($gatewayParts['fragment'])) {
          http_response_code(503);
          exit('Passarel·la Redsys de tallers no disponible.');
       }
