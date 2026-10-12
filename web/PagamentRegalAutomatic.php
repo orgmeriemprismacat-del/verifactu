@@ -227,11 +227,13 @@ class PagamentRegal {
          FILTER_VALIDATE_BOOLEAN
       );
       if ($giftCutoverEnabled) {
-         $urlEfectPagament = trim((string) getenv('SIF_GIFT_CHECKOUT_URL'));
-         if (!str_starts_with($urlEfectPagament, 'https://')) {
-            throw new RuntimeException('SIF_GIFT_CHECKOUT_URL_NOT_CONFIGURED', 500);
+         if (!filter_var(
+            getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0',
+            FILTER_VALIDATE_BOOLEAN
+         )) {
+            throw new RuntimeException('SIF_GIFT_LEGACY_DRAIN_INCOMPLETE', 503);
          }
-         PrismaPayUrls::assertPayUrl($urlEfectPagament);
+         $urlEfectPagament = PrismaPayUrls::url('/regal/confirmarFacturacio/');
       }
       else {
          $urlEfectPagament = PrismaPayUrls::url('/regal/efectuarPagament/');
