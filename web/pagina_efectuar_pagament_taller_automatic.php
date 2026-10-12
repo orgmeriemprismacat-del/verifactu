@@ -88,6 +88,7 @@ function tallerPayEscape(mixed $value): string {
       $importPagat = $tallerAuthorized['already_paid_amount'];
       $frac = $tallerAuthorized['fractional'] ? '1' : '0';
 
+      $nomAlumnePag = (string) ($_POST['nom-alumne'] ?? '');
       $titular=stripslashes($nomTitularPag);
       $alumn=stripslashes($nomAlumnePag);
 
