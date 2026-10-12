@@ -611,6 +611,7 @@
     "src/Service/NovicePromotionTransferredCancellationActivationService.php",
     "src/Service/NovicePromotionTransferredDestinationCancellationReviewService.php",
     "src/Service/NoviceSecretaryDecisionJournalPolicy.php",
+    "src/Service/PackBillingConfirmationPolicy.php",
     "src/Service/PackEnrollmentFundAllocationService.php",
     "src/Service/PackPaymentCommercialStager.php",
     "src/Service/PackPaymentNotificationService.php",
