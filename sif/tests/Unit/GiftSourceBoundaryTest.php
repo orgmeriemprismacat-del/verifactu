@@ -7,6 +7,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\LegacyGiftSnapshotRepository;
 use Prisma\Sif\Service\GiftPurchaseCommercialStager;
+use Prisma\Sif\Service\LegacyGiftInvoicePayloadBuilder;
 use Prisma\Sif\Tests\Support\Assert;
 
 final class GiftSourceBoundaryTest
@@ -35,6 +36,17 @@ final class GiftSourceBoundaryTest
                     ['ID' => 77, 'IMPORT' => $amount],
                     'test'
                 );
+            }, 422);
+        }
+    }
+
+    public function testGiftInvoiceBuilderRejectsSubcentAndFloatAmounts(): void
+    {
+        foreach (['120.004', '120.000', '1e2', '120,00', 120.004, '-1.00', '0.00'] as $invalid) {
+            Assert::throws(SifException::class, function () use ($invalid): void {
+                (new LegacyGiftInvoicePayloadBuilder())->build([
+                    'gift' => ['ID' => 77, 'IMPORT' => $invalid],
+                ]);
             }, 422);
         }
     }
