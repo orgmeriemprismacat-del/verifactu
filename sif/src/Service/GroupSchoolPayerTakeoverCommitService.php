@@ -286,6 +286,16 @@ final class GroupSchoolPayerTakeoverCommitService
             || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'development', 'test'], true)) {
             throw SifException::conflict('School payer responsibility transfer is not enabled');
         }
+        // The original CURS/USOC links may still be served by the WEB
+        // legacy checkout when its SIF cutover is disabled. Do not commit a
+        // school assumption while that external entry can bypass our ledger.
+        if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1'
+            || getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED') !== '1'
+            || getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED') !== '1') {
+            throw SifException::conflict(
+                'School assumption requires active source-link guards and completed WEB course cutover'
+            );
+        }
         (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($db);
     }
 }
