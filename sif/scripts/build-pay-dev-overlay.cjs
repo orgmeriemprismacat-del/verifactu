@@ -21,11 +21,15 @@ function copy(source, destination) {
     fs.writeFileSync(target,bytes);
     files.push({source,destination,sha256:crypto.createHash('sha256').update(bytes).digest('hex')});
 }
+const privateCheckoutDependencies = new Set([
+    'CourseCheckoutToken.php', 'CourseCheckoutPostGuard.php',
+    'SifRedsysCourseIntentClient.php', 'inc/JasomNovicePaymentGate.php'
+]);
 for (const file of manifest.sifFiles) copy('sif/'+file,'pay-dev/htdocs/'+file);
 for (const file of manifest.webFiles) {
     // The private PAY copy never becomes a public DocumentRoot.
     if (file !== '.htaccess') copy('web/'+file,'pay-dev/htdocs/private/checkout-release/'+file);
-    copy('web/'+file,'web-dev/htdocs/'+file);
+    if (!privateCheckoutDependencies.has(file)) copy('web/'+file,'web-dev/htdocs/'+file);
 }
 copy('sif/config/pay-domain.development.runtime-secrets.example.ini','configuration/pay-domain.development.runtime-secrets.example.ini');
 fs.writeFileSync(path.join(output,'manifest.json'),JSON.stringify({
