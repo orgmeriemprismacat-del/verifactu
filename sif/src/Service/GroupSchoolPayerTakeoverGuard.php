@@ -59,10 +59,13 @@ final class GroupSchoolPayerTakeoverGuard
 
     private function committed(\PDO $db, int $idpag): bool
     {
-        $stmt = $db->prepare(
-            "SELECT STATUS FROM group_school_payer_assumption
-             WHERE IDPAG = ?"
-        );
+        $sql = "SELECT STATUS FROM group_school_payer_assumption WHERE IDPAG = ?";
+        // A current, locking read serializes a new callback against a payer
+        // takeover that is committing concurrently (no stale MVCC snapshot).
+        if ($db->inTransaction()) {
+            $sql .= " FOR UPDATE";
+        }
+        $stmt = $db->prepare($sql);
         $stmt->execute([$idpag]);
         $status = $stmt->fetchColumn();
         if ($status === false) {
