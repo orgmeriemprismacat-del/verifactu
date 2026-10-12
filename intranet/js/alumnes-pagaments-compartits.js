@@ -102,7 +102,10 @@
             ));
             options.append(line);
         });
-        hint.textContent = 'Selecciona factures del mateix rebut; cada factura seleccionada ha de rebre import positiu.';
+        document.getElementById('shared-review').disabled = data.posting_enabled !== true;
+        hint.textContent = data.posting_enabled === true
+            ? 'Selecciona factures del mateix rebut; cada factura seleccionada ha de rebre import positiu.'
+            : 'Mode de consulta: el registre de cobraments compartits continua desactivat a DEV/TEST.';
         say(data.message || 'Consulta completada. No s’ha registrat cap moviment.', false);
     }
 
@@ -133,6 +136,9 @@
 
     function validatedDraft() {
         if (!preview) throw new Error('Consulta abans les factures SIF.');
+        if (preview.posting_enabled !== true) {
+            throw new Error('El SIF encara no ha activat el registre de cobraments compartits.');
+        }
         const selected = Array.from(options.querySelectorAll('input[name=selected_invoice]:checked'),
             function (input) { return input.value; });
         if (!selected.length || new Set(selected).size !== selected.length) {
