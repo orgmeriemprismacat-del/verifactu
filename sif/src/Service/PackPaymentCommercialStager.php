@@ -217,9 +217,13 @@ final class PackPaymentCommercialStager
             $priceSnapshot
         );
 
-        if (trim((string) ($operation['UUID_FACTURA'] ?? '')) !== '') {
+        if (trim((string) ($operation['UUID_FACTURA'] ?? '')) !== ''
+            && !(new SharedReceiptRuntimePolicy())->enabled()) {
             throw SifException::conflict('PACK purchase is already invoiced');
         }
+        // Opt-in fractional PACK may have earlier, already issued F1s.
+        // The signed intent and SIF fiscal-family reader (inside locks) are
+        // responsible for validating that no covered cent is reissued.
 
         $uuidOperation = (string) $operation['UUID_OPERATION'];
         $this->ensureParty(
