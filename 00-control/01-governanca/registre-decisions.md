@@ -1659,12 +1659,18 @@ Per executar l'encàrrec de gestió de PR de Meriem, les fonts històriques dive
 #143 es conserva com a font immutable de deltes a #708, amb candidates #288/#637/#223/#608. #166 es conserva com a snapshot ampli pendent d'extracció a #709, amb continuacions #221/#703. Tancar la PR font no aprova descart de requisits, cobertura completa, fusió ni desplegament. Manifest de source heads/rutes versionat i branques originals preservades. [Traça de la cinquena passada](../04-auditories/2026-10-12-pr-antigues-cinquena-passada.md).
 
 
-## 2026-10-12 — DEC-FUNDS-OWNER-PACK-GRUP-2026-10-12-01: continuïtat PACK/GRUP per ordre
+## 2026-10-12 — DEC-FUNDS-OWNER-PACK-GRUP-2026-10-12-01: repartiment per ordre d'inscripció i dades del canal
 
-**ACORDADA la continuïtat del circuit actual per ordre de pagament. DESCARTADA la proposta de nova aprovació documental per cada cobrament.** Meriem corregeix expressament: «NO PERO HAURAS DE FER COM FINS ARA. ARA MATEIX HO FEM PER UN ORDRE I JA ESTÀ».
+**ACORDADA segons correcció expressa de Meriem.** La interpretació anterior «ordre de pagament» era incorrecta; queda substituïda. La responsable indica que un pagament per diverses inscripcions es reparteix per ordre d'inscripció i que les dades del pagador provenen de la pàgina de pagament o del cobrament per transferència, segons el canal. La proposta de nova aprovació documental per cada cobrament continua DESCARTADA.
 
-[Contracte corregit](PROCEDIMENT-PACK-GRUP-TITULARITAT-FONS-2026-10-12.md). Conservar ordre, intent congelat i atribucions per inscripció; reintents sense duplicar cobrament. No exigir el nou expedient/aprovador proposat a #713. La proposta anterior es preserva a Git com a proposta descartada, no com a decisió aprovada.
+[Contracte corregit, instrucció textual i exemple 60+20](PROCEDIMENT-PACK-GRUP-TITULARITAT-FONS-2026-10-12.md). Ordre i pendents autoritatius al servidor; un CHARGE i N assignacions exactes; replay sense recalcular. Contrastar la representació de l'ordre amb el circuit existent. Adaptar els planificadors i el resolver a les dades operatives reals; no fingir verificació bancària amb etiquetes PROVIDER_VERIFIED/ACCOUNTING_APPROVED. Pagador i destinatari fiscal es mantenen diferenciats.
 
-L'ordre identifica el rebut; aquesta instrucció no acredita identitats noves ni autoritza ownership fictici, dades del navegador o receptor fiscal com a titular automàtic. Cal reconciliar el resolver i l'origen de dades del circuit existent sense imposar un tràmit nou. No modifica DEC-INT-PACK-GRUP-2026-10-12-01 ni DEC-FRAC-2026-10-11-01..06.
+Preserva DEC-INT-PACK-GRUP-2026-10-12-01 i DEC-FRAC-2026-10-11-01..06; precisa el repartiment econòmic. DOCUMENTAT en branca #713; adaptació runtime, proves i desplegament PENDENTS.
 
-DOCUMENTAT en branca #713; cap canvi runtime implementat en aquesta PR, cap prova d'adaptació executada, hosting no verificat, no desplegat ni activat PRE/PROD.
+## 2026-10-12 — DEC-PAY-BILLING-CONFIRM-2026-10-12-01: confirmar facturació abans de pagar
+
+**ACORDADA. Responsable: Meriem.** Font expressa: «RECORDA QUE HEM D'AFEGIR ENTRE LA PAGINA DE PAGAMENT I EFECTUAR PAGAMENT, UNA PÀGINA PER CONFIRMAR LES DADES DE FACTURACIO».
+
+Flux online: pàgina de pagament → confirmar dades de facturació → efectuar pagament. Mostrar/corregir les dades; validar i congelar la versió confirmada al servidor; impedir saltar el pas o pagar amb confirmació obsoleta. Diferenciar pagador i destinatari fiscal. Confirmació no emet factura ni registra cobrament; mantenir intents, idempotència i guardes del checkout. Canvis amb intent en vol requereixen reconciliació, sense mutar el snapshot original. No imposar aquest checkout a una transferència manual.
+
+[Abast, criteris d'acceptació i dependències](PROCEDIMENT-PACK-GRUP-TITULARITAT-FONS-2026-10-12.md). Vinculada a DEC-UC014-PAY-INTENT-2026-10-12 i DEC-FUNDS-OWNER-PACK-GRUP-2026-10-12-01. DOCUMENTAT a #713; pàgina/connector NO IMPLEMENTATS en aquesta PR; proves, verificació al hosting i desplegament PENDENTS.
