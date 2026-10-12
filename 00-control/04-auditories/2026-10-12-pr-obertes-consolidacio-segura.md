@@ -181,3 +181,10 @@ Acumulat executat per aquesta auditoria: **41 PR retirades** (15 recuperació/co
 Recompte REST directe actual: **27 PR obertes**; el pas de 34 a aquest tall prové de treballs simultanis, no d'aquesta passada. Mantingudes #543/#541/#475/#393 amb blocs de codi pendents documentats i seguiment existent. #761/#767 divergents, reorientades a main perquè #743 ja està fusionada, amb heads/branches idèntics als originals. No es tanca cap de les sis.
 
 [Dictamen de vespre i manifest de 208 rutes](2026-10-12-pr-antigues-dotzena-passada-vespre.md). Verificats metadata, bases, branches i manifest remot després de les anotacions; sense proves funcionals noves, merge, DDL, secrets, imports o activació. **Acumulat de tancaments executats per aquesta auditoria: 41**, sense afegir tancaments d'altres tasques. La unificació REGAL i la recuperació de connectors romanen pendents, no una prova de redundància pel títol.
+
+
+## Continuació 13/10/2026 — unió efectiva #787/#789
+
+Les dues fonts s'han unificat a [#810](https://github.com/orgmeriemprismacat-del/verifactu/pull/810), DRAFT, head e6735d8c6619c3d7d9d254250f9c732b33568b80. Fonts tancades després de verificar 12 paths remots, sis blobs exactes, tres hashes de fitxers reconciliats provats i branches originals. 15 tests purs PASS/0 FAIL i lint PHP local; MySQL/integració/hosting pendents. No és fusió a main ni desplegament.
+
+[Traça completa](2026-10-13-pr-787-789-consolidacio-810.md). **Acumulat: 43 PR fonts retirades** (17 per recuperació/consolidació/cobertura, 26 arxius amb feina pendent). **27 PR obertes** al tall REST final: una candidata nova i dues fonts retirades en aquesta passada. Candidates del treball actual preservades; #785/#803 encara no s'han unificat ni es declaren redundants. Cap DDL/flags/secrets o canvi productiu.
