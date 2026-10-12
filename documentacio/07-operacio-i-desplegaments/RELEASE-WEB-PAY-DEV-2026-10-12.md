@@ -1,5 +1,6 @@
 # Release de codi WEB/PAY DEV — circuit principal
 
+<<<<<<< HEAD
 ## Estat de la còpia local revisada el 12/10/2026
 
 S'han resolt els conflictes de merge del generador de release, de les quatre
@@ -25,6 +26,17 @@ MySQL, Redsys sandbox, transferència fins a factura/PDF i hosting requereixen
 evidència separada. No s'ha desplegat ni activat cap servei amb aquesta correcció.
 
 Traça: `DEC-REL-REPAIR-2026-10-12-01` al registre de decisions.
+=======
+**ESTAT VIGENT (12/10/2026): PREPARACIÓ DE FONTS, NO DESPLEGAMENT.** El manifest
+SIF de la branca de reparació FTP incorpora les fonts de runtime que estaven
+absents del llistat de main, i el generador rebutja nous PHP/SQL SIF no
+declarats. La guia conté seccions històriques amb recomptes d'altres snapshots.
+El recompte que autoritza una transferència ha de provenir del paquet REAL,
+generat i verificat sobre el mateix SHA. No hi ha proves FTP, PHP/MySQL,
+Redsys o E2E real executades amb aquesta correcció.
+
+**Advertiment actual (12/10/2026):** aquesta fitxa combina evidència històrica amb revalidacions posteriors i no acredita una release FTP desplegada. El generador de l'overlay s'ha corregit en branca, però cal reconstruir i verificar tot el paquet, les dependències i les migracions abans de transferir-lo. Les passes UC-014 per FTPS i navegador són a `documentacio/04-casos-us/UC-014/09-verificacio-e2e-checkout-pay-2026-10-12.md`.
+>>>>>>> 05a49d8d9f6522396d0e2e948cf7ceab148e1579
 
 **Integració local al projecte oficial:** el codi de la release s'ha reconciliat
 a `verifactu/web/` i `verifactu/sif/` sobre main `0f689afab`. El nucli fiscal
@@ -298,3 +310,7 @@ AJAX dinàmic, CSS, imatges, fonts/favicon, servidor, permisos, dades i E2E.
 No s'han recuperat ni activat automàticament handlers legacy.
 **NO-GO** de substitució completa de WWW i de desplegament FTP
 fins que es resolgui #688 i els gates físics, fiscal i funcional.
+<<<<<<< HEAD
+=======
+
+>>>>>>> 05a49d8d9f6522396d0e2e948cf7ceab148e1579

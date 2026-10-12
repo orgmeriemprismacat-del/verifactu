@@ -8,6 +8,37 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
 const manifest = require('../config/pay-domain-deployment.json');
 const dependencies = require('../config/pay-web-dependencies.json');
+// Refuse to package a stale manifest when SIF adds runtime PHP or SQL.
+// Files under tools/ and tests/ are intentionally not published automatically.
+const declaredSifFiles = new Set(manifest.sifFiles);
+if (declaredSifFiles.size !== manifest.sifFiles.length) {
+    throw new Error('Duplicate SIF release manifest entries');
+}
+function listRuntimeFiles(relativeRoot, extensions) {
+    const found = [];
+    const rootPath = path.join(root, 'sif', relativeRoot);
+    function walk(directory) {
+        for (const entry of fs.readdirSync(directory, {withFileTypes:true})) {
+            const full = path.join(directory, entry.name);
+            if (entry.isSymbolicLink()) throw new Error('Runtime source symlink: ' + full);
+            if (entry.isDirectory()) walk(full);
+            else if (entry.isFile() && extensions.some(ext => entry.name.endsWith(ext))) {
+                found.push(path.relative(path.join(root, 'sif'), full).split(path.sep).join('/'));
+            }
+        }
+    }
+    walk(rootPath);
+    return found;
+}
+const undeclaredRuntime = [
+    ...listRuntimeFiles('src', ['.php']),
+    ...listRuntimeFiles('public/api', ['.php']),
+    ...listRuntimeFiles('database/migrations', ['.sql']),
+].filter(file => !declaredSifFiles.has(file)).sort();
+if (undeclaredRuntime.length) {
+    throw new Error('FTP manifest missing SIF runtime: ' + undeclaredRuntime.join(', '));
+}
+
 const output = path.resolve(process.argv[2] || path.join(root,'.codex-temp/pay-dev-overlay'));
 const revision = spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8',windowsHide:true});
 const sourceCommit = revision.status === 0 ? revision.stdout.trim() : null;

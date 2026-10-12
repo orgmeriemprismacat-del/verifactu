@@ -1,0 +1,2350 @@
+{
+  "date": "2026-10-12",
+  "decision": "DEC-PR-HYGIENE-2026-10-12-01",
+  "main_observed": "224deb379e2ea9a8d875b4b00de2e3340392a385",
+  "method": "SHA Git blob per head immutable; arbres no recursius no truncats; codi-drive/intranet-actual→intranet només per contrast",
+  "sources": [
+    {
+      "pr": 218,
+      "head": "audit/uc-005-gaps-2026-10-08",
+      "head_sha": "e6d16eb4383e01e738e0bd1897eab4c500f4e022",
+      "treatment": "ARXIU ADMINISTRATIU: deltes pendents",
+      "issue": 734,
+      "rows": [
+        {
+          "pr": 218,
+          "path": ".github/workflows/uc005-rectification.yml",
+          "canonical": ".github/workflows/uc005-rectification.yml",
+          "source": "5a9c87b0b3745fd8c6047cc3c041c3f065d112ce",
+          "main": "cc1f974b6a2e2ba7c0b0403ae53be7df9310864b",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "codi-drive/intranet-actual/SifInternalApiClient.php",
+          "canonical": "intranet/SifInternalApiClient.php",
+          "source": "58b6f433baaa81742eb0ec5d8d93623f44ef0d86",
+          "main": "6c94667ea16cafa7347476fb4d978ec16d4c108a",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "codi-drive/intranet-actual/SifRectificationInput.php",
+          "canonical": "intranet/SifRectificationInput.php",
+          "source": "10a499a190cca7a82567f6c3f90f822dbe1e4213",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "codi-drive/intranet-actual/ajax/alumnes/sifClassificarCorreccioFiscal.php",
+          "canonical": "intranet/ajax/alumnes/sifClassificarCorreccioFiscal.php",
+          "source": "c2e3e5edd933c74bd30b771b31c13e2ef0ce826e",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "codi-drive/intranet-actual/ajax/alumnes/sifRectificarFactura.php",
+          "canonical": "intranet/ajax/alumnes/sifRectificarFactura.php",
+          "source": "d2e1fe3af5fc0c5b771064d9cbc5c980d1f4c14b",
+          "main": "f285aecfa988a923f3a0dfb441368cd737e3ae43",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "codi-drive/intranet-actual/alumnes-factura.php",
+          "canonical": "intranet/alumnes-factura.php",
+          "source": "5031df6a55cba4592165aa0fed6427cd3b3fb506",
+          "main": "97ce48992fe4a09a783cab3248e2b7ba24ef2ab2",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "codi-drive/intranet-actual/js/alumnes-factura.js",
+          "canonical": "intranet/js/alumnes-factura.js",
+          "source": "2ba6019d7414b7a1c3cd146537b9996488877d35",
+          "main": "38787edc91fa63657fc6f551d97f86b452448188",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "codi-drive/intranet-actual/preflight-uc005-rectification.php",
+          "canonical": "intranet/preflight-uc005-rectification.php",
+          "source": "a5a0aceb6996d3cb94d36e47923fe90ee29aae42",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "documentacio/06-fitxes-funcionals/uc-005.md",
+          "canonical": "documentacio/06-fitxes-funcionals/uc-005.md",
+          "source": "d220f0dfb839dc08814a5faa6c2314c2e9a1e77c",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "documentacio/06-fitxes-funcionals/uc-074.md",
+          "canonical": "documentacio/06-fitxes-funcionals/uc-074.md",
+          "source": "77c4777976040df0c89e983ae24bec4d7be67300",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "documentacio/07-uml-integrat/uc-005-activitats-pagines-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-005-activitats-pagines-actual-final.md",
+          "source": "c8df1602718a531b4856e6e09cf185490554b756",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "documentacio/07-uml-integrat/uc-005-aeat-rectificatives-contrast-2026-10-03.md",
+          "canonical": "documentacio/07-uml-integrat/uc-005-aeat-rectificatives-contrast-2026-10-03.md",
+          "source": "f5542366177f51198025a903f1b86acc279ef6a8",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "documentacio/07-uml-integrat/uc-005-auditoria-final-2026-10-08.md",
+          "canonical": "documentacio/07-uml-integrat/uc-005-auditoria-final-2026-10-08.md",
+          "source": "9e0c7d7875306566bfa0180bc72fbe307d7a5427",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "documentacio/07-uml-integrat/uc-005-auditoria-tracabilitat-2026-10-03.md",
+          "canonical": "documentacio/07-uml-integrat/uc-005-auditoria-tracabilitat-2026-10-03.md",
+          "source": "d6506a1e96211b43d49938a51b32c15872e2c717",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "documentacio/07-uml-integrat/uc-005-cas-us-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-005-cas-us-actual-final.md",
+          "source": "a7d1a6ebc4657caf2c6a46c2f8c914ccfacc86a5",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "documentacio/07-uml-integrat/uc-005-classes-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-005-classes-actual-final.md",
+          "source": "a65eb80641cfcc29c6697eabc584b5f02daa40ed",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "documentacio/07-uml-integrat/uc-005-contracte-uc074.md",
+          "canonical": "documentacio/07-uml-integrat/uc-005-contracte-uc074.md",
+          "source": "7fe0d0955802ee42ef23dd73cb95f859a1c9ad2c",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "documentacio/07-uml-integrat/uc-005-inventari-artefactes.md",
+          "canonical": "documentacio/07-uml-integrat/uc-005-inventari-artefactes.md",
+          "source": "ea7fe6095a9dbb77d3043027f700eb03418f7fe3",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "documentacio/07-uml-integrat/uc-005-rectificar-factura.md",
+          "canonical": "documentacio/07-uml-integrat/uc-005-rectificar-factura.md",
+          "source": "ca4e43f8d3a2f1782d058b9583c7c7c5e3e90078",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "documentacio/07-uml-integrat/uc-005-sequencies-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-005-sequencies-actual-final.md",
+          "source": "466da8f49c3431fa62384edc881df4c5aaaabd56",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "documentacio/07-uml-integrat/uc-005-tancament-auditoria-2026-10-04.md",
+          "canonical": "documentacio/07-uml-integrat/uc-005-tancament-auditoria-2026-10-04.md",
+          "source": "2754fa21ecf5ac787252d12357121bbc7c11011c",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "documentacio/07-uml-integrat/uc-074-classificar-correccio-fiscal.md",
+          "canonical": "documentacio/07-uml-integrat/uc-074-classificar-correccio-fiscal.md",
+          "source": "1afff265819090ab58b739932cd1e458e7910b91",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "sif/config/README.md",
+          "canonical": "sif/config/README.md",
+          "source": "b963f372450fa583c7e141250a9eb8b205fa80c6",
+          "main": "7e726bf8cca82d8c268a0cb3489db09b50ace4d2",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/config/environments/preproduction.runtime-secrets.example.ini",
+          "canonical": "sif/config/environments/preproduction.runtime-secrets.example.ini",
+          "source": "ca6a94956b3784cb9a2cbbcde5ae7962b75008b6",
+          "main": "d0dca388191683f2737d4660b7b61e758dfb0ddc",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/config/environments/production.runtime-secrets.example.ini",
+          "canonical": "sif/config/environments/production.runtime-secrets.example.ini",
+          "source": "11be1cb42a91d79c771741ec8f5d637c52da8d62",
+          "main": "7073efb787c82712ca0f2802738791832c69ee11",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/config/environments/test.runtime-secrets.example.ini",
+          "canonical": "sif/config/environments/test.runtime-secrets.example.ini",
+          "source": "1966d75ff146df644512a62868c91b15c79e3171",
+          "main": "1cdf9cab54b4572919c8c20a36666296e68e3583",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/config/sif.php",
+          "canonical": "sif/config/sif.php",
+          "source": "ed541f666811595620aab6c4ee91015c1aafa03f",
+          "main": "47983148b3ec1652a584aa28dfc816b610738bd3",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/public/api/factures/classify-correction.php",
+          "canonical": "sif/public/api/factures/classify-correction.php",
+          "source": "4cbe6479d36c63261ddfc2b5cdee63dd1d220202",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "sif/public/api/factures/query.php",
+          "canonical": "sif/public/api/factures/query.php",
+          "source": "454341d2d3963a45ba9c12284190754badbcb3ae",
+          "main": "79d590f4ead2f0105e973d3e38b0e92744a2fe30",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/public/api/factures/rectify.php",
+          "canonical": "sif/public/api/factures/rectify.php",
+          "source": "bba74a5191d2c51a83003b99406bdc217b8a0c51",
+          "main": "5cb7831d7e0d4b2eb98e65a5c0a233e7fd1572ae",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/scripts/go-no-go-preproduction.php",
+          "canonical": "sif/scripts/go-no-go-preproduction.php",
+          "source": "8192ba93e9a850d8afeeacc9891ef31030eccad2",
+          "main": "29847ca9ae33a55819350988a18389750234c239",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/scripts/preflight-rectification.php",
+          "canonical": "sif/scripts/preflight-rectification.php",
+          "source": "7306efc98181c12ae752777622c4f9d793c8748e",
+          "main": "9b10ea425400856c4519c5588a5966da1dad5295",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/scripts/preview-manual-rectification.php",
+          "canonical": "sif/scripts/preview-manual-rectification.php",
+          "source": "e3e838039c5ec6e6622d96339e01aa7a85151462",
+          "main": "6841956b67b504d320c0d1c79500e3863152230a",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/scripts/process-manual-rectification.php",
+          "canonical": "sif/scripts/process-manual-rectification.php",
+          "source": "d993db518b9e272dda8d2ccd45b8a141838b6626",
+          "main": "30fb8a26ead5a6d51aba48d81da39596437ea952",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/scripts/run-document-worker.php",
+          "canonical": "sif/scripts/run-document-worker.php",
+          "source": "6e9f5349382b354f46e38e9b15137f1c7098469c",
+          "main": "e9ca0e4c96c34e260fcd93ae628aae2b47030eb5",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/scripts/verify-uc005-preproduction.php",
+          "canonical": "sif/scripts/verify-uc005-preproduction.php",
+          "source": "ba5c29a4442b879a8fe486e53bbc186df234cfcd",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "sif/src/Repository/FiscalCorrectionDecisionRepository.php",
+          "canonical": "sif/src/Repository/FiscalCorrectionDecisionRepository.php",
+          "source": "13ec3287b613e59f77fb8395cf9188f855958797",
+          "main": "0fd170b9010d979b7942465ccf27cd92f055e368",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/src/Repository/InvoiceReadRepository.php",
+          "canonical": "sif/src/Repository/InvoiceReadRepository.php",
+          "source": "c51e0183303436eda4eec4a83e0767fa68b7a9bf",
+          "main": "a72035c336502f382bfe299e451342a7f583aa9b",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/src/Repository/InvoiceRepository.php",
+          "canonical": "sif/src/Repository/InvoiceRepository.php",
+          "source": "78b172d37428b9d5284fb15feec8d01a9b8318d9",
+          "main": "20076d4ed9c87cfa2792c1e40cb34c0a222f8833",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/src/Service/FiscalCorrectionClassifier.php",
+          "canonical": "sif/src/Service/FiscalCorrectionClassifier.php",
+          "source": "361a5c17df62575ea628edc23cb969613bdddd01",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "sif/src/Service/FiscalCorrectionDecisionGuard.php",
+          "canonical": "sif/src/Service/FiscalCorrectionDecisionGuard.php",
+          "source": "bccbea97d8c7abc155a474e5b452f7f0e8685891",
+          "main": "eb0a8d4bcd903fd083ee40d2448e52e4b661eef2",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/src/Service/FiscalCorrectionDecisionResolver.php",
+          "canonical": "sif/src/Service/FiscalCorrectionDecisionResolver.php",
+          "source": "fe20c2f90565b036e433e9f9ed54ce96cc13af32",
+          "main": "8aefb545e08f97e9ee0b82700abe2d17cd2c563d",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/src/Service/FiscalCorrectionSourceFingerprint.php",
+          "canonical": "sif/src/Service/FiscalCorrectionSourceFingerprint.php",
+          "source": "7abf37ab3b6c38e56efd99a9b579d970388dbd44",
+          "main": "7abf37ab3b6c38e56efd99a9b579d970388dbd44",
+          "status": "exact"
+        },
+        {
+          "pr": 218,
+          "path": "sif/src/Service/FiscalCorrectionSourceGuard.php",
+          "canonical": "sif/src/Service/FiscalCorrectionSourceGuard.php",
+          "source": "24df774570dd05f78227ee933fb13df90d284450",
+          "main": "24df774570dd05f78227ee933fb13df90d284450",
+          "status": "exact"
+        },
+        {
+          "pr": 218,
+          "path": "sif/src/Service/FiscalQueueProcessor.php",
+          "canonical": "sif/src/Service/FiscalQueueProcessor.php",
+          "source": "6b7a4177a667719b4a88cfeb7ccaf42feebcf0a4",
+          "main": "4f0e52916def2356de34888830f3bfb5fc8c9263",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/src/Service/FiscalRectificationTypeCompatibility.php",
+          "canonical": "sif/src/Service/FiscalRectificationTypeCompatibility.php",
+          "source": "a980fe18f22be3c7fac63c3057b505372946b795",
+          "main": "10b87d318df76f9c346484c1870edd0dc2b287e6",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/src/Service/InternalFiscalCorrectionScopeResolver.php",
+          "canonical": "sif/src/Service/InternalFiscalCorrectionScopeResolver.php",
+          "source": "ac0f7dbd1a5281ed16e09612e6833655e9946c76",
+          "main": "ac0f7dbd1a5281ed16e09612e6833655e9946c76",
+          "status": "exact"
+        },
+        {
+          "pr": 218,
+          "path": "sif/src/Service/InternalRectificationScopeResolver.php",
+          "canonical": "sif/src/Service/InternalRectificationScopeResolver.php",
+          "source": "b5d97822cb49142f275ed5c1c41f6a8b763af3c6",
+          "main": "a7e6c49d93a2c419a83eb3abcfbc0fab19b08ab7",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/src/Service/InvoiceQueryService.php",
+          "canonical": "sif/src/Service/InvoiceQueryService.php",
+          "source": "601670469a0567340fbc7ae464fbeb4faf7e73d0",
+          "main": "aff75c383f55279b1cbff0426cb4ba01d0ad1550",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/src/Service/InvoiceService.php",
+          "canonical": "sif/src/Service/InvoiceService.php",
+          "source": "680c201b8dc62c1a1bd8a7b0e824919646279d9f",
+          "main": "50358cfbaecf0fcb8584488286af41bb3fde271c",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/src/Service/ManualRectificationPayloadBuilder.php",
+          "canonical": "sif/src/Service/ManualRectificationPayloadBuilder.php",
+          "source": "a4ea320e3b138383306a26fccc7d5e2ccf3c3fad",
+          "main": "c914d23d1d310454fb4a61c2e7c47fbcc0009478",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/src/Service/ManualRectificationService.php",
+          "canonical": "sif/src/Service/ManualRectificationService.php",
+          "source": "72cb6f0e0107105beec611969e222f6d0159b1d6",
+          "main": "f920994c7667b7fd1c650a4d71ba9a6f62ab080e",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/src/Service/RectificationCommandService.php",
+          "canonical": "sif/src/Service/RectificationCommandService.php",
+          "source": "62ca59a1b10e75f996f0510a6f5cbe34a7fcd89d",
+          "main": "5c6e82e7a476a878b5bf5f9fa3d4d93e8d1be60e",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/src/Service/RectificationSourceAeatSendGuard.php",
+          "canonical": "sif/src/Service/RectificationSourceAeatSendGuard.php",
+          "source": "99f072d244a9c0ecc4c733ccdeb85039a2ddcd75",
+          "main": "c74813024619fd63d7e7b52d84396f3466a24e64",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/src/Service/VerifactuFiscalDocumentRenderer.php",
+          "canonical": "sif/src/Service/VerifactuFiscalDocumentRenderer.php",
+          "source": "b3e37f506b8acafaa2a85ed409fff3472b3f9aa4",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "sif/src/Service/VerifactuFiscalQrRenderer.php",
+          "canonical": "sif/src/Service/VerifactuFiscalQrRenderer.php",
+          "source": "568f078fff4d57e6c725a8bd8b829897a6959e4e",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "sif/src/Service/VerifactuFiscalXmlRenderer.php",
+          "canonical": "sif/src/Service/VerifactuFiscalXmlRenderer.php",
+          "source": "02c4ba730bdaf92bf87171b09f01c0da6520a8e4",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Integration/FiscalCorrectionClassificationHttpEndpointTest.php",
+          "canonical": "sif/tests/Integration/FiscalCorrectionClassificationHttpEndpointTest.php",
+          "source": "8632bafa15f6495319c0ec968c9d496b1a9ba502",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Integration/FiscalCorrectionClassifierTest.php",
+          "canonical": "sif/tests/Integration/FiscalCorrectionClassifierTest.php",
+          "source": "ed567bc52ae98d71c98e097f0d7ba3c49c652751",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Integration/FiscalCorrectionDecisionResolverTest.php",
+          "canonical": "sif/tests/Integration/FiscalCorrectionDecisionResolverTest.php",
+          "source": "908ebc8205161b43309014f7b0d73e8729779aa7",
+          "main": "b2080e08f9b9145df46bbe8d9cf50c2a3cb92d1b",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Integration/FiscalCorrectionIntranetProxyContractTest.php",
+          "canonical": "sif/tests/Integration/FiscalCorrectionIntranetProxyContractTest.php",
+          "source": "5f0cce10b3a3d5ec1745e7d66d60b80f36faae99",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Integration/FiscalCorrectionUc005EndToEndTest.php",
+          "canonical": "sif/tests/Integration/FiscalCorrectionUc005EndToEndTest.php",
+          "source": "1bd7b6e7f9404c4278561866e1e55f0fed4e88c9",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Integration/FiscalQueueProcessorTest.php",
+          "canonical": "sif/tests/Integration/FiscalQueueProcessorTest.php",
+          "source": "06bb52d5488c42a03a1f1c4db59cd5e6058ab31c",
+          "main": "0fa74a5376f3dace4ec9ec3fdf4a120f5b8f655b",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Integration/GoNoGoPreproductionScriptTest.php",
+          "canonical": "sif/tests/Integration/GoNoGoPreproductionScriptTest.php",
+          "source": "3fd86a69ecdd60f66454ed1cc85fc5861a0a2a46",
+          "main": "f7b7d41e54cc3356411ae2771f2b71c3361eea08",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Integration/IssueInvoiceTest.php",
+          "canonical": "sif/tests/Integration/IssueInvoiceTest.php",
+          "source": "33513152850696553836157d4dbd586cc8bb641f",
+          "main": "0241ea1527f40898421bf35794118527ecce120b",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Integration/ManualRectificationPreproductionScriptTest.php",
+          "canonical": "sif/tests/Integration/ManualRectificationPreproductionScriptTest.php",
+          "source": "787d07d344c4a96450217b9e7f92ec9a1ffbf539",
+          "main": "a75f2714b1ab018c398209f873263a1c54091064",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Integration/ManualRectificationPreviewScriptTest.php",
+          "canonical": "sif/tests/Integration/ManualRectificationPreviewScriptTest.php",
+          "source": "4c1fa1efac7caa7ea914d143e8387e4842b8dff6",
+          "main": "b96f55f3e67c201fc44385b13095bd2f15ea3c6c",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Integration/RectificationCommandServiceTest.php",
+          "canonical": "sif/tests/Integration/RectificationCommandServiceTest.php",
+          "source": "8c2024293aa417ad56006f36d4cbca8a1757972d",
+          "main": "516d32483c6fb1bf2b84b148d948cf09766b4b0f",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Integration/RectificationDecisionReadModelTest.php",
+          "canonical": "sif/tests/Integration/RectificationDecisionReadModelTest.php",
+          "source": "a4694a268ca8eb9ed4a8de88c6026354c0e3ead2",
+          "main": "2e3a2a89a301abce5f3a9aae96c441921c093c36",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Integration/RectificationHttpEndpointTest.php",
+          "canonical": "sif/tests/Integration/RectificationHttpEndpointTest.php",
+          "source": "7fb399a07143a699ac9343311981a69e3fde7d15",
+          "main": "744ba525d18ebc9b9d2fb57686af32f7c8f74da3",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Integration/RectificationIntranetPreflightContractTest.php",
+          "canonical": "sif/tests/Integration/RectificationIntranetPreflightContractTest.php",
+          "source": "91b04127e02c35d55ed835c140bfb62bc82418a7",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Integration/RectificationIntranetProxyContractTest.php",
+          "canonical": "sif/tests/Integration/RectificationIntranetProxyContractTest.php",
+          "source": "a3f2e4e0023472a8947bfad61e54bce8dfcacfd8",
+          "main": "0ff579b1dd42b060d643ed57ed348e048c2bce96",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Integration/RectificationPreflightScriptTest.php",
+          "canonical": "sif/tests/Integration/RectificationPreflightScriptTest.php",
+          "source": "3f476e24e582e58134b748a539008630493897b0",
+          "main": "a1e57f9444c0d1a525dd05dfda276042a961eb18",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Integration/RectificationSourceAeatSendGuardTest.php",
+          "canonical": "sif/tests/Integration/RectificationSourceAeatSendGuardTest.php",
+          "source": "00d0adf14fbe8b5a1befff73e12a172fb41e5ffb",
+          "main": "00d0adf14fbe8b5a1befff73e12a172fb41e5ffb",
+          "status": "exact"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Integration/Uc005PreproductionVerificationScriptTest.php",
+          "canonical": "sif/tests/Integration/Uc005PreproductionVerificationScriptTest.php",
+          "source": "161b24b393d36bdcd9c7b9b27c4e0f26783b473c",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Unit/FiscalCorrectionDecisionGuardTest.php",
+          "canonical": "sif/tests/Unit/FiscalCorrectionDecisionGuardTest.php",
+          "source": "e7816f7d342197e6dd2744e78e631cbcb381b1cc",
+          "main": "cc8234fdb0f0857e508ae353a6cb90fa57a87f10",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Unit/FiscalCorrectionSourceFingerprintTest.php",
+          "canonical": "sif/tests/Unit/FiscalCorrectionSourceFingerprintTest.php",
+          "source": "6ccb1dd184e9301f2c4c7c5d6472b29f36607795",
+          "main": "6ccb1dd184e9301f2c4c7c5d6472b29f36607795",
+          "status": "exact"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Unit/FiscalCorrectionSourceGuardTest.php",
+          "canonical": "sif/tests/Unit/FiscalCorrectionSourceGuardTest.php",
+          "source": "39fd6b8b2a481b31153fb214c69ffb2ca5b23341",
+          "main": "39fd6b8b2a481b31153fb214c69ffb2ca5b23341",
+          "status": "exact"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Unit/FiscalRectificationTypeCompatibilityTest.php",
+          "canonical": "sif/tests/Unit/FiscalRectificationTypeCompatibilityTest.php",
+          "source": "8a329161ce924080c6460a565e29a82daa6a6dea",
+          "main": "52e13bb350addf3015a246e882a160e94d0638fd",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Unit/InternalFiscalCorrectionScopeResolverTest.php",
+          "canonical": "sif/tests/Unit/InternalFiscalCorrectionScopeResolverTest.php",
+          "source": "d514c8f5e90ebb60c7ceb4b3d359bbaadc8713e4",
+          "main": "fab0861eeda79effb403c4b96491fc0e5c10c591",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Unit/ManualRectificationPayloadBuilderTest.php",
+          "canonical": "sif/tests/Unit/ManualRectificationPayloadBuilderTest.php",
+          "source": "164e9916eb36c27df55d75594ea41f9c66e16f9d",
+          "main": "3b9eee68f894f81f81520ef57661e81af866e0b0",
+          "status": "different"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Unit/SifRectificationInputTest.php",
+          "canonical": "sif/tests/Unit/SifRectificationInputTest.php",
+          "source": "a0734fbb5112a7a348c64253d7aa7cfeba89ff93",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/Unit/VerifactuFiscalDocumentRendererTest.php",
+          "canonical": "sif/tests/Unit/VerifactuFiscalDocumentRendererTest.php",
+          "source": "4bea4183a3a4afab365c9a8d24253013333fa06f",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 218,
+          "path": "sif/tests/run-uc005-tests.php",
+          "canonical": "sif/tests/run-uc005-tests.php",
+          "source": "5ad72403c7ffcf2e0422097cfe855327318e4644",
+          "main": "4b78067a29a6302684af02bce92c6e243459a905",
+          "status": "different"
+        }
+      ]
+    },
+    {
+      "pr": 221,
+      "head": "audit/uc-004-tancament-2026-10-08",
+      "head_sha": "798314a855620190fdf550be171ed96952548a0f",
+      "treatment": "ARXIU ADMINISTRATIU: deltes pendents",
+      "issue": 736,
+      "rows": [
+        {
+          "pr": 221,
+          "path": ".github/workflows/uc004-sif-checks.yml",
+          "canonical": ".github/workflows/uc004-sif-checks.yml",
+          "source": "b7eef7f8b8179e72838186cf0a2d0ec4f23de4a2",
+          "main": "4a006a28cdecda35a6d883fdd4efefcbbb42a025",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "codi-drive/intranet-actual/SifInternalApiClient.php",
+          "canonical": "intranet/SifInternalApiClient.php",
+          "source": "f9c75dffa4f94322bba1da986fd475efc5699d49",
+          "main": "6c94667ea16cafa7347476fb4d978ec16d4c108a",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "codi-drive/intranet-actual/SifInternalDocumentClient.php",
+          "canonical": "intranet/SifInternalDocumentClient.php",
+          "source": "f0155c5011b0412b9eba9914d3ececee538c7efb",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "codi-drive/intranet-actual/ajax/alumnes/sifFacturaAbansPagarDocument.php",
+          "canonical": "intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php",
+          "source": "032f785398f1ecbec7786fbc81d6a68dbbcf1e63",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "codi-drive/intranet-actual/js/alumnes-genera-factura-abans-pagar.js",
+          "canonical": "intranet/js/alumnes-genera-factura-abans-pagar.js",
+          "source": "4783fe1637076c88d82249f68eba8362226d0580",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "codi-drive/intranet-actual/preflight-uc004-sif-bridge.php",
+          "canonical": "intranet/preflight-uc004-sif-bridge.php",
+          "source": "2ef911426664c9d07307c811fcbfb4a321b46589",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "codi-drive/intranet-actual/tests/run_uc004_sif_checks.sh",
+          "canonical": "intranet/tests/run_uc004_sif_checks.sh",
+          "source": "c0453ed3ad33a369a9b822088ed00f4314c1dd73",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "codi-drive/intranet-actual/tests/uc004_bridge_preflight_static_test.php",
+          "canonical": "intranet/tests/uc004_bridge_preflight_static_test.php",
+          "source": "3c331e43bcba8bf68e026aff32d07e4e81b1ef31",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "codi-drive/intranet-actual/tests/uc004_payment_workspace_static_test.php",
+          "canonical": "intranet/tests/uc004_payment_workspace_static_test.php",
+          "source": "33f0d5fa44005c0495fa7cd639cb4f0c8a747c55",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "codi-drive/intranet-actual/tests/uc004_sif_static_test.php",
+          "canonical": "intranet/tests/uc004_sif_static_test.php",
+          "source": "ec1db5dfc89ca8be6a155a1d450e203b4fe8a166",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "documentacio/06-fitxes-funcionals/uc-004.md",
+          "canonical": "documentacio/06-fitxes-funcionals/uc-004.md",
+          "source": "509d5148f7364657224b59a94c918224cfdda6a6",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "documentacio/07-uml-integrat/uc-004-activitats-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-004-activitats-actual-final.md",
+          "source": "99e95844ecb3d5ac830518e958955ef0b4c606cf",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "documentacio/07-uml-integrat/uc-004-auditoria-tracabilitat-mancances.md",
+          "canonical": "documentacio/07-uml-integrat/uc-004-auditoria-tracabilitat-mancances.md",
+          "source": "b9edef9ec9618be084eeb4eba08d49335f034cce",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "documentacio/07-uml-integrat/uc-004-cas-us-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-004-cas-us-actual-final.md",
+          "source": "1fa1b069fcf722fdd4a533b2e92719052aad5e07",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "documentacio/07-uml-integrat/uc-004-classes-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-004-classes-actual-final.md",
+          "source": "5e57ca5851df4c12ad1d4789815ad9d63c6b6b90",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "documentacio/07-uml-integrat/uc-004-disseny-claim-transversal.md",
+          "canonical": "documentacio/07-uml-integrat/uc-004-disseny-claim-transversal.md",
+          "source": "03e68135b00619e05f83d4c06e899cbd83417fd5",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "documentacio/07-uml-integrat/uc-004-emetre-factura-abans-cobrar.md",
+          "canonical": "documentacio/07-uml-integrat/uc-004-emetre-factura-abans-cobrar.md",
+          "source": "5b3b38f3524a7948bf1194a1bc5773659cc708f7",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "documentacio/07-uml-integrat/uc-004-inventari-artefactes.md",
+          "canonical": "documentacio/07-uml-integrat/uc-004-inventari-artefactes.md",
+          "source": "b5559f41f4a84338bb49d5c3a22b81a9db77756b",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "documentacio/07-uml-integrat/uc-004-matriu-cobertura-transversal.md",
+          "canonical": "documentacio/07-uml-integrat/uc-004-matriu-cobertura-transversal.md",
+          "source": "204870e7f5d7852319568cc91ef80d872af9c731",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "documentacio/07-uml-integrat/uc-004-runbook-preproduccio.md",
+          "canonical": "documentacio/07-uml-integrat/uc-004-runbook-preproduccio.md",
+          "source": "4abbb7fe6be8b463dd58aa8b9ea6cc88e57eab1b",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "documentacio/07-uml-integrat/uc-004-sequencies-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-004-sequencies-actual-final.md",
+          "source": "6e0856cf7fe33169e7baa8dfc26e595b037a00d1",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "documentacio/07-uml-integrat/uc-004-tancament-auditoria-2026-10-03.md",
+          "canonical": "documentacio/07-uml-integrat/uc-004-tancament-auditoria-2026-10-03.md",
+          "source": "35cc10afd4ec20a0a16755471cf877be578fc924",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/config/README.md",
+          "canonical": "sif/config/README.md",
+          "source": "83818c328ec9c75257f9fb5286f54762973c64d3",
+          "main": "7e726bf8cca82d8c268a0cb3489db09b50ace4d2",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/config/sif.php",
+          "canonical": "sif/config/sif.php",
+          "source": "7e12ede8985a6050598536f44dbe5d9b5984553a",
+          "main": "47983148b3ec1652a584aa28dfc816b610738bd3",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/public/api/factures/before-payment-document.php",
+          "canonical": "sif/public/api/factures/before-payment-document.php",
+          "source": "a34fc432814c2dbe9456793275465051197ba37f",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/public/api/factures/before-payment.php",
+          "canonical": "sif/public/api/factures/before-payment.php",
+          "source": "71295d1cd9724e56526b66491fa12786cbe83a09",
+          "main": "2019375a683b32c3fb1d02908fd378e45c5cf046",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/public/maintenance/README.md",
+          "canonical": "sif/public/maintenance/README.md",
+          "source": "eb08315f3f673563be99f29720dc5c2a2cae174c",
+          "main": "3b6b35f000b70bba8154de3ec57f4ded132fc9f7",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/scripts/audit-cross-channel-origin-coverage.php",
+          "canonical": "sif/scripts/audit-cross-channel-origin-coverage.php",
+          "source": "5f89fdccdfe7c813c42b60fa31e6e2c1edcabc6c",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/scripts/audit-document-worker-health.php",
+          "canonical": "sif/scripts/audit-document-worker-health.php",
+          "source": "7c8d26f5585fe6712d10af1e7f246c1e67e4ac7f",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/scripts/audit-redsys-course-fraction-capacity.php",
+          "canonical": "sif/scripts/audit-redsys-course-fraction-capacity.php",
+          "source": "29a1f5c465f01ff06fc7011f2293aa5437d00a83",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/scripts/go-no-go-preproduction.php",
+          "canonical": "sif/scripts/go-no-go-preproduction.php",
+          "source": "c829aae97214461b858d4849668d419b50c3a816",
+          "main": "29847ca9ae33a55819350988a18389750234c239",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/scripts/preflight-fiscal-origin-claim.php",
+          "canonical": "sif/scripts/preflight-fiscal-origin-claim.php",
+          "source": "4f750802ffe5c90919617d0717c4a0f2decf6f51",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/scripts/preflight-invoice-before-payment-from-legacy.php",
+          "canonical": "sif/scripts/preflight-invoice-before-payment-from-legacy.php",
+          "source": "78441660d8b2a52dcb7a4ac8b416e24365128bfa",
+          "main": "32939c45f67164004fd011fbf343e7434594e418",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/scripts/preflight-invoice-before-payment.php",
+          "canonical": "sif/scripts/preflight-invoice-before-payment.php",
+          "source": "9baa931691e4d772fb2406acf555eb826840e962",
+          "main": "c7d51d4209261c8e898d687e74dcf3ccfa83d348",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/scripts/preflight-uc004-coverage-backfill.php",
+          "canonical": "sif/scripts/preflight-uc004-coverage-backfill.php",
+          "source": "dc336ee0e1116ca71b86c8696537bc70f516dd8f",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/scripts/preview-invoice-before-payment-from-legacy.php",
+          "canonical": "sif/scripts/preview-invoice-before-payment-from-legacy.php",
+          "source": "0c2da93d39f0807e6c4d30ee92fe24731bba1118",
+          "main": "3f6d95030d703b4469a5f0d2ea18e91535b853ba",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/scripts/process-invoice-before-payment-from-legacy.php",
+          "canonical": "sif/scripts/process-invoice-before-payment-from-legacy.php",
+          "source": "5c5921f0829f091d8e80733b6bb42aed1b280bff",
+          "main": "c74814a16d47b4cf6cf3bb744d6602515c423341",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/scripts/run-document-worker.php",
+          "canonical": "sif/scripts/run-document-worker.php",
+          "source": "d7d0ad94f544bd59d8f0cea18fb9fc030259dddc",
+          "main": "e9ca0e4c96c34e260fcd93ae628aae2b47030eb5",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/scripts/verify-uc004-fiscal-pdf-runtime.php",
+          "canonical": "sif/scripts/verify-uc004-fiscal-pdf-runtime.php",
+          "source": "60005b69f7184d561b3a3e3587ad3a35fdd7a41e",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/src/Aeat/FiscalSnapshotFactory.php",
+          "canonical": "sif/src/Aeat/FiscalSnapshotFactory.php",
+          "source": "bc230f19807f1b45e4bbe99bc165b57626dd7947",
+          "main": "e8aa13be3d2e6305a0d3a83a2daf168a0f1351bf",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/src/Repository/CrossChannelCoverageRepository.php",
+          "canonical": "sif/src/Repository/CrossChannelCoverageRepository.php",
+          "source": "7677579b61c4cf4c52e9b8155238a962f8e24cfa",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/src/Repository/InvoiceBeforePaymentBillingPartyRepository.php",
+          "canonical": "sif/src/Repository/InvoiceBeforePaymentBillingPartyRepository.php",
+          "source": "da04e67f542fd0606126fc983c433d2b80f3b37e",
+          "main": "2a7f3bf6bc0ddd33c40f9ed0ecfc52861f63c937",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/src/Service/AeatInvoiceQrUrlBuilder.php",
+          "canonical": "sif/src/Service/AeatInvoiceQrUrlBuilder.php",
+          "source": "dac93b5058fa6ed2bbfe9968423c33f294ab069f",
+          "main": "8c083352284616eb8eccafa94b8f2e8113f656cf",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/src/Service/CourseChangeCommandService.php",
+          "canonical": "sif/src/Service/CourseChangeCommandService.php",
+          "source": "e7d37bc3b3918eff713202f1b2abb0ef6898bd26",
+          "main": "26a04ef003c507898bd1063d83589762f5b6deb2",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/src/Service/CourseFiscalOriginCoverageContextResolver.php",
+          "canonical": "sif/src/Service/CourseFiscalOriginCoverageContextResolver.php",
+          "source": "1dc0eda70124b06f7ad291fb90f3d1a37eb19cf7",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/src/Service/CourseIntentSnapshotValidator.php",
+          "canonical": "sif/src/Service/CourseIntentSnapshotValidator.php",
+          "source": "b7be1def3148e88c2c5a855b891c6d365a822166",
+          "main": "da2a66ad7aae2a73982a3f6ff3afe84afae7f0c1",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/src/Service/CrossChannelCoverageClassifier.php",
+          "canonical": "sif/src/Service/CrossChannelCoverageClassifier.php",
+          "source": "a4a820a908d6c41619e55f179af8cbd8c433bed0",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/src/Service/CrossChannelOriginCoverageAuditService.php",
+          "canonical": "sif/src/Service/CrossChannelOriginCoverageAuditService.php",
+          "source": "1cccea2d9217d5b29245bb91f465d0ff0a6deb79",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/src/Service/InternalApiAuthenticator.php",
+          "canonical": "sif/src/Service/InternalApiAuthenticator.php",
+          "source": "236562863fafa43a8ea43e41616f2f5ca5355389",
+          "main": "332dc71b65aef6d21ea359c9ba1324c1819fbb5b",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/src/Service/InvoiceBeforePaymentCommandService.php",
+          "canonical": "sif/src/Service/InvoiceBeforePaymentCommandService.php",
+          "source": "f5a1847b990167889b118033782c2997a07d4ec9",
+          "main": "169200baf8696d51069f5a38fe94477bea92450a",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/src/Service/InvoiceBeforePaymentCoverageAuditService.php",
+          "canonical": "sif/src/Service/InvoiceBeforePaymentCoverageAuditService.php",
+          "source": "4c152fd159f6072ca21507aa8d432a8bc5a0341c",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/src/Service/InvoiceBeforePaymentCoverageBackfillAuditService.php",
+          "canonical": "sif/src/Service/InvoiceBeforePaymentCoverageBackfillAuditService.php",
+          "source": "0dea9a96aee10d1d92ab39438b15cf6e7756c5da",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/src/Service/InvoiceBeforePaymentDocumentProjectionService.php",
+          "canonical": "sif/src/Service/InvoiceBeforePaymentDocumentProjectionService.php",
+          "source": "cf37badf479e566407162fe4fd56b3f3977288f0",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/src/Service/InvoiceBeforePaymentServerPayloadAssembler.php",
+          "canonical": "sif/src/Service/InvoiceBeforePaymentServerPayloadAssembler.php",
+          "source": "f3a203c7911f5e48b028bf523da422c09ea4d1ad",
+          "main": "35b808f24dcd74948a10af263a43fa040633e739",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/src/Service/PrismaStudentCourseCheckoutService.php",
+          "canonical": "sif/src/Service/PrismaStudentCourseCheckoutService.php",
+          "source": "b5af3de30e85c3fab9c3a6a5bea1162979272e6f",
+          "main": "b3e736f65f03173524effb4bfe599a57c9e35b98",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/src/Service/RedsysCourseInvoiceService.php",
+          "canonical": "sif/src/Service/RedsysCourseInvoiceService.php",
+          "source": "eaa858731892dfae97cbdc54a4c0666b854e4e02",
+          "main": "fe1dabfcd694cc8cdea72980c795b6af461d4b2b",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+          "canonical": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+          "source": "d6c07935f374a623ba2340451ae15c6770389418",
+          "main": "4f684451dd1c1668a663f0e26e12749729b91ee9",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/src/Service/VerifactuDocumentRuntimeVerifier.php",
+          "canonical": "sif/src/Service/VerifactuDocumentRuntimeVerifier.php",
+          "source": "5fbf337e9d74f18cdf0ea22453d92c9e166409b8",
+          "main": "95c411d506cfdc2fd59ad3d212c5a50522b4b469",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/src/Service/VerifactuFiscalPdfRenderer.php",
+          "canonical": "sif/src/Service/VerifactuFiscalPdfRenderer.php",
+          "source": "dc119cc14dc19ac3924eb64cc6a4bd5688db7ab5",
+          "main": "62c65ba0240bb644b397237ebbda5ae774fcd814",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Integration/AeatInvoiceQrUrlBuilderTest.php",
+          "canonical": "sif/tests/Integration/AeatInvoiceQrUrlBuilderTest.php",
+          "source": "ef776124da2ae92cfe2fce01c15aac46427aa531",
+          "main": "c5b8b28c357bab9500caae268d68953128d51fb2",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Integration/CourseChangeCommandServiceTest.php",
+          "canonical": "sif/tests/Integration/CourseChangeCommandServiceTest.php",
+          "source": "527cc6630fd69f9308fe5af727b4d28adf1fcb99",
+          "main": "f4db13408999c81aa7aeefa59a9daf2778add258",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Integration/CrossChannelCoverageClassifierTest.php",
+          "canonical": "sif/tests/Integration/CrossChannelCoverageClassifierTest.php",
+          "source": "7f98c127a7e4b4b7957f42e55cc3ff9c763fe791",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Integration/CrossChannelOriginCoverageAuditScriptTest.php",
+          "canonical": "sif/tests/Integration/CrossChannelOriginCoverageAuditScriptTest.php",
+          "source": "025b4ab604d1557d1681e0961aa924e0a5754e85",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Integration/CrossChannelOriginCoverageAuditServiceTest.php",
+          "canonical": "sif/tests/Integration/CrossChannelOriginCoverageAuditServiceTest.php",
+          "source": "db20bd5aab23bd20931dff5fcf417b36562690be",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Integration/DocumentWorkerHealthAuditScriptTest.php",
+          "canonical": "sif/tests/Integration/DocumentWorkerHealthAuditScriptTest.php",
+          "source": "f8485f0b67271d5207765254e37a3d92116dee61",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Integration/InternalApiAuthenticatorTest.php",
+          "canonical": "sif/tests/Integration/InternalApiAuthenticatorTest.php",
+          "source": "17a82a6bf5bb331dd5a6ea7fe288b925e43b8c96",
+          "main": "3a532a5ba261daa06016b491888a8701e92fcca7",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Integration/InvoiceBeforePaymentCommandServiceTest.php",
+          "canonical": "sif/tests/Integration/InvoiceBeforePaymentCommandServiceTest.php",
+          "source": "0bcff97aaf32ee87efe3a8b2afa66eaa4080ff17",
+          "main": "d870160d06c1befb3f215c77a6f51e3073d42797",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Integration/InvoiceBeforePaymentConcurrencyTest.php",
+          "canonical": "sif/tests/Integration/InvoiceBeforePaymentConcurrencyTest.php",
+          "source": "968a00cdc55c15f89acc93137b0a4f5dc2837ba3",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Integration/InvoiceBeforePaymentCoverageAuditServiceTest.php",
+          "canonical": "sif/tests/Integration/InvoiceBeforePaymentCoverageAuditServiceTest.php",
+          "source": "3300d4d8a7389aca3d049ff4ba7d7b0737c1c3e0",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Integration/InvoiceBeforePaymentCoverageBackfillAuditScriptTest.php",
+          "canonical": "sif/tests/Integration/InvoiceBeforePaymentCoverageBackfillAuditScriptTest.php",
+          "source": "e87311ad3a0fb522b3962ae0e1742258f245636a",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Integration/InvoiceBeforePaymentCoverageBackfillAuditServiceTest.php",
+          "canonical": "sif/tests/Integration/InvoiceBeforePaymentCoverageBackfillAuditServiceTest.php",
+          "source": "f79bd4bed51a29148c5508822099e67f56bde96a",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Integration/InvoiceBeforePaymentDocumentHttpEndpointTest.php",
+          "canonical": "sif/tests/Integration/InvoiceBeforePaymentDocumentHttpEndpointTest.php",
+          "source": "6ca69579cf5e021b64f7019fea506e9c6a97f2dc",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Integration/InvoiceBeforePaymentDocumentPaymentEndToEndTest.php",
+          "canonical": "sif/tests/Integration/InvoiceBeforePaymentDocumentPaymentEndToEndTest.php",
+          "source": "375f2e7283fa510fb38b055d688dde2d93bc7975",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Integration/InvoiceBeforePaymentLegacyPreparationServiceTest.php",
+          "canonical": "sif/tests/Integration/InvoiceBeforePaymentLegacyPreparationServiceTest.php",
+          "source": "c681e533546748d217792a25a60767603512cd92",
+          "main": "7c3ef96c3abd8c0e828d37be8a7b476c918e873c",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Integration/InvoiceBeforePaymentLegacyScriptsTest.php",
+          "canonical": "sif/tests/Integration/InvoiceBeforePaymentLegacyScriptsTest.php",
+          "source": "2f18c938938a9304029e06726082e42b3081cafa",
+          "main": "89ebefcb8e9607209e41c1c697677b7e3681a5fc",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Integration/InvoiceBeforePaymentPaymentWorkspaceFlowTest.php",
+          "canonical": "sif/tests/Integration/InvoiceBeforePaymentPaymentWorkspaceFlowTest.php",
+          "source": "fb2a12485f785b39937b484f8016714fc50dc8b5",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Integration/InvoiceBeforePaymentPreflightScriptTest.php",
+          "canonical": "sif/tests/Integration/InvoiceBeforePaymentPreflightScriptTest.php",
+          "source": "99710c02f4ec93d9ff76fc58a2e96c367d1a990b",
+          "main": "ccc717979e223018d2b78fbdcc9334a0c4640007",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Integration/InvoiceBeforePaymentServiceTest.php",
+          "canonical": "sif/tests/Integration/InvoiceBeforePaymentServiceTest.php",
+          "source": "eefd270a4a63a13ee5f23ab80b055c6f6e791a35",
+          "main": "87bb7dd31fe4b9ae6203a77c1ff2dd2a44cb3d50",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Integration/RedsysCourseInvoiceServiceTest.php",
+          "canonical": "sif/tests/Integration/RedsysCourseInvoiceServiceTest.php",
+          "source": "6a1d1a4f57c83f25b9af2ae6ace535c91cecacfe",
+          "main": "e6c03f1b2ad6c4f8cf9f314944630ea38bbe5568",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Integration/Uc004FiscalPdfRuntimeScriptTest.php",
+          "canonical": "sif/tests/Integration/Uc004FiscalPdfRuntimeScriptTest.php",
+          "source": "0f134a4f2d5cfbe9553aca7d528c17d308d14750",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Support/ConcurrentInvoiceBeforePaymentWorker.php",
+          "canonical": "sif/tests/Support/ConcurrentInvoiceBeforePaymentWorker.php",
+          "source": "5ad734cb7c8f466299bf06f33e4505f54dd88e1e",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Unit/AeatCentralFiscalMapperTest.php",
+          "canonical": "sif/tests/Unit/AeatCentralFiscalMapperTest.php",
+          "source": "6a6bdbf08124af201e2949a86dab7c277d74dc2c",
+          "main": "c4f4f080393278d5e2d5b92cde254cd05cd08633",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Unit/CourseFiscalOriginCoverageContextResolverTest.php",
+          "canonical": "sif/tests/Unit/CourseFiscalOriginCoverageContextResolverTest.php",
+          "source": "b8ff64ba2f9345907bc3beea81c74d8b936e6934",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Unit/CourseIntentSnapshotValidatorTest.php",
+          "canonical": "sif/tests/Unit/CourseIntentSnapshotValidatorTest.php",
+          "source": "9d255a48d295097eeb7ffdef8fb8305759f47342",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Unit/InvoiceBeforePaymentDocumentProjectionServiceTest.php",
+          "canonical": "sif/tests/Unit/InvoiceBeforePaymentDocumentProjectionServiceTest.php",
+          "source": "570750bb380fd19549295d2be5710a7d835489f5",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Unit/SifInternalApiClientTest.php",
+          "canonical": "sif/tests/Unit/SifInternalApiClientTest.php",
+          "source": "ea6422fe6aeec55edc9222ddd8dbbfb0fa86ba4a",
+          "main": "82a163a07bbd5f2472acfb71ecd5156df40dca1b",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Unit/VerifactuDocumentRuntimeVerifierTest.php",
+          "canonical": "sif/tests/Unit/VerifactuDocumentRuntimeVerifierTest.php",
+          "source": "6c694b306afa9723319206c5109a3438d964cbae",
+          "main": "716cad51c7e71b83e03b059f2a25caaddb9674c2",
+          "status": "different"
+        },
+        {
+          "pr": 221,
+          "path": "sif/tests/Unit/VerifactuFiscalPdfRendererTest.php",
+          "canonical": "sif/tests/Unit/VerifactuFiscalPdfRendererTest.php",
+          "source": "3a6219c7877042999645372f0cea33671bf3b0a1",
+          "main": "fe8f4474f9b8ad44aac9866cb9596454d21a4286",
+          "status": "different"
+        }
+      ]
+    },
+    {
+      "pr": 222,
+      "head": "audit/uc-011-close-gaps-2026-10-08",
+      "head_sha": "25dc437a2fd91dfa2630fb18ac0480fd6db48154",
+      "treatment": "ARXIU ADMINISTRATIU: deltes pendents",
+      "issue": 737,
+      "rows": [
+        {
+          "pr": 222,
+          "path": "documentacio/04-estat-final/33-casos-us-sif.md",
+          "canonical": "documentacio/04-estat-final/33-casos-us-sif.md",
+          "source": "1912ac07248b8b4aad7cdd8c6d803209917e5c1b",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "documentacio/06-fitxes-funcionals/uc-011.md",
+          "canonical": "documentacio/06-fitxes-funcionals/uc-011.md",
+          "source": "ccb072533193a53c6e745d81cf9e5bde7d556562",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "documentacio/07-uml-integrat/00-matriu-cobertura-cataleg.md",
+          "canonical": "documentacio/07-uml-integrat/00-matriu-cobertura-cataleg.md",
+          "source": "72eefdb7d8c96f9a07b627dab41b72a21ab249a0",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "documentacio/07-uml-integrat/00-matriu-traçabilitat-accions-revisades.md",
+          "canonical": "documentacio/07-uml-integrat/00-matriu-traçabilitat-accions-revisades.md",
+          "source": "2037c3fea496336756bda0618632a3df7b2e4f81",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "documentacio/07-uml-integrat/05-auditoria-detallada-uc-011-2026-10-03.md",
+          "canonical": "documentacio/07-uml-integrat/05-auditoria-detallada-uc-011-2026-10-03.md",
+          "source": "6f1d76ca60dfa47ae812728dde49c3f169b2fc70",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "documentacio/07-uml-integrat/uc-011-activitats-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-011-activitats-actual-final.md",
+          "source": "eeb9563e0c285fa168c463cdb988a569d93d2070",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "documentacio/07-uml-integrat/uc-011-canal-productiu-gate.md",
+          "canonical": "documentacio/07-uml-integrat/uc-011-canal-productiu-gate.md",
+          "source": "14a71d7a5e8608ee7fa3388dc938d5dd8f662251",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "documentacio/07-uml-integrat/uc-011-classes-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-011-classes-actual-final.md",
+          "source": "4b12da47e9ccf27f4e382375bbb6226f536328f5",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "documentacio/07-uml-integrat/uc-011-custodia-documents-originals.md",
+          "canonical": "documentacio/07-uml-integrat/uc-011-custodia-documents-originals.md",
+          "source": "92f8aeed8e567f96bd86234b422e72fab26daa04",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "documentacio/07-uml-integrat/uc-011-evidencia-material-reconciliacio.md",
+          "canonical": "documentacio/07-uml-integrat/uc-011-evidencia-material-reconciliacio.md",
+          "source": "6f5c3312059ffdc805ee71a3bcd59fde9625cbbb",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "documentacio/07-uml-integrat/uc-011-governanca-preflight-auditoria.md",
+          "canonical": "documentacio/07-uml-integrat/uc-011-governanca-preflight-auditoria.md",
+          "source": "7371ae8b46a4eac59ec025b44f879f4fbfdba785",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "documentacio/07-uml-integrat/uc-011-importar-factura-historica.md",
+          "canonical": "documentacio/07-uml-integrat/uc-011-importar-factura-historica.md",
+          "source": "f5573cd7f66eb86beee718fd4dc4f7e986ccd9ec",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "documentacio/07-uml-integrat/uc-011-inventari-reconciliacio-documents.md",
+          "canonical": "documentacio/07-uml-integrat/uc-011-inventari-reconciliacio-documents.md",
+          "source": "5a710f004d567039cee84d4768345b20b9c3b12b",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "documentacio/07-uml-integrat/uc-011-politica-fiscal-historica-i-multiemissor.md",
+          "canonical": "documentacio/07-uml-integrat/uc-011-politica-fiscal-historica-i-multiemissor.md",
+          "source": "b72af156a65633008b5b1e70cbe125257ffe650b",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "documentacio/07-uml-integrat/uc-011-preflight-migracio-controlada.md",
+          "canonical": "documentacio/07-uml-integrat/uc-011-preflight-migracio-controlada.md",
+          "source": "b9adcf971be0282551d2f6b549611907785a32fc",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "documentacio/07-uml-integrat/uc-011-sequencies-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-011-sequencies-actual-final.md",
+          "source": "30e78fa34624367a1da0f6ee55ffe3ecfda4cdc8",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "documentacio/07-uml-integrat/uc-011-tracabilitat-implementacio.md",
+          "canonical": "documentacio/07-uml-integrat/uc-011-tracabilitat-implementacio.md",
+          "source": "372455bc8787abbdcb2da817c517710d7342e706",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "sif/config/sif.php",
+          "canonical": "sif/config/sif.php",
+          "source": "20010a5037ca87b46550b6b25a450e774d040438",
+          "main": "47983148b3ec1652a584aa28dfc816b610738bd3",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/database/migrations/2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql",
+          "canonical": "sif/database/migrations/2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql",
+          "source": "4cc6df19be89d3b9f384399fa06e8370c6d2c15e",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "sif/scripts/custody-historical-invoice-document.php",
+          "canonical": "sif/scripts/custody-historical-invoice-document.php",
+          "source": "cbeb6ec9688d05e706ea0c6f08ac1b104c425a73",
+          "main": "600bc857ab2220afd0dcde407ebfd29f44ef47fa",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/scripts/go-no-go-preproduction.php",
+          "canonical": "sif/scripts/go-no-go-preproduction.php",
+          "source": "3b33c97d37ab7922beda861e5ba7c6f752e99bd8",
+          "main": "29847ca9ae33a55819350988a18389750234c239",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/scripts/inventory-historical-invoices.php",
+          "canonical": "sif/scripts/inventory-historical-invoices.php",
+          "source": "1a2c7312a34bd784f99620fd3732e74b50a8d66e",
+          "main": "883c7c779db9638b4852d0db9576715afed1cc2e",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/scripts/preflight-historical-invoices.php",
+          "canonical": "sif/scripts/preflight-historical-invoices.php",
+          "source": "7a855c3d2159024a829fa59423c81e65f5f5d059",
+          "main": "fd0be0f1adddd886d5142c53515750814394f03a",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/scripts/preview-historical-invoice-migration.php",
+          "canonical": "sif/scripts/preview-historical-invoice-migration.php",
+          "source": "a786b5b839508b47163dab37751d2bbfcbfff4f6",
+          "main": "73d81937fa2bc42e69bcb0158a9a3fc9fecb87fa",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/scripts/process-historical-invoice-migration.php",
+          "canonical": "sif/scripts/process-historical-invoice-migration.php",
+          "source": "b0914d60347b0d13d75304fa0f4b96eb579b3594",
+          "main": "6b3f9285f2058152ee1b17c8d63eca98060d0ffc",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/scripts/verify-historical-invoice-reconciliation-evidence.php",
+          "canonical": "sif/scripts/verify-historical-invoice-reconciliation-evidence.php",
+          "source": "460a5e586a55e35e898d41b3454757940dc78dd4",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "sif/src/Repository/HistoricalInvoiceLegacyCoverageRepository.php",
+          "canonical": "sif/src/Repository/HistoricalInvoiceLegacyCoverageRepository.php",
+          "source": "d3bd6c0b0a4c5cf56b4392e42ee84025c373d395",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "sif/src/Repository/HistoricalInvoiceMigrationRepository.php",
+          "canonical": "sif/src/Repository/HistoricalInvoiceMigrationRepository.php",
+          "source": "b3c04f851e2b53c01d9dafe38f550d0ba53ffc5b",
+          "main": "4574e30f86b6e7d62256d9fe0a1df2502b340951",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php",
+          "canonical": "sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php",
+          "source": "1f354e8f0b05f629a315b05f7af1b9e12e8d1b8b",
+          "main": "fd530d7a0d6fbf72572cdd23ee87e4f3d96f83cd",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/src/Service/HistoricalInvoiceCandidatePreflightService.php",
+          "canonical": "sif/src/Service/HistoricalInvoiceCandidatePreflightService.php",
+          "source": "b3221b97522326e2a91853d79c9aa3e92a23110b",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "sif/src/Service/HistoricalInvoiceCustodyProductionGate.php",
+          "canonical": "sif/src/Service/HistoricalInvoiceCustodyProductionGate.php",
+          "source": "af5ea7a323a7c9a9f6721482f131f45726829357",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "sif/src/Service/HistoricalInvoiceDocumentCustodyService.php",
+          "canonical": "sif/src/Service/HistoricalInvoiceDocumentCustodyService.php",
+          "source": "cd74df9a59fcd11752d96533705b55acc9a48910",
+          "main": "bdb3191756150679592c23111bd81b90d55d3957",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/src/Service/HistoricalInvoiceInventoryService.php",
+          "canonical": "sif/src/Service/HistoricalInvoiceInventoryService.php",
+          "source": "bec2c8adc0036721ea493e22e7ce3d51a6e0df45",
+          "main": "bd726e37400eef4d7b1b07371133cedf042d4302",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/src/Service/HistoricalInvoiceMaterialEvidenceVerifier.php",
+          "canonical": "sif/src/Service/HistoricalInvoiceMaterialEvidenceVerifier.php",
+          "source": "08ffe83d4c5fe31905c318d20551b294ecb860c7",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "sif/src/Service/HistoricalInvoiceMigrationService.php",
+          "canonical": "sif/src/Service/HistoricalInvoiceMigrationService.php",
+          "source": "d618e49abddf80f90e94cfe7157ac8f783b794e4",
+          "main": "3a30f77e19b0f675ba2eb774ae186036e3cdfc07",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/src/Service/HistoricalInvoicePayloadBuilder.php",
+          "canonical": "sif/src/Service/HistoricalInvoicePayloadBuilder.php",
+          "source": "77d9587fea8162032856370a9aa0a2fd127f71c5",
+          "main": "2ec6780a5c935692354d7e5063bf46d75d7c5b34",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/src/Service/HistoricalInvoicePayloadBuilderFactory.php",
+          "canonical": "sif/src/Service/HistoricalInvoicePayloadBuilderFactory.php",
+          "source": "a8160fe550c1cca4fc56d9dc754c04793fe91c10",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "sif/src/Service/HistoricalInvoicePreflightEvidenceVerifier.php",
+          "canonical": "sif/src/Service/HistoricalInvoicePreflightEvidenceVerifier.php",
+          "source": "029336f126d55a7b306cbc01fdfa0133252e918e",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "sif/src/Service/HistoricalInvoiceProductionGate.php",
+          "canonical": "sif/src/Service/HistoricalInvoiceProductionGate.php",
+          "source": "7aa21f98c6d2f61796b3323c105f41c3e3f49d42",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "sif/src/Service/HistoricalInvoiceReconciliationEvidenceVerifier.php",
+          "canonical": "sif/src/Service/HistoricalInvoiceReconciliationEvidenceVerifier.php",
+          "source": "71551cf0855ca6bc19d26b2b1e003a559159d550",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "sif/src/Service/InternalApiAuthenticator.php",
+          "canonical": "sif/src/Service/InternalApiAuthenticator.php",
+          "source": "18c88303dae055a64d9f3f138785eb9a51488201",
+          "main": "332dc71b65aef6d21ea359c9ba1324c1819fbb5b",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/tests/Integration/GoNoGoPreproductionScriptTest.php",
+          "canonical": "sif/tests/Integration/GoNoGoPreproductionScriptTest.php",
+          "source": "161cc9a0f80327f9ff224bc30c987f353f394048",
+          "main": "f7b7d41e54cc3356411ae2771f2b71c3361eea08",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/tests/Integration/HistoricalInvoiceCandidatePreflightServiceTest.php",
+          "canonical": "sif/tests/Integration/HistoricalInvoiceCandidatePreflightServiceTest.php",
+          "source": "05d1ddd68bb6f501c1abf88d0259bbdef8661e30",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "sif/tests/Integration/HistoricalInvoiceDocumentCustodyServiceTest.php",
+          "canonical": "sif/tests/Integration/HistoricalInvoiceDocumentCustodyServiceTest.php",
+          "source": "dcc7032d7e5a38caae0f11ffa62bbc717b48605a",
+          "main": "f26bfce17b19310167969cf5e9c1f43aa3664b37",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/tests/Integration/HistoricalInvoiceInventoryServiceTest.php",
+          "canonical": "sif/tests/Integration/HistoricalInvoiceInventoryServiceTest.php",
+          "source": "71bbac43df6e88002aadf12fc17871eb57258f8c",
+          "main": "e422f3af1a00f937a85f51eeed84e6a921c3fd2d",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/tests/Integration/HistoricalInvoiceMigrationGovernanceTest.php",
+          "canonical": "sif/tests/Integration/HistoricalInvoiceMigrationGovernanceTest.php",
+          "source": "c0ed07196130de21153dd146d9240fc398029425",
+          "main": "6ee9f3c9cf3c8a60d2e38104851839b3c07c63fd",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/tests/Integration/HistoricalInvoiceMigrationPreproductionScriptTest.php",
+          "canonical": "sif/tests/Integration/HistoricalInvoiceMigrationPreproductionScriptTest.php",
+          "source": "fc9a00aa8a2d602c73fd0a0704ed4b5219febfae",
+          "main": "1366bd02f04382c435bb96a8545c0050d7dd7fd8",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/tests/Integration/HistoricalInvoiceMigrationPreviewScriptTest.php",
+          "canonical": "sif/tests/Integration/HistoricalInvoiceMigrationPreviewScriptTest.php",
+          "source": "0829d0a991c6f29ae828360faaab70dba17075ed",
+          "main": "bcdacb2ebe70144804c1e670397839b1ef756ef0",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/tests/Integration/HistoricalInvoiceMigrationServiceTest.php",
+          "canonical": "sif/tests/Integration/HistoricalInvoiceMigrationServiceTest.php",
+          "source": "d311bf04d0ffd7bd49ab7ac4526b0498fb9e82c3",
+          "main": "2ed70586d183cc83e02829d55af6f501c8b1add9",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/tests/Integration/HistoricalInvoicePreflightLegacySourceBindingTest.php",
+          "canonical": "sif/tests/Integration/HistoricalInvoicePreflightLegacySourceBindingTest.php",
+          "source": "b1123ce5fc38f919e52b6923eda48581228fae20",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "sif/tests/Integration/HistoricalInvoicePreflightScriptTest.php",
+          "canonical": "sif/tests/Integration/HistoricalInvoicePreflightScriptTest.php",
+          "source": "a4123f27e390efb5294432e80877873944cae1f8",
+          "main": "2ec74d70f5ac1fa4321c9533ac52b710ffaca972",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/tests/Integration/HistoricalInvoiceProductionCliTest.php",
+          "canonical": "sif/tests/Integration/HistoricalInvoiceProductionCliTest.php",
+          "source": "69b244d584184fb39c7358d9e9ffaa3aa30d8d22",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "sif/tests/Integration/HistoricalInvoiceProductionCustodyCliTest.php",
+          "canonical": "sif/tests/Integration/HistoricalInvoiceProductionCustodyCliTest.php",
+          "source": "b63dc0575af176fa14e6bf7e657878237f1b20b1",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "sif/tests/Integration/HistoricalInvoiceReconciliationEvidenceScriptTest.php",
+          "canonical": "sif/tests/Integration/HistoricalInvoiceReconciliationEvidenceScriptTest.php",
+          "source": "3e83f25a6f98cc984a1291574f7e5d03dc4cb22b",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "sif/tests/Integration/InternalApiAuthenticatorTest.php",
+          "canonical": "sif/tests/Integration/InternalApiAuthenticatorTest.php",
+          "source": "ebffe85e33b20e85457d0ba30317f4c31dc6ca5f",
+          "main": "3a532a5ba261daa06016b491888a8701e92fcca7",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/tests/Unit/HistoricalInvoiceCustodyProductionGateTest.php",
+          "canonical": "sif/tests/Unit/HistoricalInvoiceCustodyProductionGateTest.php",
+          "source": "707fe799c3ddc578b6582b0128627fbb5eadf6df",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "sif/tests/Unit/HistoricalInvoiceMaterialEvidenceVerifierTest.php",
+          "canonical": "sif/tests/Unit/HistoricalInvoiceMaterialEvidenceVerifierTest.php",
+          "source": "f0ae94d0918d6699abe6b583fe2e9cf29892bc9d",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "sif/tests/Unit/HistoricalInvoicePayloadBuilderFactoryTest.php",
+          "canonical": "sif/tests/Unit/HistoricalInvoicePayloadBuilderFactoryTest.php",
+          "source": "e89c72336bc982895c7911a5957243c371bd8aa0",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "sif/tests/Unit/HistoricalInvoicePayloadBuilderTest.php",
+          "canonical": "sif/tests/Unit/HistoricalInvoicePayloadBuilderTest.php",
+          "source": "a888976c130d0d0e477f323d7c93abf99caea55f",
+          "main": "56a76fca711f0d7c75434cf338b206f7abc351b7",
+          "status": "different"
+        },
+        {
+          "pr": 222,
+          "path": "sif/tests/Unit/HistoricalInvoicePreflightEvidenceVerifierTest.php",
+          "canonical": "sif/tests/Unit/HistoricalInvoicePreflightEvidenceVerifierTest.php",
+          "source": "873ede1aea490819cc2117e0c89a667b86fd8439",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "sif/tests/Unit/HistoricalInvoiceProductionGateTest.php",
+          "canonical": "sif/tests/Unit/HistoricalInvoiceProductionGateTest.php",
+          "source": "ffec11550f98e4405d67975370130fdac63b0eb7",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 222,
+          "path": "sif/tests/Unit/HistoricalInvoiceReconciliationEvidenceVerifierTest.php",
+          "canonical": "sif/tests/Unit/HistoricalInvoiceReconciliationEvidenceVerifierTest.php",
+          "source": "f493f815acdcdb90c630c49822868a78641ef178",
+          "main": null,
+          "status": "absent"
+        }
+      ]
+    },
+    {
+      "pr": 320,
+      "head": "audit/uc-010-reconciliada-main-2026-10-09",
+      "head_sha": "f1b978bd0cd9de753800f0741a51f26a22a2193c",
+      "treatment": "CONSERVADA OBERTA: candidata governança versions amb deltes únics",
+      "issue": null,
+      "rows": [
+        {
+          "pr": 320,
+          "path": ".github/workflows/uc010-sif-checks.yml",
+          "canonical": ".github/workflows/uc010-sif-checks.yml",
+          "source": "c3b4b70de49d64defd0a5768f14f7c626917dbae",
+          "main": "13aad6649ca890c6c4c4a40dac3af3261238279d",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "documentacio/04-casos-us/UC-010/03-evidencia-guard-pdo-aillat-2026-10-10.md",
+          "canonical": "documentacio/04-casos-us/UC-010/03-evidencia-guard-pdo-aillat-2026-10-10.md",
+          "source": "2aa7f96f786faab42bd1aef9d5f4a37d34cf33d2",
+          "main": "a8b00181369e9365e7bd2b35b2c24f42d504998f",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "documentacio/04-casos-us/UC-010/04-preflight-migracions-readonly-2026-10-10.md",
+          "canonical": "documentacio/04-casos-us/UC-010/04-preflight-migracions-readonly-2026-10-10.md",
+          "source": "fc42d69788217c4d72f438b049c052ef811c8ecf",
+          "main": "0e41dd3b7d6d099815c058aaf63aa7e53b4d035a",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "documentacio/04-casos-us/UC-010/README.md",
+          "canonical": "documentacio/04-casos-us/UC-010/README.md",
+          "source": "7579fc10255c50e92bbd5e1bdbdd8a31e1ffe467",
+          "main": "5422f409577d0937f50dbfcea07b6d31358888f0",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "documentacio/04-casos-us/UC-010/uc-010-activitats-pagines-actual-final.md",
+          "canonical": "documentacio/04-casos-us/UC-010/uc-010-activitats-pagines-actual-final.md",
+          "source": "4d6748ce606036df42311d321deeebd5a3df23d7",
+          "main": "489b0c0feed926c29eae4cb684357b7382dff66b",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "documentacio/04-casos-us/UC-010/uc-010-auditoria-detallada-2026-10-08.md",
+          "canonical": "documentacio/04-casos-us/UC-010/uc-010-auditoria-detallada-2026-10-08.md",
+          "source": "6d0d1793977fe4542192787fdf1ce98b6bf412d5",
+          "main": "70c8d64b8136eb14b8ed8c51a9a2ed36db9645e4",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "documentacio/04-casos-us/UC-010/uc-010-classes-actual-final.md",
+          "canonical": "documentacio/04-casos-us/UC-010/uc-010-classes-actual-final.md",
+          "source": "a5ae64b40b798a4b0100a86301f58dd4b2d87515",
+          "main": "0ee2050fdb99953224331cc1709ab6095ab32477",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "documentacio/04-casos-us/UC-010/uc-010-fitxa-funcional.md",
+          "canonical": "documentacio/04-casos-us/UC-010/uc-010-fitxa-funcional.md",
+          "source": "8e5149f5353f7f277aaf38d5c2177286e58b4a12",
+          "main": "4664dcece0d8d1caa3c4f5176ec131b6110de2bb",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "documentacio/04-casos-us/UC-010/uc-010-gestionar-configuracio-versio.md",
+          "canonical": "documentacio/04-casos-us/UC-010/uc-010-gestionar-configuracio-versio.md",
+          "source": "7f6bdf2674c525466348e708c88afed5a20b3116",
+          "main": "4216d87ca20f7c39639e1fe2e47332ccf96ae008",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "documentacio/04-casos-us/UC-010/uc-010-sequencies-actual-final.md",
+          "canonical": "documentacio/04-casos-us/UC-010/uc-010-sequencies-actual-final.md",
+          "source": "cc4a6e72e9a68245496f6249443e5d9fcad355ca",
+          "main": "f7d4c5a4c37c86a0558fe56f699c76e202d3ed16",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "sif/config/README.md",
+          "canonical": "sif/config/README.md",
+          "source": "693f389536647656af369fcb70766380c1f3354d",
+          "main": "7e726bf8cca82d8c268a0cb3489db09b50ace4d2",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "sif/config/sif.php",
+          "canonical": "sif/config/sif.php",
+          "source": "58551b0b52ece6b97c9d1dda9253b233d6b1e636",
+          "main": "47983148b3ec1652a584aa28dfc816b610738bd3",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "sif/database/migrations/2026_10_08_000001_harden_uc010_declaration_immutability.sql",
+          "canonical": "sif/database/migrations/2026_10_08_000001_harden_uc010_declaration_immutability.sql",
+          "source": "77ed9700370988befcd8c1dae42076b282f8d199",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/database/migrations/2026_10_08_000002_harden_uc010_single_activation.sql",
+          "canonical": "sif/database/migrations/2026_10_08_000002_harden_uc010_single_activation.sql",
+          "source": "e2b4646a80a939d783e9e4dcd99f7f5591658cc5",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/database/migrations/2026_10_08_000003_normalize_uc010_declaration_status.sql",
+          "canonical": "sif/database/migrations/2026_10_08_000003_normalize_uc010_declaration_status.sql",
+          "source": "f19dfe1beca597062f284f5354e3dca72bc2df3b",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/database/migrations/2026_10_08_000004_harden_uc010_state_pointer.sql",
+          "canonical": "sif/database/migrations/2026_10_08_000004_harden_uc010_state_pointer.sql",
+          "source": "533afb64f4fb4ab0801d2f891e9704583935e167",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/database/migrations/2026_10_08_000005_harden_uc010_version_state_machine.sql",
+          "canonical": "sif/database/migrations/2026_10_08_000005_harden_uc010_version_state_machine.sql",
+          "source": "3146905369f378ffcd49a56db64d8bd37bd31f75",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/database/migrations/2026_10_08_000006_harden_uc010_authoritative_inserts.sql",
+          "canonical": "sif/database/migrations/2026_10_08_000006_harden_uc010_authoritative_inserts.sql",
+          "source": "f68b01f5b056d801217f4c419c9d165cb5963714",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/database/migrations/2026_10_08_000007_harden_uc010_authoritative_clock.sql",
+          "canonical": "sif/database/migrations/2026_10_08_000007_harden_uc010_authoritative_clock.sql",
+          "source": "ab717ec52e4a786d97022a0801a9e1c19f07d357",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/database/migrations/2026_10_08_000008_add_seed_migration_ledger.sql",
+          "canonical": "sif/database/migrations/2026_10_08_000008_add_seed_migration_ledger.sql",
+          "source": "a9f1c40f64fd1cfc9caa6b55583e268fcb4558fe",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/database/migrations/2026_10_08_000009_harden_uc010_state_lock_version.sql",
+          "canonical": "sif/database/migrations/2026_10_08_000009_harden_uc010_state_lock_version.sql",
+          "source": "62a9f521185a47c13b200fda08de07f1e3dd45d8",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/database/migrations/2026_10_08_000010_harden_uc010_activation_chain.sql",
+          "canonical": "sif/database/migrations/2026_10_08_000010_harden_uc010_activation_chain.sql",
+          "source": "6d22415f4b46f93292c7b1bf1ef23c7e57884a65",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/database/migrations/2026_10_08_000011_normalize_uc010_legacy_active_lock.sql",
+          "canonical": "sif/database/migrations/2026_10_08_000011_normalize_uc010_legacy_active_lock.sql",
+          "source": "47e6b127121494df3956ccd99434f79c3360c4b7",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/database/migrations/2026_10_08_000012_harden_uc010_activation_trace_immutability.sql",
+          "canonical": "sif/database/migrations/2026_10_08_000012_harden_uc010_activation_trace_immutability.sql",
+          "source": "2dbd879f71877ecbbaf0f3c9618b5aa97cbcda38",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/public/sif/versions/app.js",
+          "canonical": "sif/public/sif/versions/app.js",
+          "source": "9e09bb99c9f8bf9f5b129c277ed8a10ac5327048",
+          "main": "66c23a4841289ddccb7c628c0d6238527a50b617",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "sif/scripts/build-release-manifest.php",
+          "canonical": "sif/scripts/build-release-manifest.php",
+          "source": "ccc04de8588f73553fd622862287b344a689c9ac",
+          "main": "c3dc6dcd3e08dd0dfae11bb2e33e9facd92b16b5",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "sif/scripts/e2e-version-governance-preproduction.php",
+          "canonical": "sif/scripts/e2e-version-governance-preproduction.php",
+          "source": "9a1b79b05d5c4c3bdf22159542dde8aa45aa5962",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/scripts/e2e-version-panel.php",
+          "canonical": "sif/scripts/e2e-version-panel.php",
+          "source": "5a8e028419fce508e57985d4741d9f89462b31f2",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/scripts/preflight-uc010-migration-readiness.php",
+          "canonical": "sif/scripts/preflight-uc010-migration-readiness.php",
+          "source": "2316fd0170eeda17d4e10ca580db984f77643c61",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/scripts/verify-version-governance-preproduction.php",
+          "canonical": "sif/scripts/verify-version-governance-preproduction.php",
+          "source": "bac791ab4e72a7b4589cf35528256786f33924fb",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/src/Database/MigrationRunner.php",
+          "canonical": "sif/src/Database/MigrationRunner.php",
+          "source": "00f2093610a5779aa8a8c7f054a0a23f17f32f82",
+          "main": "e1485e75e7f55318acb3a53bd981bf949bac5434",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "sif/src/Database/Uc010MigrationReadinessInspector.php",
+          "canonical": "sif/src/Database/Uc010MigrationReadinessInspector.php",
+          "source": "5809595667c8f098bdde4b0167a65e2240dfb57e",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+          "canonical": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+          "source": "3e15b1125905c841c95fe57bc4716005ab5c06af",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/src/Repository/BackupRestoreEvidenceRepository.php",
+          "canonical": "sif/src/Repository/BackupRestoreEvidenceRepository.php",
+          "source": "83c7b6c919e509865a03bdcb3599942c79df0c3f",
+          "main": "f5eff01170a61fcd42e0f76271c74c14b5b31ee7",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "sif/src/Service/ReleaseManifestBuilder.php",
+          "canonical": "sif/src/Service/ReleaseManifestBuilder.php",
+          "source": "f140beb931792513bc9e390a55d29907501f7362",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/src/Service/ReleaseManifestVerifier.php",
+          "canonical": "sif/src/Service/ReleaseManifestVerifier.php",
+          "source": "5bd683908fefbe2deaf306f6c2bac3d9694df82e",
+          "main": "7cde82e2c9fd20f43395f07e04f8a6e066b4de1c",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "sif/src/Service/RuntimeVersionInspector.php",
+          "canonical": "sif/src/Service/RuntimeVersionInspector.php",
+          "source": "215f1e674b4be258fd456a17a35c5f8e61298610",
+          "main": "5e6e60a952097486bd5707cbcc29d30bd46d2754",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "sif/src/Service/SifVersionEvidenceVerifier.php",
+          "canonical": "sif/src/Service/SifVersionEvidenceVerifier.php",
+          "source": "f00b0e6c5cfb5fd91fa09afa9809499e472519d3",
+          "main": "9681ecb2d70e713d5f64989272222ff2c3fc2f34",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "sif/src/Service/SifVersionService.php",
+          "canonical": "sif/src/Service/SifVersionService.php",
+          "source": "9343b53f753fa41925a60d71233ced9107a567a0",
+          "main": "cd7948deafc9e0509a3fa5626fd615a844324605",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "sif/tests/Database/MigrationInfrastructureTest.php",
+          "canonical": "sif/tests/Database/MigrationInfrastructureTest.php",
+          "source": "eb3452a2381abd00f8335f6381009243cd638af7",
+          "main": "54ffa34ec53c0c40dcbff34e1e4f29a529942097",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "sif/tests/Integration/SifVersionServiceTest.php",
+          "canonical": "sif/tests/Integration/SifVersionServiceTest.php",
+          "source": "e65da8c4eafaf0d875f07d3a922c7a5ef73fd897",
+          "main": "81088f2aa8335207e1da61c8c6d8a364be0aed90",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "sif/tests/Integration/VersionPanelUiContractTest.php",
+          "canonical": "sif/tests/Integration/VersionPanelUiContractTest.php",
+          "source": "be06a7e39959e47f177825bc3fd3e498c0e39eda",
+          "main": "8769f3ad90a60ccec8c9693fe0b69349179791df",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "sif/tests/Support/ConcurrentSifVersionActivationWorker.php",
+          "canonical": "sif/tests/Support/ConcurrentSifVersionActivationWorker.php",
+          "source": "e3380375670d457f8d7cc6ff4571142ca12ba483",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/tests/Support/TestDatabase.php",
+          "canonical": "sif/tests/Support/TestDatabase.php",
+          "source": "ed7a21f53b0c4c91cb3904f89f75683118cbfec2",
+          "main": "90fa0103e1fa84a1c8a4714cd11e0b4fbb330590",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "sif/tests/Unit/BackupRestoreEvidenceRepositoryTest.php",
+          "canonical": "sif/tests/Unit/BackupRestoreEvidenceRepositoryTest.php",
+          "source": "3b9798f2fa057b14a24a085cf51a5a3dfda04979",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/tests/Unit/ReleaseManifestBuilderTest.php",
+          "canonical": "sif/tests/Unit/ReleaseManifestBuilderTest.php",
+          "source": "cd6184df326c4058a31192736007413e3230a4e8",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/tests/Unit/ReleaseManifestVerifierTest.php",
+          "canonical": "sif/tests/Unit/ReleaseManifestVerifierTest.php",
+          "source": "572bc8ce467d22ef4167d61e5117801b334905bb",
+          "main": "621fefca5ef28f34c8f5dc3c5df53902e0bde65a",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "sif/tests/Unit/RuntimeConfigFingerprintTest.php",
+          "canonical": "sif/tests/Unit/RuntimeConfigFingerprintTest.php",
+          "source": "6dbf2fc9f28bfa1014285c9c7d1791c2cd596792",
+          "main": "9e1c215d22539ba5ec08da7a00b39ecbd4b93bc2",
+          "status": "different"
+        },
+        {
+          "pr": 320,
+          "path": "sif/tests/Unit/Uc010MigrationReadinessInspectorTest.php",
+          "canonical": "sif/tests/Unit/Uc010MigrationReadinessInspectorTest.php",
+          "source": "32ba586012e51aa9303fecfed18883ecf04ff5da",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/tests/Unit/Uc010MigrationSafetyGuardTest.php",
+          "canonical": "sif/tests/Unit/Uc010MigrationSafetyGuardTest.php",
+          "source": "7c80aacb82848b4298aa55f07f658fd1099be64c",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/tests/run-uc010-guard-unit.php",
+          "canonical": "sif/tests/run-uc010-guard-unit.php",
+          "source": "e4423068e929eba117a32cb4e33e3b5dfd8e2120",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 320,
+          "path": "sif/tests/run-uc010-tests.php",
+          "canonical": "sif/tests/run-uc010-tests.php",
+          "source": "5843b0cca2794cbab147ddd396bbc1b69148af7d",
+          "main": "7364cc0a7da054a919487c32663094e448dfd4da",
+          "status": "different"
+        }
+      ]
+    }
+  ],
+  "active_candidates": [
+    {
+      "pr": 541,
+      "head": "ab2ad45567ae7fb5b407155b282ed5d5934d7547",
+      "state": "open"
+    },
+    {
+      "pr": 703,
+      "head": "7bf4e096dcd8e99e8df2b5f28ef51a629ed5efd1",
+      "state": "open"
+    },
+    {
+      "pr": 474,
+      "head": "3a3dcd508f02f952a2ca92052f58cf0362314500",
+      "state": "open"
+    }
+  ],
+  "tests": "NO EXECUTATS"
+}

@@ -1672,3 +1672,48 @@ No validar tokens legacy/TTL, navegador, hosting, E2E Redsys ni activació amb a
 ### Continuació administrativa de DEC-PR-HYGIENE-2026-10-12-01 — fonts històriques #140/#152
 
 Per executar l'encàrrec de gestió de PR de Meriem, les fonts històriques divergents #140/#152 es retiren com a candidates de fusió directa després de publicar manifest de tots els seus blobs i traslladar els deltes a issues oberts #705/#706, vinculats a #393/#223. **No és un descart funcional ni una afirmació que tot el codi estigui recuperat.** La cobertura de deltes continua PENDENT. No esborrem branques o commits, no activem flags, no apliquem DDL i no aprovem criteris fiscals nous. [Auditoria i font](../04-auditories/2026-10-12-pr-antigues-cinquena-passada.md).
+
+
+### Fonts #143/#166 — mateix tractament administratiu de DEC-PR-HYGIENE-2026-10-12-01
+
+#143 es conserva com a font immutable de deltes a #708, amb candidates #288/#637/#223/#608. #166 es conserva com a snapshot ampli pendent d'extracció a #709, amb continuacions #221/#703. Tancar la PR font no aprova descart de requisits, cobertura completa, fusió ni desplegament. Manifest de source heads/rutes versionat i branques originals preservades. [Traça de la cinquena passada](../04-auditories/2026-10-12-pr-antigues-cinquena-passada.md).
+
+
+### Continuació administrativa: fonts GRUP/consulta/manual/reclamació
+
+Dins DEC-PR-HYGIENE-2026-10-12-01, les fonts #147/#210/#240/#219/#170/#174 es retiren com a candidates històriques directes amb manifests i branches preservats. Deltes pendents a #714/#715/#716/#717; #234/#645/#386/#393 i altres lots actuals enllaçats. No es declaren recuperades ni es descarten funcions. La regla de factura única de #240 ja és SUPERADA per DEC-INT-PACK-GRUP-2026-10-12-01; no s'aprova un canvi fiscal nou. Retarget #234 a main és administratiu, sense rebase o GO funcional. [Evidència i límits](../04-auditories/2026-10-12-pr-antigues-sisena-passada.md).
+
+## 2026-10-12 — DEC-REDSYS-REVIEW-FIRST-2026-10-12-01: bloqueig del primer callback en REVIEW
+
+**ACORDADA per encàrrec explícit de Meriem:** «Un intent Redsys en REVIEW pot rebre un primer callback i activar feina automàtica. La correcció #698 continua oberta. Ha d'impedir encuar factura/cobrament automàtic per a una intenció que ja requereix revisió».
+
+Primera autorització automàtica només per intenció PENDING no caducada sota lock; REVIEW preexistent conserva evidència signada i incidència idempotent, sense job/factura/CHARGE/assignacions/AEAT. Termini futur o NULL no evita el guard. Es preserva el replay d'una autorització acceptada abans, segons DEC-REDSYS-2026-10-12-01. No canvia criteris fiscals ni desbloqueja una revisió manual. Alternativa descartada: acceptar el primer callback només perquè encara no existeix notificació i no ha caducat.
+
+**Contracte i límits:** [primer callback REVIEW](../../documentacio/03-contractes-i-integracions/REDSYS-CALLBACKS-CADUCATS-2026-10-12.md#primer-callback-duna-intenció-ja-en-review--698). **Traça:** PR #698, RedsysCallbackService i RedsysCallbackTest. DOCUMENTAT/IMPLEMENTAT en branca; revisió estàtica feta; proves PHP/MySQL/sandbox NO EXECUTADES en aquesta sessió. VERIFICAT al hosting/DESPLEGAT: NO. E2E pendent separat #699; cap PASS heretat de #660.
+
+**Autorització d'integració de #698 (12/10/2026):** Meriem encarrega explícitament «FUSIONA» després de la revisió i ampliació de regressió. Es reconcilia amb main conservant el builder i el manifest actualitzats i totes les decisions posteriors. La fusió no acredita execució PHP/MySQL, sandbox ni desplegament; #699 continua pendent.
+
+
+### Setena passada administrativa: fonts UC-003/018/021 i AEAT
+
+Dins DEC-PR-HYGIENE-2026-10-12-01, les fonts històriques #156/#160/#180/#144 s'han tancat com a candidates directes, amb branches i heads originals preservats i manifest de 152 blobs. Deltes pendents a #721/#722/#723/#724; continuacions #211, WEB/SIF actual, #213/#331, #703 i manuals compartits. No es declara absorció íntegra, descart funcional, proves PASS ni GO de merge/desplegament. UC018 necessita recuperació selectiva pròpia; #697 no substitueix el bescanvi. #681 només acredita les peces de lock/guard de UC021, no portal/ACL/concurrència complets. [Troballes, comparacions i límits](../04-auditories/2026-10-12-pr-antigues-setena-passada.md).
+
+
+### Vuitena passada de DEC-PR-HYGIENE-2026-10-12-01 — fonts de privadesa i icones
+
+#700 ja integrada; fonts #666/#678 retirades administrativament amb pendents a #726. #612 retirada amb deltes visuals/JS/WEB a #727; Kit remot a PAY no es recupera segons DEC-PAY-PRIVACY-2026-10-12-01. #271 queda oberta: transport cookie/303 no substitueix gp2, TTL, integritat IV+payload, productors/cutoff ni E2E. Manifest de 239 blobs (inclou 15 de #271) i heads originals preservats. No s'afirma absorció completa, verificació funcional o desplegament. Documents de privadesa actualitzats només per distingir l'estat integrat de la preparació històrica. [Traça i límits](../04-auditories/2026-10-12-pr-antigues-vuitena-passada.md).
+
+
+### Novena passada de DEC-PR-HYGIENE-2026-10-12-01 — checkout i lifecycle
+
+Fonts #227/#216/#658/#629 arxivades administrativament amb deltes pendents a #728/#729/#730/#731, respectivament. Manifest de 151 rutes/blob i branches/heads originals preservats. #684/#701/#664/#673/#698 ja integrades; no es declara absorció íntegra de les fonts. #271 queda oberta per gp2; #711/#719 i treballs #697/#696/#703/#713/#725 preservats. No restaurem els callbacks/handlers antics ni el guard temporal de factura completa com a bloqueig global del camí atòmic DEV/TEST. Comparacions de SHA i text no són proves funcionals. [Troballes i criteris](../04-auditories/2026-10-12-pr-antigues-novena-passada.md).
+
+
+### Desena passada de DEC-PR-HYGIENE-2026-10-12-01 — AEAT/incidències
+
+Ports #313/#316/#324 tancats per cobertura de fonts a main: 14/15, 5/6 i 8/8 blobs exactes; les dues diferències de proves/runner són subconjunts ordenats íntegres del main. No és execució de suites ni acceptació AEAT. Fonts #213/#236 arxivades administrativament amb deltes pendents #732/#733, sense descart funcional. Candidates intranet #331/#315 preservades i dependències actualitzades: els seus 8/10 fitxers són absents de main, overlay no integrat ni desplegable sol. Manifest de 158 rutes amb branch/head originals verificats. No s'aplica DDL ni es modifiquen criteris fiscals, flags o entorns. [Evidència i límits](../04-auditories/2026-10-12-pr-antigues-desena-passada.md).
+
+
+### Onzena passada de DEC-PR-HYGIENE-2026-10-12-01 — UC005/004/011 i preservació UC010
+
+Fonts #218/#221/#222 retirades administrativament amb deltes a #734/#736/#737; manifest de 286 rutes inclou #320 conservada oberta. #541/#703/#474 són continuacions parcials, no absorció íntegra de les fonts. #320 manté 12 migracions UC010 i altres deltes pendents, sense substitut més nou acreditat; no es tanca ni s'aplica DDL. Branch/heads originals, issues oberts i cobertura de fonts verificats. No restaurem renderers/codi-drive/claims/config antics en bloc ni inferim aprovació fiscal/operativa del tancament. [Traça i límits](../04-auditories/2026-10-12-pr-antigues-onzena-passada.md).
