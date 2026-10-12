@@ -16,6 +16,11 @@ RewriteRule ~ - [R=404,END]
 RewriteRule ^(?:(?:confirmacio|pagament|pagaments|efectPagAuto|efectPagGrupsAuto)Prova(?:/|$)|(?:regal|bescanvia|packs|tallers|descompte-curs-grup)/(?:confirmacio|pagament|efectuarPagament)Prova(?:/|$)|(?:bescanvia-regal|descompte-curs-grup)-prova(?:/|$)) - [R=404,END,NC]
 RewriteRule ^(?:pagina_|realitzaPagament)[^/]*prova[^/]*\.php(?:/|$) - [R=404,END,NC]
 
+# Staged WEB recovery: never promote a legacy payment URL/token to PAY.
+# Direct access stays blocked even after accidental FTP upload of obsolete PHP.
+RewriteRule ^(?:confirmacio_antic|pagament_antic|efectuarPagament_antic)(?:/|$) - [R=404,END,NC]
+RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pagament|pagina_efectuar_pagament|pagina_descompte_amic|pagina_descompte_grup)\.php(?:/|$) - [R=404,END,NC]
+
 # BEGIN PAY migration: temporary GET/HEAD compatibility only
 RewriteCond %{HTTP_HOST} ^(?:www\.)?prisma\.cat$ [NC]
 RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
@@ -41,6 +46,7 @@ RewriteRule ^(?:confirmacio|pagament|pagaments|(?:packs|tallers|regal|bescanvia|
 Header always set Cache-Control "private, no-store, max-age=0" env=PRISMA_PAY_REDIRECT
 Header always set X-Robots-Tag "noindex, nofollow, noarchive" env=PRISMA_PAY_REDIRECT
 # END PAY migration
+ErrorDocument 404 /errors/404.html
 
 errorDocument 404 /pagina.php
 
