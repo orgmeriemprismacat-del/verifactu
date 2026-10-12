@@ -313,6 +313,27 @@ class SifInternalApiClient
      * SIF read-only scope lookup for a PACK/GRUP receipt.
      * This does not authorize posting or promise that a balance remains.
      */
+    /**
+     * Staff-only legacy V1 evidence; HMAC signed, no PAY/browser token and no
+     * authority to issue invoice or initiate payment.
+     */
+    public function previewLegacyPaymentRecovery(
+        string $actorId, array $roles, string $identityType, int $id
+    ): array {
+        require_once __DIR__ . '/LegacyPaymentRecoveryIntranetGate.php';
+        // Converts only an already validated server-side identity. Browser
+        // cannot pass amount, raw V1 token or an authority-bearing field.
+        $validated = LegacyPaymentRecoveryIntranetGate::normalize([
+            'identity_type' => $identityType,
+            'id' => (string) $id,
+        ]);
+        $path = trim((string) (getenv('SIF_INTERNAL_LEGACY_RECOVERY_SIGNED_PATH')
+            ?: '/api/payments/legacy-recovery-preview.php'));
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, $validated);
+    }
+
     public function previewOrderedSharedReceipt(
         string $actorId, array $roles, string $uuidFactura
     ): array {

@@ -290,3 +290,11 @@ NO-GO. Codi nou a la branca; sense FTP, PHP/MySQL/Apache E2E ni confirmació fis
 L'inspector requereix ara `SIF_LEGACY_RECOVERY_READ_ROLES` explícit i no hereta els rols de cobrament o conciliació automàtica. Un actor amb PAY/PAYMENT_CHANNEL no obté per si sol accés al diagnòstic de comandes. Exemple d'entorn DEV amb `SIF_LEGACY_RECOVERY_PREVIEW_ENABLED=0` i rols buits, sense cap secret al repositori.
 
 El personal ha d'autoritzar i auditar les peticions abans d'activar el diagnòstic de DEV; el flag segueix OFF per defecte i no s'ha fet cap consulta real a SIF o la BD legacy.
+
+## 12/10 — Consulta V1 a la intranet (codi només DEV, sense cobrar)
+
+Preparats `intranet/alumnes-recuperacio-pagaments-v1.php` i l'adaptador AJAX `intranet/ajax/alumnes/sifRecuperacioPagamentV1.php`. L'operador amb sessió i permís d'edició de pagaments pot introduir un ID d'inscripció o un IDPAG intern; no s'envien tokens històrics, imports o dades del titular des del navegador. Es crida `SifInternalApiClient::previewLegacyPaymentRecovery`, que signa POST amb HMAC/antireplay cap a l'inspector SIF i mai fa un cobrament.
+
+**Dues barreres independents, totes dues OFF**: intranet `SIF_ENV=development`, `INTRANET_LEGACY_RECOVERY_PREVIEW_ENABLED=1`, `INTRANET_LEGACY_RECOVERY_EXPECTED_HOST` obligatori i diferent del host productiu; servidor SIF `SIF_LEGACY_RECOVERY_PREVIEW_ENABLED=1` i `SIF_LEGACY_RECOVERY_READ_ROLES` explícits. Sessió, same-origin, CSRF `legacy_recovery`, rols i HMAC validats abans de la consulta; resultats només com a evidències sense efecte fiscal. No s'ha afegit la pàgina al menú de la intranet, ni al desplegament sense autorització.
+
+**No recupera cap pagament**, no aixeca la regla 404 de les URL antigues, ni substitueix la confirmació fiscal abans de Redsys. S'han d'executar els tests locals/CI i E2E reals i completar el cutover posterior amb revisió del comprador.

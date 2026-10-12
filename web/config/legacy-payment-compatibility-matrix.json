@@ -55,6 +55,19 @@
     "paymentAuthorized": false,
     "billingConfirmed": false,
     "canIssueIntent": false,
-    "executedE2E": false
+    "executedE2E": false,
+    "intranet": {
+      "status": "CODE_STAGED_DISABLED",
+      "ui": "intranet/alumnes-recuperacio-pagaments-v1.php",
+      "ajax": "intranet/ajax/alumnes/sifRecuperacioPagamentV1.php",
+      "frontend": "intranet/js/alumnes-recuperacio-pagaments-v1.js",
+      "serverBridge": "intranet/SifInternalApiClient.php::previewLegacyPaymentRecovery",
+      "gate": "INTRANET_LEGACY_RECOVERY_PREVIEW_ENABLED=1",
+      "environment": "SIF_ENV=development",
+      "hostSetting": "INTRANET_LEGACY_RECOVERY_EXPECTED_HOST (must not equal intranet.prisma.cat)",
+      "csrfScope": "legacy_recovery",
+      "requiresSessionAndEditPermission": true,
+      "customerPaymentAccessible": false
+    }
   }
 }

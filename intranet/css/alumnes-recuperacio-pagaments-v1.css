@@ -1,0 +1,11 @@
+body { font-family: system-ui, sans-serif; margin: 0; padding: 1.5rem; color: #1f2937; background: #f8fafc; }
+main { max-width: 48rem; margin: auto; background: white; padding: 1.5rem; border: 1px solid #dce3e8; border-radius: .6rem; }
+h1 { margin-top: 0; }
+form { display: grid; gap: .7rem; margin: 1.5rem 0; }
+input,select,button { padding: .65rem; font: inherit; }
+button { background: #224c84; color: white; border: 0; border-radius: .3rem; cursor: pointer; }
+button:disabled { opacity: .5; cursor: wait; }
+dt { font-weight: 600; margin-top: .6rem; }
+dd { margin-left: 0; }
+section { border-top: 1px solid #dce3e8; margin-top: 1rem; }
+#legacy-review-status { min-height: 1.5rem; }
