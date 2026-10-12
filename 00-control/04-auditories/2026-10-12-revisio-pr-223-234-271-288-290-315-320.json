@@ -215,7 +215,7 @@
     },
     {
       "pr": 315,
-      "head": "7ab2e8ce91e19c6b93e1c593cb230a1680a8f267",
+      "head": "5f3442f642335eb18ca090f581cbd4cb00a30987",
       "source_before_review": "5baad93327d8638b53c838d0c9fe59d210f301f9",
       "files": [
         ".github/workflows/uc008-intranet-boundary.yml",
@@ -380,7 +380,7 @@
   "scope": "Focused static review and remote content verification. Nine GroupParticipant services scanned for float conversions; no executed PHP/MySQL/HTTP/browser tests.",
   "runtime_fix": {
     "pr": 315,
-    "head": "7ab2e8ce91e19c6b93e1c593cb230a1680a8f267",
+    "head": "5f3442f642335eb18ca090f581cbd4cb00a30987",
     "transport": "HTTP streams follow_location=0/max_redirects=0; cURL remains CURLOPT_FOLLOWLOCATION=false",
     "test": "Added static both-transports contract; not executed"
   }
