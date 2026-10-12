@@ -46,4 +46,6 @@ jobs:
       - name: V1 recovery browser and signed bridge static audit
         run: node intranet/tests/test-legacy-payment-recovery-contract.cjs
       - name: PHP and JavaScript syntax plus isolated channel contracts
-        run: bash .github/scripts/run-channel-route-checks.sh
+        run: |
+          bash .github/scripts/run-channel-route-checks.sh
+          php intranet/tests/test-legacy-payment-recovery-view.php

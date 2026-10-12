@@ -298,3 +298,8 @@ Preparats `intranet/alumnes-recuperacio-pagaments-v1.php` i l'adaptador AJAX `in
 **Dues barreres independents, totes dues OFF**: intranet `SIF_ENV=development`, `INTRANET_LEGACY_RECOVERY_PREVIEW_ENABLED=1`, `INTRANET_LEGACY_RECOVERY_EXPECTED_HOST` obligatori i diferent del host productiu; servidor SIF `SIF_LEGACY_RECOVERY_PREVIEW_ENABLED=1` i `SIF_LEGACY_RECOVERY_READ_ROLES` explícits. Sessió, same-origin, CSRF `legacy_recovery`, rols i HMAC validats abans de la consulta; resultats només com a evidències sense efecte fiscal. No s'ha afegit la pàgina al menú de la intranet, ni al desplegament sense autorització.
 
 **No recupera cap pagament**, no aixeca la regla 404 de les URL antigues, ni substitueix la confirmació fiscal abans de Redsys. S'han d'executar els tests locals/CI i E2E reals i completar el cutover posterior amb revisió del comprador.
+
+
+### Privadesa de resposta de la revisió V1 — 12/10
+
+La intranet filtra la resposta signada del SIF amb `LegacyPaymentRecoveryPublicView` abans d'enviar-la al navegador. Només accepta l'estructura exacta REVIEW_REQUIRED, 11 comptadors enters i motius enumerats; rebutja camps nous o personals inesperats, import, pagament autoritzat, dades fiscals i resultats incomplets. Tests purs negatius en CI. És codi preparat, no executat en MySQL/Apache/FTP, i no aixeca cap 404 de pagament antic.

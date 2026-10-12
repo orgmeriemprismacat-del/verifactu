@@ -28,6 +28,7 @@ require_once $root . '/LegacyInvoiceMutationAuthorization.php';
 require_once $root . '/IntranetMutationCsrf.php';
 require_once $root . '/SifAuthenticatedActor.php';
 require_once $root . '/SifInternalApiClient.php';
+require_once $root . '/LegacyPaymentRecoveryPublicView.php';
 
 $user = null;
 $intranet = null;
@@ -63,7 +64,8 @@ try {
         throw new RuntimeException('El SIF no ha confirmat una vista prèvia segura', 503);
     }
     http_response_code(200);
-    echo json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $safe = LegacyPaymentRecoveryPublicView::filter($response);
+    echo json_encode($safe, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } catch (Throwable $error) {
     $code = (int) $error->getCode();
     // Neither the browser nor logs should receive database identifiers.
