@@ -53,7 +53,15 @@ for(const route of ['pagina.php', 'pagina_nofollow.php']) {
   assert.match(content, /PublicGenericContentPage::render/);
   assert.ok(!/www\.prisma\.cat|gtag|\$_POST|Redsys/.test(content));
 }
-for(const asset of ['css1619773569/pagina.min.css','css1619773569/paginaNoFollow.min.css','css1619773569/perfil.min.css','inc/PublicGenericContentSections.php','inc/PublicGenericContentPage.php']) {
+const styles = fs.readFileSync(path.join(root,'web/css1619773569/estructura.min.css'),'utf8');
+const referencedCss = [...styles.matchAll(/@import\s+url\(([^)]+)\)/g)].map(m => m[1].split('?')[0]);
+for (const css of referencedCss) {
+  assert.match(css, /^[a-zA-Z0-9_.-]+\.css$/);
+  assert.ok(fs.existsSync(path.join(root, 'web/css1619773569', css)), 'CSS import exists: ' + css);
+  assert.ok(deployment.webRuntimeFiles.includes('css1619773569/' + css), 'CSS import packaged: ' + css);
+}
+assert.ok(referencedCss.includes('variables.min.css'), 'structure variables explicitly tracked');
+for(const asset of ['css1619773569/variables.min.css','css1619773569/pagina.min.css','css1619773569/paginaNoFollow.min.css','css1619773569/perfil.min.css','inc/PublicGenericContentSections.php','inc/PublicGenericContentPage.php']) {
  assert.ok(fs.existsSync(path.join(root,'web',asset)), 'exists ' + asset);
  assert.ok(deployment.webRuntimeFiles.includes(asset), 'packaged ' + asset);
 }
