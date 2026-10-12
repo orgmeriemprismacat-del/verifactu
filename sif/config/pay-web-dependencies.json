@@ -9,6 +9,9 @@
   "GiftCheckoutToken.php",
   "GiftLegacyLinkToken.php",
   "GroupCheckoutToken.php",
+  "PackCheckoutToken.php",
+  "inc/PackBillingConfirmation.php",
+  "inc/PackBillingScope.php",
   "inc/apiRedsys.php",
   "inc/buscarMetaTags.php",
   "inc/buscarPaginaStmt.php",
@@ -43,5 +46,6 @@
   "Template.php",
   "Text.php",
   "Uc108ConfirmationToken.php",
-  "WithdrawnDebtPaySession.php"
+  "WithdrawnDebtPaySession.php",
+  "pagina_confirmar_facturacio_pack.php"
 ]
