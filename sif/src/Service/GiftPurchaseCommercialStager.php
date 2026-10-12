@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialOperationLineRepository;
@@ -324,22 +325,30 @@ final class GiftPurchaseCommercialStager
 
     private function money(mixed $value, string $label): string
     {
-        if (!is_numeric($value)) {
+        try {
+            if (is_float($value)) {
+                throw new \InvalidArgumentException('Gift amount lost its original precision');
+            }
+            $cents = DecimalAmount::cents($value);
+        } catch (\InvalidArgumentException) {
             throw SifException::validation('Invalid ' . $label);
         }
-        $amount = number_format((float) $value, 2, '.', '');
-        if ((float) $amount <= 0) {
+        if ($cents <= 0) {
             throw SifException::validation('Invalid ' . $label);
         }
-        return $amount;
+        return DecimalAmount::format($cents);
     }
 
     private function moneyEquals(mixed $left, mixed $right): bool
     {
-        return is_numeric($left)
-            && is_numeric($right)
-            && number_format((float) $left, 2, '.', '')
-                === number_format((float) $right, 2, '.', '');
+        try {
+            if (is_float($left) || is_float($right)) {
+                return false;
+            }
+            return DecimalAmount::cents($left) === DecimalAmount::cents($right);
+        } catch (\InvalidArgumentException) {
+            return false;
+        }
     }
 
     private function canonicalNif(string $value): string
