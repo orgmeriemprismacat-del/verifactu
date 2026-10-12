@@ -41,6 +41,32 @@ final class SharedInstallmentFiscalLineBuilder
         string $uncoveredInvoiceAmount,
         string $recipientKey
     ): array {
+        return $this->buildWithLockedCoverage(
+            $commercialLines, $uncoveredInvoiceAmount, $recipientKey, false
+        );
+    }
+
+    /**
+     * PACK/GRUP confirmed-receipt mode: invoice only the uncovered receipt
+     * amount, assigning fiscal NET coverage in the approved ID_INSC order.
+     * This is distinct from the older proportional partition contract.
+     */
+    public function buildOrderedFromLockedCoverage(
+        array $commercialLines,
+        string $uncoveredInvoiceAmount,
+        string $recipientKey
+    ): array {
+        return $this->buildWithLockedCoverage(
+            $commercialLines, $uncoveredInvoiceAmount, $recipientKey, true
+        );
+    }
+
+    private function buildWithLockedCoverage(
+        array $commercialLines,
+        string $uncoveredInvoiceAmount,
+        string $recipientKey,
+        bool $ordered
+    ): array {
         $plannerRows = [];
         $covered = [];
         foreach ($commercialLines as $row) {
@@ -56,13 +82,15 @@ final class SharedInstallmentFiscalLineBuilder
             $plannerRows[] = [
                 'uuid_line' => $uuid,
                 'ordinal' => $row['ordinal'] ?? null,
+                'id_insc' => $row['id_insc'] ?? null,
                 'net_amount' => $row['net_amount'] ?? null,
                 'covered_before' => $row['covered_before'],
             ];
         }
-        $newNet = (new SharedInstallmentNetSharePlanner())->plan(
-            $plannerRows, $uncoveredInvoiceAmount
-        );
+        $planner = $ordered
+            ? new SharedEnrollmentOrderedNetSharePlanner()
+            : new SharedInstallmentNetSharePlanner();
+        $newNet = $planner->plan($plannerRows, $uncoveredInvoiceAmount);
         $result = $this->build(
             $commercialLines, $covered, $newNet, $uncoveredInvoiceAmount, $recipientKey
         );
