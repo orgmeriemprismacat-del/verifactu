@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
 final class GroupParticipantSupplementalInvoiceService
@@ -204,7 +205,7 @@ final class GroupParticipantSupplementalInvoiceService
         }
 
         $regime = strtoupper(trim((string) $rows[0]['IVA_REGIM']));
-        $pct = number_format((float) $rows[0]['IVA_PCT'], 2, '.', '');
+        $pct = $this->money($rows[0]['IVA_PCT']);
         $reason = trim((string) $rows[0]['EXEMPTION_REASON']);
 
         return [
@@ -236,16 +237,19 @@ final class GroupParticipantSupplementalInvoiceService
 
     private function money(mixed $value): string
     {
-        if (!is_numeric($value)) {
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation('Supplemental participant amount must be an exact decimal');
+        }
+        try {
+            return DecimalAmount::normalize($value);
+        } catch (\InvalidArgumentException $exception) {
             throw SifException::validation('Invalid supplemental participant amount');
         }
-
-        return number_format((float) $value, 2, '.', '');
     }
 
     private function cents(string $value): int
     {
-        return (int) round((float) $value * 100, 0, PHP_ROUND_HALF_UP);
+        return DecimalAmount::cents($this->money($value));
     }
 
     private function optionalString(mixed $value): ?string
