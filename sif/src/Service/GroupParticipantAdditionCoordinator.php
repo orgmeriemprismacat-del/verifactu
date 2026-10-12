@@ -60,7 +60,8 @@ final class GroupParticipantAdditionCoordinator
         $actualFingerprint = $expectedFingerprint;
 
         if ($execution !== null) {
-            if ((string) $execution['CHANGE_TYPE'] !== 'ADD'
+            if ((string) ($execution['ACTOR_ID'] ?? '') !== $actorId
+                || (string) $execution['CHANGE_TYPE'] !== 'ADD'
                 || (string) $execution['UUID_FACTURA'] !== trim($uuidFactura)
                 || (int) $execution['ID_INSC'] !== $idInsc
                 || (string) $execution['DECISION_HASH'] !== $decisionHash
