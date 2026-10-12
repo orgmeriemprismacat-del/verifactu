@@ -1,5 +1,7 @@
 # UC-006 — Preparació del deute del curs d'una inscripció donada de baixa
 
+> **ACTUALITZACIÓ DE IMPLEMENTACIÓ (12/10/2026):** aquesta fitxa descriu l'etapa inicial `PREPARED_NOT_PAYABLE`. La PR #747 ara conté també **codi candidat** de nova URL PAY, confirmació fiscal i worker Redsys sobre la F1 existent. Cap flag activat ni prova MySQL/FTP/E2E acreditada; segueix **NO-GO**. Vegeu [fitxa completa actual](2026-10-12-deute-baixa-redsys-cobrament.md).
+
 **Data:** 2026-10-12 · **Implementació candidata:** PR #747 · **Estat:** DRAFT, només DEV/TEST, NO-GO PRE/PROD.
 
 ## Regla aprovada
