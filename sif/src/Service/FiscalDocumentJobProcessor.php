@@ -55,21 +55,41 @@ final class FiscalDocumentJobProcessor
                 $this->db,
                 (string) $job['UUID_FACTURA']
             );
-            $rendered = $this->renderer->render($snapshot, $job);
-            $contents = $rendered['contents'] ?? null;
-            $extension = strtolower(trim((string) ($rendered['extension'] ?? '')));
-
-            if (!is_string($contents) || $contents === '') {
-                throw SifException::validation('Document renderer returned empty contents');
-            }
-
             $expectedExtension = $this->extensionForType((string) $job['DOCUMENT_TYPE']);
-            if ($extension !== $expectedExtension) {
-                throw SifException::validation('Document renderer returned an unexpected extension');
-            }
+            $storageKey = $this->storageKey($job, $expectedExtension);
 
-            $storageKey = $this->storageKey($job, $extension);
-            $stored = $this->storage->writeVerified($storageKey, $contents);
+            // Publication and SQL commit cannot be one transaction. If the
+            // worker crashed after immutable publication, the exact verified
+            // bytes are authoritative; tFPDF's CreationDate=time() makes a
+            // new render potentially different even for the same snapshot.
+            $recovered = $this->storage->readVerifiedIfExists($storageKey);
+            if ($recovered !== null) {
+                $contents = $recovered['contents'];
+                if (!is_string($contents) || $contents === ''
+                    || !hash_equals((string) $recovered['hash'], hash('sha256', $contents))) {
+                    throw SifException::conflict('Recovered document bytes failed integrity verification');
+                }
+                if ($expectedExtension === 'pdf'
+                    && (!str_starts_with($contents, '%PDF-') || !str_contains($contents, '%%EOF'))) {
+                    throw SifException::conflict('Recovered immutable PDF is not structurally recognizable');
+                }
+                // Recheck the published key, including its hash, before DB
+                // registration. Never overwrite or silently repair custody.
+                $stored = $this->storage->writeVerified($storageKey, $contents);
+            } else {
+                $rendered = $this->renderer->render($snapshot, $job);
+                $contents = $rendered['contents'] ?? null;
+                $extension = strtolower(trim((string) ($rendered['extension'] ?? '')));
+
+                if (!is_string($contents) || $contents === '') {
+                    throw SifException::validation('Document renderer returned empty contents');
+                }
+                if ($extension !== $expectedExtension) {
+                    throw SifException::validation('Document renderer returned an unexpected extension');
+                }
+
+                $stored = $this->storage->writeVerified($storageKey, $contents);
+            }
 
             $completed = $this->transactions->run(function (\PDO $db) use (
                 $job,
