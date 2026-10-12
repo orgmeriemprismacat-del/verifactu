@@ -859,7 +859,8 @@
     "pagina_trobades.php",
     "pagina_jornada.php",
     "pagina_jornades.php",
-    "pagina_tallers.php"
+    "pagina_tallers.php",
+    "inc/TallerLegacyReviewInbox.php"
   ],
   "webRuntimeFiles": [
     "ajax/bescanviaUnCurs.php",
