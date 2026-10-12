@@ -85,6 +85,38 @@ final class RedsysGroupPaymentIntentServiceTest
         Assert::same(true, trim((string) $snapshot['items'][1]['operation_line_uuid']) !== '');
     }
 
+    public function testDevOptInFirstGroupFractionUsesSifBalanceAndReusesPendingOrder(): void
+    {
+        $db = TestDatabase::fresh();
+        $legacy = $this->legacyDb('0.00', '0.00', 2);
+        $service = $this->intentService();
+        $originalEnv = getenv('SIF_ENV');
+        $originalFlag = getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED');
+        try {
+            putenv('SIF_ENV=test');
+            putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=1');
+            $one = $service->create($db, $legacy, [
+                'idpag'=>950, 'requested_amount'=>'80.00',
+                'terminal'=>'1', 'created_by'=>'group-checkout-test',
+            ]);
+            Assert::same('80.00', $one['amount']);
+            Assert::same('200.00', $one['total_amount']);
+            Assert::same('0.00', $one['paid_before']);
+            $two = $service->create($db, $legacy, [
+                'idpag'=>950, 'requested_amount'=>'80.00',
+                'terminal'=>'1', 'created_by'=>'group-checkout-test',
+            ]);
+            Assert::same(true, $two['idempotency_reused']);
+            Assert::same($one['ds_order'], $two['ds_order']);
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        } finally {
+            $originalEnv === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $originalEnv);
+            $originalFlag === false ? putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED')
+                : putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=' . $originalFlag);
+        }
+    }
+
     public function testDifferentAmountCannotReuseSamePendingGroupState(): void
     {
         $db = TestDatabase::fresh();
