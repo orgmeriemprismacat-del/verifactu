@@ -1,5 +1,6 @@
 // Offline browser fixture: real PHP template, canonical JS/vendors, synthetic AJAX.
 // npm install --no-save playwright && npx playwright install chromium
+// Or use an installed browser: PAY_CHROMIUM_PATH=/usr/bin/chromium PHP_BINARY=php node web/tests/pay_browser_network_test.cjs
 // PHP_BINARY=php node web/tests/pay_browser_network_test.cjs
 // This is not a hosting, bank, DB, mobile or full checkout qualification.
 const assert = require('node:assert/strict');
@@ -23,7 +24,13 @@ const view = '0123456789abcdef';
 const cookieName = 'pay_access_' + crypto.createHash('sha256').update('mostrar_pagina_pagament_grup_automatic.php').digest('hex').slice(0,16) + '_' + view;
 let browser;
 (async () => {
-    browser = await chromium.launch({headless:true});
+    const installed = process.env.PAY_CHROMIUM_PATH
+        || ['/usr/bin/chromium', '/usr/bin/google-chrome', '/usr/bin/chromium-browser']
+            .find(candidate => fs.existsSync(candidate));
+    if (installed && !fs.existsSync(installed)) throw new Error('PAY_CHROMIUM_PATH does not exist: ' + installed);
+    browser = await chromium.launch(installed
+        ? {headless: true, executablePath: installed}
+        : {headless: true});
     for(const consent of [false,true]) {
         const context = await browser.newContext();
         if(consent) await context.addInitScript(() => localStorage.setItem('acceptCookies','true'));
