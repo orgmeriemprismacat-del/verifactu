@@ -312,6 +312,19 @@ final class RedsysCoursePaymentIntentService
                 throw SifException::conflict('Course installment exceeds the reconciled SIF pending balance.');
             }
 
+            // PAY and Redsys now use the exact same fiscal coverage planner.
+            // Run before creating the external payment order; settlement
+            // reruns it under its own lock after the signed callback.
+            (new CourseReceiptCoveragePlanner())->selectReceiptPlan(
+                $sifDb,
+                (int) $inscription['ID'],
+                $idpag,
+                'UC014-PREFLIGHT-IDPAG-' . $idpag,
+                $requestedCents,
+                $totalCents,
+                $balance['paid_cents']
+            );
+
             $staged = $this->commercialStager->stage(
                 $sifDb,
                 $context,
