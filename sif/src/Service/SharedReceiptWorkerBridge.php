@@ -18,7 +18,8 @@ final class SharedReceiptWorkerBridge
         InvoiceService $invoices,
         string $uuidOperation,
         string $dsOrder,
-        array $billing
+        array $billing,
+        ?callable $onSettledInTransaction = null
     ): array {
         if (!(new SharedReceiptRuntimePolicy())->enabled()) {
             throw SifException::conflict('Shared PACK/GRUP runtime is not authorized');
@@ -34,7 +35,8 @@ final class SharedReceiptWorkerBridge
         $result = $invoices->settleSharedConfirmedReceipt(
             $uuidOperation, $dsOrder, $billing,
             [new SharedReceiptVerifiedOwnerResolver(), 'resolve'],
-            'ON_RECEIPT'
+            'ON_RECEIPT',
+            $onSettledInTransaction
         );
         $invoiceUuid = (string) ($result['new_invoice_uuid'] ?? '');
         if ($invoiceUuid === '') {

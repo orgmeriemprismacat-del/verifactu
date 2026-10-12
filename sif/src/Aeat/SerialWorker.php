@@ -65,9 +65,18 @@ final class SerialWorker
             if (!in_array($head['STATUS'], ['PENDING', 'RETRY'], true)) {
                 return ['ok' => false, 'processed' => false, 'reason' => 'HEAD_REQUIRES_REVIEW', 'queue_id' => (int) $head['ID']];
             }
-            $flowReady = $this->db->query('SELECT NEXT_SEND_AT IS NULL OR NEXT_SEND_AT <= NOW()
-                FROM aeat_worker_state WHERE ID = 1')->fetchColumn();
-            if (!(bool) $flowReady || !(bool) $head['DUE']) {
+            $flow = $this->db->query(
+                'SELECT NEXT_SEND_AT, (NEXT_SEND_AT IS NULL OR NEXT_SEND_AT <= NOW()) AS READY
+                 FROM aeat_worker_state WHERE ID = 1'
+            )->fetch(\PDO::FETCH_ASSOC);
+            if (!is_array($flow)) {
+                throw new \RuntimeException('AEAT worker flow-control state is missing');
+            }
+            if ((string) ($flow['NEXT_SEND_AT'] ?? '') === '9999-12-31 23:59:59') {
+                return ['ok' => false, 'processed' => false,
+                    'reason' => 'FLOW_CONTROL_HOLD_REQUIRES_REVIEW'];
+            }
+            if (!(bool) $flow['READY'] || !(bool) $head['DUE']) {
                 return ['ok' => true, 'processed' => false, 'reason' => 'WAIT'];
             }
             $result = $processor->processNext();
