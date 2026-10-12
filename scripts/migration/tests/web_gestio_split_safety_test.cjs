@@ -28,6 +28,16 @@ assert.match(copier,/requireInnoDb\(\$source, \$sourceSchema, \$from, 'SOURCE_EN
 assert.match(copier,/requireInnoDb\(\$db, \$destSchema, \$to, 'DESTINATION_ENGINE_NOT_TRANSACTIONAL'\)/);
 assert.match(copier,/requireInnoDb\(\$web, 'web_dev', 'fact_rels', 'NEW_WEB_BRIDGE_ENGINE_NOT_TRANSACTIONAL'\)/);
 assert.match(copier,/if \(\$targetCount !== 0\)/);
+assert.match(copier,/function tableCopyShape\(PDO \$connection, string \$schema, string \$table\)/);
+assert.match(copier,/COLUMN_TYPE_OR_NULLABILITY_DRIFT/);
+assert.match(copier,/tableCopyShape\(\$source, \$sourceSchema, \$from\)/);
+assert.match(copier,/tableCopyShape\(\$db, \$destSchema, \$to\)/);
+assert.match(copier,/function enforceSafeCopySqlMode\(PDO \$connection\)/);
+assert.match(copier,/STRICT_ALL_TABLES/);
+assert.match(copier,/NO_AUTO_VALUE_ON_ZERO/);
+assert.match(copier,/enforceSafeCopySqlMode\(\$web\)/);
+assert.match(copier,/enforceSafeCopySqlMode\(\$gestio\)/);
+
 assert.match(copier,/PRISMA_COPY_DEV_ISOLATED/);
 assert.match(copier,/COPY_PROD_WEB_TO_DEV/);
 assert.match(copier,/--privacy-approval=APPROVED|--privacy-approval=' \./);
