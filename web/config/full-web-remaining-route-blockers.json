@@ -65,7 +65,24 @@
     "runtimeAuthorization": "NONE — old URL path tokens cannot be promoted to canonical PAY credentials without server validation",
     "legacyCallbackPolicy": "Do not modify canonical SIF callbacks; late events remain subject to current idempotent workers",
     "legacyRewritesForAuditOnly": true,
-    "phpHandlerRuleAlreadyPresent": true
+    "phpHandlerRuleAlreadyPresent": true,
+    "realApacheCoverage": {
+      "file": "web/tests/pay_domain_apache_test.cjs",
+      "status": "ADDED_NOT_EXECUTED",
+      "methods": [
+        "GET",
+        "HEAD",
+        "POST"
+      ],
+      "hosts": [
+        "www",
+        "root",
+        "web-dev",
+        "web-pre"
+      ],
+      "httpAndHttps": true,
+      "testWithUploadedLegacyPhpFixture": true
+    }
   },
   "legacyPaymentRecovery": {
     "status": "PENDING_BACKEND_ADAPTER",

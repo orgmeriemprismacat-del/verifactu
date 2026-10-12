@@ -57,6 +57,17 @@ for (const file of ['pagina_bescanvia.php','pagina_bescanvia_prova.php','pagina_
 const blockedWebFiles=['.env','.git/config','private/secret.txt','config/secret.txt','database/dump.sql',
     'dump.sql','backup.zip','foo.log','parametres-connexio.php','inc/parametres_connexio.php'];
 for (const file of blockedWebFiles) write(path.join(www,file),'MUST_NEVER_BE_SERVED');
+const blockedTransactionalPhp = [
+    'pagina_confirmacio_inscripcio.php',
+    'pagina_pagament.php',
+    'pagina_efectuar_pagament.php',
+    'pagina_descompte_amic.php',
+    'pagina_descompte_grup.php'
+];
+// Simulate a mistakenly restored legacy file on the WEB document root.
+for (const file of blockedTransactionalPhp)
+    write(path.join(www,file), "<?php echo 'MUST_NEVER_BE_SERVED';");
+
 for (const file of ['api/private/secret.txt','api/settings.ini','api/backup.zip','sif/dump.sql','maintenance/config/secret.txt'])
     write(path.join(pub,file),'MUST_NEVER_BE_SERVED');
 for (const file of routes.scripts) copy('web/js1619773569/'+file,path.join(runtime,'js1619773569',file));
@@ -206,6 +217,39 @@ ${[false,true].map(ssl=>[
     const oldHttpPost=await request(port,false,'www.prisma.cat','/efectPagAuto/','POST',body);
     assert.equal(oldHttpPost.status,200);assert.equal(oldHttpPost.headers.location,undefined);
     assert.equal(JSON.parse(oldHttpPost.body).body,body);assertions+=3;
+
+
+    // The source URL itself and its internally rewritten PHP target must
+    // both be rejected, irrespective of scheme/host/method. No redirect to PAY,
+    // no leaking the original token, and no execution after a stray FTP upload.
+    const retiredLegacyRoutes = [
+        '/confirmacio_antic/a%2Bb%2Fc%3D',
+        '/confirmacio_antic/a%2Bb%2Fc%3D?token=opaque%2Bplus',
+        '/pagament_antic/secret%2B%2F%3D',
+        '/pagament_antic/secret%2B%2F%3D?dni=must-not-echo',
+        '/efectuarPagament_antic/',
+        '/efectuarPagament_antic/abc?import=123'
+    ];
+    for (const host of ['www.prisma.cat','prisma.cat','web-dev.prisma.cat','web-pre.prisma.cat']) {
+        for (const tls of [false,true]) {
+            for (const method of ['GET','HEAD','POST']) {
+                for (const url of retiredLegacyRoutes) {
+                    const r = await request(tls?sslPort:port,tls,host,url,method,method==='POST'?body:'');
+                    assert.equal(r.status,404,'untrusted legacy source must be denied: '+host+' '+method+' '+url);
+                    assert.equal(r.headers.location,undefined,'must not redirect old token to PAY');
+                    assert.doesNotMatch(r.body,/MUST_NEVER_BE_SERVED|dni=must-not-echo/);
+                    assertions+=3;
+                }
+                for (const file of blockedTransactionalPhp) {
+                    const r = await request(tls?sslPort:port,tls,host,'/'+file,method,method==='POST'?body:'');
+                    assert.equal(r.status,404,'accidental legacy PHP upload denied: '+file);
+                    assert.equal(r.headers.location,undefined);
+                    assert.doesNotMatch(r.body,/MUST_NEVER_BE_SERVED/);
+                    assertions+=3;
+                }
+            }
+        }
+    }
 
     // WEB rules must reject old test entrypoints, even when physical PHP files exist.
     const testUrls=['/confirmacioProva/key','/pagamentProva/key','/efectPagAutoProva/',

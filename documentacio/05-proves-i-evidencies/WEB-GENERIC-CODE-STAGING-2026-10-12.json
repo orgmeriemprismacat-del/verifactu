@@ -400,5 +400,30 @@
     "sqlRun": false,
     "phpCliRun": false,
     "ftp": false
+  },
+  "legacyPaymentApacheRuntimeTests": {
+    "date": "2026-10-12",
+    "testFile": "web/tests/pay_domain_apache_test.cjs",
+    "syntheticLegacyPhpFiles": 5,
+    "retiredUrlSamples": 6,
+    "methods": [
+      "GET",
+      "HEAD",
+      "POST"
+    ],
+    "hosts": [
+      "www.prisma.cat",
+      "prisma.cat",
+      "web-dev.prisma.cat",
+      "web-pre.prisma.cat"
+    ],
+    "schemes": [
+      "http",
+      "https"
+    ],
+    "plannedAssertions": 792,
+    "executedInActions": false,
+    "executedLocally": false,
+    "status": "VERSIONED_TEST_NOT_EXECUTED"
   }
 }

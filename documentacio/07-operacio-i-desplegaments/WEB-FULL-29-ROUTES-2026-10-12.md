@@ -268,3 +268,11 @@ Afegits `web/config/legacy-payment-compatibility-matrix.json`, el test de contra
 El pagament no es pot habilitar fins a una consulta backend autoritzada de la comanda històrica, una conciliació amb SIF/CHARGE/DS_ORDER, una confirmació vigent de dades de facturació (#713), i proves completes de reintents, pagats, caducats i callbacks tardans. Cap adaptador runtime nou, desplegament FTP ni E2E s'ha executat. Els bloquejos HTTP 404 segueixen vigents.
 
 **24 PHP preparats i apagats; 5 transaccionals pendents; NO-GO WEB completa.**
+
+## 12/10 — Prova Apache real preparada per a pagaments retirats
+
+S'ha ampliat el test de **Apache + TLS + PHP FastCGI local** (`web/tests/pay_domain_apache_test.cjs`) amb fitxers PHP antics simulats físicament dins DocumentRoot i la resposta de les sis variants de URL `_antic`, per GET/HEAD/POST, HTTP/HTTPS i quatre hosts WEB. El contracte comprova `404`, absència de `Location` i que mai s'executen els fitxers sentinella. Les rutes canòniques PAY mantenen els asserts ja existents.
+
+Això són **792 assercions afegides al runner** (4 hosts × 2 esquemes × 3 mètodes × 11 casos × 3 asserts), però NO executades. Els workflows de GitHub Actions de #697 d'aquest matí han acabat en `failure` abans d'assignar un runner o generar passos (`runner_id=0`, `steps=[]`), per tant no hi ha cap `PASS` Apache fins que el runner estigui operatiu. No implica un defecte demostrat del codi.
+
+**NO-GO** funcional intacte; no s'activa cap checkout antic ni es desplega FTP.
