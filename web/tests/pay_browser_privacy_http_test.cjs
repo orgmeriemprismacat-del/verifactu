@@ -62,6 +62,14 @@ const request = (port, uri, method = 'GET', body = '', cookie = '', origin) => n
         assert.doesNotMatch(clean.headers['content-security-policy'], /google|fontawesome|cloudflare|web-pre|www\.prisma/);
         assert.equal(clean.headers['referrer-policy'], 'no-referrer');
         assert.match(clean.headers['cache-control'], /no-store/);
+        // A query from an old link must be removed by PHP before HTML renders.
+        const dirty = await request(port, '/' + prefix + '/?view=' + viewA.slice(6) + '&email=synthetic%40example.invalid');
+        assert.equal(dirty.status, 303);
+        assert.equal(dirty.headers.location, a.headers.location);
+        assert.equal(dirty.body, '');
+        const queryBearer = await request(port, '/' + prefix + '/?keyEncr=LEGACY');
+        assert.equal(queryBearer.status, 303);
+        assert.equal(queryBearer.headers.location, '/' + prefix + '/');
         const endpointUrl = '/ajax/' + endpoint;
         assert.equal((await request(port, endpointUrl + viewA, 'GET', '', ca.split(';')[0])).body, 'a+b/c=');
         assert.equal((await request(port, endpointUrl + viewA)).status, 400, 'view alone is not a bearer');
