@@ -377,6 +377,13 @@ final class PackPaymentCommercialStager
                 'gross_amount' => $lineSnapshot['gross_amount'],
                 'discount_amount' => $lineSnapshot['discount_amount'],
                 'net_amount' => $lineSnapshot['net_amount'],
+                // Trusted commercial provenance for future exact fractions.
+                // Old staged lines without this immutable evidence remain
+                // REVIEW rather than silently manufacturing a discount label.
+                'discount_origin' => $lineSnapshot['discount_amount'] === '0.00'
+                    ? null : 'PACK',
+                'discount_text' => $lineSnapshot['discount_amount'] === '0.00'
+                    ? null : 'Descompte pack',
             ]),
             'status' => 'READY_FOR_PAYMENT',
         ]);
