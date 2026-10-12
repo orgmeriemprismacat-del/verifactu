@@ -27,6 +27,9 @@ final class SifInternalAeatClient
             throw new RuntimeException('SIF AEAT internal API is not configured');
         }
 
+        if (strlen($this->secret) < 32) {
+            throw new RuntimeException('SIF AEAT internal API secret is too weak');
+        }
         $this->assertSecureUrl($this->url);
     }
 
@@ -125,26 +128,49 @@ final class SifInternalAeatClient
     private function assertSecureUrl(string $url): void
     {
         $parts = parse_url($url);
-        if (!is_array($parts)) {
-            throw new RuntimeException('Invalid SIF AEAT internal API URL');
+        if (!is_array($parts)
+            || isset($parts['user']) || isset($parts['pass'])
+            || isset($parts['query']) || isset($parts['fragment'])
+        ) {
+            throw new RuntimeException('Invalid SIF AEAT internal API URL components');
         }
-
+        if ($this->signedPath === '' || $this->signedPath[0] !== '/'
+            || str_contains($this->signedPath, '?') || str_contains($this->signedPath, '#')
+            || (string) ($parts['path'] ?? '') !== $this->signedPath
+        ) {
+            throw new RuntimeException('SIF AEAT URL does not match signed path');
+        }
         $scheme = strtolower((string) ($parts['scheme'] ?? ''));
         $host = strtolower((string) ($parts['host'] ?? ''));
-        if ($scheme === 'https') {
+        $environment = strtolower(trim((string) (getenv('SIF_ENV') ?: '')));
+        $hosts = [
+            'dev' => 'pay-dev.prisma.cat',
+            'development' => 'pay-dev.prisma.cat',
+            'test' => 'pay-test.prisma.cat',
+            'pre' => 'pay-pre.prisma.cat',
+            'preproduction' => 'pay-pre.prisma.cat',
+            'prod' => 'pay.prisma.cat',
+            'production' => 'pay.prisma.cat',
+        ];
+        if (!isset($hosts[$environment])) {
+            throw new RuntimeException('SIF AEAT environment is not configured');
+        }
+        $allowLocalHttp = getenv('SIF_INTERNAL_API_ALLOW_HTTP') === '1'
+            && in_array($environment, ['dev', 'development', 'test'], true);
+        if ($allowLocalHttp && $scheme === 'http'
+            && in_array($host, ['127.0.0.1', 'localhost', '::1'], true)
+        ) {
             return;
         }
-
-        $allowLocalHttp = filter_var(
-            getenv('SIF_INTERNAL_API_ALLOW_HTTP') ?: '0',
-            FILTER_VALIDATE_BOOLEAN
-        );
-
-        if ($allowLocalHttp && $scheme === 'http' && in_array($host, ['127.0.0.1', 'localhost', '::1'], true)) {
-            return;
+        if ($scheme !== 'https') {
+            throw new RuntimeException('SIF AEAT internal API requires HTTPS');
         }
-
-        throw new RuntimeException('SIF AEAT internal API requires HTTPS');
+        if ($host !== $hosts[$environment]) {
+            throw new RuntimeException('SIF AEAT host does not match configured environment');
+        }
+        if (isset($parts['port']) && (int) $parts['port'] !== 443) {
+            throw new RuntimeException('SIF AEAT URL has an unsupported port');
+        }
     }
 
     private function normalizeRoles(array $roles): array
