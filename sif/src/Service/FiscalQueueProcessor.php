@@ -5,6 +5,7 @@ namespace Prisma\Sif\Service;
 use Prisma\Sif\Contract\AeatTransport;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Exception\AeatDeliveryUncertainException;
+use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\{AeatSubmissionAttemptRepository, FiscalQueueRepository, IncidentRepository};
 
 final class FiscalQueueProcessor
@@ -16,7 +17,8 @@ final class FiscalQueueProcessor
         private int $maxAttempts = 3,
         private int $baseRetrySeconds = 60,
         private int $maxRetrySeconds = 3600,
-        private ?AeatSubmissionAttemptRepository $attempts = null
+        private ?AeatSubmissionAttemptRepository $attempts = null,
+        private ?RectificationSourceAeatSendGuard $rectificationSourceGuard = null
     ) {
         if ($maxAttempts < 1) {
             throw new \InvalidArgumentException('maxAttempts must be at least 1.');
@@ -24,6 +26,7 @@ final class FiscalQueueProcessor
         if ($baseRetrySeconds < 1 || $maxRetrySeconds < $baseRetrySeconds) {
             throw new \InvalidArgumentException('Invalid retry backoff configuration.');
         }
+        $this->rectificationSourceGuard ??= new RectificationSourceAeatSendGuard();
     }
 
     public function processNext(): array
@@ -46,6 +49,33 @@ final class FiscalQueueProcessor
             });
         } catch (\Throwable $exception) {
             return $this->integrityFailure($item, $exception);
+        }
+
+        // Fiscal dependency preflight must precede remote attempt persistence and HTTP.
+        // SQL and infrastructure failures are held separately from fiscal rejection.
+        try {
+            $this->transactions->run(function (\PDO $db) use ($item): void {
+                $this->rectificationSourceGuard->assertSendable(
+                    $db,
+                    (string) ($item['UUID_FACTURA'] ?? '')
+                );
+            });
+        } catch (SifException $exception) {
+            return $this->reviewHold(
+                $item,
+                null,
+                $exception,
+                'UC005_RECTIFICATION_SOURCE_AEAT_NOT_ACCEPTED',
+                false
+            );
+        } catch (\Throwable $exception) {
+            return $this->reviewHold(
+                $item,
+                null,
+                $exception,
+                'UC005_SOURCE_PREFLIGHT_TECHNICAL_FAILURE',
+                false
+            );
         }
 
         $attemptUuid = null;
@@ -350,7 +380,7 @@ final class FiscalQueueProcessor
 
             $recovered = $this->queue->recoverStaleLocks($db, $lockedBefore);
             foreach ($stale as $item) {
-                (new IncidentRepository())->openDetailed($db, [
+                (new IncidentRepository())->openDetailedWithJournal($db, [
                     'uuid_factura' => (string) $item['UUID_FACTURA'],
                     'resource_type' => 'FISCAL_QUEUE',
                     'resource_id' => (string) $item['ID'],
@@ -363,6 +393,9 @@ final class FiscalQueueProcessor
                     'correlation_id' => 'FISCAL_QUEUE:' . $item['ID'],
                     'idempotency_key' => 'AEAT_STALE_PROCESSING|QUEUE:' . $item['ID'],
                     'reason_code' => 'STALE_DELIVERY_REQUIRES_REVIEW',
+                ], [
+                    'actor_id' => 'sif-aeat-worker',
+                    'actor_role' => 'SYSTEM',
                 ]);
             }
 
@@ -376,7 +409,7 @@ final class FiscalQueueProcessor
         $incident = $this->transactions->run(function (\PDO $db) use ($item, $message): array {
             $this->queue->rejectIntegrity($db, $item, $message);
 
-            return (new IncidentRepository())->openDetailed($db, [
+            return (new IncidentRepository())->openDetailedWithJournal($db, [
                 'uuid_factura' => (string) $item['UUID_FACTURA'],
                 'resource_type' => 'FISCAL_QUEUE',
                 'resource_id' => (string) $item['ID'],
@@ -388,6 +421,9 @@ final class FiscalQueueProcessor
                 'correlation_id' => 'FISCAL_QUEUE:' . $item['ID'],
                 'idempotency_key' => 'FISCAL_PAYLOAD_CONFLICT|QUEUE:' . $item['ID'],
                 'reason_code' => 'IMMUTABLE_PAYLOAD_MISMATCH',
+            ], [
+                'actor_id' => 'sif-aeat-worker',
+                'actor_role' => 'SYSTEM',
             ]);
         });
 
@@ -429,7 +465,7 @@ final class FiscalQueueProcessor
 
             $incident = null;
             if ($status === 'DEAD_LETTER') {
-                $incident = (new IncidentRepository())->openDetailed($db, [
+                $incident = (new IncidentRepository())->openDetailedWithJournal($db, [
                     'uuid_factura' => (string) $item['UUID_FACTURA'],
                     'resource_type' => 'FISCAL_QUEUE',
                     'resource_id' => (string) $item['ID'],
@@ -441,6 +477,9 @@ final class FiscalQueueProcessor
                     'correlation_id' => 'FISCAL_QUEUE:' . $item['ID'],
                     'idempotency_key' => 'AEAT_DEAD_LETTER|QUEUE:' . $item['ID'],
                     'reason_code' => 'AEAT_RETRIES_EXHAUSTED',
+                ], [
+                    'actor_id' => 'sif-aeat-worker',
+                    'actor_role' => 'SYSTEM',
                 ]);
             }
 
@@ -489,7 +528,7 @@ final class FiscalQueueProcessor
             }
             $this->queue->holdForReview($db, $item, $message);
 
-            return (new IncidentRepository())->openDetailed($db, [
+            return (new IncidentRepository())->openDetailedWithJournal($db, [
                 'uuid_factura' => (string) $item['UUID_FACTURA'],
                 'resource_type' => 'FISCAL_QUEUE',
                 'resource_id' => (string) $item['ID'],
@@ -501,6 +540,9 @@ final class FiscalQueueProcessor
                 'correlation_id' => 'FISCAL_QUEUE:' . $item['ID'],
                 'idempotency_key' => $incidentType . '|QUEUE:' . $item['ID'],
                 'reason_code' => $incidentType,
+            ], [
+                'actor_id' => 'sif-aeat-worker',
+                'actor_role' => 'SYSTEM',
             ]);
         });
 

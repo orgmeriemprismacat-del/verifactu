@@ -99,12 +99,36 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
             );
         }
 
+        // Do not emit the WHOLE group invoice for an uncovered fraction.
+        // The shared settlement (#665) still needs its runtime invoice builder.
+        (new GroupLegacyFullInvoiceGuard())->assertNewInvoiceWouldBeFullCoverage(
+            (string) ($basePayload['totals']['total'] ?? ''),
+            $this->amount($notification)
+        );
         $payload = $this->redsysPayloads->buildFromValidatedNotification(
             $sifDb,
             $dsOrder,
             $basePayload
         );
-        $result = $this->invoices->issueInvoice($payload);
+        $result = $this->invoices->issueInvoice(
+            $payload,
+            function (\PDO $db, array $issued) use ($dsOrder, $uuidOperation, $basePayload): void {
+                if (isset($issued['uuid_payment'], $issued['uuid_factura'])) {
+                    (new GroupLegacyFullInvoiceGuard())->assertExistingInvoiceHasFullCoverage(
+                        $db,
+                        $uuidOperation,
+                        (string) $issued['uuid_factura'],
+                        (string) ($basePayload['totals']['total'] ?? '')
+                    );
+                    $this->allocateGroupReceipt(
+                        $db,
+                        (string) $issued['uuid_factura'],
+                        (string) $issued['uuid_payment'],
+                        $dsOrder
+                    );
+                }
+            }
+        );
         $result['legacy_sync'] = $this->legacySyncPayload(
             $payload['relations'] ?? [],
             $notification,
@@ -148,7 +172,7 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         $initialKey->execute([$uuidFactura]);
         $replaysInitialCharge = (string) $initialKey->fetchColumn()
             === 'REDSYS|GRUP|IDPAG:' . $this->idpag($notification) . '|ORDER:' . $dsOrder;
-        $payment = $paymentService->registerPayment([
+        $paymentPayload = [
             'idempotency_key' => 'PAYMENT|REDSYS|ORDER:' . $dsOrder,
             'movement_type' => 'CHARGE',
             'method' => 'REDSYS',
@@ -164,7 +188,59 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
                 'amount' => $amount,
                 'allocation_type' => 'INVOICE_PAYMENT',
             ]],
-        ]);
+        ];
+
+        // Validate the locked, SIF-owned full fiscal route BEFORE recording
+        // the CHARGE. The same transaction then commits money and funds.
+        // An already-committed receipt reuses PaymentService's payload/hash
+        // comparisons; it must not be routed as if it were new money.
+        $payment = (new TransactionRunner($sifDb))->run(
+            function (\PDO $db) use (
+                $paymentService, $paymentPayload, $uuidFactura,
+                $dsOrder, $basePayload, $amount
+            ): array {
+                $receipt = $db->prepare(
+                    'SELECT UUID_PAYMENT FROM payment_transaction
+                     WHERE DS_ORDER = ? ORDER BY UUID_PAYMENT FOR UPDATE'
+                );
+                $receipt->execute([$dsOrder]);
+                $existing = $receipt->fetchAll(\PDO::FETCH_ASSOC);
+                if (count($existing) > 1) {
+                    throw SifException::conflict('Redsys order has multiple economic receipts');
+                }
+                if ($existing === []) {
+                    $route = (new SharedSifReceiptRoutePreparationService())->prepare(
+                        $db,
+                        (string) ($basePayload['uuid_operation'] ?? ''),
+                        $dsOrder,
+                        'ON_RECEIPT'
+                    );
+                    (new GroupCoveredReceiptRouteGate())->assertCompatible(
+                        $route, $uuidFactura, $amount
+                    );
+                }
+
+                return $paymentService->registerPaymentInTransaction(
+                    $db,
+                    $paymentPayload,
+                    function (\PDO $tx, array $command, array $recorded)
+                        use ($uuidFactura, $dsOrder, $basePayload): void {
+                        (new GroupLegacyFullInvoiceGuard())->assertExistingInvoiceHasFullCoverage(
+                            $tx,
+                            (string) ($basePayload['uuid_operation'] ?? ''),
+                            $uuidFactura,
+                            (string) ($basePayload['totals']['total'] ?? '')
+                        );
+                        $this->allocateGroupReceipt(
+                            $tx,
+                            $uuidFactura,
+                            (string) ($recorded['uuid_payment'] ?? ''),
+                            $dsOrder
+                        );
+                    }
+                );
+            }
+        );
 
         $stmt = $sifDb->prepare(
             'SELECT NUM_VISIBLE, ESTAT_COBRAMENT, ESTAT_FACTURA, ESTAT_AEAT
@@ -199,6 +275,20 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         ];
     }
 
+    private function allocateGroupReceipt(
+        \PDO $db,
+        string $uuidFactura,
+        string $uuidPayment,
+        string $dsOrder
+    ): void {
+        (new GroupConfirmedReceiptFundAttributionService())->allocate(
+            $db,
+            $uuidFactura,
+            $uuidPayment,
+            'REDSYS|' . $dsOrder
+        );
+    }
+
     private function legacySyncPayload(
         array $relations,
         array $notification,
@@ -225,24 +315,10 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
 
     private function paidTotalForInvoice(\PDO $db, string $uuidFactura): string
     {
-        $stmt = $db->prepare(
-            "SELECT COALESCE(SUM(
-                CASE
-                    WHEN pt.TIPUS_MOVIMENT IN ('CHARGE', 'COMPENSATION')
-                        THEN pa.IMPORT_ASSIGNAT
-                    WHEN pt.TIPUS_MOVIMENT = 'REFUND'
-                        THEN -pa.IMPORT_ASSIGNAT
-                    ELSE 0
-                END
-             ), 0)
-             FROM payment_allocation pa
-             INNER JOIN payment_transaction pt
-                ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
-             WHERE pa.UUID_FACTURA = ?"
+        // Only confirmed receipts, cent-exact; do not silence excess refunds.
+        return (new ConfirmedInvoicePaymentBalanceReader())->totalForInvoice(
+            $db, $uuidFactura
         );
-        $stmt->execute([$uuidFactura]);
-
-        return number_format(max(0.0, (float) $stmt->fetchColumn()), 2, '.', '');
     }
 
     private function stageCommercialPayload(

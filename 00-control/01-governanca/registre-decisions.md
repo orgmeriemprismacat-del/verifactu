@@ -1489,37 +1489,43 @@ Merge normal amb SHA esperat: no forçar main, retirar proteccions ni marcar CI 
 GO d'integració de desenvolupament per l'encàrrec de Meriem i evidència local;
 la capa genèrica de fons d'altres canals continua com a pendent separat.
 
-## 2026-10-12 — DEC-REL-WEBPAY-2026-10-12-01: completar la release i les dependències DEV
+## 2026-10-12 — DEC-INT-PACK-GRUP-2026-10-12-01: packs i grups segueixen la cobertura fiscal real
 
-**Estat: ACORDADA quant a l'encàrrec i a la política de fonts.** Responsable:
-Meriem. Fonts expresses en aquesta tasca: «completa la release i les
-dependències», confirmació que `web/`, `intranet/` i `sif/` són les carpetes
-de destí i aclariment «codi-drive no es per modificar-se. es on teniem codi
-modificat i que haviem traspasar d'allà on tocava si estava bé».
+**Estat de decisió: ACORDADA.** Responsable: Meriem. Font: encàrrec explícit
+«Packs i grups no apliquen tot el contracte actual de fraccionament.
+decisions + implementació. Aplicar factura pel cobrament no cobert i cobrament
+sobre factura prèvia quan existeixi. Revisar el model de factura única de #240
+segons destinatari i cobertura real. #627 necessita connectors i persistència».
 
-**Abast autoritzat:** recuperar selectivament les dependències compatibles
-del circuit principal de compra, documentar-ne origen i proves, i construir
-un paquet de codi DEV verificable. `codi-drive/` i `original/` es conserven
-intactes. Els fitxers protegits traspassats mantenen el contingut de la
-referència de main; els serveis fiscals/econòmics i els callbacks existents
-no s'editen. No s'intervé en les PRs o canvis simultanis de Work.
+**Regla:** fer servir la família fiscal completa i el ledger del SIF; facturar
+només el cobrament nou no cobert, o imputar-lo a factura anterior vàlida, o
+partir un rebut mixt sense un segon CHARGE. Una factura única de grup no és
+regla general: només és vàlida amb destinatari fiscal i cobertura compatibles.
+Un mateix IDPAG pot tenir N factures i N cobraments. Propietat dels diners,
+destinatari fiscal i pagador són rols independents. Destinataris múltiples no
+acreditats o falta de connector d'emissió múltiple -> REVIEW.
 
-**Criteris tècnics derivats de l'encàrrec:** manifest explícit de fonts,
-hashes, dependències transitives, configuració de BD per entorn sense
-credencials legacy, biblioteques compatibles amb PHP 8 i bloqueig de codi
-de referència incomplet. No restaurar funcionalitat amb stubs que simulin
-èxit ni tornar a afegir secrets incrustats. El paquet inclou les migracions
-versionades però no n'executa cap; no reinstal·lar `sif_dev`.
+**Motiu:** #240 fixa primera factura completa fins i tot quan la regla de
+fraccionament requereix factura només per import cobrat; #627 valida
+repartiments entre línies facturades però manca lectura, bloqueig i persistència
+d'un cobrament compartit. Alternativa descartada: fusionar literalment #240 o
+utilitzar #627 com si ja fos un settlement transaccional.
 
-**Alternatives descartades:** copiar tota la referència com a release,
-barrejar canvis no validats d'altres tasques, ometre classes del preflight,
-i considerar presència de fitxers com a evidència d'una compra completa.
+**Traça:** [contracte de decisió](DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md);
+PR #240, #627, #655 i nova PR de reconciliació. UC-002/015/016/021/023.
+DOCUMENTAT en branca, IMPLEMENTACIÓ PARCIAL en classes pures, connector de persistència transaccional additiu i proves sense executar; workers PACK/GRUP no connectats,
+PROVAT/VERIFICAT MySQL: NO ACREDITAT, DESPLEGAT: no; PENDENT VALIDACIÓ FISCAL.
+Encara falten connectors SIF, propietat immutable, workers, proves reals i
+E2E. No canvia DEC-FRAC-2026-10-11-01..06.
 
-**Traçabilitat:** [runbook de release](../../documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md),
-manifest `sif/config/pay-domain-deployment.json`, inventari de dependències,
-generador `build-pay-dev-overlay.cjs` i proves de runtime/empaquetat.
-Baseline `main@5dd50b55f2926b7142ef2780cd04bfedf3c3749b`.
-DOCUMENTAT/IMPLEMENTAT en la branca de release; proves locals segons
-l'evidència del 12/10. VERIFICAT només l'abast local. DESPLEGAT: no.
-Aquesta decisió no aprova merge, activació de cutover, ús de dades reals,
-enviaments Redsys/SMTP/AEAT ni cap canvi de criteri fiscal.
+## 2026-10-12 — REV-UC023-LEDGER-2026-10-12-02: reconciliació de la candidata #670
+
+**Revisió tècnica, sense canvi de decisió fiscal.** El main f0a291ca457458ccd0ce470214652e836f9073e3 ja incorpora millor verificació de tipus i de lots a UC-006/UC-023 que la branca original. Es descarten aquests deltes duplicats de #670. Només resten el lector de saldo de grup en cèntims per rebuts confirmats, el parser estricte de pagaments manuals CLI i la verificació completa de l'atribució compartida abans del COMMIT.
+
+Traçabilitat: [PR #670](https://github.com/orgmeriemprismacat-del/verifactu/pull/670), [revalidació UC-023](../../documentacio/04-casos-us/UC-023/2026-10-12-revalidacio-main-664-665.md). Estats: IMPLEMENTAT en branca; verificació PHP/MySQL i E2E pendents; NO-GO PRE/PROD. GitHub Actions sense passos no significa tests PASS.
+
+## 2026-10-12 — REV-UC023-SIGNED-SCOPE-2026-10-12-01: parts comercials a la ruta signada
+
+**Revalidació tècnica de DEC-FRAC-2026-10-11-01..06 i DEC-INT-PACK-GRUP-2026-10-12-01; no nova decisió fiscal.** El main ja preparava la ruta a partir del Redsys signat amb SharedSifReceiptRoutePreparationService, i s'ha evitat duplicar-lo. S'integra al mateix service la validació de PAYER fiscal únic, IDPAG d'origen, PARTCIPANT/PAYER per línia, snapshot immutable per inscripció i conciliació de NET_AMOUNT. El pagador contractual no prova la titularitat bancària. Rutes sense prova suficient = 409/REVIEW; cap nova emissió activa.
+
+Traça: [revalidació UC-023](../../documentacio/04-casos-us/UC-023/2026-10-12-ruta-signada-participants-sif.md). Implementació candidata en branca; proves PHP/MySQL/E2E pendents, NO-GO PRE/PROD.

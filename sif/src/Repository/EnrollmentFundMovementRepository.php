@@ -439,6 +439,198 @@ final class EnrollmentFundMovementRepository
         return $this->result($created, false);
     }
 
+    /**
+     * Reconcile a confirmed payment with canonical, per-line enrollment lots.
+     * Caller MUST hold payment_transaction FOR UPDATE inside a transaction.
+     *
+     * The invoice allocation is the ceiling, never an individual student's
+     * share. Shared invoices with incomplete attribution fail closed.
+     * A single-participant historical invoice may use its invoice-level
+     * allocation only when all commercial lines identify that participant.
+     */
+    public function reconcileExistingPaymentAttributions(
+        \PDO $db,
+        string $uuidPayment,
+        string $uuidFactura,
+        string $paymentType,
+        int $invoiceLineId,
+        int $idInsc,
+        string $allocatedAmount
+    ): array {
+        $movementType = match (strtoupper(trim($paymentType))) {
+            'CHARGE' => 'EXTERNAL_ALLOCATION',
+            'COMPENSATION' => 'COMPENSATION_ALLOCATION',
+            'REFUND' => 'REFUND_EXIT',
+            default => throw SifException::validation('Unsupported payment type for enrollment reconciliation'),
+        };
+        if (trim($uuidPayment) === '' || trim($uuidFactura) === ''
+            || $invoiceLineId <= 0 || $idInsc <= 0
+        ) {
+            throw SifException::validation('Missing payment, invoice, line or enrollment identity');
+        }
+
+        // A confirmed physical UUID_PAYMENT must reconcile across ALL of its
+        // invoice allocations, including a receipt split between invoices.
+        $payment = $this->lockPayment($db, $uuidPayment);
+        if (strtoupper((string) $payment['ESTAT']) !== 'CONFIRMED'
+            || strtoupper((string) $payment['TIPUS_MOVIMENT']) !== strtoupper(trim($paymentType))
+        ) {
+            throw SifException::conflict('Payment changed while reconciling its invoice lots');
+        }
+        $stmt = $db->prepare(
+            'SELECT IMPORT_ASSIGNAT
+             FROM payment_allocation
+             WHERE UUID_PAYMENT = ?
+             FOR UPDATE'
+        );
+        $stmt->execute([$uuidPayment]);
+        $allInvoiceCents = 0;
+        foreach ($stmt->fetchAll(\PDO::FETCH_COLUMN) as $amount) {
+            $allInvoiceCents += $this->cents($amount);
+        }
+        if ($allInvoiceCents !== $this->cents($payment['IMPORT'])) {
+            throw SifException::conflict(
+                'Confirmed UUID_PAYMENT does not match its cross-invoice payment allocations'
+            );
+        }
+
+        // Read the authoritative payment allocation. It may contain several
+        // rows for the same payment and invoice, so never trust one row alone.
+        $stmt = $db->prepare(
+            'SELECT IMPORT_ASSIGNAT
+             FROM payment_allocation
+             WHERE UUID_PAYMENT = ? AND UUID_FACTURA = ?
+             FOR UPDATE'
+        );
+        $stmt->execute([$uuidPayment, $uuidFactura]);
+        $expected = 0;
+        foreach ($stmt->fetchAll(\PDO::FETCH_COLUMN) as $amount) {
+            $expected += $this->cents($amount);
+        }
+        if ($expected <= 0 || $expected !== $this->cents($allocatedAmount)) {
+            throw SifException::conflict(
+                'Payment allocation for invoice differs from confirmed reconciliation amount'
+            );
+        }
+
+        $stmt = $db->prepare(
+            'SELECT *
+             FROM enrollment_fund_movement
+             WHERE UUID_PAYMENT = ?
+               AND UUID_FACTURA = ?
+               AND MOVEMENT_TYPE = ?
+             ORDER BY ID
+             FOR UPDATE'
+        );
+        $stmt->execute([$uuidPayment, $uuidFactura, $movementType]);
+        $covered = 0;
+        $matching = [];
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $cents = $this->cents($row['IMPORT']);
+            if ($cents <= 0 || $covered > $expected - $cents) {
+                throw SifException::conflict(
+                    'Payment lot attribution exceeds invoice payment allocation'
+                );
+            }
+            $covered += $cents;
+            $origin = (int) ($row['ID_INSC_ORIGEN'] ?? 0);
+            $destination = (int) ($row['ID_INSC_DESTI'] ?? 0);
+            $lineId = (int) ($row['ID_FACTURA_LINIA'] ?? 0);
+            if ($movementType === 'REFUND_EXIT') {
+                if ($origin <= 0 || $destination !== 0) {
+                    throw SifException::conflict('Refund lot is missing an origin enrollment');
+                }
+                $belongs = $origin === $idInsc;
+            } else {
+                if ($destination <= 0 || $lineId <= 0 || $origin !== 0) {
+                    throw SifException::conflict('Payment lot has no exact invoice-line enrollment');
+                }
+                if ($destination === $idInsc && $lineId !== $invoiceLineId) {
+                    throw SifException::conflict('Payment lot uses a different invoice line for enrollment');
+                }
+                $belongs = $destination === $idInsc && $lineId === $invoiceLineId;
+            }
+            if ($belongs) {
+                if (trim((string) ($row['UUID_MOVEMENT'] ?? '')) === '') {
+                    throw SifException::conflict('Payment lot is missing movement identity');
+                }
+                $matching[] = [
+                    'uuid_movement' => (string) $row['UUID_MOVEMENT'],
+                    'id_insc' => $idInsc,
+                    'amount' => $this->amount($cents),
+                    'idempotency_reused' => true,
+                ];
+            }
+        }
+
+        if ($covered === $expected) {
+            return ['covered' => true, 'movements' => $matching];
+        }
+        if ($covered > 0) {
+            throw SifException::conflict(
+                'Partially attributed payment requires reconciliation; do not infer missing lots'
+            );
+        }
+
+        // Only reconstruct a completely unassigned historical payment when
+        // exactly one enrollment owns all positive commercial invoice lines.
+        // Discount lines are negative and may not have enrollment identifiers.
+        $stmt = $db->prepare(
+            'SELECT ID, SOURCE_TYPE, SOURCE_ID, TOTAL
+             FROM factura_linia WHERE UUID_FACTURA = ? FOR UPDATE'
+        );
+        $stmt->execute([$uuidFactura]);
+        $productLines = 0;
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $line) {
+            $type = strtoupper(trim((string) ($line['SOURCE_TYPE'] ?? '')));
+            $source = (int) ($line['SOURCE_ID'] ?? 0);
+            $total = $this->signedCentsForReconciliation($line['TOTAL']);
+            if ($type === 'INSCRIPCIO' && $source === $idInsc && $total > 0) {
+                if ((int) $line['ID'] !== $invoiceLineId) {
+                    throw SifException::conflict('Historical enrollment references another invoice line');
+                }
+                $productLines++;
+                continue;
+            }
+            if ($type === '' && $source === 0 && $total <= 0) {
+                continue; // explicit discount or zero-amount adjustment
+            }
+            throw SifException::conflict(
+                'Shared or ambiguous invoice cannot infer a payment share from the invoice total'
+            );
+        }
+        if ($productLines !== 1) {
+            throw SifException::conflict('No single confirmed enrollment line for historical payment');
+        }
+
+        $stmt = $db->prepare(
+            "SELECT DISTINCT SOURCE_ID
+             FROM fact_rels
+             WHERE UUID_FACTURA = ?
+               AND UPPER(SOURCE_TYPE) IN ('INSCRIPCIO', 'ENROLLMENT')
+             FOR UPDATE"
+        );
+        $stmt->execute([$uuidFactura]);
+        foreach ($stmt->fetchAll(\PDO::FETCH_COLUMN) as $relatedEnrollment) {
+            if ((int) $relatedEnrollment !== $idInsc) {
+                throw SifException::conflict('Invoice relations indicate more than one enrollment');
+            }
+        }
+
+        return ['covered' => false, 'movements' => []];
+    }
+
+    private function signedCentsForReconciliation(mixed $value): int
+    {
+        $text = trim(str_replace(',', '.', (string) $value));
+        if (preg_match('/^-?\d{1,10}(?:\.\d{1,2})?$/D', $text) !== 1) {
+            throw SifException::validation('Invalid invoice line money for reconciliation');
+        }
+        $negative = str_starts_with($text, '-');
+        $cents = $this->cents($negative ? substr($text, 1) : $text);
+        return $negative ? -$cents : $cents;
+    }
+
     public function availableAmountForInscription(
         \PDO $db,
         int $idInsc,
@@ -2136,11 +2328,8 @@ final class EnrollmentFundMovementRepository
 
     private function money(mixed $value): string
     {
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid enrollment fund amount');
-        }
-
-        return number_format((float) $value, 2, '.', '');
+        // Never round a fund lot: fractional cents would mint or lose money.
+        return $this->amount($this->cents($value));
     }
 
     private function cents(mixed $value): int

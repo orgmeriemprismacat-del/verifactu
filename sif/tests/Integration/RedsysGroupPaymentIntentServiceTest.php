@@ -29,13 +29,13 @@ final class RedsysGroupPaymentIntentServiceTest
 
         $first = $service->create($db, $legacy, [
             'idpag' => 950,
-            'requested_amount' => '80.00',
+            'requested_amount' => '200.00',
             'terminal' => '1',
             'created_by' => 'group-checkout-test',
         ]);
         $second = $service->create($db, $legacy, [
             'idpag' => 950,
-            'requested_amount' => '80.00',
+            'requested_amount' => '200.00',
             'terminal' => '1',
             'created_by' => 'group-checkout-test',
         ]);
@@ -79,7 +79,7 @@ final class RedsysGroupPaymentIntentServiceTest
             JSON_THROW_ON_ERROR
         );
         Assert::same($first['uuid_operation'], $snapshot['operation']['uuid']);
-        Assert::same('80.00', $snapshot['payment']['amount']);
+        Assert::same('200.00', $snapshot['payment']['amount']);
         Assert::same('0.00', $snapshot['payment']['paid_before']);
         Assert::same(true, trim((string) $snapshot['items'][0]['operation_line_uuid']) !== '');
         Assert::same(true, trim((string) $snapshot['items'][1]['operation_line_uuid']) !== '');
@@ -93,7 +93,7 @@ final class RedsysGroupPaymentIntentServiceTest
 
         $service->create($db, $legacy, [
             'idpag' => 950,
-            'requested_amount' => '80.00',
+            'requested_amount' => '200.00',
             'terminal' => '1',
         ]);
 
@@ -118,7 +118,7 @@ final class RedsysGroupPaymentIntentServiceTest
 
         $first = $service->create($db, $legacy, [
             'idpag' => 950,
-            'requested_amount' => '80.00',
+            'requested_amount' => '200.00',
             'terminal' => '1',
         ]);
 
@@ -126,7 +126,7 @@ final class RedsysGroupPaymentIntentServiceTest
             $db,
             $first['ds_order'],
             950,
-            '80.00',
+            '200.00',
             '0000',
             true,
             ['source' => 'group-intent-test'],
@@ -136,7 +136,7 @@ final class RedsysGroupPaymentIntentServiceTest
         Assert::throws(SifException::class, function () use ($db, $legacy, $service): void {
             $service->create($db, $legacy, [
                 'idpag' => 950,
-                'requested_amount' => '80.00',
+                'requested_amount' => '200.00',
                 'terminal' => '1',
             ]);
         }, 409);
@@ -240,6 +240,49 @@ final class RedsysGroupPaymentIntentServiceTest
         );
     }
 
+    public function testSignedGroupPreinvoiceUsesLockedSifCoverageBeforePayment(): void
+    {
+        $db = TestDatabase::fresh();
+        $before = $this->issueGroupBeforePayment($db);
+        $intent = $this->intentService()->create(
+            $db,
+            $this->legacyDb('0.00', '0.00', 2),
+            [
+                'idpag' => 950,
+                'requested_amount' => '80.00',
+                'terminal' => '1',
+            ]
+        );
+        (new RedsysNotificationRepository())->recordReceived(
+            $db, (string) $intent['ds_order'], 950, '80.00', '0000',
+            true, ['source' => 'verified-preinvoice-coverage'], 'VALIDATED'
+        );
+
+        $db->beginTransaction();
+        try {
+            $route = (new \Prisma\Sif\Service\SharedSifReceiptRoutePreparationService())
+                ->prepare(
+                    $db,
+                    (string) $intent['uuid_operation'],
+                    (string) $intent['ds_order'],
+                    'PREINVOICE_REQUIRED'
+                );
+            Assert::same('REGISTER_COLLECTION_ON_ISSUED_INVOICES', $route['fiscal_action']);
+            Assert::same(null, $route['new_invoice_amount']);
+            Assert::same('80.00', $route['receipt_amount']);
+            Assert::same('200.00', $route['existing_coverage_total']);
+            Assert::same(2, $route['participant_count']);
+            Assert::same(1, count($route['invoice_allocations']));
+            Assert::same((string) $before['uuid_factura'], $route['invoice_allocations'][0]['uuid_factura']);
+            (new \Prisma\Sif\Service\GroupCoveredReceiptRouteGate())
+                ->assertCompatible($route, (string) $before['uuid_factura'], '80.00');
+        } finally {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+        }
+    }
+
     public function testPartialBeforePaymentCoverageBlocksGroupCheckout(): void
     {
         $db = TestDatabase::fresh();
@@ -316,95 +359,22 @@ final class RedsysGroupPaymentIntentServiceTest
         )->fetchColumn());
     }
 
-    public function testPartialThenFinalPaymentUsesOneInvoiceAndTwoPayments(): void
+    public function testPartialGroupCheckoutIsBlockedBeforeRedsysIntent(): void
     {
         $db = TestDatabase::fresh();
-        $notifications = new RedsysNotificationRepository();
-        $intentService = $this->intentService();
-
-        $first = $intentService->create(
-            $db,
-            $this->legacyDb('0.00', '0.00', 1),
-            [
-                'idpag' => 950,
-                'requested_amount' => '80.00',
-                'terminal' => '1',
-            ]
-        );
-        $notifications->recordReceived(
-            $db,
-            $first['ds_order'],
-            950,
-            '80.00',
-            '0000',
-            true,
-            ['source' => 'group-partial-test'],
-            'VALIDATED'
-        );
-        $firstSnapshot = $this->storedSnapshot($db, $first['ds_order']);
-        $handler = $this->invoiceHandler($notifications, $db);
-        $firstResult = $handler->issueFromIntentSnapshot(
-            $db,
-            $first['ds_order'],
-            $firstSnapshot
-        );
-
-        Assert::same('PARTIAL', $firstResult['status']['payment']);
-        Assert::same('80.00', $firstResult['legacy_sync']['paid_total']);
-        Assert::same('GROUP_PAYMENT', $firstResult['legacy_sync']['mode']);
-
-        $second = $intentService->create(
-            $db,
-            $this->legacyDb('80.00', '0.00', 1),
-            [
-                'idpag' => 950,
-                'requested_amount' => '120.00',
-                'terminal' => '1',
-            ]
-        );
-        Assert::notSame($first['uuid_intent'], $second['uuid_intent']);
-        Assert::notSame($first['ds_order'], $second['ds_order']);
-        Assert::same($first['uuid_operation'], $second['uuid_operation']);
-        Assert::same('80.00', $second['paid_before']);
-        Assert::same('120.00', $second['pending_before']);
-
-        $notifications->recordReceived(
-            $db,
-            $second['ds_order'],
-            950,
-            '120.00',
-            '0000',
-            true,
-            ['source' => 'group-final-test'],
-            'VALIDATED'
-        );
-        $secondSnapshot = $this->storedSnapshot($db, $second['ds_order']);
-        $secondResult = $handler->issueFromIntentSnapshot(
-            $db,
-            $second['ds_order'],
-            $secondSnapshot
-        );
-
-        Assert::same($firstResult['uuid_factura'], $secondResult['uuid_factura']);
-        Assert::same('PAID', $secondResult['status']['payment']);
-        Assert::same('200.00', $secondResult['legacy_sync']['paid_total']);
-        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
-        Assert::same(2, (int) $db->query(
-            'SELECT COUNT(*) FROM payment_transaction'
-        )->fetchColumn());
-        Assert::same(1, (int) $db->query(
-            'SELECT COUNT(*) FROM factura_registres'
-        )->fetchColumn());
-        Assert::same(1, (int) $db->query(
-            'SELECT COUNT(*) FROM fiscal_queue'
-        )->fetchColumn());
-        Assert::same(
-            1,
-            (int) $db->query(
-                'SELECT LAST_NUM FROM fiscal_sequence
-                 WHERE TIPUS_SERIE = "A" AND ANY_FACT = 2026'
-            )->fetchColumn()
-        );
+        Assert::throws(SifException::class, fn () =>
+            $this->intentService()->create(
+                $db,
+                $this->legacyDb('0.00', '0.00', 1),
+                [
+                    'idpag' => 950,
+                    'requested_amount' => '80.00',
+                    'terminal' => '1',
+                ]
+            ), 409);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
     }
 
     private function issueGroupBeforePayment(PDO $db, bool $onlyFirstParticipant = false): array

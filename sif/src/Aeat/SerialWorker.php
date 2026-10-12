@@ -11,7 +11,26 @@ use Prisma\Sif\Service\FiscalQueueProcessor;
 final class SerialWorker
 {
     public function __construct(private \PDO $db, private AeatTransport $transport,
-        private int $maxAttempts = 3, private int $baseRetrySeconds = 60, private int $maxRetrySeconds = 3600) {}
+        private int $maxAttempts = 3, private int $baseRetrySeconds = 60, private int $maxRetrySeconds = 3600,
+        private string $submissionEnvironment = 'preproduction', private ?string $releaseId = null)
+    {
+        // Validate even injected/custom transports before the first DB write.
+        new AeatSubmissionAttemptRepository($this->submissionEnvironment, $this->releaseId);
+
+        // The ledger must describe the actual SOAP destination even when this
+        // worker is instantiated directly (outside run-aeat-worker.php).
+        // Refuse mismatches before acquiring queue locks or persisting attempts.
+        if ($this->transport instanceof SoapTransport) {
+            $context = $this->transport->submissionLedgerContext();
+            if ($this->submissionEnvironment !== $context['environment']
+                || $this->releaseId !== $context['release_id']
+            ) {
+                throw new \InvalidArgumentException(
+                    'AEAT SOAP transport target does not match the submission attempt ledger context.'
+                );
+            }
+        }
+    }
 
     public function runOnce(bool $recoverStale = false): array
     {
@@ -26,7 +45,7 @@ final class SerialWorker
             $processor = new FiscalQueueProcessor(new TransactionRunner($this->db),
                 new FiscalQueueRepository(), new FlowControlledTransport($this->db, $this->transport),
                 $this->maxAttempts, $this->baseRetrySeconds, $this->maxRetrySeconds,
-                new AeatSubmissionAttemptRepository());
+                new AeatSubmissionAttemptRepository($this->submissionEnvironment, $this->releaseId));
             if ($recoverStale) {
                 $processor->recoverStaleLocks(900);
             }

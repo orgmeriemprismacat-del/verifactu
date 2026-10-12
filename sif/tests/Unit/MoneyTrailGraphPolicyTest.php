@@ -181,6 +181,44 @@ final class MoneyTrailGraphPolicyTest
         Assert::same(['p1', 'p2'], $result['refund_source_movement_uuids']['refund']);
     }
 
+    public function testOriginalInstallmentsRemainVisibleAfterChangeRefundAndCredit(): void
+    {
+        $nodes = [
+            $this->node(1, 'first', 'EXTERNAL_ALLOCATION', '50.00', null, 10, 'invoice-a', 'payment-first'),
+            $this->node(2, 'second', 'EXTERNAL_ALLOCATION', '20.00', null, 10, 'invoice-a', 'payment-second'),
+            $this->node(3, 'change', 'INTERNAL_TRANSFER', '70.00', 10, 11),
+            $this->node(4, 'refund', 'REFUND_EXIT', '30.00', 11, null, 'invoice-b', 'refund-payment'),
+            $this->node(5, 'credit', 'CREDIT_CREATE', '40.00', 11),
+        ];
+        $result = (new MoneyTrailGraphPolicy())->inspect($nodes, [
+            $this->link('change', 'first', '50.00'),
+            $this->link('change', 'second', '20.00'),
+            $this->link('refund', 'change', '30.00'),
+            $this->link('credit', 'change', '40.00'),
+        ]);
+
+        $refundLots = $result['origin_lots_by_movement']['refund'];
+        Assert::same(
+            ['payment-first', 'payment-second'],
+            array_column($refundLots, 'original_payment_uuid')
+        );
+        Assert::same(['invoice-a', 'invoice-a'], array_column($refundLots, 'original_invoice_uuid'));
+        Assert::same(['first', 'second'], $result['refund_source_movement_uuids']['refund']);
+        Assert::same(
+            ['payment-first', 'payment-second'],
+            array_column($result['origin_lots_by_movement']['credit'], 'original_payment_uuid')
+        );
+        // For mixed lots the graph identifies possible physical charges but
+        // does not establish the exact refunded cents or the bank account owner.
+        Assert::same(true, in_array(
+            'REFUND_MULTI_ROOT_LOT_OWNER_REQUIRES_PROOF',
+            $result['issues'],
+            true
+        ));
+        Assert::same(false, $result['payer_identity_verified']);
+        Assert::same(false, $result['bank_settlement_verified']);
+    }
+
     private function node(
         int $id,
         string $uuid,

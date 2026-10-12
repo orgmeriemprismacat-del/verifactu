@@ -49,7 +49,9 @@ final class AeatReviewReconciliationService
             $item = $this->queue->reviewForUpdate($db, $queueId);
 
             $attempt = $db->prepare(
-                'SELECT UUID_ATTEMPT, FISCAL_QUEUE_ID, ATTEMPT_NO, REQUEST_HASH, RESPONSE_JSON,
+                'SELECT UUID_ATTEMPT, FISCAL_QUEUE_ID, ATTEMPT_NO, ENVIRONMENT, ENDPOINT_CODE,
+                        RELEASE_ID, REQUEST_HASH, EVIDENCE_ID, EVIDENCE_RESPONSE_SHA256,
+                        EVIDENCE_HTTP_STATUS, RESPONSE_JSON,
                         RESPONSE_CSV, RESPONSE_CODE, STATUS, ERROR_CODE, ERROR_DETAIL,
                         STARTED_AT, FINISHED_AT
                  FROM aeat_submission_attempt
@@ -78,6 +80,37 @@ final class AeatReviewReconciliationService
             $response = json_decode((string) ($row['RESPONSE_JSON'] ?? ''), true);
             if (!is_array($response)) {
                 throw SifException::conflict('AEAT review attempt has no usable persisted response');
+            }
+
+            $environment = strtolower(trim((string) ($row['ENVIRONMENT'] ?? '')));
+            $releaseId = trim((string) ($row['RELEASE_ID'] ?? ''));
+            if ((string) ($row['ENDPOINT_CODE'] ?? '') !== 'AEAT_WORKER'
+                || ($environment === 'preproduction' && $releaseId !== '')
+                || ($environment === 'production'
+                    && preg_match('/^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/D', $releaseId) !== 1)
+                || !in_array($environment, ['preproduction', 'production'], true)
+            ) {
+                throw SifException::conflict(
+                    'AEAT review attempt transport ledger is inconsistent'
+                );
+            }
+
+            $evidenceId = trim((string) ($row['EVIDENCE_ID'] ?? ''));
+            $evidenceHash = strtolower(trim((string) ($row['EVIDENCE_RESPONSE_SHA256'] ?? '')));
+            $evidenceHttpStatus = $row['EVIDENCE_HTTP_STATUS'] ?? null;
+            if (preg_match('/^\d{8}T\d{6}Z-[a-f0-9]{24}$/D', $evidenceId) !== 1
+                || preg_match('/^[a-f0-9]{64}$/D', $evidenceHash) !== 1
+                || (int) $evidenceHttpStatus !== 200
+                || !hash_equals($evidenceId, trim((string) ($response['evidence_id'] ?? '')))
+                || !hash_equals(
+                    $evidenceHash,
+                    strtolower(trim((string) ($response['response_sha256'] ?? '')))
+                )
+                || (int) ($response['evidence_http_status'] ?? 0) !== 200
+            ) {
+                throw SifException::conflict(
+                    'AEAT review terminal result is missing its anchored response evidence'
+                );
             }
 
             $payload = json_decode((string) ($item['PAYLOAD_JSON'] ?? ''), true);
@@ -117,6 +150,10 @@ final class AeatReviewReconciliationService
                     'queue_status' => 'REVIEW',
                     'attempt_uuid' => $attemptUuid,
                     'attempt_status' => $remoteStatus,
+                    'environment' => $environment,
+                    'release_id' => $releaseId !== '' ? $releaseId : null,
+                    'evidence_id' => $evidenceId,
+                    'evidence_response_sha256' => $evidenceHash,
                 ],
                 'after_snapshot' => [
                     'queue_status' => 'SENT',

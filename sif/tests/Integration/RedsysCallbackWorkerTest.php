@@ -212,6 +212,15 @@ final class RedsysCallbackWorkerTest
         Assert::same(1, (int) $db->query("SELECT COUNT(*) FROM errors_verifactu WHERE ESTAT = 'OPEN'")->fetchColumn());
         Assert::same((int) $incident['ID'], $result['incident_id']);
         Assert::same((string) $incident['UUID_INCIDENT'], $result['uuid_incident']);
+        $open = $db->query(
+            "SELECT INCIDENT_ID, ACTION_TYPE, NEW_STATUS, ACTOR_ID, ACTOR_ROLE
+             FROM sif_incident_action WHERE ACTION_TYPE = 'OPEN'"
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same((int) $incident['ID'], (int) $open['INCIDENT_ID']);
+        Assert::same('OPEN', $open['NEW_STATUS']);
+        Assert::same('redsys-callback-worker', $open['ACTOR_ID']);
+        Assert::same('SYSTEM', $open['ACTOR_ROLE']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM sif_incident_action')->fetchColumn());
     }
 
     public function testIncidentInsertFailureRollsBackQueueIncidentTransition(): void
@@ -239,6 +248,7 @@ final class RedsysCallbackWorkerTest
         Assert::same('PROCESSING', $after['STATUS']);
         Assert::same($fakeInvoice, $after['UUID_FACTURA']);
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM sif_incident_action')->fetchColumn());
     }
 
     public function testReprocessingSameJobReusesSingleIncident(): void
@@ -267,6 +277,29 @@ final class RedsysCallbackWorkerTest
                  WHERE IDEMPOTENCY_KEY LIKE 'REDSYS_CALLBACK|JOB:%'"
             )->fetchColumn()
         );
+    }
+
+
+    public function testIncidentReplayKeepsOneInitialJournal(): void
+    {
+        $db = TestDatabase::fresh();
+        $job = $this->queuedJob($db, 'ORDERJOURNALDEDUP1');
+        $worker = $this->workerWithOutcome(SifException::conflict('amount mismatch'));
+
+        $first = $worker->runOne($db, 'worker-a', new \DateTimeImmutable('2030-06-19 10:00:00'));
+        $db->prepare(
+            "UPDATE redsys_callback_queue
+             SET STATUS = 'RETRY', AVAILABLE_AT = ?, LOCKED_AT = NULL, LOCKED_BY = NULL
+             WHERE ID = ?"
+        )->execute(['2030-06-19 10:01:00', $job['ID']]);
+        $second = $worker->runOne($db, 'worker-b', new \DateTimeImmutable('2030-06-19 10:01:00'));
+
+        Assert::same($first['incident_id'], $second['incident_id']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM sif_incident_action')->fetchColumn());
+        $action = $db->query('SELECT ACTION_TYPE, ACTOR_ROLE FROM sif_incident_action')->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('OPEN', $action['ACTION_TYPE']);
+        Assert::same('SYSTEM', $action['ACTOR_ROLE']);
     }
 
     public function testSensitiveExceptionDataIsRedactedBeforePersistence(): void
