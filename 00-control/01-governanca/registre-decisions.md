@@ -1529,3 +1529,12 @@ Traçabilitat: [PR #670](https://github.com/orgmeriemprismacat-del/verifactu/pul
 **Revalidació tècnica de DEC-FRAC-2026-10-11-01..06 i DEC-INT-PACK-GRUP-2026-10-12-01; no nova decisió fiscal.** El main ja preparava la ruta a partir del Redsys signat amb SharedSifReceiptRoutePreparationService, i s'ha evitat duplicar-lo. S'integra al mateix service la validació de PAYER fiscal únic, IDPAG d'origen, PARTCIPANT/PAYER per línia, snapshot immutable per inscripció i conciliació de NET_AMOUNT. El pagador contractual no prova la titularitat bancària. Rutes sense prova suficient = 409/REVIEW; cap nova emissió activa.
 
 Traça: [revalidació UC-023](../../documentacio/04-casos-us/UC-023/2026-10-12-ruta-signada-participants-sif.md). Implementació candidata en branca; proves PHP/MySQL/E2E pendents, NO-GO PRE/PROD.
+
+
+## 2026-10-12 — DEC-DOC-PDF-2026-10-12-01 — Cua PDF transaccional per a totes les emissions
+
+**Estat:** ACORDADA (confirmació expressa de la responsable del 12/10/2026). **Implementació:** branca `fix/central-pdf-jobs-20261012`; proves i integració a main pendents.
+
+Totes les factures noves emeses mitjançant el servei central han de persistir un únic treball PDF idempotent per factura/tipus/versió en la mateixa transacció fiscal. La generació fallida després del commit només pot provocar reintent o incidència documental, no pas una altra factura. Cal recuperar de forma segura factures SIF sense job ni document READY i exposar l'estat del PDF. UC-004 reutilitza el mateix connector.
+
+**Contracte complet, alternatives i traçabilitat:** [DEC-DOC-PDF-2026-10-12-01](DECISIO-PDF-EMISSIO-TRANSVERSAL-2026-10-12.md). **No confondre una PR amb codi validat/desplegat.**
