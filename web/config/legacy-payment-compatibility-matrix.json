@@ -44,5 +44,17 @@
     "retries/late callbacks preserve original DS_ORDER and cannot double charge or reallocate",
     "no PII in URL; do not use browser amount or bearer legacy URL as payment authorization",
     "FTP DEV+TEST+PRE setup and actual MySQL/Apache/browser callbacks E2E, signed release GO"
-  ]
+  ],
+  "recoveryPreview": {
+    "status": "CODE_IMPLEMENTED_DISABLED",
+    "internalSignedPath": "/api/payments/legacy-recovery-preview.php",
+    "onlyEnv": "development",
+    "gate": "SIF_LEGACY_RECOVERY_PREVIEW_ENABLED",
+    "roles": "configured reconciliation roles only",
+    "browserTokenAccepted": false,
+    "paymentAuthorized": false,
+    "billingConfirmed": false,
+    "canIssueIntent": false,
+    "executedE2E": false
+  }
 }

@@ -276,3 +276,11 @@ S'ha ampliat el test de **Apache + TLS + PHP FastCGI local** (`web/tests/pay_dom
 Això són **792 assercions afegides al runner** (4 hosts × 2 esquemes × 3 mètodes × 11 casos × 3 asserts), però NO executades. Els workflows de GitHub Actions de #697 d'aquest matí han acabat en `failure` abans d'assignar un runner o generar passos (`runner_id=0`, `steps=[]`), per tant no hi ha cap `PASS` Apache fins que el runner estigui operatiu. No implica un defecte demostrat del codi.
 
 **NO-GO** funcional intacte; no s'activa cap checkout antic ni es desplega FTP.
+
+## 12/10 — Codi inspector intern de recuperació V1
+
+El servei `LegacyPaymentRecoveryPreviewService` accepta identificadors de servidor ENROLLMENT_ID o LEGACY_IDPAG (mai el token V1), inspecciona les files d'inscripció i comptabilitza evidències de Redsys/SIF sense retornar dades personals. L'API de personal es protegeix amb POST signat HMAC, antireplay i rols configurats de conciliació. Requereix SIF_ENV=development i SIF_LEGACY_RECOVERY_PREVIEW_ENABLED=1, OFF per defecte.
+
+El resultat és sempre REVIEW_REQUIRED, payment_authorized=false, billing_confirmed=false i may_create_intent=false. Cap GET ni POST d'aquest inspector genera factura, Redsys, càrrec o DS_ORDER. Encara falten autenticació del titular que recupera la compra, confirmació de facturació del curs/altres canals i un enllaç de pagament real autoritzat. No s'aixequen els 404 de pagament antic ni els gates WEB.
+
+NO-GO. Codi nou a la branca; sense FTP, PHP/MySQL/Apache E2E ni confirmació fiscal transaccional.
