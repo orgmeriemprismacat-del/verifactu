@@ -10,6 +10,16 @@ namespace Prisma\Sif\Service;
  */
 final class SharedReceiptRuntimePolicy
 {
+    public function assertDevelopmentDatabase(\PDO $db): void
+    {
+        $name = (string) $db->query('SELECT DATABASE()')->fetchColumn();
+        if (preg_match('/^sif_(?:dev|test)(?:_[a-z0-9_]+)?$/D', $name) !== 1) {
+            throw \Prisma\Sif\Exception\SifException::conflict(
+                'Shared PACK/GRUP settlement is forbidden outside sif_dev/sif_test databases'
+            );
+        }
+    }
+
     public function enabled(): bool
     {
         $environment = strtoupper(trim((string) (getenv('SIF_ENV') ?: '')));
