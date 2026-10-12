@@ -58,3 +58,14 @@ Auditoria posterior de `web/realitzaPagamentTallerAutomatic.php`: hi havia **una
 ## Paquet FTP i integració
 
 Els helpers privats `inc/TallerLegacyAmountGuard.php` i `inc/TallerLegacyCallbackVerifier.php` s'han incorporat als manifests `sif/config/pay-web-dependencies.json` i `sif/config/pay-domain-deployment.json`. L'inventari no acredita que el paquet s'hagi construït o desplegat. La branca és divergent de `main`, no s'ha fusionat ni activat cap flag.
+
+
+## Estat d'integració a main — 12/10/2026
+
+**PR #753 FUSIONADA a `main`** amb commit `9d3e7787171bf45c02342de3d7f86a5f2bf0f7dc`.
+La reconciliació ha preservat els manifests PAY i les incorporacions posteriors de `main`: 10 fitxers nous/modificats propis de TALLER, sense activar flags ni desplegar FTP.
+**NO-GO funcional per a TALLER en PRE/PROD**: la pantalla legacy d'inici exigeix `SIF_REDSYS_TALLER_SANDBOX_ONLY=1` i Redsys TEST amb host explícit; en absència de configuració retorna 503. Per tant, **no publicar aquesta release en producció sense el pla operatiu de tall, drenatge i substitució SIF**: deixaria de funcionar l'inici dels pagaments legacy TALLER.
+El callback V1 comprova signatura i import abans dels efectes, però l'`IDPAG` prové d'una query no signada, no existeix persistència immutable d'intent/ordre ni idempotència fiscal completa: NO dona seguretat suficient per liquidar factures en entorn real.
+**Verificació**: 22/22 comprovacions estructurals PASS sobre el tree final; 10 workflows Actions del darrer HEAD de branca van concloure `failure`, sense logs de jobs accessibles (BlobNotFound). No s'ha acreditat `php -l`, les suites PHP/Node en execució, MySQL 8, Redsys sandbox E2E ni prova FTP.
+**Operació pendent**: rotar les claus Redsys antigues exposades en l'històric fora de GitHub, configurar secrets privats i executar drenatge controlat d'ordres antigues abans de la migració completa #779.
+**Distinció explícita**: fusió de codi ≠ GO, desplegament, rotació de claus, validació fiscal o habilitació dels pagaments TALLER.
