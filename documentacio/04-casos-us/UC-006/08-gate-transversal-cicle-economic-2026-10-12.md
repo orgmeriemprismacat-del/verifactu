@@ -83,3 +83,9 @@ A continuació, executar A-H del diagnòstic SQL en una còpia MySQL 8 amb permi
 **No executat en aquesta intervenció:** PHP lint/tests, SQL MySQL 8 ni E2E, perquè no hi ha checkout de repositori connectat a un runner MySQL 8. Les comprovacions de diff/estat de PR no són proves de runtime.
 
 **Límit explícit de la correcció:** s'activa quan el conciliador de canvi/baixa invoca `reconcileExistingPaymentAttributions` sobre un pagament amb diverses factures. No s'ha introduït una guarda universal en tots els constructors de pagaments. En particular, el cobrament manual posterior sobre factura PACK/GRUP, la promoció i validació de la transacció opt-in de #690 i el retorn/compensació complet continuen pendents de connexió i E2E; no registrar com a «verificat» cap d'aquests camins.
+
+## Excepció d'integració de desenvolupament (sense CI operatiu)
+
+Es pot fusionar a `main` **només com a canvi de desenvolupament**, perquè el canvi incorpora un fail-closed de conservació i proves declaratives sense migracions, ni backfill, ni desplegament. Comprovacions alternatives realitzades: lectura del diff, absència de solapament dels cinc fitxers amb els commits nous de `main`, i revisió estructural de delimitadors PHP (tres fitxers, sense errors detectats). **No equivalen a lint PHP, proves unitàries executades ni MySQL 8**.
+
+Els responsables de desplegament han de mantenir **NO-GO PRE/PROD**, verificar els 13 casos E2E, les consultes SQL, els locks de #681 i el circuit #687/#690 abans de promoure. Si una prova falla, revertir o corregir el canvi a `main`; no forçar un backfill històric ni cap pagament sense evidència.
