@@ -1,39 +1,51 @@
-# UC-006/015/016/021 — Anul·lació d'enllaços de pagament i deute en baixes
+# UC-006/015/016/021 — Deute del curs de baixa i anul·lació de links PAY
 
-Data: 2026-10-12. Estat: decisió funcional confirmada; implementació parcial en branca, NO-GO PRE/PROD.
+**Decisió:** DEC-UC006-BAIXA-DEUTE-ENLLAC-2026-10-12-01. **PR:** #747.  
+**Estat:** IMPLEMENTACIÓ PARCIAL EN DRAFT. NO-GO PRE/PROD.
 
-## Regla aprovada
+## Regla econòmica confirmada
 
-Quan una persona es dona de baixa i té un deute pendent, aquest continua associat al curs i a la inscripció originals de la baixa, encara que no hi hagi matrícula activa. La baixa acadèmica no justifica recalcular automàticament el deute ni reactivar un enllaç de pagament. Si el deute ha quedat extingit després de les operacions econòmiques i fiscals pertinents, no es pot cobrar. La quantitat vigent s'ha de reconciliar amb el ledger SIF i les factures / rectificatives corresponents.
+Una persona que es dona de baixa continua vinculada econòmicament al **curs del qual s'ha donat de baixa** per l'import que realment quedi pendent després de la baixa. La matrícula pot estar inactiva, però la relació `ID_INSC / curs` original no s'esborra ni es traspassa fictíciament a una altra matrícula per facilitar el pagament.
 
-L'enllaç PAY autoritza una operació concreta, però no és la font de veritat del deute. Anul·lar l'enllaç no esborra la inscripció, les factures, els pagaments confirmats, les atribucions ni els saldos de crèdit.
+El deute exigible NO s'obté simplement de `web.inscripcions.A_PAGAR - PAGAMENT` quan hi ha canvis, baixes, rectificatives, devolucions o compensacions; cal llegir i conciliar SIF. Els pagaments originals i la seva titularitat no es reescriuen. Un enllaç de pagament és només l'autorització per iniciar un pagament.
 
-## Primera peça tècnica preparada
+## Dades i dependències
 
-- Migració additiva redsys_payment_intent_revocation: identitat de la intenció original, DS_ORDER, IDPAG, origen, motiu, actor, data.
-- PaymentIntentRevocationService: només backend, transacció pròpia, SELECT FOR UPDATE de la intenció Redsys; mateixa fila de lock que utilitza el callback.
-- Rebutja revocar una intenció no PENDING, una notificació ja rebuda, un cobrament existent, o un origen/IDPAG incoherent. Replay idempotent únicament si coincideix exactament amb l'anul·lació registrada.
-- La intenció passa a CANCELLED. El callback signat posterior, amb la guarda existent de main, haurà d'anar a REVIEW sense encuar emissió automàtica; **manca prova E2E**.
-- RedsysPaymentIntentService no pot tornar un DS_ORDER existent no PENDING com una intenció reutilitzable.
-- Flag SIF_PAYMENT_LINK_REVOCATION_ENABLED=1 exclusivament SIF_ENV dev/test i bases sif_dev/sif_test*. Per defecte desactivat. Sense endpoint HTTP nou.
+- WEB: `inscripcions.ID`, `IDPAG`, `ANY`, `MES`, `CURS`, `DATA_BAIXA`, `A_PAGAR`, `PAGAMENT`. Encara que no sigui una inscripció activa, segueix sent la font de la identitat acadèmica original.
+- SIF: `commercial_operation`, `factura`, `fact_rels`, `payment_transaction`, `payment_allocation`, `enrollment_fund_movement`, `credit_balance`. La lectura read-only completa per matrícula és `StudentEconomicReadService`, ja disponible.
+- Autoritzacions: `redsys_payment_intent`, nova `redsys_payment_intent_revocation` i nova `payment_link_source_block`. Aquestes últimes **no contenen deute** ni canvien import.
+- Les reclamacions UC-012 (`debt_claim_case`) són expedients de morositat, no el ledger econòmic universal. No forçar una migració de la branca #393.
 
-## Què encara NO funciona
+## Part del circuit implementada en la PR
 
-Aquest és el primitiu de revocació, no una pantalla operativa. Falta l'adaptador d'intranet amb sessió, rol, CSRF i autorització de l'actor; l'aplicació dels guards en tota l'entrada de PAY; invalidació de confirmació de dades fiscals prèvia; substitució de l'obligació quan un grup passa a pagar-lo una escola; i el nou enllaç de cobrament del deute original d'una baixa sense reactivar matrícula.
+1. `PaymentLinkSourceBlockService::block()`: entrada privada signada, comprova a WEB l'origen de la inscripció sense filtrar per estat actiu, adquireix mutex de curs i lock d'inscripció; persisteix bloqueig encara que mai s'hagi creat intenció bancària.
+2. Intents `PENDING` sense notificació/CHARGE: `CANCELLED` i traça auditada, dins la mateixa transacció. Si hi ha resultat bancari previ, retorna 409 i reclama conciliació, sense ignorar el cobrament.
+3. `PaymentLinkSourceBlockGuard`: rebutja un nou intent de checkout CURS/USOC de la mateixa matrícula-IDPAG quan existeix bloqueig, amb el flag de revocació actiu.
+4. `RedsysPaymentIntentService`: no retorna com a intenció reutilitzable un `DS_ORDER` ja no PENDING, fins i tot en carrera de duplicat.
+5. `sif/public/api/redsys/payment-link/block.php`: HMAC intern, actor signat i rol explícit en `SIF_PAYMENT_LINK_REVOCATION_WRITE_ROLES`; únicament DEV/TEST. No es confia en rol, actor, saldo o destí de navegador.
+6. `intranet/SifInternalApiClient` i `intranet/SifPaymentLinkAdminService`: adaptador d'aplicació per al controlador autenticat existent; també consulta els moviments originals a `StudentEconomicReadService`. **Falta connectar un controlador UI real.**
+7. SQL SELECT-only de diagnòstic i runner de tests purs preparats.
 
-No s'ha canviat la taula de matrícules ni creat una nova taula de deute; el registre d'anul·lacions no conté saldo econòmic. El pagador de la transacció i el destinatari fiscal poden ser persones diferents. La decisió sobre rectificatives de factures ja emeses continua fiscalment separada.
+## Casos diferenciats
 
-## Escenaris obligatoris
+| Cas | Què ha de passar | Estat |
+|---|---|---|
+| Baixa amb import exigible | Conservar saldo al curs original; invalidar link antic | Invalidador preparat; nou link pendent |
+| Baixa amb saldo zero | No cobrar més | Regla aprovada; verificació de saldo pendent |
+| Canvi de curs | Anul·lar link origen; tractar deute destí segons traspassos reals | Només invalidador |
+| Grup d'individuals → escola | Anul·lació atòmica dels links afectats + assumpció de deute + fiscalitat coherent | Pendent; `PAYER_TRANSFER` individual rebutjat 409 |
+| Callback després de revocació | Conservar dada Redsys; REVIEW, mai càrrec/factura automàtica | Guarda existent, E2E pendent |
+| Reintent del mateix pagament | Idempotència i no recuperació de DS_ORDER anul·lat | Codi preparat, proves reals pendents |
 
-1. Baixa amb pendent real: anul·lar l'enllaç antic; conservar inscripció/curs i deute; nou cobrament només després de conciliació.
-2. Baixa amb saldo zero o saldo creditor: cap nou CHARGE.
-3. Canvi de curs: anul·lació de l'autorització origen, i destí amb saldo justificat.
-4. Grup que passa d'individuals a escola: enllaços individuals revocats, cobraments originals intocables i pendent assumit una sola vegada per l'escola.
-5. CALLBACK autoritzat després de CANCELLED: notificació REVIEW, sense job ni nova factura; es conserva evidència bancària.
-6. Revocació i callback simultanis amb dues sessions MySQL; idempotència i rollback complet.
-7. Reintent mateix DS_ORDER CANCELLED: 409 també a la ruta genèrica.
-8. Falta de taula, flag apagat o DB PRE/PROD: cap mutació.
+## Estats, problemes i proves
 
-## Validació i desplegament
+S'han mantingut les restriccions fail-closed de #711 i els controls de quadratura de #719, sense saltar el tractament de devolució, compensació o rectificativa. No crear cap CHARGE fictici o nova factura com a efecte de la revocació. La pàgina intermèdia de confirmació de dades fiscals és la decisió #713 i segueix pendent d'implementació.
 
-Codi i regressions pures versionats; **execució PHP, MySQL, concurrència, FTP i navegador pendent**. La migració és per revisar a phpMyAdmin en sif_dev/sif_test quan els entorns estiguin complets; no aplicar a sif_pre ni factures. Sense Bash de servidor. No publicar runners com a endpoints. Relacions: #741, #702, #711, #713, #719.
+La cobertura física completa i les condicions de release són a [UC006-PAY-REVOCACIO-FTP-2026-10-12](../../07-operacio-i-desplegaments/UC006-PAY-REVOCACIO-FTP-2026-10-12.md).  
+
+**Executat al repositori:** canvis de PHP/SQL/documentació preparats.  
+**No executat:** php-l dels fitxers versionats, runner PHP, proves amb MySQL 8, dues sessions, callback Redsys real, E2E de PAY/Intranet, pujada FTP, migracions al servidor.  
+**No connectat encara:** endpoint UI d'Intranet amb sessió/CSRF, enllaç substitutiu del deute del curs de baixa, canvi atòmic a escola, confirmació fiscal de PAY, facturació de deute residual.  
+**NO-GO PRE/PROD:** sí. No dir que tota l'UC-006 estigui completada.
+
+Traçabilitat: [issue #741](https://github.com/orgmeriemprismacat-del/verifactu/issues/741), [issue #702](https://github.com/orgmeriemprismacat-del/verifactu/issues/702), PR #747, #711, #713 i #719.
