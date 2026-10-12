@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 require __DIR__ . '/bootstrap.php';
 
-$test = new \Prisma\Sif\Tests\Unit\ManualSharedExistingInvoicePaymentServiceTest();
+$classes = [
+    \Prisma\Sif\Tests\Unit\ManualSharedExistingInvoicePaymentServiceTest::class,
+    \Prisma\Sif\Tests\Unit\SharedManualPaymentAttributionGuardTest::class,
+];
 $passed = 0;
 $failed = 0;
-foreach ((new ReflectionClass($test))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+foreach ($classes as $class) {
+    $test = new $class();
+    foreach ((new ReflectionClass($test))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
     if (!str_starts_with($method->getName(), 'test')) {
         continue;
     }
@@ -18,6 +23,7 @@ foreach ((new ReflectionClass($test))->getMethods(ReflectionMethod::IS_PUBLIC) a
     } catch (Throwable $error) {
         echo '[FAIL] ' . $method->getName() . ': ' . $error->getMessage() . PHP_EOL;
         ++$failed;
+    }
     }
 }
 echo "Manual shared receipt gate: {$passed} PASS / {$failed} FAIL" . PHP_EOL;
