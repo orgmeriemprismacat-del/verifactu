@@ -24,7 +24,7 @@ for (const route of config.routes) {
   }
 }
 assert.deepEqual(config.routes.filter(r => r.status === 'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E').map(r=>r.file).sort(),
-  ['pagina.php','pagina_autors.php','pagina_cdd.php','pagina_contacte.php','pagina_cursos_subvencionats.php','pagina_docents.php','pagina_nofollow.php']);
+  ['pagina.php','pagina_autors.php','pagina_cdd.php','pagina_contacte.php','pagina_cursos_subvencionats.php','pagina_docents.php','pagina_nofollow.php','pagina_perfils.php']);
 assert.equal(config.routes.filter(r => r.sourceGitBlob).length, 27);
 assert.equal(config.routes.filter(r => !r.sourceGitBlob).length, 2);
 assert.equal(config.routes.filter(r => r.action === 'REPLACE_WITH_PAY_COMPAT_OR_EXPLICIT_RETIRE').length, 3);
@@ -62,6 +62,15 @@ assert.match(catalogClass, /c\.CDD <> 0/);
 assert.match(catalogClass, /i\.TIPUS_CURS = 'S'/);
 assert.doesNotMatch(catalogClass, /googletagmanager|gtag\(|Ds_Merchant_|https:\/\/www\.prisma\.cat/);
 
+
+assert.ok(deployment.webFiles.includes('pagina_perfils.php'), 'profiles entrypoint packaged');
+assert.ok(deployment.webRuntimeFiles.includes('inc/PublicProfilesReadOnlyPage.php'), 'profiles renderer packaged');
+const profilesClass = fs.readFileSync(path.join(root,'web/inc/PublicProfilesReadOnlyPage.php'),'utf8');
+assert.match(profilesClass, /WEB_PROFILES_READ_ONLY_ENABLED/);
+assert.match(profilesClass, /c\.PUBLIC = 1/);
+assert.match(profilesClass, /getenv\('SIF_ENV'\) !== 'development'/);
+assert.match(profilesClass, /web-dev\.prisma\.cat/);
+assert.doesNotMatch(profilesClass, /gtag\(|googletagmanager|Ds_Merchant_|https:\/\/www\.prisma\.cat/);
 
 assert.match(rules, /^ErrorDocument 404 \/errors\/404\.html$/mi);
 assert.ok(deployment.webRuntimeFiles.includes('errors/404.html'));

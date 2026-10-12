@@ -79,6 +79,10 @@ jobs:
       - run: php -l web/pagina_autors.php
       - run: php web/tests/public_people_list_test.php
       - run: node web/tests/public_people_gate_test.cjs
+      - run: php -l web/inc/PublicProfilesReadOnlyPage.php
+      - run: php -l web/pagina_perfils.php
+      - run: php web/tests/public_profiles_page_test.php
+      - run: node web/tests/public_profiles_gate_test.cjs
       - run: node web/tests/web_legacy_page_safety_audit_test.cjs
       - run: node web/tests/web_legacy_page_safety_audit.cjs
       - run: node web/tests/web_release_route_coverage.cjs

@@ -118,3 +118,11 @@ Preparats, **sense activar ni publicar**, `pagina_docents.php` i `pagina_autors.
 **Paritat incompleta:** s'han evitat els enllaços a fitxes individuals `/docents/(...)` i `/autors/(...)`, ja que els PHP de detall segueixen sense recuperar i crear-los ara faria enllaços trencats. La llista d'autors legacy excloïa dues identitats concretes; la regla de negoci i la seva justificació s'han de validar abans d'activar, no copiar cadenes personals sense autorització. Falten fotografies públiques, CSS específic, SEO/meta, consistència de noms en les dades, i validació d'accessibilitat. Si no hi ha registres elegibles, retorna 503 en lloc d'una pàgina aparentment completa.
 
 **Gate independent OFF** `WEB_PEOPLE_LIST_ENABLED=1`, `SIF_ENV=development`, `HTTP_HOST=web-dev.prisma.cat`; cap PRE ni PROD. Proves PHP pures i 14 casos de gates incorporats al workflow, no declarats PASS fins a executar. Cap SQL executat ni FTP. **7 PHP del lot inicial preparats però desactivats, 22 absents i 0 rutes noves provades en entorn real. La WEB completa continua NO-GO.**
+
+## 12/10 — Perfils professionals: llistat read-only sota gate (8/29)
+
+La branca #697 incorpora `pagina_perfils.php` i `PublicProfilesReadOnlyPage.php`, només com a **candidat de codi** per a `/perfils-professionals`. Consulta exclusiva de lectura (`perfils`, `perfils_list`, `informacio`, `amigable`, `curs`) i exigeix **edició activa i pública**; enllaços només locals `/cursos/...`, textos escapats i llistat per curs escolar/perfil. No s'incorporen AJAX, analítica, formularis, pagaments o recursos remots de la pàgina legacy.
+
+Gate propi `WEB_PROFILES_READ_ONLY_ENABLED=1`, únicament `SIF_ENV=development` i host exacte `web-dev.prisma.cat`; **OFF per defecte**. En PRE/PROD sempre 503. No s'activa ni es desplega. Queden pendents paritat de tall acadèmic (`params.DATAF_MAX_PERFILS_ANY_ANTERIOR`), FAQ tipus 3, CSS/targetes històriques i fitxes individuals, així com MySQL `web_dev`, HTTP/Apache, navegador/accessibilitat i FTP. Tests de PHP pur, gate i lint versionats; cap execució contra BD ni servidor acreditada.
+
+**Estat acumulat: 8/29 destinacions amb codi preparat desactivat; 21/29 sense PHP; 0 E2E nous acreditats. WEB completa NO-GO.**
