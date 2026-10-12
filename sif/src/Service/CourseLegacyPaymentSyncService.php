@@ -25,9 +25,13 @@ final class CourseLegacyPaymentSyncService
             throw SifException::conflict('Course WEB projection requires a fresh committed SIF read');
         }
 
-        $ownsTransaction = !$legacyDb->inTransaction();
-        if ($ownsTransaction) {
-            $legacyDb->beginTransaction();
+        // A worker must own the WEB transaction to guarantee that its
+        // projection is committed before the callback is acknowledged.
+        if ($legacyDb->inTransaction()) {
+            throw SifException::conflict('Course WEB projection requires its own WEB transaction');
+        }
+        if (!$legacyDb->beginTransaction()) {
+            throw SifException::conflict('Course WEB projection could not start WEB transaction');
         }
 
         try {
@@ -101,8 +105,8 @@ final class CourseLegacyPaymentSyncService
                 throw SifException::conflict('Legacy course sync updated more than one inscription');
             }
 
-            if ($ownsTransaction) {
-                $legacyDb->commit();
+            if (!$legacyDb->commit()) {
+                throw SifException::conflict('Course WEB projection could not commit WEB transaction');
             }
 
             return [
@@ -113,7 +117,7 @@ final class CourseLegacyPaymentSyncService
                 'status' => $paid ? 'PAID' : 'PARTIALLY_PAID',
             ];
         } catch (\Throwable $error) {
-            if ($ownsTransaction && $legacyDb->inTransaction()) {
+            if ($legacyDb->inTransaction()) {
                 $legacyDb->rollBack();
             }
             throw $error;
