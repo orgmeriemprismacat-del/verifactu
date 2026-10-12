@@ -1529,3 +1529,11 @@ Traçabilitat: [PR #670](https://github.com/orgmeriemprismacat-del/verifactu/pul
 **Revalidació tècnica de DEC-FRAC-2026-10-11-01..06 i DEC-INT-PACK-GRUP-2026-10-12-01; no nova decisió fiscal.** El main ja preparava la ruta a partir del Redsys signat amb SharedSifReceiptRoutePreparationService, i s'ha evitat duplicar-lo. S'integra al mateix service la validació de PAYER fiscal únic, IDPAG d'origen, PARTCIPANT/PAYER per línia, snapshot immutable per inscripció i conciliació de NET_AMOUNT. El pagador contractual no prova la titularitat bancària. Rutes sense prova suficient = 409/REVIEW; cap nova emissió activa.
 
 Traça: [revalidació UC-023](../../documentacio/04-casos-us/UC-023/2026-10-12-ruta-signada-participants-sif.md). Implementació candidata en branca; proves PHP/MySQL/E2E pendents, NO-GO PRE/PROD.
+
+## 2026-10-12 — DEC-DOC-RETRY-2026-10-12-01: recuperació de PDF immutable després de caiguda
+
+**Estat de decisió: ACORDADA PER ENCÀRREC TÈCNIC.** Meriem ha encarregat triar una estratègia de recuperació que preservi hash i custòdia immutable després de la publicació física i abans del commit. S'adopta recuperar **els mateixos bytes verificats del fitxer existent**, sense re-render amb tFPDF (`CreationDate=time()`); es comproven snapshot fiscal, ruta privada, mida/hash i capçalera/EOF del PDF. Una discrepància o fitxer present invàlid és error *fail-closed*, mai sobreescriptura ni una nova factura. Alternativa descartada per a aquest canvi: forçar bytes nous deterministes en el motor de PDF.
+
+**Motiu:** la publicació per hard link i la confirmació SQL no són atòmiques entre si; un reintent podia produir bytes nous sota una clau immutable ja ocupada. **Límit:** sense hash precommit en un suport extern, el SHA autocatalogat no acredita procedència si la custòdia física ha estat compromesa.
+
+**Traça:** [fitxa completa de decisió](DECISIO-RECUPERACIO-PDF-IMMUTABLE-2026-10-12.md), branca `fix/pdf-immutable-crash-recovery-20261012`, PR #188/#490, `FiscalDocumentJobProcessorTest` i `PrivateDocumentWriterTest`. DOCUMENTAT i IMPLEMENTAT **en branca**; proves reals PHP/MySQL i hosting **PENDENTS**, VERIFICAT no, DESPLEGAT no, **NO-GO PRE/PROD**.
