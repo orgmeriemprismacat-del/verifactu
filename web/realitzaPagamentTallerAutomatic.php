@@ -8,8 +8,20 @@
 	include("./MailSMTP.php");
 	include("./Mail.php");
 
-    // TALLER V1 callback: authentication before PII email, SQL writes or invoices.
-    // The legacy GET IDPAG is not cryptographically bound to this notification.
+    // This provisional callback is SANDBOX-only. Production V1 callbacks
+    // require an inventoried drain/manual-reconciliation path; never let this
+    // legacy PHP create a fresh production F1 or CHARGE by accident.
+    $tallerEnvironment = strtoupper(trim((string) (getenv('SIF_ENV') ?: '')));
+    if (!in_array($tallerEnvironment, ['DEV', 'DEVELOPMENT', 'TEST', 'TESTING'], true)
+        || (string) getenv('SIF_REDSYS_TALLER_SANDBOX_ONLY') !== '1'
+        || trim((string) getenv('REDSYS_GATEWAY_URL'))
+            !== 'https://sis-t.redsys.es:25443/sis/realizarPago') {
+        http_response_code(503);
+        header('Content-Type: text/plain; charset=utf-8');
+        exit('Notificació TALLER pendent de conciliació segura.');
+    }
+    // Redsys signs order and amount; the independent HMAC binds the callback
+    // to its original TALLER enrollment rather than an editable query IDPAG.
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
         http_response_code(405);
         exit('Mètode no permès.');
