@@ -201,6 +201,100 @@ final class RedsysPackPaymentIntentServiceTest
         }
     }
 
+    /**
+     * Exercise the PACK invoice worker boundary itself, rather than calling
+     * SharedReceiptWorkerBridge directly as the intent test above does.
+     * Each signed receipt must yield one F1 and one CHARGE, and retries must
+     * leave all immutable fiscal/economic ledgers unchanged.
+     */
+    public function testSharedPackInvoiceWorkerSettlesTwoFractionsAndReplays(): void
+    {
+        $db = TestDatabase::fresh();
+        $oldEnv = getenv('SIF_ENV');
+        $oldFlag = getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED');
+        try {
+            putenv('SIF_ENV=test');
+            putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=1');
+            $intents = $this->service();
+            $notifications = new RedsysNotificationRepository();
+            $worker = new \Prisma\Sif\Service\RedsysPackInvoiceService(
+                $notifications,
+                new \Prisma\Sif\Repository\LegacyPackSnapshotRepository(),
+                new \Prisma\Sif\Service\LegacyPackInvoicePayloadBuilder(),
+                new \Prisma\Sif\Service\RedsysInvoicePayloadBuilder($notifications),
+                IssueInvoiceTest::serviceFor($db)
+            );
+            $operation = null;
+            $uuids = [];
+            foreach (['80.00', '130.00'] as $index => $amount) {
+                $input = $this->input('910PACKFRAC' . ($index + 1));
+                $input['expected_amount'] = $amount;
+                $input['snapshot']['payment']['amount'] = $amount;
+                $intent = $intents->create($db, $input);
+                $operation ??= $intent['uuid_operation'];
+                Assert::same($operation, $intent['uuid_operation']);
+                $dsOrder = (string) $intent['ds_order'];
+                $notifications->recordReceived(
+                    $db, $dsOrder, 910, $amount, '0000', true,
+                    ['source' => 'synthetic-pack-worker-fraction'], 'VALIDATED'
+                );
+                foreach ([501, 502] as $id) {
+                    $db->prepare(
+                        'INSERT INTO shared_receipt_verified_owner (
+                             DS_ORDER, UUID_OPERATION, IDPAG, ID_INSC,
+                             PAYER_TYPE, PAYER_REF, OWNER_TYPE, OWNER_REF,
+                             OWNERSHIP_BASIS, EVIDENCE_SOURCE, EVIDENCE_REF,
+                             VERIFIED_BY, VERIFIED_AT
+                         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(6))'
+                    )->execute([
+                        $dsOrder, $operation, 910, $id,
+                        'PERSON', 'provider:test:910',
+                        'PERSON', 'provider:test:910', 'DIRECT',
+                        'PROVIDER_VERIFIED', 'synthetic:' . $dsOrder,
+                        'authenticated-test-provider',
+                    ]);
+                }
+                $stmt = $db->prepare(
+                    'SELECT SNAPSHOT_JSON FROM redsys_payment_intent WHERE DS_ORDER = ?'
+                );
+                $stmt->execute([$dsOrder]);
+                $frozen = json_decode(
+                    (string) $stmt->fetchColumn(), true, 512, JSON_THROW_ON_ERROR
+                );
+                $first = $worker->issueFromIntentSnapshot($db, $dsOrder, $frozen);
+                Assert::same(true, $first['ok']);
+                Assert::same(false, $first['idempotency_reused']);
+                Assert::same($dsOrder, $first['shared_receipt_sync']['ds_order']);
+                Assert::same(1, count($first['invoice_allocations']));
+                Assert::same($amount, $first['invoice_allocations'][0]['amount']);
+                $replay = $worker->issueFromIntentSnapshot($db, $dsOrder, $frozen);
+                Assert::same(true, $replay['idempotency_reused']);
+                Assert::same($first['uuid_factura'], $replay['uuid_factura']);
+                Assert::same($first['uuid_payment'], $replay['uuid_payment']);
+                $uuids[] = $first['uuid_factura'];
+            }
+            Assert::same(2, count(array_unique($uuids)));
+            foreach ([
+                'factura' => 2,
+                'factura_registres' => 2,
+                'fiscal_queue' => 2,
+                'payment_transaction' => 2,
+                'payment_allocation' => 2,
+                'enrollment_fund_movement' => 4,
+                'shared_receipt_fund_ownership' => 4,
+            ] as $table => $count) {
+                Assert::same(
+                    $count,
+                    (int) $db->query('SELECT COUNT(*) FROM ' . $table)->fetchColumn()
+                );
+            }
+        } finally {
+            $oldEnv === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $oldEnv);
+            $oldFlag === false ? putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED')
+                : putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=' . $oldFlag);
+        }
+    }
+
     private function service(): RedsysPackPaymentIntentService
     {
         $generic = new RedsysPaymentIntentService(
