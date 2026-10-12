@@ -78,6 +78,134 @@ final class WithdrawnDebtPaymentLinkService
         }
     }
 
+    /**
+     * Cancel the NEW bearer link or its still-unnotified pending Redsys order.
+     * A bank outcome must always be reconciled, never silently cancelled.
+     */
+    public function cancel(
+        \PDO $db, string $uuidAuth, int $expectedEnrollmentId, string $actorId
+    ): array {
+        $this->assertEnabled($db, 'SIF_WITHDRAWAL_DEBT_LINK_ISSUANCE_ENABLED');
+        $uuidAuth = $this->uuid($uuidAuth);
+        if ($expectedEnrollmentId < 1
+            || $actorId === '' || trim($actorId) !== $actorId
+            || strlen($actorId) > 120
+        ) {
+            throw SifException::validation('Invalid new withdrawn debt link cancellation identity');
+        }
+        $scope = $this->scopeByAuth($db, $uuidAuth);
+        if ($scope['id_insc'] !== $expectedEnrollmentId) {
+            throw SifException::conflict('Cancellation refers to a different original enrollment');
+        }
+        $db->beginTransaction();
+        try {
+            (new EnrollmentPaymentFlowLockRepository())->lockInscription(
+                $db, $scope['id_insc']
+            );
+            $auth = $this->lockedAuth($db, $uuidAuth);
+
+            $old = $db->prepare(
+                'SELECT ACTOR_ID, REASON_CODE
+                 FROM withdrawn_course_debt_link_cancellation
+                 WHERE UUID_AUTH = ? FOR UPDATE'
+            );
+            $old->execute([$uuidAuth]);
+            $audit = $old->fetch(\PDO::FETCH_ASSOC);
+            if ((string) $auth['STATE'] === 'CANCELLED'
+                && is_array($audit)
+                && (string) $audit['ACTOR_ID'] === $actorId
+                && (string) $audit['REASON_CODE'] === 'ADMIN_INVALIDATION'
+            ) {
+                $db->commit();
+                return ['ok' => true, 'state' => 'CANCELLED', 'idempotency_reused' => true];
+            }
+            if (is_array($audit)
+                || !in_array((string) $auth['STATE'], ['LINK_ISSUED', 'REDSYS_PENDING'], true)
+            ) {
+                throw SifException::conflict('New payment link cannot be cancelled from its fiscal state');
+            }
+
+            if ((string) $auth['STATE'] === 'REDSYS_PENDING') {
+                $order = trim((string) ($auth['DS_ORDER'] ?? ''));
+                $intentUuid = trim((string) ($auth['UUID_INTENT'] ?? ''));
+                if ($order === '' || $intentUuid === '') {
+                    throw SifException::conflict('Redsys intent identity must be reconciled before cancellation');
+                }
+                $intent = (new RedsysPaymentIntentRepository())->findByDsOrder(
+                    $db, $order, true
+                );
+                if (!is_array($intent)
+                    || (string) $intent['UUID_INTENT'] !== $intentUuid
+                    || (string) $intent['SOURCE_TYPE'] !== 'WITHDRAWN_COURSE_DEBT'
+                    || (string) $intent['SOURCE_ID'] !== $uuidAuth
+                    || (int) $intent['IDPAG'] !== (int) $auth['IDPAG']
+                    || (string) $intent['STATUS'] !== 'PENDING'
+                ) {
+                    throw SifException::conflict('Pending bank order identity has changed');
+                }
+                $notified = $db->prepare(
+                    'SELECT ID FROM redsys_notifications
+                     WHERE DS_ORDER = ? LIMIT 1 FOR UPDATE'
+                );
+                $notified->execute([$order]);
+                $charged = $db->prepare(
+                    'SELECT UUID_PAYMENT FROM payment_transaction
+                     WHERE DS_ORDER = ? LIMIT 1 FOR UPDATE'
+                );
+                $charged->execute([$order]);
+                if ($notified->fetchColumn() !== false
+                    || $charged->fetchColumn() !== false
+                ) {
+                    throw SifException::conflict(
+                        'Bank order has a callback or confirmed receipt; reconcile before cancellation'
+                    );
+                }
+                $update = $db->prepare(
+                    "UPDATE redsys_payment_intent SET STATUS = 'CANCELLED'
+                     WHERE UUID_INTENT = ? AND STATUS = 'PENDING'"
+                );
+                $update->execute([$intentUuid]);
+                if ($update->rowCount() !== 1) {
+                    throw SifException::conflict('Bank order changed during cancellation');
+                }
+                $record = $db->prepare(
+                    'INSERT INTO redsys_payment_intent_revocation
+                        (UUID_INTENT, DS_ORDER, IDPAG, SOURCE_TYPE, SOURCE_ID,
+                         REASON_CODE, ACTOR_ID)
+                     VALUES (?, ?, ?, ?, ?, ?, ?)'
+                );
+                $record->execute([
+                    $intentUuid, $order, (int) $auth['IDPAG'],
+                    'WITHDRAWN_COURSE_DEBT', $uuidAuth,
+                    'ADMIN_INVALIDATION', $actorId,
+                ]);
+            }
+
+            $mark = $db->prepare(
+                "UPDATE withdrawn_course_debt_authorization
+                 SET STATE = 'CANCELLED'
+                 WHERE UUID_AUTH = ?
+                   AND STATE IN ('LINK_ISSUED', 'REDSYS_PENDING')"
+            );
+            $mark->execute([$uuidAuth]);
+            if ($mark->rowCount() !== 1) {
+                throw SifException::conflict('New debt link changed during cancellation');
+            }
+            $record = $db->prepare(
+                'INSERT INTO withdrawn_course_debt_link_cancellation
+                    (UUID_AUTH, ACTOR_ID, REASON_CODE) VALUES (?, ?, ?)'
+            );
+            $record->execute([$uuidAuth, $actorId, 'ADMIN_INVALIDATION']);
+            $db->commit();
+            return ['ok' => true, 'state' => 'CANCELLED', 'idempotency_reused' => false];
+        } catch (\Throwable $error) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $error;
+        }
+    }
+
     public function preview(\PDO $db, string $token): array
     {
         $this->assertEnabled($db, 'SIF_WITHDRAWAL_DEBT_PUBLIC_ENABLED');
