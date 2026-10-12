@@ -26,9 +26,9 @@ final class WithdrawalDebtEligibilityPolicyTest
             ]],
             'lines' => [
                 ['SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => '501',
-                 'TOTAL' => '200.00', 'DESC_IMPORT' => '0.00'],
+                 'TOTAL' => '200.00', 'IMPORT_BASE' => '200.00', 'DESC_IMPORT' => '0.00'],
                 ['SOURCE_TYPE' => null, 'SOURCE_ID' => null,
-                 'TOTAL' => '-20.00', 'DESC_IMPORT' => '20.00'],
+                 'TOTAL' => '-20.00', 'IMPORT_BASE' => '0.00', 'DESC_IMPORT' => '20.00'],
             ],
             'allocations' => [[
                 'UUID_PAYMENT' => '22222222-2222-4222-8222-222222222222',
@@ -121,6 +121,20 @@ final class WithdrawalDebtEligibilityPolicyTest
             $this->eligibility($this->base(), true, true), 409);
         Assert::throws(SifException::class, fn () =>
             $this->eligibility($this->base(), true, false, true), 409);
+    }
+
+    public function testProductInlineDiscountIsRejectedBeforeBankAuthorization(): void
+    {
+        $data = $this->base();
+        $data['lines'][0]['DESC_IMPORT'] = '10.00';
+        Assert::throws(SifException::class, fn () => $this->eligibility($data), 409);
+    }
+
+    public function testDiscountWithNonzeroBaseIsRejectedBeforeBankAuthorization(): void
+    {
+        $data = $this->base();
+        $data['lines'][1]['IMPORT_BASE'] = '5.00';
+        Assert::throws(SifException::class, fn () => $this->eligibility($data), 409);
     }
 
     public function testOutstandingWithoutPriorChargeCanBePreparedButNotPaid(): void
