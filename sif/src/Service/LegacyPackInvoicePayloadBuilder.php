@@ -38,6 +38,23 @@ final class LegacyPackInvoicePayloadBuilder
 
         $idpag = $this->idpag($snapshot, $firstInscription);
         $billing = $this->consistentBilling($items);
+        // Historical snapshots keep their original recipient. SIF-confirmed
+        // new intents use the immutable recipient, not the cardholder/payer.
+        if (array_key_exists('confirmed_billing', $snapshot)) {
+            $confirmed = $snapshot['confirmed_billing'];
+            if (!is_array($confirmed)
+                || !is_array($snapshot['declared_payer'] ?? null)
+                || !is_array($snapshot['confirmed_pack_scope'] ?? null)
+                || !is_string($snapshot['billing_confirmed_at'] ?? null)) {
+                throw SifException::conflict('Invalid frozen PACK fiscal recipient');
+            }
+            foreach (['name','nif','address','cp','city','province','country','email'] as $field) {
+                if (!is_string($confirmed[$field] ?? null)) {
+                    throw SifException::conflict('Incomplete frozen PACK invoice recipient');
+                }
+            }
+            $billing = $confirmed;
+        }
         $lines = [];
         $relations = [
             [

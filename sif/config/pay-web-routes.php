@@ -20,6 +20,7 @@ return [
     'post' => [
         'confirmarFacturacioAuto' => 'pagina_confirmar_facturacio_automatic.php',
         'confirmarFacturacioGrup' => 'pagina_confirmar_facturacio_grup.php',
+        'confirmarFacturacioPack' => 'pagina_confirmar_facturacio_pack.php',
         'efectPagAuto' => 'pagina_efectuar_pagament_automatic.php',
         'deute-baixa-confirmar' => 'pagina_deute_baixa_confirmar.php',
         'efectPagGrupsAuto' => 'pagina_efectuar_pagament_grup_automatic.php',
