@@ -641,6 +641,30 @@ final class InvoiceService
         return (int) $whole * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
     }
 
+    /**
+     * Last transactional boundary for legacy group invoices. The original
+     * GRUP Redsys order can only replay a confirmed old CHARGE after an
+     * authorized school takeover. Never issue a fresh F1 or payment.
+     */
+    private function assertSchoolTakeoverBlocksNewLegacyGroupReceipt(
+        \PDO $db, array $payload
+    ): void {
+        if (($payload['source_type'] ?? null) !== 'GRUP'
+            || ($payload['source_channel'] ?? null) !== 'REDSYS') {
+            return;
+        }
+        $payment = $payload['payment'] ?? null;
+        $relation = $payload['relations'][0] ?? [];
+        $idpag = (int) (is_array($payment)
+            ? ($payment['idpag'] ?? ($relation['idpag'] ?? 0))
+            : ($relation['idpag'] ?? 0));
+        $dsOrder = is_array($payment)
+            ? trim((string) ($payment['ds_order'] ?? ($relation['ds_order'] ?? '')))
+            : trim((string) ($relation['ds_order'] ?? ''));
+        (new GroupSchoolPayerTakeoverGuard())
+            ->assertOriginalGroupReceiptReplayOnly($db, $idpag, $dsOrder);
+    }
+
     private function createOrReuseInvoice(array $payload, ?callable $beforeCommit = null, bool $courseInstallment = false): array
     {
         return $this->transactions->run(function (\PDO $db) use ($payload, $beforeCommit, $courseInstallment): array {
@@ -912,6 +936,7 @@ final class InvoiceService
     private function reuseInvoiceAfterDuplicateKey(array $payload, ?callable $beforeCommit = null, bool $courseInstallment = false): array
     {
         return $this->transactions->run(function (\PDO $db) use ($payload, $beforeCommit, $courseInstallment): array {
+            $this->assertSchoolTakeoverBlocksNewLegacyGroupReceipt($db, $payload);
             $existing = $this->invoices->findByIdempotencyKey($db, $payload['idempotency_key'], true);
 
             if ($existing === null) {
