@@ -42,12 +42,12 @@ final class PackCheckoutToken
 
     private static function mac(string $payload): string
     {
-        $secret = (string) getenv('SIF_UC014_PACK_CHECKOUT_HMAC_SECRET');
-        if (strlen($secret) < 32) {
-            throw new RuntimeException('SIF_UC014_PACK_CHECKOUT_HMAC_SECRET_NOT_CONFIGURED');
+        $secret = (string) getenv('SIF_UC015_PACK_CHECKOUT_HMAC_SECRET');
+        if (strlen($secret) < 32 || str_contains($secret, '<') || str_contains($secret, '>')) {
+            throw new RuntimeException('SIF_UC015_PACK_CHECKOUT_HMAC_SECRET_NOT_CONFIGURED');
         }
         return rtrim(strtr(base64_encode(
-            hash_hmac('sha256', 'UC014|PACK_CHECKOUT|' . $payload, $secret, true)
+            hash_hmac('sha256', 'UC015|PACK_CHECKOUT|' . $payload, $secret, true)
         ), '+/', '-_'), '=');
     }
 }

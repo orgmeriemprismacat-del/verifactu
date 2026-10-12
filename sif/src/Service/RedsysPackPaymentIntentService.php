@@ -63,6 +63,21 @@ final class RedsysPackPaymentIntentService
             throw SifException::conflict('PACK source ID does not match authoritative snapshot');
         }
 
+        // Opt-in: no PACK Redsys intent may be prepared without human fiscal
+        // confirmation bound to the exact signed PAY commercial snapshot.
+        if (filter_var(getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+            if (isset($snapshot['confirmed_billing']) || isset($snapshot['confirmed_pack_scope'])) {
+                throw SifException::conflict('PACK fiscal fields must be created by SIF, not supplied in snapshot');
+            }
+            $confirmation = PackBillingConfirmationPolicy::normalize(
+                $input['billing_confirmation'] ?? null, $snapshot, $idpag, $packId, $expectedAmount
+            );
+            $snapshot['confirmed_billing'] = $confirmation['billing'];
+            $snapshot['declared_payer'] = $confirmation['payer'];
+            $snapshot['billing_confirmed_at'] = $confirmation['confirmed_at'];
+            $snapshot['confirmed_pack_scope'] = $confirmation['pack_scope'];
+        }
+
         $createdBy = trim((string) ($input['created_by'] ?? ''));
         if ((new SharedReceiptRuntimePolicy())->enabled()) {
             (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($db);
@@ -308,6 +323,21 @@ final class RedsysPackPaymentIntentService
             throw SifException::conflict(
                 'PACK commercial operation references a missing Redsys intent'
             );
+        }
+
+        // A compatible retry keeps the FIRST consent timestamp. Material
+        // changes to payer, fiscal recipient or covered inscriptions fail closed.
+        if (isset($snapshot['confirmed_pack_scope'])) {
+            $frozen = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true);
+            if (!is_array($frozen)) {
+                throw SifException::conflict('Existing PACK intent has no readable fiscal snapshot');
+            }
+            PackBillingConfirmationPolicy::assertSameFrozen($frozen, [
+                'billing' => $snapshot['confirmed_billing'],
+                'payer' => $snapshot['declared_payer'],
+                'pack_scope' => $snapshot['confirmed_pack_scope'],
+            ]);
+            $snapshot['billing_confirmed_at'] = $frozen['billing_confirmed_at'];
         }
 
         $matches = (int) ($intent['IDPAG'] ?? 0) === $idpag
