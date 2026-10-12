@@ -79,3 +79,9 @@ El client d'intranet calcula una **simulació orientativa en cèntims** sobre aq
 **FUSIONAT A `main` el 12/10/2026**, merge commit `d1529244fe559ec41af6314406554e99e258261d`. Les referències anteriors a «#742 en Draft» o «la PR pot fusionar-se» corresponen a fases històriques de preparació. El codi staged i les decisions són ara accessibles a `main`. **Això no significa que la intranet completa estigui desplegada, que els cobraments estiguin operatius o que s'hagin executat proves.**
 
 **PENDENT REVISIÓ DOCUMENTAL:** contractes d'UC-006/015/016, procedència del pagador, selecció global de factures al servidor, concurrència entre canals, reintents, famílies transformades i confirmació fiscal prèvia a Redsys. **VALIDACIONS AJORNADES** per instrucció expressa de la responsable. Flags inactius, migració no aplicada i cap canvi a PRE/PROD.
+
+### Continuació tècnica: protecció al servidor de l'ordre global
+
+La comprovació de factures de la UI #742 no autoritza a un client intern HMAC a definir lliurement un subconjunt de cobertures. Es prepara el guard de **totes les factures i inscripcions de la mateixa operació** amb locks comuns i una comparació exacta d'import per línia. Si una factura omesa conté una inscripció pendent anterior, el cobrament s'ha de rebutjar.
+
+[Descripció tècnica i punts pendents](2026-10-12-server-global-order-continuacio.md). **REVISIÓ DOCUMENTAL PENDENT** de contractes, UC-006/015/016 i seqüències. Validacions PHP/MySQL, E2E, servidor i deploy continuen expressament **AJORNATS / NO EXECUTATS**. La migració/flag de #742 no s'activa i el codi no autoritza PRE/PROD.
