@@ -137,7 +137,7 @@ final class FiscalIssuerAddressSnapshotTest
                 'type' => 'F1',
                 'source_channel' => 'INTRANET',
                 'billing' => ['name' => 'Client sintetic', 'nif' => '12345678Z'],
-                'totals' => ['total' => '100.00', 'taxable_base' => '100.00'],
+                'totals' => ['total' => '100.00', 'taxable_base' => '100.00', 'iva_import' => '0.00', 'iva_regim' => 'EXEMPT'],
                 'lines' => [['concept' => 'Prova', 'total' => '100.00']],
             ];
             try {
