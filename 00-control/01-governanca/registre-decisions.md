@@ -1530,6 +1530,80 @@ Traçabilitat: [PR #670](https://github.com/orgmeriemprismacat-del/verifactu/pul
 
 Traça: [revalidació UC-023](../../documentacio/04-casos-us/UC-023/2026-10-12-ruta-signada-participants-sif.md). Implementació candidata en branca; proves PHP/MySQL/E2E pendents, NO-GO PRE/PROD.
 
+## 2026-10-12 — DEC-REL-WEBPAY-2026-10-12-01: completar la release i les dependències DEV
+
+**Estat: ACORDADA quant a l'encàrrec i a la política de fonts.** Responsable:
+Meriem. Fonts expresses en aquesta tasca: «completa la release i les
+dependències», confirmació que `web/`, `intranet/` i `sif/` són les carpetes
+de destí i aclariment «codi-drive no es per modificar-se. es on teniem codi
+modificat i que haviem traspasar d'allà on tocava si estava bé».
+
+**Abast autoritzat:** recuperar selectivament les dependències compatibles
+del circuit principal de compra, documentar-ne origen i proves, i construir
+un paquet de codi DEV verificable. `codi-drive/` i `original/` es conserven
+intactes. Els fitxers protegits traspassats mantenen el contingut de la
+referència de main; els serveis fiscals/econòmics i els callbacks existents
+no s'editen. No s'intervé en les PRs o canvis simultanis de Work.
+
+**Criteris tècnics derivats de l'encàrrec:** manifest explícit de fonts,
+hashes, dependències transitives, configuració de BD per entorn sense
+credencials legacy, biblioteques compatibles amb PHP 8 i bloqueig de codi
+de referència incomplet. No restaurar funcionalitat amb stubs que simulin
+èxit ni tornar a afegir secrets incrustats. El paquet inclou les migracions
+versionades però no n'executa cap; no reinstal·lar `sif_dev`.
+
+**Alternatives descartades:** copiar tota la referència com a release,
+barrejar canvis no validats d'altres tasques, ometre classes del preflight,
+i considerar presència de fitxers com a evidència d'una compra completa.
+
+**Traçabilitat:** [runbook de release](../../documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md),
+manifest `sif/config/pay-domain-deployment.json`, inventari de dependències,
+generador `build-pay-dev-overlay.cjs` i proves de runtime/empaquetat.
+Baseline `main@5dd50b55f2926b7142ef2780cd04bfedf3c3749b`.
+DOCUMENTAT/IMPLEMENTAT en la branca de release; proves locals segons
+l'evidència del 12/10. VERIFICAT només l'abast local. DESPLEGAT: no.
+Aquesta decisió no aprova merge, activació de cutover, ús de dades reals,
+enviaments Redsys/SMTP/AEAT ni cap canvi de criteri fiscal.
+
+**Continuació expressa del 12/10/2026:** Meriem encarrega inventariar dependències,
+rutes, connexions i migracions reals i preparar el paquet FTP complet sobre la
+release revisada, amb directoris públics i privats correctes. S'implementa
+`sif/scripts/build-web-pay-ftp.cjs` sobre el generador revisat, sense canviar el
+runtime fiscal. [Instal·lació i límits](../../documentacio/07-operacio-i-desplegaments/PAQUET-FTP-WEB-PAY-2026-10-12.md).
+Inventari derivat del paquet: 65 migracions amb hashes, rutes, consumidors de
+variables i connexions esperades. Paquet de 2.040 fitxers; 2.039 hashes de
+contingut verificats dins el ZIP (el manifest d'integritat no s'autoinclou).
+Inspectors de dependències WEB/SIF PASS; proves de release, 14 dependències
+protegides i runtime WEB PASS. [Evidència](../../documentacio/05-proves-i-evidencies/FTP-WEB-PAY-2026-10-12.json).
+DOCUMENTAT/IMPLEMENTAT/PROVAT localment. Configuració efectiva, connexions,
+grants i migracions aplicades al hosting NO VERIFICATS; DESPLEGAT: no.
+La completesa és de codi del circuit revisat; absències d'assets/mòduls,
+UC-108 503 i gate de scripts externs continuen oberts. Cap autorització nova
+d'activació, merge o producció es dedueix d'aquest paquet.
+
+## 2026-10-12 — DEC-REL-WEBPAY-2026-10-12-02: integració al projecte oficial
+
+ACORDADA per Meriem: després de demanar integrar el codi a les carpetes oficials, encarrega expressament «fes». El codi i les eines de release es reconcilien a verifactu/web i verifactu/sif sobre main 0f689afab, sense copiar ni modificar original/ o codi-drive/. Es conserva el nucli fiscal més recent; només es promocionen dependències WEB i controls de release. Configuracions sense secrets versionades a les carpetes existents; paquets generats només com a sortida temporal. Alternativa descartada: mantenir release-deps com a font paral·lela o substituir el nucli SIF amb la còpia antiga. DOCUMENTAT/IMPLEMENTAT localment; proves segons evidència de la integració. No implica commit remot, merge de PR, desplegament ni activació.
+
+## 2026-10-12 — DEC-DOC-2026-10-12-01 · Decodificació del QR del PDF final
+
+Decisió aprovada per la responsable: un PDF fiscal només es considera verificat si el QR es pot llegir del **PDF final rasteritzat** amb un lector independent, amb URL exacta, mida real 30–40 mm, UTF-8, rectificatives i multipàgina. `decode=null` és NO-GO, mai PASS. Fitxa completa: [DEC-PDF-QR-FINAL-2026-10-12.md](DEC-PDF-QR-FINAL-2026-10-12.md). Estat: implementació en branca, proves d'entorn encara pendents.
+
+## 2026-10-12 — DEC-DOC-RETRY-2026-10-12-01: recuperació de PDF immutable després de caiguda
+
+**Estat de decisió: ACORDADA PER ENCÀRREC TÈCNIC.** Meriem ha encarregat triar una estratègia de recuperació que preservi hash i custòdia immutable després de la publicació física i abans del commit. S'adopta recuperar **els mateixos bytes verificats del fitxer existent**, sense re-render amb tFPDF (`CreationDate=time()`); es comproven snapshot fiscal, ruta privada, mida/hash i capçalera/EOF del PDF. Una discrepància o fitxer present invàlid és error *fail-closed*, mai sobreescriptura ni una nova factura. Alternativa descartada per a aquest canvi: forçar bytes nous deterministes en el motor de PDF.
+
+**Motiu:** la publicació per hard link i la confirmació SQL no són atòmiques entre si; un reintent podia produir bytes nous sota una clau immutable ja ocupada. **Límit:** sense hash precommit en un suport extern, el SHA autocatalogat no acredita procedència si la custòdia física ha estat compromesa.
+
+**Traça:** [fitxa completa de decisió](DECISIO-RECUPERACIO-PDF-IMMUTABLE-2026-10-12.md), branca `fix/pdf-immutable-crash-recovery-20261012`, PR #188/#490, `FiscalDocumentJobProcessorTest` i `PrivateDocumentWriterTest`. DOCUMENTAT i IMPLEMENTAT **en branca**; proves reals PHP/MySQL i hosting **PENDENTS**, VERIFICAT no, DESPLEGAT no, **NO-GO PRE/PROD**.
+
+## 2026-10-12 — DEC-UC014-PAY-INTENT-2026-10-12: checkout curs PAY amb intenció SIF canònica
+
+**Estat de decisió: ACORDADA**, per instrucció expressa de la responsable en la tasca del 12/10/2026. **Estat de lliurament:** documentat i implementat en branca; provat MySQL/E2E, verificat al hosting i desplegat: **NO**.
+
+PAY prepara la intenció econòmica amb `course-intent.php`, recupera l'únic `DS_ORDER` pendent compatible en reintents i notifica Redsys per `/api/redsys/callback.php` del SIF, no per callback legacy. Flags de tall i drenatge, token HMAC, autorització de BD i exclusió mútua per inscripció han de fallar tancat; els intents en estat no pendent o caducats requereixen conciliació i no generen ordre nova automàtica. Els retorns del navegador no confirmen pagament i no han d'incloure identificadors transaccionals en query. No substituir les regles de fraccionament, cobraments mixtos ni facturació de PR #655. Recuperació selectiva de #227, mantenint el worker de #211 sense cherry-pick massiu. **Alternativa descartada:** reactivar la generació aleatòria de `DS_ORDER` des del PHP legacy sota el flag de cutover.
+
+Contracte, dependències, proves pendents i criteri GO/NO-GO: [UC-014 — checkout canònic PAY/SIF](../../documentacio/04-casos-us/UC-014/08-checkout-canonical-pay-sif-2026-10-12.md).
 
 ## 2026-10-12 — DEC-DOC-PDF-2026-10-12-01 — Cua PDF transaccional per a totes les emissions
 
