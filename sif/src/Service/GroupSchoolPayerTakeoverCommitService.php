@@ -252,6 +252,8 @@ final class GroupSchoolPayerTakeoverCommitService
         array $row, array $decision, string $expectedSnapshotSha256
     ): void {
         if ((string) $row['STATUS'] !== 'COMMITTED'
+            || ($decision['scope'] ?? null) !== 'ALL_UNPAID'
+            || ($decision['tax_recipient_resolution'] ?? null) !== 'PRESERVE_ORIGINAL'
             || (string) $row['ORIGINAL_SNAPSHOT_SHA256'] !== $expectedSnapshotSha256
             || (string) $row['SCHOOL_PARTY_REF'] !== ($decision['school_party_ref'] ?? null)
             || (string) $row['AUTHORIZATION_REF'] !== ($decision['authorization_ref'] ?? null)
