@@ -59,3 +59,11 @@ La suite `sif/tests/Unit/SharedEnrollmentOrderedMixedReceiptTest.php` i la inclu
 - [ ] Proves, migracions, flags i FTP **AJORNATS**, no superats; cap GO a PRE/PROD.
 
 **No activar `SIF_SHARED_RECEIPT_ATOMIC_ENABLED`, no tocar servidor ni modificar criteris fiscals en producció.**
+
+## Integració a main (12/10/2026)
+
+PR [#757](https://github.com/orgmeriemprismacat-del/verifactu/pull/757) **FUSIONADA**. Commit `80485e79374d17d178626108f855c1d5b24438c6`. Els encapçalaments anteriors «codificat en branca» descriuen l'estat abans de la fusió.
+
+**Acreditat només:** presència a `main` del planificador de quotes ordenades, constructor de factura pel descobert i guards globals per línia fiscal i línia comercial, més regressions preparades. **NO ACREDITAT:** que el rutatge mixt actual resolgui tots els repartiments, que el pagador PAY estigui connectat a la font aprovada, execució de proves, migracions, flags, E2E o desplegament.
+
+**PENDENT REVISIÓ DOCUMENTAL** i reconciliació de la procedència del pagador online amb la decisió aprovada; deixar les validacions tècniques expressament ajornades. `SIF_SHARED_RECEIPT_ATOMIC_ENABLED` inactiu; NO-GO PRE/PROD.
