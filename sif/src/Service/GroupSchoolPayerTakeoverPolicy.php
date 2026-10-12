@@ -61,7 +61,7 @@ final class GroupSchoolPayerTakeoverPolicy
         $participants = [];
         $totalOutstanding = 0;
         $historicCollected = 0;
-        $needsFiscalReview = false;
+        $needsFiscalReview = $taxRecipient === 'SCHOOL_AFTER_FISCAL_REVIEW';
         foreach ($items as $row) {
             if (!is_array($row)) {
                 throw SifException::conflict('Invalid enrollment in school takeover family');
@@ -79,9 +79,10 @@ final class GroupSchoolPayerTakeoverPolicy
             $obligation = $this->cents($row['effective_obligation'] ?? null);
             $funded = $this->cents($row['effective_funding'] ?? null);
             $collected = $this->cents($row['historic_confirmed_charges'] ?? null);
-            if ($funded > $obligation || $collected < $funded) {
-                // The funding value is already net of reconciled lifecycle
-                // movements. Refunds do not automatically recreate debt.
+            if ($funded > $obligation) {
+                // Funding may include verified credits or transfers, not just
+                // historic CHARGE; the SIF source must reconcile it.
+                // Refunds do not automatically recreate debt.
                 throw SifException::conflict('School takeover has invalid net debt or historic funds');
             }
             $pending = $obligation - $funded;
