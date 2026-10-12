@@ -1,0 +1,41 @@
+{
+  "snapshot": {
+    "observed_at_utc": "2026-10-12 19:22:30 UTC",
+    "scope": "All pinned threads and 30 latest accessible; no unavailable sources/hosts",
+    "active_threads": [
+      {
+        "id": "01a12f16-ceef-7302-b851-fd62e1e4164c",
+        "title": "Auditoria UC-001 · Verifactu",
+        "status": "active",
+        "hostId": "local"
+      }
+    ],
+    "uc001_threads": [
+      {
+        "id": "01a12f16-ceef-7302-b851-fd62e1e4164c",
+        "title": "Auditoria UC-001 · Verifactu",
+        "status": "active",
+        "hostId": "local"
+      },
+      {
+        "id": "01a13182-35e3-77f0-8073-6908e25daf0d",
+        "title": "Auditoria UC-001 · Verifactu",
+        "status": "notLoaded",
+        "hostId": "local"
+      }
+    ],
+    "unavailableHosts": [],
+    "unavailableSources": [],
+    "peer_automation_completed": true
+  },
+  "peer": {
+    "id": "01a13182-35e3-77f0-8073-6908e25daf0d",
+    "status": {
+      "type": "notLoaded"
+    },
+    "last_turn_status": "completed",
+    "completed_at_unix": 1791832355
+  },
+  "final_check": "wait_threads timeoutMs=0: peer idle/completed",
+  "user_answer": "No ho sé; not treated as concurrency clearance"
+}

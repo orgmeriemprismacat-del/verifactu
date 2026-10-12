@@ -1,0 +1,216 @@
+{
+  "uc": "UC-001",
+  "observed_at_utc": "2026-10-12T19:37:12.694003+00:00",
+  "chat": "01a12f16-ceef-7302-b851-fd62e1e4164c",
+  "base_commit": "332de31c752bc2f469f6beeac1041774a977c7b8",
+  "main_contrasted": "adeaf71e7d91850fe3ce7671333eb19ac12c6949",
+  "branch": "local/uc001-pantalla-autenticacio",
+  "new_commit": null,
+  "new_pr": null,
+  "publication": "LOCAL_ONLY_MANUAL_UPLOAD_BY_OWNER",
+  "runtime_environment": "LOCAL_SYNTHETIC_MYSQL_HTTP",
+  "production_verified": false,
+  "deployed": false,
+  "concurrency_cleared_by_evidence": true,
+  "files": [
+    {
+      "path": "intranet/Uc001InvoicePageView.php",
+      "base_blob": null,
+      "main_blob": null,
+      "local_git_blob": "51b4ea542f5702bdd1050fb44aa8d60a43be4ea5",
+      "local_sha256": "fe5ca5d89185081d449e7af87d5be0f4ee143adb2a68ba54a3750c4cc6ccd1ab",
+      "source": "codi-drive/intranet-actual/Intranet.php::__mostrarPage_Alumnes_ConsultaFactura",
+      "reference_blob": null,
+      "reason": "Selectively derived form/IDs and fixed breadcrumb; no legacy object or writes",
+      "state": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/inc/missatgesError.php",
+      "base_blob": null,
+      "main_blob": null,
+      "local_git_blob": "7eb3ec9b4b13ab64000904340ce90aaf5434bde8",
+      "local_sha256": "26c27bcc55bcb68e33be8aeadd8114c4bc0f63e8fbb59011d6af14a45a7fee82",
+      "source": "codi-drive/intranet-actual/inc/missatgesError.php",
+      "reference_blob": "3e2c31f6a68544da546451cbf9e4d4f70b3273a1",
+      "reason": "Keep echo interface; generic errors without remote PROD assets or private details",
+      "state": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/ajax/mostrarMain.php",
+      "base_blob": null,
+      "main_blob": null,
+      "local_git_blob": "ab3dd6a9315474a7f4d6cbe88b013f68c7d7272a",
+      "local_sha256": "28ad739f8e16a8735ab1490a24f48ee695b1d028a87a36ad7c86b30a25eb862d",
+      "source": "codi-drive/intranet-actual/ajax/mostrarMain.php",
+      "reference_blob": "d6cd4655737643d3e945f47a3e41c9b44c518152",
+      "reason": "Only UC001 route; real session/role, GET/origin/flags/pins before static rendering",
+      "state": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/Uc001InvoicePageCutoverGate.php",
+      "base_blob": "5dd5c404a3c9ad5c5b5d87c8c3e74e09a6dac690",
+      "main_blob": "98a6e8d6e3940b11dd68a00456aac4e217fb49f6",
+      "local_git_blob": "b233a11e250f652a2af07ff36c4e6b50b342d449",
+      "local_sha256": "8db3728f93a64ab4e4cdecdd22e3299a8343552cde0b805bdeb49e47e15496d2",
+      "source": "codi-drive/intranet-actual/Uc001InvoicePageCutoverGate.php",
+      "reference_blob": null,
+      "reason": "Renderer is a real dependency; add it without weakening static deployment gate",
+      "state": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/tests/test-uc001-invoice-page-cutover.php",
+      "base_blob": "0746f509cc0e3a22fc6622da744d6f6a889e544d",
+      "main_blob": "b86220b884e3cca6035e6f98ad6f09c5718897d5",
+      "local_git_blob": "4952f97e563b08e4d477e0b21452071ce53caa65",
+      "local_sha256": "d0b2d19cd25ee8906e89896a741700eefcbff31b66bf06ecc20591a5f238d503",
+      "source": "codi-drive/intranet-actual/tests/test-uc001-invoice-page-cutover.php",
+      "reference_blob": null,
+      "reason": "Reviewed scope regression, preserve fail-closed policy and verify HTTP/SQL effects",
+      "state": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/tests/test-uc001-page-browser-assets.php",
+      "base_blob": "2794e4fa429d8bb5b80b02e20ee6871153ef3b59",
+      "main_blob": "11600d85c9be86f8f3f23fd0c00655a25a54c0d0",
+      "local_git_blob": "141fc653a50d302594b141fb5a13aee44fa9f3e5",
+      "local_sha256": "7df9e947532b01d0f6b5466778c08ac600cb6ea15b2131049d51b4089f947a6e",
+      "source": "codi-drive/intranet-actual/tests/test-uc001-page-browser-assets.php",
+      "reference_blob": null,
+      "reason": "Reviewed scope regression, preserve fail-closed policy and verify HTTP/SQL effects",
+      "state": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/tests/test-uc001-read-channel-mysql-http.php",
+      "base_blob": "e262d40d1bfe6df630e752aec2f508743df93eed",
+      "main_blob": null,
+      "local_git_blob": "892d8154cf8dcbe459c9fce709199876ac8881b6",
+      "local_sha256": "ad18ad517320329fb623863719d2502ba9d10ac1835908d65654def521300df7",
+      "source": "codi-drive/intranet-actual/tests/test-uc001-read-channel-mysql-http.php",
+      "reference_blob": null,
+      "reason": "Reviewed scope regression, preserve fail-closed policy and verify HTTP/SQL effects",
+      "state": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/InvoicePayloadValidator.php",
+      "base_blob": "d21013e648170cb4547c1ab6399f8f537f071085",
+      "main_blob": "8178409b4d46bb7aabfa33d543b32fb145180a2f",
+      "local_git_blob": "d8d719bc8b0df413dce234fb241dc03a5c5e3920",
+      "local_sha256": "e003d6cb86b0d93afa3a62063365cef14cd769d3aca90c3a458ac8e22b83619e",
+      "source": "origin/main@adeaf71e7d91850fe3ce7671333eb19ac12c6949:sif/src/Service/InvoicePayloadValidator.php",
+      "reference_blob": null,
+      "reason": "Selective exact money delta/tests from approved main decision; preserve explicit exemption and prove no graph writes",
+      "state": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/Unit/InvoicePayloadValidatorTest.php",
+      "base_blob": "9d5c82a2356c0dbc9c86a69b0357f7eb9d44f34d",
+      "main_blob": "76c02b1e025acc2909e0a549e42108715d545767",
+      "local_git_blob": "29c71bcf7f7adb911b043ef214a7e77c227abece",
+      "local_sha256": "f2e565a4f0733bb86f589d1eebde2f793a8fc0910b3f5eb5ecc98cb626c97dfe",
+      "source": "origin/main@adeaf71e7d91850fe3ce7671333eb19ac12c6949:sif/tests/Unit/InvoicePayloadValidatorTest.php",
+      "reference_blob": null,
+      "reason": "Selective exact money delta/tests from approved main decision; preserve explicit exemption and prove no graph writes",
+      "state": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/Integration/IssueInvoiceTest.php",
+      "base_blob": "c9ca7ae75114bc779fbe0c9710c9f6b67a375faa",
+      "main_blob": "0241ea1527f40898421bf35794118527ecce120b",
+      "local_git_blob": "16e51267daa8b2b9af2d7780de00ccf542b10a86",
+      "local_sha256": "b411e4baadcdd954f9b2176c11670b892f6c40b24b4c829cdf16691ac6754e64",
+      "source": "origin/main@adeaf71e7d91850fe3ce7671333eb19ac12c6949:sif/tests/Integration/IssueInvoiceTest.php",
+      "reference_blob": null,
+      "reason": "Selective exact money delta/tests from approved main decision; preserve explicit exemption and prove no graph writes",
+      "state": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    }
+  ],
+  "evidence": [
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-formulari-local/concurrency-final-evidence.json",
+      "sha256": "b5849e93a3cadbc3ac3cd2bc5ffd16dcc9c46531ad3b5d4165ab3a70350fab43"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-formulari-local/form-channel.json",
+      "sha256": "1318ca6693c5be98c2158ec3ed786a561179a92cf92d6c08235e8416011b4abc"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-formulari-local/form-regression.log",
+      "sha256": "206ec298ef3e8125ce91c6440f088cd9144f43abb2b36cb14c46fc9a3956f5b2"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-formulari-local/form-lint.json",
+      "sha256": "11c3a03ceb2d9d01cc1ab396d8b7c8f8469afcf2306f8d9bc37a2d8e70828bed"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-formulari-local/form-page-gate.json",
+      "sha256": "1facd7b0f3b6a5f8f5e106250e2f6be13c34fd0c6a3e6552f8016341c7f9efeb"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-formulari-local/reconciled-sif-unit.json",
+      "sha256": "e1ba72af846e028ea7df23104296d5f95f76fd4b458665e8493465f1003e0f81"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-formulari-local/reconciled-sif-mysql.json",
+      "sha256": "1c7c71cc0f5f5bd2283ab9072519c52a22290b9a1ed5717c214a2c8d37fca332"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-formulari-local/invalid-fiscal-graph.json",
+      "sha256": "042f499e63771e9ff63563c75e335b716220183467c4b9b6a2cbbffb71f3c566"
+    }
+  ],
+  "results": {
+    "sif_unit": 66,
+    "sif_mysql_http": 60,
+    "read_channel_mysql_http": 63,
+    "intranet_assertions": 349,
+    "intranet_cli_paths": 9,
+    "invalid_fiscal_cases": 7,
+    "invalid_fiscal_tables_per_case": 8,
+    "php_lints": 10,
+    "failed": 0
+  },
+  "selective_revalidation_note": "Seven-case graph test rerun after adding three monetary cases; channel rerun after fiscal validator delta",
+  "scope": "Initial form/error adapter and exact monetary validator reconciliation, not complete UI/deployment",
+  "missing_files": [
+    "Intranet.php",
+    "ajax/alumnes/consultaUsuarisFacturaRelacionada.php",
+    "ajax/alumnes/descarregaFactura.php",
+    "ajax/alumnes/mostraModalConsultaInformacio_Factures.php",
+    "ajax/alumnes/mostraModalPrevFactura_Factures.php",
+    "ajax/alumnes/mostrarTaulaUsuaris2.php",
+    "ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php",
+    "js/general.js"
+  ],
+  "required_file_count": 39,
+  "safe_to_deploy": false,
+  "main_policy_source": {
+    "commit": "adeaf71e7d91850fe3ce7671333eb19ac12c6949",
+    "pr": 783,
+    "decision": "DEC-SIF-2026-10-12",
+    "path": "documentacio/06-compliment-aeat/decisio-precisio-monetaria-fiscal-2026-10-12.md",
+    "blob": "0eaa2f0235ccc10f15a3d78321ed00bfb02e247e"
+  },
+  "pending_main_merge": [
+    "Preserve shared client administrative methods + local stream no-redirect delta",
+    "Preserve InvoiceService PACK transactional callback/outbox #776"
+  ],
+  "limits": [
+    "Main not merged into this checkout",
+    "Full browser/login/legacy screen pending",
+    "Pins in tests are not approval",
+    "No hosting/fiscal eligibility/AEAT evidence",
+    "No actual production trace or physical release manifest",
+    "cURL branch still unexecuted; stream fallback tested"
+  ],
+  "historical_sources_unchanged": true
+}

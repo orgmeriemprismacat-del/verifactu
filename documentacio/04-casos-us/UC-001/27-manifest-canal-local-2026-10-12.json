@@ -1,0 +1,856 @@
+{
+  "uc": "UC-001",
+  "observed_at_utc": "2026-10-12T18:48:29.642706+00:00",
+  "base_commit": "b70bad733553e75cd5426c71c8853b09d164412d",
+  "initial_base_commit": "a6a4c993795cb7982d479092e357bd1bc27542f6",
+  "branch": "local/uc001-pantalla-autenticacio",
+  "chat": "01a12f16-ceef-7302-b851-fd62e1e4164c",
+  "commit_of_changes": null,
+  "publication": "LOCAL_ONLY_MANUAL_UPLOAD_BY_OWNER",
+  "production_verified": false,
+  "deployment_evidence": null,
+  "scope": "Read/session/screen dependencies and explicit fiscal validation; not full browser/hosting qualification",
+  "prior_pr": {
+    "number": 770,
+    "state": "MERGED",
+    "merge_commit": "a6a4c993795cb7982d479092e357bd1bc27542f6",
+    "merged_at_utc": "2026-10-12T18:01:08Z"
+  },
+  "open_dependencies": [
+    {
+      "pr": 645,
+      "head": "b20934ea8c7383fbf99fda603e14356587f110ce",
+      "scope": "Session delta selectively ported; family/pagination and approval pending"
+    },
+    {
+      "pr": 501,
+      "head": "a2cca79b49782d47d288df00a09081ec6f7e8eca",
+      "scope": "Fiscal function delta only; legal qualification and other callers pending"
+    },
+    {
+      "pr": 696,
+      "scope": "Real PDF/QR/custody/hosting pending"
+    },
+    {
+      "pr": 703,
+      "scope": "UC004 full channel pending"
+    }
+  ],
+  "required_files": [
+    {
+      "path": "intranet/LegacyInvoiceReadContext.php",
+      "present": true,
+      "git_blob": "d2c6e81559bc8413fbfa35af816c41f2c022eea5"
+    },
+    {
+      "path": "intranet/SifInvoiceReadContext.php",
+      "present": true,
+      "git_blob": "f2455b025e1856b80073e9908f182c1f91870b02"
+    },
+    {
+      "path": "intranet/Uc001ReadChannelGate.php",
+      "present": true,
+      "git_blob": "ea7a2777d306257a9b4be66941652ca2d14da022"
+    },
+    {
+      "path": "intranet/InvoiceReadDatabaseConnection.php",
+      "present": true,
+      "git_blob": "bf7e41629cb654bcf06f91af7b86f33c326efe63"
+    },
+    {
+      "path": "intranet/LegacyInvoiceReadAuthorization.php",
+      "present": true,
+      "git_blob": "6c43aa409a02dba113824cdc6b9260ef6710d231"
+    },
+    {
+      "path": "intranet/LegacyInvoiceMutationAuthorization.php",
+      "present": true,
+      "git_blob": "4c75cb37ebd35643a9df101b616ea63b8b5a7c0c"
+    },
+    {
+      "path": "intranet/SifAuthenticatedActor.php",
+      "present": true,
+      "git_blob": "e1b2628dee49fb93f6adb29062eb63066202d489"
+    },
+    {
+      "path": "intranet/SifInternalApiClient.php",
+      "present": true,
+      "git_blob": "6e38e0b61716bd3f8b38f146a96eac239fd803bf"
+    },
+    {
+      "path": "intranet/SifInternalDocumentClient.php",
+      "present": true,
+      "git_blob": "158a525e19fb07b83a2688da61a0808025e58712"
+    },
+    {
+      "path": "intranet/Uc001InvoicePageActorMode.php",
+      "present": true,
+      "git_blob": "e02e9a72bfe593a4dd4d54cabf998d0e760ff099"
+    },
+    {
+      "path": "intranet/Intranet.php",
+      "present": false,
+      "git_blob": null
+    },
+    {
+      "path": "intranet/ConnexioIntranet.php",
+      "present": true,
+      "git_blob": "5ba6f1aab474a669c7531a25529f9bb52370a12f"
+    },
+    {
+      "path": "intranet/ConnexioWeb.php",
+      "present": true,
+      "git_blob": "20c4b36e4fda1b1de658942d59f37e808f306ade"
+    },
+    {
+      "path": "intranet/Usuari.php",
+      "present": true,
+      "git_blob": "4f01c7984245ea2a9f3694b01d614df8d3524076"
+    },
+    {
+      "path": "intranet/Text.php",
+      "present": true,
+      "git_blob": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734"
+    },
+    {
+      "path": "intranet/inc/comprovarSessio.php",
+      "present": true,
+      "git_blob": "d5a14eb918583ba487a547574c0c5df4635c324a"
+    },
+    {
+      "path": "intranet/inc/missatgesError.php",
+      "present": false,
+      "git_blob": null
+    },
+    {
+      "path": "intranet/ajax/mostrarMain.php",
+      "present": false,
+      "git_blob": null
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifFactures.php",
+      "present": true,
+      "git_blob": "5fd303ab0a9846dc8e86e18345636b724fd9bae6"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifDocument.php",
+      "present": true,
+      "git_blob": "d25ced18f9fc9e6973d2e0d614b222e5c0608f52"
+    },
+    {
+      "path": "intranet/ajax/alumnes/consultaUsuarisFacturaRelacionada.php",
+      "present": false,
+      "git_blob": null
+    },
+    {
+      "path": "intranet/ajax/alumnes/mostrarTaulaUsuaris2.php",
+      "present": false,
+      "git_blob": null
+    },
+    {
+      "path": "intranet/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php",
+      "present": false,
+      "git_blob": null
+    },
+    {
+      "path": "intranet/ajax/alumnes/mostraModalConsultaInformacio_Factures.php",
+      "present": false,
+      "git_blob": null
+    },
+    {
+      "path": "intranet/ajax/alumnes/mostraModalPrevFactura_Factures.php",
+      "present": false,
+      "git_blob": null
+    },
+    {
+      "path": "intranet/ajax/alumnes/descarregaFactura.php",
+      "present": false,
+      "git_blob": null
+    },
+    {
+      "path": "intranet/ajax/alumnes/guardarDadesFactura_Factures.php",
+      "present": true,
+      "git_blob": "20548601e3e226e056567daea0d6f6125ac2d7e2"
+    },
+    {
+      "path": "intranet/ajax/alumnes/anularFactura_Factures.php",
+      "present": true,
+      "git_blob": "291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6"
+    },
+    {
+      "path": "intranet/js/alumnes-factura.js",
+      "present": true,
+      "git_blob": "38787edc91fa63657fc6f551d97f86b452448188"
+    },
+    {
+      "path": "intranet/js/general.js",
+      "present": false,
+      "git_blob": null
+    },
+    {
+      "path": "intranet/css/general.min.css",
+      "present": true,
+      "git_blob": "a63a0702edbabc9a14289a51eb6b2f877aa9e934"
+    },
+    {
+      "path": "intranet/css/variables.css",
+      "present": true,
+      "git_blob": "6a1322380682d54cc0a765ac7a08f54d22c0ac21"
+    },
+    {
+      "path": "intranet/img/sidebar.jpg",
+      "present": true,
+      "git_blob": "6c8e6aebbe89a85bbbf701085e70d1267c19d733"
+    },
+    {
+      "path": "intranet/css/forms.min.css",
+      "present": true,
+      "git_blob": "90787228a673e423580bce7c6d4e5dece3687b30"
+    },
+    {
+      "path": "intranet/css/table.css",
+      "present": true,
+      "git_blob": "8831447c43e0417a866b02f1b75a2dfcc5bf3025"
+    },
+    {
+      "path": "intranet/css/alerts.min.css",
+      "present": true,
+      "git_blob": "30d4dffc799c5cadd5c27bb6aa909f9e9c2ffc65"
+    },
+    {
+      "path": "intranet/css/modals.min.css",
+      "present": true,
+      "git_blob": "fdfeec4883fff56401cb7fa9c8f6ec0c5ab11713"
+    },
+    {
+      "path": "intranet/css/alumnes-factura.css",
+      "present": true,
+      "git_blob": "e8a8ec6d225f7736895a0d9c863677d33ae7d65f"
+    }
+  ],
+  "files": [
+    {
+      "path": "intranet/ConnexioIntranet.php",
+      "base_blob": null,
+      "local_git_blob": "5ba6f1aab474a669c7531a25529f9bb52370a12f",
+      "local_sha256": "c9a9f3b9b27a4c4d277199bc9e9b71201ca93df874cae71603a5ba954dd96b9e",
+      "source": "REFERENCE_REVIEWED_SELECTIVELY",
+      "original_path": "original/intranet/ConnexioIntranet.php",
+      "original_blob": "429490d75c0d52aa65316c97121b92b94a0d6881",
+      "reference_path": "codi-drive/intranet-actual/ConnexioIntranet.php",
+      "reference_blob": "429490d75c0d52aa65316c97121b92b94a0d6881",
+      "unchanged_reference_bytes": false,
+      "justification": "Prepared identity/read/document boundary; DEV/TEST gates and identified dependencies; not a complete deployed application.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/ConnexioWeb.php",
+      "base_blob": null,
+      "local_git_blob": "20c4b36e4fda1b1de658942d59f37e808f306ade",
+      "local_sha256": "6591ab7791c026b57422608e96aa024a78df204477d06a41a7161cf0aaa85273",
+      "source": "REFERENCE_REVIEWED_SELECTIVELY",
+      "original_path": "original/intranet/ConnexioWeb.php",
+      "original_blob": "62b53e6c00cef453daacee36ad28129ca2bc0eb9",
+      "reference_path": "codi-drive/intranet-actual/ConnexioWeb.php",
+      "reference_blob": "052103d697b65c2836695a35acfb3344ad756d9f",
+      "unchanged_reference_bytes": false,
+      "justification": "Prepared identity/read/document boundary; DEV/TEST gates and identified dependencies; not a complete deployed application.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/InvoiceReadDatabaseConnection.php",
+      "base_blob": null,
+      "local_git_blob": "bf7e41629cb654bcf06f91af7b86f33c326efe63",
+      "local_sha256": "4dfbcaa504a7d8108bdb0f777d3f0e7abea60bbde2bf40ac30d69a1b0c251a31",
+      "source": "NEW_SCOPED_IMPLEMENTATION",
+      "original_path": "original/intranet/InvoiceReadDatabaseConnection.php",
+      "original_blob": null,
+      "reference_path": "codi-drive/intranet-actual/InvoiceReadDatabaseConnection.php",
+      "reference_blob": null,
+      "unchanged_reference_bytes": null,
+      "justification": "Prepared identity/read/document boundary; DEV/TEST gates and identified dependencies; not a complete deployed application.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/LegacyInvoiceReadContext.php",
+      "base_blob": "9aa7ac23ae848ec992e417392b457e4f33f58067",
+      "local_git_blob": "d2c6e81559bc8413fbfa35af816c41f2c022eea5",
+      "local_sha256": "34b792ee7b4f4affcaf4c1bc86eca13741d658035261933f60a5eeb62716ee0d",
+      "source": "REFERENCE_REVIEWED_SELECTIVELY",
+      "original_path": "original/intranet/LegacyInvoiceReadContext.php",
+      "original_blob": null,
+      "reference_path": "codi-drive/intranet-actual/LegacyInvoiceReadContext.php",
+      "reference_blob": "9aa7ac23ae848ec992e417392b457e4f33f58067",
+      "unchanged_reference_bytes": false,
+      "justification": "Prepared identity/read/document boundary; DEV/TEST gates and identified dependencies; not a complete deployed application.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/README.md",
+      "base_blob": "c33ae241761528efd0131f7c1a503181e04981f1",
+      "local_git_blob": "e51fb3e8c0ea6069a2e3cd09931652011cf303ed",
+      "local_sha256": "571acc3538a80fa4bec2302e0c8fa689e7ebc2b70f672bdc5b25340806463d30",
+      "source": "CURRENT_MAIN_SELECTIVE_DELTA",
+      "original_path": "original/intranet/README.md",
+      "original_blob": null,
+      "reference_path": "codi-drive/intranet-actual/README.md",
+      "reference_blob": null,
+      "unchanged_reference_bytes": null,
+      "justification": "Current local scope and deployment limits linked without rewriting history.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/SifInternalApiClient.php",
+      "base_blob": "4aa80dd08480d29d00c82b62dcc0181e813d3139",
+      "local_git_blob": "6e38e0b61716bd3f8b38f146a96eac239fd803bf",
+      "local_sha256": "188b0e7c6f2f24179cb6c13fae8cc2632882960a2c00b903b24bbff2058b5422",
+      "source": "REFERENCE_REVIEWED_SELECTIVELY",
+      "original_path": "original/intranet/SifInternalApiClient.php",
+      "original_blob": null,
+      "reference_path": "codi-drive/intranet-actual/SifInternalApiClient.php",
+      "reference_blob": "3744c655b8c044c704655634f112035ce7dc177e",
+      "unchanged_reference_bytes": false,
+      "justification": "Prepared identity/read/document boundary; DEV/TEST gates and identified dependencies; not a complete deployed application.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/SifInternalDocumentClient.php",
+      "base_blob": null,
+      "local_git_blob": "158a525e19fb07b83a2688da61a0808025e58712",
+      "local_sha256": "702eb4f90146a5335bc28b31ebff16ae2126035e3cb0e367a4522706e5e159d9",
+      "source": "REFERENCE_REVIEWED_SELECTIVELY",
+      "original_path": "original/intranet/SifInternalDocumentClient.php",
+      "original_blob": null,
+      "reference_path": "codi-drive/intranet-actual/SifInternalDocumentClient.php",
+      "reference_blob": "5e2d48ae8aca9c67abea8fe48f511ed3a4a315b7",
+      "unchanged_reference_bytes": false,
+      "justification": "Prepared identity/read/document boundary; DEV/TEST gates and identified dependencies; not a complete deployed application.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/SifInvoiceReadContext.php",
+      "base_blob": "6598bf6093dac65652117597b7228df0fd4982e8",
+      "local_git_blob": "f2455b025e1856b80073e9908f182c1f91870b02",
+      "local_sha256": "5d30ce1dce4440d1c1b92be495306a32a54aea25359550570e0f159bf18b6f0f",
+      "source": "CURRENT_MAIN_SELECTIVE_DELTA",
+      "original_path": "original/intranet/SifInvoiceReadContext.php",
+      "original_blob": null,
+      "reference_path": "codi-drive/intranet-actual/SifInvoiceReadContext.php",
+      "reference_blob": null,
+      "unchanged_reference_bytes": null,
+      "justification": "Prepared identity/read/document boundary; DEV/TEST gates and identified dependencies; not a complete deployed application.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/Text.php",
+      "base_blob": null,
+      "local_git_blob": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+      "local_sha256": "6446bba3a9ffa5b70a48241315bcff71a674268b9e5142f5851c6d9240c04dde",
+      "source": "REFERENCE_REVIEWED_SELECTIVELY",
+      "original_path": "original/intranet/Text.php",
+      "original_blob": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+      "reference_path": "codi-drive/intranet-actual/Text.php",
+      "reference_blob": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+      "unchanged_reference_bytes": true,
+      "justification": "Prepared identity/read/document boundary; DEV/TEST gates and identified dependencies; not a complete deployed application.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/Uc001InvoicePageCutoverGate.php",
+      "base_blob": "98a6e8d6e3940b11dd68a00456aac4e217fb49f6",
+      "local_git_blob": "74336a93535659bade390ca4cb07bd0d5f0c82af",
+      "local_sha256": "196d3c6b2a8bc58962682c345449059730a31fc807abef7b1e590aed5f84e0de",
+      "source": "CURRENT_MAIN_SELECTIVE_DELTA",
+      "original_path": "original/intranet/Uc001InvoicePageCutoverGate.php",
+      "original_blob": null,
+      "reference_path": "codi-drive/intranet-actual/Uc001InvoicePageCutoverGate.php",
+      "reference_blob": null,
+      "unchanged_reference_bytes": null,
+      "justification": "Prepared identity/read/document boundary; DEV/TEST gates and identified dependencies; not a complete deployed application.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/Uc001ReadChannelGate.php",
+      "base_blob": null,
+      "local_git_blob": "ea7a2777d306257a9b4be66941652ca2d14da022",
+      "local_sha256": "fc79fe05e73433e1ce081673db5b64d5d8ac520a3dfb4c325de8263329a8fc89",
+      "source": "NEW_SCOPED_IMPLEMENTATION",
+      "original_path": "original/intranet/Uc001ReadChannelGate.php",
+      "original_blob": null,
+      "reference_path": "codi-drive/intranet-actual/Uc001ReadChannelGate.php",
+      "reference_blob": null,
+      "unchanged_reference_bytes": null,
+      "justification": "Prepared identity/read/document boundary; DEV/TEST gates and identified dependencies; not a complete deployed application.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifDocument.php",
+      "base_blob": null,
+      "local_git_blob": "d25ced18f9fc9e6973d2e0d614b222e5c0608f52",
+      "local_sha256": "a8a9f33da4b46873a1a0be1c2adb190787a8535cc14e8d288a9546c484c55dca",
+      "source": "REFERENCE_REVIEWED_SELECTIVELY",
+      "original_path": "original/intranet/ajax/alumnes/sifDocument.php",
+      "original_blob": null,
+      "reference_path": "codi-drive/intranet-actual/ajax/alumnes/sifDocument.php",
+      "reference_blob": "a3983004bf86e00b4f7014cd743f31e18dd56568",
+      "unchanged_reference_bytes": false,
+      "justification": "Prepared identity/read/document boundary; DEV/TEST gates and identified dependencies; not a complete deployed application.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifFactures.php",
+      "base_blob": null,
+      "local_git_blob": "5fd303ab0a9846dc8e86e18345636b724fd9bae6",
+      "local_sha256": "f12ab36ab6fd5b47732a3ee9e6789acb1818385a2e306d44ca3380c68b4a9e04",
+      "source": "REFERENCE_REVIEWED_SELECTIVELY",
+      "original_path": "original/intranet/ajax/alumnes/sifFactures.php",
+      "original_blob": null,
+      "reference_path": "codi-drive/intranet-actual/ajax/alumnes/sifFactures.php",
+      "reference_blob": "05c0107eedb7b8c42eaf8576321d12f39f7128d4",
+      "unchanged_reference_bytes": false,
+      "justification": "Prepared identity/read/document boundary; DEV/TEST gates and identified dependencies; not a complete deployed application.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/css/alerts.min.css",
+      "base_blob": null,
+      "local_git_blob": "30d4dffc799c5cadd5c27bb6aa909f9e9c2ffc65",
+      "local_sha256": "4ae5467c9e7164f489cd7d3fe7fcfa2cd4a5971d3b0a33c591e688dc034f40a5",
+      "source": "REFERENCE_REVIEWED_SELECTIVELY",
+      "original_path": "original/intranet/css/alerts.min.css",
+      "original_blob": "30d4dffc799c5cadd5c27bb6aa909f9e9c2ffc65",
+      "reference_path": "codi-drive/intranet-actual/css/alerts.min.css",
+      "reference_blob": "30d4dffc799c5cadd5c27bb6aa909f9e9c2ffc65",
+      "unchanged_reference_bytes": true,
+      "justification": "Individually reviewed screen resource; general CSS removes fixed PROD background URL.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/css/alumnes-factura.css",
+      "base_blob": null,
+      "local_git_blob": "e8a8ec6d225f7736895a0d9c863677d33ae7d65f",
+      "local_sha256": "a1dc344e58b2be7adf75c34ee8d974e565f0d3ed94bcc3492f7a7e392d1d0a59",
+      "source": "REFERENCE_REVIEWED_SELECTIVELY",
+      "original_path": "original/intranet/css/alumnes-factura.css",
+      "original_blob": "e8a8ec6d225f7736895a0d9c863677d33ae7d65f",
+      "reference_path": "codi-drive/intranet-actual/css/alumnes-factura.css",
+      "reference_blob": "e8a8ec6d225f7736895a0d9c863677d33ae7d65f",
+      "unchanged_reference_bytes": true,
+      "justification": "Individually reviewed screen resource; general CSS removes fixed PROD background URL.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/css/forms.min.css",
+      "base_blob": null,
+      "local_git_blob": "90787228a673e423580bce7c6d4e5dece3687b30",
+      "local_sha256": "9898594a5c3e4e4840e638f63cd96ee5c656084178baed1cb984de33fe069093",
+      "source": "REFERENCE_REVIEWED_SELECTIVELY",
+      "original_path": "original/intranet/css/forms.min.css",
+      "original_blob": "90787228a673e423580bce7c6d4e5dece3687b30",
+      "reference_path": "codi-drive/intranet-actual/css/forms.min.css",
+      "reference_blob": "90787228a673e423580bce7c6d4e5dece3687b30",
+      "unchanged_reference_bytes": true,
+      "justification": "Individually reviewed screen resource; general CSS removes fixed PROD background URL.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/css/general.min.css",
+      "base_blob": null,
+      "local_git_blob": "a63a0702edbabc9a14289a51eb6b2f877aa9e934",
+      "local_sha256": "6022f356045222c0606f0c57eea8df7171debe76a3228d6833e8b7338f0084b2",
+      "source": "REFERENCE_REVIEWED_SELECTIVELY",
+      "original_path": "original/intranet/css/general.min.css",
+      "original_blob": "d9ff068bee755e278e839a2bf74a571f41bee132",
+      "reference_path": "codi-drive/intranet-actual/css/general.min.css",
+      "reference_blob": "d9ff068bee755e278e839a2bf74a571f41bee132",
+      "unchanged_reference_bytes": false,
+      "justification": "Individually reviewed screen resource; general CSS removes fixed PROD background URL.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/css/modals.min.css",
+      "base_blob": null,
+      "local_git_blob": "fdfeec4883fff56401cb7fa9c8f6ec0c5ab11713",
+      "local_sha256": "6adf6898cfa60cd3c27cd19593bbc95262a79cf6ba7025c7b92ac3b5abc8fa9f",
+      "source": "REFERENCE_REVIEWED_SELECTIVELY",
+      "original_path": "original/intranet/css/modals.min.css",
+      "original_blob": "fdfeec4883fff56401cb7fa9c8f6ec0c5ab11713",
+      "reference_path": "codi-drive/intranet-actual/css/modals.min.css",
+      "reference_blob": "fdfeec4883fff56401cb7fa9c8f6ec0c5ab11713",
+      "unchanged_reference_bytes": true,
+      "justification": "Individually reviewed screen resource; general CSS removes fixed PROD background URL.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/css/table.css",
+      "base_blob": null,
+      "local_git_blob": "8831447c43e0417a866b02f1b75a2dfcc5bf3025",
+      "local_sha256": "6c0643b532394aa9545e34dca665a4a426d451afdf4a324552d779b85ed7e3be",
+      "source": "REFERENCE_REVIEWED_SELECTIVELY",
+      "original_path": "original/intranet/css/table.css",
+      "original_blob": "8831447c43e0417a866b02f1b75a2dfcc5bf3025",
+      "reference_path": "codi-drive/intranet-actual/css/table.css",
+      "reference_blob": "8831447c43e0417a866b02f1b75a2dfcc5bf3025",
+      "unchanged_reference_bytes": true,
+      "justification": "Individually reviewed screen resource; general CSS removes fixed PROD background URL.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/css/variables.css",
+      "base_blob": null,
+      "local_git_blob": "6a1322380682d54cc0a765ac7a08f54d22c0ac21",
+      "local_sha256": "b3a24b58ca187689ab5803b728fbe57807d1c1d0566934a867fd8c95f91ae5f4",
+      "source": "REFERENCE_REVIEWED_SELECTIVELY",
+      "original_path": "original/intranet/css/variables.css",
+      "original_blob": "6a1322380682d54cc0a765ac7a08f54d22c0ac21",
+      "reference_path": "codi-drive/intranet-actual/css/variables.css",
+      "reference_blob": "6a1322380682d54cc0a765ac7a08f54d22c0ac21",
+      "unchanged_reference_bytes": true,
+      "justification": "Individually reviewed screen resource; general CSS removes fixed PROD background URL.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/img/sidebar.jpg",
+      "base_blob": null,
+      "local_git_blob": "6c8e6aebbe89a85bbbf701085e70d1267c19d733",
+      "local_sha256": "1919a6a282a6e14f5a9891c82f8ba72cbccc0b081bdd272eb1e261801e800066",
+      "source": "REFERENCE_REVIEWED_SELECTIVELY",
+      "original_path": "original/intranet/img/sidebar.jpg",
+      "original_blob": "6c8e6aebbe89a85bbbf701085e70d1267c19d733",
+      "reference_path": "codi-drive/intranet-actual/img/sidebar.jpg",
+      "reference_blob": "6c8e6aebbe89a85bbbf701085e70d1267c19d733",
+      "unchanged_reference_bytes": true,
+      "justification": "Individually reviewed screen resource; general CSS removes fixed PROD background URL.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/inc/comprovarSessio.php",
+      "base_blob": null,
+      "local_git_blob": "d5a14eb918583ba487a547574c0c5df4635c324a",
+      "local_sha256": "be25895149c1a7578dde2a12245188be475fe6e10a5d0872a6954823ff767ddd",
+      "source": "PR645_FUNCTION_DELTA_WITH_CORRECTIONS",
+      "original_path": "original/intranet/inc/comprovarSessio.php",
+      "original_blob": "4077aeff9d2a63a5071a579abe7ef59434b66728",
+      "reference_path": "codi-drive/intranet-actual/inc/comprovarSessio.php",
+      "reference_blob": "43cd0fe69ff80a89de3120091bf1a60dc82538d5",
+      "unchanged_reference_bytes": false,
+      "justification": "Prepared identity/read/document boundary; DEV/TEST gates and identified dependencies; not a complete deployed application.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/tests/test-uc001-invoice-page-cutover.php",
+      "base_blob": "b86220b884e3cca6035e6f98ad6f09c5718897d5",
+      "local_git_blob": "d98222fcba4090518ed47c9b0060adac471e4498",
+      "local_sha256": "4d6a175ca43ad0034be9158f07736496b84fac7f33d72549cd987f1907c6fc07",
+      "source": "CURRENT_MAIN_SELECTIVE_DELTA",
+      "original_path": "original/intranet/tests/test-uc001-invoice-page-cutover.php",
+      "original_blob": null,
+      "reference_path": "codi-drive/intranet-actual/tests/test-uc001-invoice-page-cutover.php",
+      "reference_blob": null,
+      "unchanged_reference_bytes": null,
+      "justification": "Regression/security coverage for the reviewed delta; fixture or synthetic execution according to evidence.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/tests/test-uc001-legacy-read-context-security.php",
+      "base_blob": null,
+      "local_git_blob": "678dfb4d6ed60865391bc0213a1ba1cc1a167277",
+      "local_sha256": "c6052c19c7a148b1cd785b4994138091fbf477a657836d8619d62e334f25fa1a",
+      "source": "NEW_SCOPED_IMPLEMENTATION",
+      "original_path": "original/intranet/tests/test-uc001-legacy-read-context-security.php",
+      "original_blob": null,
+      "reference_path": "codi-drive/intranet-actual/tests/test-uc001-legacy-read-context-security.php",
+      "reference_blob": null,
+      "unchanged_reference_bytes": null,
+      "justification": "Regression/security coverage for the reviewed delta; fixture or synthetic execution according to evidence.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/tests/test-uc001-page-browser-assets.php",
+      "base_blob": "11600d85c9be86f8f3f23fd0c00655a25a54c0d0",
+      "local_git_blob": "fddccc04a587874c9503789cdc32e4ded3a2ef68",
+      "local_sha256": "0f332eba361dbc4bbbf33927bb6a6c2efbfb595c8833df43765f227bbe0141c6",
+      "source": "CURRENT_MAIN_SELECTIVE_DELTA",
+      "original_path": "original/intranet/tests/test-uc001-page-browser-assets.php",
+      "original_blob": null,
+      "reference_path": "codi-drive/intranet-actual/tests/test-uc001-page-browser-assets.php",
+      "reference_blob": null,
+      "unchanged_reference_bytes": null,
+      "justification": "Regression/security coverage for the reviewed delta; fixture or synthetic execution according to evidence.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/tests/test-uc001-read-channel-mysql-http.php",
+      "base_blob": null,
+      "local_git_blob": "e262d40d1bfe6df630e752aec2f508743df93eed",
+      "local_sha256": "5be3383d8d179844621c9d5397847e94be47927d2cd7c41ebde199461fb8d8b2",
+      "source": "NEW_SCOPED_IMPLEMENTATION",
+      "original_path": "original/intranet/tests/test-uc001-read-channel-mysql-http.php",
+      "original_blob": null,
+      "reference_path": "codi-drive/intranet-actual/tests/test-uc001-read-channel-mysql-http.php",
+      "reference_blob": null,
+      "unchanged_reference_bytes": null,
+      "justification": "Regression/security coverage for the reviewed delta; fixture or synthetic execution according to evidence.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/tests/test-uc001-session-approval-pins.php",
+      "base_blob": "c29f7a7f02102d45a97e26d4320fc142283c48e1",
+      "local_git_blob": "d47ed7f14bbdf300640a65371298c4518d3b60a1",
+      "local_sha256": "003a18e26475438b5c0d57d25941d8adb7c0c23a31802490418cfd6ab6ace3bb",
+      "source": "CURRENT_MAIN_SELECTIVE_DELTA",
+      "original_path": "original/intranet/tests/test-uc001-session-approval-pins.php",
+      "original_blob": null,
+      "reference_path": "codi-drive/intranet-actual/tests/test-uc001-session-approval-pins.php",
+      "reference_blob": null,
+      "unchanged_reference_bytes": null,
+      "justification": "Regression/security coverage for the reviewed delta; fixture or synthetic execution according to evidence.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "sif/scripts/export-uc001-runtime-trace.php",
+      "base_blob": null,
+      "local_git_blob": "d7b48d05051e089604792e5f25b35e2336a3ec39",
+      "local_sha256": "236d88704260413c1b95762e9c87fb747d589062f275b026981fb0173b77a352",
+      "source": "NEW_SCOPED_IMPLEMENTATION",
+      "original_path": null,
+      "original_blob": null,
+      "reference_path": null,
+      "reference_blob": null,
+      "unchanged_reference_bytes": null,
+      "justification": "Prepared identity/read/document boundary; DEV/TEST gates and identified dependencies; not a complete deployed application.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Repository/InvoiceRepository.php",
+      "base_blob": "20076d4ed9c87cfa2792c1e40cb34c0a222f8833",
+      "local_git_blob": "c673824ee4ab0c286633ca1a370519b670d81377",
+      "local_sha256": "89d780da8f5d205be3996571c3f257e0aa6de9187649eb94181849c072da47f1",
+      "source": "CURRENT_MAIN_SELECTIVE_DELTA",
+      "original_path": null,
+      "original_blob": null,
+      "reference_path": null,
+      "reference_blob": null,
+      "unchanged_reference_bytes": null,
+      "justification": "Explicit fiscal classification only; preserve current service, links and PDF jobs; fiscal eligibility pending.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/InvoicePayloadValidator.php",
+      "base_blob": "75b78a691239cec49135781a2b23cac4f51acde1",
+      "local_git_blob": "706a5d41564fcbaea5c854cea58a3aaf5fe765ba",
+      "local_sha256": "838828ae77f6c680b1290b3f477a0716b7e7d7f97be3ec24e7fb021c426a99e7",
+      "source": "CURRENT_MAIN_SELECTIVE_DELTA",
+      "original_path": null,
+      "original_blob": null,
+      "reference_path": null,
+      "reference_blob": null,
+      "unchanged_reference_bytes": null,
+      "justification": "Explicit fiscal classification only; preserve current service, links and PDF jobs; fiscal eligibility pending.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/ManualInvoicePayloadBuilder.php",
+      "base_blob": "faad458e9ca4a68e1eea6856c9de1abb0812a645",
+      "local_git_blob": "d21737cec6ee8e13390f419003b26e59c7050655",
+      "local_sha256": "42ac2ce6bf127fb0db5c3af0d73434ab7d1d03cbf678cb488ec17eeab10565e3",
+      "source": "CURRENT_MAIN_SELECTIVE_DELTA",
+      "original_path": null,
+      "original_blob": null,
+      "reference_path": null,
+      "reference_blob": null,
+      "unchanged_reference_bytes": null,
+      "justification": "Explicit fiscal classification only; preserve current service, links and PDF jobs; fiscal eligibility pending.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/Integration/InvoiceBeforePaymentServiceTest.php",
+      "base_blob": "87bb7dd31fe4b9ae6203a77c1ff2dd2a44cb3d50",
+      "local_git_blob": "c7af3c5edbc39a9861a9336c62cd6398f68c4e8d",
+      "local_sha256": "73f152bcd80b5f3edf4a41bd64ca54245afbeacddc9f5f9ec00f8b1e565d75e8",
+      "source": "CURRENT_MAIN_SELECTIVE_DELTA",
+      "original_path": null,
+      "original_blob": null,
+      "reference_path": null,
+      "reference_blob": null,
+      "unchanged_reference_bytes": null,
+      "justification": "Regression/security coverage for the reviewed delta; fixture or synthetic execution according to evidence.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/Integration/IssueInvoiceTest.php",
+      "base_blob": "0241ea1527f40898421bf35794118527ecce120b",
+      "local_git_blob": "b25e71766f6c34a3966b67dec296fa5c84ce38bf",
+      "local_sha256": "2dc05760a5e8a835670af4412f61169f613c19a3ec1ccd18b26271cd5be331ea",
+      "source": "CURRENT_MAIN_SELECTIVE_DELTA",
+      "original_path": null,
+      "original_blob": null,
+      "reference_path": null,
+      "reference_blob": null,
+      "unchanged_reference_bytes": null,
+      "justification": "Regression/security coverage for the reviewed delta; fixture or synthetic execution according to evidence.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/Integration/Uc001RuntimeTraceExportTest.php",
+      "base_blob": null,
+      "local_git_blob": "e9e50798697f9532173454b9b3859cc2c1ff5c35",
+      "local_sha256": "a86c2624f713559d6c245df13bd473e6418ef8d432c2c7cd7eafdf9134989324",
+      "source": "NEW_SCOPED_IMPLEMENTATION",
+      "original_path": null,
+      "original_blob": null,
+      "reference_path": null,
+      "reference_blob": null,
+      "unchanged_reference_bytes": null,
+      "justification": "Regression/security coverage for the reviewed delta; fixture or synthetic execution according to evidence.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/Unit/InvoicePayloadValidatorTest.php",
+      "base_blob": "40036ce5b57b7de38d84a1515b94dddb9d30da83",
+      "local_git_blob": "84e33adaef17906ebb66719b9333645b970e2e77",
+      "local_sha256": "05353705d6e9cf37b32bc381a2521cca4be5d0576898c5681ad7090cfcbe5051",
+      "source": "CURRENT_MAIN_SELECTIVE_DELTA",
+      "original_path": null,
+      "original_blob": null,
+      "reference_path": null,
+      "reference_blob": null,
+      "unchanged_reference_bytes": null,
+      "justification": "Regression/security coverage for the reviewed delta; fixture or synthetic execution according to evidence.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/Unit/ManualInvoicePayloadBuilderTest.php",
+      "base_blob": "eab00f9ef9ac54cc39013cc63637102253a6eb95",
+      "local_git_blob": "ea5b558dadf2bc1b1faf18da7ccd056792fe177a",
+      "local_sha256": "4251e7841406a14b72491c5f3bd8b7f0b019d2e21755db517931456f2114f030",
+      "source": "CURRENT_MAIN_SELECTIVE_DELTA",
+      "original_path": null,
+      "original_blob": null,
+      "reference_path": null,
+      "reference_blob": null,
+      "unchanged_reference_bytes": null,
+      "justification": "Regression/security coverage for the reviewed delta; fixture or synthetic execution according to evidence.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/run-uc001-reviewed-tests.php",
+      "base_blob": "e3a1001130579d1820eb191b8f1cb0021182833e",
+      "local_git_blob": "ddfec67d86e22f931e44f840ba8b09ab31f928e7",
+      "local_sha256": "dc4a1f411a2bc10b07cc237de6202de70688ad3190ef16d09cba52fc28672165",
+      "source": "CURRENT_MAIN_SELECTIVE_DELTA",
+      "original_path": null,
+      "original_blob": null,
+      "reference_path": null,
+      "reference_blob": null,
+      "unchanged_reference_bytes": null,
+      "justification": "Regression/security coverage for the reviewed delta; fixture or synthetic execution according to evidence.",
+      "implemented": "LOCAL_UNCOMMITTED",
+      "deployed": false
+    }
+  ],
+  "evidence": [
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-canal-local/sif-unit.json",
+      "sha256": "bc8893a7f87d0974454a160bedc1ca04616b8e8f66935d7d6ca37f613c3c8bad"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-canal-local/sif-mysql.json",
+      "sha256": "e64858d922af5f65c382cc199dddd231a7e1e52ff813146b9d9ccdf74a3ce4d7"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-canal-local/channel.json",
+      "sha256": "422b9a235630a9ead8861b624cf82d1ec41dc4aa207547158c88d59138cb387d"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-canal-local/legacy-context.json",
+      "sha256": "bf3fda01d4e86ddd423efeceab0066b88f61f183e43bfe43d90ca7393970f22c"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-canal-local/trace-tests.json",
+      "sha256": "220e7032f49ef1e7288fe2b5a48353f500464cee1dad157be5ed38b9b576add6"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-canal-local/runtime-trace-test-only.json",
+      "sha256": "6851908639ed9ba63ac68a771cba404226430995b66abba6a6e2859868ff43ee"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-canal-local/page-gate.json",
+      "sha256": "d1932ef06916ff7e918bcd54d8a490495dac0971cd55cb9493e8340d876f7836"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-canal-local/lint.json",
+      "sha256": "90185672376f997afc29f258d5d41d46e7c3363a65513bd6df02a9b082dc4e67"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-canal-local/intranet-regression.log",
+      "sha256": "206ec298ef3e8125ce91c6440f088cd9144f43abb2b36cb14c46fc9a3956f5b2"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-canal-local/uc007-context.log",
+      "sha256": "9a09865d6c9428ff7b5f6c6363e6861c15c918a65862867498be345584bf18ad"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-canal-local/uc007-revocation.log",
+      "sha256": "ec5b1d23cc1ce60cdf63d43dd97505da329516e385029afaeee232bb9725c2b8"
+    }
+  ],
+  "test_results": {
+    "sif_unit": 61,
+    "sif_mysql_http": 60,
+    "channel_mysql_http": 48,
+    "intranet_assertions": 349,
+    "intranet_cli_paths": 9,
+    "uc007_context": 8,
+    "uc007_role_revocation": 12,
+    "legacy_context_fixtures": 10,
+    "failed": 0,
+    "environment": "LOCAL_SYNTHETIC"
+  },
+  "limits": [
+    "No operational pins approved",
+    "10 of 38 screen prerequisites absent",
+    "No complete browser login/UI",
+    "cURL branch unexecuted: stream fallback tested",
+    "No rendered fiscal PDF or remote AEAT/hosting qualification",
+    "No real production trace or physical release manifest",
+    "Fiscal eligibility and caller compatibility pending"
+  ],
+  "historical_sources_unchanged": true
+}

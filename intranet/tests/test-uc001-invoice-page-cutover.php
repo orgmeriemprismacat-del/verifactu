@@ -28,6 +28,7 @@ $fixtureSecurityBlob = sha1('blob ' . strlen($fixtureSecuritySource) . "\0" . $f
 $flags = [
     'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB' => $fixtureSecurityBlob,
     'SIF_UC001_APPROVED_READ_CONTEXT_BLOB' => $fixtureSecurityBlob,
+    'SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB' => $fixtureSecurityBlob,
     'SIF_UC001_INVOICE_PAGE_ENABLED' => '1',
     'SIF_UC007_QUERY_ENABLED' => '1',
     'SIF_UC005_RECTIFICATION_UI_ENABLED' => '1',
@@ -112,8 +113,8 @@ try {
     $check('never grants production approval', $complete['safe_to_deploy'] === false);
     $check('no missing files in populated fixture', $complete['missing_files'] === []);
     $check('no mismatched blobs in populated fixture', $complete['mismatched_blobs'] === []);
-    $check('all five blobs checked, including session context',
-        count($complete['observed_blobs']) === 5);
+    $check('all six blobs checked, including both read contexts',
+        count($complete['observed_blobs']) === 6);
     $check('staged SHA pinned', ($complete['observed_blobs']['js/alumnes-factura.js'] ?? '')
         === Uc001InvoicePageCutoverGate::INVOICE_JS_BLOB);
 
@@ -123,6 +124,7 @@ try {
     foreach ([
         'inc/comprovarSessio.php' => 'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB',
         'LegacyInvoiceReadContext.php' => 'SIF_UC001_APPROVED_READ_CONTEXT_BLOB',
+        'SifInvoiceReadContext.php' => 'SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB',
     ] as $criticalPath => $variable) {
         $testFlags = $flags;
         unset($testFlags[$variable]);
@@ -173,8 +175,8 @@ try {
     $report = $inspect($viewOnly);
     $check('UC007 works with UC005 disabled', $report['ready_for_authenticated_runtime'] === true);
     $check('UC005 disabled reports false', $report['rectification_enabled'] === false);
-    $check('UC005 disabled requires 33 files', $report['required_file_count'] === 33);
-    $check('UC005 enabled requires 35 files', $complete['required_file_count'] === 35);
+    $check('UC005 disabled requires 42 files', $report['required_file_count'] === 42);
+    $check('UC005 enabled requires 44 files', $complete['required_file_count'] === 44);
 
     $viewOnly['SIF_UC005_RECTIFICATION_UI_ENABLED'] = '';
     $check('empty UC005 flag is disabled', $inspect($viewOnly)['ready_for_authenticated_runtime'] === true);

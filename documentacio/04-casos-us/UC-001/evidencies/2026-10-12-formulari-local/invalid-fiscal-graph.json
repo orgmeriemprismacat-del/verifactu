@@ -1,0 +1,9 @@
+{
+    "date_utc": "2026-10-12T19:31:41+00:00",
+    "environment": "LOCAL_SYNTHETIC_MYSQL",
+    "test": "testMissingFiscalClassificationCannotReserveNumberOrWriteGraph",
+    "passed": true,
+    "cases": 7,
+    "tables_checked_per_case": 8,
+    "scope": "4 classification and 3 exact money errors; zero invoice\/ALTA\/sequence\/queue\/PDF\/audit\/operational writes"
+}

@@ -1,0 +1,38 @@
+{
+    "uc": "UC-001",
+    "observed_at_utc": "2026-10-12T18:47:06+00:00",
+    "source": "CONFIGURED_RUNTIME_DATABASE_READ_ONLY",
+    "status": "TRACE_METADATA_OBSERVED",
+    "production_evidence": false,
+    "runtime_release_commit": null,
+    "scope": "Last 50 issuance audit events; no payload, actor, recipient, token, secret or connection details",
+    "limits": "Trace metadata alone does not verify UI, fiscal eligibility, complete release, AEAT acceptance or deployment approval",
+    "environment": "test",
+    "runtime_code_sha256": {
+        "src/Service/InvoiceService.php": "37cf37782801fc2d6b1040b3a5094d5afa95e9c99d3f152bed171c55112f9375",
+        "src/Repository/InvoiceRepository.php": "89d780da8f5d205be3996571c3f257e0aa6de9187649eb94181849c072da47f1",
+        "public/api/factures/issue.php": "0c5168342ee2177c5c9420d5a257e6a32cdcaa439192c67ba261ee155371cf95",
+        "scripts/export-uc001-runtime-trace.php": "236d88704260413c1b95762e9c87fb747d589062f275b026981fb0173b77a352"
+    },
+    "events": [
+        {
+            "action": "ISSUE_INVOICE",
+            "result": "SUCCEEDED",
+            "source_environment": "TEST",
+            "source_channel": "INTRANET",
+            "occurred_at_database_raw": "2026-10-12 20:43:56.604693",
+            "event_timezone": "UNVERIFIED",
+            "resource_ref_sha256": "4084bed74a7605a63bed763e48319f7b95a7e2a00ad53ac5b97cf41cce08f6bd",
+            "request_ref_sha256": "0475bbe073220916b28ddae504eb95cb675eb2ed5c333e46f46182cdd27eada9",
+            "correlation_ref_sha256": "5828a90dcf203f09a54745f34f45289be04da61b116b9cf3d2e946dd05bc5d86",
+            "persisted_counts": {
+                "invoice_count": 1,
+                "alta_count": 1,
+                "queue_count": 1,
+                "pdf_job_count": 1,
+                "operational_event_count": 1
+            }
+        }
+    ],
+    "event_count": 1
+}

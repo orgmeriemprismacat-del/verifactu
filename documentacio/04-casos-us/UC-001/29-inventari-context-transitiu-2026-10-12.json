@@ -1,0 +1,320 @@
+{
+  "uc": "UC-001",
+  "date_utc": "2026-10-12T19:10:48.653962+00:00",
+  "chat": "01a12f16-ceef-7302-b851-fd62e1e4164c",
+  "mode": "RECOVERY_CONTEXT_ONLY_CONCURRENCY_UNVERIFIED",
+  "branch": "local/uc001-pantalla-autenticacio",
+  "branch_head": "332de31c752bc2f469f6beeac1041774a977c7b8",
+  "main_head": "b74071358ce9fb8c2bc08f7474b71a70208a79eb",
+  "initial_main_head": "c71bf635cb541924741f9a912099692a89e1c92c",
+  "main_runtime_delta": {
+    "pr": 776,
+    "path": "sif/src/Service/InvoiceService.php",
+    "scope": "Optional transactional settlement callback and atomic notification outbox for PACK/replay",
+    "must_preserve_during_reconciliation": true,
+    "tested_by_this_run": false
+  },
+  "common_base": "b70bad733553e75cd5426c71c8853b09d164412d",
+  "divergence_counts": [
+    "1",
+    "208"
+  ],
+  "branch_equals_remote": true,
+  "existing_commit_present_on_main": false,
+  "remote_writes_this_run": false,
+  "application_code_changed_this_run": false,
+  "functional_tests_this_run": "NOT_RERUN_NO_CODE_DELTA",
+  "prior_37_code_hashes_still_match": true,
+  "prior_evidence": "27-manifest-canal-local-2026-10-12.json",
+  "concurrency": {
+    "active_chat_listing": "NO_RESPONSE_TWO_ATTEMPTS_ORCHESTRATION_STOPPED",
+    "user_clarification": "PENDING",
+    "reservation_active": false,
+    "instruction": "Si no pots descartar concurrencia, continua nomes la recuperacio de context i registra el bloqueig"
+  },
+  "page_gate": {
+    "required": 38,
+    "missing_direct": 10,
+    "state": "NO_GO_INCOMPLETE_PAGE",
+    "safe_to_deploy": false
+  },
+  "reference_transitives": {
+    "ajax_calls": 7,
+    "additional_candidates": 12,
+    "missing_on_branch": 12
+  },
+  "source_inventory": [
+    {
+      "path": "intranet/Intranet.php",
+      "scope": "PAGE_DIRECT",
+      "present_in_branch": false,
+      "main_blob": null,
+      "branch_blob": null,
+      "reference_path": "codi-drive/intranet-actual/Intranet.php",
+      "reference_blob": "1c264f683a9030c3e9954e0dd69dd6b42aeeef17",
+      "original_path": "original/intranet/Intranet.php",
+      "original_blob": "80ad7ade3df319607e3ce2bcf5a12d9326b4db13"
+    },
+    {
+      "path": "intranet/ajax/alumnes/consultaUsuarisFacturaRelacionada.php",
+      "scope": "PAGE_DIRECT",
+      "present_in_branch": false,
+      "main_blob": null,
+      "branch_blob": null,
+      "reference_path": "codi-drive/intranet-actual/ajax/alumnes/consultaUsuarisFacturaRelacionada.php",
+      "reference_blob": "2f67b8b560409960fe1f4e638c263473956000ba",
+      "original_path": "original/intranet/ajax/alumnes/consultaUsuarisFacturaRelacionada.php",
+      "original_blob": "a98eed000d891f43372b2a9c5ce9d6d9447d8d4c"
+    },
+    {
+      "path": "intranet/ajax/alumnes/descarregaFactura.php",
+      "scope": "PAGE_DIRECT",
+      "present_in_branch": false,
+      "main_blob": null,
+      "branch_blob": null,
+      "reference_path": "codi-drive/intranet-actual/ajax/alumnes/descarregaFactura.php",
+      "reference_blob": "0c3c1d923331409c909684e06d8864a3e57d03c5",
+      "original_path": "original/intranet/ajax/alumnes/descarregaFactura.php",
+      "original_blob": "188667c390d1367d834efb913671e498e427d581"
+    },
+    {
+      "path": "intranet/ajax/alumnes/mostraModalConsultaInformacio_Factures.php",
+      "scope": "PAGE_DIRECT",
+      "present_in_branch": false,
+      "main_blob": null,
+      "branch_blob": null,
+      "reference_path": "codi-drive/intranet-actual/ajax/alumnes/mostraModalConsultaInformacio_Factures.php",
+      "reference_blob": "1603e1a49711189a9c34f9f5b1da2b9d3125c3cc",
+      "original_path": "original/intranet/ajax/alumnes/mostraModalConsultaInformacio_Factures.php",
+      "original_blob": "92a8347872faa89da8756cf5e99a40daa271a0de"
+    },
+    {
+      "path": "intranet/ajax/alumnes/mostraModalPrevFactura_Factures.php",
+      "scope": "PAGE_DIRECT",
+      "present_in_branch": false,
+      "main_blob": null,
+      "branch_blob": null,
+      "reference_path": "codi-drive/intranet-actual/ajax/alumnes/mostraModalPrevFactura_Factures.php",
+      "reference_blob": "d0900ef359847f28f1ee89a8b41c5cb3e3a7838b",
+      "original_path": "original/intranet/ajax/alumnes/mostraModalPrevFactura_Factures.php",
+      "original_blob": "7dbf63b5990a6bb6582134fcaea9b01267874670"
+    },
+    {
+      "path": "intranet/ajax/alumnes/mostrarTaulaUsuaris2.php",
+      "scope": "PAGE_DIRECT",
+      "present_in_branch": false,
+      "main_blob": null,
+      "branch_blob": null,
+      "reference_path": "codi-drive/intranet-actual/ajax/alumnes/mostrarTaulaUsuaris2.php",
+      "reference_blob": "8af03f2f1e8a2dc7d3cc145f2d14340daa3914e7",
+      "original_path": "original/intranet/ajax/alumnes/mostrarTaulaUsuaris2.php",
+      "original_blob": "15f89e7125a2111f5664303d6f95c39181f1f923"
+    },
+    {
+      "path": "intranet/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php",
+      "scope": "PAGE_DIRECT",
+      "present_in_branch": false,
+      "main_blob": null,
+      "branch_blob": null,
+      "reference_path": "codi-drive/intranet-actual/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php",
+      "reference_blob": "c0d6c0d4968b4600a8510b9b27bb59478b9d8df4",
+      "original_path": "original/intranet/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php",
+      "original_blob": "e72fe487e5864bd65e5dcc435ad9339a34349743"
+    },
+    {
+      "path": "intranet/ajax/mostrarMain.php",
+      "scope": "PAGE_DIRECT",
+      "present_in_branch": false,
+      "main_blob": null,
+      "branch_blob": null,
+      "reference_path": "codi-drive/intranet-actual/ajax/mostrarMain.php",
+      "reference_blob": "d6cd4655737643d3e945f47a3e41c9b44c518152",
+      "original_path": "original/intranet/ajax/mostrarMain.php",
+      "original_blob": "c1a41e186bb067a0cbf0b554a023a368be492292"
+    },
+    {
+      "path": "intranet/inc/missatgesError.php",
+      "scope": "PAGE_DIRECT",
+      "present_in_branch": false,
+      "main_blob": null,
+      "branch_blob": null,
+      "reference_path": "codi-drive/intranet-actual/inc/missatgesError.php",
+      "reference_blob": "3e2c31f6a68544da546451cbf9e4d4f70b3273a1",
+      "original_path": "original/intranet/inc/missatgesError.php",
+      "original_blob": "3e2c31f6a68544da546451cbf9e4d4f70b3273a1"
+    },
+    {
+      "path": "intranet/js/general.js",
+      "scope": "PAGE_DIRECT",
+      "present_in_branch": false,
+      "main_blob": null,
+      "branch_blob": null,
+      "reference_path": "codi-drive/intranet-actual/js/general.js",
+      "reference_blob": "b408129d284b89a436e8d0225719833748026236",
+      "original_path": "original/intranet/js/general.js",
+      "original_blob": "b408129d284b89a436e8d0225719833748026236"
+    },
+    {
+      "path": "intranet/ajax/actualitzarDesplegableMenu.php",
+      "scope": "REFERENCE_TRANSITIVE",
+      "present_in_branch": false,
+      "main_blob": null,
+      "branch_blob": null,
+      "reference_path": "codi-drive/intranet-actual/ajax/actualitzarDesplegableMenu.php",
+      "reference_blob": "fd69ff7c87f4164e2f21209d93f0c1f057eb6a8e",
+      "original_path": "original/intranet/ajax/actualitzarDesplegableMenu.php",
+      "original_blob": "fd69ff7c87f4164e2f21209d93f0c1f057eb6a8e"
+    },
+    {
+      "path": "intranet/ajax/consultaMenuLateralDesplegat.php",
+      "scope": "REFERENCE_TRANSITIVE",
+      "present_in_branch": false,
+      "main_blob": null,
+      "branch_blob": null,
+      "reference_path": "codi-drive/intranet-actual/ajax/consultaMenuLateralDesplegat.php",
+      "reference_blob": "6b693398791ac1a8d8463f2824814ef6755c25df",
+      "original_path": "original/intranet/ajax/consultaMenuLateralDesplegat.php",
+      "original_blob": "6b693398791ac1a8d8463f2824814ef6755c25df"
+    },
+    {
+      "path": "intranet/ajax/consultaRolsEdicio.php",
+      "scope": "REFERENCE_TRANSITIVE",
+      "present_in_branch": false,
+      "main_blob": null,
+      "branch_blob": null,
+      "reference_path": "codi-drive/intranet-actual/ajax/consultaRolsEdicio.php",
+      "reference_blob": "4b67a9c2aca79c800f93c6486db4e32c81368ad4",
+      "original_path": "original/intranet/ajax/consultaRolsEdicio.php",
+      "original_blob": "4b67a9c2aca79c800f93c6486db4e32c81368ad4"
+    },
+    {
+      "path": "intranet/ajax/consultaRolsUsuari.php",
+      "scope": "REFERENCE_TRANSITIVE",
+      "present_in_branch": false,
+      "main_blob": null,
+      "branch_blob": null,
+      "reference_path": "codi-drive/intranet-actual/ajax/consultaRolsUsuari.php",
+      "reference_blob": "0470e91f47e7feec7cd2c75b282e513b271f95a8",
+      "original_path": "original/intranet/ajax/consultaRolsUsuari.php",
+      "original_blob": "0470e91f47e7feec7cd2c75b282e513b271f95a8"
+    },
+    {
+      "path": "intranet/ajax/mostrarSideBar.php",
+      "scope": "REFERENCE_TRANSITIVE",
+      "present_in_branch": false,
+      "main_blob": null,
+      "branch_blob": null,
+      "reference_path": "codi-drive/intranet-actual/ajax/mostrarSideBar.php",
+      "reference_blob": "56ce7f2f2a4a9fd8f9b95bdb00f3ee78883b901e",
+      "original_path": "original/intranet/ajax/mostrarSideBar.php",
+      "original_blob": "56ce7f2f2a4a9fd8f9b95bdb00f3ee78883b901e"
+    },
+    {
+      "path": "intranet/ajax/mostrarSideBarMenu.php",
+      "scope": "REFERENCE_TRANSITIVE",
+      "present_in_branch": false,
+      "main_blob": null,
+      "branch_blob": null,
+      "reference_path": "codi-drive/intranet-actual/ajax/mostrarSideBarMenu.php",
+      "reference_blob": "f0bab8c4debd336c8b6b204c3dab8f7fb82503a9",
+      "original_path": "original/intranet/ajax/mostrarSideBarMenu.php",
+      "original_blob": "cf64473163c069c0891cffd1dfb2c4e4e1b625a7"
+    },
+    {
+      "path": "intranet/ajax/mostrarSideBarUser.php",
+      "scope": "REFERENCE_TRANSITIVE",
+      "present_in_branch": false,
+      "main_blob": null,
+      "branch_blob": null,
+      "reference_path": "codi-drive/intranet-actual/ajax/mostrarSideBarUser.php",
+      "reference_blob": "ae31b94fe54552bab847549cc59ab5b10fa5a12a",
+      "original_path": "original/intranet/ajax/mostrarSideBarUser.php",
+      "original_blob": "ae31b94fe54552bab847549cc59ab5b10fa5a12a"
+    },
+    {
+      "path": "intranet/Date.php",
+      "scope": "REFERENCE_TRANSITIVE",
+      "present_in_branch": false,
+      "main_blob": null,
+      "branch_blob": null,
+      "reference_path": "codi-drive/intranet-actual/Date.php",
+      "reference_blob": "567fc49567a90297169cca4cc81d81625e3833ca",
+      "original_path": "original/intranet/Date.php",
+      "original_blob": "567fc49567a90297169cca4cc81d81625e3833ca"
+    },
+    {
+      "path": "intranet/ConnexioMoodle.php",
+      "scope": "REFERENCE_TRANSITIVE",
+      "present_in_branch": false,
+      "main_blob": null,
+      "branch_blob": null,
+      "reference_path": "codi-drive/intranet-actual/ConnexioMoodle.php",
+      "reference_blob": "2cf74e1f0988c9118035fe0ee14bcffb35149521",
+      "original_path": "original/intranet/ConnexioMoodle.php",
+      "original_blob": "2cf74e1f0988c9118035fe0ee14bcffb35149521"
+    },
+    {
+      "path": "intranet/ConnexioMoodleAntic.php",
+      "scope": "REFERENCE_TRANSITIVE",
+      "present_in_branch": false,
+      "main_blob": null,
+      "branch_blob": null,
+      "reference_path": "codi-drive/intranet-actual/ConnexioMoodleAntic.php",
+      "reference_blob": "612845682dabeb544c5049ae9a06aac4b5d7652d",
+      "original_path": "original/intranet/ConnexioMoodleAntic.php",
+      "original_blob": "612845682dabeb544c5049ae9a06aac4b5d7652d"
+    },
+    {
+      "path": "intranet/IntranetProva.php",
+      "scope": "REFERENCE_TRANSITIVE",
+      "present_in_branch": false,
+      "main_blob": null,
+      "branch_blob": null,
+      "reference_path": "codi-drive/intranet-actual/IntranetProva.php",
+      "reference_blob": "46bf0785001a1bad3825c76a26afe3412e4e60b2",
+      "original_path": "original/intranet/IntranetProva.php",
+      "original_blob": "7b7667571b8191ccc170a34c21db7571d1a3fd27"
+    },
+    {
+      "path": "intranet/lib/dompdf/autoload.inc.php",
+      "scope": "REFERENCE_TRANSITIVE",
+      "present_in_branch": false,
+      "main_blob": null,
+      "branch_blob": null,
+      "reference_path": "codi-drive/intranet-actual/lib/dompdf/autoload.inc.php",
+      "reference_blob": null,
+      "original_path": "original/intranet/lib/dompdf/autoload.inc.php",
+      "original_blob": "dc542ab9b727299d2f3226dd8311ea4e758bd469"
+    }
+  ],
+  "shared_client_reconciliation": {
+    "path": "intranet/SifInternalApiClient.php",
+    "main_added_lines": 143,
+    "branch_added_lines": 2,
+    "main_delta": "Four PAY withdrawal administration operations",
+    "branch_delta": "No redirects in HTTP stream fallback",
+    "actual_merge_performed": false
+  },
+  "historical_sources_changed": false,
+  "evidence": [
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-recuperacio-context/method-context.json",
+      "sha256": "72f375ff6745f23a9d8c1fa1c277a3456305f6ad00cd47c1c9445bf8098a105f"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-recuperacio-context/page-gate.json",
+      "sha256": "d1932ef06916ff7e918bcd54d8a490495dac0971cd55cb9493e8340d876f7836"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-recuperacio-context/pr-context.json",
+      "sha256": "a832fb79090e67b30a7143c54f1bd017965c14615443ce2d83a028bb95767361"
+    }
+  ],
+  "production_evidence": null,
+  "limits": [
+    "Static context extraction only, no semantic qualification or hosting",
+    "Dynamic constructor query maps and runtime dispatch need separate review",
+    "Transitive candidates are not instructions to copy legacy dependencies",
+    "No new fiscal or release approval; UC-001 remains open"
+  ]
+}

@@ -1,5 +1,11 @@
 # Adaptacions de la intranet principal
 
+**UC-001, cercadors i històric (12/10/2026):** [lectors selectius WEB/GESTIO amb política FULL](../documentacio/04-casos-us/UC-001/32-cercadors-i-historic-separat-2026-10-12.md). Tres adapters POST, sense objecte Intranet serialitzat ni escriptures. 128 comprovacions HTTP/MySQL locals, 185 assertions de quatre regressions i10 lints PASS. `ConnexioGestio` exigeix configuració externa i només DEV/TEST; cap fallback cap a WEB o PROD. Resten5/42 dependències i proves del canal complet. Fixture SQL només per a test sintètic. Part del lot ja observada al commit4a828, nous deltes locals per pujada manual; no desplegat.
+
+**UC-001, increment de formulari (12/10/2026):** [adaptador GET restringit, renderer i errors genèrics](../documentacio/04-casos-us/UC-001/30-continuacio-formulari-i-precisio-2026-10-12.md). Sense dispatch Intranet legacy, amb sessió/rol/origen/flags/pins. Canal local 63/63 PASS; 8/39 prerequisits absents, pàgina completa encara bloquejada. Nous canvis locals per revisió i pujada manual; cap activació. La nota següent és la fotografia del lot anterior.
+
+**UC-001, continuació local 12/10/2026:** [dossier de sessió/canal/dependències](../documentacio/04-casos-us/UC-001/24-canal-sessio-i-dependencies-2026-10-12.md). Els connectors mínims de lectura no substitueixen les classes legacy d'escriptura. Els proxies nous només es preparen per DEV/TEST amb flags i pins explícits; PRE/PROD bloquejats. 10/38 dependències de pantalla absents; no és un paquet desplegable. Canvis locals pendents de revisió/publicació manual.
+
 **Decisió actual (11/10/2026):** `motiu_canvi` es manté per traçabilitat del motiu de canvi de curs i es prepara el vincle únic amb `course_change_event` del SIF. `model_calendaris` queda exclosa del nou greenfield. **15 taules** per instal·lació nova; les importacions antigues amb la taula obsoleta poden quedar en **16** i no s'han d'esborrar automàticament. [Auditoria i procediment actual](../documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md).
 
 

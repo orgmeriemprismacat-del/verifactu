@@ -358,7 +358,8 @@ final class InvoiceBeforePaymentServiceTest
             ]));
         }, 409);
 
-        Assert::stringContainsString('already claimed', $exception->getMessage());
+        // Current main detects the existing invoice before the coverage INSERT.
+        Assert::stringContainsString('conflicts with an existing SIF invoice', $exception->getMessage());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());

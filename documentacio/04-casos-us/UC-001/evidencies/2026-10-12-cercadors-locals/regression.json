@@ -1,0 +1,22 @@
+[
+  {
+    "exit_code": 0,
+    "file": "intranet/tests/test-uc001-invoice-page-cutover.php",
+    "output": "UC-001 invoice page preflight: 82 passed, 0 failed"
+  },
+  {
+    "exit_code": 0,
+    "file": "intranet/tests/test-uc001-page-browser-assets.php",
+    "output": "UC-001 browser asset gate: 43 passed, 0 failed"
+  },
+  {
+    "exit_code": 0,
+    "file": "intranet/tests/test-uc001-invoice-page-mock-runtime.php",
+    "output": "UC-001 invoice page mock integration: 35 passed, 0 failed"
+  },
+  {
+    "exit_code": 0,
+    "file": "intranet/tests/test-uc001-staged-invoice-js.php",
+    "output": "UC-001 staged JS diff: 25 passed, 0 failed"
+  }
+]

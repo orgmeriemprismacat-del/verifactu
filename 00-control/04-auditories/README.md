@@ -2,6 +2,8 @@
 
 ## Registre compartit de les auditories horàries
 
+- [UC-001: dos lots locals per revisió i pujada manual](uc-001-lots-locals-per-revisio-2026-10-12.md), sense PR nova ni desplegament.
+
 - [Registre versionat de reserves, xats, bases, PR i pendents](registre-auditories-horaries.json).
 - [Represa individual d'UC-001 del 12/10/2026](uc-001-represa-2026-10-12.md): parcial revalidada, no tancada; proves locals i gates de canal separats.
 

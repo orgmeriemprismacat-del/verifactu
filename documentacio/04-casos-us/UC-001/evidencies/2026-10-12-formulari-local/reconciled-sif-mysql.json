@@ -1,0 +1,252 @@
+{
+    "uc": "UC-001",
+    "mode": "--mysql",
+    "php_version": "8.4.26",
+    "date_utc": "2026-10-12T19:30:48+00:00",
+    "passed": 60,
+    "failed": 0,
+    "infrastructure_error": null,
+    "tests": [
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\IssueInvoiceTest::testMissingFiscalClassificationCannotReserveNumberOrWriteGraph",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\IssueInvoiceTest::testSharedInstallmentManifestCannotBeIssuedByLegacyGraphWriter",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\IssueInvoiceTest::testQualifiedEnvironmentRejectsInvoiceWithoutOfficialAeatSnapshot",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\IssueInvoiceTest::testQualifiedEnvironmentRejectsNullOfficialAeatSnapshotBeforeMutation",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\IssueInvoiceTest::testInvoiceServiceDoesNotExecuteDeprecatedLegacyFiscalMapper",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\IssueInvoiceTest::testQualifiedEnvironmentBuildsOfficialSnapshotServerSide",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\IssueInvoiceTest::testRejectsFiscalYearDifferentFromServerIssueYearBeforeMutation",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\IssueInvoiceTest::testCrossYearReplayUsesOriginalFiscalYearWithoutRenumbering",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\IssueInvoiceTest::testIssueInvoiceCreatesFiscalRecordAndQueue",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\IssueInvoiceTest::testIssueInvoiceReusesExistingInvoiceForSameIdempotencyKey",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\IssueInvoiceTest::testInvoiceInitialPaymentRequiresStableMovementDateBeforeMutation",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\IssueInvoiceTest::testIssueInvoiceWithPaymentCreatesPaymentTransactionAndAllocation",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\IssueInvoiceTest::testIssueInvoicePersistsLineExemptionReason",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\IssueInvoiceTest::testAmbiguousOriginDoesNotGuessInvoiceLineRelation",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\IssueInvoiceTest::testFiscalRegisterControlLinksPreviousGlobalRecord",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\IssueInvoiceTest::testMaterialisesCommercialOperationLineToInvoiceLineWhenProvided",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\IssueInvoiceTest::testRejectsNewInvoiceKeyForAlreadyCoveredCommercialOperationBeforeNumbering",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\IssueInvoiceTest::testRejectsSecondCommercialOperationForSameSourceBeforeFiscalNumbering",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\IssueInvoiceTest::testBeforeCommitHookRollsBackInvoiceGraphOnFailure",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\IssueInvoiceTest::testRejectsCommercialLineFromDifferentOperationAndRollsBack",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\IssueInvoiceTest::testRejectsCommercialLineAmountMismatchAndRollsBack",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\CommercialCourseInstallmentInvoiceCoverageTest::testTwoCourseReceiptsIssueTwoInvoicesAndRetryDoesNotMintThird",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\CommercialCourseInstallmentInvoiceCoverageTest::testCourseInstallmentWithGrossAndSeparateNegativeDiscountLineIsValid",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\CommercialCourseInstallmentInvoiceCoverageTest::testExcessThirdReceiptIsBlockedBeforeFiscalNumbering",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\CommercialCourseInstallmentInvoiceCoverageTest::testLegacyInvoiceBeforePaymentMustBeReconciledBeforeAnyNewFraction",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\CommercialCourseInstallmentInvoiceCoverageTest::testCoursePartialPathRejectsInvoiceWithoutRealPayment",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoicePdfJobRecoveryServiceTest::testGeneralIssuanceAtomicallyEnqueuesPdfAndReplayDoesNotDuplicateIt",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoicePdfJobRecoveryServiceTest::testRecoveryDryRunIsReadonlyAndApplyRepairsMissingJobWithoutNewInvoice",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoicePdfJobRecoveryServiceTest::testReadyLegacyPdfWithoutJobIsNotRegeneratedOnReplayOrRecovery",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoicePdfJobRecoveryServiceTest::testAFailedInvoiceTransactionDoesNotLeaveOrphanPdfJobs",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoiceIssuePreproductionVerificationTest::testVerifierRequiresInvoiceUuidBeforeTouchingDatabase",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoiceIssuePreproductionVerificationTest::testVerifierIsReadOnlyAndChecksUc001EvidenceChain",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoiceIssuePreproductionVerificationTest::testVerifierDetectsTamperedVisibleNumberAndBrokenFiscalChain",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoiceIssuePreproductionVerificationTest::testVerifierSanitizesPersonalAndSensitiveEvidence",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InternalApiAuthenticatorTest::testAuthenticatesSignedRequestAndRejectsReplay",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InternalApiAuthenticatorTest::testRejectsInvalidSignatureWithoutClaimingRequest",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoiceIssueContentionTest::testContendedEquivalentCommandReusesOneInvoiceAfterCommit",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoiceIssueContentionTest::testContendedChangedCommandIsRejectedAfterCommit",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoiceIssueSignedHttpTest::testSignedHttpIssuancePermissionsReplayAndConflict",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\Uc001RuntimeTraceExportTest::testEmptyRuntimeRemainsPending",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\Uc001RuntimeTraceExportTest::testTraceIsBoundedRedactedAndDoesNotWrite",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\Uc001RuntimeTraceExportTest::testWrongProductionDatabaseNeverQualifiesAndErrorIsGeneric",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\Uc001RuntimeTraceExportTest::testAmbiguousTestDsnIsRejectedBeforeConnection",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\ManualInvoiceServiceTest::testIssuesPendingManualInvoiceWithoutPaymentOrLegacySync",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\ManualInvoiceServiceTest::testIssuesManualInvoiceWithInitialPaymentInsideIssueInvoice",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\ManualInvoiceServiceTest::testRejectsManualInvoiceWithoutInternalUserBeforeIssuing",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\ManualCourseInvoiceServiceTest::testIssuesInvoiceAndPaymentFromManualCourseTransfer",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\ManualCourseInvoiceServiceTest::testIssuesManualCourseInvoiceWithExplicitPromotionalDiscountSnapshot",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\ManualCourseInvoiceServiceTest::testRejectsInvalidIdpagBeforeLoadingLegacySnapshot",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoiceBeforePaymentServiceTest::testIssuesInvoiceBeforePaymentWithoutCreatingPayment",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoiceBeforePaymentServiceTest::testBuilderDerivesIdempotencyAndForcesInvoiceBeforePaymentFlags",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoiceBeforePaymentServiceTest::testRejectsDifferentExemptionReasonForCurrentTrainingFlow",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoiceBeforePaymentServiceTest::testRejectsPaymentBlockBeforeIssuingInvoice",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoiceBeforePaymentServiceTest::testRejectsMissingInscriptionOrigins",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoiceBeforePaymentServiceTest::testRejectsDuplicateInscriptionOriginsInsideSameRequest",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoiceBeforePaymentServiceTest::testRejectsNonInscriptionOrigin",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoiceBeforePaymentServiceTest::testFailsClosedWhenInvoiceServiceHasNoBeforePaymentCoverageRepository",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoiceBeforePaymentServiceTest::testFailsClosedWhenInvoiceServiceHasNoOperationalAuditRepository",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoiceBeforePaymentServiceTest::testDocumentQueueFailureKeepsInvoiceCommittedAndRetryReusesIt",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoiceBeforePaymentServiceTest::testDifferentIdempotencyKeyCannotCoverSameInscriptionTwice",
+            "passed": true
+        }
+    ],
+    "limits": "--unit includes static endpoint assertions, not real HTTP; --mysql uses synthetic local data, not hosting/PROD or browser E2E."
+}

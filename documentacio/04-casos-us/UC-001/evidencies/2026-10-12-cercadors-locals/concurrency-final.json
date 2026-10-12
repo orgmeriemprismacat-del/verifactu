@@ -1,0 +1,75 @@
+{
+  "checked_at": "2026-10-12 20:09:42 UTC",
+  "own_chat": "01a12f16-ceef-7302-b851-fd62e1e4164c",
+  "active": [
+    {
+      "id": "01a12f16-ceef-7302-b851-fd62e1e4164c",
+      "title": "Auditoria UC-001 · Verifactu",
+      "host": "local",
+      "cwd": "C:\\Users\\me_ri\\Documents\\ChatGPT\\Verifactu"
+    },
+    {
+      "id": "01a131ad-894c-7d12-b790-ddbfd40e5d07",
+      "title": "Preparar migració de dades",
+      "host": "local",
+      "cwd": "C:\\Users\\me_ri\\Documents\\ChatGPT\\Verifactu"
+    },
+    {
+      "id": "01a131a8-9096-7273-a64b-63be5bbc8055",
+      "title": "01a131a8-9096-7273-a64b-63be5bbc8055",
+      "host": "durable",
+      "cwd": "/workspace/scratch/5b46e0d3e97b"
+    }
+  ],
+  "unavailable_sources": [
+    "chatgpt"
+  ],
+  "unavailable_hosts": [],
+  "migration": [
+    {
+      "id": "01a131b3-5eed-7be2-ac40-751b19781775",
+      "status": "inProgress"
+    }
+  ],
+  "unknown_cloud": {
+    "thread": "01a131a8-9096-7273-a64b-63be5bbc8055",
+    "status": {
+      "type": "active",
+      "activeFlags": []
+    },
+    "cwd": "/workspace/scratch/5b46e0d3e97b",
+    "turns": [
+      {
+        "id": "01a131a8-a97f-7395-aeda-4a72fa4ef75c",
+        "status": "inProgress",
+        "messages": [],
+        "user": [
+          [
+            {
+              "type": "text",
+              "text": ""
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "decision": "No further UC code changes: final unknown cloud task has no readable scope. Recovery and own reservation release only.",
+  "hosting": {
+    "thread": "01a12dc0-ddf6-7db3-891f-be23edee090a",
+    "title": "Verifica hosting DEV/PRE",
+    "status": {
+      "type": "notLoaded"
+    },
+    "turns": [
+      {
+        "id": "01a12dc7-5ef9-7f61-bac8-b7588d6f7092",
+        "status": "completed",
+        "completedAt": 1791769425,
+        "final": [
+          "Actualitzat a [l’auditoria](C:/Users/me_ri/Documents/ChatGPT/Verifactu/verifactu/documentacio/05-proves-i-evidencies/HOSTING-DEV-PRE-2026-10-12/auditoria.json): **migracions no aplicades a les BD DEV/PRE, segons la teva confirmació**.\n\nAixò no implica que les BD estiguin buides. Cal contrastar-ne l’estructura actual amb la release abans d’aplicar cap SQL."
+        ]
+      }
+    ]
+  }
+}

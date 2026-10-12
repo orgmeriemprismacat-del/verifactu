@@ -21,6 +21,28 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class IssueInvoiceTest
 {
+    public function testMissingFiscalClassificationCannotReserveNumberOrWriteGraph(): void
+    {
+        foreach (['header_reason', 'line_reason', 'line_regime', 'nonzero_vat',
+            'subcent_unit_price', 'float_money', 'scientific_money'] as $case) {
+            $db = TestDatabase::fresh();
+            $payload = Fixtures::invoicePayload(['idempotency_key' => 'UC001|CLASSIFICATION|' . $case]);
+            if ($case === 'header_reason') unset($payload['totals']['exemption_reason']);
+            if ($case === 'line_reason') unset($payload['lines'][0]['exemption_reason']);
+            if ($case === 'line_regime') unset($payload['lines'][0]['iva_regim']);
+            if ($case === 'nonzero_vat') $payload['lines'][0]['iva_pct'] = '0.000000001';
+            if ($case === 'subcent_unit_price') $payload['lines'][0]['unit_price'] = '120.001';
+            if ($case === 'float_money') $payload['totals']['total'] = 120.0;
+            if ($case === 'scientific_money') $payload['totals']['total'] = '1.2e2';
+            Assert::throws(\Prisma\Sif\Exception\SifException::class,
+                fn () => self::serviceFor($db)->issueInvoice($payload), 422);
+            foreach (['factura', 'factura_linia', 'factura_registres', 'fiscal_sequence',
+                'fiscal_queue', 'document_job', 'operational_event', 'sif_audit_event'] as $table) {
+                Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM ' . $table)->fetchColumn());
+            }
+        }
+    }
+
     public function testSharedInstallmentManifestCannotBeIssuedByLegacyGraphWriter(): void
     {
         $db = TestDatabase::fresh();

@@ -14,6 +14,7 @@ if (!mkdir($root, 0700)) {
 $security = [
     'inc/comprovarSessio.php' => 'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB',
     'LegacyInvoiceReadContext.php' => 'SIF_UC001_APPROVED_READ_CONTEXT_BLOB',
+    'SifInvoiceReadContext.php' => 'SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB',
 ];
 $fixture = "<?php // UC-001 test fixture, NEVER deploy\n";
 $blob = static fn (string $source): string =>
@@ -94,7 +95,7 @@ try {
     }
 
     $restored = $inspect($baseFlags);
-    $check('both required pins are present', $restored['unapproved_security_files'] === []);
+    $check('all required pins are present', $restored['unapproved_security_files'] === []);
     $check('both files correctly verified',
         ($restored['observed_blobs']['inc/comprovarSessio.php'] ?? null) === $blob($fixture)
         && ($restored['observed_blobs']['LegacyInvoiceReadContext.php'] ?? null) === $blob($fixture));
@@ -111,6 +112,7 @@ try {
     if (is_file($root . '/LegacyInvoiceReadContext.php')) {
         unlink($root . '/LegacyInvoiceReadContext.php');
     }
+    if (is_file($root . '/SifInvoiceReadContext.php')) unlink($root . '/SifInvoiceReadContext.php');
     rmdir($root);
 }
 

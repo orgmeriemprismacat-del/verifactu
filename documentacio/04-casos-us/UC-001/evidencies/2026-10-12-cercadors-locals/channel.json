@@ -1,0 +1,528 @@
+{
+  "uc": "UC-001",
+  "date_utc": "2026-10-12T20:03:21+00:00",
+  "php_version": "8.4.26",
+  "environment": "LOCAL_SYNTHETIC_MYSQL_HTTP",
+  "passed": 128,
+  "failed": 0,
+  "infrastructure_error": null,
+  "checks": [
+    {
+      "check": "separated WEB has no historical invoice table",
+      "passed": true
+    },
+    {
+      "check": "unauthenticated session denied",
+      "passed": true
+    },
+    {
+      "check": "wrong method denied",
+      "passed": true
+    },
+    {
+      "check": "fixture session cookie issued",
+      "passed": true
+    },
+    {
+      "check": "legacy adapter session required consultaUsuarisFacturaRelacionada.php",
+      "passed": true
+    },
+    {
+      "check": "legacy adapter GET denied consultaUsuarisFacturaRelacionada.php",
+      "passed": true
+    },
+    {
+      "check": "legacy adapter foreign origin denied consultaUsuarisFacturaRelacionada.php",
+      "passed": true
+    },
+    {
+      "check": "legacy adapter JSON rejected consultaUsuarisFacturaRelacionada.php",
+      "passed": true
+    },
+    {
+      "check": "legacy adapter session required mostrarTaulaUsuaris2.php",
+      "passed": true
+    },
+    {
+      "check": "legacy adapter GET denied mostrarTaulaUsuaris2.php",
+      "passed": true
+    },
+    {
+      "check": "legacy adapter foreign origin denied mostrarTaulaUsuaris2.php",
+      "passed": true
+    },
+    {
+      "check": "legacy adapter JSON rejected mostrarTaulaUsuaris2.php",
+      "passed": true
+    },
+    {
+      "check": "legacy adapter session required mostrarTotesFacturesUsuari_Factures.php",
+      "passed": true
+    },
+    {
+      "check": "legacy adapter GET denied mostrarTotesFacturesUsuari_Factures.php",
+      "passed": true
+    },
+    {
+      "check": "legacy adapter foreign origin denied mostrarTotesFacturesUsuari_Factures.php",
+      "passed": true
+    },
+    {
+      "check": "legacy adapter JSON rejected mostrarTotesFacturesUsuari_Factures.php",
+      "passed": true
+    },
+    {
+      "check": "participant-first legacy search works",
+      "passed": true
+    },
+    {
+      "check": "company fallback deduplicates invoice identifiers",
+      "passed": true
+    },
+    {
+      "check": "company without enrolment still found",
+      "passed": true
+    },
+    {
+      "check": "participant linked to company resolves billing identifier",
+      "passed": true
+    },
+    {
+      "check": "email wildcard characters are literal",
+      "passed": true
+    },
+    {
+      "check": "relation substring follows legacy contract",
+      "passed": true
+    },
+    {
+      "check": "invoice number is exact and escaped",
+      "passed": true
+    },
+    {
+      "check": "all four filters intersect",
+      "passed": true
+    },
+    {
+      "check": "empty first filter result never broadens second",
+      "passed": true
+    },
+    {
+      "check": "conflicting populated filters return no match",
+      "passed": true
+    },
+    {
+      "check": "orphan participant relation does not fall back to company",
+      "passed": true
+    },
+    {
+      "check": "SQL injection criteria remain parameters",
+      "passed": true
+    },
+    {
+      "check": "invalid legacy criteria rejected 28",
+      "passed": true
+    },
+    {
+      "check": "invalid legacy criteria rejected 29",
+      "passed": true
+    },
+    {
+      "check": "invalid legacy criteria rejected 30",
+      "passed": true
+    },
+    {
+      "check": "invalid legacy criteria rejected 31",
+      "passed": true
+    },
+    {
+      "check": "legacy request body bounded",
+      "passed": true
+    },
+    {
+      "check": "company table preserves JS selection contract",
+      "passed": true
+    },
+    {
+      "check": "company HTML is escaped",
+      "passed": true
+    },
+    {
+      "check": "table candidates deduplicated",
+      "passed": true
+    },
+    {
+      "check": "ascending table order",
+      "passed": true
+    },
+    {
+      "check": "descending table order",
+      "passed": true
+    },
+    {
+      "check": "table does not disclose arbitrary identity without invoice",
+      "passed": true
+    },
+    {
+      "check": "invalid table request rejected 39",
+      "passed": true
+    },
+    {
+      "check": "invalid table request rejected 40",
+      "passed": true
+    },
+    {
+      "check": "invalid table request rejected 41",
+      "passed": true
+    },
+    {
+      "check": "invalid table request rejected 42",
+      "passed": true
+    },
+    {
+      "check": "legacy invoice list renders bounded read rows",
+      "passed": true
+    },
+    {
+      "check": "legacy invoice list ordered by visible sequence",
+      "passed": true
+    },
+    {
+      "check": "legacy list escaping and no uncertified actions",
+      "passed": true
+    },
+    {
+      "check": "legacy list identifies pending detail and PDF",
+      "passed": true
+    },
+    {
+      "check": "participant can list shared company invoices",
+      "passed": true
+    },
+    {
+      "check": "list rejects malformed identifier",
+      "passed": true
+    },
+    {
+      "check": "list title bounded",
+      "passed": true
+    },
+    {
+      "check": "volume overflow denied without partial identifiers",
+      "passed": true
+    },
+    {
+      "check": "WEB relation volume bounded before history search",
+      "passed": true
+    },
+    {
+      "check": "invoice list WEB relation volume bounded",
+      "passed": true
+    },
+    {
+      "check": "company with null group remains listable",
+      "passed": true
+    },
+    {
+      "check": "PROD historical database name denied before connection",
+      "passed": true
+    },
+    {
+      "check": "missing history connection never falls back to WEB",
+      "passed": true
+    },
+    {
+      "check": "minimal role legacy PII denied consultaUsuarisFacturaRelacionada.php",
+      "passed": true
+    },
+    {
+      "check": "minimal role legacy PII denied mostrarTaulaUsuaris2.php",
+      "passed": true
+    },
+    {
+      "check": "minimal role legacy PII denied mostrarTotesFacturesUsuari_Factures.php",
+      "passed": true
+    },
+    {
+      "check": "ambiguous FULL/MINIMAL role configuration denied",
+      "passed": true
+    },
+    {
+      "check": "missing FULL role configuration denies PII",
+      "passed": true
+    },
+    {
+      "check": "main form requires real session",
+      "passed": true
+    },
+    {
+      "check": "main form rejects POST",
+      "passed": true
+    },
+    {
+      "check": "main form rejects foreign origin",
+      "passed": true
+    },
+    {
+      "check": "main form renders with refreshed reader",
+      "passed": true
+    },
+    {
+      "check": "main form preserves all search field IDs",
+      "passed": true
+    },
+    {
+      "check": "main form has no credential or legacy cancellation control",
+      "passed": true
+    },
+    {
+      "check": "main route scope rejects general dispatcher",
+      "passed": true
+    },
+    {
+      "check": "main route error never reflects hostile input",
+      "passed": true
+    },
+    {
+      "check": "main rejects array route",
+      "passed": true
+    },
+    {
+      "check": "foreign origin denied",
+      "passed": true
+    },
+    {
+      "check": "session to signed SIF search succeeds",
+      "passed": true
+    },
+    {
+      "check": "revoked stale ADMIN not forwarded",
+      "passed": true
+    },
+    {
+      "check": "signed detail returns same invoice",
+      "passed": true
+    },
+    {
+      "check": "private file path absent from detail",
+      "passed": true
+    },
+    {
+      "check": "enrollment resolves same invoice",
+      "passed": true
+    },
+    {
+      "check": "unknown enrollment resolves NO_SIF",
+      "passed": true
+    },
+    {
+      "check": "unknown query action denied",
+      "passed": true
+    },
+    {
+      "check": "excess query limit denied",
+      "passed": true
+    },
+    {
+      "check": "oversized query rejected",
+      "passed": true
+    },
+    {
+      "check": "participant lookup merges without duplicates",
+      "passed": true
+    },
+    {
+      "check": "participant email lookup merges without duplicates",
+      "passed": true
+    },
+    {
+      "check": "private document bytes preserved",
+      "passed": true
+    },
+    {
+      "check": "document declared as attachment",
+      "passed": true
+    },
+    {
+      "check": "tampered private bytes denied",
+      "passed": true
+    },
+    {
+      "check": "partial numeric document id denied",
+      "passed": true
+    },
+    {
+      "check": "array document id denied",
+      "passed": true
+    },
+    {
+      "check": "missing private document returns 404",
+      "passed": true
+    },
+    {
+      "check": "oversized document request rejected",
+      "passed": true
+    },
+    {
+      "check": "array query action denied",
+      "passed": true
+    },
+    {
+      "check": "role change refreshes minimal projection",
+      "passed": true
+    },
+    {
+      "check": "minimal role cannot download PDF",
+      "passed": true
+    },
+    {
+      "check": "minimal reader can open initial form without UC005",
+      "passed": true
+    },
+    {
+      "check": "legacy search revalidates revoked roles",
+      "passed": true
+    },
+    {
+      "check": "revoked reader role denied",
+      "passed": true
+    },
+    {
+      "check": "main revalidates revoked role",
+      "passed": true
+    },
+    {
+      "check": "credential rotation invalidates old session",
+      "passed": true
+    },
+    {
+      "check": "altered IV container denied",
+      "passed": true
+    },
+    {
+      "check": "malformed session denied",
+      "passed": true
+    },
+    {
+      "check": "ambiguous page policy denied",
+      "passed": true
+    },
+    {
+      "check": "expired encryption key denied",
+      "passed": true
+    },
+    {
+      "check": "ambiguous encryption key denied",
+      "passed": true
+    },
+    {
+      "check": "matching container with invalid HMAC denied",
+      "passed": true
+    },
+    {
+      "check": "legacy search refuses unapproved bootstrap",
+      "passed": true
+    },
+    {
+      "check": "unapproved bootstrap bytes denied",
+      "passed": true
+    },
+    {
+      "check": "main cannot render with wrong session pin",
+      "passed": true
+    },
+    {
+      "check": "unapproved modern context denied",
+      "passed": true
+    },
+    {
+      "check": "weak internal secret denied before sign",
+      "passed": true
+    },
+    {
+      "check": "document flag disabled returns 503",
+      "passed": true
+    },
+    {
+      "check": "legacy search production environment denied",
+      "passed": true
+    },
+    {
+      "check": "production mode denied before DB access",
+      "passed": true
+    },
+    {
+      "check": "main cannot render in production",
+      "passed": true
+    },
+    {
+      "check": "production SIF target denied in test",
+      "passed": true
+    },
+    {
+      "check": "legacy fallback cannot bypass disabled SIF query flag",
+      "passed": true
+    },
+    {
+      "check": "disabled query contract includes has_more",
+      "passed": true
+    },
+    {
+      "check": "main fails closed when query disabled",
+      "passed": true
+    },
+    {
+      "check": "legacy page flag denies fallback",
+      "passed": true
+    },
+    {
+      "check": "main page flag prevents form HTML",
+      "passed": true
+    },
+    {
+      "check": "query redirect refused",
+      "passed": true
+    },
+    {
+      "check": "document redirect refused",
+      "passed": true
+    },
+    {
+      "check": "HMAC request never reaches redirect trap",
+      "passed": true
+    },
+    {
+      "check": "reader blocks SQL write",
+      "passed": true
+    },
+    {
+      "check": "GESTIO factures remain byte-equivalent rows after read flow",
+      "passed": true
+    },
+    {
+      "check": "WEB invoice table not recreated by readers",
+      "passed": true
+    },
+    {
+      "check": "read flow does not mutate factura",
+      "passed": true
+    },
+    {
+      "check": "read flow does not mutate factura_registres",
+      "passed": true
+    },
+    {
+      "check": "read flow does not mutate fiscal_queue",
+      "passed": true
+    },
+    {
+      "check": "read flow does not mutate document_job",
+      "passed": true
+    }
+  ],
+  "limits": "Real session/SQL/proxy/HMAC/SIF/private bytes; not rendered invoice PDF, browser UI, hosting or production; pins are temporary test fixtures.",
+  "result_timestamp_as_reported": "2026-10-12T20:03:21+00:00",
+  "result_timestamp_normalized_utc": "2026-10-12T20:03:21+00:00",
+  "evidence_recorded_utc": "2026-10-12T20:13:54.977652+00:00",
+  "core_suite_not_rerun": true
+}

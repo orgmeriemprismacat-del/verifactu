@@ -77,4 +77,18 @@ final class ManualInvoicePayloadBuilderTest
             ]));
         }, 422);
     }
+
+    public function testDoesNotInventE1ForHeaderOrLine(): void
+    {
+        foreach (['totals', 'line'] as $scope) {
+            $input = Fixtures::invoicePayload(['created_by' => 'synthetic-operator']);
+            if ($scope === 'totals') unset($input['totals']['exemption_reason']);
+            else unset($input['lines'][0]['exemption_reason']);
+            $payload = (new ManualInvoicePayloadBuilder())->build($input);
+            Assert::same($input['totals'], $payload['totals']);
+            Assert::same($input['lines'], $payload['lines']);
+            Assert::throws(SifException::class,
+                fn () => (new \Prisma\Sif\Service\InvoicePayloadValidator())->validate($payload), 422);
+        }
+    }
 }
