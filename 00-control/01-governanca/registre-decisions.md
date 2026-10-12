@@ -1657,3 +1657,14 @@ Per executar l'encàrrec de gestió de PR de Meriem, les fonts històriques dive
 ### Fonts #143/#166 — mateix tractament administratiu de DEC-PR-HYGIENE-2026-10-12-01
 
 #143 es conserva com a font immutable de deltes a #708, amb candidates #288/#637/#223/#608. #166 es conserva com a snapshot ampli pendent d'extracció a #709, amb continuacions #221/#703. Tancar la PR font no aprova descart de requisits, cobertura completa, fusió ni desplegament. Manifest de source heads/rutes versionat i branques originals preservades. [Traça de la cinquena passada](../04-auditories/2026-10-12-pr-antigues-cinquena-passada.md).
+
+
+## 2026-10-12 — DEC-FUNDS-OWNER-PACK-GRUP-2026-10-12-01: procediment d'acreditació dels fons
+
+**Estat: PENDENT DE DECISIÓ.** L'encàrrec identifica el buit d'acreditació PACK/GRUP i autoritza preparar una proposta; no designa aprovador ni aprova implícitament una font de titularitat.
+
+[Procediment concret proposat](PROCEDIMENT-PACK-GRUP-TITULARITAT-FONS-2026-10-12.md): revisió documental comptable autenticada; pagador i titular independentment acreditats; binding al rebut, import i conjunt d'inscripcions; publicació atòmica, auditoria immutable i reprocessament del mateix DS_ORDER. Cal decidir aprovador/capacitat, documents suficients i eventual doble aprovació.
+
+Revisió de #701 fusionada i del lector SharedReceiptVerifiedOwnerResolver a main (blob a423074dc0847bee4e8818eeae78bc6971c184a5). ACCOUNTING_APPROVED/PROVIDER_VERIFIED pressuposen acreditació externa, no la realitzen. #533 és diagnòstic de procedència; #707 proposa la ruta manual amb dependència del verificador. No canvia DEC-INT-PACK-GRUP-2026-10-12-01 ni DEC-FRAC-2026-10-11-01..06.
+
+DOCUMENTAT en branca; escriptor autenticat/expedient/procediment NO IMPLEMENTATS; proves d'aquest procediment NO EXECUTADES; documents reals/hosting NO VERIFICATS; DESPLEGAT: no. No activar flags ni fabricar ownership. Pendent d'aprovació operativa i implementació abans de qualificació PRE/PROD.
