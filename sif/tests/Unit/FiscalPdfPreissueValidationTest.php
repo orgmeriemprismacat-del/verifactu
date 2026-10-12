@@ -79,6 +79,24 @@ final class FiscalPdfPreissueValidationTest
         }
     }
 
+    public function testMissingPdfTaxMetadataIsRejectedBeforeFiscalSnapshot(): void
+    {
+        $this->withIssuerEnvironment(['SIF_ENV' => 'development'], function (): void {
+            foreach (['iva_import', 'iva_regim'] as $field) {
+                $payload = Fixtures::invoicePayload();
+                unset($payload['totals'][$field]);
+                $error = Assert::throws(
+                    SifException::class,
+                    static fn () => (new FiscalSnapshotFactory())->freeze(
+                        $payload, 'A2026/000001', new \DateTimeImmutable('2026-10-12')
+                    ),
+                    422
+                );
+                Assert::stringContainsString('totals.' . $field, $error->getMessage());
+            }
+        });
+    }
+
     public function testSimplifiedF2MayOmitRecipientPostalDataButNotIssuerPostalData(): void
     {
         $this->withIssuerEnvironment(['SIF_ENV' => 'development'], function (): void {
