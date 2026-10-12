@@ -1,0 +1,103 @@
+{
+  "uc": "UC-001",
+  "source_blobs": {
+    "original_js": "0423cd4f10f7d7aed6c250fa85ae3be10f0358ea",
+    "developed_js": "f9076f01221cf4236d981ba93be633ddda362462",
+    "student_js": "d90cf828d1a7664a2a4a85fee985c5be589dcdd1",
+    "developed_page": "58ce41ccb55b9bb58d7cb37f9bd73b330c57f02c",
+    "edit_tombstone": "20548601e3e226e056567daea0d6f6125ac2d7e2",
+    "cancel_tombstone": "291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6"
+  },
+  "locations": {
+    "original_js_edit": [
+      378
+    ],
+    "original_js_cancel": [
+      558
+    ],
+    "developed_js_edit": [],
+    "developed_js_cancel": [
+      1053
+    ],
+    "student_js_edit": [],
+    "student_js_cancel": [],
+    "developed_modal_definition": [
+      1029
+    ],
+    "developed_success_text": [
+      1067
+    ]
+  },
+  "checks": [
+    {
+      "id": "UI-CANCEL-LEGACY-JS",
+      "status": "BLOCKER",
+      "source": "developed_js"
+    },
+    {
+      "id": "UI-EDIT-LEGACY-JS",
+      "status": "STATIC_PRESENT",
+      "source": "developed_js"
+    },
+    {
+      "id": "UI-CANCEL-STUDENT-JS",
+      "status": "STATIC_PRESENT",
+      "source": "student_js"
+    },
+    {
+      "id": "UI-EDIT-STUDENT-JS",
+      "status": "STATIC_PRESENT",
+      "source": "student_js"
+    },
+    {
+      "id": "UI-RESIDUAL-LEGACY-MODAL",
+      "status": "BLOCKER",
+      "source": "developed_js"
+    },
+    {
+      "id": "UI-LEGACY-SUCCESS-CALLBACK",
+      "status": "BLOCKER",
+      "source": "developed_js"
+    },
+    {
+      "id": "UI-UC005-PATH-DOCUMENTED",
+      "status": "STATIC_PRESENT",
+      "source": "developed_js"
+    },
+    {
+      "id": "UI-PAGE-LOADS-EXPECTED-JS",
+      "status": "STATIC_PRESENT",
+      "source": "developed_page"
+    },
+    {
+      "id": "UI-410-EDIT",
+      "status": "STATIC_PRESENT",
+      "source": "edit_tombstone"
+    },
+    {
+      "id": "UI-410-CANCEL",
+      "status": "STATIC_PRESENT",
+      "source": "cancel_tombstone"
+    }
+  ],
+  "blockers": [
+    "UI-CANCEL-LEGACY-JS",
+    "UI-RESIDUAL-LEGACY-MODAL",
+    "UI-LEGACY-SUCCESS-CALLBACK"
+  ],
+  "status": "NO_GO_RESIDUAL_UI_PATHS",
+  "safe_to_deploy": false,
+  "limits": "Literal static scan; cannot find computed URLs, minified/alternate scripts, dynamic handlers or verify UI reachability",
+  "paths": {
+    "original_js": "original/intranet/js/alumnes-factura.js",
+    "developed_js": "codi-drive/intranet-actual/js/alumnes-factura.js",
+    "student_js": "codi-drive/intranet-actual/js/alumnes-mostrar-alumne.js",
+    "developed_page": "codi-drive/intranet-actual/alumnes-factura.php",
+    "edit_tombstone": "intranet/ajax/alumnes/guardarDadesFactura_Factures.php",
+    "cancel_tombstone": "intranet/ajax/alumnes/anularFactura_Factures.php"
+  },
+  "evaluated_ref": "local checkout; compare HEAD and source_blobs with Git before deciding release",
+  "audit_main_base": "5807760c1d8b930f1bf8fa421011253541f7258d",
+  "tested_commit": "eb31ba9804db62ef35e5de63661990aadf6f529a",
+  "evidence_kind": "LOCAL_READ_ONLY_STATIC_GATE_NOT_RELEASE_APPROVAL"
+}

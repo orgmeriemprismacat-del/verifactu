@@ -1,5 +1,10 @@
 # Auditories
 
+## Registre compartit de les auditories horàries
+
+- [Registre versionat de reserves, xats, bases, PR i pendents](registre-auditories-horaries.json).
+- [Represa individual d'UC-001 del 12/10/2026](uc-001-represa-2026-10-12.md): parcial revalidada, no tancada; proves locals i gates de canal separats.
+
 Fotografies datades de revisió, font concreta, SHA, abast, troballes i límits de validació. Aquesta carpeta ja conté el protocol comú i auditories de diverses UC. Altres auditories històriques romanen a les seves rutes d'origen fins que es pugui verificar el trasllat, sense trencar enllaços ni confondre snapshots amb estat vigent.
 
 ## Protocol transversal per UC (vigent des de 2026-10-09)

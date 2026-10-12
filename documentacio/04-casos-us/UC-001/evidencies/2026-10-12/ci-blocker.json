@@ -1,0 +1,34 @@
+{
+  "uc": "UC-001",
+  "pr": 770,
+  "checked_head": "5443d6c82f3e7b92cb6950940db535e18e049bdb",
+  "checked_at_utc": "2026-10-12 17:25:59 UTC",
+  "check": {
+    "id": 114927476111,
+    "name": "sif-tests",
+    "head_sha": "5443d6c82f3e7b92cb6950940db535e18e049bdb",
+    "status": "completed",
+    "conclusion": "failure",
+    "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38283883863/job/114927476111",
+    "output": {
+      "title": null,
+      "summary": null,
+      "text": null,
+      "annotations_count": 2
+    }
+  },
+  "annotations": [
+    {
+      "path": ".github",
+      "start_line": 1,
+      "end_line": 1,
+      "annotation_level": "failure",
+      "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+      "title": "",
+      "raw_details": ""
+    }
+  ],
+  "conclusion": "CI_NOT_STARTED_ACCOUNT_BILLING_OR_SPENDING_LIMIT_BLOCKER",
+  "merge": "NOT_PERFORMED_RED_CONTROLS_NOT_BYPASSED",
+  "required_action": "Repository account owner must resolve GitHub Billing & plans, then obtain real CI results on the current head."
+}

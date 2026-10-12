@@ -1,0 +1,67 @@
+{
+  "uc": "UC-001",
+  "evaluated_root": "local intranet checkout",
+  "gate": {
+    "state": "NO_GO_INCOMPLETE_PAGE",
+    "ready_for_authenticated_runtime": false,
+    "safe_to_deploy": false,
+    "flags_enabled": {
+      "SIF_UC001_INVOICE_PAGE_ENABLED": false,
+      "SIF_UC007_QUERY_ENABLED": false,
+      "SIF_UC005_RECTIFICATION_UI_ENABLED": false
+    },
+    "rectification_enabled": false,
+    "rectification_flag_valid": true,
+    "required_file_count": 33,
+    "approved_js_blob": false,
+    "missing_files": [
+      "ConnexioIntranet.php",
+      "ConnexioWeb.php",
+      "Intranet.php",
+      "SifInternalDocumentClient.php",
+      "Text.php",
+      "ajax/alumnes/consultaUsuarisFacturaRelacionada.php",
+      "ajax/alumnes/descarregaFactura.php",
+      "ajax/alumnes/mostraModalConsultaInformacio_Factures.php",
+      "ajax/alumnes/mostraModalPrevFactura_Factures.php",
+      "ajax/alumnes/mostrarTaulaUsuaris2.php",
+      "ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php",
+      "ajax/alumnes/sifDocument.php",
+      "ajax/alumnes/sifFactures.php",
+      "ajax/mostrarMain.php",
+      "css/alerts.min.css",
+      "css/alumnes-factura.css",
+      "css/forms.min.css",
+      "css/general.min.css",
+      "css/modals.min.css",
+      "css/table.css",
+      "inc/comprovarSessio.php",
+      "inc/missatgesError.php",
+      "js/general.js"
+    ],
+    "mismatched_blobs": [],
+    "unapproved_security_files": [
+      "inc/comprovarSessio.php",
+      "LegacyInvoiceReadContext.php"
+    ],
+    "security_approval_required": {
+      "inc/comprovarSessio.php": "SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB",
+      "LegacyInvoiceReadContext.php": "SIF_UC001_APPROVED_READ_CONTEXT_BLOB"
+    },
+    "observed_blobs": {
+      "ajax/alumnes/guardarDadesFactura_Factures.php": "20548601e3e226e056567daea0d6f6125ac2d7e2",
+      "ajax/alumnes/anularFactura_Factures.php": "291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6",
+      "js/alumnes-factura.js": "38787edc91fa63657fc6f551d97f86b452448188"
+    },
+    "expected_blobs": {
+      "js/alumnes-factura.js": "38787edc91fa63657fc6f551d97f86b452448188",
+      "ajax/alumnes/guardarDadesFactura_Factures.php": "20548601e3e226e056567daea0d6f6125ac2d7e2",
+      "ajax/alumnes/anularFactura_Factures.php": "291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6"
+    },
+    "limits": "Static prerequisites only; UC-005 optional for UC-007 reading; no authentication, browser, server routing, MySQL, SIF, PREPROD or deploy evidence"
+  },
+  "release_status": "NO_GO_UNTIL_AUTH_BROWSER_SIF_MYSQL_PREPROD",
+  "audit_main_base": "5807760c1d8b930f1bf8fa421011253541f7258d",
+  "tested_commit": "eb31ba9804db62ef35e5de63661990aadf6f529a",
+  "evidence_kind": "LOCAL_READ_ONLY_STATIC_GATE_NOT_RELEASE_APPROVAL"
+}

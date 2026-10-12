@@ -1,0 +1,77 @@
+{
+  "uc": "UC-001",
+  "source_blobs": {
+    "writer": "bd7fae6927dd745fd83d8b1a97575a712070c56f",
+    "connection": "c85acdffb513d6291a603537a09e03cc6b5d75c9",
+    "edit_ajax": "055219aee08f3415b00fd7a09a694552f364d1f8",
+    "cancel_ajax": "b8f5bdacea7c47bc8d00decef75b0a04cfdbe4a2"
+  },
+  "checks": [
+    {
+      "id": "G-003-EDIT-TX",
+      "status": "BLOCKER",
+      "evidence": "El writer editar ha de declarar control transaccional sobre la mateixa connexió que el lock"
+    },
+    {
+      "id": "G-003-CANCEL-TX",
+      "status": "BLOCKER",
+      "evidence": "El writer anul·lar ha de declarar un rollback atòmic per totes les mutacions"
+    },
+    {
+      "id": "G-003-CANCEL-CONNECTIONS",
+      "status": "BLOCKER",
+      "evidence": "No es poden garantir els updates d una segona connexió mitjançant el commit de la primera"
+    },
+    {
+      "id": "G-003-SEQUENCE",
+      "status": "BLOCKER",
+      "evidence": "SELECT últim ordre + 1 no és una reserva fiscal segura sota concurrència"
+    },
+    {
+      "id": "G-003-REPLAY",
+      "status": "BLOCKER",
+      "evidence": "Cal deduplicació durable per evitar dues rectificatives i dos ajustos de cobrament"
+    },
+    {
+      "id": "G-001-EDIT-CSRF",
+      "status": "BLOCKER",
+      "evidence": "Endpoint editar ha de comprovar token de sessió abans del writer"
+    },
+    {
+      "id": "G-001-CANCEL-CSRF",
+      "status": "BLOCKER",
+      "evidence": "Endpoint anul·lar ha de comprovar token de sessió abans del writer"
+    },
+    {
+      "id": "G-004-EDIT-SIF-GUARD",
+      "status": "STATIC_PRESENT",
+      "evidence": "Endpoint editar ha de consultar protecció SIF"
+    },
+    {
+      "id": "G-004-CANCEL-SIF-GUARD",
+      "status": "STATIC_PRESENT",
+      "evidence": "Endpoint anul·lar ha de consultar protecció SIF"
+    }
+  ],
+  "blockers": [
+    "G-003-EDIT-TX",
+    "G-003-CANCEL-TX",
+    "G-003-CANCEL-CONNECTIONS",
+    "G-003-SEQUENCE",
+    "G-003-REPLAY",
+    "G-001-EDIT-CSRF",
+    "G-001-CANCEL-CSRF"
+  ],
+  "status": "NO_GO_STATIC_BLOCKERS",
+  "limits": "Static source inspection: not an atomicity proof or production deployment attestation",
+  "paths": {
+    "writer": "codi-drive/intranet-actual/Intranet.php",
+    "connection": "codi-drive/intranet-actual/ConnexioWeb.php",
+    "edit_ajax": "codi-drive/intranet-actual/ajax/alumnes/guardarDadesFactura_Factures.php",
+    "cancel_ajax": "codi-drive/intranet-actual/ajax/alumnes/anularFactura_Factures.php"
+  },
+  "evaluated_ref": "local checkout; compare with git rev-parse HEAD externally",
+  "audit_main_base": "5807760c1d8b930f1bf8fa421011253541f7258d",
+  "tested_commit": "eb31ba9804db62ef35e5de63661990aadf6f529a",
+  "evidence_kind": "LOCAL_READ_ONLY_STATIC_GATE_NOT_RELEASE_APPROVAL"
+}
