@@ -66,3 +66,17 @@ Després de consolidar #761/#767 a #777 i incorporar `main` amb la PR #783, es m
 6. **GO:** continuen pendents la validació fiscal real del destinatari de REGAL, el pagador declarat versus titularitat dels fons, les dades reals WEB/PAY/SIF, proves PHP, MySQL, Redsys V1/V2, doble clic/replay, callback, PDF/QR i AEAT. Tota l'activació PRE/PROD continua **NO-GO**.
 
 La confirmació editable només pot validar una **intenció futura**. No reescriu una factura ja emesa, no prova la titularitat de la targeta i no autoritza per ella sola una segona liquidació.
+
+
+## Addenda de tancament de frontera REGAL — 12/10/2026
+
+Aquesta addenda continua la correcció de la PR **#777** sobre `main` després de les integracions #783 (precisió fiscal) i el nou enduriment TALLER. **No és un GO ni un desplegament.**
+
+- **Confirmació immutable al navegador:** `GiftBillingConfirmation::confirm()` consumeix el CSRF després de validar-lo amb sessió tancada de forma segura; el mateix POST no pot reescriure `billing`, `payer`, `confirmed_at` ni el nonce. Un nou inici de checkout encara és possible, però el SIF rebutja canvis de snapshot quan ja hi ha un `DS_ORDER` pendent.
+- **Cèntims exactes WEB/PAY/SIF:** `GiftBillingScopeReader::canonicalAmount()` no transforma comes a punts ni accepta `float`, notació científica, valors amb més de dos decimals o zero. Canonitza zeros inicials i decimals vàlids de la mateixa manera que `DecimalAmount` al SIF. `LegacyGiftInvoicePayloadBuilder::money()` tampoc arrodoneix.
+- **Fail-closed intern:** `RedsysGiftPaymentIntentService::create()` rebutja una intenció sense `billing_confirmation` si `SIF_REDSYS_GIFT_CUTOVER_ENABLED=1`, fins i tot quan s'invoca directament fora de `gift-intent.php`. Quan el tall és `0`, no s'alteren les vies de compatibilitat històrica; cap activació automàtica.
+- **Regressions afegides:** `web/tests/uc017_gift_billing_confirmation_test.php` comprova reús de CSRF, recipient immutable i imports PAY exactes; `sif/tests/Unit/GiftSourceBoundaryTest.php` comprova import fiscal en builder i source; `sif/tests/Integration/RedsysGiftPaymentIntentServiceTest.php` comprova que el servei exigeix confirmació sota cutover.
+- **Evidència actual:** comprovacions estructurals del codi conformes. **No** declarar `php -l`, suites PHP/Node/MySQL, navegador, Redsys, PDF/QR o AEAT com a PASS fins que s'executin i s'obtinguin els resultats. Incidència CI [#793](https://github.com/orgmeriemprismacat-del/verifactu/issues/793).
+- **Criteri de fusió/activació:** mantenir #777 en DRAFT i flags a `0` fins resoldre la CI, validar el criteri fiscal comprador/recipient, configurar secrets per entorn i provar WEB→PAY→SIF→Redsys V2/callback/worker/factura amb reintents i drenatge V1.
+
+No confondre `mergeable=true` amb codi provat ni amb autorització per cobrar. La confirmació del destinatari fiscal no acredita la titularitat real de la targeta.
