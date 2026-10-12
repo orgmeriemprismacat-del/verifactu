@@ -10,6 +10,7 @@ return [
         'pagaments' => 'pagina_pagament_grup_automatic.php',
         'tallers/confirmacio' => 'pagina_confirmacio_taller_automatic.php',
         'regal/confirmacio' => 'pagina_confirmacio_regal_automatic.php',
+        'deute-baixa' => 'pagina_deute_baixa.php',
         'regal/pagament' => 'pagina_pagament_regal_automatic.php',
         'bescanvia/confirmacio' => 'pagina_confirmacio_bescanvia.php',
         'tastets/confirmacio' => 'pagina_confirmacio_tastets_automatic.php',
@@ -18,6 +19,7 @@ return [
     ],
     'post' => [
         'efectPagAuto' => 'pagina_efectuar_pagament_automatic.php',
+        'deute-baixa-confirmar' => 'pagina_deute_baixa_confirmar.php',
         'efectPagGrupsAuto' => 'pagina_efectuar_pagament_grup_automatic.php',
         'tallers/efectuarPagament' => 'pagina_efectuar_pagament_taller_automatic.php',
         'regal/efectuarPagament' => 'pagina_efectuar_pagament_regal_automatic.php',
