@@ -206,3 +206,51 @@ per producte/línia/inscripció, emissão fiscal del romanent, CHARGE
 multi-factura en una única transacció, races d'intents i devolucions,
 E2E MySQL. Cap connexió al worker compartit fins a fer aquestes proves.
 **No s'ha executat la migració, ni un entorn real, ni el runner PHP.**
+
+## Continuació: connector de cobrament Redsys GRUP sobre factura completa preemesa
+
+Branca `feat/shared-sif-receipt-route-preparation-20261012`:
+
+- `SharedSifReceiptRoutePreparationService::prepare` comprova, en
+  la **mateixa transacció** que registrarà el cobrament: notificació
+  signada i validada, `DS_ORDER`, `IDPAG`, import/currency/terminal,
+  intent Redsys congelat i operació comercial coincident. No accepta
+  import, identitat del receptor o saldos des del navegador.
+- Reuneix els participants i el receptor fiscal de
+  `commercial_operation_line.SNAPSHOT_JSON` i
+  `commercial_operation_party`, exigint un únic receptor; compara
+  aquest receptor amb les factures emeses que retorna
+  `SharedCommercialInvoiceCoverageRepository`. El connector crida
+  `SharedReceiptDistributionCoordinator::route` amb el snapshot
+  fiscal bloquejat.
+- `GroupCoveredReceiptRouteGate` obliga que el resultat sigui
+  `REGISTER_COLLECTION_ON_ISSUED_INVOICES`, amb **una única
+  factura existent i cobertura exacta de l'import**. Rebut mixt,
+  segona factura, romanent nou o receptor discordant: NO-GO
+  per al worker antic.
+- `RedsysGroupInvoiceService::registerFollowUpPayment` comprova
+  el `DS_ORDER` ja liquidat sota lock per distingir replay de
+  cobrament nou. Si és nou, prepara i valida la ruta abans
+  d'usar `PaymentService::registerPaymentInTransaction`; el
+  CHARGE, les `payment_allocation` i els moviments de fons es
+  tanquen amb **un únic COMMIT**; error implica rollback.
+  Si ja estava liquidat, es fan les comprovacions d'idempotència
+  del pagament existent, sense tornar a planificar un rebut nou.
+- S'han preparat tests unitaris de guardes, import i identitat,
+  i una regressió MySQL de la factura de grup preemesa de
+  200 EUR que cobra una fracció de 80 EUR.
+
+**Abast exacte de la connexió:** no genera noves factures per
+fraccions; no reassigna cobraments entre múltiples factures;
+no invoca encara `SharedReceiptFundPersistenceService` amb
+titularitat immutable, ni l'emissor nou per packs/grups.
+El rebut mixt i les factures parcials continuen bloquejats
+per a aquest camí. Aquesta implementació és una integració
+preventiva de desenvolupament, no una certificació fiscal.
+
+**Evidència:** inspecció estàtica dels fitxers; tests nous
+**preparats, NO executats** (ni MySQL ni PHP ni E2E).
+Cal especialment provar concurrència entre dos `DS_ORDER`,
+replay després d'error al journal i notificacions sense
+metadades canòniques, a PAY-DEV abans de PRE.
+**GO de desplegament: NO.**
