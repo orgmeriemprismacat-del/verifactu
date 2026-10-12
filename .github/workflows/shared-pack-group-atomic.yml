@@ -96,6 +96,6 @@ jobs:
           coverage: none
       - name: Verify test-only database boundary before migrations
         run: |
-          php -r 'require "sif/tests/bootstrap.php"; \\Prisma\\Sif\\Tests\\Support\\TestDatabase::connect(); echo "sif_test connection verified\\n";'
+          php -r 'require "sif/tests/bootstrap.php"; \Prisma\Sif\Tests\Support\TestDatabase::connect(); echo "sif_test connection verified\\n";'
       - name: Execute shared PACK/GRUP atomic MySQL gate
         run: php sif/tests/run-shared-atomic-receipt-mysql.php
