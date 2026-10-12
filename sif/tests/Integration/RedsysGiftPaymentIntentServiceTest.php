@@ -357,6 +357,74 @@ final class RedsysGiftPaymentIntentServiceTest
         }, 422);
     }
 
+    public function testGiftConfirmationFreezesRecipientAndDeclaredPayer(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $legacyDb = new RedsysGiftIntentLegacySpyPdo([$this->giftRow(), $this->giftRow()]);
+        $request = [
+            'gift_id' => 77, 'terminal' => '1',
+            'billing_confirmation' => $this->validFiscalConfirmation(),
+        ];
+        $first = $this->service()->create($sifDb, $legacyDb, $request);
+        $second = $this->service()->create($sifDb, $legacyDb, $request);
+        Assert::same($first['ds_order'], $second['ds_order']);
+        Assert::same(true, $second['idempotency_reused']);
+
+        $snapshot = json_decode((string) $sifDb->query(
+            'SELECT SNAPSHOT_JSON FROM redsys_payment_intent WHERE SOURCE_TYPE=\'REGAL\''
+        )->fetchColumn(), true);
+        Assert::same('Entitat Facturable', $snapshot['confirmed_billing']['name']);
+        Assert::same('B12345678', $snapshot['confirmed_billing']['nif']);
+        Assert::same('Persona Pagadora', $snapshot['declared_payer']['name']);
+        Assert::same(77, $snapshot['confirmed_gift_scope']['gift_id']);
+
+        $party = $sifDb->query('SELECT NOM_RAO, NIF_CIF, SNAPSHOT_JSON
+            FROM commercial_operation_party WHERE PARTY_ROLE=\'PAYER\' LIMIT 1')
+            ->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('Persona Pagadora', $party['NOM_RAO']);
+        Assert::same('12345678Z', $party['NIF_CIF']);
+        Assert::same('pay_checkout_declared', json_decode($party['SNAPSHOT_JSON'], true)['source']);
+    }
+
+    public function testGiftConfirmationChangeOnPendingOrderRequiresReconciliation(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $legacyDb = new RedsysGiftIntentLegacySpyPdo([$this->giftRow(), $this->giftRow()]);
+        $request = [
+            'gift_id' => 77, 'terminal' => '1',
+            'billing_confirmation' => $this->validFiscalConfirmation(),
+        ];
+        $this->service()->create($sifDb, $legacyDb, $request);
+        $request['billing_confirmation']['billing']['name'] = 'Altra Entitat';
+        Assert::throws(SifException::class, function () use ($sifDb, $legacyDb, $request): void {
+            $this->service()->create($sifDb, $legacyDb, $request);
+        }, 409);
+        Assert::same(1, (int) $sifDb->query(
+            "SELECT COUNT(*) FROM redsys_payment_intent WHERE SOURCE_TYPE='REGAL'"
+        )->fetchColumn());
+    }
+
+    private function validFiscalConfirmation(): array
+    {
+        return [
+            'billing' => [
+                'name' => 'Entitat Facturable', 'nif' => 'B12345678',
+                'address' => 'Carrer Fiscal 10', 'cp' => '17001',
+                'city' => 'Girona', 'province' => 'Girona',
+                'country' => 'ES', 'email' => 'factures@example.org',
+            ],
+            'payer' => [
+                'name' => 'Persona Pagadora', 'document' => '12345678Z',
+                'source' => 'PAY_CHECKOUT_DECLARED',
+            ],
+            'confirmed_at' => gmdate('Y-m-d\\TH:i:s\\Z'),
+            'gift_scope' => [
+                'gift_id' => 77, 'amount' => '120.00',
+                'code_sha256' => hash('sha256', 'REGAL-77'),
+            ],
+        ];
+    }
+
     private function service(): RedsysGiftPaymentIntentService
     {
         return new RedsysGiftPaymentIntentService(
