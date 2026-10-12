@@ -36,7 +36,7 @@ Consulta **SELECT ONLY** al phpMyAdmin després de preparar dades sintètiques: 
 - Flag OFF / rol absent / request sense HMAC / origen diferent / base PRE-PROD: errors tancats sense mutacions.
 - Consultar SIF read-only del curs de baixa, amb actiu/inactiu, devolució, rectificativa i crèdit. El camp WEB `A_PAGAR-PAGAMENT` no substitueix la conciliació.
 
-Les proves unitàries PHP estan versionades a `sif/tests/run-payment-link-revocation-pure.php`; la seva execució **NO està acreditada** i no equival a les proves MySQL. El servidor de l'usuària no requereix ni admet Bash: només FTP, navegació i phpMyAdmin quan existeixin els entorns necessaris.
+Les **9 proves pures** estan versionades a `sif/tests/run-payment-link-revocation-pure.php` (4 guarda IDPAG i 5 gates del servei). Les 4 de guarda han passat en un **mirall PHP local reproduït** amb stubs, sense equivalència de bytes GitHub verificada; les altres 5 encara no s'han executat. L'execució del runner complet sobre GitHub i les proves MySQL **NO estan acreditades**. Evidència: `documentacio/05-proves-i-evidencies/UC006-PAY-REVOCACIO-PROVES-LOCALS-2026-10-12.md`. El servidor de l'usuària no requereix ni admet Bash: només FTP, navegació i phpMyAdmin quan existeixin els entorns necessaris.
 
 ## 5. Circuit pendent d'Intranet/PAY
 
