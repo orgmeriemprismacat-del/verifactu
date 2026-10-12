@@ -187,7 +187,7 @@ final class PdfQrReadbackVerifier implements PdfQrReadbackVerifierInterface
             $decoded = rtrim($this->command(
                 [$this->zbarimg, '--quiet', '--raw', '-Sdisable', '-Sqrcode.enable', $pngPath],
                 true
-            ), "\\r\\n");
+            ), "\r\n");
             if ($decoded === '') {
                 continue;
             }
