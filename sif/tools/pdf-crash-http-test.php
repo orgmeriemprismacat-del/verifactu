@@ -20,6 +20,8 @@ use Prisma\Sif\Service\TfpdfPdfEngine;
 use Prisma\Sif\Tests\Integration\IssueInvoiceTest;
 use Prisma\Sif\Tests\Support\Fixtures;
 
+@ini_set('display_errors', '0');
+@ini_set('log_errors', '1');
 header('Cache-Control: no-store, private, max-age=0');
 header('Content-Type: text/html; charset=UTF-8');
 header('X-Content-Type-Options: nosniff');
@@ -142,7 +144,7 @@ if (strtoupper((string) $_SERVER['REQUEST_METHOD']) === 'GET') {
     echo '<p>Sense SSH, CLI ni execució de migracions. Cal una BD exclusiva sif_test_pdf_crash ja migrada i buida.</p>';
     echo '<p>Passos: 1) emetre i encuar; 2) tallar la petició després de publicar el PDF; 3) recuperar, verificar i fer replay. El pas 2 pot deixar la pantalla en blanc: és esperat.</p>';
     echo '<form method="post" autocomplete="off"><label>Token privat <input type="password" name="token" required minlength="32"></label>';
-    foreach (['start' => '1. Emetre i encuar', 'crash' => '2. Simular caiguda HTTP', 'recover' => '3. Recuperar i verificar'] as $action => $label) {
+    foreach (['preflight' => '0. Comprovar requisits (només lectura)', 'start' => '1. Emetre i encuar', 'crash' => '2. Simular caiguda HTTP', 'recover' => '3. Recuperar i verificar'] as $action => $label) {
         echo '<button name="action" type="submit" value="' . $action . '">' . $label . '</button>';
     }
     echo '</form><p>Eliminar aquest PHP, el token i el fitxer de credencials privades quan acabi la prova.</p>';
@@ -154,7 +156,7 @@ if ($provided === '' || !hash_equals($token, $provided)) {
     httpTestFail('Forbidden', 403);
 }
 $action = (string) ($_POST['action'] ?? '');
-if (!in_array($action, ['start', 'crash', 'recover'], true)) {
+if (!in_array($action, ['preflight', 'start', 'crash', 'recover'], true)) {
     httpTestFail('Unknown phase');
 }
 @chmod($tokenFile, 0600);
@@ -193,6 +195,23 @@ try {
         $sifRoot . '/vendor/tfpdf/tfpdf.php',
         $sifRoot . '/vendor/tfpdf/font/unifont'
     );
+
+    if ($action === 'preflight') {
+        httpTestAssert(is_writable($private), 'private folder must be writable');
+        $counts = [];
+        foreach (['factura', 'factura_registres', 'fiscal_queue', 'document_job', 'factura_documents'] as $table) {
+            $counts[$table] = httpTestCount($db, $table);
+            httpTestAssert($counts[$table] === 0, 'dedicated test DB contains rows: ' . $table);
+        }
+        httpTestResult([
+            'ok' => true, 'phase' => 'READ_ONLY_PREFLIGHT',
+            'database' => 'sif_test_pdf_crash',
+            'schema_verified' => true, 'tfpdf_available' => true,
+            'db_counts' => $counts, 'sql_writes' => false,
+            'next' => 'After checking the separate database and FTP paths, choose phase 1.',
+        ]);
+        exit;
+    }
 
     $testRoot = $private . '/pdf-crash-e2e';
     if (!is_dir($testRoot) && !mkdir($testRoot, 0700, true)) {
