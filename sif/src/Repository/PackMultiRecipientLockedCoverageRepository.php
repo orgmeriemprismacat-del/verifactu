@@ -166,12 +166,37 @@ final class PackMultiRecipientLockedCoverageRepository
             ];
         }
 
+        // A legacy/intranet F1 may be present without an operation-line link.
+        // Never issue a new F1 simply because this adapter cannot see that
+        // existing fiscal debt coverage. Reconcile the complete enrollment
+        // family before planning ANY new fiscal materialization.
+        foreach (array_keys($ids) as $inscriptionId) {
+            foreach ([
+                "SELECT DISTINCT UUID_FACTURA FROM factura_linia
+                 WHERE SOURCE_TYPE = 'INSCRIPCIO' AND SOURCE_ID = ? FOR UPDATE",
+                "SELECT DISTINCT UUID_FACTURA FROM fact_rels
+                 WHERE SOURCE_TYPE = 'INSCRIPCIO' AND SOURCE_ID = ?
+                   AND RELATION_TYPE = 'ORIGIN' FOR UPDATE",
+            ] as $familySql) {
+                $family = $this->rows($db, $familySql, [(int) $inscriptionId]);
+                foreach ($family as $invoiceRow) {
+                    $other = strtolower((string) ($invoiceRow['UUID_FACTURA'] ?? ''));
+                    if (!self::uuid($other) || !isset($byInvoice[$other])) {
+                        throw SifException::conflict(
+                            'PACK enrollment has an invoice outside locked commercial fiscal coverage'
+                        );
+                    }
+                }
+            }
+        }
+
         $primary = strtolower(trim((string) ($operation['UUID_FACTURA'] ?? '')));
         if (($byInvoice === [] && $primary !== '')
             || ($byInvoice !== [] && !isset($byInvoice[$primary]))) {
             throw SifException::conflict('PACK primary historic invoice pointer is inconsistent');
         }
         $invoiceStates = [];
+        $seenIssueOrders = [];
         $paidBefore = [];
         $targetInvoices = [];
         foreach ($byInvoice as $invoice => $part) {
@@ -193,6 +218,11 @@ final class PackMultiRecipientLockedCoverageRepository
                 || self::cents($fiscal['TOTAL'] ?? null) !== $part['linked_total']) {
                 throw SifException::conflict('PACK previous F1 has unsupported status, link or amount');
             }
+            $order = (int) $fiscal['ISSUE_ORDER'];
+            if (isset($seenIssueOrders[$order])) {
+                throw SifException::conflict('PACK fiscal family repeats a chain issue order');
+            }
+            $seenIssueOrders[$order] = true;
             foreach ($linkRecords as $link) {
                 if ($link['invoice_uuid'] === $invoice
                     && $commercial[$link['uuid_line']]['recipient_key'] !== 'NIF:' . $nif) {
@@ -206,6 +236,9 @@ final class PackMultiRecipientLockedCoverageRepository
             foreach ($fiscalRows as $row) {
                 $signed = self::signedCents($row['TOTAL'] ?? null);
                 $id = (int) ($row['ID'] ?? 0);
+                if ($signed === 0) {
+                    throw SifException::conflict('PACK prior fiscal invoice has unsupported zero line');
+                }
                 if ($signed > 0 && !isset($part['links'][$id])) {
                     throw SifException::conflict('PACK invoice contains an unlinked positive fiscal line');
                 }
