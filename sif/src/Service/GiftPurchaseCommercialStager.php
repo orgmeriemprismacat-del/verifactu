@@ -147,7 +147,8 @@ final class GiftPurchaseCommercialStager
             $buyerNif,
             $buyerEmail,
             $amount,
-            $giftId
+            $giftId,
+            $declaredPayer === null ? 'legacy_gift_buyer' : 'pay_checkout_declared'
         );
         $uuidLine = $this->ensureLine(
             $db,
@@ -212,7 +213,8 @@ final class GiftPurchaseCommercialStager
         string $nif,
         string $email,
         string $amount,
-        int $giftId
+        int $giftId,
+        string $payerSource
     ): void {
         $existing = $this->parties->find($db, $uuidOperation, $partyKey, 'PAYER', true);
         if ($existing !== null) {
@@ -239,9 +241,7 @@ final class GiftPurchaseCommercialStager
             'product_edition' => null,
             'line_amount' => $amount,
             'snapshot_json' => $this->json([
-                'source' => $this->canonicalNif($nif) === $this->canonicalNif((string) ($nif))
-                    ? 'gift_payer_recorded'
-                    : 'gift_payer_recorded',
+                'source' => $payerSource,
                 'gift_id' => $giftId,
             ]),
         ]);
