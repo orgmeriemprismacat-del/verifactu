@@ -153,3 +153,10 @@ Verificació posterior: quatre PR CLOSED, no MERGED, amb mateix head; manifest c
 #666/#678/#612 tancades administrativament, preservant fonts/branches i 224 rutes. Pendents oberts #726/#727; #700 consta integrada. **#271 mantinguda oberta** per gp2/TTL/productors/cutoff, també amb 15 rutes al manifest (239 en total). #697/#696/#703/#711/#713/#719 i nova #725 de treball simultani preservades. [Evidència i criteris de recuperació](2026-10-12-pr-antigues-vuitena-passada.md).
 
 Total executat per aquesta auditoria: **29 PR retirades** (12 recuperació/consolidació, 17 arxius amb deltes pendents). Recompte directe paginat al final: **46 PR obertes**, inclosa candidata creada simultàniament fora d'aquesta passada. Verificats tancaments sense merge i mateix head, manifest de 239 blobs i seguiment. No s'ha completat tota la cua restant ni es declaren verificats els subfluxos arxivats.
+
+
+## Novena passada completada
+
+#227/#216/#658/#629 tancades administrativament, fonts i branches conservats. Seguiment obert #728/#729/#730/#731 i manifest verificat de 151 blobs. Les integracions #684/#701/#664/#673/#698 s'han contrastat com a MERGED, sense atribuir-los proves d'entorn. #271/#711/#719 i les altres candidates actuals preservades. [Comparacions, riscos i deltes](2026-10-12-pr-antigues-novena-passada.md).
+
+Acumulat executat per aquesta auditoria: **33 PR retirades** (12 per recuperació/consolidació, 21 arxius administratius amb feina pendent). Recompte REST directe paginat al final: **42 PR obertes**. Verificats quatre estats CLOSED/no-MERGED, mateix head, branch existent i issues oberts. No s'ha acabat tota la cua restant; cap UC es declara funcionalment tancada per l'arxiu de la seva font.
