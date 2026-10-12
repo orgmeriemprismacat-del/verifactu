@@ -64,15 +64,7 @@ final class FiscalDocumentJobProcessor
             // new render potentially different even for the same snapshot.
             $recovered = $this->storage->readVerifiedIfExists($storageKey);
             if ($recovered !== null) {
-                $contents = $recovered['contents'];
-                if (!is_string($contents) || $contents === ''
-                    || !hash_equals((string) $recovered['hash'], hash('sha256', $contents))) {
-                    throw SifException::conflict('Recovered document bytes failed integrity verification');
-                }
-                if ($expectedExtension === 'pdf'
-                    && (!str_starts_with($contents, '%PDF-') || !str_contains($contents, '%%EOF'))) {
-                    throw SifException::conflict('Recovered immutable PDF is not structurally recognizable');
-                }
+                $contents = $this->verifiedRecoveredBytes($recovered, $expectedExtension);
                 // Recheck the published key, including its hash, before DB
                 // registration. Never overwrite or silently repair custody.
                 $stored = $this->storage->writeVerified($storageKey, $contents);
@@ -88,7 +80,22 @@ final class FiscalDocumentJobProcessor
                     throw SifException::validation('Document renderer returned an unexpected extension');
                 }
 
-                $stored = $this->storage->writeVerified($storageKey, $contents);
+                try {
+                    $stored = $this->storage->writeVerified($storageKey, $contents);
+                } catch (SifException $publicationConflict) {
+                    if ((int) $publicationConflict->getCode() !== 409) {
+                        throw $publicationConflict;
+                    }
+                    // Another leased worker may have published the same key
+                    // during rendering. Prefer the original valid bytes,
+                    // never the losing render or an overwrite.
+                    $raced = $this->storage->readVerifiedIfExists($storageKey);
+                    if ($raced === null) {
+                        throw $publicationConflict;
+                    }
+                    $contents = $this->verifiedRecoveredBytes($raced, $expectedExtension);
+                    $stored = $this->storage->writeVerified($storageKey, $contents);
+                }
             }
 
             $completed = $this->transactions->run(function (\PDO $db) use (
@@ -237,6 +244,29 @@ final class FiscalDocumentJobProcessor
             'actor_id' => 'fiscal-document-worker',
             'actor_role' => 'SYSTEM',
         ]);
+    }
+
+    /**
+     * The custody reader checks the private path, size and stable SHA-256.
+     * Re-check the returned bytes and minimal PDF signature at the processor
+     * boundary before registering the artifact under the fiscal job.
+     */
+    private function verifiedRecoveredBytes(array $recovered, string $extension): string
+    {
+        $contents = $recovered['contents'] ?? null;
+        $expectedHash = $recovered['hash'] ?? null;
+        if (!is_string($contents) || $contents === ''
+            || !is_string($expectedHash)
+            || preg_match('/^[0-9a-f]{64}$/D', $expectedHash) !== 1
+            || !hash_equals($expectedHash, hash('sha256', $contents))) {
+            throw SifException::conflict('Recovered document bytes failed integrity verification');
+        }
+        if ($extension === 'pdf'
+            && (!str_starts_with($contents, '%PDF-') || !str_contains($contents, '%%EOF'))) {
+            throw SifException::conflict('Recovered immutable PDF is not structurally recognizable');
+        }
+
+        return $contents;
     }
 
     private function storageKey(array $job, string $extension): string
