@@ -112,6 +112,9 @@ final class PrismaStudentCourseCheckoutService
             // UC-020 must share the UC-021/Redsys mutex even when its own
             // commercial and legacy pricing checks use different tables.
             (new EnrollmentPaymentFlowLockRepository())->lockInscription($sifDb, $enrollmentId);
+            (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
+                $sifDb, $enrollmentId, (int) $enrollment['IDPAG']
+            );
             $claims = (new InvoiceBeforePaymentCoverageRepository())->findClaims($sifDb, [[
                 'source_type' => 'INSCRIPCIO',
                 'source_id' => $enrollmentId,
