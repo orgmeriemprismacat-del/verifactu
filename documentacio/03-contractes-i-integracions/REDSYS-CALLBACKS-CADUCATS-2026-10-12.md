@@ -42,3 +42,23 @@ Alternatives rebutjades: descartar l’evidència tardana; emetre automàticamen
 **DOCUMENTAT:** aquesta decisió i registre. **IMPLEMENTAT:** PR #660. **PROVAT/VERIFICAT localment:** 65 proves PASS / 0 FAIL amb PHP 8.3.6 i MySQL 8.0.46, després d’instal·lar el runtime local; lint correcte. [Evidència](../05-proves-i-evidencies/REDSYS-CALLBACKS-CADUCATS-PR660-2026-10-12.md). GitHub Actions no executa passos; no és PASS de CI. **DESPLEGAT:** no. Meriem encarrega «passa els checks i fusiona»: GO d’integració de desenvolupament amb aquesta evidència local, sense autorització de producció.
 
 Pendents operatius separats: prova Redsys real en PRE, conciliació manual i política d’impedir nous checkouts de l’origen mentre hi ha REVIEW en tots els canals. No inferir aquest bloqueig global de la implementació del receptor. La regla de no emissió automàtica d’aquest callback queda implementada perquè REVIEW no genera job.
+
+## Primer callback d'una intenció ja en REVIEW — #698
+
+**DEC-REDSYS-REVIEW-FIRST-2026-10-12-01 · ACORDADA per encàrrec de Meriem del 12/10/2026:** «Ha d'impedir encuar factura/cobrament automàtic per a una intenció que ja requereix revisió».
+
+El receptor, sota el mateix lock `FOR UPDATE` de la intenció, només pot acceptar automàticament una **primera autorització** si `STATUS=PENDING` i no ha caducat. Una intenció `REVIEW` abans del primer callback conserva la notificació signada, queda a `REVIEW` i registra una incidència idempotent sense job, factura, CHARGE, assignacions ni cua AEAT. Un termini futur o NULL no anul·la el bloqueig per estat. El guard de #698 també envia a revisió qualsevol primer callback autoritzat d'una intenció no pendent.
+
+Els replays idèntics de notificacions REVIEW continuen sense feina automàtica. Els replays d'una autorització acceptada prèviament conserven el job existent; no el recreen ni el degraden per caducitat posterior. Es mantenen els rebutjos de signatura, ordre, import/divisa/terminal i contradiccions. Una denegació bancària continua ERROR sense cobrament. REVIEW no desbloqueja cap nova ordre ni acredita conciliació manual.
+
+**Motiu i alternativa descartada:** la condició anterior comprovava només la caducitat quan no hi havia notificació; la signatura vàlida no autoritza saltar una revisió ja requerida. Es descarta encuar automàticament i confiar que el worker detecti després aquesta situació.
+
+**Traça:** PR [#698](https://github.com/orgmeriemprismacat-del/verifactu/pull/698), `RedsysCallbackService::receiveAuthorizedCallback` i `RedsysCallbackTest::testExistingReviewIntentFirstAuthorizationCannotQueueFiscalWork`. Regressió ampliada per CURS/GRUP/USOC_ALUMNE amb termini futur i NULL, primer callback i replay; comprova evidència signada intacta, una notificació/incidència i zero efectes automàtics. PACK/REGAL queden coberts pel guard compartit per inspecció; no s'afirma regressió executada per aquests canals.
+
+**Lliurament d'aquesta ampliació:** DOCUMENTAT i IMPLEMENTAT en branca. Revisió estàtica feta; PHP/MySQL i Redsys sandbox **NO EXECUTATS** en aquesta sessió (PHP no disponible al runtime local; cap accés a MySQL del hosting). VERIFICAT al hosting i DESPLEGAT: NO. No heretar el PASS de 65 proves de #660 com a evidència del codi posterior de #698. Seguiment E2E: #699, procediment FTPS/navegador/phpMyAdmin de la fitxa UC-014. No executar el runner destructiu contra sif_dev.
+
+## Seguiment posterior a la fusió #698
+
+La correcció de producció és **IMPLEMENTADA a main** amb la fusió `d59229027b6167b9370cb90f4243c362c9337206`. La revisió estàtica posterior confirma que el guard continua present; no acredita desplegament ni prova real.
+
+S'amplia la regressió del primer callback REVIEW a **tots cinc canals** (CURS/PACK/GRUP/REGAL/USOC_ALUMNE), caducitat NULL/futura, denegació i replay contradictori. PACK/REGAL utilitzen fixtures comercials validades pel servei d'intencions real; aquesta ampliació queda en branca fins a la seva integració i execució. [Abast i límits](../05-proves-i-evidencies/REDSYS-REVIEW-POST698-2026-10-12.md). PHP/MySQL/sandbox NO EXECUTATS en aquesta continuació. #699 roman pendent d'E2E, amb preparació del hosting ajornada per la responsable.

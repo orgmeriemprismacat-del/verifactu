@@ -32,13 +32,16 @@ $webFiles = array_merge($deployment['webFiles'], $deployment['webRuntimeFiles'] 
 $webAjax = [];
 $webAjaxTargets = [];
 $jsTokens = <<<'REGEX'
-~"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|//[^\r\n]*|/\*.*?\*/~s
+~"(?:[^"\\]++|\\.)*+"|'(?:[^'\\]++|\\.)*+'|`(?:[^`\\]++|\\.)*+`|//[^\r\n]*|/\*.*?\*/~s
 REGEX;
 foreach ($webFiles as $file) {
     if (pathinfo($file, PATHINFO_EXTENSION) !== 'js' || !is_file($runtime . '/' . $file)) continue;
     $javascript = preg_replace_callback($jsTokens, static fn (array $token): string =>
         str_starts_with($token[0], '//') || str_starts_with($token[0], '/*') ? '' : $token[0],
         file_get_contents($runtime . '/' . $file));
+    if ($javascript === null) {
+        throw new RuntimeException('JavaScript token inspection failed for ' . $file . ': ' . preg_last_error_msg());
+    }
     preg_match_all('~ajax/[A-Za-z0-9_-]+\.php~', $javascript, $matches);
     foreach ($matches[0] as $target) {
         $webAjaxTargets[$target] = true;

@@ -1,0 +1,1350 @@
+{
+  "date": "2026-10-12",
+  "decision": "DEC-PR-HYGIENE-2026-10-12-01",
+  "main_observed": "c149564cd3dfd30f94e11d99b3670d48b515d5a1",
+  "method": "SHA Git blob, arbre no recursiu no truncat; sources codi-drive/web-actual i pay-prisma-cat-canvis-verifactu mapades a web només per comparació. Dues fonts poden tenir un mateix path canònic.",
+  "sources": [
+    {
+      "pr": 227,
+      "head": "fix/uc-014-p1-boundary-hardening-2026-10-08",
+      "head_sha": "b7742a424aed4575cf73f9ccc9095a6324a66146",
+      "issue": 728,
+      "continuation": "main via #684/#660/#698; seguiment runtime Redsys #211/#721",
+      "rows": [
+        {
+          "pr": 227,
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/ConnexioBBDD_PreparedStatment.php",
+          "canonical": "web/ConnexioBBDD_PreparedStatment.php",
+          "source": "1b3bb378779154aabed64c6b7577ae5c187bae2d",
+          "main": "e39e9aff328944191f76028ce79559291d43de89",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/CourseCheckoutToken.php",
+          "canonical": "web/CourseCheckoutToken.php",
+          "source": "73c05350656264a08a1342eb04e360375c3acc59",
+          "main": "29e6da71b943837fe7c6d281931829a1bdcde12b",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/PagamentCursAutomatic.php",
+          "canonical": "web/PagamentCursAutomatic.php",
+          "source": "dffa6aa7e3be0b14723272ce125ea8d73784571b",
+          "main": "a60eec36f338a75593bae4d9c25b874f4a5881c1",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/doit.php",
+          "canonical": "web/doit.php",
+          "source": "2c82cb7b0364ce5ba9610d63033ae20806945c2c",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 227,
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/inc/JasomNovicePaymentGate.php",
+          "canonical": "web/inc/JasomNovicePaymentGate.php",
+          "source": "2f3e9182a05a5d739b68f07a8e80b9db303f7d92",
+          "main": "0923a78875ec33d4db8867884d75973123ecded4",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/inc/LegacyPaymentToken.php",
+          "canonical": "web/inc/LegacyPaymentToken.php",
+          "source": "e920559121d1c816d9f3d79e9d61770b21e18d9c",
+          "main": "f1732d7394f522e6dfbc6a3deae3ec14471d15da",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_automatic.php",
+          "canonical": "web/pagina_efectuar_pagament_automatic.php",
+          "source": "8dbbecd30c2078d39f709c8f98122ac4350e3b70",
+          "main": "5341dfe766800cc197587d3c3fe5cea35f83e85e",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentAutomatic.php",
+          "canonical": "web/realitzaPagamentAutomatic.php",
+          "source": "bd5e92a9ae4e86a7956e65da6bd4684697bd34a8",
+          "main": "25dec43354acb7d369650c93e8800129b2ee87d4",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "codi-drive/web-actual/PagamentCursAutomatic.php",
+          "canonical": "web/PagamentCursAutomatic.php",
+          "source": "6967d91954881422b7953d483d5bda0e166a37d6",
+          "main": "a60eec36f338a75593bae4d9c25b874f4a5881c1",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "codi-drive/web-actual/ajax/enviarInscripcio.php",
+          "canonical": "web/ajax/enviarInscripcio.php",
+          "source": "cdb7703f09b0a3f240023f81957643cd2ddec116",
+          "main": "2888bf6f43e8eebab6f14116a1d4469cde46aa65",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "codi-drive/web-actual/ajax/enviarInscripcio2.php",
+          "canonical": "web/ajax/enviarInscripcio2.php",
+          "source": "a82d50284b6e75b9890306254f28b78200c033f7",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 227,
+          "path": "codi-drive/web-actual/ajax/mostrar_confirmacio_inscripcio_automatic.php",
+          "canonical": "web/ajax/mostrar_confirmacio_inscripcio_automatic.php",
+          "source": "268f6f0a273746da5f8a39f9a54a1af9354aa722",
+          "main": "8fce8ed2380a83fd7183d9394d97010fb4989670",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "codi-drive/web-actual/ajax/mostrar_pagina_pagament_automatic.php",
+          "canonical": "web/ajax/mostrar_pagina_pagament_automatic.php",
+          "source": "578d9afe728c3a6dc4a69e0f8e01a6bf167ce22f",
+          "main": "2ead27e62289343674f6876dbf659700ff8e7343",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "codi-drive/web-actual/inc/CourseCheckoutToken.php",
+          "canonical": "web/inc/CourseCheckoutToken.php",
+          "source": "73c05350656264a08a1342eb04e360375c3acc59",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 227,
+          "path": "codi-drive/web-actual/inc/JasomNovicePaymentGate.php",
+          "canonical": "web/inc/JasomNovicePaymentGate.php",
+          "source": "2f3e9182a05a5d739b68f07a8e80b9db303f7d92",
+          "main": "0923a78875ec33d4db8867884d75973123ecded4",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "codi-drive/web-actual/inc/LegacyPaymentToken.php",
+          "canonical": "web/inc/LegacyPaymentToken.php",
+          "source": "e920559121d1c816d9f3d79e9d61770b21e18d9c",
+          "main": "f1732d7394f522e6dfbc6a3deae3ec14471d15da",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "codi-drive/web-actual/pagina_efectuar_pagament_automatic.php",
+          "canonical": "web/pagina_efectuar_pagament_automatic.php",
+          "source": "51b7fc663bd9d078ec80a12e8495196d54f8807c",
+          "main": "5341dfe766800cc197587d3c3fe5cea35f83e85e",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "codi-drive/web-actual/realitzaPagamentAutomatic.php",
+          "canonical": "web/realitzaPagamentAutomatic.php",
+          "source": "bc10156cba1b4c2970ed903054eb0cf8bcacecbb",
+          "main": "25dec43354acb7d369650c93e8800129b2ee87d4",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "documentacio/00-index-i-pla/42-registre-mestre-cobertura-funcional-implementacio-documentacio.md",
+          "canonical": "documentacio/00-index-i-pla/42-registre-mestre-cobertura-funcional-implementacio-documentacio.md",
+          "source": "5407b9b56410ee2972819d31aada5deedb2083ae",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 227,
+          "path": "documentacio/06-fitxes-funcionals/uc-014.md",
+          "canonical": "documentacio/06-fitxes-funcionals/uc-014.md",
+          "source": "587389c64964bdd88d1cc802c5bbf713cf8c0b08",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 227,
+          "path": "documentacio/07-uml-integrat/00-matriu-cobertura-cataleg.md",
+          "canonical": "documentacio/07-uml-integrat/00-matriu-cobertura-cataleg.md",
+          "source": "e9c0899191c86ed2dd3b7c81edb7e7b049924beb",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 227,
+          "path": "documentacio/07-uml-integrat/uc-014-activitats-pagines-redsys-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-014-activitats-pagines-redsys-actual-final.md",
+          "source": "2728df76a54e16950fc06bcf4a75f204b3aa1954",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 227,
+          "path": "documentacio/07-uml-integrat/uc-014-auditoria-tracabilitat-2026-10-02.md",
+          "canonical": "documentacio/07-uml-integrat/uc-014-auditoria-tracabilitat-2026-10-02.md",
+          "source": "612b8d2e31da096ab64bcea0f22079484f42bbb0",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 227,
+          "path": "documentacio/07-uml-integrat/uc-014-auditoria-tracabilitat-2026-10-08.md",
+          "canonical": "documentacio/07-uml-integrat/uc-014-auditoria-tracabilitat-2026-10-08.md",
+          "source": "37facc986da8975a804a440237fa60c37aa324c3",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 227,
+          "path": "documentacio/07-uml-integrat/uc-014-classes-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-014-classes-actual-final.md",
+          "source": "bc83e104746e1b3eec0ac957b56bc362fe796ee9",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 227,
+          "path": "documentacio/07-uml-integrat/uc-014-comprar-curs-redsys.md",
+          "canonical": "documentacio/07-uml-integrat/uc-014-comprar-curs-redsys.md",
+          "source": "53b70636f8aa2917aa941987d7b4278d3369282d",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 227,
+          "path": "documentacio/07-uml-integrat/uc-014-config-preproduccio-pay-pre-2026-10-04.md",
+          "canonical": "documentacio/07-uml-integrat/uc-014-config-preproduccio-pay-pre-2026-10-04.md",
+          "source": "c3c9fe5624551036cf146bd77dd329182fd83099",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 227,
+          "path": "documentacio/07-uml-integrat/uc-014-inventari-codi-php-js-actual-final-2026-10-02.md",
+          "canonical": "documentacio/07-uml-integrat/uc-014-inventari-codi-php-js-actual-final-2026-10-02.md",
+          "source": "16b3c91ec7f975e96d6e5167a00cf0425f4c9db8",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 227,
+          "path": "documentacio/07-uml-integrat/uc-014-pla-tall-final-redsys-sif.md",
+          "canonical": "documentacio/07-uml-integrat/uc-014-pla-tall-final-redsys-sif.md",
+          "source": "433e7d7a8d309b1289246a4fedb12dece00954e9",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 227,
+          "path": "documentacio/07-uml-integrat/uc-014-plantilla-evidencia-preproduccio.md",
+          "canonical": "documentacio/07-uml-integrat/uc-014-plantilla-evidencia-preproduccio.md",
+          "source": "19d8f77ee6e08cf56141ae3783f6048024a11eed",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 227,
+          "path": "documentacio/07-uml-integrat/uc-014-sequencies-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-014-sequencies-actual-final.md",
+          "source": "fd2f0fc2e38c217b7aa43c53bef4ddcdec84b1d6",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 227,
+          "path": "documentacio/07-uml-integrat/uc-014-tancament-auditoria-2026-10-02.md",
+          "canonical": "documentacio/07-uml-integrat/uc-014-tancament-auditoria-2026-10-02.md",
+          "source": "5bcc3c2fe3d035aa2bf89a2b61c9dc8383d1c629",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 227,
+          "path": "documentacio/07-uml-integrat/uc-051-callback-redsys-anomal.md",
+          "canonical": "documentacio/07-uml-integrat/uc-051-callback-redsys-anomal.md",
+          "source": "a5158ea2ae6233aef31a5a212473ea8c6278b2f7",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 227,
+          "path": "documentacio/07-uml-integrat/uc-052-operar-cua-redsys.md",
+          "canonical": "documentacio/07-uml-integrat/uc-052-operar-cua-redsys.md",
+          "source": "d5aee098c9e26ca8b8076cc6edc4233d699c94bd",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 227,
+          "path": "sif/config/environments/preproduction.runtime-secrets.example.ini",
+          "canonical": "sif/config/environments/preproduction.runtime-secrets.example.ini",
+          "source": "eaf6cb5ddb0b9441113c0a2e5fb89d0a5856c503",
+          "main": "d0dca388191683f2737d4660b7b61e758dfb0ddc",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/config/environments/production.runtime-secrets.example.ini",
+          "canonical": "sif/config/environments/production.runtime-secrets.example.ini",
+          "source": "58f941614f16c71af35db63a2a2467ced711ec31",
+          "main": "7073efb787c82712ca0f2802738791832c69ee11",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/config/sif.php",
+          "canonical": "sif/config/sif.php",
+          "source": "14741f78641952934ed0bdd4953d0c331c15aaaf",
+          "main": "47983148b3ec1652a584aa28dfc816b610738bd3",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/public/api/redsys/course-intent.php",
+          "canonical": "sif/public/api/redsys/course-intent.php",
+          "source": "fceae60f762f65d9744e88ebd8a61b2c882c87ec",
+          "main": "046fda2bf94e497eae34855a68b0f16e68a5af54",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/scripts/preflight-redsys-course.php",
+          "canonical": "sif/scripts/preflight-redsys-course.php",
+          "source": "84cf55ff6c6b0cd699b8d99db9929b35c8c0fb51",
+          "main": "8560ffd4d609563046467b2e61e69c0cd6515066",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/scripts/process-redsys-callback-queue.php",
+          "canonical": "sif/scripts/process-redsys-callback-queue.php",
+          "source": "2ca82f025c843d4f82bbd3c473f192a4b2e2a61b",
+          "main": "6de03459298300277eb72bcb16d9b5560b4dbf3c",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/scripts/process-redsys-course.php",
+          "canonical": "sif/scripts/process-redsys-course.php",
+          "source": "1731c945de5123511091b7cf3fa5424efe4883f2",
+          "main": "4170dc0545c73bcb6645464c0169bbbd47a2f524",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/src/Exception/StaleRedsysJobClaimException.php",
+          "canonical": "sif/src/Exception/StaleRedsysJobClaimException.php",
+          "source": "c7f0073a14ca0d352d66d84671d1b2c3f9c1486b",
+          "main": "46e64605830b8cdb093aaf4b4b14cfaee3e4c432",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+          "canonical": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+          "source": "98c3156d0d393d2b257aedf4eeab1cb2ef60022b",
+          "main": "0ba2f81bd1b1f941c8643411ad0f853ff3be037c",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php",
+          "canonical": "sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php",
+          "source": "7cee6a1cea07fb1fd03f78aea665b29419324381",
+          "main": "fd530d7a0d6fbf72572cdd23ee87e4f3d96f83cd",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/src/Repository/RedsysCallbackQueueRepository.php",
+          "canonical": "sif/src/Repository/RedsysCallbackQueueRepository.php",
+          "source": "26306b3a145fe2e0701bf3899da687b93bca6178",
+          "main": "23d49386d24a9155891e7e88c3e187fc70b435d6",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/src/Repository/RedsysPaymentIntentRepository.php",
+          "canonical": "sif/src/Repository/RedsysPaymentIntentRepository.php",
+          "source": "dff7550d1a2260fc965b64d974009d533b47b172",
+          "main": "a22cc9073b0cd692fb3f7f0d72454c9a697bfd80",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/src/Service/CourseEnrollmentFundAllocationService.php",
+          "canonical": "sif/src/Service/CourseEnrollmentFundAllocationService.php",
+          "source": "793295d273448f115e8ef9ceb5028060f3c76e71",
+          "main": "ba6ffd9bd3038674282daeb505ddd13505a7236c",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/src/Service/PrismaStudentCourseCheckoutService.php",
+          "canonical": "sif/src/Service/PrismaStudentCourseCheckoutService.php",
+          "source": "c8afe606d3962854cae9840212aaac55e0d1b4c5",
+          "main": "b3e736f65f03173524effb4bfe599a57c9e35b98",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/src/Service/RedsysCallbackService.php",
+          "canonical": "sif/src/Service/RedsysCallbackService.php",
+          "source": "c380080ea804ef7624dc1c42bde452543b07277e",
+          "main": "16705b43a1a1bb77999e1ac601057953b753d56f",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/src/Service/RedsysCallbackWorker.php",
+          "canonical": "sif/src/Service/RedsysCallbackWorker.php",
+          "source": "29a5f8a876d378862b96dbf3805b6b0d031b80ee",
+          "main": "1f98f973feb9e4025bca17912829970a1106435f",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/src/Service/RedsysCourseInvoiceService.php",
+          "canonical": "sif/src/Service/RedsysCourseInvoiceService.php",
+          "source": "ffdcf427f929c04f3a2a8c66b5fe6d6910263893",
+          "main": "fe1dabfcd694cc8cdea72980c795b6af461d4b2b",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+          "canonical": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+          "source": "dbc1a9c001666bc6c21b2002be24de00815f2c48",
+          "main": "4f684451dd1c1668a663f0e26e12749729b91ee9",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/src/Service/RedsysCoursePaymentStatusService.php",
+          "canonical": "sif/src/Service/RedsysCoursePaymentStatusService.php",
+          "source": "489c430d604e82ed7d87c05edc088a71c704c725",
+          "main": "3c0777719b170d5e3104215b56da5f1b89b9664e",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/src/Service/RedsysInvoicePayloadBuilder.php",
+          "canonical": "sif/src/Service/RedsysInvoicePayloadBuilder.php",
+          "source": "bbb463a488280868ad285d27aec8b37a41f49565",
+          "main": "4071931f8672580d50aade4c971bbbae24f27009",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/tests/Integration/CourseEnrollmentFundAllocationServiceTest.php",
+          "canonical": "sif/tests/Integration/CourseEnrollmentFundAllocationServiceTest.php",
+          "source": "5d4fa535bdaa71a4df412911e16964464a2294ad",
+          "main": "0cade7a974af69a8aece00f2dcec70b43848ae49",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/tests/Integration/RedsysCallbackTest.php",
+          "canonical": "sif/tests/Integration/RedsysCallbackTest.php",
+          "source": "1c349799f98337853509978bee8ae8c34770b9de",
+          "main": "61821d9354b8a65d85be4761ba0df1a652f4f597",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/tests/Integration/RedsysCallbackWorkerTest.php",
+          "canonical": "sif/tests/Integration/RedsysCallbackWorkerTest.php",
+          "source": "f0ca919ba1b359e718c488e0fb3ccb17cea84592",
+          "main": "b3dcd232e4724158737bd06fc969224639373a81",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/tests/Integration/RedsysCourseCutoverBoundaryTest.php",
+          "canonical": "sif/tests/Integration/RedsysCourseCutoverBoundaryTest.php",
+          "source": "21abb8e60a204b3f51b52e73c9e1426be6c288db",
+          "main": "772cdf8d70c9504405d5a7b937b3993b34647104",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/tests/Integration/RedsysCourseInvoiceServiceTest.php",
+          "canonical": "sif/tests/Integration/RedsysCourseInvoiceServiceTest.php",
+          "source": "20ec999ba0f888c2fd29d03c0f05c1260c6c76d2",
+          "main": "e6c03f1b2ad6c4f8cf9f314944630ea38bbe5568",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/tests/Integration/RedsysCoursePaymentIntentPrismaStudentTest.php",
+          "canonical": "sif/tests/Integration/RedsysCoursePaymentIntentPrismaStudentTest.php",
+          "source": "8f878f350eae80d767474d2a338aed02d62e7c8e",
+          "main": "59f024c0513160f1fa994bf36c8dc58b28c1fa91",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/tests/Integration/RedsysCoursePaymentIntentServiceTest.php",
+          "canonical": "sif/tests/Integration/RedsysCoursePaymentIntentServiceTest.php",
+          "source": "61ce861ffff246d258c0e0b0c4ed0121e5c83e8f",
+          "main": "db9b086197fe92faa20e5b73531d5abdb6a94c22",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/tests/Integration/RedsysCoursePaymentStatusServiceTest.php",
+          "canonical": "sif/tests/Integration/RedsysCoursePaymentStatusServiceTest.php",
+          "source": "70bf14e9ea6ea81c68ef5dc251de969b72a55b30",
+          "main": "162d2b48467ed9e3c90c99f4c70b453a319d7d05",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/tests/Integration/RedsysCoursePreflightScriptTest.php",
+          "canonical": "sif/tests/Integration/RedsysCoursePreflightScriptTest.php",
+          "source": "d5f4bab6bce725e35df8260a56c715c774d7ff3f",
+          "main": "02ff95799b27a80422cfd3b1d9f919f398dc0805",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/tests/Integration/RedsysCoursePreproductionBoundaryTest.php",
+          "canonical": "sif/tests/Integration/RedsysCoursePreproductionBoundaryTest.php",
+          "source": "02a497698ac9c6fc27238156e6af51bf676cb6f3",
+          "main": "0b6887d58494391315fa91dd2f362288a5cf0972",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/tests/Unit/CourseCheckoutTokenTest.php",
+          "canonical": "sif/tests/Unit/CourseCheckoutTokenTest.php",
+          "source": "fb4313396ba73452737feaa45e6317254249a7ae",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 227,
+          "path": "sif/tests/Unit/JasomNovicePaymentGateTest.php",
+          "canonical": "sif/tests/Unit/JasomNovicePaymentGateTest.php",
+          "source": "b3fafcf65d8b88c24d100ec331d9176a2e3dd745",
+          "main": "9ad238459a2f3d6ced9763e2c1e075c1f1bc5ff3",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/tests/Unit/LegacyPaymentTokenTest.php",
+          "canonical": "sif/tests/Unit/LegacyPaymentTokenTest.php",
+          "source": "bc84b8e64127cc1bcdda55d434965451518f219e",
+          "main": "f3a10ae18b62e4b98da3557e34a46df27046e827",
+          "status": "different"
+        },
+        {
+          "pr": 227,
+          "path": "sif/tests/run-uc014-tests.php",
+          "canonical": "sif/tests/run-uc014-tests.php",
+          "source": "b8fb674a8d9f6a13a25e85194a0fee9db5072175",
+          "main": "dd4b2cfa137a36c14e1b6a0b6ab93520a61c4e18",
+          "status": "different"
+        }
+      ]
+    },
+    {
+      "pr": 216,
+      "head": "audit/uc015-sec-015-02-2026-10-08",
+      "head_sha": "320e8b3cc401bc55958a4b8811be2fcdec746256",
+      "issue": 729,
+      "continuation": "#271 per navegador gp2; main workers PACK/GRUP; #211/#721 Redsys",
+      "rows": [
+        {
+          "pr": 216,
+          "path": ".github/workflows/sif-checks.yml",
+          "canonical": ".github/workflows/sif-checks.yml",
+          "source": "fbccaa187d30cfb624361df423cbd9d27ff774c4",
+          "main": "67186b0561615c1068f474e69500370744180fe7",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": ".github/workflows/sif-tests.yml",
+          "canonical": ".github/workflows/sif-tests.yml",
+          "source": "dce57772d0f2708dcd57a4dd0106cb8953cf00dd",
+          "main": "71f922acd3a5dda81f92976c8382d9a9c776243e",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": ".github/workflows/uc015-sif-checks.yml",
+          "canonical": ".github/workflows/uc015-sif-checks.yml",
+          "source": "0ffe35e7aa2d351cedeb5f6311aad570592cf12b",
+          "main": "211b4e23585e496772630f627a231b76f311f848",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/inc/PackPaymentGate.php",
+          "canonical": "web/inc/PackPaymentGate.php",
+          "source": "00487684f073185c4c13136d1155c936092e7b2a",
+          "main": "00487684f073185c4c13136d1155c936092e7b2a",
+          "status": "exact"
+        },
+        {
+          "pr": 216,
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php",
+          "canonical": "web/pagina_efectuar_pagament_grup_automatic.php",
+          "source": "2e21202f079efed4fdd6990ae24d4aae39513851",
+          "main": "dbf7c45406f4ea46394c8dafa931edfbf2c3c090",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "codi-drive/web-actual/.htaccess",
+          "canonical": "web/.htaccess",
+          "source": "e07fe0cac9e99546cf27bc357f6eb0fa3bb7b20c",
+          "main": "2ea680ea4ced9002e01aaa45d95acf036bab0cf9",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "codi-drive/web-actual/DescompteGrup.php",
+          "canonical": "web/DescompteGrup.php",
+          "source": "20f657ee9024ec8cf948fe7b2870cb3b3d873472",
+          "main": "904f997e086e0abca3a6006084d4241adcdac8a5",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "codi-drive/web-actual/PagamentGrupAutomatic.php",
+          "canonical": "web/PagamentGrupAutomatic.php",
+          "source": "f4737bf21fc3ba949ad06c53864075d475359efa",
+          "main": "25e0b9ed1e999ee7b947299651938a23f9b03b83",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "codi-drive/web-actual/ajax/enviarInscripcioPack.php",
+          "canonical": "web/ajax/enviarInscripcioPack.php",
+          "source": "f046be5fb3fccdb04a3f873bde75c85a3ba4a8ac",
+          "main": "6cd8c4225ba7134362591759f6c8895534572cd2",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "codi-drive/web-actual/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php",
+          "canonical": "web/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php",
+          "source": "0a2a8b7e66ec1cd5893e25344766e393043e9e5a",
+          "main": "2b33f649adcda4d9b0ae13a00c97511cbf69f6fa",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "codi-drive/web-actual/ajax/mostrar_pagina_pagament_grup_automatic.php",
+          "canonical": "web/ajax/mostrar_pagina_pagament_grup_automatic.php",
+          "source": "3c632ac482e0dc01d86e91b82689361689c6dbfc",
+          "main": "d13a1907a9f2162285a548b6ec4d5d282bea7f63",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "codi-drive/web-actual/inc/BrowserTokenExchangeAuthorization.php",
+          "canonical": "web/inc/BrowserTokenExchangeAuthorization.php",
+          "source": "51365479fbc2fcc97ef5ded6211008f6d764735a",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 216,
+          "path": "codi-drive/web-actual/inc/GroupedPaymentAccessToken.php",
+          "canonical": "web/inc/GroupedPaymentAccessToken.php",
+          "source": "12344c83831b3b3465438ec6a1de6712efc5bad8",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 216,
+          "path": "codi-drive/web-actual/inc/GroupedPaymentLegacyCompatibility.php",
+          "canonical": "web/inc/GroupedPaymentLegacyCompatibility.php",
+          "source": "347a0ab408c93f3caf8a82763f65b389e38e564f",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 216,
+          "path": "codi-drive/web-actual/inc/PackPaymentGate.php",
+          "canonical": "web/inc/PackPaymentGate.php",
+          "source": "00487684f073185c4c13136d1155c936092e7b2a",
+          "main": "00487684f073185c4c13136d1155c936092e7b2a",
+          "status": "exact"
+        },
+        {
+          "pr": 216,
+          "path": "codi-drive/web-actual/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
+          "canonical": "web/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
+          "source": "8c8c280df45bff0792412b726f5989af67702968",
+          "main": "a751e08d02aa39de3041a09b7ad20704aa274fd4",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "codi-drive/web-actual/js1619773569/mostrarDescompteGrup.min.js",
+          "canonical": "web/js1619773569/mostrarDescompteGrup.min.js",
+          "source": "b45592a9ad702f0d72c128fe28673626378e0d2d",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 216,
+          "path": "codi-drive/web-actual/js1619773569/mostrarPagamentGrupAutomatic.min.js",
+          "canonical": "web/js1619773569/mostrarPagamentGrupAutomatic.min.js",
+          "source": "8a24379a7dd50a87687c9857f76c21c6111bdf51",
+          "main": "16e6ddac8d84e77385460bd215ee75ef0c47f55d",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "codi-drive/web-actual/pagina_confirmacio_descompte_grup.php",
+          "canonical": "web/pagina_confirmacio_descompte_grup.php",
+          "source": "c2d86980e94a31b743224166693da59f155d4cfb",
+          "main": "17b4902f3552989856096f14c42dcc95ad5abb50",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "codi-drive/web-actual/pagina_confirmacio_grup_automatic.php",
+          "canonical": "web/pagina_confirmacio_grup_automatic.php",
+          "source": "0a4b6616bfa67bdcf79d843da9d16ceafb1421ab",
+          "main": "4a6ae9e7f22c8c1f93d1ef831dbd46f264ea5d71",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "codi-drive/web-actual/pagina_descompte_grup.php",
+          "canonical": "web/pagina_descompte_grup.php",
+          "source": "a83a30f623753b9e290be539adc3799a0b69004e",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 216,
+          "path": "codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php",
+          "canonical": "web/pagina_efectuar_pagament_grup_automatic.php",
+          "source": "2ebd3a0f194b0367578a00e07d05ed6781ab8771",
+          "main": "dbf7c45406f4ea46394c8dafa931edfbf2c3c090",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "codi-drive/web-actual/pagina_pagament_grup_automatic.php",
+          "canonical": "web/pagina_pagament_grup_automatic.php",
+          "source": "17c560dd7fc97a8f4db686c879b08b72d3b8adfe",
+          "main": "a836c394c50ea76efd094989a39061b0db23b1b2",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "documentacio/00-index-i-pla/42-registre-mestre-cobertura-funcional-implementacio-documentacio.md",
+          "canonical": "documentacio/00-index-i-pla/42-registre-mestre-cobertura-funcional-implementacio-documentacio.md",
+          "source": "cc586662014edfd9f98148298aa0f20f3339ba83",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 216,
+          "path": "documentacio/06-fitxes-funcionals/uc-015.md",
+          "canonical": "documentacio/06-fitxes-funcionals/uc-015.md",
+          "source": "a5d0eaf305825024cc3483d1ea0ad5849b25483a",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 216,
+          "path": "documentacio/07-uml-integrat/00-matriu-cobertura-cataleg.md",
+          "canonical": "documentacio/07-uml-integrat/00-matriu-cobertura-cataleg.md",
+          "source": "71adb383411e7e579090d6c93e40e1456049c460",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 216,
+          "path": "documentacio/07-uml-integrat/uc-015-activitats-pagines-pack-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-015-activitats-pagines-pack-actual-final.md",
+          "source": "c23efdfcaa22a1b248e17427ef5d4b065e00dbb1",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 216,
+          "path": "documentacio/07-uml-integrat/uc-015-auditoria-tracabilitat-2026-10-02.md",
+          "canonical": "documentacio/07-uml-integrat/uc-015-auditoria-tracabilitat-2026-10-02.md",
+          "source": "b143f8b8f201cdf85a1f18f88a4d3c996f4db12f",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 216,
+          "path": "documentacio/07-uml-integrat/uc-015-classes-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-015-classes-actual-final.md",
+          "source": "ed7175939143d50ef61729275eadc7adc2f01260",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 216,
+          "path": "documentacio/07-uml-integrat/uc-015-comprar-pack.md",
+          "canonical": "documentacio/07-uml-integrat/uc-015-comprar-pack.md",
+          "source": "cb74a0779b935b5bfb549d3bee942b0b24e90ab2",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 216,
+          "path": "documentacio/07-uml-integrat/uc-015-inventari-codi-php-js-actual-final-2026-10-04.md",
+          "canonical": "documentacio/07-uml-integrat/uc-015-inventari-codi-php-js-actual-final-2026-10-04.md",
+          "source": "2073fac15226449a314ce118e3b7e036c9ca5328",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 216,
+          "path": "documentacio/07-uml-integrat/uc-015-plantilla-evidencia-preproduccio.md",
+          "canonical": "documentacio/07-uml-integrat/uc-015-plantilla-evidencia-preproduccio.md",
+          "source": "c0b517e681a1d90518b06162f39f20c6e226b833",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 216,
+          "path": "documentacio/07-uml-integrat/uc-015-reauditoria-main-2026-10-08.md",
+          "canonical": "documentacio/07-uml-integrat/uc-015-reauditoria-main-2026-10-08.md",
+          "source": "8ec7b45e5e0cc0400a939a8ad8428685408b1c9e",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 216,
+          "path": "documentacio/07-uml-integrat/uc-015-reconciliacio-main-2026-10-04.md",
+          "canonical": "documentacio/07-uml-integrat/uc-015-reconciliacio-main-2026-10-04.md",
+          "source": "8bf68f7f879b6e0454f17e2efebfb36f90d268c0",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 216,
+          "path": "documentacio/07-uml-integrat/uc-015-sequencies-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-015-sequencies-actual-final.md",
+          "source": "421fe3228241674f6fe6383c08dddd2da5e8ffa2",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 216,
+          "path": "sif/scripts/process-redsys-callback-queue.php",
+          "canonical": "sif/scripts/process-redsys-callback-queue.php",
+          "source": "9230e975362d0049d6fad1e2fd4aa680ecbe17bc",
+          "main": "6de03459298300277eb72bcb16d9b5560b4dbf3c",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "sif/scripts/verify-redsys-pack-preproduction.php",
+          "canonical": "sif/scripts/verify-redsys-pack-preproduction.php",
+          "source": "d5651a91a4664281c614ff327770c9bce61cae55",
+          "main": "51849a1130cf674211da426433db24eaabed50bd",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "sif/src/Repository/RedsysCallbackQueueRepository.php",
+          "canonical": "sif/src/Repository/RedsysCallbackQueueRepository.php",
+          "source": "29fea5cb100efea3e2346b9189e3cbcb2cd155f2",
+          "main": "23d49386d24a9155891e7e88c3e187fc70b435d6",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "sif/src/Repository/RedsysPaymentIntentRepository.php",
+          "canonical": "sif/src/Repository/RedsysPaymentIntentRepository.php",
+          "source": "4c81270ad53f58ef7b9ed661d3be182c8070cf33",
+          "main": "a22cc9073b0cd692fb3f7f0d72454c9a697bfd80",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "sif/src/Service/RedsysCallbackWorker.php",
+          "canonical": "sif/src/Service/RedsysCallbackWorker.php",
+          "source": "95b43258bb14724d1a37ae992a7b05a34d5be761",
+          "main": "1f98f973feb9e4025bca17912829970a1106435f",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "sif/src/Service/RedsysPaymentIntentService.php",
+          "canonical": "sif/src/Service/RedsysPaymentIntentService.php",
+          "source": "4f4ba9d9956efd048d16ac4caf561a2c086fa6c5",
+          "main": "7f1b4b4dda66840f298d941c1a1b168eb56a4d95",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "sif/tests/Integration/GroupedPaymentAccessTokenBoundaryTest.php",
+          "canonical": "sif/tests/Integration/GroupedPaymentAccessTokenBoundaryTest.php",
+          "source": "752d369f57725cc054efb5ea68653aef1edbc1cc",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 216,
+          "path": "sif/tests/Integration/PackCheckoutBoundaryTest.php",
+          "canonical": "sif/tests/Integration/PackCheckoutBoundaryTest.php",
+          "source": "67138f533dae051660d846b0c17b32676be9a3b0",
+          "main": "c1caa7fa564f60b960952c9a5b756301a549741f",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "sif/tests/Integration/PackConfirmationTokenBoundaryTest.php",
+          "canonical": "sif/tests/Integration/PackConfirmationTokenBoundaryTest.php",
+          "source": "2d957e7b30e69e9c87b9aec0b97d109cd170098b",
+          "main": "5718f74de5d8892eb255a90f9c2082d90eded5e7",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "sif/tests/Integration/PackPaymentPrivacyBoundaryTest.php",
+          "canonical": "sif/tests/Integration/PackPaymentPrivacyBoundaryTest.php",
+          "source": "71b3f1f020b2101b0292bd3099d5cfbff6f45d26",
+          "main": "f6fed358a57cf870366d439069aef9182f71e27d",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "sif/tests/Integration/RedsysPackPreproductionBoundaryTest.php",
+          "canonical": "sif/tests/Integration/RedsysPackPreproductionBoundaryTest.php",
+          "source": "13d9dbd516a14c96fc6540321f61d1e24ea74320",
+          "main": "24a52ee6bdac1e370608e797e69c532bb0c0b67b",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "sif/tests/Integration/RedsysPackWorkerEndToEndTest.php",
+          "canonical": "sif/tests/Integration/RedsysPackWorkerEndToEndTest.php",
+          "source": "4b73d8b468b72a6c8866826813fda9209c48fcb7",
+          "main": "7f6ec0af0be0deaf353eda63f25c1049bcdd0409",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "sif/tests/Integration/RedsysPaymentIntentTest.php",
+          "canonical": "sif/tests/Integration/RedsysPaymentIntentTest.php",
+          "source": "508aa8baf481838229a6df6455945b4e2c1cbeb0",
+          "main": "8f9dfb6cdd3aee26b866723c64787e4e4765a36f",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "sif/tests/Unit/BrowserTokenExchangeAuthorizationTest.php",
+          "canonical": "sif/tests/Unit/BrowserTokenExchangeAuthorizationTest.php",
+          "source": "bcd3a04f39905d65a016d9c54b25aee2d8b49d71",
+          "main": "bcd3a04f39905d65a016d9c54b25aee2d8b49d71",
+          "status": "exact"
+        },
+        {
+          "pr": 216,
+          "path": "sif/tests/Unit/GroupedPaymentAccessTokenTest.php",
+          "canonical": "sif/tests/Unit/GroupedPaymentAccessTokenTest.php",
+          "source": "8c6675e4d7297e982d721688e24b1fb6bde72506",
+          "main": "679811061b29d25a116a0a66824d2f595c927a41",
+          "status": "different"
+        },
+        {
+          "pr": 216,
+          "path": "sif/tests/Unit/GroupedPaymentLegacyCompatibilityTest.php",
+          "canonical": "sif/tests/Unit/GroupedPaymentLegacyCompatibilityTest.php",
+          "source": "7381cf90c9b34ac0500d9177b5118bbbf73c815c",
+          "main": "7381cf90c9b34ac0500d9177b5118bbbf73c815c",
+          "status": "exact"
+        },
+        {
+          "pr": 216,
+          "path": "sif/tests/Unit/PackPaymentGateTest.php",
+          "canonical": "sif/tests/Unit/PackPaymentGateTest.php",
+          "source": "ffe0d968e9371229cd8f2050260ebb442127e4e1",
+          "main": "ffe0d968e9371229cd8f2050260ebb442127e4e1",
+          "status": "exact"
+        },
+        {
+          "pr": 216,
+          "path": "sif/tests/run-uc015-tests.php",
+          "canonical": "sif/tests/run-uc015-tests.php",
+          "source": "deae1196de3d0712fbcaf6bec222adb6850f5d59",
+          "main": "078017914ab304b8f613cdbb0fb744295e37fa26",
+          "status": "different"
+        }
+      ]
+    },
+    {
+      "pr": 658,
+      "head": "audit/old-prs-uc003-004-015-016-20261011",
+      "head_sha": "1da5435e4a33e9c7169977a8e0aa1c8674addcaa",
+      "issue": 730,
+      "continuation": "main via #665/#671/#672/#687/#701; #713 propietaris; #711/#719 manuals",
+      "rows": [
+        {
+          "pr": 658,
+          "path": "documentacio/04-casos-us/UC-023/2026-10-11-auditoria-pr-historiques-uc003-004-015-016.md",
+          "canonical": "documentacio/04-casos-us/UC-023/2026-10-11-auditoria-pr-historiques-uc003-004-015-016.md",
+          "source": "e6b84519861e38e2c3c468080880844b9c0a0ae2",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 658,
+          "path": "sif/database/diagnostics/2026_10_12_group_partial_intents_readonly.sql",
+          "canonical": "sif/database/diagnostics/2026_10_12_group_partial_intents_readonly.sql",
+          "source": "b0ce0e93585f195e32e1f190ac66c83bc1eff585",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 658,
+          "path": "sif/docs/economic-payment-distribution-contract-2026-10-11.md",
+          "canonical": "sif/docs/economic-payment-distribution-contract-2026-10-11.md",
+          "source": "c4bf5c1893193cdc02904a6a47aa3812f2cc41b6",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 658,
+          "path": "sif/src/Service/EconomicPaymentDistributionPlanner.php",
+          "canonical": "sif/src/Service/EconomicPaymentDistributionPlanner.php",
+          "source": "0270175ac0294237d0a9ab87b9f718ea6a4a34b4",
+          "main": "37798d62c1e75e007b2421a996a1ecba92c48e8c",
+          "status": "different"
+        },
+        {
+          "pr": 658,
+          "path": "sif/src/Service/GroupedInstallmentDiscountAllocationPlanner.php",
+          "canonical": "sif/src/Service/GroupedInstallmentDiscountAllocationPlanner.php",
+          "source": "3e4a7441c518c66217e8b60cb93e97ac0cfeb2e5",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 658,
+          "path": "sif/src/Service/RedsysFullInvoiceAmountGuard.php",
+          "canonical": "sif/src/Service/RedsysFullInvoiceAmountGuard.php",
+          "source": "1b96a3ad049288b8a955025708bb029fa13de225",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 658,
+          "path": "sif/src/Service/RedsysGroupInvoiceService.php",
+          "canonical": "sif/src/Service/RedsysGroupInvoiceService.php",
+          "source": "99d08afdb78b79b9b80dd35c857ef33b9497ae5d",
+          "main": "c99c9bb2566a5e757da4b8555b49115fcd3908ed",
+          "status": "different"
+        },
+        {
+          "pr": 658,
+          "path": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+          "canonical": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+          "source": "85acb0f4aba456bffcb4adb6797a8f29edca2ffc",
+          "main": "1a2b409bb03edba9713d2b480d5cd9d8b05d0a61",
+          "status": "different"
+        },
+        {
+          "pr": 658,
+          "path": "sif/src/Service/RedsysPackInvoiceService.php",
+          "canonical": "sif/src/Service/RedsysPackInvoiceService.php",
+          "source": "a8d5e820cb567d702e6d2dc5df121280d8d0d0fa",
+          "main": "6ceea33de36646c969f1a09040db5918dbdc045f",
+          "status": "different"
+        },
+        {
+          "pr": 658,
+          "path": "sif/tests/Integration/RedsysGroupPaymentIntentServiceTest.php",
+          "canonical": "sif/tests/Integration/RedsysGroupPaymentIntentServiceTest.php",
+          "source": "f6a61bddcbac9f503bf3bf9593b0c3bdfa4aaa19",
+          "main": "3810737a00269569676363f37dde1983747267a7",
+          "status": "different"
+        },
+        {
+          "pr": 658,
+          "path": "sif/tests/Unit/EconomicPaymentDistributionPlannerTest.php",
+          "canonical": "sif/tests/Unit/EconomicPaymentDistributionPlannerTest.php",
+          "source": "1d9dd57ba802a6fe65bd0f16eece776b12ce263b",
+          "main": "1d9dd57ba802a6fe65bd0f16eece776b12ce263b",
+          "status": "exact"
+        },
+        {
+          "pr": 658,
+          "path": "sif/tests/Unit/GroupedInstallmentDiscountAllocationPlannerTest.php",
+          "canonical": "sif/tests/Unit/GroupedInstallmentDiscountAllocationPlannerTest.php",
+          "source": "f2e55a065baa614283f5ae7ffc5424f2273565c4",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 658,
+          "path": "sif/tests/Unit/GroupedInstallmentFiscalRoutingContractTest.php",
+          "canonical": "sif/tests/Unit/GroupedInstallmentFiscalRoutingContractTest.php",
+          "source": "c38d0eba64366f4347cf91b0c37b7633833d1459",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 658,
+          "path": "sif/tests/Unit/RedsysFullInvoiceAmountGuardTest.php",
+          "canonical": "sif/tests/Unit/RedsysFullInvoiceAmountGuardTest.php",
+          "source": "9dbd5eaa75dcce03ba358479ee1fd881b8394f2f",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 658,
+          "path": "sif/tests/run-economic-payment-distribution-pure.php",
+          "canonical": "sif/tests/run-economic-payment-distribution-pure.php",
+          "source": "f5343058ac1a151e9f3ff93b2249456b11b8c7ab",
+          "main": "f5343058ac1a151e9f3ff93b2249456b11b8c7ab",
+          "status": "exact"
+        },
+        {
+          "pr": 658,
+          "path": "sif/tests/run-pack-group-fractions-pure.php",
+          "canonical": "sif/tests/run-pack-group-fractions-pure.php",
+          "source": "9a662452f9b1aceb50aaca158f309a7a0f633d91",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 658,
+          "path": "sif/tests/run-redsys-full-invoice-amount-guards.php",
+          "canonical": "sif/tests/run-redsys-full-invoice-amount-guards.php",
+          "source": "5e903abd5a496308fc4d1d0666561dc0d8e0eff1",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 658,
+          "path": "sif/tests/run-uc015-tests.php",
+          "canonical": "sif/tests/run-uc015-tests.php",
+          "source": "904d995f58925d1bfeee95e88f4a5b31d49de304",
+          "main": "078017914ab304b8f613cdbb0fb744295e37fa26",
+          "status": "different"
+        }
+      ]
+    },
+    {
+      "pr": 629,
+      "head": "fix/uc006-installments-money-lineage-20261011",
+      "head_sha": "516cb8ce8a7c3edc8e090d3d80357636280c4642",
+      "issue": 731,
+      "continuation": "main via #664/#673; #711/#719 manuals compartits",
+      "rows": [
+        {
+          "pr": 629,
+          "path": "sif/database/diagnostics/2026_10_11_installment_lifecycle_readonly.sql",
+          "canonical": "sif/database/diagnostics/2026_10_11_installment_lifecycle_readonly.sql",
+          "source": "e6002256b1af7e897fdc298cb3d582b653f59542",
+          "main": "e6002256b1af7e897fdc298cb3d582b653f59542",
+          "status": "exact"
+        },
+        {
+          "pr": 629,
+          "path": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+          "canonical": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+          "source": "da30be182d63730fdbaf6cf831dfbf5600fcb3d2",
+          "main": "0ba2f81bd1b1f941c8643411ad0f853ff3be037c",
+          "status": "different"
+        },
+        {
+          "pr": 629,
+          "path": "sif/src/Service/CourseChangeFundReconciliationService.php",
+          "canonical": "sif/src/Service/CourseChangeFundReconciliationService.php",
+          "source": "e47e3edb8679e6d3af1bbc14b7a637a39fc0566d",
+          "main": "cb49146ae9a2d4f019035e2af7af7e30fcdda82e",
+          "status": "different"
+        },
+        {
+          "pr": 629,
+          "path": "sif/src/Service/EnrollmentCancellationFundReconciliationService.php",
+          "canonical": "sif/src/Service/EnrollmentCancellationFundReconciliationService.php",
+          "source": "06583e5a4b5a70d534d1963283f5928f64ace9ff",
+          "main": "bacd9494d958535c09d72118bff9b29d4f20d8d4",
+          "status": "different"
+        },
+        {
+          "pr": 629,
+          "path": "sif/src/Service/ManualInstallmentPaymentPayloadBuilder.php",
+          "canonical": "sif/src/Service/ManualInstallmentPaymentPayloadBuilder.php",
+          "source": "0931d9a510de1fb493e4d1fad68fc89d33874b67",
+          "main": "450bda0c309f06539ea61ea8d6ef951c5353a0f4",
+          "status": "different"
+        },
+        {
+          "pr": 629,
+          "path": "sif/src/Service/ManualRefundPayloadBuilder.php",
+          "canonical": "sif/src/Service/ManualRefundPayloadBuilder.php",
+          "source": "0f95ae319007cf2cc82caf387311860b9b6ad01f",
+          "main": "0f95ae319007cf2cc82caf387311860b9b6ad01f",
+          "status": "exact"
+        },
+        {
+          "pr": 629,
+          "path": "sif/src/Service/MoneyTrailGraphPolicy.php",
+          "canonical": "sif/src/Service/MoneyTrailGraphPolicy.php",
+          "source": "45e58cec43d7be561ed43d4b70ecd73e0062f6b4",
+          "main": "45e58cec43d7be561ed43d4b70ecd73e0062f6b4",
+          "status": "exact"
+        },
+        {
+          "pr": 629,
+          "path": "sif/tests/Unit/EnrollmentFundReconciliationAttributionTest.php",
+          "canonical": "sif/tests/Unit/EnrollmentFundReconciliationAttributionTest.php",
+          "source": "70417f88f387bb9b997c6ea203cf95a012803801",
+          "main": "fbf766a28e2513463a9ccc4a2c0e652fadf35d01",
+          "status": "different"
+        },
+        {
+          "pr": 629,
+          "path": "sif/tests/Unit/ManualInstallmentPaymentPayloadBuilderTest.php",
+          "canonical": "sif/tests/Unit/ManualInstallmentPaymentPayloadBuilderTest.php",
+          "source": "460d48fb65c8f820c78097452bb90a8b3a333c7b",
+          "main": "48bd14235bf01ad069ffc9d6dc3a1e5c3288e516",
+          "status": "different"
+        },
+        {
+          "pr": 629,
+          "path": "sif/tests/Unit/ManualRefundPayloadBuilderTest.php",
+          "canonical": "sif/tests/Unit/ManualRefundPayloadBuilderTest.php",
+          "source": "61f314f0095f405028d7fba84b68677b50f9ca58",
+          "main": "61f314f0095f405028d7fba84b68677b50f9ca58",
+          "status": "exact"
+        },
+        {
+          "pr": 629,
+          "path": "sif/tests/Unit/MoneyTrailGraphPolicyTest.php",
+          "canonical": "sif/tests/Unit/MoneyTrailGraphPolicyTest.php",
+          "source": "fbe5f5210c0007f0d98162013edcac2c79625a24",
+          "main": "fbe5f5210c0007f0d98162013edcac2c79625a24",
+          "status": "exact"
+        },
+        {
+          "pr": 629,
+          "path": "sif/tests/run-money-trail-pure.php",
+          "canonical": "sif/tests/run-money-trail-pure.php",
+          "source": "13837b0c31b5f3f952422a1a95be63db3657cef9",
+          "main": "463d32d70a3d273c44ba7514ed0f5cb5b298ba98",
+          "status": "different"
+        }
+      ]
+    }
+  ],
+  "integration_observed": [
+    {
+      "pr": 684,
+      "head": "19eda3284177f141afe37463af5c433e7a3f42b6",
+      "merge": "1dce18264c187c16906b7350b5152b97a39b9e59"
+    },
+    {
+      "pr": 701,
+      "head": "f0c571eec463ed08817e6fe2b173afac71fcbf8d",
+      "merge": "4871afef548e0a4d1845e0387ae8758ecf2520ce"
+    },
+    {
+      "pr": 664,
+      "head": "0cb8f6c8779d59ee46437f8987eaf4ce527a70f4",
+      "merge": "e0a97dbd823bb4c306eedd6cf5feaa52875e6830"
+    },
+    {
+      "pr": 673,
+      "head": "875594d34c782972fc1b95772064a663e0e89b5b",
+      "merge": "f0a291ca457458ccd0ce470214652e836f9073e3"
+    },
+    {
+      "pr": 698,
+      "head": "61301fc5662f2aeeaae01360b8f6236cf1c0325a",
+      "merge": "d59229027b6167b9370cb90f4243c362c9337206"
+    }
+  ],
+  "pr629_missing_added_lines": [
+    {
+      "path": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+      "missing": [
+        "* Reuse the authoritative enrollment attribution of a confirmed payment.",
+        "* Invoice-level payment_allocation is NOT enough to apportion a pack/group",
+        "* installment among participants. For historical single-line invoices, the",
+        "* caller may backfill only when no prior fund attribution exists.",
+        "* Call under the locked payment_transaction row and in one transaction.",
+        "default => throw SifException::validation(",
+        "'Unsupported payment type for enrollment reconciliation'",
+        "if ($uuidPayment === '' || $uuidFactura === ''",
+        "'Missing payment, invoice or enrollment reconciliation identity'",
+        "$expectedCents = $this->cents($allocatedAmount);",
+        "if ($expectedCents <= 0) {",
+        "'Enrollment reconciliation requires a positive invoice allocation'",
+        "$covered += $this->cents($row['IMPORT']);",
+        "$belongs = $movementType === 'REFUND_EXIT'",
+        "? (int) ($row['ID_INSC_ORIGEN'] ?? 0) === $idInsc",
+        ": (",
+        "(int) ($row['ID_INSC_DESTI'] ?? 0) === $idInsc",
+        "&& (int) ($row['ID_FACTURA_LINIA'] ?? 0) === $invoiceLineId",
+        "if ($covered > $expectedCents) {",
+        "'Payment fund attribution exceeds its invoice allocation'",
+        "if ($covered === $expectedCents) {",
+        "'Partial invoice payment attribution requires review; never infer missing installments'",
+        "// Only an invoice containing a SINGLE line and at most one linked",
+        "// enrollment may be reconstructed from an invoice-level allocation.",
+        "// Multi-line packs/groups need explicit, per-enrollment money evidence.",
+        "'SELECT COUNT(*) FROM factura_linia WHERE UUID_FACTURA = ?'",
+        "$lineStmt->execute([$uuidFactura]);",
+        "$lineCount = (int) $lineStmt->fetchColumn();",
+        "$relationsStmt = $db->prepare(",
+        "\"SELECT COUNT(DISTINCT SOURCE_ID)",
+        "AND UPPER(SOURCE_TYPE) IN ('INSCRIPCIO', 'ENROLLMENT')\"",
+        "$relationsStmt->execute([$uuidFactura]);",
+        "$participantCount = (int) $relationsStmt->fetchColumn();",
+        "if ($lineCount !== 1 || $participantCount > 1) {",
+        "'Shared invoice installment lacks exact enrollment allocation; manual reconciliation required'"
+      ]
+    },
+    {
+      "path": "sif/tests/Unit/EnrollmentFundReconciliationAttributionTest.php",
+      "missing": [
+        "/** Query-specific fake: no network, hosting or production database required. */",
+        "return new ReconciliationTestStatement($this->movements, false, true);",
+        "return new ReconciliationTestStatement([], $this->lineCount);",
+        "return new ReconciliationTestStatement([], $this->participantCount);",
+        "throw new \\RuntimeException('Unexpected SQL in reconciliation test');",
+        "private mixed $scalar = false,",
+        "private bool $filterMovements = false",
+        ")",
+        "if ($this->filterMovements) {",
+        "return $this->scalar;"
+      ]
+    },
+    {
+      "path": "sif/tests/Unit/ManualInstallmentPaymentPayloadBuilderTest.php",
+      "missing": [
+        "public function testInstallmentAmountNeverRoundsAThirdDecimal(): void",
+        "foreach (['1.005', '0.004', '40.999', '1e3'] as $invalid) {",
+        "Assert::throws(SifException::class, function () use ($invalid): void {",
+        "'amount' => $invalid,",
+        "'movement_date' => '2026-10-11',",
+        "'user' => 'auditoria',",
+        "public function testInstallmentExactCentIsPreserved(): void",
+        "'amount' => '0.01',",
+        "Assert::same('0.01', $payload['amount']);"
+      ]
+    }
+  ]
+}

@@ -139,3 +139,38 @@ Total de tancaments executats: 16 (12 per recuperació/consolidació verificada;
 Fonts #147/#210/#240/#219/#170/#174 tancades administrativament; pendents en #714/#715/#716/#717, manifest de 235 rutes i caps originals preservats. #234 passa a main com a base de PR amb mateix head; #645/#386/#393 mantenen seguiment explícit. [Evidència i riscos](2026-10-12-pr-antigues-sisena-passada.md).
 
 Total d'aquesta auditoria: 22 PR retirades de la cua oberta (12 per recuperació/consolidació, 10 arxius amb deltes pendents). Recompte directe paginat al final: 53 PR obertes. Treball actual preservat; no barrejar aquest tancament administratiu amb implementació o desplegament.
+
+
+## Setena passada completada
+
+Fonts #156/#160/#180/#144 tancades administrativament; issues oberts #721/#722/#723/#724, 152 rutes amb blobs/fonts immutables i branches preservats. #211/#213/#331/#703 enllaçades; #697/#696/#711/#713/#719 preservades. [Informe de deltes i criteris de recuperació](2026-10-12-pr-antigues-setena-passada.md).
+
+Verificació posterior: quatre PR CLOSED, no MERGED, amb mateix head; manifest complet i issues oberts. Total executat per aquesta auditoria: **26 PR retirades de la cua** (12 per recuperació/consolidació, 14 arxius administratius amb feina pendent). **48 PR obertes** al tall directe paginat posterior; inclou canvis simultanis externs a aquesta passada, per això el decrement global no és només quatre. L'auditoria completa de la cua restant continua pendent; no inferir que les 48 són totes candidates finals.
+
+
+## Vuitena passada completada
+
+#666/#678/#612 tancades administrativament, preservant fonts/branches i 224 rutes. Pendents oberts #726/#727; #700 consta integrada. **#271 mantinguda oberta** per gp2/TTL/productors/cutoff, també amb 15 rutes al manifest (239 en total). #697/#696/#703/#711/#713/#719 i nova #725 de treball simultani preservades. [Evidència i criteris de recuperació](2026-10-12-pr-antigues-vuitena-passada.md).
+
+Total executat per aquesta auditoria: **29 PR retirades** (12 recuperació/consolidació, 17 arxius amb deltes pendents). Recompte directe paginat al final: **46 PR obertes**, inclosa candidata creada simultàniament fora d'aquesta passada. Verificats tancaments sense merge i mateix head, manifest de 239 blobs i seguiment. No s'ha completat tota la cua restant ni es declaren verificats els subfluxos arxivats.
+
+
+## Novena passada completada
+
+#227/#216/#658/#629 tancades administrativament, fonts i branches conservats. Seguiment obert #728/#729/#730/#731 i manifest verificat de 151 blobs. Les integracions #684/#701/#664/#673/#698 s'han contrastat com a MERGED, sense atribuir-los proves d'entorn. #271/#711/#719 i les altres candidates actuals preservades. [Comparacions, riscos i deltes](2026-10-12-pr-antigues-novena-passada.md).
+
+Acumulat executat per aquesta auditoria: **33 PR retirades** (12 per recuperació/consolidació, 21 arxius administratius amb feina pendent). Recompte REST directe paginat al final: **42 PR obertes**. Verificats quatre estats CLOSED/no-MERGED, mateix head, branch existent i issues oberts. No s'ha acabat tota la cua restant; cap UC es declara funcionalment tancada per l'arxiu de la seva font.
+
+
+## Desena passada completada
+
+#313/#316/#324 tancades per cobertura verificable de fonts a main. #213/#236 tancades administrativament amb deltes a #732/#733. #331/#315 continuen obertes i sense canvi de head; bodies distingeixen dependències de codi integrades de verificació operativa pendent. [Comparacions i manifest de 158 rutes](2026-10-12-pr-antigues-desena-passada.md).
+
+Acumulat executat per aquesta auditoria: **38 PR retirades** (15 per recuperació/consolidació/cobertura, 23 arxius administratius amb feina pendent). Tall directe REST paginat final: **37 PR obertes**. Els cinc tancaments són CLOSED/no-MERGED, amb head i branch originals verificats, dos issues oberts i manifest rellegit. La cua restant encara no s'ha acabat d'auditar. No confondre cobertura del codi amb suite executada, E2E AEAT, acceptació PRE o desplegament.
+
+
+## Onzena passada completada
+
+#218/#221/#222 arxivades administrativament amb deltes pendents #734/#736/#737. Font/branch/head preservats, manifest de 286 rutes rellegit (234 fonts retirades i 52 de #320 conservada). #541/#703/#474 mantenen head i estat obert amb referència als nous issues. #320 continua oberta com a candidata canònica UC010 de migracions/versions. [Troballes i manifest](2026-10-12-pr-antigues-onzena-passada.md).
+
+Acumulat executat per aquesta auditoria: **41 PR retirades** (15 recuperació/consolidació/cobertura, 26 arxius administratius amb deltes pendents). Recompte directe REST final: **34 PR obertes**. Tres fonts CLOSED/no-MERGED, mateix head/branch i issues oberts verificats; candidates de treball actual preservades. La cua restant i els deltes administrativament arxivats encara tenen feina. No s'han executat suites funcionals, DDL/imports/backfill, activació o desplegament.

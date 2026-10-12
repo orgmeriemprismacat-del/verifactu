@@ -1,0 +1,1961 @@
+{
+  "date": "2026-10-12",
+  "decision": "DEC-PR-HYGIENE-2026-10-12-01",
+  "main_observed": "90d562577df65b283eaba74b1995cb19bdfba7ae",
+  "method": "SHA Git blob, arbres non-recursifs no truncats; mapatge codi-drive/web-actual a web només per comparació",
+  "merged_continuation": {
+    "pr": 700,
+    "head": "5e863b23830e946444419c3a2f3288c7b82d311a",
+    "merge": "091c5750982862c9699f5a4df77d932e7b1c302a"
+  },
+  "sources": [
+    {
+      "pr": 666,
+      "head": "fix/pay-browser-privacy-canonical-2026-10-12",
+      "head_sha": "9320bc5607a89ad57d9b75be9d1bd5ea21229679",
+      "treatment": "ARXIU ADMINISTRATIU: deltes pendents",
+      "issue": 726,
+      "rows": [
+        {
+          "pr": 666,
+          "path": ".github/workflows/pay-domain-tests.yml",
+          "canonical": ".github/workflows/pay-domain-tests.yml",
+          "source": "5af738c0bff13d4d86bbde49b8765325bb63fc49",
+          "main": "b831312cf39ecf07bbf2e6e30695e534d6e35dab",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": ".github/workflows/uc008-aeat-worker-journal.yml",
+          "canonical": ".github/workflows/uc008-aeat-worker-journal.yml",
+          "source": "55c0851c35f0e7559e90af6de69023ca8f065818",
+          "main": "55c0851c35f0e7559e90af6de69023ca8f065818",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+          "canonical": "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+          "source": "2d13f009594f97ae2801fe522695fc877e189149",
+          "main": "fa144e984a33cd97891aab008c14c14bb55c5bb7",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "00-control/01-governanca/PAY-ANALITICA-I-PRIVACITAT-2026-10-12.md",
+          "canonical": "00-control/01-governanca/PAY-ANALITICA-I-PRIVACITAT-2026-10-12.md",
+          "source": "4136553ecdae6f55e12f5ea1920bb91ca77e15d9",
+          "main": "4136553ecdae6f55e12f5ea1920bb91ca77e15d9",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "00-control/01-governanca/registre-decisions.md",
+          "canonical": "00-control/01-governanca/registre-decisions.md",
+          "source": "cb96a29ae212ca593f9b0b5bb84b754f42c7a7f9",
+          "main": "b775388e04223f5709ca26eb5a92d4b1f1cede2e",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "documentacio/04-casos-us/UC-006/07-atribucio-cobraments-compartits-2026-10-12.md",
+          "canonical": "documentacio/04-casos-us/UC-006/07-atribucio-cobraments-compartits-2026-10-12.md",
+          "source": "43220a06e3a759e2ecba0fffd070048e546d4d60",
+          "main": "43220a06e3a759e2ecba0fffd070048e546d4d60",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "documentacio/04-casos-us/UC-008/13-reconciliacio-workers-open-journal-i-historic-2026-10-12.md",
+          "canonical": "documentacio/04-casos-us/UC-008/13-reconciliacio-workers-open-journal-i-historic-2026-10-12.md",
+          "source": "1f13a32b2ea2ab9732a6293fa3c0bcc79c794d3b",
+          "main": "1f13a32b2ea2ab9732a6293fa3c0bcc79c794d3b",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "documentacio/04-casos-us/UC-023/2026-10-12-atribucio-cobraments-compartits.md",
+          "canonical": "documentacio/04-casos-us/UC-023/2026-10-12-atribucio-cobraments-compartits.md",
+          "source": "9c4398ab7818730b2e82683c62e70f4d0bca096e",
+          "main": "9c4398ab7818730b2e82683c62e70f4d0bca096e",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "documentacio/04-casos-us/UC-023/2026-10-12-criteri-integracio-pr664-ci-indisponible.md",
+          "canonical": "documentacio/04-casos-us/UC-023/2026-10-12-criteri-integracio-pr664-ci-indisponible.md",
+          "source": "98c08dbe2c1d86a3084cd8af5720e147c933bb94",
+          "main": "98c08dbe2c1d86a3084cd8af5720e147c933bb94",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "documentacio/04-casos-us/UC-023/2026-10-12-revalidacio-main-664-665.md",
+          "canonical": "documentacio/04-casos-us/UC-023/2026-10-12-revalidacio-main-664-665.md",
+          "source": "47293b52c6bf23017aa53e9a320668212fa2217a",
+          "main": "47293b52c6bf23017aa53e9a320668212fa2217a",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "documentacio/04-casos-us/UC-023/2026-10-12-ruta-signada-participants-sif.md",
+          "canonical": "documentacio/04-casos-us/UC-023/2026-10-12-ruta-signada-participants-sif.md",
+          "source": "7639dda1456e8b255f7b913988237dddf912b638",
+          "main": "7639dda1456e8b255f7b913988237dddf912b638",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "documentacio/05-proves-i-evidencies/PAY-PRIVACITAT-2026-10-12.md",
+          "canonical": "documentacio/05-proves-i-evidencies/PAY-PRIVACITAT-2026-10-12.md",
+          "source": "050ae1c8d8f78d84f789f1247af2a75e19ab8f7a",
+          "main": "050ae1c8d8f78d84f789f1247af2a75e19ab8f7a",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/config/pay-domain-deployment.json",
+          "canonical": "sif/config/pay-domain-deployment.json",
+          "source": "bf2655ccc7851d287eae38af3d248b3f6be82db4",
+          "main": "5151af7ed45f679b4690d0282927d05d7f814544",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "sif/config/pay-web-dependencies.php",
+          "canonical": "sif/config/pay-web-dependencies.php",
+          "source": "b1d790a04b2aa51d031dd2c3d6f42179fb07820e",
+          "main": "f3d6c76b6a75a0fc3aa86197464c536f83bcaf71",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "sif/config/pay-web-routes.php",
+          "canonical": "sif/config/pay-web-routes.php",
+          "source": "76c894f22b116ebc35a3249f4f6621008bad7f5c",
+          "main": "76c894f22b116ebc35a3249f4f6621008bad7f5c",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/database/diagnostics/2026_10_11_installment_lifecycle_readonly.sql",
+          "canonical": "sif/database/diagnostics/2026_10_11_installment_lifecycle_readonly.sql",
+          "source": "e6002256b1af7e897fdc298cb3d582b653f59542",
+          "main": "e6002256b1af7e897fdc298cb3d582b653f59542",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/database/diagnostics/2026_10_12_shared_payment_uuid_readonly.sql",
+          "canonical": "sif/database/diagnostics/2026_10_12_shared_payment_uuid_readonly.sql",
+          "source": "0150d7a57c4713fc2e83db3dc92162e6c0d68498",
+          "main": "0150d7a57c4713fc2e83db3dc92162e6c0d68498",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/database/diagnostics/2026_10_12_shared_payments_and_lots_readonly.sql",
+          "canonical": "sif/database/diagnostics/2026_10_12_shared_payments_and_lots_readonly.sql",
+          "source": "0abb35fcc5f0ec6ce0a532b8bfdaf69383704a35",
+          "main": "0abb35fcc5f0ec6ce0a532b8bfdaf69383704a35",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/database/diagnostics/2026_10_12_uc008_missing_open_journal_readonly.sql",
+          "canonical": "sif/database/diagnostics/2026_10_12_uc008_missing_open_journal_readonly.sql",
+          "source": "746b00f6b0d022ac6a6aec1a5f40583851dd8a40",
+          "main": "746b00f6b0d022ac6a6aec1a5f40583851dd8a40",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/database/migrations/2026_10_12_000005_shared_receipt_fund_ownership.sql",
+          "canonical": "sif/database/migrations/2026_10_12_000005_shared_receipt_fund_ownership.sql",
+          "source": "635dcab46acca584306efc33ee87daf861464200",
+          "main": "635dcab46acca584306efc33ee87daf861464200",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/public/.htaccess",
+          "canonical": "sif/public/.htaccess",
+          "source": "a9f4142d8c1d5fb24fa99ce5bf97fde8f02d4292",
+          "main": "a9f4142d8c1d5fb24fa99ce5bf97fde8f02d4292",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/public/pay-web.php",
+          "canonical": "sif/public/pay-web.php",
+          "source": "6e902ab0ae3864f44e370366cd3707b4075a41fb",
+          "main": "6e902ab0ae3864f44e370366cd3707b4075a41fb",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/scripts/process-manual-installment.php",
+          "canonical": "sif/scripts/process-manual-installment.php",
+          "source": "8bddf86ca1c40ed31b9d8b84291feaf29d625621",
+          "main": "8bddf86ca1c40ed31b9d8b84291feaf29d625621",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/scripts/process-manual-payment.php",
+          "canonical": "sif/scripts/process-manual-payment.php",
+          "source": "42e261aba1aef7db24b3219e9d9956af23a0909e",
+          "main": "42e261aba1aef7db24b3219e9d9956af23a0909e",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Http/PayBrowserPrivacy.php",
+          "canonical": "sif/src/Http/PayBrowserPrivacy.php",
+          "source": "78361fa963f104a25aee8eac6f9ec740f8bc49af",
+          "main": "78361fa963f104a25aee8eac6f9ec740f8bc49af",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Http/PayWebRouter.php",
+          "canonical": "sif/src/Http/PayWebRouter.php",
+          "source": "426698080948f57f3ea62961ddbb9b544264d396",
+          "main": "426698080948f57f3ea62961ddbb9b544264d396",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+          "canonical": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+          "source": "b1625adb2194cff92e2fabdea074175bddf00ce3",
+          "main": "0ba2f81bd1b1f941c8643411ad0f853ff3be037c",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Repository/InvoiceReadRepository.php",
+          "canonical": "sif/src/Repository/InvoiceReadRepository.php",
+          "source": "2a685782a2b3774dfe7f7098e6fb1fe5485f848b",
+          "main": "a72035c336502f382bfe299e451342a7f583aa9b",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Repository/SharedCommercialInvoiceCoverageRepository.php",
+          "canonical": "sif/src/Repository/SharedCommercialInvoiceCoverageRepository.php",
+          "source": "5e280390e1829479406781fabc3d621c0e876d59",
+          "main": "5e280390e1829479406781fabc3d621c0e876d59",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/ConfirmedInvoicePaymentBalanceReader.php",
+          "canonical": "sif/src/Service/ConfirmedInvoicePaymentBalanceReader.php",
+          "source": "38a7ece70b50caf514ad508cef122f5808651f3c",
+          "main": "38a7ece70b50caf514ad508cef122f5808651f3c",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/CourseChangeFundReconciliationService.php",
+          "canonical": "sif/src/Service/CourseChangeFundReconciliationService.php",
+          "source": "cb49146ae9a2d4f019035e2af7af7e30fcdda82e",
+          "main": "cb49146ae9a2d4f019035e2af7af7e30fcdda82e",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/EconomicPaymentDistributionPlanner.php",
+          "canonical": "sif/src/Service/EconomicPaymentDistributionPlanner.php",
+          "source": "37798d62c1e75e007b2421a996a1ecba92c48e8c",
+          "main": "37798d62c1e75e007b2421a996a1ecba92c48e8c",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/EnrollmentCancellationFundReconciliationService.php",
+          "canonical": "sif/src/Service/EnrollmentCancellationFundReconciliationService.php",
+          "source": "bacd9494d958535c09d72118bff9b29d4f20d8d4",
+          "main": "bacd9494d958535c09d72118bff9b29d4f20d8d4",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/FiscalDocumentJobProcessor.php",
+          "canonical": "sif/src/Service/FiscalDocumentJobProcessor.php",
+          "source": "f6ae088d47c02ae7e6f7e0f963fb5bfa30dd95c0",
+          "main": "1f059a4f54b39eb20972697118bd25a3bc1f0a04",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/FiscalQueueProcessor.php",
+          "canonical": "sif/src/Service/FiscalQueueProcessor.php",
+          "source": "963f62c5c0bd5247fb91bb89b50384aad8b68222",
+          "main": "4f0e52916def2356de34888830f3bfb5fc8c9263",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/GroupConfirmedReceiptFundAttributionService.php",
+          "canonical": "sif/src/Service/GroupConfirmedReceiptFundAttributionService.php",
+          "source": "13469fc66078f32051b3433da3e4b95bf6b25e73",
+          "main": "13469fc66078f32051b3433da3e4b95bf6b25e73",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/GroupCoveredReceiptRouteGate.php",
+          "canonical": "sif/src/Service/GroupCoveredReceiptRouteGate.php",
+          "source": "9ae61689c24cfc2d4a930e5d4250d6c5e1bf5db5",
+          "main": "9ae61689c24cfc2d4a930e5d4250d6c5e1bf5db5",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/GroupLegacyFullInvoiceGuard.php",
+          "canonical": "sif/src/Service/GroupLegacyFullInvoiceGuard.php",
+          "source": "6279056d70b42294adebf2652d460131fd7d3943",
+          "main": "6279056d70b42294adebf2652d460131fd7d3943",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/InvoiceService.php",
+          "canonical": "sif/src/Service/InvoiceService.php",
+          "source": "1880cb49d2166be15ef94194d0bb8d07c3253370",
+          "main": "50358cfbaecf0fcb8584488286af41bb3fde271c",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/ManualCliMoneyAmount.php",
+          "canonical": "sif/src/Service/ManualCliMoneyAmount.php",
+          "source": "656990e56005fb2f836ccb3fc45fcbd88575a166",
+          "main": "656990e56005fb2f836ccb3fc45fcbd88575a166",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/ManualGroupInvoiceService.php",
+          "canonical": "sif/src/Service/ManualGroupInvoiceService.php",
+          "source": "71234d32e3486580208291c857005ea34a15b74a",
+          "main": "71234d32e3486580208291c857005ea34a15b74a",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/ManualInstallmentPaymentPayloadBuilder.php",
+          "canonical": "sif/src/Service/ManualInstallmentPaymentPayloadBuilder.php",
+          "source": "450bda0c309f06539ea61ea8d6ef951c5353a0f4",
+          "main": "450bda0c309f06539ea61ea8d6ef951c5353a0f4",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/ManualPackInvoiceService.php",
+          "canonical": "sif/src/Service/ManualPackInvoiceService.php",
+          "source": "786451cb4ad199637b8a8bd9de71ee9ba6236251",
+          "main": "786451cb4ad199637b8a8bd9de71ee9ba6236251",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/ManualRefundPayloadBuilder.php",
+          "canonical": "sif/src/Service/ManualRefundPayloadBuilder.php",
+          "source": "0f95ae319007cf2cc82caf387311860b9b6ad01f",
+          "main": "0f95ae319007cf2cc82caf387311860b9b6ad01f",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/MoneyTrailGraphPolicy.php",
+          "canonical": "sif/src/Service/MoneyTrailGraphPolicy.php",
+          "source": "45e58cec43d7be561ed43d4b70ecd73e0062f6b4",
+          "main": "45e58cec43d7be561ed43d4b70ecd73e0062f6b4",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/PayCheckoutRemoteScriptAudit.php",
+          "canonical": "sif/src/Service/PayCheckoutRemoteScriptAudit.php",
+          "source": "dfc3ba91faeb95c3bbaa4da4a97258f034fb0060",
+          "main": "2f0dde9d8b226a866f2f58a6557666545e48e61f",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/PaymentFundAttributionIntegrityGuard.php",
+          "canonical": "sif/src/Service/PaymentFundAttributionIntegrityGuard.php",
+          "source": "763147942fed40af065a060e99e6bc638b27216b",
+          "main": "763147942fed40af065a060e99e6bc638b27216b",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/RedsysCallbackWorker.php",
+          "canonical": "sif/src/Service/RedsysCallbackWorker.php",
+          "source": "1f98f973feb9e4025bca17912829970a1106435f",
+          "main": "1f98f973feb9e4025bca17912829970a1106435f",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/RedsysGroupInvoiceService.php",
+          "canonical": "sif/src/Service/RedsysGroupInvoiceService.php",
+          "source": "6c5c04b61d7e3211b7f67916cecf6e449108149b",
+          "main": "c99c9bb2566a5e757da4b8555b49115fcd3908ed",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+          "canonical": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+          "source": "8df1baefab797fa1cfb8e672b45a23e4bd0cc03f",
+          "main": "1a2b409bb03edba9713d2b480d5cd9d8b05d0a61",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/RedsysPackInvoiceService.php",
+          "canonical": "sif/src/Service/RedsysPackInvoiceService.php",
+          "source": "dd8b76e1efc1d1c8332cc2b371d973cea27de495",
+          "main": "6ceea33de36646c969f1a09040db5918dbdc045f",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/SharedInstallmentFiscalLineBuilder.php",
+          "canonical": "sif/src/Service/SharedInstallmentFiscalLineBuilder.php",
+          "source": "520ee95bee1c9ec4a44e6fc7a23773c39ef4a3b0",
+          "main": "d21956fd129bd719c60229a8f825653c276a31c0",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/SharedInvoiceNetCoverageProjector.php",
+          "canonical": "sif/src/Service/SharedInvoiceNetCoverageProjector.php",
+          "source": "114cca7fb6f01875782ac00f1a267f872df0f51f",
+          "main": "114cca7fb6f01875782ac00f1a267f872df0f51f",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/SharedReceiptCommercialParticipantPolicy.php",
+          "canonical": "sif/src/Service/SharedReceiptCommercialParticipantPolicy.php",
+          "source": "1a6f598504f64c771cb2ab0750286e4b6b2d908e",
+          "main": "1a6f598504f64c771cb2ab0750286e4b6b2d908e",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/SharedReceiptDistributionCoordinator.php",
+          "canonical": "sif/src/Service/SharedReceiptDistributionCoordinator.php",
+          "source": "9b0090e55cf44f533ec337f09082c6a7f7ed3a36",
+          "main": "9b0090e55cf44f533ec337f09082c6a7f7ed3a36",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/SharedReceiptFundPersistenceService.php",
+          "canonical": "sif/src/Service/SharedReceiptFundPersistenceService.php",
+          "source": "121a676428b5c66d6e9318a31a6c808a12f76571",
+          "main": "121a676428b5c66d6e9318a31a6c808a12f76571",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/src/Service/SharedSifReceiptRoutePreparationService.php",
+          "canonical": "sif/src/Service/SharedSifReceiptRoutePreparationService.php",
+          "source": "acc5bcdef51092795d3878af88b78da897d27e5e",
+          "main": "acc5bcdef51092795d3878af88b78da897d27e5e",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Integration/FiscalDocumentJobProcessorTest.php",
+          "canonical": "sif/tests/Integration/FiscalDocumentJobProcessorTest.php",
+          "source": "6ca90216abc3b7447db3f2ed2be73eb185a9fe9a",
+          "main": "e18b1b6b71d42d093b987afe7e7fd460ddb25fe4",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Integration/FiscalQueueIncidentJournalTest.php",
+          "canonical": "sif/tests/Integration/FiscalQueueIncidentJournalTest.php",
+          "source": "129e5efab66e057a33c547477d5a1843a2e33b7e",
+          "main": "129e5efab66e057a33c547477d5a1843a2e33b7e",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Integration/IssueInvoiceTest.php",
+          "canonical": "sif/tests/Integration/IssueInvoiceTest.php",
+          "source": "0241ea1527f40898421bf35794118527ecce120b",
+          "main": "0241ea1527f40898421bf35794118527ecce120b",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Integration/RedsysCallbackWorkerTest.php",
+          "canonical": "sif/tests/Integration/RedsysCallbackWorkerTest.php",
+          "source": "b3dcd232e4724158737bd06fc969224639373a81",
+          "main": "b3dcd232e4724158737bd06fc969224639373a81",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Integration/RedsysGroupInvoiceServiceTest.php",
+          "canonical": "sif/tests/Integration/RedsysGroupInvoiceServiceTest.php",
+          "source": "63a07a25481f18bb9cf9f20704408b4b65d112eb",
+          "main": "63a07a25481f18bb9cf9f20704408b4b65d112eb",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Integration/RedsysGroupPaymentIntentServiceTest.php",
+          "canonical": "sif/tests/Integration/RedsysGroupPaymentIntentServiceTest.php",
+          "source": "36b2a7dce0a7a523fc95a281eda9b7d24d06c36d",
+          "main": "3810737a00269569676363f37dde1983747267a7",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Integration/RedsysGroupWorkerEndToEndTest.php",
+          "canonical": "sif/tests/Integration/RedsysGroupWorkerEndToEndTest.php",
+          "source": "1503ca78caf18787a2f3ddad6fb47855cdf0d1be",
+          "main": "1503ca78caf18787a2f3ddad6fb47855cdf0d1be",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Integration/SharedCommercialInvoiceCoverageRepositoryTest.php",
+          "canonical": "sif/tests/Integration/SharedCommercialInvoiceCoverageRepositoryTest.php",
+          "source": "18e705af4075a2a1ec0500ed922cba2f1ee02345",
+          "main": "18e705af4075a2a1ec0500ed922cba2f1ee02345",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Unit/ConfirmedInvoicePaymentBalanceReaderTest.php",
+          "canonical": "sif/tests/Unit/ConfirmedInvoicePaymentBalanceReaderTest.php",
+          "source": "645d5423f2a245760f39a88eb7e5643cc97892d6",
+          "main": "645d5423f2a245760f39a88eb7e5643cc97892d6",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Unit/EconomicPaymentDistributionPlannerTest.php",
+          "canonical": "sif/tests/Unit/EconomicPaymentDistributionPlannerTest.php",
+          "source": "1d9dd57ba802a6fe65bd0f16eece776b12ce263b",
+          "main": "1d9dd57ba802a6fe65bd0f16eece776b12ce263b",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Unit/EnrollmentFundReconciliationAttributionTest.php",
+          "canonical": "sif/tests/Unit/EnrollmentFundReconciliationAttributionTest.php",
+          "source": "d88c1f2cd9b50a183c1067c794096b57d4ae8491",
+          "main": "fbf766a28e2513463a9ccc4a2c0e652fadf35d01",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Unit/EnrollmentFundReconciliationTotalsTest.php",
+          "canonical": "sif/tests/Unit/EnrollmentFundReconciliationTotalsTest.php",
+          "source": "b57f5466e518ec127a84391782a2768f4237e567",
+          "main": "8b66289d4d6bf499cf14e0d7e58fd1e2b94196ef",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Unit/GroupCoveredReceiptRouteGateTest.php",
+          "canonical": "sif/tests/Unit/GroupCoveredReceiptRouteGateTest.php",
+          "source": "3382e1e388213e5bb04ba761ad90d3bfcb024ab2",
+          "main": "3382e1e388213e5bb04ba761ad90d3bfcb024ab2",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Unit/GroupLegacyFullInvoiceGuardTest.php",
+          "canonical": "sif/tests/Unit/GroupLegacyFullInvoiceGuardTest.php",
+          "source": "377b05c1cabdc32cb5f4a7a83ab6811c818ed6ee",
+          "main": "377b05c1cabdc32cb5f4a7a83ab6811c818ed6ee",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Unit/ManualCliMoneyAmountTest.php",
+          "canonical": "sif/tests/Unit/ManualCliMoneyAmountTest.php",
+          "source": "29bdfbbfac901724f738912c9ede6942054b06c6",
+          "main": "29bdfbbfac901724f738912c9ede6942054b06c6",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Unit/ManualRefundPayloadBuilderTest.php",
+          "canonical": "sif/tests/Unit/ManualRefundPayloadBuilderTest.php",
+          "source": "61f314f0095f405028d7fba84b68677b50f9ca58",
+          "main": "61f314f0095f405028d7fba84b68677b50f9ca58",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Unit/MoneyTrailGraphPolicyTest.php",
+          "canonical": "sif/tests/Unit/MoneyTrailGraphPolicyTest.php",
+          "source": "fbe5f5210c0007f0d98162013edcac2c79625a24",
+          "main": "fbe5f5210c0007f0d98162013edcac2c79625a24",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Unit/PayCheckoutRemoteScriptAuditTest.php",
+          "canonical": "sif/tests/Unit/PayCheckoutRemoteScriptAuditTest.php",
+          "source": "3d728c8d8790b06b6ba2258d5b26ebdffa2b8340",
+          "main": "18cc14427e04423d4db12db1109392486d6109ed",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Unit/PaymentFundAttributionIntegrityGuardTest.php",
+          "canonical": "sif/tests/Unit/PaymentFundAttributionIntegrityGuardTest.php",
+          "source": "88348edbe54e7355985e9389405c629d1337551a",
+          "main": "88348edbe54e7355985e9389405c629d1337551a",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Unit/SharedCommercialInvoiceCoverageRepositoryTest.php",
+          "canonical": "sif/tests/Unit/SharedCommercialInvoiceCoverageRepositoryTest.php",
+          "source": "199f727177cc49b9c4bb544e8a7f60b6184499dc",
+          "main": "199f727177cc49b9c4bb544e8a7f60b6184499dc",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Unit/SharedInstallmentFiscalLineBuilderTest.php",
+          "canonical": "sif/tests/Unit/SharedInstallmentFiscalLineBuilderTest.php",
+          "source": "a74023ec053583240007f60c188607c0dd2ac555",
+          "main": "3da33963a8b6ef2569b2aff7aa3819addee2d02f",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Unit/SharedInvoiceNetCoverageProjectorTest.php",
+          "canonical": "sif/tests/Unit/SharedInvoiceNetCoverageProjectorTest.php",
+          "source": "9e2d6f4fb94ab463b2bd6e2b02720c94f16e8433",
+          "main": "9e2d6f4fb94ab463b2bd6e2b02720c94f16e8433",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Unit/SharedReceiptCommercialParticipantPolicyTest.php",
+          "canonical": "sif/tests/Unit/SharedReceiptCommercialParticipantPolicyTest.php",
+          "source": "506ce34f37a23d5531bd5ccc55c5d28f8dfdd43d",
+          "main": "506ce34f37a23d5531bd5ccc55c5d28f8dfdd43d",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Unit/SharedReceiptDistributionCoordinatorTest.php",
+          "canonical": "sif/tests/Unit/SharedReceiptDistributionCoordinatorTest.php",
+          "source": "b4d3476ab8bb251c8bbd39b3acce7d289bea5b2a",
+          "main": "b4d3476ab8bb251c8bbd39b3acce7d289bea5b2a",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Unit/SharedReceiptFundPersistenceServiceTest.php",
+          "canonical": "sif/tests/Unit/SharedReceiptFundPersistenceServiceTest.php",
+          "source": "fdd198ab4574dfd1aac19c54218004f4fe7fd404",
+          "main": "fdd198ab4574dfd1aac19c54218004f4fe7fd404",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/Unit/SharedSifReceiptRoutePreparationServiceTest.php",
+          "canonical": "sif/tests/Unit/SharedSifReceiptRoutePreparationServiceTest.php",
+          "source": "64f633a4263f07f1970f8af730c3742a753283ab",
+          "main": "64f633a4263f07f1970f8af730c3742a753283ab",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/run-economic-payment-distribution-pure.php",
+          "canonical": "sif/tests/run-economic-payment-distribution-pure.php",
+          "source": "f5343058ac1a151e9f3ff93b2249456b11b8c7ab",
+          "main": "f5343058ac1a151e9f3ff93b2249456b11b8c7ab",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/run-money-trail-pure.php",
+          "canonical": "sif/tests/run-money-trail-pure.php",
+          "source": "463d32d70a3d273c44ba7514ed0f5cb5b298ba98",
+          "main": "463d32d70a3d273c44ba7514ed0f5cb5b298ba98",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/run-payment-fund-integrity-pure.php",
+          "canonical": "sif/tests/run-payment-fund-integrity-pure.php",
+          "source": "d2e10e1092ce8bb8de84028b911c3aee4b9f9333",
+          "main": "d2e10e1092ce8bb8de84028b911c3aee4b9f9333",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/run-shared-receipt-distribution-pure.php",
+          "canonical": "sif/tests/run-shared-receipt-distribution-pure.php",
+          "source": "f5ac2418eb49082dbe1508c0b53619d992de7524",
+          "main": "865c9f08ebe41eac26522673d03b1daa207b6ab7",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/run-uc008-aeat-worker-journal-contract.php",
+          "canonical": "sif/tests/run-uc008-aeat-worker-journal-contract.php",
+          "source": "18e436e855d21d57f9cf9b33d4175eb0a9dcfe62",
+          "main": "18e436e855d21d57f9cf9b33d4175eb0a9dcfe62",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "sif/tests/run-uc023-shared-ledger-directed.php",
+          "canonical": "sif/tests/run-uc023-shared-ledger-directed.php",
+          "source": "c0dc6060f64c6226fbde41e7fea078c759aefa99",
+          "main": "c0dc6060f64c6226fbde41e7fea078c759aefa99",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/README.md",
+          "canonical": "web/README.md",
+          "source": "0996c6ba3265ce1bbbdc7d68e00cdadedeaac39e",
+          "main": "caa8d4014c842a8877f70b5faa21d9531a84eff0",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "web/ajax/mostrar_confirmacio_bescanvia.php",
+          "canonical": "web/ajax/mostrar_confirmacio_bescanvia.php",
+          "source": "bcef682922f1c2b0e74213895f7747f75382f738",
+          "main": "2a691d268fac5d1f59686acdb89cee1aa5173592",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "web/ajax/mostrar_confirmacio_inscripcio_automatic.php",
+          "canonical": "web/ajax/mostrar_confirmacio_inscripcio_automatic.php",
+          "source": "8fce8ed2380a83fd7183d9394d97010fb4989670",
+          "main": "8fce8ed2380a83fd7183d9394d97010fb4989670",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/ajax/mostrar_confirmacio_regal_pagament_automatic.php",
+          "canonical": "web/ajax/mostrar_confirmacio_regal_pagament_automatic.php",
+          "source": "03bec845ddfd86102f16933d305c8edafa03666f",
+          "main": "03bec845ddfd86102f16933d305c8edafa03666f",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/ajax/mostrar_confirmacio_taller_automatic.php",
+          "canonical": "web/ajax/mostrar_confirmacio_taller_automatic.php",
+          "source": "61719cba9fae62c061a2bf721f19e2f5e8c056dc",
+          "main": "7c10d724dba402ba888bcfe745506c18adcfe05a",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "web/ajax/mostrar_footer_2.php",
+          "canonical": "web/ajax/mostrar_footer_2.php",
+          "source": "5714a1f263ba3be65af72480543c05a4156f4407",
+          "main": "5714a1f263ba3be65af72480543c05a4156f4407",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/ajax/mostrar_pagina_pagament_automatic.php",
+          "canonical": "web/ajax/mostrar_pagina_pagament_automatic.php",
+          "source": "2ead27e62289343674f6876dbf659700ff8e7343",
+          "main": "2ead27e62289343674f6876dbf659700ff8e7343",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/ajax/mostrar_pagina_pagament_grup_automatic.php",
+          "canonical": "web/ajax/mostrar_pagina_pagament_grup_automatic.php",
+          "source": "41e7144de8087c113657bafb3df53632f10bbc36",
+          "main": "d13a1907a9f2162285a548b6ec4d5d282bea7f63",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "web/ajax/mostrar_pagina_pagament_regal_automatic.php",
+          "canonical": "web/ajax/mostrar_pagina_pagament_regal_automatic.php",
+          "source": "c05994ca6474849646adb45069d747dacbfc1193",
+          "main": "c05994ca6474849646adb45069d747dacbfc1193",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/inc/PayBrowserAccess.php",
+          "canonical": "web/inc/PayBrowserAccess.php",
+          "source": "658321beaf2467258a894a9932ba078da5a99afc",
+          "main": "658321beaf2467258a894a9932ba078da5a99afc",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/js1619773569/bootstrap-4.5.0.min.js",
+          "canonical": "web/js1619773569/bootstrap-4.5.0.min.js",
+          "source": "3ecf55f28bd98f8b6f25512d7e9a91bc4a60204e",
+          "main": "3ecf55f28bd98f8b6f25512d7e9a91bc4a60204e",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/js1619773569/fontawesome-free-7.3.1.min.js",
+          "canonical": "web/js1619773569/fontawesome-free-7.3.1.min.js",
+          "source": "bb7d01ab1d8886945432eeb8ca989ae679c2d35a",
+          "main": "bb7d01ab1d8886945432eeb8ca989ae679c2d35a",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/js1619773569/jquery-3.5.1.min.js",
+          "canonical": "web/js1619773569/jquery-3.5.1.min.js",
+          "source": "b0614034ad3a95e4ae9f53c2b015eeb3e8d68bde",
+          "main": "b0614034ad3a95e4ae9f53c2b015eeb3e8d68bde",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/js1619773569/mostrarConfirmacioBescanvia.min.js",
+          "canonical": "web/js1619773569/mostrarConfirmacioBescanvia.min.js",
+          "source": "429fc73207e69aa4d8c1af60aeadf9f098a38bc4",
+          "main": "429fc73207e69aa4d8c1af60aeadf9f098a38bc4",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js",
+          "canonical": "web/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js",
+          "source": "6ac3d09194c9e288ee8913e1c02fb55eef1f4c1f",
+          "main": "6ac3d09194c9e288ee8913e1c02fb55eef1f4c1f",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js",
+          "canonical": "web/js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js",
+          "source": "a77d3212073806b5d4a32393fda9bcb22b2dfb25",
+          "main": "a77d3212073806b5d4a32393fda9bcb22b2dfb25",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
+          "canonical": "web/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
+          "source": "a751e08d02aa39de3041a09b7ad20704aa274fd4",
+          "main": "a751e08d02aa39de3041a09b7ad20704aa274fd4",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/js1619773569/mostrarConfirmacioRegal.min.js",
+          "canonical": "web/js1619773569/mostrarConfirmacioRegal.min.js",
+          "source": "7f6f80acb1e4a85300cb9795ec5764bf7151d833",
+          "main": "7f6f80acb1e4a85300cb9795ec5764bf7151d833",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/js1619773569/mostrarConfirmacioTallerAutomatic.min.js",
+          "canonical": "web/js1619773569/mostrarConfirmacioTallerAutomatic.min.js",
+          "source": "4a1d10caa2c05bab797daa9fefb76783eee54407",
+          "main": "4a1d10caa2c05bab797daa9fefb76783eee54407",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/js1619773569/mostrarEfectuarPagamentAutomatic.js",
+          "canonical": "web/js1619773569/mostrarEfectuarPagamentAutomatic.js",
+          "source": "1f8d321c63d5b03001d7f116d6ad68c449ddd377",
+          "main": "1f8d321c63d5b03001d7f116d6ad68c449ddd377",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/js1619773569/mostrarEfectuarPagamentGrupAutomatic.min.js",
+          "canonical": "web/js1619773569/mostrarEfectuarPagamentGrupAutomatic.min.js",
+          "source": "81d9f9a4f4320e875008b80dd9d43f7f501154dc",
+          "main": "81d9f9a4f4320e875008b80dd9d43f7f501154dc",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/js1619773569/mostrarEfectuarPagamentRegal.min.js",
+          "canonical": "web/js1619773569/mostrarEfectuarPagamentRegal.min.js",
+          "source": "88952b1bc2cb9839e46cbc7540ea4016dc69cdcc",
+          "main": "88952b1bc2cb9839e46cbc7540ea4016dc69cdcc",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/js1619773569/mostrarEfectuarPagamentTallerAutomatic.js",
+          "canonical": "web/js1619773569/mostrarEfectuarPagamentTallerAutomatic.js",
+          "source": "1f8d321c63d5b03001d7f116d6ad68c449ddd377",
+          "main": "1f8d321c63d5b03001d7f116d6ad68c449ddd377",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/js1619773569/mostrarPagamentAutomatic.min.js",
+          "canonical": "web/js1619773569/mostrarPagamentAutomatic.min.js",
+          "source": "f2cd2a13aeb153ededd9d4fa54cf95875e947ac6",
+          "main": "f2cd2a13aeb153ededd9d4fa54cf95875e947ac6",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/js1619773569/mostrarPagamentGrupAutomatic.min.js",
+          "canonical": "web/js1619773569/mostrarPagamentGrupAutomatic.min.js",
+          "source": "16e6ddac8d84e77385460bd215ee75ef0c47f55d",
+          "main": "16e6ddac8d84e77385460bd215ee75ef0c47f55d",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/js1619773569/mostrarPagamentRegal.min.js",
+          "canonical": "web/js1619773569/mostrarPagamentRegal.min.js",
+          "source": "f2c0c7baddd41576b86a17fc198750628ad0d270",
+          "main": "f2c0c7baddd41576b86a17fc198750628ad0d270",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/js1619773569/mostrarRespostaKoPagamentAutomatic.min.js",
+          "canonical": "web/js1619773569/mostrarRespostaKoPagamentAutomatic.min.js",
+          "source": "7e4812a82ede4fc03a01973bbad6d1ae606d4f07",
+          "main": "7e4812a82ede4fc03a01973bbad6d1ae606d4f07",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/js1619773569/mostrarRespostaOkPagamentAutomatic.min.js",
+          "canonical": "web/js1619773569/mostrarRespostaOkPagamentAutomatic.min.js",
+          "source": "7e4812a82ede4fc03a01973bbad6d1ae606d4f07",
+          "main": "7e4812a82ede4fc03a01973bbad6d1ae606d4f07",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/js1619773569/mostrarRespostaPagamentRegal.min.js",
+          "canonical": "web/js1619773569/mostrarRespostaPagamentRegal.min.js",
+          "source": "09f11cad8b8668c5df11acbc105d0936d56aee1e",
+          "main": "09f11cad8b8668c5df11acbc105d0936d56aee1e",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/js1619773569/pay-browser-privacy.js",
+          "canonical": "web/js1619773569/pay-browser-privacy.js",
+          "source": "5995a3573674d3b04898332258ade8f6f23f172f",
+          "main": "5995a3573674d3b04898332258ade8f6f23f172f",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/js1619773569/pay-vendors.json",
+          "canonical": "web/js1619773569/pay-vendors.json",
+          "source": "01a415115661ae5bec521c700b042cbb48d757d1",
+          "main": "01a415115661ae5bec521c700b042cbb48d757d1",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/pagina_confirmacio_bescanvia.php",
+          "canonical": "web/pagina_confirmacio_bescanvia.php",
+          "source": "7e80b98a623adf89402c8b862003144968a4c6d7",
+          "main": "7e80b98a623adf89402c8b862003144968a4c6d7",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/pagina_confirmacio_descompte_grup.php",
+          "canonical": "web/pagina_confirmacio_descompte_grup.php",
+          "source": "17b4902f3552989856096f14c42dcc95ad5abb50",
+          "main": "17b4902f3552989856096f14c42dcc95ad5abb50",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/pagina_confirmacio_grup_automatic.php",
+          "canonical": "web/pagina_confirmacio_grup_automatic.php",
+          "source": "4a6ae9e7f22c8c1f93d1ef831dbd46f264ea5d71",
+          "main": "4a6ae9e7f22c8c1f93d1ef831dbd46f264ea5d71",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/pagina_confirmacio_inscripcio_automatic.php",
+          "canonical": "web/pagina_confirmacio_inscripcio_automatic.php",
+          "source": "8aeea6f0af50b9feb4aee144ffa38b9fc3bad77c",
+          "main": "8aeea6f0af50b9feb4aee144ffa38b9fc3bad77c",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/pagina_confirmacio_regal_automatic.php",
+          "canonical": "web/pagina_confirmacio_regal_automatic.php",
+          "source": "5e934cef9b9d7fc651d509713e4721f54ed26c8f",
+          "main": "5e934cef9b9d7fc651d509713e4721f54ed26c8f",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/pagina_confirmacio_taller_automatic.php",
+          "canonical": "web/pagina_confirmacio_taller_automatic.php",
+          "source": "b31802a49814694f2506f747a93b2f91732b2667",
+          "main": "b31802a49814694f2506f747a93b2f91732b2667",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/pagina_confirmacio_tastets_automatic.php",
+          "canonical": "web/pagina_confirmacio_tastets_automatic.php",
+          "source": "c2d40a41ec2c4af8cbb88f6b60dee1208d953396",
+          "main": "c2d40a41ec2c4af8cbb88f6b60dee1208d953396",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/pagina_efectuar_pagament_automatic.php",
+          "canonical": "web/pagina_efectuar_pagament_automatic.php",
+          "source": "31a7aba85367254dd71c96caadcd278832468ae3",
+          "main": "5341dfe766800cc197587d3c3fe5cea35f83e85e",
+          "status": "different"
+        },
+        {
+          "pr": 666,
+          "path": "web/pagina_efectuar_pagament_grup_automatic.php",
+          "canonical": "web/pagina_efectuar_pagament_grup_automatic.php",
+          "source": "dbf7c45406f4ea46394c8dafa931edfbf2c3c090",
+          "main": "dbf7c45406f4ea46394c8dafa931edfbf2c3c090",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/pagina_efectuar_pagament_regal_automatic.php",
+          "canonical": "web/pagina_efectuar_pagament_regal_automatic.php",
+          "source": "630e1ae79954e5b6ade4f60c9ca4bac3daf25b1e",
+          "main": "630e1ae79954e5b6ade4f60c9ca4bac3daf25b1e",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/pagina_efectuar_pagament_taller_automatic.php",
+          "canonical": "web/pagina_efectuar_pagament_taller_automatic.php",
+          "source": "b1bad9227db4d00f7dcd8dd963355ebc48373b10",
+          "main": "b1bad9227db4d00f7dcd8dd963355ebc48373b10",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/pagina_pagament_automatic.php",
+          "canonical": "web/pagina_pagament_automatic.php",
+          "source": "2c8c53f015161ac9bb83aadaa65cd0b94ec68ef0",
+          "main": "2c8c53f015161ac9bb83aadaa65cd0b94ec68ef0",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/pagina_pagament_grup_automatic.php",
+          "canonical": "web/pagina_pagament_grup_automatic.php",
+          "source": "a836c394c50ea76efd094989a39061b0db23b1b2",
+          "main": "a836c394c50ea76efd094989a39061b0db23b1b2",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/pagina_pagament_regal_automatic.php",
+          "canonical": "web/pagina_pagament_regal_automatic.php",
+          "source": "3e443bbc745bcbefb5c92ed323dba35f9a2bf556",
+          "main": "3e443bbc745bcbefb5c92ed323dba35f9a2bf556",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/respostaKoPagamentAutomatic.php",
+          "canonical": "web/respostaKoPagamentAutomatic.php",
+          "source": "ac8cc30378f5c82375b2a5df0cf3876a48802059",
+          "main": "ac8cc30378f5c82375b2a5df0cf3876a48802059",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/respostaKoPagamentRegal.php",
+          "canonical": "web/respostaKoPagamentRegal.php",
+          "source": "db400304a207b4fc5f2e9b38e901a83caaf48a51",
+          "main": "db400304a207b4fc5f2e9b38e901a83caaf48a51",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/respostaOkPagamentAutomatic.php",
+          "canonical": "web/respostaOkPagamentAutomatic.php",
+          "source": "aac3493ff42743148e6e19d21c77f5bfea9106b1",
+          "main": "aac3493ff42743148e6e19d21c77f5bfea9106b1",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/respostaOkPagamentRegal.php",
+          "canonical": "web/respostaOkPagamentRegal.php",
+          "source": "045b79c7f8a5ff443ca70185165566d2df34e1ce",
+          "main": "045b79c7f8a5ff443ca70185165566d2df34e1ce",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/tests/pay_browser_network_test.cjs",
+          "canonical": "web/tests/pay_browser_network_test.cjs",
+          "source": "a75f7ae9bf1b6ec011b69e3f13cfc61535542f78",
+          "main": "a75f7ae9bf1b6ec011b69e3f13cfc61535542f78",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/tests/pay_browser_privacy_contract_test.cjs",
+          "canonical": "web/tests/pay_browser_privacy_contract_test.cjs",
+          "source": "a6b668c49bfed61dbc1920bdc3d4228cf22cf62e",
+          "main": "a6b668c49bfed61dbc1920bdc3d4228cf22cf62e",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/tests/pay_browser_privacy_http_test.cjs",
+          "canonical": "web/tests/pay_browser_privacy_http_test.cjs",
+          "source": "ee49cddf24d8b376856ba16ad062423335c61eb4",
+          "main": "ee49cddf24d8b376856ba16ad062423335c61eb4",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/tests/pay_domain_frontend_test.cjs",
+          "canonical": "web/tests/pay_domain_frontend_test.cjs",
+          "source": "e8bfef5e04de9832bdfedef17eea27f2658e41fe",
+          "main": "e8bfef5e04de9832bdfedef17eea27f2658e41fe",
+          "status": "exact"
+        },
+        {
+          "pr": 666,
+          "path": "web/tests/pay_domain_http_test.cjs",
+          "canonical": "web/tests/pay_domain_http_test.cjs",
+          "source": "b6ae22a4eed471ed7e193ac8421fd2e7a0f81b22",
+          "main": "b6ae22a4eed471ed7e193ac8421fd2e7a0f81b22",
+          "status": "exact"
+        }
+      ]
+    },
+    {
+      "pr": 678,
+      "head": "security/pay-no-third-party-analytics-2026-10-12",
+      "head_sha": "755f030fff528f67c33a8b84e1fd8604a452856e",
+      "treatment": "ARXIU ADMINISTRATIU: deltes pendents",
+      "issue": 726,
+      "rows": [
+        {
+          "pr": 678,
+          "path": ".github/workflows/pay-domain-tests.yml",
+          "canonical": ".github/workflows/pay-domain-tests.yml",
+          "source": "8a395ba96524aee10f2c893b17ba15875c7b67f2",
+          "main": "b831312cf39ecf07bbf2e6e30695e534d6e35dab",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "documentacio/07-operacio-i-desplegaments/DECISIO-PAY-ANALITICA-PRIVACITAT-2026-10-12.md",
+          "canonical": "documentacio/07-operacio-i-desplegaments/DECISIO-PAY-ANALITICA-PRIVACITAT-2026-10-12.md",
+          "source": "7f4e6c03bad949c3e0e89fd77e523112afc9bb95",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 678,
+          "path": "sif/config/pay-domain-deployment.json",
+          "canonical": "sif/config/pay-domain-deployment.json",
+          "source": "24342e33aef41dcb57b4e799482f5174b44ce551",
+          "main": "5151af7ed45f679b4690d0282927d05d7f814544",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "sif/config/pay-web-dependencies.php",
+          "canonical": "sif/config/pay-web-dependencies.php",
+          "source": "06661154ca4eed5bf9f342640e9e07f5bbadfab2",
+          "main": "f3d6c76b6a75a0fc3aa86197464c536f83bcaf71",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "sif/public/.htaccess",
+          "canonical": "sif/public/.htaccess",
+          "source": "0618664d9ef793bb2f811c54e757dc38ccec28af",
+          "main": "a9f4142d8c1d5fb24fa99ce5bf97fde8f02d4292",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/inc/PayTrackingPolicy.php",
+          "canonical": "web/inc/PayTrackingPolicy.php",
+          "source": "e99d881cdea7612273f4221d9da5ed596b19b0cb",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 678,
+          "path": "web/pagina_bescanvia.php",
+          "canonical": "web/pagina_bescanvia.php",
+          "source": "844f34c06519e4437dd21082ec99d8755caf22fa",
+          "main": "e7411d6be129e994a292fbf0d9f964db0ef1b96a",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/pagina_confirmacio_bescanvia.php",
+          "canonical": "web/pagina_confirmacio_bescanvia.php",
+          "source": "ce133a9a655cd3ae2a40602d646c6099aefd97e5",
+          "main": "7e80b98a623adf89402c8b862003144968a4c6d7",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/pagina_confirmacio_descompte_grup.php",
+          "canonical": "web/pagina_confirmacio_descompte_grup.php",
+          "source": "cc8d95d2bac13b58ddc1b3d1775ba7638ff67fb3",
+          "main": "17b4902f3552989856096f14c42dcc95ad5abb50",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/pagina_confirmacio_grup_automatic.php",
+          "canonical": "web/pagina_confirmacio_grup_automatic.php",
+          "source": "1bf65edb8222c3570c4487e132d3ae28185b3310",
+          "main": "4a6ae9e7f22c8c1f93d1ef831dbd46f264ea5d71",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/pagina_confirmacio_inscripcio_automatic.php",
+          "canonical": "web/pagina_confirmacio_inscripcio_automatic.php",
+          "source": "72bf9551f08e3852ec6e48bb52b79581ae514af9",
+          "main": "8aeea6f0af50b9feb4aee144ffa38b9fc3bad77c",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/pagina_confirmacio_regal_automatic.php",
+          "canonical": "web/pagina_confirmacio_regal_automatic.php",
+          "source": "0336b0195d538771efecba8b53ed3564088d2343",
+          "main": "5e934cef9b9d7fc651d509713e4721f54ed26c8f",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/pagina_confirmacio_taller_automatic.php",
+          "canonical": "web/pagina_confirmacio_taller_automatic.php",
+          "source": "9a857dc64fd9dd009465296407059ea51c246f42",
+          "main": "b31802a49814694f2506f747a93b2f91732b2667",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/pagina_efectuar_pagament_automatic.php",
+          "canonical": "web/pagina_efectuar_pagament_automatic.php",
+          "source": "834cd8dbaa5a73f45f588b699605a4d95cc4bf8a",
+          "main": "5341dfe766800cc197587d3c3fe5cea35f83e85e",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/pagina_efectuar_pagament_grup_automatic.php",
+          "canonical": "web/pagina_efectuar_pagament_grup_automatic.php",
+          "source": "5aabe8fa7a1e74350960cf24abb278644fe20727",
+          "main": "dbf7c45406f4ea46394c8dafa931edfbf2c3c090",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/pagina_efectuar_pagament_regal_automatic.php",
+          "canonical": "web/pagina_efectuar_pagament_regal_automatic.php",
+          "source": "d923c50b35450c773213ecf353a8767fa1b01a97",
+          "main": "630e1ae79954e5b6ade4f60c9ca4bac3daf25b1e",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/pagina_inscripcio_afiliats.php",
+          "canonical": "web/pagina_inscripcio_afiliats.php",
+          "source": "615a6f1dbd72b2a69814d4a926484c53f3ce0b17",
+          "main": "4a75986d227da9bad4dd48c78e6069d454d51ede",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/pagina_inscripcio_pack.php",
+          "canonical": "web/pagina_inscripcio_pack.php",
+          "source": "e610e115a085017f17149a09da8ca899dee991a5",
+          "main": "994d1245a35452f89fb224ced63785eb8e9deefb",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/pagina_inscripcio_taller.php",
+          "canonical": "web/pagina_inscripcio_taller.php",
+          "source": "6410442ffaddfb6cdc41af4fa4a3b81f76c4a997",
+          "main": "8814cd4fa97ec7db9988a5f4f6924daa2f756f57",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/pagina_inscripcions.php",
+          "canonical": "web/pagina_inscripcions.php",
+          "source": "64a58249d096ae0e8dae64c03fc8705cc9da1aef",
+          "main": "a06b1b6681b630e8329bf0ced16de50bbb11bf83",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/pagina_inscripcions_tastets.php",
+          "canonical": "web/pagina_inscripcions_tastets.php",
+          "source": "7bfbdb08545a47489fc0483d8579c005d73467de",
+          "main": "e15b44801f85002a3abbe4618960ee5c2d61b59c",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/pagina_pagament_automatic.php",
+          "canonical": "web/pagina_pagament_automatic.php",
+          "source": "392da6773d2be7ecc86ad50c74e15c6726c40bd8",
+          "main": "2c8c53f015161ac9bb83aadaa65cd0b94ec68ef0",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/pagina_pagament_grup_automatic.php",
+          "canonical": "web/pagina_pagament_grup_automatic.php",
+          "source": "95a0bdc9a287e7f3d91cedd88f74c6c4d42dc131",
+          "main": "a836c394c50ea76efd094989a39061b0db23b1b2",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/pagina_pagament_regal_automatic.php",
+          "canonical": "web/pagina_pagament_regal_automatic.php",
+          "source": "d396aa35eceba65eb8404cef8c3f8b5a3fe2741c",
+          "main": "3e443bbc745bcbefb5c92ed323dba35f9a2bf556",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/pagina_regal.php",
+          "canonical": "web/pagina_regal.php",
+          "source": "6b560c1d1c5da5659da78993a866314c74aeca83",
+          "main": "9945c3c736bed914d52a5b5127aed0c743e899a1",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/respostaKoPagamentAutomatic.php",
+          "canonical": "web/respostaKoPagamentAutomatic.php",
+          "source": "2db292ff347de6352997745eb447ba17f681b4ae",
+          "main": "ac8cc30378f5c82375b2a5df0cf3876a48802059",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/respostaKoPagamentRegal.php",
+          "canonical": "web/respostaKoPagamentRegal.php",
+          "source": "350b6f3cd5f9fe6fdc28ca148acc466a2623951d",
+          "main": "db400304a207b4fc5f2e9b38e901a83caaf48a51",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/respostaOkPagamentAutomatic.php",
+          "canonical": "web/respostaOkPagamentAutomatic.php",
+          "source": "ff730ca97fc3412d9902ca3834e344b37ad7a535",
+          "main": "aac3493ff42743148e6e19d21c77f5bfea9106b1",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/respostaOkPagamentRegal.php",
+          "canonical": "web/respostaOkPagamentRegal.php",
+          "source": "dc0de61252c60b2683940f1d72324c2b0af2d060",
+          "main": "045b79c7f8a5ff443ca70185165566d2df34e1ce",
+          "status": "different"
+        },
+        {
+          "pr": 678,
+          "path": "web/tests/pay_third_party_tracking_contract_test.cjs",
+          "canonical": "web/tests/pay_third_party_tracking_contract_test.cjs",
+          "source": "bfdb94ae48d3c1914b61cfa240126a668597c304",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 678,
+          "path": "web/tests/pay_tracking_policy_test.php",
+          "canonical": "web/tests/pay_tracking_policy_test.php",
+          "source": "e4dc0e05003ee113f819fe46f04fa5d9229386cf",
+          "main": null,
+          "status": "absent"
+        }
+      ]
+    },
+    {
+      "pr": 612,
+      "head": "fix/fontawesome-free-svg-main-2026-10-11",
+      "head_sha": "2bff6e4ceddccd8487d0801e436c23ce8ce6e470",
+      "treatment": "ARXIU ADMINISTRATIU: deltes pendents",
+      "issue": 727,
+      "rows": [
+        {
+          "pr": 612,
+          "path": ".github/workflows/pay-domain-tests.yml",
+          "canonical": ".github/workflows/pay-domain-tests.yml",
+          "source": "08ba5a7329a6416d7cf2859643214ddc02340016",
+          "main": "b831312cf39ecf07bbf2e6e30695e534d6e35dab",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "documentacio/07-operacio-i-desplegaments/REVISION-FONTAWESOME-FREE-WWW-PAY-2026-10-11.md",
+          "canonical": "documentacio/07-operacio-i-desplegaments/REVISION-FONTAWESOME-FREE-WWW-PAY-2026-10-11.md",
+          "source": "0e1d9c9f5ade1778ce42d2e607ba0f4c929b3b53",
+          "main": "0e1d9c9f5ade1778ce42d2e607ba0f4c929b3b53",
+          "status": "exact"
+        },
+        {
+          "pr": 612,
+          "path": "web/README.md",
+          "canonical": "web/README.md",
+          "source": "1c26fd93bb4beffc8ff17f053edee72349a93092",
+          "main": "caa8d4014c842a8877f70b5faa21d9531a84eff0",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/ajax/mostrar_footer_2.php",
+          "canonical": "web/ajax/mostrar_footer_2.php",
+          "source": "6c4a8322aabda00ceb73501ed785a4406dd3c0d1",
+          "main": "5714a1f263ba3be65af72480543c05a4156f4407",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/js1619773569/mostrarBescanvia.min.js",
+          "canonical": "web/js1619773569/mostrarBescanvia.min.js",
+          "source": "6c0becd6cd6ca8bd37c19afb69a481904fe46060",
+          "main": "f68991700c9a99eb46a1490a8c2d091c3ffbf331",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/js1619773569/mostrarConfirmacioBescanvia.min.js",
+          "canonical": "web/js1619773569/mostrarConfirmacioBescanvia.min.js",
+          "source": "4ff9d3e83979c44325bd361440a8a39b22229f84",
+          "main": "429fc73207e69aa4d8c1af60aeadf9f098a38bc4",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js",
+          "canonical": "web/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js",
+          "source": "2f4c64a40fbf157d8c62f16579cc5dd0adb9f9af",
+          "main": "6ac3d09194c9e288ee8913e1c02fb55eef1f4c1f",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js",
+          "canonical": "web/js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js",
+          "source": "cd7041025b40652706a04b89b45667a8b57ccb18",
+          "main": "a77d3212073806b5d4a32393fda9bcb22b2dfb25",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
+          "canonical": "web/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
+          "source": "d25941fe3abd650746fe5aafd8226fb61f2d0339",
+          "main": "a751e08d02aa39de3041a09b7ad20704aa274fd4",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/js1619773569/mostrarConfirmacioRegal.min.js",
+          "canonical": "web/js1619773569/mostrarConfirmacioRegal.min.js",
+          "source": "16f0e2cc6c8bd2a8d01f32cef409f532b262171a",
+          "main": "7f6f80acb1e4a85300cb9795ec5764bf7151d833",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/js1619773569/mostrarConfirmacioTallerAutomatic.min.js",
+          "canonical": "web/js1619773569/mostrarConfirmacioTallerAutomatic.min.js",
+          "source": "8b98ae0e69e94bc771a359f2e31a58a09364e67c",
+          "main": "4a1d10caa2c05bab797daa9fefb76783eee54407",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/js1619773569/mostrarEfectuarPagamentRegal.min.js",
+          "canonical": "web/js1619773569/mostrarEfectuarPagamentRegal.min.js",
+          "source": "5a7bb1396d98ddac8a4b268551ef9652d0bdcee9",
+          "main": "88952b1bc2cb9839e46cbc7540ea4016dc69cdcc",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/js1619773569/mostrarInscripcioPack.min.js",
+          "canonical": "web/js1619773569/mostrarInscripcioPack.min.js",
+          "source": "4509ce781cb92cb9f94ceeac1375e95717ba52cc",
+          "main": "24a4c2744250cd2b3ab0e1af53582d4a6f4e7353",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/js1619773569/mostrarInscripcioTaller.min.js",
+          "canonical": "web/js1619773569/mostrarInscripcioTaller.min.js",
+          "source": "d5b390151ba333da5e5f7da2001c010045cfcfcd",
+          "main": "e4084d7f089d7b9639437c767da09d548885e56d",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/js1619773569/mostrarInscripcions.min.js",
+          "canonical": "web/js1619773569/mostrarInscripcions.min.js",
+          "source": "ea2a8d2329a3360af3f3446aeee2389becda9744",
+          "main": "2adee6760301c743dd18ca8f6310f0ca94d65358",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+          "canonical": "web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+          "source": "50e55af1cf3d3f9d07479b1dd5f6f086100b8ee5",
+          "main": "ec25692ba9e0b097287f77575c28248f8b06ff33",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/js1619773569/mostrarInscripcionsDescomptesUsoc.min.js",
+          "canonical": "web/js1619773569/mostrarInscripcionsDescomptesUsoc.min.js",
+          "source": "13a77b7618b0d2cec0f217a5693c730d05bd02ee",
+          "main": "4b7a07f8498599cc4e7d8052b418be0d4cac50ec",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/js1619773569/mostrarInscripcionsTastets.min.js",
+          "canonical": "web/js1619773569/mostrarInscripcionsTastets.min.js",
+          "source": "110de06105a96b9253a8d067b09dae58776edbf1",
+          "main": "eab84239a87723cec680833b44aa052350fc6b18",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/js1619773569/mostrarPagamentAutomatic.min.js",
+          "canonical": "web/js1619773569/mostrarPagamentAutomatic.min.js",
+          "source": "9e64b159abecc1f0def989d8b9a3e63f6bfc4875",
+          "main": "f2cd2a13aeb153ededd9d4fa54cf95875e947ac6",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/js1619773569/mostrarPagamentGrupAutomatic.min.js",
+          "canonical": "web/js1619773569/mostrarPagamentGrupAutomatic.min.js",
+          "source": "58f34f5a0a306ecb0f7bbec320ff949130178a5b",
+          "main": "16e6ddac8d84e77385460bd215ee75ef0c47f55d",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/js1619773569/mostrarPagamentRegal.min.js",
+          "canonical": "web/js1619773569/mostrarPagamentRegal.min.js",
+          "source": "7a895825ef0e5703376826370e9b1ae32b4a2fe1",
+          "main": "f2c0c7baddd41576b86a17fc198750628ad0d270",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/js1619773569/mostrarRegal.min.js",
+          "canonical": "web/js1619773569/mostrarRegal.min.js",
+          "source": "aea28002c85665f6b8f14481d20460a0272eefcd",
+          "main": "0c09e166634d202f77725105266de6a1e64b342c",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/js1619773569/mostrarRespostaPagamentRegal.min.js",
+          "canonical": "web/js1619773569/mostrarRespostaPagamentRegal.min.js",
+          "source": "f6fb985f23ef3d911feeaf9ea12a51c550936d74",
+          "main": "09f11cad8b8668c5df11acbc105d0936d56aee1e",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/pagina_bescanvia.php",
+          "canonical": "web/pagina_bescanvia.php",
+          "source": "1072909f91693060fa216d8dd37ac3c1f46edc2e",
+          "main": "e7411d6be129e994a292fbf0d9f964db0ef1b96a",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/pagina_confirmacio_bescanvia.php",
+          "canonical": "web/pagina_confirmacio_bescanvia.php",
+          "source": "b60867b4e4b9aea32d45b55f4ec915e1a0cbfe1a",
+          "main": "7e80b98a623adf89402c8b862003144968a4c6d7",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/pagina_confirmacio_descompte_grup.php",
+          "canonical": "web/pagina_confirmacio_descompte_grup.php",
+          "source": "a5df765a0f89e647bb96436b9cdb481e6203c687",
+          "main": "17b4902f3552989856096f14c42dcc95ad5abb50",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/pagina_confirmacio_grup_automatic.php",
+          "canonical": "web/pagina_confirmacio_grup_automatic.php",
+          "source": "af674ca8425fa7929598a835bf684e9ec464dc8d",
+          "main": "4a6ae9e7f22c8c1f93d1ef831dbd46f264ea5d71",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/pagina_confirmacio_inscripcio_automatic.php",
+          "canonical": "web/pagina_confirmacio_inscripcio_automatic.php",
+          "source": "fe9f31f253e10b1a7096d5eab47a429d898ce333",
+          "main": "8aeea6f0af50b9feb4aee144ffa38b9fc3bad77c",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/pagina_confirmacio_regal_automatic.php",
+          "canonical": "web/pagina_confirmacio_regal_automatic.php",
+          "source": "c34e1c241a8a2d56909e5739b56bc0ed495aefc6",
+          "main": "5e934cef9b9d7fc651d509713e4721f54ed26c8f",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/pagina_confirmacio_taller_automatic.php",
+          "canonical": "web/pagina_confirmacio_taller_automatic.php",
+          "source": "878f9ad2c69114ca70cf7fe76acf5aceb043caa7",
+          "main": "b31802a49814694f2506f747a93b2f91732b2667",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/pagina_confirmacio_tastets_automatic.php",
+          "canonical": "web/pagina_confirmacio_tastets_automatic.php",
+          "source": "b5a8ab64b57386ebcd153ad310b49d3dd2759146",
+          "main": "c2d40a41ec2c4af8cbb88f6b60dee1208d953396",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/pagina_efectuar_pagament_automatic.php",
+          "canonical": "web/pagina_efectuar_pagament_automatic.php",
+          "source": "ccc0f493fbe50f00dde04a8b3a352449439e3a00",
+          "main": "5341dfe766800cc197587d3c3fe5cea35f83e85e",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/pagina_efectuar_pagament_grup_automatic.php",
+          "canonical": "web/pagina_efectuar_pagament_grup_automatic.php",
+          "source": "9d1b417ca6bb726bd3a0f36b14220ff4f3d9c299",
+          "main": "dbf7c45406f4ea46394c8dafa931edfbf2c3c090",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/pagina_efectuar_pagament_regal_automatic.php",
+          "canonical": "web/pagina_efectuar_pagament_regal_automatic.php",
+          "source": "b9434edd83b3c12000371f97b8cec24f6447c9cc",
+          "main": "630e1ae79954e5b6ade4f60c9ca4bac3daf25b1e",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/pagina_efectuar_pagament_taller_automatic.php",
+          "canonical": "web/pagina_efectuar_pagament_taller_automatic.php",
+          "source": "6991fc882ede32121ef20f94d04199ae547a96e9",
+          "main": "b1bad9227db4d00f7dcd8dd963355ebc48373b10",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/pagina_inscripcio_afiliats.php",
+          "canonical": "web/pagina_inscripcio_afiliats.php",
+          "source": "076309a0163d0d8e5b482a5c1d3b59477776a2d9",
+          "main": "4a75986d227da9bad4dd48c78e6069d454d51ede",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/pagina_inscripcio_pack.php",
+          "canonical": "web/pagina_inscripcio_pack.php",
+          "source": "a35d85cdd52bce19df9ed72cbb6857a8a61a0355",
+          "main": "994d1245a35452f89fb224ced63785eb8e9deefb",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/pagina_inscripcio_taller.php",
+          "canonical": "web/pagina_inscripcio_taller.php",
+          "source": "3340c9db88b358161e729872894f806ec03d90b9",
+          "main": "8814cd4fa97ec7db9988a5f4f6924daa2f756f57",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/pagina_inscripcions.php",
+          "canonical": "web/pagina_inscripcions.php",
+          "source": "1ff1b3f16bf3767a9feb90f54acf346a437e68ee",
+          "main": "a06b1b6681b630e8329bf0ced16de50bbb11bf83",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/pagina_inscripcions_tastets.php",
+          "canonical": "web/pagina_inscripcions_tastets.php",
+          "source": "b5bca454f5f616a17b4b0900ae92661b2012636a",
+          "main": "e15b44801f85002a3abbe4618960ee5c2d61b59c",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/pagina_pagament_automatic.php",
+          "canonical": "web/pagina_pagament_automatic.php",
+          "source": "da217ba2824c98745b2cb3fcaeed5f8014224c77",
+          "main": "2c8c53f015161ac9bb83aadaa65cd0b94ec68ef0",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/pagina_pagament_grup_automatic.php",
+          "canonical": "web/pagina_pagament_grup_automatic.php",
+          "source": "c01db6b65e37943a3560d929104087dc9b858cfe",
+          "main": "a836c394c50ea76efd094989a39061b0db23b1b2",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/pagina_pagament_regal_automatic.php",
+          "canonical": "web/pagina_pagament_regal_automatic.php",
+          "source": "97b504f7a752a6b89526b1582b000656d965ba31",
+          "main": "3e443bbc745bcbefb5c92ed323dba35f9a2bf556",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/pagina_regal.php",
+          "canonical": "web/pagina_regal.php",
+          "source": "60bf9824a805df29b60660f52c8aa7a2171898be",
+          "main": "9945c3c736bed914d52a5b5127aed0c743e899a1",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/respostaKoPagamentAutomatic.php",
+          "canonical": "web/respostaKoPagamentAutomatic.php",
+          "source": "cdedf47073433532f2f163b400adf00ef1d36f32",
+          "main": "ac8cc30378f5c82375b2a5df0cf3876a48802059",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/respostaKoPagamentRegal.php",
+          "canonical": "web/respostaKoPagamentRegal.php",
+          "source": "81bb607d8550b2565c1dfc971bafd29201edba21",
+          "main": "db400304a207b4fc5f2e9b38e901a83caaf48a51",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/respostaOkPagamentAutomatic.php",
+          "canonical": "web/respostaOkPagamentAutomatic.php",
+          "source": "46ff03b76266dc6d3cc7ecff3ee48893225f4595",
+          "main": "aac3493ff42743148e6e19d21c77f5bfea9106b1",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/respostaOkPagamentRegal.php",
+          "canonical": "web/respostaOkPagamentRegal.php",
+          "source": "acb990c8e0c74025ba82d1e1b6bfc2187155bfc6",
+          "main": "045b79c7f8a5ff443ca70185165566d2df34e1ce",
+          "status": "different"
+        },
+        {
+          "pr": 612,
+          "path": "web/tests/fontawesome_svg_kit_contract_test.cjs",
+          "canonical": "web/tests/fontawesome_svg_kit_contract_test.cjs",
+          "source": "5213dfec298d672f4cdf55ab9b0e549f627e8a6b",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 612,
+          "path": "web/tests/pay_domain_frontend_test.cjs",
+          "canonical": "web/tests/pay_domain_frontend_test.cjs",
+          "source": "77b5aa942790f285e7c4b591c6e051887d47a3e8",
+          "main": "e8bfef5e04de9832bdfedef17eea27f2658e41fe",
+          "status": "different"
+        }
+      ]
+    },
+    {
+      "pr": 271,
+      "head": "integration/uc015-gp2-browser-pack-group-on-main-2026-10-09",
+      "head_sha": "9844c88b40909f9b4ae64872cf2a97f93e8a5461",
+      "treatment": "CONSERVADA OBERTA: gp2 pendent",
+      "issue": 726,
+      "rows": [
+        {
+          "pr": 271,
+          "path": "codi-drive/web-actual/.htaccess",
+          "canonical": "web/.htaccess",
+          "source": "e07fe0cac9e99546cf27bc357f6eb0fa3bb7b20c",
+          "main": "2ea680ea4ced9002e01aaa45d95acf036bab0cf9",
+          "status": "different"
+        },
+        {
+          "pr": 271,
+          "path": "codi-drive/web-actual/DescompteGrup.php",
+          "canonical": "web/DescompteGrup.php",
+          "source": "1f3398d967301763147f083633433f85a1e9b9bb",
+          "main": "904f997e086e0abca3a6006084d4241adcdac8a5",
+          "status": "different"
+        },
+        {
+          "pr": 271,
+          "path": "codi-drive/web-actual/PagamentGrupAutomatic.php",
+          "canonical": "web/PagamentGrupAutomatic.php",
+          "source": "f4737bf21fc3ba949ad06c53864075d475359efa",
+          "main": "25e0b9ed1e999ee7b947299651938a23f9b03b83",
+          "status": "different"
+        },
+        {
+          "pr": 271,
+          "path": "codi-drive/web-actual/ajax/enviarInscripcioPack.php",
+          "canonical": "web/ajax/enviarInscripcioPack.php",
+          "source": "abbb9426417e28a793d7c7ced6157bf8c6e570c0",
+          "main": "6cd8c4225ba7134362591759f6c8895534572cd2",
+          "status": "different"
+        },
+        {
+          "pr": 271,
+          "path": "codi-drive/web-actual/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php",
+          "canonical": "web/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php",
+          "source": "0a2a8b7e66ec1cd5893e25344766e393043e9e5a",
+          "main": "2b33f649adcda4d9b0ae13a00c97511cbf69f6fa",
+          "status": "different"
+        },
+        {
+          "pr": 271,
+          "path": "codi-drive/web-actual/ajax/mostrar_pagina_pagament_grup_automatic.php",
+          "canonical": "web/ajax/mostrar_pagina_pagament_grup_automatic.php",
+          "source": "82c983a834e855614bdf0dfa716408a3b97b245f",
+          "main": "d13a1907a9f2162285a548b6ec4d5d282bea7f63",
+          "status": "different"
+        },
+        {
+          "pr": 271,
+          "path": "codi-drive/web-actual/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
+          "canonical": "web/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
+          "source": "8c8c280df45bff0792412b726f5989af67702968",
+          "main": "a751e08d02aa39de3041a09b7ad20704aa274fd4",
+          "status": "different"
+        },
+        {
+          "pr": 271,
+          "path": "codi-drive/web-actual/js1619773569/mostrarDescompteGrup.min.js",
+          "canonical": "web/js1619773569/mostrarDescompteGrup.min.js",
+          "source": "b45592a9ad702f0d72c128fe28673626378e0d2d",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 271,
+          "path": "codi-drive/web-actual/js1619773569/mostrarPagamentGrupAutomatic.min.js",
+          "canonical": "web/js1619773569/mostrarPagamentGrupAutomatic.min.js",
+          "source": "8a24379a7dd50a87687c9857f76c21c6111bdf51",
+          "main": "16e6ddac8d84e77385460bd215ee75ef0c47f55d",
+          "status": "different"
+        },
+        {
+          "pr": 271,
+          "path": "codi-drive/web-actual/pagina_confirmacio_descompte_grup.php",
+          "canonical": "web/pagina_confirmacio_descompte_grup.php",
+          "source": "c2d86980e94a31b743224166693da59f155d4cfb",
+          "main": "17b4902f3552989856096f14c42dcc95ad5abb50",
+          "status": "different"
+        },
+        {
+          "pr": 271,
+          "path": "codi-drive/web-actual/pagina_confirmacio_grup_automatic.php",
+          "canonical": "web/pagina_confirmacio_grup_automatic.php",
+          "source": "0a4b6616bfa67bdcf79d843da9d16ceafb1421ab",
+          "main": "4a6ae9e7f22c8c1f93d1ef831dbd46f264ea5d71",
+          "status": "different"
+        },
+        {
+          "pr": 271,
+          "path": "codi-drive/web-actual/pagina_descompte_grup.php",
+          "canonical": "web/pagina_descompte_grup.php",
+          "source": "a83a30f623753b9e290be539adc3799a0b69004e",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 271,
+          "path": "codi-drive/web-actual/pagina_pagament_grup_automatic.php",
+          "canonical": "web/pagina_pagament_grup_automatic.php",
+          "source": "17c560dd7fc97a8f4db686c879b08b72d3b8adfe",
+          "main": "a836c394c50ea76efd094989a39061b0db23b1b2",
+          "status": "different"
+        },
+        {
+          "pr": 271,
+          "path": "sif/tests/Integration/GroupedPaymentAccessTokenBoundaryTest.php",
+          "canonical": "sif/tests/Integration/GroupedPaymentAccessTokenBoundaryTest.php",
+          "source": "278904d1269169194c7ee6b7098e692fc6243998",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 271,
+          "path": "sif/tests/Integration/PackPaymentPrivacyBoundaryTest.php",
+          "canonical": "sif/tests/Integration/PackPaymentPrivacyBoundaryTest.php",
+          "source": "71b3f1f020b2101b0292bd3099d5cfbff6f45d26",
+          "main": "f6fed358a57cf870366d439069aef9182f71e27d",
+          "status": "different"
+        }
+      ]
+    }
+  ]
+}

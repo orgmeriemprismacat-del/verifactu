@@ -83,3 +83,12 @@ Flags, imports, facturació, BD i AEAT no s'han activat/modificat.
 
 DOCUMENTAT/IMPLEMENTAT a candidata; PROVAT/VERIFICAT local parcial; DESPLEGAT: no.
 La PR encara no és contracte integrat a `main`. #271/#612 continuen obertes.
+
+
+## Estat contrastat després de la integració — 12/10/2026
+
+#700 consta **MERGED** al commit `091c5750982862c9699f5a4df77d932e7b1c302a`, present en la fotografia main `90d562577df65b283eaba74b1995cb19bdfba7ae`. Les expressions anteriors de «candidata», «no main» o «no fer merge» descriuen el tall històric de preparació; no són l'estat actual de la PR integrada.
+
+Fonts #666/#678 tancades administrativament amb 174 rutes preservades; revisió de deltes i verificació d'entorn pendents a #726. Font d'icones #612 arxivada amb 50 rutes i pendents a #727; no restaurar Kit remot a PAY. **#271 continua oberta**, gp2/IV+payload/TTL/productors/cutoff/reemissió sense promoció completa. [Auditoria i manifest](../04-auditories/2026-10-12-pr-antigues-vuitena-passada.md).
+
+La integració no acredita HAR de navegador, CSP efectiva al hosting, E2E Redsys/MySQL, propietats criptogràfiques legacy ni desplegament. No s'han reexecutat tests funcionals en aquesta auditoria ni s'activen flags. Conservar els límits de les evidències històriques; no convertir-los en PASS del main actual.

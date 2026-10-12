@@ -1,0 +1,510 @@
+{
+  "decision": "DEC-PR-HYGIENE-2026-10-12-01",
+  "date": "2026-10-12",
+  "issue": 738,
+  "source": {
+    "pr": 386,
+    "branch": "fix/uc-002-receipt-identity-on-215-2026-10-09",
+    "head": "55e4c2473a8177f99af36ef1b8073aa78dafbe89"
+  },
+  "candidate": {
+    "pr": 543,
+    "branch": "integration/uc002-pr215-reconciled-2026-10-10",
+    "head": "d0ca122b630fb6af2d864f01df710a8b994140d3"
+  },
+  "main": "2d2c41d2a72b9ab76589b5751b987de8083a42bc",
+  "coverage": {
+    "source_paths": 60,
+    "exact_candidate_same_path": 14,
+    "exact_candidate_mapped": 9,
+    "exact_main": 4,
+    "main_candidate_overlap": 4,
+    "pending_exact_coverage": 37
+  },
+  "files": [
+    {
+      "path": "codi-drive/intranet-actual/SifPaymentWorkspace.php",
+      "status": "modified",
+      "source": "e112d348104024adc045fe79110d74df8c48ca24",
+      "candidate": "06d007416e9bbb8e924ebd4006e7bc3d97d63867",
+      "main": "06d007416e9bbb8e924ebd4006e7bc3d97d63867",
+      "source_ok": true
+    },
+    {
+      "path": "documentacio/06-fitxes-funcionals/uc-002.md",
+      "status": "modified",
+      "source": "0eecfa26a05403c20c576313661df6768e4b82fb",
+      "source_ok": true,
+      "mapped_candidate_path": "documentacio-pendent-validacio/UC-002/uc-002.md",
+      "mapped_candidate_sha": "0eecfa26a05403c20c576313661df6768e4b82fb",
+      "mapped_exact": true
+    },
+    {
+      "path": "documentacio/07-uml-integrat/uc-002-activitats-pagines-actual-final.md",
+      "status": "modified",
+      "source": "5f1a16e860d59e889a0ea845a2d307f4ddc11959",
+      "source_ok": true,
+      "mapped_candidate_path": "documentacio-pendent-validacio/UC-002/uc-002-activitats-pagines-actual-final.md",
+      "mapped_candidate_sha": "5f1a16e860d59e889a0ea845a2d307f4ddc11959",
+      "mapped_exact": true
+    },
+    {
+      "path": "documentacio/07-uml-integrat/uc-002-auditoria-tracabilitat-2026-10-03.md",
+      "status": "modified",
+      "source": "2d348d3cb03baea1a14adae7fa6a21babbed1d27",
+      "source_ok": true,
+      "mapped_candidate_path": "documentacio-pendent-validacio/UC-002/uc-002-auditoria-tracabilitat-2026-10-03.md",
+      "mapped_candidate_sha": "2d348d3cb03baea1a14adae7fa6a21babbed1d27",
+      "mapped_exact": true
+    },
+    {
+      "path": "documentacio/07-uml-integrat/uc-002-auditoria-tracabilitat-2026-10-07.md",
+      "status": "added",
+      "source": "90738d5fd931ffcb5f08b4c15d5945a6dccde222",
+      "source_ok": true,
+      "mapped_candidate_path": "documentacio-pendent-validacio/UC-002/uc-002-auditoria-tracabilitat-2026-10-07.md",
+      "mapped_candidate_sha": "90738d5fd931ffcb5f08b4c15d5945a6dccde222",
+      "mapped_exact": true
+    },
+    {
+      "path": "documentacio/07-uml-integrat/uc-002-classes-actual-final.md",
+      "status": "modified",
+      "source": "70cae4a8f791f4cfcd3c03d15d80b0f317b8e950",
+      "source_ok": true,
+      "mapped_candidate_path": "documentacio-pendent-validacio/UC-002/uc-002-classes-actual-final.md",
+      "mapped_candidate_sha": "70cae4a8f791f4cfcd3c03d15d80b0f317b8e950",
+      "mapped_exact": true
+    },
+    {
+      "path": "documentacio/07-uml-integrat/uc-002-inventari-codi-php-js-actual-final-2026-10-03.md",
+      "status": "modified",
+      "source": "8169f7ad76eecafe599664e7147025f39ebfe151",
+      "source_ok": true,
+      "mapped_candidate_path": "documentacio-pendent-validacio/UC-002/uc-002-inventari-codi-php-js-actual-final-2026-10-03.md",
+      "mapped_candidate_sha": "8169f7ad76eecafe599664e7147025f39ebfe151",
+      "mapped_exact": true
+    },
+    {
+      "path": "documentacio/07-uml-integrat/uc-002-pagaments-sif-auditoria-refactor-2026-10-04.md",
+      "status": "modified",
+      "source": "3e4b29ef21769334e42a3bb96ec40bf8c36728e3",
+      "source_ok": true,
+      "mapped_candidate_path": "documentacio-pendent-validacio/UC-002/uc-002-pagaments-sif-auditoria-refactor-2026-10-04.md",
+      "mapped_candidate_sha": "3e4b29ef21769334e42a3bb96ec40bf8c36728e3",
+      "mapped_exact": true
+    },
+    {
+      "path": "documentacio/07-uml-integrat/uc-002-registrar-cobrament-factura.md",
+      "status": "modified",
+      "source": "666cf4f47cc60e19b1b2311e7880ac60f980606c",
+      "source_ok": true,
+      "mapped_candidate_path": "documentacio-pendent-validacio/UC-002/uc-002-registrar-cobrament-factura.md",
+      "mapped_candidate_sha": "666cf4f47cc60e19b1b2311e7880ac60f980606c",
+      "mapped_exact": true
+    },
+    {
+      "path": "documentacio/07-uml-integrat/uc-002-runbook-preproduccio.md",
+      "status": "added",
+      "source": "5ecb103e7e92d9e0f82a8f7fd543e19814b87e9a",
+      "source_ok": true,
+      "mapped_candidate_path": "documentacio-pendent-validacio/UC-002/uc-002-runbook-preproduccio.md",
+      "mapped_candidate_sha": "f2cbd944b88a25700a4a74714e2200c1399e6fe6",
+      "mapped_exact": false
+    },
+    {
+      "path": "documentacio/07-uml-integrat/uc-002-sequencies-actual-final.md",
+      "status": "modified",
+      "source": "522027fc78cbdbc99457fd813ad8f318a8c01f5e",
+      "source_ok": true,
+      "mapped_candidate_path": "documentacio-pendent-validacio/UC-002/uc-002-sequencies-actual-final.md",
+      "mapped_candidate_sha": "522027fc78cbdbc99457fd813ad8f318a8c01f5e",
+      "mapped_exact": true
+    },
+    {
+      "path": "sif/public/api/payments/installment.php",
+      "status": "modified",
+      "source": "4a1231db7a50e618d3062ee9be1a997059dffee1",
+      "candidate": "a9b3dbe551139fe7ca6d7e0d3309c3a4f00e5ef8",
+      "main": "a9b3dbe551139fe7ca6d7e0d3309c3a4f00e5ef8",
+      "source_ok": true
+    },
+    {
+      "path": "sif/public/api/payments/register.php",
+      "status": "modified",
+      "source": "2b8f1e98c84e222030735c348543bc894782a582",
+      "candidate": "e05c6ba83905ed97dc910a63a08b85949d4d9b47",
+      "main": "62311110809ece8b2142a3944ec7177446b6f45d",
+      "source_ok": true
+    },
+    {
+      "path": "sif/scripts/preflight-uc002-payment.php",
+      "status": "added",
+      "source": "7776be109357e61e8c316cba5102b315b76eb076",
+      "candidate": "4f6c5db4a80a13b7366511387801da1b2fa5216c",
+      "source_ok": true
+    },
+    {
+      "path": "sif/scripts/preview-manual-installment.php",
+      "status": "modified",
+      "source": "a0bb0965b15728c5b44799c5e4dc853a7d994791",
+      "candidate": "ed367322f8305c26e52bf0f37eae17013289ce1e",
+      "main": "ed367322f8305c26e52bf0f37eae17013289ce1e",
+      "source_ok": true
+    },
+    {
+      "path": "sif/scripts/preview-manual-payment.php",
+      "status": "modified",
+      "source": "a3fd6edc22dbed93f0d406577a7b213fc7b9453d",
+      "candidate": "b41042248d98910db7f415c9bd41a47cb4921e39",
+      "main": "b41042248d98910db7f415c9bd41a47cb4921e39",
+      "source_ok": true
+    },
+    {
+      "path": "sif/scripts/process-manual-installment.php",
+      "status": "modified",
+      "source": "66b5dd47793fa2733d583fb3ab8d8ee12ba7f532",
+      "candidate": "46de8e9d973519b8dca3c77f18b8608c8b4c87cd",
+      "main": "8bddf86ca1c40ed31b9d8b84291feaf29d625621",
+      "source_ok": true
+    },
+    {
+      "path": "sif/scripts/process-manual-payment.php",
+      "status": "modified",
+      "source": "f3e11093945a66c3d871ad143cb3d7e1fabd2bf5",
+      "candidate": "c1e775ae21b0865dfbd30b7867e84860bb685178",
+      "main": "42e261aba1aef7db24b3219e9d9956af23a0909e",
+      "source_ok": true
+    },
+    {
+      "path": "sif/scripts/verify-uc002-payment-evidence.php",
+      "status": "added",
+      "source": "52fd862c17adeb25aea8f72be55afdb647a01652",
+      "candidate": "cce0d5eaba78b06534c6e05058b57aa3374db6f4",
+      "source_ok": true
+    },
+    {
+      "path": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+      "status": "modified",
+      "source": "26636d1d8bc484cd734c0368139968b88fc22744",
+      "candidate": "2abc022c718594d81bdb8da0db3cfadb4d0dd41a",
+      "main": "0ba2f81bd1b1f941c8643411ad0f853ff3be037c",
+      "source_ok": true
+    },
+    {
+      "path": "sif/src/Repository/PaymentActionEventRepository.php",
+      "status": "modified",
+      "source": "4a4eaf6672e72d07d49abf086eb4f199a8b4f217",
+      "candidate": "b96173bf35977ba7ef5a8ce2e5d02d1a0b90b11e",
+      "main": "b96173bf35977ba7ef5a8ce2e5d02d1a0b90b11e",
+      "source_ok": true
+    },
+    {
+      "path": "sif/src/Repository/PaymentRepository.php",
+      "status": "modified",
+      "source": "0a9e97f3f44e46986a7e075437a72c38ccbd6747",
+      "candidate": "0a9e97f3f44e46986a7e075437a72c38ccbd6747",
+      "main": "4071b452edd61bfe9c9f59756daf01061ef8c104",
+      "source_ok": true
+    },
+    {
+      "path": "sif/src/Service/InstallmentEnrollmentFundAllocationService.php",
+      "status": "added",
+      "source": "5d20a1d5c7eed24b57baa7ea89da85b0a127c940",
+      "candidate": "5d20a1d5c7eed24b57baa7ea89da85b0a127c940",
+      "source_ok": true
+    },
+    {
+      "path": "sif/src/Service/InstallmentPaymentAuditTrail.php",
+      "status": "modified",
+      "source": "2f0d49dc805be6d85cd3dbc16741d146a20eb0de",
+      "candidate": "12be36d80ac5a584a84c7f14da5fa7c9eb6b497c",
+      "main": "12be36d80ac5a584a84c7f14da5fa7c9eb6b497c",
+      "source_ok": true
+    },
+    {
+      "path": "sif/src/Service/InternalInstallmentPaymentGateway.php",
+      "status": "modified",
+      "source": "0c0befa7a6652219801dc1a320f6e65193cf1a9f",
+      "candidate": "1e641253b188505f7fd0b0a62cf303b122a5232f",
+      "main": "1e641253b188505f7fd0b0a62cf303b122a5232f",
+      "source_ok": true
+    },
+    {
+      "path": "sif/src/Service/ManualInstallmentPaymentPayloadBuilder.php",
+      "status": "modified",
+      "source": "792faf381ea665adde93bd81bc88134dbc5dfbb7",
+      "candidate": "93f5e1213658da5d35ff98cf29a9a6b765468310",
+      "main": "450bda0c309f06539ea61ea8d6ef951c5353a0f4",
+      "source_ok": true
+    },
+    {
+      "path": "sif/src/Service/ManualInstallmentPaymentService.php",
+      "status": "modified",
+      "source": "89c69b7d1915c71330a5d8e185fc3dc610d02d47",
+      "candidate": "3cb2ddb2b840c124d84a6baac14de16a6ed74069",
+      "main": "64edd6ac5adb4739ea95ef66d70370147f694351",
+      "source_ok": true
+    },
+    {
+      "path": "sif/src/Service/ManualPaymentPayloadBuilder.php",
+      "status": "modified",
+      "source": "613fb5c36248877de4807d85b0f055c8477a2121",
+      "candidate": "a5f103052fee9a38d2dda477503a137e2e72849e",
+      "main": "f206d1c5bdccbf5755d4f365d7153efffef2d594",
+      "source_ok": true
+    },
+    {
+      "path": "sif/src/Service/PaymentAuditContextFactory.php",
+      "status": "modified",
+      "source": "84aad6e4d356c2ff43d2198cdfeac27eabb96d85",
+      "candidate": "37bd0aba3d3cc655c96fa65a2b485e568159404c",
+      "main": "37bd0aba3d3cc655c96fa65a2b485e568159404c",
+      "source_ok": true
+    },
+    {
+      "path": "sif/src/Service/PaymentEnrollmentFundAllocationService.php",
+      "status": "added",
+      "source": "0caa8da6ee34a3c79be6334d55d3a6dd2bde52e5",
+      "candidate": "0caa8da6ee34a3c79be6334d55d3a6dd2bde52e5",
+      "source_ok": true
+    },
+    {
+      "path": "sif/src/Service/PaymentOutcomeMapper.php",
+      "status": "added",
+      "source": "594f81d46970372887537512de27688b2b089d33",
+      "candidate": "594f81d46970372887537512de27688b2b089d33",
+      "main": "594f81d46970372887537512de27688b2b089d33",
+      "source_ok": true
+    },
+    {
+      "path": "sif/src/Service/PaymentPayloadValidator.php",
+      "status": "modified",
+      "source": "b27292b18847b1bcac4a00513e8c445e14a5a573",
+      "candidate": "b27292b18847b1bcac4a00513e8c445e14a5a573",
+      "main": "54eff259af58f4a6975d67d017f8f78c243ed152",
+      "source_ok": true
+    },
+    {
+      "path": "sif/src/Service/PaymentService.php",
+      "status": "modified",
+      "source": "b06277cfea9e4862ba08dbf7c55d6868bf0f1012",
+      "candidate": "b06277cfea9e4862ba08dbf7c55d6868bf0f1012",
+      "main": "7688c46987764e4b2bb23aaf5e269755c61aa20e",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Integration/InternalInstallmentPaymentGatewayTest.php",
+      "status": "modified",
+      "source": "024fd98bdb458f346de555bafc437ed12122acbb",
+      "candidate": "c28a2d2b18d45e7fbe19d52bf8fbf673cbf15975",
+      "main": "c28a2d2b18d45e7fbe19d52bf8fbf673cbf15975",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Integration/ManualInstallmentPaymentPreproductionScriptTest.php",
+      "status": "modified",
+      "source": "19b9dc6674828df2f2cc01646c7d90ed098ae70f",
+      "candidate": "2996388a7428a8810f906371a03ea34a53570bb4",
+      "main": "2996388a7428a8810f906371a03ea34a53570bb4",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Integration/ManualInstallmentPaymentPreviewScriptTest.php",
+      "status": "modified",
+      "source": "443ae32c6ab6e7e02bcc527205a79e678ff39cf9",
+      "candidate": "287372e09868878ef2ddee341d798c247190de11",
+      "main": "287372e09868878ef2ddee341d798c247190de11",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Integration/ManualInstallmentPaymentServiceTest.php",
+      "status": "modified",
+      "source": "4619d9cee6295bc9bbb7a615721fb2728d0191fd",
+      "candidate": "b8a695fe16184f9eaec7b8215548f9da06fcf1c4",
+      "main": "67f32e519e9453f75a32f24c26c1662578bbe0fc",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Integration/ManualPaymentPreviewScriptTest.php",
+      "status": "modified",
+      "source": "ff9b9b8434bd7c0c3674ec371a112d489facc78a",
+      "candidate": "e172023defe2a21038a167c30c378b0cfce37d9f",
+      "main": "e172023defe2a21038a167c30c378b0cfce37d9f",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Integration/ManualRefundServiceTest.php",
+      "status": "modified",
+      "source": "b279cc20b53cc8db0e31453ef7baf5f539da7de5",
+      "candidate": "cef5cb5c5a48c7d6f8f1b6630f938f671e0ed247",
+      "main": "68e7d442d10b8a240b7d7634569e218089998064",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Integration/PaymentEnrollmentFundAllocationServiceTest.php",
+      "status": "added",
+      "source": "4e13c7b3dba1ebe254eb3c9f926974631b8d5a37",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Integration/RegisterPaymentTest.php",
+      "status": "modified",
+      "source": "68bd7fca84943fd28eaa90c18cb911881de8abd1",
+      "candidate": "bb6ffcddd7e0def334d8d37ea42824ecb4e6e968",
+      "main": "bb6ffcddd7e0def334d8d37ea42824ecb4e6e968",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Integration/Uc002ExternalReceiptIdentityContractTest.php",
+      "status": "added",
+      "source": "020d5bd7f16bd50a224ba755ac8d30e353934926",
+      "candidate": "020d5bd7f16bd50a224ba755ac8d30e353934926",
+      "main": "020d5bd7f16bd50a224ba755ac8d30e353934926",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Integration/Uc002LegacyPaymentBoundaryTest.php",
+      "status": "modified",
+      "source": "966db7ddd1ddd7d21c8de946b4d73c37b5ee99d8",
+      "candidate": "e596ce841cba5c448bce0a8029e1ec1098d3ba79",
+      "main": "e596ce841cba5c448bce0a8029e1ec1098d3ba79",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Integration/Uc002NestedPaymentSavepointTest.php",
+      "status": "added",
+      "source": "18d7988be77e5ad53ce739d0e5635655a20ca504",
+      "candidate": "18d7988be77e5ad53ce739d0e5635655a20ca504",
+      "main": "6e5efbd09057d1f4bfe9c64df6c6015e8e544751",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Integration/Uc002PaymentApiBoundaryTest.php",
+      "status": "modified",
+      "source": "ec596ccc44ee30fc8319cc0112f0c5b36bbc4ebc",
+      "candidate": "96d48b256ff5510df91eff256a65ee41d91c3600",
+      "main": "96d48b256ff5510df91eff256a65ee41d91c3600",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Integration/Uc002PaymentEvidenceScriptTest.php",
+      "status": "added",
+      "source": "b73fdd208193c6e005956034c76f567d64065199",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Integration/Uc002PaymentPreflightScriptTest.php",
+      "status": "added",
+      "source": "afcf4835346ca840be5cd17a35477bc428ff7d40",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Integration/Uc002VerifiedReceiptAliasAtomicityTest.php",
+      "status": "added",
+      "source": "bc66c5fb560fb0074dcf52b55e5fdada1b9e358a",
+      "candidate": "bc66c5fb560fb0074dcf52b55e5fdada1b9e358a",
+      "main": "52a6b31cf6b9a3a9f40085cb90614688cee9510a",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Unit/ManualInstallmentPaymentPayloadBuilderTest.php",
+      "status": "modified",
+      "source": "4da77535f5664660f14ee5bd2c2f11da3a3291ae",
+      "candidate": "cbaa317aeb40d62692f0d065525675e787bebba6",
+      "main": "48bd14235bf01ad069ffc9d6dc3a1e5c3288e516",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Unit/ManualPaymentPayloadBuilderTest.php",
+      "status": "modified",
+      "source": "2a13542610e1459d68766509028ac290f17234f3",
+      "candidate": "4470a05c01a2a72d39e01f6f25b4e39ceefa11a4",
+      "main": "4470a05c01a2a72d39e01f6f25b4e39ceefa11a4",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Unit/PaymentActionEventRepositoryTest.php",
+      "status": "modified",
+      "source": "8814616c543a9381b14c383642115edaedb3f428",
+      "candidate": "f10ca803f0b4375ebc894682a7fd75370646259c",
+      "main": "f10ca803f0b4375ebc894682a7fd75370646259c",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Unit/PaymentAuditContextFactoryTest.php",
+      "status": "added",
+      "source": "53b4171a46a4ab1bec20785faafd98bf26586c6b",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Unit/PaymentDuplicateKeyClassificationTest.php",
+      "status": "added",
+      "source": "c27c5c73f419617ede11b0745efbb0038ce9bcce",
+      "candidate": "c27c5c73f419617ede11b0745efbb0038ce9bcce",
+      "main": "c27c5c73f419617ede11b0745efbb0038ce9bcce",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Unit/PaymentExternalReceiptClaimTransactionTest.php",
+      "status": "added",
+      "source": "5c5bda80db892069335ea9e5a7abda30d78bc359",
+      "candidate": "5c5bda80db892069335ea9e5a7abda30d78bc359",
+      "main": "f7aa34945e8f2c4d45da14ac28f9d69032376b31",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Unit/PaymentExternalReceiptLookupTest.php",
+      "status": "added",
+      "source": "469dca007009879c5ee815e2c367cbc460f00349",
+      "candidate": "469dca007009879c5ee815e2c367cbc460f00349",
+      "main": "d3f2b51397da3d9ab881a9e7d2dd4baee09ade66",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Unit/PaymentOutcomeMapperTest.php",
+      "status": "added",
+      "source": "84be635ffcebc63e4a7e0c5a1c287c9e69f9b223",
+      "candidate": "84be635ffcebc63e4a7e0c5a1c287c9e69f9b223",
+      "main": "84be635ffcebc63e4a7e0c5a1c287c9e69f9b223",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Unit/PaymentPayloadValidatorTest.php",
+      "status": "modified",
+      "source": "9145e5e65f32912be6b8ec9d3f8344ec7614145f",
+      "candidate": "91bae80f59ab34b08bacf392f11e52ec04c5d187",
+      "main": "91bae80f59ab34b08bacf392f11e52ec04c5d187",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Unit/PaymentReceiptIdentityTest.php",
+      "status": "added",
+      "source": "cf7230da5da02c04462764b3a09cfa111e9af463",
+      "candidate": "cf7230da5da02c04462764b3a09cfa111e9af463",
+      "main": "1ccdbf7bc5bce54d20299086f8a0d76fd5c5e093",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/Unit/SifPaymentWorkspaceTest.php",
+      "status": "modified",
+      "source": "44211168a7d1b7a186227b068d9e96553cae9af8",
+      "candidate": "7c2d108121ab26ea32a9e82f26a20143c839256f",
+      "main": "7c2d108121ab26ea32a9e82f26a20143c839256f",
+      "source_ok": true
+    },
+    {
+      "path": "sif/tests/run-uc002-receipt-unit.php",
+      "status": "added",
+      "source": "cedee6f2b870134b801542aebb3a37f18c4ad6e4",
+      "candidate": "e34596915c577301576f090b61afa946d9e92b01",
+      "main": "89f9e729095adb5acd47cf7166ec61673b0ee0ab",
+      "source_ok": true
+    }
+  ],
+  "limits": [
+    "SHA comparison is not functional validation",
+    "37 paths require explicit reconciliation; no discard approved",
+    "All 23 source-equivalent candidate blobs require compatibility review against current main",
+    "No branch deletion, runtime merge, tests executed or deployment"
+  ]
+}
