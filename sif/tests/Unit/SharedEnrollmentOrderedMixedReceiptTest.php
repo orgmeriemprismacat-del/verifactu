@@ -8,6 +8,7 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\SharedEnrollmentOrderedNetSharePlanner;
 use Prisma\Sif\Service\SharedInstallmentFiscalLineBuilder;
 use Prisma\Sif\Service\SharedOrderedReceiptAttributionGuard;
+use Prisma\Sif\Service\SharedOrderedReceiptCommercialGuard;
 use Prisma\Sif\Tests\Support\Assert;
 
 /**
@@ -121,6 +122,61 @@ final class SharedEnrollmentOrderedMixedReceiptTest
         );
     }
 
+    public function testMixedRouteCannotPayLaterIssuedInvoiceBeforeEarlierUnbilledEnrollment(): void
+    {
+        $commercial = $this->commercialCapacity();
+        // Only B/502 has an issued fiscal invoice. A/501 is fully unbilled.
+        $fiscal = [[
+            'uuid_factura' => self::INV_B, 'invoice_line_id' => 102,
+            'id_insc' => 502, 'total' => '100.00', 'paid_before' => '0.00',
+        ]];
+        Assert::throws(SifException::class, fn () =>
+            (new SharedOrderedReceiptCommercialGuard())->assertConsistent(
+                $commercial, $fiscal,
+                [$this->attribution(self::INV_B, 102, 502, '80.00')],
+                '80.00'
+            ), 409);
+    }
+
+    public function testMixedCommercialGuardAcceptsFirstEightyThenTwentyAndHundred(): void
+    {
+        $commercial = $this->commercialCapacity();
+        $first = [
+            ['uuid_factura' => self::INV_A, 'invoice_line_id' => 101,
+                'id_insc' => 501, 'total' => '80.00', 'paid_before' => '0.00'],
+            ['uuid_factura' => self::INV_B, 'invoice_line_id' => 102,
+                'id_insc' => 502, 'total' => '100.00', 'paid_before' => '0.00'],
+        ];
+        $guard = new SharedOrderedReceiptCommercialGuard();
+        $guard->assertConsistent($commercial, $first, [
+            $this->attribution(self::INV_A, 101, 501, '80.00'),
+        ], '80.00');
+        $next = [
+            ['uuid_factura' => self::INV_A, 'invoice_line_id' => 101,
+                'id_insc' => 501, 'total' => '80.00', 'paid_before' => '80.00'],
+            ['uuid_factura' => self::INV_A, 'invoice_line_id' => 103,
+                'id_insc' => 501, 'total' => '20.00', 'paid_before' => '0.00'],
+            ['uuid_factura' => self::INV_B, 'invoice_line_id' => 102,
+                'id_insc' => 502, 'total' => '100.00', 'paid_before' => '0.00'],
+        ];
+        $guard->assertConsistent($commercial, $next, [
+            $this->attribution(self::INV_A, 103, 501, '20.00'),
+            $this->attribution(self::INV_B, 102, 502, '100.00'),
+        ], '120.00');
+    }
+
+    public function testMixedCommercialGuardRejectsIncompleteOrForeignFundOrigin(): void
+    {
+        $commercial = $this->commercialCapacity();
+        Assert::throws(SifException::class, fn () =>
+            (new SharedOrderedReceiptCommercialGuard())->assertConsistent(
+                $commercial,
+                [['id_insc' => 999, 'paid_before' => '0.00']],
+                [$this->attribution(self::INV_B, 102, 502, '1.00')],
+                '1.00'
+            ), 409);
+    }
+
     public function testOverpaymentOrDuplicatedFrozenLineFailsClosed(): void
     {
         $planner = new SharedEnrollmentOrderedNetSharePlanner();
@@ -130,6 +186,20 @@ final class SharedEnrollmentOrderedMixedReceiptTest
         $broken[1]['uuid_line'] = self::B;
         Assert::throws(SifException::class, fn () =>
             $planner->plan($broken, '1.00'), 409);
+    }
+
+    private function commercialCapacity(): array
+    {
+        return [
+            [
+                'uuid_line' => self::A, 'ordinal' => 1,
+                'id_insc' => 501, 'net_amount' => '100.00',
+            ],
+            [
+                'uuid_line' => self::B, 'ordinal' => 2,
+                'id_insc' => 502, 'net_amount' => '100.00',
+            ],
+        ];
     }
 
     private function fundCoverage(): array
