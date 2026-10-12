@@ -1,5 +1,7 @@
 # Adaptacions de la intranet principal
 
+**UC-001, continuació local 12/10/2026:** [dossier de sessió/canal/dependències](../documentacio/04-casos-us/UC-001/24-canal-sessio-i-dependencies-2026-10-12.md). Els connectors mínims de lectura no substitueixen les classes legacy d'escriptura. Els proxies nous només es preparen per DEV/TEST amb flags i pins explícits; PRE/PROD bloquejats. 10/38 dependències de pantalla absents; no és un paquet desplegable. Canvis locals pendents de revisió/publicació manual.
+
 **Decisió actual (11/10/2026):** `motiu_canvi` es manté per traçabilitat del motiu de canvi de curs i es prepara el vincle únic amb `course_change_event` del SIF. `model_calendaris` queda exclosa del nou greenfield. **15 taules** per instal·lació nova; les importacions antigues amb la taula obsoleta poden quedar en **16** i no s'han d'esborrar automàticament. [Auditoria i procediment actual](../documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md).
 
 

@@ -26,6 +26,9 @@ final class Uc001InvoicePageCutoverGate
 
     private const REQUIRED_FILES = [
         'LegacyInvoiceReadContext.php',
+        'SifInvoiceReadContext.php',
+        'Uc001ReadChannelGate.php',
+        'InvoiceReadDatabaseConnection.php',
         'LegacyInvoiceReadAuthorization.php',
         'LegacyInvoiceMutationAuthorization.php',
         'SifAuthenticatedActor.php',
@@ -53,6 +56,8 @@ final class Uc001InvoicePageCutoverGate
         'js/alumnes-factura.js',
         'js/general.js',
         'css/general.min.css',
+        'css/variables.css',
+        'img/sidebar.jpg',
         'css/forms.min.css',
         'css/table.css',
         'css/alerts.min.css',
@@ -72,6 +77,7 @@ final class Uc001InvoicePageCutoverGate
     private const SECURITY_FILE_APPROVAL_ENV = [
         'inc/comprovarSessio.php' => 'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB',
         'LegacyInvoiceReadContext.php' => 'SIF_UC001_APPROVED_READ_CONTEXT_BLOB',
+        'SifInvoiceReadContext.php' => 'SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB',
     ];
 
     /** @return array<string,mixed> */

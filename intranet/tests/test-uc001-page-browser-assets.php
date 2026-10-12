@@ -7,6 +7,7 @@ require_once dirname(__DIR__) . '/Uc001InvoicePageCutoverGate.php';
 $root = dirname(__DIR__, 2);
 $page = file_get_contents($root . '/intranet/alumnes-factura.php');
 $script = file_get_contents($root . '/intranet/js/alumnes-factura.js');
+$stylesheet = file_get_contents($root . '/intranet/css/general.min.css');
 if (!is_string($page) || !is_string($script)) {
     fwrite(STDERR, "NO_GO: page or JS staged missing\n");
     exit(1);
@@ -21,6 +22,8 @@ $assets = [
     'css/alerts.min.css' => ['page', 'href="/css/alerts.min.css?'],
     'css/modals.min.css' => ['page', 'href="/css/modals.min.css?'],
     'css/alumnes-factura.css' => ['page', 'href="/css/alumnes-factura.css?'],
+    'css/variables.css' => ['css', 'url(variables.css)'],
+    'img/sidebar.jpg' => ['css', 'url(/img/sidebar.jpg)'],
 ];
 
 $passed = 0;
@@ -55,13 +58,13 @@ $clear = static function () use ($tmp): void {
 
 try {
     $initial = $inspect();
-    $check('read-only preflight requires 33 files',
-        ($initial['required_file_count'] ?? null) === 33);
+    $check('read-only preflight requires 38 files',
+        ($initial['required_file_count'] ?? null) === 38);
     $check('does not certify deployment', $initial['safe_to_deploy'] === false);
     $check('read-only configuration keeps UC005 disabled', $initial['rectification_enabled'] === false);
 
     foreach ($assets as $relative => [$location, $literal]) {
-        $source = $location === 'js' ? $script : $page;
+        $source = $location === 'css' ? $stylesheet : ($location === 'js' ? $script : $page);
         $check('source references ' . $relative, str_contains($source, $literal));
         $check('gate requires ' . $relative, in_array($relative, $initial['missing_files'], true));
 

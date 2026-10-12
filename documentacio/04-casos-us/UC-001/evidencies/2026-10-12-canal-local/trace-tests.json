@@ -1,0 +1,22 @@
+{
+    "observed_at_utc": "2026-10-12T18:41:07+00:00",
+    "environment": "LOCAL_SYNTHETIC_MYSQL",
+    "tests": [
+        {
+            "test": "testEmptyRuntimeRemainsPending",
+            "passed": true
+        },
+        {
+            "test": "testTraceIsBoundedRedactedAndDoesNotWrite",
+            "passed": true
+        },
+        {
+            "test": "testWrongProductionDatabaseNeverQualifiesAndErrorIsGeneric",
+            "passed": true
+        },
+        {
+            "test": "testAmbiguousTestDsnIsRejectedBeforeConnection",
+            "passed": true
+        }
+    ]
+}

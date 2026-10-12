@@ -1,5 +1,13 @@
 # Registre de decisions
 
+## 2026-10-12 · DEC-UC001-PUBLICACIO-MANUAL-2026-10-12-01 · Canvis locals per pujada manual
+
+**Estat: APROVADA expressament per la responsable.** Font: xat `01a12f16-ceef-7302-b851-fd62e1e4164c`, instrucció «no vull que penjis directament fitxers», després de demanar que els canvis siguin visibles per pujar-los a GitHub.
+
+**Abast/motiu:** aquesta represa individual UC-001 prepara i verifica els canvis al repositori real, deixant-los locals, sense commit/push ni publicació remota, perquè la responsable controli la revisió i la pujada. **Alternativa descartada:** publicació directa per Codex en aquest lot. Supera l'autorització inicial d'integració automàtica només pel que fa a aquests nous canvis; no altera criteris funcionals/fiscals ni autoritza desplegament.
+
+**Traçabilitat:** #770 es va publicar abans d'aquesta instrucció i consta fusionada a main `a6a4c9937`; no se'n desfà el contingut per inferència. La continuació és a `local/uc001-pantalla-autenticacio`, sobre `b70bad733553e75cd5426c71c8853b09d164412d`, amb [dossier i evidències locals](../../documentacio/04-casos-us/UC-001/24-canal-sessio-i-dependencies-2026-10-12.md). Cap nova decisió de pins, fiscalitat o GO operatiu.
+
 ## 2026-10-12 · DEC-REL-REPAIR-2026-10-12-01 · Reparació local de conflictes de release
 
 **ACORDADA**, per encàrrec explícit de la responsable en aquest xat:

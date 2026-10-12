@@ -1,5 +1,7 @@
 # UC-001 · Emetre o reutilitzar factura
 
+**Continuació local 12/10/2026 (vigent):** [canal, sessió i cobertura per fitxer/acció](24-canal-sessio-i-dependencies-2026-10-12.md), [fiscalitat i cerca de traça productiva](25-fiscalitat-i-traça-produccio-2026-10-12.md), [UML del canal](26-uml-canal-actual-final-2026-10-12.md) i [manifest](27-manifest-canal-local-2026-10-12.json). #770 ja fusionada; aquest nou lot queda **local, sense commit/push**, per revisió i pujada manual. 10/38 dependències de pantalla absents; canal MySQL/HTTP 48/48 PASS i SIF 121/121 PASS. **UC-001 NO TANCADA; producció i desplegament no acreditats.** Les afirmacions següents són fotografies anteriors.
+
 **Represa individual 12/10/2026:** [fitxa i matriu per acció](20-represa-cobertura-i-fitxa-2026-10-12.md), [UML de quatre perspectives](21-uml-quatre-perspectives-2026-10-12.md), [proves i pendents](22-proves-evidencies-i-pendents-2026-10-12.md), [manifest de fonts i dependències](23-manifest-fonts-i-dependencies-2026-10-12.json). **UC-001 NO TANCADA:** 91 tests SIF locals PASS, inclòs HTTP loopback signat; 324 assertions intranet i 9 camins CLI PASS. Falten 23/33 dependències de pàgina, sessió real i proves de canal/entorn. Producció PENDENT; cap desplegament acreditat. Les seccions següents conserven les fotografies dels lots anteriors.
 
 **Reconciliació canònica:** 09/10/2026; base inspeccionada `main@3951b6a0d2e4513b7b65e92f855929c87371e8f8`.

@@ -39,8 +39,9 @@ final class SifInvoiceReadContext
         }
 
         $raw = $_SESSION['usuari'];
+        if (is_string($raw) && strlen($raw) > 65536) throw new RuntimeException('Sessio no valida', 401);
         $user = is_string($raw)
-            ? @unserialize($raw, ['allowed_classes' => ['Usuari', 'Text']])
+            ? @unserialize($raw, ['allowed_classes' => ['Usuari', 'Text'], 'max_depth' => 64])
             : $raw;
         if (!$user instanceof Usuari) {
             throw new RuntimeException('Sessio no valida', 401);

@@ -1,0 +1,204 @@
+{
+    "uc": "UC-001",
+    "date_utc": "2026-10-12T18:37:57+00:00",
+    "php_version": "8.4.26",
+    "environment": "LOCAL_SYNTHETIC_MYSQL_HTTP",
+    "passed": 48,
+    "failed": 0,
+    "infrastructure_error": null,
+    "checks": [
+        {
+            "check": "unauthenticated session denied",
+            "passed": true
+        },
+        {
+            "check": "wrong method denied",
+            "passed": true
+        },
+        {
+            "check": "fixture session cookie issued",
+            "passed": true
+        },
+        {
+            "check": "foreign origin denied",
+            "passed": true
+        },
+        {
+            "check": "session to signed SIF search succeeds",
+            "passed": true
+        },
+        {
+            "check": "revoked stale ADMIN not forwarded",
+            "passed": true
+        },
+        {
+            "check": "signed detail returns same invoice",
+            "passed": true
+        },
+        {
+            "check": "private file path absent from detail",
+            "passed": true
+        },
+        {
+            "check": "enrollment resolves same invoice",
+            "passed": true
+        },
+        {
+            "check": "unknown enrollment resolves NO_SIF",
+            "passed": true
+        },
+        {
+            "check": "unknown query action denied",
+            "passed": true
+        },
+        {
+            "check": "excess query limit denied",
+            "passed": true
+        },
+        {
+            "check": "oversized query rejected",
+            "passed": true
+        },
+        {
+            "check": "participant lookup merges without duplicates",
+            "passed": true
+        },
+        {
+            "check": "participant email lookup merges without duplicates",
+            "passed": true
+        },
+        {
+            "check": "private document bytes preserved",
+            "passed": true
+        },
+        {
+            "check": "document declared as attachment",
+            "passed": true
+        },
+        {
+            "check": "tampered private bytes denied",
+            "passed": true
+        },
+        {
+            "check": "partial numeric document id denied",
+            "passed": true
+        },
+        {
+            "check": "array document id denied",
+            "passed": true
+        },
+        {
+            "check": "missing private document returns 404",
+            "passed": true
+        },
+        {
+            "check": "oversized document request rejected",
+            "passed": true
+        },
+        {
+            "check": "array query action denied",
+            "passed": true
+        },
+        {
+            "check": "role change refreshes minimal projection",
+            "passed": true
+        },
+        {
+            "check": "minimal role cannot download PDF",
+            "passed": true
+        },
+        {
+            "check": "revoked reader role denied",
+            "passed": true
+        },
+        {
+            "check": "credential rotation invalidates old session",
+            "passed": true
+        },
+        {
+            "check": "altered IV container denied",
+            "passed": true
+        },
+        {
+            "check": "malformed session denied",
+            "passed": true
+        },
+        {
+            "check": "ambiguous page policy denied",
+            "passed": true
+        },
+        {
+            "check": "expired encryption key denied",
+            "passed": true
+        },
+        {
+            "check": "ambiguous encryption key denied",
+            "passed": true
+        },
+        {
+            "check": "matching container with invalid HMAC denied",
+            "passed": true
+        },
+        {
+            "check": "unapproved bootstrap bytes denied",
+            "passed": true
+        },
+        {
+            "check": "unapproved modern context denied",
+            "passed": true
+        },
+        {
+            "check": "weak internal secret denied before sign",
+            "passed": true
+        },
+        {
+            "check": "document flag disabled returns 503",
+            "passed": true
+        },
+        {
+            "check": "production mode denied before DB access",
+            "passed": true
+        },
+        {
+            "check": "production SIF target denied in test",
+            "passed": true
+        },
+        {
+            "check": "disabled query contract includes has_more",
+            "passed": true
+        },
+        {
+            "check": "query redirect refused",
+            "passed": true
+        },
+        {
+            "check": "document redirect refused",
+            "passed": true
+        },
+        {
+            "check": "HMAC request never reaches redirect trap",
+            "passed": true
+        },
+        {
+            "check": "reader blocks SQL write",
+            "passed": true
+        },
+        {
+            "check": "read flow does not mutate factura",
+            "passed": true
+        },
+        {
+            "check": "read flow does not mutate factura_registres",
+            "passed": true
+        },
+        {
+            "check": "read flow does not mutate fiscal_queue",
+            "passed": true
+        },
+        {
+            "check": "read flow does not mutate document_job",
+            "passed": true
+        }
+    ],
+    "limits": "Real session/SQL/proxy/HMAC/SIF/private bytes; not rendered invoice PDF, browser UI, hosting or production; pins are temporary test fixtures."
+}

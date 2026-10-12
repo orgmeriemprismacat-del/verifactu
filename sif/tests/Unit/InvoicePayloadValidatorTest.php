@@ -270,6 +270,8 @@ final class InvoicePayloadValidatorTest
     public function testRejectsHeaderVatThatDoesNotMatchLines(): void
     {
         $payload = $this->validPayload();
+        $payload['totals']['iva_regim'] = 'GENERAL';
+        unset($payload['totals']['exemption_reason']);
         $payload['totals']['iva_import'] = '1.00';
 
         $exception = Assert::throws(
@@ -407,6 +409,51 @@ final class InvoicePayloadValidatorTest
         Assert::same($payload, (new InvoicePayloadValidator())->validate($payload));
     }
 
+    public function testRejectsMissingExemptionAtHeaderAndLine(): void
+    {
+        foreach (['totals', 'line'] as $scope) {
+            $payload = $this->validPayload();
+            if ($scope === 'totals') unset($payload['totals']['exemption_reason']);
+            else unset($payload['lines'][0]['exemption_reason']);
+            Assert::throws(SifException::class, fn () => (new InvoicePayloadValidator())->validate($payload), 422);
+        }
+    }
+
+    public function testRejectsExemptNonZeroVatWithoutRounding(): void
+    {
+        foreach (['iva_pct', 'iva_import'] as $field) {
+            foreach (['totals', 'line'] as $scope) {
+                foreach (['0.000000001', '-0.000000001', '0e0', [], null] as $value) {
+                    $payload = $this->validPayload();
+                    if ($scope === 'totals') $payload['totals'][$field] = $value;
+                    else $payload['lines'][0][$field] = $value;
+                    Assert::throws(SifException::class, fn () => (new InvoicePayloadValidator())->validate($payload), 422);
+                }
+            }
+        }
+    }
+
+    public function testExemptionCodeValidationDoesNotInferEligibility(): void
+    {
+        foreach (['E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8'] as $code) {
+            $payload = $this->validPayload();
+            $payload['totals']['exemption_reason'] = $code;
+            $payload['lines'][0]['exemption_reason'] = $code;
+            Assert::same($payload, (new InvoicePayloadValidator())->validate($payload));
+        }
+        foreach (['E9', [], '  '] as $code) {
+            $payload = $this->validPayload();
+            $payload['lines'][0]['exemption_reason'] = $code;
+            Assert::throws(SifException::class, fn () => (new InvoicePayloadValidator())->validate($payload), 422);
+        }
+        $payload = $this->validPayload();
+        unset($payload['lines'][0]['iva_regim']);
+        Assert::throws(SifException::class, fn () => (new InvoicePayloadValidator())->validate($payload), 422);
+        $payload = $this->validPayload();
+        $payload['lines'][0]['iva_regim'] = 'GENERAL';
+        Assert::throws(SifException::class, fn () => (new InvoicePayloadValidator())->validate($payload), 422);
+    }
+
     private function validPayload(): array
     {
         return [
@@ -424,6 +471,7 @@ final class InvoicePayloadValidatorTest
                 'discount' => '0.00',
                 'taxable_base' => '120.00',
                 'iva_regim' => 'EXEMPT',
+                'exemption_reason' => 'E1',
                 'iva_pct' => '0.00',
                 'iva_import' => '0.00',
                 'total' => '120.00',
@@ -433,6 +481,10 @@ final class InvoicePayloadValidatorTest
                 'quantity' => '1.00',
                 'unit_price' => '120.00',
                 'base' => '120.00',
+                'iva_regim' => 'EXEMPT',
+                'exemption_reason' => 'E1',
+                'iva_pct' => '0.00',
+                'iva_import' => '0.00',
                 'total' => '120.00',
                 'source_type' => 'INSCRIPCIO',
                 'source_id' => 10,

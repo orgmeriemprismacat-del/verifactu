@@ -22,6 +22,7 @@ if (!in_array($mode, ['--unit', '--mysql'], true) || count($argv) > 2) {
 $files = $mode === '--unit' ? [
     'Unit/FiscalYearResolverTest.php',
     'Unit/InvoicePayloadValidatorTest.php',
+    'Unit/ManualInvoicePayloadBuilderTest.php',
     'Unit/InternalInvoiceIssueScopeResolverTest.php',
     'Unit/InternalInvoiceIssuePayloadPolicyTest.php',
     'Unit/PayloadIdempotencyValidatorTest.php',
@@ -36,6 +37,10 @@ $files = $mode === '--unit' ? [
     'Integration/InternalApiAuthenticatorTest.php',
     'Integration/InvoiceIssueContentionTest.php',
     'Integration/InvoiceIssueSignedHttpTest.php',
+    'Integration/Uc001RuntimeTraceExportTest.php',
+    'Integration/ManualInvoiceServiceTest.php',
+    'Integration/ManualCourseInvoiceServiceTest.php',
+    'Integration/InvoiceBeforePaymentServiceTest.php',
 ];
 
 $lockDb = null;

@@ -588,6 +588,8 @@ class SifInternalApiClient
                 'content' => $body,
                 'timeout' => $this->timeout,
                 'ignore_errors' => true,
+                'follow_location' => 0,
+                'max_redirects' => 0,
             ],
         ]);
 

@@ -1,0 +1,7 @@
+{
+    "checks_passed": 10,
+    "failed": [],
+    "environment": "LOCAL_CONTEXT_FIXTURES",
+    "date_utc": "2026-10-12T18:35:06+00:00",
+    "limits": "Does not validate real legacy Intranet object graph or browser UI"
+}
