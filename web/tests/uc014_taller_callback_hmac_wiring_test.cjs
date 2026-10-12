@@ -16,6 +16,8 @@ assert.match(prepare,/TallerLegacyCallbackToken::issue/);
 assert.doesNotMatch(prepare, /&dni='/);
 assert.match(prepare,/random_int\(100000000000, 999999999999\)/);
 assert.match(callback,/TallerLegacyCallbackVerifier::verify/);
+assert.match(callback,/TallerLegacyCallbackClaimGate::claim/);
+assert.ok(callback.indexOf('TallerLegacyCallbackClaimGate::claim') < callback.indexOf('$mailMe ='), 'claim must precede side effects');
 assert.match(callback,/SIF_REDSYS_TALLER_SANDBOX_ONLY/);
 assert.match(callback,/SIF_ENV/);
 assert.match(callback,/http_response_code\(503\)/);
@@ -26,7 +28,11 @@ assert.ok(signature > 0 && binding > signature && lookup > binding);
 assert.doesNotMatch(callback,/\$_GET\['dni'\]/);
 assert.match(verifier,/TALLER_REDSYS_MERCHANT_MISMATCH/);
 assert.match(token,/hash_hmac\('sha256'/);
-for (const n of ['inc/TallerLegacyAmountGuard.php','inc/TallerLegacyCallbackVerifier.php','inc/TallerLegacyCallbackToken.php']) {
+const claim = read('web/inc/TallerLegacyCallbackClaimGate.php');
+assert.match(claim,/INSERT INTO taller_legacy_callback_claim/);
+assert.match(claim,/web_dev/);
+assert.match(read('web/database/schema-next/2026_10_12_taller_legacy_callback_claim.sql'),/PRIMARY KEY \(DS_ORDER\)/);
+for (const n of ['inc/TallerLegacyAmountGuard.php','inc/TallerLegacyCallbackVerifier.php','inc/TallerLegacyCallbackToken.php','inc/TallerLegacyCallbackClaimGate.php']) {
     assert.ok(manifest.webRuntimeFiles.includes(n), 'missing runtime FTP '+n);
     assert.ok(deps.includes(n), 'missing dependency '+n);
 }
