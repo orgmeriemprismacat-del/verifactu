@@ -28,3 +28,9 @@ Sota el lock d'inscripció, el checkout ordinari CURS pot passar un únic claim 
 La porta de creació d'intenció és conservadora: un sol claim, F1 sèrie A, ISSUED, sense rectificativa, relació INSCRIPCIO/ORIGIN exacta i absència de relacions a altres inscripcions o fonts. Si no pot acreditar-ho, REVIEW/conflicte i cap redirecció Redsys.
 
 **Codi preparat a la branca; no GO operatiu ni desplegament sense validar.** Per pujar la release cal revisar el diff, incloure la dependència i esquema del registre de cobertura, i només després executar la bateria de verificacions en DEV/TEST/PRE. Cap migració de dades productives ni activació automàtica en aquesta PR.
+
+## 2026-10-12 · Planificació fiscal compartida (PR #803)
+
+S'ha extret `CourseReceiptCoveragePlanner::selectReceiptPlan()` de `RedsysCourseSettlementHandler`. El worker conserva un delegador i la preparació CURS crida el mateix planificador abans de crear l'ordre Redsys, sota el bloqueig de matrícula i la transacció SIF. El planificador valida relacions, estat fiscal, línies de factura, imports, assignacions i ruta `ConfirmedReceiptInvoiceRoutingPolicy`. El preflight usa una referència interna no facturable; el worker torna a calcular el pla amb el `DS_ORDER` real una vegada validat el callback.
+
+**Pendents de revisió abans de merge:** concordança entre `balance['paid_cents']` (fons per matrícula) i suma d'assignacions `payment_allocation` de les factures, operacions amb múltiples cobertures, saldo històric no migrat, convivència amb USE/USOC, i compatibilitat de la consulta SQL amb esquema MySQL 8. Aquesta refactorització no equival a proves d'entorn ni habilita l'ús en producció.
