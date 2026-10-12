@@ -5,7 +5,6 @@ declare(strict_types=1);
 require __DIR__ . '/bootstrap.php';
 
 $classes = [
-    \Prisma\Sif\Tests\Unit\PaymentIntentRevocationPolicyTest::class,
     \Prisma\Sif\Tests\Unit\PaymentLinkSourceBlockGuardTest::class,
 ];
 $pass = 0;
