@@ -49,7 +49,7 @@ La traçabilitat econòmica no substitueix la validació UC-074, els permisos, n
 **Nou invariant implementat:** abans de cap `UPDATE inscripcions`, la projecció llegeix la família completa de factures de `commercial_operation`, totes les assignacions per `UUID_PAYMENT + UUID_FACTURA`, el total global de cadascun dels CHARGE i tots els lots amb la prova immutable `shared_receipt_fund_ownership`. `SharedReceiptLegacyLedgerPolicy` exigeix:
 - rebut `CONFIRMED/CHARGE` i igualtat entre import real i totes les assignacions (sense imputacions de fora de l'obligació);
 - igualtat exacta per parella `UUID_PAYMENT × UUID_FACTURA` entre `payment_allocation` i lots originals, inclosos els cobraments amb **zero lots** que abans quedaven invisibles;
-- vincles fiscals reals per `factura_linia/operation_line_invoice_link/commercial_operation_line`, `ID_INSC` correcte, sense lot repetit ni titularitat original absent;
+- vincles fiscals reals per `factura_linia/operation_line_invoice_link/commercial_operation_line`, `ID_INSC` correcte, sense lot repetit, sense titularitat original absent ni evidència atribuïda a l'altre tipus PACK/GRUP;
 - import pagat per matrícula dins el límit comercial immutable.
 
 Si falla, `SifException(409)` abans d'escriure la projecció legacy; el callback es pot reintentar conservant el CHARGE original. **No autoritza fabricar lots, imports, documents ni propietaris**. El diagnòstic complementari és `sif/database/diagnostics/2026_10_12_shared_legacy_projection_preflight_readonly.sql` (només lectura; no executar sobre una instal·lació DEV incompleta ni deduir-ne cap GO).
