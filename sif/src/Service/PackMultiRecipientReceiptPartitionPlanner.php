@@ -37,6 +37,8 @@ final class PackMultiRecipientReceiptPartitionPlanner
 
         $rows = [];
         $identities = [];
+        $lineIdentity = [];
+        $newInscription = [];
         $invoiceRecipient = [];
         $recipients = [];
         $due = 0;
@@ -71,6 +73,19 @@ final class PackMultiRecipientReceiptPartitionPlanner
                 throw SifException::conflict('PACK unissued coverage contains prior fiscal identity');
             }
             $uuidLine = strtolower($line);
+            // One SIF commercial line can never change its legal recipient
+            // or enrollment between earlier F1 coverage and this receipt.
+            if (isset($lineIdentity[$uuidLine])
+                && $lineIdentity[$uuidLine] !== [$id, $recipient]) {
+                throw SifException::conflict('PACK commercial line has conflicting fiscal ownership');
+            }
+            $lineIdentity[$uuidLine] = [$id, $recipient];
+            if ($invoice === null) {
+                if (isset($newInscription[$id])) {
+                    throw SifException::conflict('One PACK inscription has duplicate unissued fiscal buckets');
+                }
+                $newInscription[$id] = true;
+            }
             $key = $uuidLine . '|' . ($invoice ?? 'NEW');
             if (isset($identities[$key])) {
                 throw SifException::conflict('Duplicate PACK fiscal coverage bucket');
