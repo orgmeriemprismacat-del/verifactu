@@ -69,6 +69,8 @@ final class BankReceiptPaymentService
                     'Resolved bank receipt invoice has no UUID'
                 );
             }
+            // Generic bank posting has no per-enrollment ownership ledger.
+            (new SharedManualPaymentAttributionGuard())->assertGenericRouteAllowed($db, $uuidFactura);
             if (isset($seenInvoices[$uuidFactura])) {
                 throw SifException::validation(
                     'Bank receipt invoice may appear only once'
