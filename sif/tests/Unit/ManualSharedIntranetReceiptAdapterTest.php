@@ -40,6 +40,27 @@ final class ManualSharedIntranetReceiptAdapterTest
         }
     }
 
+    public function testRejectsOversizedScopeAndUnexpectedPayerFields(): void
+    {
+        $receipt = $this->receipt();
+        $receipt['invoice_uuids'] = array_fill(0, 51, $receipt['invoice_uuids'][0]);
+        Assert::throws(SifException::class, fn () =>
+            $this->adapter()->register(new ManualSharedIntranetNoSqlPdo(), $receipt, ['actor_id' => 'operator-1'])
+        , 422);
+
+        $receipt = $this->receipt();
+        $receipt['recorded_payer']['bank_account'] = 'NOT-TRUSTED';
+        Assert::throws(SifException::class, fn () =>
+            $this->adapter()->register(new ManualSharedIntranetNoSqlPdo(), $receipt, ['actor_id' => 'operator-1'])
+        , 422);
+
+        $receipt = $this->receipt();
+        $receipt['allocations_by_enrollment'] = ['501' => '80.00'];
+        Assert::throws(SifException::class, fn () =>
+            $this->adapter()->register(new ManualSharedIntranetNoSqlPdo(), $receipt, ['actor_id' => 'operator-1'])
+        , 422);
+    }
+
     public function testMissingSignedActorAndFiscalScopeFailsClosed(): void
     {
         $receipt = $this->receipt();
