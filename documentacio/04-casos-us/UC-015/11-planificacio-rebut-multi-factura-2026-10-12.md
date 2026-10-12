@@ -27,6 +27,10 @@ Proves escrites: `sif/tests/Unit/PackMultiRecipientReceiptPartitionPlannerTest.p
 7. **Outbox, PDF/QR i AEAT:** un sol outbox transaccional per rebut que referenciï totes les factures, amb custòdia de PDF/QR i enviament AEAT per cada F1, sense correus ni projecció WEB dins de la transacció.
 8. **Gates DEV/TEST:** incloure 2 i 3 destinataris, 1 F1 existent + 2 noves, rebut parcial, dues connexions MySQL 8 amb mateix DS_ORDER, rollback en segona F1, conflicte de NIF, canvi de pagador a escola, baixa/deute original, devolució i callbacks tardans. Integrar amb Redsys TEST, PDF/QR/AEAT i validació via FTP/navegador/phpMyAdmin. Cap GO PRE/PROD fins a evidències completes.
 
+## Inventari WEB per preparar les proves
+
+S'ha afegit `web/database/diagnostics/2026_10_12_pack_multirecipient_inventory_readonly.sql` per identificar, en una còpia DEV amb phpMyAdmin, conjunts PACK amb múltiples NIF declarats, pagaments parcials o factures relacionades. Les consultes són només SELECT i no mostren DNI ni dades personals de línia, però els totals WEB continuen sent projeccions històriques: **no són prova de saldo real ni destinatari fiscal SIF**. Aquest SQL no s'ha executat.
+
 **No s'ha retirat cap guard de receptor únic del circuit actiu.** Quan hi hagi un PACK de destinataris diferents, continua en revisió, no es força el cobrament.
 
 Referències: #713, #741, #778, #782, #797, #798.
