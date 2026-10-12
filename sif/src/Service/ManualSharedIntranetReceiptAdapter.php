@@ -72,7 +72,11 @@ final class ManualSharedIntranetReceiptAdapter
                 $payerType, $payerRef, $actorId,
             ]);
         } else {
-            if ((string) $stored['SOURCE_TYPE'] !== $source
+            // MySQL's default utf8mb4 collation may compare reference keys
+            // case-insensitively; idempotent receipt identity is byte-exact.
+            if ((string) $stored['RECEIPT_TYPE'] !== $receiptType
+                || (string) $stored['RECEIPT_ID'] !== $receiptId
+                || (string) $stored['SOURCE_TYPE'] !== $source
                 || strtolower((string) $stored['UUID_OPERATION']) !== $operation
                 || (int) $stored['IDPAG'] !== $idpag
                 || (string) $stored['PAYER_TYPE'] !== $payerType
