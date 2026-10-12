@@ -36,7 +36,7 @@ final class SharedReceiptFundPersistenceService
      * @param array<string,mixed> $route Frozen route from the SIF policy
      * @param list<array<string,mixed>> $frozenCoverage Net SIF invoice line partitions
      * @param list<array<string,mixed>> $requestedAttributions Explicit SIF-owned fund partitions
-     * @param array{type:string,ref:string} $verifiedPayer Authenticated provider payer
+     * @param array{type:string,ref:string} $verifiedPayer SIF-frozen channel payer; PAY declaration is not bank verification
      * @return array{uuid_payment:string,amount:string,count:int,movements:list<array<string,mixed>>}
      */
     public function persist(

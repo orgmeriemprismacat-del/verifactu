@@ -297,10 +297,6 @@
     "src/Aeat/SerialWorker.php",
     "src/Aeat/SoapTransport.php",
     "src/Aeat/XmlCodec.php",
-    "src/Repository/PackMultiRecipientLockedCoverageRepository.php",
-    "src/Service/PackMultiRecipientAtomicResultGuard.php",
-    "src/Service/PackMultiRecipientLockedPreflightService.php",
-    "src/Service/PackMultiRecipientReceiptPartitionPlanner.php",
     "src/autoload.php",
     "src/Cli/FiscalRecordArguments.php",
     "src/Contract/AeatTransport.php",
@@ -751,7 +747,12 @@
     "src/Service/LegacyPaymentRecoveryPreviewService.php",
     "src/Service/WebSifInvoiceBridgePlanner.php",
     "src/Service/WebSifInvoiceBridgeReadService.php",
-    "scripts/preview-web-sif-invoice-projection-uc011.php"
+    "scripts/preview-web-sif-invoice-projection-uc011.php",
+    "src/Service/PackBillingConfirmationPolicy.php",
+    "src/Service/SharedReceiptCheckoutPayerResolver.php",
+    "src/Service/SharedCheckoutFiscalRecipientPreflightGuard.php",
+    "src/Service/SharedAtomicIntentConfirmationGate.php",
+    "src/Service/SharedReceiptFirstSettlementIntentGate.php"
   ],
   "webFiles": [
     ".htaccess",
@@ -872,7 +873,8 @@
     "pagina_jornada.php",
     "pagina_jornades.php",
     "pagina_tallers.php",
-    "inc/TallerLegacyReviewInbox.php"
+    "inc/TallerLegacyReviewInbox.php",
+    "pagina_confirmar_facturacio_pack.php"
   ],
   "webRuntimeFiles": [
     "ajax/bescanviaUnCurs.php",
@@ -1498,7 +1500,10 @@
     "inc/PublicSummerCatalogPage.php",
     "inc/PublicTastetsReadOnlyPage.php",
     "inc/PublicTutorDetailPage.php",
-    "inc/PublicWorkshopsListPage.php"
+    "inc/PublicWorkshopsListPage.php",
+    "PackCheckoutToken.php",
+    "inc/PackBillingConfirmation.php",
+    "inc/PackBillingScope.php"
   ],
   "kind": "complete_dev_code_release_requires_server_configuration",
   "webScope": "course_catalog_enrollment_and_existing_pay_routes"

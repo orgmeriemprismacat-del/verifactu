@@ -79,6 +79,19 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     $_POST
                 );
 
+                $packBillingConfirmation = null;
+                if (filter_var(getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+                    require_once __DIR__ . '/PackCheckoutToken.php';
+                    require_once __DIR__ . '/inc/CourseBillingConfirmation.php';
+                    require_once __DIR__ . '/inc/PackBillingScope.php';
+                    require_once __DIR__ . '/inc/PackBillingConfirmation.php';
+                    $packBillingConfirmation = PackBillingConfirmation::requireConfirmed(
+                        PackBillingScope::fromApproved($validatedPackCheckout),
+                        (string) ($_POST['pack_checkout_token'] ?? ''),
+                        (string) ($_POST['pack_billing_nonce'] ?? '')
+                    );
+                }
+
                 $packOrder = (string) random_int(100000000000, 999999999999);
                 $intent = (new SifPaymentIntentClient())->create([
                     'ds_order' => $packOrder,
@@ -89,6 +102,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     'currency' => 'EUR',
                     'terminal' => $packTerminal,
                     'snapshot' => $validatedPackCheckout['snapshot'],
+                    'billing_confirmation' => $packBillingConfirmation,
                 ]);
 
                 $canonicalPackOrder = trim((string) ($intent['ds_order'] ?? ''));
