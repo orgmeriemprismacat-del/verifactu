@@ -227,3 +227,10 @@ Inventaris/patches i comparacions de SHA: sí. Les conclusions funcionals estan 
 | #174 | sif/src/Service/ClaimPaymentBalanceGuard.php | 436b96d40c7e43bd4ea29f88df68aa9b05c5eb62 | ec212207ca20bee54b4bb9b38d1c158b3aba8b95 | DIFERENT |
 | #174 | sif/src/Service/ClaimPaymentLegacySyncService.php | e43fee096e19de53bd13eca04b3f630f57beed89 | c85edfef9787656bd17e6d2106820364164a3466 | DIFERENT |
 | #174 | sif/src/Service/ClaimPaymentPayloadBuilder.php | 44a5e4b010858a7515b31df5313081e2869773a5 | fe585e70f6b60cb7588853c1bd243a95c4c90e98 | DIFERENT |
+
+
+## Execució confirmada
+
+#147/#210/#240/#219/#170/#174 tancades administrativament amb branques, heads i 235 rutes preservades; issues #714/#715/#716/#717 oberts i enllaçats abans del tancament. #234 reorientada a main amb head e35b744c61de68388b371ee58fc226981bc29463 exactament igual al del tall anterior; no rebase ni canvi de codi. #645/#386/#393 continuen obertes amb enllaç als subfluxos pendents.
+
+Verificació final per l'endpoint REST paginat de pulls obertes, no només índex de cerca: 53 PR obertes i cap de les sis fonts encara oberta. Total acumulat executat per l'auditoria: 22 tancaments, 12 de recuperació/consolidació contrastada i 10 arxius administratius amb feina funcional encara pendent. No es donen les UC per acabades.
