@@ -37,6 +37,18 @@ final class RedsysPaymentIntentService
             throw SifException::conflict('Withdrawn-course payment intent is disabled');
         }
 
+        if (in_array($sourceType, ['CURS', 'USOC_ALUMNE'], true)) {
+            // Lower-level callers must not bypass the immutable school
+            // takeover by omitting the higher-level checkout link guard.
+            if ($idpag === null
+                || preg_match('/^[1-9][0-9]*$/D', $sourceId) !== 1
+                || (string) (int) $sourceId !== $sourceId) {
+                throw SifException::validation('Individual Redsys intent requires original enrollment and IDPAG');
+            }
+            (new GroupSchoolPayerTakeoverGuard())
+                ->assertOriginalIndividualCheckoutAllowed($db, (int) $sourceId, $idpag);
+        }
+
         if ($sourceType === 'GRUP') {
             // Defense in depth for callers that bypass the canonical group
             // checkout service. A committed school takeover permanently
