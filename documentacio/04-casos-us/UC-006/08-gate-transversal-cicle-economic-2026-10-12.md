@@ -6,8 +6,8 @@
 
 - #664 i #673: **fusionades a main**. Hi ha atribució per línia/inscripció, conciliadors de canvi i baixa, i guarda de CHARGE confirmat.
 - #629: oberta; no portar-la íntegrament de nou sobre main.
-- #633 i #681: obertes. El lock entre canals empresa/UC-021 i Redsys no es considera verificat amb 2 connexions MySQL.
-- #687: oberta, cobertura fiscal neta PACK/GRUP; #690: oberta i basada en #687. Prepara una única transacció de factura descobert + CHARGE + payment_allocation + lots + prova de titularitat. No és evidència de pas E2E a PRE/PROD.
+- #633 oberta com a branca precursora; **#681 ja fusionada a main** amb lock bilateral UC-021/Redsys i runner de dues connexions preparat. Les 2 connexions MySQL, el callback signat tardà i E2E segueixen sense evidència PASS.
+- #687: oberta, cobertura fiscal neta PACK/GRUP; **#690: oberta, basada en #687, workers PACK/GRUP connectats només amb opt-in DEV/TEST** i transacció de factura descobert + CHARGE + payment_allocation + lots + prova de titularitat. Cal procés autenticat d'evidència del titular, sincronització web.fact_rels completa i E2E; PRE/PROD continuen bloquejats.
 - Les proves pures d'atribució aïllada i l'integration test de #690 (fraccions i rebut mixt) **no equivalen** a una prova conjunta dels canvis, baixes, devolucions i compensacions. Les eines CI/MySQL encara no acrediten l'escenari complet.
 
 ## Contracte de conservació monetària
@@ -58,8 +58,8 @@ Consultes A-H: quadratura global; quadratura bidireccional per factura/pagament 
 - [x] Regressions ampliades a `EnrollmentFundReconciliationTotalsTest`: cas 80 = 30+50 complet, manca de lots en la segona factura, línia òrfena, lot duplicat, devolució i compensació repartides. Fixtures PDO antigues `EnrollmentFundReconciliationAttributionTest` actualitzades al contracte de payment_transaction i payment_allocation.
 - [x] Preparat SQL de verificació transversal, estrictament read-only; sense tocar dades històriques.
 - [ ] Lint/execució del diagnòstic contra còpia MySQL 8; adjuntar retorn de cada consulta i comptatge.
-- [ ] Fixtures i evidències de E01-E13 amb identificadors sintètics, després dels merges/coordinació #687/#690 i lock #681.
-- [ ] Verificar manual PACK/GRUP sobre factura prèvia; les implementacions actuals no garanteixen contracte universal.
+- [ ] Fixtures i evidències de E01-E13 amb identificadors sintètics, després de reconciliar/promocionar #687/#690 i validar el lock ja fusionat #681 amb sessions MySQL reals.
+- [ ] Verificar manual PACK/GRUP sobre factura prèvia; el connector opt-in de Redsys #690 no reemplaça els cobraments manuals i no garanteix el contracte universal.
 - [ ] Verificar tota cadena d'origen bancari i beneficiari de devolució amb evidència independent.
 - [ ] Validar transaccions i rollback reals abans de qualsevol promoció de PRE/PROD.
 
@@ -78,8 +78,8 @@ php sif/tests/run-money-trail-pure.php
 php sif/tests/run-payment-fund-integrity-pure.php
 ```
 
-A continuació, executar A-H del diagnòstic SQL en una còpia MySQL 8 amb permisos de només lectura, guardar el recompte/mostres de cada consulta i documentar els 409 esperats. Després, en una base dedicada `sif_test*`, preparar les operacions amb fixtures reals per E01–E13, coordinar prèviament les dependències de #687/#690 i els locks de #681 i comparar taules abans/després de replays/rollback.
+A continuació, executar A-H del diagnòstic SQL en una còpia MySQL 8 amb permisos de només lectura, guardar el recompte/mostres de cada consulta i documentar els 409 esperats. Després, en una base dedicada `sif_test*`, preparar les operacions amb fixtures reals per E01–E13, coordinar prèviament les dependències de #687/#690 i executar el lock de #681 en dues sessions reals i comparar taules abans/després de replays/rollback.
 
 **No executat en aquesta intervenció:** PHP lint/tests, SQL MySQL 8 ni E2E, perquè no hi ha checkout de repositori connectat a un runner MySQL 8. Les comprovacions de diff/estat de PR no són proves de runtime.
 
-**Límit explícit de la correcció:** s'activa quan el conciliador de canvi/baixa invoca `reconcileExistingPaymentAttributions` sobre un pagament amb diverses factures. No s'ha introduït una guarda universal en tots els constructors de pagaments. En particular, el cobrament manual posterior sobre factura PACK/GRUP, la integració de la transacció de #690 i el retorn/compensació complet continuen pendents de connexió i E2E; no registrar com a «verificat» cap d'aquests camins.
+**Límit explícit de la correcció:** s'activa quan el conciliador de canvi/baixa invoca `reconcileExistingPaymentAttributions` sobre un pagament amb diverses factures. No s'ha introduït una guarda universal en tots els constructors de pagaments. En particular, el cobrament manual posterior sobre factura PACK/GRUP, la promoció i validació de la transacció opt-in de #690 i el retorn/compensació complet continuen pendents de connexió i E2E; no registrar com a «verificat» cap d'aquests camins.
