@@ -232,3 +232,11 @@ Regla: `RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pagament|pagina_efe
 La protecció **no implementa la compatibilitat**: cal conservar les decisions sobre comandes antigues, proves de reintent, idempotència, pagament i confirmació fiscal abans de retirar el bloqueig. No s'ha desplegat ni provat amb Apache real. Els tests estàtics exigeixen la regla i que els cinc PHP no s'incloguin al manifest.
 
 **22/29 PHP preparats però desactivats; 7 absents, 0 E2E. NO-GO WEB completa.**
+
+## 12/10 — Jornades mínimes recuperades només com a candidat OFF (24/29)
+
+S'han afegit `pagina_jornades.php` i `pagina_jornada.php`, que reutilitzen una classe nova `PublicJornadesReadOnlyPage`, sense instanciar `Jornades` ni `Jornada` legacy (constructor que llança 302 i constructor buit). Les consultes són exclusivament de lectura a `jornades` i `amigable` amb `ESTAT=1`, data futura, data final coherent i slug local. Només es mostren títol/subtítol, data i ciutat; no es publica cap import, promoció, inscripció ni vídeo.
+
+Gate `WEB_JORNADES_READ_ONLY_ENABLED=1`, **OFF per defecte**, només `SIF_ENV=development` i host `web-dev.prisma.cat`. **PENDENTS**: decidir si el catàleg de jornades s'ha de recuperar o retirar; validar publicació, SEO/canònics, paritat d'historial i disponibilitat; proves PHP/MySQL, Apache, navegador i FTP. Ni el flag ni la WEB completa tenen GO.
+
+Inventari: **24/29 preparats apagats, 5/29 transaccionals absents, 0 noves E2E**.

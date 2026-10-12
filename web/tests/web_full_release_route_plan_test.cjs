@@ -24,7 +24,7 @@ for (const route of config.routes) {
   }
 }
 assert.deepEqual(config.routes.filter(r => r.status === 'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E').map(r=>r.file).sort(),
-  ['pagina.php','pagina_autor.php','pagina_autors.php','pagina_cdd.php','pagina_contacte.php','pagina_curs_cdd.php','pagina_cursos_escola_estiu.php','pagina_cursos_nomes_edicions_estiu.php','pagina_cursos_subvencionats.php','pagina_descomptes.php','pagina_descomptes_usoc.php','pagina_docents.php','pagina_nofollow.php','pagina_perfil.php','pagina_perfils.php','pagina_sortejos.php','pagina_tallers.php','pagina_tastet.php','pagina_tastets.php','pagina_trobada.php','pagina_trobades.php','pagina_tutor.php']);
+  ['pagina.php','pagina_autor.php','pagina_autors.php','pagina_cdd.php','pagina_contacte.php','pagina_curs_cdd.php','pagina_cursos_escola_estiu.php','pagina_cursos_nomes_edicions_estiu.php','pagina_cursos_subvencionats.php','pagina_descomptes.php','pagina_descomptes_usoc.php','pagina_docents.php','pagina_jornada.php','pagina_jornades.php','pagina_nofollow.php','pagina_perfil.php','pagina_perfils.php','pagina_sortejos.php','pagina_tallers.php','pagina_tastet.php','pagina_tastets.php','pagina_trobada.php','pagina_trobades.php','pagina_tutor.php']);
 assert.equal(config.routes.filter(r => r.sourceGitBlob).length, 27);
 assert.equal(config.routes.filter(r => !r.sourceGitBlob).length, 2);
 assert.equal(config.routes.filter(r => r.action === 'REPLACE_WITH_PAY_COMPAT_OR_EXPLICIT_RETIRE').length, 3);
@@ -157,7 +157,7 @@ for(const file of ['pagina_descompte_amic.php','pagina_descompte_grup.php'])
 const pendingDecisionLedger=JSON.parse(fs.readFileSync(path.join(root,'web/config/full-web-remaining-route-blockers.json'),'utf8'));
 assert.equal(pendingDecisionLedger.decisionStatus,'PENDING');
 assert.equal(pendingDecisionLedger.deploymentAuthorized,false);
-assert.equal(pendingDecisionLedger.groupings.flatMap(g=>g.routes).length,7);
+assert.equal(pendingDecisionLedger.groupings.flatMap(g=>g.routes).length,5);
 for(const f of pendingDecisionLedger.groupings.flatMap(g=>g.routes))
  assert.equal(config.routes.find(r=>r.file===f).status,'PENDING_IMPLEMENTATION_AND_E2E');
 
@@ -180,6 +180,18 @@ assert.match(authorClass,/getenv\('SIF_ENV'\) !== 'development'/);
 assert.match(authorClass,/web-dev\.prisma\.cat/);
 assert.match(authorClass,/h.PERFIL IN \('autor','duo'\)/);
 assert.doesNotMatch(authorClass,/googletagmanager|gtag\(|Ds_Merchant_|https:\/\/www\.prisma\.cat/);
+
+for(const file of ['pagina_jornada.php','pagina_jornades.php']){
+ assert.ok(deployment.webFiles.includes(file));
+ assert.equal(config.routes.find(x=>x.file===file).status,'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E');
+}
+assert.ok(deployment.webRuntimeFiles.includes('inc/PublicJornadesReadOnlyPage.php'));
+const jornadasClass=fs.readFileSync(path.join(root,'web/inc/PublicJornadesReadOnlyPage.php'),'utf8');
+assert.match(jornadasClass,/WEB_JORNADES_READ_ONLY_ENABLED/);
+assert.match(jornadasClass,/SIF_ENV'\) !== 'development'/);
+assert.match(jornadasClass,/j.ESTAT = 1/);
+assert.match(jornadasClass,/j.DATAI >= CURRENT_DATE\(\)/);
+assert.doesNotMatch(jornadasClass,/googletagmanager|gtag\(|Ds_Merchant_|https:\/\/www\.prisma\.cat/);
 
 assert.match(rules, /^ErrorDocument 404 \/errors\/404\.html$/mi);
 assert.ok(deployment.webRuntimeFiles.includes('errors/404.html'));

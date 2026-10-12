@@ -121,6 +121,11 @@ jobs:
       - run: php -l web/pagina_autor.php
       - run: php web/tests/public_author_detail_test.php
       - run: node web/tests/public_author_gate_test.cjs
+      - run: php -l web/inc/PublicJornadesReadOnlyPage.php
+      - run: php -l web/pagina_jornades.php
+      - run: php -l web/pagina_jornada.php
+      - run: php web/tests/public_jornades_read_only_test.php
+      - run: node web/tests/public_jornades_gate_test.cjs
       - run: node web/tests/web_legacy_page_safety_audit_test.cjs
       - run: node web/tests/web_legacy_page_safety_audit.cjs
       - run: node web/tests/web_release_route_coverage.cjs

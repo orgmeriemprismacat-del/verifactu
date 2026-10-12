@@ -378,26 +378,29 @@
       "file": "pagina_jornada.php",
       "reference": "codi-drive/web-actual/pagina_jornada.php",
       "sourceGitBlob": "63f9bf85dbeb5db1c7d592f42f305d8c07f32680",
-      "action": "FUNCTIONAL_DECISION_REBUILD_OR_RETIRE",
-      "status": "PENDING_IMPLEMENTATION_AND_E2E",
+      "action": "REBUILD_READ_ONLY_PENDING_LEGACY_PARITY",
+      "status": "CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E",
       "constraints": [
-        "Archived Jornada::__construct is empty and archived JS runtime for jornada not present at expected source path",
-        "Only historic jornadas table structure available; publication/status/SEO and enrolment behavior not established",
-        "Must decide approved public detail read-only rebuild or SEO-controlled retirement, never copy incomplete legacy shell",
-        "No guessed redirect; no enabling PRE/PROD until functional decision and DB/browser evidence"
-      ]
+        "Jornada constructor empty; Jornades constructor throws 302; reconstruction is NOT legacy parity",
+        "WEB_JORNADES_READ_ONLY_ENABLED=1 OFF by default, only SIF_ENV=development + web-dev.prisma.cat",
+        "Select active future jornadas; date/city/title and local slug only, no price/payment/signup",
+        "Pending editorial publication, historical data/URL mapping, PHP/MySQL/Apache/SEO/browser/FTP evidence"
+      ],
+      "stagingPR": 697
     },
     {
       "file": "pagina_jornades.php",
       "reference": "codi-drive/web-actual/pagina_jornades.php",
       "sourceGitBlob": "c1fd3bb28865cba1fbcdda8065f15dcf12a06761",
-      "action": "FUNCTIONAL_DECISION_REBUILD_OR_RETIRE",
-      "status": "PENDING_IMPLEMENTATION_AND_E2E",
+      "action": "REBUILD_READ_ONLY_PENDING_LEGACY_PARITY",
+      "status": "CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E",
       "constraints": [
-        "Archived Jornades::__construct throws Exception code 302, and ajax/mostrar_pagina_jornades.php renders no page content",
-        "Do NOT copy 302 behavior into an automatic redirect or deploy empty page",
-        "Decide rebuild or SEO-safe explicit retirement from approved product behavior and canonical URLs"
-      ]
+        "Jornada constructor empty; Jornades constructor throws 302; reconstruction is NOT legacy parity",
+        "WEB_JORNADES_READ_ONLY_ENABLED=1 OFF by default, only SIF_ENV=development + web-dev.prisma.cat",
+        "Select active future jornadas; date/city/title and local slug only, no price/payment/signup",
+        "Pending editorial publication, historical data/URL mapping, PHP/MySQL/Apache/SEO/browser/FTP evidence"
+      ],
+      "stagingPR": 697
     },
     {
       "file": "pagina_tallers.php",
