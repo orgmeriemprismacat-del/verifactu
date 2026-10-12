@@ -37,6 +37,14 @@ final class RedsysPaymentIntentService
             throw SifException::conflict('Withdrawn-course payment intent is disabled');
         }
 
+        if ($sourceType === 'GRUP') {
+            // Defense in depth for callers that bypass the canonical group
+            // checkout service. A committed school takeover permanently
+            // invalidates the original group payer authorization.
+            (new GroupSchoolPayerTakeoverGuard())
+                ->assertOriginalGroupCheckoutAllowed($db, $idpag ?? 0);
+        }
+
         if ($sourceType === 'CURS') {
             $this->courseSnapshots->validate($snapshot, $idpag, $sourceId, $expectedAmount);
         } elseif ($sourceType === 'PACK') {
