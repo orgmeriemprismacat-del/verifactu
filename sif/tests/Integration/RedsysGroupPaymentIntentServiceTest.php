@@ -240,6 +240,49 @@ final class RedsysGroupPaymentIntentServiceTest
         );
     }
 
+    public function testSignedGroupPreinvoiceUsesLockedSifCoverageBeforePayment(): void
+    {
+        $db = TestDatabase::fresh();
+        $before = $this->issueGroupBeforePayment($db);
+        $intent = $this->intentService()->create(
+            $db,
+            $this->legacyDb('0.00', '0.00', 2),
+            [
+                'idpag' => 950,
+                'requested_amount' => '80.00',
+                'terminal' => '1',
+            ]
+        );
+        (new RedsysNotificationRepository())->recordReceived(
+            $db, (string) $intent['ds_order'], 950, '80.00', '0000',
+            true, ['source' => 'verified-preinvoice-coverage'], 'VALIDATED'
+        );
+
+        $db->beginTransaction();
+        try {
+            $route = (new \Prisma\Sif\\Service\\SharedSifReceiptRoutePreparationService())
+                ->prepare(
+                    $db,
+                    (string) $intent['uuid_operation'],
+                    (string) $intent['ds_order'],
+                    'PREINVOICE_REQUIRED'
+                );
+            Assert::same('REGISTER_COLLECTION_ON_ISSUED_INVOICES', $route['fiscal_action']);
+            Assert::same(null, $route['new_invoice_amount']);
+            Assert::same('80.00', $route['receipt_amount']);
+            Assert::same('200.00', $route['existing_coverage_total']);
+            Assert::same(2, $route['participant_count']);
+            Assert::same(1, count($route['invoice_allocations']));
+            Assert::same((string) $before['uuid_factura'], $route['invoice_allocations'][0]['uuid_factura']);
+            (new \Prisma\Sif\\Service\\GroupCoveredReceiptRouteGate())
+                ->assertCompatible($route, (string) $before['uuid_factura'], '80.00');
+        } finally {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+        }
+    }
+
     public function testPartialBeforePaymentCoverageBlocksGroupCheckout(): void
     {
         $db = TestDatabase::fresh();
