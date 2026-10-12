@@ -31,7 +31,8 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
             return (new SharedReceiptWorkerBridge())->settle(
                 $sifDb, $this->invoices,
                 (string) ($snapshot['operation']['uuid'] ?? ''),
-                $dsOrder, (array) ($basePayload['billing'] ?? [])
+                $dsOrder, (array) ($basePayload['billing'] ?? []),
+                $this->atomicPackNotification($dsOrder, $snapshot)
             );
         }
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
@@ -72,7 +73,8 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
             return (new SharedReceiptWorkerBridge())->settle(
                 $sifDb, $this->invoices,
                 is_array($original) ? (string) ($original['operation']['uuid'] ?? '') : '',
-                $dsOrder, (array) ($basePayload['billing'] ?? [])
+                $dsOrder, (array) ($basePayload['billing'] ?? []),
+                $this->atomicPackNotification($dsOrder, is_array($original) ? $original : [])
             );
         }
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
@@ -84,6 +86,22 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
         ];
 
         return $result;
+    }
+
+    /**
+     * The notification MUST be enqueued by the SIF settlement transaction,
+     * including an idempotent replay. No SMTP and no legacy/WEB projection here.
+     */
+    private function atomicPackNotification(string $dsOrder, array $frozenSnapshot): callable
+    {
+        if ($this->packNotifications === null) {
+            throw SifException::conflict('Atomic PACK receipt requires notification outbox dependency');
+        }
+
+        return fn (\PDO $tx, array $settled): array =>
+            $this->packNotifications->enqueueSharedReceipt(
+                $tx, $dsOrder, $frozenSnapshot, $settled
+            );
     }
 
     /**
