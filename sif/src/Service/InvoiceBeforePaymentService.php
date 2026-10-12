@@ -19,7 +19,8 @@ final class InvoiceBeforePaymentService
         $result = $this->invoices->issueInvoice($payload);
 
         if ($this->documents === null) {
-            $result['document_status'] = 'NOT_ENQUEUED';
+            // Central invoice issuance already enqueues the PDF atomically.
+            // A missing optional UC-004 adapter must not hide that job.
             return $result;
         }
 
@@ -33,8 +34,7 @@ final class InvoiceBeforePaymentService
             // document-queue failure must never turn into a second invoice on
             // retry. Surface the document failure independently and let the
             // caller retry the same idempotent UC-004 command.
-            $result['document_status'] = 'ERROR';
-            $result['document_error_code'] = 'DOCUMENT_QUEUE_FAILED';
+            $result['document_error_code'] = 'UC004_DOCUMENT_ADAPTER_FAILED';
 
             return $result;
         }
