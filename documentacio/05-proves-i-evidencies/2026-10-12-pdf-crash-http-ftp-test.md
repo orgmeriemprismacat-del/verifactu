@@ -53,6 +53,7 @@ URL (disponible **només després** de la còpia FTP manual):
 
 `https://pay-test.prisma.cat/maintenance/pdf-crash-http-test.php`
 
+0. **Preflight de lectura:** introdueix el token i prem «Comprovar requisits». Valida entorn, BD, migracions, extensions i tFPDF sense emetre factura ni modificar el sistema de fitxers de prova; sortida esperada `READ_ONLY_PREFLIGHT`. No prova que la posterior emissió passi.
 1. **Emetre i encuar:** requereix BD buida, comprova migracions i emet una F1 de fixture sintètica amb `InvoiceService`. Resultat esperat `ISSUED_AND_QUEUED`, comptadors 1/1/1/1/0. El test guarda IDs només a `private/pdf-crash-e2e/state.json`.
 2. **Simular caiguda HTTP:** executa el `FiscalDocumentJobProcessor` amb tFPDF real, publica el PDF a custòdia privada immutable, força `exit(92)` en el writer abans del registre SQL. **És normal que la pantalla quedi en blanc.** No repetir aquest pas. Tornar a obrir la URL.
 3. **Recuperar i verificar:** exigeix mateix job `PROCESSING`, `ATTEMPTS=1`, cap `factura_documents` i PDF físic vàlid. Envelleix només la lease d'aquest job en la BD sintètica. El renderer de reintent està prohibit; la recuperació ha de reutilitzar exactament bytes/hash, completar el job (`ATTEMPTS=2`), registrar un únic PDF `READY`, i retornar el mateix `UUID_FACTURA`, número, ordre fiscal i `UUID_JOB` en el replay d'emissió. Comptadors finals 1/1/1/1/1. Un segon `processNext()` ha de retornar `null`.
@@ -61,7 +62,7 @@ Només el pas 3 emet `PASS_HTTP_REQUEST_TERMINATION` després de totes les asser
 
 ## Evidències i retirada
 
-Guardar per via privada: resultat complet dels passos 1 i 3, hash final, nom/identificador de commit, versió PHP web, presència d'extensions, estat de `state.json` i comprovació de la ruta privada. No compartir tokens/credencials.
+Guardar per via privada: resultat del preflight i dels passos 1 i 3, hash final, nom/identificador de commit, versió PHP web, presència d'extensions, estat de `state.json` i comprovació de la ruta privada. No compartir tokens/credencials.
 
 Acabada la prova:
 - Retirar **per FTP** l'endpoint públic temporal, el token (si existeix) i `pdf-crash-db.ini`.
