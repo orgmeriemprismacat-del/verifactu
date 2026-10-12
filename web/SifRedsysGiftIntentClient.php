@@ -7,7 +7,7 @@ final class SifRedsysGiftIntentClient
     {
         $requestedAmount = trim(str_replace(',', '.', $requestedAmount));
         if ($giftId < 1 || !preg_match('/^\\d{1,10}\\.\\d{2}$/D', $requestedAmount) || $requestedAmount === '0.00') {
-            throw new RuntimeException('Invalid Redsys course intent input');
+            throw new RuntimeException('Invalid Redsys gift intent input');
         }
 
         $baseUrl = rtrim((string) getenv('SIF_INTERNAL_API_BASE_URL'), '/');
