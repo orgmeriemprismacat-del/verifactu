@@ -7,6 +7,7 @@ $files = [
     'Unit/CourseBillingConfirmationPolicyTest.php',
     'Unit/GroupBillingConfirmationPolicyTest.php',
     'Unit/GiftBillingConfirmationPolicyTest.php',
+    'Unit/GiftSourceBoundaryTest.php',
     'Unit/PayWebRouterTest.php', 'Unit/PrismaPayUrlsTest.php',
     'Unit/PayCheckoutIncludeAuditTest.php',
     'Unit/PayCheckoutRemoteScriptAuditTest.php',
