@@ -28,6 +28,7 @@ final class GroupParticipantRemovalCanonicalBridgeTest
             ],
             [
                 'uuid_rectifying_invoice' => '11111111-2222-3333-4444-555555555555',
+                'classification_event_uuid' => 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
             ]
         );
 
@@ -63,6 +64,7 @@ final class GroupParticipantRemovalCanonicalBridgeTest
             ],
             [
                 'uuid_rectifying_invoice' => '11111111-2222-3333-4444-555555555555',
+                'classification_event_uuid' => 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
             ]
         );
 
@@ -185,6 +187,46 @@ final class GroupParticipantRemovalCanonicalBridgeTest
             },
             409
         );
+    }
+
+    public function testRejectsNonExactMonetaryInputs(): void
+    {
+        foreach ([1.005, 1.2, '1,20', '1e2', '1.005', '-1.00', null] as $value) {
+            $preview = $this->preview('120.00');
+            $preview['participant']['funds_attributed'] = $value;
+            Assert::throws(SifException::class, static function () use ($preview): void {
+                (new GroupParticipantRemovalCanonicalBridge())->buildDecision($preview, [
+                    'repricing_policy'=>'KEEP_EXISTING_MEMBER_PRICES',
+                    'fiscal_action'=>'REVIEW_REQUIRED',
+                ]);
+            }, 422);
+        }
+    }
+
+    public function testRejectsMalformedFiscalEvidence(): void
+    {
+        foreach (['RECTIFY_PARTICIPANT_ONLY'=>'uuid_rectifying_invoice', 'NO_RECTIFICATION_APPROVED'=>'classification_event_uuid'] as $action=>$key) {
+            Assert::throws(SifException::class, static function () use ($action, $key): void {
+                (new GroupParticipantRemovalCanonicalBridge())->buildDecision([
+                    'participant'=>['funds_attributed'=>'0.00'],
+                ], [
+                    'repricing_policy'=>'KEEP_EXISTING_MEMBER_PRICES',
+                    'fiscal_action'=>$action,
+                ], [$key=>'not-a-uuid']);
+            },422);
+        }
+    }
+
+    public function testRectificationWithoutClassificationStaysPending(): void
+    {
+        $decision = (new GroupParticipantRemovalCanonicalBridge())->buildDecision(
+            $this->preview('0.00'), [
+                'repricing_policy'=>'KEEP_EXISTING_MEMBER_PRICES',
+                'fiscal_action'=>'RECTIFY_PARTICIPANT_ONLY',
+            ], ['uuid_rectifying_invoice'=>'11111111-2222-3333-4444-555555555555']
+        );
+        Assert::same('PENDING', $decision['fiscal_action']);
+        Assert::stringContainsString('UC-74', $decision['fiscal_reason']);
     }
 
     private function preview(string $funds): array
