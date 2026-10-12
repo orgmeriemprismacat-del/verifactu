@@ -104,6 +104,46 @@ try {
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         return;
     }
+    if (in_array($action, ['preview_withdrawn_debt', 'prepare_withdrawn_debt'], true)) {
+        if (getenv('SIF_WITHDRAWAL_DEBT_AUTHORIZATION_ENABLED') !== '1') {
+            throw new RuntimeException('Preparació del deute de baixes desactivada', 503);
+        }
+        $prepare = $action === 'prepare_withdrawn_debt';
+        if ($prepare && ($data['confirmed'] ?? null) !== true) {
+            throw new RuntimeException('Cal confirmar la preparació de l’expedient', 422);
+        }
+        $fingerprint = $prepare ? ($data['expected_fingerprint'] ?? null) : null;
+        if ($prepare && (!is_string($fingerprint)
+            || preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1)
+        ) {
+            throw new RuntimeException('Empremta fiscal invàlida', 422);
+        }
+        $result = $admin->manageWithdrawnCourseDebt(
+            $sessionUser, $id, $prepare ? 'prepare' : 'preview',
+            $prepare ? $fingerprint : null
+        );
+        if (!$prepare) {
+            echo json_encode([
+                'ok' => true, 'read_only' => true,
+                'id_insc' => $id, 'idpag' => (int) ($result['idpag'] ?? 0),
+                'amount' => (string) ($result['amount'] ?? ''),
+                'fingerprint' => (string) ($result['fingerprint'] ?? ''),
+                'course' => $result['course'] ?? [],
+                'can_start_redsys' => false,
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        } else {
+            echo json_encode([
+                'ok' => true,
+                'uuid_auth' => (string) ($result['uuid_auth'] ?? ''),
+                'status' => 'PREPARED_NOT_PAYABLE',
+                'amount' => (string) ($result['amount'] ?? ''),
+                'can_start_redsys' => false,
+                'idempotency_reused' => (bool) ($result['idempotency_reused'] ?? false),
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        }
+        return;
+    }
+
     if ($action !== 'block_original_course_link'
         || ($data['confirmed'] ?? null) !== true
     ) {
