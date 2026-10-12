@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
 final class GroupParticipantRemovalCanonicalBridge
@@ -264,6 +265,6 @@ final class GroupParticipantRemovalCanonicalBridge
 
     private function amount(int $cents): string
     {
-        return number_format($cents / 100, 2, '.', '');
+        return DecimalAmount::format($cents);
     }
 }
