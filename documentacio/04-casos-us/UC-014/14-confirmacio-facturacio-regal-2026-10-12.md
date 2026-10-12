@@ -53,3 +53,16 @@
 - Manifest reconciliat amb main: les dues pàgines públiques pertanyen a webFiles; els helpers i client a webRuntimeFiles. Fonts principals de main preservades sense fusió a cegues.
 - Branca actual: feat/uc014-billing-gift-consolidated-20261012. Encara NO-GO: proves PHP/Node/MySQL/Redsys/PDF/AEAT i desplegament FTP no acreditats. Els pagadors declarats no són titulars bancaris verificats.
 - #761 i #767 només es poden tancar com a substituïdes un cop integrada la PR consolidada i comprovada la traçabilitat.
+
+## Addenda 12/10/2026 — guàrdies de cobrament i precisió
+
+Després de consolidar #761/#767 a #777 i incorporar `main` amb la PR #783, es mantenen les proteccions de confirmació fiscal REGAL i s'afegeixen correccions explícites:
+
+1. **Import canònic del regal:** `LegacyGiftSnapshotRepository` i `GiftPurchaseCommercialStager` utilitzen `DecimalAmount` (cèntims enters), rebutgen subcèntims, notació científica, comes, imports negatius/zero i tipus `float` que no acrediten la precisió d'origen. No arrodonir per intentar autoritzar el cobrament.
+2. **Guàrdia de factura existent:** `RedsysGiftPaymentIntentService` impedeix crear un nou intent quan `regal.FACT_REL` és qualsevol valor no buit diferent del literal `0`, incloent valors negatius i no numèrics. La situació requereix conciliació manual, no una segona factura/càrrec.
+3. **Proves de regressió:** `sif/tests/Unit/GiftSourceBoundaryTest.php` (sense MySQL) s'ha incorporat a `sif/tests/run-pay-domain-tests.php`; `sif/tests/Integration/RedsysGiftPaymentIntentServiceTest.php` prova els rebuigs de `FACT_REL` i la precisió monetària. Els tests han estat **afegits, no acreditats com a PASS**.
+4. **CI:** els checks de GitHub Actions del head anterior mostraven fallada immediata, sense passos retornats en consultes de jobs; no atribuir-ho al codi sense logs. Diagnòstic de runner/infraestructura i proves executables pendents.
+5. **Integració:** reconciliada la branca #777 amb `main` després de #783 sense sobreescriure els seus canvis monetaris; sense desplegament ni flags activats.
+6. **GO:** continuen pendents la validació fiscal real del destinatari de REGAL, el pagador declarat versus titularitat dels fons, les dades reals WEB/PAY/SIF, proves PHP, MySQL, Redsys V1/V2, doble clic/replay, callback, PDF/QR i AEAT. Tota l'activació PRE/PROD continua **NO-GO**.
+
+La confirmació editable només pot validar una **intenció futura**. No reescriu una factura ja emesa, no prova la titularitat de la targeta i no autoritza per ella sola una segona liquidació.
