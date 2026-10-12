@@ -48,3 +48,12 @@ L'ETL `scripts/migration/copy_web_production_to_development.php` depèn d'una in
 S'ha afegit `scripts/migration/tests/web_gestio_split_safety_test.cjs` i el workflow `.github/workflows/web-gestio-split-safety.yml` amb `php -l`, prova estàtica 66 WEB + 14 GESTIO, comprovació de les 3 `JSON_TABLE`, motor InnoDB i absència de mutadors al preflight. **La lògica de la prova estàtica s'ha executat amb les fonts Git actuals en un entorn JS aïllat i ha passat; encara no s'ha executat el workflow real ni MySQL, FTP, PHP CLI complet o cap còpia de dades.**
 
 Aquesta protecció pot aturar un origen legacy amb taules MyISAM: **no relaxar el guard per desbloquejar la còpia**. Revisar un snapshot/transició transaccional autoritzat i reconciliar les dades abans de reprendre. #558 continua DRAFT/NO-GO.
+
+### Garanties addicionals del procés de còpia (12/10)
+
+El preflight `cf962a43` també s'ha ampliat amb dues correccions:
+
+- **`b4c1ed62`** — `tableCopyShape()` confronta `COLUMN_NAME`, `COLUMN_TYPE`, `IS_NULLABLE`, `EXTRA` i `GENERATION_EXPRESSION` a les 80 taules abans de copiar. Una diferència en el tipus, precisió, obligatorietat o columna generada retorna `COLUMN_TYPE_OR_NULLABILITY_DRIFT`. No compara expressament charset/collation perquè el destí ha de passar a `utf8mb4`; això requereix postflight i proves de fidelitat de text específiques.
+- **`4976a40f`** — les connexions de **destí DEV**, exclusivament a nivell de sessió, incorporen i revaliden `STRICT_ALL_TABLES` (evitar truncament silenciós) i `NO_AUTO_VALUE_ON_ZERO` (conservar un ID legacy explícit igual a zero). Si no es poden establir, `TARGET_SQL_MODE_UNSAFE` i STOP.
+
+Les verificacions s'han incorporat al contracte estàtic de `scripts/migration/tests/web_gestio_split_safety_test.cjs`. Aquest contracte **ha passat en execució JavaScript aïllada contra el contingut actual de GitHub**. Continua faltant l'execució PHP 8.4 del script complet, la suite CI i les proves PDO/MySQL amb fixtures d'ID=0, precisió decimal, nulls, accents i fallada amb rollback. **No s'ha copiat cap fila.**
