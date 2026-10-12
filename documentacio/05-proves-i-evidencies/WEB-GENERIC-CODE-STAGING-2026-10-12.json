@@ -60,14 +60,20 @@
     "genericHeadIncludesNoExternalScripts": true,
     "faqApartatUsesIntegerZero": true,
     "fissLinksLocalOnly": true,
-    "allManifestSourcePathsPresent": false,
+    "allManifestSourcePathsPresent": true,
     "sifPhpSqlSourceOmissions": 0,
     "duplicateWebDestinationPaths": 0,
-    "githubTreeAudit": "Re-run after people staging commit; previous static tree audit applies only to earlier commit",
-    "nodeTestFileSyntax": "PASS: V8 parser for WEB full route plan, catalog gate, and contact gate scripts; Node CLI suite not run",
+    "githubTreeAudit": "PASS at a8d8cd0389: full Git tree not truncated (17,511 blob files), all manifest paths exist",
+    "nodeTestFileSyntax": "PASS V8 parse for WEB route plan and people gate tests; not the Node CLI suite",
     "mysqlSchemaReview": "READ_ONLY DDL inspection: faq.APARTAT integer, pagina/content and curs/FISS fields verified",
     "cssImportVariableBlob": "3f005e3d619c1e3f4487f9e5046b27e2476b973e",
-    "catalogCodeSafety": "PASS static source audit: no outbound URLs, fiscal/payment calls or SQL writes; PHP lint and runtime still pending"
+    "catalogCodeSafety": "PASS static source audit: no outbound URLs, fiscal/payment calls or SQL writes; PHP lint and runtime still pending",
+    "manifestDuplicateSif": 0,
+    "manifestDuplicateWeb": 0,
+    "manifestDuplicateWebRuntime": 0,
+    "manifestWebOverlap": 0,
+    "peopleListCodeSafety": "PASS static inspection: names only, no financial/private SELECT, external URLs or SQL writes; PHP lint/HTTP/MySQL pending",
+    "allManifestSourceCount": 1416
   },
   "executedTests": {
     "phpLint": "PASS: PublicGenericContentSections.php, PHP 8.4.24, local file Git blob c3e7025fbefa69a9961e24255a3db24c6c07a63f",
@@ -124,6 +130,7 @@
     "mysql": false,
     "apache": false,
     "browser": false,
-    "ftp": false
+    "ftp": false,
+    "staticVerification": "PASS: independent gate, both role filters, no third parties/SQL mutations, manifest paths present"
   }
 }
