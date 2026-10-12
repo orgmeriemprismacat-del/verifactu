@@ -9,6 +9,31 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     http_response_code(405);
     exit('Mètode no permès.');
 }
+// No production initiation may use this unsecured legacy callback.
+// This temporary route can only be exercised against the Redsys sandbox.
+if (getenv('SIF_REDSYS_TALLER_SANDBOX_ONLY') !== '1'
+    || trim((string) getenv('REDSYS_GATEWAY_URL')) !== 'https://sis-t.redsys.es:25443/sis/realizarPago'
+    || strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST'))) !== 'sis-t.redsys.es') {
+    http_response_code(503);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit('El pagament del taller està temporalment indisponible. Contacta amb secretaria.');
+}
+require_once __DIR__ . '/ConnexioBBDD_PreparedStatment.php';
+require_once __DIR__ . '/inc/TallerLegacyAmountGuard.php';
+try {
+    $tallerDb = new ConnexioBBDDSTMT();
+    $tallerDb->connectarBD();
+    try {
+        $tallerAuthorized = TallerLegacyAmountGuard::authorize($tallerDb->connexio, $_POST);
+    } finally {
+        $tallerDb->desconectarBD();
+    }
+} catch (Throwable $exception) {
+    error_log('TALLER payment preflight denied: ' . get_class($exception));
+    http_response_code(409);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit('Aquest pagament no està disponible. Torna a la inscripció o contacta amb secretaria.');
+}
 function tallerPayEscape(mixed $value): string {
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
@@ -35,33 +60,33 @@ function tallerPayEscape(mixed $value): string {
    <header></header>
 
    <div id='cnt-pagament' class="prisma-container container separacio-peu" role="main">
-      <div id='codiCurs' style='display:none'><?php echo tallerPayEscape($_POST['codiCurs'] ?? ''); ?></div>
+      <div id='codiCurs' style='display:none'><?php echo tallerPayEscape($tallerAuthorized['course_code']); ?></div>
       <div id='titol' style='display:none'><?php echo tallerPayEscape($_POST['titol'] ?? ''); ?></div>
       <div id='dni' style='display:none'><?php echo tallerPayEscape($_POST['dni'] ?? ''); ?></div>
       <div id='nom-titular' style='display:none'><?php echo tallerPayEscape($_POST['nom-titular'] ?? ''); ?></div>
       <div id='nom-alumne' style='display:none'><?php echo tallerPayEscape($_POST['nom-alumne'] ?? ''); ?></div>
-      <div id='import' style='display:none'><?php echo tallerPayEscape($_POST['import'] ?? ''); ?></div>
-      <div id='importPagat' style='display:none'><?php echo tallerPayEscape($_POST['importPagat'] ?? ''); ?></div>
-      <div id='frac' style='display:none'><?php echo tallerPayEscape($_POST['frac'] ?? ''); ?></div>
+      <div id='import' style='display:none'><?php echo tallerPayEscape($tallerAuthorized['total_amount']); ?></div>
+      <div id='importPagat' style='display:none'><?php echo tallerPayEscape($tallerAuthorized['already_paid_amount']); ?></div>
+      <div id='frac' style='display:none'><?php echo tallerPayEscape($tallerAuthorized['fractional'] ? '1' : '0'); ?></div>
       <div id='email' style='display:none'><?php echo tallerPayEscape($_POST['email'] ?? ''); ?></div>
 
       <?php
-      include("./ConnexioBBDD_PreparedStatment.php");
+      include_once("./ConnexioBBDD_PreparedStatment.php");
       include("./inc/buscarPaginaStmt.php");
       include("./inc/missatgesError.php");
       include("./inc/apiRedsys.php");
       include("./Mail.php");
 
-      $idPag = $_POST['idPag'];
-      $cursPag = $_POST['codiCurs'];
+      $idPag = $tallerAuthorized['idpag'];
+      $cursPag = $tallerAuthorized['course_code'];
       $titolPag = $_POST['titol'];
       $dniTitularPag = $_POST['dni'];//
       $nomTitularPag = $_POST['nom-titular'];
       $email = $_POST['email'];
-      $importAPagar = $_POST['import'];
-      $importPagare = floatval(str_replace(",", ".", $_POST['importPagare']));
-      $importPagat = floatval(str_replace(",", ".", $_POST['importPagat']));
-      $frac = $_POST['frac'];
+      $importAPagar = $tallerAuthorized['total_amount'];
+      $importPagare = $tallerAuthorized['payment_amount'];
+      $importPagat = $tallerAuthorized['already_paid_amount'];
+      $frac = $tallerAuthorized['fractional'] ? '1' : '0';
 
       $titular=stripslashes($nomTitularPag);
       $alumn=stripslashes($nomAlumnePag);
@@ -91,7 +116,7 @@ function tallerPayEscape(mixed $value): string {
       $urlOK=PrismaPayUrls::url('/respostaOkPagamentAutomatic.php');
       $urlKO=PrismaPayUrls::url('/respostaKoPagamentAutomatic.php');
 
-      $amount=$importPagare * 100;
+      $amount = $tallerAuthorized['payment_cents'];
 
       $name='Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa';
 
