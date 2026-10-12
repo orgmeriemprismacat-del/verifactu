@@ -1529,3 +1529,7 @@ Traçabilitat: [PR #670](https://github.com/orgmeriemprismacat-del/verifactu/pul
 **Revalidació tècnica de DEC-FRAC-2026-10-11-01..06 i DEC-INT-PACK-GRUP-2026-10-12-01; no nova decisió fiscal.** El main ja preparava la ruta a partir del Redsys signat amb SharedSifReceiptRoutePreparationService, i s'ha evitat duplicar-lo. S'integra al mateix service la validació de PAYER fiscal únic, IDPAG d'origen, PARTCIPANT/PAYER per línia, snapshot immutable per inscripció i conciliació de NET_AMOUNT. El pagador contractual no prova la titularitat bancària. Rutes sense prova suficient = 409/REVIEW; cap nova emissió activa.
 
 Traça: [revalidació UC-023](../../documentacio/04-casos-us/UC-023/2026-10-12-ruta-signada-participants-sif.md). Implementació candidata en branca; proves PHP/MySQL/E2E pendents, NO-GO PRE/PROD.
+
+## 2026-10-12 — DEC-DOC-2026-10-12-01 · Decodificació del QR del PDF final
+
+Decisió aprovada per la responsable: un PDF fiscal només es considera verificat si el QR es pot llegir del **PDF final rasteritzat** amb un lector independent, amb URL exacta, mida real 30–40 mm, UTF-8, rectificatives i multipàgina. `decode=null` és NO-GO, mai PASS. Fitxa completa: [DEC-PDF-QR-FINAL-2026-10-12.md](DEC-PDF-QR-FINAL-2026-10-12.md). Estat: implementació en branca, proves d'entorn encara pendents.
