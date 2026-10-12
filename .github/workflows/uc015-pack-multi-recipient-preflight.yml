@@ -8,6 +8,8 @@ on:
       - "sif/src/Service/PackMultiRecipientLockedPreflightService.php"
       - "sif/tests/Unit/PackMultiRecipientReceiptPartitionPlannerTest.php"
       - "sif/tests/Unit/PackMultiRecipientLockedCoverageRepositoryTest.php"
+      - "sif/tests/Unit/PackMultiRecipientAtomicResultGuardTest.php"
+      - "sif/src/Service/PackMultiRecipientAtomicResultGuard.php"
       - "sif/tests/run-pack-multi-recipient-no-db.php"
       - ".github/workflows/uc015-pack-multi-recipient-preflight.yml"
   push:
@@ -18,6 +20,8 @@ on:
       - "sif/src/Service/PackMultiRecipientLockedPreflightService.php"
       - "sif/tests/Unit/PackMultiRecipientReceiptPartitionPlannerTest.php"
       - "sif/tests/Unit/PackMultiRecipientLockedCoverageRepositoryTest.php"
+      - "sif/tests/Unit/PackMultiRecipientAtomicResultGuardTest.php"
+      - "sif/src/Service/PackMultiRecipientAtomicResultGuard.php"
       - "sif/tests/run-pack-multi-recipient-no-db.php"
 
 jobs:
@@ -30,8 +34,10 @@ jobs:
           php -l sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php
           php -l sif/src/Service/PackMultiRecipientReceiptPartitionPlanner.php
           php -l sif/src/Service/PackMultiRecipientLockedPreflightService.php
+          php -l sif/src/Service/PackMultiRecipientAtomicResultGuard.php
           php -l sif/tests/Unit/PackMultiRecipientReceiptPartitionPlannerTest.php
           php -l sif/tests/Unit/PackMultiRecipientLockedCoverageRepositoryTest.php
+          php -l sif/tests/Unit/PackMultiRecipientAtomicResultGuardTest.php
           php -l sif/tests/run-pack-multi-recipient-no-db.php
       - name: Run pure partition and locked-reader contracts
         run: php sif/tests/run-pack-multi-recipient-no-db.php
