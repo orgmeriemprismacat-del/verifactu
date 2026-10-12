@@ -40,6 +40,7 @@ $classes = [
     Prisma\Sif\Tests\Integration\InternalApiAuthenticatorTest::class,
     Prisma\Sif\Tests\Integration\PayloadIdempotencyFlowTest::class,
     Prisma\Sif\Tests\Unit\AeatIntegrityTest::class,
+    Prisma\Sif\Tests\Unit\FlowControlledTransportFailClosedTest::class,
     Prisma\Sif\Tests\Unit\AeatReleaseMigrationDeclarationTest::class,
     Prisma\Sif\Tests\Unit\AeatSubmissionLedgerContextTest::class,
     Prisma\Sif\Tests\Unit\AeatPreflightTest::class,
