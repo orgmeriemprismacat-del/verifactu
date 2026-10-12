@@ -1612,3 +1612,11 @@ Contracte, dependències, proves pendents i criteri GO/NO-GO: [UC-014 — checko
 Totes les factures noves emeses mitjançant el servei central han de persistir un únic treball PDF idempotent per factura/tipus/versió en la mateixa transacció fiscal. La generació fallida després del commit només pot provocar reintent o incidència documental, no pas una altra factura. Cal recuperar de forma segura factures SIF sense job ni document READY i exposar l'estat del PDF. UC-004 reutilitza el mateix connector.
 
 **Contracte complet, alternatives i traçabilitat:** [DEC-DOC-PDF-2026-10-12-01](DECISIO-PDF-EMISSIO-TRANSVERSAL-2026-10-12.md). **No confondre una PR amb codi validat/desplegat.**
+
+## 2026-10-12 — DEC-REDSYS-REVIEW-FIRST-2026-10-12-01: bloqueig del primer callback en REVIEW
+
+**ACORDADA per encàrrec explícit de Meriem:** «Un intent Redsys en REVIEW pot rebre un primer callback i activar feina automàtica. La correcció #698 continua oberta. Ha d'impedir encuar factura/cobrament automàtic per a una intenció que ja requereix revisió».
+
+Primera autorització automàtica només per intenció PENDING no caducada sota lock; REVIEW preexistent conserva evidència signada i incidència idempotent, sense job/factura/CHARGE/assignacions/AEAT. Termini futur o NULL no evita el guard. Es preserva el replay d'una autorització acceptada abans, segons DEC-REDSYS-2026-10-12-01. No canvia criteris fiscals ni desbloqueja una revisió manual. Alternativa descartada: acceptar el primer callback només perquè encara no existeix notificació i no ha caducat.
+
+**Contracte i límits:** [primer callback REVIEW](../../documentacio/03-contractes-i-integracions/REDSYS-CALLBACKS-CADUCATS-2026-10-12.md#primer-callback-duna-intenció-ja-en-review--698). **Traça:** PR #698, RedsysCallbackService i RedsysCallbackTest. DOCUMENTAT/IMPLEMENTAT en branca; revisió estàtica feta; proves PHP/MySQL/sandbox NO EXECUTADES en aquesta sessió. VERIFICAT al hosting/DESPLEGAT: NO. E2E pendent separat #699; cap PASS heretat de #660.
