@@ -52,6 +52,18 @@ final class InvoiceRepository
                      WHERE fq.UUID_FACTURA = f.UUID_FACTURA
                      ORDER BY fq.ID DESC
                      LIMIT 1) AS FISCAL_QUEUE_STATUS,
+                    (SELECT j.STATUS
+                     FROM document_job j
+                     WHERE j.UUID_FACTURA = f.UUID_FACTURA
+                       AND j.DOCUMENT_TYPE = 'PDF'
+                     ORDER BY j.CREATED_AT DESC, j.ID DESC
+                     LIMIT 1) AS PDF_JOB_STATUS,
+                    (SELECT fd.ESTAT
+                     FROM factura_documents fd
+                     WHERE fd.UUID_FACTURA = f.UUID_FACTURA
+                       AND fd.TIPUS = 'PDF' AND fd.ESTAT = 'READY'
+                     ORDER BY fd.CREATED_AT DESC, fd.ID DESC
+                     LIMIT 1) AS PDF_DOCUMENT_STATUS,
                     (SELECT fd.ESTAT
                      FROM factura_documents fd
                      WHERE fd.UUID_FACTURA = f.UUID_FACTURA
@@ -83,6 +95,9 @@ final class InvoiceRepository
                 : (string) $row['FISCAL_QUEUE_STATUS'],
             'document_status' => $row['DOCUMENT_STATUS'] === null ? null : (string) $row['DOCUMENT_STATUS'],
             'document_type' => $row['DOCUMENT_TYPE'] === null ? null : (string) $row['DOCUMENT_TYPE'],
+            'pdf_status' => $row['PDF_JOB_STATUS'] === null
+                ? ($row['PDF_DOCUMENT_STATUS'] === 'READY' ? 'READY' : 'NOT_ENQUEUED')
+                : (string) $row['PDF_JOB_STATUS'],
         ];
     }
 
