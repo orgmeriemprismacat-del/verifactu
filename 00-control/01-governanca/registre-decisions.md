@@ -1692,3 +1692,8 @@ Fonts #227/#216/#658/#629 arxivades administrativament amb deltes pendents a #72
 ### Desena passada de DEC-PR-HYGIENE-2026-10-12-01 — AEAT/incidències
 
 Ports #313/#316/#324 tancats per cobertura de fonts a main: 14/15, 5/6 i 8/8 blobs exactes; les dues diferències de proves/runner són subconjunts ordenats íntegres del main. No és execució de suites ni acceptació AEAT. Fonts #213/#236 arxivades administrativament amb deltes pendents #732/#733, sense descart funcional. Candidates intranet #331/#315 preservades i dependències actualitzades: els seus 8/10 fitxers són absents de main, overlay no integrat ni desplegable sol. Manifest de 158 rutes amb branch/head originals verificats. No s'aplica DDL ni es modifiquen criteris fiscals, flags o entorns. [Evidència i límits](../04-auditories/2026-10-12-pr-antigues-desena-passada.md).
+
+
+### Onzena passada de DEC-PR-HYGIENE-2026-10-12-01 — UC005/004/011 i preservació UC010
+
+Fonts #218/#221/#222 retirades administrativament amb deltes a #734/#736/#737; manifest de 286 rutes inclou #320 conservada oberta. #541/#703/#474 són continuacions parcials, no absorció íntegra de les fonts. #320 manté 12 migracions UC010 i altres deltes pendents, sense substitut més nou acreditat; no es tanca ni s'aplica DDL. Branch/heads originals, issues oberts i cobertura de fonts verificats. No restaurem renderers/codi-drive/claims/config antics en bloc ni inferim aprovació fiscal/operativa del tancament. [Traça i límits](../04-auditories/2026-10-12-pr-antigues-onzena-passada.md).
