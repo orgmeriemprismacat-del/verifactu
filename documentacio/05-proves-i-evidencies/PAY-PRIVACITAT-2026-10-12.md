@@ -44,3 +44,13 @@ Pendents: promoció gp2/TTL/legacy/cutover de #271, producers PAY amb fragment,
 logs, tokens caducats/alterats en negoci, navegador real, Apache, release íntegra,
 E2E econòmica i verificació DEV/PRE. #612 es reconcilia per ús local de SVG+JS,
 sense portar el seu Kit remot a PAY. No s'ha fusionat cap de les dues.
+
+
+## Reconciliació posterior i correccions GET (12/10/2026)
+
+- Branca de la PR #666 sincronitzada amb main `0f689afabf7056605f08e4741cbc9f880f8f0b70` via merge de desenvolupament `4840e97fef7f4e36d20a9e82963fbd6cf1100fb9`. Es conserven els 66 fitxers de codi/documentació sense conflicte i es concatena el registre de decisions sense perdre l'acord PAY ni les decisions fiscals PACK/GRUP.
+- `pay_browser_network_test.cjs` admet `PAY_CHROMIUM_PATH` i detecta binaris Chromium locals a Linux com a alternativa a la descàrrega Playwright. Aquest canvi **no acredita** que el test de navegador s'hagi executat.
+- El gateway `PayBrowserPrivacy::exchange` fa `303` abans de render de pàgines amb accés per cookie quan rep paràmetres GET no canònics; només preserva `view` amb 16 hexadecimals. Els casos nous del runner HTTP comproven `view+email` i `?keyEncr=` heretat. **No executats en aquesta revisió**: cal revalidar amb PHP/Node en entorn de treball i confirmar Apache/hosting i navegador.
+- El primer GET d'un enllaç amb token a path o query pot continuar apareixent a logs/proxy. Calen productors fragment/POST gp2 i política de redacció de logs; cap afirmació de sanejament retroactiu.
+
+**Estat:** implementat en branca; proves anteriors limitades al commit previ; nova regressió i navegador pendents d'execució; no integrat a main, NO-GO de desplegament/activació.
