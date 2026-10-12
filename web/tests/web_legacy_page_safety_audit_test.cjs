@@ -24,8 +24,11 @@ try {
         'RewriteRule ^duplicate$ /pagina_info.php [END]'
     ].join('\n'));
     put('web/pagina_active.php', '<?php echo "ok";');
-    put('codi-drive/web-actual/pagina_pagament.php', phpLegacy);
-    put('original/web/pagina_pagament.php', phpLegacy);
+    // Invalid UTF-8 bytes in an otherwise identical archived PHP file must
+    // not cause a false SHA-256 drift after decoding for source inspection.
+    const historicalBytes = Buffer.concat([Buffer.from(phpLegacy, 'utf8'), Buffer.from([0xFF])]);
+    put('codi-drive/web-actual/pagina_pagament.php', historicalBytes);
+    put('original/web/pagina_pagament.php', historicalBytes);
     put('codi-drive/web-actual/pagina_info.php',
         '<script src="https://www.googletagmanager.com/tag.js"></script>' +
         '<link href="https://www.prisma.cat/css123/missing.css">' +
