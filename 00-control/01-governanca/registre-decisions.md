@@ -1530,63 +1530,9 @@ Traçabilitat: [PR #670](https://github.com/orgmeriemprismacat-del/verifactu/pul
 
 Traça: [revalidació UC-023](../../documentacio/04-casos-us/UC-023/2026-10-12-ruta-signada-participants-sif.md). Implementació candidata en branca; proves PHP/MySQL/E2E pendents, NO-GO PRE/PROD.
 
-## 2026-10-12 — DEC-REL-WEBPAY-2026-10-12-01: completar la release i les dependències DEV
+## 2026-10-12 — DEC-DOC-2026-10-12-01 · Decodificació del QR del PDF final
 
-**Estat: ACORDADA quant a l'encàrrec i a la política de fonts.** Responsable:
-Meriem. Fonts expresses en aquesta tasca: «completa la release i les
-dependències», confirmació que `web/`, `intranet/` i `sif/` són les carpetes
-de destí i aclariment «codi-drive no es per modificar-se. es on teniem codi
-modificat i que haviem traspasar d'allà on tocava si estava bé».
-
-**Abast autoritzat:** recuperar selectivament les dependències compatibles
-del circuit principal de compra, documentar-ne origen i proves, i construir
-un paquet de codi DEV verificable. `codi-drive/` i `original/` es conserven
-intactes. Els fitxers protegits traspassats mantenen el contingut de la
-referència de main; els serveis fiscals/econòmics i els callbacks existents
-no s'editen. No s'intervé en les PRs o canvis simultanis de Work.
-
-**Criteris tècnics derivats de l'encàrrec:** manifest explícit de fonts,
-hashes, dependències transitives, configuració de BD per entorn sense
-credencials legacy, biblioteques compatibles amb PHP 8 i bloqueig de codi
-de referència incomplet. No restaurar funcionalitat amb stubs que simulin
-èxit ni tornar a afegir secrets incrustats. El paquet inclou les migracions
-versionades però no n'executa cap; no reinstal·lar `sif_dev`.
-
-**Alternatives descartades:** copiar tota la referència com a release,
-barrejar canvis no validats d'altres tasques, ometre classes del preflight,
-i considerar presència de fitxers com a evidència d'una compra completa.
-
-**Traçabilitat:** [runbook de release](../../documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md),
-manifest `sif/config/pay-domain-deployment.json`, inventari de dependències,
-generador `build-pay-dev-overlay.cjs` i proves de runtime/empaquetat.
-Baseline `main@5dd50b55f2926b7142ef2780cd04bfedf3c3749b`.
-DOCUMENTAT/IMPLEMENTAT en la branca de release; proves locals segons
-l'evidència del 12/10. VERIFICAT només l'abast local. DESPLEGAT: no.
-Aquesta decisió no aprova merge, activació de cutover, ús de dades reals,
-enviaments Redsys/SMTP/AEAT ni cap canvi de criteri fiscal.
-
-
-**Reconciliació tècnica posterior (12/10/2026):** PR #661 integrada en la seva
-pròpia branca amb `main@9b85019faa4f7f37d3b696c8911ec5189791eb9c`
-mitjançant commit de dos pares `4239b0af5211407ab29d03867597de2768d1d1f2`.
-Es preserva el WEB original de la PR i es pren el SIF de main per evitar
-retrocedir workers, AEAT i fiscalitat. Manifest ampliat amb **16 fitxers**
-(2 migracions, 1 repositori i 13 serveis), fins a **699 fonts SIF**
-i un paquet projectat de **2.037 còpies**.
-La reconciliació de codi i manifest **no prova la construcció ni el desplegament**.
-Continuem sense autorització per a cutover o per a PRE/PROD.
-
-## 2026-10-12 — DEC-REL-WEBPAY-MERGE-2026-10-12-02: integració de codi WEB/PAY sense CI operativa
-
-**Decisió expressa de la responsable (12/10/2026):** «no funciona el github com hem dit. de moment es fusiona aixi o fes els checks. I CONTINUA». S'autoritza integrar **el codi de la PR #661 a main**, malgrat que GitHub Actions no executi els passos. Aquesta autorització **no aprova** desplegament FTP, connexions a BD, execució de migracions, activació de Redsys, AEAT, workers, PRE ni PROD.
-
-**Base de comprovació manual prèvia a la integració:** #661 reconciliada contra main, inclosa la correcció fiscal PDF de #685 (merge parent `71b7e1fa520fc9447fba2dff57a3acd38c3f706c`). Auditoria estàtica dels Git blobs i manifest: 699 fitxers SIF, 80 WEB PAY i 589 WEB de runtime; 2.037 destinacions de còpia sense duplicats, 0 fonts absents, 0 PHP/SQL versionats SIF de main omesos, 0 symlinks i 0 secrets prohibits; 14/14 dependències WEB protegides idèntiques. Codi fiscal existent de main conservat; únic delta intencional al runtime SIF dins `src/Service/`: `PayCheckoutIncludeAudit.php`, auditat a la PR. L'overlay continua amb `readyToActivate=false` i el preflight no supera el gate de scripts externs.
-
-**Excepció explícita de CI:** GitHub Actions retorna `failure` sense passos ni logs; no s'afirma que tests PHP/MySQL/Apache/E2E hagin passat. Els 2.021 hashes/46 tests de l'evidència prèvia corresponen a un snapshot antic; la construcció real de la release reconciliada i els nous hashes encara estan pendents.
-
-**Condicions postmerge:** treballar amb el nou main com a font de veritat, generar i provar l'artefacte FTP amb `--require-complete` en un entorn executiu; validar privacitat, scripts externs, SSL/FTPS, `web_dev`/`sif_dev`, Redsys sandbox, cua, idempotència, PDF/QR i migracions contra el ledger abans de donar GO al desplegament. Cap activació implícita del checkout.
-
-**Traçabilitat:** [PR #661](https://github.com/orgmeriemprismacat-del/verifactu/pull/661) i `documentacio/05-proves-i-evidencies/RELEASE-WEB-PAY-DEV-RECONCILIACIO-2026-10-12.json`. **Estat autoritzat:** fusió de codi DEV; **estat no autoritzat:** desplegament i PRE/PROD.
+Decisió aprovada per la responsable: un PDF fiscal només es considera verificat si el QR es pot llegir del **PDF final rasteritzat** amb un lector independent, amb URL exacta, mida real 30–40 mm, UTF-8, rectificatives i multipàgina. `decode=null` és NO-GO, mai PASS. Fitxa completa: [DEC-PDF-QR-FINAL-2026-10-12.md](DEC-PDF-QR-FINAL-2026-10-12.md). Estat: implementació en branca, proves d'entorn encara pendents.
 
 ## 2026-10-12 — DEC-DOC-RETRY-2026-10-12-01: recuperació de PDF immutable després de caiguda
 
