@@ -1,0 +1,32 @@
+{
+  "date": "2026-10-12",
+  "decision": "DEC-REL-WEBPAY-2026-10-12-02",
+  "officialProject": "verifactu",
+  "officialBaseline": "0f689afabf7056605f08e4741cbc9f880f8f0b70",
+  "releaseSource": "017cbaff6a97c84e2c2867dd4961b0b0dddb6374",
+  "integration": "selective patch from release common ancestor c85ae5384; current SIF fiscal services and migrations preserved; local working tree not committed",
+  "referenceTreesUnchanged": ["original", "codi-drive"],
+  "checks": {
+    "payDomainUnitTests": "46 passed, 0 failed",
+    "protectedDependencies": "14 unchanged dependencies PASS",
+    "webRuntime": "DB guards, both adapters, MIME, PDF and disabled external provider PASS",
+    "frontend": "PASS",
+    "http": "39 template renders DEV/PRE/PROD PASS; synthetic fixtures",
+    "packageRegression": "2037 source/destination hashes and negative checks PASS",
+    "officialFtpBundle": "2060 files; 2059 content hashes PASS; no unexpected files",
+    "packagedSifPhpSyntax": "585 files; no errors",
+    "packagedWebPhpSyntax": "480 files; no errors",
+    "currentSifSourceCoverage": "no omissions in src/public/migrations",
+    "migrationsIncluded": 67,
+    "gitDiffCheck": "PASS"
+  },
+  "configurationSource": [
+    "sif/config/environments/development.runtime-secrets.example.ini",
+    "sif/config/pay-domain.development.runtime-secrets.example.ini",
+    "web/inc/development-php-process.environment.example.txt"
+  ],
+  "credentialsFilled": false,
+  "hostingVerified": false,
+  "readyToActivate": false,
+  "deployed": false
+}

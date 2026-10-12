@@ -7,6 +7,7 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialOperationRepository;
 use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
+
 use Prisma\Sif\Repository\LegacyCourseSnapshotRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
@@ -23,6 +24,7 @@ final class RedsysCoursePaymentIntentService
     private RedsysCourseSifBalanceGuard $sifBalance;
     private EnrollmentPaymentFlowLockRepository $paymentFlowLocks;
     private InvoiceBeforePaymentCoverageRepository $beforePaymentCoverage;
+
 
     public function __construct(
         private LegacyCourseSnapshotRepository $legacySnapshots,
@@ -51,17 +53,113 @@ final class RedsysCoursePaymentIntentService
         $this->sifBalance = $sifBalance ?? new RedsysCourseSifBalanceGuard();
         $this->paymentFlowLocks = new EnrollmentPaymentFlowLockRepository();
         $this->beforePaymentCoverage = new InvoiceBeforePaymentCoverageRepository();
+
+    }
+
+    /**
+     * Canonical PAY entrypoint. Serialise by enrollment (not browser request)
+     * and bind retries to the persisted, still-unnotified SIF order.
+     * This wrapper does not replace the #655 invoice/receipt settlement logic.
+     */
+    public function createForPayCheckout(
+        \PDO $sifDb,
+        \PDO $legacyDb,
+        array $input,
+        int $intentTtlSeconds = 1800
+    ): array {
+        if ($sifDb->inTransaction()) {
+            throw new \LogicException('Canonical course checkout needs its own SIF transaction boundary');
+        }
+        if ($intentTtlSeconds < 300 || $intentTtlSeconds > 86400) {
+            throw SifException::validation('Invalid Redsys course intent TTL');
+        }
+        $idpag = $this->positiveInt($input['idpag'] ?? null, 'IDPAG');
+        $context = $this->legacySnapshots->loadCourseContextByIdpag($legacyDb, $idpag);
+        $sourceId = (string) $this->positiveInt($context['inscription']['ID'] ?? null, 'inscription.ID');
+        $lockName = 'sif:uc014:course:' . $sourceId;
+        $lock = $sifDb->prepare('SELECT GET_LOCK(?, 8)');
+        $lock->execute([$lockName]);
+        if ((int) $lock->fetchColumn() !== 1) {
+            throw SifException::conflict('Course checkout is already being prepared');
+        }
+
+        try {
+            $unnotified = array_merge(
+                $this->intentRecords->findUnnotifiedBySource($sifDb, 'CURS', $sourceId),
+                $this->intentRecords->findUnnotifiedBySource($sifDb, 'USOC_ALUMNE', $sourceId)
+            );
+            if (count($unnotified) > 1) {
+                throw SifException::conflict('Multiple unsettled course intents require reconciliation');
+            }
+
+            $requested = $this->cents($input['requested_amount'] ?? null, 'requested amount');
+            $terminal = trim((string) ($input['terminal'] ?? ''));
+            if ($requested <= 0 || !preg_match('/^[0-9]{1,3}$/D', $terminal)) {
+                throw SifException::validation('Invalid course payment amount or terminal');
+            }
+            if ($unnotified !== []) {
+                $existing = $unnotified[0];
+                $existingOrder = trim((string) ($existing['DS_ORDER'] ?? ''));
+                $existingExpiry = trim((string) ($existing['EXPIRES_AT'] ?? ''));
+                $expiry = \DateTimeImmutable::createFromFormat(
+                    '!Y-m-d H:i:s', $existingExpiry, new \DateTimeZone('UTC')
+                );
+                if ((string) ($existing['STATUS'] ?? '') !== 'PENDING'
+                    || !preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $existingOrder)
+                    || !$expiry instanceof \DateTimeImmutable
+                    || $expiry <= new \DateTimeImmutable('now', new \DateTimeZone('UTC'))
+                ) {
+                    throw SifException::conflict('Unresolved or expired course intent requires reconciliation');
+                }
+                $requestedOrder = trim((string) ($input['ds_order'] ?? ''));
+                if (($requestedOrder !== '' && !hash_equals($existingOrder, $requestedOrder))
+                    || (int) ($existing['IDPAG'] ?? 0) !== $idpag
+                    || (string) ($existing['SOURCE_ID'] ?? '') !== $sourceId
+                    || (string) ($existing['CURRENCY'] ?? '') !== 'EUR'
+                    || (string) ($existing['TERMINAL'] ?? '') !== $terminal
+                    || $this->cents($existing['EXPECTED_AMOUNT'] ?? null, 'stored amount') !== $requested
+                ) {
+                    throw SifException::conflict('Course retry does not match persisted SIF intent');
+                }
+                $input['ds_order'] = $existingOrder;
+                $input['expires_at'] = $existingExpiry;
+            } else {
+                $input['expires_at'] = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))
+                    ->modify('+' . $intentTtlSeconds . ' seconds')
+                    ->format('Y-m-d H:i:s');
+            }
+
+            // The existing business/fiscal gates still run and compare the
+            // complete frozen snapshot on a duplicate DS_ORDER.
+            return $this->createUsingTrustedContext($sifDb, $legacyDb, $input, $context);
+        } finally {
+            $release = $sifDb->prepare('SELECT RELEASE_LOCK(?)');
+            $release->execute([$lockName]);
+            if ((int) $release->fetchColumn() !== 1) {
+                throw new \RuntimeException('Course checkout source lock was not released');
+            }
+        }
     }
 
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
     {
+        return $this->createUsingTrustedContext($sifDb, $legacyDb, $input, null);
+    }
+
+    /** @param ?array<string,mixed> $trustedContext Already reread from authoritative legacy DB. */
+    private function createUsingTrustedContext(
+        \PDO $sifDb,
+        \PDO $legacyDb,
+        array $input,
+        ?array $trustedContext
+    ): array {
         $idpag = $this->positiveInt($input['idpag'] ?? null, 'IDPAG');
         $terminal = trim((string) ($input['terminal'] ?? ''));
         if (!preg_match('/^[0-9]{1,3}$/D', $terminal)) {
             throw SifException::validation('Invalid Redsys course terminal');
         }
 
-        $context = $this->legacySnapshots->loadCourseContextByIdpag($legacyDb, $idpag);
+        $context = $trustedContext ?? $this->legacySnapshots->loadCourseContextByIdpag($legacyDb, $idpag);
         $inscription = $context['inscription'];
 
         $totalCents = $this->cents($inscription['A_PAGAR'] ?? null, 'A_PAGAR');
@@ -295,7 +393,7 @@ final class RedsysCoursePaymentIntentService
             'source_type' => 'INSCRIPCIO',
             'source_id' => $sourceId,
             'relation_type' => 'ORIGIN',
-        ]]);
+        ]], true);
         if ($claims !== []) {
             throw SifException::conflict(
                 'Redsys intent conflicts with invoice-before-payment enrollment coverage'
@@ -356,8 +454,8 @@ final class RedsysCoursePaymentIntentService
 
         $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
         if ($expiresAt !== '') {
-            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt);
-            if (!$expiry instanceof \DateTimeImmutable || $expiry <= new \DateTimeImmutable('now')) {
+            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt, new \DateTimeZone('UTC'));
+            if (!$expiry instanceof \DateTimeImmutable || $expiry <= new \DateTimeImmutable('now', new \DateTimeZone('UTC'))) {
                 throw SifException::conflict(
                     'Course payment intent expired and requires reconciliation before retry'
                 );
@@ -604,9 +702,9 @@ final class RedsysCoursePaymentIntentService
 
         $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
         if ($expiresAt !== '') {
-            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt);
+            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt, new \DateTimeZone('UTC'));
             if (!$expiry instanceof \DateTimeImmutable
-                || $expiry <= new \DateTimeImmutable('now')
+                || $expiry <= new \DateTimeImmutable('now', new \DateTimeZone('UTC'))
             ) {
                 throw SifException::conflict(
                     'Existing USOC Redsys intent expired and requires reconciliation'

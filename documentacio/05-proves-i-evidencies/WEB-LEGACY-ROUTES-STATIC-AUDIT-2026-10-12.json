@@ -1,0 +1,51 @@
+{
+  "reviewedOn": "2026-10-12",
+  "scope": "SOURCE_ONLY_NO_RUNTIME_DEPLOYMENT",
+  "referenceMain": "1dce18264c187c16906b7350b5152b97a39b9e59",
+  "parentIssue": 688,
+  "findings": {
+    "phpRewriteTargets": 55,
+    "coveredInWeb": 26,
+    "uncovered": 29,
+    "recoverableLegacySources": 27,
+    "withoutSource": [
+      "pagina_autor.php",
+      "pagina_tallers.php"
+    ],
+    "referenceBlobParity": 27,
+    "legacyPaymentRoutes": [
+      "pagina_confirmacio_inscripcio.php",
+      "pagina_pagament.php",
+      "pagina_efectuar_pagament.php"
+    ],
+    "directRedsysHandler": "pagina_efectuar_pagament.php",
+    "legacyWithProductionOrigins": 27,
+    "legacyWithExternalScripts": 27
+  },
+  "checks": {
+    "javascriptAuditCompiled": true,
+    "javascriptFixtureCompiled": true,
+    "mockedFilesystemSourceTest": {
+      "passed": 12,
+      "failed": 0,
+      "notes": "Actual GitHub script evaluated in isolated JS V8 with mock filesystem and crypto (non-Node). No server/DB network access."
+    },
+    "githubActionsExecuted": false,
+    "realNodeFilesystemTestExecuted": false,
+    "phpLintExecuted": false,
+    "e2eExecuted": false,
+    "ftpPackageRebuilt": false
+  },
+  "gate": {
+    "automaticPromotionAllowed": false,
+    "readyToActivate": false,
+    "fullWwwDeploymentAuthorized": false,
+    "paymentCutoverAuthorized": false
+  },
+  "next": [
+    "Review and adapt read-only WEB pages to DEV origins and local/static assets before promotion",
+    "Keep direct legacy Redsys execution disabled; decide historical returns with token validation",
+    "Decide explicit treatment of 2 missing-source routes",
+    "Run actual Node/PHP tests and full DEV E2E and FTP manifest verification"
+  ]
+}

@@ -72,6 +72,16 @@ final class VerifactuFiscalPdfRendererTest
         ];
         $result = $renderer->render($this->withFrozenAeat($invoiceSnapshot), ['DOCUMENT_TYPE' => 'PDF']);
 
+        // Immutable totals are decimal strings. A numeric PHP float or int
+        // must not be silently converted into a valid-looking QR value.
+        foreach ([120.0, 120] as $nonStringTotal) {
+            $invalidTotal = $this->withFrozenAeat($invoiceSnapshot);
+            $invalidTotal['payload']['totals']['total'] = $nonStringTotal;
+            Assert::throws(SifException::class, static function () use ($renderer, $invalidTotal): void {
+                $renderer->render($invalidTotal, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 422);
+        }
+
         Assert::same('pdf', $result['extension']);
         Assert::same('M', $qr->level);
         Assert::stringContainsString('numserie=A-2026-0001', $qr->payload);

@@ -11,6 +11,7 @@ on:
       - "sif/src/Service/FiscalCorrectionDecisionResolver.php"
       - "sif/src/Service/FiscalCorrectionSource*.php"
       - "sif/src/Service/RectificationSourceAeat*.php"
+      - "sif/src/Service/FiscalQueueProcessor.php"
       - "sif/src/Service/InternalFiscalCorrectionScopeResolver.php"
       - "sif/src/Service/FiscalRectificationTypeCompatibility.php"
       - "sif/src/Service/InvoiceQueryService.php"
@@ -52,6 +53,8 @@ on:
       - "sif/tests/Unit/FiscalCorrectionSource*Test.php"
       - "sif/tests/Unit/InternalFiscalCorrectionScopeResolverTest.php"
       - "sif/tests/Integration/RectificationSourceAeatSendGuardTest.php"
+      - "sif/tests/Integration/FiscalQueueProcessorTest.php"
+      - "sif/tests/Unit/RectificationQueuePreflightContractTest.php"
       - "sif/tests/Unit/RectificationSourceAeatStatePolicyTest.php"
       - "sif/tests/Unit/RectificationSourceAeatSendGuardFakePdoTest.php"
       - "sif/tests/run-uc005-aeat-guard-fakepdo-unit.php"
@@ -124,6 +127,9 @@ jobs:
           php -l sif/src/Service/FiscalCorrectionSourceGuard.php
           php -l sif/src/Service/RectificationSourceAeatStatePolicy.php
           php -l sif/src/Service/RectificationSourceAeatSendGuard.php
+          php -l sif/src/Service/FiscalQueueProcessor.php
+          php -l sif/tests/Integration/FiscalQueueProcessorTest.php
+          php -l sif/tests/Unit/RectificationQueuePreflightContractTest.php
           php -l sif/src/Service/FiscalCorrectionSourceFingerprint.php
           php -l sif/src/Service/FiscalRectificationTypeCompatibility.php
           php -l sif/src/Service/InvoiceQueryService.php

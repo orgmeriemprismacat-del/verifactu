@@ -13,6 +13,7 @@ use Prisma\Sif\Repository\CommercialOperationRepository;
 use Prisma\Sif\Repository\DiscountValidationRepository;
 use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
+
 use Prisma\Sif\Repository\LegacyPrismaStudentHistoryRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
@@ -115,12 +116,13 @@ final class PrismaStudentCourseCheckoutService
                 'source_type' => 'INSCRIPCIO',
                 'source_id' => $enrollmentId,
                 'relation_type' => 'ORIGIN',
-            ]]);
+            ]], true);
             if ($claims !== []) {
                 throw SifException::conflict(
                     'Alumne PrisMa checkout conflicts with invoice-before-payment coverage'
                 );
             }
+
 
             // One commercial obligation, many *sequential* bank receipts.
             // The legacy PAGAMENT is only a projection: fail closed if it is

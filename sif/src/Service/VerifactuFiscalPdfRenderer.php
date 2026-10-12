@@ -37,7 +37,13 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         }
 
         $frozenIssuer = $this->frozenIssuerIdentity($payload);
-        $total = (string) ($payload['totals']['total'] ?? '');
+        // An immutable fiscal total must retain its exact decimal string
+        // type. A cast here would silently launder a float (e.g. 120.0)
+        // into a seemingly valid QR amount before the strict QR builder.
+        $total = $payload['totals']['total'] ?? null;
+        if (!is_string($total)) {
+            throw SifException::validation('Immutable invoice total for AEAT QR must be an exact decimal string');
+        }
         $qr = $this->qrUrlBuilder->build(
             $frozenIssuer['nif'],
             (string) ($invoice['num_visible'] ?? ''),

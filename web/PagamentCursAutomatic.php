@@ -437,8 +437,29 @@ class PagamentCursAutomatic {
       require_once 'Template.php';
       $templates = new Template();
       $urlEfectPagament = PrismaPayUrls::url('/efectPagAuto/');
+      $cutover = filter_var(getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN);
+      $drain = filter_var(getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN);
+      if ($cutover !== $drain) {
+         throw new RuntimeException('COURSE_CHECKOUT_CUTOVER_PHASE_INVALID');
+      }
+      $checkoutToken = '';
+      if ($cutover) {
+         require_once __DIR__ . '/CourseCheckoutToken.php';
+         $checkoutToken = CourseCheckoutToken::issue(
+            (int) $this->obtenirIdPag(),
+            (int) $this->obtenirIdInsc()
+         );
+         $expectedHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_PAY_HOST')));
+         $actualHost = strtolower((string) parse_url($urlEfectPagament, PHP_URL_HOST));
+         if ($expectedHost === '' || $actualHost === ''
+            || !hash_equals($expectedHost, $actualHost)
+            || !str_starts_with($urlEfectPagament, 'https://')
+         ) {
+            throw new RuntimeException('COURSE_CHECKOUT_PAY_HOST_MISMATCH');
+         }
+      }
 
-      if ( $this->validDesc == 1 && !($this->tipusDesc == 1 && $this->obtenirFraccionat()) ) {
+      if ( $this->validDesc == 1 ) {
          $inputNom = $templates->getTemplate_Web_Formulari_Nom();
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
          $names_function   = array("Nom i cognoms del titular de la targeta", 'nom-titular');
@@ -467,6 +488,9 @@ class PagamentCursAutomatic {
          }
 
          $textInputs = "<input type='hidden' id='idPag' name='idPag' value='".$this->obtenirIdPag()."'>";
+         if ($cutover) {
+            $textInputs .= "<input type='hidden' id='checkout_token' name='checkout_token' value='".htmlspecialchars($checkoutToken, ENT_QUOTES, 'UTF-8')."'>";
+         }
          $textInputs .= "<input type='hidden' id='codiCurs' name='codiCurs' value='".$this->obtenirCodi()->obtenirText()."'>";
          $textInputs .= "<input type='hidden' id='titol' name='titol' value=\"".$this->obtenirTitol()->obtenirText()."\">";
          $textInputs .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value=\"".$this->obtenirDni()->obtenirText()."\">";

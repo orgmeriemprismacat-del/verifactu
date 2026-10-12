@@ -213,6 +213,88 @@ final class RectificationSourceAeatSendGuardFakePdoTest
             (new RectificationSourceAeatSendGuard())->assertSendable($db, self::R_UUID), 409);
     }
 
+
+    public function testMultipleOriginalsWithoutCompleteEvidenceFailClosed(): void
+    {
+        $second = '33333333-3333-4333-8333-333333333333';
+        $db = $this->db(linkedUuid: [self::F_UUID, $second]);
+        Assert::throws(
+            SifException::class,
+            fn () => (new RectificationSourceAeatSendGuard())->assertSendable($db, self::R_UUID),
+            409
+        );
+    }
+
+    public function testMultipleOriginalsAreAllValidatedBeforeSend(): void
+    {
+        $second = '33333333-3333-4333-8333-333333333333';
+        $invoice1 = $this->invoice();
+        $record1 = $this->record();
+        $invoice2 = $this->invoice('REJECTED');
+        $invoice2['UUID_FACTURA'] = $second;
+        $record2 = $this->record('REJECTED');
+        $record2['UUID_FACTURA'] = $second;
+
+        $fingerprints = new FiscalCorrectionSourceFingerprint();
+        $changeset = json_encode([
+            'classification' => [
+                'source_fingerprints' => [
+                    self::F_UUID => $fingerprints->calculate($invoice1, $record1),
+                    $second => $fingerprints->calculate($invoice2, $record2),
+                ],
+            ],
+        ], JSON_THROW_ON_ERROR);
+
+        $db = $this->db($invoice1, $record1, [self::F_UUID, $second], $changeset);
+        $db->extraInvoices[$second] = $invoice2;
+        $db->extraRecords[$second] = $record2;
+
+        Assert::throws(
+            SifException::class,
+            fn () => (new RectificationSourceAeatSendGuard())->assertSendable($db, self::R_UUID),
+            409
+        );
+        Assert::same(true, in_array($second, $db->queriedInvoiceUuids, true));
+    }
+
+    public function testMultipleAcceptedOriginalsWithIndividualEvidencePass(): void
+    {
+        $second = '33333333-3333-4333-8333-333333333333';
+        $invoice1 = $this->invoice();
+        $record1 = $this->record();
+        $invoice2 = $this->invoice();
+        $invoice2['UUID_FACTURA'] = $second;
+        $record2 = $this->record();
+        $record2['UUID_FACTURA'] = $second;
+
+        $fingerprints = new FiscalCorrectionSourceFingerprint();
+        $changeset = json_encode([
+            'classification' => [
+                'source_fingerprints' => [
+                    self::F_UUID => $fingerprints->calculate($invoice1, $record1),
+                    $second => $fingerprints->calculate($invoice2, $record2),
+                ],
+            ],
+        ], JSON_THROW_ON_ERROR);
+        $db = $this->db($invoice1, $record1, [self::F_UUID, $second], $changeset);
+        $db->extraInvoices[$second] = $invoice2;
+        $db->extraRecords[$second] = $record2;
+
+        (new RectificationSourceAeatSendGuard())->assertSendable($db, self::R_UUID);
+        Assert::same(2, count(array_unique($db->queriedInvoiceUuids)));
+    }
+
+    public function testSelfReferentialSourceIsBlockedBeforeReadingEvidence(): void
+    {
+        $db = $this->db(linkedUuid: self::R_UUID);
+        Assert::throws(
+            SifException::class,
+            fn () => (new RectificationSourceAeatSendGuard())->assertSendable($db, self::R_UUID),
+            409
+        );
+        Assert::same(1, count($db->queries));
+    }
+
     public function testRectificationUuidIsRequired(): void
     {
         Assert::throws(SifException::class, fn () =>
@@ -224,6 +306,12 @@ final class Uc005FakePdo extends PDO
 {
     /** @var list<string> */
     public array $queries = [];
+    /** @var array<string, array> */
+    public array $extraInvoices = [];
+    /** @var array<string, array> */
+    public array $extraRecords = [];
+    /** @var list<string> */
+    public array $queriedInvoiceUuids = [];
 
     public function __construct(
         public ?array $invoice,
@@ -241,13 +329,26 @@ final class Uc005FakePdo extends PDO
             return new Uc005FakeStatement($this->linkedUuid, false);
         }
         if (str_contains($query, 'FROM factura_registres')) {
-            return new Uc005FakeStatement(false, $this->record);
+            return new Uc005FakeStatement(
+                false,
+                $this->record,
+                fn (array $params): mixed =>
+                    $this->extraRecords[strtolower((string) ($params[0] ?? ''))] ?? $this->record
+            );
         }
         if (str_contains($query, 'FROM sif_audit_event')) {
             return new Uc005FakeStatement($this->changeset, false);
         }
         if (str_contains($query, 'FROM factura ')) {
-            return new Uc005FakeStatement(false, $this->invoice);
+            return new Uc005FakeStatement(
+                false,
+                $this->invoice,
+                function (array $params): mixed {
+                    $uuid = strtolower((string) ($params[0] ?? ''));
+                    $this->queriedInvoiceUuids[] = $uuid;
+                    return $this->extraInvoices[$uuid] ?? $this->invoice;
+                }
+            );
         }
 
         throw new \RuntimeException('Unexpected UC-005 SQL: ' . $query);
@@ -256,13 +357,27 @@ final class Uc005FakePdo extends PDO
 
 final class Uc005FakeStatement extends PDOStatement
 {
-    public function __construct(private mixed $column, private mixed $row)
-    {
+    public function __construct(
+        private mixed $column,
+        private mixed $row,
+        private ?\Closure $rowResolver = null
+    ) {
     }
+
+    private array $params = [];
 
     public function execute(?array $params = null): bool
     {
+        $this->params = $params ?? [];
         return true;
+    }
+
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        if ($this->column === false) {
+            return [];
+        }
+        return is_array($this->column) ? $this->column : [$this->column];
     }
 
     public function fetchColumn(int $column = 0): mixed
@@ -275,6 +390,9 @@ final class Uc005FakeStatement extends PDOStatement
         int $cursorOrientation = PDO::FETCH_ORI_NEXT,
         int $cursorOffset = 0
     ): mixed {
-        return $this->row ?? false;
+        $row = $this->rowResolver !== null
+            ? ($this->rowResolver)($this->params)
+            : $this->row;
+        return $row ?? false;
     }
 }

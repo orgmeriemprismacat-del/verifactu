@@ -8,7 +8,10 @@ per desplegar sencers. El SIF viu a `sif/`, i cada intranet a la seva carpeta
 La separació de confirmacions i pagaments cap a PAY es prepara a `web/` i `sif/`.
 Consulta el [runbook WWW/PAY](../documentacio/01-arquitectura-i-context/SEPARACIO-WWW-PAY-2026-10-11.md)
 per a les dependències de la release, configuració, proves i límits de desplegament.
-`web/` és una selecció de fitxers modificats i no una instal·lació autònoma completa.
+El [paquet de codi del circuit principal WEB/PAY](../documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md)
+incorpora les dependències recuperades selectivament i el nucli SIF. La comprovació
+de fitxers i sintaxi és local; configuració, dades i E2E DEV continuen pendents.
+Altres mòduls, campus i assets binaris requereixen el seu inventari propi.
 
 ## Dominis i origen del helper
 

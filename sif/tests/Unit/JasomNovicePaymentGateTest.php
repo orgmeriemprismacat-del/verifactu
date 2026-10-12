@@ -7,7 +7,7 @@ namespace Prisma\Sif\Tests\Unit;
 use Prisma\Sif\Tests\Support\Assert;
 use RuntimeException;
 
-require_once dirname(__DIR__, 3) . '/codi-drive/web-actual/inc/JasomNovicePaymentGate.php';
+require_once dirname(__DIR__, 3) . '/web/inc/JasomNovicePaymentGate.php';
 
 final class JasomNovicePaymentGateTest
 {
@@ -98,7 +98,7 @@ final class JasomNovicePaymentGateTest
         Assert::same(true, $allowed['fractional']);
     }
 
-    public function testPrismaStudentFractionalPaymentFailsClosedInLegacyGate(): void
+    public function testValidatedPrismaStudentFractionalPaymentIsPassedToSif(): void
     {
         $row = $this->enrollment();
         $row['novice_row_present'] = false;
@@ -107,9 +107,9 @@ final class JasomNovicePaymentGateTest
         $row['discount_status'] = 1;
         $row['fractional'] = 1;
 
-        Assert::throws(RuntimeException::class, static function () use ($row): void {
-            \JasomNovicePaymentGate::authorizeEnrollment($row, self::post());
-        });
+        $approved = \JasomNovicePaymentGate::authorizeEnrollment($row, self::post());
+        Assert::same('40.00', $approved['payment_amount']);
+        Assert::same(true, $approved['fractional']);
     }
 
     public function testPrismaStudentMustBeInPayableDiscountState(): void
@@ -161,6 +161,7 @@ final class JasomNovicePaymentGateTest
         return [
             'enrollment_id' => 10,
             'course_code' => 'JASOM',
+            'course_title' => 'Curs de prova JASOM',
             'course_price' => '90.00',
             'already_paid' => '50.00',
             'fractional' => 0,

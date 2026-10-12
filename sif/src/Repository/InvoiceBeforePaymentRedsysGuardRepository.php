@@ -21,12 +21,12 @@ final class InvoiceBeforePaymentRedsysGuardRepository
              FROM redsys_payment_intent i
              LEFT JOIN redsys_notifications n
                ON n.DS_ORDER = i.DS_ORDER
-             WHERE i.SOURCE_TYPE = 'CURS'
+             WHERE i.SOURCE_TYPE IN ('CURS', 'USOC_ALUMNE')
                AND i.SOURCE_ID IN ({$placeholders})
                AND (
                     n.ID IS NOT NULL
                     OR i.EXPIRES_AT IS NULL
-                    OR i.EXPIRES_AT >= CURRENT_TIMESTAMP
+                    OR i.EXPIRES_AT >= UTC_TIMESTAMP()
                )
              ORDER BY i.SOURCE_ID, i.CREATED_AT";
 

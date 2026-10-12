@@ -16,4 +16,19 @@ spl_autoload_register(static function (string $class): void {
     }
 });
 
+// Explicit synthetic postal fixture for test runners and their subprocesses.
+// Never loaded by production entry points. Tests that exercise missing fields
+// temporarily unset individual keys and restore the original values.
+foreach ([
+    'SIF_ISSUER_ADDRESS' => 'Carrer Fiscal de Prova 12',
+    'SIF_ISSUER_POSTAL_CODE' => '08001',
+    'SIF_ISSUER_CITY' => 'Barcelona',
+    'SIF_ISSUER_PROVINCE' => 'Barcelona',
+    'SIF_ISSUER_COUNTRY' => 'ES',
+] as $key => $value) {
+    if (getenv($key) === false || trim((string) getenv($key)) === '') {
+        putenv($key . '=' . $value);
+    }
+}
+
 date_default_timezone_set('Europe/Madrid');

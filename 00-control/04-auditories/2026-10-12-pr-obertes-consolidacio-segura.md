@@ -1,0 +1,107 @@
+# Auditoria de PR obertes — 12/10/2026
+
+## DEC-PR-HYGIENE-2026-10-12-01
+
+ACORDADA quant a l'encàrrec de Meriem: «AUDITA LES PRS ANTIGUES ... FUSIONAR-LES O TANCAR-LES. DEIXA ... LES QUALS ESTEM TREBALLANT ARA MATEIX».
+
+Abast: higiene de PR, sense canviar contractes fiscals, codi executable, flags o desplegament. Conservar branques i commits. No tancar una PR només per antiguitat/conflicte o per haver recuperat parcialment el seu codi. Tancar candidates redundants amb prova d'ascendència, preservant una successora oberta i reorientada a main. Alternativa descartada: fusió massiva o tancament per títols semblants.
+
+## Evidència i límits
+
+Inventari: 71 PR obertes; metadades individuals i comparacions Git de les 71 amb main, més 29 comparacions entre candidates. Main observat a les comparacions: `45afc35cbdf081175bd997c9a5b71bddceb3d4d9`. 61 amb conflictes, 10 mergeable contra la seva base (no necessàriament main). Totes 71 divergeixen de main: això NO prova absència d'integracions per squash o recuperació selectiva. Revisats AGENTS, protocol, registre de decisions i README.
+
+Aquesta és auditoria d'inventari/dependències/ascendència, NO revisió completa de tots els hunks ni certificació funcional. No s'han executat tests PHP/MySQL ni CI. Checkout Git local no disponible (autenticació del proxy requerida); connector GitHub sí operatiu. Cap fusió funcional autoritzada tècnicament per aquesta evidència.
+
+## Consolidacions verificades
+
+- #215 → #386: cap antic `bbe8538b42bbb53403a32bb23639fc9083011873` és avantpassat del cap successor `55e4c2473a8177f99af36ef1b8073aa78dafbe89`, behind=0. Revalidats els dos caps abans d'actuar. Reorientar successora a main i tancar antiga sense esborrar branca; successora conserva DRAFT/NO-GO i tots els pendents.
+- #224 → #393: cap antic `1de72fc81b3ecca094cf9d43c182307cb9e6a180` és avantpassat del cap successor `1a30673c76bed3bdcb316fbb3a8d2e83ea020695`, behind=0. Revalidats els dos caps abans d'actuar. Reorientar successora a main i tancar antiga sense esborrar branca; successora conserva DRAFT/NO-GO i tots els pendents.
+- #229 → #242: cap antic `39cdc906581fe14112175e27ca3deec4139695e6` és avantpassat del cap successor `6442f447d50a6ba1dfba2f8241c01b1c8a7d1b67`, behind=0. Revalidats els dos caps abans d'actuar. Reorientar successora a main i tancar antiga sense esborrar branca; successora conserva DRAFT/NO-GO i tots els pendents.
+
+## Treball actiu preservat
+
+Privadesa #666/#678 i fonts #271/#612; lock #681 amb fonts #144/#633; PACK/GRUP #687/#690 i fonts #216/#240/#627/#658; atribució #629; checkout #211/#227; reconciliació AEAT #313/#316/#324/#381/#541. No tocar aquestes PR en aquesta neteja. #687 és avantpassat de #690, però és una dependència activa: es preserva expressament. #313 també és avantpassat de #316, però es conserva amb #324, que divergeix de #316.
+
+## Dependències que impedeixen tancar per simple substitució
+
+#210 → #234 divergeix (17 commits exclusius al cap #210); #317 → #343 divergeix (35); #633 → #681 divergeix (1); #627 → #687 divergeix (9). La divergència exigeix contrast de contingut i no significa necessàriament funcionalitat absent. Fonts antigues grans #140/#143/#144/#147/#152/#156/#166 i candidates successores requereixen matriu de deltes per fitxer, incloent documents moguts i migracions. No fusionar en bloc codi-drive/original ni restaurar snapshots de serveis fiscals antics.
+
+## Inventari complet i següent acció
+
+| PR | Títol | Base | Ahead / behind main | Dictamen |
+|---|---|---|---|---|
+| [#140](https://github.com/orgmeriemprismacat-del/verifactu/pull/140) | feat(UC-012): auditoria + cicle SIF de morositat i reclamació | main | 110 / 3259 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#143](https://github.com/orgmeriemprismacat-del/verifactu/pull/143) | Auditoria UC-019 — validar afiliació USOC | main | 92 / 3259 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#144](https://github.com/orgmeriemprismacat-del/verifactu/pull/144) | Auditoria UC-021: empresa/responsable, Redsys, ledger i AEAT | main | 81 / 3167 | PRESERVAR treball actiu / dependència |
+| [#147](https://github.com/orgmeriemprismacat-del/verifactu/pull/147) | UC-016: auditoria, invariants de grup i traçabilitat ACTUAL/FINAL | main | 98 / 3167 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#152](https://github.com/orgmeriemprismacat-del/verifactu/pull/152) | audit(UC-013): tancament reconciliat sobre main 2026-10-04 | main | 46 / 3167 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#156](https://github.com/orgmeriemprismacat-del/verifactu/pull/156) | audit(UC-003): Redsys asíncron, factura UC-004 prèvia i hardening (rebased) | main | 57 / 3189 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#160](https://github.com/orgmeriemprismacat-del/verifactu/pull/160) | audit(UC-018): revalidació exhaustiva, hardening web i traçabilitat final | main | 3 / 1196 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#166](https://github.com/orgmeriemprismacat-del/verifactu/pull/166) | audit(UC-004): revalidació exhaustiva ACTUAL/FINAL sobre main 2026-10-04 | main | 111 / 1125 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#170](https://github.com/orgmeriemprismacat-del/verifactu/pull/170) | Auditoria UC-022: transferències segures i preproducció | main | 1 / 1125 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#174](https://github.com/orgmeriemprismacat-del/verifactu/pull/174) | audit(uc-024): completar flux segur de cobrament de reclamació | main | 2 / 1125 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#180](https://github.com/orgmeriemprismacat-del/verifactu/pull/180) | AEAT compliance: mapper fiscal central, PDF/QR, entorns i correccions | main | 93 / 1125 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#210](https://github.com/orgmeriemprismacat-del/verifactu/pull/210) | UC-016: tancar checkout GRUP, ledger per participant i sync post-SIF | main | 65 / 1085 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#211](https://github.com/orgmeriemprismacat-del/verifactu/pull/211) | audit(UC-003): delivery package on current main | main | 125 / 1085 | PRESERVAR treball actiu / dependència |
+| [#213](https://github.com/orgmeriemprismacat-del/verifactu/pull/213) | UC-009 · hardening TEST/PROD, ledger, preflight i revalidació final | main | 214 / 1085 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#215](https://github.com/orgmeriemprismacat-del/verifactu/pull/215) | UC-002: tancament funcional, ledger per ID_INSC i paquet d’acceptació | main | 202 / 1085 | Consolidar i tancar → #386 |
+| [#216](https://github.com/orgmeriemprismacat-del/verifactu/pull/216) | UC-015 · SEC-015-02 + acceptació dirigida DS_ORDER · frontera PACK/GRUP | main | 218 / 1085 | PRESERVAR treball actiu / dependència |
+| [#218](https://github.com/orgmeriemprismacat-del/verifactu/pull/218) | fix(UC-005): tanca gaps tècnics, productor UC-074 i evidència E2E | main | 323 / 1085 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#219](https://github.com/orgmeriemprismacat-del/verifactu/pull/219) | UC-007: tancament documental i CI dirigit | main | 253 / 1085 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#221](https://github.com/orgmeriemprismacat-del/verifactu/pull/221) | audit(UC-004): tancar mancances documentals i A004-P06 | main | 201 / 1085 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#222](https://github.com/orgmeriemprismacat-del/verifactu/pull/222) | UC-011: tancar identitat legacy i reconciliar documentació | main | 229 / 1085 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#223](https://github.com/orgmeriemprismacat-del/verifactu/pull/223) | audit(UC-013): iniciar tancament sobre main 2026-10-08 | main | 157 / 1085 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#224](https://github.com/orgmeriemprismacat-del/verifactu/pull/224) | UC-012: completar auditoria, UML i endurir fluxos de reclamació | main | 142 / 1085 | Consolidar i tancar → #393 |
+| [#227](https://github.com/orgmeriemprismacat-del/verifactu/pull/227) | fix(UC-014): tancar frontera navegador-checkout i reconciliar auditoria | main | 197 / 1085 | PRESERVAR treball actiu / dependència |
+| [#229](https://github.com/orgmeriemprismacat-del/verifactu/pull/229) | integration(UC-001): candidata d'entrega F-112 + F-107 + F-114 + F-115 | main | 334 / 1085 | Consolidar i tancar → #242 |
+| [#234](https://github.com/orgmeriemprismacat-del/verifactu/pull/234) | UC-016A/B: preview-plan segur i sagues postemissió | fix/uc-016-sif-checkout-2026-10-07 | 125 / 1085 | CONSERVAR: mergeable no acredita proves; revisar base i deltes |
+| [#236](https://github.com/orgmeriemprismacat-del/verifactu/pull/236) | UC-008 final: hardening frontera d’entorn i paquet d’entrega | main | 221 / 1085 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#240](https://github.com/orgmeriemprismacat-del/verifactu/pull/240) | feat(UC-016): GRUP Redsys amb factura única i cobraments múltiples (F-119) | main | 23 / 1085 | PRESERVAR treball actiu / dependència |
+| [#242](https://github.com/orgmeriemprismacat-del/verifactu/pull/242) | fix(UC-002): cutover definitiu del workspace Passar pagaments (F-123) | integration/uc-001-delivery-candidate-2026-10-08 | 352 / 1085 | PRESERVAR successora; retarget main; reconciliar i provar |
+| [#271](https://github.com/orgmeriemprismacat-del/verifactu/pull/271) | feat(SEC-015-02): migració navegador gp2 PACK/GRUP amb caducitat (DRAFT) | main | 2 / 939 | PRESERVAR treball actiu / dependència |
+| [#288](https://github.com/orgmeriemprismacat-del/verifactu/pull/288) | fix(UC-019/020): serialitzar decisions USOC pendents i conciliar denegacions reclassificades | main | 9 / 892 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#290](https://github.com/orgmeriemprismacat-del/verifactu/pull/290) | fix(UC-111): preparar idempotència de secretaria lligada a actor i payload | main | 6 / 892 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#313](https://github.com/orgmeriemprismacat-del/verifactu/pull/313) | fix(UC-009): ledger AEAT TEST/PROD, RELEASE_ID i gates schema/F3 del worker | main | 30 / 762 | PRESERVAR treball actiu / dependència |
+| [#315](https://github.com/orgmeriemprismacat-del/verifactu/pull/315) | fix(UC-008): frontera intranet same-origin i entorns aïllada de #236 | main | 15 / 819 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#316](https://github.com/orgmeriemprismacat-del/verifactu/pull/316) | fix(UC-009): conciliar REVIEW/UNCERTAIN només amb evidència i release coherents | fix/uc-009-ledger-worker-gates-2026-10-09 | 39 / 762 | PRESERVAR treball actiu / dependència |
+| [#317](https://github.com/orgmeriemprismacat-del/verifactu/pull/317) | feat(UC-004 P06): recuperar backend documental signat i proves dirigides | main | 35 / 743 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#320](https://github.com/orgmeriemprismacat-del/verifactu/pull/320) | audit(UC-010): reconciliar hardening i UML de PR212 sobre main actual | main | 26 / 639 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#324](https://github.com/orgmeriemprismacat-del/verifactu/pull/324) | fix(UC-009): preflight API schema/F3, required checks i projeccio release | fix/uc-009-ledger-worker-gates-2026-10-09 | 41 / 762 | PRESERVAR treball actiu / dependència |
+| [#331](https://github.com/orgmeriemprismacat-del/verifactu/pull/331) | feat(UC-009): preparar panell AEAT nou en intranet amb actor compartit | main | 15 / 761 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#343](https://github.com/orgmeriemprismacat-del/verifactu/pull/343) | feat(UC-004 P06): migració intranet amb polling protegit, proxy PDF i proves | main | 73 / 743 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#366](https://github.com/orgmeriemprismacat-del/verifactu/pull/366) | draft(UC-005/074): productor reconciliat amb guards AEAT #357 | main | 11 / 764 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#381](https://github.com/orgmeriemprismacat-del/verifactu/pull/381) | draft(UC-005/009): worker AEAT reconciliat amb 13 proves #378 | main | 8 / 765 | PRESERVAR treball actiu / dependència |
+| [#386](https://github.com/orgmeriemprismacat-del/verifactu/pull/386) | fix(UC-002): recuperar PROVIDER_REF i BANK_REFERENCE en la PR #215 | audit/uc-002-closeout-2026-10-07 | 227 / 1085 | PRESERVAR successora; retarget main; reconciliar i provar |
+| [#390](https://github.com/orgmeriemprismacat-del/verifactu/pull/390) | fix(UC-111): impedir claim SMTP sense journal complet i hashes validats (DRAFT stacked) | main | 62 / 804 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#393](https://github.com/orgmeriemprismacat-del/verifactu/pull/393) | fix(UC-012): reintentar rebuts verificats sense perdre saldo històric | fix/uc-012-entrega-2026-10-08 | 173 / 1085 | PRESERVAR successora; retarget main; reconciliar i provar |
+| [#416](https://github.com/orgmeriemprismacat-del/verifactu/pull/416) | fix(UC-008/UC-003): OPEN atòmic al worker Redsys amb fencing preservat | fix/uc-003-redsys-fencing-result-2026-10-09 | 4 / 762 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#474](https://github.com/orgmeriemprismacat-del/verifactu/pull/474) | fix(UC-011): detectar orígens històrics no canònics al preflight | main | 33 / 731 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#475](https://github.com/orgmeriemprismacat-del/verifactu/pull/475) | fix(UC-006): recuperar POST completat via UUID SIF, sense recrear el pagament | main | 256 / 1085 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#501](https://github.com/orgmeriemprismacat-del/verifactu/pull/501) | Fiscal: consolidar exempció E1 acreditada i eliminar fallbacks EXEMPT | main | 35 / 550 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#516](https://github.com/orgmeriemprismacat-del/verifactu/pull/516) | fix(UC-027/072): no confondre evidència de rectificació amb absència d'efecte fiscal | main | 14 / 526 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#541](https://github.com/orgmeriemprismacat-del/verifactu/pull/541) | integration(UC-005/009): guard AEAT sobre UC-074 #540 i UC-006 integrada | main | 2 / 509 | PRESERVAR treball actiu / dependència |
+| [#543](https://github.com/orgmeriemprismacat-del/verifactu/pull/543) | integration(UC-002): reconciliar PR #215 i correcció #386 sobre main | main | 70 / 508 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#550](https://github.com/orgmeriemprismacat-del/verifactu/pull/550) | fix(UC-006/013): aïllar els lots d'origen per factura abans d'una devolució USOC | audit/uc-006-reconciliada-2026-10-08 | 219 / 1085 | CONSERVAR: mergeable no acredita proves; revisar base i deltes |
+| [#554](https://github.com/orgmeriemprismacat-del/verifactu/pull/554) | UC-071: registrar motiu de canvi de curs a INTRA després de COMPLETED SIF | main | 36 / 467 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#558](https://github.com/orgmeriemprismacat-del/verifactu/pull/558) | WEB/GESTIO DEV: 66+14 taules i pont grup FACTURA_RELACIONADA → UUID SIF (sense imports) | main | 156 / 467 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#578](https://github.com/orgmeriemprismacat-del/verifactu/pull/578) | refactor(pay): fonts canòniques WEB/PAY i runtime privat amb gates de desplegament | main | 135 / 330 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#597](https://github.com/orgmeriemprismacat-del/verifactu/pull/597) | docs(bd): mapa 4 BDs DEV, diccionari SIF i bootstrap pendent de validació | main | 69 / 317 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#608](https://github.com/orgmeriemprismacat-del/verifactu/pull/608) | fix(UC-013/006/074/005): integració neta de baixes USOC i refunds sobre main | main | 40 / 305 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#609](https://github.com/orgmeriemprismacat-del/verifactu/pull/609) | feat(notifications): consolidar sync SIF → INTRA amb contracte únic (staged) | main | 33 / 304 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#612](https://github.com/orgmeriemprismacat-del/verifactu/pull/612) | fix(web/pay): Font Awesome 7.3.1 Free SVG+JS, sense CSS legacy | main | 14 / 301 | PRESERVAR treball actiu / dependència |
+| [#627](https://github.com/orgmeriemprismacat-del/verifactu/pull/627) | SIF: contracte comú de distribució de fraccions per packs, grups i factures manuals | main | 9 / 291 | PRESERVAR treball actiu / dependència |
+| [#629](https://github.com/orgmeriemprismacat-del/verifactu/pull/629) | UC-006/UC-023: traçabilitat de fraccions en devolucions, canvis i baixes | main | 16 / 291 | PRESERVAR treball actiu / dependència |
+| [#633](https://github.com/orgmeriemprismacat-del/verifactu/pull/633) | draft(UC-021): serialitzar pagament d'empresa i Redsys per inscripció (#144) | main | 1 / 288 | PRESERVAR treball actiu / dependència |
+| [#637](https://github.com/orgmeriemprismacat-del/verifactu/pull/637) | draft(UC-020): recuperar P05, idempotència i conciliació USOC de #200 | main | 1 / 285 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#645](https://github.com/orgmeriemprismacat-del/verifactu/pull/645) | draft(UC-007): unificar PR antigues #321 i #409 sense retrocedir main | main | 1 / 278 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#656](https://github.com/orgmeriemprismacat-del/verifactu/pull/656) | docs(UC-006): revalidar baseline i detectar dossiers històrics desfasats | main | 10 / 270 | CONSERVAR: conflictes; auditar deltes abans de tancar/fusionar |
+| [#658](https://github.com/orgmeriemprismacat-del/verifactu/pull/658) | audit(UC-003/004/015/016): reconciliar PR antigues amb #655 i protegir imports PACK/GRUP | main | 29 / 263 | PRESERVAR treball actiu / dependència |
+| [#666](https://github.com/orgmeriemprismacat-del/verifactu/pull/666) | fix(PAY): política interna, recursos locals i tokens fora de les URLs | main | 7 / 141 | PRESERVAR treball actiu / dependència |
+| [#678](https://github.com/orgmeriemprismacat-del/verifactu/pull/678) | security(pay): frontera d'analítica pròpia, CSP i protecció de dades (NO-GO) | main | 3 / 150 | PRESERVAR treball actiu / dependència |
+| [#681](https://github.com/orgmeriemprismacat-del/verifactu/pull/681) | draft(UC-021/UC-006): connectar lock bilateral UC-021 ↔ Redsys sobre main | main | 12 / 141 | PRESERVAR treball actiu / dependència |
+| [#687](https://github.com/orgmeriemprismacat-del/verifactu/pull/687) | fix(SIF): enllaços nets exactes per fraccions PACK/GRUP multiproducte | main | 13 / 131 | PRESERVAR treball actiu / dependència |
+| [#690](https://github.com/orgmeriemprismacat-del/verifactu/pull/690) | SIF: transacció atòmica PACK/GRUP de factura descobert + CHARGE + assignacions + fons | fix/shared-installment-fiscal-net-links-20261012 | 43 / 131 | PRESERVAR treball actiu / dependència |
+
+## Estat de lliurament
+
+DOCUMENTAT: sí. Comprovació d'ascendència: sí, via GitHub. Tancaments: planificats en aquest registre i verificables a l'estat remot de cada PR; no confondre tancament amb merge. Revisió funcional exhaustiva dels deltes restants: PENDENT. Fusió funcional, proves runtime, desplegament: NO.

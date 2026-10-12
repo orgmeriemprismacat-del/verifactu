@@ -5,6 +5,7 @@ require dirname(__DIR__) . '/config/load-runtime-secrets.php';
 
 use Prisma\Sif\Service\AeatInvoiceQrUrlBuilder;
 use Prisma\Sif\Service\PdfEngineFactory;
+use Prisma\Sif\Service\PdfQrReadbackVerifier;
 use Prisma\Sif\Service\PrivateDocumentStore;
 use Prisma\Sif\Service\PrivateDocumentWriter;
 use Prisma\Sif\Service\QrCodePngEncoderFactory;
@@ -27,7 +28,7 @@ try {
     $zbarBinary = trim((string) ($documents['zbarimg_binary'] ?? '/usr/bin/zbarimg'));
     if ($zbarBinary === '' || !is_file($zbarBinary) || !is_executable($zbarBinary)) {
         fwrite(STDERR, "Independent QR decoding via zbarimg is unavailable in CLI.\\n");
-        fwrite(STDERR, "No package installation is required: run the HTTPS maintenance verifier to complete decoding with bundled browser jsQR.\\n");
+        fwrite(STDERR, "Final-PDF verification also requires pdfinfo, pdftoppm and pdfimages; decoding source PNG in the browser is insufficient.\\n");
         fwrite(STDERR, "CLI result is NOT VERIFIED (not a QR/PDF/storage failure).\\n");
         exit(2);
     }
@@ -45,7 +46,13 @@ try {
         (string) ($issuer['nif'] ?? ''),
         (int) ($documents['qr_size_mm'] ?? 35),
         $storageRoot,
-        dirname(__DIR__) . '/public'
+        dirname(__DIR__) . '/public',
+        new PdfQrReadbackVerifier(
+            (string) ($documents['pdfinfo_binary'] ?? '/usr/bin/pdfinfo'),
+            (string) ($documents['pdftoppm_binary'] ?? '/usr/bin/pdftoppm'),
+            (string) ($documents['pdfimages_binary'] ?? '/usr/bin/pdfimages'),
+            $zbarBinary
+        )
     );
 
     echo json_encode(
