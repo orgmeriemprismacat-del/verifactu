@@ -1717,3 +1717,21 @@ Ports #313/#316/#324 tancats per cobertura de fonts a main: 14/15, 5/6 i 8/8 blo
 ### Onzena passada de DEC-PR-HYGIENE-2026-10-12-01 — UC005/004/011 i preservació UC010
 
 Fonts #218/#221/#222 retirades administrativament amb deltes a #734/#736/#737; manifest de 286 rutes inclou #320 conservada oberta. #541/#703/#474 són continuacions parcials, no absorció íntegra de les fonts. #320 manté 12 migracions UC010 i altres deltes pendents, sense substitut més nou acreditat; no es tanca ni s'aplica DDL. Branch/heads originals, issues oberts i cobertura de fonts verificats. No restaurem renderers/codi-drive/claims/config antics en bloc ni inferim aprovació fiscal/operativa del tancament. [Traça i límits](../04-auditories/2026-10-12-pr-antigues-onzena-passada.md).
+
+## 2026-10-12 — DEC-MANUAL-SHARED-ORDER-2026-10-12-01: atribució manual per ordre d'inscripció
+
+**ACORDADA quant al criteri funcional.** Responsable: Meriem. Aclariment exprés de la responsable en el treball PACK/GRUP: «SI TENS UN PAGAMENT PER MÉS D'UNA INSCRIPCIO ES FA PER ORDRE D'INSCRIPCIÓ PER EXEMPLE. SI EL PAGAMENT EL FA UNA PERSONA PER LA PÀGINA DE PAGAMENT ES POSARÀ EL D'ALLÀ I SI ES FA PER TRANSFERENCIA, PER TRANSFERENCIA». L'encàrrec aquí continua amb «CONTINUA».
+
+Regla: distribuir el rebut confirmat pel pendent real de les inscripcions, conservant la font del pagador del canal de cobrament i les assignacions originals. No imposar un expedient/aprovador documental nou a cada rebut; la proposta inicial de #713 està descartada, i la interpretació com a ordre de pagaments queda corregida per ordre d'inscripció. Implementació tècnica estable: ID_INSC numèric ascendent, empat ID de línia/UUID de factura. Els reintents no redistribueixen els lots originals.
+
+Abast d'aquesta implementació: entrada manual/transferència sobre factures existents. La font backend ha d'estar vinculada a la mateixa referència de rebut; no és autorització per tractar un POST arbitrari com a identitat acreditada. Traça RECEIPT|hash és origen operatiu, no certificació bancària ni autorització de devolució a un altre destinatari. No s'inventen PROVIDER_VERIFIED/ACCOUNTING_APPROVED. No es modifiquen DEC-FRAC-2026-10-11-01..06 ni efectes fiscals.
+
+Alternatives descartades: repartir la fracció completa a cada inscripció; ordenar per arribada de callbacks; exigir aprovació comptable nova per rebut; inferir pagador del destinatari fiscal. [Traçabilitat i exemples](../../documentacio/04-casos-us/UC-006/2026-10-12-manual-shared-lifecycle-review.md), PR #711; #713 documenta la retirada de la proposta original en una branca separada.
+
+DOCUMENTAT/IMPLEMENTAT en branca; proves PREPARADES, PHP/MySQL/E2E NO EXECUTATS. Adaptador operatiu i pàgina de confirmació de facturació abans del TPV pendents d'integració separada. DESPLEGAT no; flags i bloqueig de famílies transformades intactes.
+
+## 2026-10-12 — REV-UC006-MANUAL-REPLAY-2026-10-12-01
+
+Revalidació tècnica de DEC-FRAC-2026-10-11-01 i 05 per l'encàrrec de Meriem de completar cobrament manual posterior PACK/GRUP, continuat amb «CONTINUA». Es conserva DATA_MOVIMENT i es valida íntegrament la titularitat dels lots originals en replay, inclòs UUID_OPERATION nul i identitats/evidència absents. No s'atribueixen diners des del saldo actual ni s'alteren lots després d'un canvi, baixa, compensació o devolució. Alternativa descartada: un COUNT permissiu que accepta comparacions SQL amb NULL o reconstrueix evidència absent.
+
+Traça: PR #711 i [revisió del cicle](../../documentacio/04-casos-us/UC-006/2026-10-12-manual-shared-lifecycle-review.md). Correcció IMPLEMENTADA en branca; regressions PREPARADES, PHP/MySQL/E2E NO EXECUTATS en aquesta sessió; DESPLEGAT no. #707 integrada no equival a cicle complet verificat. La proposta d'aprovador de #713 queda posteriorment descartada; veure DEC-MANUAL-SHARED-ORDER-2026-10-12-01; cobrament nou després de transformacions continua bloquejat. No nova decisió fiscal ni activació de flags.
