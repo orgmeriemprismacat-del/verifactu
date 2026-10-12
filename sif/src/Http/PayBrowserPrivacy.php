@@ -75,7 +75,25 @@ final class PayBrowserPrivacy
                 $value = $_POST['accessToken'] ?? null;
                 $token = is_string($value) ? $value : '';
             }
-            if ($token === '' && $method !== 'POST') return false;
+            if ($token === '' && $method !== 'POST') {
+                // Strip unknown GET parameters at the gateway, before PHP renders
+                // or any page script runs. Only the public view selector survives.
+                $query = parse_url($uri, PHP_URL_QUERY);
+                if (is_string($query) && $query !== '') {
+                    $params = [];
+                    parse_str($query, $params);
+                    $viewParam = $params['view'] ?? null;
+                    $allowedQuery = is_string($viewParam)
+                        && preg_match('/^[a-f0-9]{16}$/D', $viewParam) === 1
+                        ? 'view=' . $viewParam
+                        : '';
+                    if ($query !== $allowedQuery) {
+                        header('Location: ' . $clean . ($allowedQuery === '' ? '' : '?' . $allowedQuery), true, 303);
+                        return true;
+                    }
+                }
+                return false;
+            }
             if (strlen($token) > 2048 || preg_match('#^[A-Za-z0-9._~+/=-]+$#D', $token) !== 1) {
                 setcookie($cookie, '', $options + ['expires' => time() - 3600]);
                 http_response_code(400);
