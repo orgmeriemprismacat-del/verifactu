@@ -1,5 +1,25 @@
 # Registre de decisions
 
+## 2026-10-12 · DEC-REL-REPAIR-2026-10-12-01 · Reparació local de conflictes de release
+
+**ACORDADA**, per encàrrec explícit de la responsable en aquest xat:
+«arregla els fitxers doncs» i «soluciona doncs». Es retiren conflictes de merge
+de PHPMailer, la seva llicència, el generador WEB/PAY i el document de release.
+Es conserven les classes equivalents, una llicència íntegra i la traça de
+working tree modificat del manifest. La prova de release es reconcilia amb el
+gate frontend implementat actualment, conservant els casos negatius de
+tampering, dependències absents i domini incorrecte. Alternativa descartada:
+relaxar el preflight o copiar handlers fiscals antics per omplir la cobertura.
+També es repara el tokenitzador JavaScript de l'inspector per a bundles grans
+i s'exclou del manifest el bundle de descomptes USOC amb AJAX de prova absents
+i sense consumidor a la release; es conserva la font. La regressió del curs
+s'alinea amb el checkout canònic integrat (intenció SIF després del drenatge).
+Abast: reparació tècnica local, sense nova regla fiscal, import de dades,
+activació de flags ni desplegament. Traça i límits al
+[document de release](../../documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md).
+IMPLEMENTAT localment; resultats de proves a la comunicació de la tasca.
+La cobertura WWW completa i les verificacions d'entorn continuen pendents.
+
 ## 2026-10-12 · DEC-UC005-2026-10-12-01 · Evidència per original
 
 ACORDADA per petició explícita de la responsable: completar el mapa de fingerprints
@@ -1687,6 +1707,16 @@ Dins DEC-PR-HYGIENE-2026-10-12-01, les fonts històriques #156/#160/#180/#144 s'
 ### Novena passada de DEC-PR-HYGIENE-2026-10-12-01 — checkout i lifecycle
 
 Fonts #227/#216/#658/#629 arxivades administrativament amb deltes pendents a #728/#729/#730/#731, respectivament. Manifest de 151 rutes/blob i branches/heads originals preservats. #684/#701/#664/#673/#698 ja integrades; no es declara absorció íntegra de les fonts. #271 queda oberta per gp2; #711/#719 i treballs #697/#696/#703/#713/#725 preservats. No restaurem els callbacks/handlers antics ni el guard temporal de factura completa com a bloqueig global del camí atòmic DEV/TEST. Comparacions de SHA i text no són proves funcionals. [Troballes i criteris](../04-auditories/2026-10-12-pr-antigues-novena-passada.md).
+
+
+### Desena passada de DEC-PR-HYGIENE-2026-10-12-01 — AEAT/incidències
+
+Ports #313/#316/#324 tancats per cobertura de fonts a main: 14/15, 5/6 i 8/8 blobs exactes; les dues diferències de proves/runner són subconjunts ordenats íntegres del main. No és execució de suites ni acceptació AEAT. Fonts #213/#236 arxivades administrativament amb deltes pendents #732/#733, sense descart funcional. Candidates intranet #331/#315 preservades i dependències actualitzades: els seus 8/10 fitxers són absents de main, overlay no integrat ni desplegable sol. Manifest de 158 rutes amb branch/head originals verificats. No s'aplica DDL ni es modifiquen criteris fiscals, flags o entorns. [Evidència i límits](../04-auditories/2026-10-12-pr-antigues-desena-passada.md).
+
+
+### Onzena passada de DEC-PR-HYGIENE-2026-10-12-01 — UC005/004/011 i preservació UC010
+
+Fonts #218/#221/#222 retirades administrativament amb deltes a #734/#736/#737; manifest de 286 rutes inclou #320 conservada oberta. #541/#703/#474 són continuacions parcials, no absorció íntegra de les fonts. #320 manté 12 migracions UC010 i altres deltes pendents, sense substitut més nou acreditat; no es tanca ni s'aplica DDL. Branch/heads originals, issues oberts i cobertura de fonts verificats. No restaurem renderers/codi-drive/claims/config antics en bloc ni inferim aprovació fiscal/operativa del tancament. [Traça i límits](../04-auditories/2026-10-12-pr-antigues-onzena-passada.md).
 
 ## 2026-10-12 — DEC-MANUAL-SHARED-ORDER-2026-10-12-01: atribució manual per ordre d'inscripció
 
