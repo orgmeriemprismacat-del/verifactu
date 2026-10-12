@@ -20,11 +20,13 @@ $expectedHost = strtolower((string) parse_url(PrismaPayUrls::base(), PHP_URL_HOS
 $host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
 $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
 $fetchSite = strtolower((string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''));
-if (!filter_var(getenv('SIF_REDSYS_PACK_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+$allowedOrigins = [PrismaPayUrls::base()];
+try { $allowedOrigins[] = PrismaPayUrls::webBase(); } catch (Throwable) {}
+if (!filter_var(getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
     || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
     || !hash_equals($expectedHost, $host)
-    || ($origin !== '' && !hash_equals('https://' . $expectedHost, $origin))
-    || ($fetchSite !== '' && $fetchSite !== 'same-origin')) {
+    || ($origin !== '' && !in_array($origin, $allowedOrigins, true))
+    || ($fetchSite !== '' && !in_array($fetchSite, ['same-origin', 'same-site'], true))) {
     http_response_code(403);
     exit('Confirmació de facturació de pack no disponible.');
 }
@@ -77,7 +79,7 @@ try {
         $billing = $verifiedScope['billing'];
     }
 } catch (Throwable $error) {
-    error_log('Group billing confirmation denied: ' . get_class($error));
+    error_log('PACK billing confirmation denied: ' . get_class($error));
     http_response_code(409);
     exit('No podem confirmar aquest pagament de pack. Torna a la pàgina anterior o contacta amb secretaria.');
 }
