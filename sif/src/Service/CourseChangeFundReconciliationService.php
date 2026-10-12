@@ -52,7 +52,7 @@ final class CourseChangeFundReconciliationService
                     $uuidFactura,
                     $sourceEnrollmentId
                 );
-                $payments = $this->invoices->findPayments(
+                $payments = $this->invoices->findReconciliationPayments(
                     $this->db,
                     $uuidFactura
                 );
@@ -97,11 +97,9 @@ final class CourseChangeFundReconciliationService
                         );
                     }
 
-                    // A stale invoice view must not override the payment's
-                    // authoritative movement type under the transaction lock.
                     if (strtoupper((string) $locked['TIPUS_MOVIMENT']) !== $type) {
                         throw SifException::conflict(
-                            'Confirmed payment type differs from locked SIF ledger'
+                            'Confirmed payment type changed during enrollment fund reconciliation'
                         );
                     }
 

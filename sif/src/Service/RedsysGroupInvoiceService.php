@@ -276,10 +276,9 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
 
     private function paidTotalForInvoice(\PDO $db, string $uuidFactura): string
     {
-        // Project only confirmed movements and preserve every cent.
+        // Only confirmed receipts, cent-exact; do not silence excess refunds.
         return (new ConfirmedInvoicePaymentBalanceReader())->totalForInvoice(
-            $db,
-            $uuidFactura
+            $db, $uuidFactura
         );
     }
 

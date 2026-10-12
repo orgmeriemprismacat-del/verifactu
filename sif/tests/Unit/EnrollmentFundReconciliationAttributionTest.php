@@ -96,23 +96,6 @@ final class EnrollmentFundReconciliationAttributionTest
         Assert::same('credit-lot', $result['movements'][0]['uuid_movement']);
     }
 
-    public function testInvalidRecordedLotsAreNotReusedAsHistoricalEvidence(): void
-    {
-        $invalidUuid = $this->movement('', 11, 101, '80.00');
-        Assert::throws(SifException::class, fn () =>
-            $this->funds()->reconcileExistingPaymentAttributions(
-                new ReconciliationTestPdo([$invalidUuid], 2, 2),
-                'payment-1', 'invoice-group', 'CHARGE', 101, 11, '80.00'
-            ), 409);
-
-        $zero = $this->movement('zero-lot', 11, 101, '0.00');
-        Assert::throws(SifException::class, fn () =>
-            $this->funds()->reconcileExistingPaymentAttributions(
-                new ReconciliationTestPdo([$zero], 2, 2),
-                'payment-1', 'invoice-group', 'CHARGE', 101, 11, '80.00'
-            ), 409);
-    }
-
     public function testFractionalCentAmountCannotBeReconciled(): void
     {
         Assert::throws(SifException::class, fn () =>

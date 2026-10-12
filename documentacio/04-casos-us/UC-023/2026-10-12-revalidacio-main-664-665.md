@@ -38,3 +38,15 @@ autoritzava un arrodoniment silenciós abans de validar el rebut al SIF.
 Ara utilitzen `ManualCliMoneyAmount`: decimal explícit de 0,01 EUR,
 màxim dos decimals, sense notació científica ni `float`; no es reescriu
 un rebut de 12.001 en 12.00/12.01. Regressions afegides al runner dirigit.
+
+## Rebase semàntic contra main f0a291c (12/10/2026)
+
+Els canvis posteriors de main a `EnrollmentFundMovementRepository`,
+`CourseChangeFundReconciliationService` i
+`EnrollmentCancellationFundReconciliationService` ja inclouen controls més
+estrictes de tipus confirmat, lot per factura i compatibilitat amb línies de
+descompte. Es retiren les versions antigues d'aquesta PR i es conserva el codi
+de main íntegrament. El `GroupLegacyFullInvoiceGuard` es manté intacte.
+El delta d'aquesta candidata queda acotat al saldo confirmat exacte de grup,
+la lectura CLI manual sense arrodonir, el guard final del connector compartit,
+diagnòstics i tests. No s'activa el cobrament mixt de packs/grups.
