@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-10-12",
+  "pr": 697,
+  "issue": 688,
+  "status": "PENDING_SAFE_SERVER_ADAPTER",
+  "deploymentAuthorized": false,
+  "serverSideVerificationRequired": true,
+  "noDirectRedirect": true,
+  "endpoints": [
+    {
+      "urlPattern": "/confirmacio_antic/:encryptedEnrollmentId",
+      "archive": "codi-drive/web-actual/ajax/mostrar_confirmacio_inscripcio.php",
+      "decryptedMeaning": "inscripcions.ID",
+      "nextLookup": "SELECT IDPAG FROM inscripcions WHERE ID=?",
+      "handoff": "AUTHORIZED_READ_ONLY_LOOKUP",
+      "mayTriggerPaymentOnGet": false
+    },
+    {
+      "urlPattern": "/pagament_antic/:encryptedPaymentGroupId",
+      "archive": "codi-drive/web-actual/ajax/mostrar_pagina_pagament.php",
+      "decryptedMeaning": "IDPAG",
+      "nextLookup": "SELECT COUNT(*) WHERE IDPAG=? FOR PACK/GROUP",
+      "handoff": "AUTHORIZED_READ_ONLY_LOOKUP",
+      "mayTriggerPaymentOnGet": false
+    },
+    {
+      "urlPattern": "/efectuarPagament_antic/",
+      "archive": "codi-drive/web-actual/ajax/efectuarPagament.php",
+      "decryptedMeaning": "legacy GET with dni, names, amount and course",
+      "handoff": "DENY_AND_REPLACE_SERVER_INTENT",
+      "mayTriggerPaymentOnGet": false
+    }
+  ],
+  "observedLegacyCrypto": "AES-128-CBC IV + ciphertext HMAC-SHA256; historical authenticity does not establish current fiscal/payments authorization",
+  "legacySecret": "params.TIPUS=keyEncriptar; never expose or copy into WEB document root",
+  "operationalDiagnostic": "web/database/diagnostics/WEB_LEGACY_PAYMENTS_PHP_MYADMIN_READ_ONLY.sql",
+  "requirements": [
+    "inspect historical enrollments and payment ids using only SELECT in phpMyAdmin",
+    "distinguish inscripcions.ID and IDPAG; resolve current invoice/payment/charge state from backend",
+    "strong authorization and expired/tampered/paid/duplicate order rejection before redirect",
+    "GET and HEAD never issue invoice, CHARGE, DS_ORDER or Redsys attempt",
+    "server-side snapshot confirmation of billing data (#713) before effecting payment",
+    "retries/late callbacks preserve original DS_ORDER and cannot double charge or reallocate",
+    "no PII in URL; do not use browser amount or bearer legacy URL as payment authorization",
+    "FTP DEV+TEST+PRE setup and actual MySQL/Apache/browser callbacks E2E, signed release GO"
+  ]
+}

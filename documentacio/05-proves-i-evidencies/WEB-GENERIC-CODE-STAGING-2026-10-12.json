@@ -391,5 +391,14 @@
     "apacheRuntime": false,
     "ftp": false,
     "status": "CODE_STAGED_NOT_DEPLOYED"
+  },
+  "legacyPaymentRecovery": {
+    "asOf": "2026-10-12",
+    "spec": "web/config/legacy-payment-compatibility-matrix.json",
+    "diagnostic": "web/database/diagnostics/WEB_LEGACY_PAYMENTS_PHP_MYADMIN_READ_ONLY.sql",
+    "proofOfImplementation": false,
+    "sqlRun": false,
+    "phpCliRun": false,
+    "ftp": false
   }
 }

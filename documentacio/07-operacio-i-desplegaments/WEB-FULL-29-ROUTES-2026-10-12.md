@@ -256,3 +256,15 @@ Els tres `RewriteRule` antics romanen **inalcançables i només serveixen per ma
 Contracte de substitució **pendent d'implementació**: font servidor autoritzada per recuperar una comanda històrica, determinació fiable de titularitat/estat, no generar un nou CHARGE/DS_ORDER en GET, preservar replays i callbacks tardans, i aplicar la **confirmació de dades de facturació abans d'efectuar el pagament** (decisió #713). No convertir mai la cadena d'URL `*_antic` en token SIF validat per simple reescriptura.
 
 El nou test estàtic `web/tests/web_legacy_payment_source_guard_test.cjs` comprova precedència i negatives sobre endpoints canònics. **No s'han executat Apache/HTTP/FTP ni E2E de pagament**; NO-GO i gates OFF, 24/29 PHP en codi, 5 transaccionals absents.
+
+## 12/10 — Contracte de recuperació de comandes històriques V1 (sense activar PAY)
+
+El codi antic distingeix `/confirmacio_antic/:token`, que desxifra un `inscripcions.ID` i després consulta `IDPAG`, de `/pagament_antic/:token`, que desxifra directament un `IDPAG`. Aquests identificadors no són intercanviables.
+
+Els dos AJAX legacy utilitzaven `AES-128-CBC` i una verificació HMAC-SHA256. La tercera ruta `/efectuarPagament_antic/` enviava dades personals i import a un AJAX GET; no s'ha reactivat. Un token històric vàlid NO acredita la titularitat o estat de cobrament actual.
+
+Afegits `web/config/legacy-payment-compatibility-matrix.json`, el test de contracte `web/tests/web_legacy_payment_migration_contract_test.cjs` i un diagnòstic exclusivament SELECT `web/database/diagnostics/WEB_LEGACY_PAYMENTS_PHP_MYADMIN_READ_ONLY.sql`. Aquest últim està pensat per phpMyAdmin sobre una còpia de la BD legacy amb `inscripcions`; no fa canvis ni recupera dades personals.
+
+El pagament no es pot habilitar fins a una consulta backend autoritzada de la comanda històrica, una conciliació amb SIF/CHARGE/DS_ORDER, una confirmació vigent de dades de facturació (#713), i proves completes de reintents, pagats, caducats i callbacks tardans. Cap adaptador runtime nou, desplegament FTP ni E2E s'ha executat. Els bloquejos HTTP 404 segueixen vigents.
+
+**24 PHP preparats i apagats; 5 transaccionals pendents; NO-GO WEB completa.**

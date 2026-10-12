@@ -66,5 +66,16 @@
     "legacyCallbackPolicy": "Do not modify canonical SIF callbacks; late events remain subject to current idempotent workers",
     "legacyRewritesForAuditOnly": true,
     "phpHandlerRuleAlreadyPresent": true
+  },
+  "legacyPaymentRecovery": {
+    "status": "PENDING_BACKEND_ADAPTER",
+    "spec": "web/config/legacy-payment-compatibility-matrix.json",
+    "phpMyAdminPreflight": "web/database/diagnostics/WEB_LEGACY_PAYMENTS_PHP_MYADMIN_READ_ONLY.sql",
+    "confirmacionIdentity": "inscripcions.ID -> IDPAG",
+    "pagoIdentity": "IDPAG",
+    "noGETMutation": true,
+    "noLegacyTokenPromotedToPay": true,
+    "reviewedCode": "archived PHP/AJAX",
+    "serverExecuted": false
   }
 }
