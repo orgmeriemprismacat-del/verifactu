@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-/** Signed handoff identity for UC-014 pack checkout; never authorizes money. */
+/** Signed handoff identity for UC-015 pack checkout; never authorizes money. */
 final class PackCheckoutToken
 {
     private const TTL = 1800;
@@ -21,7 +21,7 @@ final class PackCheckoutToken
             throw new RuntimeException('PACK_CHECKOUT_TOKEN_INVALID');
         }
         $parts = explode('.', $token);
-        if (count($parts) !== 4 || $parts[0] !== 'g1'
+        if (count($parts) !== 4 || $parts[0] !== 'p1'
             || !preg_match('/^[1-9][0-9]*$/D', $parts[1])
             || (string) (int) $parts[1] !== $parts[1]
             || !preg_match('/^[1-9][0-9]*$/D', $parts[2])
