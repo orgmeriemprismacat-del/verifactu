@@ -1,5 +1,15 @@
 # Registre de decisions
 
+## 2026-10-12 · DEC-UC005-2026-10-12-01 · Evidència per original
+
+ACORDADA per petició explícita de la responsable: completar el mapa de fingerprints
+del productor de rectificatives múltiples i provar el bloqueig de la segona original
+rebutjada o alterada abans d’HTTP. La confirmació captura cada font vinculada amb
+dades autoritatives dins la transacció; no reutilitza el fingerprint de la primera.
+Abast tècnic UC-005/009, sense canvi de criteri fiscal. Implementació, alternativa,
+dependències i evidències: [contracte UC-005](../../documentacio/04-casos-us/UC-005/16-evidencia-confirmacio-multiples-originals-2026-10-12.md).
+Implementat i provat parcialment localment; MySQL i desplegament pendents.
+
 Aquest fitxer recull decisions importants del projecte. Cada xat nou l'ha de llegir abans de proposar canvis de criteri.
 
 ## 2026-05-19 - Crear projecte pont

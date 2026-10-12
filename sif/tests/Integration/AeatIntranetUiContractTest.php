@@ -134,7 +134,15 @@ final class AeatIntranetUiContractTest
         Assert::stringContainsString('readVerifiedPair', $evidenceService);
         Assert::stringContainsString('ResponseParser', $evidenceService);
 
-        foreach (['SoapTransport', 'run-aeat-worker.php', '--send-test'] as $forbidden) {
+        // Reconciliation compares canonical endpoint constants but must never
+        // construct a transport or call its factory to perform another delivery.
+        foreach ([$js, $api, $service, $evidenceService] as $source) {
+            Assert::same(0, preg_match(
+                '/\bnew\s+(?:\\\\?[A-Za-z_][A-Za-z0-9_]*\\\\)*SoapTransport\b|\bSoapTransport\s*::\s*(?!TEST_ENDPOINT\b|PRODUCTION_ENDPOINT\b)[A-Za-z_][A-Za-z0-9_]*/',
+                $source
+            ), 'REVIEW reconciliation must not construct or invoke an AEAT transport');
+        }
+        foreach (['run-aeat-worker.php', '--send-test'] as $forbidden) {
             if (str_contains($js, $forbidden)
                 || str_contains($api, $forbidden)
                 || str_contains($service, $forbidden)

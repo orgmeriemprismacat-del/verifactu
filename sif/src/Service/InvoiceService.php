@@ -9,6 +9,9 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialOperationRepository;
 use Prisma\Sif\Repository\DocumentJobRepository;
 use Prisma\Sif\Repository\CommercialCourseInvoiceCoverageRepository;
+use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
+use Prisma\Sif\Repository\InvoiceBeforePaymentRedsysGuardRepository;
+
 use Prisma\Sif\Repository\FiscalSequenceRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 use Prisma\Sif\Repository\InvoiceRepository;
@@ -19,6 +22,9 @@ use Prisma\Sif\Repository\SifAuditEventRepository;
 final class InvoiceService
 {
     private bool $operationalEventsExplicitlyProvided = false;
+    private EnrollmentPaymentFlowLockRepository $paymentFlowLocks;
+    private InvoiceBeforePaymentRedsysGuardRepository $beforePaymentRedsysGuard;
+
 
     public function __construct(
         private TransactionRunner $transactions,
@@ -44,6 +50,9 @@ final class InvoiceService
         $this->auditEvents ??= new SifAuditEventRepository(new UuidGenerator());
         $this->commercialOperations ??= new CommercialOperationRepository();
         $this->fiscalYears ??= new FiscalYearResolver();
+        $this->paymentFlowLocks = new EnrollmentPaymentFlowLockRepository();
+        $this->beforePaymentRedsysGuard = new InvoiceBeforePaymentRedsysGuardRepository();
+
         $this->documentJobs ??= new DocumentJobRepository();
         $this->documentGeneratorVersion = trim((string) (
             $this->documentGeneratorVersion ?? (getenv('SIF_DOCUMENT_GENERATOR_VERSION') ?: 'uc004-fiscal-pdf-v1')
@@ -176,6 +185,15 @@ final class InvoiceService
     private function createOrReuseInvoice(array $payload, ?callable $beforeCommit = null, bool $courseInstallment = false): array
     {
         return $this->transactions->run(function (\PDO $db) use ($payload, $beforeCommit, $courseInstallment): array {
+            // UC-021 and confirmed Redsys COURSE issuance must serialize on
+            // exactly the same enrollment keys before any coverage read.
+            $beforePayment = $this->requiresBeforePaymentCoverage($payload);
+            $redsysCourse = $this->isRedsysCourseInvoice($payload);
+            if ($beforePayment || $redsysCourse) {
+                $this->paymentFlowLocks->lockRelations($db, $payload['relations'] ?? []);
+            }
+
+
             $existing = $this->invoices->findByIdempotencyKey($db, $payload['idempotency_key'], true);
             if ($existing !== null) {
                 $replayPayload = $this->withOriginalInvoiceFiscalYear($payload, $existing);
@@ -183,6 +201,25 @@ final class InvoiceService
                 $this->runBeforeCommit($beforeCommit, $db, $result);
 
                 return $result;
+            }
+
+            // Keep both sides of the UC-021 / Redsys conflict check INSIDE
+            // the same transaction as the enrollment locks and fiscal write.
+            if ($beforePayment) {
+                $this->beforePaymentRedsysGuard->assertNoExistingSifInvoices(
+                    $db, $payload['relations'] ?? [], true
+                );
+                $this->beforePaymentRedsysGuard->assertNoBlockingCourseIntents(
+                    $db, $payload['relations'] ?? [], true
+                );
+            }
+            if ($redsysCourse
+                && ($this->beforePaymentCoverage ?? new InvoiceBeforePaymentCoverageRepository())
+                    ->findClaims($db, $payload['relations'] ?? [], true) !== []
+            ) {
+                throw SifException::conflict(
+                    'Redsys course invoice conflicts with existing invoice-before-payment coverage'
+                );
             }
 
             // The legacy single-invoice guard is unchanged for all existing callers.
@@ -798,6 +835,15 @@ final class InvoiceService
             'uuid_factura' => $existing['UUID_FACTURA'],
             'num_visible' => $existing['NUM_VISIBLE'],
         ];
+    }
+
+    private function isRedsysCourseInvoice(array $payload): bool
+    {
+        return strtoupper(trim((string) ($payload['source_channel'] ?? ''))) === 'REDSYS'
+            && str_starts_with(
+                strtoupper(trim((string) ($payload['idempotency_key'] ?? ''))),
+                'REDSYS|CURS|'
+            );
     }
 
     private function requiresBeforePaymentCoverage(array $payload): bool

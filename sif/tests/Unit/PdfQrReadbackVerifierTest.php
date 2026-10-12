@@ -123,7 +123,8 @@ exit(1);
 PHP;
         foreach (['pdfinfo', 'pdfimages', 'pdftoppm', 'zbarimg'] as $binary) {
             $path = $dir . '/' . $binary;
-            file_put_contents($path, $script);
+            // Linux shebangs cannot contain the CR from a Windows checkout.
+            file_put_contents($path, str_replace("\r\n", "\n", $script));
             chmod($path, 0700);
         }
         return $dir;
