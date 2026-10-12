@@ -52,3 +52,7 @@ Els exits 2/3 dels diagnòstics són decisions NO-GO, no errors d'assertions del
 | P10 | Render visual UML i paritat completa de pantalla/assets | Mermaid i navegador del candidat real; font Mermaid no equival a acceptació visual |
 
 No s'ha executat deploy, canvi de flags ni modificació de dades reals. La revisió continua oberta: la falta d'accés extern no justifica donar per desenvolupats els fitxers absents. En una represa sense deltes, consultar aquesta evidència abans de repetir proves; avançar els pendents que disposin de fonts/decisions suficients.
+
+## Integració de la PR #770
+
+El lot està publicat i marcat revisable, amb etiquetes `codex` i `codex-automation`. Base revalidada `5807760c1d8b930f1bf8fa421011253541f7258d`; head de comprovació `5443d6c82f3e7b92cb6950940db535e18e049bdb`. **NO FUSIONADA:** els controls estan en failure. El [job SIF](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38283883863/job/114927476111) informa que no ha arrencat per pagaments del compte fallits o límit de despesa. [Evidència del connector](evidencies/2026-10-12/ci-blocker.json). És bloqueig del servei CI, no resultat d'assertions; no inferir PASS remot dels PASS locals. El propietari del compte ha de resoldre `Billing & plans` i obtenir controls reals sobre el head vigent abans de fusionar. No s'ha forçat cap push ni eludit cap control. Un commit posterior només registra aquest bloqueig; tornar a validar-ne el head abans de merge.

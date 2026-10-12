@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "automation_id": "auditoria-hor-ria-de-casos-d-s-verifactu",
-  "actualitzat_utc": "2026-10-12T17:23:20.0632888Z",
+  "actualitzat_utc": "2026-10-12T17:25:59.6933194Z",
   "criteri": "Una fila per UC en ordre; revisar evidencies i concurrencia abans de reservar. Una reserva remota no es tancament de revisio.",
   "auditories": [
     {
@@ -28,12 +28,12 @@
         "P06 #696 PDF/QR/custodia en entorn complet",
         "P07 Redsys/AEAT TEST i preproduccio; HTTP loopback no acredita hosting",
         "P08 ACTUAL PRODUCCIO sense manifest real datat",
-        "P09 Controls CI i integracio del lot #770",
+        "P09 CI no iniciada per pagaments/limit despesa del compte GitHub; #770 revisable, sense fusio",
         "P10 Render visual UML i paritat pantalla/assets"
       ],
-      "reserva_activa": true,
+      "reserva_activa": false,
       "chat_anterior": "01a12edd-1de2-70b0-840a-00e7e118b56a",
-      "commit_provat": "eb31ba980",
+      "commit_provat": "eb31ba9804db62ef35e5de63661990aadf6f529a",
       "proves": {
         "sif_unit": 53,
         "sif_mysql_http": 38,
@@ -43,7 +43,8 @@
         "entorn": "LOCAL_SINTETIC",
         "desplegat": false
       },
-      "revisio_completa": false
+      "revisio_completa": false,
+      "estat_integracio": "PR_REVISABLE_BLOQUEJADA_CI_COMPTE_NO_FUSIONADA"
     },
     {
       "uc": "UC-002",
