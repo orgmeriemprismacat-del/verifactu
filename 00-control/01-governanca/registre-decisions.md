@@ -1818,3 +1818,9 @@ S'aplica la regla **ja aprovada** DEC-MANUAL-SHARED-ORDER-2026-10-12-01 al POST 
 **PENDENT REVISIÓ DOCUMENTAL I FUNCIONAL:** adaptar el rutatge mixt per poder resoldre tots els casos compatibles amb la regla, i substituir l'exigència d'un aprovador/evidència independent per la font del pagador del canal PAY aprovada, sempre sense falsificar titularitat. Veure [dossier de continuació](../../documentacio/04-casos-us/UC-015-016/2026-10-12-ordered-mixed-receipt-sif.md). La confirmació de dades de facturació PAY abans de Redsys continua en una altra tasca.
 
 CODIFICAT en branca; proves només preparades. **VALIDACIÓ AJORNADA**, sense PHP/MySQL/E2E/FTP ni deploy. No modificar flags `SIF_SHARED_RECEIPT_ATOMIC_ENABLED` o `SIF_MANUAL_SHARED_RECEIPT_ENABLED`; PRE/PROD NO-GO.
+
+### Integració a main de la continuació PACK/GRUP mixta — PR #757
+
+**CODI FUSIONAT:** PR #757, commit `80485e79374d17d178626108f855c1d5b24438c6`. El circuit atòmic preexistent ara disposa de repartiment net ordenat per ID_INSC i verificació del cobrament contra totes les línies fiscals i comercials de l'operació, incloses inscripcions sense factura. Cap aprovació fiscal nova ni modificació d'entorns.
+
+**DEUTES NO RESOLTS:** refactoritzar el rutatge de factures mixtes per permetre els casos compatibles amb l'ordre global en lloc de rebutjar-los; connectar el pagador PAY segons les dades del checkout sense aprovador documental inventat; completar confirmació de dades de facturació abans de Redsys en tasca separada. **PENDENT REVISIÓ DOCUMENTAL.** Validacions PHP/MySQL/E2E/FTP ajornades, no executades; flags inactius i PRE/PROD NO-GO.
