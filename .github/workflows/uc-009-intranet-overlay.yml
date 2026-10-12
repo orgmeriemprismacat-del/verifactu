@@ -10,6 +10,7 @@ on:
       - "intranet/css/sif-registres-aeat.css"
       - "intranet/SifAuthenticatedActor.php"
       - "intranet/tests/test-uc009-panel-static.php"
+      - "intranet/tests/run-uc009-client-boundary-pure.php"
       - ".github/workflows/uc-009-intranet-overlay.yml"
   workflow_dispatch:
 
@@ -35,7 +36,11 @@ jobs:
           php -l intranet/SifInternalAeatClient.php
           php -l intranet/ajax/sif/sifAeat.php
           php -l intranet/tests/test-uc009-panel-static.php
+          php -l intranet/tests/run-uc009-client-boundary-pure.php
           node --check intranet/js/sif-registres-aeat.js
 
       - name: Run safe source contract
         run: php intranet/tests/test-uc009-panel-static.php
+
+      - name: Execute isolated AEAT client boundary
+        run: php intranet/tests/run-uc009-client-boundary-pure.php
