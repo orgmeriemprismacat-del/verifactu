@@ -49,7 +49,11 @@ try {
         static fn (mixed $v): string => strtoupper(trim((string) $v)),
         (array) ($api['legacy_recovery_read_roles'] ?? [])
     )));
-    if ($allowed === [] || !array_intersect($allowed, (array) ($actor['roles'] ?? []))) {
+    $actorRoles = array_values(array_filter(array_map(
+        static fn (mixed $v): string => strtoupper(trim((string) $v)),
+        (array) ($actor['roles'] ?? [])
+    )));
+    if ($allowed === [] || !array_intersect($allowed, $actorRoles)) {
         throw SifException::forbidden('Reconciliation role required');
     }
     $payload = json_decode($raw, true, 8, JSON_THROW_ON_ERROR);
