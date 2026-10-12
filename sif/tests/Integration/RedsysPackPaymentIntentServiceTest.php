@@ -222,7 +222,10 @@ final class RedsysPackPaymentIntentServiceTest
                 new \Prisma\Sif\Repository\LegacyPackSnapshotRepository(),
                 new \Prisma\Sif\Service\LegacyPackInvoicePayloadBuilder(),
                 new \Prisma\Sif\Service\RedsysInvoicePayloadBuilder($notifications),
-                IssueInvoiceTest::serviceFor($db)
+                IssueInvoiceTest::serviceFor($db),
+                new \Prisma\Sif\Service\PackPaymentNotificationService(
+                    new \Prisma\Sif\Repository\NotificationOutboxRepository(new UuidGenerator())
+                )
             );
             $operation = null;
             $uuids = [];
@@ -267,10 +270,12 @@ final class RedsysPackPaymentIntentServiceTest
                 Assert::same($dsOrder, $first['shared_receipt_sync']['ds_order']);
                 Assert::same(1, count($first['invoice_allocations']));
                 Assert::same($amount, $first['invoice_allocations'][0]['amount']);
+                Assert::same(false, $first['notification_outbox']['idempotency_reused']);
                 $replay = $worker->issueFromIntentSnapshot($db, $dsOrder, $frozen);
                 Assert::same(true, $replay['idempotency_reused']);
                 Assert::same($first['uuid_factura'], $replay['uuid_factura']);
                 Assert::same($first['uuid_payment'], $replay['uuid_payment']);
+                Assert::same(true, $replay['notification_outbox']['idempotency_reused']);
                 $uuids[] = $first['uuid_factura'];
             }
             Assert::same(2, count(array_unique($uuids)));
@@ -282,12 +287,28 @@ final class RedsysPackPaymentIntentServiceTest
                 'payment_allocation' => 2,
                 'enrollment_fund_movement' => 4,
                 'shared_receipt_fund_ownership' => 4,
+                'notification_outbox' => 2,
             ] as $table => $count) {
                 Assert::same(
                     $count,
                     (int) $db->query('SELECT COUNT(*) FROM ' . $table)->fetchColumn()
                 );
             }
+            $rows = $db->query(
+                "SELECT UUID_PAYMENT, TEMPLATE_CODE, PAYLOAD_JSON
+                 FROM notification_outbox ORDER BY IDEMPOTENCY_KEY"
+            )->fetchAll(\PDO::FETCH_ASSOC);
+            $amounts = [];
+            foreach ($rows as $row) {
+                Assert::same('PACK_RECEIPT_CONFIRMED', $row['TEMPLATE_CODE']);
+                $payload = json_decode((string) $row['PAYLOAD_JSON'], true, 512, JSON_THROW_ON_ERROR);
+                Assert::same('RECEIPT_ONLY', $payload['confirmation_scope']);
+                Assert::same(1, count($payload['invoice_allocations']));
+                Assert::same((string) $row['UUID_PAYMENT'], $payload['uuid_payment']);
+                $amounts[] = $payload['receipt_amount'];
+            }
+            sort($amounts);
+            Assert::same(['130.00', '80.00'], $amounts);
         } finally {
             $oldEnv === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $oldEnv);
             $oldFlag === false ? putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED')
