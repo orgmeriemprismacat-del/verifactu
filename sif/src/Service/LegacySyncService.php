@@ -63,6 +63,20 @@ final class LegacySyncService
                 || $this->toCents((string) $fiscal['TOTAL']) !== $groupTotal) {
                 throw SifException::conflict('GROUP invoice total differs from locked WEB enrollment family');
             }
+            // Confirmed operations without an allocation to this invoice
+            // must never be silently omitted (notably REFUND without a lot).
+            $unscoped = $sifDb->prepare(
+                "SELECT COUNT(*) FROM payment_transaction pt
+                 WHERE pt.IDPAG = ? AND pt.ESTAT = 'CONFIRMED'
+                   AND NOT EXISTS (
+                       SELECT 1 FROM payment_allocation pa
+                       WHERE pa.UUID_PAYMENT = pt.UUID_PAYMENT AND pa.UUID_FACTURA = ?
+                   )"
+            );
+            $unscoped->execute([$idpag, $uuidInvoice]);
+            if ((int) $unscoped->fetchColumn() !== 0) {
+                throw SifException::conflict('GROUP legacy has confirmed movements outside invoice scope');
+            }
             $net = (new ConfirmedInvoicePaymentBalanceReader())->totalForInvoice($sifDb, $uuidInvoice);
             $remaining = $this->toCents($net);
             if ($remaining < 0 || $remaining > $groupTotal) {
