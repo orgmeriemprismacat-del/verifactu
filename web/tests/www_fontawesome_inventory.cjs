@@ -14,7 +14,7 @@ const scanRoots = [
   ['www-legacy',path.join(root,'codi-drive','web-actual')],
   ['pay',path.join(root,'sif','checkout-legacy')]
 ];
-const ignore = new Set(['node_modules','.git','vendor','tests','sql','tools','templates','database','checkout-support']);
+const ignore = new Set(['node_modules','.git','vendor','tests','sql','tools','database']);
 const iconRE = /\bfa-([a-z][a-z0-9-]{1,60})\b/gi;
 const utility = /^(?:1x|2x|3x|4x|5x|6x|7x|8x|9x|10x|fw|ul|li|border|pull-left|pull-right|spin|pulse|rotate-\d+|flip-[a-z-]+|stack(?:-[0-9]x)?|inverse|lg|xs|sm|xl|[2-9]xl|solid|regular|light|thin|duotone|brands|sharp|classic|kit|beat|fade|bounce|beat-fade|flip|shake|spin-reverse|font|weight|family|style|primary|secondary|fixed-width)$/;
 const registry = new Map();
