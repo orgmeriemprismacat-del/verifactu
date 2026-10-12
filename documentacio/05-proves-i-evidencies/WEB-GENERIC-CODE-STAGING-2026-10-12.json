@@ -10,9 +10,9 @@
     "missing": 29
   },
   "codeAfterThisBranch": {
-    "stagedFromMissing": 11,
-    "phpTargetsPresent": 37,
-    "remainingMissingPhpTargets": 18,
+    "stagedFromMissing": 13,
+    "phpTargetsPresent": 39,
+    "remainingMissingPhpTargets": 16,
     "stagedEnabled": false,
     "fullyFunctionalProven": 0
   },
@@ -27,7 +27,9 @@
     "pagina_perfils.php",
     "pagina_cursos_nomes_edicions_estiu.php",
     "pagina_cursos_escola_estiu.php",
-    "pagina_sortejos.php"
+    "pagina_sortejos.php",
+    "pagina_trobada.php",
+    "pagina_trobades.php"
   ],
   "sourceCSS": {
     "css1619773569/pagina.min.css": "37bc86da91f3bbe95960339d1758b46b7cb14f8c",
@@ -58,8 +60,8 @@
     "manifestIncludesStagedPages": true,
     "manifestIncludesRuntimeAssets": true,
     "sifFilesInManifest": 720,
-    "webFilesInManifest": 98,
-    "webRuntimeFilesInManifest": 605,
+    "webFilesInManifest": 100,
+    "webRuntimeFilesInManifest": 606,
     "cssBlobParityIncludingVariables": "4/4 original Git blobs",
     "genericHeadIncludesNoExternalScripts": true,
     "faqApartatUsesIntegerZero": true,
@@ -77,9 +79,10 @@
     "manifestDuplicateWebRuntime": 0,
     "manifestWebOverlap": 0,
     "peopleListCodeSafety": "PASS static inspection: names only, no financial/private SELECT, external URLs or SQL writes; PHP lint/HTTP/MySQL pending",
-    "allManifestSourceCount": 1423,
+    "allManifestSourceCount": 1426,
     "profilesCodeSafety": "Static source review pending execution: read-only public/active course constraints, exact DEV gate, no payments or external scripts",
-    "summerAndContestsCodeSafety": "Static inspection, unexecuted: PHP gated read-only, no legacy checkout, no third-party script"
+    "summerAndContestsCodeSafety": "Static inspection, unexecuted: PHP gated read-only, no legacy checkout, no third-party script",
+    "meetingsReadOnlyCandidate": "source reviewed, code staged and disabled; zero DB or HTTP tests executed"
   },
   "executedTests": {
     "phpLint": "PASS: PublicGenericContentSections.php, PHP 8.4.24, local file Git blob c3e7025fbefa69a9961e24255a3db24c6c07a63f",
@@ -104,9 +107,12 @@
     "profilesPhpGates": false,
     "contentExtensionPhpLint": false,
     "contentExtensionPureRenderer": false,
-    "contentExtensionPhpGates": false
+    "contentExtensionPhpGates": false,
+    "meetingsPhpLint": false,
+    "meetingsPureRenderer": false,
+    "meetingsPhpGates": false
   },
-  "outcome": "11_CODE_STAGED_DISABLED_18_MISSING_NO_GO",
+  "outcome": "13_CODE_STAGED_DISABLED_16_MISSING_NO_GO",
   "deploymentAuthorized": false,
   "catalogReadOnlyStage": {
     "date": "2026-10-12",
@@ -127,7 +133,7 @@
   },
   "baselineMainReconciled": "90d562577df65b283eaba74b1995cb19bdfba7ae",
   "mainReconciliationMerge": "d66709d6cec40eef3fa8b001b6db420aa4777d57",
-  "finalAssessment": "NO_GO: 11 code-staged disabled routes, 18 missing, 0 new HTTP/MySQL/browser/FTP E2E",
+  "finalAssessment": "NO_GO: 13 code-staged disabled routes, 16 missing, no PHP/MySQL/Apache/browser/FTP E2E",
   "peopleReadOnlyStage": {
     "date": "2026-10-12",
     "targets": [
@@ -188,5 +194,26 @@
     "browser": false,
     "ftp": false,
     "phpLint": false
+  },
+  "meetingsReadOnlyStage": {
+    "date": "2026-10-12",
+    "targets": [
+      "pagina_trobada.php",
+      "pagina_trobades.php"
+    ],
+    "gate": "WEB_MEETINGS_READ_ONLY_ENABLED=1",
+    "gateDefaultOff": true,
+    "publicColumnsOnly": [
+      "TITOL",
+      "DATA_INICI",
+      "amigable.URL"
+    ],
+    "noPresenterIdentifiers": true,
+    "mailingAndVideosRestored": false,
+    "legacyJornadesStatus": "REBUILD_OR_RETIRE_DECISION_REQUIRED",
+    "mysql": false,
+    "apache": false,
+    "browser": false,
+    "ftp": false
   }
 }

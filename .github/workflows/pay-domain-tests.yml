@@ -90,6 +90,11 @@ jobs:
       - run: php -l web/pagina_sortejos.php
       - run: php web/tests/public_content_extension_test.php
       - run: node web/tests/public_content_extension_gate_test.cjs
+      - run: php -l web/inc/PublicMeetingsReadOnlyPage.php
+      - run: php -l web/pagina_trobada.php
+      - run: php -l web/pagina_trobades.php
+      - run: php web/tests/public_meetings_read_only_test.php
+      - run: node web/tests/public_meetings_gate_test.cjs
       - run: node web/tests/web_legacy_page_safety_audit_test.cjs
       - run: node web/tests/web_legacy_page_safety_audit.cjs
       - run: node web/tests/web_release_route_coverage.cjs

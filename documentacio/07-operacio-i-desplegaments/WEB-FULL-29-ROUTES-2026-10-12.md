@@ -140,3 +140,13 @@ Els dos flags nous són **independents i OFF per defecte**: `WEB_SUMMER_CATALOG_
 No s'han recuperat les dependències AJAX/JS, analítica de tercers, pagaments antics o efectes laterals. Pendents: proves PHP pur i gates (ara només versionades), comprovació MySQL real, reconstrucció visual/SEO/URL, classificació d'estiu i talls d'inscripció, comprovació de sorteigs vigents per procediment autoritzat, i E2E d'Apache/navegador per FTP. Cap desplegament ni activació acreditats.
 
 **Total ara: 11 PHP preparats i apagats, 18 absents, 0 rutes noves acreditades E2E; NO-GO WEB completa/PRE/PROD.**
+
+## 12/10 — Trobades en línia read-only; jornades en decisió (13/29)
+
+Recuperades **sense activar** `pagina_trobades.php` i `pagina_trobada.php` mitjançant `PublicMeetingsReadOnlyPage` i el gate independent `WEB_MEETINGS_READ_ONLY_ENABLED=1` (OFF per defecte, només `SIF_ENV=development` + `web-dev.prisma.cat`). La consulta de lectura a `trobades`/ `amigable` mostra únicament títol, data i URL pública autoritzada. El detall requereix slug local exacte, no exposa DNI de ponents, codis promocionals, mailing, documents privats ni vídeos. La paritat de textos, cursos relacionats, imatges, SEO i navegació resta pendent. Cap formulari ni escriptura SQL es recupera.
+
+Investigació addicional de `pagina_jornades.php`: al codi de referència el constructor `Jornades` llança sempre l'excepció 302 i el PHP `ajax/mostrar_pagina_jornades.php` té comentada la construcció del contingut. No hi ha pàgina funcional completa per recuperar literalment. **Decisió pendent de reconstruir o retirar amb revisió SEO**, sense forçar una redirecció inventada.
+
+Proves PHP pur/gates/manifest/CI afegides en codi, però sense execució acreditada contra PHP real de servidor, `web_dev`, Apache, navegador o FTP.
+
+**Estat: 13/29 preparades desactivades, 16/29 absents, 0 E2E; NO-GO WEB completa.**

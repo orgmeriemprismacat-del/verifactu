@@ -24,7 +24,7 @@ for (const route of config.routes) {
   }
 }
 assert.deepEqual(config.routes.filter(r => r.status === 'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E').map(r=>r.file).sort(),
-  ['pagina.php','pagina_autors.php','pagina_cdd.php','pagina_contacte.php','pagina_cursos_escola_estiu.php','pagina_cursos_nomes_edicions_estiu.php','pagina_cursos_subvencionats.php','pagina_docents.php','pagina_nofollow.php','pagina_perfils.php','pagina_sortejos.php']);
+  ['pagina.php','pagina_autors.php','pagina_cdd.php','pagina_contacte.php','pagina_cursos_escola_estiu.php','pagina_cursos_nomes_edicions_estiu.php','pagina_cursos_subvencionats.php','pagina_docents.php','pagina_nofollow.php','pagina_perfils.php','pagina_sortejos.php','pagina_trobada.php','pagina_trobades.php']);
 assert.equal(config.routes.filter(r => r.sourceGitBlob).length, 27);
 assert.equal(config.routes.filter(r => !r.sourceGitBlob).length, 2);
 assert.equal(config.routes.filter(r => r.action === 'REPLACE_WITH_PAY_COMPAT_OR_EXPLICIT_RETIRE').length, 3);
@@ -91,6 +91,19 @@ for(const cls of [summerClass,contestClass]){
  assert.match(cls,/web-dev\.prisma\.cat/);
  assert.doesNotMatch(cls,/gtag\(|googletagmanager|Ds_Merchant_|https:\/\/www\.prisma\.cat/);
 }
+
+for(const target of ['pagina_trobada.php','pagina_trobades.php']){
+ assert.ok(deployment.webFiles.includes(target),'meeting entrypoint packaged: '+target);
+ assert.equal(config.routes.find(r=>r.file===target).status,'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E');
+}
+assert.ok(deployment.webRuntimeFiles.includes('inc/PublicMeetingsReadOnlyPage.php'));
+const meetingClass=fs.readFileSync(path.join(root,'web/inc/PublicMeetingsReadOnlyPage.php'),'utf8');
+assert.match(meetingClass,/WEB_MEETINGS_READ_ONLY_ENABLED/);
+assert.match(meetingClass,/getenv\('SIF_ENV'\) !== 'development'/);
+assert.match(meetingClass,/web-dev\.prisma\.cat/);
+assert.match(meetingClass,/t\.ESTAT = 1/);
+assert.match(meetingClass,/a\.URL = \?/);
+assert.doesNotMatch(meetingClass,/DNI_PONENT|gtag\(|googletagmanager|Ds_Merchant_|https:\/\/www\.prisma\.cat/);
 
 assert.match(rules, /^ErrorDocument 404 \/errors\/404\.html$/mi);
 assert.ok(deployment.webRuntimeFiles.includes('errors/404.html'));
