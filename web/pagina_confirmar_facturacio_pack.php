@@ -98,14 +98,14 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
 @media(max-width:600px){.row{display:block}main{padding:18px}}
 </style></head><body><main>
 <h1>Confirma la facturació del pack</h1>
-<p><?= count($approved['group_scope']['inscription_ids']) ?> inscripcions · Import a pagar ara: <strong><?= packBillingEscape($amount) ?> €</strong>.</p>
+<p><?= count($verifiedScope['pack_scope']['inscription_ids']) ?> inscripcions · Import a pagar ara: <strong><?= packBillingEscape($amount) ?> €</strong>.</p>
 <p>Revisa les dades de la factura del PACK. Si les inscripcions exigeixen destinataris fiscals diferents, aquest checkout es bloqueja i cal conciliació administrativa. El destinatari fiscal no és necessàriament la persona que paga. Aquesta confirmació no genera factura ni efectua un cobrament.</p>
 <?php if ($confirmed): ?>
 <h2>Dades fiscals confirmades</h2>
 <p><strong><?= packBillingEscape($billing['name']) ?></strong> — <?= packBillingEscape($billing['nif']) ?></p>
 <p><?= packBillingEscape($billing['address']) ?>, <?= packBillingEscape($billing['cp']) ?> <?= packBillingEscape($billing['city']) ?> (<?= packBillingEscape($billing['country']) ?>)</p>
 <p><?= packBillingEscape($billing['email']) ?></p>
-<form method="post" action="<?= packBillingEscape(PrismaPayUrls::url('/efectPagPacksAuto/')) ?>">
+<form method="post" action="<?= packBillingEscape(PrismaPayUrls::url('/efectPagGrupsAuto/')) ?>">
 <input type="hidden" name="idPag" value="<?= packBillingEscape($idpag) ?>">
 <input type="hidden" name="dni" value="<?= packBillingEscape($sourceDni) ?>">
 <input type="hidden" name="pack_checkout_token" value="<?= packBillingEscape($token) ?>">
