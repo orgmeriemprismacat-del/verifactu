@@ -56,6 +56,15 @@ try {
     const direct = sourceInspection('pagina_generic.php', '<?php echo "test";', path.join(fixture, 'web'));
     assert.deepEqual(direct.flags, []);
     assert.equal(direct.safeToPromoteAutomatically, false);
+    const firstParty = sourceInspection('pagina_generic.php',
+        '<script src="https://www.prisma.cat/js987/a.js"></script>',
+        path.join(fixture, 'web'));
+    assert.equal(firstParty.flags.includes('THIRD_PARTY_SCRIPTS'), false);
+    assert.equal(firstParty.flags.includes('HARDCODED_PRODUCTION_URLS'), true);
+    const falseFriend = sourceInspection('pagina_generic.php',
+        '<script src="https://fakeprisma.cat/a.js"></script>',
+        path.join(fixture, 'web'));
+    assert.equal(falseFriend.flags.includes('THIRD_PARTY_SCRIPTS'), true);
     console.log('Legacy WWW page safety inventory: synthetic fixture PASS');
 } finally {
     fs.rmSync(fixture, {recursive: true, force: true});

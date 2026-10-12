@@ -25,8 +25,13 @@ function sourceInspection(file, text, webRoot) {
     const legacyPaymentRoute = /^pagina_(?:efectuar_pagament|pagament|confirmacio_inscripcio)\.php$/.test(file);
     if (directPayment) risk.push('DIRECT_LEGACY_REDSYS_OR_MERCHANT_FLOW');
     if (legacyPaymentRoute) risk.push('LEGACY_PAYMENT_ROUTE_REVIEW');
-    const externalScripts = extract(text, /<script\b[^>]*\bsrc\s*=\s*['"](https?:\/\/[^'"]+)['"]/gi);
-    if (externalScripts.length) risk.push('THIRD_PARTY_SCRIPTS');
+    const scriptUrls = extract(text, /<script\b[^>]*\bsrc\s*=\s*['"](https?:\/\/[^'"]+)['"]/gi);
+    const scriptHosts = unique(scriptUrls.map(uri => {
+        try { return new URL(uri).hostname.toLowerCase(); } catch (_) { return 'invalid-url'; }
+    }));
+    const externalScriptHosts = scriptHosts.filter(host =>
+        host !== 'prisma.cat' && !host.endsWith('.prisma.cat'));
+    if (externalScriptHosts.length) risk.push('THIRD_PARTY_SCRIPTS');
     const productionUrls = extract(text, /(https?:\/\/(?:www|pay)\.prisma\.cat(?:\/[^\s'"<>]*)?)/gi);
     if (productionUrls.length) risk.push('HARDCODED_PRODUCTION_URLS');
     const phpImports = extract(text, /\b(?:require|include)(?:_once)?\s*(?:\(\s*)?['"]([^'"]+\.php)['"]/gi);
@@ -45,9 +50,7 @@ function sourceInspection(file, text, webRoot) {
         sha256: crypto.createHash('sha256').update(text).digest('hex'),
         lineCount: text.split(/\r?\n/).length,
         flags: risk,
-        externalScriptHosts: unique(externalScripts.map(uri => {
-            try { return new URL(uri).hostname; } catch (_) { return 'invalid-url'; }
-        })),
+        externalScriptHosts,
         hardcodedProductionUrlCount: productionUrls.length,
         phpImports,
         unresolvedImports,
