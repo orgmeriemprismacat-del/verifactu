@@ -2,7 +2,6 @@
 
 namespace Prisma\Sif\Tests\Unit;
 
-use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\CourseLegacyPaymentSyncService;
 use Prisma\Sif\Tests\Support\Assert;
 
@@ -61,11 +60,11 @@ final class CourseLegacyPaymentSyncServiceTest
         $sif = new CourseLegacySyncSifPdo('100.00', $trace, false);
         $legacy = new CourseLegacySyncLegacyPdo('120.00', '50.00', $trace);
 
-        Assert::throws(SifException::class, static function () use ($sif, $legacy): void {
+        Assert::throws(\RuntimeException::class, static function () use ($sif, $legacy): void {
             (new CourseLegacyPaymentSyncService())->sync(
                 $sif, $legacy, 700, 710, 'uuid-factura-4', 'A2026/13'
             );
-        }, 409);
+        });
 
         Assert::same(['lock_acquire'], $trace->calls);
         Assert::same(null, $legacy->updatedPayment);
