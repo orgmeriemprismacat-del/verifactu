@@ -1,0 +1,135 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/inc/PrismaPayUrls.php';
+require_once __DIR__ . '/GroupCheckoutToken.php';
+require_once __DIR__ . '/inc/GroupBillingScopeReader.php';
+require_once __DIR__ . '/inc/CourseBillingConfirmation.php';
+require_once __DIR__ . '/inc/GroupBillingConfirmation.php';
+require_once __DIR__ . '/ConnexioBBDD_PreparedStatment.php';
+
+header('Cache-Control: private, no-store, max-age=0');
+header('Referrer-Policy: no-referrer');
+header('X-Content-Type-Options: nosniff');
+header('X-Robots-Tag: noindex, nofollow, noarchive');
+header("Content-Security-Policy: default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'");
+header('Content-Type: text/html; charset=utf-8');
+
+$expectedHost = strtolower((string) parse_url(PrismaPayUrls::base(), PHP_URL_HOST));
+$host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+$origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
+$fetchSite = strtolower((string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''));
+if (!filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+    || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
+    || !hash_equals($expectedHost, $host)
+    || ($origin !== '' && !hash_equals('https://' . $expectedHost, $origin))
+    || ($fetchSite !== '' && $fetchSite !== 'same-origin')) {
+    http_response_code(403);
+    exit('Confirmació de facturació de grup no disponible.');
+}
+function groupBillingEscape(mixed $value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+try {
+    $token = (string) ($_POST['group_checkout_token'] ?? '');
+    $identity = GroupCheckoutToken::verify($token);
+    $idpag = (string) ($_POST['idPag'] ?? '');
+    if ($idpag !== (string) $identity['idpag']) {
+        throw new RuntimeException('GROUP_BILLING_IDPAG_MISMATCH');
+    }
+    $raw = trim(str_replace(',', '.', (string) ($_POST['importPagare'] ?? '')));
+    if (!preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $raw)) {
+        throw new RuntimeException('GROUP_BILLING_AMOUNT_INVALID');
+    }
+    [$whole, $decimal] = array_pad(explode('.', $raw, 2), 2, '');
+    $amount = $whole . '.' . str_pad($decimal, 2, '0');
+    $db = new ConnexioBBDDSTMT();
+    $db->connectarBD();
+    try {
+        $approved = GroupBillingScopeReader::read($db->connexio, $identity['idpag'], $amount);
+    } finally {
+        $db->desconectarBD();
+    }
+    $confirmed = ($_POST['confirmar_facturacio_grup'] ?? '') === '1';
+    if ($confirmed) {
+        $input = [];
+        foreach (['name','nif','address','cp','city','province','country','email'] as $field) {
+            if (!is_string($_POST['billing_' . $field] ?? null)) {
+                throw new RuntimeException('GROUP_BILLING_FIELD_MISSING');
+            }
+            $input[$field] = $_POST['billing_' . $field];
+        }
+        $result = GroupBillingConfirmation::confirm(
+            $approved, $token, (string) ($_POST['billing_csrf'] ?? ''), $input
+        );
+        $billing = $result['billing'];
+        $nonce = $result['nonce'];
+    } else {
+        $csrf = GroupBillingConfirmation::begin($approved, $token, [
+            'name' => (string) ($_POST['nom-titular'] ?? ''),
+            'document' => (string) ($_POST['dni'] ?? ''),
+        ]);
+        $billing = $approved['billing'];
+    }
+} catch (Throwable $error) {
+    error_log('Group billing confirmation denied: ' . get_class($error));
+    http_response_code(409);
+    exit('No podem confirmar aquest pagament de grup. Torna a la pàgina anterior o contacta amb secretaria.');
+}
+?>
+<!doctype html>
+<html lang="ca"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Confirmació de facturació del grup · PrisMa</title>
+<style>
+body{margin:0;padding:24px;background:#f5f6f8;font:16px/1.5 Arial,sans-serif;color:#20242b}
+main{max-width:720px;margin:auto;padding:30px;border-radius:10px;background:white}
+input{box-sizing:border-box;width:100%;padding:11px;border:1px solid #959dad;border-radius:5px;font:inherit}
+label{display:block;margin:12px 0 4px;font-weight:bold}
+button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:white;font:inherit;cursor:pointer}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:600px){.row{display:block}main{padding:18px}}
+</style></head><body><main>
+<h1>Confirma la facturació del grup</h1>
+<p><?= count($approved['group_scope']['inscription_ids']) ?> inscripcions · Import a pagar ara: <strong><?= groupBillingEscape($amount) ?> €</strong>.</p>
+<p>Revisa les dades de la factura. El destinatari fiscal no és necessàriament la persona que paga. Aquesta confirmació no genera factura ni efectua un cobrament.</p>
+<?php if ($confirmed): ?>
+<h2>Dades fiscals confirmades</h2>
+<p><strong><?= groupBillingEscape($billing['name']) ?></strong> — <?= groupBillingEscape($billing['nif']) ?></p>
+<p><?= groupBillingEscape($billing['address']) ?>, <?= groupBillingEscape($billing['cp']) ?> <?= groupBillingEscape($billing['city']) ?> (<?= groupBillingEscape($billing['country']) ?>)</p>
+<p><?= groupBillingEscape($billing['email']) ?></p>
+<form method="post" action="<?= groupBillingEscape(PrismaPayUrls::url('/efectPagGrupsAuto/')) ?>">
+<input type="hidden" name="idPag" value="<?= groupBillingEscape($idpag) ?>">
+<input type="hidden" name="group_checkout_token" value="<?= groupBillingEscape($token) ?>">
+<input type="hidden" name="importPagare" value="<?= groupBillingEscape($amount) ?>">
+<input type="hidden" name="group_billing_nonce" value="<?= groupBillingEscape($nonce) ?>">
+<button type="submit">Continuar a efectuar el pagament</button>
+</form>
+<?php else: ?>
+<form method="post" action="<?= groupBillingEscape(PrismaPayUrls::url('/confirmarFacturacioGrup/')) ?>">
+<input type="hidden" name="idPag" value="<?= groupBillingEscape($idpag) ?>">
+<input type="hidden" name="group_checkout_token" value="<?= groupBillingEscape($token) ?>">
+<input type="hidden" name="importPagare" value="<?= groupBillingEscape($amount) ?>">
+<input type="hidden" name="billing_csrf" value="<?= groupBillingEscape($csrf) ?>">
+<input type="hidden" name="confirmar_facturacio_grup" value="1">
+<?php
+$labels = [
+    'name' => 'Nom i cognoms o raó social', 'nif' => 'NIF/CIF',
+    'address' => 'Adreça fiscal', 'cp' => 'Codi postal',
+    'city' => 'Població', 'province' => 'Província (opcional)',
+    'country' => 'País (ISO, dues lletres)', 'email' => 'Correu de facturació',
+];
+foreach ($labels as $field => $label):
+?>
+<label for="billing-<?= groupBillingEscape($field) ?>"><?= groupBillingEscape($label) ?></label>
+<input id="billing-<?= groupBillingEscape($field) ?>" name="billing_<?= groupBillingEscape($field) ?>"
+<?= $field !== 'province' ? 'required' : '' ?>
+<?= $field === 'email' ? 'type="email"' : 'type="text"' ?>
+maxlength="<?= $field === 'country' ? '2' : '180' ?>"
+value="<?= groupBillingEscape($billing[$field] ?? '') ?>">
+<?php endforeach; ?>
+<p><button type="submit">Confirmar dades de facturació</button></p>
+</form>
+<?php endif; ?>
+</main></body></html>

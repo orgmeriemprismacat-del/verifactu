@@ -8,6 +8,7 @@
   "EdicioPack.php",
   "GiftCheckoutToken.php",
   "GiftLegacyLinkToken.php",
+  "GroupCheckoutToken.php",
   "Mail.php",
   "MailSMTP.php",
   "MailSMTPComvive.php",
@@ -23,6 +24,8 @@
   "Text.php",
   "Uc108ConfirmationToken.php",
   "inc/CourseBillingConfirmation.php",
+  "inc/GroupBillingConfirmation.php",
+  "inc/GroupBillingScopeReader.php",
   "inc/JasomNovicePaymentGate.php",
   "inc/LegacyPaymentToken.php",
   "inc/PackConfirmationToken.php",
@@ -36,5 +39,6 @@
   "inc/buscarMetaTags.php",
   "inc/buscarPaginaStmt.php",
   "inc/missatgesError.php",
-  "pagina_confirmar_facturacio_automatic.php"
+  "pagina_confirmar_facturacio_automatic.php",
+  "pagina_confirmar_facturacio_grup.php"
 ]

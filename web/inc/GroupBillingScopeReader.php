@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+/** Read PAY group members and fiscal defaults from the authoritative legacy DB. */
+final class GroupBillingScopeReader
+{
+    public static function read(mysqli $db, int $idpag, string $amount): array
+    {
+        if ($idpag < 1 || !preg_match('/^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D', $amount)) {
+            throw new RuntimeException('GROUP_PAYMENT_INVALID');
+        }
+        $stmt = $db->prepare(
+            "SELECT ID, TIPUS_INSC, A_PAGAR, PAGAMENT
+               FROM inscripcions
+              WHERE IDPAG = ? AND \x60INSC CURS\x60 IN ('0','1','M')
+              ORDER BY ID"
+        );
+        if (!$stmt) throw new RuntimeException('GROUP_PAYMENT_QUERY_UNAVAILABLE');
+        $stmt->bind_param('i', $idpag);
+        $stmt->execute();
+        $stmt->bind_result($id, $kind, $aPagar, $paid);
+        $ids = [];
+        $totalCents = 0;
+        $paidCents = 0;
+        while ($stmt->fetch()) {
+            $rawId = (string) $id;
+            if ($kind !== 'G' || !preg_match('/^[1-9][0-9]*$/D', $rawId)
+                || (string) (int) $rawId !== $rawId
+                || isset($ids[(int) $rawId]) || count($ids) >= 2000) {
+                $stmt->close();
+                throw new RuntimeException('GROUP_PAYMENT_SCOPE_NOT_AVAILABLE');
+            }
+            $ids[(int) $rawId] = true;
+            $totalCents = self::add($totalCents, self::cents((string) $aPagar));
+            $paidCents = self::add($paidCents, self::cents((string) $paid));
+        }
+        $stmt->close();
+        if ($ids === [] || $totalCents <= 0 || $paidCents >= $totalCents) {
+            throw new RuntimeException('GROUP_PAYMENT_SCOPE_NOT_AVAILABLE');
+        }
+        $amountCents = self::cents($amount);
+        if ($amountCents <= 0 || $amountCents > $totalCents - $paidCents) {
+            throw new RuntimeException('GROUP_PAYMENT_AMOUNT_NOT_AVAILABLE');
+        }
+
+        $responsible = $db->prepare(
+            'SELECT NOM, COGNOMS, DNI, CORREU, ADRECA, Codi_Postal, Poblacio
+               FROM respGrups WHERE IDPAG = ? LIMIT 2'
+        );
+        if (!$responsible) throw new RuntimeException('GROUP_BILLING_QUERY_UNAVAILABLE');
+        $responsible->bind_param('i', $idpag);
+        $responsible->execute();
+        $responsible->store_result();
+        if ($responsible->num_rows !== 1) {
+            $responsible->close();
+            throw new RuntimeException('GROUP_BILLING_RESPONSIBLE_NOT_AVAILABLE');
+        }
+        $responsible->bind_result($name, $surname, $nif, $email, $address, $postcode, $city);
+        $responsible->fetch();
+        $responsible->close();
+        $ordered = array_keys($ids);
+        sort($ordered, SORT_NUMERIC);
+        return [
+            'group_scope' => [
+                'idpag' => $idpag,
+                'amount' => $amount,
+                'inscription_ids' => $ordered,
+            ],
+            'billing' => [
+                'name' => trim((string) $name . ' ' . (string) $surname),
+                'nif' => (string) $nif,
+                'address' => (string) $address,
+                'cp' => (string) $postcode,
+                'city' => (string) $city,
+                'province' => '',
+                'country' => 'ES',
+                'email' => (string) $email,
+            ],
+            'amount' => $amount,
+            'pending' => self::money($totalCents - $paidCents),
+        ];
+    }
+
+    private static function cents(string $value): int
+    {
+        $value = trim(str_replace(',', '.', $value));
+        if (!preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $value)) {
+            throw new RuntimeException('GROUP_PAYMENT_MONEY_INVALID');
+        }
+        [$whole, $fraction] = array_pad(explode('.', $value, 2), 2, '');
+        $cents = (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
+        if ($cents < 0 || $cents > PHP_INT_MAX - 100) {
+            throw new RuntimeException('GROUP_PAYMENT_MONEY_OVERFLOW');
+        }
+        return $cents;
+    }
+
+    private static function add(int $left, int $right): int
+    {
+        if ($right > PHP_INT_MAX - $left) throw new RuntimeException('GROUP_PAYMENT_TOTAL_OVERFLOW');
+        return $left + $right;
+    }
+
+    private static function money(int $cents): string
+    {
+        return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    }
+}
