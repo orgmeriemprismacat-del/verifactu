@@ -72,6 +72,8 @@ function inspect(repositoryRoot = path.resolve(__dirname, '../..')) {
         const source = raw.toString('utf8');
         const otherHashes = sources.slice(1).map(x => crypto.createHash('sha256').update(fs.readFileSync(x)).digest('hex'));
         const detail = sourceInspection(filename, source, path.join(repositoryRoot, 'web'));
+        // Trust file bytes for evidence, not an UTF-8 decoded/re-encoded representation.
+        detail.sha256 = crypto.createHash('sha256').update(raw).digest('hex');
         const consistentSources = otherHashes.every(sha => sha === detail.sha256);
         if (!consistentSources) detail.flags.push('REFERENCE_SOURCE_DRIFT');
         candidates.push({
