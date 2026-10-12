@@ -42,3 +42,10 @@ Grup amb A = 100 € obligació, 40 € pagats per A; B = 100 €, 0 € pagats.
 Primera etapa: `php -l` del codi, `php sif/tests/run-school-payer-takeover-pure.php`, suite #702. Segona: MySQL 8 a sif_dev/sif_test amb dues connexions i dades sintètiques; comprovar `SUM(payment_allocation)`, lots, titularitat, reversals, rectificatives, intents i callbacks. Tercera: HTTP/E2E WEB-DEV → PAY-DEV → SIF, Intranet i Redsys TEST.
 
 El desplegament de l'entorn de l'usuària és via **FTP + phpMyAdmin**, no pressuposa Bash al servidor. Preparar manifest i SQL amb ordre i rollback abans de publicar res. **No s'ha executat cap desplegament ni s'han activat flags en aquesta PR.**
+
+## Estat actual després de la fusió de #747
+
+- #747 **MERGED** a main, preservant enllaç específic per deute original de baixa, revocació i controls contra intents/callbacks tardans. L'autorització d'una baixa no canvia el responsable de tot un GRUP.
+- A #775 existeix un reader SIF restrictiu per **cas senzill amb totes les F1 originals emeses**; utilitza `ManualSharedGlobalInvoiceScopeRepository`, `EnrollmentPaymentFlowLockRepository`, `SharedReceiptFundCoverageRepository`, comprova tots els `payment_allocation` d'un rebut, les F1 i el ledger de lots per ID_INSC. Tot moviment no estàndard o fiscal incomplet => 409, no una deducció del saldo.
+- `GroupSchoolTakeoverPreviewService` inicia i desfà una transacció breu, sense cap escriptura funcional; la idempotència del futur escriptor **encara no està implementada**. Després del rollback, el hash és només referència de visualització; s'ha de tornar a comprovar abans de qualsevol mutació.
+- No s'ha connectat al circuit nou d'escola: manca escriptor d'assumpció i revocació de links del grup, gate de creació d'intents GRUP en canviar pagador, facturació de fracció descoberta, confirmació PAY signada específica, outbox i proves E2E. Mantingut NO-GO.
