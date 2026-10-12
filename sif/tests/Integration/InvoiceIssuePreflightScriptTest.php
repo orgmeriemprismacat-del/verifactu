@@ -21,6 +21,9 @@ final class InvoiceIssuePreflightScriptTest
         Assert::stringContainsString('invoice_issue_write_roles_configured', $source);
         Assert::stringContainsString('issuer_nif_configured', $source);
         Assert::stringContainsString('issuer_name_configured', $source);
+        foreach (['issuer_address_configured', 'issuer_postal_code_configured', 'issuer_city_configured', 'issuer_country_configured', 'issuer_province_within_pdf_limit'] as $check) {
+            Assert::stringContainsString($check, $source);
+        }
         Assert::stringContainsString('aeat_system_name_configured', $source);
         Assert::stringContainsString('aeat_system_id_configured', $source);
         Assert::stringContainsString('aeat_system_version_configured', $source);
