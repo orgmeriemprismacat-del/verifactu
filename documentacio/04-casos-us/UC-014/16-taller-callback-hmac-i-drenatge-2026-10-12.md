@@ -17,4 +17,6 @@ Data: 12/10/2026. Branca `feat/uc014-taller-legacy-boundary-20261012`. Origen de
 - Drenatge antic: inventari signat de V1 pendents, política de conciliació manual/REVIEW, sense reactivar handlers que creen factures. Fins a aquest gate NO desplegar la substitució del callback en un entorn amb pagaments antics pendents.
 - Proves PHP lint, `php web/tests/uc014_taller_callback_hmac_test.php`, node wiring, MySQL 8, dues sessions, Redsys sandbox, callback tardà/replay i E2E real, FTP i navegador, encara NO executades.
 
+**Bloqueig addicional de seguretat:** la branca exigeix a la preparació i al callback V1 `SIF_REDSYS_TALLER_SANDBOX_ONLY=1`, Redsys TEST i SIF_ENV DEV/TEST; en PRE/PROD respon 503 sense efectes, i els callbacks antics necessiten conciliació separada. Aquesta restricció és deliberada: el nou HMAC no proporciona ledger de replays ni substitueix el treballador SIF.
+
 **NO-GO PRE/PROD**. `SIF_REDSYS_TALLER_SANDBOX_ONLY=0` per defecte a tots els entorns. Seguiment #779 i #780. #753 continua com a font de treball original.
