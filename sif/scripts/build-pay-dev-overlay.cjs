@@ -8,6 +8,35 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
 const manifest = require('../config/pay-domain-deployment.json');
 const dependencies = require('../config/pay-web-dependencies.json');
+
+const declaredSifFiles = new Set(manifest.sifFiles);
+// Fail early when newly added runtime PHP code or SQL migrations were left
+// outside the FTP manifest. Do not scan tools/ or tests/ (non-deployable).
+function enumerate(directory, extensions, prefix) {
+    const found = [];
+    const walk = folder => {
+        for (const entry of fs.readdirSync(folder, {withFileTypes:true})) {
+            const full = path.join(folder, entry.name);
+            if (entry.isSymbolicLink()) throw new Error('Symlink in runtime source: ' + full);
+            if (entry.isDirectory()) walk(full);
+            else if (entry.isFile() && extensions.some(ext=>entry.name.endsWith(ext))) {
+                found.push(path.relative(path.join(root,'sif'),full).split(path.sep).join('/'));
+            }
+        }
+    };
+    walk(path.join(root,'sif',directory));
+    return found;
+}
+const runtimeCandidates = [
+    ...enumerate('src', ['.php']),
+    ...enumerate('public/api', ['.php']),
+    ...enumerate('database/migrations', ['.sql']),
+];
+const omittedRuntime = runtimeCandidates.filter(file=>!declaredSifFiles.has(file)).sort();
+if (omittedRuntime.length) {
+    throw new Error('FTP manifest missing SIF runtime files: ' + omittedRuntime.join(', '));
+}
+
 const output = path.resolve(process.argv[2] || path.join(root,'.codex-temp/pay-dev-overlay'));
 const revision = spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8',windowsHide:true});
 const sourceCommit = revision.status === 0 ? revision.stdout.trim() : null;
