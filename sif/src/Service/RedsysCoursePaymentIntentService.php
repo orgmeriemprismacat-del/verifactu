@@ -122,7 +122,7 @@ final class RedsysCoursePaymentIntentService
 
             // The existing business/fiscal gates still run and compare the
             // complete frozen snapshot on a duplicate DS_ORDER.
-            return $this->create($sifDb, $legacyDb, $input);
+            return $this->createUsingTrustedContext($sifDb, $legacyDb, $input, $context);
         } finally {
             $release = $sifDb->prepare('SELECT RELEASE_LOCK(?)');
             $release->execute([$lockName]);
@@ -134,13 +134,23 @@ final class RedsysCoursePaymentIntentService
 
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
     {
+        return $this->createUsingTrustedContext($sifDb, $legacyDb, $input, null);
+    }
+
+    /** @param ?array<string,mixed> $trustedContext Already reread from authoritative legacy DB. */
+    private function createUsingTrustedContext(
+        \PDO $sifDb,
+        \PDO $legacyDb,
+        array $input,
+        ?array $trustedContext
+    ): array {
         $idpag = $this->positiveInt($input['idpag'] ?? null, 'IDPAG');
         $terminal = trim((string) ($input['terminal'] ?? ''));
         if (!preg_match('/^[0-9]{1,3}$/D', $terminal)) {
             throw SifException::validation('Invalid Redsys course terminal');
         }
 
-        $context = $this->legacySnapshots->loadCourseContextByIdpag($legacyDb, $idpag);
+        $context = $trustedContext ?? $this->legacySnapshots->loadCourseContextByIdpag($legacyDb, $idpag);
         $inscription = $context['inscription'];
 
         $totalCents = $this->cents($inscription['A_PAGAR'] ?? null, 'A_PAGAR');
