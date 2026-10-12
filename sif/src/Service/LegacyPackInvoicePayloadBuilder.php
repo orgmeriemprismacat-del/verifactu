@@ -188,19 +188,22 @@ final class LegacyPackInvoicePayloadBuilder
 
     private function totals(array $lines): array
     {
-        $importBase = 0.0;
-        $discount = 0.0;
-        $total = 0.0;
+        $baseCents = 0;
+        $discountCents = 0;
+        $totalCents = 0;
 
         foreach ($lines as $line) {
-            $importBase += (float) $line['import_base'];
-            $discount += (float) $line['discount_amount'];
-            $total += (float) $line['total'];
+            $baseCents += $this->cents($line['import_base']);
+            $discountCents += $this->cents($line['discount_amount']);
+            $totalCents += $this->cents($line['total']);
+        }
+        if ($baseCents - $discountCents !== $totalCents) {
+            throw SifException::conflict('PACK invoice totals do not reconcile exactly');
         }
 
-        $importBase = $this->money($importBase);
-        $discount = $this->money($discount);
-        $total = $this->money($total);
+        $importBase = $this->fromCents($baseCents);
+        $discount = $this->fromCents($discountCents);
+        $total = $this->fromCents($totalCents);
 
         return [
             'import_base' => $importBase,
@@ -242,7 +245,7 @@ final class LegacyPackInvoicePayloadBuilder
             'source_id' => $inscriptionId,
         ];
 
-        if ((float) $amounts['discount_amount'] > 0.0) {
+        if ($this->cents($amounts['discount_amount']) > 0) {
             $line['discount_origin'] = 'PACK';
             $line['discount_mode'] = 'PERCENT';
             $line['discount_pct'] = $amounts['discount_pct'];
@@ -286,12 +289,12 @@ final class LegacyPackInvoicePayloadBuilder
         $discount = $this->money($explicitDiscount);
         $pct = $this->money($explicitPct);
 
-        if ((float) $discount < 0.0 || (float) $pct < 0.0 || (float) $pct > 100.0) {
-            throw SifException::validation('Invalid pack discount amount');
+        if ($this->cents($pct) > 10000) {
+            throw SifException::validation('Invalid pack discount percentage');
         }
-
-        $calculatedTotal = $this->money((float) $base - (float) $discount);
-        if ($calculatedTotal !== $total) {
+        $calculatedTotalCents = $this->cents($base) - $this->cents($discount);
+        if ($calculatedTotalCents < 0
+            || $calculatedTotalCents !== $this->cents($total)) {
             throw SifException::conflict('Pack line commercial amounts are inconsistent');
         }
 
@@ -401,11 +404,30 @@ final class LegacyPackInvoicePayloadBuilder
 
     private function money(mixed $value): string
     {
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid money amount');
-        }
+        return $this->fromCents($this->cents($value));
+    }
 
-        return number_format((float) $value, 2, '.', '');
+    private function cents(mixed $value): int
+    {
+        // Neither floats nor exponent notation are valid fiscal monetary input.
+        if (!is_int($value) && !is_string($value)) {
+            throw SifException::validation('PACK money must use exact decimal cents');
+        }
+        $raw = trim((string) $value);
+        if (!preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $raw)) {
+            throw SifException::validation('Invalid PACK money precision');
+        }
+        [$euros, $fraction] = array_pad(explode('.', $raw, 2), 2, '');
+        return (int) $euros * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
+    }
+
+    private function fromCents(int $amount): string
+    {
+        if ($amount < 0) {
+            throw SifException::validation('PACK amount cannot be negative');
+        }
+        return intdiv($amount, 100) . '.'
+            . str_pad((string) ($amount % 100), 2, '0', STR_PAD_LEFT);
     }
 
     private function requiredArray(array $data, string $key): array
