@@ -18,7 +18,7 @@ final class PublicReadOnlyRouteUri
         }
         $parts = explode('?', $requestUri, 2);
         $path = $parts[0];
-        if ($path === '' || strlen($path) > 250
+        if ($path === '' || str_starts_with($path, '//') || strlen($path) > 250
             || preg_match('/[%\\\\\x00-\x20\x7f]/', $path) === 1) {
             return null;
         }
