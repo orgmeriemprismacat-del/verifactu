@@ -7,6 +7,7 @@ namespace Prisma\Sif\Service;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
+use Prisma\Sif\Repository\ManualSharedGlobalInvoiceScopeRepository;
 use Prisma\Sif\Repository\SharedReceiptFundCoverageRepository;
 
 /**
@@ -68,7 +69,8 @@ final class ManualSharedExistingInvoicePaymentService
                         $coverage, $lockedReceipt['amount'], $payer, $reference
                     ),
                 ];
-            }
+            },
+            true
         );
     }
 
@@ -133,7 +135,8 @@ final class ManualSharedExistingInvoicePaymentService
     public function register(
         \PDO $db,
         array $receipt,
-        callable $approved
+        callable $approved,
+        bool $enforceGlobalOrder = false
     ): array {
         $this->assertDevelopmentOnly($db);
         // Allow the signed intranet audit gateway to own the transaction,
@@ -203,6 +206,17 @@ final class ManualSharedExistingInvoicePaymentService
             // the same per-inscription coordination locks already in main.
             // Discover candidate origins without locking fiscal rows first;
             // then acquire locks in numeric order, and revalidate coverage.
+            $globalScope = null;
+            $globalRepo = null;
+            if ($enforceGlobalOrder) {
+                $globalRepo = new ManualSharedGlobalInvoiceScopeRepository();
+                $globalScope = $globalRepo->discover($db, $operation);
+                foreach (array_keys($target) as $uuid) {
+                    if (!in_array($uuid, $globalScope['invoices'], true)) {
+                        throw SifException::conflict('Selected invoice does not belong to complete PACK/GRUP operation');
+                    }
+                }
+            }
             $originStmt = $db->prepare(
                 "SELECT DISTINCT SOURCE_ID FROM fact_rels
                  WHERE UUID_FACTURA = ? AND SOURCE_TYPE = 'INSCRIPCIO'
@@ -224,11 +238,32 @@ final class ManualSharedExistingInvoicePaymentService
                     ];
                 }
             }
+            if ($enforceGlobalOrder) {
+                $selectedOrigins = array_keys($lockRelations);
+                foreach ($selectedOrigins as $id) {
+                    if (!in_array((int) $id, $globalScope['enrollment_ids'], true)) {
+                        throw SifException::conflict('Selected invoice has foreign enrollment origin');
+                    }
+                }
+                // All origin enrollments, including unselected invoices, lock
+                // in numeric order before any fiscal/payment row is locked.
+                foreach ($globalScope['enrollment_ids'] as $id) {
+                    $lockRelations[$id] = [
+                        'source_type' => 'INSCRIPCIO',
+                        'source_id' => $id,
+                        'relation_type' => 'ORIGIN',
+                    ];
+                }
+            }
             if ($lockRelations === []) {
                 throw SifException::conflict('Manual shared receipt has no fiscal origin enrollments');
             }
             (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())
                 ->lockRelations($db, array_values($lockRelations));
+            if ($enforceGlobalOrder
+                && $globalRepo->discover($db, $operation) !== $globalScope) {
+                throw SifException::conflict('PACK/GRUP fiscal operation scope changed while locking enrollments');
+            }
 
             $operationStmt = $db->prepare(
                 'SELECT SOURCE_TYPE, SOURCE_ID, PRODUCT_TYPE, CURRENCY
@@ -253,7 +288,9 @@ final class ManualSharedExistingInvoicePaymentService
 
             $paidBefore = [];
             $requests = [];
-            foreach (array_keys($target) as $uuid) {
+            $invoiceScope = $enforceGlobalOrder
+                ? $globalScope['invoices'] : array_keys($target);
+            foreach ($invoiceScope as $uuid) {
                 $head = $db->prepare(
                     'SELECT ESTAT_FACTURA, TIPUS_SERIE, TIPUS_FACTURA
                      FROM factura WHERE UUID_FACTURA = ? FOR UPDATE'
@@ -303,16 +340,35 @@ final class ManualSharedExistingInvoicePaymentService
             if (array_keys($frozenIds) !== array_keys($lockRelations)) {
                 throw SifException::conflict('Fiscal scope changed after acquiring enrollment flow locks');
             }
-            $verification = $approved($db, $receipt, $locked['rows']);
+            $selectedCoverage = $enforceGlobalOrder
+                ? array_values(array_filter(
+                    $locked['rows'],
+                    static fn (array $row): bool => isset($target[$row['uuid_factura']])
+                ))
+                : $locked['rows'];
+            $verification = $approved($db, $receipt, $selectedCoverage);
             if (!is_array($verification)
                 || !is_array($verification['payer'] ?? null)
                 || !is_array($verification['attributions'] ?? null)) {
                 throw SifException::conflict('Missing authenticated accounting approval');
             }
             $plan = $this->distribution->plan(
-                $locked['rows'], $verification['attributions'],
+                $selectedCoverage, $verification['attributions'],
                 $amount, $verification['payer']
             );
+            if ($enforceGlobalOrder) {
+                // Never let a signed internal client skip an earlier pending
+                // enrollment simply by omitting that invoice from its POST.
+                // The expected partition is computed over every operation
+                // invoice under the common enrollment coordination locks.
+                $globalExpected = $this->orderedAttributions(
+                    $locked['rows'], $amount, $verification['payer'],
+                    'RECEIPT|' . hash('sha256', $type . '|' . $externalId)
+                );
+                $this->assertSameOrderedPartitions(
+                    $globalExpected, $plan['attributions']
+                );
+            }
             $plannedInvoices = [];
             foreach ($plan['invoice_allocations'] as $allocation) {
                 $plannedInvoices[(string) $allocation['uuid_factura']] = true;
@@ -370,6 +426,40 @@ final class ManualSharedExistingInvoicePaymentService
                 $db->rollBack();
             }
             throw $error;
+        }
+    }
+
+    /**
+     * Compare exact invoice/line/enrollment amounts; numeric order was
+     * established on the full locked operation scope, not on browser choices.
+     * Ownership is validated independently by the distribution planner.
+     */
+    private function assertSameOrderedPartitions(array $expected, array $actual): void
+    {
+        $normalize = function (array $items): array {
+            $parts = [];
+            foreach ($items as $row) {
+                $uuid = (string) ($row['uuid_factura'] ?? '');
+                $line = $row['invoice_line_id'] ?? null;
+                $insc = $row['id_insc'] ?? null;
+                $amount = $row['amount'] ?? null;
+                if (!is_int($line) || $line <= 0 || !is_int($insc) || $insc <= 0
+                    || !is_string($amount) || $this->cents($amount) <= 0) {
+                    throw SifException::conflict('Incomplete ordered shared receipt partition');
+                }
+                $key = $uuid . '|' . $line . '|' . $insc;
+                if (isset($parts[$key])) {
+                    throw SifException::conflict('Duplicate ordered shared receipt partition');
+                }
+                $parts[$key] = $this->cents($amount);
+            }
+            ksort($parts, SORT_STRING);
+            return $parts;
+        };
+        if ($normalize($expected) !== $normalize($actual)) {
+            throw SifException::conflict(
+                'Shared manual receipt skips or changes the globally earliest pending enrollment'
+            );
         }
     }
 
