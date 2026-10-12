@@ -69,6 +69,11 @@ jobs:
       - run: php -l web/pagina_contacte.php
       - run: php web/tests/public_contact_page_test.php
       - run: node web/tests/public_contact_gate_test.cjs
+      - run: php -l web/inc/PublicCatalogReadOnlyPage.php
+      - run: php -l web/pagina_cdd.php
+      - run: php -l web/pagina_cursos_subvencionats.php
+      - run: php web/tests/public_catalog_page_test.php
+      - run: node web/tests/public_catalog_gate_test.cjs
       - run: node web/tests/web_legacy_page_safety_audit_test.cjs
       - run: node web/tests/web_legacy_page_safety_audit.cjs
       - run: node web/tests/web_release_route_coverage.cjs

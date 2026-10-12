@@ -10,15 +10,18 @@
     "missing": 29
   },
   "codeAfterThisBranch": {
-    "stagedFromMissing": 2,
-    "phpTargetsPresent": 28,
-    "remainingMissingPhpTargets": 27,
+    "stagedFromMissing": 5,
+    "phpTargetsPresent": 31,
+    "remainingMissingPhpTargets": 24,
     "stagedEnabled": false,
     "fullyFunctionalProven": 0
   },
   "staged": [
     "pagina.php",
-    "pagina_nofollow.php"
+    "pagina_nofollow.php",
+    "pagina_cdd.php",
+    "pagina_cursos_subvencionats.php",
+    "pagina_contacte.php"
   ],
   "sourceCSS": {
     "css1619773569/pagina.min.css": "37bc86da91f3bbe95960339d1758b46b7cb14f8c",
@@ -76,6 +79,23 @@
     "offlineFissPure": "PASS: local PHP 8.4.24, local source Git blob c3e7025fbefa69a9961e24255a3db24c6c07a63f",
     "phpGateTest": false
   },
-  "outcome": "SOURCE_TREES_AND_PURE_PHP_PASS_RUNTIME_DATABASE_BROWSER_FTP_NOT_TESTED_NO_GO",
-  "deploymentAuthorized": false
+  "outcome": "5_CODE_STAGED_DISABLED_24_MISSING_NO_GO",
+  "deploymentAuthorized": false,
+  "catalogReadOnlyStage": {
+    "date": "2026-10-12",
+    "paths": [
+      "/competencia-digital",
+      "/cursos-subvencionats"
+    ],
+    "phpTargetsStaged": 5,
+    "phpTargetsStillMissing": 24,
+    "gate": "WEB_CATALOG_READ_ONLY_ENABLED=1",
+    "gateDefaultOff": true,
+    "requirements": "WEB-DEV MySQL data, FAQ, actual academic-year scope, browser/HTTP validation pending",
+    "localTestsExecuted": false,
+    "apacheHttp": false,
+    "sqlExecuted": false,
+    "ftp": false,
+    "outcome": "CODE_ONLY_PENDING_PHP_UNIT_HTTP_DB_AND_BROWSER_NO_GO"
+  }
 }
