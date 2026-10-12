@@ -34,14 +34,15 @@ FROM (
 ) x ORDER BY x.ID_INSC;
 
 -- C. Every original enrollment must have CURS AND USOC blocked.
-SELECT p.ID_INSC, b.SOURCE_TYPE, b.REASON_CODE, b.ACTOR_ID, b.BLOCKED_AT,
+SELECT p.ID_INSC, channels.SOURCE_TYPE AS CHANNEL, b.REASON_CODE,
+       b.ACTOR_ID, b.BLOCKED_AT,
        CASE WHEN b.ID IS NULL THEN 'MISSING'
             WHEN b.REASON_CODE <> 'PAYER_TRANSFER' THEN 'CONFLICT'
             ELSE 'OK' END AS SOURCE_BLOCK_STATE
-FROM group_school_payer_assumption g,
-     JSON_TABLE(g.PARTICIPANTS_JSON, '$[*]' COLUMNS (
-         ID_INSC BIGINT PATH '$.id_insc'
-     )) p
+FROM group_school_payer_assumption g
+CROSS JOIN JSON_TABLE(g.PARTICIPANTS_JSON, '$[*]' COLUMNS (
+    ID_INSC BIGINT PATH '$.id_insc'
+)) AS p
 CROSS JOIN (SELECT 'CURS' AS SOURCE_TYPE UNION ALL SELECT 'USOC_ALUMNE') channels
 LEFT JOIN payment_link_source_block b
   ON b.SOURCE_TYPE = channels.SOURCE_TYPE
