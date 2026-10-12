@@ -1,0 +1,1715 @@
+{
+  "status": "ARXIU ADMINISTRATIU DE FONTS HISTÒRIQUES; DELTES FUNCIONALS PENDENTS",
+  "decision": "DEC-PR-HYGIENE-2026-10-12-01",
+  "main_observed": "3644e5f8f45fc4e2d1ff1604a47d07a5ad9a069d",
+  "sources": [
+    {
+      "pr": 147,
+      "branch": "audit/uc-016-2026-10-03",
+      "head_sha": "2d13fb1226f02ec25ce8d3c2b4faf591c8daf3e7",
+      "base_sha": "6c8137ff1652ac89a1a81ad18cf79fc4689b1757",
+      "tracking_issue": 714,
+      "continuation_pr": 234,
+      "original_body": "## Abast\nAuditoria exhaustiva d'UC-016, UC-016A i UC-016B, amb correccions de codi, sagues idempotents, API interna de preview/plan i traçabilitat ACTUAL/FINAL.\n\n## Implementat\n- auditoria i matriu documentat/implementat/verificat/pendent;\n- activitats ACTUAL/FINAL i UML reconciliats;\n- GroupPaymentGate server-authoritative;\n- checkout GRUP → RedsysPaymentIntent → callback SIF;\n- GroupIntentSnapshotValidator;\n- factura de grup amb N línies i invariants base-descompte-total;\n- atribució monetària per ID_INSC;\n- saldo/moviments per inscripció amb reversals;\n- sync de pagament complet GRUP al llegat;\n- GroupParticipantAdditionPreviewService / DecisionService;\n- GroupParticipantRemovalPreviewService / DecisionService;\n- journal durable group_participant_change_execution + steps;\n- GroupParticipantAdditionCoordinator;\n- GroupParticipantRemovalCoordinator;\n- GroupParticipantSupplementalInvoiceService per al subcas KEEP_EXISTING_MEMBER_PRICES + SUPPLEMENTAL_INVOICE_PARTICIPANT;\n- saga UC-016B per baixa + rectificativa + refund + saldo + disposició de fons;\n- correcció de reversals parcials: es resta l'import del reversal, no tot l'origen;\n- UC-016B no pot quedar COMPLETED si resten fons atribuïts sense decisió;\n- POST /api/groups/participants.php amb HMAC i rols per preview_add, plan_add, preview_remove i plan_remove;\n- recomputació server-side de preview abans de cada plan_*;\n- preflight sif/scripts/preflight-group-participant-change.php;\n- proves d'integració definides per replay/idempotència, alta incremental, baixa completa i baixa amb refund parcial.\n\n## Bloquejos explícits\n- falta una implementació productiva acreditada de GroupParticipantAcademicGatewayInterface;\n- la baixa/alta real d'intranet té efectes acadèmics addicionals (Moodle/comunicació) i no s'ha substituït per un UPDATE SQL simplificat;\n- confirm remot no s'exposa mentre falti aquest gateway;\n- GROUP_RECTIFICATION / REPRICE_EXISTING_GROUP continuen requerint classificació fiscal aprovada;\n- autorització final de pantalles/rols d'intranet per UC-016A/B;\n- evidència CI/preproducció.\n\nEl checkout GRUP validat ja no configura realitzaPagamentGrupAutomatic.php com a callback Redsys. El fitxer llegat es conserva temporalment per compatibilitat/històric.",
+      "paths_in_diff": [
+        "00-control/auditoria-uc-016-2026-10-03.md",
+        "codi-drive/pay-prisma-cat-canvis-verifactu/inc/GroupPaymentGate.php",
+        "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php",
+        "codi-drive/web-actual/inc/GroupPaymentGate.php",
+        "codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php",
+        "documentacio/06-fitxes-funcionals/uc-016.md",
+        "documentacio/06-fitxes-funcionals/uc-016a.md",
+        "documentacio/06-fitxes-funcionals/uc-016b.md",
+        "documentacio/07-uml-integrat/uc-016-activitats-pagines-actual-final.md",
+        "documentacio/07-uml-integrat/uc-016-facturar-grup.md",
+        "documentacio/07-uml-integrat/uc-016a-afegir-participant-grup-emes.md",
+        "documentacio/07-uml-integrat/uc-016b-treure-participant-grup-emes.md",
+        "sif/config/sif.php",
+        "sif/database/migrations/2026_10_04_000034_add_group_participant_change_execution.sql",
+        "sif/database/migrations/2026_10_04_000035_add_credit_balance_idempotency.sql",
+        "sif/public/api/groups/participants.php",
+        "sif/scripts/preflight-group-participant-change.php",
+        "sif/scripts/process-redsys-callback-queue.php",
+        "sif/src/Contract/GroupParticipantAcademicGatewayInterface.php",
+        "sif/src/Repository/CreditBalanceRepository.php",
+        "sif/src/Repository/EnrollmentFundMovementRepository.php",
+        "sif/src/Repository/GroupParticipantChangeExecutionRepository.php",
+        "sif/src/Repository/LegacySyncRepository.php",
+        "sif/src/Service/CreditBalancePayloadBuilder.php",
+        "sif/src/Service/CreditBalanceService.php",
+        "sif/src/Service/EnrollmentFundDispositionService.php",
+        "sif/src/Service/GroupEnrollmentFundAllocationService.php",
+        "sif/src/Service/GroupIntentSnapshotValidator.php",
+        "sif/src/Service/GroupParticipantAdditionCoordinator.php",
+        "sif/src/Service/GroupParticipantAdditionDecisionService.php",
+        "sif/src/Service/GroupParticipantAdditionPreviewService.php",
+        "sif/src/Service/GroupParticipantChangeFingerprint.php",
+        "sif/src/Service/GroupParticipantRemovalCoordinator.php",
+        "sif/src/Service/GroupParticipantRemovalDecisionService.php",
+        "sif/src/Service/GroupParticipantRemovalPreviewService.php",
+        "sif/src/Service/GroupParticipantSupplementalInvoiceService.php",
+        "sif/src/Service/LegacyGroupInvoicePayloadBuilder.php",
+        "sif/src/Service/LegacySyncService.php",
+        "sif/src/Service/RedsysGroupInvoiceService.php",
+        "sif/src/Service/RedsysLegacySyncingProcessor.php",
+        "sif/src/Service/RedsysPaymentIntentService.php",
+        "sif/tests/Integration/CreditBalanceServiceTest.php",
+        "sif/tests/Integration/GroupParticipantAdditionCoordinatorTest.php",
+        "sif/tests/Integration/GroupParticipantRemovalCoordinatorTest.php",
+        "sif/tests/Integration/LegacyGroupInvoicePayloadBuilderTest.php",
+        "sif/tests/Integration/RedsysGroupInvoiceServiceTest.php",
+        "sif/tests/Integration/RedsysGroupWorkerEndToEndTest.php",
+        "sif/tests/Integration/RedsysPaymentIntentTest.php",
+        "sif/tests/Unit/GroupPaymentGateTest.php"
+      ],
+      "source_comparisons_to_continuation": [
+        {
+          "old": 147,
+          "next": 234,
+          "path": "00-control/auditoria-uc-016-2026-10-03.md",
+          "source_sha": "4a0054caa5d62a7d0b7c2f63bf4e7c34283793f9"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/inc/GroupPaymentGate.php",
+          "source_sha": "de7c41810d72f29c7bbf44059396d3aca7460212",
+          "target_sha": "33b19aed11903e761a2664730b4d96d621a61bb6"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php",
+          "source_sha": "f45c3535734e62a2de11955cad5f945d3c3529ad",
+          "target_sha": "f45c3535734e62a2de11955cad5f945d3c3529ad"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "codi-drive/web-actual/inc/GroupPaymentGate.php",
+          "source_sha": "de7c41810d72f29c7bbf44059396d3aca7460212",
+          "target_sha": "33b19aed11903e761a2664730b4d96d621a61bb6"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php",
+          "source_sha": "dfce21eb23dd01abc85d874076dee0458e4bc3bc",
+          "target_sha": "dfce21eb23dd01abc85d874076dee0458e4bc3bc"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "documentacio/06-fitxes-funcionals/uc-016.md",
+          "source_sha": "901c7810f9054e223921d022f00cf7422d191cd5",
+          "target_sha": "1a0d5571f33e9c766dab748263f1ae09f75e9508"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "documentacio/06-fitxes-funcionals/uc-016a.md",
+          "source_sha": "3c8ec0bc4788e1ebe403a3f710888010a15103c6",
+          "target_sha": "28bf4de5b16e10afd051f4f3f0295a2229aa8f9c"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "documentacio/06-fitxes-funcionals/uc-016b.md",
+          "source_sha": "e91c0511134415533c2f822a45f16a661509e499",
+          "target_sha": "1607811f0a83a4a18706f1f8f0e1c3d0b668d4c7"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "documentacio/07-uml-integrat/uc-016-activitats-pagines-actual-final.md",
+          "source_sha": "08d1793eb53f7d4947276fefdbb0a74c4817cb07",
+          "target_sha": "c2b3b2b332a8a3c2999700b9a6932616905f78dc"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "documentacio/07-uml-integrat/uc-016-facturar-grup.md",
+          "source_sha": "ac2295113e01d66e843593492f64feeab6628694",
+          "target_sha": "1f9af9ed0c65603271aa117e59b105f534a32a90"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "documentacio/07-uml-integrat/uc-016a-afegir-participant-grup-emes.md",
+          "source_sha": "c6e1ab2532f00569ef56322a8a5c25598de9e08f",
+          "target_sha": "b1a24d4931e0898551db28314ae09db11247e254"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "documentacio/07-uml-integrat/uc-016b-treure-participant-grup-emes.md",
+          "source_sha": "3d1e0c4e525d5899b7e08847a1c2f7476b61b86d",
+          "target_sha": "9aa63250c7c272bd083cb77c7006ffdaeaa9ab9e"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/config/sif.php",
+          "source_sha": "6ab6a6d3e4b9f15f5438a4ea95644669fd9012a9",
+          "target_sha": "49d0c0970411618d3639beefd465468eeccf51bb"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/database/migrations/2026_10_04_000034_add_group_participant_change_execution.sql",
+          "source_sha": "413e02420d35ed03ac96972d2cf52ee40f6bfe5f",
+          "target_sha": "413e02420d35ed03ac96972d2cf52ee40f6bfe5f"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/database/migrations/2026_10_04_000035_add_credit_balance_idempotency.sql",
+          "source_sha": "4d05f0eb24326ce216ea0a06ec43747357d4c152"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/public/api/groups/participants.php",
+          "source_sha": "d4f169bb1f419a395e0bb2fcc2a25e531993eb5e",
+          "target_sha": "3427aec42bc4b3fd2e48056db95be54f7d4b9eb1"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/scripts/preflight-group-participant-change.php",
+          "source_sha": "b16255cb70031078fac4a7f55592a0ac75235c3a",
+          "target_sha": "1d79ec3735a7e87fb41ba4808f4ebbc403d2afe8"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/scripts/process-redsys-callback-queue.php",
+          "source_sha": "9ac20d9270768ab5532df551debcbb413dbfb973",
+          "target_sha": "e1f25bbd982fd5b99e092c91fbb3f4b921d18d07"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/src/Contract/GroupParticipantAcademicGatewayInterface.php",
+          "source_sha": "e111b9776aa366155e23efe17d7e1d86f45903cc",
+          "target_sha": "e111b9776aa366155e23efe17d7e1d86f45903cc"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/src/Repository/CreditBalanceRepository.php",
+          "source_sha": "a3052e6fc1aa20d80e35d8fe644db0318d43aac7",
+          "target_sha": "c00046ead25765fb852b3494485550d7b13f140e"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+          "source_sha": "baed1b8f9cd20c6656012a6761634e2dc0ce8026",
+          "target_sha": "7b5514715e8805d53965e5580ca4c9520b214707"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/src/Repository/GroupParticipantChangeExecutionRepository.php",
+          "source_sha": "79db3bc27ba538b5cfaa436d06e7e22d0b2c76cc",
+          "target_sha": "79db3bc27ba538b5cfaa436d06e7e22d0b2c76cc"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/src/Repository/LegacySyncRepository.php",
+          "source_sha": "d0f71075946cf0d7838c35c3bd85c33e05d96e5f",
+          "target_sha": "63487d18a58cab1a03bef15e1ad7f121ad1db418"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/src/Service/CreditBalancePayloadBuilder.php",
+          "source_sha": "3ec75e58afff0eab9061dfa40aedc30187e2ee3f",
+          "target_sha": "a2ea3fa01a0c7ec69141a138ebcd5f19b42b54ae"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/src/Service/CreditBalanceService.php",
+          "source_sha": "96d74526977438cb512b89d008c18532a380220e",
+          "target_sha": "1ecee2381a277307e67265f84d7dd4f9a9698fbd"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/src/Service/EnrollmentFundDispositionService.php",
+          "source_sha": "cf100b88b4ab471268a5bf7a479882c93ac90523"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/src/Service/GroupEnrollmentFundAllocationService.php",
+          "source_sha": "e8e646906b702bf5c71f83cdba538fcb517e1959",
+          "target_sha": "e8e646906b702bf5c71f83cdba538fcb517e1959"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/src/Service/GroupIntentSnapshotValidator.php",
+          "source_sha": "cb4b4b8ab81fe1375e49f06f164c5dc799e5c54c",
+          "target_sha": "af726e2438a2f014b4742560ae659047c65860da"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/src/Service/GroupParticipantAdditionCoordinator.php",
+          "source_sha": "4c956fa20a9b787ad04caadb2b2eda5fff55a100",
+          "target_sha": "4c956fa20a9b787ad04caadb2b2eda5fff55a100"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/src/Service/GroupParticipantAdditionDecisionService.php",
+          "source_sha": "5946a8b9d4fb0bbdaf6c00c59845ab6cacab2a6f",
+          "target_sha": "6619345060912ab1c001f5f8bb95321237e7f6b5"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/src/Service/GroupParticipantAdditionPreviewService.php",
+          "source_sha": "96426f23713d65ae8b934ad0365eabacaa23e9a3",
+          "target_sha": "96426f23713d65ae8b934ad0365eabacaa23e9a3"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/src/Service/GroupParticipantChangeFingerprint.php",
+          "source_sha": "4e87e3a54ac34dfb166637bbc916e3df7dba683f",
+          "target_sha": "4e87e3a54ac34dfb166637bbc916e3df7dba683f"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/src/Service/GroupParticipantRemovalCoordinator.php",
+          "source_sha": "d4c600f16f3bcc6fb4d38d1baccec82a5474b18c",
+          "target_sha": "34fb0fd5575adedb1e8996a7c235d1e88f10f317"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/src/Service/GroupParticipantRemovalDecisionService.php",
+          "source_sha": "5fa8954f4fa3114b0d1d9f9765bb664a202791c1",
+          "target_sha": "54e194855b6930631ba646a89265cf122dad12a3"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/src/Service/GroupParticipantRemovalPreviewService.php",
+          "source_sha": "1d4ce65e827d2b6a836babec7742452bc48cc107",
+          "target_sha": "cb46766fc2eb9f7ad246d7f7a310a8c5ab0fe5a3"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/src/Service/GroupParticipantSupplementalInvoiceService.php",
+          "source_sha": "516732844725f029d3c6f85d618a92edf0904167",
+          "target_sha": "516732844725f029d3c6f85d618a92edf0904167"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/src/Service/LegacyGroupInvoicePayloadBuilder.php",
+          "source_sha": "0e74039664276646c89908c5139d58e0298e6ccd",
+          "target_sha": "2ed443a8f98dea5fcc0d860f4b0655f44cfaae4b"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/src/Service/LegacySyncService.php",
+          "source_sha": "f23479be5d9e142c2722038210f735932fdef973",
+          "target_sha": "e3551bd58b32651d57e9c2fa9741318147812e38"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/src/Service/RedsysGroupInvoiceService.php",
+          "source_sha": "35af7e574ece5e4aeb61bd958ea7f731a393c308",
+          "target_sha": "35af7e574ece5e4aeb61bd958ea7f731a393c308"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/src/Service/RedsysLegacySyncingProcessor.php",
+          "source_sha": "2de084a3b2ad817325c6f07859b7c5efadd21711",
+          "target_sha": "2de084a3b2ad817325c6f07859b7c5efadd21711"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/src/Service/RedsysPaymentIntentService.php",
+          "source_sha": "5c019e1fcba850a94e8186a36d454765353c477d",
+          "target_sha": "dea88e12049b1f54f5b49408a830bbdf71e94b66"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/tests/Integration/CreditBalanceServiceTest.php",
+          "source_sha": "cd00102329e28504ab1d4182bb8646b6b9cfe074",
+          "target_sha": "eefaff36f02fc03cb2dff0c85f8790ee03ec1c63"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/tests/Integration/GroupParticipantAdditionCoordinatorTest.php",
+          "source_sha": "c486ae98c7d203e2f89ad8ae8ef62691597d2579",
+          "target_sha": "43ba80aee3697c1602d0d84a8ad1dec4bc2afd42"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/tests/Integration/GroupParticipantRemovalCoordinatorTest.php",
+          "source_sha": "56e3d594b44e146752ad6ad29309e87181717dc3",
+          "target_sha": "738891b025ee000fb9ca077146a99919433ddb10"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/tests/Integration/LegacyGroupInvoicePayloadBuilderTest.php",
+          "source_sha": "57589daeb18f4fe051666571aca69c8c5edef2af",
+          "target_sha": "57589daeb18f4fe051666571aca69c8c5edef2af"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/tests/Integration/RedsysGroupInvoiceServiceTest.php",
+          "source_sha": "56b8644d63592afa76d04d2b64b6869b797e0ae8",
+          "target_sha": "a13f1845b38dbd8a8ee433231880e8baace5db06"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/tests/Integration/RedsysGroupWorkerEndToEndTest.php",
+          "source_sha": "8038ec133706d6dfed6ac0d99f61c69b87c52163",
+          "target_sha": "3ff09b19fce0811bf32f7f0cefb6666c53c4ae7b"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/tests/Integration/RedsysPaymentIntentTest.php",
+          "source_sha": "2c17a16fb9f002d91514fd6749dd6844fdeeb8f4",
+          "target_sha": "de195c9c026661f9c670485195a87a821e503ecf"
+        },
+        {
+          "old": 147,
+          "next": 234,
+          "path": "sif/tests/Unit/GroupPaymentGateTest.php",
+          "source_sha": "bece6bf4ad240df568990e9ab7a3640a0959932d",
+          "target_sha": "664bc78f8eddc28e947066a24eb7ffa3ebf0da2d"
+        }
+      ],
+      "core_comparisons_to_main": [],
+      "scope": "Blob/path comparison, not proof of equivalent behavior or runtime tests."
+    },
+    {
+      "pr": 210,
+      "branch": "fix/uc-016-sif-checkout-2026-10-07",
+      "head_sha": "355c5f6879d604c577d957dd165c09cae1afc023",
+      "base_sha": "8beb42d9582febcaacebf6aea1b50a69f8478c92",
+      "tracking_issue": 714,
+      "continuation_pr": 234,
+      "original_body": "## Objectiu\n\nTancar els bloquejos crítics del UC-016 base sobre el main actual, sense arrossegar sencera la PR #147 antiga.\n\n## Implementat\n\n- `GroupPaymentGate` server-authoritative a web i pay.prisma.cat.\n- Checkout GRUP reconstrueix responsable, participants i import des de BD.\n- Bloqueig fail-closed de pagaments parcials/històrics en el camí automàtic.\n- Creació de `redsys_payment_intent SOURCE_TYPE=GRUP` abans de Redsys.\n- Callback GRUP passa a `SIF_REDSYS_CALLBACK_URL`; el checkout ja no configura `realitzaPagamentGrupAutomatic.php`.\n- `GroupIntentSnapshotValidator` amb IDPAG, responsable, participants únics, imports i total esperat.\n- Invariant de línia `base - descompte = total`.\n- `GroupEnrollmentFundAllocationService`: N atribucions quantitatives per `ID_INSC` vinculades al mateix `UUID_PAYMENT`.\n- `RedsysGroupInvoiceService` valida import factura/cobrament i retorna payload de sync.\n- Sync legacy de pagament complet només després del commit SIF.\n- Worker productiu cablejat amb l'allocator de fons.\n- Proves de gate, intenció GRUP, invariant de línia, atribució per participant i replay E2E.\n\n## No inclòs encara\n\n- UC-016A afegir participant després d'emetre.\n- UC-016B treure participant després d'emetre.\n- Política de repricing de `descomptes_grup` postemissió.\n- Retirada física del callback legacy: es conserva temporalment per callbacks antics en vol, però el checkout GRUP nou no hi apunta.\n- Evidència de preproducció real.\n\nAquesta PR s'ha creat separada per validar primer el flux base amb CI abans de continuar amb UC-016A/B.",
+      "paths_in_diff": [
+        "00-control/auditoria-uc-016-2026-10-07.md",
+        "codi-drive/pay-prisma-cat-canvis-verifactu/inc/GroupPaymentGate.php",
+        "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php",
+        "codi-drive/web-actual/inc/GroupPaymentGate.php",
+        "codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php",
+        "documentacio/07-uml-integrat/uc-016-activitats-pagines-actual-final.md",
+        "documentacio/07-uml-integrat/uc-016-facturar-grup.md",
+        "documentacio/07-uml-integrat/uc-091-descompte-grup-per-trams.md",
+        "sif/database/migrations/2026_10_08_000001_add_group_pricing_snapshot.sql",
+        "sif/scripts/preflight-manual-group.php",
+        "sif/scripts/preflight-redsys-group.php",
+        "sif/scripts/process-manual-group.php",
+        "sif/scripts/process-redsys-callback-queue.php",
+        "sif/scripts/process-redsys-group.php",
+        "sif/src/Repository/GroupPricingSnapshotRepository.php",
+        "sif/src/Repository/LegacyGroupSnapshotRepository.php",
+        "sif/src/Repository/LegacySyncRepository.php",
+        "sif/src/Service/GroupEnrollmentFundAllocationService.php",
+        "sif/src/Service/GroupIntentSnapshotValidator.php",
+        "sif/src/Service/LegacyGroupInvoicePayloadBuilder.php",
+        "sif/src/Service/LegacySyncService.php",
+        "sif/src/Service/ManualGroupInvoiceService.php",
+        "sif/src/Service/RedsysGroupInvoiceService.php",
+        "sif/src/Service/RedsysLegacySyncingProcessor.php",
+        "sif/src/Service/RedsysPaymentIntentService.php",
+        "sif/tests/Integration/GroupPricingSnapshotRepositoryTest.php",
+        "sif/tests/Integration/LegacyGroupInvoicePayloadBuilderTest.php",
+        "sif/tests/Integration/ManualGroupInvoiceServiceTest.php",
+        "sif/tests/Integration/ManualGroupPreproductionScriptTest.php",
+        "sif/tests/Integration/RedsysGroupInvoiceServiceTest.php",
+        "sif/tests/Integration/RedsysGroupPreproductionScriptTest.php",
+        "sif/tests/Integration/RedsysGroupWorkerEndToEndTest.php",
+        "sif/tests/Integration/RedsysPaymentIntentTest.php",
+        "sif/tests/Unit/GroupPaymentGateTest.php",
+        "sif/tests/Unit/LegacyGroupSnapshotRepositoryTest.php"
+      ],
+      "source_comparisons_to_continuation": [
+        {
+          "old": 210,
+          "next": 234,
+          "path": "00-control/auditoria-uc-016-2026-10-07.md",
+          "source_sha": "770efe2696024b0220308a89174317c40fa5a6d1",
+          "target_sha": "770efe2696024b0220308a89174317c40fa5a6d1"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/inc/GroupPaymentGate.php",
+          "source_sha": "33b19aed11903e761a2664730b4d96d621a61bb6",
+          "target_sha": "33b19aed11903e761a2664730b4d96d621a61bb6"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php",
+          "source_sha": "f45c3535734e62a2de11955cad5f945d3c3529ad",
+          "target_sha": "f45c3535734e62a2de11955cad5f945d3c3529ad"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "codi-drive/web-actual/inc/GroupPaymentGate.php",
+          "source_sha": "33b19aed11903e761a2664730b4d96d621a61bb6",
+          "target_sha": "33b19aed11903e761a2664730b4d96d621a61bb6"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php",
+          "source_sha": "dfce21eb23dd01abc85d874076dee0458e4bc3bc",
+          "target_sha": "dfce21eb23dd01abc85d874076dee0458e4bc3bc"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "documentacio/07-uml-integrat/uc-016-activitats-pagines-actual-final.md",
+          "source_sha": "d40ef6733b51bae026fb137c6aab7521e92e2caf",
+          "target_sha": "c2b3b2b332a8a3c2999700b9a6932616905f78dc"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "documentacio/07-uml-integrat/uc-016-facturar-grup.md",
+          "source_sha": "1f9af9ed0c65603271aa117e59b105f534a32a90",
+          "target_sha": "1f9af9ed0c65603271aa117e59b105f534a32a90"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "documentacio/07-uml-integrat/uc-091-descompte-grup-per-trams.md",
+          "source_sha": "789289bad646e578421c2c0ceb710dddf6599f5b",
+          "target_sha": "789289bad646e578421c2c0ceb710dddf6599f5b"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/database/migrations/2026_10_08_000001_add_group_pricing_snapshot.sql",
+          "source_sha": "c49909a547401505cb2eb68979e710b8f0bc1272"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/scripts/preflight-manual-group.php",
+          "source_sha": "2f0b7b87224ae943e4291a1baa6654e7be4a5874",
+          "target_sha": "afb9516e8d2b3c215451094bf3d6bd206519a6fa"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/scripts/preflight-redsys-group.php",
+          "source_sha": "1a196f99476cdfbc2e25beb029bbc0a9cc9c6335",
+          "target_sha": "4a8aae0a49405910291caf2d11d6025bad0de8f9"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/scripts/process-manual-group.php",
+          "source_sha": "d07feb7d418d938b8648a34361228f1081198dad",
+          "target_sha": "30f5d6fbcea0f44ec81b833f1d71ff75c045ac72"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/scripts/process-redsys-callback-queue.php",
+          "source_sha": "29a2a72bc86aed6650b825729e2ffcfe72316bcb",
+          "target_sha": "e1f25bbd982fd5b99e092c91fbb3f4b921d18d07"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/scripts/process-redsys-group.php",
+          "source_sha": "9dfc6b1ab498e70c519dfa92ec9438855ea9c120",
+          "target_sha": "12b9c9a2c98e489a069b614201b6590552aff1f1"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/src/Repository/GroupPricingSnapshotRepository.php",
+          "source_sha": "0825b58887614e967bb10622e0d6877826097406"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/src/Repository/LegacyGroupSnapshotRepository.php",
+          "source_sha": "909a30f2407c780e1f4babd608c02189f1af616c",
+          "target_sha": "8a3c59d0d0b85dc8fdb8f8c758f37e75a264a730"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/src/Repository/LegacySyncRepository.php",
+          "source_sha": "63487d18a58cab1a03bef15e1ad7f121ad1db418",
+          "target_sha": "63487d18a58cab1a03bef15e1ad7f121ad1db418"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/src/Service/GroupEnrollmentFundAllocationService.php",
+          "source_sha": "e8e646906b702bf5c71f83cdba538fcb517e1959",
+          "target_sha": "e8e646906b702bf5c71f83cdba538fcb517e1959"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/src/Service/GroupIntentSnapshotValidator.php",
+          "source_sha": "af726e2438a2f014b4742560ae659047c65860da",
+          "target_sha": "af726e2438a2f014b4742560ae659047c65860da"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/src/Service/LegacyGroupInvoicePayloadBuilder.php",
+          "source_sha": "2ed443a8f98dea5fcc0d860f4b0655f44cfaae4b",
+          "target_sha": "2ed443a8f98dea5fcc0d860f4b0655f44cfaae4b"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/src/Service/LegacySyncService.php",
+          "source_sha": "e3551bd58b32651d57e9c2fa9741318147812e38",
+          "target_sha": "e3551bd58b32651d57e9c2fa9741318147812e38"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/src/Service/ManualGroupInvoiceService.php",
+          "source_sha": "34f6c88963083e6dfeb352fbe1d5691c5fae236e",
+          "target_sha": "b2109ff32959e17b90a17704b7316e30a2afe275"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/src/Service/RedsysGroupInvoiceService.php",
+          "source_sha": "03ca9681a4818dddabd252d6ed940c365277cfe2",
+          "target_sha": "35af7e574ece5e4aeb61bd958ea7f731a393c308"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/src/Service/RedsysLegacySyncingProcessor.php",
+          "source_sha": "2de084a3b2ad817325c6f07859b7c5efadd21711",
+          "target_sha": "2de084a3b2ad817325c6f07859b7c5efadd21711"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/src/Service/RedsysPaymentIntentService.php",
+          "source_sha": "dea88e12049b1f54f5b49408a830bbdf71e94b66",
+          "target_sha": "dea88e12049b1f54f5b49408a830bbdf71e94b66"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/tests/Integration/GroupPricingSnapshotRepositoryTest.php",
+          "source_sha": "f5d42d92f57b746e6760d529d33b0d3b0d112dc8"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/tests/Integration/LegacyGroupInvoicePayloadBuilderTest.php",
+          "source_sha": "57589daeb18f4fe051666571aca69c8c5edef2af",
+          "target_sha": "57589daeb18f4fe051666571aca69c8c5edef2af"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/tests/Integration/ManualGroupInvoiceServiceTest.php",
+          "source_sha": "ead81c2ed8760790ce96a364018811cc847d1b0f",
+          "target_sha": "223724b1b2165cd7da439ebe3c862d126f9555a0"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/tests/Integration/ManualGroupPreproductionScriptTest.php",
+          "source_sha": "6c61a23470bc8a4c19d0950d6d0a392bae915d17",
+          "target_sha": "4f67b985a47e72acaf51b6eb06cdefc66e6d2479"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/tests/Integration/RedsysGroupInvoiceServiceTest.php",
+          "source_sha": "8dfb77285810e05a57cf2dce48565f15890103d5",
+          "target_sha": "a13f1845b38dbd8a8ee433231880e8baace5db06"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/tests/Integration/RedsysGroupPreproductionScriptTest.php",
+          "source_sha": "1a65d12eb05051f2e3f75d9e35ca475ad1915f05",
+          "target_sha": "39ae4ff4d786d65185fba0fc2ffc6b354e82c145"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/tests/Integration/RedsysGroupWorkerEndToEndTest.php",
+          "source_sha": "415aeabcc78bae35e897d64ec3c66f6186374b9c",
+          "target_sha": "3ff09b19fce0811bf32f7f0cefb6666c53c4ae7b"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/tests/Integration/RedsysPaymentIntentTest.php",
+          "source_sha": "de195c9c026661f9c670485195a87a821e503ecf",
+          "target_sha": "de195c9c026661f9c670485195a87a821e503ecf"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/tests/Unit/GroupPaymentGateTest.php",
+          "source_sha": "664bc78f8eddc28e947066a24eb7ffa3ebf0da2d",
+          "target_sha": "664bc78f8eddc28e947066a24eb7ffa3ebf0da2d"
+        },
+        {
+          "old": 210,
+          "next": 234,
+          "path": "sif/tests/Unit/LegacyGroupSnapshotRepositoryTest.php",
+          "source_sha": "68990286ecca740a58e21edeae36c82b52646481",
+          "target_sha": "2ff33e47232e13aa7b51fae0269ffe9aad6c0aa7"
+        }
+      ],
+      "core_comparisons_to_main": [],
+      "scope": "Blob/path comparison, not proof of equivalent behavior or runtime tests."
+    },
+    {
+      "pr": 240,
+      "branch": "fix/uc-016-group-commercial-payments-2026-10-08",
+      "head_sha": "6b9084656798631194234e5327fb881c9f1ea67c",
+      "base_sha": "8beb42d9582febcaacebf6aea1b50a69f8478c92",
+      "tracking_issue": 714,
+      "continuation_pr": 234,
+      "original_body": "## Objectiu\n\nCorregir el model GRUP Redsys: un `IDPAG` té una única obligació/factura, però pot rebre diversos cobraments parcials.\n\n## Model\n\n### Obligació\n`GROUP_OBLIGATION / SOURCE_TYPE=GRUP / SOURCE_ID=IDPAG`\n\nÉs l'operació que es vincula a la factura i participa a F-114.\n\n### Event de cobrament\n`GROUP_PAYMENT / IDPAG + PAID_BEFORE`\n\nCada estat pendent té com a màxim una intenció Redsys. Els retries reutilitzen el mateix DS_ORDER; quan PAGAMENT avança, es crea un nou event legítim.\n\n## Canvis\n\n- `GroupPaymentGate` server-authoritative a les dues superfícies web.\n- Checkout G -> SIF intent + DS_ORDER canònic + callback SIF.\n- `GroupPaymentCommercialStager`.\n- `RedsysGroupPaymentIntentService`.\n- `LegacyGroupInvoicePayloadBuilder` transporta obligació i línies comercials.\n- `RedsysGroupInvoiceService`:\n  - primera notificació -> factura completa + primer cobrament;\n  - següents -> només `PaymentService::registerPayment()`.\n- `GroupLegacyPaymentSyncService` distribueix cada cobrament al legacy de forma idempotent per DS_ORDER.\n- Worker i CLI controlat projecten PAGAMENT només després de l'èxit SIF.\n- preflight/go-no-go exigeixen el nou circuit.\n\n## Proves\n\n- checkout parcial autoritatiu;\n- sobrepagament rebutjat;\n- primer cobrament -> 1 factura;\n- segon cobrament -> 0 factures noves + payment nou;\n- retry mateix estat -> mateixa intenció;\n- mapping de línies comercials;\n- boundary web SIF;\n- gates de preproducció.\n\n## Dependència\n\nPer bloquejar coverage abans de numerar cal reconciliar amb F-114 (#225 / candidata #229).\n\nDocument:\n`documentacio/07-uml-integrat/uc-016-f119-group-commercial-payments-2026-10-08.md`.\n\n**CI/preproducció encara pendents.**",
+      "paths_in_diff": [
+        "codi-drive/pay-prisma-cat-canvis-verifactu/inc/GroupPaymentGate.php",
+        "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php",
+        "codi-drive/web-actual/inc/GroupPaymentGate.php",
+        "codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php",
+        "documentacio/07-uml-integrat/uc-016-f119-group-commercial-payments-2026-10-08.md",
+        "sif/public/api/redsys/intents/create.php",
+        "sif/scripts/go-no-go-preproduction.php",
+        "sif/scripts/preflight-redsys-group.php",
+        "sif/scripts/process-redsys-callback-queue.php",
+        "sif/scripts/process-redsys-group.php",
+        "sif/src/Service/GroupLegacyPaymentSyncService.php",
+        "sif/src/Service/GroupPaymentCommercialStager.php",
+        "sif/src/Service/LegacyGroupInvoicePayloadBuilder.php",
+        "sif/src/Service/RedsysGroupInvoiceService.php",
+        "sif/src/Service/RedsysGroupPaymentIntentService.php",
+        "sif/src/Service/RedsysLegacySyncingProcessor.php",
+        "sif/tests/Integration/GoNoGoPreproductionScriptTest.php",
+        "sif/tests/Integration/GroupCheckoutBoundaryTest.php",
+        "sif/tests/Integration/LegacyGroupInvoicePayloadBuilderTest.php",
+        "sif/tests/Integration/RedsysGroupPaymentFlowTest.php",
+        "sif/tests/Integration/RedsysGroupPreproductionScriptTest.php",
+        "sif/tests/Unit/GroupPaymentGateTest.php"
+      ],
+      "source_comparisons_to_continuation": [
+        {
+          "old": 240,
+          "next": 234,
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/inc/GroupPaymentGate.php",
+          "source_sha": "fa271e74ff2c8cd46dcada41f0782d6317e980d7",
+          "target_sha": "33b19aed11903e761a2664730b4d96d621a61bb6"
+        },
+        {
+          "old": 240,
+          "next": 234,
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php",
+          "source_sha": "95bb85bf09442c80fe5dd714aea6a01fd7c331e8",
+          "target_sha": "f45c3535734e62a2de11955cad5f945d3c3529ad"
+        },
+        {
+          "old": 240,
+          "next": 234,
+          "path": "codi-drive/web-actual/inc/GroupPaymentGate.php",
+          "source_sha": "fa271e74ff2c8cd46dcada41f0782d6317e980d7",
+          "target_sha": "33b19aed11903e761a2664730b4d96d621a61bb6"
+        },
+        {
+          "old": 240,
+          "next": 234,
+          "path": "codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php",
+          "source_sha": "286aba88ce5a98f10de09bdd438c91422c6fdaac",
+          "target_sha": "dfce21eb23dd01abc85d874076dee0458e4bc3bc"
+        },
+        {
+          "old": 240,
+          "next": 234,
+          "path": "documentacio/07-uml-integrat/uc-016-f119-group-commercial-payments-2026-10-08.md",
+          "source_sha": "fde8726b83ec18098c0380f106d43d49b96c9616"
+        },
+        {
+          "old": 240,
+          "next": 234,
+          "path": "sif/public/api/redsys/intents/create.php",
+          "source_sha": "4e137b33587b6e74b5194c4d33b2b9dd0a698cd8",
+          "target_sha": "0609366d02eff7c0eacbe4d22befc299f77070c8"
+        },
+        {
+          "old": 240,
+          "next": 234,
+          "path": "sif/scripts/go-no-go-preproduction.php",
+          "source_sha": "98be9170e2081ef0431b3739b880cf416cd6cad3",
+          "target_sha": "77c68ad40625b7e91d890c007d98b665e8eb09c9"
+        },
+        {
+          "old": 240,
+          "next": 234,
+          "path": "sif/scripts/preflight-redsys-group.php",
+          "source_sha": "0f4f0c15d6568ce6e84da9c122861e626de73986",
+          "target_sha": "4a8aae0a49405910291caf2d11d6025bad0de8f9"
+        },
+        {
+          "old": 240,
+          "next": 234,
+          "path": "sif/scripts/process-redsys-callback-queue.php",
+          "source_sha": "faf67813eed8490cd5d966be9b957db42f8d2fb4",
+          "target_sha": "e1f25bbd982fd5b99e092c91fbb3f4b921d18d07"
+        },
+        {
+          "old": 240,
+          "next": 234,
+          "path": "sif/scripts/process-redsys-group.php",
+          "source_sha": "2b11f3c754219ac74bdba5327b6068b544ae1623",
+          "target_sha": "12b9c9a2c98e489a069b614201b6590552aff1f1"
+        },
+        {
+          "old": 240,
+          "next": 234,
+          "path": "sif/src/Service/GroupLegacyPaymentSyncService.php",
+          "source_sha": "56c02c64d5303a7fd32654d7633e0a34d29e025b"
+        },
+        {
+          "old": 240,
+          "next": 234,
+          "path": "sif/src/Service/GroupPaymentCommercialStager.php",
+          "source_sha": "b660728e13db2bc9acbc8f37998fae245af65d48"
+        },
+        {
+          "old": 240,
+          "next": 234,
+          "path": "sif/src/Service/LegacyGroupInvoicePayloadBuilder.php",
+          "source_sha": "b9115ae95e8553716f37274f256777eff3eadeb2",
+          "target_sha": "2ed443a8f98dea5fcc0d860f4b0655f44cfaae4b"
+        },
+        {
+          "old": 240,
+          "next": 234,
+          "path": "sif/src/Service/RedsysGroupInvoiceService.php",
+          "source_sha": "07c7cc51633e5987f6020963218bd327397467de",
+          "target_sha": "35af7e574ece5e4aeb61bd958ea7f731a393c308"
+        },
+        {
+          "old": 240,
+          "next": 234,
+          "path": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+          "source_sha": "4ffad6760291844cc777600b2508cbb9d9197caf"
+        },
+        {
+          "old": 240,
+          "next": 234,
+          "path": "sif/src/Service/RedsysLegacySyncingProcessor.php",
+          "source_sha": "d6a95e17205f3104091bc10041e37195239e0262",
+          "target_sha": "2de084a3b2ad817325c6f07859b7c5efadd21711"
+        },
+        {
+          "old": 240,
+          "next": 234,
+          "path": "sif/tests/Integration/GoNoGoPreproductionScriptTest.php",
+          "source_sha": "9742ba1f29898b7a201a40902dd333b169f4a914",
+          "target_sha": "e74e0a86b98f7be937c989f6d8952df3a2081dc7"
+        },
+        {
+          "old": 240,
+          "next": 234,
+          "path": "sif/tests/Integration/GroupCheckoutBoundaryTest.php",
+          "source_sha": "70f5d4fda5012c5d281af1e823a8fb699aa629aa"
+        },
+        {
+          "old": 240,
+          "next": 234,
+          "path": "sif/tests/Integration/LegacyGroupInvoicePayloadBuilderTest.php",
+          "source_sha": "fabf58df697b676ded9de7eb889d77f80de18971",
+          "target_sha": "57589daeb18f4fe051666571aca69c8c5edef2af"
+        },
+        {
+          "old": 240,
+          "next": 234,
+          "path": "sif/tests/Integration/RedsysGroupPaymentFlowTest.php",
+          "source_sha": "b7442f6d76b1f8d626f8d66472ad9270ec7b81a4"
+        },
+        {
+          "old": 240,
+          "next": 234,
+          "path": "sif/tests/Integration/RedsysGroupPreproductionScriptTest.php",
+          "source_sha": "53289846ac39eb2a6eb136483767be5083c7c7b6",
+          "target_sha": "39ae4ff4d786d65185fba0fc2ffc6b354e82c145"
+        },
+        {
+          "old": 240,
+          "next": 234,
+          "path": "sif/tests/Unit/GroupPaymentGateTest.php",
+          "source_sha": "92528165edb209739af7e543ecdc7acff8a41617",
+          "target_sha": "664bc78f8eddc28e947066a24eb7ffa3ebf0da2d"
+        }
+      ],
+      "core_comparisons_to_main": [],
+      "scope": "Blob/path comparison, not proof of equivalent behavior or runtime tests."
+    },
+    {
+      "pr": 219,
+      "branch": "audit/uc-007-tancament-2026-10-08",
+      "head_sha": "76b56becc96be1188cefa5aae77256a5b5f7f654",
+      "base_sha": "8beb42d9582febcaacebf6aea1b50a69f8478c92",
+      "tracking_issue": 715,
+      "continuation_pr": 645,
+      "original_body": "Revalida i tanca UC-007 contra el `main` actual, mantenint separats **documentat / implementat / test present / verificat / runtime pendent**.\n\n## Canvis principals\n\n- fitxa funcional UC-007 actualitzada;\n- UML de classes, seqüències i activitats reconciliats amb el codi executable;\n- `/alumnes/factura/` usa `alumnes-factura.js?ver=1.8`;\n- fitxa alumne usa `alumnes-mostrar-alumne.js?ver=2.2`;\n- retirat físicament `alumnes-mostrar-alumne-sif.js`;\n- retirats del JS canònic anul·lació legacy i helpers morts d'edició;\n- fallback UC-007 renderitzat **read-only des del servidor**;\n- wrappers legacy amb DNI/correu passen a **POST-only + same-origin**;\n- guard legacy s'activa automàticament quan `SIF_UC007_QUERY_ENABLED=1`;\n- cerca SIF aplica `limit/has_more` després de l'autorització;\n- rols FULL/MINIMAL solapats fallen tancat;\n- `resolved_relations` recorre tota la cadena rectificativa (A → R1 → R2 → …) fins a l'original arrel, amb tall de cicles;\n- UC-080 rebutja documents de zero bytes, manté root privat + mida + SHA-256 + ledger;\n- convivència UC-042/UC-007 manté el clic canònic i la descàrrega documental amb `X-Requested-With`;\n- dos preflights read-only separats:\n  - `sif/scripts/preflight-invoice-query.php`: BD, esquema, HMAC, rols, replay i storage;\n  - `codi-drive/intranet-actual/preflight-uc007-invoice-query.php`: flags, URLs, HTTPS, orígens, assets i bridges;\n- tots dos exposen `ok` i `ready`;\n- `SIF_ENV/PRISMA_ENV` ha d'estar declarat explícitament; el gate intranet valida host d'entorn i coherència URL/signed-path;\n- afegit template `codi-drive/intranet-actual/uc007-runtime.example.env` sense secrets reals;\n- totes les crides query UC-007 declaren `X-Requested-With: XMLHttpRequest` explícitament;\n- workflow UC-007 dedicat ampliat amb lint PHP/JS i suite dirigida;\n- dossier de traçabilitat, desplegament i auditoria final actualitzat.\n\n## Regressions afegides\n\nInclou cobertura per:\n\n- boundary intranet UC-007;\n- query/read model;\n- paginació després de policy;\n- rectificativa de rectificativa;\n- HMAC + anti-replay;\n- FULL/MINIMAL;\n- guard de mutacions legacy;\n- UC-080 hash/path/zero bytes/auditoria;\n- preflight SIF;\n- preflight intranet;\n- convivència fitxa alumne / UC-042.\n\n## CI actual\n\nSobre el head actual de la PR:\n\n- **UC-007 invoice query checks run #138**\n- run id `37804928215`\n- job `uc007` id `113406591220`\n- GitHub retorna `steps=[]` / 0 passos executats;\n- logs no disponibles (`BlobNotFound`).\n\nEl mateix patró afecta múltiples workflows independents del repositori. Classificació:\n\n> **CI INFRASTRUCTURE BLOCKED / TESTS NOT STARTED**\n\nNo es considera ni PASS ni regressió funcional UC-007.\n\nEvidència: `documentacio/07-uml-integrat/09-evidencia-ci-uc-007-pr219-2026-10-08.md`.\n\n## Pendent abans de tancar/producció\n\n- run UC-007 realment executat i verd;\n- E2E `/alumnes/factura/` i AL-16/17/18;\n- rols FULL/MINIMAL, revocació de sessió, HMAC/clock/flags reals;\n- executar i conservar els dos preflights amb `ready=true`;\n- storage/hash/ledger documental real;\n- regressió amb històriques, grup/empresa i família rectificativa real;\n- validar compatibilitat preprod dels wrappers legacy ara POST-only;\n- retirada final del fallback legacy;\n- canals externs UC-102/126 si entren en abast.\n\n**Estat:** DOCUMENTAT + IMPLEMENTAT AL PR #219 + TESTS/REGRESSIONS PRESENTS + CI BLOQUEJAT ABANS D'EXECUTAR + E2E/PREPRODUCCIÓ PENDENT.",
+      "paths_in_diff": [
+        ".github/workflows/uc007-sif-checks.yml",
+        "codi-drive/intranet-actual/Intranet.php",
+        "codi-drive/intranet-actual/LegacyInvoiceMutationAuthorization.php",
+        "codi-drive/intranet-actual/SifLegacyInvoiceMutationGuard.php",
+        "codi-drive/intranet-actual/ajax/alumnes/consultaUsuarisFacturaRelacionada.php",
+        "codi-drive/intranet-actual/ajax/alumnes/descarregaFactura.php",
+        "codi-drive/intranet-actual/ajax/alumnes/mostraModalConsultaInformacio_Factures.php",
+        "codi-drive/intranet-actual/ajax/alumnes/mostraModalPrevFactura_Factures.php",
+        "codi-drive/intranet-actual/ajax/alumnes/mostrarTaulaUsuaris2.php",
+        "codi-drive/intranet-actual/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php",
+        "codi-drive/intranet-actual/ajax/alumnes/sifDocument.php",
+        "codi-drive/intranet-actual/ajax/alumnes/sifFactures.php",
+        "codi-drive/intranet-actual/alumnes-factura.php",
+        "codi-drive/intranet-actual/alumnes-mostrar-alumne.php",
+        "codi-drive/intranet-actual/js/alumnes-factura.js",
+        "codi-drive/intranet-actual/js/alumnes-mostrar-alumne-economica-sif.js",
+        "codi-drive/intranet-actual/js/alumnes-mostrar-alumne-sif.js",
+        "codi-drive/intranet-actual/js/alumnes-mostrar-alumne.js",
+        "codi-drive/intranet-actual/preflight-uc007-invoice-query.php",
+        "codi-drive/intranet-actual/uc007-runtime.example.env",
+        "documentacio/05-governanca-operacio/uc-007-consulta-factures-desplegament.md",
+        "documentacio/06-fitxes-funcionals/uc-007.md",
+        "documentacio/07-uml-integrat/03-proves-pendents-uc-007-implementacio.md",
+        "documentacio/07-uml-integrat/08-auditoria-tancament-uc-007-2026-10-08.md",
+        "documentacio/07-uml-integrat/09-evidencia-ci-uc-007-pr219-2026-10-08.md",
+        "documentacio/07-uml-integrat/uc-007-activitats-pagines-actual-final.md",
+        "documentacio/07-uml-integrat/uc-007-classes-actual-final.md",
+        "documentacio/07-uml-integrat/uc-007-consultar-factura-estat-document.md",
+        "documentacio/07-uml-integrat/uc-007-inventari-codi-php-js-actual-final.md",
+        "documentacio/07-uml-integrat/uc-007-sequencies-actual-final.md",
+        "documentacio/07-uml-integrat/uc-007-tracabilitat-estats-2026-10-03.md",
+        "sif/config/README.md",
+        "sif/config/environments/development.runtime-secrets.example.ini",
+        "sif/config/environments/preproduction.runtime-secrets.example.ini",
+        "sif/config/environments/production.runtime-secrets.example.ini",
+        "sif/config/environments/test.runtime-secrets.example.ini",
+        "sif/config/sif.php",
+        "sif/public/api/documents/download.php",
+        "sif/public/api/factures/query.php",
+        "sif/scripts/cleanup-internal-api-requests.php",
+        "sif/scripts/preflight-invoice-query.php",
+        "sif/src/Repository/DocumentRepository.php",
+        "sif/src/Repository/InvoiceReadRepository.php",
+        "sif/src/Service/InternalInvoiceScopeResolver.php",
+        "sif/src/Service/InvoiceDocumentAccessService.php",
+        "sif/src/Service/InvoiceQueryService.php",
+        "sif/src/Service/PrivateDocumentStore.php",
+        "sif/tests/Integration/DocumentsAndIncidentsTest.php",
+        "sif/tests/Integration/InternalApiReplayRetentionScriptTest.php",
+        "sif/tests/Integration/InvoiceDocumentAccessServiceTest.php",
+        "sif/tests/Integration/InvoiceQueryHttpBoundaryTest.php",
+        "sif/tests/Integration/InvoiceQueryIntranetPreflightScriptTest.php",
+        "sif/tests/Integration/InvoiceQueryPreflightScriptTest.php",
+        "sif/tests/Integration/InvoiceQueryServiceTest.php",
+        "sif/tests/Integration/LegacyInvoiceMutationGuardTest.php",
+        "sif/tests/Integration/StudentEconomicMostrarAlumneBoundaryTest.php",
+        "sif/tests/Integration/Uc007IntranetBoundaryTest.php",
+        "sif/tests/Unit/InternalInvoiceScopeResolverTest.php",
+        "sif/tests/run-tests.php"
+      ],
+      "source_comparisons_to_continuation": [
+        {
+          "old": 219,
+          "next": 645,
+          "path": ".github/workflows/uc007-sif-checks.yml",
+          "source_sha": "c88a58a71195ae7ea7af388a9944360d5bb5979a"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "codi-drive/intranet-actual/Intranet.php",
+          "source_sha": "dbcf4ccc6fec322d0426ce2d862ffc593ec515d2",
+          "target_sha": "1c264f683a9030c3e9954e0dd69dd6b42aeeef17"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "codi-drive/intranet-actual/LegacyInvoiceMutationAuthorization.php",
+          "source_sha": "81608f829b6cb36ff2a1772a760f7b415751c025",
+          "target_sha": "ecaa201f0c55ee776ac048afac13f330ea6d3799"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "codi-drive/intranet-actual/SifLegacyInvoiceMutationGuard.php",
+          "source_sha": "adfc2237f30b1df9739f948750da8d9e5da72638",
+          "target_sha": "15cd5532ce058a68938c2e80593d5c9a61d9b99d"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "codi-drive/intranet-actual/ajax/alumnes/consultaUsuarisFacturaRelacionada.php",
+          "source_sha": "5c41090ff9e521a4e875e9aa41aae667447d8232",
+          "target_sha": "2f67b8b560409960fe1f4e638c263473956000ba"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "codi-drive/intranet-actual/ajax/alumnes/descarregaFactura.php",
+          "source_sha": "ff4aa3355764ee0cf74eed5cc8e34ee8139cb968",
+          "target_sha": "0c3c1d923331409c909684e06d8864a3e57d03c5"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "codi-drive/intranet-actual/ajax/alumnes/mostraModalConsultaInformacio_Factures.php",
+          "source_sha": "d43c3eda9f30d7e21eb39f5d442228b8c245e9da",
+          "target_sha": "1603e1a49711189a9c34f9f5b1da2b9d3125c3cc"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "codi-drive/intranet-actual/ajax/alumnes/mostraModalPrevFactura_Factures.php",
+          "source_sha": "29e003e9ddec839c883d0eb3c586f17e6e7f7ccc",
+          "target_sha": "d0900ef359847f28f1ee89a8b41c5cb3e3a7838b"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "codi-drive/intranet-actual/ajax/alumnes/mostrarTaulaUsuaris2.php",
+          "source_sha": "4990ec9dd653d9659b7e55e38e4edd48cbd67917",
+          "target_sha": "8af03f2f1e8a2dc7d3cc145f2d14340daa3914e7"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "codi-drive/intranet-actual/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php",
+          "source_sha": "ba2542db1ebd076752f6904203ecbf963ee0bbb0",
+          "target_sha": "c0d6c0d4968b4600a8510b9b27bb59478b9d8df4"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "codi-drive/intranet-actual/ajax/alumnes/sifDocument.php",
+          "source_sha": "5b5a5a8bd44edaed42e236d61e56c60b0be5ea57",
+          "target_sha": "a3983004bf86e00b4f7014cd743f31e18dd56568"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "codi-drive/intranet-actual/ajax/alumnes/sifFactures.php",
+          "source_sha": "01abd58b0cc1a0ca70d3aaf9cce5ceb5cee5bc83",
+          "target_sha": "05c0107eedb7b8c42eaf8576321d12f39f7128d4"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "codi-drive/intranet-actual/alumnes-factura.php",
+          "source_sha": "b1b7833abcebbba966674204393e8741f8b91510",
+          "target_sha": "46c272b09ac4a0cd288e5c31d1dcf4ae208fa4cc"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "codi-drive/intranet-actual/alumnes-mostrar-alumne.php",
+          "source_sha": "9cddeb7e9c4661d65c4e8cbc2fc58e9c33419eb7",
+          "target_sha": "83d6165b3e0fb243e475cbf5663b0dd6cc316e69"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "codi-drive/intranet-actual/js/alumnes-factura.js",
+          "source_sha": "5b574d60582cc9b39a46a8d193d9929b00c5e86a",
+          "target_sha": "967395873d063b2b6564c331878c4b9e6a7a02bf"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "codi-drive/intranet-actual/js/alumnes-mostrar-alumne-economica-sif.js",
+          "source_sha": "6fc8a2821597342081ed06389cece910ae3964ed",
+          "target_sha": "bf3db65d951e4477733a13f21ece7dc29a0b65af"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "codi-drive/intranet-actual/js/alumnes-mostrar-alumne-sif.js",
+          "target_sha": "17f71f5019737d487d70ff6aa48fc6642b789107"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "codi-drive/intranet-actual/js/alumnes-mostrar-alumne.js",
+          "source_sha": "e80d44a409c428e626eee5e18a36c3a7f7d36015",
+          "target_sha": "e2c11a4db8b19b3783ac859a46fabe1ea91dec95"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "codi-drive/intranet-actual/preflight-uc007-invoice-query.php",
+          "source_sha": "cab95eb2e969b246bd4e360a7ee87030c16c0000"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "codi-drive/intranet-actual/uc007-runtime.example.env",
+          "source_sha": "abe9101394d9d7f23df19ae66588c0c3811fcdae"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "documentacio/05-governanca-operacio/uc-007-consulta-factures-desplegament.md",
+          "source_sha": "82d11846b944e6c9bbe1b50a82cde4f3905b61df"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "documentacio/06-fitxes-funcionals/uc-007.md",
+          "source_sha": "3dee7513dca32cd89c64d08ecde26c59d8baa536"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "documentacio/07-uml-integrat/03-proves-pendents-uc-007-implementacio.md",
+          "source_sha": "841079483d976a0d8f4dd479f76c27c6f5eaad75"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "documentacio/07-uml-integrat/08-auditoria-tancament-uc-007-2026-10-08.md",
+          "source_sha": "ff09647e330a655e6ec911e8aa8d9fafb57a67bc"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "documentacio/07-uml-integrat/09-evidencia-ci-uc-007-pr219-2026-10-08.md",
+          "source_sha": "aa4d753319be0354af967868b1118ad1353af348"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "documentacio/07-uml-integrat/uc-007-activitats-pagines-actual-final.md",
+          "source_sha": "6dd8ccd6cae924d9fef9d5317f8eb7ca154f9228"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "documentacio/07-uml-integrat/uc-007-classes-actual-final.md",
+          "source_sha": "5cfda25eb3134bad7d72091ed6726c296006f3e3"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "documentacio/07-uml-integrat/uc-007-consultar-factura-estat-document.md",
+          "source_sha": "69d75f23531540b20e39f5556fdfa80677e23977"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "documentacio/07-uml-integrat/uc-007-inventari-codi-php-js-actual-final.md",
+          "source_sha": "3a7b715dd04e80a3fda874172273cebb83ae7799"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "documentacio/07-uml-integrat/uc-007-sequencies-actual-final.md",
+          "source_sha": "cdeee82266a591f7eb44da1264717f581920761a"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "documentacio/07-uml-integrat/uc-007-tracabilitat-estats-2026-10-03.md",
+          "source_sha": "c6da8808e8d2c042df60e7e1a7bb11184b8c8b21"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/config/README.md",
+          "source_sha": "e17bc0b27a3b2ff0721ad38d63c349032ac4ebbb",
+          "target_sha": "67538e7af6fe4d346d372b0e4e92437ba96d79e8"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/config/environments/development.runtime-secrets.example.ini",
+          "source_sha": "765a7ac401b9e7a660c08dac6d30a017b18dfafa",
+          "target_sha": "99bf571a4ec13a3319dfb0182d790c6819a4840d"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/config/environments/preproduction.runtime-secrets.example.ini",
+          "source_sha": "4db0a470e702ead3449496aafb4eeb3756bcbd66",
+          "target_sha": "a77bb3cb80bd1d867dc29ab7649b355c26ca4f78"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/config/environments/production.runtime-secrets.example.ini",
+          "source_sha": "f0a304c6130c4551aaad33a2a94d95dc1df9cbb3",
+          "target_sha": "106445df52dfa7ec07266427e61177f71975d36d"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/config/environments/test.runtime-secrets.example.ini",
+          "source_sha": "8174103f83aa7c023177ebbdcbd2572398034b7c",
+          "target_sha": "70fdc70d2398cb0861306de08b6042de442623eb"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/config/sif.php",
+          "source_sha": "93e1232ab20d72d9818387b40f44eddc473eab78",
+          "target_sha": "e2991538d9ab2d7db1ac80d0ce22eb4ce36fcb22"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/public/api/documents/download.php",
+          "source_sha": "9d6042bf6f6233b8feae38b5126e2965515b8f29",
+          "target_sha": "584c22ab6313b677feb7061a9becbbfc7903d2c7"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/public/api/factures/query.php",
+          "source_sha": "87207710c3c956633bb011b28359edc0f53d48b3",
+          "target_sha": "79d590f4ead2f0105e973d3e38b0e92744a2fe30"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/scripts/cleanup-internal-api-requests.php",
+          "source_sha": "817824140b7e23dc83c9c5a557590af09c47c82e"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/scripts/preflight-invoice-query.php",
+          "source_sha": "46aacbff6d6db60a1e55dcf83942c28a26223595"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/src/Repository/DocumentRepository.php",
+          "source_sha": "694b16603827299b90fb380cd1c7e0d4999fcaac",
+          "target_sha": "c16b28fd85c56951eb2358056ba12d0fe7a6e446"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/src/Repository/InvoiceReadRepository.php",
+          "source_sha": "b2a6c422fddb6eb4864be9583431a31069dd00f8",
+          "target_sha": "b2a6c422fddb6eb4864be9583431a31069dd00f8"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/src/Service/InternalInvoiceScopeResolver.php",
+          "source_sha": "62fe7c967c8fc84c7162066617e98bb84918d90e",
+          "target_sha": "9b684ed9da47c893265ac65fc1ebaf107f480f27"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/src/Service/InvoiceDocumentAccessService.php",
+          "source_sha": "11ba39e46dcff00bf78343e306118a0765e4fbc6",
+          "target_sha": "c8a81f2afa767af7e929b62eacb5a3687337d76a"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/src/Service/InvoiceQueryService.php",
+          "source_sha": "8a6e4e18a8424a460eca9b5f9bc0d48e86135b0b",
+          "target_sha": "8a6e4e18a8424a460eca9b5f9bc0d48e86135b0b"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/src/Service/PrivateDocumentStore.php",
+          "source_sha": "e63dc9b99e47132b35905ef5a51bb93eb1bac6f5",
+          "target_sha": "f0cd570e0626347bd39dd8085846a864b4ab24f9"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/tests/Integration/DocumentsAndIncidentsTest.php",
+          "source_sha": "acb8059174e9074ef9f28744a1e1d3285641e12a",
+          "target_sha": "54c60161280e546f53131738a325aa9129add7aa"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/tests/Integration/InternalApiReplayRetentionScriptTest.php",
+          "source_sha": "df748092d3f4e1164a31b866f8850d90cff3d556"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/tests/Integration/InvoiceDocumentAccessServiceTest.php",
+          "source_sha": "7916e364786e0205e1b4b55e486f055dd0756e60",
+          "target_sha": "e2d49d5b6f7d115bd25a71530b58b4cea3b05144"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/tests/Integration/InvoiceQueryHttpBoundaryTest.php",
+          "source_sha": "681d1d3fe647f134af19c14e9468968b772c39cb"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/tests/Integration/InvoiceQueryIntranetPreflightScriptTest.php",
+          "source_sha": "ae4fc8d3d89314fa5752db8e2763b625a567070d"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/tests/Integration/InvoiceQueryPreflightScriptTest.php",
+          "source_sha": "9f0a5bcaab6cd5e09a335673651dc0c561b68714"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/tests/Integration/InvoiceQueryServiceTest.php",
+          "source_sha": "51fd1f448c06be9bad966ee930dd3966c532b291",
+          "target_sha": "fd75719dcde098c06936e573f8e9010d89247c85"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/tests/Integration/LegacyInvoiceMutationGuardTest.php",
+          "source_sha": "52f41370df21f182c2093ead92503a137ecc6a17"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/tests/Integration/StudentEconomicMostrarAlumneBoundaryTest.php",
+          "source_sha": "3c4af2123bc13860e12cd9d67b804069450c5725",
+          "target_sha": "6bfba61442a284e5aad7f1d02173d54873256ef9"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/tests/Integration/Uc007IntranetBoundaryTest.php",
+          "source_sha": "4110c0ced63cbf4c76b09495278ec992866918bf",
+          "target_sha": "85f1fd75aae07a6fa13714bef3dd8e03ea473aac"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/tests/Unit/InternalInvoiceScopeResolverTest.php",
+          "source_sha": "879aece6581b21d3a85f2a9f63e293df89d88587",
+          "target_sha": "a75769682d9985a0d8062bd1a57115a5e4e297ac"
+        },
+        {
+          "old": 219,
+          "next": 645,
+          "path": "sif/tests/run-tests.php",
+          "source_sha": "2009835add72e100ec8155e5ce4c25df17a0495a",
+          "target_sha": "bd7e5d07fd1e1e10bd5d54e0aa6df769dedf4fbf"
+        }
+      ],
+      "core_comparisons_to_main": [],
+      "scope": "Blob/path comparison, not proof of equivalent behavior or runtime tests."
+    },
+    {
+      "pr": 170,
+      "branch": "audit/uc-022-2026-10-04-current-main",
+      "head_sha": "03114c98a626ab5b02576b9e81dbd659d551b7ba",
+      "base_sha": "e1c36544d1ebfe1052b322f5219b1f59aa7a3555",
+      "tracking_issue": 716,
+      "continuation_pr": 386,
+      "original_body": "Auditoria i implementació UC-022 reconciliada amb el `main` vigent.\n\n## Reconciliació final — 05/10/2026\n\nLa branca s'ha reconstruït sobre:\n\n- `main`: `e1c36544d1ebfe1052b322f5219b1f59aa7a3555`\n- head final: `d178991acf47e11c516c9ac143a8ad3c98c94deb`\n- estat Git: **1 commit ahead / 0 behind**\n- mergeabilitat GitHub: **mergeable**\n- diff efectiu: **44 fitxers UC-022**\n\nBackup abans de la compactació final:\n- `backup/pr170-before-final-squash-2026-10-05`\n\n## Integració amb el main actual\n\nLa revisió ha evitat que UC-022 desfés canvis que ja han entrat a `main`:\n\n- es conserva el workspace SIF nou de `/alumnes/pagaments/`;\n- es conserva el `SifInternalApiClient` complet de `main` i UC-022 s'hi afegeix com una extensió;\n- `PaymentService` i `PaymentRepository` mantenen les garanties transversals actuals de `main`;\n- `sif/config/sif.php` conserva les configuracions noves de regal, reclamacions, pagaments i altres fluxos, afegint només el path i els rols de transferència manual.\n\n## Correccions de l'auditoria\n\n- identitat bancària immutable i namespaced:\n  - `PROVIDER_REF` conserva l'ID original del banc;\n  - `REFERENCIA_BANCARIA = BANK_EVENT_SHA256:<sha256(UPPER(bank) + \"\\n\" + external_bank_event_id)>`;\n  - idempotència `TRANSFERENCIA|BANK_EVENT_SHA256:<sha256>`;\n  - compatible amb `payment_external_receipt_claim` de `main`;\n- imports manuals sense arrodoniments `float` silenciosos ni notació científica;\n- dates de moviment validades i no futures;\n- normalització del banc estable davant reintents;\n- bloqueig de factures rectificades/famílies fiscals i d'imports superiors al pendent mitjançant les garanties del ledger de `main`;\n- UC-022 especialitzat només per `CURS/INVOICE_PAYMENT` i `EMPRESA_RESPONSABLE/COMPANY_PAYMENT`;\n- `PACK`, `GRUP`, `REGAL`, `USOC` i `RECLAMACIO` continuen pels seus casos d'ús específics i el backend també en bloqueja el bypass directe;\n- POST + CSRF + same-origin + permís d'edició real de `/alumnes/pagaments/`;\n- HMAC server-to-server, timestamp, request UUID i anti-replay;\n- AJAX intranet same-origin, també a preproducció; no apunta de manera hardcoded a producció;\n- propagació correcta dels estats HTTP `202/409/...`;\n- errors 5xx/PENDING_RETRY sanejats: no s'exposen missatges interns de PDO/configuració al navegador;\n- projecció legacy idempotent i preservació de la `DATA PAG` històrica;\n- `notification_outbox` i traça d'auditoria;\n- cobertura focalitzada ampliada per regressions d'identitat bancària, routing, imports, dates, rectificatives, overpayment, autorització, same-origin i cronologia legacy.\n\n## CI\n\nEls runs verds previs de l'UC-022 (27 pass / 0 fail) es conserven **només com a evidència històrica pre-reconciliació**.\n\nEls **11 workflows** disparats pel commit final `d178991acf47e11c516c9ac143a8ad3c98c94deb` han acabat en `failure`, però tots els jobs retornen `steps=null`: GitHub no ha arribat a executar ni `checkout`, ni PHP lint, ni MySQL, ni cap test. Per tant, l'estat vermell actual és un **bloqueig d'arrencada de GitHub Actions**, no un test de codi fallit. La PR es manté en draft fins poder obtenir evidència executable del commit final.\n\n## Pendent abans de donar UC-022 per tancat funcionalment\n\n1. execució efectiva del CI del commit final;\n2. preflight real a `intranet-pre`;\n3. preflight real a `pay-test` / `sif_test`;\n4. T01–T06 amb evidència;\n5. evidència del delivery real de `notification_outbox`;\n6. UC-105 quan calgui repartir una única transferència entre diverses factures.\n\nEstat: **CODE_RECONCILED_WITH_CURRENT_MAIN — PREPRODUCTION_E2E_PENDING**.\n",
+      "paths_in_diff": [
+        ".github/workflows/uc-022-manual-transfer.yml",
+        "codi-drive/intranet-nova-canvis-verifactu/SifInternalApiClient.php",
+        "codi-drive/intranet-nova-canvis-verifactu/SifManualTransferGateway.php",
+        "codi-drive/intranet-nova-canvis-verifactu/SifPaymentSessionGuard.php",
+        "codi-drive/intranet-nova-canvis-verifactu/ajax/alumnes/obtenirTokenPagamentSif.php",
+        "codi-drive/intranet-nova-canvis-verifactu/ajax/alumnes/registrarTransferenciaSif.php",
+        "codi-drive/intranet-nova-canvis-verifactu/js/alumnes-pagaments.js",
+        "codi-drive/intranet-nova-canvis-verifactu/scripts/preflight-uc022-intranet.php",
+        "documentacio/06-fitxes-funcionals/uc-022.md",
+        "documentacio/07-uml-integrat/uc-022-activitats-pagines-actual-final.md",
+        "documentacio/07-uml-integrat/uc-022-auditoria-tracabilitat-2026-10-03.md",
+        "documentacio/07-uml-integrat/uc-022-classes-actual-final.md",
+        "documentacio/07-uml-integrat/uc-022-registrar-transferencia.md",
+        "documentacio/07-uml-integrat/uc-022-sequencies-actual-final.md",
+        "documentacio/09-evidencies/UC-022/ci-focalitzat-2026-10-04-run-13.md",
+        "documentacio/09-evidencies/UC-022/plantilla-evidencia-preproduccio.md",
+        "documentacio/09-proves-qa/uc-022-intranet-pre.env.example",
+        "documentacio/09-proves-qa/uc-022-pay-test-config.md",
+        "documentacio/09-proves-qa/uc-022-politica-identitat-bancaria.md",
+        "documentacio/09-proves-qa/uc-022-runbook-preproduccio.md",
+        "sif/config/sif.php",
+        "sif/public/api/payments/manual-transfer.php",
+        "sif/scripts/preflight-uc022-manual-transfer.php",
+        "sif/scripts/test-uc022-local.sh",
+        "sif/scripts/verify-uc022-preproduction.php",
+        "sif/src/Service/GeneratedInvoiceLegacyPaymentSyncService.php",
+        "sif/src/Service/ManualPaymentPayloadBuilder.php",
+        "sif/src/Service/ManualPaymentService.php",
+        "sif/src/Service/ManualTransferCommandService.php",
+        "sif/src/Service/ManualTransferLegacyProjectionService.php",
+        "sif/src/Service/ManualTransferNotificationService.php",
+        "sif/src/Service/PaymentActionGateway.php",
+        "sif/tests/Integration/ManualPaymentServiceTest.php",
+        "sif/tests/Integration/ManualTransferAuditedFlowTest.php",
+        "sif/tests/Integration/ManualTransferCommandServiceTest.php",
+        "sif/tests/Integration/ManualTransferHttpEndpointTest.php",
+        "sif/tests/Integration/ManualTransferIntranetAdapterTest.php",
+        "sif/tests/Integration/ManualTransferIntranetPreflightTest.php",
+        "sif/tests/Integration/ManualTransferNotificationServiceTest.php",
+        "sif/tests/Integration/ManualTransferPreproductionPreflightTest.php",
+        "sif/tests/Unit/GeneratedInvoiceLegacyPaymentSyncServiceTest.php",
+        "sif/tests/Unit/ManualPaymentPayloadBuilderTest.php",
+        "sif/tests/Unit/PaymentActionGatewayTest.php",
+        "sif/tests/run-uc022-tests.php"
+      ],
+      "source_comparisons_to_continuation": [],
+      "core_comparisons_to_main": [
+        {
+          "n": 170,
+          "path": "sif/public/api/payments/manual-transfer.php",
+          "source_sha": "a0bae4289eef6e22b43c848012487433468da21e"
+        },
+        {
+          "n": 170,
+          "path": "sif/src/Service/GeneratedInvoiceLegacyPaymentSyncService.php",
+          "source_sha": "b3d8933d973d788c79b217879e5881489f9bf5a9"
+        },
+        {
+          "n": 170,
+          "path": "sif/src/Service/ManualPaymentPayloadBuilder.php",
+          "source_sha": "cb5f42399c8b2c27dd44cbd10a2171f49964a726",
+          "main_sha": "f206d1c5bdccbf5755d4f365d7153efffef2d594"
+        },
+        {
+          "n": 170,
+          "path": "sif/src/Service/ManualPaymentService.php",
+          "source_sha": "3225654245a38d4d2de27df4dd27e65e112d8e05",
+          "main_sha": "361c45076ea80342b94e284cfd5c642227279aaa"
+        },
+        {
+          "n": 170,
+          "path": "sif/src/Service/ManualTransferCommandService.php",
+          "source_sha": "6b31acb396fd0914ea9f0d9166357a4c613e2463"
+        },
+        {
+          "n": 170,
+          "path": "sif/src/Service/ManualTransferLegacyProjectionService.php",
+          "source_sha": "8719fa900bfaa688fe847137a0caca751190107c"
+        },
+        {
+          "n": 170,
+          "path": "sif/src/Service/ManualTransferNotificationService.php",
+          "source_sha": "1c0dcf3b85bf5b482d96bdc5e956ea24d00d90be"
+        },
+        {
+          "n": 170,
+          "path": "sif/src/Service/PaymentActionGateway.php",
+          "source_sha": "d473b4ff041e3b50b679406cb641945045faeba2",
+          "main_sha": "1c3495d4e86a15963a8183597b8bc80c2a467987"
+        }
+      ],
+      "scope": "Only 8 core paths compared to main; all 44 diff paths preserved by source commit. Remaining functional review explicitly pending."
+    },
+    {
+      "pr": 174,
+      "branch": "audit/uc-024-2026-10-03",
+      "head_sha": "7fb7b7e94928b4e6936f3b348d5b34ab3ddbf8d1",
+      "base_sha": "e1c36544d1ebfe1052b322f5219b1f59aa7a3555",
+      "tracking_issue": 717,
+      "continuation_pr": 393,
+      "original_body": "## Continuació de l'auditoria UC-024\n\nAquesta PR substitueix la #148, que va quedar tancada sense merge al commit `5172e425...`, mentre la branca `audit/uc-024-2026-10-03` ha continuat avançant.\n\n### Inclou\n- endpoint intern UC-024 signat HMAC i anti-replay;\n- bridge intranet amb POST, sessió, Same-Origin/AJAX, CSRF i permís d'edició;\n- UI \"Registrar cobrament\" darrere `SIF_CLAIM_PAYMENT_UI_ENABLED=1`;\n- resolució server-side de factura/IDPAG via `fact_rels`;\n- separació `claim_case_id` / `external_receipt_type` / `external_receipt_id`;\n- conciliació intercanal per BANK_REFERENCE / DS_ORDER / PROVIDER_REF;\n- bloqueig de sobrepagament;\n- auditoria `LINK_CLAIM_PAYMENT` i `SYNC_LEGACY`;\n- projecció SIF → legacy amb baseline/delta fail-closed;\n- recuperació idempotent quan el SIF persisteix però la projecció legacy falla;\n- regressions del llegat i dossier UML/traçabilitat/proves actualitzat.\n\n### Estat\nImplementat en branca i feature-flagged. Pendent d'evidència CI sobre el HEAD actual i E2E a preproducció abans d'activar la UI.",
+      "paths_in_diff": [
+        "codi-drive/intranet-actual/Intranet.php",
+        "codi-drive/intranet-actual/ajax/facturacio/registerClaimPaymentSif.php",
+        "codi-drive/intranet-actual/js/claim-payment-sif.js",
+        "documentacio/04-estat-final/33-casos-us-sif.md",
+        "documentacio/06-fitxes-funcionals/uc-024.md",
+        "documentacio/07-uml-integrat/uc-024-auditoria-tracabilitat-2026-10-03.md",
+        "documentacio/07-uml-integrat/uc-024-matriu-proves-evidencia.md",
+        "documentacio/07-uml-integrat/uc-024-validacio-preproduccio.md",
+        "sif/config/README.md",
+        "sif/public/api/claim-payments/register.php",
+        "sif/scripts/preflight-claim-payment.php",
+        "sif/src/Repository/ClaimPaymentInvoiceLinkRepository.php",
+        "sif/src/Repository/PaymentRepository.php",
+        "sif/src/Service/ClaimPaymentBalanceGuard.php",
+        "sif/src/Service/ClaimPaymentLegacySyncService.php",
+        "sif/src/Service/ClaimPaymentPayloadBuilder.php",
+        "sif/tests/Integration/ClaimPaymentBalanceGuardTest.php",
+        "sif/tests/Integration/ClaimPaymentInternalApiContractTest.php",
+        "sif/tests/Integration/ClaimPaymentIntranetBoundaryTest.php",
+        "sif/tests/Integration/ClaimPaymentInvoiceLinkRepositoryTest.php",
+        "sif/tests/Integration/ClaimPaymentLegacyRecoveryTest.php",
+        "sif/tests/Integration/ClaimPaymentLegacySyncServiceTest.php",
+        "sif/tests/Integration/ClaimPaymentPreproductionScriptTest.php",
+        "sif/tests/Integration/ClaimPaymentServiceTest.php",
+        "sif/tests/Integration/RegisterPaymentTest.php",
+        "sif/tests/Unit/ClaimPaymentPayloadBuilderTest.php"
+      ],
+      "source_comparisons_to_continuation": [
+        {
+          "old": 174,
+          "next": 393,
+          "path": "codi-drive/intranet-actual/Intranet.php",
+          "source_sha": "7207f05917ce88a510db2b39e4092d5efa06d403",
+          "target_sha": "37d9ec4394a372a7c2a77f160e6da7f0f1bf0437"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "codi-drive/intranet-actual/ajax/facturacio/registerClaimPaymentSif.php",
+          "source_sha": "5316efb14e64244c3d0b171d3430502dd72b1d5d",
+          "target_sha": "c2e235eace0eacd3ab5f7a11517077c1609b0209"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "codi-drive/intranet-actual/js/claim-payment-sif.js",
+          "source_sha": "c2c2699d13ac61247dc3967088641fe35069e417",
+          "target_sha": "060cef72242e7d1f430b089e478f3613e095e34c"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "documentacio/04-estat-final/33-casos-us-sif.md",
+          "source_sha": "71d2264292444d52a1db688c81cdc181b233f999",
+          "target_sha": "8b9859348c30b4d271c8a891445e125ea81a846e"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "documentacio/06-fitxes-funcionals/uc-024.md",
+          "source_sha": "8a11239293b703bbdc36db22356011e03a6e417c",
+          "target_sha": "f92952b7f2c68037edccdad9200393b0206d40ed"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "documentacio/07-uml-integrat/uc-024-auditoria-tracabilitat-2026-10-03.md",
+          "source_sha": "1d55b964175f790d874ca2eb21b3e281d3debd9c",
+          "target_sha": "b32685f9521365af0b000d222d53aa45d9f82baf"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "documentacio/07-uml-integrat/uc-024-matriu-proves-evidencia.md",
+          "source_sha": "ca31e8dab8a49f9c8010cdaf0f507aeb24c795e8",
+          "target_sha": "cc9f2b95319852971ade4cf9885d1cf67b1092ae"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "documentacio/07-uml-integrat/uc-024-validacio-preproduccio.md",
+          "source_sha": "3b1707dd40242d73b755843ea83563a758f1d35d",
+          "target_sha": "591ffb7f16c298ec9f6cc029f780344c0620f70d"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "sif/config/README.md",
+          "source_sha": "034efd718ddf1b4f1907f2d555b02f990cbe8845",
+          "target_sha": "6d9a631fb65631ec8d767ab78a56292359ee9077"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "sif/public/api/claim-payments/register.php",
+          "source_sha": "5a549231e260671aad55f02aaefa7f2ba943bd20",
+          "target_sha": "9eb6acf18932d3ec2837d4f8e5ae6775c2706acc"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "sif/scripts/preflight-claim-payment.php",
+          "source_sha": "ec95c887deda71618087faa5a295bcd162737657",
+          "target_sha": "8fe811e9c0af29f44faeb051bd1ea26fd50aca0d"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "sif/src/Repository/ClaimPaymentInvoiceLinkRepository.php",
+          "source_sha": "2fa3d6fc3c2df31637a4bd44fd68ff90c98498c0",
+          "target_sha": "d9f8d50a307c799fb3fdf43cdf248ce1d29bb1ec"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "sif/src/Repository/PaymentRepository.php",
+          "source_sha": "1bb96c31addfe7562e7051e0a2fdfaa06804bdb7",
+          "target_sha": "5910092a7e7c369a41c41940d7c73e3457b75fd7"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "sif/src/Service/ClaimPaymentBalanceGuard.php",
+          "source_sha": "436b96d40c7e43bd4ea29f88df68aa9b05c5eb62",
+          "target_sha": "d0b03aba48ff22205dc6f205d1c1321aaee93eb2"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "sif/src/Service/ClaimPaymentLegacySyncService.php",
+          "source_sha": "e43fee096e19de53bd13eca04b3f630f57beed89",
+          "target_sha": "c85edfef9787656bd17e6d2106820364164a3466"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "sif/src/Service/ClaimPaymentPayloadBuilder.php",
+          "source_sha": "44a5e4b010858a7515b31df5313081e2869773a5",
+          "target_sha": "fe585e70f6b60cb7588853c1bd243a95c4c90e98"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "sif/tests/Integration/ClaimPaymentBalanceGuardTest.php",
+          "source_sha": "663a2e566d8595b15aa13382fc91ed94bae5867b",
+          "target_sha": "b4483c7b5d1fb13bec506305ce7a13202a1c2dae"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "sif/tests/Integration/ClaimPaymentInternalApiContractTest.php",
+          "source_sha": "a049c211e35a56b9565d0936e37cdb7f984efd75",
+          "target_sha": "3aa0b833bb2bd24dcd8f8799e4380b84e73647c6"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "sif/tests/Integration/ClaimPaymentIntranetBoundaryTest.php",
+          "source_sha": "ce3e9c7635235d778d560c85d9daee5629d9f706",
+          "target_sha": "9fc146e402ad84a475386c02bc17c0840d5c176d"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "sif/tests/Integration/ClaimPaymentInvoiceLinkRepositoryTest.php",
+          "source_sha": "1a607d91119e251f24b5a680f2465901353df957",
+          "target_sha": "86218dc9034890009d083ee0aec61e250648d654"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "sif/tests/Integration/ClaimPaymentLegacyRecoveryTest.php",
+          "source_sha": "8921e51548696b71147fd5c0d37f008df22e2539"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "sif/tests/Integration/ClaimPaymentLegacySyncServiceTest.php",
+          "source_sha": "30b7a6e8b9f79c81239675aca2cb08b6b1a0a37e",
+          "target_sha": "38d1130413368cc02ced06e0a0218428fa972590"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "sif/tests/Integration/ClaimPaymentPreproductionScriptTest.php",
+          "source_sha": "70d123e534c152e797568682d15caa9af1630634",
+          "target_sha": "e6ed3c7996adfb65b0571c6ecdf66ffc2a531634"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "sif/tests/Integration/ClaimPaymentServiceTest.php",
+          "source_sha": "8aaca55cf28054ab7600e3aeed338bb5989d66d2",
+          "target_sha": "519461dc8c2a90e49c86ed9b0f16388f2941e51b"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "sif/tests/Integration/RegisterPaymentTest.php",
+          "source_sha": "86a9ced144a704e449ff8e17dc23b97168d58690",
+          "target_sha": "bb6ffcddd7e0def334d8d37ea42824ecb4e6e968"
+        },
+        {
+          "old": 174,
+          "next": 393,
+          "path": "sif/tests/Unit/ClaimPaymentPayloadBuilderTest.php",
+          "source_sha": "6ee47381bc9875ffb1916b0cb482832965411f54",
+          "target_sha": "33056a7441d1469c2429668c134da6fd5dd37580"
+        }
+      ],
+      "core_comparisons_to_main": [
+        {
+          "n": 174,
+          "path": "sif/public/api/claim-payments/register.php",
+          "source_sha": "5a549231e260671aad55f02aaefa7f2ba943bd20",
+          "main_sha": "3d42ae50809748db90e6629eac8a602bff75f355"
+        },
+        {
+          "n": 174,
+          "path": "sif/src/Repository/ClaimPaymentInvoiceLinkRepository.php",
+          "source_sha": "2fa3d6fc3c2df31637a4bd44fd68ff90c98498c0",
+          "main_sha": "d9f8d50a307c799fb3fdf43cdf248ce1d29bb1ec"
+        },
+        {
+          "n": 174,
+          "path": "sif/src/Repository/PaymentRepository.php",
+          "source_sha": "1bb96c31addfe7562e7051e0a2fdfaa06804bdb7",
+          "main_sha": "4071b452edd61bfe9c9f59756daf01061ef8c104"
+        },
+        {
+          "n": 174,
+          "path": "sif/src/Service/ClaimPaymentBalanceGuard.php",
+          "source_sha": "436b96d40c7e43bd4ea29f88df68aa9b05c5eb62",
+          "main_sha": "ec212207ca20bee54b4bb9b38d1c158b3aba8b95"
+        },
+        {
+          "n": 174,
+          "path": "sif/src/Service/ClaimPaymentLegacySyncService.php",
+          "source_sha": "e43fee096e19de53bd13eca04b3f630f57beed89",
+          "main_sha": "c85edfef9787656bd17e6d2106820364164a3466"
+        },
+        {
+          "n": 174,
+          "path": "sif/src/Service/ClaimPaymentPayloadBuilder.php",
+          "source_sha": "44a5e4b010858a7515b31df5313081e2869773a5",
+          "main_sha": "fe585e70f6b60cb7588853c1bd243a95c4c90e98"
+        }
+      ],
+      "scope": "Blob/path comparison, not proof of equivalent behavior or runtime tests."
+    }
+  ],
+  "preservation": "Source branches and immutable commits remain. No branch deletion, rebase or force-push. Closure is administrative, not equivalent to implementation or functional discard."
+}

@@ -375,20 +375,63 @@ final class ManualSharedExistingInvoicePaymentService
             throw SifException::conflict('Manual shared receipt replay changed invoice partition');
         }
         $proof = (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db, $uuid);
+        // Replay reads original external lots, never today's enrollment
+        // balance or derived transfer/refund/compensation movements.
         $stmt = $db->prepare(
-            "SELECT COUNT(*) FROM enrollment_fund_movement m
+            "SELECT m.UUID_MOVEMENT, m.UUID_OPERATION,
+                    o.UUID_MOVEMENT AS OWNERSHIP_MOVEMENT, o.SOURCE_TYPE,
+                    o.PAYER_TYPE, o.PAYER_REF, o.FUND_OWNER_TYPE,
+                    o.FUND_OWNER_REF, o.OWNERSHIP_BASIS, o.EVIDENCE_REF
+             FROM enrollment_fund_movement m
              LEFT JOIN shared_receipt_fund_ownership o
                ON o.UUID_MOVEMENT = m.UUID_MOVEMENT AND o.UUID_PAYMENT = m.UUID_PAYMENT
              WHERE m.UUID_PAYMENT = ? AND m.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
-               AND (o.UUID_MOVEMENT IS NULL
-                    OR o.SOURCE_TYPE <> ?
-                    OR m.UUID_OPERATION <> ?)"
+             ORDER BY m.ID FOR UPDATE"
         );
-        $stmt->execute([$uuid, $source, $operation]);
-        if ((int) $stmt->fetchColumn() !== 0 || (int) $proof['lot_count'] === 0) {
-            throw SifException::conflict('Original shared receipt has unaudited fund ownership');
-        }
+        $stmt->execute([$uuid]);
+        $this->assertOriginalOwnership(
+            $stmt->fetchAll(\PDO::FETCH_ASSOC), $source, $operation, (int) $proof['lot_count']
+        );
         return ['ok' => true, 'idempotency_reused' => true, 'uuid_payment' => $uuid];
+    }
+
+
+    /**
+     * Original ownership must remain complete after any lifecycle action.
+     * This validates stored evidence; it never creates accounting approval.
+     */
+    private function assertOriginalOwnership(
+        array $rows, string $source, string $operation, int $lotCount
+    ): void {
+        if ($lotCount <= 0 || count($rows) !== $lotCount) {
+            throw SifException::conflict('Original shared receipt has incomplete ownership coverage');
+        }
+        $seen = [];
+        foreach ($rows as $row) {
+            $movement = (string) ($row['UUID_MOVEMENT'] ?? '');
+            $payerType = (string) ($row['PAYER_TYPE'] ?? '');
+            $ownerType = (string) ($row['FUND_OWNER_TYPE'] ?? '');
+            $payer = (string) ($row['PAYER_REF'] ?? '');
+            $owner = (string) ($row['FUND_OWNER_REF'] ?? '');
+            $evidence = (string) ($row['EVIDENCE_REF'] ?? '');
+            $basis = (string) ($row['OWNERSHIP_BASIS'] ?? '');
+            $sameOwner = $payerType === $ownerType && $payer === $owner;
+            if ($movement === '' || isset($seen[$movement])
+                || (string) ($row['OWNERSHIP_MOVEMENT'] ?? '') !== $movement
+                || (string) ($row['UUID_OPERATION'] ?? '') !== $operation
+                || (string) ($row['SOURCE_TYPE'] ?? '') !== $source
+                || !in_array($payerType, ['PERSON', 'ENTITY'], true)
+                || !in_array($ownerType, ['PERSON', 'ENTITY'], true)
+                || trim($payer) === '' || strlen($payer) > 120
+                || trim($owner) === '' || strlen($owner) > 120
+                || trim($evidence) === '' || strlen($evidence) > 120
+                || ($sameOwner ? $basis !== 'DIRECT'
+                    : !in_array($basis, ['THIRD_PARTY', 'ASSIGNMENT'], true))
+            ) {
+                throw SifException::conflict('Original shared receipt has unaudited fund ownership');
+            }
+            $seen[$movement] = true;
+        }
     }
 
     private function assertDevelopmentOnly(\PDO $db): void
