@@ -316,6 +316,27 @@ final class RedsysGiftPaymentIntentServiceTest
         );
     }
 
+    public function testCutoverServiceRejectsMissingBillingConfirmationBeforeDbWork(): void
+    {
+        $old = getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED');
+        putenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED=1');
+        try {
+            Assert::throws(SifException::class, function (): void {
+                $this->service()->create(
+                    new RedsysGiftIntentLegacySpyPdo([]),
+                    new RedsysGiftIntentLegacySpyPdo([]),
+                    ['gift_id' => 77, 'terminal' => '1']
+                );
+            }, 422);
+        } finally {
+            if ($old === false) {
+                putenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED');
+            } else {
+                putenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED=' . $old);
+            }
+        }
+    }
+
     public function testRejectsAlreadyInvoicedGift(): void
     {
         $sifDb = TestDatabase::fresh();
