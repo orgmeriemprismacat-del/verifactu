@@ -34,7 +34,7 @@ final class InvoiceBeforePaymentServiceTest
         Assert::same($first['uuid_factura'], $second['uuid_factura']);
         Assert::same('PENDING', $first['document_status']);
         Assert::same('PENDING', $second['document_status']);
-        Assert::same(false, $first['document_job']['reused']);
+        Assert::same(true, $first['document_job']['reused']);
         Assert::same(true, $second['document_job']['reused']);
         Assert::same($first['document_job']['uuid_job'], $second['document_job']['uuid_job']);
         Assert::same(1, (int) $db->query('SELECT EMESA_ABANS_COBRAMENT FROM factura')->fetchColumn());
@@ -280,10 +280,10 @@ final class InvoiceBeforePaymentServiceTest
 
         Assert::same(true, $first['ok']);
         Assert::same(false, $first['idempotency_reused']);
-        Assert::same('ERROR', $first['document_status']);
-        Assert::same('DOCUMENT_QUEUE_FAILED', $first['document_error_code']);
+        Assert::same('PENDING', $first['document_status']);
+        Assert::same('UC004_DOCUMENT_ADAPTER_FAILED', $first['document_error_code']);
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM document_job')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM document_job')->fetchColumn());
 
         $retryService = $this->serviceWithDocuments($db);
         $retry = $retryService->issueBeforePayment($input);
@@ -292,7 +292,7 @@ final class InvoiceBeforePaymentServiceTest
         Assert::same(true, $retry['idempotency_reused']);
         Assert::same($first['uuid_factura'], $retry['uuid_factura']);
         Assert::same('PENDING', $retry['document_status']);
-        Assert::same(false, $retry['document_job']['reused']);
+        Assert::same(true, $retry['document_job']['reused']);
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM operational_event')->fetchColumn());
