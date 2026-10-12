@@ -158,6 +158,9 @@ return [
             ?: dirname(__DIR__) . '/vendor/phpqrcode/phpqrcode.php',
         'qrencode_binary' => getenv('SIF_QRENCODE_BINARY') ?: '/usr/bin/qrencode',
         'zbarimg_binary' => getenv('SIF_ZBARIMG_BINARY') ?: '/usr/bin/zbarimg',
+        'pdfinfo_binary' => getenv('SIF_PDFINFO_BINARY') ?: '/usr/bin/pdfinfo',
+        'pdftoppm_binary' => getenv('SIF_PDFTOPPM_BINARY') ?: '/usr/bin/pdftoppm',
+        'pdfimages_binary' => getenv('SIF_PDFIMAGES_BINARY') ?: '/usr/bin/pdfimages',
         'pdf_engine' => strtolower(trim(getenv('SIF_PDF_ENGINE') ?: 'tfpdf')),
         'tfpdf_library' => getenv('SIF_TFPDF_LIBRARY')
             ?: dirname(__DIR__) . '/vendor/tfpdf/tfpdf.php',
