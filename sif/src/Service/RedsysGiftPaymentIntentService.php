@@ -77,7 +77,8 @@ final class RedsysGiftPaymentIntentService
                 $staged = $this->commercialStager->stage(
                     $sifDb,
                     $gift,
-                    $createdBy
+                    $createdBy,
+                    $confirmation['payer'] ?? null
                 );
 
                 if ($this->intentRepository->hasValidatedNotificationForSource(
