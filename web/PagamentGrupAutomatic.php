@@ -692,6 +692,13 @@ class PagamentGrupAutomatic {
       require_once 'Template.php';
       $templates = new Template();
       $urlEfectPagament = PrismaPayUrls::url('/efectPagGrupsAuto/');
+      $groupCheckoutToken = '';
+      if ($this->tipusInsc === 'G'
+          && filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+         require_once __DIR__ . '/GroupCheckoutToken.php';
+         $groupCheckoutToken = GroupCheckoutToken::issue((int) $this->obtenirIdPag());
+         $urlEfectPagament = PrismaPayUrls::url('/confirmarFacturacioGrup/');
+      }
 
       $inputNom = $templates->getTemplate_Web_Formulari_Nom();
       $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
@@ -720,6 +727,10 @@ class PagamentGrupAutomatic {
       }
 
       $textInputs = "<input type='hidden' id='idPag' name='idPag' value='".$this->obtenirIdPag()."'>";
+      if ($groupCheckoutToken !== '') {
+         $textInputs .= "<input type='hidden' id='group_checkout_token' name='group_checkout_token' value='"
+            . htmlspecialchars($groupCheckoutToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'>";
+      }
       $textInputs .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value=\"".$this->obtenirDni()->obtenirText()."\">";
       $textInputs .= "<input type='hidden' id='email' name='email' value='".$this->obtenirCorreu()->obtenirText()."'>";
 

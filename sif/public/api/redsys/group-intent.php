@@ -75,6 +75,12 @@ try {
         new RedsysPaymentIntentRepository(),
         new UuidGenerator()
     );
+    // Mandatory for the online GRUP endpoint: a signed internal API call alone
+    // cannot bypass the human confirmation step.
+    if (!is_array($payload['billing_confirmation'] ?? null)) {
+        throw SifException::validation('GRUP billing confirmation is required');
+    }
+
     $service = new RedsysGroupPaymentIntentService(
         new LegacyGroupSnapshotRepository(),
         new LegacyGroupInvoicePayloadBuilder(),
@@ -89,6 +95,7 @@ try {
             'idpag' => $payload['idpag'] ?? null,
             'requested_amount' => $payload['requested_amount'] ?? null,
             'terminal' => $payload['terminal'] ?? null,
+            'billing_confirmation' => $payload['billing_confirmation'],
             'created_by' => (string) ($actor['actor_id'] ?? 'pay-prisma-cat'),
         ]),
     ]);

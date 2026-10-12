@@ -449,6 +449,7 @@ class PagamentCursAutomatic {
             (int) $this->obtenirIdPag(),
             (int) $this->obtenirIdInsc()
          );
+         $urlEfectPagament = PrismaPayUrls::url('/confirmarFacturacioAuto/');
          $expectedHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_PAY_HOST')));
          $actualHost = strtolower((string) parse_url($urlEfectPagament, PHP_URL_HOST));
          if ($expectedHost === '' || $actualHost === ''
@@ -499,7 +500,7 @@ class PagamentCursAutomatic {
          /* #################################################################### */
 
          $templates = new Template();
-         $urlEfectPagament = PrismaPayUrls::url('/efectPagAuto/');
+         $urlEfectPagament = PrismaPayUrls::url($cutover ? '/confirmarFacturacioAuto/' : '/efectPagAuto/');
          // $urlEfectPagament = "https://www.prisma.cat/efectPagAutoProva/";
 
          $inputNom = $templates->getTemplate_Web_Formulari_Nom();

@@ -34,7 +34,9 @@ final class LegacyUsocInvoicePayloadBuilder
             'source_type' => 'USOC_ALUMNE',
             'source_channel' => 'REDSYS',
             'created_by' => 'redsys-usoc-student',
-            'billing' => $this->studentBilling($inscription),
+            'billing' => isset($snapshot['confirmed_billing'])
+                ? $this->confirmedStudentBilling($snapshot['confirmed_billing'])
+                : $this->studentBilling($inscription),
             'totals' => $this->totals($amounts['import_base'], $amounts['discount_amount'], $studentAmount),
             'lines' => [$this->studentLine($inscription, $course, $inscriptionId, $amounts, $studentAmount)],
             'relations' => [$this->studentRelation($inscription, $inscriptionId, $idpag)],
@@ -90,6 +92,20 @@ final class LegacyUsocInvoicePayloadBuilder
         if ($validDesc !== 1) {
             throw SifException::conflict('Legacy USOC discount is not validated');
         }
+    }
+
+    private function confirmedStudentBilling(mixed $billing): array
+    {
+        if (!is_array($billing)) {
+            throw SifException::validation('Invalid frozen USOC student invoice recipient');
+        }
+        foreach (['name', 'nif', 'address', 'cp', 'city', 'country', 'email'] as $field) {
+            if (!is_string($billing[$field] ?? null)
+                || trim($billing[$field]) === '') {
+                throw SifException::validation('Incomplete frozen USOC student invoice recipient');
+            }
+        }
+        return $billing;
     }
 
     private function studentBilling(array $inscription): array

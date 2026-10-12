@@ -127,7 +127,7 @@ final class GroupInvoiceCommercialStager
         $this->assertOperationMatches($operation, $sourceId, $gross, $discount, $net, $priceSnapshot);
         $uuidOperation = (string) $operation['UUID_OPERATION'];
 
-        $this->ensureResponsible($db, $uuidOperation, $responsible, $invoicePayload, $idpag);
+        $this->ensureResponsible($db, $uuidOperation, $responsible, $invoicePayload, $idpag, $snapshot);
 
         $lineUuids = [];
         foreach ($invoiceLines as $index => $invoiceLine) {
@@ -462,12 +462,13 @@ final class GroupInvoiceCommercialStager
         string $uuidOperation,
         array $responsible,
         array $invoicePayload,
-        int $idpag
+        int $idpag,
+        array $snapshot
     ): void {
         $billing = $this->requiredArray($invoicePayload, 'billing');
-        $name = trim((string) ($billing['name'] ?? ''));
-        $nif = trim((string) ($billing['nif'] ?? ''));
-        if ($name === '' || $nif === '') {
+        $fiscalName = trim((string) ($billing['name'] ?? ''));
+        $fiscalNif = trim((string) ($billing['nif'] ?? ''));
+        if ($fiscalName === '' || $fiscalNif === '') {
             throw SifException::validation('Missing group billing receiver');
         }
 
@@ -477,11 +478,24 @@ final class GroupInvoiceCommercialStager
             . (string) ($responsible['COGNOMS'] ?? '')
         );
         $snapshotNif = trim((string) ($responsible['DNI'] ?? ''));
-        if ($snapshotName !== $name || $this->canonicalNif($snapshotNif) !== $this->canonicalNif($nif)) {
+        if ($snapshotName === '' || $snapshotNif === '') {
+            throw SifException::conflict('Group operational responsible has incomplete identity');
+        }
+        $confirmedFiscal = $snapshot['confirmed_billing'] ?? null;
+        if ($confirmedFiscal !== null) {
+            // Never turn a corrected invoice recipient into the group
+            // responsible or bank payer by overwriting the commercial party.
+            if (!is_array($confirmedFiscal) || $confirmedFiscal !== $billing) {
+                throw SifException::conflict('Group confirmed billing differs from fiscal invoice payload');
+            }
+        } elseif ($snapshotName !== $fiscalName
+            || $this->canonicalNif($snapshotNif) !== $this->canonicalNif($fiscalNif)) {
             throw SifException::conflict(
                 'Group responsible does not match invoice billing receiver'
             );
         }
+        $name = $snapshotName;
+        $nif = $snapshotNif;
 
         $partyKey = 'group-responsible-idpag:' . $idpag;
         $existing = $this->parties->find($db, $uuidOperation, $partyKey, 'PAYER', true);
@@ -496,7 +510,7 @@ final class GroupInvoiceCommercialStager
             return;
         }
 
-        $email = trim((string) ($billing['email'] ?? ''));
+        $email = trim((string) ($responsible['CORREU'] ?? ''));
         $this->parties->insert($db, [
             'uuid_operation' => $uuidOperation,
             'party_key' => $partyKey,

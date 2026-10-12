@@ -3,7 +3,7 @@
 /** Server-only, signed bridge from PAY to the canonical SIF course-intent endpoint. */
 final class SifRedsysCourseIntentClient
 {
-    public function create(int $idPag, string $requestedAmount, string $terminal): array
+    public function create(int $idPag, string $requestedAmount, string $terminal, array $billingConfirmation): array
     {
         $requestedAmount = trim(str_replace(',', '.', $requestedAmount));
         if ($idPag < 1 || !preg_match('/^\\d{1,10}\\.\\d{2}$/D', $requestedAmount) || $requestedAmount === '0.00') {
@@ -41,6 +41,7 @@ final class SifRedsysCourseIntentClient
             'idpag' => $idPag,
             'requested_amount' => $requestedAmount,
             'terminal' => $terminal,
+            'billing_confirmation' => $billingConfirmation,
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($body === false) {
             throw new RuntimeException('Could not encode SIF course intent request');

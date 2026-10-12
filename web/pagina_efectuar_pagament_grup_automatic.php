@@ -8,6 +8,7 @@ if (trim((string) getenv('SIF_REDSYS_CALLBACK_URL')) !== '') {
 // before building any Redsys merchant parameters.
 $validatedPackCheckout = null;
 $validatedGroupIntent = null;
+$validatedGroupBilling = null;
 $packOrder = null;
 $groupOrder = null;
 $packCallbackUrl = null;
@@ -165,11 +166,25 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     ''
                 );
 
+                require_once __DIR__ . '/GroupCheckoutToken.php';
+                require_once __DIR__ . '/inc/GroupBillingScopeReader.php';
+                require_once __DIR__ . '/inc/CourseBillingConfirmation.php';
+                require_once __DIR__ . '/inc/GroupBillingConfirmation.php';
+                $verifiedScope = GroupBillingScopeReader::read(
+                    $preflightDb->connexio, (int) $preflightIdpag, $requestedGroupAmount
+                );
+                $validatedGroupBilling = GroupBillingConfirmation::requireConfirmed(
+                    $verifiedScope,
+                    (string) ($_POST['group_checkout_token'] ?? ''),
+                    (string) ($_POST['group_billing_nonce'] ?? '')
+                );
+
                 require_once __DIR__ . '/inc/SifRedsysGroupIntentClient.php';
                 $validatedGroupIntent = (new SifRedsysGroupIntentClient())->create(
                     (int) $preflightIdpag,
                     $requestedGroupAmount,
-                    $packTerminal
+                    $packTerminal,
+                    $validatedGroupBilling
                 );
                 $groupOrder = trim((string) ($validatedGroupIntent['ds_order'] ?? ''));
                 if ($groupOrder === '') {
@@ -226,8 +241,8 @@ if ($validatedPackCheckout !== null) {
     $checkoutDisplayEmail = (string) ($validatedPackCheckout['snapshot']['billing']['email'] ?? '');
 }
 if ($validatedGroupIntent !== null) {
-    $checkoutDisplayDni = (string) ($validatedGroupIntent['billing']['nif'] ?? '');
-    $checkoutDisplayName = (string) ($validatedGroupIntent['billing']['name'] ?? '');
+    $checkoutDisplayDni = (string) ($validatedGroupBilling['payer']['document'] ?? '');
+    $checkoutDisplayName = (string) ($validatedGroupBilling['payer']['name'] ?? '');
     $checkoutDisplayEmail = (string) ($validatedGroupIntent['billing']['email'] ?? '');
     $checkoutDisplayImport = (string) $validatedGroupIntent['total_amount'];
     $checkoutDisplayPaid = (string) $validatedGroupIntent['paid_before'];
@@ -288,13 +303,13 @@ if ($validatedGroupIntent !== null) {
       $connexio->closeStmt();
       $connexio->desconectarBD();
 
-      $dniTitularPag = trim((string) $_POST['dni']);
-      $nomTitularPag = (string) $_POST['nom-titular'];
-      $email = (string) $_POST['email'];
-      $importAPagar = (string) $_POST['import'];
-      $importPagare = (float) $_POST['importPagare'];
-      $importPagat = (float) $_POST['importPagat'];
-      $frac = (float) $_POST['frac'];
+      $dniTitularPag = trim((string) ($_POST['dni'] ?? ''));
+      $nomTitularPag = (string) ($_POST['nom-titular'] ?? '');
+      $email = (string) ($_POST['email'] ?? '');
+      $importAPagar = (string) ($_POST['import'] ?? '');
+      $importPagare = (float) ($_POST['importPagare'] ?? 0);
+      $importPagat = (float) ($_POST['importPagat'] ?? 0);
+      $frac = (float) ($_POST['frac'] ?? 0);
 
       if ($validatedPackCheckout !== null) {
          $idPag = (int) $validatedPackCheckout['idpag'];
@@ -316,8 +331,8 @@ if ($validatedGroupIntent !== null) {
       if ($validatedGroupIntent !== null) {
          $idPag = (int) $validatedGroupIntent['idpag'];
          $tipusInsc = 'G';
-         $dniTitularPag = trim((string) ($validatedGroupIntent['billing']['nif'] ?? ''));
-         $nomTitularPag = (string) ($validatedGroupIntent['billing']['name'] ?? '');
+         $dniTitularPag = trim((string) ($validatedGroupBilling['payer']['document'] ?? ''));
+         $nomTitularPag = (string) ($validatedGroupBilling['payer']['name'] ?? '');
          $email = (string) ($validatedGroupIntent['billing']['email'] ?? '');
          if ($dniTitularPag === '' || trim($nomTitularPag) === '') {
             http_response_code(409);
@@ -397,6 +412,10 @@ if ($validatedGroupIntent !== null) {
       if ($validatedPackCheckout !== null) {
          $producto = 'Pack P' . (string) $validatedPackCheckout['pack_id'];
          $redsysTitular = trim($nomTitularPag);
+      }
+      else if ($validatedGroupIntent !== null) {
+         $producto = 'Grup ' . (int) $idPag;
+         $redsysTitular = $nomTitularPag;
       }
       else {
          $producto = $dniTitularPag." | ".stripslashes($titolPag);
