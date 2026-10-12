@@ -22,6 +22,7 @@ final class ManualSharedReceiptPreviewServiceTest
             );
             Assert::same(true, $result['ok']);
             Assert::same(true, $result['preview_only']);
+            Assert::same(getenv('SIF_MANUAL_SHARED_RECEIPT_ENABLED') === '1', $result['posting_enabled']);
             Assert::same('GRUP', $result['source_type']);
             Assert::same(950, $result['idpag']);
             Assert::same(2, count($result['invoices']));
