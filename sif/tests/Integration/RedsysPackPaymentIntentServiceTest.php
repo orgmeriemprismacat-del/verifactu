@@ -316,6 +316,72 @@ final class RedsysPackPaymentIntentServiceTest
         }
     }
 
+    public function testAtomicPackOutboxValidationFailureRollsBackFiscalAndEconomicWrites(): void
+    {
+        $db = TestDatabase::fresh();
+        $oldEnv = getenv('SIF_ENV');
+        $oldFlag = getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED');
+        try {
+            putenv('SIF_ENV=test');
+            putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=1');
+            $dsOrder = '910PACKOUTBOXFAIL';
+            $input = $this->input($dsOrder);
+            $input['expected_amount'] = '80.00';
+            $input['snapshot']['payment']['amount'] = '80.00';
+            $intent = $this->service()->create($db, $input);
+            $operation = (string) $intent['uuid_operation'];
+            $notifications = new RedsysNotificationRepository();
+            $notifications->recordReceived(
+                $db, $dsOrder, 910, '80.00', '0000', true,
+                ['source' => 'synthetic-pack-atomic-rollback'], 'VALIDATED'
+            );
+            foreach ([501, 502] as $id) {
+                $db->prepare(
+                    'INSERT INTO shared_receipt_verified_owner (
+                        DS_ORDER, UUID_OPERATION, IDPAG, ID_INSC, PAYER_TYPE,
+                        PAYER_REF, OWNER_TYPE, OWNER_REF, OWNERSHIP_BASIS,
+                        EVIDENCE_SOURCE, EVIDENCE_REF, VERIFIED_BY, VERIFIED_AT
+                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(6))'
+                )->execute([
+                    $dsOrder, $operation, 910, $id,
+                    'PERSON', 'provider:test:910', 'PERSON', 'provider:test:910',
+                    'DIRECT', 'PROVIDER_VERIFIED', 'synthetic:' . $dsOrder,
+                    'authenticated-test-provider',
+                ]);
+            }
+            $stmt = $db->prepare('SELECT SNAPSHOT_JSON FROM redsys_payment_intent WHERE DS_ORDER = ?');
+            $stmt->execute([$dsOrder]);
+            $frozen = json_decode((string) $stmt->fetchColumn(), true, 512, JSON_THROW_ON_ERROR);
+            // The signed SIF intent is intact; only the outbox recipient source
+            // is intentionally corrupted to trigger a failure after settlement.
+            $frozen['items'][0]['inscription']['CORREU'] = 'invalid-email';
+            $worker = new \Prisma\Sif\Service\RedsysPackInvoiceService(
+                $notifications,
+                new \Prisma\Sif\Repository\LegacyPackSnapshotRepository(),
+                new \Prisma\Sif\Service\LegacyPackInvoicePayloadBuilder(),
+                new \Prisma\Sif\Service\RedsysInvoicePayloadBuilder($notifications),
+                IssueInvoiceTest::serviceFor($db),
+                new \Prisma\Sif\Service\PackPaymentNotificationService(
+                    new \Prisma\Sif\Repository\NotificationOutboxRepository(new UuidGenerator())
+                )
+            );
+            Assert::throws(\Prisma\Sif\Exception\SifException::class,
+                fn () => $worker->issueFromIntentSnapshot($db, $dsOrder, $frozen)
+            );
+            foreach (['factura', 'factura_registres', 'payment_transaction',
+                'payment_allocation', 'enrollment_fund_movement',
+                'fiscal_queue', 'notification_outbox'] as $table) {
+                Assert::same(0, (int) $db->query(
+                    'SELECT COUNT(*) FROM ' . $table
+                )->fetchColumn());
+            }
+        } finally {
+            $oldEnv === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $oldEnv);
+            $oldFlag === false ? putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED')
+                : putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=' . $oldFlag);
+        }
+    }
+
     private function service(): RedsysPackPaymentIntentService
     {
         $generic = new RedsysPaymentIntentService(
