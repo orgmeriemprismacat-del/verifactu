@@ -13,6 +13,7 @@ const entries = [
   ['pagina_autor.php','/autors/anna-vidal','WEB_AUTHOR_DETAIL_READ_ONLY_ENABLED','WEB_AUTHOR_DETAIL_NOT_READY'],
   ['pagina_cdd.php','/competencia-digital','WEB_CATALOG_READ_ONLY_ENABLED','WEB_CATALOG_NOT_READY'],
   ['pagina_contacte.php','/contacte','WEB_CONTACT_READ_ONLY_ENABLED','WEB_CONTACT_NOT_READY'],
+  ['pagina.php','/qui-som','WEB_GENERIC_PAGES_ENABLED','WEB_GENERIC_PAGE_NOT_READY'],
   ['pagina_sortejos.php','/sortejos','WEB_CONTESTS_READ_ONLY_ENABLED','WEB_CONTESTS_NOT_READY'],
   ['pagina_descomptes.php','/descomptes','WEB_DISCOUNT_INFO_ENABLED','WEB_DISCOUNT_INFO_NOT_READY'],
   ['pagina_jornades.php','/jornades','WEB_JORNADES_READ_ONLY_ENABLED','WEB_JORNADES_NOT_READY'],
