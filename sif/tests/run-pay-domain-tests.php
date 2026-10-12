@@ -5,6 +5,7 @@ require __DIR__ . '/bootstrap.php';
 $passed = $failed = 0;
 $files = [
     'Unit/CourseBillingConfirmationPolicyTest.php',
+    'Unit/GiftBillingConfirmationPolicyTest.php',
     'Unit/PayWebRouterTest.php', 'Unit/PrismaPayUrlsTest.php',
     'Unit/PayCheckoutIncludeAuditTest.php',
     'Unit/PayCheckoutRemoteScriptAuditTest.php',
