@@ -67,6 +67,30 @@ final class SharedReceiptLegacyLedgerPolicyTest
         Assert::same(2, $result['lot_count']);
     }
 
+    public function testLegacyWriterInvokesFullLedgerCheckBeforeTouchingWeb(): void
+    {
+        $path = dirname(__DIR__, 2) . '/src/Service/SharedReceiptLegacyProjectionService.php';
+        $source = file_get_contents($path);
+        if (!is_string($source)) {
+            Assert::fail('Cannot read the shared postcommit legacy projection source');
+        }
+        $guard = strpos($source, 'SharedReceiptLegacyLedgerPolicy())->verify(');
+        $write = strpos($source, 'UPDATE inscripcions SET PAGAMENT = ?');
+        Assert::same(true, $guard !== false && $write !== false && $guard < $write);
+    }
+
+    public function testDuplicateOriginalLotForOneEnrollmentIsRejected(): void
+    {
+        [$allocations, $lots, $enrollments] = $this->input();
+        $lots[0]['amount'] = '15.00';
+        $lots[] = $lots[0];
+        Assert::throws(SifException::class, fn () =>
+            (new SharedReceiptLegacyLedgerPolicy())->verify(
+                self::OP, self::PAY, $allocations, $lots, $enrollments
+            ), 409
+        );
+    }
+
     public function testMissingSecondInvoiceLotCannotProjectOnlyFirstThirtyEuros(): void
     {
         [$allocations, $lots, $enrollments] = $this->input();
