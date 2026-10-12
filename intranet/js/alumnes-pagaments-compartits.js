@@ -137,15 +137,22 @@
         const lines = preview.pending_enrollment_lines;
         let remaining = amountCents;
         const byInvoice = new Map();
+        const byEnrollmentLine = [];
         lines.forEach(function (line) {
             if (remaining <= 0 || !allowedInvoices.has(line.uuid_factura)) return;
             const pending = cents(line.outstanding);
             const allocation = Math.min(pending, remaining);
             if (allocation <= 0) return;
             byInvoice.set(line.uuid_factura, (byInvoice.get(line.uuid_factura) || 0) + allocation);
+            byEnrollmentLine.push({
+                id_insc: line.id_insc,
+                invoice_line_id: line.invoice_line_id,
+                uuid_factura: line.uuid_factura,
+                cents: allocation
+            });
             remaining -= allocation;
         });
-        return { byInvoice: byInvoice, remaining: remaining };
+        return { byInvoice: byInvoice, byEnrollmentLine: byEnrollmentLine, remaining: remaining };
     }
 
     function suggestInvoices() {
@@ -266,6 +273,9 @@
         if (busy || posted) return;
         try {
             draft = validatedDraft();
+            const guide = calculateSuggestedInvoices(
+                cents(draft.amount), new Set(draft.invoice_uuids)
+            );
             confirmSummary.textContent = [
                 'PACK/GRUP: ' + draft.source_type,
                 'Operació: ' + draft.uuid_operation,
@@ -273,7 +283,16 @@
                 'Import: ' + draft.amount + ' €',
                 'Data: ' + draft.movement_date,
                 'Pagador consignat: ' + draft.recorded_payer.type + ' · ' + draft.recorded_payer.ref,
-                'Factures originals: ' + draft.invoice_uuids.join(', ')
+                'Factures originals: ' + draft.invoice_uuids.join(', '),
+                '',
+                'Repartiment ORIENTATIU per ordre d’inscripció (NO s’envia al SIF):',
+                ...guide.byEnrollmentLine.map(function (line) {
+                    return 'Inscripció ' + line.id_insc +
+                        ' · línia ' + line.invoice_line_id +
+                        ' · ' + money(line.cents) + ' €';
+                }),
+                '',
+                'El SIF comprovarà de nou el saldo real abans del registre.'
             ].join('\n');
             confirmPanel.hidden = false;
             say('Revisa la informació abans de confirmar. Encara no s’ha registrat el cobrament.', false);
