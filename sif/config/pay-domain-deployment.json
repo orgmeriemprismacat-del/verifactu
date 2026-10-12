@@ -298,6 +298,7 @@
     "src/Aeat/SoapTransport.php",
     "src/Aeat/XmlCodec.php",
     "src/Repository/PackMultiRecipientLockedCoverageRepository.php",
+    "src/Service/PackMultiRecipientAtomicResultGuard.php",
     "src/Service/PackMultiRecipientLockedPreflightService.php",
     "src/Service/PackMultiRecipientReceiptPartitionPlanner.php",
     "src/autoload.php",
