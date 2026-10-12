@@ -28,7 +28,8 @@
 
 - `php web/tests/uc014_billing_confirmation_test.php`: sessió, CSRF, nonce, identitat, import, separació fiscal/pagador i invalidació.
 - `php sif/tests/run-course-billing-confirmation-pure.php`: política de dades rebudes pel SIF, revalidació fiscal/pagador, caducitat i reintents amb snapshot.
-- `node web/tests/uc014_billing_checkout_wiring_test.cjs`: estructura de rutes/guards/SIF i dependències de release.\n- `sif/tests/Unit/PayWebRouterTest.php` comprova totes les rutes `post` a partir del manifest actual, sense afegir-ne cap exclusió.
+- `node web/tests/uc014_billing_checkout_wiring_test.cjs`: estructura de rutes/guards/SIF i dependències de release.
+- `sif/tests/Unit/PayWebRouterTest.php` comprova totes les rutes `post` a partir del manifest actual, sense afegir-ne cap exclusió.
 - Pendent en entorn segur: PHP lint real del paquet, preflight/integritat, test MySQL de creació i doble enviament, concurrència, canvi de destinatari, `REVIEW`, caducitat, Redsys sandbox, callback, worker, PDF/QR i recuperació factura.
 
 ## Limitacions i bloquejos de GO
