@@ -1523,3 +1523,11 @@ E2E. No canvia DEC-FRAC-2026-10-11-01..06.
 **Revisió tècnica, sense canvi de decisió fiscal.** El main f0a291ca457458ccd0ce470214652e836f9073e3 ja incorpora millor verificació de tipus i de lots a UC-006/UC-023 que la branca original. Es descarten aquests deltes duplicats de #670. Només resten el lector de saldo de grup en cèntims per rebuts confirmats, el parser estricte de pagaments manuals CLI i la verificació completa de l'atribució compartida abans del COMMIT.
 
 Traçabilitat: [PR #670](https://github.com/orgmeriemprismacat-del/verifactu/pull/670), [revalidació UC-023](../../documentacio/04-casos-us/UC-023/2026-10-12-revalidacio-main-664-665.md). Estats: IMPLEMENTAT en branca; verificació PHP/MySQL i E2E pendents; NO-GO PRE/PROD. GitHub Actions sense passos no significa tests PASS.
+
+## 2026-10-12 — DEC-UC014-PAY-INTENT-2026-10-12: checkout curs PAY amb intenció SIF canònica
+
+**Estat de decisió: ACORDADA**, per instrucció expressa de la responsable en la tasca del 12/10/2026. **Estat de lliurament:** documentat i implementat en branca; provat MySQL/E2E, verificat al hosting i desplegat: **NO**.
+
+PAY prepara la intenció econòmica amb `course-intent.php`, recupera l'únic `DS_ORDER` pendent compatible en reintents i notifica Redsys per `/api/redsys/callback.php` del SIF, no per callback legacy. Flags de tall i drenatge, token HMAC, autorització de BD i exclusió mútua per inscripció han de fallar tancat; els intents en estat no pendent o caducats requereixen conciliació i no generen ordre nova automàtica. Els retorns del navegador no confirmen pagament i no han d'incloure identificadors transaccionals en query. No substituir les regles de fraccionament, cobraments mixtos ni facturació de PR #655. Recuperació selectiva de #227, mantenint el worker de #211 sense cherry-pick massiu. **Alternativa descartada:** reactivar la generació aleatòria de `DS_ORDER` des del PHP legacy sota el flag de cutover.
+
+Contracte, dependències, proves pendents i criteri GO/NO-GO: [UC-014 — checkout canònic PAY/SIF](../../documentacio/04-casos-us/UC-014/08-checkout-canonical-pay-sif-2026-10-12.md).
