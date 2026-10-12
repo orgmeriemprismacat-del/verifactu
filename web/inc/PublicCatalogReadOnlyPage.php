@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/PublicReadOnlyRouteUri.php';
 
 /**
  * Read-only staged versions of historical CDD and subvencionats catalogs.
@@ -35,7 +36,7 @@ final class PublicCatalogReadOnlyPage
             self::fail(405, 'METHOD_NOT_ALLOWED');
         }
         $path = self::PATHS[$kind];
-        $uri = $_SERVER['REQUEST_URI'] ?? '';
+        $uri = PublicReadOnlyRouteUri::path((string) ($_SERVER['REQUEST_URI'] ?? '')) ?? '';
         if ($uri !== $path && $uri !== $path . '/') {
             self::fail(404, 'PAGE_NOT_FOUND');
         }
