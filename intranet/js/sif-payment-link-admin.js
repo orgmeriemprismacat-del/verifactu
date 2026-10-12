@@ -14,6 +14,33 @@
 
   let verified = null;
   let busy = false;
+  let debtPreview = null;
+  const debtPreviewButton = document.getElementById('preview-debt');
+  const debtPrepareButton = document.getElementById('prepare-debt');
+  const debtConfirmation = document.getElementById('confirm-debt');
+  const debtPreviewText = document.getElementById('debt-preview-result');
+  const debtPrepareText = document.getElementById('debt-prepare-result');
+  const debtScope = () => {
+    const idRaw = document.getElementById('id_insc').value;
+    const idpagRaw = document.getElementById('idpag').value;
+    if (!/^[1-9]\d*$/.test(idRaw) || !/^[1-9]\d*$/.test(idpagRaw)) {
+      throw new Error('Cal indicar la inscripció i el seu IDPAG originals.');
+    }
+    const id = Number(idRaw);
+    const idpag = Number(idpagRaw);
+    if (!Number.isSafeInteger(id) || !Number.isSafeInteger(idpag)) {
+      throw new Error('Identificador fora de rang.');
+    }
+    return {id_insc: id, idpag};
+  };
+  const resetDebt = () => {
+    debtPreview = null;
+    debtConfirmation.checked = false;
+    debtConfirmation.disabled = true;
+    debtPrepareButton.disabled = true;
+    debtPreviewText.textContent = '';
+    debtPrepareText.textContent = '';
+  };
 
   const scope = () => {
     const enrollment = document.getElementById('id_insc').value;
@@ -66,8 +93,8 @@
 
   form.querySelectorAll('input,select').forEach(el => {
     if (el !== confirmation) {
-      el.addEventListener('input', reset);
-      el.addEventListener('change', reset);
+      el.addEventListener('input', () => { reset(); resetDebt(); });
+      el.addEventListener('change', () => { reset(); resetDebt(); });
     }
   });
   confirmation.addEventListener('change', () => {
@@ -95,6 +122,79 @@
     } finally {
       busy = false;
       previewButton.disabled = false;
+    }
+  });
+
+  debtConfirmation.addEventListener('change', () => {
+    debtPrepareButton.disabled = busy || !debtConfirmation.checked || debtPreview === null;
+  });
+
+  debtPreviewButton.addEventListener('click', async () => {
+    if (busy) return;
+    resetDebt();
+    busy = true;
+    debtPreviewButton.disabled = true;
+    try {
+      const ids = debtScope();
+      const response = await post({action: 'preview_withdrawn_debt', id_insc: ids.id_insc});
+      if (response.read_only !== true || response.can_start_redsys !== false
+        || response.id_insc !== ids.id_insc || response.idpag !== ids.idpag
+        || !/^[a-f0-9]{64}$/.test(response.fingerprint)
+        || !/^\d{1,10}\.\d{2}$/.test(response.amount)
+      ) {
+        throw new Error('El SIF no ha reconciliat el deute del curs original.');
+      }
+      debtPreview = {ids, fingerprint: response.fingerprint, amount: response.amount};
+      debtPreviewText.textContent =
+        'Deute fiscal conciliat provisionalment: ' + response.amount
+        + ' €. Aquesta dada no és una autorització de cobrament.';
+      debtConfirmation.disabled = false;
+    } catch (error) {
+      debtPreviewText.textContent = error.message || 'No es pot preparar aquest deute.';
+    } finally {
+      busy = false;
+      debtPreviewButton.disabled = false;
+    }
+  });
+
+  debtPrepareButton.addEventListener('click', async () => {
+    if (busy || !debtConfirmation.checked || debtPreview === null) return;
+    const original = debtPreview;
+    try {
+      if (JSON.stringify(debtScope()) !== JSON.stringify(original.ids)) {
+        throw new Error('La inscripció ha canviat. Torna a previsualitzar-la.');
+      }
+    } catch (error) {
+      resetDebt();
+      debtPrepareText.textContent = error.message;
+      return;
+    }
+    busy = true;
+    debtPrepareButton.disabled = true;
+    debtPreviewButton.disabled = true;
+    try {
+      const response = await post({
+        action: 'prepare_withdrawn_debt',
+        id_insc: original.ids.id_insc,
+        expected_fingerprint: original.fingerprint,
+        confirmed: true
+      });
+      if (response.status !== 'PREPARED_NOT_PAYABLE'
+        || response.can_start_redsys !== false) {
+        throw new Error('El SIF ha retornat un estat no autoritzat.');
+      }
+      debtPrepareText.textContent =
+        'Expedient preparat: ' + response.uuid_auth
+        + '. Import: ' + response.amount
+        + ' €. Encara NO es pot enviar un enllaç de pagament.';
+    } catch (error) {
+      debtPrepareText.textContent = error.message || 'No s’ha pogut preparar el deute.';
+    } finally {
+      busy = false;
+      debtPreviewButton.disabled = false;
+      debtConfirmation.checked = false;
+      debtConfirmation.disabled = true;
+      debtPreview = null;
     }
   });
 
