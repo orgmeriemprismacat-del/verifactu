@@ -166,6 +166,7 @@ final class ManualSharedReceiptPreviewService
             'invoice_uuids' => array_column($invoices, 'uuid_factura'),
             'invoices' => $invoices,
             'preview_only' => true,
+            'posting_enabled' => getenv('SIF_MANUAL_SHARED_RECEIPT_ENABLED') === '1',
             'allocations_from_browser_allowed' => false,
             'message' => 'Imports orientatius; el SIF recalcula amb bloquejos abans de registrar.',
         ];
