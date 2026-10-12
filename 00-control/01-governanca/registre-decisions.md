@@ -1804,3 +1804,9 @@ Els quatre registres anteriors es recuperen de la font #713 preservada, sense su
 S'aplica la regla **ja aprovada** DEC-MANUAL-SHARED-ORDER-2026-10-12-01 al POST intern signat, independentment de les factures que triï el client: l'origen comercial complet es descobreix a SIF, es bloquegen les inscripcions de tota l'operació en ordre numèric, es revisa la cobertura de totes les factures originals i es compara el resultat per factura/línia/inscripció/import amb el repartiment global. Un subconjunt de factures que salta una inscripció pendent produeix conflicte abans de persistir un CHARGE. No és una nova validació bancària o fiscal ni un aprovador documental nou.
 
 **Traça:** [contracte i pendents](../../documentacio/04-casos-us/UC-006/2026-10-12-server-global-order-continuacio.md), continuació de #742 en branca de correcció. **PENDENT REVISIÓ DOCUMENTAL**, tests i validació ajornats per instrucció de Meriem; no activat, no desplegat, PRE/PROD NO-GO.
+
+### Integració de codi UC-006 #754 — ordre global al servidor (12/10/2026)
+
+**INTEGRAT A MAIN:** PR #754, commit `a8c0226844302188439a94353b926c57944966b8`. Implementa el guard de les factures originals materialitzades de la mateixa operació PACK/GRUP i compara imports per inscripció, línia i factura sobre cobertura bloquejada. No crea una nova decisió de fiscalitat ni modifica la font del pagador; el replay original conserva la seva traça.
+
+**REVISIÓ DOCUMENTAL PENDENT**, incloent les inscripcions comercials encara sense factura i l'abast exacte d'aquest connector només per factures ja emeses. PHP/MySQL, concurrència, E2E, hosting i FTP **AJORNATS / NO EXECUTATS**. Flags no activats, cap migració ni desplegament; **PRE/PROD NO-GO**.
