@@ -52,16 +52,19 @@ final class WithdrawalDebtEligibilityService
         }
 
         $stmt = $sifDb->prepare(
-            "SELECT DISTINCT f.UUID_FACTURA, f.TOTAL, f.TIPUS_SERIE,
+            "SELECT f.UUID_FACTURA, f.TOTAL, f.TIPUS_SERIE,
                     f.TIPUS_FACTURA, f.ESTAT_FACTURA,
                     EXISTS(SELECT 1 FROM factura_rectificacio fr
                       WHERE fr.UUID_FACTURA_RECTIFICADA = f.UUID_FACTURA
                          OR fr.UUID_FACTURA_RECTIFICATIVA = f.UUID_FACTURA)
                     AS HAS_RECTIFICATION
-             FROM fact_rels r
-             JOIN factura f ON f.UUID_FACTURA = r.UUID_FACTURA
-             WHERE r.SOURCE_TYPE = 'INSCRIPCIO' AND r.SOURCE_ID = ?
-               AND r.RELATION_TYPE = 'ORIGIN'
+             FROM factura f
+             WHERE EXISTS (
+                 SELECT 1 FROM fact_rels r
+                 WHERE r.UUID_FACTURA = f.UUID_FACTURA
+                   AND r.SOURCE_TYPE = 'INSCRIPCIO' AND r.SOURCE_ID = ?
+                   AND r.RELATION_TYPE = 'ORIGIN'
+             )
              ORDER BY f.UUID_FACTURA FOR UPDATE"
         );
         $stmt->execute([$idInsc]);
