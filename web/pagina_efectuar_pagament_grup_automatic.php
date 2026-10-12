@@ -236,68 +236,20 @@ if ($validatedGroupIntent !== null) {
 <!DOCTYPE HTML PUBLIC "-/W3C/DTD HTML 4.01/EN" "http:/www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http:/ogp.me/ns# fb: http:/ogp.me/ns/fb# video: http:/ogp.me/ns/video#">
 <head>
+<script src="/js1619773569/pay-browser-privacy.js?ver=1"></script>
+<script defer src="/js1619773569/fontawesome-free-7.3.1.min.js"></script>
 <script src="/js1619773569/prisma-pay.js?ver=2"></script>
-	<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  if ( !localStorage.getItem("acceptCookies") ) {
-    console.log('consent default');
-    gtag('consent', 'default', {
-      'ad_storage': 'denied',
-      'ad_user_data': 'denied',
-      'ad_personalization': 'denied',
-      'analytics_storage': 'denied'
-    });
-  }
-	else {
-		console.log('consent');
-		gtag('consent', 'default', {
-      'ad_storage': 'granted',
-      'ad_user_data': 'granted',
-      'ad_personalization': 'granted',
-      'analytics_storage': 'granted'
-    });
-	}
-</script>
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-DD77YFRVS0"></script>
-<script>
-  gtag('js', new Date());
-  gtag('config', 'G-DD77YFRVS0');gtag('config', 'AW-10936157157');
 
-  function consentGrantedAdStorage() {
-    console.log('consentGrantedAdStorage');
-    gtag('consent', 'update', {
-      'ad_storage': 'granted'
-    });
-  }
-  function consentGrantedAdUserData() {
-    console.log('consentGrantedAdUserData');
-    gtag('consent', 'update', {
-      'ad_user_data': 'granted'
-    });
-  }
-  function consentGrantedAdPersonalization() {
-    console.log('consentGrantedAdPersonalization');
-    gtag('consent', 'update', {
-      'ad_personalization': 'granted'
-    });
-  }
-  function consentGrantedAnalyticsStorage() {
-    console.log('consentGrantedAnalyticsStorage');
-    gtag('consent', 'update', {
-      'analytics_storage': 'granted'
-    });
-  }
-</script>
+
    <meta charset="utf-8">
    <meta http-equiv="X-UA-Compatible" content="IE=edge">
    <meta name="viewport" content="width=device-width, initial-scale=1">
    <?php include("./inc/buscarMetaTags.php");flush();?>
    <style>.url-no-mostrar{display:none}</style>
    <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/estructura.min.css?ver=5.0' />
-   <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+   <script src="/js1619773569/jquery-3.5.1.min.js"></script>
    <link rel='shortcut icon' type='image/x-icon' href='<?= PrismaPayUrls::webBase() ?>/favicon.ico'/>
-   <script src="https://kit.fontawesome.com/5b3303ad4a.js"></script>
+
 </head>
 <body class="index">
    <header></header>
@@ -408,8 +360,8 @@ if ($validatedGroupIntent !== null) {
       $urlOK=PrismaPayUrls::url('/respostaOkPagamentAutomatic.php');
       $urlKO=PrismaPayUrls::url('/respostaKoPagamentAutomatic.php');
       if ($validatedPackCheckout === null) {
-         $urlOK .= "?email=".rawurlencode($email);
-         $urlKO .= "?email=".rawurlencode($email);
+
+
       }
 
       if ( $tipusInsc == 'G' ) {
@@ -520,9 +472,8 @@ if ($validatedGroupIntent !== null) {
       $('head').append(footerCSS);
    </script>
    <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/efectuarPagamentGrup.min.css?ver=5.0"/>
-   <script async src="/js1619773569/mostrarEfectuarPagamentGrupAutomatic.min.js?ver=pay-2"></script>
-   <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:100,100i,300,400,500,700|Nunito+Sans&display=swap"/>
+   <script async src="/js1619773569/mostrarEfectuarPagamentGrupAutomatic.min.js?ver=pay-privacy-1"></script>
    <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/404.min.css?ver=1.0"/>
-   <script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
+   <script async src="/js1619773569/bootstrap-4.5.0.min.js"></script>
 </body>
 </html>

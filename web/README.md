@@ -58,3 +58,13 @@ plantilles reals en DEV/PRE/PROD amb metadades i BD sintètiques.
 Per als entorns buits `web_dev` i `web_pre` hi ha dos SQL de creació fidel de **80 taules legacy** a [`web/database/bootstrap/`](database/bootstrap/). Cada fitxer porta `USE` fix al seu destí, només conté DDL i es pot importar per phpMyAdmin.
 
 **Abans d'importar:** consulta [procediment i preflight](../documentacio/05-bases-de-dades/BOOTSTRAP-WEB-INTRANET-DEV-PRE-2026-10-10.md). Sense cap còpia de dades, paràmetres, alumnes ni credencials. No migrar la fiscalitat del SIF replicant les seves taules aquí. Els canvis de bridge dependran de l'auditoria de codi PHP/JS.
+
+
+## Política de privadesa PAY (candidata, NO-GO fins validar)
+
+Les plantilles transaccionals accessibles pel router PAY no han de carregar GTM, GA4,
+Ads, fonts o scripts de CDN de tercers. El codi de la WEB pública conserva el
+contracte separat de consentiment. La política i els límits de la reconciliació
+#666/#678 es documenten a [PAY privadesa](../00-control/01-governanca/PAY-ANALITICA-I-PRIVACITAT-2026-10-12.md)
+i [reconciliació de branques](../00-control/01-governanca/PAY-PRIVACITAT-RECONCILIACIO-666-678-2026-10-12.md).
+El transport legacy no demostra expiració i no està autoritzat per desplegar.

@@ -1638,3 +1638,12 @@ La comprovació òptica es fa localment sobre els mateixos bytes descarregats pe
 Regla: preservar les candidates del treball actual; tancar redundants amb prova d'ascendència o cobertura íntegra dels deltes. Conservar branques, commits i procedència; les peces pendents es consoliden en candidates DRAFT actuals, sense declarar-les aprovades tècnicament ni funcionalment. Mai inferir substitució de títols o de la falta d'un merge directe. No restaurar serveis/config històrics en bloc. Alternatives descartades: fusionar totes les PR, tancar per antiguitat o perdre deltes de documentació/proves.
 
 Traça: [inventari i tancaments inicials](../04-auditories/2026-10-12-pr-obertes-consolidacio-segura.md), [contrast de contingut i snapshots](../04-auditories/2026-10-12-pr-antigues-contingut-segona-passada.md), [tercera passada i candidata UC-004](../04-auditories/2026-10-12-pr-antigues-tercera-passada.md). Consolidació #317/#343: 32 blobs exactes més camp de configuració additiu; verificació d'integració/runtime pendent. L'encàrrec autoritza treball de consolidació, no desplegament ni aprovació de noves regles fiscals.
+
+## 2026-10-12 — DEC-PAY-PRIVACY-2026-10-12-01
+
+**Aprovada la política, NO-GO de desplegament:** PAY només pot generar mètriques
+funcionals internes sense identificadors personals/fiscals; no GA4, GTM, Ads,
+píxels ni scripts de tercers, independentment del consentiment WEB. WEB conserva
+política diferenciada. Document canònic: `00-control/01-governanca/PAY-ANALITICA-I-PRIVACITAT-2026-10-12.md`.
+Reconciliació #666/#678: `00-control/01-governanca/PAY-PRIVACITAT-RECONCILIACIO-666-678-2026-10-12.md`.
+No validar tokens legacy/TTL, navegador, hosting, E2E Redsys ni activació amb aquesta decisió.
