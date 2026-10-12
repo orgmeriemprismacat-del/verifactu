@@ -39,7 +39,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: pdo_mysql, mysqli, openssl, mbstring
+          extensions: pdo_mysql, mysqli, openssl, mbstring, dom, iconv
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -48,6 +48,8 @@ jobs:
       - run: node web/tests/pay_domain_http_test.cjs
       - run: node web/tests/uc108_frontend_contract_test.js
       - run: node web/tests/pay_domain_release_test.cjs
+      - run: php web/tests/release_dependency_runtime_test.php
+      - run: node web/tests/release_protected_dependencies_test.cjs
       - name: Install local Apache and PHP FastCGI test runtimes
         run: |
           sudo apt-get update
