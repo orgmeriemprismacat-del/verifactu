@@ -281,6 +281,9 @@ final class RedsysCoursePaymentIntentService
 
         try {
             $this->lockAndAssertUnclaimed($sifDb, (int) $inscription['ID']);
+            (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
+                $sifDb, (int) $inscription['ID'], $idpag
+            );
             $balance = $this->sifBalance->reconcile(
                 $sifDb,
                 $this->positiveInt($inscription['ID'] ?? null, 'inscription.ID'),
@@ -545,6 +548,9 @@ final class RedsysCoursePaymentIntentService
 
         try {
             $this->lockAndAssertUnclaimed($sifDb, (int) $inscription['ID']);
+            (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
+                $sifDb, (int) $inscription['ID'], $idpag
+            );
             $payload = $this->usocCommercialStager->stageStudent(
                 $sifDb,
                 $snapshot,
