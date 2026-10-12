@@ -343,14 +343,17 @@ final class InvoiceService
                 $allFiscalFamily[] = ['uuid_factura' => $fiscalUuid];
             }
 
+            // Read EVERY commercial enrollment, even if its portion has not
+            // yet been materialized as a fiscal invoice. Needed to prevent
+            // paying a later issued invoice while an earlier inscription
+            // remains unbilled; the browser cannot define this scope.
+            $frozenGlobal = (new SharedInstallmentCommercialCoverageRepository())
+                ->lockForNewInvoice($db, $uuidOperation, $idpag);
+            if ($frozenGlobal['recipient_key'] !== $route['fiscal_recipient_key']) {
+                throw SifException::conflict('Recipient changed during shared fiscal routing');
+            }
             if (is_string($route['new_invoice_amount'] ?? null)) {
-                // Re-read net capacities and historical discounts after
-                // signed-intent/fiscal locks; issue only the NEW remainder.
-                $frozen = (new SharedInstallmentCommercialCoverageRepository())
-                    ->lockForNewInvoice($db, $uuidOperation, $idpag);
-                if ($frozen['recipient_key'] !== $route['fiscal_recipient_key']) {
-                    throw SifException::conflict('Recipient changed during shared fiscal issuance');
-                }
+                $frozen = $frozenGlobal;
                 $payerStmt = $db->prepare(
                     "SELECT NOM_RAO, NIF_CIF FROM commercial_operation_party
                      WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PAYER' FOR UPDATE"
@@ -474,6 +477,12 @@ final class InvoiceService
             // No CHARGE/AEAT record is written if older invoice routing
             // would skip an earlier enrollment on another invoice.
             (new SharedOrderedReceiptAttributionGuard())->assertConsistent(
+                $lockedFunds['rows'],
+                $plan['attributions'],
+                (string) $route['receipt_amount']
+            );
+            (new SharedOrderedReceiptCommercialGuard())->assertConsistent(
+                $frozenGlobal['lines'],
                 $lockedFunds['rows'],
                 $plan['attributions'],
                 (string) $route['receipt_amount']
