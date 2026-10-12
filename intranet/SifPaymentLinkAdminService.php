@@ -89,6 +89,39 @@ final class SifPaymentLinkAdminService
      * One-time finance-only publication. The bearer URL is returned ONCE,
      * never logged and never reconstructed from an archived token hash.
      */
+    /** A new link can be cancelled by finance, never by the PAY browser. */
+    public function cancelWithdrawnCourseDebtLink(
+        object $authenticatedUser, int $idInsc, string $uuidAuth
+    ): array {
+        [$actorId, $roles] = SifAuthenticatedActor::fromUser($authenticatedUser);
+        $normalized = array_values(array_unique(array_filter(array_map(
+            static fn ($role): string => strtoupper(trim((string) $role)), $roles
+        ))));
+        $allowed = array_values(array_filter(array_map(
+            'trim', explode(',', strtoupper((string) (
+                getenv('SIF_PAYMENT_LINK_REVOCATION_WRITE_ROLES') ?: ''
+            )))
+        )));
+        if ($allowed === [] || array_intersect($allowed, $normalized) === []
+            || getenv('SIF_WITHDRAWAL_DEBT_LINK_ISSUANCE_ENABLED') !== '1'
+        ) {
+            throw new RuntimeException('No autoritzat a anul·lar el nou enllaç', 403);
+        }
+        $response = ($this->client ?? new SifInternalApiClient())
+            ->cancelWithdrawnCourseDebtLink($actorId, $normalized, $idInsc, $uuidAuth);
+        $result = $response['result'] ?? null;
+        if (($response['ok'] ?? false) !== true
+            || (int) ($response['_http_status'] ?? 0) !== 200
+            || !is_array($result)
+            || ($result['state'] ?? null) !== 'CANCELLED'
+        ) {
+            throw new RuntimeException(
+                'El SIF no ha confirmat l’anul·lació del nou enllaç', 409
+            );
+        }
+        return $result;
+    }
+
     public function publishWithdrawnCourseDebtLink(
         object $authenticatedUser, int $idInsc, string $uuidAuth
     ): array {
