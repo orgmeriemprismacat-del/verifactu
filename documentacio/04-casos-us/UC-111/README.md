@@ -8,6 +8,7 @@
 2. [Matriu de traçabilitat, fitxers, mètodes i decisions de trasllat](01-tracabilitat-i-reorganitzacio.md).
 3. [UML parcials recontrastats per endpoint/acció i arquitectura FINAL](02-uml-contrastats.md).
 4. [Proves, riscos, evidències, criteris d'acceptació](03-proves-evidencies-i-bloquejos.md).
+4a. [A111-03 — idempotència de secretaria de #290 (handler candidat, ordre legacy/SIF pendent)](04-idempotencia-secretaria-candidat-2026-10-09.md).
 5. [A111-03 — bloqueig P0 de l'ordre de mutació legacy, SMTP i projecció SIF (NO-GO)](05-bloqueig-secretaria-smtp-sif-2026-10-09.md).
 7. [A111-03 — lector de validació sobre BD WEB, d'acord amb la connexió del writer](07-lector-validacio-bd-web-2026-10-09.md).
 9. [A111-03 — journal durable de decisió i checkpoints legacy/SIF/outbox (candidat NO-GO)](09-journal-durable-secretaria-2026-10-09.md).
@@ -29,3 +30,7 @@ El paquet antic és font documental per comparar, **no** font executable ni cert
 `original/` immutable; `sif/` existent i reutilitzat, sense duplicació; `codi-drive/` referència de contrast; `web/`, `intranet/` i altres canals només reben fitxers revalidats amb dependències; `ACTUAL PRODUCCIÓ` = **NO VERIFICAT** fins que es disposi de versió/hash/deployment reals.
 
 **Límit d'aquest avenç:** sense migració a producció, sense canvis executables, sense afirmar un resultat nou de tests MySQL ni traslladar endpoints insegurs.
+
+## Consolidació de fonts #290/#390 — 12/10/2026
+
+#390 conserva el handler i totes les proves/addendes de #290, així com journal i guards preclaim/SMTP. És candidata única del conjunt, **no flux validat ni desplegable**. El handler font encara fa la crida legacy abans de projectDecision; cal reconnectar-lo al writer sense SMTP i al journal durable, mantenint identitat actor/payload i replay. No activar-lo aïllat. Dependències originals, transport SMTP auditat, proves de fallada/concurrència i reconciliació amb main pendents; #311 continua oberta. El helper/prova/addenda de #290 ja tenen cobertura exacta parcial a main, però el handler no hi és.
