@@ -836,7 +836,9 @@
     "respostaKoPagamentRegal.php",
     "respostaOkPagamentAutomatic.php",
     "respostaOkPagamentRegal.php",
-    "Uc108ConfirmationToken.php"
+    "Uc108ConfirmationToken.php",
+    "inc/TallerLegacyAmountGuard.php",
+    "inc/TallerLegacyCallbackVerifier.php"
   ],
   "webRuntimeFiles": [
     "ajax/bescanviaUnCurs.php",
