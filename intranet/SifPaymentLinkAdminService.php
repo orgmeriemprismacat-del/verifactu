@@ -85,6 +85,43 @@ final class SifPaymentLinkAdminService
         return $result;
     }
 
+    /**
+     * One-time finance-only publication. The bearer URL is returned ONCE,
+     * never logged and never reconstructed from an archived token hash.
+     */
+    public function publishWithdrawnCourseDebtLink(
+        object $authenticatedUser, int $idInsc, string $uuidAuth
+    ): array {
+        [$actorId, $roles] = SifAuthenticatedActor::fromUser($authenticatedUser);
+        $normalized = array_values(array_unique(array_filter(array_map(
+            static fn ($role): string => strtoupper(trim((string) $role)), $roles
+        ))));
+        $allowed = array_values(array_filter(array_map(
+            'trim',
+            explode(',', strtoupper((string) (
+                getenv('SIF_PAYMENT_LINK_REVOCATION_WRITE_ROLES') ?: ''
+            )))
+        )));
+        if ($allowed === [] || array_intersect($allowed, $normalized) === []
+            || getenv('SIF_WITHDRAWAL_DEBT_LINK_ISSUANCE_ENABLED') !== '1'
+        ) {
+            throw new RuntimeException('No autoritzat a publicar enllaços de deute', 403);
+        }
+        $response = ($this->client ?? new SifInternalApiClient())
+            ->publishWithdrawnCourseDebtLink($actorId, $normalized, $idInsc, $uuidAuth);
+        $result = $response['result'] ?? null;
+        if (($response['ok'] ?? null) !== true
+            || (int) ($response['_http_status'] ?? 0) !== 200
+            || !is_array($result) || ($result['state'] ?? null) !== 'LINK_ISSUED'
+            || !is_string($result['url'] ?? null)
+            || !is_string($result['expires_at'] ?? null)
+            || ($result['can_start_redsys'] ?? null) !== false
+        ) {
+            throw new RuntimeException('El SIF no ha confirmat la nova autorització de pagament', 409);
+        }
+        return $result;
+    }
+
     public function blockOriginalCourseLink(
         object $authenticatedUser,
         int $idInsc,
