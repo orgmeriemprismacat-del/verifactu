@@ -50,7 +50,7 @@ final class RedsysWithdrawnDebtSettlementHandler implements RedsysIntentHandler
             || !is_int($idpag) || $idpag <= 0
             || !preg_match('/^[0-9a-f-]{36}$/D', $expectedInvoice)
             || !preg_match('/^[0-9a-f]{64}$/D', $fingerprint)
-            || !preg_match('/^[1-9]\d{0,9}\.\d{2}$/D', $amount)
+            || !preg_match('/^(?:0|[1-9]\d{0,9})\.\d{2}$/D', $amount)
             || !preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder)
         ) {
             throw SifException::conflict('Withdrawn debt settlement has incomplete frozen fiscal identity');
