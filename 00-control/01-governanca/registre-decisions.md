@@ -1657,3 +1657,8 @@ Per executar l'encàrrec de gestió de PR de Meriem, les fonts històriques dive
 ### Fonts #143/#166 — mateix tractament administratiu de DEC-PR-HYGIENE-2026-10-12-01
 
 #143 es conserva com a font immutable de deltes a #708, amb candidates #288/#637/#223/#608. #166 es conserva com a snapshot ampli pendent d'extracció a #709, amb continuacions #221/#703. Tancar la PR font no aprova descart de requisits, cobertura completa, fusió ni desplegament. Manifest de source heads/rutes versionat i branques originals preservades. [Traça de la cinquena passada](../04-auditories/2026-10-12-pr-antigues-cinquena-passada.md).
+
+
+### Continuació administrativa: fonts GRUP/consulta/manual/reclamació
+
+Dins DEC-PR-HYGIENE-2026-10-12-01, les fonts #147/#210/#240/#219/#170/#174 es retiren com a candidates històriques directes amb manifests i branches preservats. Deltes pendents a #714/#715/#716/#717; #234/#645/#386/#393 i altres lots actuals enllaçats. No es declaren recuperades ni es descarten funcions. La regla de factura única de #240 ja és SUPERADA per DEC-INT-PACK-GRUP-2026-10-12-01; no s'aprova un canvi fiscal nou. Retarget #234 a main és administratiu, sense rebase o GO funcional. [Evidència i límits](../04-auditories/2026-10-12-pr-antigues-sisena-passada.md).
