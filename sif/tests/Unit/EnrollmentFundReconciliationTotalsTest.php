@@ -301,7 +301,8 @@ final class SharedFundReconciliationPdo extends PDO
                 $rows = [];
                 foreach (array_values($amounts) as $i => $amount) {
                     $rows[] = [
-                        'UUID_FACTURA' => 'invoice-' . ($i + 1),
+                        'UUID_FACTURA' => $this->globalAmounts === null
+                            ? 'invoice-1' : 'invoice-' . ($i + 1),
                         'IMPORT_ASSIGNAT' => $amount,
                     ];
                 }
