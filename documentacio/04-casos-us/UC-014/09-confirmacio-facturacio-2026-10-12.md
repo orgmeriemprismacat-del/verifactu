@@ -26,6 +26,8 @@
 
 ## Proves afegides, encara NO executades
 
+- `sif/tests/Unit/CourseBillingConfirmationPolicyTest.php`: unitari sense BD registrat a `run-pay-domain-tests.php` i `run-uc014-tests.php`; destinatari/pagador diferents, timestamp, controls invàlids, replay.
+- `sif/tests/Integration/LegacyCourseInvoicePayloadBuilderTest.php`, `LegacyUsocInvoicePayloadBuilderTest.php` i `RedsysCoursePaymentIntentServiceTest.php`: casos additius de factura confirmada i reintents.
 - `php web/tests/uc014_billing_confirmation_test.php`: sessió, CSRF, nonce, identitat, import, separació fiscal/pagador i invalidació.
 - `php sif/tests/run-course-billing-confirmation-pure.php`: política de dades rebudes pel SIF, revalidació fiscal/pagador, caducitat i reintents amb snapshot.
 - `node web/tests/uc014_billing_checkout_wiring_test.cjs`: estructura de rutes/guards/SIF i dependències de release.
