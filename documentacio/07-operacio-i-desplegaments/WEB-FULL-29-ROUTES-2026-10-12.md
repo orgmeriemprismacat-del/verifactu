@@ -82,3 +82,12 @@ node web/tests/web_full_release_route_plan_test.cjs
 El test local realitzat en PHP 8.4 d'una còpia amb blob **idèntic** de `PublicGenericContentSections.php` ha superat `php -l` i 8 comprovacions pures de FISS (cap MySQL). La màquina de comprovació no disposa d'`ext-dom` ni `mysqli`; **no s'han executat** el sanejador real, el lector de BD, la suite HTTP/Apache ni el navegador contra `web_dev`. Els scripts versionats exigeixen les extensions i el hosting adequats. No etiquetar-los PASS fins a executar-los.
 
 **Manifest SIF:** actualitzat de manera no executiva per incorporar canvis recents de lock de pagament, PACK/GRUP i custòdia PDF. És inventari, no evidència de paquet construït. Cap migració aplicada. **Estat: codi preparat, bandera OFF, DEV no verificat, WWW completa NO-GO.**
+
+
+### Reconciliació final de fonts i límits de l'evidència
+
+La branca ha estat reconciliada amb **main@c61321332eba1bd2f145e83494b2ac7982475e13** mitjançant el merge de codi `8cc923bcb449cc50dc887fd2d030dce8a078af2a`, preservant les proves i les llibreries de privadesa PAY aprovades a main. L'inventari resultant preveu **717 fonts SIF, 89 fonts PAY i 599 fonts WEB de runtime** (1.405 destins de manifest, no recompte de fitxers físics del ZIP). Auditoria de l'arbre Git de la branca: **0 fonts manifestades absents, 0 PHP/SQL fiscals nous omesos i 0 destins WEB repetits**, arbres no truncats. Això no és una reconstrucció `--require-complete` ni un PASS del paquet físic.
+
+El lector FAQ/FISS ara està codificat i exposat **només rere el triple gate de WEB-DEV**. L'endpoint intern de l'aplicació reglets segueix 503. L'script SQL read-only `web/database/diagnostics/WEB_GENERIC_FAQ_FISS_DEV_READ_ONLY.sql` permet contrastar les dades reals quan s'autoritzi accés al servidor. No s'han donat per passades les proves amb `web_dev`, `ext-dom`, Apache, navegador ni l'E2E. **`WEB_GENERIC_PAGES_ENABLED` roman OFF a la configuració de desplegament; PRE i PROD queden bloquejats per codi.**
+
+**Fonts de veritat:** PR #697, incidència #688, manifest actual del HEAD de la branca i `WEB-GENERIC-CODE-STAGING-2026-10-12.json`. Les mencions històriques anteriors a 702 o 712 fonts SIF corresponen a snapshots previs i no s'han d'utilitzar per desplegar.
