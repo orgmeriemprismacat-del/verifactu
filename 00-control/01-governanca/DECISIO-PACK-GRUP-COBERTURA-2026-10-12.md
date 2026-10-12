@@ -254,3 +254,50 @@ Cal especialment provar concurrència entre dos `DS_ORDER`,
 replay després d'error al journal i notificacions sense
 metadades canòniques, a PAY-DEV abans de PRE.
 **GO de desplegament: NO.**
+
+## Continuació: generació pura de les línies fiscals d'una fracció descoberta
+
+`SharedInstallmentFiscalLineBuilder` és una peça **pura i no activada**
+de l'emissor PACK/GRUP. Rep només línies comercials autoritatives
+bloquejades, cobertura neta anterior per `UUID_LINE`, atribucions
+noves **explícites i comprovades** per línia/inscripció i import fiscal
+nou que ha determinat `SharedReceiptDistributionCoordinator`.
+
+- Verifica import brut - descompte = net contractual de cada inscripció,
+  que cap atribució superi el romanent i que el total de les línies
+  coincideixi cèntim a cèntim amb la nova factura.
+- Retorna línies de preu original positives i línies separades de
+  descompte negatives, més el manifest de vincles comercials
+  `net_line_links` amb import **net**, `UUID_LINE`, `ID_INSC`
+  i posició de la línia fiscal positiva.
+- Reparteix l'import de cada descompte acumulativament en cèntims
+  enters amb arrodoniment inferior i regularització del residu
+  a l'última fracció, sense aplicar el descompte complet cada cop.
+  És un mecanisme tècnic **pendent de validació amb els casos de
+  negoci i els documents fiscals reals**, no una nova regla comercial.
+- Exigeix `discount_materialized_before` acreditat separadament
+  per cada línia quan ja existeixen fraccions facturades. Si
+  l'històric no coincideix amb el repartiment acumulat, bloqueja
+  la nova factura per REVIEW; no reconstrueix un descompte inventat.
+- Exigeix receptor únic congelat, origen/text del descompte acreditat
+  i classificació EXEMPT/E1 per a l'abast educatiu verificat.
+  Altres qualificacions passen a revisió fiscal.
+
+**No s'ha de cridar `InvoiceService::issueInvoice` amb el manifest:
+ara rebutja explícitament `net_line_links`** perquè el writer
+legacy només reconeix l'ajust de descomptes d'un producte i
+materialitzaria el brut en lloc del net quan hi ha diverses
+línies. Cal fer l'adaptació dels vincles `operation_line_invoice_link`
+en un emissor compartit transaccional que torni a comprovar
+el manifest sobre les files SIF bloquejades.
+
+Proves preparades: 80+120 EUR en grup 120+80, preu brut 220,
+descompte 20, distribució inicial de 8 i final de 12 EUR;
+una fracció d'1 cèntim amb regularització, sobrecobertura,
+destinataris diferents, origen del descompte absent, import
+desquadrat i descompte històric no conciliat. Hi ha també
+una prova d'integració que garanteix que l'emissor anterior
+rebutgi el manifest abans de reservar numeració.
+
+**PHP/MySQL/CI/E2E NO EXECUTATS en aquesta sessió.
+Nova emissió automàtica PACK/GRUP i PRE/PROD continuen NO-GO.**
