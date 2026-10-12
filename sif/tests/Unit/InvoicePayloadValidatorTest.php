@@ -440,7 +440,7 @@ final class InvoicePayloadValidatorTest
 
     public function testRejectsSubcentFloatsScientificNotationAndNonCanonicalMoney(): void
     {
-        foreach ([19.999, '19.999', '1e2', '19,99', '99999999999.00'] as $value) {
+        foreach ([120.004, '120.004', '1.2e2', '120,00', '99999999999.00'] as $value) {
             $payload = $this->validPayload();
             $payload['totals']['total'] = $value;
 
