@@ -58,9 +58,13 @@ final class SharedReceiptFundCoverageRepository
 
             $fundStmt = $db->prepare(
                 'SELECT fm.ID_FACTURA_LINIA, fm.ID_INSC_DESTI, fm.IMPORT,
-                        fm.MOVEMENT_TYPE, pt.ESTAT, pt.TIPUS_MOVIMENT
+                        fm.MOVEMENT_TYPE, pt.ESTAT, pt.TIPUS_MOVIMENT,
+                        own.UUID_MOVEMENT AS VERIFIED_OWNERSHIP
                  FROM enrollment_fund_movement fm
                  JOIN payment_transaction pt ON pt.UUID_PAYMENT = fm.UUID_PAYMENT
+                 LEFT JOIN shared_receipt_fund_ownership own
+                   ON own.UUID_MOVEMENT = fm.UUID_MOVEMENT
+                  AND own.UUID_PAYMENT = fm.UUID_PAYMENT
                  WHERE fm.UUID_FACTURA = ?
                  ORDER BY fm.ID FOR UPDATE'
             );
@@ -69,7 +73,8 @@ final class SharedReceiptFundCoverageRepository
             foreach ($fundStmt->fetchAll(\PDO::FETCH_ASSOC) as $lot) {
                 if ((string) $lot['MOVEMENT_TYPE'] !== 'EXTERNAL_ALLOCATION'
                     || (string) $lot['ESTAT'] !== 'CONFIRMED'
-                    || (string) $lot['TIPUS_MOVIMENT'] !== 'CHARGE') {
+                    || (string) $lot['TIPUS_MOVIMENT'] !== 'CHARGE'
+                    || trim((string) ($lot['VERIFIED_OWNERSHIP'] ?? '')) === '') {
                     throw SifException::conflict('Historic refund/transfer/unverified fund requires review');
                 }
                 $key = (int) $lot['ID_FACTURA_LINIA'];
