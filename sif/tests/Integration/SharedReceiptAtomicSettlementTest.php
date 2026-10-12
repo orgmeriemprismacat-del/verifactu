@@ -139,6 +139,84 @@ final class SharedReceiptAtomicSettlementTest
         }
     }
 
+    public function testOptInWorkerNeedsVerifiedOwnerRecordsAndReturnsRetryableSifResult(): void
+    {
+        $db = TestDatabase::fresh();
+        [$operation, $billing] = $this->stageGroup($db);
+        $dsOrder = 'TESTGROUPVERIFIED950';
+        $this->signedReceipt($db, $operation, $dsOrder, '80.00', 0);
+
+        $previousEnv = getenv('SIF_ENV');
+        $previousFlag = getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED');
+        try {
+            putenv('SIF_ENV=test');
+            putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=1');
+            $bridge = new \Prisma\Sif\Service\SharedReceiptWorkerBridge();
+            Assert::throws(SifException::class, fn () => $bridge->settle(
+                $db, IssueInvoiceTest::serviceFor($db), $operation, $dsOrder, $billing
+            ), 409);
+            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+            foreach ([751, 752] as $id) {
+                $db->prepare(
+                    'INSERT INTO shared_receipt_verified_owner (
+                        DS_ORDER, UUID_OPERATION, IDPAG, ID_INSC, PAYER_TYPE,
+                        PAYER_REF, OWNER_TYPE, OWNER_REF, OWNERSHIP_BASIS,
+                        EVIDENCE_SOURCE, EVIDENCE_REF, VERIFIED_BY, VERIFIED_AT
+                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(6))'
+                )->execute([
+                    $dsOrder, $operation, 950, $id, 'PERSON', 'provider:test:950',
+                    'PERSON', 'provider:test:950', 'DIRECT',
+                    'PROVIDER_VERIFIED', 'test-attestation:' . $dsOrder,
+                    'authenticated-test-provider',
+                ]);
+            }
+            $first = $bridge->settle(
+                $db, IssueInvoiceTest::serviceFor($db), $operation, $dsOrder, $billing
+            );
+            Assert::same(true, $first['ok']);
+            Assert::same($dsOrder, $first['shared_receipt_sync']['ds_order']);
+            Assert::same('GRUP', $first['shared_receipt_sync']['source_type']);
+            Assert::matchesRegularExpression('/^[a-f0-9-]{36}$/', $first['uuid_factura']);
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+            $replay = $bridge->settle(
+                $db, IssueInvoiceTest::serviceFor($db), $operation, $dsOrder, $billing
+            );
+            Assert::same(true, $replay['idempotency_reused']);
+            Assert::same($first['uuid_payment'], $replay['uuid_payment']);
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        } finally {
+            if ($previousEnv === false) {
+                putenv('SIF_ENV');
+            } else {
+                putenv('SIF_ENV=' . $previousEnv);
+            }
+            if ($previousFlag === false) {
+                putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED');
+            } else {
+                putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=' . $previousFlag);
+            }
+        }
+    }
+
+    public function testSharedRuntimeRemainsOffInQualifiedEnvironments(): void
+    {
+        $env = getenv('SIF_ENV');
+        $flag = getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED');
+        try {
+            putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=1');
+            putenv('SIF_ENV=production');
+            Assert::same(false, (new \Prisma\Sif\Service\SharedReceiptRuntimePolicy())->enabled());
+            putenv('SIF_ENV=preproduction');
+            Assert::same(false, (new \Prisma\Sif\Service\SharedReceiptRuntimePolicy())->enabled());
+            putenv('SIF_ENV=test');
+            Assert::same(true, (new \Prisma\Sif\Service\SharedReceiptRuntimePolicy())->enabled());
+        } finally {
+            $env === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $env);
+            $flag === false ? putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED')
+                : putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=' . $flag);
+        }
+    }
+
     public function testUnverifiedOwnershipRollsBackInvoiceNumberPaymentAndFunds(): void
     {
         $db = TestDatabase::fresh();
