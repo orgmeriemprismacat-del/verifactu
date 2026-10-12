@@ -71,6 +71,47 @@ final class GroupSchoolPayerTakeoverCommitServiceTest
         );
     }
 
+    public function testCannotCommitWhenWebLegacyCourseCheckoutIsStillAvailable(): void
+    {
+        $keys = [
+            'SIF_ENV' => 'DEV',
+            'SIF_GROUP_SCHOOL_TAKEOVER_COMMIT_ENABLED' => '1',
+            'SIF_PAYMENT_LINK_REVOCATION_ENABLED' => '1',
+            'SIF_REDSYS_COURSE_CUTOVER_ENABLED' => '1',
+            'SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED' => '1',
+        ];
+        $saved = [];
+        foreach ($keys as $key => $value) {
+            $saved[$key] = getenv($key);
+            putenv($key . '=' . $value);
+        }
+        try {
+            $method = new \ReflectionMethod(
+                new GroupSchoolPayerTakeoverCommitService(), 'assertEnabled'
+            );
+            // The fake PDO cannot connect to any DB. Each missing
+            // prerequisite must fail BEFORE the database is consulted.
+            $db = new class extends \PDO {
+                public function __construct() {}
+            };
+            foreach ([
+                'SIF_PAYMENT_LINK_REVOCATION_ENABLED',
+                'SIF_REDSYS_COURSE_CUTOVER_ENABLED',
+                'SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED',
+            ] as $blocked) {
+                putenv($blocked . '=0');
+                Assert::throws(SifException::class, fn () =>
+                    $method->invoke(new GroupSchoolPayerTakeoverCommitService(), $db), 409
+                );
+                putenv($blocked . '=1');
+            }
+        } finally {
+            foreach ($saved as $key => $value) {
+                $value === false ? putenv($key) : putenv($key . '=' . $value);
+            }
+        }
+    }
+
     private function decision(): array
     {
         return [
