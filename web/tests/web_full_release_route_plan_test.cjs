@@ -41,14 +41,19 @@ assert.match(renderer, /WEB_PAGE_DYNAMIC_DEPENDENCIES_NOT_READY/);
 assert.match(renderer, /SELECT p\.TITOL, c\.CONTINGUT/);
 assert.match(renderer, /bind_param\('s', \$path\)/);
 assert.doesNotMatch(renderer, /sis(?:-t)?\.redsys\.es|Ds_Merchant_|merchantparameters|https:\/\/www\.prisma\.cat/i);
-const script = fs.readFileSync(path.join(root, 'web/js1619773569/mostrarPagina.min.js'), 'utf8');
-assert.doesNotMatch(script, /www\.prisma\.cat|pay\.prisma\.cat|mailingNou|gtag|googletagmanager|redsys/i);
+const sections = fs.readFileSync(path.join(root, 'web/inc/PublicGenericContentSections.php'), 'utf8');
+assert.match(sections, /APARTAT = 0 OR APARTAT IS NULL/);
+assert.match(sections, /FISS IS NOT NULL/);
+assert.match(sections, /GROUP BY i\.CODI_CURS/);
+assert.match(renderer, /PublicGenericContentSections::read/);
+assert.doesNotMatch(renderer, /mostrarPagina\.min\.js|<script|<form/i);
+assert.ok(!deployment.webRuntimeFiles.includes('js1619773569/mostrarPagina.min.js'));
 for(const route of ['pagina.php', 'pagina_nofollow.php']) {
   const content = fs.readFileSync(path.join(root, 'web',route), 'utf8');
   assert.match(content, /PublicGenericContentPage::render/);
   assert.ok(!/www\.prisma\.cat|gtag|\$_POST|Redsys/.test(content));
 }
-for(const asset of ['css1619773569/pagina.min.css','css1619773569/paginaNoFollow.min.css','css1619773569/perfil.min.css','js1619773569/mostrarPagina.min.js','inc/PublicGenericContentPage.php']) {
+for(const asset of ['css1619773569/pagina.min.css','css1619773569/paginaNoFollow.min.css','css1619773569/perfil.min.css','inc/PublicGenericContentSections.php','inc/PublicGenericContentPage.php']) {
  assert.ok(fs.existsSync(path.join(root,'web',asset)), 'exists ' + asset);
  assert.ok(deployment.webRuntimeFiles.includes(asset), 'packaged ' + asset);
 }
