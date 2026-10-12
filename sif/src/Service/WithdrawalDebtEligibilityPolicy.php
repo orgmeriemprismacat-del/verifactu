@@ -67,8 +67,12 @@ final class WithdrawalDebtEligibilityPolicy
             $sourceType = trim((string) ($line['SOURCE_TYPE'] ?? ''));
             $sourceId = trim((string) ($line['SOURCE_ID'] ?? ''));
             if ($sourceType === 'INSCRIPCIO' && $sourceId === (string) $id && $amount > 0) {
+                if ($this->cents($line['DESC_IMPORT'] ?? null) !== 0) {
+                    throw SifException::conflict('Original course product line has an unsupported inline discount');
+                }
                 ++$product;
             } elseif ($amount >= 0 || $sourceType !== '' || $sourceId !== ''
+                || $this->cents($line['IMPORT_BASE'] ?? null) !== 0
                 || $this->cents($line['DESC_IMPORT'] ?? null) !== -$amount
             ) {
                 throw SifException::conflict('Shared, duplicate or unverified fiscal invoice line');
