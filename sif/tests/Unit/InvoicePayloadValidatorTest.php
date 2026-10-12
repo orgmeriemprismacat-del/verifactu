@@ -452,12 +452,31 @@ final class InvoicePayloadValidatorTest
         }
     }
 
+    public function testRejectsEvenWholeValuedFloatMoneyAtTheFiscalBoundary(): void
+    {
+        $payload = $this->validPayload();
+        $payload['totals']['total'] = 120.0;
+        Assert::throws(
+            SifException::class,
+            static fn () => (new InvoicePayloadValidator())->validate($payload),
+            422
+        );
+
+        $payload = $this->validPayload();
+        $payload['lines'][0]['unit_price'] = 120.0;
+        Assert::throws(
+            SifException::class,
+            static fn () => (new InvoicePayloadValidator())->validate($payload),
+            422
+        );
+    }
+
     public function testAcceptsExactIntegerAndOneDecimalMoneyWithoutRewritingIt(): void
     {
         $payload = $this->validPayload();
         $payload['totals']['import_base'] = 120;
         $payload['totals']['taxable_base'] = '120.0';
-        $payload['totals']['total'] = 120.0;
+        $payload['totals']['total'] = '120';
         $payload['lines'][0]['unit_price'] = '120';
         $payload['lines'][0]['base'] = 120;
         $payload['lines'][0]['total'] = '120.0';
