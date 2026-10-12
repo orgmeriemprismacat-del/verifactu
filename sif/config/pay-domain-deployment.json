@@ -972,6 +972,8 @@
     "GiftLegacyLinkToken.php",
     "GroupCheckoutToken.php",
     "Imatge.php",
+    "inc/TallerLegacyAmountGuard.php",
+    "inc/TallerLegacyCallbackVerifier.php",
     "inc/analitics.html",
     "inc/apiRedsys.php",
     "inc/buscantCursosDisponibles.php",
