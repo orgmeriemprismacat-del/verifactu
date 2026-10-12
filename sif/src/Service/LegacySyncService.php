@@ -11,124 +11,175 @@ final class LegacySyncService
     {
     }
 
+    /**
+     * GROUP legacy: lock all WEB rows before reading the fresh net SIF invoice
+     * balance. The paidTotal emitted earlier by the worker is NOT authoritative.
+     * Refunds that require a reduction of WEB payment remain fail-closed until
+     * the lifecycle-specific projector can reconcile their provenance.
+     */
     public function syncGroupPaymentProjection(
+        \PDO $sifDb,
         \PDO $legacyDb,
         array $relations,
         string $paidTotal,
         string $movementDate,
-        int $idpag
+        int $idpag,
+        string $uuidInvoice
     ): void {
-        $paidTotalCents = $this->toCents($paidTotal);
-        if ($paidTotalCents < 0 || $idpag <= 0 || trim($movementDate) === '') {
-            throw SifException::validation('Invalid group payment projection');
+        $this->toCents($paidTotal); // Validate the older transport snapshot, never use it as target.
+        if ($idpag <= 0 || trim($movementDate) === '' || trim($uuidInvoice) === ''
+            || $sifDb->inTransaction() || $legacyDb->inTransaction()) {
+            throw SifException::conflict('GROUP WEB projection requires fresh SIF and owned WEB transaction');
         }
-
-        $inscriptionIds = [];
-        foreach ($relations as $relation) {
-            if (!is_array($relation)
-                || strtoupper(trim((string) ($relation['source_type'] ?? ''))) !== 'INSCRIPCIO'
-                || !isset($relation['source_id'])
-            ) {
-                continue;
-            }
-            $id = (int) $relation['source_id'];
-            if ($id > 0) {
-                $inscriptionIds[$id] = $id;
-            }
+        $ids = $this->enrollmentIds($relations);
+        if (!$legacyDb->beginTransaction()) {
+            throw SifException::conflict('Could not start GROUP WEB projection transaction');
         }
-        ksort($inscriptionIds, SORT_NUMERIC);
-        if ($inscriptionIds === []) {
-            throw SifException::conflict('Group legacy sync requires inscription relations');
-        }
-
-        $ownsTransaction = !$legacyDb->inTransaction();
-        if ($ownsTransaction) {
-            $legacyDb->beginTransaction();
-        }
-
         try {
-            $remaining = $paidTotalCents;
+            $states = [];
             $groupTotal = 0;
-            $fullyPaid = true;
-
-            foreach ($inscriptionIds as $idInsc) {
+            // Locks in ascending enrollment order; never read a new SIF balance
+            // before acquiring every relevant WEB enrollment row lock.
+            foreach ($ids as $idInsc) {
                 $state = $this->repository->groupPaymentState($legacyDb, $idInsc);
-                if ($state === null) {
-                    throw SifException::conflict(
-                        'Group legacy inscription not found during payment projection'
-                    );
+                if ($state === null || (int) $state['IDPAG'] !== $idpag) {
+                    throw SifException::conflict('GROUP legacy enrollment no longer matches the SIF source');
                 }
-                if ((int) ($state['IDPAG'] ?? 0) !== $idpag) {
-                    throw SifException::conflict(
-                        'Group legacy inscription belongs to another IDPAG'
-                    );
-                }
-
                 $due = $this->toCents((string) ($state['A_PAGAR'] ?? '0.00'));
                 $current = $this->toCents((string) ($state['PAGAMENT'] ?? '0.00'));
                 if ($due < 0 || $current < 0 || $current > $due) {
-                    throw SifException::conflict('Invalid legacy group payment state');
+                    throw SifException::conflict('Invalid legacy GROUP payment state');
                 }
-
-                $target = min($due, max(0, $remaining));
+                $states[$idInsc] = ['due' => $due, 'current' => $current];
                 $groupTotal += $due;
+            }
+
+            $invoice = $sifDb->prepare(
+                'SELECT TOTAL, ESTAT_FACTURA FROM factura WHERE UUID_FACTURA = ?'
+            );
+            $invoice->execute([$uuidInvoice]);
+            $fiscal = $invoice->fetch(\PDO::FETCH_ASSOC);
+            if (!is_array($fiscal) || (string) $fiscal['ESTAT_FACTURA'] !== 'ISSUED'
+                || $this->toCents((string) $fiscal['TOTAL']) !== $groupTotal) {
+                throw SifException::conflict('GROUP invoice total differs from locked WEB enrollment family');
+            }
+            $net = (new ConfirmedInvoicePaymentBalanceReader())->totalForInvoice($sifDb, $uuidInvoice);
+            $remaining = $this->toCents($net);
+            if ($remaining < 0 || $remaining > $groupTotal) {
+                throw SifException::conflict('Fresh GROUP SIF balance exceeds the commercial contract');
+            }
+
+            foreach ($states as $idInsc => $state) {
+                $target = min($state['due'], max(0, $remaining));
                 $remaining -= $target;
-
-                if ($current > $target) {
-                    throw SifException::conflict(
-                        'Legacy group payment is ahead of the SIF payment projection'
-                    );
+                if ($state['current'] > $target) {
+                    // No MAX(PAGAMENT): would suppress a legitimate refund.
+                    // Legacy projection cannot safely reconstruct its owner.
+                    throw SifException::conflict('GROUP legacy requires refund/lifecycle reconciliation');
                 }
-                if ($current < $target) {
+                if ($state['current'] < $target) {
                     $this->repository->syncGroupPaymentTarget(
-                        $legacyDb,
-                        $idInsc,
-                        $this->amount($target),
-                        $movementDate
+                        $legacyDb, $idInsc, $this->amount($target), $movementDate
                     );
                 }
-
-                if ($target < $due) {
-                    $fullyPaid = false;
-                }
             }
-
-            if ($remaining > 0 || $paidTotalCents > $groupTotal) {
-                throw SifException::conflict(
-                    'SIF group payment projection exceeds the legacy group obligation'
-                );
+            if ($remaining !== 0) {
+                throw SifException::conflict('GROUP WEB distribution failed to conserve SIF balance');
             }
-
-            if ($fullyPaid && $paidTotalCents === $groupTotal) {
+            if ($this->toCents($net) === $groupTotal) {
                 $this->repository->activatePaidGroupMorosos($legacyDb, $idpag);
             }
-
-            if ($ownsTransaction) {
-                $legacyDb->commit();
+            if (!$legacyDb->commit()) {
+                throw SifException::conflict('GROUP WEB projection commit failed');
             }
-        } catch (\Throwable $exception) {
-            if ($ownsTransaction && $legacyDb->inTransaction()) {
+        } catch (\Throwable $e) {
+            if ($legacyDb->inTransaction()) {
                 $legacyDb->rollBack();
             }
-            throw $exception;
+            throw $e;
         }
     }
+
+    /**
+     * PACK legacy is strictly full-payment; all enrollment lots must be
+     * reconciled to one current original F1 before any WEB status change.
+     */
     public function syncPackFullPayment(
+        \PDO $sifDb,
         \PDO $legacyDb,
         array $relations,
-        string $movementDate
+        string $movementDate,
+        string $uuidInvoice,
+        string $uuidPayment
     ): void {
+        if ($sifDb->inTransaction() || $legacyDb->inTransaction()
+            || trim($movementDate) === '' || trim($uuidInvoice) === ''
+            || trim($uuidPayment) === '') {
+            throw SifException::conflict('PACK WEB projection requires fresh SIF and owned WEB transaction');
+        }
+        $ids = $this->enrollmentIds($relations);
+        if (count($ids) < 2 || !$legacyDb->beginTransaction()) {
+            throw SifException::conflict('PACK legacy projection needs two enrollments and a WEB transaction');
+        }
+        try {
+            $states = [];
+            foreach ($ids as $idInsc) {
+                $row = $this->repository->packPaymentState($legacyDb, $idInsc);
+                if (!is_array($row) || (int) $row['IDPAG'] <= 0) {
+                    throw SifException::conflict('PACK WEB enrollment no longer exists or changed group');
+                }
+                $states[$idInsc] = $row;
+            }
+            // Crucially AFTER acquiring all WEB locks. The returned amounts
+            // are sourced from SIF payment allocations and original fund lots.
+            $verified = (new LegacyPackLedgerProjectionGuard())->verify(
+                $sifDb, $uuidInvoice, $uuidPayment, $ids
+            );
+            foreach ($states as $idInsc => $row) {
+                $target = $verified['paid_by_enrollment'][$idInsc] ?? null;
+                $current = $this->toCents((string) $row['PAGAMENT']);
+                $due = $this->toCents((string) $row['A_PAGAR']);
+                if ((int) $row['IDPAG'] !== $verified['idpag']
+                    || !is_int($target) || $target !== $due
+                    || $due <= 0 || $current < 0 || $current > $target) {
+                    throw SifException::conflict('PACK WEB enrollment differs from original verified SIF funds');
+                }
+                if ($current < $target) {
+                    $this->repository->syncVerifiedPackTarget(
+                        $legacyDb, $idInsc, $this->amount($target), $movementDate
+                    );
+                }
+            }
+            if (!$legacyDb->commit()) {
+                throw SifException::conflict('PACK WEB projection commit failed');
+            }
+        } catch (\Throwable $e) {
+            if ($legacyDb->inTransaction()) {
+                $legacyDb->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /** @return list<int> */
+    private function enrollmentIds(array $relations): array
+    {
+        $ids = [];
         foreach ($relations as $relation) {
-            if (($relation['source_type'] ?? '') !== 'INSCRIPCIO' || !isset($relation['source_id'])) {
+            if (!is_array($relation) || strtoupper(trim((string) ($relation['source_type'] ?? ''))) !== 'INSCRIPCIO') {
                 continue;
             }
-
-            $this->repository->syncPackFullPayment(
-                $legacyDb,
-                (int) $relation['source_id'],
-                $movementDate
-            );
+            $id = (int) ($relation['source_id'] ?? 0);
+            if ($id <= 0 || isset($ids[$id])) {
+                throw SifException::conflict('Duplicate or invalid legacy enrollment relation');
+            }
+            $ids[$id] = $id;
         }
+        ksort($ids, SORT_NUMERIC);
+        if (!$ids) {
+            throw SifException::conflict('Legacy payment projection requires enrollment relations');
+        }
+        return array_values($ids);
     }
 
     public function syncAfterSifSuccess(
