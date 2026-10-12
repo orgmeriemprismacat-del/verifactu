@@ -1,0 +1,38 @@
+# UC-021 / UC-002 / UC-006 — Serialització bilateral de cobrament (12/10/2026)
+
+**Estat:** branca d'integració CANDIDATA, NO-GO PRE/PROD. No hi ha cap canvi en les regles fiscals acordades. Referències: #144, #629, #633, #664, #673 i decisions DEC-FRAC-2026-10-11-01..06.
+
+## Context verificat contra main
+- #664 i #673 estan fusionades: els lots per inscripció i la quadratura per `UUID_PAYMENT`, factura, línia i inscripció no s'han de reimplementar ni duplicar.
+- #629 continua antiga/draft: recuperar només deltes que encara faltin.
+- #633 només ofereix migració `enrollment_payment_flow_lock`, repositori i proves amb PDO simulat; no connectava els canals.
+- `RedsysCourseSifBalanceGuard` serialitza els intents CURS pel seu lock de saldo, i `RedsysCourseSettlementHandler` pren un GET_LOCK específic de CURS. **Cap dels dos, per si mateix, serialitza UC-021 amb el mateix conjunt de claus d'inscripció.**
+
+## Delta de la present branca
+1. Port mínim de `enrollment_payment_flow_lock` i `EnrollmentPaymentFlowLockRepository` de #633: InnoDB i ordenació ascendent de les inscripcions d'origen.
+2. Recuperació del guard bilateral `InvoiceBeforePaymentRedsysGuardRepository` de #144. La consulta no bloqueja només per la inexistència de files; primer s'ha adquirit un lock físic d'inscripció.
+3. `InvoiceService`: dins la transacció d'emissió, abans de comprovar cobertura, el flux de factura prèvia UC-021 bloqueja totes les inscripcions i rebutja factures SIF i intents Redsys incompatibles. L'emissió Redsys CURS bloqueja igualment i rebutja cobertura UC-021.
+4. `RedsysCoursePaymentIntentService`: tant el flux CURS ordinari com el de finançament USOC adquireixen el mateix lock i comproven la cobertura abans de crear/reutilitzar l'intent.
+5. `PrismaStudentCourseCheckoutService`: curs Alumne PrisMa adquireix el mateix lock abans de conciliar saldos i crear la intenció.
+6. Recuperat el runner offline de #633 (PDO simulat). **Que existeixi no equival a haver-lo executat o a tenir concurrència MySQL verificada.**
+
+## Invariants que NO han canviat
+- Una transacció bancària confirmada conserva **un únic UUID_PAYMENT físic**. `payment_allocation` es reparteix per factura i `enrollment_fund_movement` per factura/línia/inscripció; les seves sumes han de coincidir en cèntims exactes.
+- Una factura compartida sense atribució quantitativa demostrable no es prorrateja per defecte; bloquejar 409 i reconciliar.
+- Un cobrament posterior sobre factura prèvia s'imputa a aquella factura; si el tram encara no està facturat s'aplica la regla de factura pel cobrament.
+- Cap callback o reintent pot inventar un cobrament, una factura o un lot. Canvi/baixa/devolució fan servir lots originals verificats i moviments nous traçables.
+
+## NO-GO: comprovacions obligatòries abans de fusió/deploy
+- [ ] Revisar tot el diff sobre la darrera versió de main, sense recuperar cap codi obsolet de #144.
+- [ ] `php -l` als PHP nous i modificats; executar `sif/tests/run-uc021-lock-offline.php` i regressions de fraccionament/atribució.
+- [ ] MySQL 8 aïllat: migració amb collation i esquema reals; dues connexions simultànies UC-021 vs Redsys, ordre invers de múltiples inscripcions, proves de rollback i replay.
+- [ ] Confirmar cobertura amb `sif_dev`: UC-021 factura prèvia vs intent Redsys concurrent, intenció prèvia vs UC-021, venciment, notificació validada tardana i no emissió duplicada.
+- [ ] Revisar tractament del callback tardà: registrar evidència del cobrament signat per conciliació / REVIEW sense fiscalitat automàtica indeguda. Verificar amb la correcció del receptor corresponent.
+- [ ] E2E: primera i segona fracció, curs ja començat, rebuts mixtos, PACK/GRUP, pagament manual sobre factura emesa, USOC com a segon pagador, descomptes amb línia negativa.
+- [ ] E2E de canvis, baixes, devolucions parcials/completes, compensacions i rectificatives: mantenir lots, `UUID_PAYMENT` i beneficiari del reemborsament separats.
+- [ ] Comprovar `PaymentFundAttributionIntegrityGuard`: suma de `payment_transaction.IMPORT` = suma `payment_allocation` per factura = lots atribuïts, sense duplicats.
+- [ ] Conservar evidència del test real, decisions de desplegament i aprovació fiscal/PDF/QR/AEAT per separat.
+
+No s'han executat migracions, backfills, proves MySQL ni desplegaments en DEV/PRE/PROD. GitHub Actions continuava sense evidència fiable d'execució: els checks no es consideren verds.
+
+**Criteri:** si qualsevol camí de cobrament continua sense el lock/guard bilateral o no preserva una evidència de cobrament tardà, la PR no pot desplegar-se. La fusió de desenvolupament, si s'autoritza, no implica GO de desplegament.
