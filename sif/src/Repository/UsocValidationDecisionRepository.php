@@ -27,6 +27,8 @@ final class UsocValidationDecisionRepository
             return $existing;
         }
 
+        $this->assertSerializationReady($db);
+
         $stmt = $db->prepare(
             'INSERT INTO usoc_validation_decision (
                 UUID_DECISION, REQUEST_ID, CORRELATION_ID, ID_INSC,
@@ -50,11 +52,19 @@ final class UsocValidationDecisionRepository
                 throw $exception;
             }
             $raced = $this->findByRequestId($db, $requestId, true);
-            if ($raced === null) {
-                throw $exception;
+            if ($raced !== null) {
+                $this->assertSameRequest($raced, $idInsc, $desiredValidDesc, $actorId);
+                return $raced;
             }
-            $this->assertSameRequest($raced, $idInsc, $desiredValidDesc, $actorId);
-            return $raced;
+
+            $active = $this->findRequestedByInscription($db, $idInsc, true);
+            if ($active !== null) {
+                throw SifException::conflict(
+                    'Another USOC validation decision is already pending for this inscription'
+                );
+            }
+
+            throw $exception;
         }
 
         return $this->findByRequestId($db, $requestId, true)
@@ -138,6 +148,27 @@ final class UsocValidationDecisionRepository
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
+    public function findRequestedByInscription(
+        \PDO $db,
+        int $idInsc,
+        bool $forUpdate = false
+    ): ?array {
+        $sql = "SELECT *
+                FROM usoc_validation_decision
+                WHERE ID_INSC = ? AND STATE = 'REQUESTED'
+                ORDER BY REQUESTED_AT ASC, ID ASC
+                LIMIT 1";
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$idInsc]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        return is_array($row) ? $row : null;
+    }
+
     public function findByRequestId(\PDO $db, string $requestId, bool $forUpdate = false): ?array
     {
         $sql = 'SELECT * FROM usoc_validation_decision WHERE REQUEST_ID = ?';
@@ -150,6 +181,42 @@ final class UsocValidationDecisionRepository
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         return is_array($row) ? $row : null;
+    }
+
+    private function assertSerializationReady(\PDO $db): void
+    {
+        $index = $db->query(
+            "SELECT NON_UNIQUE, SEQ_IN_INDEX, COLUMN_NAME
+             FROM information_schema.STATISTICS
+             WHERE TABLE_SCHEMA = DATABASE()
+               AND TABLE_NAME = 'usoc_validation_decision'
+               AND INDEX_NAME = 'uq_usoc_validation_active_inscription'
+             ORDER BY SEQ_IN_INDEX"
+        )->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($index) !== 1
+            || (int) $index[0]['NON_UNIQUE'] !== 0
+            || (int) $index[0]['SEQ_IN_INDEX'] !== 1
+            || (string) $index[0]['COLUMN_NAME'] !== 'ACTIVE_ID_INSC'
+        ) {
+            throw SifException::conflict('USOC validation serialization schema is not ready');
+        }
+        $column = $db->query(
+            "SELECT EXTRA, GENERATION_EXPRESSION
+             FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE()
+               AND TABLE_NAME = 'usoc_validation_decision'
+               AND COLUMN_NAME = 'ACTIVE_ID_INSC'"
+        )->fetchAll(\PDO::FETCH_ASSOC);
+        $expression = count($column) === 1
+            ? strtolower((string) preg_replace('/[\\s`()]/', '', (string) $column[0]['GENERATION_EXPRESSION']))
+            : '';
+        $expression = (string) preg_replace("/_(?:utf8mb4|utf8mb3|utf8|latin1)(?=')/i", '', $expression);
+        if (count($column) !== 1
+            || stripos((string) $column[0]['EXTRA'], 'STORED GENERATED') === false
+            || $expression !== "casewhenstate='requested'thenid_inscelsenullend"
+        ) {
+            throw SifException::conflict('USOC validation serialization generated column is not ready');
+        }
     }
 
     private function assertSameRequest(
