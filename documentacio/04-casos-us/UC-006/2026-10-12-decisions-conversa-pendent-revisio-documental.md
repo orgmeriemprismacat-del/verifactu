@@ -40,6 +40,7 @@
 - [ ] Confirmar que totes les fitxes de casos d'ús, contractes API, diagrames, classes, activitats i seqüències documenten un CHARGE amb N assignacions/inscripcions i no un CHARGE per inscripció.
 - [ ] Actualitzar fitxa UC-006, UC-015/016 PACK/GRUP i manuals/rebuts perquè reflecteixin l'entrada `ordered_shared`, els camps de pagador, la migració de la font operativa i la consulta prèvia de només lectura.
 - [ ] Comprovar que el contracte d'idempotència/replay inclou data, origen, `UUID_OPERATION` no nul, propietat original i prohibició de reassignar després de moviments derivats.
+- [ ] Reconciliar el criteri **d'ordre d'inscripció global** quan les línies de diverses factures estiguin intercalades. La previsualització #742 ha passat de saldo total de factura a lectura de lots originals per línia; revisar que UI, servei SIF, contractes i seqüències reflecteixin el mateix ordre, i deixar explicitada la política d'abast de factures seleccionades.
 - [ ] Revisar les rutes de la intranet documentades: UI staged, sessió/CSRF, API signada, endpoints GET retirats i absència de deploy/activació.
 - [ ] Mantenir documentada i diferenciada la confirmació de dades fiscals al PAY abans de Redsys: DEC-PAY-BILLING-CONFIRM i tasques PAY relacionades; no confondre-la amb el pas de revisió d'un rebut manual.
 - [ ] Fer constar explícitament el bloc funcional de **cobrament nou després de família transformada** i la separació entre devolució i rectificativa.
