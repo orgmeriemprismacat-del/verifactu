@@ -63,8 +63,13 @@ final class RedsysGiftPaymentIntentService
             }
 
             $factRel = $gift['FACT_REL'] ?? null;
-            if ($factRel !== null && $factRel !== '' && is_numeric($factRel) && (int) $factRel > 0) {
-                throw SifException::conflict('Gift purchase is already invoiced');
+            // A non-empty legacy invoice reference means the gift cannot be
+            // charged again, even if the value is malformed or non-numeric.
+            // Keep this consistent with the PAY-side GiftBillingScopeReader.
+            if ($factRel !== null
+                && trim((string) $factRel) !== ''
+                && trim((string) $factRel) !== '0') {
+                throw SifException::conflict('Gift purchase is already invoiced or requires reconciliation');
             }
 
             $ownsTransaction = !$sifDb->inTransaction();
