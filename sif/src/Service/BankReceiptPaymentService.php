@@ -125,6 +125,23 @@ final class BankReceiptPaymentService
         return $result;
     }
 
+    /**
+     * Explicit approved PACK/GRUP multi-invoice entrypoint, not the generic
+     * back-office form. Caller must supply an authenticated accounting
+     * resolver; receipt fields alone do not prove fund ownership.
+     *
+     * Requires feature gate in ManualSharedExistingInvoicePaymentService.
+     * The original register() remains unchanged for legacy single receipts.
+     */
+    public function registerVerifiedShared(
+        \PDO $db,
+        array $verifiedReceipt,
+        callable $approvedAccountingDistribution
+    ): array {
+        return (new ManualSharedExistingInvoicePaymentService($this->payments))
+            ->register($db, $verifiedReceipt, $approvedAccountingDistribution);
+    }
+
     private function resolveInvoice(\PDO $db, array $allocation): array
     {
         $uuid = trim((string) ($allocation['uuid_factura'] ?? ''));
