@@ -22,6 +22,22 @@ final class CourseLegacyPaymentSyncServiceTest
         Assert::same('75.00', $legacy->updatedPayment);
     }
 
+    public function testExistingSifSnapshotIsRejectedBeforeWebWrites(): void
+    {
+        $trace = new CourseLegacySyncTrace();
+        $sif = new CourseLegacySyncSifPdo('100.00', $trace, true, true);
+        $legacy = new CourseLegacySyncLegacyPdo('120.00', '50.00', $trace);
+
+        Assert::throws(\RuntimeException::class, static function () use ($sif, $legacy): void {
+            (new CourseLegacyPaymentSyncService())->sync(
+                $sif, $legacy, 700, 710, 'uuid-factura-7', 'A2026/16'
+            );
+        });
+
+        Assert::same(['lock_acquire', 'lock_release'], $trace->calls);
+        Assert::same(null, $legacy->updatedPayment);
+    }
+
     public function testCapsProjectionAtContractTotal(): void
     {
         $sif = new CourseLegacySyncSifPdo('150.00');
@@ -117,12 +133,13 @@ final class CourseLegacySyncSifPdo extends \PDO
     public function __construct(
         private string $sum,
         private ?CourseLegacySyncTrace $trace = null,
-        private bool $lockAvailable = true
+        private bool $lockAvailable = true,
+        private bool $activeSifTransaction = false
     ) {
         $this->expectedMutex = 'SIF.CURS.' . substr(hash('sha256', '710'), 0, 40);
     }
 
-    public function inTransaction(): bool { return false; }
+    public function inTransaction(): bool { return $this->activeSifTransaction; }
 
     public function prepare(string $query, array $options = []): \PDOStatement|false
     {
