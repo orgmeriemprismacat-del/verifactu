@@ -37,7 +37,12 @@ final class LegacyPackInvoicePayloadBuilder
         $fiscalYear = $this->fiscalYears->currentIssueYear();
 
         $idpag = $this->idpag($snapshot, $firstInscription);
+        // Always validate the legacy homogeneity constraint first. A confirmed
+        // recipient does not authorize combining unrelated fiscal parties.
         $billing = $this->consistentBilling($items);
+        if (isset($snapshot['confirmed_billing'])) {
+            $billing = $this->confirmedBilling($snapshot['confirmed_billing']);
+        }
         $lines = [];
         $relations = [
             [
@@ -145,6 +150,19 @@ final class LegacyPackInvoicePayloadBuilder
         }
 
         return $expected;
+    }
+
+    private function confirmedBilling(mixed $billing): array
+    {
+        if (!is_array($billing)) {
+            throw SifException::validation('Invalid PACK confirmed invoice recipient');
+        }
+        foreach (['name', 'nif', 'address', 'cp', 'city', 'country', 'email'] as $key) {
+            if (!is_string($billing[$key] ?? null) || trim($billing[$key]) === '') {
+                throw SifException::validation('Incomplete PACK confirmed invoice recipient');
+            }
+        }
+        return $billing;
     }
 
     private function billing(array $inscription): array
