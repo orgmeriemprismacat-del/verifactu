@@ -45,4 +45,14 @@ Bloquejar una URL no cancel·la factura, deute ni pagament real. El cobrament i 
 
 **NO-GO:** sense MySQL 8, concurrència i callback tardà verificats no activar PRE/PROD ni marcar el circuit complet.
 
-Enllaços: [PR #747](https://github.com/orgmeriemprismacat-del/verifactu/pull/747), [issue #741](https://github.com/orgmeriemprismacat-del/verifactu/issues/741), [issue #702](https://github.com/orgmeriemprismacat-del/verifactu/issues/702), [PR #713](https://github.com/orgmeriemprismacat-del/verifactu/pull/713). 
+Enllaços: [PR #747](https://github.com/orgmeriemprismacat-del/verifactu/pull/747), [issue #741](https://github.com/orgmeriemprismacat-del/verifactu/issues/741), [issue #702](https://github.com/orgmeriemprismacat-del/verifactu/issues/702), [PR #713](https://github.com/orgmeriemprismacat-del/verifactu/pull/713).
+
+## Continuació: expedient del deute del curs original (preparat, no cobrable)
+
+**Sense decisió comercial nova:** es manté la regla aprovada que el pendent d'una baixa és el del curs/inscripció originals. L'enllaç anul·lat no s'ha de reactivar.
+
+**IMPLEMENTACIÓ PARCIAL EN BRANCA #747:** `WithdrawalDebtEligibilityPolicy`, `WithdrawalDebtEligibilityService`, `WithdrawalDebtAuthorizationService`, taula `withdrawn_course_debt_authorization` (migració `2026_10_12_000012`), API interna signada `/api/withdrawn-course-debt/manage.php`, adaptador d'Intranet i formulari de previsualització i preparació. Les comprovacions es fan contra les factures i el ledger SIF, no amb `A_PAGAR-PAGAMENT`, amb cèntims exactes, empremta immutable i un únic expedient preparat per inscripció.
+
+**NO confondre amb nova URL de pagament:** `PREPARED_NOT_PAYABLE` no crea token bearer, `DS_ORDER`, Redsys, factura ni `CHARGE`. La variant només admet una factura F1 original no rectificada i sense moviments transformadors; família fiscal complexa o desquadrada => 409. L'actor de la Intranet no pot usar-ho per traspassar pagador a escola. El nou checkout amb confirmació de dades fiscals, worker idempotent, distribució dels fons i callback real **PENDENTS**; PRE/PROD NO-GO i sense migració ni proves MySQL executades.
+
+[Fitxa d'implementació i criteris d'acceptació](../../documentacio/04-casos-us/UC-006/2026-10-12-deute-baixa-autoritzacio-no-cobrable.md).
