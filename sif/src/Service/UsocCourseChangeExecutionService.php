@@ -39,6 +39,67 @@ final class UsocCourseChangeExecutionService
         int $targetIdInsc,
         array $input
     ): array {
+        if ($idInsc <= 0) {
+            throw SifException::validation('Invalid USOC source enrollment');
+        }
+        if ($db->inTransaction()) {
+            throw SifException::conflict('USOC fiscal coordinator requires its own transaction boundary');
+        }
+        $lockName = 'UC013|CHANGE|' . $idInsc;
+        $claim = $db->prepare('SELECT GET_LOCK(?, 0)');
+        $claim->execute([$lockName]);
+        if ((int) $claim->fetchColumn() !== 1) {
+            throw SifException::unavailable('USOC course change is already executing or its lock is unavailable');
+        }
+        try {
+            return $this->executeClaimed(
+                $db, $idInsc, $idpag, $requestId, $actorId, $roles, $targetIdInsc, $input
+            );
+        } catch (\Throwable $exception) {
+            // A durable FISCAL_EXECUTING marker means effects may already exist.
+            // Preserve the original failure even if the review write also fails:
+            // the marker itself prevents an automatic replay after a crash.
+            try {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+                $execution = $this->executions->findByRequestId($db, trim($requestId));
+                $checkpoint = json_decode((string) ($execution['RESULT_JSON'] ?? ''), true);
+                if (is_array($checkpoint) && ($checkpoint['phase'] ?? '') === 'FISCAL_EXECUTING'
+                    && ($execution['STATE'] ?? '') !== 'COMPLETED'
+                    && ($execution['ACTOR_ID'] ?? '') === trim($actorId)
+                    && (int) ($execution['ID_INSC'] ?? 0) === $idInsc
+                    && (int) ($execution['IDPAG'] ?? 0) === $idpag
+                ) {
+                    $checkpoint['fiscal_effects_may_exist'] = true;
+                    $this->executions->markReviewRequired(
+                        $db, trim($requestId), 'FISCAL_EXECUTION_INTERRUPTED', $checkpoint
+                    );
+                }
+            } catch (\Throwable $reviewFailure) {
+                error_log('UC013 fiscal interruption requires reconciliation; durable review update unavailable');
+            }
+            throw $exception;
+        } finally {
+            try {
+                $release = $db->prepare('SELECT RELEASE_LOCK(?)');
+                $release->execute([$lockName]);
+            } catch (\Throwable $releaseFailure) {
+                error_log('UC013 coordinator lock release unavailable; connection must be discarded');
+            }
+        }
+    }
+
+    private function executeClaimed(
+        \PDO $db,
+        int $idInsc,
+        int $idpag,
+        string $requestId,
+        string $actorId,
+        array $roles,
+        int $targetIdInsc,
+        array $input
+    ): array {
         $requestId = trim($requestId);
         $actorId = trim($actorId);
         if ($idInsc <= 0 || $idpag <= 0 || $targetIdInsc <= 0 || $targetIdInsc === $idInsc) {
@@ -162,6 +223,27 @@ final class UsocCourseChangeExecutionService
         );
         $studentPayload = $this->invoiceService->validateIssuePayload($studentPayload);
         $entityPayload = $this->invoiceService->validateIssuePayload($entityPayload);
+
+        // Commit before the first fiscal effect. A crash or partial multi-payer
+        // execution must not retry from LEGACY_COMPLETED without reconciliation.
+        $db->beginTransaction();
+        try {
+            $this->executions->advanceRequestedResult(
+                $db,
+                $requestId,
+                'LEGACY_COMPLETED',
+                array_replace($destination, [
+                    'phase' => 'FISCAL_EXECUTING',
+                    'fiscal_effects_may_exist' => true,
+                ])
+            );
+            $db->commit();
+        } catch (\Throwable $exception) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $exception;
+        }
 
         $studentRectification = $this->rectifySource(
             $db,
