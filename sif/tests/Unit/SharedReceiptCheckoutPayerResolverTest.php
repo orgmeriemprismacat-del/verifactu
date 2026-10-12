@@ -121,6 +121,34 @@ final class SharedReceiptCheckoutPayerResolverTest
             (new SharedReceiptCheckoutPayerResolver())->fromFrozenIntent($intent, $route, $coverage));
     }
 
+    public function testConfirmedPayerCannotFallBackWhenFiscalConfirmationMissing(): void
+    {
+        [$intent, $route, $coverage] = $this->fixture('PACK');
+        $snapshot = json_decode($intent['SNAPSHOT_JSON'], true);
+        unset($snapshot['confirmed_billing']);
+        $intent['SNAPSHOT_JSON'] = json_encode($snapshot, JSON_THROW_ON_ERROR);
+        Assert::throws(SifException::class, fn () =>
+            (new SharedReceiptCheckoutPayerResolver())->fromFrozenIntent(
+                $intent, $route, $coverage
+            ));
+    }
+
+    public function testWrongOperationAndSourceAreNotAccepted(): void
+    {
+        [$intent, $route, $coverage] = $this->fixture('GRUP');
+        $route['uuid_operation'] = '22222222-2222-4222-8222-222222222222';
+        Assert::throws(SifException::class, fn () =>
+            (new SharedReceiptCheckoutPayerResolver())->fromFrozenIntent(
+                $intent, $route, $coverage
+            ));
+        [$intent, $route, $coverage] = $this->fixture('GRUP');
+        $intent['SOURCE_TYPE'] = 'PACK';
+        Assert::throws(SifException::class, fn () =>
+            (new SharedReceiptCheckoutPayerResolver())->fromFrozenIntent(
+                $intent, $route, $coverage
+            ));
+    }
+
     public function testOriginalFrozenPayerEvidenceIsDeterministic(): void
     {
         [$intent, $route, $coverage] = $this->fixture();
