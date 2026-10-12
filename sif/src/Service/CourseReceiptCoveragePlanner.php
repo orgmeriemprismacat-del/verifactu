@@ -19,21 +19,21 @@ final class CourseReceiptCoveragePlanner
                     (SELECT MIN(fr.FISCAL_ORDER) FROM factura_registres fr
                      WHERE fr.UUID_FACTURA = f.UUID_FACTURA) AS ISSUE_ORDER,
                     EXISTS(SELECT 1 FROM factura_rectificacio x
-                           WHERE x.UUID_FACTURA_RECTIFICADA = f.UUID_FACTURA) AS HAS_RECTIFICATION
+                           WHERE x.UUID_FACTURA_RECTIFICADA = f.UUID_FACTURA) AS HAS_RECTIFICATION,
+                    EXISTS (
+                        SELECT 1 FROM fact_rels other_rel
+                        WHERE other_rel.UUID_FACTURA = f.UUID_FACTURA
+                          AND (
+                              other_rel.SOURCE_TYPE <> 'INSCRIPCIO'
+                              OR other_rel.SOURCE_ID <> ?
+                              OR other_rel.RELATION_TYPE <> 'ORIGIN'
+                          )
+                    ) AS HAS_OTHER_RELATIONS
              FROM factura f
              JOIN fact_rels rel ON rel.UUID_FACTURA = f.UUID_FACTURA
              WHERE rel.SOURCE_TYPE = 'INSCRIPCIO'
                AND rel.SOURCE_ID = ?
                AND rel.RELATION_TYPE = 'ORIGIN'
-               AND NOT EXISTS (
-                   SELECT 1 FROM fact_rels other_rel
-                   WHERE other_rel.UUID_FACTURA = f.UUID_FACTURA
-                     AND (
-                         other_rel.SOURCE_TYPE <> 'INSCRIPCIO'
-                         OR other_rel.SOURCE_ID <> ?
-                         OR other_rel.RELATION_TYPE <> 'ORIGIN'
-                     )
-               )
              ORDER BY f.UUID_FACTURA"
         );
         $stmt->execute([$idInsc, $idInsc]);
@@ -46,6 +46,7 @@ final class CourseReceiptCoveragePlanner
                 || (string) $row['TIPUS_FACTURA'] !== 'F1'
                 || (string) $row['ESTAT_FACTURA'] !== 'ISSUED'
                 || (int) $row['HAS_RECTIFICATION'] !== 0
+                || (int) $row['HAS_OTHER_RELATIONS'] !== 0
             ) {
                 throw SifException::conflict('Course invoice has a fiscal status requiring manual reconciliation');
             }
