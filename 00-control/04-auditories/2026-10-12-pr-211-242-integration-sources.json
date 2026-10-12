@@ -1,0 +1,1006 @@
+{
+  "decision": "DEC-PR-HYGIENE-2026-10-12-01",
+  "sources": {
+    "211": {
+      "head": "0dad7c5fafd7e0a0c6becdae94e21fa0c290003c",
+      "branch": "audit/uc-003-2026-10-07-delivery",
+      "files": [
+        {
+          "path": ".github/workflows/uc003-sif-checks.yml",
+          "source": "f5fb00860dfc32cf52be08850a70eca4012e75be"
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/js/mostrarEfectuarPagament.js",
+          "source": "e4caeb2cb4fac505a9655254c01ee8a277e5a6e4"
+        },
+        {
+          "path": "documentacio/06-fitxes-funcionals/uc-003.md",
+          "source": "84dd52213726e1a345f69677a216c75445acb9a3"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-003-activitats-actual-final.md",
+          "source": "b160495f37ab4e7006ee6e3afaf9c500cd42af89"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-003-auditoria-tracabilitat-2026-10-03.md",
+          "source": "7f0ed56c6804a07d5258d6fa62119d284da16c75"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-003-classes-actual-final.md",
+          "source": "4c906bea88c3474e6b494ba776e99507710c1bff"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-003-inventari-codi-php-js-actual-final-2026-10-03.md",
+          "source": "2a7898c138121f511a21831d019fb9f0626dc353"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-003-processar-cobrament-redsys-asincron.md",
+          "source": "23ce2247af95be25e4128f3f4c72eb84425bb9b6"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-003-runbook-preproduccio-worker-cutover.md",
+          "source": "581aaf9e7f00ba3fe4a14b1a0eeb60c884b9ca55"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-003-sequencies-actual-final.md",
+          "source": "2053e2839cb9e8e2751ea97e77f891edaa8a865a"
+        },
+        {
+          "path": "sif/config/environments/preproduction.runtime-secrets.example.ini",
+          "source": "2981ef093beb1bcf6ac318f89c2bb9e8bb330978",
+          "main": "d0dca388191683f2737d4660b7b61e758dfb0ddc"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_07_000034_add_invoice_origin_guard.sql",
+          "source": "a25013478ce5dd5d004afa9466c7f02552d410e1"
+        },
+        {
+          "path": "sif/deploy/systemd/prisma-redsys-callback-worker.service.example",
+          "source": "ddeb33068d1e568a0a8460fc9bd0f5c0a9022b4f"
+        },
+        {
+          "path": "sif/deploy/systemd/prisma-redsys-callback-worker.timer.example",
+          "source": "eacbd4dc331edf4d3399714e17ab48ef961dbe14"
+        },
+        {
+          "path": "sif/scripts/go-no-go-preproduction.php",
+          "source": "d6fb35625c420f1dbb69af0d40336e82555d49dc",
+          "main": "29847ca9ae33a55819350988a18389750234c239"
+        },
+        {
+          "path": "sif/scripts/preflight-invoice-before-payment-from-legacy.php",
+          "source": "4ab4a87c48a98e7cddfae888fbf6d9794d60a769",
+          "main": "32939c45f67164004fd011fbf343e7434594e418"
+        },
+        {
+          "path": "sif/scripts/preflight-invoice-before-payment.php",
+          "source": "c93750da85dd930e64eee9386431af3c4030a617",
+          "main": "c7d51d4209261c8e898d687e74dcf3ccfa83d348"
+        },
+        {
+          "path": "sif/scripts/preflight-redsys-callback-queue.php",
+          "source": "beebbb5c75e222ad24502ad9c9f54c0001928a96",
+          "main": "e0ed16221d5b453543bee9c68ab0314d1bed34e1"
+        },
+        {
+          "path": "sif/scripts/preflight-redsys-course.php",
+          "source": "5902d1523d608f41f9ecf98b605acf705000f722",
+          "main": "8560ffd4d609563046467b2e61e69c0cd6515066"
+        },
+        {
+          "path": "sif/scripts/preflight-redsys-group.php",
+          "source": "8b2a5215f2c6aab5177b87ac3942b019d76971a3",
+          "main": "ab8859fd4ab995e796c20e92b93167c427a624f2"
+        },
+        {
+          "path": "sif/scripts/preflight-redsys-pack.php",
+          "source": "e1741a06ee56d0f1bdb5f8744b3e19a0cc2dd3a5",
+          "main": "fce3d1ba69eab82320cb1087d76b73d11f491573"
+        },
+        {
+          "path": "sif/scripts/preflight-redsys-usoc.php",
+          "source": "5272d1e42d333bdb8d8a6fd3524332dd6b4ad553",
+          "main": "cb5b9150478474eca4afda69ac4c536da7955465"
+        },
+        {
+          "path": "sif/scripts/preview-redsys-course.php",
+          "source": "55369845e6811371ac88986075a0521e91837d67",
+          "main": "5db2c02d51aac6d26ebc8a5fcdbc92f8804fd7eb"
+        },
+        {
+          "path": "sif/scripts/preview-redsys-gift.php",
+          "source": "c6c71d41f4a43ba6c71c25f02b503f23e4c2d323",
+          "main": "e7769b7dac37814f48adac7ff6d7fc1a99154f69"
+        },
+        {
+          "path": "sif/scripts/preview-redsys-group.php",
+          "source": "c0b9f935831ee872594af1b4aa4d248cdfaf2a18",
+          "main": "94b4b70d87393ce0b13f6692b9c062ec2f0b7d10"
+        },
+        {
+          "path": "sif/scripts/preview-redsys-usoc.php",
+          "source": "6b2f6ba231963fad2382213de7d2c2e2184099bb",
+          "main": "91896f1138baca873dbb57126df278494f316b22"
+        },
+        {
+          "path": "sif/scripts/process-redsys-callback-queue.php",
+          "source": "cfa0a0d12e134541685b5a46154202fee684fc2c",
+          "main": "6de03459298300277eb72bcb16d9b5560b4dbf3c"
+        },
+        {
+          "path": "sif/scripts/process-redsys-course.php",
+          "source": "8b83b4ca0ee6b29b123f1b6b1cec3eff85815ad3",
+          "main": "4170dc0545c73bcb6645464c0169bbbd47a2f524"
+        },
+        {
+          "path": "sif/scripts/process-redsys-gift.php",
+          "source": "65074a4de1eb30b9bf624b0c6effe08d5f00e55b",
+          "main": "9f7e91030ffe25e0413d8eaca7df1159c6e5f133"
+        },
+        {
+          "path": "sif/scripts/process-redsys-group.php",
+          "source": "7ebd0323c492e2ba6a4fcb479cd43b5ba09190da",
+          "main": "02bf3aef75ddbce34c1dfd3b8d3ce172e2adb4e1"
+        },
+        {
+          "path": "sif/scripts/process-redsys-pack.php",
+          "source": "31a95164f6bb19c80428b680f4204ff135715c63",
+          "main": "6f6050f19008565a301ee05706e3dd0d36acd144"
+        },
+        {
+          "path": "sif/scripts/process-redsys-usoc.php",
+          "source": "7a1d55a183d5c9591df54fceb965d27da24a204d",
+          "main": "eb50609c2f52397da1bba420949313f792596668"
+        },
+        {
+          "path": "sif/scripts/verify-redsys-callback-evidence.php",
+          "source": "2bc52c11ad95f3d3d030b2cec2d0a233484e7e85"
+        },
+        {
+          "path": "sif/scripts/verify-redsys-callback-queue-health.php",
+          "source": "406dcb8356e207b9b6932a3b4ab6c8b5dfb6d6d1"
+        },
+        {
+          "path": "sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php",
+          "source": "f491cf45b66c536a77dc2eeae7ddede3e431addc",
+          "main": "fd530d7a0d6fbf72572cdd23ee87e4f3d96f83cd"
+        },
+        {
+          "path": "sif/src/Repository/LegacyCourseSnapshotRepository.php",
+          "source": "c7865a0a871abe239e498e237b80ace5890217b8",
+          "main": "0ec04672530b2f73e73ba5065bd5d6a22577728d"
+        },
+        {
+          "path": "sif/src/Repository/RedsysCallbackQueueRepository.php",
+          "source": "22b20def782256933d42b4a2034513dda325c6ae",
+          "main": "23d49386d24a9155891e7e88c3e187fc70b435d6"
+        },
+        {
+          "path": "sif/src/Service/InvoiceService.php",
+          "source": "472161f98f1274f3401c77ab912483c2c782849a",
+          "main": "50358cfbaecf0fcb8584488286af41bb3fde271c"
+        },
+        {
+          "path": "sif/src/Service/PaymentService.php",
+          "source": "5dedafb28c4a9fbdc5d18a2cd12df8c383cd2050",
+          "main": "7688c46987764e4b2bb23aaf5e269755c61aa20e"
+        },
+        {
+          "path": "sif/src/Service/RedsysCallbackEvidenceVerifier.php",
+          "source": "ce83694826e08b06ea7820ea53555bb4ee26ec24"
+        },
+        {
+          "path": "sif/src/Service/RedsysCallbackWorker.php",
+          "source": "a2167b0b075249aedccb820df1a96a9ada3267cd",
+          "main": "1f98f973feb9e4025bca17912829970a1106435f"
+        },
+        {
+          "path": "sif/src/Service/RedsysCourseInvoiceService.php",
+          "source": "b0d52b4f9184b4d7f55163c74f2a1c549b455016",
+          "main": "fe1dabfcd694cc8cdea72980c795b6af461d4b2b"
+        },
+        {
+          "path": "sif/src/Service/RedsysCoveredInvoicePaymentService.php",
+          "source": "11d981549573a933b8f6adffb5bc5ab040d2035b"
+        },
+        {
+          "path": "sif/src/Service/RedsysGroupInvoiceService.php",
+          "source": "936bbe83af1a182e95c3e833bb381e68b782f9fa",
+          "main": "c99c9bb2566a5e757da4b8555b49115fcd3908ed"
+        },
+        {
+          "path": "sif/src/Service/RedsysPackInvoiceService.php",
+          "source": "90e2d90f692ec9e74e3b038b9f68552701e6c5d8",
+          "main": "6ceea33de36646c969f1a09040db5918dbdc045f"
+        },
+        {
+          "path": "sif/src/Service/RedsysUsocInvoiceService.php",
+          "source": "97450a9859f044af63f7187d7ea6dec88a62b307",
+          "main": "c7d981eeaac44e5a55aa4f285f2be849029d6f98"
+        },
+        {
+          "path": "sif/tests/Integration/GoNoGoPreproductionScriptTest.php",
+          "source": "86ac7ff1b75c3ac4143099cc2a73d09bd2873025",
+          "main": "f7b7d41e54cc3356411ae2771f2b71c3361eea08"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysCallbackEvidenceVerifierTest.php",
+          "source": "cf9afa694810558c10b7b9782a97a67f3a4da520"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysCallbackQueueHealthScriptTest.php",
+          "source": "360cf72adb88758a44bfb44e20014ced56a1697f"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysCallbackQueueScriptTest.php",
+          "source": "1c00e61a90a8c31a88964f49c254b2eeb4d54c7d",
+          "main": "6292c550c7350e24f152de5bb4aebea7d0a96acf"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysCallbackWorkerTest.php",
+          "source": "5709e00d0abdb3664961581adc85e598293ced5d",
+          "main": "b3dcd232e4724158737bd06fc969224639373a81"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysCourseCandidateAssetTest.php",
+          "source": "16aef4df1f23dc0311a88dfde850109165caf867"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysCourseCoveredInvoicePaymentTest.php",
+          "source": "e4f57b00b09c0339a4c397e9d45780a0828e5a27"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysCourseInvoiceServiceTest.php",
+          "source": "1f4b6d5e0af2e1023a576ca6a79f9c6ee4a6798e",
+          "main": "e6c03f1b2ad6c4f8cf9f314944630ea38bbe5568"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysCoursePreflightScriptTest.php",
+          "source": "b24322daabcea16af04c2f9da376a63fca391d97",
+          "main": "02ff95799b27a80422cfd3b1d9f919f398dc0805"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysCoursePreproductionBoundaryTest.php",
+          "source": "940c11b4ed35c93eec35be032205cf694619b404",
+          "main": "0b6887d58494391315fa91dd2f362288a5cf0972"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysCoursePreproductionScriptTest.php",
+          "source": "5490a44099a2092df99369bb7365a8383feafcd3",
+          "main": "bb1fce4d13a0a4f98696722e2085fc3e82131640"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysCoursePreviewScriptTest.php",
+          "source": "55c9f7bd42e86d2e3a349b1ec0e23a5b49e27741",
+          "main": "539d0a6c435f9fc087e7aa8dc8a5602ea79e2797"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysCoveredInvoiceWorkerContractTest.php",
+          "source": "32183f7c9ab4c641e4292b31ec85554cc7fe5e9c"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysCrossVariantBeforePaymentGuardTest.php",
+          "source": "9634a6ba17692c65000c8202a1c812dc22af06c0"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysGiftPreproductionScriptTest.php",
+          "source": "31f3ab1bb1a19c60e1542d182d79c2ee3834ebf8",
+          "main": "4f22b98d9b1905df3f55f0b20d154c607e2791fd"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysGiftPreviewScriptTest.php",
+          "source": "c5997d8eb5fca49eea132b93dd201c3f54caa19e",
+          "main": "fe91315a0480f72db9072578d55daea595c0b175"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysGroupPreproductionScriptTest.php",
+          "source": "0f0cdda6200a3301f2085d3cbb705cdaf1566176",
+          "main": "a025ed15d99158acc2578c3ee98377e2a3fbff64"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysGroupPreviewScriptTest.php",
+          "source": "c6279e6a84d890f9987d65f200a0ef43bbe404e6",
+          "main": "e244957dd3341ba381215597220e44e373b57072"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysMultiOriginCoveredInvoicePaymentTest.php",
+          "source": "eb7b22ad6c75805050a0364b17172f3774944e7c"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysPackPreproductionScriptTest.php",
+          "source": "caf21ae545da3ec79bb659293228e02a04f8c8ee",
+          "main": "64e59bf425cadbd83e814b86380aea26c8960ccb"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysUsocPreproductionScriptTest.php",
+          "source": "a2fbce8997049af431110236786d4c7cd953cbd8",
+          "main": "484e2a5f552e1d3382d0ce71b13f7ba047138241"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysUsocPreviewScriptTest.php",
+          "source": "92a395c4c71e2dc2f554f5765d35b1785db85b7e",
+          "main": "20c6e7327a3a87b6f4312048ef7427f3bcfa3e51"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysVariantCoveredInvoiceReuseTest.php",
+          "source": "dfa5f24f4f0883e4be4ce5e0331b546ee2a4806e"
+        },
+        {
+          "path": "sif/tests/run-uc003-tests.php",
+          "source": "b5d2f6bca455650244155383354f1ff21d93b0eb"
+        },
+        {
+          "path": "sif/tests/run-uc014-tests.php",
+          "source": "d1bc90665a902fe700a3c47a524785ce72a2c4c7",
+          "main": "dd4b2cfa137a36c14e1b6a0b6ab93520a61c4e18"
+        }
+      ],
+      "remaining_issue": 752,
+      "integration_pr": 750,
+      "merge": "4b69263e12599b96deb957ea437d0295cb43747c"
+    },
+    "242": {
+      "head": "6442f447d50a6ba1dfba2f8241c01b1c8a7d1b67",
+      "branch": "fix/uc-002-payment-workspace-cutover-2026-10-08",
+      "files": [
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/analitzarFitxerTPV.php",
+          "source": "4615d1fc890ef30deea78b47b7fc15ae3693f5ee"
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php",
+          "source": "b9611b0a2f7beff9578679133a04fa3409c94f29"
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php",
+          "source": "2baa1dd17eef3a195bd03bd4cc4998771526647d"
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php",
+          "source": "2baa1dd17eef3a195bd03bd4cc4998771526647d"
+        },
+        {
+          "path": "codi-drive/intranet-actual/alumnes-pagaments.php",
+          "source": "dabe3438eb799c4dfa17e0a42b863ca3823312d7"
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/alumnes-pagaments.js",
+          "source": "14594a055dd8ca0218f8b0190e6cbd6bb56d328f"
+        },
+        {
+          "path": "codi-drive/intranet-nova-canvis-verifactu/ajax/alumnes/efectuarPagament.php",
+          "source": "b9611b0a2f7beff9578679133a04fa3409c94f29"
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/inc/SifRedsysGroupIntentClient.php",
+          "source": "bdebf2b329dd01e6265bf7f3c355517c4ac6ee81"
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_automatic.php",
+          "source": "b0de1265b728a4a290971823c49a726cb57749e1"
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php",
+          "source": "d0ffa23c2f9576f602662597fbab95b774464604"
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentGrupAutomatic.php",
+          "source": "1bf577644a8c1600946671b602f067e1933d581c"
+        },
+        {
+          "path": "codi-drive/web-actual/inc/SifRedsysGroupIntentClient.php",
+          "source": "bdebf2b329dd01e6265bf7f3c355517c4ac6ee81"
+        },
+        {
+          "path": "codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php",
+          "source": "f9eeb98e5f1b3c0d127588ced5eb789c04ac7142"
+        },
+        {
+          "path": "codi-drive/web-actual/realitzaPagamentGrupAutomatic.php",
+          "source": "1bf577644a8c1600946671b602f067e1933d581c"
+        },
+        {
+          "path": "documentacio/04-estat-final/35-matriu-tracabilitat-diagrames.md",
+          "source": "eee62cfbd3f452ce0e008904267a2282c464b3ea"
+        },
+        {
+          "path": "documentacio/06-fitxes-funcionals/uc-001.md",
+          "source": "6bf89dd97aa99b5eb1f1020344d5555fab948e45"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/00-matriu-traçabilitat-accions-revisades.md",
+          "source": "3535bbb872705f9c783b7c5e225f2170765bae7b"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/README.md",
+          "source": "84392cefb97de9e880288d81769a3195ef7cf8a2"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-001-acceptacio-preproduccio-2026-10-08.md",
+          "source": "bcd54d211ce35c98f82daeebe57e506fa1112c7c"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-001-activitats-superficies-actual-final.md",
+          "source": "df7c17e5662378fa330665cf59a8deb31f9a1176"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-001-auditoria-tracabilitat-2026-10-02.md",
+          "source": "29b919243caa0acf7df1cf7dfb2b05581268ce7d"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-001-candidata-integrada-2026-10-08.md",
+          "source": "e63d8e314840ee5d2fb36b71c14436bd7b0cbde2"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-001-classes-actual-final.md",
+          "source": "512de1f719d4a248701d672f5d3db5b657a9c4dd"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-001-emetre-o-reutilitzar-factura.md",
+          "source": "0d0795ed3c3f7eefe9902837e793cad236ba142c"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-001-f107-any-fiscal-2026-10-08.md",
+          "source": "5b0b8b30c991477956ca0496ddcf2e5b00a5f049"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-001-f114-commercial-coverage-2026-10-08.md",
+          "source": "9fc9f2d1095236a7287fe1f59bb4751ae7c61b68"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-001-f115-legacy-cutover-preflight-2026-10-08.md",
+          "source": "6ed8b03c1a02bbe403e3632361ba04c0c1562b90"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-001-f121-manual-commercial-coverage-2026-10-08.md",
+          "source": "702dab60deeb781b09d5841d23e7e92ad62f910a"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-001-inventari-codi-php-js-actual-final-2026-10-02.md",
+          "source": "35936eed745fa695a4691c40c6f1401108a2db48"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-001-matriu-coverage-callers-2026-10-08.md",
+          "source": "0449327be77f08bbe8ff70646790a0e88aee2825"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-001-revalidacio-2026-10-04.md",
+          "source": "f1f6156e598c8894feb58f2cb99489b4612dbc6d"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-001-revalidacio-2026-10-07.md",
+          "source": "60e7c94e6ca711274c9063a91042e570c35daf4f"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-001-sequencies-actual-final.md",
+          "source": "ad34d937d2364470b23649ab2ac326973c21791d"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-002-f123-payment-workspace-cutover-2026-10-08.md",
+          "source": "ffd6bc37fa6d1cc843c51884a96da2beb2e0af43"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-014-f116-course-commercial-staging-2026-10-08.md",
+          "source": "1e1c1f5bc2a3fb00e9e78f775027ffd771538be2"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-015-f117-pack-commercial-staging-2026-10-08.md",
+          "source": "4a28e31c56c95e4335893ebaf732feaa99ee57b3"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-016-f118-group-commercial-staging-2026-10-08.md",
+          "source": "dd6e7d47ea9009bf232731705ddf868979c4d92e"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-017-f119-gift-commercial-staging-2026-10-08.md",
+          "source": "0bf348ccc6147af9cb13f41aa2946c3763165726"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-019-f120-usoc-commercial-staging-2026-10-08.md",
+          "source": "d108ae5d4b498e158f5caf6da4816f4a55c781a0"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-019-f122-usoc-web-cutover-2026-10-08.md",
+          "source": "405b56aff1d74af6105eb842baad30aacd82e840"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-022-f124-bank-receipt-reconciliation-2026-10-08.md",
+          "source": "6a015e3b778b7c4a6a8bfacf201eab43960a0622"
+        },
+        {
+          "path": "sif/config/environments/preproduction.runtime-secrets.example.ini",
+          "source": "01f1dcdcc208d288671a30554a9082990041bf2c"
+        },
+        {
+          "path": "sif/config/environments/production.runtime-secrets.example.ini",
+          "source": "11f3bb85733fcf73707c4be6bcb01e3a73188f21"
+        },
+        {
+          "path": "sif/config/sif.php",
+          "source": "cc739f35719b5a6e7326c0482b13d740e2d4abaa"
+        },
+        {
+          "path": "sif/public/api/payments/bank-receipt.php",
+          "source": "ef125540b5368d73955f04fbbbfca7c3ed430c56"
+        },
+        {
+          "path": "sif/public/api/redsys/course-intent.php",
+          "source": "cc708611a4134b61a9aa0375cd4a09a7feddbce3"
+        },
+        {
+          "path": "sif/public/api/redsys/group-intent.php",
+          "source": "8d77c02ff45287bb358a60dc1f9b58662feb4057"
+        },
+        {
+          "path": "sif/public/api/redsys/intents/create.php",
+          "source": "e24c46b623be32a4cdf3911d20da8ac72149879c"
+        },
+        {
+          "path": "sif/scripts/go-no-go-preproduction.php",
+          "source": "1708ce8b24740edd2f644152f6838d947c239136"
+        },
+        {
+          "path": "sif/scripts/preflight-bank-receipt.php",
+          "source": "7de00fd484c0a994d8c0688975dc92a6bda3c75d"
+        },
+        {
+          "path": "sif/scripts/preflight-invoice-issue.php",
+          "source": "ea27b5e030cc8ef05f0c69715316dd6dd0f63527"
+        },
+        {
+          "path": "sif/scripts/preflight-manual-course.php",
+          "source": "b2d919ecb747dfe17e3178c442de728c59bbc7da"
+        },
+        {
+          "path": "sif/scripts/preflight-manual-gift.php",
+          "source": "52655ed8b6450abc87c5df087ef205bf7a50a351"
+        },
+        {
+          "path": "sif/scripts/preflight-manual-group.php",
+          "source": "3eab19103921b5356e1452d2362d97fb98a4e912"
+        },
+        {
+          "path": "sif/scripts/preflight-manual-pack.php",
+          "source": "230ec26c7c48c129853374c32fb5f987dae341fa"
+        },
+        {
+          "path": "sif/scripts/preflight-manual-payment.php",
+          "source": "1ca2884ecc5fdea1748fd30da49d8c3bf263ee13"
+        },
+        {
+          "path": "sif/scripts/preflight-redsys-gift.php",
+          "source": "b263a06d192cffe146229ec5b30df303ae41528b"
+        },
+        {
+          "path": "sif/scripts/preflight-redsys-group.php",
+          "source": "ab8859fd4ab995e796c20e92b93167c427a624f2"
+        },
+        {
+          "path": "sif/scripts/preflight-redsys-pack.php",
+          "source": "fce3d1ba69eab82320cb1087d76b73d11f491573"
+        },
+        {
+          "path": "sif/scripts/preflight-redsys-usoc.php",
+          "source": "cb5b9150478474eca4afda69ac4c536da7955465"
+        },
+        {
+          "path": "sif/scripts/preflight-usoc-entity.php",
+          "source": "59ee8d8fa79f256c8ee47b4e19be021f0f718d2f"
+        },
+        {
+          "path": "sif/scripts/process-manual-course.php",
+          "source": "9f239780d701afa99cd439b602cc471069ae801b"
+        },
+        {
+          "path": "sif/scripts/process-manual-group.php",
+          "source": "a94b4391a3bc53e5013a91c4c50534b6f1a4cb65"
+        },
+        {
+          "path": "sif/scripts/process-manual-pack.php",
+          "source": "b2c778cf74bdea0b9f40210f595ba1422aac900f"
+        },
+        {
+          "path": "sif/scripts/process-redsys-callback-queue.php",
+          "source": "faf67813eed8490cd5d966be9b957db42f8d2fb4"
+        },
+        {
+          "path": "sif/scripts/process-redsys-group.php",
+          "source": "02bf3aef75ddbce34c1dfd3b8d3ce172e2adb4e1"
+        },
+        {
+          "path": "sif/scripts/verify-redsys-gift-preproduction.php",
+          "source": "2752f74ef9e8873a1f0932174581a575dd71eede"
+        },
+        {
+          "path": "sif/scripts/verify-redsys-group-preproduction.php",
+          "source": "60ccb5fca8d2a4ba695f72ed40da4777ad0bdd70"
+        },
+        {
+          "path": "sif/src/Repository/CommercialOperationRepository.php",
+          "source": "b3d646b14c6beb97fd162aa599392f0222e8ab2a"
+        },
+        {
+          "path": "sif/src/Repository/LegacySyncRepository.php",
+          "source": "1d0dce675f3bd5299e68abef6a2ff3cb670aa340"
+        },
+        {
+          "path": "sif/src/Repository/PaymentRepository.php",
+          "source": "e0537b776529fb21803e8bf8ad731c981f6791f2"
+        },
+        {
+          "path": "sif/src/Service/BankReceiptPaymentService.php",
+          "source": "ac72f7ce8e7b9ba5b457e1fb3227721134e31b84"
+        },
+        {
+          "path": "sif/src/Service/CoursePaymentCommercialStager.php",
+          "source": "19d336947f6dc1642cb8d5baafea6c2d5b3bb5ab"
+        },
+        {
+          "path": "sif/src/Service/FiscalYearResolver.php",
+          "source": "74970ea0cb520aefefc75c4e6d9ccca82ad98172"
+        },
+        {
+          "path": "sif/src/Service/GiftEntitlementIssuerService.php",
+          "source": "8d8fc353af6fb03258af77d32f2c23b5388caf03"
+        },
+        {
+          "path": "sif/src/Service/GiftPurchaseCommercialStager.php",
+          "source": "bf02e18b94fa8a8625dd7e624cab2748ecdd3ee5"
+        },
+        {
+          "path": "sif/src/Service/GroupInvoiceCommercialStager.php",
+          "source": "7acb3cac101bd4e7aede00096dea16988fb6a69d"
+        },
+        {
+          "path": "sif/src/Service/InvoiceService.php",
+          "source": "4aeade7dd04290d1cb8fd815e40679f7f05cb52d"
+        },
+        {
+          "path": "sif/src/Service/LegacyCourseInvoicePayloadBuilder.php",
+          "source": "dafb388f9d987c49bf3ef5b4d123d8465f4a35b2"
+        },
+        {
+          "path": "sif/src/Service/LegacyGiftInvoicePayloadBuilder.php",
+          "source": "9c27bf1fb0999a286c79386c76b28399a4b71ea0"
+        },
+        {
+          "path": "sif/src/Service/LegacyGroupInvoicePayloadBuilder.php",
+          "source": "2ade42c8e67c96ea97fe0ba4ef68259663769ea4"
+        },
+        {
+          "path": "sif/src/Service/LegacyPackInvoicePayloadBuilder.php",
+          "source": "5f689163db94e9653c3c13a8c557143f6d2eb32c"
+        },
+        {
+          "path": "sif/src/Service/LegacySyncService.php",
+          "source": "a8f323bf0cf33d29dcdb07662e061d46092898a1"
+        },
+        {
+          "path": "sif/src/Service/LegacyUsocInvoicePayloadBuilder.php",
+          "source": "e0f4fb142a21d06d6687ab9d54ad3071ab70e5e1"
+        },
+        {
+          "path": "sif/src/Service/LegacyUsocPriceSnapshotResolver.php",
+          "source": "a36e55a2c84da726cff891240a73972161a55dac"
+        },
+        {
+          "path": "sif/src/Service/ManualCourseInvoiceService.php",
+          "source": "7a947934597ed8026f23254176291306fc9c8e68"
+        },
+        {
+          "path": "sif/src/Service/ManualGiftInvoiceService.php",
+          "source": "ffaf5e5af76adfdf0167ea9e2012997c1620bea1"
+        },
+        {
+          "path": "sif/src/Service/ManualGroupInvoiceService.php",
+          "source": "28e5f7326eed2907004ab2bb474669b81ba93d3a"
+        },
+        {
+          "path": "sif/src/Service/ManualPackInvoiceService.php",
+          "source": "9eff8c9dba4d3fef0a81e1c5b0e7130764b1563a"
+        },
+        {
+          "path": "sif/src/Service/ManualRectificationPayloadBuilder.php",
+          "source": "7212318d39084623000919c03c46b126760718e3"
+        },
+        {
+          "path": "sif/src/Service/PackPaymentCommercialStager.php",
+          "source": "0a0c4469d3c9313f9531d51b27b0002a86a2c316"
+        },
+        {
+          "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+          "source": "516eb8f2274af7a7452ed66914bca4b853343960"
+        },
+        {
+          "path": "sif/src/Service/RedsysGiftPaymentIntentService.php",
+          "source": "f7d891ed984daf3fa6d0ef43838812c5f99f2c55"
+        },
+        {
+          "path": "sif/src/Service/RedsysGroupInvoiceService.php",
+          "source": "9e9b58d747de0c310900f050162f7bd9370cbbcf"
+        },
+        {
+          "path": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+          "source": "076aed24d37909bbee7f45f0259615c1637c643d"
+        },
+        {
+          "path": "sif/src/Service/RedsysInvoicePayloadBuilder.php",
+          "source": "722f87c1260fadd01f2c88a50be872d87a72b844"
+        },
+        {
+          "path": "sif/src/Service/RedsysLegacySyncingProcessor.php",
+          "source": "ce1768529b8223aaf0d2c21ed0978b89a23a92ec"
+        },
+        {
+          "path": "sif/src/Service/RedsysPackEvidenceVerifier.php",
+          "source": "a0958feb0f834bb8df63dea3bdab6ba139496b25"
+        },
+        {
+          "path": "sif/src/Service/RedsysPackPaymentIntentService.php",
+          "source": "3e39bbca13a9caec9fc6e74bee78eaf09281dfcc"
+        },
+        {
+          "path": "sif/src/Service/RedsysUsocInvoiceService.php",
+          "source": "c7d981eeaac44e5a55aa4f285f2be849029d6f98"
+        },
+        {
+          "path": "sif/src/Service/UsocCommercialStager.php",
+          "source": "6a6eecb067402e788a30de434f099fc65214da11"
+        },
+        {
+          "path": "sif/src/Service/UsocEntityInvoiceService.php",
+          "source": "6e3594543b6db0ada7a6350d6e4ecec1c320da68"
+        },
+        {
+          "path": "sif/tests/Integration/BankReceiptPaymentContractTest.php",
+          "source": "ad3cfc662c96dd2a9b1a972da83fc20a0ba5bf7d"
+        },
+        {
+          "path": "sif/tests/Integration/BankReceiptPaymentServiceTest.php",
+          "source": "b8c361307ca9d5f55cf607832b4dd80d1d2e0abd"
+        },
+        {
+          "path": "sif/tests/Integration/GoNoGoPreproductionScriptTest.php",
+          "source": "15c5f40af3bc58ae9a810f0162a89ddf1ba56ecb"
+        },
+        {
+          "path": "sif/tests/Integration/InvoiceIssuePreflightScriptTest.php",
+          "source": "25ee55d92039c6a77069482e7cfb04d0f4d1b746"
+        },
+        {
+          "path": "sif/tests/Integration/IssueInvoiceTest.php",
+          "source": "792c75eccb9d1dbf59dae19fc21ad7af5b613fd1"
+        },
+        {
+          "path": "sif/tests/Integration/LegacyCourseInvoicePayloadBuilderTest.php",
+          "source": "6bba6041b7a1184924d9d6fdfa94f80a76899890"
+        },
+        {
+          "path": "sif/tests/Integration/LegacyGiftInvoicePayloadBuilderTest.php",
+          "source": "25f7d1373d398e9bb8e6fa0a25f9072d7ec4e428"
+        },
+        {
+          "path": "sif/tests/Integration/LegacyGroupInvoicePayloadBuilderTest.php",
+          "source": "94726275eb5f625a96a15fe23c05b94bd8fa7f3b"
+        },
+        {
+          "path": "sif/tests/Integration/LegacyGroupPaymentProjectionTest.php",
+          "source": "b5c66eceb61c48ff01ef9e3f99984709c1acf54c"
+        },
+        {
+          "path": "sif/tests/Integration/LegacyPackInvoicePayloadBuilderTest.php",
+          "source": "998c6ed52faaa77b2259b4ea63b3bd30f76ccf4a"
+        },
+        {
+          "path": "sif/tests/Integration/LegacyUsocInvoicePayloadBuilderTest.php",
+          "source": "36717b2d0261c7cedd7cd55946e9c2032d80b109"
+        },
+        {
+          "path": "sif/tests/Integration/ManualCourseInvoiceServiceTest.php",
+          "source": "d344188cbe5dd05823e95eb88a1018cbb9a62531"
+        },
+        {
+          "path": "sif/tests/Integration/ManualCoursePreflightScriptTest.php",
+          "source": "6f3df0da3c2c519742701333ff6a2aacfecca5f5"
+        },
+        {
+          "path": "sif/tests/Integration/ManualGiftInvoiceServiceTest.php",
+          "source": "28f8166b1b3130126e6023cc9c325faefdd5a79c"
+        },
+        {
+          "path": "sif/tests/Integration/ManualGiftPreflightScriptTest.php",
+          "source": "59589b3094d89aaec6097fb6238d8d791ecc6c72"
+        },
+        {
+          "path": "sif/tests/Integration/ManualGroupInvoiceServiceTest.php",
+          "source": "5c997f600c453f6ea74285613a08e9c99f7ce64d"
+        },
+        {
+          "path": "sif/tests/Integration/ManualGroupPreflightScriptTest.php",
+          "source": "a3ae6f4c983cf4b879daa0220ee2131dc9f20c33"
+        },
+        {
+          "path": "sif/tests/Integration/ManualPackInvoiceServiceTest.php",
+          "source": "7b18762e2aa8fa4947e5e54690ac3a9bb7e1420d"
+        },
+        {
+          "path": "sif/tests/Integration/ManualPackPreflightScriptTest.php",
+          "source": "8366151686b293b4e1b368367d6c4d392bc04802"
+        },
+        {
+          "path": "sif/tests/Integration/ManualPaymentPreflightScriptTest.php",
+          "source": "faa226125f736392cd1b04f01ec2cdc77eb664cd"
+        },
+        {
+          "path": "sif/tests/Integration/ManualRectificationServiceTest.php",
+          "source": "134466349a7b8beb33cde10fea30e8a6e23d644b"
+        },
+        {
+          "path": "sif/tests/Integration/PackCheckoutBoundaryTest.php",
+          "source": "90ef7028ab0a76df6875289691bc91bfcb0dd770"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysCoursePaymentIntentServiceTest.php",
+          "source": "defd247b45cfab52ce8883abc2470e98a7e9d61e"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysCoursePaymentIntentUsocTest.php",
+          "source": "99c1fc988f7f552765971808a668b7e9727d2522"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysGiftPaymentIntentServiceTest.php",
+          "source": "56b061b38dcd140a911e826467b82dac3920ec41"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysGiftPreflightScriptTest.php",
+          "source": "c6db958e026dbf36ccc19e023acc18e2b3ee8b33"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysGiftPreproductionVerificationTest.php",
+          "source": "5667906f5c4cff702bcf854ff24beb84089d183d"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysGiftWorkerEndToEndTest.php",
+          "source": "44d09f34fa7cc323d7ffd68ddf7be723390442e6"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysGroupCheckoutBoundaryTest.php",
+          "source": "2c5f1e01923f28331b3fc5f56f51ae4831c26c2a"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysGroupInvoiceServiceTest.php",
+          "source": "3e5d87605094fcc57469d728008d85bbd60cdf85"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysGroupPaymentIntentServiceTest.php",
+          "source": "840fca5e34fb18d767922a85ce2863e4b213cbaf"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysGroupPreflightScriptTest.php",
+          "source": "af24638975c3961352f3059658a6b80481149676"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysGroupPreproductionScriptTest.php",
+          "source": "a025ed15d99158acc2578c3ee98377e2a3fbff64"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysGroupWorkerEndToEndTest.php",
+          "source": "eee9d9614f17680e3bfd7f3f4c87ad2f20589821"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysInvoicePayloadBuilderTest.php",
+          "source": "13aaa65d419e41b98a948c70e62de7109a1b5e4a"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysLegacySyncingProcessorTest.php",
+          "source": "9b34ac614cc6a832a51c0db9b7da1c6ad2043884"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysPackEvidenceVerifierTest.php",
+          "source": "635d09cde7f514b17ed6ad4f58d5085cb585c077"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php",
+          "source": "a8f2a95d7d0b616c5d4b8bbaf5f476fb71de7c19"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysPackPreflightScriptTest.php",
+          "source": "af57a9d16ae0a6f493509f7474abaf949a70c02d"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysPackWorkerEndToEndTest.php",
+          "source": "7f6ec0af0be0deaf353eda63f25c1049bcdd0409"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysUsocInvoiceServiceTest.php",
+          "source": "54274e9a2870d4e28f74fe71f890baaec1437cb7"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysUsocPreflightScriptTest.php",
+          "source": "49457812ff8d6eb7ed5afd4b57d6feb42a72997c"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysUsocWebCutoverBoundaryTest.php",
+          "source": "f6794a248721455629ffc627e547d7ac99856250"
+        },
+        {
+          "path": "sif/tests/Integration/Uc002LegacyPaymentBoundaryTest.php",
+          "source": "26ec30dc48bcc9201a1a411843dfe0d38a594430"
+        },
+        {
+          "path": "sif/tests/Integration/UsocEndToEndFlowTest.php",
+          "source": "2b68bca0c8a723f2b3d3e95cd86bd2f00f48a572"
+        },
+        {
+          "path": "sif/tests/Integration/UsocEntityInvoiceServiceTest.php",
+          "source": "b9403e2a376ad7b47cb1ea2472004b1675e8e6d1"
+        },
+        {
+          "path": "sif/tests/Integration/UsocEntityPreflightScriptTest.php",
+          "source": "beae1316d451bf46a5527eaa2fa8c4ea14cb5e74"
+        },
+        {
+          "path": "sif/tests/Unit/FiscalYearResolverTest.php",
+          "source": "9440b07474a257e12dee2eda770f4ccfe2ed753d"
+        },
+        {
+          "path": "sif/tests/Unit/LegacyGroupSnapshotRepositoryTest.php",
+          "source": "b93cc98eb5435315292a132cd885aa3e39a6f1fb"
+        },
+        {
+          "path": "sif/tests/Unit/LegacyUsocPriceSnapshotResolverTest.php",
+          "source": "e599fc431a3aef7d000999a78a718b33bd1acd9c"
+        }
+      ],
+      "remaining_issue": 751,
+      "candidate": 543,
+      "recovered": [
+        {
+          "source_path": "codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php",
+          "source_blob": "b9611b0a2f7beff9578679133a04fa3409c94f29",
+          "target": "intranet/ajax/alumnes/efectuarPagament.php",
+          "change": "production intranet absolute URLs replaced by same-origin paths"
+        },
+        {
+          "source_path": "codi-drive/intranet-actual/alumnes-pagaments.php",
+          "source_blob": "dabe3438eb799c4dfa17e0a42b863ca3823312d7",
+          "target": "intranet/alumnes-pagaments.php",
+          "change": "production intranet absolute URLs replaced by same-origin paths"
+        },
+        {
+          "source_path": "codi-drive/intranet-actual/js/alumnes-pagaments.js",
+          "source_blob": "14594a055dd8ca0218f8b0190e6cbd6bb56d328f",
+          "target": "intranet/js/alumnes-pagaments.js",
+          "change": "production intranet absolute URLs replaced by same-origin paths"
+        },
+        {
+          "source_path": "codi-drive/intranet-actual/SifPaymentWorkspace.php",
+          "source_blob": "06d007416e9bbb8e924ebd4006e7bc3d97d63867",
+          "target": "intranet/SifPaymentWorkspace.php",
+          "change": "exact bytes"
+        }
+      ]
+    }
+  },
+  "repaired234": {
+    "original_head": "e35b744c61de68388b371ee58fc226981bc29463",
+    "current_head": "af22354eba5cd0fded5fbb16200c9d530589ced8",
+    "changes": [
+      "exact DecimalAmount helper",
+      "strict supplemental monetary parsing and cents",
+      "bridge formatting without float",
+      "14 intended pure checks, not executed"
+    ]
+  },
+  "preserved": [
+    223,
+    234,
+    271
+  ],
+  "limits": [
+    "No whole source absorption",
+    "No PHP/MySQL/runtime tests executed",
+    "Health diagnostic integrated; workspace and money fixes only in candidates",
+    "No deployment, flags or DDL"
+  ]
+}
