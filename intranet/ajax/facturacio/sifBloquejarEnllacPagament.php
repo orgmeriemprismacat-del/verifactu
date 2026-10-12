@@ -15,7 +15,9 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     echo json_encode(['ok' => false, 'error' => 'Method not allowed']);
     return;
 }
-if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1') {
+if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1'
+    || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'test'], true)
+) {
     http_response_code(503);
     echo json_encode(['ok' => false, 'error' => 'Payment link administration is disabled']);
     return;
