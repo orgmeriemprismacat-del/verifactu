@@ -11,6 +11,8 @@ use Prisma\Sif\Repository\CommercialOperationLineRepository;
 use Prisma\Sif\Repository\CommercialOperationPartyRepository;
 use Prisma\Sif\Repository\CommercialOperationRepository;
 use Prisma\Sif\Repository\DiscountValidationRepository;
+use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
+use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 use Prisma\Sif\Repository\LegacyPrismaStudentHistoryRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
@@ -106,6 +108,20 @@ final class PrismaStudentCourseCheckoutService
 
         $sifDb->beginTransaction();
         try {
+            // UC-020 must share the UC-021/Redsys mutex even when its own
+            // commercial and legacy pricing checks use different tables.
+            (new EnrollmentPaymentFlowLockRepository())->lockInscription($sifDb, $enrollmentId);
+            $claims = (new InvoiceBeforePaymentCoverageRepository())->findClaims($sifDb, [[
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => $enrollmentId,
+                'relation_type' => 'ORIGIN',
+            ]]);
+            if ($claims !== []) {
+                throw SifException::conflict(
+                    'Alumne PrisMa checkout conflicts with invoice-before-payment coverage'
+                );
+            }
+
             // One commercial obligation, many *sequential* bank receipts.
             // The legacy PAGAMENT is only a projection: fail closed if it is
             // inconsistent with the authoritative SIF payment ledger.
