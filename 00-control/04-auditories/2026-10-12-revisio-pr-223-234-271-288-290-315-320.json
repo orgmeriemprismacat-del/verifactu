@@ -1,0 +1,387 @@
+{
+  "baseline": "ac705775448a8d616b79ed1504f4ba754e1dec90",
+  "prs": [
+    {
+      "pr": 223,
+      "head": "493f911e424b1fb9bf1a50e1233b20a59a1cfdb7",
+      "source_before_review": "493f911e424b1fb9bf1a50e1233b20a59a1cfdb7",
+      "files": [
+        "codi-drive/intranet-actual/Intranet.php",
+        "codi-drive/intranet-actual/LegacyUsocCourseChangePricingMysqlSource.php",
+        "codi-drive/intranet-actual/LegacyUsocCourseChangePricingResolver.php",
+        "codi-drive/intranet-actual/LegacyUsocCourseChangePricingSourceInterface.php",
+        "codi-drive/intranet-actual/SifInternalUsocClient.php",
+        "codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php",
+        "codi-drive/intranet-actual/ajax/alumnes/sifUsocCourseChangePrepare.php",
+        "codi-drive/intranet-actual/ajax/alumnes/sifUsocCourseChangePreview.php",
+        "codi-drive/intranet-actual/ajax/mostrarSideBarMenu.php",
+        "codi-drive/intranet-actual/alumnes-mostrar-alumne.php",
+        "codi-drive/intranet-actual/alumnes-usoc-financament.php",
+        "codi-drive/intranet-actual/js/alumnes-usoc-lifecycle-preview.js",
+        "codi-drive/intranet-actual/preflight-sif-usoc-runtime.php",
+        "documentacio/06-fitxes-funcionals/uc-013.md",
+        "documentacio/07-uml-integrat/uc-013-activitats-pagines-actual-final.md",
+        "documentacio/07-uml-integrat/uc-013-auditoria-tracabilitat-2026-09-29.md",
+        "documentacio/07-uml-integrat/uc-013-canvi-curs-usoc-contracte-final.md",
+        "documentacio/07-uml-integrat/uc-013-classes-actual-final.md",
+        "documentacio/07-uml-integrat/uc-013-sequencies-actual-final.md",
+        "documentacio/09-proves-qa/uc-013-evidencia-auditoria-2026-10-08.md",
+        "sif/config/sif.php",
+        "sif/database/migrations/2026_10_02_000033_allow_usoc_course_change_execution.sql",
+        "sif/database/migrations/2026_10_08_000001_guard_active_usoc_course_change.sql",
+        "sif/public/api/usoc/manage.php",
+        "sif/scripts/compare-usoc-preflight-evidence.php",
+        "sif/scripts/preflight-usoc-course-change.php",
+        "sif/scripts/preflight-usoc-intranet.php",
+        "sif/src/Domain/DecimalAmount.php",
+        "sif/src/Repository/EnrollmentFundMovementRepository.php",
+        "sif/src/Repository/LegacyUsocSnapshotRepository.php",
+        "sif/src/Repository/UsocFinancingCaseRepository.php",
+        "sif/src/Repository/UsocLifecycleExecutionRepository.php",
+        "sif/src/Repository/UsocStudentInvoiceLinkRepository.php",
+        "sif/src/Service/LegacyUsocInvoicePayloadBuilder.php",
+        "sif/src/Service/RedsysUsocInvoiceService.php",
+        "sif/src/Service/UsocCaseReconciler.php",
+        "sif/src/Service/UsocCourseChangeDestinationBindingService.php",
+        "sif/src/Service/UsocCourseChangeExecutionPreparationService.php",
+        "sif/src/Service/UsocCourseChangeExecutionService.php",
+        "sif/src/Service/UsocCourseChangeFundPlanService.php",
+        "sif/src/Service/UsocCourseChangeIdempotency.php",
+        "sif/src/Service/UsocCourseChangeInvoicePayloadBuilder.php",
+        "sif/src/Service/UsocCourseChangeLegacyHandoffService.php",
+        "sif/src/Service/UsocCourseChangePreviewService.php",
+        "sif/src/Service/UsocCourseChangeTargetResolver.php",
+        "sif/src/Service/UsocEntityInvoiceService.php",
+        "sif/src/Service/UsocLifecycleGuardService.php",
+        "sif/src/Service/UsocLifecyclePlanService.php",
+        "sif/tests/Integration/LegacyPrismaStudentCourseChangeBoundaryTest.php",
+        "sif/tests/Integration/LegacyUsocCourseChangePricingResolverTest.php",
+        "sif/tests/Integration/LegacyUsocInvoicePayloadBuilderTest.php",
+        "sif/tests/Integration/UsocCourseChangeContractTest.php",
+        "sif/tests/Integration/UsocCourseChangeDestinationBindingServiceTest.php",
+        "sif/tests/Integration/UsocCourseChangeExecutionPreparationServiceTest.php",
+        "sif/tests/Integration/UsocCourseChangeExecutionServiceTest.php",
+        "sif/tests/Integration/UsocCourseChangeFundPlanServiceTest.php",
+        "sif/tests/Integration/UsocCourseChangeIdempotencyTest.php",
+        "sif/tests/Integration/UsocCourseChangeLegacyHandoffContractTest.php",
+        "sif/tests/Integration/UsocCourseChangeLegacyHandoffServiceTest.php",
+        "sif/tests/Integration/UsocCourseChangePreflightScriptTest.php",
+        "sif/tests/Integration/UsocCourseChangePreviewBoundaryTest.php",
+        "sif/tests/Integration/UsocCourseChangePreviewServiceTest.php",
+        "sif/tests/Integration/UsocCourseChangeTargetResolverTest.php",
+        "sif/tests/Integration/UsocInternalApiContractTest.php",
+        "sif/tests/Integration/UsocIntranetMenuContractTest.php",
+        "sif/tests/Integration/UsocIntranetRuntimePreflightScriptTest.php",
+        "sif/tests/Integration/UsocIntranetUiContractTest.php",
+        "sif/tests/Integration/UsocPreflightEvidenceCompatibilityTest.php",
+        "sif/tests/Unit/DecimalAmountTest.php"
+      ],
+      "focused_paths": [],
+      "open": true
+    },
+    {
+      "pr": 234,
+      "head": "af22354eba5cd0fded5fbb16200c9d530589ced8",
+      "source_before_review": "af22354eba5cd0fded5fbb16200c9d530589ced8",
+      "files": [
+        "00-control/auditoria-uc-016-2026-10-07.md",
+        "00-control/auditoria-uc-016ab-2026-10-08.md",
+        "codi-drive/intranet-actual/SifInternalApiClient.php",
+        "codi-drive/intranet-actual/ajax/alumnes/sifCanviParticipantGrup.php",
+        "codi-drive/intranet-actual/js/alumnes-baixa-sif.js",
+        "codi-drive/pay-prisma-cat-canvis-verifactu/inc/GroupPaymentGate.php",
+        "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php",
+        "codi-drive/web-actual/inc/GroupPaymentGate.php",
+        "codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php",
+        "documentacio/06-fitxes-funcionals/uc-016a.md",
+        "documentacio/06-fitxes-funcionals/uc-016b.md",
+        "documentacio/07-uml-integrat/uc-016-activitats-pagines-actual-final.md",
+        "documentacio/07-uml-integrat/uc-016-facturar-grup.md",
+        "documentacio/07-uml-integrat/uc-016a-afegir-participant-grup-emes.md",
+        "documentacio/07-uml-integrat/uc-016b-treure-participant-grup-emes.md",
+        "documentacio/07-uml-integrat/uc-091-descompte-grup-per-trams.md",
+        "sif/config/sif.php",
+        "sif/database/migrations/2026_10_04_000034_add_group_participant_change_execution.sql",
+        "sif/public/api/groups/participants.php",
+        "sif/scripts/preflight-group-participant-change.php",
+        "sif/scripts/preflight-manual-group.php",
+        "sif/scripts/preflight-redsys-group.php",
+        "sif/scripts/process-manual-group.php",
+        "sif/scripts/process-redsys-callback-queue.php",
+        "sif/scripts/process-redsys-group.php",
+        "sif/src/Contract/GroupParticipantAcademicGatewayInterface.php",
+        "sif/src/Domain/DecimalAmount.php",
+        "sif/src/Repository/EnrollmentFundMovementRepository.php",
+        "sif/src/Repository/GroupParticipantChangeExecutionRepository.php",
+        "sif/src/Repository/LegacyGroupSnapshotRepository.php",
+        "sif/src/Repository/LegacySyncRepository.php",
+        "sif/src/Service/EnrollmentCancellationExecutionService.php",
+        "sif/src/Service/EnrollmentCancellationSnapshotService.php",
+        "sif/src/Service/GroupEnrollmentFundAllocationService.php",
+        "sif/src/Service/GroupIntentSnapshotValidator.php",
+        "sif/src/Service/GroupParticipantAdditionCoordinator.php",
+        "sif/src/Service/GroupParticipantAdditionDecisionService.php",
+        "sif/src/Service/GroupParticipantAdditionPreviewService.php",
+        "sif/src/Service/GroupParticipantChangeFingerprint.php",
+        "sif/src/Service/GroupParticipantRemovalCanonicalBridge.php",
+        "sif/src/Service/GroupParticipantRemovalCoordinator.php",
+        "sif/src/Service/GroupParticipantRemovalDecisionService.php",
+        "sif/src/Service/GroupParticipantRemovalPreviewService.php",
+        "sif/src/Service/GroupParticipantSupplementalInvoiceService.php",
+        "sif/src/Service/LegacyGroupInvoicePayloadBuilder.php",
+        "sif/src/Service/LegacySyncService.php",
+        "sif/src/Service/ManualGroupInvoiceService.php",
+        "sif/src/Service/RedsysGroupInvoiceService.php",
+        "sif/src/Service/RedsysLegacySyncingProcessor.php",
+        "sif/src/Service/RedsysPaymentIntentService.php",
+        "sif/tests/Integration/EnrollmentCancellationPreviewServiceTest.php",
+        "sif/tests/Integration/GroupParticipantAdditionCoordinatorTest.php",
+        "sif/tests/Integration/GroupParticipantRemovalCoordinatorTest.php",
+        "sif/tests/Integration/LegacyGroupInvoicePayloadBuilderTest.php",
+        "sif/tests/Integration/ManualGroupInvoiceServiceTest.php",
+        "sif/tests/Integration/ManualGroupPreproductionScriptTest.php",
+        "sif/tests/Integration/RedsysGroupInvoiceServiceTest.php",
+        "sif/tests/Integration/RedsysGroupPreproductionScriptTest.php",
+        "sif/tests/Integration/RedsysGroupWorkerEndToEndTest.php",
+        "sif/tests/Integration/RedsysPaymentIntentTest.php",
+        "sif/tests/Unit/GroupParticipantRemovalCanonicalBridgeTest.php",
+        "sif/tests/Unit/GroupParticipantRemovalDecisionServiceTest.php",
+        "sif/tests/Unit/GroupPaymentGateTest.php",
+        "sif/tests/Unit/LegacyGroupSnapshotRepositoryTest.php",
+        "sif/tests/run-uc016-money-pure.php"
+      ],
+      "focused_paths": [],
+      "open": true
+    },
+    {
+      "pr": 271,
+      "head": "9844c88b40909f9b4ae64872cf2a97f93e8a5461",
+      "source_before_review": "9844c88b40909f9b4ae64872cf2a97f93e8a5461",
+      "files": [
+        "codi-drive/web-actual/.htaccess",
+        "codi-drive/web-actual/DescompteGrup.php",
+        "codi-drive/web-actual/PagamentGrupAutomatic.php",
+        "codi-drive/web-actual/ajax/enviarInscripcioPack.php",
+        "codi-drive/web-actual/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php",
+        "codi-drive/web-actual/ajax/mostrar_pagina_pagament_grup_automatic.php",
+        "codi-drive/web-actual/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
+        "codi-drive/web-actual/js1619773569/mostrarDescompteGrup.min.js",
+        "codi-drive/web-actual/js1619773569/mostrarPagamentGrupAutomatic.min.js",
+        "codi-drive/web-actual/pagina_confirmacio_descompte_grup.php",
+        "codi-drive/web-actual/pagina_confirmacio_grup_automatic.php",
+        "codi-drive/web-actual/pagina_descompte_grup.php",
+        "codi-drive/web-actual/pagina_pagament_grup_automatic.php",
+        "sif/tests/Integration/GroupedPaymentAccessTokenBoundaryTest.php",
+        "sif/tests/Integration/PackPaymentPrivacyBoundaryTest.php"
+      ],
+      "focused_paths": [],
+      "open": true
+    },
+    {
+      "pr": 288,
+      "head": "98a5c8123c2f9f10d0785e05f7fb0ba3489d964d",
+      "source_before_review": "98a5c8123c2f9f10d0785e05f7fb0ba3489d964d",
+      "files": [
+        "sif/database/migrations/2026_10_04_000033_serialize_usoc_validation_by_inscription.sql",
+        "sif/scripts/preflight-usoc-validation-serialization.php",
+        "sif/src/Repository/UsocValidationDecisionRepository.php",
+        "sif/src/Service/UsocValidationDecisionService.php",
+        "sif/tests/Integration/UsocValidationDecisionServiceTest.php"
+      ],
+      "focused_paths": [
+        "sif/database/migrations/2026_10_04_000033_serialize_usoc_validation_by_inscription.sql",
+        "sif/src/Repository/UsocValidationDecisionRepository.php",
+        "sif/src/Service/UsocValidationDecisionService.php"
+      ],
+      "open": true
+    },
+    {
+      "pr": 290,
+      "head": "88a7dcc8b70d984fa02b8a932556eda9221ad2fb",
+      "source_before_review": "88a7dcc8b70d984fa02b8a932556eda9221ad2fb",
+      "files": [
+        "00-control/04-auditories/uc-111-idempotencia-secretaria-2026-10-09.md",
+        "documentacio/04-casos-us/UC-111/04-idempotencia-secretaria-candidat-2026-10-09.md",
+        "documentacio/04-casos-us/UC-111/README.md",
+        "intranet/NoviceValidationRequestMemo.php",
+        "intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php",
+        "intranet/tests/uc111-decision-request-memo-test.php"
+      ],
+      "focused_paths": [
+        "intranet/NoviceValidationRequestMemo.php",
+        "intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php"
+      ],
+      "open": true
+    },
+    {
+      "pr": 315,
+      "head": "7ab2e8ce91e19c6b93e1c593cb230a1680a8f267",
+      "source_before_review": "5baad93327d8638b53c838d0c9fe59d210f301f9",
+      "files": [
+        ".github/workflows/uc008-intranet-boundary.yml",
+        "documentacio/04-casos-us/UC-008/04-lot-intranet-frontera-entorn-2026-10-09.md",
+        "intranet/SifInternalIncidentClient.php",
+        "intranet/SifPanelLaunchToken.php",
+        "intranet/ajax/sif/sifIncidents.php",
+        "intranet/ajax/sif/sifPanelLaunch.php",
+        "intranet/css/sif-verifactu.css",
+        "intranet/js/sif-verifactu.js",
+        "intranet/sif-verifactu.php",
+        "intranet/tests/test-uc008-intranet-boundary.php"
+      ],
+      "focused_paths": [
+        "intranet/SifInternalIncidentClient.php",
+        "intranet/SifPanelLaunchToken.php",
+        "intranet/ajax/sif/sifIncidents.php",
+        "intranet/ajax/sif/sifPanelLaunch.php"
+      ],
+      "open": true
+    },
+    {
+      "pr": 320,
+      "head": "f1b978bd0cd9de753800f0741a51f26a22a2193c",
+      "source_before_review": "f1b978bd0cd9de753800f0741a51f26a22a2193c",
+      "files": [
+        ".github/workflows/uc010-sif-checks.yml",
+        "documentacio/04-casos-us/UC-010/03-evidencia-guard-pdo-aillat-2026-10-10.md",
+        "documentacio/04-casos-us/UC-010/04-preflight-migracions-readonly-2026-10-10.md",
+        "documentacio/04-casos-us/UC-010/README.md",
+        "documentacio/04-casos-us/UC-010/uc-010-activitats-pagines-actual-final.md",
+        "documentacio/04-casos-us/UC-010/uc-010-auditoria-detallada-2026-10-08.md",
+        "documentacio/04-casos-us/UC-010/uc-010-classes-actual-final.md",
+        "documentacio/04-casos-us/UC-010/uc-010-fitxa-funcional.md",
+        "documentacio/04-casos-us/UC-010/uc-010-gestionar-configuracio-versio.md",
+        "documentacio/04-casos-us/UC-010/uc-010-sequencies-actual-final.md",
+        "sif/config/README.md",
+        "sif/config/sif.php",
+        "sif/database/migrations/2026_10_08_000001_harden_uc010_declaration_immutability.sql",
+        "sif/database/migrations/2026_10_08_000002_harden_uc010_single_activation.sql",
+        "sif/database/migrations/2026_10_08_000003_normalize_uc010_declaration_status.sql",
+        "sif/database/migrations/2026_10_08_000004_harden_uc010_state_pointer.sql",
+        "sif/database/migrations/2026_10_08_000005_harden_uc010_version_state_machine.sql",
+        "sif/database/migrations/2026_10_08_000006_harden_uc010_authoritative_inserts.sql",
+        "sif/database/migrations/2026_10_08_000007_harden_uc010_authoritative_clock.sql",
+        "sif/database/migrations/2026_10_08_000008_add_seed_migration_ledger.sql",
+        "sif/database/migrations/2026_10_08_000009_harden_uc010_state_lock_version.sql",
+        "sif/database/migrations/2026_10_08_000010_harden_uc010_activation_chain.sql",
+        "sif/database/migrations/2026_10_08_000011_normalize_uc010_legacy_active_lock.sql",
+        "sif/database/migrations/2026_10_08_000012_harden_uc010_activation_trace_immutability.sql",
+        "sif/public/sif/versions/app.js",
+        "sif/scripts/build-release-manifest.php",
+        "sif/scripts/e2e-version-governance-preproduction.php",
+        "sif/scripts/e2e-version-panel.php",
+        "sif/scripts/preflight-uc010-migration-readiness.php",
+        "sif/scripts/verify-version-governance-preproduction.php",
+        "sif/src/Database/MigrationRunner.php",
+        "sif/src/Database/Uc010MigrationReadinessInspector.php",
+        "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "sif/src/Repository/BackupRestoreEvidenceRepository.php",
+        "sif/src/Service/ReleaseManifestBuilder.php",
+        "sif/src/Service/ReleaseManifestVerifier.php",
+        "sif/src/Service/RuntimeVersionInspector.php",
+        "sif/src/Service/SifVersionEvidenceVerifier.php",
+        "sif/src/Service/SifVersionService.php",
+        "sif/tests/Database/MigrationInfrastructureTest.php",
+        "sif/tests/Integration/SifVersionServiceTest.php",
+        "sif/tests/Integration/VersionPanelUiContractTest.php",
+        "sif/tests/Support/ConcurrentSifVersionActivationWorker.php",
+        "sif/tests/Support/TestDatabase.php",
+        "sif/tests/Unit/BackupRestoreEvidenceRepositoryTest.php",
+        "sif/tests/Unit/ReleaseManifestBuilderTest.php",
+        "sif/tests/Unit/ReleaseManifestVerifierTest.php",
+        "sif/tests/Unit/RuntimeConfigFingerprintTest.php",
+        "sif/tests/Unit/Uc010MigrationReadinessInspectorTest.php",
+        "sif/tests/Unit/Uc010MigrationSafetyGuardTest.php",
+        "sif/tests/run-uc010-guard-unit.php",
+        "sif/tests/run-uc010-tests.php"
+      ],
+      "focused_paths": [
+        "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "sif/src/Database/MigrationRunner.php",
+        "sif/src/Service/SifVersionService.php",
+        "sif/database/migrations/2026_10_08_000011_normalize_uc010_legacy_active_lock.sql"
+      ],
+      "open": true
+    }
+  ],
+  "exact290": [
+    {
+      "path": "00-control/04-auditories/uc-111-idempotencia-secretaria-2026-10-09.md",
+      "source": "228498a4791d4fd6eba17e73e7a7c4ac11ff6cee",
+      "main": "228498a4791d4fd6eba17e73e7a7c4ac11ff6cee"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-111/04-idempotencia-secretaria-candidat-2026-10-09.md",
+      "source": "dcd72e53fe2c54dc31dfdb11164f13b2e4fa6b1d",
+      "main": "dcd72e53fe2c54dc31dfdb11164f13b2e4fa6b1d"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-111/README.md",
+      "source": "a05f1a1bf4030f37ff9e29e1a8339a7e1a77c54d",
+      "main": "bf7fa3c8632a5dc90c70a71c770a6210b523cd0d"
+    },
+    {
+      "path": "intranet/NoviceValidationRequestMemo.php",
+      "source": "f5b2717714dff8ac3aa00495dd6e4413534f3b7f",
+      "main": "f5b2717714dff8ac3aa00495dd6e4413534f3b7f"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php",
+      "source": "00846e5970377e469423efca631e50394ebf585d"
+    },
+    {
+      "path": "intranet/tests/uc111-decision-request-memo-test.php",
+      "source": "8c12e7c2221220f9501f000834c8fe73f1fb4df9",
+      "main": "8c12e7c2221220f9501f000834c8fe73f1fb4df9"
+    }
+  ],
+  "source315_before_fix": [
+    {
+      "path": ".github/workflows/uc008-intranet-boundary.yml",
+      "source": "e3dbfbe86682c9866be4bfc9679431b633ac712a"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-008/04-lot-intranet-frontera-entorn-2026-10-09.md",
+      "source": "4f4b7bda2065f6addd3bf969aaceb154687eae1b"
+    },
+    {
+      "path": "intranet/SifInternalIncidentClient.php",
+      "source": "8fb9b8d9e9e4084adcf0916f2e62d6877ad76ecb"
+    },
+    {
+      "path": "intranet/SifPanelLaunchToken.php",
+      "source": "69d9de368ee0aaa576abc360c503b7568e43c259"
+    },
+    {
+      "path": "intranet/ajax/sif/sifIncidents.php",
+      "source": "87aa720f9d4b8aab102a29baacdc75cf2732d20a"
+    },
+    {
+      "path": "intranet/ajax/sif/sifPanelLaunch.php",
+      "source": "482a98e77402cdb9a45fc75c22410ecbc471ca26"
+    },
+    {
+      "path": "intranet/css/sif-verifactu.css",
+      "source": "538e4fe27aed5a407a17c4617ecd376c452636af"
+    },
+    {
+      "path": "intranet/js/sif-verifactu.js",
+      "source": "17fc401500ad96c636547168d5e2f430f7127276"
+    },
+    {
+      "path": "intranet/sif-verifactu.php",
+      "source": "2fd8df0bd7cf4475f52717c4db4f09fb45ee0641"
+    },
+    {
+      "path": "intranet/tests/test-uc008-intranet-boundary.php",
+      "source": "4524de6db5089f4974e333017d459118d5ac248e"
+    }
+  ],
+  "scope": "Focused static review and remote content verification. Nine GroupParticipant services scanned for float conversions; no executed PHP/MySQL/HTTP/browser tests.",
+  "runtime_fix": {
+    "pr": 315,
+    "head": "7ab2e8ce91e19c6b93e1c593cb230a1680a8f267",
+    "transport": "HTTP streams follow_location=0/max_redirects=0; cURL remains CURLOPT_FOLLOWLOCATION=false",
+    "test": "Added static both-transports contract; not executed"
+  }
+}
