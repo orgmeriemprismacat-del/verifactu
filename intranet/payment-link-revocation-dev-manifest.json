@@ -1,5 +1,5 @@
 {
-  "contract_version": "PAY_LINK_REVOCATION_DEV_V1",
+  "contract_version": "PAY_LINK_REVOCATION_WITHDRAWN_DEBT_PREP_V2",
   "status": "DRAFT_NO_GO",
   "environment_scope": [
     "dev",
@@ -40,9 +40,20 @@
     "HTTPS and signed SIF internal API",
     "Intranet authenticated session, editorial permission, same-origin and dedicated csrf_sif_link_admin",
     "no new PAY links for withdrawn-course residual debts",
-    "no individual PAYER_TRANSFER until full GRUP transaction exists"
+    "no individual PAYER_TRANSFER until full GRUP transaction exists",
+    "SIF_WITHDRAWAL_DEBT_AUTHORIZATION_ENABLED OFF by default, only DEV/TEST",
+    "Withdrawal debt is PREPARED_NOT_PAYABLE; never produce a bearer link or a Redsys DS_ORDER"
   ],
   "hosting_deployed": false,
   "mysql_applied": false,
-  "e2e_pass": false
+  "e2e_pass": false,
+  "withdrawn_debt_support": {
+    "preview": true,
+    "prepare_nonpayable": true,
+    "source": "original withdrawn course enrollment and issued F1, SIF authoritative",
+    "payment_url_issued": false,
+    "redsys_worker_connected": false,
+    "fiscal_billing_confirmed": false,
+    "tests_executed": false
+  }
 }
