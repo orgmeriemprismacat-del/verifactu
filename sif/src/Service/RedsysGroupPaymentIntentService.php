@@ -114,6 +114,7 @@ final class RedsysGroupPaymentIntentService
 
             $sharedEnabled = (new SharedReceiptRuntimePolicy())->enabled();
             if ($sharedEnabled) {
+                (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($sifDb);
                 // This is only a pre-Redsys guard. The callback will re-read
                 // the signed intent, fiscal family and money under its own
                 // single transaction. Never approve from the legacy balance.
