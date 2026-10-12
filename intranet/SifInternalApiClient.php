@@ -503,6 +503,40 @@ class SifInternalApiClient
         );
     }
 
+    /**
+     * SIF finance-only withdrawal debt preview/prepare. The result never
+     * includes a bearer link or a REDSYS order; PREPARED is non-payable.
+     */
+    public function manageWithdrawnCourseDebt(
+        string $actorId, array $roles, int $idInsc,
+        string $action, ?string $fingerprint = null
+    ): array {
+        if ($idInsc < 1 || !in_array($action, ['preview', 'prepare'], true)) {
+            throw new InvalidArgumentException('Invalid withdrawn-course debt request', 422);
+        }
+        $path = '/api/withdrawn-course-debt/manage.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        $base = parse_url($this->url);
+        $target = parse_url($url);
+        if (!is_array($base) || !is_array($target)
+            || strtolower((string) ($target['host'] ?? ''))
+                !== strtolower((string) ($base['host'] ?? ''))
+            || ($target['path'] ?? '') !== $path
+            || isset($target['query']) || isset($target['fragment'])
+        ) {
+            throw new RuntimeException('Withdrawn-course SIF endpoint origin mismatch');
+        }
+        $payload = ['action' => $action, 'id_insc' => $idInsc];
+        if ($action === 'prepare') {
+            if (!is_string($fingerprint) || preg_match('/^[0-9a-f]{64}$/D', $fingerprint) !== 1) {
+                throw new InvalidArgumentException('Withdrawn debt preview fingerprint required', 422);
+            }
+            $payload['expected_fingerprint'] = $fingerprint;
+        }
+        return $this->requestTo($url, $path, $actorId, $roles, $payload);
+    }
+
     private function request(string $actorId, array $roles, array $payload): array
     {
         return $this->requestTo($this->url, $this->signedPath, $actorId, $roles, $payload);
