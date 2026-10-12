@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/PublicReadOnlyRouteUri.php';
 
 /**
  * Staged public author-name detail candidate only.
@@ -24,7 +25,7 @@ final class PublicAuthorDetailPage
             header('Allow: GET, HEAD');
             self::fail(405, 'METHOD_NOT_ALLOWED');
         }
-        $uri = (string) ($_SERVER['REQUEST_URI'] ?? '');
+        $uri = PublicReadOnlyRouteUri::path((string) ($_SERVER['REQUEST_URI'] ?? '')) ?? '';
         if (!preg_match('~^/autors/[a-z0-9][a-z0-9-]{1,119}/?$~D', $uri)) {
             self::fail(404, 'PAGE_NOT_FOUND');
         }
