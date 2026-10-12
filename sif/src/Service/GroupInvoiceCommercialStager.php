@@ -159,7 +159,17 @@ final class GroupInvoiceCommercialStager
         // instead decides how an existing partial F1 is collected and how
         // only uncovered cents are issued. Manual/legacy callers keep the
         // strict preinvoice guard by default.
-        if (!$allowSharedPartialCoverage) {
+        if ($allowSharedPartialCoverage) {
+            // A legacy preinvoice claim outside this immutable commercial
+            // fiscal family must never be silently ignored. The shared
+            // planner may split existing coverage only if its original
+            // per-enrollment links are already attributable to this operation.
+            $this->assertSharedClaimsBelongToFiscalFamily(
+                $db,
+                $uuidOperation,
+                $invoicePayload
+            );
+        } else {
             $this->reuseBeforePaymentInvoiceIfCovered(
                 $db,
                 $uuidOperation,
@@ -168,6 +178,60 @@ final class GroupInvoiceCommercialStager
         }
 
         return $invoicePayload;
+    }
+
+    /**
+     * A partial existing invoice is not a license to bypass an unrelated
+     * invoice-before-payment claim. The receipt router will lock and price
+     * these same operation_line_invoice_link records before settlement.
+     */
+    private function assertSharedClaimsBelongToFiscalFamily(
+        \PDO $db,
+        string $uuidOperation,
+        array $invoicePayload
+    ): void {
+        $relations = $invoicePayload['relations'] ?? null;
+        if (!is_array($relations) || $relations === []) {
+            throw SifException::validation('Shared group preinvoice requires enrollment relations');
+        }
+        $claims = $this->beforePaymentCoverage->findClaims($db, $relations);
+        if ($claims === []) {
+            return;
+        }
+        if (!$db->inTransaction()) {
+            throw SifException::conflict('Shared preinvoice check requires locked transaction');
+        }
+        $linked = $db->prepare(
+            "SELECT l.UUID_LINE
+             FROM operation_line_invoice_link l
+             JOIN commercial_operation_line col ON col.UUID_LINE = l.UUID_LINE
+             JOIN factura_linia fl ON fl.ID = l.FACTURA_LINE_ID
+             WHERE col.UUID_OPERATION = ?
+               AND fl.UUID_FACTURA = ?
+               AND fl.SOURCE_TYPE = 'INSCRIPCIO'
+               AND fl.SOURCE_ID = ?
+               AND l.LINK_TYPE = 'MATERIALISED_AS'
+             LIMIT 1 FOR UPDATE"
+        );
+        $seen = [];
+        foreach ($claims as $claim) {
+            $id = $this->positiveInt(
+                $claim['SOURCE_ID'] ?? null,
+                'claimed group enrollment'
+            );
+            $invoice = trim((string) ($claim['UUID_FACTURA'] ?? ''));
+            if ($invoice === '' || isset($seen[$id])) {
+                throw SifException::conflict('Invalid duplicated shared group preinvoice claim');
+            }
+            $seen[$id] = true;
+            $linked->execute([$uuidOperation, $invoice, $id]);
+            if ($linked->fetchColumn() === false) {
+                throw SifException::conflict(
+                    'Group preinvoice claim is outside the locked commercial fiscal family'
+                );
+            }
+            $linked->closeCursor();
+        }
     }
 
     private function reuseBeforePaymentInvoiceIfCovered(
