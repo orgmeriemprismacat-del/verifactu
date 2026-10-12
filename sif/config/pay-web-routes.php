@@ -18,8 +18,10 @@ return [
     ],
     'post' => [
         'confirmarFacturacioAuto' => 'pagina_confirmar_facturacio_automatic.php',
+        'confirmarFacturacioRegal' => 'pagina_confirmar_facturacio_regal.php',
         'efectPagAuto' => 'pagina_efectuar_pagament_automatic.php',
         'efectPagGrupsAuto' => 'pagina_efectuar_pagament_grup_automatic.php',
+        'regal/efectuarPagamentSif' => 'pagina_efectuar_pagament_regal_sif.php',
         'tallers/efectuarPagament' => 'pagina_efectuar_pagament_taller_automatic.php',
         'regal/efectuarPagament' => 'pagina_efectuar_pagament_regal_automatic.php',
     ],
