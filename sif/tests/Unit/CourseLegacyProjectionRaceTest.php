@@ -54,6 +54,37 @@ final class CourseLegacyProjectionRaceTest
         Assert::same(['web:begin', 'web:lock', 'sif:read', 'web:rollback'], $events);
     }
 
+    public function testRejectsAmbientWebTransactionBeforeReadingSif(): void
+    {
+        $events = [];
+        $sif = new CourseRaceSifPdo('50.00', $events);
+        $web = new CourseRaceWebPdo('120.00', '20.00', $events);
+        $web->beginTransaction();
+        $events = [];
+
+        Assert::throws(SifException::class, static function () use ($sif, $web): void {
+            (new CourseLegacyPaymentSyncService())->sync($sif, $web, 700, 710, 'uuid-factura', 'A2026/20');
+        });
+        Assert::same([], $events);
+        Assert::same(true, $web->inTransaction());
+        $web->rollBack();
+    }
+
+    public function testFailedWebCommitTriggersRollback(): void
+    {
+        $events = [];
+        $sif = new CourseRaceSifPdo('100.00', $events);
+        $web = new CourseRaceWebPdo('120.00', '20.00', $events);
+        $web->failCommit = true;
+
+        Assert::throws(SifException::class, static function () use ($sif, $web): void {
+            (new CourseLegacyPaymentSyncService())->sync($sif, $web, 700, 710, 'uuid-factura', 'A2026/20');
+        });
+        Assert::same('20.00', $web->paid);
+        Assert::same(false, $web->inTransaction());
+        Assert::same(['web:begin', 'web:lock', 'sif:read', 'web:update', 'web:commit', 'web:rollback'], $events);
+    }
+
     public function testRejectsSifRepeatableReadTransactionBeforeWebLock(): void
     {
         $events = [];
@@ -98,23 +129,30 @@ final class CourseRaceSifStatement extends \PDOStatement
 final class CourseRaceWebPdo extends \PDO
 {
     public $afterLock = null;
+    public bool $failCommit = false;
     private bool $activeTransaction = false;
+    private string $paidBeforeTransaction = '';
     public function __construct(public string $due, public string $paid, public array &$events) {}
     public function inTransaction(): bool { return $this->activeTransaction; }
     public function beginTransaction(): bool
     {
+        $this->paidBeforeTransaction = $this->paid;
         $this->activeTransaction = true;
         $this->events[] = 'web:begin';
         return true;
     }
     public function commit(): bool
     {
-        $this->activeTransaction = false;
         $this->events[] = 'web:commit';
+        if ($this->failCommit) {
+            return false;
+        }
+        $this->activeTransaction = false;
         return true;
     }
     public function rollBack(): bool
     {
+        $this->paid = $this->paidBeforeTransaction;
         $this->activeTransaction = false;
         $this->events[] = 'web:rollback';
         return true;
