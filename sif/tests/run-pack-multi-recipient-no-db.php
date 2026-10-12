@@ -11,6 +11,7 @@ require __DIR__ . '/bootstrap.php';
 $classes = [
     \Prisma\Sif\Tests\Unit\PackMultiRecipientReceiptPartitionPlannerTest::class,
     \Prisma\Sif\Tests\Unit\PackMultiRecipientLockedCoverageRepositoryTest::class,
+    \Prisma\Sif\Tests\Unit\PackMultiRecipientAtomicResultGuardTest::class,
 ];
 $passed = 0;
 $failed = 0;
