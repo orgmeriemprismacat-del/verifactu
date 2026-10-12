@@ -18,8 +18,16 @@ header('Content-Type: text/html; charset=utf-8');
 
 $enabled = filter_var(getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN);
 $drain = filter_var(getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN);
-if (!$enabled || !$drain || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
-    http_response_code(405);
+$expectedPayHost = (string) parse_url(PrismaPayUrls::base(), PHP_URL_HOST);
+$origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
+$fetchSite = strtolower((string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''));
+$host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+// The billing step runs on the private PAY host only, never on WEB.
+if (!hash_equals($expectedPayHost, $host)
+    || ($origin !== '' && !hash_equals('https://' . $expectedPayHost, $origin))
+    || ($fetchSite !== '' && $fetchSite !== 'same-origin')
+    || !$enabled || !$drain || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    http_response_code(403);
     exit('Aquest pas només està disponible durant el checkout SIF autoritzat.');
 }
 
