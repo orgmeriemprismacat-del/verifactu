@@ -57,6 +57,7 @@ final class PaymentLinkSourceBlockService
         );
         $identity->execute([(int) $sourceId]);
         $legacy = $identity->fetch(\PDO::FETCH_ASSOC);
+        $identity->closeCursor();
         if (!is_array($legacy)
             || (int) ($legacy['ID'] ?? 0) !== (int) $sourceId
             || (int) ($legacy['IDPAG'] ?? 0) !== $idpag
@@ -99,6 +100,7 @@ final class PaymentLinkSourceBlockService
                 // still need their own transactional authorization.
                 $identity->execute([(int) $sourceId]);
                 $latest = $identity->fetch(\PDO::FETCH_ASSOC);
+                $identity->closeCursor();
                 if (!is_array($latest)
                     || (int) ($latest['ID'] ?? 0) !== (int) $sourceId
                     || (int) ($latest['IDPAG'] ?? 0) !== $idpag
