@@ -242,6 +242,16 @@ final class InvoiceService
                     'Shared Redsys replay/receipt is not bound to its signed commercial operation'
                 );
             }
+            // The worker may have reconstructed a legacy payload before
+            // locking this intent. Never permit a stale or substituted fiscal
+            // recipient to enter the atomic settlement after confirmation.
+            if (array_key_exists('confirmed_billing', $intentSnapshot)
+                && (!is_array($intentSnapshot['confirmed_billing'])
+                    || $trustedBilling !== $intentSnapshot['confirmed_billing'])) {
+                throw SifException::conflict(
+                    'Shared fiscal recipient differs from the locked PAY confirmation'
+                );
+            }
             $existingStmt = $db->prepare(
                 'SELECT UUID_PAYMENT, IMPORT, DS_ORDER, IDPAG, PROVIDER_REF,
                         METODE, SOURCE_CHANNEL, TIPUS_MOVIMENT, ESTAT
