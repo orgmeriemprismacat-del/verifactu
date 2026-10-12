@@ -58,18 +58,29 @@ try {
         throw SifException::validation('Original withdrawn-course enrollment ID required');
     }
     $action = (string) ($data['action'] ?? '');
-    if (!in_array($action, ['preview', 'prepare'], true)) {
+    if (!in_array($action, ['preview', 'prepare', 'publish_link'], true)) {
         throw SifException::validation('Unknown withdrawn-course authorization action');
     }
     $web = ConnectionFactory::makeLegacy($config);
     $service = new WithdrawalDebtAuthorizationService();
-    $response = $action === 'preview'
-        ? $service->inspect($db, $web, $data['id_insc'])
-        : $service->prepare(
-            $db, $web, $data['id_insc'],
-            (string) $actor['actor_id'],
-            (string) ($data['expected_fingerprint'] ?? '')
-        );
+    if ($action === 'publish_link') {
+        $uuidAuth = $data['uuid_auth'] ?? null;
+        if (!is_string($uuidAuth) || !preg_match('/^[0-9a-f-]{36}$/D', $uuidAuth)
+            || ($data['confirmed'] ?? null) !== true
+        ) {
+            throw SifException::validation('Explicit confirmed withdrawal link publication required');
+        }
+        $response = (new \Prisma\Sif\Service\WithdrawnDebtPaymentLinkService())
+            ->publish($db, $web, $uuidAuth);
+    } else {
+        $response = $action === 'preview'
+            ? $service->inspect($db, $web, $data['id_insc'])
+            : $service->prepare(
+                $db, $web, $data['id_insc'],
+                (string) $actor['actor_id'],
+                (string) ($data['expected_fingerprint'] ?? '')
+            );
+    }
     JsonResponse::send(['ok' => true, 'result' => $response]);
 } catch (\Throwable $error) {
     JsonResponse::fromThrowable($error);
