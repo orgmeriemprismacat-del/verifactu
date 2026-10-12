@@ -58,7 +58,7 @@ final class GroupSchoolPayerTakeoverCommitService
             }
 
             $locked = (new GroupSchoolTakeoverLockedSnapshotReader())->read(
-                $db, $uuidOperation, $idpag
+                $db, $uuidOperation, $idpag, true
             );
             $proposal = (new GroupSchoolPayerTakeoverPolicy())->prepare(
                 $locked, $trustedAuthorization
@@ -147,6 +147,30 @@ final class GroupSchoolPayerTakeoverCommitService
                 ++$cancelled;
             }
 
+            // Revoke also the generic SIF bearer links in this SAME COMMIT.
+            // The locked reader included each token's original state in the
+            // preview hash; a new link created concurrently requires the
+            // commercial-operation lock and cannot bypass this decision.
+            $activeLinks = $db->prepare(
+                "SELECT UUID_PAYMENT_LINK FROM payment_link
+                 WHERE UUID_OPERATION = ? AND STATUS = 'ACTIVE'
+                 ORDER BY UUID_PAYMENT_LINK FOR UPDATE"
+            );
+            $activeLinks->execute([$uuidOperation]);
+            $linkIds = $activeLinks->fetchAll(\PDO::FETCH_COLUMN);
+            $revokeLink = $db->prepare(
+                "UPDATE payment_link SET STATUS = 'REVOKED',
+                    REVOKED_AT = CURRENT_TIMESTAMP(6), REVOKED_BY = ?,
+                    REVOKE_REASON = 'PAYER_TRANSFER'
+                 WHERE UUID_PAYMENT_LINK = ? AND STATUS = 'ACTIVE'"
+            );
+            foreach ($linkIds as $linkUuid) {
+                $revokeLink->execute([$proposal['authorized_actor'], $linkUuid]);
+                if ($revokeLink->rowCount() !== 1) {
+                    throw SifException::conflict('Generic GRUP bearer link changed during school assumption');
+                }
+            }
+
             $sourceBlock = $db->prepare(
                 "INSERT INTO payment_link_source_block
                     (SOURCE_TYPE, SOURCE_ID, IDPAG, REASON_CODE, ACTOR_ID)
@@ -193,6 +217,7 @@ final class GroupSchoolPayerTakeoverCommitService
                 'assumed_outstanding' => $proposal['total_outstanding'],
                 'original_snapshot_sha256' => $proposal['snapshot_sha256'],
                 'intents_cancelled' => $cancelled,
+                'generic_links_revoked' => count($linkIds),
                 'enrollment_links_blocked' => count($ids) * 2,
                 'can_start_redsys' => false,
                 'can_issue_new_school_invoice' => false,
