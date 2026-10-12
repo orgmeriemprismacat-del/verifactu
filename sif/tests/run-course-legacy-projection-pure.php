@@ -5,11 +5,12 @@ declare(strict_types=1);
 require __DIR__ . '/bootstrap.php';
 
 use Prisma\Sif\Tests\Unit\CourseLegacyProjectionRaceTest;
+use Prisma\Sif\Tests\Unit\CourseLegacyPaymentSyncServiceTest;
 
-$test = new CourseLegacyProjectionRaceTest();
 $passed = 0;
 $failed = 0;
 
+foreach ([new CourseLegacyProjectionRaceTest(), new CourseLegacyPaymentSyncServiceTest()] as $test) {
 foreach ((new ReflectionClass($test))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
     if (!str_starts_with($method->getName(), 'test')) {
         continue;
@@ -22,6 +23,7 @@ foreach ((new ReflectionClass($test))->getMethods(ReflectionMethod::IS_PUBLIC) a
         echo '[FAIL] ' . $method->getName() . ': ' . $e->getMessage() . PHP_EOL;
         ++$failed;
     }
+}
 }
 echo "Course WEB projection race: {$passed} PASS / {$failed} FAIL" . PHP_EOL;
 exit($failed === 0 && $passed > 0 ? 0 : 1);
