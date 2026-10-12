@@ -89,3 +89,30 @@ Aquesta comprovació WEB és preventiva, **no un mecanisme per cobrar saldo de l
 **Criteri GO:** cap per al checkout. L'estat `PREPARED_NOT_PAYABLE` no pot promocionar-se a Redsys per aquesta PR: falta connector fiscal de liquidació i confirmació de dades de facturació. **No enviar el UUID d'expedient a cap persona com a URL de pagament**. La família de factures rectificades després de baixa continua pendent de conciliador específic.
 
 [Fitxa UC-006 d'aquest subcas](../04-casos-us/UC-006/2026-10-12-deute-baixa-autoritzacio-no-cobrable.md).
+
+## 10. Enllaç nou de deute de baixa i liquidació Redsys (candidat DEV/TEST)
+
+La PR #747 ara conté un circuit **candidat** complet en codi — enllaç nou, confirmació de facturació, Redsys, callback, CHARGE, assignació, fons i projecció WEB — però **no s'ha desplegat ni validat**. No activar encara cap flag.
+
+**Fitxers addicionals de l'FTP:**
+- Migració `2026_10_12_000013_withdrawn_debt_restricted_pay_link.sql` **després** de 000010/000011/000012, amb digest SHA-256 del token, expiració, intent, ordre i dades de confirmació fiscal.
+- SIF: `WithdrawnDebtPaymentLinkService`, `WithdrawnDebtBillingConfirmationPolicy`, `RedsysWithdrawnDebtSettlementHandler`, `WithdrawnDebtLegacyPaymentSyncService`, endpoint intern `api/withdrawn-course-debt/checkout.php`, i canvis a dispatcher/worker i configuració.
+- WEB/PAY privats: `WithdrawnDebtPaySession.php`, `SifWithdrawnDebtCheckoutClient.php`, `pagina_deute_baixa.php`, `pagina_deute_baixa_confirmar.php`; rutes `deute-baixa` i `deute-baixa-confirmar` amb GET i POST respectivament.
+- Intranet: canvis a `SifInternalApiClient`, `SifPaymentLinkAdminService`, AJAX i pantalla de finances. Manifestos `sif/config/pay-domain-deployment.json`, `sif/config/pay-web-dependencies.json` i `intranet/payment-link-revocation-dev-manifest.json`.
+
+**Flags addicionals desactivats inicialment:** `SIF_WITHDRAWAL_DEBT_LINK_ISSUANCE_ENABLED`, `SIF_WITHDRAWAL_DEBT_PUBLIC_ENABLED`, `SIF_WITHDRAWAL_DEBT_REDSYS_SETTLEMENT_ENABLED` i el flag anterior `SIF_WITHDRAWAL_DEBT_AUTHORIZATION_ENABLED`. Tots depenen de revocació SIF activa i resten restringits a DEV/TEST. Confirmar el valor exacte de `SIF_ENV` i la BD física.
+
+**Configuració privada:** `SIF_WITHDRAWN_DEBT_PAY_PUBLIC_BASE_URL` només `https://pay-dev.prisma.cat` o `https://pay-test.prisma.cat`, `SIF_REDSYS_EXPECTED_PAY_HOST`, `SIF_INTERNAL_API_BASE_URL`, `SIF_INTERNAL_API_KEY_ID/SECRET`, `REDSYS_MERCHANT_CODE/KEY/TERMINAL`, `REDSYS_GATEWAY_URL`, `SIF_REDSYS_EXPECTED_GATEWAY_HOST`, `SIF_REDSYS_CALLBACK_URL`, rutes HMAC i rol financer. Les dades sensibles no van a GitHub ni a `htdocs/public`; el secret s'ha de carregar amb el runtime privat. Redsys TEST, no el banc real.
+
+**Mínim d'evidència abans de provar cap cobrament real:**
+1. PHP lint de tots els fitxers de la release i congruència dels manifests/DocumentRoot, sense Bash de servidor.
+2. Schema MySQL 8 (migracions aplicades i auditat hash), que el CHECK i l'índex únic d'autorització activa funcionen en aquesta instal·lació; comprovació de permisos només a `sif_dev`/`sif_test`.
+3. Intranet autoritzada, previsualització i emissió de token 256 bits un sol cop, TTL 30 min, 2 clics concurrents, token fora d'URL neta, no exposició en logs/tercers.
+4. Confirmació de la factura original ja emesa, receptor fiscal immutable, pagador declarat des de PAY, pagador canviat en replay = 409; no ignorar #743.
+5. Redsys TEST import exacte, callback HMAC vàlid i tardà, intent `WITHDRAWN_COURSE_DEBT`, worker especial de liquidació sobre F1 existent, cap factura nova ni import duplicat.
+6. WEB `PAGAMENT` actualitzat després del commit, **sense modificar `DATA_BAIXA`, `INSC CURS`, ANY/MES/CURS ni crear inscripcions**; si WEB falla, retry del worker no duplica SIF.
+7. Prova de 0,50 €, canvi entre previsualització i confirmació, refund, rectificativa, deute ja extingit, discrepància WEB/SIF, múltiples factures, rol inadequat, 2 sessions MySQL i rollback.
+
+**Sense proves E2E verificades, els flags han de continuar OFF.** No desplegar a PRE/PROD. La migració 000013 i el nou worker no autoritzen un GO per si sols.
+
+[Contracte UC-006 actual](../04-casos-us/UC-006/2026-10-12-deute-baixa-redsys-cobrament.md).
