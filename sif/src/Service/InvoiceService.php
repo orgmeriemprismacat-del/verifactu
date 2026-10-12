@@ -164,6 +164,12 @@ final class InvoiceService
         callable $verifiedOwnershipResolver,
         string $fiscalTiming = 'ON_RECEIPT'
     ): array {
+        $settlementEnvironment = strtoupper(trim((string) (getenv('SIF_ENV') ?: '')));
+        if (!in_array($settlementEnvironment, ['DEV', 'DEVELOPMENT', 'TEST', 'TESTING'], true)) {
+            throw SifException::conflict(
+                'Shared PACK/GRUP atomic issuance is not authorized in this fiscal environment'
+            );
+        }
         if ($this->payments === null || $this->paymentValidator === null
             || !in_array($fiscalTiming, ['ON_RECEIPT', 'PREINVOICE_REQUIRED'], true)
             || trim($uuidOperation) === '' || trim($dsOrder) === '') {
