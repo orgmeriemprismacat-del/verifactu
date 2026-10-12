@@ -139,3 +139,10 @@ Total de tancaments executats: 16 (12 per recuperació/consolidació verificada;
 Fonts #147/#210/#240/#219/#170/#174 tancades administrativament; pendents en #714/#715/#716/#717, manifest de 235 rutes i caps originals preservats. #234 passa a main com a base de PR amb mateix head; #645/#386/#393 mantenen seguiment explícit. [Evidència i riscos](2026-10-12-pr-antigues-sisena-passada.md).
 
 Total d'aquesta auditoria: 22 PR retirades de la cua oberta (12 per recuperació/consolidació, 10 arxius amb deltes pendents). Recompte directe paginat al final: 53 PR obertes. Treball actual preservat; no barrejar aquest tancament administratiu amb implementació o desplegament.
+
+
+## Setena passada completada
+
+Fonts #156/#160/#180/#144 tancades administrativament; issues oberts #721/#722/#723/#724, 152 rutes amb blobs/fonts immutables i branches preservats. #211/#213/#331/#703 enllaçades; #697/#696/#711/#713/#719 preservades. [Informe de deltes i criteris de recuperació](2026-10-12-pr-antigues-setena-passada.md).
+
+Verificació posterior: quatre PR CLOSED, no MERGED, amb mateix head; manifest complet i issues oberts. Total executat per aquesta auditoria: **26 PR retirades de la cua** (12 per recuperació/consolidació, 14 arxius administratius amb feina pendent). **48 PR obertes** al tall directe paginat posterior; inclou canvis simultanis externs a aquesta passada, per això el decrement global no és només quatre. L'auditoria completa de la cua restant continua pendent; no inferir que les 48 són totes candidates finals.
