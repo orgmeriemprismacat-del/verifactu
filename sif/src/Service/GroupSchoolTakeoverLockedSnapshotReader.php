@@ -345,8 +345,14 @@ final class GroupSchoolTakeoverLockedSnapshotReader
         );
         $partyQuery->execute([$uuidOperation]);
         $partyRows = $partyQuery->fetchAll(\PDO::FETCH_ASSOC);
-        if ($partyRows === []) {
-            throw SifException::conflict('School fiscal family has no frozen parties');
+        $payers = array_values(array_filter(
+            $partyRows,
+            static fn (array $party): bool =>
+                ($party['PARTY_ROLE'] ?? null) === 'PAYER'
+                && trim((string) ($party['NIF_CIF'] ?? '')) !== ''
+        ));
+        if (count($payers) !== 1) {
+            throw SifException::conflict('Group fiscal recipient must have exactly one immutable billing identity');
         }
         ksort($relevantPayments, SORT_STRING);
         ksort($receiptAllocations, SORT_STRING);
@@ -375,9 +381,10 @@ final class GroupSchoolTakeoverLockedSnapshotReader
                 'effective_obligation' => $this->money($item['total']),
                 'effective_funding' => $this->money($item['paid']),
                 'historic_confirmed_charges' => $this->money($item['paid']),
-                // Only old F1 have been proved; recipient difference needs
-                // explicit fiscal decision in the separate policy.
-                'fiscal_state' => 'ISSUED_PERSON',
+                // Existing F1 are proved, but their recipient has not been
+                // classified as PERSON versus SCHOOL for takeover purposes.
+                // An attempt to make a NEW school recipient needs review.
+                'fiscal_state' => 'ISSUED_EXISTING',
                 'lifecycle_state' => 'RECONCILED',
                 'fund_ownership_state' => 'RECONCILED',
                 'link_state' => 'REVOCABLE_LOCKED',
