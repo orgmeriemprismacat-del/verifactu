@@ -131,6 +131,76 @@ final class RedsysPackPaymentIntentServiceTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
     }
 
+    public function testOptInFractionalPackReusesPendingOrderThenAdvancesAfterSifCharge(): void
+    {
+        $db = TestDatabase::fresh();
+        $previousEnv = getenv('SIF_ENV');
+        $previousFlag = getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED');
+        try {
+            putenv('SIF_ENV=test');
+            putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=1');
+            $service = $this->service();
+            $input = $this->input('910000000080');
+            $input['expected_amount'] = '80.00';
+            $input['snapshot']['payment']['amount'] = '80.00';
+            $first = $service->create($db, $input);
+            Assert::same('80.00', $first['expected_amount']);
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+            $repeat = $input;
+            $repeat['ds_order'] = '910000000081';
+            $pending = $service->create($db, $repeat);
+            Assert::same(true, $pending['idempotency_reused']);
+            Assert::same($first['ds_order'], $pending['ds_order']);
+
+            (new RedsysNotificationRepository())->recordReceived(
+                $db, $first['ds_order'], 910, '80.00', '0000', true,
+                ['source'=>'synthetic-pack-owner-test'], 'VALIDATED'
+            );
+            foreach ([501, 502] as $id) {
+                $db->prepare(
+                    'INSERT INTO shared_receipt_verified_owner (
+                        DS_ORDER, UUID_OPERATION, IDPAG, ID_INSC,
+                        PAYER_TYPE, PAYER_REF, OWNER_TYPE, OWNER_REF,
+                        OWNERSHIP_BASIS, EVIDENCE_SOURCE, EVIDENCE_REF,
+                        VERIFIED_BY, VERIFIED_AT
+                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(6))'
+                )->execute([
+                    $first['ds_order'], $first['uuid_operation'], 910, $id,
+                    'PERSON', 'provider:test:910',
+                    'PERSON', 'provider:test:910', 'DIRECT',
+                    'PROVIDER_VERIFIED', 'test-evidence:' . $first['ds_order'],
+                    'authenticated-test-provider',
+                ]);
+            }
+            $receipt = (new \Prisma\Sif\Service\SharedReceiptWorkerBridge())->settle(
+                $db, IssueInvoiceTest::serviceFor($db),
+                $first['uuid_operation'], $first['ds_order'], $input['snapshot']['billing']
+            );
+            Assert::same(true, $receipt['ok']);
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+            $second = $this->input('910000000130');
+            $second['expected_amount'] = '130.00';
+            $second['snapshot']['payment']['amount'] = '130.00';
+            $next = $service->create($db, $second);
+            Assert::same(false, $next['idempotency_reused']);
+            Assert::notSame($first['ds_order'], $next['ds_order']);
+            Assert::same($first['uuid_operation'], $next['uuid_operation']);
+            Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        } finally {
+            if ($previousEnv === false) {
+                putenv('SIF_ENV');
+            } else {
+                putenv('SIF_ENV=' . $previousEnv);
+            }
+            if ($previousFlag === false) {
+                putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED');
+            } else {
+                putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=' . $previousFlag);
+            }
+        }
+    }
+
     private function service(): RedsysPackPaymentIntentService
     {
         $generic = new RedsysPaymentIntentService(
