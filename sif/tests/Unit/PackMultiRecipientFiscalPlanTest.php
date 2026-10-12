@@ -78,6 +78,22 @@ final class PackMultiRecipientFiscalPlanTest
             PackMultiRecipientFiscalPlan::build($this->items(), 940, '6e-1'), 422);
     }
 
+    public function testDiscountAndEnrollmentTotalMustReconcileExactly(): void
+    {
+        $case = $this->items();
+        $case[0]['inscription']['IMPORT_BASE'] = '0.35';
+        $case[0]['inscription']['DESC_IMPORT'] = '0.05';
+        $case[0]['inscription']['A_PAGAR'] = '0.30';
+        Assert::same('0.60', PackMultiRecipientFiscalPlan::build($case, 940, '0.60')['full_amount']);
+        $case[0]['inscription']['DESC_IMPORT'] = '0.04';
+        Assert::throws(SifException::class, fn() =>
+            PackMultiRecipientFiscalPlan::build($case, 940, '0.60'), 409);
+        $case[0]['inscription']['DESC_IMPORT'] = '0.05';
+        $case[0]['inscription']['A_PAGAR'] = '0.29';
+        Assert::throws(SifException::class, fn() =>
+            PackMultiRecipientFiscalPlan::build($case, 940, '0.60'), 409);
+    }
+
     public function testConflictingSameFiscalDocumentFailsRatherThanIssuingTwice(): void
     {
         $items = $this->items();
