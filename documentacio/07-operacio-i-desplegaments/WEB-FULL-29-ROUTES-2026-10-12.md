@@ -59,3 +59,26 @@ El 12/10, després d'afegir les pàgines DEV, main ha incorporat la migració i 
 
 
 **Ajust de fail-closed:** `/preguntes-frequents`, `/activitats-formacio-interes-serveis-socials` i `/app/reglets-cuisenaire` retornen 503 explícit encara que el flag DEV s'habiliti, fins que es recuperin FAQ/FISS i l'aplicació incrustada. No s'accepta una pàgina visualment incompleta amb HTTP 200. Afegida prova PHP del sanejador sense BD: `php web/tests/public_generic_content_page_test.php`. No s'ha executat aquí.
+
+## 12/10 — Reparació del subarbre CMS, FAQ/FISS i recursos
+
+**Correcció aplicada en codi:** les pàgines genèriques no injecten més `ajax/mostrar_header_2.php` ni `ajax/mostrar_footer_2.php`: aquests fragments incorporaven formularis i comportament legacy incompatibles amb la CSP. El layout s'emet al servidor amb navegació local, sense scripts, formularis, píxels o analítica. La regla CSP continua restrictiva, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Cache-Control: no-store` i `X-Robots-Tag: noindex`.
+
+`PublicGenericContentSections.php` afegeix dues seccions **exclusivament read-only**. FAQ consulta `faq` amb `TIPUS=1`, `CURS='TOTS'`, `APARTAT=0 OR IS NULL` (tipus real INT segons `web/database/bootstrap/web_dev_2026-10-10.sql`), ordena i presenta `details/summary` sense JavaScript, sanejant respostes. FISS llegeix cursos públics i actius amb camp FISS, agrega per curs i autoritza únicament enllaços locals `/cursos/...`. Amb zero registres, sobreabundància, fila invàlida o error de base de dades retorna 503: **no es presumeix que `web_dev` contingui dades**.
+
+`/app/reglets-cuisenaire` continua 503 deliberat: no hi ha encara una aplicació recuperada i auditada. Altres pàgines genèriques depenen de la mateixa validació del contingut CMS i no es publiquen sense revisar-lo.
+
+**Dependències CSS:** `estructura.min.css` importa `variables.min.css`, que faltava a `web/`. Recuperat de `codi-drive/web-actual` amb blob Git **`3f005e3d619c1e3f4487f9e5046b27e2476b973e`**, idèntic a `original/web`. La release empaqueta ara 4 CSS del subarbre i comprova que els `@import` existents siguin locals i inclosos. Retirat el JS temporal `mostrarPagina.min.js`, que ja no es carrega.
+
+**Proves noves / reproducció:**
+```sh
+php -l web/inc/PublicGenericContentPage.php
+php -l web/inc/PublicGenericContentSections.php
+php web/tests/public_generic_content_page_test.php
+php web/tests/public_generic_content_sections_test.php
+node web/tests/public_generic_gate_test.cjs
+node web/tests/web_full_release_route_plan_test.cjs
+```
+El test local realitzat en PHP 8.4 d'una còpia amb blob **idèntic** de `PublicGenericContentSections.php` ha superat `php -l` i 8 comprovacions pures de FISS (cap MySQL). La màquina de comprovació no disposa d'`ext-dom` ni `mysqli`; **no s'han executat** el sanejador real, el lector de BD, la suite HTTP/Apache ni el navegador contra `web_dev`. Els scripts versionats exigeixen les extensions i el hosting adequats. No etiquetar-los PASS fins a executar-los.
+
+**Manifest SIF:** actualitzat de manera no executiva per incorporar canvis recents de lock de pagament, PACK/GRUP i custòdia PDF. És inventari, no evidència de paquet construït. Cap migració aplicada. **Estat: codi preparat, bandera OFF, DEV no verificat, WWW completa NO-GO.**
