@@ -833,7 +833,9 @@
     "respostaKoPagamentRegal.php",
     "respostaOkPagamentAutomatic.php",
     "respostaOkPagamentRegal.php",
-    "Uc108ConfirmationToken.php"
+    "Uc108ConfirmationToken.php",
+    "inc/TallerLegacyAmountGuard.php",
+    "inc/TallerLegacyCallbackVerifier.php"
   ],
   "webRuntimeFiles": [
     "ajax/bescanviaUnCurs.php",
@@ -972,9 +974,6 @@
     "GiftLegacyLinkToken.php",
     "GroupCheckoutToken.php",
     "Imatge.php",
-    "inc/TallerLegacyAmountGuard.php",
-    "inc/TallerLegacyCallbackToken.php",
-    "inc/TallerLegacyCallbackVerifier.php",
     "inc/analitics.html",
     "inc/apiRedsys.php",
     "inc/buscantCursosDisponibles.php",

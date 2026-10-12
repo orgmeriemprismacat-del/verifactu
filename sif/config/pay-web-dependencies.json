@@ -9,9 +9,6 @@
   "GiftCheckoutToken.php",
   "GiftLegacyLinkToken.php",
   "GroupCheckoutToken.php",
-  "inc/TallerLegacyAmountGuard.php",
-  "inc/TallerLegacyCallbackToken.php",
-  "inc/TallerLegacyCallbackVerifier.php",
   "inc/apiRedsys.php",
   "inc/buscarMetaTags.php",
   "inc/buscarPaginaStmt.php",
@@ -46,5 +43,7 @@
   "Template.php",
   "Text.php",
   "Uc108ConfirmationToken.php",
-  "WithdrawnDebtPaySession.php"
+  "WithdrawnDebtPaySession.php",
+  "inc/TallerLegacyAmountGuard.php",
+  "inc/TallerLegacyCallbackVerifier.php"
 ]
