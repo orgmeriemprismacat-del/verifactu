@@ -129,7 +129,10 @@ final class EnrollmentFundReconciliationAttributionTest
     }
 }
 
-/** Query-specific fake: no network, hosting or production database required. */
+/** Query-specific fake: no network, hosting or production database required.
+ * Keeps the physical payment, invoice allocation and enrollment lots coherent
+ * with the now-current repository contract.
+ */
 final class ReconciliationTestPdo extends PDO
 {
     public function __construct(
@@ -141,16 +144,55 @@ final class ReconciliationTestPdo extends PDO
 
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
+        $first = $this->movements[0] ?? [];
+        $movementType = (string) ($first['MOVEMENT_TYPE'] ?? 'EXTERNAL_ALLOCATION');
+        $paymentType = match ($movementType) {
+            'REFUND_EXIT' => 'REFUND',
+            'COMPENSATION_ALLOCATION' => 'COMPENSATION',
+            default => 'CHARGE',
+        };
+        $amount = $paymentType !== 'CHARGE'
+            ? (string) ($first['IMPORT'] ?? '0.00')
+            : ($this->lineCount === 1 ? '40.00' : '80.00');
+        if (str_contains($query, 'FROM payment_transaction')) {
+            return new ReconciliationTestStatement([[
+                'UUID_PAYMENT' => (string) ($first['UUID_PAYMENT'] ?? 'payment-1'),
+                'TIPUS_MOVIMENT' => $paymentType, 'ESTAT' => 'CONFIRMED',
+                'IMPORT' => $amount, 'PROVIDER_REF' => 'credit-test',
+            ]], 'rows');
+        }
+        if (str_contains($query, 'FROM payment_allocation')) {
+            if (str_contains($query, 'SELECT UUID_FACTURA, IMPORT_ASSIGNAT')) {
+                return new ReconciliationTestStatement([[
+                    'UUID_FACTURA' => (string) ($first['UUID_FACTURA'] ?? 'invoice-group'),
+                    'IMPORT_ASSIGNAT' => $amount,
+                ]], 'rows');
+            }
+            return new ReconciliationTestStatement([$amount], 'columns');
+        }
         if (str_contains($query, 'FROM enrollment_fund_movement')) {
-            return new ReconciliationTestStatement($this->movements, false, true);
+            return new ReconciliationTestStatement($this->movements, 'lots');
         }
         if (str_contains($query, 'FROM factura_linia')) {
-            return new ReconciliationTestStatement([], $this->lineCount);
+            $lines = [
+                ['ID' => 101, 'SOURCE_TYPE' => 'INSCRIPCIO',
+                 'SOURCE_ID' => 11, 'TOTAL' => $amount],
+            ];
+            if ($this->lineCount > 1) {
+                $lines[] = [
+                    'ID' => 102, 'SOURCE_TYPE' => 'INSCRIPCIO',
+                    'SOURCE_ID' => 12, 'TOTAL' => '30.00',
+                ];
+            }
+            return new ReconciliationTestStatement($lines, 'rows');
         }
         if (str_contains($query, 'FROM fact_rels')) {
-            return new ReconciliationTestStatement([], $this->participantCount);
+            return new ReconciliationTestStatement(
+                $this->participantCount === 1 ? [11] : [11, 12],
+                'columns'
+            );
         }
-        throw new \RuntimeException('Unexpected SQL in reconciliation test');
+        throw new \\RuntimeException('Unexpected SQL in reconciliation test: ' . $query);
     }
 }
 
@@ -158,15 +200,13 @@ final class ReconciliationTestStatement extends PDOStatement
 {
     public function __construct(
         private array $rows,
-        private mixed $scalar = false,
-        private bool $filterMovements = false
-    )
-    {
+        private string $kind
+    ) {
     }
 
     public function execute(?array $params = null): bool
     {
-        if ($this->filterMovements) {
+        if ($this->kind === 'lots') {
             $this->rows = array_values(array_filter(
                 $this->rows,
                 static fn (array $row): bool =>
@@ -183,8 +223,13 @@ final class ReconciliationTestStatement extends PDOStatement
         return $this->rows;
     }
 
+    public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
+    {
+        return $this->rows[0] ?? false;
+    }
+
     public function fetchColumn(int $column = 0): mixed
     {
-        return $this->scalar;
+        return $this->rows[0] ?? false;
     }
 }
