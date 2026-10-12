@@ -25,11 +25,19 @@ final class ManualSharedIntranetReceiptAdapter
         if (!$db->inTransaction()) {
             throw new \LogicException('Shared intranet receipt requires an audited transaction');
         }
-        foreach (['allocations', 'attributions', 'fund_allocations', 'owner_type',
-            'owner_ref', 'ownership_basis', 'evidence_ref', 'created_by'] as $forbidden) {
-            if (array_key_exists($forbidden, $receipt)) {
-                throw SifException::validation('Intranet cannot dictate shared receipt allocations or ownership');
-            }
+        $allowedFields = [
+            'action', 'source_type', 'uuid_operation', 'idpag',
+            'external_receipt_type', 'external_receipt_id',
+            'amount', 'movement_date', 'invoice_uuids', 'recorded_payer',
+        ];
+        if (array_diff(array_keys($receipt), $allowedFields) !== []) {
+            throw SifException::validation('Unrecognized or browser-controlled shared receipt field');
+        }
+        $invoiceUuids = $receipt['invoice_uuids'] ?? null;
+        if (!is_array($invoiceUuids) || $invoiceUuids === []
+            || count($invoiceUuids) > 50
+            || array_keys($invoiceUuids) !== range(0, count($invoiceUuids) - 1)) {
+            throw SifException::validation('Shared receipt must select 1 to 50 fiscal invoices');
         }
         $source = $this->string($receipt, 'source_type', 8);
         $operation = strtolower($this->string($receipt, 'uuid_operation', 36));
@@ -38,8 +46,11 @@ final class ManualSharedIntranetReceiptAdapter
         $receiptId = $this->string($receipt, 'external_receipt_id', 120);
         $actorId = $this->string($actor, 'actor_id', 120);
         $recorded = $receipt['recorded_payer'] ?? null;
-        if (!is_array($recorded)) {
-            throw SifException::validation('Missing recorded transfer payer');
+        if (!is_array($recorded)
+            || array_diff(array_keys($recorded), ['type', 'ref']) !== []
+            || !array_key_exists('type', $recorded)
+            || !array_key_exists('ref', $recorded)) {
+            throw SifException::validation('Missing or untrusted recorded transfer payer');
         }
         $payerType = $this->string($recorded, 'type', 10);
         $payerRef = $this->string($recorded, 'ref', 120);
