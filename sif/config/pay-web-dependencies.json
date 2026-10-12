@@ -9,9 +9,6 @@
   "GiftCheckoutToken.php",
   "GiftLegacyLinkToken.php",
   "GroupCheckoutToken.php",
-  "PackCheckoutToken.php",
-  "inc/PackBillingConfirmation.php",
-  "inc/PackBillingScope.php",
   "inc/apiRedsys.php",
   "inc/buscarMetaTags.php",
   "inc/buscarPaginaStmt.php",
@@ -47,5 +44,10 @@
   "Text.php",
   "Uc108ConfirmationToken.php",
   "WithdrawnDebtPaySession.php",
+  "inc/TallerLegacyAmountGuard.php",
+  "inc/TallerLegacyCallbackVerifier.php",
+  "PackCheckoutToken.php",
+  "inc/PackBillingConfirmation.php",
+  "inc/PackBillingScope.php",
   "pagina_confirmar_facturacio_pack.php"
 ]

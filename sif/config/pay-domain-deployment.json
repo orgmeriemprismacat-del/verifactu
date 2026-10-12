@@ -297,7 +297,6 @@
     "src/Aeat/SerialWorker.php",
     "src/Aeat/SoapTransport.php",
     "src/Aeat/XmlCodec.php",
-    "src/Service/PackBillingConfirmationPolicy.php",
     "src/autoload.php",
     "src/Cli/FiscalRecordArguments.php",
     "src/Contract/AeatTransport.php",
@@ -703,7 +702,6 @@
     "src/Service/SharedReceiptLegacyProjectionService.php",
     "src/Service/SharedReceiptRuntimePolicy.php",
     "src/Service/SharedReceiptVerifiedOwnerResolver.php",
-    "src/Service/SharedReceiptCheckoutPayerResolver.php",
     "src/Service/SharedReceiptWorkerBridge.php",
     "src/Service/SharedSifReceiptRoutePreparationService.php",
     "src/Service/SifVersionEvidenceVerifier.php",
@@ -743,7 +741,9 @@
     "vendor/tfpdf/font/unifont/ttfonts.php",
     "vendor/tfpdf/LICENSE",
     "vendor/tfpdf/README.md",
-    "vendor/tfpdf/tfpdf.php"
+    "vendor/tfpdf/tfpdf.php",
+    "src/Service/PackBillingConfirmationPolicy.php",
+    "src/Service/SharedReceiptCheckoutPayerResolver.php"
   ],
   "webFiles": [
     ".htaccess",
@@ -811,7 +811,6 @@
     "pagina_confirmacio_tastets_automatic.php",
     "pagina_confirmar_facturacio_automatic.php",
     "pagina_confirmar_facturacio_grup.php",
-    "pagina_confirmar_facturacio_pack.php",
     "pagina_deute_baixa_confirmar.php",
     "pagina_deute_baixa.php",
     "pagina_efectuar_pagament_automatic.php",
@@ -836,10 +835,12 @@
     "respostaKoPagamentRegal.php",
     "respostaOkPagamentAutomatic.php",
     "respostaOkPagamentRegal.php",
-    "Uc108ConfirmationToken.php"
+    "Uc108ConfirmationToken.php",
+    "inc/TallerLegacyAmountGuard.php",
+    "inc/TallerLegacyCallbackVerifier.php",
+    "pagina_confirmar_facturacio_pack.php"
   ],
   "webRuntimeFiles": [
-    "PackCheckoutToken.php",
     "ajax/bescanviaUnCurs.php",
     "ajax/buscarCodiCursDeriva.php",
     "ajax/buscarCorreusNoValid.php",
@@ -976,8 +977,6 @@
     "GiftLegacyLinkToken.php",
     "GroupCheckoutToken.php",
     "Imatge.php",
-    "inc/PackBillingConfirmation.php",
-    "inc/PackBillingScope.php",
     "inc/analitics.html",
     "inc/apiRedsys.php",
     "inc/buscantCursosDisponibles.php",
@@ -1440,7 +1439,10 @@
     "vendor/phpmailer/src/PHPMailer.php",
     "vendor/phpmailer/src/SMTP.php",
     "Video.php",
-    "WithdrawnDebtPaySession.php"
+    "WithdrawnDebtPaySession.php",
+    "PackCheckoutToken.php",
+    "inc/PackBillingConfirmation.php",
+    "inc/PackBillingScope.php"
   ],
   "kind": "complete_dev_code_release_requires_server_configuration",
   "webScope": "course_catalog_enrollment_and_existing_pay_routes"

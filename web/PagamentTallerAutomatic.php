@@ -5,6 +5,10 @@ require_once __DIR__ . '/inc/PrismaPayUrls.php';
 * @brief Conté tota la informació relacionada amb una InscripcioCurs.
 */
 class PagamentTallerAutomatic {
+   private static function tallerEscape($value): string {
+      return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+   }
+
    private $idInsc; /** ID de la inscripció */
    private $anyInsc; /** Numero: Any de la inscripció */
    private $mesInsc; /** Text Mes en digits de la inscripció. ex. 03 */
@@ -272,8 +276,8 @@ class PagamentTallerAutomatic {
       $mostrar="<div class='d-flex flex-column'>";
       $mostrar .= "<div class=''>";
       $mostrar .= "<h1 class='mb-4'>Pagament d'inscripci&oacute</h1>";
-      $mostrar .= "<p class='dades pt-3'>Taller: <span class='dada titol'>".$titol."</span></p>";
-      $mostrar .= "<p class='dades'>Data: <span class='dada'>".$dates."</span></p>";
+      $mostrar .= "<p class='dades pt-3'>Taller: <span class='dada titol'>".self::tallerEscape($titol)."</span></p>";
+      $mostrar .= "<p class='dades'>Data: <span class='dada'>".self::tallerEscape($dates)."</span></p>";
       $mostrar .= "<p class='dades'>Durada: <span class='dada'>".$durada." hores</span></p>";
       if (!$this->obtenirFraccionat())
          $mostrar .= "<p class='dades'>Preu: <span class='dada'>".$preuAPagar." euros</span></p></div>";
@@ -345,7 +349,7 @@ class PagamentTallerAutomatic {
       $mostrar .= "<h1 class='mb-4 w-100'>Confirmació de la inscripció</h1>";
       $mostrar .= "<p>La teva sol·licitud ha estat enviada. </p><p>Consulta la safata
                   d'entrada o el correu brossa (<em>spam</em>) de l'adreça
-                  <span class='font-weight-bold email'>".$this->obtenirCorreu()->obtenirText()."</span>
+                  <span class='font-weight-bold email'>".self::tallerEscape($this->obtenirCorreu()->obtenirText())."</span>
                   per comprovar que has rebut el missatge de confirmació de la inscripció.</p>";
       if ( ($this->validDesc == 1 && $faltaPagar > 0) || ($this->obtenirCodi()->obtenirText() == 'JASOM' && $recentTitulat == 0 ) ) {
         $mostrar .= "<p>L'import a pagar és de <span class='font-weight-bold'>".$preuAPagar."</span> euros.</p>";
@@ -422,10 +426,10 @@ class PagamentTallerAutomatic {
       $mostrar .= "<form id='frm' name='frm' action='".PrismaPayUrls::url('/tallers/efectuarPagament/')."' method='post'>";
 
       $mostrar .= "<input type='hidden' id='idPag' name='idPag' value='".$this->obtenirIdPag()."'>";
-      $mostrar .= "<input type='hidden' id='codiCurs' name='codiCurs' value='".$this->obtenirCodi()->obtenirText()."'>";
-      $mostrar .= "<input type='hidden' id='titol' name='titol' value=\"".$this->obtenirTitol()->obtenirText()."\">";
-      $mostrar .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value=\"".$this->obtenirDni()->obtenirText()."\">";
-      $mostrar .= "<input type='hidden' id='email' name='email' value='".$this->obtenirCorreu()->obtenirText()."'>";
+      $mostrar .= "<input type='hidden' id='codiCurs' name='codiCurs' value='".self::tallerEscape($this->obtenirCodi()->obtenirText())."'>";
+      $mostrar .= "<input type='hidden' id='titol' name='titol' value=\"".self::tallerEscape($this->obtenirTitol()->obtenirText())."\">";
+      $mostrar .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value=\"".self::tallerEscape($this->obtenirDni()->obtenirText())."\">";
+      $mostrar .= "<input type='hidden' id='email' name='email' value='".self::tallerEscape($this->obtenirCorreu()->obtenirText())."'>";
       if ($this->obtenirFraccionat())
          $mostrar .= "<input type='hidden' id='frac' name='frac' value='1'>";
       else
@@ -519,7 +523,7 @@ class PagamentTallerAutomatic {
       	$mostrar .= "<p>Si ho prefereixes, pots fer una TRANSFERÈNCIA o INGRÉS BANCARI, ";
       	$mostrar .= "indicant clarament el concepte <span class='font-weight-bold'>";
       	$mostrar .= "«<span class='codiCurs'>".$this->obtenirCodi()->obtenirText();
-      	$mostrar .= "</span>-".$this->obtenirMesEdicio()->obtenirText()." ";
+      	$mostrar .= "</span>-".self::tallerEscape($this->obtenirMesEdicio()->obtenirText())." ";
       	$mostrar .= "+ el número del teu NIF/NIE/Passaport»</span>, ";
       	$mostrar .= "en qualsevol dels comptes següents:</p>";
       	$mostrar .= "<ul>";
