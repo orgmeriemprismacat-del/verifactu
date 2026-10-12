@@ -60,6 +60,12 @@ final class RectificationCommandServiceTest
         Assert::same('confirm', $confirmed['action']);
         Assert::same(true, $confirmed['fingerprint_verified']);
         Assert::same('RECTIFICATION', $confirmed['classification']['decision']);
+        $evidence = json_decode((string) $db->query(
+            "SELECT CHANGESET_JSON FROM sif_audit_event
+             WHERE ACTION = 'RECTIFICATION_CONFIRM' AND RESULT = 'SUCCEEDED'"
+        )->fetchColumn(), true, 64, JSON_THROW_ON_ERROR)['classification'];
+        Assert::same([$original['uuid_factura']], array_keys($evidence['source_fingerprints']));
+        Assert::same($evidence['source_fingerprints'][$original['uuid_factura']], $evidence['source_fingerprint']);
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
         Assert::same(1, (int) $db->query(
