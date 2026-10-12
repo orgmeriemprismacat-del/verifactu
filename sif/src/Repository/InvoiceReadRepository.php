@@ -212,8 +212,20 @@ final class InvoiceReadRepository
         );
         $stmt->execute([$uuidFactura]);
         $status = $stmt->fetchColumn();
+        if (is_string($status) && $status !== '') {
+            return $status;
+        }
 
-        return is_string($status) && $status !== '' ? $status : 'NOT_ENQUEUED';
+        // Legacy/custodied PDF may be ready without a document_job.
+        // Do not enqueue a second immutable document merely to get a status.
+        $ready = $db->prepare(
+            "SELECT 1 FROM factura_documents
+             WHERE UUID_FACTURA = ? AND TIPUS = 'PDF' AND ESTAT = 'READY'
+             LIMIT 1"
+        );
+        $ready->execute([$uuidFactura]);
+
+        return $ready->fetchColumn() !== false ? 'READY' : 'NOT_ENQUEUED';
     }
 
     public function findDocumentJobs(\PDO $db, string $uuidFactura): array
