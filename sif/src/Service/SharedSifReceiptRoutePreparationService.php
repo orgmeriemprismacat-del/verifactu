@@ -86,7 +86,9 @@ final class SharedSifReceiptRoutePreparationService
         if ($snapshot['source_type'] !== (string) $intent['SOURCE_TYPE']) {
             throw SifException::conflict('Commercial operation source differs from the signed Redsys intent');
         }
-        [$participants, $recipient] = $this->participantsAndRecipient($db, $snapshot['uuid_operation']);
+        [$participants, $recipient] = $this->participantsAndRecipient(
+            $db, $snapshot, (int) $intent['IDPAG']
+        );
         if ($snapshot['recipient_key'] !== null && $snapshot['recipient_key'] !== $recipient) {
             throw SifException::conflict('Frozen commercial recipient differs from an issued invoice recipient');
         }
@@ -111,65 +113,68 @@ final class SharedSifReceiptRoutePreparationService
     /**
      * @return array{0:list<array{id_insc:int,recipient_key:string}>,1:string}
      */
-    private function participantsAndRecipient(\PDO $db, string $uuidOperation): array
-    {
-        $partyStmt = $db->prepare(
-            'SELECT PARTY_KEY, PARTY_ROLE, NIF_CIF
-             FROM commercial_operation_party WHERE UUID_OPERATION = ?
-             ORDER BY PARTY_ROLE, PARTY_KEY FOR UPDATE'
+    /**
+     * Read source, fiscal PAYER and enrollment-linked commercial lines under
+     * the SAME transaction as the signed notification and fiscal coverage.
+     * PAYER is a frozen fiscal billing scope, not bank refund ownership.
+     *
+     * @param array<string,mixed> $fiscal Authoritative locked coverage
+     * @return array{0:list<array{id_insc:int,recipient_key:string}>,1:string}
+     */
+    private function participantsAndRecipient(
+        \PDO $db,
+        array $fiscal,
+        int $idpag
+    ): array {
+        $uuidOperation = (string) ($fiscal['uuid_operation'] ?? '');
+        $operationStmt = $db->prepare(
+            'SELECT SOURCE_TYPE, SOURCE_ID
+             FROM commercial_operation
+             WHERE UUID_OPERATION = ? FOR UPDATE'
         );
-        $partyStmt->execute([$uuidOperation]);
-        $payers = [];
-        foreach ($partyStmt->fetchAll(\PDO::FETCH_ASSOC) as $party) {
-            if ((string) ($party['PARTY_ROLE'] ?? '') === 'PAYER') {
-                $key = $this->recipient((string) ($party['NIF_CIF'] ?? ''));
-                $payers[$key] = true;
-            }
+        $operationStmt->execute([$uuidOperation]);
+        $operation = $operationStmt->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($operation)
+            || !in_array((string) ($operation['SOURCE_TYPE'] ?? ''), ['PACK_PAYMENT', 'GRUP_INVOICE'], true)
+            || (($operation['SOURCE_TYPE'] === 'PACK_PAYMENT') ? 'PACK' : 'GRUP')
+                !== ($fiscal['source_type'] ?? null)) {
+            throw SifException::conflict('Locked shared operation source differs from signed receipt');
         }
-        // A different fiscal receiver requires explicit partitioned invoices;
-        // do not substitute a group organizer/participant for the taxpayer.
+
+        $payerStmt = $db->prepare(
+            "SELECT PARTY_KEY, PARTY_ROLE, NIF_CIF
+             FROM commercial_operation_party
+             WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PAYER'
+             ORDER BY PARTY_KEY FOR UPDATE"
+        );
+        $payerStmt->execute([$uuidOperation]);
+        $payers = $payerStmt->fetchAll(\PDO::FETCH_ASSOC);
+        // Different PAYER rows are not merged merely because their NIFs match.
         if (count($payers) !== 1) {
-            throw SifException::conflict('Missing or multiple frozen commercial fiscal payers require review');
+            throw SifException::conflict('Shared fiscal operation requires precisely one billing PAYER');
         }
-        $recipient = (string) array_key_first($payers);
 
         $lineStmt = $db->prepare(
-            'SELECT UUID_LINE, ORDRE, NET_AMOUNT, SNAPSHOT_JSON
-             FROM commercial_operation_line
-             WHERE UUID_OPERATION = ? ORDER BY ORDRE FOR UPDATE'
+            'SELECT l.UUID_LINE, l.LINE_TYPE, l.NET_AMOUNT, l.SNAPSHOT_JSON,
+                    l.PARTICIPANT_PARTY_KEY, p.PARTY_KEY, p.PARTY_ROLE
+             FROM commercial_operation_line l
+             JOIN commercial_operation_party p
+               ON p.UUID_OPERATION = l.UUID_OPERATION
+              AND p.PARTY_KEY = l.PARTICIPANT_PARTY_KEY
+             WHERE l.UUID_OPERATION = ?
+             ORDER BY l.ORDRE FOR UPDATE'
         );
         $lineStmt->execute([$uuidOperation]);
-        $rows = $lineStmt->fetchAll(\PDO::FETCH_ASSOC);
-        if ($rows === []) {
-            throw SifException::conflict('Shared receipt has no commercial participants');
-        }
-        $participants = [];
-        $seen = [];
-        $order = 0;
-        foreach ($rows as $row) {
-            $scope = json_decode((string) ($row['SNAPSHOT_JSON'] ?? ''), true);
-            $id = $scope['source_id'] ?? null;
-            $order++;
-            if (!is_array($scope) || (string) ($scope['source_type'] ?? '') !== 'INSCRIPCIO'
-                || (!is_int($id) && !(is_string($id) && ctype_digit($id)))
-                || (int) $id < 1 || isset($seen[(int) $id])
-                || (int) ($row['ORDRE'] ?? 0) !== $order
-                || $this->money($row['NET_AMOUNT'] ?? null) === '0.00') {
-                throw SifException::conflict('Shared commercial participant scope is ambiguous or not reconciled');
-            }
-            $seen[(int) $id] = true;
-            $participants[] = ['id_insc' => (int) $id, 'recipient_key' => $recipient];
-        }
-        return [$participants, $recipient];
-    }
+        $lines = $lineStmt->fetchAll(\PDO::FETCH_ASSOC);
 
-    private function recipient(string $nif): string
-    {
-        $value = strtoupper((string) preg_replace('/[\s.\-]+/u', '', trim($nif)));
-        if ($value === '' || strlen($value) > 150) {
-            throw SifException::conflict('Fiscal recipient identity is not accredited');
-        }
-        return 'NIF:' . $value;
+        $scope = (new SharedReceiptCommercialParticipantPolicy())->resolve(
+            $fiscal,
+            (string) $operation['SOURCE_ID'],
+            $payers[0],
+            $lines,
+            $idpag
+        );
+        return [$scope['participants'], $scope['recipient_key']];
     }
 
     private function money(mixed $value): string
