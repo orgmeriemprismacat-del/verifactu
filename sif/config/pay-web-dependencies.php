@@ -16,5 +16,5 @@ return [
     'inc/PackConfirmationToken.php', 'inc/JasomNovicePaymentGate.php',
     'inc/PackPaymentGate.php', 'inc/SifPaymentIntentClient.php',
     'inc/SifRedsysGroupIntentClient.php', 'inc/PublicWebMutationAuthorization.php',
-    'inc/PrismaPayUrls.php',
+    'inc/PrismaPayUrls.php', 'inc/PayTrackingPolicy.php',
 ];

@@ -5,6 +5,10 @@ const root = path.resolve(__dirname, '..');
 const policy = fs.readFileSync(path.join(root, 'inc/PayTrackingPolicy.php'), 'utf8');
 assert.match(policy, /marketingAnalyticsAllowed/);
 assert.match(policy, /in_array\(\$host, \$webHosts\[\$environment\], true\)/);
+const manifest = require('../../sif/config/pay-domain-deployment.json');
+assert.ok(manifest.webFiles.includes('inc/PayTrackingPolicy.php'), 'PAY runtime package must contain the policy');
+const dependencies = fs.readFileSync(path.join(root, '../sif/config/pay-web-dependencies.php'), 'utf8');
+assert.match(dependencies, /inc\\/PayTrackingPolicy\\.php/);
 const files = fs.readdirSync(root).filter(f => /^(?:pagina_.*|resposta(?:Ok|Ko).*?)\.php$/i.test(f));
 let guarded = 0;
 for (const file of files) {

@@ -36,6 +36,7 @@
     "ajax/mostrar_pagina_pagament_grup_automatic.php",
     "ajax/mostrar_pagina_pagament_regal_automatic.php",
     "inc/PrismaPayUrls.php",
+    "inc/PayTrackingPolicy.php",
     "inc/PublicWebMutationAuthorization.php",
     "js1619773569/mostrarBescanvia.min.js",
     "js1619773569/mostrarConfirmacioBescanvia.min.js",
