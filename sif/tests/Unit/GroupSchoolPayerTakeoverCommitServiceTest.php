@@ -36,6 +36,21 @@ final class GroupSchoolPayerTakeoverCommitServiceTest
         }
     }
 
+    public function testScopeAndFiscalModeAreFrozenOnReplay(): void
+    {
+        $service = new GroupSchoolPayerTakeoverCommitService();
+        $method = new \ReflectionMethod($service, 'assertSameReplay');
+        foreach ([
+            ['scope' => 'ONE_PERSON'],
+            ['tax_recipient_resolution' => 'SCHOOL_NEW'],
+        ] as $variation) {
+            $decision = array_merge($this->decision(), $variation);
+            Assert::throws(SifException::class, fn () =>
+                $method->invoke($service, $this->saved(), $decision, str_repeat('a', 64)), 409
+            );
+        }
+    }
+
     public function testChangedOriginalSnapshotCannotReplay(): void
     {
         $service = new GroupSchoolPayerTakeoverCommitService();
@@ -59,6 +74,8 @@ final class GroupSchoolPayerTakeoverCommitServiceTest
     private function decision(): array
     {
         return [
+            'scope' => 'ALL_UNPAID',
+            'tax_recipient_resolution' => 'PRESERVE_ORIGINAL',
             'school_party_ref' => 'SCHOOL-A',
             'authorization_ref' => 'AUTH-123',
             'authorized_actor' => 'finance-reviewer',
