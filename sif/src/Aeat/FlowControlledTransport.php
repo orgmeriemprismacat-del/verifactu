@@ -11,9 +11,11 @@ final class FlowControlledTransport implements AeatTransport
 
     public function send(array $fiscalPayload): array
     {
-        // Persist a conservative wait before network I/O. If this write fails,
-        // no remote delivery has started and the caller may treat it as retryable.
-        $this->delay(60);
+        // Persist an operational HOLD before network I/O. If the process dies
+        // or the response-dependent wait cannot be saved, a later worker must
+        // NEVER fall back to the outdated 60-second deadline.
+        // The normal response path replaces this HOLD with the AEAT deadline.
+        $this->holdUntilDeadlineIsKnown();
 
         try {
             $result = $this->transport->send($fiscalPayload);
@@ -44,9 +46,9 @@ final class FlowControlledTransport implements AeatTransport
         try {
             $this->delay(max(60, $wait));
         } catch (\Throwable) {
-            // The pre-send 60-second guard is already persisted. Preserve the
-            // remote result and flag the operational anomaly for review rather
-            // than throwing and causing a blind resend.
+            // The durable pre-send HOLD remains in force. Preserve the terminal
+            // remote result; recovery is an explicit operational action, NOT
+            // a resend or an automatic release of the flow-control gate.
             if (is_array($result['response'] ?? null)) {
                 $result['response']['requires_review'] = true;
                 $result['response']['flow_control_warning'] = 'FLOW_WAIT_PERSIST_FAILED';
@@ -56,13 +58,26 @@ final class FlowControlledTransport implements AeatTransport
         return $result;
     }
 
+    private function holdUntilDeadlineIsKnown(): void
+    {
+        // MySQL DATETIME sentinel: requires an explicit operational recovery
+        // if the worker dies before it can persist the real deadline.
+        $stmt = $this->db->prepare(
+            "UPDATE aeat_worker_state SET NEXT_SEND_AT = '9999-12-31 23:59:59' WHERE ID = 1"
+        );
+        $stmt->execute();
+        if ($stmt->rowCount() !== 1) {
+            throw new \RuntimeException('AEAT flow-control HOLD not persisted; refusing HTTP.');
+        }
+    }
+
     private function delay(int $seconds): void
     {
         $stmt = $this->db->prepare(
             'UPDATE aeat_worker_state SET NEXT_SEND_AT = DATE_ADD(NOW(), INTERVAL ? SECOND) WHERE ID = 1'
         );
         $stmt->execute([$seconds]);
-        if ($stmt->rowCount() > 1) {
+        if ($stmt->rowCount() !== 1) {
             throw new \RuntimeException('Invalid AEAT worker state update.');
         }
     }
