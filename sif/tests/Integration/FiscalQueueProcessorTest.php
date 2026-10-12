@@ -13,6 +13,82 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class FiscalQueueProcessorTest
 {
+    public function testSecondRejectedOriginalBlocksBeforeHttpAndAttempt(): void
+    {
+        $this->assertSecondOriginalBlocks('REJECTED');
+    }
+
+    public function testSecondAlteredOriginalBlocksBeforeHttpAndAttempt(): void
+    {
+        $this->assertSecondOriginalBlocks('ALTERED');
+    }
+
+    private function assertSecondOriginalBlocks(string $mutation): void
+    {
+        $db = TestDatabase::fresh();
+        $service = IssueInvoiceTest::serviceFor($db);
+        $sources = [];
+        for ($i = 0; $i < 2; ++$i) {
+            $sources[] = $service->issueInvoice(Fixtures::invoicePayload([
+                'idempotency_key' => 'MULTI|SOURCE|' . $i,
+            ]))['uuid_factura'];
+        }
+        sort($sources); // The altered original must be the SECOND one read by the guard.
+        $db->exec("UPDATE factura SET ESTAT_AEAT = 'ACCEPTED'");
+        $db->exec("UPDATE factura_registres SET ESTAT_AEAT = 'ACCEPTED'");
+        $db->exec("UPDATE fiscal_queue SET STATUS = 'SENT'");
+        $rectification = $service->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'MULTI|RECTIFICATION',
+        ]));
+        $db->beginTransaction();
+        try {
+            foreach ($sources as $uuid) {
+                $db->prepare("INSERT INTO factura_rectificacio
+                    (UUID_FACTURA_RECTIFICATIVA, UUID_FACTURA_RECTIFICADA, MOTIU, MODE_RECTIFICACIO)
+                    VALUES (?, ?, 'TEST', 'DIFERENCIES')")
+                    ->execute([$rectification['uuid_factura'], $uuid]);
+            }
+            $classification = (new \Prisma\Sif\Service\RectificationConfirmationSourceEvidence())
+                ->capture($db, $rectification['uuid_factura']);
+            (new \Prisma\Sif\Repository\SifAuditEventRepository(new \Prisma\Sif\Domain\UuidGenerator()))
+                ->append($db, [
+                    'request_id' => 'multi-original-confirm',
+                    'correlation_id' => 'multi-original-confirm',
+                    'action' => 'RECTIFICATION_CONFIRM', 'result' => 'SUCCEEDED',
+                    'resource_type' => 'FACTURA', 'resource_id' => $rectification['uuid_factura'],
+                    'source_environment' => 'TEST', 'source_channel' => 'INTERNAL_API',
+                    'actor_type' => 'INTERNAL_USER', 'actor_id' => 'operator-test',
+                    'actor_role' => 'FACTURACIO', 'reason_code' => 'TEST',
+                    'changeset' => ['classification' => $classification],
+                ]);
+            $db->commit();
+        } catch (\Throwable $error) {
+            $db->rollBack();
+            throw $error;
+        }
+        if ($mutation === 'REJECTED') {
+            $db->prepare("UPDATE factura SET ESTAT_AEAT = 'REJECTED' WHERE UUID_FACTURA = ?")
+                ->execute([$sources[1]]);
+            $db->prepare("UPDATE factura_registres SET ESTAT_AEAT = 'REJECTED' WHERE UUID_FACTURA = ?")
+                ->execute([$sources[1]]);
+        } else {
+            $db->prepare('UPDATE factura SET BILLING_NOM_RAO = ? WHERE UUID_FACTURA = ?')
+                ->execute(['Altered after confirmation', $sources[1]]);
+        }
+        $transport = new class implements AeatTransport {
+            public int $calls = 0;
+            public function send(array $fiscalPayload): array
+            {
+                ++$this->calls;
+                throw new \RuntimeException('Blocked source reached HTTP');
+            }
+        };
+        $result = $this->processor($db, $transport, true)->processNext();
+        Assert::same('REVIEW', $result['queue_status']);
+        Assert::same(0, $transport->calls);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM aeat_submission_attempt')->fetchColumn());
+    }
+
     public function testPersistsAcceptedResponseAndRequestXml(): void
     {
         $db = TestDatabase::fresh();

@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "date_local": "2026-10-12",
+  "timezone": "Europe/Madrid",
+  "result": "VERIFICACIO_PARCIAL_NO_GO",
+  "local_sha": "45afc35cbdf081175bd997c9a5b71bddceb3d4d9",
+  "deployed_sha": null,
+  "deployed_sha_status": "No identificat; no es pot substituir pel SHA local ni pel manifest del paquet",
+  "access_constraint": "La responsable indica que no facilita acces al hosting; pot aportar captures FTP",
+  "verified": [
+    "Els quatre dominis DEV/PRE resolen a 91.192.110.79 (consulta A)",
+    "HTTPS validat per curl sense desactivar verificacio TLS; HTTP 200 a les quatre arrels",
+    "PAY-DEV, WEB-PRE i PAY-PRE mostren HTML de placeholder a /; no prova absencia de codi en altres rutes",
+    "HEAD a /private/, /config/, /database/, /scripts/ retorna 404 als quatre hosts; abast limitat a aquestes rutes",
+    "WEB-DEV publica prisma-pay.js; comparacio de contingut a asset-comparison.json"
+  ],
+  "findings": [
+    "Document de release local conte marcadors de conflicte; no s usa com a acta de deploy",
+    "Manifest temporal consultat: sourceCommit=0f689afabf7056605f08e4741cbc9f880f8f0b70 i sourceWorkingTreeModified=true; no acredita release remota",
+    "Mapatge del helper remot: web-dev -> pay-dev; no acredita tots els formularis, PHP, callbacks ni connexions BD"
+  ],
+  "pending": [
+    {
+      "check": "Release publicada",
+      "evidence": "SHA de release mes manifest amb hashes remots de WEB/PAY; data i arrel del desplegament; contrastar cada fitxer amb artefacte fix"
+    },
+    {
+      "check": "Dependencies",
+      "evidence": "Sortides dels inspectors empaquetats i preflights; PHP HTTP i CLI, extensions i dependències dinamiques; sense secrets"
+    },
+    {
+      "check": "BD i aillament",
+      "evidence": "Connexio efectiva HTTP i CLI: entorn, BD, identitat i grants; WEB DEV web_dev / PRE web_pre; PAY DEV sif_dev / PRE sif_pre; incloure SIF_LEGACY_DB_*; cap privilegi sobre factures, gestio, web productiva ni intranet_prisma"
+    },
+    {
+      "check": "Migracions",
+      "evidence": "La responsable confirma que no s han aplicat migracions. Pendent inspeccio read-only de l estructura i del ledger sif_schema_migration (o evidencia de la seva absencia), contrast amb la release i pla de migracio; no executar SQL durant aquesta auditoria."
+    },
+    {
+      "check": "Privats i permisos",
+      "evidence": "DocumentRoot efectiu; private/config, documents, certificates, logs, aeat-evidence i checkout-release fora de public; propietari i permisos; PHP llegeix codi i escriu nomes directoris necessaris; no capturar secrets"
+    },
+    {
+      "check": "Workers",
+      "evidence": "Configuracio cron/supervisor: ordre absoluta, PHP CLI, usuari, entorn, cadencia, concurrencia i logs; ultimes execucions amb hora, exit i release; revisar run-document-worker.php i run-aeat-worker.php sense executar-los"
+    },
+    {
+      "check": "Absencia de connexions productives",
+      "evidence": "Configuracio efectiva WEB/PAY HTTP i CLI, grants BD, destinations de formularis/callbacks/correus i Redsys sandbox/AEAT TEST; absencia de traces cap a produccio"
+    }
+  ],
+  "screenshot_guidance": [
+    "FTP: host i ruta visibles, llistat de htdocs i public, carpetes privades germanes, dates, permisos i manifest de release si existeix; ocultar credencials i dades personals",
+    "FTP no acredita variables PHP carregades, connexions MySQL, grants, ledger ni execucio cron; per aquests punts calen sortides redactades o captures del panell/logs",
+    "No enviar runtime-secrets.ini, contrasenyes, claus HMAC, certificats ni factures"
+  ],
+  "production_isolation_confirmed": false,
+  "workers_effective_execution_confirmed": false,
+  "migrations_reported_status": {
+    "status": "NO_APLICADES_SEGONS_RESPONSABLE",
+    "source": "Confirmacio directa de la responsable al xat: no hi han migracions fetes a les BDs",
+    "date_local": "2026-10-12",
+    "scope": "BDs DEV/PRE objecte d aquesta auditoria",
+    "hosting_ledger_verified": false,
+    "note": "Aquesta confirmacio no implica que les BD estiguin buides ni acredita la seva estructura actual."
+  }
+}

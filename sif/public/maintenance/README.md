@@ -30,4 +30,27 @@ La prova usa dades sintètiques. No consulta alumnes ni factures reals i no most
 
 ## Limitació important de hosting FTP
 
+### Inventari per FTP (sense credencials ni dependències)
+
+Copiar temporalment `sif/scripts/probe-pdf-readback-tools.php` a
+`htdocs/public/maintenance/probe-pdf-readback-tools.php` de PAY-DEV. Obrir
+`https://pay-dev.prisma.cat/maintenance/probe-pdf-readback-tools.php`, guardar
+el JSON i eliminar la còpia HTTP per FTP. L'eina no carrega secrets, BD ni
+factures. `TOOLS_PRESENT_NOT_VERIFIED` només acredita presència i permisos;
+cal executar el lector per acreditar una prova. `NOT_VERIFIED` identifica
+les eines o funcions absents. Les rutes comprovades són `/usr/bin/`.
+
+### Matriu real reproduïble (CLI local o entorn de verificació)
+
+`php sif/scripts/verify-pdf-qr-matrix.php /ruta/privada/nova`
+
+Executa F1, R1-I, R1-S i F1 de 100 línies amb tFPDF i Dompdf reals. Escriu
+cada PDF amb `PrivateDocumentWriter`, el rellegeix amb `PrivateDocumentStore`
+i passa aquests bytes al `PdfQrReadbackVerifier`. Conserva els PDF sintètics
+i `evidence.json` fora de `public/`: URL exacta amb `À` codificada, mida,
+SHA-256 generat/escrit/rellegit, pàgina del QR i rebuig d'una URL diferent.
+Requereix PHP DOM/GD/mbstring, Poppler i zbarimg. Per un altre autoload de
+Dompdf, definir `SIF_MATRIX_DOMPDF_AUTOLOAD`. No emet factures, no consulta
+BD ni AEAT i no substitueix la verificació del hosting o del worker SQL.
+
 La verificació anterior amb `jsQR` sobre el PNG original podia marcar PASS sense haver descodificat el QR del PDF. **Aquest PASS ja no és acceptable.** Sense Poppler i `zbarimg` executables, el gate falla i conserva el token; no és un error fiscal ni una prova passada. Cal validar les eines al hosting o executar el mateix PDF final en un entorn de verificació independent, conservant SHA-256 i evidència reproduïble. Les mostres F1 i R1 de `verify-fiscal-pdf-synthetic.php` són descàrregues visuals, no acreditació per si soles.

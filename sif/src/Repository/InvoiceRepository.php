@@ -55,13 +55,13 @@ final class InvoiceRepository
                     (SELECT j.STATUS
                      FROM document_job j
                      WHERE j.UUID_FACTURA = f.UUID_FACTURA
-                       AND j.DOCUMENT_TYPE = 'PDF'
+                       AND j.DOCUMENT_TYPE = \'PDF\'
                      ORDER BY j.CREATED_AT DESC, j.ID DESC
                      LIMIT 1) AS PDF_JOB_STATUS,
                     (SELECT fd.ESTAT
                      FROM factura_documents fd
                      WHERE fd.UUID_FACTURA = f.UUID_FACTURA
-                       AND fd.TIPUS = 'PDF' AND fd.ESTAT = 'READY'
+                       AND fd.TIPUS = \'PDF\' AND fd.ESTAT = \'READY\'
                      ORDER BY fd.CREATED_AT DESC, fd.ID DESC
                      LIMIT 1) AS PDF_DOCUMENT_STATUS,
                     (SELECT fd.ESTAT
