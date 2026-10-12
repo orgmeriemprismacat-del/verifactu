@@ -23,3 +23,13 @@ ALTER TABLE withdrawn_course_debt_authorization
 
 -- A new link is a distinct permission; it never restores the old link.
 -- Link tokens are random and stored only as SHA-256 digests in the database.
+
+-- Preserve one live application for an original enrollment across every
+-- pre-settlement state, not just the original PREPARED state.
+ALTER TABLE withdrawn_course_debt_authorization
+  MODIFY COLUMN ACTIVE_ID_INSC BIGINT GENERATED ALWAYS AS (
+    CASE WHEN STATE IN ('PREPARED_NOT_PAYABLE', 'LINK_ISSUED', 'REDSYS_PENDING')
+      THEN ID_INSC ELSE NULL END
+  ) STORED;
+
+-- Fiscal receipt registration never changes the original course link.
