@@ -1523,3 +1523,23 @@ E2E. No canvia DEC-FRAC-2026-10-11-01..06.
 **Revisió tècnica, sense canvi de decisió fiscal.** El main f0a291ca457458ccd0ce470214652e836f9073e3 ja incorpora millor verificació de tipus i de lots a UC-006/UC-023 que la branca original. Es descarten aquests deltes duplicats de #670. Només resten el lector de saldo de grup en cèntims per rebuts confirmats, el parser estricte de pagaments manuals CLI i la verificació completa de l'atribució compartida abans del COMMIT.
 
 Traçabilitat: [PR #670](https://github.com/orgmeriemprismacat-del/verifactu/pull/670), [revalidació UC-023](../../documentacio/04-casos-us/UC-023/2026-10-12-revalidacio-main-664-665.md). Estats: IMPLEMENTAT en branca; verificació PHP/MySQL i E2E pendents; NO-GO PRE/PROD. GitHub Actions sense passos no significa tests PASS.
+
+## 2026-10-12 — REV-UC023-PREFLIGHT-2026-10-12-01: frontera fiscal de parts compartides
+
+**Revisió tècnica/implementació de decisions ja aprovades, no nova regla fiscal.**
+La cobertura econòmica de #665 i el ledger autoritatiu de main necessiten
+un pont que derivi inscripcions i destinatari fiscal directament de SIF
+sota una única transacció, abans de decidir si facturar només la fracció
+descoberta. La nova frontera SharedReceiptSifRoutePreflight llegirà
+l'operació comercial, el PAYER fiscal congelat pel trusted stager i
+línies de producte amb SNAPSHOT_JSON de procedència. Validarà IDPAG,
+source_type PACK/GRUP, partions d'inscripció, imports exactes i receptor
+de factures preexistents. No confondrà PAYER contractual amb la titularitat
+bancària real ni autoritzarà reemborsaments.
+
+**Estat:** codi i 10 tests pures + 2 guard tests preparats en branca;
+no invoca encara els workers, ni emet factures, ni crea CHARGE,
+payment_allocation o fund movements. Falta E2E: ruta existent/nova/mixta,
+persistència, titularitat, descomptes, intents, concurrència MySQL i proves
+funcionals. PHP/MySQL no executats; sense GO PRE/PROD/AEAT.
+Traçabilitat: `documentacio/04-casos-us/UC-023/2026-10-12-preflight-cobertura-shared-sif.md`.
