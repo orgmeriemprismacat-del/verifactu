@@ -30,7 +30,7 @@
 | `documentacio/04-casos-us/UC-006/2026-10-12-manual-shared-lifecycle-review.md` | Repartiment, replay, adaptador, previsualització, estats | Continuació staged; té fragments històrics a reconciliar |
 | `intranet/alumnes-pagaments-compartits.php`, `intranet/js/alumnes-pagaments-compartits.js` | UI de rebut manual i confirmació pròpia | CODIFICAT en #742; no afirmar cutover ni deploy |
 | `sif/src/Service/ManualSharedExistingInvoicePaymentService.php`, `ManualSharedIntranetReceiptAdapter.php` | Transacció, origen del pagador i immutable replay | #711 + #742; revisar documentació vs codi abans de GO |
-| PR [#711](https://github.com/orgmeriemprismacat-del/verifactu/pull/711), [#742](https://github.com/orgmeriemprismacat-del/verifactu/pull/742), [#749](https://github.com/orgmeriemprismacat-del/verifactu/pull/749) | Separació entre repartiment fusionat, adaptador pendent i consolidació documental | #711/#749 fusionades, #742 oberta Draft |
+| PR [#711](https://github.com/orgmeriemprismacat-del/verifactu/pull/711), [#742](https://github.com/orgmeriemprismacat-del/verifactu/pull/742), [#749](https://github.com/orgmeriemprismacat-del/verifactu/pull/749) | Separació entre repartiment fusionat, adaptador pendent i consolidació documental | #711/#749/#742 fusionades a `main`; activació i verificacions de #742 pendents |
 | PR [#713](https://github.com/orgmeriemprismacat-del/verifactu/pull/713) | Històric de proposta descartada i decisió PAY billing | Font tancada NO fusionada; decisions documentals recuperades per #749 |
 
 ## PENDENT REVISAR DOCUMENTACIÓ — checklist de contrast (no és suite de proves)
@@ -72,3 +72,10 @@ El client d'intranet calcula una **simulació orientativa en cèntims** sobre aq
 - La selecció de factures del formulari només pot coincidir amb les primeres inscripcions pendents de l'operació; no pot saltar una factura anterior amb inscripcions pendents. La UI contrasta la selecció amb la proposta global de `pending_enrollment_lines`. El detall monetari orientatiu no s'envia com a atribució.
 - **PENDENT REVISIÓ DOCUMENTAL I TÈCNICA abans d'activar el flag:** confirmar que l'API signada imposa l'ordre global també quan un client intern envia directament un subconjunt de factures, i revisar la concurrència amb cobraments d'altres canals sobre inscripcions de factures no seleccionades. La comprovació de la UI no és una garantia de servidor. L'entorn real, les migracions i la release completa de la intranet segueixen pendents.
 - La PR pot fusionar-se com a **codi inactiu** si es manté el feature gate de DEV/TEST i el bloqueig de PRE/PROD. No qualificar-ho com a GO operatiu. Continuem sense executar la validació ajornada per instrucció de Meriem.
+
+
+## Integració de codi confirmada — PR #742
+
+**FUSIONAT A `main` el 12/10/2026**, merge commit `d1529244fe559ec41af6314406554e99e258261d`. Les referències anteriors a «#742 en Draft» o «la PR pot fusionar-se» corresponen a fases històriques de preparació. El codi staged i les decisions són ara accessibles a `main`. **Això no significa que la intranet completa estigui desplegada, que els cobraments estiguin operatius o que s'hagin executat proves.**
+
+**PENDENT REVISIÓ DOCUMENTAL:** contractes d'UC-006/015/016, procedència del pagador, selecció global de factures al servidor, concurrència entre canals, reintents, famílies transformades i confirmació fiscal prèvia a Redsys. **VALIDACIONS AJORNADES** per instrucció expressa de la responsable. Flags inactius, migració no aplicada i cap canvi a PRE/PROD.
