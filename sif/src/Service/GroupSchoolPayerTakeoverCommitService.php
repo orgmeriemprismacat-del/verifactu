@@ -48,6 +48,10 @@ final class GroupSchoolPayerTakeoverCommitService
             // not a recalculation of old payment lots after settlement.
             $existing = $this->stored($db, $uuidOperation, $idpag);
             if ($existing !== null) {
+                if ((string) $existing['UUID_OPERATION'] !== $uuidOperation
+                    || (int) $existing['IDPAG'] !== $idpag) {
+                    throw SifException::conflict('School payer replay belongs to a different group identity');
+                }
                 $this->assertSameReplay($existing, $trustedAuthorization, $expectedSnapshotSha256);
                 $db->commit();
                 return $this->result($existing, true);
