@@ -24,6 +24,9 @@ final class UsocValidationDecisionRepository
         $existing = $this->findByRequestId($db, $requestId, true);
         if ($existing !== null) {
             $this->assertSameRequest($existing, $idInsc, $desiredValidDesc, $actorId);
+            if ((string) $existing['STATE'] === 'REQUESTED') {
+                $this->assertSerializationReady($db);
+            }
             return $existing;
         }
 
@@ -94,6 +97,7 @@ final class UsocValidationDecisionRepository
             throw SifException::conflict('USOC validation decision requires review');
         }
 
+        $this->assertSerializationReady($db);
         $stmt = $db->prepare(
             "UPDATE usoc_validation_decision
              SET STATE = 'COMMITTED',
@@ -185,37 +189,9 @@ final class UsocValidationDecisionRepository
 
     private function assertSerializationReady(\PDO $db): void
     {
-        $index = $db->query(
-            "SELECT NON_UNIQUE, SEQ_IN_INDEX, COLUMN_NAME
-             FROM information_schema.STATISTICS
-             WHERE TABLE_SCHEMA = DATABASE()
-               AND TABLE_NAME = 'usoc_validation_decision'
-               AND INDEX_NAME = 'uq_usoc_validation_active_inscription'
-             ORDER BY SEQ_IN_INDEX"
-        )->fetchAll(\PDO::FETCH_ASSOC);
-        if (count($index) !== 1
-            || (int) $index[0]['NON_UNIQUE'] !== 0
-            || (int) $index[0]['SEQ_IN_INDEX'] !== 1
-            || (string) $index[0]['COLUMN_NAME'] !== 'ACTIVE_ID_INSC'
-        ) {
+        $schema = (new \Prisma\Sif\Database\UsocValidationSerializationSchemaInspector())->inspect($db);
+        if (!$schema['ready']) {
             throw SifException::conflict('USOC validation serialization schema is not ready');
-        }
-        $column = $db->query(
-            "SELECT EXTRA, GENERATION_EXPRESSION
-             FROM information_schema.COLUMNS
-             WHERE TABLE_SCHEMA = DATABASE()
-               AND TABLE_NAME = 'usoc_validation_decision'
-               AND COLUMN_NAME = 'ACTIVE_ID_INSC'"
-        )->fetchAll(\PDO::FETCH_ASSOC);
-        $expression = count($column) === 1
-            ? strtolower((string) preg_replace('/[\\s`()]/', '', (string) $column[0]['GENERATION_EXPRESSION']))
-            : '';
-        $expression = (string) preg_replace("/_(?:utf8mb4|utf8mb3|utf8|latin1)(?=')/i", '', $expression);
-        if (count($column) !== 1
-            || stripos((string) $column[0]['EXTRA'], 'STORED GENERATED') === false
-            || $expression !== "casewhenstate='requested'thenid_inscelsenullend"
-        ) {
-            throw SifException::conflict('USOC validation serialization generated column is not ready');
         }
     }
 
