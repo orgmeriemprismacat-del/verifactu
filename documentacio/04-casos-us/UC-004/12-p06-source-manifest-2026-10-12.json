@@ -1,0 +1,193 @@
+{
+  "status": "DRAFT / NO-GO runtime; source preservation is not execution evidence",
+  "decision": "DEC-PR-HYGIENE-2026-10-12-01",
+  "base_main": "df8eb6f2e2575074623eb43093a9f71838945ce4",
+  "sources": [
+    {
+      "pr": 317,
+      "head": "9dbf699f0a65c8c5d25c78a53d1313c5c990b452"
+    },
+    {
+      "pr": 343,
+      "head": "72b50a76bbe68556dd6c68dda16d036424ee9025"
+    }
+  ],
+  "unchanged_source_files": [
+    {
+      "source_pr": 317,
+      "path": "00-control/03-inventaris/uc004-p06-control-prs-i-gates-2026-10-09.md",
+      "git_blob_sha": "22be81d91f9aba36b484b6b6e44d19c4c4ada1fc"
+    },
+    {
+      "source_pr": 317,
+      "path": "documentacio/04-casos-us/UC-004/03-p06-backend-proves-i-bloquejos.md",
+      "git_blob_sha": "a5b33c5c1f422247d79c97c66855c4a7f3027d92"
+    },
+    {
+      "source_pr": 317,
+      "path": "documentacio/04-casos-us/UC-004/04-p06-intranet-js-diferencial.md",
+      "git_blob_sha": "7e7610c8639e7932f54b001f8152042d55306d46"
+    },
+    {
+      "source_pr": 317,
+      "path": "documentacio/04-casos-us/UC-004/08-p06-validacio-tipus-pdf-2026-10-10.md",
+      "git_blob_sha": "0b77fd9a2d9c2a3a0c28e411cc6ce36b4d43ba43"
+    },
+    {
+      "source_pr": 317,
+      "path": "sif/public/api/factures/before-payment-document.php",
+      "git_blob_sha": "cb24509010a5cc884f98192c02a171f5571353f6"
+    },
+    {
+      "source_pr": 317,
+      "path": "sif/src/Service/InvoiceBeforePaymentDocumentProjectionService.php",
+      "git_blob_sha": "bed0302d5c4c4764eb4eb6b6627ad2b58ec286a4"
+    },
+    {
+      "source_pr": 317,
+      "path": "sif/tests/Integration/InvoiceBeforePaymentDocumentHttpEndpointTest.php",
+      "git_blob_sha": "d5067257d19b688fdf2c01b3465b96ad788db62b"
+    },
+    {
+      "source_pr": 317,
+      "path": "sif/tests/Unit/InvoiceBeforePaymentDocumentProjectionServiceTest.php",
+      "git_blob_sha": "6372d843ee864125f856da638c0c7654db36e825"
+    },
+    {
+      "source_pr": 317,
+      "path": "sif/tests/run-uc004-p06-unit.php",
+      "git_blob_sha": "c1ffb1663b5041811e2b2657c787cf41a4d9092d"
+    },
+    {
+      "source_pr": 343,
+      "path": "documentacio/04-casos-us/UC-004/05-p06-intranet-integracio-i-proves.md",
+      "git_blob_sha": "2f1c48584aaa35ae5ea3e2ee34684b3f92dd6e34"
+    },
+    {
+      "source_pr": 343,
+      "path": "documentacio/04-casos-us/UC-004/06-p06-diagrames-cerca-i-document-fiscal.md",
+      "git_blob_sha": "867e20e58a93d7aa01dc644861abe2b1228debd0"
+    },
+    {
+      "source_pr": 343,
+      "path": "documentacio/04-casos-us/UC-004/09-p06-contracte-resposta-status-2026-10-10.md",
+      "git_blob_sha": "d50730fd8b163d3c3cc513f63ecbe2ee85c6f9ae"
+    },
+    {
+      "source_pr": 343,
+      "path": "intranet/SifInternalDocumentClient.php",
+      "git_blob_sha": "0e2544c989e4303e7fdfcc4dcb069c61c93f6fe6"
+    },
+    {
+      "source_pr": 343,
+      "path": "intranet/SifInvoiceBeforePaymentAccess.php",
+      "git_blob_sha": "bb82d7e578a35ef996eb666007d3fb726732525c"
+    },
+    {
+      "source_pr": 343,
+      "path": "intranet/SifUc004DocumentResponseGuard.php",
+      "git_blob_sha": "432861d3cc407a721af98737c13195c75a90859a"
+    },
+    {
+      "source_pr": 343,
+      "path": "intranet/SifUc004InscriptionSearchHtml.php",
+      "git_blob_sha": "fe1b165d6d11ecc9c76d4b8a9eee376fe3f094fb"
+    },
+    {
+      "source_pr": 343,
+      "path": "intranet/SifUc004InscriptionSearchInput.php",
+      "git_blob_sha": "9f2587ed8d30befff07c02fe68712c53067d77af"
+    },
+    {
+      "source_pr": 343,
+      "path": "intranet/SifUc004IssueRequestValidator.php",
+      "git_blob_sha": "b728e490676c665c3f678bb856a8f605ed685778"
+    },
+    {
+      "source_pr": 343,
+      "path": "intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php",
+      "git_blob_sha": "0308820d0fbe48744579e6d0b1e88500649ee37f"
+    },
+    {
+      "source_pr": 343,
+      "path": "intranet/ajax/alumnes/sifFacturaAbansPagar.php",
+      "git_blob_sha": "37f3b64c6689ce7be007d57ac0c2e76de9492757"
+    },
+    {
+      "source_pr": 343,
+      "path": "intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php",
+      "git_blob_sha": "99b9d08b829bdf877fd10f64c90e3560ab49b5c8"
+    },
+    {
+      "source_pr": 343,
+      "path": "intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php",
+      "git_blob_sha": "ac75cd51662bea10d52950ae44d95d003827c886"
+    },
+    {
+      "source_pr": 343,
+      "path": "intranet/ajax/alumnes/sifFacturaAbansPagarToken.php",
+      "git_blob_sha": "0a3814f16ae886a47f78561b156af5d2867a2e0b"
+    },
+    {
+      "source_pr": 343,
+      "path": "intranet/alumnes-genera-factura-abans-pagar.php",
+      "git_blob_sha": "698036e8e315a8fa6b5bfe359b1a2cd3767d155c"
+    },
+    {
+      "source_pr": 343,
+      "path": "intranet/js/alumnes-genera-factura-abans-pagar.js",
+      "git_blob_sha": "6cafed39bb47bfde319590709889b6d8a6bb5252"
+    },
+    {
+      "source_pr": 343,
+      "path": "intranet/tests/run-uc004-p06.sh",
+      "git_blob_sha": "88a0595239556dc4c6ee43374f5235b194e52161"
+    },
+    {
+      "source_pr": 343,
+      "path": "intranet/tests/test-uc004-access-document-client.php",
+      "git_blob_sha": "92b116c8a34c105b536e881493362720d034ba90"
+    },
+    {
+      "source_pr": 343,
+      "path": "intranet/tests/test-uc004-document-client-loopback.php",
+      "git_blob_sha": "1591edd4e98a94c75956f8b669dbb22c44dd4ccd"
+    },
+    {
+      "source_pr": 343,
+      "path": "intranet/tests/test-uc004-document-response-guard.php",
+      "git_blob_sha": "86c7b5f6241d355a3199e121051bec51e169e406"
+    },
+    {
+      "source_pr": 343,
+      "path": "intranet/tests/test-uc004-inscription-search.php",
+      "git_blob_sha": "95ec0fad79d5104f137b0aa4828888d441838c38"
+    },
+    {
+      "source_pr": 343,
+      "path": "intranet/tests/test-uc004-issue-request-validator.php",
+      "git_blob_sha": "6a5a4afd25895ebe7e35646da8c4122b594952b7"
+    },
+    {
+      "source_pr": 343,
+      "path": "intranet/tests/test-uc004-p06-browser.cjs",
+      "git_blob_sha": "2db4c4e492c0a99272eae087b74c6ddf25b05705"
+    }
+  ],
+  "modified_existing_file": {
+    "path": "sif/config/sif.php",
+    "base_blob_sha": "47983148b3ec1652a584aa28dfc816b610738bd3",
+    "change": "single additive internal_api.invoice_before_payment_document_signed_path key"
+  },
+  "runtime_missing_at_base": [
+    "intranet/inc/comprovarSessio.php",
+    "intranet/Date.php",
+    "intranet/Intranet.php"
+  ],
+  "pending": [
+    "PHP lint and original tests on complete checkout",
+    "SIF authenticated HTTP/MySQL/ACL and private PDF integrity",
+    "browser/CSRF/session and invoice issue/payment E2E",
+    "complete deployment package and hosting verification"
+  ]
+}
