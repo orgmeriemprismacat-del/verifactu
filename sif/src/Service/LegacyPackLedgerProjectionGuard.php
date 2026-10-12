@@ -110,6 +110,28 @@ final class LegacyPackLedgerProjectionGuard
             throw SifException::conflict('PACK legacy F1 is not exactly covered by confirmed CHARGEs');
         }
 
+        // Also inspect all confirmed movements for this IDPAG. A REFUND
+        // without a payment_allocation must not be invisible to the invoice
+        // projection. A second invoice or unexplained CHARGE is unsupported by
+        // the single-invoice legacy contract.
+        $allPayments = $sifDb->prepare(
+            "SELECT UUID_PAYMENT, TIPUS_MOVIMENT, ESTAT
+             FROM payment_transaction WHERE IDPAG = ? AND ESTAT = 'CONFIRMED'
+             ORDER BY ID"
+        );
+        $allPayments->execute([$idpag]);
+        $confirmedCount = 0;
+        foreach ($allPayments->fetchAll(\PDO::FETCH_ASSOC) as $pay) {
+            $payment = (string) $pay['UUID_PAYMENT'];
+            if (($pay['TIPUS_MOVIMENT'] ?? '') !== 'CHARGE' || !isset($allocated[$payment])) {
+                throw SifException::conflict('PACK legacy has a confirmed outside-invoice charge or adjustment');
+            }
+            ++$confirmedCount;
+        }
+        if ($confirmedCount !== count($allocated)) {
+            throw SifException::conflict('PACK legacy cannot reconcile the confirmed payment family');
+        }
+
         $lotQuery = $sifDb->prepare(
             'SELECT UUID_PAYMENT, UUID_FACTURA, ID_FACTURA_LINIA, ID_INSC_DESTI,
                     ID_INSC_ORIGEN, MOVEMENT_TYPE, IMPORT
