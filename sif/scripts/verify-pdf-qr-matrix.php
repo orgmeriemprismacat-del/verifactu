@@ -12,8 +12,9 @@ use Prisma\Sif\Service\PrivateDocumentStore;
 use Prisma\Sif\Service\PdfQrReadbackVerifier;
 use Prisma\Sif\Service\VerifactuFiscalPdfRenderer;
 
-if (PHP_SAPI !== 'cli' || $argc !== 2) {
-    fwrite(STDERR, "Usage: php verify-pdf-qr-matrix.php <new-private-output-directory>\n");
+$renderOnly = $argc === 3 && $argv[2] === '--render-only';
+if (PHP_SAPI !== 'cli' || ($argc !== 2 && !$renderOnly)) {
+    fwrite(STDERR, "Usage: php verify-pdf-qr-matrix.php <new-private-output-directory> [--render-only]\n");
     exit(2);
 }
 $root = $argv[1];
@@ -29,7 +30,7 @@ $sifRoot = dirname(__DIR__);
 $issuerNif = 'G00000000';
 $issuerName = 'PROVA SINTÈTICA — SENSE VALIDESA FISCAL';
 $urlBuilder = new AeatInvoiceQrUrlBuilder('https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR');
-$reader = new PdfQrReadbackVerifier();
+$reader = $renderOnly ? null : new PdfQrReadbackVerifier();
 $writer = new PrivateDocumentWriter($root);
 $store = new PrivateDocumentStore($root);
 $encoder = new PhpQrCodePngEncoder($sifRoot . '/vendor/phpqrcode/phpqrcode.php');
@@ -155,6 +156,9 @@ foreach (['tfpdf', 'dompdf'] as $mode) {
             throw new RuntimeException('Custodied PDF size or bytes differ');
         }
         $url = $urlBuilder->build($issuerNif, $number, $when, $base)['url'];
+        $optical = null;
+        $rejected = null;
+        if (!$renderOnly) {
         $optical = $reader->verify($stored, $url, 35);
         if (($optical['ok'] ?? false) !== true || $optical['pdf_hash'] !== $written['hash']
             || $optical['payload_hash'] !== hash('sha256', $url)) {
@@ -168,6 +172,7 @@ foreach (['tfpdf', 'dompdf'] as $mode) {
         try { $reader->verify($stored, $url . 'x', 35); }
         catch (\Prisma\Sif\Exception\SifException) { $rejected = true; }
         if (!$rejected) throw new RuntimeException('Reader accepted a different URL');
+        }
         $results[] = ['engine' => $mode, 'variant' => $variant, 'ok' => true, 'expected_url' => $url,
             'url_utf8' => preg_match('//u', $url) === 1,
             'number_roundtrip_utf8' => str_contains($url, rawurlencode($number)),
@@ -175,7 +180,7 @@ foreach (['tfpdf', 'dompdf'] as $mode) {
             'generated_sha256' => hash('sha256', $pdf), 'stored_sha256' => $written['hash'],
             'reopened_sha256' => hash('sha256', $stored), 'wrong_url_rejected' => $rejected,
             'readback' => $optical];
-        echo $mode . ' ' . $variant . " PASS\n";
+        echo $mode . ' ' . $variant . ($renderOnly ? " RENDER_AND_CUSTODY_PASS; OPTICAL_NOT_VERIFIED\n" : " PASS\n");
     } catch (Throwable $error) {
         $results[] = ['engine' => $mode, 'variant' => $variant, 'ok' => false,
             'error' => get_class($error) . ': ' . $error->getMessage()];
@@ -184,5 +189,7 @@ foreach (['tfpdf', 'dompdf'] as $mode) {
     }
 }
 file_put_contents($root . '/evidence.json', json_encode(['scope' => 'LOCAL_SYNTHETIC_REAL_SIF_RENDERER_PRIVATE_STORAGE',
+    'optical_verification' => $renderOnly ? 'NOT_VERIFIED' : 'EXECUTED',
+    'disabled_functions' => ini_get('disable_functions'),
     'php' => PHP_VERSION, 'results' => $results], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 exit(in_array(false, array_column($results, 'ok'), true) ? 1 : 0);

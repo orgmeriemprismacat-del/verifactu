@@ -18,6 +18,16 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
     public function process(\PDO $sifDb, array $job): array
     {
         $result = $this->inner->process($sifDb, $job);
+        $shared = $result['shared_receipt_sync'] ?? null;
+        if (is_array($shared)) {
+            // Executed strictly AFTER the SIF settlement commits. Any
+            // failure keeps the callback retryable; replay of DS_ORDER never
+            // emits a second invoice/CHARGE.
+            $result['legacy_shared_receipt_sync'] = (new SharedReceiptLegacyProjectionService())
+                ->sync($sifDb, $this->legacyDb, $shared);
+            $result['legacy_sync_executed'] = true;
+            return $result;
+        }
         $sync = $result['legacy_sync'] ?? null;
 
         if (!is_array($sync)) {

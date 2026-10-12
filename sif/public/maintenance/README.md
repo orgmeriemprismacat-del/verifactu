@@ -53,4 +53,22 @@ Requereix PHP DOM/GD/mbstring, Poppler i zbarimg. Per un altre autoload de
 Dompdf, definir `SIF_MATRIX_DOMPDF_AUTOLOAD`. No emet factures, no consulta
 BD ni AEAT i no substitueix la verificació del hosting o del worker SQL.
 
+### PDF custodiat al hosting: verificació local acordada el 12/10/2026
+
+No demanar instal·lacions al proveïdor. Descarregar per FTP el PDF original
+de `private/documents/` i verificar-lo localment, sense regenerar-lo.
+Al mateix directori del PDF, preparar `manifest.json` amb una llista
+`documents`; cada entrada requereix `file` (nom de fitxer), `sha256` i
+`bytes` registrats a la custòdia SIF, `expected_url` derivada del snapshot
+fiscal immutable i `qr_size_mm` (35). No copiar l'URL esperada del QR llegit
+ni substituir el hash esperat pel hash calculat sobre la descàrrega.
+
+Executar `php sif/scripts/verify-custodied-pdf-qr.php manifest.json` en
+l'entorn local que té Poppler/zbarimg. El lector no modifica el PDF:
+compara mida/hash de la descàrrega amb SIF, rasteritza totes les pàgines,
+compara l'URL exacta i mesura la imatge del QR. Retorna JSON i codi 0
+només si passen totes les entrades. El PASS acredita els bytes aportats
+contra les metadades aportades, no autentica per si mateix aquestes
+metadades ni acredita eines instal·lades al hosting.
+
 La verificació anterior amb `jsQR` sobre el PNG original podia marcar PASS sense haver descodificat el QR del PDF. **Aquest PASS ja no és acceptable.** Sense Poppler i `zbarimg` executables, el gate falla i conserva el token; no és un error fiscal ni una prova passada. Cal validar les eines al hosting o executar el mateix PDF final en un entorn de verificació independent, conservant SHA-256 i evidència reproduïble. Les mostres F1 i R1 de `verify-fiscal-pdf-synthetic.php` són descàrregues visuals, no acreditació per si soles.

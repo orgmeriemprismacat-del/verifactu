@@ -1623,6 +1623,21 @@ Totes les factures noves emeses mitjançant el servei central han de persistir u
 
 **Contracte complet, alternatives i traçabilitat:** [DEC-DOC-PDF-2026-10-12-01](DECISIO-PDF-EMISSIO-TRANSVERSAL-2026-10-12.md). **No confondre una PR amb codi validat/desplegat.**
 
+## 2026-10-12 — DEC-QR-LOCAL-2026-10-12-01 — Lectura òptica local dels PDF custodiats
+
+**Estat:** ACORDADA. La responsable indica en aquest xat: «no preguntem a comvive. soluciona aqui el que no podem fer». El diagnòstic aportat per ella no troba Poppler ni zbarimg a `/usr/bin/` al hosting PHP 8.4.3.
+
+La comprovació òptica es fa localment sobre els mateixos bytes descarregats per FTP de la custòdia privada, comparant URL del snapshot, mida del QR, mida del PDF i SHA-256 registrat al SIF. L'accés FTP el fa la responsable. No regenerar el PDF ni usar el PNG original com a substitut de la lectura del PDF. Alternativa descartada: demanar instal·lacions a Comvive. No canvia la generació ni la custòdia operativa del SIF.
+
+**Traça:** `sif/scripts/verify-custodied-pdf-qr.php`, procediment a `sif/public/maintenance/README.md` i evidència `documentacio/05-proves-i-evidencies/2026-10-12-qr-pdf-sif-real.json`. Implementació local; verificació dels PDF descarregats del hosting pendent de rebre els fitxers i metadades. No acredita autenticitat de metadades aportades ni desplegament.
+
+## 2026-10-12 — DEC-PR-HYGIENE-2026-10-12-01: auditoria i consolidació de PR antigues
+
+**ACORDADA quant a l'encàrrec de Meriem:** «AUDITA LES PRS ANTIGUES ... FUSIONAR-LES O TANCAR-LES. DEIXA ... LES QUALS ESTEM TREBALLANT ARA MATEIX», continuada amb «CONTINUEM?» i «CONTINUA».
+
+Regla: preservar les candidates del treball actual; tancar redundants amb prova d'ascendència o cobertura íntegra dels deltes. Conservar branques, commits i procedència; les peces pendents es consoliden en candidates DRAFT actuals, sense declarar-les aprovades tècnicament ni funcionalment. Mai inferir substitució de títols o de la falta d'un merge directe. No restaurar serveis/config històrics en bloc. Alternatives descartades: fusionar totes les PR, tancar per antiguitat o perdre deltes de documentació/proves.
+
+Traça: [inventari i tancaments inicials](../04-auditories/2026-10-12-pr-obertes-consolidacio-segura.md), [contrast de contingut i snapshots](../04-auditories/2026-10-12-pr-antigues-contingut-segona-passada.md), [tercera passada i candidata UC-004](../04-auditories/2026-10-12-pr-antigues-tercera-passada.md). Consolidació #317/#343: 32 blobs exactes més camp de configuració additiu; verificació d'integració/runtime pendent. L'encàrrec autoritza treball de consolidació, no desplegament ni aprovació de noves regles fiscals.
 
 ## 2026-10-12 — DEC-PAY-PRIVACY-2026-10-12-01
 
