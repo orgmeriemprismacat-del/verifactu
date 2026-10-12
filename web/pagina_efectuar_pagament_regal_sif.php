@@ -1,0 +1,124 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/inc/PrismaPayUrls.php';
+require_once __DIR__ . '/GiftCheckoutToken.php';
+require_once __DIR__ . '/inc/CourseBillingConfirmation.php';
+require_once __DIR__ . '/inc/GiftBillingConfirmation.php';
+require_once __DIR__ . '/inc/GiftBillingScopeReader.php';
+require_once __DIR__ . '/ConnexioBBDD_PreparedStatment.php';
+require_once __DIR__ . '/SifRedsysGiftIntentClient.php';
+require_once __DIR__ . '/inc/apiRedsys.php';
+
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('Referrer-Policy: no-referrer');
+header('X-Content-Type-Options: nosniff');
+header('X-Robots-Tag: noindex, nofollow, noarchive');
+header("Content-Security-Policy: default-src 'none'; form-action https://sis.redsys.es https://sis-t.redsys.es:25443; base-uri 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'");
+header('Content-Type: text/html; charset=utf-8');
+
+function giftSifEscape(mixed $data): string
+{
+    return htmlspecialchars((string) $data, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+$expectedHost = strtolower((string) parse_url(PrismaPayUrls::base(), PHP_URL_HOST));
+$host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+$origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
+$fetchSite = strtolower((string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''));
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
+    || !filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+    || !filter_var(getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+    || !hash_equals($expectedHost, $host)
+    || ($origin !== '' && !hash_equals(PrismaPayUrls::base(), $origin))
+    || ($fetchSite !== '' && $fetchSite !== 'same-origin')) {
+    http_response_code(403);
+    exit('Aquest pagament de regal no està disponible.');
+}
+
+try {
+    $token = (string) ($_POST['giftToken'] ?? '');
+    $giftId = GiftCheckoutToken::verify($token);
+    $db = new ConnexioBBDDSTMT();
+    $db->connectarBD();
+    try {
+        $trusted = GiftBillingScopeReader::read($db->connexio, $giftId);
+    } finally {
+        $db->desconectarBD();
+    }
+    $confirmation = GiftBillingConfirmation::requireConfirmed(
+        $trusted, $token, (string) ($_POST['gift_billing_nonce'] ?? '')
+    );
+
+    $merchantCode = trim((string) getenv('REDSYS_MERCHANT_CODE'));
+    $merchantKey = trim((string) getenv('REDSYS_MERCHANT_KEY'));
+    $terminal = trim((string) getenv('REDSYS_TERMINAL'));
+    $gateway = trim((string) getenv('REDSYS_GATEWAY_URL'));
+    $callback = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
+    if ($merchantCode === '' || $merchantKey === ''
+        || !preg_match('/^[0-9]{1,3}$/D', $terminal)
+        || !in_array($gateway, [
+            'https://sis.redsys.es/sis/realizarPago',
+            'https://sis-t.redsys.es:25443/sis/realizarPago',
+        ], true)
+        || $callback !== PrismaPayUrls::url('/api/redsys/callback.php')) {
+        throw new RuntimeException('GIFT_REDSYS_SIF_CONFIG_INVALID');
+    }
+
+    // The SIF service is the source of truth for order/amount and owns
+    // deduplication. Never derive a new DS_ORDER or fiscal snapshot in PAY.
+    $intent = (new SifRedsysGiftIntentClient())->create(
+        $giftId, $trusted['amount'], $terminal, $confirmation
+    );
+    $order = (string) $intent['ds_order'];
+    $amount = (string) $intent['amount'];
+    [$euros, $cents] = explode('.', $amount, 2);
+    $amountCents = (int) $euros * 100 + (int) $cents;
+    if ($amountCents <= 0 || !preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order)) {
+        throw new RuntimeException('GIFT_SIF_ORDER_INVALID');
+    }
+
+    $api = new RedsysAPI();
+    $api->setParameter('DS_MERCHANT_AMOUNT', $amountCents);
+    $api->setParameter('DS_MERCHANT_ORDER', $order);
+    $api->setParameter('DS_MERCHANT_MERCHANTCODE', $merchantCode);
+    $api->setParameter('DS_MERCHANT_CURRENCY', '978');
+    $api->setParameter('DS_MERCHANT_PRODUCTDESCRIPTION', 'Val regal PrisMa');
+    $api->setParameter('DS_MERCHANT_TITULAR', (string) $confirmation['payer']['name']);
+    $api->setParameter('DS_MERCHANT_TRANSACTIONTYPE', '0');
+    $api->setParameter('DS_MERCHANT_TERMINAL', $terminal);
+    $api->setParameter('DS_MERCHANT_MERCHANTURL', $callback);
+    $api->setParameter('DS_MERCHANT_URLOK', PrismaPayUrls::url('/respostaOkPagamentRegal.php'));
+    $api->setParameter('DS_MERCHANT_URLKO', PrismaPayUrls::url('/respostaKoPagamentRegal.php'));
+    $version = 'HMAC_SHA512_V2';
+    $params = $api->createMerchantParametersV2();
+    $signature = $api->createMerchantSignatureV2($merchantKey);
+} catch (Throwable $error) {
+    error_log('UC017 gift SIF checkout denied: ' . get_class($error));
+    http_response_code(409);
+    exit('No es pot preparar aquest pagament de regal. Torna a la inscripció o contacta amb secretaria.');
+}
+?>
+<!doctype html>
+<html lang="ca"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pagament del regal · PrisMa</title>
+<style>
+body{font:16px/1.5 Arial,sans-serif;color:#20242b;background:#f5f6f8;padding:24px}
+main{max-width:640px;background:#fff;margin:auto;padding:28px;border-radius:10px}
+button{font:inherit;background:#174b86;color:#fff;border:0;padding:12px 20px;border-radius:5px;cursor:pointer}
+</style></head><body><main>
+<h1>Pagament amb targeta</h1>
+<p>Regal: <?= giftSifEscape($trusted['title']) ?></p>
+<p>Import: <strong><?= giftSifEscape($amount) ?> €</strong></p>
+<p>Persona que paga: <?= giftSifEscape($confirmation['payer']['name']) ?></p>
+<p>Destinatari fiscal confirmat: <?= giftSifEscape($confirmation['billing']['name']) ?></p>
+<p>El cobrament es confirmarà quan Redsys notifiqui el resultat al sistema. Aquesta pàgina no acredita que s'hagi pagat.</p>
+<form method="post" action="<?= giftSifEscape($gateway) ?>">
+<input type="hidden" name="Ds_SignatureVersion" value="<?= giftSifEscape($version) ?>">
+<input type="hidden" name="Ds_MerchantParameters" value="<?= giftSifEscape($params) ?>">
+<input type="hidden" name="Ds_Signature" value="<?= giftSifEscape($signature) ?>">
+<button type="submit">Efectuar el pagament amb Redsys</button>
+</form>
+</main></body></html>

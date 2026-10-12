@@ -53,7 +53,24 @@ final class HistoricalInvoicePayloadBuilder
             0,
             'historical invoice E_FACT'
         );
-        $payload['emesa_abans_cobrament'] = $payload['legacy_e_fact'];
+                // E_FACT in legacy factures means electronic invoice, not necessarily
+        // an invoice issued before payment. Never infer financial coverage
+        // from the electronic-document flag during historical migration.
+        if ($payload['legacy_e_fact'] === 1
+            && (!array_key_exists('emesa_abans_cobrament', $input)
+                || $input['emesa_abans_cobrament'] === null
+                || $input['emesa_abans_cobrament'] === '')
+        ) {
+            throw SifException::validation(
+                'Historical electronic invoice requires explicit emesa_abans_cobrament (before-payment); E_FACT is not payment timing'
+            );
+        }
+        $payload['emesa_abans_cobrament'] = $this->optionalFlag(
+            $input,
+            ['emesa_abans_cobrament'],
+            0,
+            'historical invoice before-payment indicator'
+        );
         $payload['issue_date'] = $this->normalizeDate(
             $this->requiredString($input, ['issue_date', 'data_emissio'], 'historical invoice issue date'),
             'historical invoice issue date'

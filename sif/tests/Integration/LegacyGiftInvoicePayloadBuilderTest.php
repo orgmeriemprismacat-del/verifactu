@@ -51,6 +51,25 @@ final class LegacyGiftInvoicePayloadBuilderTest
         Assert::same('Destinatari Regal', $payload['gift']['recipient_name']);
     }
 
+    public function testImmutableConfirmedGiftInvoiceRecipientIsNotPayer(): void
+    {
+        $snapshot = $this->giftSnapshot();
+        $snapshot['confirmed_billing'] = [
+            'name' => 'Entitat Facturable',
+            'nif' => 'B12345678',
+            'address' => 'Carrer Nou 17',
+            'cp' => '08017',
+            'city' => 'Barcelona',
+            'province' => 'Barcelona',
+            'country' => 'ES',
+            'email' => 'entitat@example.org',
+        ];
+        $payload = (new LegacyGiftInvoicePayloadBuilder())->build($snapshot);
+        Assert::same('Entitat Facturable', $payload['billing']['name']);
+        Assert::same('B12345678', $payload['billing']['nif']);
+        Assert::same('Compradora Regal', $snapshot['gift']['NOMC']);
+    }
+
     public function testCarriesGiftCommercialOperationAndLineReferences(): void
     {
         $snapshot = $this->giftSnapshot();
