@@ -85,12 +85,20 @@ try {
     if ($action === 'read_original_economics') {
         // This read does not authorize a new CHARGE or infer a debt from WEB.
         $result = $admin->viewOriginalCourseEconomics($sessionUser, $id);
+        $pendingReview = (array) ($result['pending_review'] ?? []);
+        $hasReviewItems = false;
+        foreach ($pendingReview as $items) {
+            if (is_array($items) && $items !== []) {
+                $hasReviewItems = true;
+                break;
+            }
+        }
         echo json_encode([
             'ok' => true,
             'read_only' => true,
             'anchor_enrollment_id' => $id,
             'requires_fiscal_balance_review' => true,
-            'pending_review' => !empty($result['pending_review']),
+            'pending_review' => $hasReviewItems,
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         return;
     }
