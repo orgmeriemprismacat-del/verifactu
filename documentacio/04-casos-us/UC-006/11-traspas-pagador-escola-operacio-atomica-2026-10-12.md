@@ -49,3 +49,11 @@ El desplegament de l'entorn de l'usuària és via **FTP + phpMyAdmin**, no press
 - A #775 existeix un reader SIF restrictiu per **cas senzill amb totes les F1 originals emeses**; utilitza `ManualSharedGlobalInvoiceScopeRepository`, `EnrollmentPaymentFlowLockRepository`, `SharedReceiptFundCoverageRepository`, comprova tots els `payment_allocation` d'un rebut, les F1 i el ledger de lots per ID_INSC. Tot moviment no estàndard o fiscal incomplet => 409, no una deducció del saldo.
 - `GroupSchoolTakeoverPreviewService` inicia i desfà una transacció breu, sense cap escriptura funcional; la idempotència del futur escriptor **encara no està implementada**. Després del rollback, el hash és només referència de visualització; s'ha de tornar a comprovar abans de qualsevol mutació.
 - No s'ha connectat al circuit nou d'escola: manca escriptor d'assumpció i revocació de links del grup, gate de creació d'intents GRUP en canviar pagador, facturació de fracció descoberta, confirmació PAY signada específica, outbox i proves E2E. Mantingut NO-GO.
+
+## Empremta immutable de la família econòmica (#775)
+
+El lector ara calcula `family_identity_hash` SHA-256 sobre l'abast, les línies fiscals, les factures originals, identificadors dels rebuts/CHARGE, TOTES les assignacions, moviments de fons, autoritzacions de baixa, intents Redsys (inclòs DS_ORDER pendent), enllaços i parts fiscals. `GroupSchoolPayerTakeoverPolicy` l'exigeix i l'inclou en el `snapshot_sha256`.
+
+**Regressió explícita:** canviar un `UUID_PAYMENT` de 40€ per un altre de 40€ no permet reutilitzar la decisió només perquè el saldo coincideixi; tampoc pot passar desapercebut un nou intent pendent. L'executor futur haurà de recalcular aquesta identitat mentre manté els locks, comparar-la amb la decisió autoritzada i rebutjar qualsevol canvi amb 409, sense efectes parcials.
+
+Aquest hash és una mesura de coherència, **no** una prova bancària o fiscal, ni substitueix el control d'accés, la signatura i la idempotència. Sense execució MySQL real no està validada la cobertura física de tots els moviments. Es manté NO-GO.
