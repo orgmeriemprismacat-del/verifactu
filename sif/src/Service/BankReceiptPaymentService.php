@@ -69,6 +69,8 @@ final class BankReceiptPaymentService
                     'Resolved bank receipt invoice has no UUID'
                 );
             }
+            // Generic bank posting has no per-enrollment ownership ledger.
+            (new SharedManualPaymentAttributionGuard())->assertGenericRouteAllowed($db, $uuidFactura);
             if (isset($seenInvoices[$uuidFactura])) {
                 throw SifException::validation(
                     'Bank receipt invoice may appear only once'
@@ -123,6 +125,23 @@ final class BankReceiptPaymentService
         $result['invoice_numbers'] = $invoiceNumbers;
 
         return $result;
+    }
+
+    /**
+     * Explicit approved PACK/GRUP multi-invoice entrypoint, not the generic
+     * back-office form. Caller must supply an authenticated accounting
+     * resolver; receipt fields alone do not prove fund ownership.
+     *
+     * Requires feature gate in ManualSharedExistingInvoicePaymentService.
+     * The original register() remains unchanged for legacy single receipts.
+     */
+    public function registerVerifiedShared(
+        \PDO $db,
+        array $verifiedReceipt,
+        callable $approvedAccountingDistribution
+    ): array {
+        return (new ManualSharedExistingInvoicePaymentService($this->payments))
+            ->register($db, $verifiedReceipt, $approvedAccountingDistribution);
     }
 
     private function resolveInvoice(\PDO $db, array $allocation): array

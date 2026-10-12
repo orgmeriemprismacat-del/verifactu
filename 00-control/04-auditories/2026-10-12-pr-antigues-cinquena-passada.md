@@ -186,3 +186,67 @@ Els comptes són de rutes/blobs a dues branques, no de requisits absents ni test
 ## Límits
 
 No PHP/MySQL/E2E/SMTP/AEAT executats en aquesta passada. No fusionar candidates com a desplegament ni aplicar migracions. Les dades de prova al hosting no s'han pressuposat disponibles. El tancament administratiu de fonts no modifica l'estat pendent dels issues ni el NO-GO de les candidates actuals.
+
+
+## Continuació: fonts #143 i #166
+
+#143 passa a font històrica amb deltes oberts a #708; #288/#637/#223/#608 conserven continuacions. Comparació de 45 rutes amb #288: 2 idèntiques, 17 absents i 26 diferents. Això NO afirma que les 17 faltin a main: UsocIntentSnapshotValidator i UsocFinancingTermsStateHasher sí hi existeixen. Migració de termes, repository/service de termes i proves de termes/economic contract són absents en les rutes main inspeccionades. Conservar la feina i resoldre-la abans de tancar UC-019/020.
+
+#166 passa a font històrica amb extracció pendent a #709; continuacions #221/#703. 814 rutes de diff i 2.153 commits: inventari/patch recuperats i procedència fixada, NO auditoria funcional de tots els fitxers. El seu dictamen anterior de preservar com a PR oberta queda actualitzat administrativament; no afirma substitució completa.
+
+[Manifest #143/#166](historic/PR143-PR166-fonts-pendents-manifest-2026-10-12.json). Les quatre fonts de la cinquena passada es tanquen sense fusionar ni descartar funcions; feina pendent en issues #705/#706/#708/#709, candidates posteriors obertes i branques originals preservades.
+
+| Ruta #143 | Blob font | Blob #288 | Estat |
+|---|---|---|---|
+| codi-drive/intranet-actual/SifInternalUsocClient.php | c633f9ec3b6844430c5b16b5a55427771c7b8cda | ffa8f1a657b9ece9c17e55cfff68f30721c96536 | DIFERENT |
+| codi-drive/intranet-actual/ajax/alumnes/sendMsgValidatCurosDescomptes.php | 0b151ac4fc37e1172361cb0f9852aa1900c67bc8 | a8ff0df3782e5e2cf53400cc48f9c044804427af | DIFERENT |
+| codi-drive/intranet-actual/ajax/alumnes/usocFinancament.php | afdcd0dcd28cf4e3158ab689eddf7c4ff43d02f7 | a5cf948502f6d6dc0aa82924dde8b91ea1e4be41 | DIFERENT |
+| codi-drive/intranet-actual/alumnes-usoc-financament.php | a1029bf330c484d17306b4ebf954b6bea84ee227 | b1cf6107734848c28af18a950ca3023dffa2ab44 | DIFERENT |
+| codi-drive/intranet-actual/js/alumnes-usoc-financament.js | 9704e1e53d088e7036702e83936bfce7f10e7e05 | f678a8c43b7367b9db85443689829ef911587a68 | DIFERENT |
+| codi-drive/intranet-actual/js/alumnes-validar-descomptes.js | 765805adea8dae6ec489145a0cb2950d9b4758e9 | dce06c04c5cb8b0ac476fc19b1ce482ef194fede | DIFERENT |
+| documentacio/06-fitxes-funcionals/uc-019.md | 8b39f7834f5270865a0913ba19d9ace01ca17eac | ABSENT | ABSENT A #288 |
+| documentacio/07-uml-integrat/uc-019-activitats-pagines-actual-final.md | 4a967d152b554b12c5a900dc9a8d699cbe3e6f52 | ABSENT | ABSENT A #288 |
+| documentacio/07-uml-integrat/uc-019-auditoria-2026-10-03.md | 15d97c70dcdf8fb8ce7ea0e6c51118c7a2804ca8 | ABSENT | ABSENT A #288 |
+| documentacio/07-uml-integrat/uc-019-classes-actual-final.md | be6424008ffa36d2108b82f879402685f86e50bd | ABSENT | ABSENT A #288 |
+| documentacio/07-uml-integrat/uc-019-matriu-tancament.md | e780af1ed4de93c3d39540e5c219a08ea29dbcfe | ABSENT | ABSENT A #288 |
+| documentacio/07-uml-integrat/uc-019-pla-validacio-preproduccio.md | 1f77ed8d222aa554ec2464744cd23cac14cd929d | ABSENT | ABSENT A #288 |
+| documentacio/07-uml-integrat/uc-019-refactor-notificacions-outbox.md | 43c0eb7b2bae40ce75e110a1971aa13526dc1310 | ABSENT | ABSENT A #288 |
+| documentacio/07-uml-integrat/uc-019-sequencies-actual-final.md | 9779b41294f6458d36133588b4e046f96f85c55a | ABSENT | ABSENT A #288 |
+| documentacio/07-uml-integrat/uc-019-validar-afiliacio-usoc.md | 04faa62e667000a3be16f5335599b8d071166f9d | ABSENT | ABSENT A #288 |
+| documentacio/07-uml-integrat/uc-019a-facturar-part-alumne-usoc.md | 27c5b68025c628b24787f1dc3b58df26035cb3c2 | ABSENT | ABSENT A #288 |
+| sif/database/migrations/2026_10_04_000033_serialize_usoc_validation_by_inscription.sql | 7256c0bb2ba73bf6218098ba443c22c692ee5b18 | 7256c0bb2ba73bf6218098ba443c22c692ee5b18 | IDÈNTIC |
+| sif/database/migrations/2026_10_04_000034_add_usoc_financing_terms.sql | 633b0549f680a07f03e9cdede1a6cbed38f4957d | ABSENT | ABSENT A #288 |
+| sif/public/api/redsys/course-intent.php | ae1772b831816e55f985db7a50a6b4c9511bb545 | cc708611a4134b61a9aa0375cd4a09a7feddbce3 | DIFERENT |
+| sif/public/api/usoc/manage.php | eeda7fc4abe99ee358eef3f431105a386d33e38e | c7624f4ca33ce97e489e05ec9a6222cc18215e8b | DIFERENT |
+| sif/scripts/preflight-redsys-usoc.php | 463f6368b240935586366a6f4ef57bc4ee9c2b91 | cb5b9150478474eca4afda69ac4c536da7955465 | DIFERENT |
+| sif/scripts/preflight-usoc-intranet.php | 334f936639efb5ee5fecbe65944538abc0786432 | 970d2d215849a2f3e66d6ba97b223a96739465a1 | DIFERENT |
+| sif/src/Repository/LegacyUsocSnapshotRepository.php | bbcd9bb4382a18ef57d358282ea471432558ec3e | 37f8edae744c0cda306e7524b69ba937656ce341 | DIFERENT |
+| sif/src/Repository/UsocFinancingTermsRepository.php | aca177c5a7e853824a3d129d7f18ce04c59ca44d | ABSENT | ABSENT A #288 |
+| sif/src/Repository/UsocValidationDecisionRepository.php | b25f9b639c0e2c0740164ceebdf2bfbf596342d1 | b25f9b639c0e2c0740164ceebdf2bfbf596342d1 | IDÈNTIC |
+| sif/src/Service/LegacyUsocInvoicePayloadBuilder.php | e78020a4124de985018a202c41d0695a85775abf | e0f4fb142a21d06d6687ab9d54ad3071ab70e5e1 | DIFERENT |
+| sif/src/Service/RedsysCoursePaymentIntentService.php | dcb5545481f78a7c83398446abc70482560eae10 | 516eb8f2274af7a7452ed66914bca4b853343960 | DIFERENT |
+| sif/src/Service/RedsysPaymentIntentService.php | 983a3ec61268d066a76059c8c999b555135bc7eb | acc973a82d664ca75aa01dd84aa684d7141ddbc4 | DIFERENT |
+| sif/src/Service/UsocFinancingTermsService.php | b445808ca21caf6b43204bbda32be81a06931127 | ABSENT | ABSENT A #288 |
+| sif/src/Service/UsocFinancingTermsStateHasher.php | 0d5450b0811cf213c4b2178b18195143021d6fd7 | ABSENT | ABSENT A #288 |
+| sif/src/Service/UsocIntentSnapshotValidator.php | 2cf92ab91d6d8affb744f4f9ea5fd702c89b8026 | ABSENT | ABSENT A #288 |
+| sif/src/Service/UsocValidationDecisionService.php | 5d57eed39e9af266d49912e9f42e75ca42714f05 | e183adca94e3e92f26251b83835a654424f5bc56 | DIFERENT |
+| sif/tests/Integration/LegacyUsocDiscountEconomicContractTest.php | 6b4f6a66ba3dc66ea4efd616d6f703d9b6ad3880 | ABSENT | ABSENT A #288 |
+| sif/tests/Integration/LegacyUsocDiscountValidationSecurityTest.php | 6909ed0d78f8466402ea749f527692e941188f17 | 3fb39ad3437c75077a2c8cfc869b6553717dbfc6 | DIFERENT |
+| sif/tests/Integration/LegacyUsocInvoicePayloadBuilderTest.php | 304d4fb318c85bbed70b313e49fce3aecc9749da | 36717b2d0261c7cedd7cd55946e9c2032d80b109 | DIFERENT |
+| sif/tests/Integration/RedsysCoursePaymentIntentServiceTest.php | a0848d4022b97c93c1299e1f31bfaa15055bb56e | 300503791af90de9a535b3f373feaf431e3e5e35 | DIFERENT |
+| sif/tests/Integration/RedsysPaymentIntentTest.php | f7ad1ce5513338774835791e818720d978cdb4a8 | 8432bbf4714e185b2a405fcd6770176376aceb7b | DIFERENT |
+| sif/tests/Integration/RedsysUsocInvoiceServiceTest.php | 7efe8348a5c9254ad29c45795a4054e190637ade | f5c184316f3c17ef57d8678ca3427305fd503502 | DIFERENT |
+| sif/tests/Integration/RedsysUsocPreflightScriptTest.php | 4cbca25d710bb81e6e60e19c9c5d81ccc9d965d3 | 49457812ff8d6eb7ed5afd4b57d6feb42a72997c | DIFERENT |
+| sif/tests/Integration/UsocFinancingTermsServiceTest.php | 2bea341f58af228d2d96cf8916fbd88316313dd3 | ABSENT | ABSENT A #288 |
+| sif/tests/Integration/UsocInternalApiContractTest.php | 09e41d2f6b3300d5de7c00a7c0da109aa1a535eb | 7938e65e16cd9aa61c4f16a8d8a6a5154c808ec7 | DIFERENT |
+| sif/tests/Integration/UsocIntranetPreflightScriptTest.php | aaff8786939bc6034b8cbcd46b7d2d15aef146a9 | 317acfbf645cc8dfba3266b346390180f577faab | DIFERENT |
+| sif/tests/Integration/UsocIntranetUiContractTest.php | d64b1a46f3984b0297ba17ddaf7581f277f93f39 | 46752cad38d60a24440d81cf828e0d95997210a1 | DIFERENT |
+| sif/tests/Integration/UsocValidationDecisionServiceTest.php | 120fec7a84b85f4c78376c7aae84890d05e09ffe | 41d6ed8fea9fb7aa45f186112e741f7872fd9e77 | DIFERENT |
+| sif/tests/Unit/LegacyUsocSnapshotRepositoryTest.php | 1b71916357baf5f53066d33c8d52ffc17859b85e | ddb527974b96104df97b5028cc6ffdd2d72f774d | DIFERENT |
+
+
+## Execució confirmada
+
+#140/#143/#152/#166 tancades com a fonts històriques, sense fusionar ni donar les funcions per recuperades. Issues #705/#708/#706/#709 oberts abans de tancar; branques i heads comprovats i preservats. Manifest #140/#152: 126 rutes amb blobs. Manifest #143: 45 rutes amb blobs; #166: 814 rutes del patch fixades a commit, sense afirmar comparació funcional íntegra. Candidates #393/#288/#223/#221 enllaçades als pendents.
+
+Total acumulat de tancaments de l'auditoria: 16; dels quals 4 són arxius administratius amb deltes encara pendents. Recompte de PR obertes al tall de verificació: 57. Activitat paral·lela pot canviar la xifra. Cap codi executable/migració/flag desplegat o modificat en aquesta passada.

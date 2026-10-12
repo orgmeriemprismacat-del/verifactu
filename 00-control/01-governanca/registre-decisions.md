@@ -1652,3 +1652,28 @@ No validar tokens legacy/TTL, navegador, hosting, E2E Redsys ni activació amb a
 ### Continuació administrativa de DEC-PR-HYGIENE-2026-10-12-01 — fonts històriques #140/#152
 
 Per executar l'encàrrec de gestió de PR de Meriem, les fonts històriques divergents #140/#152 es retiren com a candidates de fusió directa després de publicar manifest de tots els seus blobs i traslladar els deltes a issues oberts #705/#706, vinculats a #393/#223. **No és un descart funcional ni una afirmació que tot el codi estigui recuperat.** La cobertura de deltes continua PENDENT. No esborrem branques o commits, no activem flags, no apliquem DDL i no aprovem criteris fiscals nous. [Auditoria i font](../04-auditories/2026-10-12-pr-antigues-cinquena-passada.md).
+
+
+### Fonts #143/#166 — mateix tractament administratiu de DEC-PR-HYGIENE-2026-10-12-01
+
+#143 es conserva com a font immutable de deltes a #708, amb candidates #288/#637/#223/#608. #166 es conserva com a snapshot ampli pendent d'extracció a #709, amb continuacions #221/#703. Tancar la PR font no aprova descart de requisits, cobertura completa, fusió ni desplegament. Manifest de source heads/rutes versionat i branques originals preservades. [Traça de la cinquena passada](../04-auditories/2026-10-12-pr-antigues-cinquena-passada.md).
+
+
+### Continuació administrativa: fonts GRUP/consulta/manual/reclamació
+
+Dins DEC-PR-HYGIENE-2026-10-12-01, les fonts #147/#210/#240/#219/#170/#174 es retiren com a candidates històriques directes amb manifests i branches preservats. Deltes pendents a #714/#715/#716/#717; #234/#645/#386/#393 i altres lots actuals enllaçats. No es declaren recuperades ni es descarten funcions. La regla de factura única de #240 ja és SUPERADA per DEC-INT-PACK-GRUP-2026-10-12-01; no s'aprova un canvi fiscal nou. Retarget #234 a main és administratiu, sense rebase o GO funcional. [Evidència i límits](../04-auditories/2026-10-12-pr-antigues-sisena-passada.md).
+
+## 2026-10-12 — DEC-REDSYS-REVIEW-FIRST-2026-10-12-01: bloqueig del primer callback en REVIEW
+
+**ACORDADA per encàrrec explícit de Meriem:** «Un intent Redsys en REVIEW pot rebre un primer callback i activar feina automàtica. La correcció #698 continua oberta. Ha d'impedir encuar factura/cobrament automàtic per a una intenció que ja requereix revisió».
+
+Primera autorització automàtica només per intenció PENDING no caducada sota lock; REVIEW preexistent conserva evidència signada i incidència idempotent, sense job/factura/CHARGE/assignacions/AEAT. Termini futur o NULL no evita el guard. Es preserva el replay d'una autorització acceptada abans, segons DEC-REDSYS-2026-10-12-01. No canvia criteris fiscals ni desbloqueja una revisió manual. Alternativa descartada: acceptar el primer callback només perquè encara no existeix notificació i no ha caducat.
+
+**Contracte i límits:** [primer callback REVIEW](../../documentacio/03-contractes-i-integracions/REDSYS-CALLBACKS-CADUCATS-2026-10-12.md#primer-callback-duna-intenció-ja-en-review--698). **Traça:** PR #698, RedsysCallbackService i RedsysCallbackTest. DOCUMENTAT/IMPLEMENTAT en branca; revisió estàtica feta; proves PHP/MySQL/sandbox NO EXECUTADES en aquesta sessió. VERIFICAT al hosting/DESPLEGAT: NO. E2E pendent separat #699; cap PASS heretat de #660.
+
+**Autorització d'integració de #698 (12/10/2026):** Meriem encarrega explícitament «FUSIONA» després de la revisió i ampliació de regressió. Es reconcilia amb main conservant el builder i el manifest actualitzats i totes les decisions posteriors. La fusió no acredita execució PHP/MySQL, sandbox ni desplegament; #699 continua pendent.
+
+
+### Setena passada administrativa: fonts UC-003/018/021 i AEAT
+
+Dins DEC-PR-HYGIENE-2026-10-12-01, les fonts històriques #156/#160/#180/#144 s'han tancat com a candidates directes, amb branches i heads originals preservats i manifest de 152 blobs. Deltes pendents a #721/#722/#723/#724; continuacions #211, WEB/SIF actual, #213/#331, #703 i manuals compartits. No es declara absorció íntegra, descart funcional, proves PASS ni GO de merge/desplegament. UC018 necessita recuperació selectiva pròpia; #697 no substitueix el bescanvi. #681 només acredita les peces de lock/guard de UC021, no portal/ACL/concurrència complets. [Troballes, comparacions i límits](../04-auditories/2026-10-12-pr-antigues-setena-passada.md).

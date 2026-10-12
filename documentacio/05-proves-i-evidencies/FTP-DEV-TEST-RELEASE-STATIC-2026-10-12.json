@@ -1,0 +1,64 @@
+{
+  "date": "2026-10-12",
+  "context": "DEV/TEST not complete on server; FTPS-only hosting, no Bash/SSH",
+  "checkedBranch": "fix/ftp-dev-release-manifest-20261012",
+  "checkedCommit": "21aa2faa70fc0fd3ed56a9aa163372782ef68b25",
+  "checkedTree": "4d9e418ff239ca49e32c8258db0d18c3c2f1f44e",
+  "scope": "GITHUB_SOURCE_ONLY",
+  "baselineMainManifest": {
+    "sifFiles": 700,
+    "webFiles": 87,
+    "webRuntimeFiles": 592,
+    "unlistedSifPhpAndMigrations": 18,
+    "builderConflictMarkers": 6,
+    "releaseDocConflictMarkers": 9
+  },
+  "candidate": {
+    "sifFiles": 720,
+    "webFiles": 87,
+    "webRuntimeFiles": 592,
+    "expectedCopiedDestinations": 2074,
+    "sourceIntegrity": {
+      "sifTreeEntries": 1409,
+      "webTreeEntries": 811,
+      "sourceTreeTruncated": false,
+      "missingDeclaredSifSources": [],
+      "missingDeclaredWebSources": [],
+      "undeclaredSifRuntimePhpSql": [],
+      "duplicateSifEntries": [],
+      "duplicateWebEntries": [],
+      "duplicateTransferDestinations": []
+    },
+    "builderV8SourceParse": "PASS",
+    "builderGitConflictMarkers": 0,
+    "releaseReadmeGitConflictMarkers": 0,
+    "additionalSifOperationsScripts": [
+      "scripts/recover-missing-pdf-jobs.php",
+      "scripts/verify-custodied-pdf-qr.php"
+    ]
+  },
+  "evidenceLimits": {
+    "nodeRuntimeExecuted": false,
+    "phpRuntimeExecuted": false,
+    "bundleGenerated": false,
+    "bundleSha256Verified": false,
+    "hostingFtpVerified": false,
+    "hostingEnvVerified": false,
+    "migrationsApplied": false,
+    "e2ePerformed": false,
+    "testDatabaseConfigured": false,
+    "productionAuthorized": false
+  },
+  "outcome": "STATIC_SOURCE_PASS_BUILD_DEPLOY_E2E_NOT_RUN",
+  "linked": {
+    "e2eIssue": 699,
+    "relatedPr": 698
+  },
+  "warnings": [
+    "Static V8 parser compilation is not an actual Node run.",
+    "Rebuild and verify against exact final merge SHA; main may advance.",
+    "Do not use stored hashes from older source snapshots.",
+    "FTPS certificate validation and server-private configuration still gate upload.",
+    "OPEN #698 includes independent Redsys REVIEW callback fix, not incorporated by this manifest-only change."
+  ]
+}
