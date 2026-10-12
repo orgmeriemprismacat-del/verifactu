@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/PublicReadOnlyRouteUri.php';
 
 /**
  * Read-only candidate for /tallers, based on the existing InfoTaller
@@ -24,7 +25,7 @@ final class PublicWorkshopsListPage
             header('Allow: GET, HEAD');
             self::fail(405, 'METHOD_NOT_ALLOWED');
         }
-        $uri = (string) ($_SERVER['REQUEST_URI'] ?? '');
+        $uri = PublicReadOnlyRouteUri::path((string) ($_SERVER['REQUEST_URI'] ?? '')) ?? '';
         if ($uri !== '/tallers' && $uri !== '/tallers/') {
             self::fail(404, 'PAGE_NOT_FOUND');
         }
