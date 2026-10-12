@@ -56,6 +56,11 @@ final class ManualSharedExistingInvoicePaymentServiceTest
                     $this->service()->register($db, $receipt, static fn (): array => [])
                 , 422);
             }
+            $badDate = $this->receipt();
+            $badDate['movement_date'] = '2026-02-30 09:00:00';
+            Assert::throws(SifException::class, fn () =>
+                $this->service()->register($db, $badDate, static fn (): array => [])
+            , 422);
             $receipt = $this->receipt();
             $receipt['invoice_uuids'] = [self::INVOICE, self::INVOICE];
             Assert::throws(SifException::class, fn () =>
