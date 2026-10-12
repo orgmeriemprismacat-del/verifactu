@@ -76,6 +76,7 @@ final class ManualSharedReceiptPreviewService
 
         $invoiceMap = [];
         $allLines = [];
+        $lineCoverage = [];
         foreach ($rows as $row) {
             $uuid = strtolower((string) $row['UUID_FACTURA']);
             $idInsc = (string) $row['ID_INSC'];
@@ -95,6 +96,13 @@ final class ManualSharedReceiptPreviewService
             if ($net <= 0) {
                 throw SifException::conflict('Invalid shared linked net fiscal amount');
             }
+            $lineCoverage[$key] = [
+                'uuid_factura' => $uuid,
+                'invoice_line_id' => $idLine,
+                'id_insc' => (int) $idInsc,
+                'linked_net_cents' => $net,
+                'paid_cents' => 0,
+            ];
             if (!isset($invoiceMap[$uuid])) {
                 if ((string) $row['ESTAT_FACTURA'] !== 'ISSUED'
                     || (string) $row['TIPUS_FACTURA'] !== 'F1'
@@ -121,7 +129,24 @@ final class ManualSharedReceiptPreviewService
              JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
              WHERE pa.UUID_FACTURA = ?'
         );
+        // Original fund lots are the only reliable attribution per enrollment.
+        // Invoice totals alone cannot determine interleaved PACK/GRUP order.
+        // Preview is read-only and deliberately rejects incomplete historical
+        // lots or any transfer/refund/compensation requiring fiscal-family review.
+        $fundStmt = $db->prepare(
+            "SELECT fm.UUID_MOVEMENT, fm.ID_FACTURA_LINIA, fm.ID_INSC_DESTI,
+                    fm.IMPORT, fm.MOVEMENT_TYPE, pt.ESTAT, pt.TIPUS_MOVIMENT,
+                    own.UUID_MOVEMENT AS OWNERSHIP_MOVEMENT
+             FROM enrollment_fund_movement fm
+             LEFT JOIN payment_transaction pt ON pt.UUID_PAYMENT = fm.UUID_PAYMENT
+             LEFT JOIN shared_receipt_fund_ownership own
+               ON own.UUID_MOVEMENT = fm.UUID_MOVEMENT
+              AND own.UUID_PAYMENT = fm.UUID_PAYMENT
+             WHERE fm.UUID_FACTURA = ?
+             ORDER BY fm.ID"
+        );
         $invoices = [];
+        $seenMovements = [];
         foreach ($invoiceMap as $entry) {
             $total = $this->cents($entry['total']);
             if ($entry['linked_net_cents'] !== $total) {
@@ -138,6 +163,40 @@ final class ManualSharedReceiptPreviewService
             }
             if ($paid > $total) {
                 throw SifException::conflict('Confirmed receipts exceed original invoice net');
+            }
+            $fundStmt->execute([$entry['uuid_factura']]);
+            $fundPaid = 0;
+            foreach ($fundStmt->fetchAll(\PDO::FETCH_ASSOC) as $lot) {
+                $movement = (string) ($lot['UUID_MOVEMENT'] ?? '');
+                $lineId = (int) ($lot['ID_FACTURA_LINIA'] ?? 0);
+                $inscriptionId = (int) ($lot['ID_INSC_DESTI'] ?? 0);
+                $key = $entry['uuid_factura'] . '|' . $lineId;
+                if ($movement === '' || isset($seenMovements[$movement])
+                    || !isset($lineCoverage[$key])
+                    || $lineCoverage[$key]['id_insc'] !== $inscriptionId
+                    || (string) ($lot['MOVEMENT_TYPE'] ?? '') !== 'EXTERNAL_ALLOCATION'
+                    || (string) ($lot['ESTAT'] ?? '') !== 'CONFIRMED'
+                    || (string) ($lot['TIPUS_MOVIMENT'] ?? '') !== 'CHARGE'
+                    || (string) ($lot['OWNERSHIP_MOVEMENT'] ?? '') !== $movement) {
+                    throw SifException::conflict(
+                        'Original funds cannot be attributed to enrollment in shared preview'
+                    );
+                }
+                $seenMovements[$movement] = true;
+                $lotAmount = $this->cents((string) $lot['IMPORT']);
+                if ($lotAmount <= 0) {
+                    throw SifException::conflict('Invalid original fund lot amount');
+                }
+                $lineCoverage[$key]['paid_cents'] += $lotAmount;
+                if ($lineCoverage[$key]['paid_cents'] > $lineCoverage[$key]['linked_net_cents']) {
+                    throw SifException::conflict('Original fund lot exceeds fiscal line net');
+                }
+                $fundPaid += $lotAmount;
+            }
+            if ($fundPaid !== $paid) {
+                throw SifException::conflict(
+                    'Original enrollment fund lots do not match invoice payment allocations'
+                );
             }
             $pending = $total - $paid;
             if ($pending > 0) {
@@ -158,6 +217,28 @@ final class ManualSharedReceiptPreviewService
             ($a['first_id_insc'] <=> $b['first_id_insc'])
             ?: strcmp($a['uuid_factura'], $b['uuid_factura'])
         );
+        $pendingInvoices = array_fill_keys(array_column($invoices, 'uuid_factura'), true);
+        $pendingLines = [];
+        foreach ($lineCoverage as $line) {
+            $remaining = $line['linked_net_cents'] - $line['paid_cents'];
+            if ($remaining <= 0 || !isset($pendingInvoices[$line['uuid_factura']])) {
+                continue;
+            }
+            $pendingLines[] = [
+                'uuid_factura' => $line['uuid_factura'],
+                'invoice_line_id' => $line['invoice_line_id'],
+                'id_insc' => $line['id_insc'],
+                'outstanding' => $this->money($remaining),
+            ];
+        }
+        usort($pendingLines, static fn (array $a, array $b): int =>
+            ($a['id_insc'] <=> $b['id_insc'])
+            ?: ($a['invoice_line_id'] <=> $b['invoice_line_id'])
+            ?: strcmp($a['uuid_factura'], $b['uuid_factura'])
+        );
+        if ($pendingLines === []) {
+            throw SifException::conflict('Shared invoice has no verified pending enrollment lines');
+        }
         return [
             'ok' => true,
             'source_type' => $source,
@@ -165,6 +246,7 @@ final class ManualSharedReceiptPreviewService
             'idpag' => (int) $matches[1],
             'invoice_uuids' => array_column($invoices, 'uuid_factura'),
             'invoices' => $invoices,
+            'pending_enrollment_lines' => $pendingLines,
             'preview_only' => true,
             'posting_enabled' => getenv('SIF_MANUAL_SHARED_RECEIPT_ENABLED') === '1',
             'allocations_from_browser_allowed' => false,
