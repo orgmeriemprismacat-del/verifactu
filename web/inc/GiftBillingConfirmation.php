@@ -44,6 +44,9 @@ final class GiftBillingConfirmation
             session_write_close();
             throw new RuntimeException('GIFT_BILLING_CSRF_INVALID');
         }
+        // Confirmation is single-use: a replay of the same CSRF must not
+        // overwrite a fiscal recipient already confirmed in this checkout.
+        unset($_SESSION[self::KEY]['csrf']);
         $nonce = bin2hex(random_bytes(32));
         $_SESSION[self::KEY]['confirmed'] = [
             'billing' => $billing,
