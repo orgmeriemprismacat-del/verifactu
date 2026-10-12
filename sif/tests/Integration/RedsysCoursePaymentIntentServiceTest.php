@@ -671,7 +671,7 @@ final class RedsysCoursePaymentIntentServiceTest
         $service = $this->service();
         $input = [
             'idpag' => 700, 'requested_amount' => '100.00',
-            'terminal' => '1', 'created_by' => 'pay-prisma-cat',
+            'terminal' => '1', 'created_by' => 'pay-prisma-cat', 'billing_confirmation' => $this->canonicalConfirmation(),
         ];
         $first = $service->createForPayCheckout($db, $this->legacyDb(false), $input);
         $second = $service->createForPayCheckout($db, $this->legacyDb(false), $input);
@@ -691,12 +691,12 @@ final class RedsysCoursePaymentIntentServiceTest
         $service = $this->service();
         $service->createForPayCheckout($db, $this->legacyDb(true), [
             'idpag' => 700, 'requested_amount' => '50.00',
-            'terminal' => '1', 'created_by' => 'pay-prisma-cat',
+            'terminal' => '1', 'created_by' => 'pay-prisma-cat', 'billing_confirmation' => $this->canonicalConfirmation(),
         ]);
         Assert::throws(SifException::class, function () use ($service, $db): void {
             $service->createForPayCheckout($db, $this->legacyDb(true), [
                 'idpag' => 700, 'requested_amount' => '40.00',
-                'terminal' => '1', 'created_by' => 'pay-prisma-cat',
+                'terminal' => '1', 'created_by' => 'pay-prisma-cat', 'billing_confirmation' => $this->canonicalConfirmation(),
             ]);
         }, 409);
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
@@ -709,7 +709,7 @@ final class RedsysCoursePaymentIntentServiceTest
             $service = $this->service();
             $input = [
                 'idpag' => 700, 'requested_amount' => '50.00',
-                'terminal' => '1', 'created_by' => 'pay-prisma-cat',
+                'terminal' => '1', 'created_by' => 'pay-prisma-cat', 'billing_confirmation' => $this->canonicalConfirmation(),
             ];
             $service->createForPayCheckout($db, $this->legacyDb(true), $input);
             if ($case === 'REVIEW') {
@@ -730,7 +730,7 @@ final class RedsysCoursePaymentIntentServiceTest
         $service = $this->service();
         $first = $service->createForPayCheckout($db, $this->legacyDb(false), [
             'idpag' => 700, 'requested_amount' => '100.00',
-            'terminal' => '1', 'created_by' => 'pay-prisma-cat',
+            'terminal' => '1', 'created_by' => 'pay-prisma-cat', 'billing_confirmation' => $this->canonicalConfirmation(),
         ]);
         foreach ([
             ['terminal' => '2'],
@@ -739,11 +739,60 @@ final class RedsysCoursePaymentIntentServiceTest
             Assert::throws(SifException::class, function () use ($service, $db, $override): void {
                 $service->createForPayCheckout($db, $this->legacyDb(false), $override + [
                     'idpag' => 700, 'requested_amount' => '100.00',
-                    'terminal' => '1', 'created_by' => 'pay-prisma-cat',
+                    'terminal' => '1', 'created_by' => 'pay-prisma-cat', 'billing_confirmation' => $this->canonicalConfirmation(),
                 ]);
             }, 409);
         }
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
+
+    /** Stable trusted PAY fixture; unlike generic create(), canonical PAY requires confirmation. */
+    private function canonicalConfirmation(): array
+    {
+        return [
+            'billing' => [
+                'name' => 'Persona destinataria', 'nif' => '12345678Z',
+                'address' => 'Carrer de Proves 10', 'cp' => '17001',
+                'city' => 'Girona', 'province' => 'Girona',
+                'country' => 'ES', 'email' => 'factures@example.org',
+            ],
+            'payer' => [
+                'name' => 'Persona pagadora', 'document' => '12345678Z',
+                'source' => 'PAY_CHECKOUT_DECLARED',
+            ],
+            'confirmed_at' => gmdate('Y-m-d\\TH:i:s\\Z'),
+        ];
+    }
+
+    public function testCanonicalPayRejectsChangedBillingOnRetry(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service();
+        $input = [
+            'idpag' => 700, 'requested_amount' => '100.00',
+            'terminal' => '1', 'created_by' => 'pay-prisma-cat',
+            'billing_confirmation' => $this->canonicalConfirmation(),
+        ];
+        $first = $service->createForPayCheckout($db, $this->legacyDb(false), $input);
+        $changed = $input;
+        $changed['billing_confirmation']['billing']['nif'] = 'B12345678';
+        Assert::throws(SifException::class, function () use ($db, $service, $changed): void {
+            $service->createForPayCheckout($db, $this->legacyDb(false), $changed);
+        }, 409);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        Assert::same($first['ds_order'], (string) $db->query('SELECT DS_ORDER FROM redsys_payment_intent')->fetchColumn());
+    }
+
+    public function testCanonicalPayRequiresBillingBeforeCreatingAnIntent(): void
+    {
+        $db = TestDatabase::fresh();
+        Assert::throws(SifException::class, function () use ($db): void {
+            $this->service()->createForPayCheckout($db, $this->legacyDb(false), [
+                'idpag' => 700, 'requested_amount' => '100.00', 'terminal' => '1',
+            ]);
+        }, 422);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
     }
 
     private function service(bool $allowLegacyFixture = true): RedsysCoursePaymentIntentService
