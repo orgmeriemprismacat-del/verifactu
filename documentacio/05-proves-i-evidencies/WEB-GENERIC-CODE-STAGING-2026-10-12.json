@@ -10,9 +10,9 @@
     "missing": 29
   },
   "codeAfterThisBranch": {
-    "stagedFromMissing": 8,
-    "phpTargetsPresent": 34,
-    "remainingMissingPhpTargets": 21,
+    "stagedFromMissing": 11,
+    "phpTargetsPresent": 37,
+    "remainingMissingPhpTargets": 18,
     "stagedEnabled": false,
     "fullyFunctionalProven": 0
   },
@@ -24,7 +24,10 @@
     "pagina_contacte.php",
     "pagina_docents.php",
     "pagina_autors.php",
-    "pagina_perfils.php"
+    "pagina_perfils.php",
+    "pagina_cursos_nomes_edicions_estiu.php",
+    "pagina_cursos_escola_estiu.php",
+    "pagina_sortejos.php"
   ],
   "sourceCSS": {
     "css1619773569/pagina.min.css": "37bc86da91f3bbe95960339d1758b46b7cb14f8c",
@@ -55,8 +58,8 @@
     "manifestIncludesStagedPages": true,
     "manifestIncludesRuntimeAssets": true,
     "sifFilesInManifest": 720,
-    "webFilesInManifest": 95,
-    "webRuntimeFilesInManifest": 603,
+    "webFilesInManifest": 98,
+    "webRuntimeFilesInManifest": 605,
     "cssBlobParityIncludingVariables": "4/4 original Git blobs",
     "genericHeadIncludesNoExternalScripts": true,
     "faqApartatUsesIntegerZero": true,
@@ -74,8 +77,9 @@
     "manifestDuplicateWebRuntime": 0,
     "manifestWebOverlap": 0,
     "peopleListCodeSafety": "PASS static inspection: names only, no financial/private SELECT, external URLs or SQL writes; PHP lint/HTTP/MySQL pending",
-    "allManifestSourceCount": 1418,
-    "profilesCodeSafety": "Static source review pending execution: read-only public/active course constraints, exact DEV gate, no payments or external scripts"
+    "allManifestSourceCount": 1423,
+    "profilesCodeSafety": "Static source review pending execution: read-only public/active course constraints, exact DEV gate, no payments or external scripts",
+    "summerAndContestsCodeSafety": "Static inspection, unexecuted: PHP gated read-only, no legacy checkout, no third-party script"
   },
   "executedTests": {
     "phpLint": "PASS: PublicGenericContentSections.php, PHP 8.4.24, local file Git blob c3e7025fbefa69a9961e24255a3db24c6c07a63f",
@@ -97,9 +101,12 @@
     "peoplePhpGates": false,
     "profilesPhpLint": false,
     "profilesPureRenderer": false,
-    "profilesPhpGates": false
+    "profilesPhpGates": false,
+    "contentExtensionPhpLint": false,
+    "contentExtensionPureRenderer": false,
+    "contentExtensionPhpGates": false
   },
-  "outcome": "8_CODE_STAGED_DISABLED_21_MISSING_NO_GO",
+  "outcome": "11_CODE_STAGED_DISABLED_18_MISSING_NO_GO",
   "deploymentAuthorized": false,
   "catalogReadOnlyStage": {
     "date": "2026-10-12",
@@ -120,7 +127,7 @@
   },
   "baselineMainReconciled": "90d562577df65b283eaba74b1995cb19bdfba7ae",
   "mainReconciliationMerge": "d66709d6cec40eef3fa8b001b6db420aa4777d57",
-  "finalAssessment": "NO_GO: 8 code-staged disabled routes, 21 missing, 0 new HTTP/MySQL/browser/FTP E2E",
+  "finalAssessment": "NO_GO: 11 code-staged disabled routes, 18 missing, 0 new HTTP/MySQL/browser/FTP E2E",
   "peopleReadOnlyStage": {
     "date": "2026-10-12",
     "targets": [
@@ -156,5 +163,30 @@
       "FAQ TIPUS=3",
       "individual profile pages and historical cards"
     ]
+  },
+  "contentExtensionStage": {
+    "date": "2026-10-12",
+    "targets": [
+      "pagina_cursos_nomes_edicions_estiu.php",
+      "pagina_cursos_escola_estiu.php",
+      "pagina_sortejos.php"
+    ],
+    "stagedEnabled": false,
+    "flags": [
+      "WEB_SUMMER_CATALOG_READ_ONLY_ENABLED",
+      "WEB_CONTESTS_READ_ONLY_ENABLED"
+    ],
+    "legacyParityPending": [
+      "summer registration cutoffs",
+      "summer-only classification",
+      "academic date logic",
+      "contests active status and external participation",
+      "SEO"
+    ],
+    "mysql": false,
+    "apache": false,
+    "browser": false,
+    "ftp": false,
+    "phpLint": false
   }
 }

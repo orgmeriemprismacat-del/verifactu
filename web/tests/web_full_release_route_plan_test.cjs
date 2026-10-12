@@ -24,7 +24,7 @@ for (const route of config.routes) {
   }
 }
 assert.deepEqual(config.routes.filter(r => r.status === 'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E').map(r=>r.file).sort(),
-  ['pagina.php','pagina_autors.php','pagina_cdd.php','pagina_contacte.php','pagina_cursos_subvencionats.php','pagina_docents.php','pagina_nofollow.php','pagina_perfils.php']);
+  ['pagina.php','pagina_autors.php','pagina_cdd.php','pagina_contacte.php','pagina_cursos_escola_estiu.php','pagina_cursos_nomes_edicions_estiu.php','pagina_cursos_subvencionats.php','pagina_docents.php','pagina_nofollow.php','pagina_perfils.php','pagina_sortejos.php']);
 assert.equal(config.routes.filter(r => r.sourceGitBlob).length, 27);
 assert.equal(config.routes.filter(r => !r.sourceGitBlob).length, 2);
 assert.equal(config.routes.filter(r => r.action === 'REPLACE_WITH_PAY_COMPAT_OR_EXPLICIT_RETIRE').length, 3);
@@ -71,6 +71,26 @@ assert.match(profilesClass, /c\.PUBLIC = 1/);
 assert.match(profilesClass, /getenv\('SIF_ENV'\) !== 'development'/);
 assert.match(profilesClass, /web-dev\.prisma\.cat/);
 assert.doesNotMatch(profilesClass, /gtag\(|googletagmanager|Ds_Merchant_|https:\/\/www\.prisma\.cat/);
+
+for(const route of ['pagina_cursos_nomes_edicions_estiu.php','pagina_cursos_escola_estiu.php','pagina_sortejos.php']){
+ assert.ok(deployment.webFiles.includes(route),'staged content PHP packaged: '+route);
+ assert.equal(config.routes.find(r=>r.file===route).status,'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E');
+}
+for(const cls of ['inc/PublicSummerCatalogPage.php','inc/PublicContestsReadOnlyPage.php'])
+ assert.ok(deployment.webRuntimeFiles.includes(cls),'read-only class packaged: '+cls);
+const summerClass=fs.readFileSync(path.join(root,'web/inc/PublicSummerCatalogPage.php'),'utf8');
+const contestClass=fs.readFileSync(path.join(root,'web/inc/PublicContestsReadOnlyPage.php'),'utf8');
+assert.match(summerClass,/WEB_SUMMER_CATALOG_READ_ONLY_ENABLED/);
+assert.match(summerClass,/c\.PUBLIC = 1/);
+assert.match(summerClass,/c\.DATAI >= CURRENT_DATE\(\)/);
+assert.match(contestClass,/WEB_CONTESTS_READ_ONLY_ENABLED/);
+assert.match(contestClass,/PublicGenericContentPage::sanitize/);
+assert.match(contestClass,/TIPUS = 6/);
+for(const cls of [summerClass,contestClass]){
+ assert.match(cls,/getenv\('SIF_ENV'\) !== 'development'/);
+ assert.match(cls,/web-dev\.prisma\.cat/);
+ assert.doesNotMatch(cls,/gtag\(|googletagmanager|Ds_Merchant_|https:\/\/www\.prisma\.cat/);
+}
 
 assert.match(rules, /^ErrorDocument 404 \/errors\/404\.html$/mi);
 assert.ok(deployment.webRuntimeFiles.includes('errors/404.html'));

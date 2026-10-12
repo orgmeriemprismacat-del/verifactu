@@ -126,3 +126,17 @@ La branca #697 incorpora `pagina_perfils.php` i `PublicProfilesReadOnlyPage.php`
 Gate propi `WEB_PROFILES_READ_ONLY_ENABLED=1`, únicament `SIF_ENV=development` i host exacte `web-dev.prisma.cat`; **OFF per defecte**. En PRE/PROD sempre 503. No s'activa ni es desplega. Queden pendents paritat de tall acadèmic (`params.DATAF_MAX_PERFILS_ANY_ANTERIOR`), FAQ tipus 3, CSS/targetes històriques i fitxes individuals, així com MySQL `web_dev`, HTTP/Apache, navegador/accessibilitat i FTP. Tests de PHP pur, gate i lint versionats; cap execució contra BD ni servidor acreditada.
 
 **Estat acumulat: 8/29 destinacions amb codi preparat desactivat; 21/29 sense PHP; 0 E2E nous acreditats. WEB completa NO-GO.**
+
+## 12/10 — Cursos d'estiu i sortejos: recuperació controlada (11/29)
+
+Preparats a WEB-DEV i **desactivats** els tres PHP següents:
+
+- `pagina_cursos_nomes_edicions_estiu.php` → `/cursos-exclusius-estiu`, amb `PublicSummerCatalogPage` (mode `exclusive`). És una aproximació restrictiva de futures edicions públiques 07/08 sense edicions no estivals del mateix curs/any, **no és paritat** de `Curs::__esCursPerNomesEstiu()`.
+- `pagina_cursos_escola_estiu.php` → `/cursos-estiu`, amb `PublicSummerCatalogPage` (mode `summer`): edicions 06/07/08, `PUBLIC=1`, `ESTAT=1`, `DATAI>=CURRENT_DATE()`. Cap promesa d'inscripcions obertes, ni reproducció del calendari `dies-inscriu-cursos`.
+- `pagina_sortejos.php` → `/sortejos`, amb `PublicContestsReadOnlyPage`: CMS públic i historial FAQ (`TIPUS=6`, `APARTAT IS NULL`, `CURS='TOTS'`) amb sanejador HTML preexistent. No interpreta codi antic de concursos com a sorteigs vigents; no incorpora formularis ni continguts de xarxes externes.
+
+Els dos flags nous són **independents i OFF per defecte**: `WEB_SUMMER_CATALOG_READ_ONLY_ENABLED` i `WEB_CONTESTS_READ_ONLY_ENABLED`. Cal `SIF_ENV=development` i host exacte `web-dev.prisma.cat`. Fora d'aquests límits, HTTP 503 per codi abans de qualsevol consulta; POST retorna 405. El contingut sense fonts publicables o sense files vàlides falla tancat; no es construeixen pàgines buides inventades.
+
+No s'han recuperat les dependències AJAX/JS, analítica de tercers, pagaments antics o efectes laterals. Pendents: proves PHP pur i gates (ara només versionades), comprovació MySQL real, reconstrucció visual/SEO/URL, classificació d'estiu i talls d'inscripció, comprovació de sorteigs vigents per procediment autoritzat, i E2E d'Apache/navegador per FTP. Cap desplegament ni activació acreditats.
+
+**Total ara: 11 PHP preparats i apagats, 18 absents, 0 rutes noves acreditades E2E; NO-GO WEB completa/PRE/PROD.**
