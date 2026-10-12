@@ -158,6 +158,115 @@ final class FiscalDocumentJobProcessorTest
         }
     }
 
+    public function testRealPhpProcessExitsAfterTfpdfPublicationBeforeSqlCommit(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'TEST|DOCUMENT-WORKER|REAL-PROCESS-EXIT',
+            ])
+        );
+        $queued = (new InvoiceBeforePaymentDocumentQueueService(
+            new TransactionRunner($db),
+            new DocumentJobRepository(),
+            'uc004-fiscal-pdf-v1'
+        ))->ensurePdf(
+            $invoice['uuid_factura'],
+            'INTRANET|FACTURA_ABANS_COBRAR|REF:REAL-PROCESS-EXIT'
+        );
+        $root = $this->temporaryDirectory();
+
+        try {
+            // Child connects only to the isolated sif_test* DB. It runs the
+            // actual worker + bundled tFPDF and calls exit(92) after the
+            // hard-link publication, before registering the document in SQL.
+            $command = [
+                PHP_BINARY,
+                dirname(__DIR__) . '/Support/DocumentCrashAfterPublishWorker.php',
+                $root,
+            ];
+            $descriptors = [
+                0 => ['pipe', 'r'],
+                1 => ['pipe', 'w'],
+                2 => ['pipe', 'w'],
+            ];
+            $pipes = [];
+            $process = proc_open($command, $descriptors, $pipes);
+            if (!is_resource($process)) {
+                throw new \RuntimeException('Could not start crash-recovery worker subprocess');
+            }
+            fclose($pipes[0]);
+            $stdout = stream_get_contents($pipes[1]);
+            $stderr = stream_get_contents($pipes[2]);
+            fclose($pipes[1]);
+            fclose($pipes[2]);
+            $exitCode = proc_close($process);
+            Assert::same(92, $exitCode);
+
+            $stmt = $db->prepare('SELECT * FROM document_job WHERE ID = ?');
+            $stmt->execute([(int) $queued['document_job_id']]);
+            $job = $stmt->fetch(\PDO::FETCH_ASSOC);
+            Assert::same('PROCESSING', $job['STATUS']);
+            Assert::same(1, (int) $job['ATTEMPTS']);
+            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_documents')->fetchColumn());
+
+            $key = 'factures/' . strtolower((string) $job['UUID_FACTURA']) . '/pdf/'
+                . substr(hash('sha256', (string) $job['GENERATOR_VERSION']), 0, 16)
+                . '-' . strtolower((string) $job['UUID_JOB']) . '.pdf';
+            $original = file_get_contents($root . '/' . $key);
+            Assert::same(true, is_string($original));
+            Assert::same('%PDF-', substr($original, 0, 5));
+            Assert::stringContainsString('/CreationDate', $original);
+            Assert::stringContainsString('%%EOF', $original);
+            $originalHash = hash('sha256', $original);
+
+            // Make the abandoned lease stale and resume with an engine that
+            // fails if asked to render: reuse is the only passing path.
+            $db->prepare(
+                'UPDATE document_job SET LOCKED_AT = ? WHERE ID = ?'
+            )->execute(['2026-01-01 00:00:00.000000', (int) $job['ID']]);
+            $renderer = new class implements FiscalDocumentRendererInterface {
+                public bool $called = false;
+                public function render(array $snapshot, array $job): array
+                {
+                    $this->called = true;
+                    throw new \RuntimeException('Retried after death: tFPDF must not run again');
+                }
+            };
+            $processor = new FiscalDocumentJobProcessor(
+                $db,
+                new TransactionRunner($db),
+                new DocumentJobRepository(),
+                $renderer,
+                new PrivateDocumentWriter($root),
+                new DocumentRepository(),
+                1,
+                10,
+                60
+            );
+            $result = $processor->processNext();
+            Assert::same(true, $result['ok']);
+            Assert::same(true, $result['storage_reused']);
+            Assert::same(false, $renderer->called);
+            Assert::same($originalHash, $result['output_hash']);
+            Assert::same($original, file_get_contents($root . '/' . $key));
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_documents')->fetchColumn());
+
+            $stored = $db->query(
+                'SELECT STATUS, ATTEMPTS, OUTPUT_HASH FROM document_job'
+            )->fetch(\PDO::FETCH_ASSOC);
+            $document = $db->query(
+                'SELECT HASH_FITXER FROM factura_documents'
+            )->fetch(\PDO::FETCH_ASSOC);
+            Assert::same('COMPLETED', $stored['STATUS']);
+            Assert::same(2, (int) $stored['ATTEMPTS']);
+            Assert::same($originalHash, $stored['OUTPUT_HASH']);
+            Assert::same($originalHash, $document['HASH_FITXER']);
+        } finally {
+            $this->removeDirectory($root);
+        }
+    }
+
     public function testRecoversRealTfpdfPdfAfterCrashBetweenFilePublicationAndCommit(): void
     {
         $db = TestDatabase::fresh();
