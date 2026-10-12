@@ -8,6 +8,7 @@ $classes = [
     \Prisma\Sif\Tests\Unit\ManualSharedExistingInvoicePaymentServiceTest::class,
     \Prisma\Sif\Tests\Unit\SharedManualPaymentAttributionGuardTest::class,
     \Prisma\Sif\Tests\Unit\ManualSharedIntranetReceiptAdapterTest::class,
+    \Prisma\Sif\Tests\Unit\ManualSharedReceiptPreviewServiceTest::class,
 ];
 $passed = 0;
 $failed = 0;
