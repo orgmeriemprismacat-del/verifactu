@@ -73,6 +73,31 @@ final class AeatWorkflowTest
             fn () => $this->service($db)->createCancellationByUuid($second['uuid_factura'], $input), 409);
     }
 
+    public function testPersistedFlowHoldBlocksOtherWorkersEvenAfterOld60SecondDeadline(): void
+    {
+        $db = TestDatabase::fresh();
+        IssueInvoiceTest::serviceFor($db)->issueInvoice($this->payload('FLOW-HOLD-ONE'));
+        IssueInvoiceTest::serviceFor($db)->issueInvoice($this->payload('FLOW-HOLD-TWO'));
+        $db->exec("INSERT INTO aeat_worker_state (ID, NEXT_SEND_AT)
+            VALUES (1, '9999-12-31 23:59:59')
+            ON DUPLICATE KEY UPDATE NEXT_SEND_AT = '9999-12-31 23:59:59'");
+        $transport = new class implements AeatTransport {
+            public int $calls = 0;
+            public function send(array $payload): array {
+                ++$this->calls;
+                throw new \RuntimeException('HOLD must prevent sending');
+            }
+        };
+        $first = (new SerialWorker($db, $transport))->runOnce();
+        $second = (new SerialWorker(TestDatabase::connect(), $transport))->runOnce();
+        Assert::same('FLOW_CONTROL_HOLD_REQUIRES_REVIEW', $first['reason']);
+        Assert::same('FLOW_CONTROL_HOLD_REQUIRES_REVIEW', $second['reason']);
+        Assert::same(0, $transport->calls);
+        Assert::same(2, (int) $db->query(
+            "SELECT COUNT(*) FROM fiscal_queue WHERE STATUS = 'PENDING'"
+        )->fetchColumn());
+    }
+
     public function testWorkerPersistsResponseAndHonoursGlobalWait(): void
     {
         $db = TestDatabase::fresh();
