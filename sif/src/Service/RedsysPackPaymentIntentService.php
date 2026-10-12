@@ -65,7 +65,20 @@ final class RedsysPackPaymentIntentService
 
         // Opt-in: no PACK Redsys intent may be prepared without human fiscal
         // confirmation bound to the exact signed PAY commercial snapshot.
-        if (filter_var(getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+        $fiscalConfirmEnabled = filter_var(
+            getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN
+        );
+        if (!$fiscalConfirmEnabled && array_key_exists('billing_confirmation', $input)
+            && $input['billing_confirmation'] !== null) {
+            throw SifException::conflict('PAY sent PACK fiscal confirmation but SIF cutover is disabled');
+        }
+        if (!$fiscalConfirmEnabled && (array_key_exists('confirmed_billing', $snapshot)
+            || array_key_exists('declared_payer', $snapshot)
+            || array_key_exists('confirmed_pack_scope', $snapshot)
+            || array_key_exists('billing_confirmed_at', $snapshot))) {
+            throw SifException::conflict('PACK fiscal fields cannot be supplied without SIF verification');
+        }
+        if ($fiscalConfirmEnabled) {
             if (isset($snapshot['confirmed_billing']) || isset($snapshot['confirmed_pack_scope'])) {
                 throw SifException::conflict('PACK fiscal fields must be created by SIF, not supplied in snapshot');
             }
@@ -508,9 +521,16 @@ final class RedsysPackPaymentIntentService
 
     private function moneyEquals(mixed $left, mixed $right): bool
     {
-        return is_numeric($left)
-            && is_numeric($right)
-            && number_format((float) $left, 2, '.', '')
-                === number_format((float) $right, 2, '.', '');
+        $normalize = static function (mixed $value): ?string {
+            if (!is_string($value) && !is_int($value)) return null;
+            $raw = trim((string) $value);
+            if (!preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $raw)) {
+                return null;
+            }
+            [$whole, $decimals] = array_pad(explode('.', $raw, 2), 2, '');
+            return $whole . '.' . str_pad($decimals, 2, '0', STR_PAD_RIGHT);
+        };
+        $a = $normalize($left);
+        return $a !== null && $a === $normalize($right);
     }
 }
