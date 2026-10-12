@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
 final class LegacyGiftInvoicePayloadBuilder
@@ -174,16 +175,20 @@ final class LegacyGiftInvoicePayloadBuilder
 
     private function money(mixed $value): string
     {
-        if (!is_numeric($value)) {
+        // Preserve fiscal precision: never round or implicitly accept a PHP
+        // float whose original number of decimal places is unavailable.
+        try {
+            if (is_float($value)) {
+                throw new \InvalidArgumentException('Gift monetary precision unavailable');
+            }
+            $cents = DecimalAmount::cents($value);
+        } catch (\InvalidArgumentException) {
             throw SifException::validation('Invalid gift amount');
         }
-
-        $amount = (float) $value;
-        if ($amount <= 0.0) {
+        if ($cents <= 0) {
             throw SifException::validation('Invalid gift amount');
         }
-
-        return number_format($amount, 2, '.', '');
+        return DecimalAmount::format($cents);
     }
 
     private function requiredArray(array $data, string $key): array
