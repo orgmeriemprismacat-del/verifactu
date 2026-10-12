@@ -160,3 +160,11 @@ Aquesta branca prepara `pagina_curs_cdd.php`, `pagina_perfil.php` i `pagina_tuto
 Flags independents `WEB_ACCREDITATION_DETAIL_ENABLED=1` i `WEB_TUTOR_DETAIL_READ_ONLY_ENABLED=1`: **OFF per defecte**; codi limita a `SIF_ENV=development` i host exacte `web-dev.prisma.cat`. Sense AJAX, JS legacy, cookies, pagaments, escrits SQL ni URLs externes. `pagina_autor.php` continua pendent de decisió de reconstrucció/retirada, perquè no hi ha font legacy original. Els tests PHP purs, gates i workflow estan preparats en codi, **no hi ha execució acreditada contra PHP/MySQL/Apache/HTTP/FTP real**.
 
 **16/29 PHP preparats desactivats, 13 absents, 0 noves rutes E2E acreditades. WEB completa NO-GO.**
+
+## 12/10 — Tastets llistat i fitxa: read-only amb gate independent (18/29)
+
+Preparats `pagina_tastets.php` i `pagina_tastet.php` sota `PublicTastetsReadOnlyPage.php`. El codi no assumeix que hi ha taula `tastets`; revisades les classes originals `Tastets` i `Tastet`, les dades vénen de `reptes` (estat actiu) i `amigable`. El llistat mostra exclusivament títols i rutes /tastets locals; el detall mostra el títol i enllaç de retorn. `SHORT_DESC` i `PRESENTACIO` són **identificadors de registres en `textos`**, no HTML directe: no es mostren ni s'inventa contingut fins a una adaptació del lector de text verificat.
+
+El flag `WEB_TASTETS_READ_ONLY_ENABLED=1` és OFF per defecte i exigeix `SIF_ENV=development` + `web-dev.prisma.cat`; PRE/PROD sempre 503. No es recuperen sessions, vídeo, promocions, mailing, formularis o inscripcions. S'afegeixen test pur de renderització, gates PHP/Node, checklist de manifests i passos CI; no són execucions acreditades a BD/hosting.
+
+Pendents la reconstrucció funcional de presentació i textos de `textos`, CSS, publicació SEO, dades `web_dev`, validació PHP, HTTP/Apache, navegador i FTP. **18/29 PHP preparats però apagats, 11 absents, 0 rutes noves E2E. NO-GO WEB completa.**

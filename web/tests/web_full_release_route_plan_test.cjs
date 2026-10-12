@@ -24,7 +24,7 @@ for (const route of config.routes) {
   }
 }
 assert.deepEqual(config.routes.filter(r => r.status === 'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E').map(r=>r.file).sort(),
-  ['pagina.php','pagina_autors.php','pagina_cdd.php','pagina_contacte.php','pagina_curs_cdd.php','pagina_cursos_escola_estiu.php','pagina_cursos_nomes_edicions_estiu.php','pagina_cursos_subvencionats.php','pagina_docents.php','pagina_nofollow.php','pagina_perfil.php','pagina_perfils.php','pagina_sortejos.php','pagina_trobada.php','pagina_trobades.php','pagina_tutor.php']);
+  ['pagina.php','pagina_autors.php','pagina_cdd.php','pagina_contacte.php','pagina_curs_cdd.php','pagina_cursos_escola_estiu.php','pagina_cursos_nomes_edicions_estiu.php','pagina_cursos_subvencionats.php','pagina_docents.php','pagina_nofollow.php','pagina_perfil.php','pagina_perfils.php','pagina_sortejos.php','pagina_tastet.php','pagina_tastets.php','pagina_trobada.php','pagina_trobades.php','pagina_tutor.php']);
 assert.equal(config.routes.filter(r => r.sourceGitBlob).length, 27);
 assert.equal(config.routes.filter(r => !r.sourceGitBlob).length, 2);
 assert.equal(config.routes.filter(r => r.action === 'REPLACE_WITH_PAY_COMPAT_OR_EXPLICIT_RETIRE').length, 3);
@@ -124,6 +124,18 @@ const tutorClass=fs.readFileSync(path.join(root,'web/inc/PublicTutorDetailPage.p
 assert.match(tutorClass,/WEB_TUTOR_DETAIL_READ_ONLY_ENABLED/);
 assert.match(tutorClass,/EXISTS \(SELECT 1 FROM honoraris/);
 assert.match(tutorClass,/p\.ESTAT = 1/);
+
+for(const file of ['pagina_tastet.php','pagina_tastets.php']){
+ assert.ok(deployment.webFiles.includes(file),'tastets PHP packaged');
+ assert.equal(config.routes.find(r=>r.file===file).status,'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E');
+}
+assert.ok(deployment.webRuntimeFiles.includes('inc/PublicTastetsReadOnlyPage.php'));
+const tastetsClass=fs.readFileSync(path.join(root,'web/inc/PublicTastetsReadOnlyPage.php'),'utf8');
+assert.match(tastetsClass,/WEB_TASTETS_READ_ONLY_ENABLED/);
+assert.match(tastetsClass,/FROM reptes r/);
+assert.match(tastetsClass,/r.ESTAT = 1/);
+assert.match(tastetsClass,/getenv\('SIF_ENV'\) !== 'development'/);
+assert.doesNotMatch(tastetsClass,/googletagmanager|gtag\(|Ds_Merchant_|https:\/\/www\.prisma\.cat/);
 
 assert.match(rules, /^ErrorDocument 404 \/errors\/404\.html$/mi);
 assert.ok(deployment.webRuntimeFiles.includes('errors/404.html'));

@@ -102,6 +102,11 @@ jobs:
       - run: php -l web/pagina_tutor.php
       - run: php web/tests/public_accreditation_tutor_test.php
       - run: node web/tests/public_accreditation_tutor_gate_test.cjs
+      - run: php -l web/inc/PublicTastetsReadOnlyPage.php
+      - run: php -l web/pagina_tastets.php
+      - run: php -l web/pagina_tastet.php
+      - run: php web/tests/public_tastets_read_only_test.php
+      - run: node web/tests/public_tastets_gate_test.cjs
       - run: node web/tests/web_legacy_page_safety_audit_test.cjs
       - run: node web/tests/web_legacy_page_safety_audit.cjs
       - run: node web/tests/web_release_route_coverage.cjs
