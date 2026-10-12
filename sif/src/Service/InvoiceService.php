@@ -331,6 +331,12 @@ final class InvoiceService
                 return $result;
             }
 
+            // A first callback may have been VALIDATED before a concurrent
+            // revoke/change marked the intent REVIEW. Do not post new money
+            // just because a queued worker still holds the signed DS_ORDER.
+            // The already-committed CHARGE replay above remains immutable.
+            (new SharedReceiptFirstSettlementIntentGate())->assertPending($intent);
+
             $route = (new SharedSifReceiptRoutePreparationService())->prepare(
                 $db, $uuidOperation, $dsOrder, $fiscalTiming
             );
