@@ -40,3 +40,9 @@ La #742 ja restringia el formulari d'intranet a la proposta global, però un cli
 - [ ] Release: migrations/flags/FTP/hosting, PHP/MySQL, E2E i sandbox ajornats. **No activar PRE/PROD ni publicar la intranet incompleta.**
 
 **Separació d'estats:** ACORDAT funcionalment, CODIFICAT en aquesta PR, REVISIÓ DOCUMENTAL pendent, PROVAT/VERIFICAT/DESPLEGAT no. És una integració de codi inactiu, no una certificació de funcionament.
+
+## Fusió de la correcció a main — 12/10/2026
+
+PR [#754](https://github.com/orgmeriemprismacat-del/verifactu/pull/754) **FUSIONADA**. Merge commit `a8c0226844302188439a94353b926c57944966b8`. L'abast del guard es refereix a les **factures originals ja vinculades fiscalment** mitjançant `operation_line_invoice_link`; això **no** converteix en cobrables els imports comercials encara no facturats ni autoritza una emissió nova des d'aquest endpoint. Una cobertura parcialment facturada que requereixi factura addicional té un circuit fiscal separat.
+
+**PENDENT REVISIÓ DOCUMENTAL:** reflectir explícitament la distinció entre línies comercials no materialitzades, factures emeses, factures seleccionades i inscripcions pendents; documentar la restricció conservadora sobre historials sense titularitat original consistent. El connector segueix inactiu i les proves/validacions PHP, MySQL, concurrència, E2E, FTP i desplegament segueixen **AJORNATS / NO EXECUTATS**. Cap PASS de comportament real s'infereix de la fusió.
