@@ -537,6 +537,33 @@ class SifInternalApiClient
         return $this->requestTo($url, $path, $actorId, $roles, $payload);
     }
 
+    public function publishWithdrawnCourseDebtLink(
+        string $actorId, array $roles, int $idInsc, string $uuidAuth
+    ): array {
+        if ($idInsc < 1 || preg_match('/^[a-f0-9-]{36}$/D', $uuidAuth) !== 1) {
+            throw new InvalidArgumentException('Invalid withdrawn debt publication scope', 422);
+        }
+        $path = '/api/withdrawn-course-debt/manage.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        $base = parse_url($this->url);
+        $target = parse_url($url);
+        if (!is_array($base) || !is_array($target)
+            || strtolower((string) ($base['host'] ?? ''))
+                !== strtolower((string) ($target['host'] ?? ''))
+            || ($target['path'] ?? '') !== $path
+            || isset($target['query']) || isset($target['fragment'])
+        ) {
+            throw new RuntimeException('Withdrawn debt publication origin does not match SIF');
+        }
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'action' => 'publish_link',
+            'id_insc' => $idInsc,
+            'uuid_auth' => $uuidAuth,
+            'confirmed' => true,
+        ]);
+    }
+
     private function request(string $actorId, array $roles, array $payload): array
     {
         return $this->requestTo($this->url, $this->signedPath, $actorId, $roles, $payload);
