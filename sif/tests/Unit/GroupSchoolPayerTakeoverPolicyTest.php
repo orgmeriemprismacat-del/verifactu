@@ -122,10 +122,38 @@ final class GroupSchoolPayerTakeoverPolicyTest
         Assert::same('PENDING_FISCAL_REVIEW', $result['status']);
     }
 
+    public function testReceiptReplacementWithSameAmountInvalidatesFamilyFingerprint(): void
+    {
+        $policy = new GroupSchoolPayerTakeoverPolicy();
+        $saved = $policy->prepare($this->snapshot(), $this->authority());
+        $changed = $this->snapshot();
+        // A 40 EUR receipt can be replaced by another 40 EUR receipt:
+        // identical cents are NOT proof of immutable receipt identity.
+        $changed['family_identity_hash'] = str_repeat('c', 64);
+        $fresh = $policy->prepare($changed, $this->authority());
+        Assert::same($saved['total_outstanding'], $fresh['total_outstanding']);
+        Assert::throws(SifException::class, fn () =>
+            $policy->assertSameSnapshot($saved, $fresh), 409);
+    }
+
+    public function testUntrustedOrMissingFamilyIdentityCannotBeConfirmed(): void
+    {
+        $policy = new GroupSchoolPayerTakeoverPolicy();
+        $missing = $this->snapshot();
+        unset($missing['family_identity_hash']);
+        Assert::throws(SifException::class, fn () =>
+            $policy->prepare($missing, $this->authority()), 409);
+        $invalid = $this->snapshot();
+        $invalid['family_identity_hash'] = str_repeat('z', 64);
+        Assert::throws(SifException::class, fn () =>
+            $policy->prepare($invalid, $this->authority()), 409);
+    }
+
     private function snapshot(): array
     {
         return [
             'uuid_operation' => '11111111-1111-4111-8111-111111111111',
+            'family_identity_hash' => str_repeat('b', 64),
             'source_type' => 'GRUP',
             'idpag' => 940,
             'currency' => 'EUR',
