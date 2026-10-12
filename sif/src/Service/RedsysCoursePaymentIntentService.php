@@ -297,7 +297,7 @@ final class RedsysCoursePaymentIntentService
         }
 
         try {
-            $this->lockAndAssertUnclaimed($sifDb, (int) $inscription['ID']);
+            $this->lockAndAssertUnclaimed($sifDb, (int) $inscription['ID'], true);
             (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
                 $sifDb, (int) $inscription['ID'], $idpag
             );
@@ -416,7 +416,7 @@ final class RedsysCoursePaymentIntentService
      * Same ordered InnoDB lock as UC-021 invoice confirmation. A zero-row
      * SELECT on coverage alone cannot serialize concurrent first writes.
      */
-    private function lockAndAssertUnclaimed(\PDO $sifDb, int $sourceId): void
+    private function lockAndAssertUnclaimed(\PDO $sifDb, int $sourceId, bool $allowExistingCourseInvoice = false): void
     {
         $this->paymentFlowLocks->lockInscription($sifDb, $sourceId);
         $claims = $this->beforePaymentCoverage->findClaims($sifDb, [[
@@ -424,11 +424,44 @@ final class RedsysCoursePaymentIntentService
             'source_id' => $sourceId,
             'relation_type' => 'ORIGIN',
         ]], true);
-        if ($claims !== []) {
-            throw SifException::conflict(
-                'Redsys intent conflicts with invoice-before-payment enrollment coverage'
-            );
+        if ($claims === []) {
+            return;
         }
+
+        // Only ordinary CURS receipts may collect an invoice already issued
+        // before payment. USOC retains the stricter no-claim preflight.
+        // The settlement worker independently validates invoice lines,
+        // balance and allocations under the same enrolment lock.
+        if ($allowExistingCourseInvoice && count($claims) === 1) {
+            $uuid = trim((string) ($claims[0]['UUID_FACTURA'] ?? ''));
+            if ($uuid !== '') {
+                $stmt = $sifDb->prepare(
+                    "SELECT f.UUID_FACTURA
+                     FROM factura f
+                     JOIN fact_rels r ON r.UUID_FACTURA = f.UUID_FACTURA
+                     WHERE f.UUID_FACTURA = ?
+                       AND r.SOURCE_TYPE = 'INSCRIPCIO'
+                       AND r.SOURCE_ID = ?
+                       AND r.RELATION_TYPE = 'ORIGIN'
+                       AND f.TIPUS_SERIE = 'A'
+                       AND f.TIPUS_FACTURA = 'F1'
+                       AND f.ESTAT_FACTURA = 'ISSUED'
+                       AND NOT EXISTS (
+                           SELECT 1 FROM factura_rectificacio x
+                           WHERE x.UUID_FACTURA_RECTIFICADA = f.UUID_FACTURA
+                       )
+                     LIMIT 1 FOR UPDATE"
+                );
+                $stmt->execute([$uuid, $sourceId]);
+                if ($stmt->fetchColumn() !== false) {
+                    return;
+                }
+            }
+        }
+
+        throw SifException::conflict(
+            'Redsys intent conflicts with invoice-before-payment enrollment coverage'
+        );
     }
 
     private function existingIntentResult(
