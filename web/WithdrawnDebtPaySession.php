@@ -19,15 +19,14 @@ final class WithdrawnDebtPaySession
         $expected = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_PAY_HOST')));
         if ($expected === '' || !in_array($host, ['pay-dev.prisma.cat', 'pay-test.prisma.cat'], true)
             || !hash_equals($expected, $host)
-            || (string) ($_SERVER['HTTPS'] ?? '') === ''
-                && (string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') !== 'https'
+            || !in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['on', '1'], true)
         ) {
             throw new RuntimeException('Withdrawn course payment host is not authorized');
         }
         if (session_status() !== PHP_SESSION_ACTIVE) {
             session_name('prisma_deute_baixa');
             session_set_cookie_params([
-                'lifetime' => 0, 'path' => '/deute-baixa', 'secure' => true,
+                'lifetime' => 0, 'path' => '/', 'secure' => true,
                 'httponly' => true, 'samesite' => 'Strict',
             ]);
             session_start();
