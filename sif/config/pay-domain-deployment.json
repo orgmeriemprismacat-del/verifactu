@@ -1372,7 +1372,10 @@
     "vendor/phpmailer/src/Exception.php",
     "vendor/phpmailer/src/OAuthTokenProvider.php",
     "vendor/phpmailer/src/PHPMailer.php",
-    "vendor/phpmailer/src/SMTP.php"
+    "vendor/phpmailer/src/SMTP.php",
+    "CourseCheckoutToken.php",
+    "CourseCheckoutPostGuard.php",
+    "SifRedsysCourseIntentClient.php"
   ],
   "kind": "complete_dev_code_release_requires_server_configuration",
   "webScope": "course_catalog_enrollment_and_existing_pay_routes"

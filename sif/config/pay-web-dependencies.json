@@ -30,5 +30,8 @@
   "inc/SifPaymentIntentClient.php",
   "inc/SifRedsysGroupIntentClient.php",
   "inc/PublicWebMutationAuthorization.php",
-  "inc/PrismaPayUrls.php"
+  "inc/PrismaPayUrls.php",
+  "CourseCheckoutToken.php",
+  "CourseCheckoutPostGuard.php",
+  "SifRedsysCourseIntentClient.php"
 ]

@@ -46,9 +46,10 @@ for (const file of manifest.webFiles) {
     if (file !== '.htaccess') copy('web/'+file,'pay-dev/htdocs/private/checkout-release/'+file);
     copy('web/'+file,'web-dev/htdocs/'+file);
 }
+const privateCourseDependencies = new Set(['CourseCheckoutToken.php','CourseCheckoutPostGuard.php','SifRedsysCourseIntentClient.php','inc/JasomNovicePaymentGate.php']);
 for (const file of manifest.webRuntimeFiles || []) {
     copy('web/'+file,'pay-dev/htdocs/private/checkout-release/'+file);
-    copy('web/'+file,'web-dev/htdocs/'+file);
+    if (!privateCourseDependencies.has(file)) copy('web/'+file,'web-dev/htdocs/'+file);
 }
 copy('sif/config/pay-domain.development.runtime-secrets.example.ini','configuration/pay-domain.development.runtime-secrets.example.ini');
 const payPrefix = 'pay-dev/htdocs/private/checkout-release/';
