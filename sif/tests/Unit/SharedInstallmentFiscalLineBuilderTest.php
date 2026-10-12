@@ -39,6 +39,33 @@ final class SharedInstallmentFiscalLineBuilderTest
         return new SharedInstallmentFiscalLineBuilder();
     }
 
+    public function testLockedCoverageBuildsExactSharesAndLinks(): void
+    {
+        $lines = $this->lines();
+        $lines[0]['covered_before'] = '0.00';
+        $lines[1]['covered_before'] = '0.00';
+        $result = $this->service()->buildFromLockedCoverage(
+            $lines, '80.00', 'NIF:44444444G'
+        );
+        Assert::same('80.00', $result['totals']['total']);
+        Assert::same('88.00', $result['totals']['import_base']);
+        Assert::same('8.00', $result['totals']['discount']);
+        Assert::same('48.00', $result['net_line_links'][0]['net_amount']);
+        Assert::same('32.00', $result['net_line_links'][1]['net_amount']);
+        Assert::same($result['net_line_links'], $result['shared_net_line_links']);
+    }
+
+    public function testLockedCoverageCannotInvoicePastPreviousMaterialization(): void
+    {
+        $lines = $this->lines();
+        $lines[0]['covered_before'] = '120.00';
+        $lines[1]['covered_before'] = '79.99';
+        $lines[1]['discount_materialized_before'] = '19.99';
+        Assert::throws(SifException::class, fn () => $this->service()->buildFromLockedCoverage(
+            $lines, '0.02', 'NIF:44444444G'
+        ), 409);
+    }
+
     public function testFirstEightyEurosPreservesGrossAndNegativeDiscount(): void
     {
         $p = $this->service()->build(
