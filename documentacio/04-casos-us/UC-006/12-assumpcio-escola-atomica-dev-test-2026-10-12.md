@@ -86,3 +86,46 @@ automàticament els flags de WEB; el gate extern continua NO-GO.
 Proves amb FakePDO preparades: `GroupSchoolPayerTakeoverGuardTest` i
 `GroupSchoolPayerTakeoverCommitServiceTest`. Encara no són equivalència
 d'InnoDB ni acrediten una execució E2E.
+
+
+## Etapa B · previsualització financera d'Intranet (sense execució)
+
+S'ha afegit la ruta **només de lectura**
+`POST /api/groups/school-debt-preview.php` en la branca de #790,
+implementada per `GroupSchoolDebtReadService` /
+`GroupSchoolDebtReadModel`. Utilitza el mateix lector SIF sota locks
+(`GroupSchoolTakeoverLockedSnapshotReader`) i fa `ROLLBACK` de la
+transacció de consulta. No rep ni registra una escola com a nou pagador,
+ni un nou enllaç, ni factura, ni `CHARGE`.
+
+Requisits: `SIF_ENV=DEV/TEST`, activació separada i desactivada per
+defecte `SIF_GROUP_SCHOOL_DEBT_PREVIEW_ENABLED=1`, connexió física
+`sif_dev/sif_test`, HMAC signat per Intranet, rol financer configurat
+a `SIF_PAYMENT_LINK_REVOCATION_WRITE_ROLES`. Es denega un actor amb
+`PAYMENT_CHANNEL`, fins i tot si porta altres rols. No s'ha creat
+cap controller públic de sessió Intranet; només s'ha connectat el client
+`SifInternalApiClient::previewGroupSchoolDebt()` i el mètode
+`SifPaymentLinkAdminService::previewGroupSchoolDebt()`. El futur
+controller necessita sessió vàlida, `same-origin POST`, CSRF i
+autorització del rol; no cridar el servei des del navegador directament.
+
+El payload admès és exclusivament `action=preview`,
+`uuid_operation` i `idpag` verificats; retorn: total d'obligació,
+`historic_confirmed`, pendent per matrícula en cèntims exactes,
+fingerprint de família SIF i els marcadors:
+`read_only=true`, `can_commit_takeover=false`,
+`can_start_redsys=false`, `can_issue_invoice=false`,
+`can_issue_payment_link=false`. Fins i tot en un grup simple no es
+concedeix una aprovació fiscal o administrativa de l'assumpció.
+
+**Limitació deliberada:** només GRUP amb F1 completa, assignacions
+CONFIRMED/CHARGE i identitats reconciliades; els canvis, baixes,
+devolucions, crèdits i rectificatives segueixen en 409 fins a #702.
+La lectura amb locks pot efectuar `INSERT IGNORE` de files de coordinació
+dins la transacció, que es reverteix amb `ROLLBACK`. Cal verificar
+a MySQL que no queda cap escriptura persistida després de consultar.
+
+Manifest FTP/auditoria **sense autorització de publicació**:
+`sif/config/group-school-debt-preview-dev-manifest.json`.
+No posar el nou endpoint a PRE/PROD ni anunciar-lo a la WEB. No hi ha
+evidència encara de php-l, PDO MySQL, autenticació HTTP real o E2E.
