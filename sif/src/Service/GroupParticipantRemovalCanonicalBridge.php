@@ -33,11 +33,11 @@ final class GroupParticipantRemovalCanonicalBridge
             throw SifException::validation('Explicit supported group repricing policy is required');
         }
 
-        $available = $this->cents($participant['funds_attributed'] ?? '0.00');
-        $refund = $this->cents($groupDecision['refund_amount'] ?? '0.00');
-        $credit = $this->cents($groupDecision['credit_amount'] ?? '0.00');
-        $nonReturn = $this->cents($groupDecision['non_refundable_amount'] ?? '0.00');
-        $compensation = $this->cents($groupDecision['compensation_amount'] ?? '0.00');
+        $available = $this->cents(array_key_exists('funds_attributed', $participant) ? $participant['funds_attributed'] : '0.00');
+        $refund = $this->cents(array_key_exists('refund_amount', $groupDecision) ? $groupDecision['refund_amount'] : '0.00');
+        $credit = $this->cents(array_key_exists('credit_amount', $groupDecision) ? $groupDecision['credit_amount'] : '0.00');
+        $nonReturn = $this->cents(array_key_exists('non_refundable_amount', $groupDecision) ? $groupDecision['non_refundable_amount'] : '0.00');
+        $compensation = $this->cents(array_key_exists('compensation_amount', $groupDecision) ? $groupDecision['compensation_amount'] : '0.00');
 
         $resolved = $refund + $credit + $nonReturn + $compensation;
         if ($resolved > $available) {
@@ -214,7 +214,20 @@ final class GroupParticipantRemovalCanonicalBridge
                 ];
             }
 
-            return ['RECTIFICATION_COMPLETED', null, $uuid, null];
+            $this->assertEvidenceUuid($uuid);
+            $event = strtolower(trim((string) (
+                $evidence['classification_event_uuid']
+                ?? $decision['classification_event_uuid']
+                ?? ''
+            )));
+            if ($event === '') {
+                return [
+                    'PENDING', null, $uuid,
+                    'UC-016B rectification requires approved UC-74 classification evidence',
+                ];
+            }
+            $this->assertEvidenceUuid($event);
+            return ['RECTIFICATION_COMPLETED', $event, $uuid, null];
         }
 
         if ($fiscal === 'NO_RECTIFICATION_APPROVED') {
@@ -232,6 +245,7 @@ final class GroupParticipantRemovalCanonicalBridge
                 ];
             }
 
+            $this->assertEvidenceUuid($event);
             return ['NO_FISCAL_EFFECT', $event, null, null];
         }
 
@@ -250,17 +264,27 @@ final class GroupParticipantRemovalCanonicalBridge
         throw SifException::validation('Unsupported group participant fiscal action');
     }
 
+    private function assertEvidenceUuid(string $uuid): void
+    {
+        if (preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D', $uuid) !== 1) {
+            throw SifException::validation('Invalid UC-016B canonical fiscal evidence UUID');
+        }
+    }
+
     private function cents(mixed $value): int
     {
-        $raw = trim(str_replace(',', '.', (string) $value));
-        if (preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw) !== 1) {
+        if (!is_string($value) && !is_int($value)) {
             throw SifException::validation('Invalid UC-016B canonical bridge monetary value');
         }
-
-        [$whole, $decimal] = array_pad(explode('.', $raw, 2), 2, '');
-
-        return ((int) $whole * 100)
-            + (int) str_pad($decimal, 2, '0');
+        try {
+            $cents = DecimalAmount::cents($value);
+        } catch (\InvalidArgumentException $exception) {
+            throw SifException::validation('Invalid UC-016B canonical bridge monetary value');
+        }
+        if ($cents < 0) {
+            throw SifException::validation('Negative UC-016B canonical bridge monetary value');
+        }
+        return $cents;
     }
 
     private function amount(int $cents): string
