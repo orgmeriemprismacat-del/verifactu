@@ -31,6 +31,14 @@ final class GroupSchoolPayerTakeoverPolicyTest
         Assert::same('PENDING_FISCAL_REVIEW', $result['status']);
     }
 
+    public function testUnknownExistingInvoiceRecipientCannotAutomaticallyBeSchoolInvoice(): void
+    {
+        $snap = $this->snapshot();
+        $snap['enrollments'][0]['fiscal_state'] = 'ISSUED_EXISTING';
+        $result = (new GroupSchoolPayerTakeoverPolicy())->prepare($snap, $this->authority());
+        Assert::same('PENDING_FISCAL_REVIEW', $result['status']);
+    }
+
     public function testPreservedFiscalRecipientIsDifferentFromNewPayer(): void
     {
         $snap = $this->snapshot();
