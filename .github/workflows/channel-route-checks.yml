@@ -18,6 +18,8 @@ on:
     paths:
       - "web/**"
       - "intranet/**"
+      - "sif/config/pay-domain-deployment.json"
+      - "sif/scripts/build-web-pay-ftp.cjs"
       - "codi-drive/web-actual/**"
       - "codi-drive/intranet-actual/**"
       - "codi-drive/pay-prisma-cat-canvis-verifactu/**"
