@@ -26,10 +26,18 @@ final class ManualSharedReceiptPreviewServiceTest
             Assert::same('GRUP', $result['source_type']);
             Assert::same(950, $result['idpag']);
             Assert::same(2, count($result['invoices']));
-            Assert::same('20.00', $result['invoices'][0]['outstanding']);
-            Assert::same('100.00', $result['invoices'][1]['outstanding']);
-            Assert::same(100, $result['invoices'][0]['first_id_insc']);
-            Assert::same(110, $result['invoices'][1]['first_id_insc']);
+            // Original invoice A starts at ID 100, but that line is paid.
+            // The first *pending* enrollment is B/110, then A/120.
+            Assert::same(ManualSharedPreviewReadOnlyPdo::INVOICE_B, $result['invoices'][0]['uuid_factura']);
+            Assert::same('100.00', $result['invoices'][0]['outstanding']);
+            Assert::same(110, $result['invoices'][0]['first_pending_id_insc']);
+            Assert::same(ManualSharedPreviewReadOnlyPdo::INVOICE_A, $result['invoices'][1]['uuid_factura']);
+            Assert::same('20.00', $result['invoices'][1]['outstanding']);
+            Assert::same(120, $result['invoices'][1]['first_pending_id_insc']);
+            Assert::same(2, count($result['pending_enrollment_lines']));
+            Assert::same(110, $result['pending_enrollment_lines'][0]['id_insc']);
+            Assert::same(120, $result['pending_enrollment_lines'][1]['id_insc']);
+            Assert::same('20.00', $result['pending_enrollment_lines'][1]['outstanding']);
             Assert::same(0, $db->mutations);
         });
     }
@@ -162,8 +170,9 @@ final class ManualSharedPreviewReadOnlyStatement extends PDOStatement
         }
         if (str_contains($this->sql, 'SELECT f.UUID_FACTURA')) {
             return [
-                $this->line(ManualSharedPreviewReadOnlyPdo::INVOICE_B, 102, '110'),
-                $this->line(ManualSharedPreviewReadOnlyPdo::INVOICE_A, 101, '100'),
+                $this->line(ManualSharedPreviewReadOnlyPdo::INVOICE_A, 101, '100', '50.00'),
+                $this->line(ManualSharedPreviewReadOnlyPdo::INVOICE_B, 102, '110', '100.00'),
+                $this->line(ManualSharedPreviewReadOnlyPdo::INVOICE_A, 103, '120', '50.00'),
             ];
         }
         if (str_contains($this->sql, 'FROM payment_allocation')) {
@@ -171,10 +180,32 @@ final class ManualSharedPreviewReadOnlyStatement extends PDOStatement
                 ? [['ESTAT' => 'CONFIRMED', 'TIPUS_MOVIMENT' => 'CHARGE', 'IMPORT_ASSIGNAT' => '80.00']]
                 : [];
         }
+        if (str_contains($this->sql, 'FROM enrollment_fund_movement')) {
+            return ($this->params[0] ?? '') === ManualSharedPreviewReadOnlyPdo::INVOICE_A
+                ? [
+                    $this->fund('44444444-4444-4444-8444-444444444444', 101, 100, '50.00'),
+                    $this->fund('55555555-5555-4555-8555-555555555555', 103, 120, '30.00'),
+                ]
+                : [];
+        }
         throw new \LogicException('Unexpected SELECT in read-only fake');
     }
 
-    private function line(string $uuid, int $line, string $inscription): array
+    private function fund(string $movement, int $line, int $inscription, string $amount): array
+    {
+        return [
+            'UUID_MOVEMENT' => $movement,
+            'ID_FACTURA_LINIA' => $line,
+            'ID_INSC_DESTI' => $inscription,
+            'IMPORT' => $amount,
+            'MOVEMENT_TYPE' => 'EXTERNAL_ALLOCATION',
+            'ESTAT' => 'CONFIRMED',
+            'TIPUS_MOVIMENT' => 'CHARGE',
+            'OWNERSHIP_MOVEMENT' => $movement,
+        ];
+    }
+
+    private function line(string $uuid, int $line, string $inscription, string $linkedAmount): array
     {
         return [
             'UUID_FACTURA' => $uuid,
@@ -186,7 +217,7 @@ final class ManualSharedPreviewReadOnlyStatement extends PDOStatement
             'LINE_ID' => $line,
             'LINE_SOURCE_TYPE' => 'INSCRIPCIO',
             'ID_INSC' => $inscription,
-            'LINKED_AMOUNT' => '100.00',
+            'LINKED_AMOUNT' => $linkedAmount,
         ];
     }
 }
