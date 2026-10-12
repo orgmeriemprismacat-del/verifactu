@@ -122,6 +122,21 @@ Confirmo que vull invalidar aquest enllaç antic. Sé que no s’anul·la el deu
 <button id="block-link" type="submit" disabled>Confirmar l'anul·lació de l'enllaç</button>
 <p id="block-result" role="status" aria-live="polite"></p>
 </form>
+<section aria-labelledby="debt-original-title">
+<h2 id="debt-original-title">Deute del curs original després d'una baixa</h2>
+<p>Aquesta consulta revisa una única factura original vigent i els seus cobraments.
+Si hi ha rectificacions, devolucions, crèdits, cobraments compartits o dades
+incompletes, es bloqueja i requereix conciliació. No es pot cobrar des d'aquesta pantalla.</p>
+<button id="preview-debt" type="button">Previsualitzar el deute del curs original</button>
+<p id="debt-preview-result" role="status" aria-live="polite"></p>
+<label class="confirm">
+<input id="confirm-debt" type="checkbox" disabled>
+Entenc que només es prepara un expedient intern: encara no genera cap enllaç cobrable,
+ordre Redsys, factura o càrrec.
+</label>
+<button id="prepare-debt" type="button" disabled>Preparar expedient (no cobrable)</button>
+<p id="debt-prepare-result" role="status" aria-live="polite"></p>
+</section>
 <p>No utilitzis aquesta pantalla per traspassar un grup a una escola: aquesta operació ha de ser atòmica i està pendent.</p>
 </main>
 </body>
