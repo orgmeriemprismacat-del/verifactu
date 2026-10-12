@@ -36,3 +36,9 @@ desplegament automàtic.** Cal preparar una release amb la base
 vigent verificada, les dependències, `SIF_ENV` i els deltes canònics.
 El fragment `web/pay-redirects.htaccess` **no s'activa** fins que
 PAY respongui i superi les proves E2E.
+
+## Font Awesome 7 al frontend canonic (12/10/2026)
+
+La portada web/index.php i les set pagines web/pagina_*.php preparen un sol Kit oficial extern Font Awesome amb defer. La portada deixa de carregar font-awesome-prisma.min.css; jquery 3.5.1, Bootstrap 4.5.0 i TouchSwipe es conserven per compatibilitat amb el codi existent.
+
+Inventari de classes i pseudoelements: node web/tests/www_fontawesome_inventory.cjs --json. Test de contracte: node web/tests/www_fontawesome_contract_test.cjs. Cal validar que el Kit serveix realment Font Awesome 7.3.1, que permet els dominis WEB/PAY, i que cap icona dels fragments AJAX desapareix. Les fonts legacy de codi-drive segueixen sense alterar i la nova WEB no esta preparada per a un desplegament complet. Detall de la decisio a documentacio/FRONTEND-FONTAWESOME-7-WEB-PAY-2026-10-12.md.
