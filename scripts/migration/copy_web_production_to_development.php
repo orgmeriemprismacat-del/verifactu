@@ -88,6 +88,23 @@ function tableColumns(PDO $connection, string $schema, string $table): array
     return array_map('strval', $q->fetchAll(PDO::FETCH_COLUMN));
 }
 
+/**
+ * REPEATABLE READ does not provide a consistent MVCC snapshot on MyISAM;
+ * a failed INSERT cannot be rolled back there either.
+ */
+function requireInnoDb(PDO $connection, string $schema, string $table, string $errorCode): void
+{
+    $q = $connection->prepare(
+        'SELECT ENGINE FROM information_schema.TABLES
+         WHERE TABLE_SCHEMA=? AND TABLE_NAME=? AND TABLE_TYPE=?'
+    );
+    $q->execute([$schema, $table, 'BASE TABLE']);
+    $engine = $q->fetchColumn();
+    if (!is_string($engine) || strcasecmp($engine, 'InnoDB') !== 0) {
+        stopCopy($errorCode);
+    }
+}
+
 function tableCount(PDO $connection, string $table): int
 {
     return (int) $connection->query(
@@ -211,6 +228,10 @@ try {
     $plans = [];
     $totalRows = 0;
     foreach ($map as [$from, $to, $destSchema, $db]) {
+        // The copy relies on a coherent source snapshot and per-table rollback.
+        // Both guarantees require InnoDB on EVERY copied table.
+        requireInnoDb($source, $sourceSchema, $from, 'SOURCE_ENGINE_NOT_TRANSACTIONAL');
+        requireInnoDb($db, $destSchema, $to, 'DESTINATION_ENGINE_NOT_TRANSACTIONAL');
         $sourceColumns = tableColumns($source, $sourceSchema, $from);
         $targetColumns = tableColumns($db, $destSchema, $to);
         if (!$sourceColumns || $sourceColumns !== $targetColumns) {
@@ -227,6 +248,9 @@ try {
         $plans[] = [$from, $to, $destSchema, $db, $sourceColumns, $sourceCount];
         $totalRows += $sourceCount;
     }
+    // The newly created bridge is not copied now, but must retain InnoDB
+    // semantics before any later idempotent writer is connected.
+    requireInnoDb($web, 'web_dev', 'fact_rels', 'NEW_WEB_BRIDGE_ENGINE_NOT_TRANSACTIONAL');
     if (tableCount($web, 'fact_rels') !== 0) {
         stopCopy('NEW_WEB_FACT_RELS_MUST_BE_EMPTY');
     }
