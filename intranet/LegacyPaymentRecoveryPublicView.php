@@ -45,14 +45,16 @@ final class LegacyPaymentRecoveryPublicView
         }
         $reasons = $data['reason_codes'];
         if (!is_array($reasons) || !array_is_list($reasons)
-            || count($reasons) < 3 || count($reasons) > count(self::REASONS)
-            || count($reasons) !== count(array_unique($reasons))) {
+            || count($reasons) < 3 || count($reasons) > count(self::REASONS)) {
             throw new RuntimeException('Invalid V1 reasons', 502);
         }
+        $seenReasons = [];
         foreach ($reasons as $reason) {
-            if (!is_string($reason) || !in_array($reason, self::REASONS, true)) {
-                throw new RuntimeException('Unapproved V1 reason', 502);
+            if (!is_string($reason) || !in_array($reason, self::REASONS, true)
+                || isset($seenReasons[$reason])) {
+                throw new RuntimeException('Unapproved or duplicated V1 reason', 502);
             }
+            $seenReasons[$reason] = true;
         }
         foreach (array_slice(self::REASONS, 0, 3) as $mandatory) {
             if (!in_array($mandatory, $reasons, true)) {

@@ -312,3 +312,8 @@ El `LegacyPaymentRecoveryPublicView::filter` continua **validant** el `idpag` in
 ### Enduriment d'identitat V1 i defensa de segon nivell
 
 L'ID intern es valida com a cadena decimal canònica amb comparació lexicogràfica del límit INT32, sense `float`. El client `SifInternalApiClient::previewLegacyPaymentRecovery` torna a exigir el gate del host i l'entorn DEV abans de signar cap consulta, encara que el controlador AJAX ja l'hagi fet. Afegits tests negatius per màxim de 32 bits, zeros inicials, decimals, espais i execució sense gate. Sense activació ni prova Apache/MySQL/FTP; segueix només lectura i NO-GO.
+
+
+### Comprovació estricta dels codis de revisió — 12/10
+
+El filtre de resposta de la intranet deixa d'usar `array_unique` sobre valors encara no tipats: valida primer que tots els motius són cadenes de l'allowlist i després comprova la unicitat amb claus d'array. Així evita avisos de conversió d'arrays a text o exceptions inesperades en respostes malformades. Proves negatives addicionals per arrays anidats, duplicats, `null`, llistes amb salts d'índex, decimals i límits de comptador. La resposta continua sense `IDPAG`, dades fiscals ni autorització de pagament. Sense E2E ni desplegament FTP.

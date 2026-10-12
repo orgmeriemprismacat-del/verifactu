@@ -26,6 +26,13 @@ $bad=[
     array_replace($valid,['evidence'=>array_replace($stats,['enrollments'=>-1])]),
     array_replace($valid,['reason_codes'=>['V1_URL_NOT_AUTHORIZATION']]),
     array_replace($valid,['reason_codes'=>array_merge($reasons,['OTHER'])]),
+    array_replace($valid,['reason_codes'=>array_merge($reasons,[$reasons[0]])]),
+    array_replace($valid,['reason_codes'=>[$reasons[0],[], $reasons[1], $reasons[2]]]),
+    array_replace($valid,['reason_codes'=>[$reasons[0],null, $reasons[1], $reasons[2]]]),
+    array_replace($valid,['reason_codes'=>[0=>$reasons[0],2=>$reasons[1],3=>$reasons[2]]]),
+    array_replace($valid,['evidence'=>array_replace($stats,['enrollments'=>1.0])]),
+    array_replace($valid,['evidence'=>array_replace($stats,['enrollments'=>1000001])]),
+    array_replace($valid,['idpag'=>2147483648]]),
 ];
 foreach($bad as $index=>$value) {
     try { LegacyPaymentRecoveryPublicView::filter($value); }
