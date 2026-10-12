@@ -167,3 +167,10 @@ Acumulat executat per aquesta auditoria: **33 PR retirades** (12 per recuperaci�
 #313/#316/#324 tancades per cobertura verificable de fonts a main. #213/#236 tancades administrativament amb deltes a #732/#733. #331/#315 continuen obertes i sense canvi de head; bodies distingeixen dependències de codi integrades de verificació operativa pendent. [Comparacions i manifest de 158 rutes](2026-10-12-pr-antigues-desena-passada.md).
 
 Acumulat executat per aquesta auditoria: **38 PR retirades** (15 per recuperació/consolidació/cobertura, 23 arxius administratius amb feina pendent). Tall directe REST paginat final: **37 PR obertes**. Els cinc tancaments són CLOSED/no-MERGED, amb head i branch originals verificats, dos issues oberts i manifest rellegit. La cua restant encara no s'ha acabat d'auditar. No confondre cobertura del codi amb suite executada, E2E AEAT, acceptació PRE o desplegament.
+
+
+## Onzena passada completada
+
+#218/#221/#222 arxivades administrativament amb deltes pendents #734/#736/#737. Font/branch/head preservats, manifest de 286 rutes rellegit (234 fonts retirades i 52 de #320 conservada). #541/#703/#474 mantenen head i estat obert amb referència als nous issues. #320 continua oberta com a candidata canònica UC010 de migracions/versions. [Troballes i manifest](2026-10-12-pr-antigues-onzena-passada.md).
+
+Acumulat executat per aquesta auditoria: **41 PR retirades** (15 recuperació/consolidació/cobertura, 26 arxius administratius amb deltes pendents). Recompte directe REST final: **34 PR obertes**. Tres fonts CLOSED/no-MERGED, mateix head/branch i issues oberts verificats; candidates de treball actual preservades. La cua restant i els deltes administrativament arxivats encara tenen feina. No s'han executat suites funcionals, DDL/imports/backfill, activació o desplegament.
