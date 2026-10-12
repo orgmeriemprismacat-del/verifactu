@@ -37,3 +37,52 @@ Relacionat amb [#679](https://github.com/orgmeriemprismacat-del/verifactu/issues
 Continuen **PENDENTS**: rol autoritzant real, prova d'assumpció signada per escola, compatibilitat fiscal quan l'escola vol la factura al seu nom, pagaments fraccionats després d'un canvi i polítiques de devolució/compensació. No interpretar el nou marcador `COMMITTED` com a fiscalitat aprovada ni possibilitat de pagar.
 
 La font canònica de decisions pendents segueix `00-control/01-governanca/DEC-UC006-GRUP-ESCOLA-2026-10-12-PENDENT.md` (#775). Aquest document no eleva decisions pendents a aprovades.
+
+
+## Enduriment posterior: no ressuscitar enllaços CURS/USOC
+
+El 12/10 s'ha detectat que `PaymentLinkSourceBlockGuard` deixava de consultar
+`payment_link_source_block` si `SIF_PAYMENT_LINK_REVOCATION_ENABLED=0`.
+Després d'una assumpció escolar COMMITTED això és insuficient: el deute podria
+tenir una nova persona responsable i alhora un checkout antic accessible.
+
+**Ara el guard** consulta sempre la taula de responsabilitat escolar quan
+aquesta existeix a DEV/TEST i refusa tant l'enllaç GRUP com CURS/USOC de
+qualsevol ID_INSC afectat, fins i tot amb el flag de revocació apagat. El
+nivell baix de creació d'intents Redsys CURS/USOC també comprova aquesta
+invariant. Una fila malformada o una matrícula que no coincideix amb la
+família de l'IDPAG produeix 409, no una autorització parcial.
+
+Però hi ha també un **bypass fora del SIF** si la WEB serveix encara el
+circuit legacy. Per això `GroupSchoolPayerTakeoverCommitService` exigeix,
+a més de `SIF_GROUP_SCHOOL_TAKEOVER_COMMIT_ENABLED=1`, aquestes
+precondicions al runtime SIF DEV/TEST:
+
+- `SIF_PAYMENT_LINK_REVOCATION_ENABLED=1`
+- `SIF_REDSYS_COURSE_CUTOVER_ENABLED=1`
+- `SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=1`
+
+Són **necessàries, no suficients**: abans d'executar una assumpció real cal
+verificar per HTTP que WEB/PAY desplegades també tenen el tall correcte, les
+mateixes decisions de configuració, els guards contra les URLs antigues i
+el callback signat de Redsys. No pressuposem que els flags del SIF acrediten
+automàticament els flags de WEB; el gate extern continua NO-GO.
+
+### Proves addicionals
+
+1. Assumpció COMMITTED de GRUP/IDPAG 940 amb ID_INSC 101 i 102; apagar
+   posteriorment `SIF_PAYMENT_LINK_REVOCATION_ENABLED`: tots dos intents
+   antics han de seguir rebutjats per SIF. Cap cobrament ni factura nova.
+2. Intent directe `RedsysPaymentIntentService::create` de tipus CURS i
+   USOC_ALUMNE amb ID_INSC original: 409 després de l'assumpció.
+3. IDPAG sense assumpció: el checkout no queda bloquejat pel nou guard.
+4. Ledger COMMITTED amb `PARTICIPANTS_JSON` malformat, duplicat o sense
+   l'ID_INSC consultat: 409; mai pagament autoritzat.
+5. Flag de revocació o qualsevol flag del tall WEB desactivat: COMMIT escolar
+   rebutjat abans de tocar la BD; comparar els estats abans/després.
+6. Dues sessions MySQL 8: COMMIT escolar en curs vs intent CURS/USOC
+   concurrent, i callback tardà. Repetir amb els flags en ambdós estats.
+
+Proves amb FakePDO preparades: `GroupSchoolPayerTakeoverGuardTest` i
+`GroupSchoolPayerTakeoverCommitServiceTest`. Encara no són equivalència
+d'InnoDB ni acrediten una execució E2E.
