@@ -742,7 +742,9 @@
     "vendor/tfpdf/font/unifont/ttfonts.php",
     "vendor/tfpdf/LICENSE",
     "vendor/tfpdf/README.md",
-    "vendor/tfpdf/tfpdf.php"
+    "vendor/tfpdf/tfpdf.php",
+    "public/api/payments/legacy-recovery-preview.php",
+    "src/Service/LegacyPaymentRecoveryPreviewService.php"
   ],
   "webFiles": [
     ".htaccess",
