@@ -1652,3 +1652,8 @@ No validar tokens legacy/TTL, navegador, hosting, E2E Redsys ni activació amb a
 ### Continuació administrativa de DEC-PR-HYGIENE-2026-10-12-01 — fonts històriques #140/#152
 
 Per executar l'encàrrec de gestió de PR de Meriem, les fonts històriques divergents #140/#152 es retiren com a candidates de fusió directa després de publicar manifest de tots els seus blobs i traslladar els deltes a issues oberts #705/#706, vinculats a #393/#223. **No és un descart funcional ni una afirmació que tot el codi estigui recuperat.** La cobertura de deltes continua PENDENT. No esborrem branques o commits, no activem flags, no apliquem DDL i no aprovem criteris fiscals nous. [Auditoria i font](../04-auditories/2026-10-12-pr-antigues-cinquena-passada.md).
+
+
+### Fonts #143/#166 — mateix tractament administratiu de DEC-PR-HYGIENE-2026-10-12-01
+
+#143 es conserva com a font immutable de deltes a #708, amb candidates #288/#637/#223/#608. #166 es conserva com a snapshot ampli pendent d'extracció a #709, amb continuacions #221/#703. Tancar la PR font no aprova descart de requisits, cobertura completa, fusió ni desplegament. Manifest de source heads/rutes versionat i branques originals preservades. [Traça de la cinquena passada](../04-auditories/2026-10-12-pr-antigues-cinquena-passada.md).
