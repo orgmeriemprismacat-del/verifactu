@@ -30,6 +30,7 @@ final class FiscalSnapshotFactory
 
         $identity = $this->runtimeIdentity();
         $this->assertCompleteRecipientBeforeFreezing($payload);
+        $this->assertPdfTaxHeaderBeforeFreezing($payload);
 
         return [
             'version' => 1,
@@ -77,6 +78,24 @@ final class FiscalSnapshotFactory
                     'Missing mandatory full invoice recipient field: billing.' . $field
                 );
             }
+        }
+    }
+
+    /** The renderer never substitutes an absent VAT quota or classification. */
+    private function assertPdfTaxHeaderBeforeFreezing(array $payload): void
+    {
+        $totals = $payload['totals'] ?? null;
+        if (!is_array($totals)) {
+            throw SifException::validation('Missing mandatory PDF tax header totals');
+        }
+        foreach (['taxable_base', 'iva_import'] as $field) {
+            if (!is_numeric($totals[$field] ?? null)) {
+                throw SifException::validation('Missing mandatory PDF tax field: totals.' . $field);
+            }
+        }
+        if (!is_string($totals['iva_regim'] ?? null)
+            || trim($totals['iva_regim']) === '') {
+            throw SifException::validation('Missing mandatory PDF tax field: totals.iva_regim');
         }
     }
 
