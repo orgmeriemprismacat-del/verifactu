@@ -22,3 +22,9 @@ Sota el lock d'inscripció, el checkout ordinari CURS pot passar un únic claim 
 5. E2E PAY → confirmació de dades fiscals → Redsys → SIF → WEB i rebuig d'enllaç revocat.
 
 **NO-GO**: sense execució PHP/MySQL ni E2E real no es declara integrada ni apta per producció. No suavitzar el guard de l'operació comercial per resoldre el cobrament preemès.
+
+## Preparació per pujar el codi
+
+La porta de creació d'intenció és conservadora: un sol claim, F1 sèrie A, ISSUED, sense rectificativa, relació INSCRIPCIO/ORIGIN exacta i absència de relacions a altres inscripcions o fonts. Si no pot acreditar-ho, REVIEW/conflicte i cap redirecció Redsys.
+
+**Codi preparat a la branca; no GO operatiu ni desplegament sense validar.** Per pujar la release cal revisar el diff, incloure la dependència i esquema del registre de cobertura, i només després executar la bateria de verificacions en DEV/TEST/PRE. Cap migració de dades productives ni activació automàtica en aquesta PR.
