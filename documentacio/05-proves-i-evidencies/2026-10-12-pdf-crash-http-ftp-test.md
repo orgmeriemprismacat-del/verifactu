@@ -1,5 +1,18 @@
 # PDF #682/#686 — prova HTTP amb només FTP (12/10/2026)
 
+## Estat de desplegament i bloqueig vigent — 12/10/2026
+
+**BLOQUEJAT. NO PUJAR A CAP HOST NI EXECUTAR ENCARA.**
+
+La responsable del projecte informa que el desplegament de **PAY-DEV/SIF amb BD `sif_dev` és encara incomplet**, i PAY-TEST/`sif_test` no està preparat per a aquesta prova. El procediment FTP+HTTPS d'aquest document **és una instrucció futura**, no una instrucció d'execució immediata. No soluciona els prerequisits absents.
+
+Seqüència real: (a) completar fitxers, dependències i configuració de PAY-DEV per FTP, (b) inventari/preflight de només lectura i verificació d'esquema DEV sense proves que emetin factures, (c) habilitar i aïllar TEST després de validar DEV, (d) executar aquesta prova sobre BD descartable de TEST amb workers desactivats/aïllats i una release completa. Sense (a–c), aquest assaig no és representatiu i és potencialment perillós.
+
+Ni aquest verificador ni el runner CLI es poden utilitzar contra `sif_dev`, `sif_pre`, `factures` o una `sif_test` incompleta. No crear dades fiscals de prova a DEV per salvar aquest bloqueig. **No existeix cap evidència PASS/GO del flux complet PDF→SQL→recuperació en el servidor.**
+
+--- 
+
+
 **Estat:** executor implementat en PR #696; **NO EXECUTAT al hosting**. Només és una prova tècnica; no autoritza PRE/PROD.
 
 ## Per què no s'executa `run-tests.php` al servidor
