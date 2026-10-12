@@ -16,12 +16,45 @@
     }
     require_once __DIR__ . '/inc/TallerLegacyAmountGuard.php';
     require_once __DIR__ . '/inc/TallerLegacyCallbackVerifier.php';
+    require_once __DIR__ . '/inc/TallerLegacyCallbackToken.php';
     try {
         $tallerCallback = TallerLegacyCallbackVerifier::verify(
             $_POST,
             $_GET,
             trim((string) getenv('REDSYS_MERCHANT_KEY'))
         );
+        // Redsys does not sign the MerchantURL query: verify the separate
+        // server-issued HMAC before any SQL, email or invoice side effect.
+        $callbackIdpag = TallerLegacyCallbackToken::verify(
+            $_GET, $tallerCallback['order'], $tallerCallback['amount_cents']
+        );
+        $identityDb = new ConnexioBBDDSTMT();
+        $identityDb->connectarBD();
+        try {
+            $stmtIdentity = $identityDb->prepare(
+                "SELECT DNI, CURS FROM inscripcions WHERE IDPAG=?
+                 AND (`INSC CURS`='0' OR `INSC CURS`='1' OR `INSC CURS`='M') LIMIT 2"
+            );
+            if (!$stmtIdentity) throw new RuntimeException('TALLER_CALLBACK_LOOKUP_FAILED');
+            $stmtIdentity->bind_param('i', $callbackIdpag);
+            $stmtIdentity->execute();
+            $stmtIdentity->store_result();
+            if ($stmtIdentity->num_rows !== 1) {
+                $stmtIdentity->close();
+                throw new RuntimeException('TALLER_CALLBACK_INSCRIPTION_NOT_UNIQUE');
+            }
+            $stmtIdentity->bind_result($callbackDni, $callbackCourse);
+            if (!$stmtIdentity->fetch()) {
+                $stmtIdentity->close();
+                throw new RuntimeException('TALLER_CALLBACK_INSCRIPTION_MISSING');
+            }
+            $stmtIdentity->close();
+        } finally {
+            $identityDb->desconectarBD();
+        }
+        if (trim((string) $callbackCourse) === '' || trim((string) $callbackDni) === '') {
+            throw new RuntimeException('TALLER_CALLBACK_IDENTITY_MISSING');
+        }
     } catch (Throwable $exception) {
         error_log('TALLER callback verification rejected: ' . get_class($exception));
         http_response_code(403);
@@ -29,11 +62,12 @@
         exit('Notificació no vàlida.');
     }
 
-	$cursPag = $_GET['codiCurs'];
-	$dniTitularPag = $_GET['dni'];
+	$cursPag = (string) $callbackCourse;
+	// This is the student's document loaded from DB, NOT a bank-holder check.
+	$dniTitularPag = (string) $callbackDni;
 	$importPag = (float) $tallerCallback['amount_euros'];
 	$frac = intval($_GET['frac']);
-	$idPag = $_GET['idPag'];
+	$idPag = $callbackIdpag;
 	$order = $tallerCallback['order'];
 
 	include('inc/analitics.html');
