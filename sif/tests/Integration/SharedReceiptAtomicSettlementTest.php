@@ -87,6 +87,71 @@ final class SharedReceiptAtomicSettlementTest
     }
 
     /**
+     * The real GRUP invoice handler must use the atomic connector for a
+     * receipt covering an unpaid preinvoice and a new fiscal remainder.
+     */
+    public function testSharedGroupInvoiceWorkerRoutesMixedReceiptAndReplay(): void
+    {
+        $db = TestDatabase::fresh();
+        [$operation, $billing, $snapshot] = $this->stageGroup($db);
+        $previous = $this->issueTestPreinvoice($db, $operation, $billing, '30.00');
+        $dsOrder = 'TESTGROUPWORKERMIX950';
+        $this->signedReceipt($db, $operation, $dsOrder, '50.00', 0);
+        $notifications = new RedsysNotificationRepository();
+        $worker = new \Prisma\Sif\Service\RedsysGroupInvoiceService(
+            $notifications,
+            new \Prisma\Sif\Repository\LegacyGroupSnapshotRepository(),
+            new LegacyGroupInvoicePayloadBuilder(),
+            new \Prisma\Sif\Service\RedsysInvoicePayloadBuilder($notifications),
+            IssueInvoiceTest::serviceFor($db)
+        );
+        $oldEnv = getenv('SIF_ENV');
+        $oldFlag = getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED');
+        try {
+            putenv('SIF_ENV=test');
+            putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=1');
+            foreach ([751, 752] as $id) {
+                $db->prepare(
+                    'INSERT INTO shared_receipt_verified_owner (
+                        DS_ORDER, UUID_OPERATION, IDPAG, ID_INSC,
+                        PAYER_TYPE, PAYER_REF, OWNER_TYPE, OWNER_REF,
+                        OWNERSHIP_BASIS, EVIDENCE_SOURCE, EVIDENCE_REF,
+                        VERIFIED_BY, VERIFIED_AT
+                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(6))'
+                )->execute([
+                    $dsOrder, $operation, 950, $id,
+                    'PERSON', 'provider:test:950',
+                    'PERSON', 'provider:test:950', 'DIRECT',
+                    'PROVIDER_VERIFIED', 'synthetic:' . $dsOrder,
+                    'authenticated-test-provider',
+                ]);
+            }
+            $first = $worker->issueFromIntentSnapshot($db, $dsOrder, $snapshot);
+            Assert::same(true, $first['ok']);
+            Assert::same(false, $first['idempotency_reused']);
+            Assert::same(2, count($first['invoice_allocations']));
+            Assert::same($previous, $first['invoice_allocations'][0]['uuid_factura']);
+            Assert::same('30.00', $first['invoice_allocations'][0]['amount']);
+            Assert::same('20.00', $first['invoice_allocations'][1]['amount']);
+            Assert::same('GRUP', $first['shared_receipt_sync']['source_type']);
+            $replay = $worker->issueFromIntentSnapshot($db, $dsOrder, $snapshot);
+            Assert::same(true, $replay['idempotency_reused']);
+            Assert::same($first['uuid_factura'], $replay['uuid_factura']);
+            Assert::same($first['uuid_payment'], $replay['uuid_payment']);
+            Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+            Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+            Assert::same(4, (int) $db->query(
+                "SELECT COUNT(*) FROM enrollment_fund_movement WHERE MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'"
+            )->fetchColumn());
+        } finally {
+            $oldEnv === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $oldEnv);
+            $oldFlag === false ? putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED')
+                : putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=' . $oldFlag);
+        }
+    }
+
+    /**
      * A test-only legitimate preissued 30 EUR F1 commercial coverage.
      * No payment is written here: the following signed 50 EUR receipt must
      * collect its 30 EUR balance and create only a 20 EUR new invoice.
@@ -277,7 +342,7 @@ final class SharedReceiptAtomicSettlementTest
             }
             throw $e;
         }
-        return [(string) $staged['uuid_operation'], $base['billing']];
+        return [(string) $staged['uuid_operation'], $base['billing'], $snapshot];
     }
 
     private function signedReceipt(
