@@ -26,7 +26,10 @@ final class GroupSchoolDebtReadModel
             || !is_string($locked['family_identity_hash'] ?? null)
             || preg_match('/^[a-f0-9]{64}$/D', $locked['family_identity_hash']) !== 1
             || !is_int($locked['idpag'] ?? null)
-            || $locked['idpag'] <= 0) {
+            || $locked['idpag'] <= 0
+            || !is_string($locked['uuid_operation'] ?? null)
+            || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',
+                $locked['uuid_operation']) !== 1) {
             throw SifException::conflict('Financial GROUP preview requires a complete frozen SIF family');
         }
         $items = $locked['enrollments'] ?? null;
