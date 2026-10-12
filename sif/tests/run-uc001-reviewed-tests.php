@@ -35,6 +35,7 @@ $files = $mode === '--unit' ? [
     'Integration/InvoiceIssuePreproductionVerificationTest.php',
     'Integration/InternalApiAuthenticatorTest.php',
     'Integration/InvoiceIssueContentionTest.php',
+    'Integration/InvoiceIssueSignedHttpTest.php',
 ];
 
 $lockDb = null;
