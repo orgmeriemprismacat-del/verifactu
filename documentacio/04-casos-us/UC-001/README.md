@@ -1,5 +1,7 @@
 # UC-001 · Emetre o reutilitzar factura
 
+**Represa individual 12/10/2026:** [fitxa i matriu per acció](20-represa-cobertura-i-fitxa-2026-10-12.md), [UML de quatre perspectives](21-uml-quatre-perspectives-2026-10-12.md), [proves i pendents](22-proves-evidencies-i-pendents-2026-10-12.md), [manifest de fonts i dependències](23-manifest-fonts-i-dependencies-2026-10-12.json). **UC-001 NO TANCADA:** 91 tests SIF locals PASS, inclòs HTTP loopback signat; 324 assertions intranet i 9 camins CLI PASS. Falten 23/33 dependències de pàgina, sessió real i proves de canal/entorn. Producció PENDENT; cap desplegament acreditat. Les seccions següents conserven les fotografies dels lots anteriors.
+
 **Reconciliació canònica:** 09/10/2026; base inspeccionada `main@3951b6a0d2e4513b7b65e92f855929c87371e8f8`.
 
 - [00 — Fitxa funcional i quatre estats](00-fitxa-i-estat-2026-10-09.md)

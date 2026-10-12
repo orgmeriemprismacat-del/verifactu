@@ -1,25 +1,49 @@
 {
   "schema_version": 1,
   "automation_id": "auditoria-hor-ria-de-casos-d-s-verifactu",
-  "actualitzat_utc": "2026-10-12T07:52:24.7869093Z",
+  "actualitzat_utc": "2026-10-12T17:23:20.0632888Z",
   "criteri": "Una fila per UC en ordre; revisar evidencies i concurrencia abans de reservar. Una reserva remota no es tancament de revisio.",
   "auditories": [
     {
       "uc": "UC-001",
       "chat": "01a12f16-ceef-7302-b851-fd62e1e4164c",
-      "data": "2026-10-12T07:52:24.7869093Z",
+      "data": "2026-10-12T17:23:20.0632888Z",
       "commit_base": "5807760c1d8b930f1bf8fa421011253541f7258d",
       "abast": "Represa auditoria parcial: emissio/reutilitzacio, API, intranet, dependencies, UML, proves i quatre perspectives",
-      "estat_revisio": "EN_CURS",
-      "evidencies": [],
+      "estat_revisio": "PARCIAL_REVALIDADA_NO_TANCADA",
+      "evidencies": [
+        "documentacio/04-casos-us/UC-001/20-represa-cobertura-i-fitxa-2026-10-12.md",
+        "documentacio/04-casos-us/UC-001/21-uml-quatre-perspectives-2026-10-12.md",
+        "documentacio/04-casos-us/UC-001/22-proves-evidencies-i-pendents-2026-10-12.md",
+        "documentacio/04-casos-us/UC-001/23-manifest-fonts-i-dependencies-2026-10-12.json"
+      ],
       "branca": "audit/horaria-uc-001",
       "pr": "https://github.com/orgmeriemprismacat-del/verifactu/pull/770",
       "pendents": [
-        "Represa de torn fallit per capacitat del model; reserva anterior recuperada",
-        "ACTUAL PRODUCCIO pendent evidencia real datada"
+        "P01 Sessio/context UC-007 #645: deserialitzacio i autenticacio real",
+        "P02 23 dependencies absents de 33; adaptadors consulta/descarrega per fitxer",
+        "P03 Navegador/HTTP hosting amb rols, CSRF i resposta fiscal/documental",
+        "P04 Callers, cobertura universal i variants comercials",
+        "P05 #501 delta fiscal reconciliat; PENDENT VALIDACIO FISCAL",
+        "P06 #696 PDF/QR/custodia en entorn complet",
+        "P07 Redsys/AEAT TEST i preproduccio; HTTP loopback no acredita hosting",
+        "P08 ACTUAL PRODUCCIO sense manifest real datat",
+        "P09 Controls CI i integracio del lot #770",
+        "P10 Render visual UML i paritat pantalla/assets"
       ],
       "reserva_activa": true,
-      "chat_anterior": "01a12edd-1de2-70b0-840a-00e7e118b56a"
+      "chat_anterior": "01a12edd-1de2-70b0-840a-00e7e118b56a",
+      "commit_provat": "eb31ba980",
+      "proves": {
+        "sif_unit": 53,
+        "sif_mysql_http": 38,
+        "intranet_assertions": 324,
+        "intranet_cli_paths": 9,
+        "failed": 0,
+        "entorn": "LOCAL_SINTETIC",
+        "desplegat": false
+      },
+      "revisio_completa": false
     },
     {
       "uc": "UC-002",
