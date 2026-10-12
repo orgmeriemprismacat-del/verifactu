@@ -129,7 +129,8 @@ final class InvoiceIssueSignedHttpTest
             'header' => implode("\r\n", array_merge(['Content-Type: application/json'], $headers)),
         ]]);
         $response = file_get_contents('http://' . $address . self::PATH, false, $context);
-        $responseHeaders = http_get_last_response_headers();
+        $responseHeaders = function_exists('http_get_last_response_headers')
+            ? http_get_last_response_headers() : ($http_response_header ?? null);
         if ($response === false || !is_array($responseHeaders)
             || preg_match('/^HTTP\/\S+ (\d{3})/', $responseHeaders[0] ?? '', $match) !== 1) {
             throw new \RuntimeException('Invalid loopback HTTP response');
