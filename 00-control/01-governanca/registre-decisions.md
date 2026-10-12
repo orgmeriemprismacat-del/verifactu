@@ -1824,3 +1824,8 @@ CODIFICAT en branca; proves només preparades. **VALIDACIÓ AJORNADA**, sense PH
 **CODI FUSIONAT:** PR #757, commit `80485e79374d17d178626108f855c1d5b24438c6`. El circuit atòmic preexistent ara disposa de repartiment net ordenat per ID_INSC i verificació del cobrament contra totes les línies fiscals i comercials de l'operació, incloses inscripcions sense factura. Cap aprovació fiscal nova ni modificació d'entorns.
 
 **DEUTES NO RESOLTS:** refactoritzar el rutatge de factures mixtes per permetre els casos compatibles amb l'ordre global en lloc de rebutjar-los; connectar el pagador PAY segons les dades del checkout sense aprovador documental inventat; completar confirmació de dades de facturació abans de Redsys en tasca separada. **PENDENT REVISIÓ DOCUMENTAL.** Validacions PHP/MySQL/E2E/FTP ajornades, no executades; flags inactius i PRE/PROD NO-GO.
+
+
+### Dotzena passada de DEC-PR-HYGIENE-2026-10-12-01 — revalidació del vespre
+
+Sis candidates #543/#541/#475/#393/#761/#767 contrastades contra main a6a4c993795cb7982d479092e357bd1bc27542f6, amb 208 rutes font i heads/branches preservats. Les quatre primeres conserven deltes de codi absents/diferents i seguiment existent #738/#751/#734/#746/#705/#717; no es retiren per antiguitat. #761 i #767 divergeixen (ahead=61/behind=31), no són redundants demostrades. Com que #743 consta fusionada i avantpassada de main, les dues bases es reorienten administrativament a main **amb mateix head**: no rebase, resolució de conflictes, aprovació de criteris fiscals ni GO. Totes sis continuen obertes. Cap test funcional/DDL/flags/desplegament executat. [Evidència i blocs residuals](../04-auditories/2026-10-12-pr-antigues-dotzena-passada-vespre.md).
