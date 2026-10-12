@@ -54,3 +54,7 @@ Auditoria posterior de `web/realitzaPagamentTallerAutomatic.php`: hi havia **una
 4. Rotar **fora de GitHub**, a la passarel·la/configuració privada, totes les claus V1 exposades històricament; no posar valors als tests ni a la documentació. El certificat AEAT no substitueix la clau Redsys.
 5. **Criteri de sortida:** `node web/tests/uc014_taller_legacy_hardening_test.cjs`, `php web/tests/uc014_taller_security_contract_test.php`, `php -l` dels PHP afectats, després MySQL 8, Redsys TEST, idempotència, callback tardà, confirmació fiscal editable, factura/QR/AEAT i FTP/navegador.
 6. Tall definitiu: **#779** (PAY→confirmació fiscal→SIF). Diferenciar *decisió fiscal aprovada*, *enduriment preparat a #753* i *implementació pendent a #779*.
+
+## Paquet FTP i integració
+
+Els helpers privats `inc/TallerLegacyAmountGuard.php` i `inc/TallerLegacyCallbackVerifier.php` s'han incorporat als manifests `sif/config/pay-web-dependencies.json` i `sif/config/pay-domain-deployment.json`. L'inventari no acredita que el paquet s'hagi construït o desplegat. La branca és divergent de `main`, no s'ha fusionat ni activat cap flag.
