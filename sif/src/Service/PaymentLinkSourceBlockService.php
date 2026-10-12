@@ -225,7 +225,7 @@ final class PaymentLinkSourceBlockService
     private function assertDevelopmentOnly(\PDO $db): void
     {
         if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1'
-            || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev','test'], true)
+            || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'development', 'test'], true)
         ) {
             throw SifException::conflict('Source-level link revocation is disabled');
         }
