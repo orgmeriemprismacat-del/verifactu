@@ -27,7 +27,7 @@ final class TallerLegacyCallbackVerifier
         $redsys->decodeMerchantParameters($parameters);
         $expected = $redsys->createMerchantSignatureNotif($key, $parameters);
         $providedBytes = base64_decode(strtr($signature, '-_', '+/'), true);
-        $expectedBytes = base64_decode($expected, true);
+        $expectedBytes = base64_decode(strtr($expected, '-_', '+/'), true);
         if (!is_string($providedBytes) || !is_string($expectedBytes)
             || !hash_equals($expectedBytes, $providedBytes)) {
             throw new RuntimeException('TALLER_REDSYS_SIGNATURE_INVALID');
