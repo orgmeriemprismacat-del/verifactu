@@ -49,6 +49,16 @@ final class PackMultiRecipientFiscalPlan
                 throw SifException::conflict('PACK partially paid coverage requires separate settlement');
             }
             $cents = self::cents($row['TOTAL'] ?? null);
+            if (array_key_exists('A_PAGAR', $row) && self::cents($row['A_PAGAR']) !== $cents) {
+                throw SifException::conflict('PACK inscription total differs from its fiscal line');
+            }
+            if (array_key_exists('IMPORT_BASE', $row) || array_key_exists('DESC_IMPORT', $row)) {
+                if (!array_key_exists('IMPORT_BASE', $row)
+                    || !array_key_exists('DESC_IMPORT', $row)
+                    || self::cents($row['IMPORT_BASE']) - self::cents($row['DESC_IMPORT']) !== $cents) {
+                    throw SifException::conflict('PACK commercial discount is not consistent with total');
+                }
+            }
             if ($cents <= 0) {
                 throw SifException::validation('PACK fiscal line amount must be positive');
             }
