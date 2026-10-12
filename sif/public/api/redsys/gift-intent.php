@@ -57,6 +57,11 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
+    // A signed PAY request is not sufficient: the purchaser must have
+    // confirmed the immutable fiscal recipient before Redsys intent creation.
+    if (!is_array($payload['billing_confirmation'] ?? null)) {
+        throw SifException::validation('Gift billing confirmation is required');
+    }
     $service = new RedsysGiftPaymentIntentService(
         new LegacyGiftSnapshotRepository(),
         new RedsysPaymentIntentService(
@@ -71,6 +76,7 @@ try {
         'intent' => $service->create($sifDb, $legacyDb, [
             'gift_id' => $payload['gift_id'] ?? null,
             'terminal' => $payload['terminal'] ?? null,
+            'billing_confirmation' => $payload['billing_confirmation'],
             'created_by' => (string) ($actor['actor_id'] ?? 'pay-prisma-cat'),
         ]),
     ]);
