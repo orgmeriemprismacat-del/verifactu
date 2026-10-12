@@ -1,5 +1,11 @@
 <?php
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
+// Do not allow a second unsigned checkout when the SIF gift circuit is enabled.
+if (filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+    http_response_code(410);
+    header('Cache-Control: no-store');
+    exit('Utilitza el checkout de regal amb confirmació fiscal.');
+}
 ?>
 <!DOCTYPE HTML PUBLIC "-/W3C/DTD HTML 4.01/EN" "http:/www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http:/ogp.me/ns# fb: http:/ogp.me/ns/fb# video: http:/ogp.me/ns/video#">
