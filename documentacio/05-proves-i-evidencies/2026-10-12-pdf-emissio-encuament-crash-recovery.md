@@ -14,6 +14,12 @@
 
 La prova incorpora el trajecte complet en un únic test; les proves fragmentades de #682/#686 es conserven.
 
+## Alternativa al hosting només FTP + HTTPS
+
+S'ha afegit **un executor temporal HTTP, separat de la suite**, a `sif/tools/pdf-crash-http-test.php`, que s'ha de copiar manualment a PAY-TEST amb FTP. Implementa el buit entre publicació de bytes i SQL en peticions HTTP successives sense `proc_open`, sense `TestDatabase::fresh()`, sense neteges, amb BD independent `sif_test_pdf_crash`, preflight de només lectura, token privat i recuperació sense re-render. **NO EXECUTAT**, no és un PASS.
+
+Procediment i límits: [prova PDF crash HTTP només FTP](2026-10-12-pdf-crash-http-ftp-test.md).
+
 ## Requisits per executar la prova REAL
 
 - Checkout íntegre del commit de la branca, PHP CLI, extensions `pdo_mysql`, `mbstring`, `openssl` i dependències tFPDF/fonts disponibles.
