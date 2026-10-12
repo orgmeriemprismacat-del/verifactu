@@ -7,6 +7,7 @@ require __DIR__ . '/bootstrap.php';
 $classes = [
     \Prisma\Sif\Tests\Unit\PaymentLinkSourceBlockGuardTest::class,
     \Prisma\Sif\Tests\Unit\PaymentLinkSourceBlockServiceGateTest::class,
+    \Prisma\Sif\Tests\Unit\RedsysCancelledCourseStatusReadOnlyTest::class,
 ];
 $pass = 0;
 $fail = 0;
