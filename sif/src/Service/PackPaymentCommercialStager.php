@@ -80,7 +80,8 @@ final class PackPaymentCommercialStager
             ];
             $payerSource = 'pay_checkout_declared';
         }
-        $partyKey = $payerSource . '-nif-sha256:'
+        $partyKey = ($payerSource === 'pay_checkout_declared'
+            ? 'pay-declared-nif-sha256:' : 'legacy-nif-sha256:')
             . hash('sha256', $this->canonicalNif($payer['nif']));
 
         $grossCents = 0;
