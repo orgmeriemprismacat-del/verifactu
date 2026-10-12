@@ -1529,3 +1529,49 @@ Traçabilitat: [PR #670](https://github.com/orgmeriemprismacat-del/verifactu/pul
 **Revalidació tècnica de DEC-FRAC-2026-10-11-01..06 i DEC-INT-PACK-GRUP-2026-10-12-01; no nova decisió fiscal.** El main ja preparava la ruta a partir del Redsys signat amb SharedSifReceiptRoutePreparationService, i s'ha evitat duplicar-lo. S'integra al mateix service la validació de PAYER fiscal únic, IDPAG d'origen, PARTCIPANT/PAYER per línia, snapshot immutable per inscripció i conciliació de NET_AMOUNT. El pagador contractual no prova la titularitat bancària. Rutes sense prova suficient = 409/REVIEW; cap nova emissió activa.
 
 Traça: [revalidació UC-023](../../documentacio/04-casos-us/UC-023/2026-10-12-ruta-signada-participants-sif.md). Implementació candidata en branca; proves PHP/MySQL/E2E pendents, NO-GO PRE/PROD.
+
+## 2026-10-12 — DEC-REL-WEBPAY-2026-10-12-01: completar la release i les dependències DEV
+
+**Estat: ACORDADA quant a l'encàrrec i a la política de fonts.** Responsable:
+Meriem. Fonts expresses en aquesta tasca: «completa la release i les
+dependències», confirmació que `web/`, `intranet/` i `sif/` són les carpetes
+de destí i aclariment «codi-drive no es per modificar-se. es on teniem codi
+modificat i que haviem traspasar d'allà on tocava si estava bé».
+
+**Abast autoritzat:** recuperar selectivament les dependències compatibles
+del circuit principal de compra, documentar-ne origen i proves, i construir
+un paquet de codi DEV verificable. `codi-drive/` i `original/` es conserven
+intactes. Els fitxers protegits traspassats mantenen el contingut de la
+referència de main; els serveis fiscals/econòmics i els callbacks existents
+no s'editen. No s'intervé en les PRs o canvis simultanis de Work.
+
+**Criteris tècnics derivats de l'encàrrec:** manifest explícit de fonts,
+hashes, dependències transitives, configuració de BD per entorn sense
+credencials legacy, biblioteques compatibles amb PHP 8 i bloqueig de codi
+de referència incomplet. No restaurar funcionalitat amb stubs que simulin
+èxit ni tornar a afegir secrets incrustats. El paquet inclou les migracions
+versionades però no n'executa cap; no reinstal·lar `sif_dev`.
+
+**Alternatives descartades:** copiar tota la referència com a release,
+barrejar canvis no validats d'altres tasques, ometre classes del preflight,
+i considerar presència de fitxers com a evidència d'una compra completa.
+
+**Traçabilitat:** [runbook de release](../../documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md),
+manifest `sif/config/pay-domain-deployment.json`, inventari de dependències,
+generador `build-pay-dev-overlay.cjs` i proves de runtime/empaquetat.
+Baseline `main@5dd50b55f2926b7142ef2780cd04bfedf3c3749b`.
+DOCUMENTAT/IMPLEMENTAT en la branca de release; proves locals segons
+l'evidència del 12/10. VERIFICAT només l'abast local. DESPLEGAT: no.
+Aquesta decisió no aprova merge, activació de cutover, ús de dades reals,
+enviaments Redsys/SMTP/AEAT ni cap canvi de criteri fiscal.
+
+
+**Reconciliació tècnica posterior (12/10/2026):** PR #661 integrada en la seva
+pròpia branca amb `main@9b85019faa4f7f37d3b696c8911ec5189791eb9c`
+mitjançant commit de dos pares `4239b0af5211407ab29d03867597de2768d1d1f2`.
+Es preserva el WEB original de la PR i es pren el SIF de main per evitar
+retrocedir workers, AEAT i fiscalitat. Manifest ampliat amb **16 fitxers**
+(2 migracions, 1 repositori i 13 serveis), fins a **699 fonts SIF**
+i un paquet projectat de **2.037 còpies**.
+La reconciliació de codi i manifest **no prova la construcció ni el desplegament**.
+Continuem sense autorització per a cutover o per a PRE/PROD.
