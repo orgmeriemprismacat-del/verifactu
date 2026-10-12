@@ -560,6 +560,12 @@ final class GroupInvoiceCommercialStager
                 'source_id' => $inscriptionId,
                 'ordinal' => $ordinal,
                 'idpag' => (int) ($inscription['IDPAG'] ?? 0),
+                // Frozen textual provenance is needed to issue a later
+                // fraction with the same discount, never guessed from WEB.
+                'discount_origin' => $discount === '0.00'
+                    ? null : (string) ($invoiceLine['discount_origin'] ?? ''),
+                'discount_text' => $discount === '0.00'
+                    ? null : (string) ($invoiceLine['discount_text'] ?? ''),
             ]),
             'status' => 'READY_FOR_INVOICE',
         ]);
