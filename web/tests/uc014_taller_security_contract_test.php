@@ -81,6 +81,8 @@ foreach ([
     tallerExpectRejected(static fn() => $verify($tamperedSigned, $query), 'wrong signed merchant/terminal/currency');
 }
 
+$previousReviewDir = getenv('SIF_TALLER_LEGACY_REVIEW_DIR');
+putenv('SIF_TALLER_LEGACY_REVIEW_DIR=');
 tallerExpectRejected(
     static fn() => TallerLegacyReviewInbox::store($verified, $query, $post),
     'unconfigured review storage must fail closed'
@@ -121,7 +123,11 @@ try {
     tallerAssert($newRecord['stored'] === true, 'different notification preserved');
     tallerAssert(count(glob($directory . '/*.json')) === 2, 'distinct receipts preserved');
 } finally {
-    putenv('SIF_TALLER_LEGACY_REVIEW_DIR');
+    if ($previousReviewDir === false) {
+        putenv('SIF_TALLER_LEGACY_REVIEW_DIR');
+    } else {
+        putenv('SIF_TALLER_LEGACY_REVIEW_DIR=' . $previousReviewDir);
+    }
     if ($originalDocroot === null) {
         unset($_SERVER['DOCUMENT_ROOT']);
     } else {
