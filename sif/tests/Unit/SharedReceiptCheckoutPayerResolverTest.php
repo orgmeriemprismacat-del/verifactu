@@ -149,6 +149,31 @@ final class SharedReceiptCheckoutPayerResolverTest
             ));
     }
 
+    public function testTwoPackInstallmentsKeepDifferentPayersByOriginalOrder(): void
+    {
+        [$firstIntent, $firstRoute, $coverage] = $this->fixture('PACK');
+        $resolver = new SharedReceiptCheckoutPayerResolver();
+        $first = $resolver->fromFrozenIntent($firstIntent, $firstRoute, $coverage);
+
+        // Same fiscal operation and enrollment set, but a different Redsys
+        // receipt with a separately declared online payer.
+        $secondIntent = $firstIntent;
+        $secondRoute = $firstRoute;
+        $secondIntent['DS_ORDER'] = 'ORDER-00002';
+        $secondRoute['receipt_reference'] = 'ORDER-00002';
+        $snapshot = json_decode($secondIntent['SNAPSHOT_JSON'], true);
+        $snapshot['declared_payer']['name'] = 'Escola Pagadora';
+        $snapshot['declared_payer']['document'] = 'B12345678';
+        $secondIntent['SNAPSHOT_JSON'] = json_encode($snapshot, JSON_THROW_ON_ERROR);
+        $second = $resolver->fromFrozenIntent($secondIntent, $secondRoute, $coverage);
+
+        Assert::same('PERSON', $first['payer']['type']);
+        Assert::same('ENTITY', $second['payer']['type']);
+        Assert::notSame($first['payer']['ref'], $second['payer']['ref']);
+        Assert::notSame($first['owners'][701]['evidence_ref'], $second['owners'][701]['evidence_ref']);
+        Assert::same($first, $resolver->fromFrozenIntent($firstIntent, $firstRoute, $coverage));
+    }
+
     public function testOriginalFrozenPayerEvidenceIsDeterministic(): void
     {
         [$intent, $route, $coverage] = $this->fixture();
