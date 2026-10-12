@@ -9,7 +9,7 @@ const routes=JSON.parse(fs.readFileSync(path.join(root,'web/config/full-web-rout
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'sif/config/pay-domain-deployment.json'),'utf8'));
 const rules=fs.readFileSync(path.join(root,'web/.htaccess'),'utf8');
 const expected=[
- 'pagina_autor.php','pagina_confirmacio_inscripcio.php','pagina_pagament.php',
+ 'pagina_confirmacio_inscripcio.php','pagina_pagament.php',
  'pagina_efectuar_pagament.php','pagina_descompte_amic.php','pagina_descompte_grup.php',
  'pagina_jornada.php','pagina_jornades.php'
 ].sort();
@@ -37,4 +37,4 @@ const risk=blocked.groupings.find(x=>x.group==='legacy_payment_compatibility');
 assert.ok(risk.routes.includes('pagina_pagament.php'));
 assert.equal(routes.paymentActivationAuthorized,false);
 assert.equal(routes.deploymentAuthorized,false);
-console.log('WEB 8 unresolved destinations guarded as PENDING: STATIC CONTRACT PASS (no PHP/MySQL/HTTP/FTP executed)');
+console.log('WEB 7 unresolved destinations guarded as PENDING: STATIC CONTRACT PASS (no PHP/MySQL/HTTP/FTP executed)');

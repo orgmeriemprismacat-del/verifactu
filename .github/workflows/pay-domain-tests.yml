@@ -117,6 +117,10 @@ jobs:
       - run: php -l web/pagina_tallers.php
       - run: php web/tests/public_workshops_list_test.php
       - run: node web/tests/public_workshops_gate_test.cjs
+      - run: php -l web/inc/PublicAuthorDetailPage.php
+      - run: php -l web/pagina_autor.php
+      - run: php web/tests/public_author_detail_test.php
+      - run: node web/tests/public_author_gate_test.cjs
       - run: node web/tests/web_legacy_page_safety_audit_test.cjs
       - run: node web/tests/web_legacy_page_safety_audit.cjs
       - run: node web/tests/web_release_route_coverage.cjs

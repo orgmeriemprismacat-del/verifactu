@@ -214,3 +214,11 @@ El nou control `web/tests/web_remaining_unresolved_routes_test.cjs` falla si alg
 Gate `WEB_WORKSHOPS_READ_ONLY_ENABLED=1`, **OFF** i limitat a `SIF_ENV=development` + host exacte `web-dev.prisma.cat`. S'han preparat proves pures, de gates i integració al manifest; cap prova PHP/MySQL/Apache/navegador/FTP acreditada. La ruta s'extreu del grup sense implementació però **continua NO-GO per a la WEB completa**.
 
 Estat: **21/29 PHP preparats apagats, 8 PHP absents i cap nova ruta E2E**. El contracte pendent és `web/config/full-web-remaining-route-blockers.json`. Les explicacions anteriors de "9 pendents" són snapshots històrics.
+
+## 12/10 — Fitxa d'autor reconstruïda només en nom públic (22/29)
+
+S'ha preparat `pagina_autor.php` amb `PublicAuthorDetailPage.php` sense reproduir la pàgina legacy individual, que no existeix a les fonts revisades. Reutilitza la prova de membre autor/duo actiu del llistat `PublicPeopleListPage.php`, només consulta `personal.NOM/COGNOMS` i utilitza les relacions internes de `honoraris` exclusivament per `EXISTS`. No mostra DNI, contacte, informació financera, fotos ni currículum. Enllaç de retorn al llistat.
+
+Gate `WEB_AUTHOR_DETAIL_READ_ONLY_ENABLED=1` **OFF per defecte**, només `SIF_ENV=development` i `web-dev.prisma.cat`. Pendent la decisió explícita sobre dues exclusions particulars de la llista legacy d'autors, dades d'autorització de publicació, URL/SEO individual, CSS i proves contra WEB-DEV real. No s'ha reactivat cap AJAX ni crida externa.
+
+Tests pures i de gates versionats però **sense execució acreditada PHP/MySQL/HTTP/Apache/navegador/FTP**. Codi preparat desactivat, no publicable fins a paritat/consentiment. **22/29 PHP preparats apagats, 7 absents i 0 rutes noves amb E2E. NO-GO.**

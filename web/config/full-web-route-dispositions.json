@@ -155,13 +155,15 @@
       "file": "pagina_autor.php",
       "reference": null,
       "sourceGitBlob": null,
-      "action": "FUNCTIONAL_DECISION_REBUILD_OR_RETIRE",
-      "status": "PENDING_IMPLEMENTATION_AND_E2E",
+      "action": "REBUILD_READ_ONLY_PENDING_LEGACY_EXCLUSIONS_AND_PUBLICATION_APPROVAL",
+      "status": "CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E",
       "constraints": [
-        "Archived pagina_autor.php has no source; only author LIST is staged",
-        "Rebuild only after approving public-author identity, URL parity and consent, or SEO-controlled retirement",
-        "No automatic redirect to /autors and no direct legacy fallback"
-      ]
+        "No archived individual author PHP; name-only candidate based on existing public authors listing in PublicPeopleListPage",
+        "WEB_AUTHOR_DETAIL_READ_ONLY_ENABLED=1 only exact SIF_ENV=development and web-dev.prisma.cat, OFF by default",
+        "Requires explicit business approval of legacy two-author exclusions, public-profile consent, slug/canonical SEO and data joins",
+        "No IDs, email, IBAN, remuneration, curriculum, image, tracking or scripts; 0 E2E until populated web_dev and browser"
+      ],
+      "stagingPR": 697
     },
     {
       "file": "pagina_autors.php",
