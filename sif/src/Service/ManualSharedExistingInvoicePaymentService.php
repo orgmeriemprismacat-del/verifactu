@@ -62,7 +62,7 @@ final class ManualSharedExistingInvoicePaymentService
             || !in_array($type, ['BANK_REFERENCE', 'PROVIDER_REF'], true)
             || $externalId === ''
             || strlen($externalId) > ($type === 'PROVIDER_REF' ? 80 : 120)
-            || $date === ''
+            || !$this->validMovementDate($date)
             || !is_string($amount) || $this->cents($amount) <= 0
             || !is_array($invoices) || $invoices === []
         ) {
@@ -167,7 +167,7 @@ final class ManualSharedExistingInvoicePaymentService
                 if (!is_array($invoice)
                     || (string) $invoice['ESTAT_FACTURA'] !== 'ISSUED'
                     || (string) $invoice['TIPUS_SERIE'] === 'R'
-                    || str_starts_with((string) $invoice['TIPUS_FACTURA'], 'R')
+                    || (string) $invoice['TIPUS_FACTURA'] !== 'F1'
                 ) {
                     throw SifException::conflict('Manual shared receipt requires a valid issued original invoice');
                 }
@@ -402,6 +402,15 @@ final class ManualSharedExistingInvoicePaymentService
             && preg_match('/^sif_test(?:_[a-z0-9_]+)?$/D', $database) !== 1) {
             throw SifException::conflict('Manual shared settlement refuses non-development SIF database');
         }
+    }
+
+    private function validMovementDate(string $date): bool
+    {
+        if (preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$/D', $date) !== 1) {
+            return false;
+        }
+        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $date);
+        return $parsed !== false && $parsed->format('Y-m-d H:i:s') === $date;
     }
 
     private function cents(string $amount): int
