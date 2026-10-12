@@ -115,3 +115,27 @@ regressió `SharedReceiptFirstSettlementIntentGateTest` es registra al runner
 pur compartit. Cal reproduir la carrera callback VALIDATED → revocació
 → worker amb dues sessions MySQL abans del GO. No s'ha executat aquesta
 prova E2E ni s'ha activat cap flag.
+
+## Replay de pagador PAY per cada rebut — comprovació immutable de lots
+
+Després de confirmar l'existència d'un únic `payment_transaction` i abans de retornar
+un replay `idempotency_reused`, `InvoiceService::settleSharedConfirmedReceipt`
+invoca `SharedReceiptCheckoutPayerResolver::assertReplayEvidence`.
+El servei rellegeix `enrollment_fund_movement` + `shared_receipt_fund_ownership`
+sota els locks de la mateixa transacció i, quan el snapshot porta confirmació
+PAY, reconstrueix la identitat esperada **per aquell DS_ORDER**.
+
+Es comproven per cada moviment original: inscripció destí, UUID_OPERATION,
+CORRELATION_ID, SOURCE_TYPE, PAYER_TYPE/REF, FUND_OWNER_TYPE/REF,
+OWNERSHIP_BASIS i EVIDENCE_REF. La regressió pura verifica dos lots de
+factures diferents per una mateixa inscripció, pagador canviat, DS_ORDER
+aliè, matrícula aliena i evidència absent. Una discrepància retorna 409 i
+requereix revisió; **cap replay no recalcula ni corregeix automàticament
+els lots o els pagadors**. Rebut sense confirmació PAY manté la verificació
+legacy i no es reclassifica retroactivament.
+
+Aquest canvi està implementat en branca #788, **no provat amb MySQL
+ni FTP**. Les consultes read-only de diagnòstic complementen però
+no substitueixen l'execució de proves transaccionals. En cap cas
+permet activar flags PRE/PROD, reescriure un rebut antic o deduir
+titularitat bancària d'una declaració PAY.
