@@ -724,6 +724,7 @@
     "src/Service/WithdrawalDebtEligibilityPolicy.php",
     "src/Service/WithdrawalDebtEligibilityService.php",
     "src/Service/WithdrawnDebtBillingConfirmationPolicy.php",
+    "src/Service/WithdrawnDebtLegacyPaymentSyncService.php",
     "src/Service/WithdrawnDebtPaymentLinkService.php",
     "src/Service/ZbarCliQrDecoder.php",
     "src/autoload.php",
