@@ -504,7 +504,7 @@ final class RedsysCoursePaymentIntentService
         $products = 0;
         foreach ($lines as $line) {
             $raw = trim((string) ($line['TOTAL'] ?? ''));
-            if (!preg_match('/^-?(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $raw)) {
+            if (!preg_match('/^-?(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $raw)) {
                 throw SifException::conflict('Preissued course line has invalid money precision');
             }
             $negative = str_starts_with($raw, '-');
