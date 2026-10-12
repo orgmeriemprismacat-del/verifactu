@@ -1,0 +1,101 @@
+name: SIF shared PACK-GRUP atomic settlement
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Service/SharedReceipt*"
+      - "sif/src/Service/SharedInstallment*"
+      - "sif/src/Repository/SharedReceipt*"
+      - "sif/src/Repository/SharedInstallment*"
+      - "sif/src/Service/RedsysGroupInvoiceService.php"
+      - "sif/src/Service/RedsysGroupPaymentIntentService.php"
+      - "sif/src/Service/RedsysPackInvoiceService.php"
+      - "sif/src/Service/RedsysPackPaymentIntentService.php"
+      - "sif/src/Service/RedsysLegacySyncingProcessor.php"
+      - "sif/src/Service/InvoiceService.php"
+      - "sif/src/Repository/InvoiceRepository.php"
+      - "sif/database/migrations/*shared_verified_receipt_owner.sql"
+      - "sif/tests/Integration/SharedReceiptAtomicSettlementTest.php"
+      - "sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php"
+      - "sif/tests/Integration/RedsysGroupPaymentIntentServiceTest.php"
+      - "sif/tests/Unit/SharedInstallment*Test.php"
+      - "sif/tests/run-shared-*"
+      - ".github/workflows/shared-pack-group-atomic.yml"
+  push:
+    branches: [main]
+    paths:
+      - "sif/src/Service/SharedReceipt*"
+      - "sif/src/Service/SharedInstallment*"
+      - "sif/src/Repository/SharedReceipt*"
+      - "sif/src/Repository/SharedInstallment*"
+      - "sif/src/Service/RedsysGroupInvoiceService.php"
+      - "sif/src/Service/RedsysGroupPaymentIntentService.php"
+      - "sif/src/Service/RedsysPackInvoiceService.php"
+      - "sif/src/Service/RedsysPackPaymentIntentService.php"
+      - "sif/src/Service/RedsysLegacySyncingProcessor.php"
+      - "sif/src/Service/InvoiceService.php"
+      - "sif/src/Repository/InvoiceRepository.php"
+      - "sif/database/migrations/*shared_verified_receipt_owner.sql"
+      - "sif/tests/Integration/SharedReceiptAtomicSettlementTest.php"
+      - "sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php"
+      - "sif/tests/Integration/RedsysGroupPaymentIntentServiceTest.php"
+      - "sif/tests/Unit/SharedInstallment*Test.php"
+      - "sif/tests/run-shared-*"
+      - ".github/workflows/shared-pack-group-atomic.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exact-distribution:
+    name: Exact net share and PHP syntax
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: openssl, mbstring
+          coverage: none
+      - name: Lint all SIF PHP source and tests
+        run: find sif/src sif/tests -name '*.php' -print0 | xargs -0 -r -n1 php -l
+      - name: Verify cent-exact distribution and fiscal line contracts
+        run: php sif/tests/run-shared-receipt-distribution-pure.php
+
+  atomic-mysql:
+    name: One F1 / one CHARGE / N allocations / funds / replay / rollback
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: sif_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      SIF_ENV: test
+      SIF_DB_DSN: "mysql:host=127.0.0.1;port=3306;dbname=sif_test;charset=utf8mb4"
+      SIF_DB_USER: root
+      SIF_DB_PASSWORD: root
+      SIF_SHARED_RECEIPT_ATOMIC_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_mysql, openssl, mbstring, dom, curl
+          coverage: none
+      - name: Verify test-only database boundary before migrations
+        run: |
+          php -r 'require "sif/tests/bootstrap.php"; \\Prisma\\Sif\\Tests\\Support\\TestDatabase::connect(); echo "sif_test connection verified\\n";'
+      - name: Execute shared PACK/GRUP atomic MySQL gate
+        run: php sif/tests/run-shared-atomic-receipt-mysql.php
