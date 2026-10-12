@@ -58,6 +58,15 @@ final class SharedSifReceiptRoutePreparationService
             || !in_array((string) ($intent['SOURCE_TYPE'] ?? ''), ['PACK', 'GRUP'], true)) {
             throw SifException::conflict('Shared fiscal route requires a matching signed and validated Redsys intent');
         }
+        // The provider currency and terminal must not contradict the
+        // commercial intent when the validated callback carries them.
+        $currency = trim((string) ($notification['CURRENCY_CODE'] ?? ''));
+        $terminal = trim((string) ($notification['TERMINAL'] ?? ''));
+        if ((string) ($intent['CURRENCY'] ?? '') !== 'EUR'
+            || ($currency !== '' && $currency !== '978')
+            || ($terminal !== '' && $terminal !== (string) ($intent['TERMINAL'] ?? ''))) {
+            throw SifException::conflict('Signed Redsys currency or terminal conflicts with frozen intent');
+        }
         $receipt = $this->money($notification['IMPORT'] ?? null);
         if ($receipt === '0.00' || $receipt !== $this->money($intent['EXPECTED_AMOUNT'] ?? null)) {
             throw SifException::conflict('Confirmed shared receipt differs from frozen Redsys amount');
@@ -65,6 +74,9 @@ final class SharedSifReceiptRoutePreparationService
         $intentSnapshot = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true);
         if (!is_array($intentSnapshot)
             || !is_array($intentSnapshot['operation'] ?? null)
+            || !is_array($intentSnapshot['payment'] ?? null)
+            || (int) ($intentSnapshot['payment']['idpag'] ?? 0) !== (int) $intent['IDPAG']
+            || $this->money($intentSnapshot['payment']['amount'] ?? null) !== $receipt
             || strtolower(trim((string) ($intentSnapshot['operation']['uuid'] ?? '')))
                 !== strtolower(trim($uuidOperation))) {
             throw SifException::conflict('Redsys intent refers to a different commercial operation');
