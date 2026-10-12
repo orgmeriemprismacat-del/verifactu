@@ -1,6 +1,9 @@
 <!DOCTYPE HTML>
 <html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
 	<head>
+        <!-- Kit Font Awesome oficial únic, compartit amb la portada WWW i PAY. -->
+        <link rel="preconnect" href="https://kit.fontawesome.com" crossorigin>
+        <script defer src="https://kit.fontawesome.com/4243633f4a.js" crossorigin="anonymous"></script>
 <script src="/js1619773569/prisma-pay.js?ver=1"></script>
 		<script>
   window.dataLayer = window.dataLayer || [];
