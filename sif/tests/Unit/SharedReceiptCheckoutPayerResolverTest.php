@@ -174,6 +174,84 @@ final class SharedReceiptCheckoutPayerResolverTest
         Assert::same($first, $resolver->fromFrozenIntent($firstIntent, $firstRoute, $coverage));
     }
 
+    private function persistedLot(array $resolution, array $route, int $enrollment): array
+    {
+        $payer = $resolution['payer'];
+        $owner = $resolution['owners'][$enrollment];
+        return [
+            'ID_INSC_DESTI' => (string) $enrollment,
+            'UUID_OPERATION' => $route['uuid_operation'],
+            'CORRELATION_ID' => 'REDSYS|' . $route['receipt_reference'],
+            'SOURCE_TYPE' => $route['source_type'],
+            'PAYER_TYPE' => $payer['type'],
+            'PAYER_REF' => $payer['ref'],
+            'FUND_OWNER_TYPE' => $owner['type'],
+            'FUND_OWNER_REF' => $owner['ref'],
+            'OWNERSHIP_BASIS' => $owner['ownership_basis'],
+            'EVIDENCE_REF' => $owner['evidence_ref'],
+        ];
+    }
+
+    public function testConfirmedReplayChecksAllOriginalLotsEvenAcrossInvoices(): void
+    {
+        [$intent, $route, $coverage] = $this->fixture('PACK');
+        $resolver = new SharedReceiptCheckoutPayerResolver();
+        $expected = $resolver->fromFrozenIntent($intent, $route, $coverage);
+        $rows = [
+            $this->persistedLot($expected, $route, 701),
+            $this->persistedLot($expected, $route, 701),
+            $this->persistedLot($expected, $route, 702),
+        ];
+        $resolver->assertFrozenReplayOwners($intent, $route, $rows);
+    }
+
+    public function testReplayRejectsPayerChangedInExistingFundLot(): void
+    {
+        [$intent, $route, $coverage] = $this->fixture('PACK');
+        $resolver = new SharedReceiptCheckoutPayerResolver();
+        $original = $resolver->fromFrozenIntent($intent, $route, $coverage);
+        $rows = [
+            $this->persistedLot($original, $route, 701),
+            $this->persistedLot($original, $route, 702),
+        ];
+        $rows[1]['PAYER_REF'] = 'DOC-SHA256:' . hash('sha256', 'B12345678');
+        Assert::throws(SifException::class, fn () =>
+            $resolver->assertFrozenReplayOwners($intent, $route, $rows), 409);
+    }
+
+    public function testReplayCannotClaimFundsFromAnotherOrderOrInscription(): void
+    {
+        [$intent, $route, $coverage] = $this->fixture('GRUP');
+        $resolver = new SharedReceiptCheckoutPayerResolver();
+        $original = $resolver->fromFrozenIntent($intent, $route, $coverage);
+        $one = $this->persistedLot($original, $route, 701);
+        $otherOrder = $one;
+        $otherOrder['CORRELATION_ID'] = 'REDSYS|ORDER-FOREIGN';
+        Assert::throws(SifException::class, fn () =>
+            $resolver->assertFrozenReplayOwners($intent, $route, [$otherOrder]), 409);
+        $foreign = $one;
+        $foreign['ID_INSC_DESTI'] = '999';
+        Assert::throws(SifException::class, fn () =>
+            $resolver->assertFrozenReplayOwners($intent, $route, [$foreign]), 409);
+        $foreignOwner = $one;
+        $foreignOwner['FUND_OWNER_REF'] = 'PERSON-FOREIGN';
+        Assert::throws(SifException::class, fn () =>
+            $resolver->assertFrozenReplayOwners($intent, $route, [$foreignOwner]), 409);
+    }
+
+    public function testReplayNeverRepairsMissingOrChangedOriginEvidence(): void
+    {
+        [$intent, $route, $coverage] = $this->fixture('PACK');
+        $resolver = new SharedReceiptCheckoutPayerResolver();
+        $original = $resolver->fromFrozenIntent($intent, $route, $coverage);
+        $row = $this->persistedLot($original, $route, 701);
+        Assert::throws(SifException::class, fn () =>
+            $resolver->assertFrozenReplayOwners($intent, $route, []), 409);
+        $row['EVIDENCE_REF'] = null;
+        Assert::throws(SifException::class, fn () =>
+            $resolver->assertFrozenReplayOwners($intent, $route, [$row]), 409);
+    }
+
     public function testOriginalFrozenPayerEvidenceIsDeterministic(): void
     {
         [$intent, $route, $coverage] = $this->fixture();
