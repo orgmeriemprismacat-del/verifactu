@@ -32,6 +32,7 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
         $target = $this->targetPath($storageKey);
         $parent = dirname($target);
         $this->ensureDirectory($parent);
+        $this->assertNoSymlinkedAncestors($target);
 
         if (is_link($target)) {
             throw SifException::forbidden('Document storage target cannot be a symbolic link');
@@ -103,6 +104,7 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
     {
         $storageKey = $this->normaliseStorageKey($storageKey);
         $target = $this->targetPath($storageKey);
+        $this->assertNoSymlinkedAncestors($target);
 
         if (is_link($target)) {
             throw SifException::forbidden('Document storage target cannot be a symbolic link');
@@ -204,6 +206,27 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
         return $this->root
             . DIRECTORY_SEPARATOR
             . str_replace('/', DIRECTORY_SEPARATOR, $storageKey);
+    }
+
+    /**
+     * A symlink inside the private root can redirect a key to another invoice
+     * while still passing the realpath containment test. Custody keys must
+     * map directly to physical directories, never aliases.
+     */
+    private function assertNoSymlinkedAncestors(string $target): void
+    {
+        $cursor = dirname($target);
+        $prefix = $this->root . DIRECTORY_SEPARATOR;
+        while ($cursor !== $this->root) {
+            if (!str_starts_with($cursor, $prefix) || is_link($cursor)) {
+                throw SifException::forbidden('Document directory is a symbolic link or escapes private storage');
+            }
+            $parent = dirname($cursor);
+            if ($parent === $cursor) {
+                throw SifException::forbidden('Invalid private document directory ancestry');
+            }
+            $cursor = $parent;
+        }
     }
 
     private function ensureDirectory(string $directory): void
