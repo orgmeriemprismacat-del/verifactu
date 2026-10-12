@@ -74,35 +74,84 @@ final class SharedReceiptLegacyProjectionService
         if ($targets === [] || $contract !== $this->cents($operation['NET_AMOUNT'])) {
             throw SifException::conflict('Shared projection commercial sum differs from its obligation');
         }
-        $lots = $sifDb->prepare(
-            'SELECT fm.ID_INSC_DESTI, fm.IMPORT, fm.MOVEMENT_TYPE,
-                    pt.UUID_PAYMENT, pt.IMPORT AS RECEIPT_AMOUNT, pt.ESTAT, pt.TIPUS_MOVIMENT
-             FROM enrollment_fund_movement fm
-             JOIN payment_transaction pt ON pt.UUID_PAYMENT = fm.UUID_PAYMENT
-             WHERE fm.UUID_OPERATION = ? ORDER BY fm.ID'
+        // Reconcile ALL invoice allocations for this commercial obligation
+        // against ALL original owner-verified enrollment fund lots. Merely
+        // summing the lots is unsafe: a confirmed CHARGE may have no lots, or
+        // one partial lot, and would otherwise understate the WEB projection.
+        $invoiceAssignments = $sifDb->prepare(
+            "SELECT pa.UUID_PAYMENT, pa.UUID_FACTURA, pa.IMPORT_ASSIGNAT AS AMOUNT,
+                    pt.IMPORT AS RECEIPT_AMOUNT, pt.ESTAT AS PAYMENT_STATUS,
+                    pt.TIPUS_MOVIMENT AS PAYMENT_TYPE,
+                    (SELECT COALESCE(SUM(pa2.IMPORT_ASSIGNAT), 0)
+                     FROM payment_allocation pa2
+                     WHERE pa2.UUID_PAYMENT = pa.UUID_PAYMENT) AS GLOBAL_ALLOCATED
+             FROM payment_allocation pa
+             JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
+             WHERE pa.UUID_FACTURA IN (
+                SELECT DISTINCT fl.UUID_FACTURA
+                FROM commercial_operation_line col
+                JOIN operation_line_invoice_link l ON l.UUID_LINE = col.UUID_LINE
+                JOIN factura_linia fl ON fl.ID = l.FACTURA_LINE_ID
+                WHERE col.UUID_OPERATION = ?
+             )
+             ORDER BY pa.UUID_PAYMENT, pa.UUID_FACTURA, pa.ID"
         );
-        $lots->execute([$uuidOperation]);
-        $seenPayments = [];
-        $charged = 0;
-        foreach ($lots->fetchAll(\PDO::FETCH_ASSOC) as $lot) {
-            $id = (int) $lot['ID_INSC_DESTI'];
-            $payUuid = (string) $lot['UUID_PAYMENT'];
-            $value = $this->cents($lot['IMPORT']);
-            if (!isset($targets[$id]) || $value <= 0
-                || (string) $lot['MOVEMENT_TYPE'] !== 'EXTERNAL_ALLOCATION'
-                || (string) $lot['ESTAT'] !== 'CONFIRMED'
-                || (string) $lot['TIPUS_MOVIMENT'] !== 'CHARGE') {
-                throw SifException::conflict('Shared projected money contains unsupported adjustment');
-            }
-            $targets[$id]['paid'] += $value;
-            if ($targets[$id]['paid'] > $targets[$id]['cap']) {
-                throw SifException::conflict('SIF projected enrollment is overpaid');
-            }
-            $seenPayments[$payUuid] = true;
-            $charged += $value;
+        $invoiceAssignments->execute([$uuidOperation]);
+        $allocations = [];
+        foreach ($invoiceAssignments->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $allocations[] = [
+                'uuid_payment' => (string) $row['UUID_PAYMENT'],
+                'uuid_factura' => (string) $row['UUID_FACTURA'],
+                'amount' => (string) $row['AMOUNT'],
+                'receipt_amount' => (string) $row['RECEIPT_AMOUNT'],
+                'global_allocated' => (string) $row['GLOBAL_ALLOCATED'],
+                'status' => (string) $row['PAYMENT_STATUS'],
+                'movement_type' => (string) $row['PAYMENT_TYPE'],
+            ];
         }
-        if (!isset($seenPayments[$uuidPayment]) || $charged <= 0) {
-            throw SifException::conflict('Shared confirmed charge is missing from its fund lineage');
+        $lotStmt = $sifDb->prepare(
+            'SELECT fm.UUID_PAYMENT, fm.UUID_FACTURA, fm.ID_FACTURA_LINIA,
+                    fm.ID_INSC_DESTI, fm.IMPORT, fm.MOVEMENT_TYPE,
+                    own.UUID_MOVEMENT AS OWNER_EVIDENCE,
+                    own.SOURCE_TYPE AS OWNER_SOURCE_TYPE,
+                    fl.SOURCE_TYPE AS FISCAL_SOURCE_TYPE,
+                    fl.SOURCE_ID AS FISCAL_SOURCE_ID,
+                    col.UUID_OPERATION AS LINE_OPERATION, l.LINK_TYPE
+             FROM enrollment_fund_movement fm
+             LEFT JOIN shared_receipt_fund_ownership own
+               ON own.UUID_MOVEMENT = fm.UUID_MOVEMENT
+              AND own.UUID_PAYMENT = fm.UUID_PAYMENT
+             LEFT JOIN factura_linia fl
+               ON fl.ID = fm.ID_FACTURA_LINIA
+              AND fl.UUID_FACTURA = fm.UUID_FACTURA
+             LEFT JOIN operation_line_invoice_link l ON l.FACTURA_LINE_ID = fl.ID
+             LEFT JOIN commercial_operation_line col ON col.UUID_LINE = l.UUID_LINE
+             WHERE fm.UUID_OPERATION = ?
+             ORDER BY fm.ID'
+        );
+        $lotStmt->execute([$uuidOperation]);
+        $lots = [];
+        foreach ($lotStmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $lots[] = [
+                'uuid_payment' => (string) $row['UUID_PAYMENT'],
+                'uuid_factura' => (string) $row['UUID_FACTURA'],
+                'invoice_line_id' => (int) $row['ID_FACTURA_LINIA'],
+                'id_insc' => (int) $row['ID_INSC_DESTI'],
+                'amount' => (string) $row['IMPORT'],
+                'movement_type' => (string) $row['MOVEMENT_TYPE'],
+                'owner_evidence' => (string) ($row['OWNER_EVIDENCE'] ?? ''),
+                'owner_source_type' => (string) ($row['OWNER_SOURCE_TYPE'] ?? ''),
+                'fiscal_source_type' => (string) ($row['FISCAL_SOURCE_TYPE'] ?? ''),
+                'fiscal_source_id' => (int) $row['FISCAL_SOURCE_ID'],
+                'line_operation' => (string) ($row['LINE_OPERATION'] ?? ''),
+                'link_type' => (string) ($row['LINK_TYPE'] ?? ''),
+            ];
+        }
+        $verified = (new SharedReceiptLegacyLedgerPolicy())->verify(
+            $uuidOperation, $uuidPayment, $type, $allocations, $lots, $targets
+        );
+        foreach ($verified['paid_by_enrollment'] as $idInsc => $paid) {
+            $targets[$idInsc]['paid'] = $paid;
         }
         // Refund/compensation means a different approved projection is required.
         $adjustments = $sifDb->prepare(
