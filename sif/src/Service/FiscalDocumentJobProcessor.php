@@ -36,6 +36,15 @@ final class FiscalDocumentJobProcessor
 
     public function processNext(): ?array
     {
+        // A crash after physical publication can exhaust the final attempt.
+        // Reconcile only already-published bytes before the normal stale-job
+        // sweeper turns that PROCESSING lease into a terminal ERROR.
+        $finalAttemptRecovery = $this->recoverPublishedExhaustedJob();
+        if ($finalAttemptRecovery !== null) {
+            $this->recordUnreportedTerminalIncidents();
+            return $finalAttemptRecovery;
+        }
+
         $job = $this->transactions->run(function (\PDO $db): ?array {
             $this->jobs->recoverStaleProcessing($db, $this->leaseSeconds, null, $this->documentTypeFilter);
 
@@ -211,6 +220,97 @@ final class FiscalDocumentJobProcessor
                 'error_code' => 'DOCUMENT_PROCESSING_FAILED',
             ];
         }
+    }
+
+    /**
+     * Reconcile at most one expired final-attempt job per poll. This is not
+     * another retry: no renderer is called, ATTEMPTS does not increase and a
+     * missing or invalid file still follows the normal terminal-ERROR path.
+     * One row is locked per transaction to fence any concurrent completion.
+     */
+    private function recoverPublishedExhaustedJob(): ?array
+    {
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid'));
+        $cutoff = $now->modify('-' . $this->leaseSeconds . ' seconds')
+            ->format('Y-m-d H:i:s.u');
+        $candidates = $this->jobs->findStaleExhaustedForDocumentRecovery(
+            $this->db,
+            $this->leaseSeconds,
+            $now,
+            $this->documentTypeFilter
+        );
+
+        foreach ($candidates as $candidate) {
+            try {
+                $completed = $this->transactions->run(function (\PDO $db) use ($candidate, $cutoff): ?array {
+                    $current = $this->jobs->findById($db, (int) $candidate['ID'], true);
+                    if ($current === null
+                        || strtoupper((string) $current['STATUS']) !== 'PROCESSING'
+                        || (string) $current['UUID_JOB'] !== (string) $candidate['UUID_JOB']
+                        || (int) $current['ATTEMPTS'] !== (int) $candidate['ATTEMPTS']
+                        || (int) $current['ATTEMPTS'] < (int) $current['MAX_ATTEMPTS']
+                        || empty($current['LOCKED_AT'])
+                        || (string) $current['LOCKED_AT'] >= $cutoff
+                    ) {
+                        return null;
+                    }
+
+                    // Do not bypass the immutable ALTA hash check simply
+                    // because bytes already exist on disk.
+                    $this->snapshots->loadFrozen($db, (string) $current['UUID_FACTURA']);
+                    $extension = $this->extensionForType((string) $current['DOCUMENT_TYPE']);
+                    $storageKey = $this->storageKey($current, $extension);
+                    $published = $this->storage->readVerifiedIfExists($storageKey);
+                    if ($published === null) {
+                        return null;
+                    }
+                    $contents = $this->verifiedRecoveredBytes($published, $extension);
+                    $stored = $this->storage->writeVerified($storageKey, $contents);
+                    $registered = $this->documents->registerDocument(
+                        $db,
+                        (string) $current['UUID_FACTURA'],
+                        (string) $current['DOCUMENT_TYPE'],
+                        (string) $stored['storage_key'],
+                        $contents,
+                        'READY'
+                    );
+                    if (!hash_equals((string) $stored['hash'], (string) $registered['hash'])) {
+                        throw SifException::conflict('Recovered document hash differs from SQL registration');
+                    }
+                    $this->jobs->complete(
+                        $db,
+                        (int) $current['ID'],
+                        (int) $current['ATTEMPTS'],
+                        (int) $registered['document_id'],
+                        (string) $stored['storage_key'],
+                        (string) $stored['hash']
+                    );
+
+                    return [
+                        'ok' => true,
+                        'status' => 'COMPLETED',
+                        'job_id' => (int) $current['ID'],
+                        'uuid_job' => (string) $current['UUID_JOB'],
+                        'uuid_factura' => (string) $current['UUID_FACTURA'],
+                        'document_id' => (int) $registered['document_id'],
+                        'document_type' => (string) $current['DOCUMENT_TYPE'],
+                        'storage_key' => (string) $stored['storage_key'],
+                        'output_hash' => (string) $stored['hash'],
+                        'storage_reused' => true,
+                    ];
+                });
+                if ($completed !== null) {
+                    return $completed;
+                }
+            } catch (\Throwable $error) {
+                // Leave this job untouched; the existing stale-lease sweeper
+                // will terminalize it and record its incident fail-closed.
+                // Never create new bytes or reset MAX_ATTEMPTS here.
+                continue;
+            }
+        }
+
+        return null;
     }
 
     private function recordUnreportedTerminalIncidents(): void
