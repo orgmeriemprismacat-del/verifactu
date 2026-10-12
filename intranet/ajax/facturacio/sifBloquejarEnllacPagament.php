@@ -61,7 +61,7 @@ try {
         $sessionUser, $sessionIntranet, '/alumnes/factura/'
     );
 
-    $csrfSession = (string) ($_SESSION['csrf_alumnes_lifecycle'] ?? '');
+    $csrfSession = (string) ($_SESSION['csrf_sif_link_admin'] ?? '');
     $csrfHeader = trim((string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
     if ($csrfSession === '' || $csrfHeader === ''
         || !hash_equals($csrfSession, $csrfHeader)
