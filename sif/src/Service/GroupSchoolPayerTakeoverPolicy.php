@@ -80,7 +80,7 @@ final class GroupSchoolPayerTakeoverPolicy
             if (!is_int($id) || $id < 1 || isset($seen[$id])
                 || ($row['lifecycle_state'] ?? null) !== 'RECONCILED'
                 || ($row['fund_ownership_state'] ?? null) !== 'RECONCILED'
-                || !in_array($fiscal, ['NOT_ISSUED', 'ISSUED_PERSON', 'ISSUED_SCHOOL'], true)
+                || !in_array($fiscal, ['NOT_ISSUED', 'ISSUED_PERSON', 'ISSUED_SCHOOL', 'ISSUED_EXISTING'], true)
                 || !in_array(($row['link_state'] ?? null), ['NONE', 'REVOCABLE_LOCKED'], true)) {
                 throw SifException::conflict('Unreconciled enrollment, duplicate ID, live callback or unrevocable link');
             }
@@ -97,7 +97,7 @@ final class GroupSchoolPayerTakeoverPolicy
             $pending = $obligation - $funded;
             $totalOutstanding += $pending;
             $historicCollected += $collected;
-            if ($fiscal === 'ISSUED_PERSON'
+            if (in_array($fiscal, ['ISSUED_PERSON', 'ISSUED_EXISTING'], true)
                 && $taxRecipient !== 'PRESERVE_ORIGINAL') {
                 $needsFiscalReview = true;
             }
