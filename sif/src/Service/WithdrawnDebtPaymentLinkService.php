@@ -82,7 +82,7 @@ final class WithdrawnDebtPaymentLinkService
     {
         $this->assertEnabled($db, 'SIF_WITHDRAWAL_DEBT_PUBLIC_ENABLED');
         $auth = $this->authByToken($db, $token);
-        if ((string) $auth['STATE'] !== 'LINK_ISSUED'
+        if (!in_array((string) $auth['STATE'], ['LINK_ISSUED', 'REDSYS_PENDING'], true)
             || !$this->isCurrent($auth['LINK_EXPIRES_AT'] ?? null)
         ) {
             throw SifException::conflict('Withdrawn course payment link is no longer usable');
@@ -128,6 +128,24 @@ final class WithdrawnDebtPaymentLinkService
 
             if ((string) $auth['STATE'] === 'REDSYS_PENDING') {
                 $order = trim((string) ($auth['DS_ORDER'] ?? ''));
+                // Never re-present an existing order once Redsys has sent a
+                // callback, regardless of whether the worker finished SIF.
+                $notification = $db->prepare(
+                    'SELECT ID FROM redsys_notifications WHERE DS_ORDER = ? FOR UPDATE'
+                );
+                $notification->execute([$order]);
+                $charge = $db->prepare(
+                    'SELECT UUID_PAYMENT FROM payment_transaction
+                     WHERE DS_ORDER = ? LIMIT 1 FOR UPDATE'
+                );
+                $charge->execute([$order]);
+                if ($notification->fetchColumn() !== false
+                    || $charge->fetchColumn() !== false
+                ) {
+                    throw SifException::conflict(
+                        'Existing withdrawn debt Redsys order has an outcome; reconcile before retry'
+                    );
+                }
                 $intent = (new RedsysPaymentIntentRepository())->findByDsOrder($db, $order, true);
                 $storedPayer = json_decode((string) ($auth['PAYER_SNAPSHOT_JSON'] ?? ''), true);
                 if (!is_array($intent) || (string) $intent['STATUS'] !== 'PENDING'
