@@ -366,7 +366,7 @@ final class InvoiceService
                         !== trim((string) $payerRows[0]['NOM_RAO'])) {
                     throw SifException::conflict('Invoice recipient is not the frozen SIF fiscal payer');
                 }
-                $built = (new SharedInstallmentFiscalLineBuilder())->buildFromLockedCoverage(
+                $built = (new SharedInstallmentFiscalLineBuilder())->buildOrderedFromLockedCoverage(
                     $frozen['lines'],
                     $route['new_invoice_amount'],
                     $route['fiscal_recipient_key']
@@ -437,7 +437,7 @@ final class InvoiceService
             $attributions = [];
             foreach ($expected as $allocation) {
                 $invoice = strtolower((string) $allocation['uuid_factura']);
-                $shares = (new SharedInstallmentNetSharePlanner())->plan(
+                $shares = (new SharedEnrollmentOrderedNetSharePlanner())->plan(
                     $lockedFunds['products_by_invoice'][$invoice],
                     (string) $allocation['amount']
                 );
@@ -468,6 +468,15 @@ final class InvoiceService
             $plan = $coordinator->verifyDistribution(
                 $route, $lockedFunds['rows'], $attributions,
                 $owners['payer'], $newInvoiceUuid
+            );
+            // Route, new fiscal materialization, and money-owner partitions
+            // must all honor the SAME approved global ID_INSC priority.
+            // No CHARGE/AEAT record is written if older invoice routing
+            // would skip an earlier enrollment on another invoice.
+            (new SharedOrderedReceiptAttributionGuard())->assertConsistent(
+                $lockedFunds['rows'],
+                $plan['attributions'],
+                (string) $route['receipt_amount']
             );
             $paymentPayload = [
                 'idempotency_key' => 'PAYMENT|REDSYS|ORDER:' . $dsOrder,
