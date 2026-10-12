@@ -124,6 +124,11 @@ final class TallerLegacyReviewInbox
         if (preg_match('~/(?:htdocs/)?public(?:/|$)~i', $real)) {
             throw new RuntimeException('TALLER_REVIEW_DIR_MUST_BE_PRIVATE');
         }
+        $permissions = fileperms($real);
+        if ($permissions === false || ($permissions & 0077) !== 0) {
+            // Only the PHP owner may traverse/list/read stored payment evidence.
+            throw new RuntimeException('TALLER_REVIEW_DIR_PERMISSIONS_NOT_PRIVATE');
+        }
         return $real;
     }
 }
