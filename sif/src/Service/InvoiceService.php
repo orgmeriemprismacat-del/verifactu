@@ -198,10 +198,9 @@ final class InvoiceService
                     $db, $payload['relations'] ?? [], true
                 );
             }
-            if ($redsysCourse && $this->beforePaymentCoverage !== null
-                && $this->beforePaymentCoverage->findClaims(
-                    $db, $payload['relations'] ?? []
-                ) !== []
+            if ($redsysCourse
+                && ($this->beforePaymentCoverage ?? new InvoiceBeforePaymentCoverageRepository())
+                    ->findClaims($db, $payload['relations'] ?? []) !== []
             ) {
                 throw SifException::conflict(
                     'Redsys course invoice conflicts with existing invoice-before-payment coverage'
