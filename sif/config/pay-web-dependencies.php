@@ -14,8 +14,6 @@ return [
     'inc/apiRedsys.php', 'inc/buscarPaginaStmt.php', 'inc/buscarMetaTags.php',
     'inc/missatgesError.php', 'inc/LegacyPaymentToken.php',
     'inc/PackConfirmationToken.php', 'inc/JasomNovicePaymentGate.php',
-    'CourseCheckoutToken.php', 'CourseCheckoutPostGuard.php',
-    'SifRedsysCourseIntentClient.php',
     'inc/PackPaymentGate.php', 'inc/SifPaymentIntentClient.php',
     'inc/SifRedsysGroupIntentClient.php', 'inc/PublicWebMutationAuthorization.php',
     'inc/PrismaPayUrls.php',

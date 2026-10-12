@@ -1530,6 +1530,18 @@ Traçabilitat: [PR #670](https://github.com/orgmeriemprismacat-del/verifactu/pul
 
 Traça: [revalidació UC-023](../../documentacio/04-casos-us/UC-023/2026-10-12-ruta-signada-participants-sif.md). Implementació candidata en branca; proves PHP/MySQL/E2E pendents, NO-GO PRE/PROD.
 
+## 2026-10-12 — DEC-DOC-2026-10-12-01 · Decodificació del QR del PDF final
+
+Decisió aprovada per la responsable: un PDF fiscal només es considera verificat si el QR es pot llegir del **PDF final rasteritzat** amb un lector independent, amb URL exacta, mida real 30–40 mm, UTF-8, rectificatives i multipàgina. `decode=null` és NO-GO, mai PASS. Fitxa completa: [DEC-PDF-QR-FINAL-2026-10-12.md](DEC-PDF-QR-FINAL-2026-10-12.md). Estat: implementació en branca, proves d'entorn encara pendents.
+
+## 2026-10-12 — DEC-DOC-RETRY-2026-10-12-01: recuperació de PDF immutable després de caiguda
+
+**Estat de decisió: ACORDADA PER ENCÀRREC TÈCNIC.** Meriem ha encarregat triar una estratègia de recuperació que preservi hash i custòdia immutable després de la publicació física i abans del commit. S'adopta recuperar **els mateixos bytes verificats del fitxer existent**, sense re-render amb tFPDF (`CreationDate=time()`); es comproven snapshot fiscal, ruta privada, mida/hash i capçalera/EOF del PDF. Una discrepància o fitxer present invàlid és error *fail-closed*, mai sobreescriptura ni una nova factura. Alternativa descartada per a aquest canvi: forçar bytes nous deterministes en el motor de PDF.
+
+**Motiu:** la publicació per hard link i la confirmació SQL no són atòmiques entre si; un reintent podia produir bytes nous sota una clau immutable ja ocupada. **Límit:** sense hash precommit en un suport extern, el SHA autocatalogat no acredita procedència si la custòdia física ha estat compromesa.
+
+**Traça:** [fitxa completa de decisió](DECISIO-RECUPERACIO-PDF-IMMUTABLE-2026-10-12.md), branca `fix/pdf-immutable-crash-recovery-20261012`, PR #188/#490, `FiscalDocumentJobProcessorTest` i `PrivateDocumentWriterTest`. DOCUMENTAT i IMPLEMENTAT **en branca**; proves reals PHP/MySQL i hosting **PENDENTS**, VERIFICAT no, DESPLEGAT no, **NO-GO PRE/PROD**.
+
 ## 2026-10-12 — DEC-UC014-PAY-INTENT-2026-10-12: checkout curs PAY amb intenció SIF canònica
 
 **Estat de decisió: ACORDADA**, per instrucció expressa de la responsable en la tasca del 12/10/2026. **Estat de lliurament:** documentat i implementat en branca; provat MySQL/E2E, verificat al hosting i desplegat: **NO**.
