@@ -41,7 +41,7 @@ Bloquejar una URL no cancel·la factura, deute ni pagament real. El cobrament i 
 
 **CODI EN BRANCA:** #747 prepara bloqueig d'origen, revocació d'intents, connector signat backend Intranet/SIF i guarda de checkout CURS. El read-only de dades econòmiques de la matrícula d'origen usa el SIF existent.
 
-**ENCARA PENDENT:** controller/pantalla real d'Intranet amb sessió/CSRF, comprovació completa de link a les pàgines WEB abans del TPV, nova autorització per deute després de baixa, assumpció atòmica del grup per escola, comprovació fiscal, proves reals, migracions i desplegament.
+**CODI ADDICIONAL EN BRANCA:** controlador AJAX `intranet/ajax/facturacio/sifBloquejarEnllacPagament.php` amb sessió, permís d'edició, CSRF i confirmació de bloqueig; `DATA_BAIXA` és exigida per anul·lacions etiquetades `WITHDRAWAL`. **ENCARA PENDENT:** connectar aquest controlador a una pantalla real, comprovació completa dels enllaços a les pàgines WEB abans del TPV, nova autorització per deute després de baixa, assumpció atòmica del grup per escola, comprovació fiscal, proves reals, migracions i desplegament.
 
 **NO-GO:** sense MySQL 8, concurrència i callback tardà verificats no activar PRE/PROD ni marcar el circuit complet.
 
