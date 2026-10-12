@@ -72,6 +72,30 @@ final class LegacyPackInvoicePayloadBuilderTest
         Assert::same(900, $payload['relations'][2]['idpag']);
     }
 
+    public function testConfirmedReceiverOverridesOnlyHomogeneousPackFiscalHeader(): void
+    {
+        $snapshot = $this->packSnapshot();
+        $snapshot['confirmed_billing'] = [
+            'name' => 'Entitat que rep factura',
+            'nif' => 'B12345678',
+            'address' => 'Carrer Nou 17',
+            'cp' => '08017', 'city' => 'Barcelona',
+            'province' => 'Barcelona', 'country' => 'ES',
+            'email' => 'factura@example.org',
+        ];
+        $payload = (new LegacyPackInvoicePayloadBuilder())->build($snapshot);
+        Assert::same('Entitat que rep factura', $payload['billing']['name']);
+        Assert::same('B12345678', $payload['billing']['nif']);
+        Assert::same('Maria Exemple', $snapshot['items'][0]['inscription']['NOM']
+            . ' ' . $snapshot['items'][0]['inscription']['COGNOMS']);
+
+        // Confirmation is not permission to combine divergent fiscal parties.
+        $snapshot['items'][1]['inscription']['DNI'] = '99999999Z';
+        Assert::throws(SifException::class, function () use ($snapshot): void {
+            (new LegacyPackInvoicePayloadBuilder())->build($snapshot);
+        }, 409);
+    }
+
     public function testComposesWithValidatedRedsysNotificationAndIssueInvoicePayment(): void
     {
         $db = TestDatabase::fresh();
