@@ -1,0 +1,135 @@
+#!/usr/bin/env node
+'use strict';
+// Offline-only WEB-DEV FTP staging preflight. Does not connect to hosting,
+// create billing intents, migrate databases, or authorize publication.
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+
+const root = path.resolve(__dirname, '../..');
+const read = p => fs.readFileSync(path.join(root, p), 'utf8');
+const routes = JSON.parse(read('web/config/full-web-route-dispositions.json'));
+const blockers = JSON.parse(read('web/config/full-web-remaining-route-blockers.json'));
+const release = JSON.parse(read('sif/config/pay-domain-deployment.json'));
+const rewrite = read('web/.htaccess');
+const expectedBlocked = [
+  'pagina_confirmacio_inscripcio.php',
+  'pagina_pagament.php',
+  'pagina_efectuar_pagament.php',
+  'pagina_descompte_amic.php',
+  'pagina_descompte_grup.php'
+].sort();
+const problems = [];
+const fail = (condition, message) => { if (!condition) problems.push(message); };
+const relativeIsSafe = file =>
+  typeof file === 'string' && file !== '' && !file.startsWith('/') &&
+  !file.includes('\\') && !file.split('/').some(part => part === '..' || part === '.' || part === '');
+const sha256 = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const all = [...(release.webFiles || []), ...(release.webRuntimeFiles || [])];
+const blocked = (blockers.groupings || []).flatMap(group => group.routes || []).sort();
+const staged = (routes.routes || []).filter(route =>
+  route.status === 'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E');
+const pending = (routes.routes || []).filter(route =>
+  route.status === 'PENDING_IMPLEMENTATION_AND_E2E');
+
+fail(release.environment === 'development', 'Manifest must target development');
+fail(routes.deploymentAuthorized === false && routes.paymentActivationAuthorized === false,
+  'Route manifest must not authorize release or payment');
+fail(blockers.deploymentAuthorized === false && blockers.mergeAsFullWebAuthorized === false,
+  'Blocked route manifest must remain NO-GO');
+fail(routes.routes?.length === 29 && new Set(routes.routes.map(r => r.file)).size === 29,
+  'Expected 29 distinct route decisions');
+fail(staged.length === 24 && pending.length === 5,
+  'Expected exactly 24 staged OFF and 5 missing transactional routes');
+fail(JSON.stringify(blocked) === JSON.stringify(expectedBlocked), 'Unexpected blocked route list');
+fail(JSON.stringify(pending.map(r => r.file).sort()) === JSON.stringify(expectedBlocked),
+  'Blocked route status does not match routing inventory');
+fail(new Set(all).size === all.length, 'Duplicate WEB release manifest entry');
+fail(all.includes('.htaccess'), 'WEB .htaccess is not included in the release manifest');
+
+const blockedPhpRule = 'RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pagament|pagina_efectuar_pagament|pagina_descompte_amic|pagina_descompte_grup)\\.php(?:/|$) - [R=404,END,NC]';
+const blockedLegacyRule = 'RewriteRule ^(?:confirmacio_antic|pagament_antic|efectuarPagament_antic)(?:/|$) - [R=404,END,NC]';
+const redirectPosition = rewrite.indexOf('# BEGIN PAY migration');
+fail(redirectPosition > 0 && rewrite.indexOf(blockedPhpRule) >= 0 &&
+  rewrite.indexOf(blockedPhpRule) < redirectPosition,
+  'The five PHP handler 404 rules must precede PAY redirects');
+fail(redirectPosition > 0 && rewrite.indexOf(blockedLegacyRule) >= 0 &&
+  rewrite.indexOf(blockedLegacyRule) < redirectPosition,
+  'Legacy URL 404 guard must precede PAY redirects');
+
+const missingSourceFiles = [];
+for (const file of all) {
+  if (!relativeIsSafe(file) || /(?:^|\/)(?:private|secrets|tests|\.git)(?:\/|$)/.test(file)
+      || /(?:\.env|\.ini|\.p12|\.pem|\.key)$/i.test(file)) {
+    problems.push('Unsafe WEB source path in FTP manifest: ' + String(file));
+    continue;
+  }
+  const absolute = path.join(root, 'web', file);
+  if (!fs.existsSync(absolute) || !fs.statSync(absolute).isFile() ||
+      fs.lstatSync(absolute).isSymbolicLink() ||
+      !fs.realpathSync(absolute).startsWith(path.join(root, 'web') + path.sep)) {
+    missingSourceFiles.push(file);
+  }
+}
+if (missingSourceFiles.length) problems.push('Manifest WEB source files missing: ' + missingSourceFiles.length);
+
+for (const route of staged) {
+  fail(relativeIsSafe(route.file) && /^pagina_[a-z0-9_]+\.php$/.test(route.file),
+    'Invalid staged entrypoint path: ' + route.file);
+  fail((release.webFiles || []).includes(route.file), 'Staged PHP not packaged: ' + route.file);
+  fail(fs.existsSync(path.join(root, 'web', route.file)),
+    'Staged PHP entrypoint absent: ' + route.file);
+}
+for (const route of pending) {
+  fail(!all.includes(route.file), 'Unapproved transactional PHP packaged: ' + route.file);
+  fail(!fs.existsSync(path.join(root, 'web', route.file)),
+    'Unreviewed transactional handler exists: ' + route.file);
+}
+const markedEntrypoints = staged.map(route => {
+  const absolute = path.join(root, 'web', route.file);
+  return {
+    php: route.file,
+    sha256: fs.existsSync(absolute) ? sha256(absolute) : null,
+    sourceOnly: true,
+    flags: 'OFF',
+    phpMysqlBrowserEvidence: 'PENDING'
+  };
+}).sort((a,b) => a.php.localeCompare(b.php));
+const result = {
+  scope: 'OFFLINE_STAGING_INVENTORY_ONLY',
+  referencePR: 697,
+  target: 'web-dev.prisma.cat',
+  expectedDatabase: 'web_dev',
+  candidates: staged.length,
+  unimplementedTransactional: pending.length,
+  webManifestFiles: all.length,
+  missingSourceFiles,
+  blockedEntrypoints: expectedBlocked,
+  browserProof: false,
+  phpMyAdminProof: false,
+  ftpUploaded: false,
+  productionAuthorized: false,
+  readyToActivate: false,
+  staticInventoryOk: problems.length === 0,
+  problems,
+  stagedEntrypoints: markedEntrypoints
+};
+const rendered = JSON.stringify(result, null, 2) + '\n';
+const outputFlag = process.argv.slice(2).find(v => v.startsWith('--output='));
+if (process.argv.slice(2).some(v => !v.startsWith('--output='))) {
+  process.stderr.write('Only --output=<local-json-path> is allowed\n');
+  process.exit(2);
+}
+if (outputFlag) {
+  const output = path.resolve(outputFlag.slice('--output='.length));
+  if (output.startsWith(path.join(root, 'web') + path.sep) ||
+      output.startsWith(path.join(root, 'sif') + path.sep)) {
+    process.stderr.write('Refusing to write a report inside a deployable WEB/SIF tree\n');
+    process.exit(2);
+  }
+  fs.mkdirSync(path.dirname(output), {recursive:true});
+  fs.writeFileSync(output, rendered);
+} else {
+  process.stdout.write(rendered);
+}
+process.exitCode = problems.length ? 1 : 0;
