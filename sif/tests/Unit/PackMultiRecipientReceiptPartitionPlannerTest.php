@@ -111,6 +111,23 @@ final class PackMultiRecipientReceiptPartitionPlannerTest
         Assert::throws(SifException::class, fn () => $this->plan($scope), 409);
     }
 
+    public function testCommercialLineCannotChangeRecipientOrEnrollment(): void
+    {
+        $scope = $this->scope();
+        // An already invoiced commercial line cannot be re-used for
+        // another recipient's unissued enrollment.
+        $scope[0]['uuid_line'] = $scope[1]['uuid_line'];
+        Assert::throws(SifException::class, fn () => $this->plan($scope), 409);
+
+        $scope = $this->scope();
+        $scope[0]['recipient_key'] = 'NIF:12345678Z';
+        $scope[0]['invoice_uuid'] = null;
+        $scope[0]['invoice_state'] = 'NOT_ISSUED';
+        $scope[0]['issue_order'] = null;
+        $scope[0]['id_insc'] = 702;
+        Assert::throws(SifException::class, fn () => $this->plan($scope), 409);
+    }
+
     public function testInvalidFiscalStateAndExtraPrecisionFailClosed(): void
     {
         $scope = $this->scope();
