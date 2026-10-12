@@ -31,8 +31,8 @@ $gatewayUrl = trim((string) getenv('REDSYS_GATEWAY_URL'));
 $expectedGatewayHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST')));
 $gatewayParts = parse_url($gatewayUrl);
 if (!is_array($gatewayParts) || ($gatewayParts['scheme'] ?? '') !== 'https'
-    || $expectedGatewayHost === ''
-    || strtolower((string) ($gatewayParts['host'] ?? '')) !== $expectedGatewayHost
+    || ($useSifCourseCheckout && $expectedGatewayHost === '')
+    || ($expectedGatewayHost !== '' && strtolower((string) ($gatewayParts['host'] ?? '')) !== $expectedGatewayHost)
     || isset($gatewayParts['user']) || isset($gatewayParts['pass']) || isset($gatewayParts['port'])
     || isset($gatewayParts['fragment'])
 ) {
