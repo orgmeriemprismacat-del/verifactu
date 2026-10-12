@@ -207,6 +207,10 @@ try {
         && count(array_filter($jobReport, static fn(array $j): bool =>
             $j['status'] !== 'PROCESSED' || !$j['invoice_present'] || !$j['payment_ref_present']
         )) === 0;
+    $allFundsAttributed = count($paymentReport) > 0
+        && count(array_filter($paymentReport, static fn(array $r): bool =>
+            !$r['funds_equal_charge']
+        )) === 0;
 
     uc014AuditRespond(200, [
         'ok' => true,
@@ -234,7 +238,10 @@ try {
         'payments' => $paymentReport,
         'checks' => [
             'review_has_no_automatic_fiscal_job' => $reviewProtected,
+            'at_most_one_job_per_intent' => count($jobs) <= 1,
+            'at_most_one_charge_per_order' => count($payments) <= 1,
             'charges_fully_allocated' => count($payments) === 0 ? null : $paymentAllocationsBalanced,
+            'funds_fully_attributed' => count($payments) === 0 ? null : $allFundsAttributed,
             'jobs_terminal_with_invoice_and_payment' => count($jobs) === 0 ? null : $allJobsTerminal,
         ],
         'database_mutations_sent' => false,
