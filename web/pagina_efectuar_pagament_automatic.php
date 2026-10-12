@@ -102,6 +102,27 @@ try {
     exit('Aquest pagament no està disponible. Torna a la inscripció o contacta amb secretaria.');
 }
 
+// Check the exact original IDPAG enrollment authorization immediately
+// before creating a Redsys intent. A stale browser token cannot bypass a
+// newly blocked link. The SIF creation transaction rechecks under its lock.
+if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') === '1') {
+    try {
+        if (!$useSifCourseCheckout) {
+            throw new RuntimeException('Revocation requires canonical SIF checkout');
+        }
+        require_once __DIR__ . '/SifPaymentLinkStatusClient.php';
+        (new SifPaymentLinkStatusClient())->assertUsable(
+            (int) $validatedCheckout['enrollment_id'],
+            (int) $validatedCheckout['idpag']
+        );
+    } catch (Throwable $exception) {
+        error_log('UC014 blocked course link preflight: ' . get_class($exception));
+        http_response_code(409);
+        header('Content-Type: text/plain; charset=utf-8');
+        exit('Aquest enllaç de pagament ja no està disponible. Contacta amb secretaria.');
+    }
+}
+
 // Require the matching, unexpired server-held billing version BEFORE any Redsys intent.
 $billingConfirmation = null;
 if ($useSifCourseCheckout) {

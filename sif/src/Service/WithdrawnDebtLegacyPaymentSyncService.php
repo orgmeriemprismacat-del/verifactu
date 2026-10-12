@@ -1,0 +1,202 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * Post-commit SIF -> WEB projection for a withdrawn course. Never changes
+ * academic status, withdrawal date, original course or fiscal documents.
+ */
+final class WithdrawnDebtLegacyPaymentSyncService
+{
+    public function sync(
+        \PDO $sifDb, \PDO $webDb, int $idInsc, int $idpag,
+        string $uuidInvoice, string $uuidPayment, string $amount
+    ): array {
+        if ($idInsc <= 0 || $idpag <= 0 || trim($uuidInvoice) === ''
+            || trim($uuidPayment) === '' || $this->cents($amount) <= 0
+        ) {
+            throw SifException::validation('Invalid withdrawn course WEB projection scope');
+        }
+        // This projection is only for an unchanged original course F1.
+        // Rectified, cancelled or multi-source fiscal families require review.
+        $invoiceStmt = $sifDb->prepare(
+            "SELECT f.TOTAL, f.TIPUS_SERIE, f.TIPUS_FACTURA, f.ESTAT_FACTURA
+             FROM factura f
+             WHERE f.UUID_FACTURA = ?"
+        );
+        $invoiceStmt->execute([$uuidInvoice]);
+        $invoice = $invoiceStmt->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($invoice)
+            || (string) $invoice['TIPUS_SERIE'] !== 'A'
+            || (string) $invoice['TIPUS_FACTURA'] !== 'F1'
+            || (string) $invoice['ESTAT_FACTURA'] !== 'ISSUED'
+        ) {
+            throw SifException::conflict('Withdrawn course projection requires an unchanged issued original F1');
+        }
+        $rectifications = $sifDb->prepare(
+            'SELECT 1 FROM factura_rectificacio
+             WHERE UUID_FACTURA_RECTIFICATIVA = ?
+                OR UUID_FACTURA_RECTIFICADA = ? LIMIT 1'
+        );
+        $rectifications->execute([$uuidInvoice, $uuidInvoice]);
+        if ($rectifications->fetchColumn() !== false) {
+            throw SifException::conflict('Rectified withdrawn course needs full fiscal-family reconciliation');
+        }
+        $origin = $sifDb->prepare(
+            "SELECT 1 FROM fact_rels
+             WHERE UUID_FACTURA = ? AND SOURCE_TYPE = 'INSCRIPCIO'
+               AND SOURCE_ID = ? AND RELATION_TYPE = 'ORIGIN' LIMIT 1"
+        );
+        $origin->execute([$uuidInvoice, $idInsc]);
+        if ($origin->fetchColumn() === false) {
+            throw SifException::conflict('Withdrawn-course invoice has no verified original enrollment');
+        }
+
+        $receipt = $sifDb->prepare(
+            "SELECT UUID_PAYMENT, TIPUS_MOVIMENT, METODE, ESTAT, IMPORT, IDPAG
+             FROM payment_transaction WHERE UUID_PAYMENT = ?"
+        );
+        $receipt->execute([$uuidPayment]);
+        $newPayment = $receipt->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($newPayment)
+            || (string) $newPayment['TIPUS_MOVIMENT'] !== 'CHARGE'
+            || (string) $newPayment['METODE'] !== 'REDSYS'
+            || (string) $newPayment['ESTAT'] !== 'CONFIRMED'
+            || (int) $newPayment['IDPAG'] !== $idpag
+            || $this->cents($newPayment['IMPORT']) !== $this->cents($amount)
+        ) {
+            throw SifException::conflict('Withdrawn course sync lacks original confirmed Redsys payment');
+        }
+
+        $stmt = $sifDb->prepare(
+            "SELECT p.UUID_PAYMENT, p.IMPORT, p.TIPUS_MOVIMENT, p.ESTAT,
+                    pa.UUID_FACTURA, pa.IMPORT_ASSIGNAT
+             FROM payment_transaction p
+             LEFT JOIN payment_allocation pa ON pa.UUID_PAYMENT = p.UUID_PAYMENT
+             WHERE p.IDPAG = ? ORDER BY p.ID, pa.ID"
+        );
+        $stmt->execute([$idpag]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if ($rows === []) {
+            throw SifException::conflict('Withdrawn-course SIF payment group is empty');
+        }
+        $totals = [];
+        $allocations = [];
+        foreach ($rows as $row) {
+            $payment = trim((string) ($row['UUID_PAYMENT'] ?? ''));
+            if ($payment === '' || (string) $row['ESTAT'] !== 'CONFIRMED'
+                || (string) $row['TIPUS_MOVIMENT'] !== 'CHARGE'
+                || (string) ($row['UUID_FACTURA'] ?? '') !== $uuidInvoice
+            ) {
+                throw SifException::conflict('Withdrawn course group has unverified economic movement');
+            }
+            $total = $this->cents($row['IMPORT']);
+            if (isset($totals[$payment]) && $totals[$payment] !== $total) {
+                throw SifException::conflict('Payment gross differs across allocations');
+            }
+            $totals[$payment] = $total;
+            $allocations[$payment] = ($allocations[$payment] ?? 0)
+                + $this->cents($row['IMPORT_ASSIGNAT']);
+        }
+        foreach ($totals as $uuid => $total) {
+            if (($allocations[$uuid] ?? -1) !== $total) {
+                throw SifException::conflict('Withdrawn course invoice allocations are incomplete');
+            }
+        }
+
+        $stmt = $sifDb->prepare(
+            "SELECT UUID_PAYMENT, MOVEMENT_TYPE, UUID_FACTURA,
+                    ID_INSC_DESTI, ID_INSC_ORIGEN, IMPORT
+             FROM enrollment_fund_movement
+             WHERE ID_INSC_DESTI = ? OR ID_INSC_ORIGEN = ?"
+        );
+        $stmt->execute([$idInsc, $idInsc]);
+        $lots = [];
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $movement) {
+            $payment = (string) ($movement['UUID_PAYMENT'] ?? '');
+            if ((string) $movement['MOVEMENT_TYPE'] !== 'EXTERNAL_ALLOCATION'
+                || (string) $movement['UUID_FACTURA'] !== $uuidInvoice
+                || (int) $movement['ID_INSC_DESTI'] !== $idInsc
+                || $movement['ID_INSC_ORIGEN'] !== null
+                || !isset($totals[$payment])
+            ) {
+                throw SifException::conflict('Withdrawn course fund lots need reconciliation');
+            }
+            $lots[$payment] = ($lots[$payment] ?? 0) + $this->cents($movement['IMPORT']);
+        }
+        ksort($lots);
+        ksort($totals);
+        if ($lots !== $totals) {
+            throw SifException::conflict('Withdrawn course fund lots do not match charges');
+        }
+
+        $newCents = $this->cents($amount);
+        $allCents = array_sum($totals);
+        if ($allCents <= 0 || $allCents > $this->cents($invoice['TOTAL'])) {
+            throw SifException::conflict('Projected withdrawn-course charges exceed original F1 net total');
+        }
+        $previousCents = $allCents - $newCents;
+        if ($previousCents < 0) {
+            throw SifException::conflict('Withdrawn course prior charge total is negative');
+        }
+        $webDb->beginTransaction();
+        try {
+            $stmt = $webDb->prepare(
+                'SELECT IDPAG, DATA_BAIXA, PAGAMENT
+                 FROM inscripcions WHERE ID = ? FOR UPDATE'
+            );
+            $stmt->execute([$idInsc]);
+            $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+            if (!is_array($row) || (int) $row['IDPAG'] !== $idpag
+                || trim((string) ($row['DATA_BAIXA'] ?? '')) === ''
+            ) {
+                throw SifException::conflict('Original course withdrawal no longer matches WEB');
+            }
+            $webPaid = $this->cents($row['PAGAMENT'] ?? '0.00');
+            if ($webPaid !== $previousCents && $webPaid !== $allCents) {
+                throw SifException::conflict('Original WEB paid projection is not reconciled');
+            }
+            if ($webPaid !== $allCents) {
+                $update = $webDb->prepare(
+                    'UPDATE inscripcions SET PAGAMENT = ? WHERE ID = ? AND IDPAG = ?'
+                );
+                $update->execute([$this->money($allCents), $idInsc, $idpag]);
+                if ($update->rowCount() !== 1) {
+                    throw SifException::conflict('Original course WEB paid projection was not updated');
+                }
+            }
+            $webDb->commit();
+            return [
+                'ok' => true, 'id_insc' => $idInsc,
+                'projected_payment' => $this->money($allCents),
+                'academic_status_unchanged' => true,
+                'idempotency_reused' => $webPaid === $allCents,
+            ];
+        } catch (\Throwable $error) {
+            if ($webDb->inTransaction()) {
+                $webDb->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    private function cents(mixed $raw): int
+    {
+        $value = (string) $raw;
+        if (!preg_match('/^\d{1,10}\.\d{2}$/D', $value)) {
+            throw SifException::conflict('Invalid course money precision');
+        }
+        [$euros, $decimals] = explode('.', $value, 2);
+        return (int) $euros * 100 + (int) $decimals;
+    }
+
+    private function money(int $cents): string
+    {
+        return intdiv($cents, 100)
+            . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    }
+}
