@@ -4,6 +4,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Database\UsocValidationSerializationSchemaInspector;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\UsocValidationDecisionRepository;
 
@@ -44,7 +45,45 @@ foreach ($cases as [$name, $indexRows, $columnRows, $expected]) {
     try { $guard->invoke($repository, new Uc019SchemaPdo($indexRows, $columnRows)); }
     catch (SifException $exception) { $allowed=false; }
     if ($allowed !== $expected) { fwrite(STDERR, "FAIL: {$name}\n"); exit(1); }
+    $state = (new UsocValidationSerializationSchemaInspector())->inspect(new Uc019SchemaPdo($indexRows, $columnRows));
+    if ($state['ready'] !== $expected) { throw new RuntimeException('Preflight/runtime schema policy differs'); }
     ++$passes;
     echo "PASS: {$name}\n";
+}
+final class Uc019ExistingRow extends PDOStatement
+{
+    public function __construct(private array $row) {}
+    public function execute(?array $params = null): bool { return true; }
+    public function fetch(int $mode = PDO::FETCH_DEFAULT, int $orientation = PDO::FETCH_ORI_NEXT, int $offset = 0): mixed { return $this->row; }
+}
+final class Uc019ReplayPdo extends PDO
+{
+    public int $schemaQueries = 0;
+    public function __construct(private array $row, private array $index, private array $column) {}
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        if (!str_starts_with($query, 'SELECT')) { throw new RuntimeException('Unexpected write during replay test'); }
+        return new Uc019ExistingRow($this->row);
+    }
+    public function query(string $query, ?int $fetchMode = null, mixed ...$args): PDOStatement|false
+    {
+        ++$this->schemaQueries;
+        return (new Uc019SchemaPdo($this->index, $this->column))->query($query);
+    }
+}
+foreach ([
+    ['pending replay requires schema', 'REQUESTED', [], [], 'actor-A', false, 2],
+    ['pending replay with canonical schema', 'REQUESTED', $index, $column, 'actor-A', true, 2],
+    ['completed replay remains readable without schema', 'COMMITTED', [], [], 'actor-A', true, 0],
+    ['another actor rejected before schema', 'REQUESTED', $index, $column, 'actor-B', false, 0],
+] as [$name, $status, $indexRows, $columnRows, $actor, $expected, $queries]) {
+    $db = new Uc019ReplayPdo([
+        'ID_INSC'=>10, 'DESIRED_VALID_DESC'=>1, 'ACTOR_ID'=>'actor-A', 'STATE'=>$status,
+    ], $indexRows, $columnRows);
+    $allowed=true;
+    try { $repository->begin($db, 'request-test', 'correlation-test', 10, 1, $actor, [], 0); }
+    catch (SifException $exception) { $allowed=false; }
+    if ($allowed !== $expected || $db->schemaQueries !== $queries) { throw new RuntimeException('Replay contract failed: '.$name); }
+    ++$passes; echo "PASS: {$name}\n";
 }
 echo "UC019 schema policy: {$passes} PASS / 0 FAIL (PDO metadata fixtures; not MySQL integration)\n";
