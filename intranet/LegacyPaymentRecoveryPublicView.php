@@ -8,13 +8,14 @@ final class LegacyPaymentRecoveryPublicView
         'enrollments','pack_entries','legacy_invoice_refs',
         'unexpected_legacy_statuses','sif_intents','sif_notifications',
         'validated_signed_notifications','sif_invoice_relations',
-        'sif_payment_transactions','sif_callback_jobs','sif_before_payment_claims'
+        'sif_payment_transactions','sif_callback_jobs','sif_before_payment_claims',
+        'sif_enrollment_fund_movements','sif_enrollment_cancellation_cases'
     ];
     private const REASONS = [
         'V1_URL_NOT_AUTHORIZATION','BILLING_CONFIRMATION_REQUIRED',
         'SIF_RECONCILIATION_REQUIRED','MULTIPLE_ENROLLMENTS',
         'LEGACY_STATUS_REVIEW','CALLBACK_SIGNATURE_REVIEW',
-        'EXISTING_FISCAL_OR_PAYMENT_EVIDENCE'
+        'EXISTING_FISCAL_OR_PAYMENT_EVIDENCE','ENROLLMENT_LIFECYCLE_REVIEW'
     ];
     public static function filter(array $data): array
     {

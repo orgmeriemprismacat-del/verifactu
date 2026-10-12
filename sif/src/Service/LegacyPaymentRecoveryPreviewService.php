@@ -73,20 +73,41 @@ final class LegacyPaymentRecoveryPreviewService
             'SELECT n.STATUS, n.SIGNATURE_VALID FROM redsys_notifications n ' .
             'INNER JOIN redsys_payment_intent i ON i.DS_ORDER = n.DS_ORDER ' .
             'WHERE i.IDPAG = ? LIMIT 101', [$idpag], 100);
+        // Do not miss invoices or charges linked directly to inscriptions.
+        // IDPAG may be NULL after a transfer, cancellation or manual posting.
+        $idsList = array_keys($ids);
+        $marks = implode(',', array_fill(0, count($idsList), '?'));
         $invoiceRelations = $this->count($sif,
-            'SELECT COUNT(DISTINCT UUID_FACTURA) FROM fact_rels WHERE IDPAG = ?', [$idpag]);
+            "SELECT COUNT(DISTINCT UUID_FACTURA) FROM fact_rels " .
+            "WHERE IDPAG = ? OR (SOURCE_TYPE = 'INSCRIPCIO' AND SOURCE_ID IN ($marks))",
+            array_merge([$idpag], $idsList));
         $payments = $this->count($sif,
-            'SELECT COUNT(*) FROM payment_transaction WHERE IDPAG = ?', [$idpag]);
+            "SELECT COUNT(DISTINCT pt.UUID_PAYMENT) FROM payment_transaction pt " .
+            "WHERE pt.IDPAG = ? OR EXISTS (" .
+            "SELECT 1 FROM enrollment_fund_movement fm " .
+            "WHERE fm.UUID_PAYMENT = pt.UUID_PAYMENT " .
+            "AND (fm.ID_INSC_ORIGEN IN ($marks) OR fm.ID_INSC_DESTI IN ($marks))) " .
+            "OR EXISTS (SELECT 1 FROM payment_allocation pa " .
+            "INNER JOIN fact_rels fr ON fr.UUID_FACTURA = pa.UUID_FACTURA " .
+            "WHERE pa.UUID_PAYMENT = pt.UUID_PAYMENT " .
+            "AND (fr.IDPAG = ? OR (fr.SOURCE_TYPE = 'INSCRIPCIO' " .
+            "AND fr.SOURCE_ID IN ($marks))))",
+            array_merge([$idpag], $idsList, $idsList, [$idpag], $idsList));
         $callbacks = $this->count($sif,
             'SELECT COUNT(*) FROM redsys_callback_queue q ' .
             'INNER JOIN redsys_payment_intent i ON i.UUID_INTENT = q.UUID_INTENT ' .
             'WHERE i.IDPAG = ?', [$idpag]);
-        $idsList = array_keys($ids);
-        $marks = implode(',', array_fill(0, count($idsList), '?'));
         $beforePayment = $this->count($sif,
             "SELECT COUNT(*) FROM invoice_before_payment_coverage " .
             "WHERE SOURCE_TYPE = 'INSCRIPCIO' AND SOURCE_ID IN ($marks)",
             $idsList);
+        $fundMovements = $this->count($sif,
+            "SELECT COUNT(*) FROM enrollment_fund_movement " .
+            "WHERE ID_INSC_ORIGEN IN ($marks) OR ID_INSC_DESTI IN ($marks)",
+            array_merge($idsList, $idsList));
+        $cancellations = $this->count($sif,
+            "SELECT COUNT(*) FROM enrollment_cancellation_case " .
+            "WHERE ENROLLMENT_ID IN ($marks)", $idsList);
 
         $signed = 0;
         $invalid = 0;
@@ -100,8 +121,9 @@ final class LegacyPaymentRecoveryPreviewService
         if (count($ids) > 1 || $packCount > 0) $reason[] = 'MULTIPLE_ENROLLMENTS';
         if ($unexpectedStatuses) $reason[] = 'LEGACY_STATUS_REVIEW';
         if ($invalid) $reason[] = 'CALLBACK_SIGNATURE_REVIEW';
+        if ($fundMovements || $cancellations) $reason[] = 'ENROLLMENT_LIFECYCLE_REVIEW';
         if ($intents || $notifications || $invoiceRelations || $payments || $callbacks
-            || $beforePayment || $hasInvoiceRef) {
+            || $beforePayment || $hasInvoiceRef || $fundMovements || $cancellations) {
             $reason[] = 'EXISTING_FISCAL_OR_PAYMENT_EVIDENCE';
         }
 
@@ -124,6 +146,8 @@ final class LegacyPaymentRecoveryPreviewService
                 'sif_payment_transactions' => $payments,
                 'sif_callback_jobs' => $callbacks,
                 'sif_before_payment_claims' => $beforePayment,
+                'sif_enrollment_fund_movements' => $fundMovements,
+                'sif_enrollment_cancellation_cases' => $cancellations,
             ],
             'reason_codes' => $reason,
         ];

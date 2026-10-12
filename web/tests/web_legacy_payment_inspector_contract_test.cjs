@@ -14,7 +14,7 @@ const ht=read('web/.htaccess');
 const stripComments=service.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm,'');
 assert.doesNotMatch(stripComments,/\b(INSERT|UPDATE|DELETE|REPLACE|ALTER|DROP)\b/i);
 for(const table of ['inscripcions','redsys_payment_intent','redsys_notifications',
- 'redsys_callback_queue','fact_rels','payment_transaction','invoice_before_payment_coverage'])
+ 'redsys_callback_queue','fact_rels','payment_transaction','invoice_before_payment_coverage', 'enrollment_fund_movement', 'enrollment_cancellation_case'])
  assert.ok(service.includes(table),'source evidence not checked: '+table);
 for(const literal of ["'REVIEW_REQUIRED'","'payment_authorized' => false",
  "'billing_confirmed' => false","'may_create_intent' => false",

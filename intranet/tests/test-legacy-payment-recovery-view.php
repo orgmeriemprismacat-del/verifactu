@@ -5,7 +5,7 @@ $stats = array_fill_keys([
     'enrollments','pack_entries','legacy_invoice_refs','unexpected_legacy_statuses',
     'sif_intents','sif_notifications','validated_signed_notifications',
     'sif_invoice_relations','sif_payment_transactions','sif_callback_jobs',
-    'sif_before_payment_claims'
+    'sif_before_payment_claims','sif_enrollment_fund_movements','sif_enrollment_cancellation_cases'
 ],0);
 $reasons = ['V1_URL_NOT_AUTHORIZATION','BILLING_CONFIRMATION_REQUIRED',
             'SIF_RECONCILIATION_REQUIRED'];
@@ -13,7 +13,7 @@ $valid=['ok'=>true,'status'=>'REVIEW_REQUIRED','payment_authorized'=>false,
         'billing_confirmed'=>false,'may_create_intent'=>false,'idpag'=>41,
         'evidence'=>$stats,'reason_codes'=>$reasons];
 $good=LegacyPaymentRecoveryPublicView::filter($valid);
-if ($good['payment_authorized'] !== false || count($good['evidence']) !== 11) exit(1);
+if ($good['payment_authorized'] !== false || count($good['evidence']) !== 13) exit(1);
 if (array_key_exists('idpag', $good)) { fwrite(STDERR, 'Internal IDPAG leaked to browser'.PHP_EOL); exit(1); }
 
 $bad=[

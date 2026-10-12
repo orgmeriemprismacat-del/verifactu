@@ -451,5 +451,15 @@
     "phpPureProjection": "PASS",
     "sourceGitHashVerified": true,
     "serverE2e": false
+  },
+  "legacyPaymentLifecycleReview": {
+    "date": "2026-10-12",
+    "status": "CODE_UPDATED_READONLY_DISABLED",
+    "source": "fact_rels SOURCE_ID, enrollment_fund_movement origin/destination, enrollment_cancellation_case",
+    "completeness": "additional evidence only, NOT debt or payment authorization",
+    "phpCliExecuted": false,
+    "mysqlE2E": false,
+    "browserE2E": false,
+    "ftp": false
   }
 }

@@ -327,3 +327,10 @@ L'API signada de diagnòstic ara requereix la variable privada `SIF_LEGACY_RECOV
 ### Prova PHP executable dels gates SIF V1 (sense BD)
 
 Afegit `web/tests/web_legacy_payment_endpoint_gate_test.cjs`, que crida el punt d'entrada PHP real amb 11 escenaris negatius sobre GET/POST, `SIF_ENV`, flag de lectura, host dev, ports i configuració errònia. Només els camins de sortida anticipada són executats; l'únic cas amb host DEV vàlid arriba a la validació de cos buit i obté 400, sense arribar a cap connexió de base de dades. Són 44 assercions de regressió preparades en el workflow PAY, no una prova E2E real ni desplegament FTP.
+
+
+## 12/10 — Conciliació de V1 per inscripció, també després de baixa o moviment
+
+La consulta original de l'inspector mirava factures i moviments només per `IDPAG`, i podia ometre cobraments manuals, factures o fons referenciats directament contra `inscripcions.ID`. L'inspector ara inclou les relacions de factura `fact_rels.SOURCE_TYPE='INSCRIPCIO'/SOURCE_ID`, transaccions de pagament que apareixen a `enrollment_fund_movement` o a assignacions de factures de la inscripció (amb `COUNT(DISTINCT UUID_PAYMENT)`), moviments de fons de la inscripció com a origen o destí, i casos de baixa de `enrollment_cancellation_case`. Els comptadors continuen exactes i només lectura, sense `float` ni PII retornada. El navegador mostra dos comptadors nous i el motiu `ENROLLMENT_LIFECYCLE_REVIEW` quan hi ha moviment o baixa. S'han actualitzat els fixtures PDO i el contracte de privadesa de la intranet per exigir exactament els 13 comptadors.
+
+**No s'infereix deute cobrable de cap comptador.** Una baixa pot conservar obligacions del curs original, un canvi pot traslladar fons i una devolució pot requerir revisió. S'ha de fer una conciliació completa de l'operació abans d'acreditar comprador o generar enllaç nou. Aquesta revisió continua sense canviar cap estat de factura, CHARGE o DS_ORDER. No prova MySQL, Apache, Firefox/Chromium ni FTP reals.

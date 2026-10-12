@@ -22,7 +22,9 @@
     sif_invoice_relations: 'Relacions de factura SIF',
     sif_payment_transactions: 'Moviments SIF',
     sif_callback_jobs: 'Feines de callback SIF',
-    sif_before_payment_claims: 'Cobertures de factura prèvia'
+    sif_before_payment_claims: 'Cobertures de factura prèvia',
+    sif_enrollment_fund_movements: 'Moviments de fons de les inscripcions',
+    sif_enrollment_cancellation_cases: 'Casos de baixa associats a les inscripcions'
   };
   let busy = false;
   form.addEventListener('submit', async function (event) {

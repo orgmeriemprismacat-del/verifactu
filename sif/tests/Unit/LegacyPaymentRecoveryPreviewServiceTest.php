@@ -79,10 +79,12 @@ $sif = new RecoveryTestDb([
         'rows'=>[['STATUS'=>'PENDING']]],
     ['sql'=>'FROM redsys_notifications n', 'params'=>[41],
         'rows'=>[['STATUS'=>'RECEIVED','SIGNATURE_VALID'=>0]]],
-    ['sql'=>'FROM fact_rels WHERE IDPAG = ?', 'params'=>[41], 'count'=>0],
-    ['sql'=>'FROM payment_transaction WHERE IDPAG = ?', 'params'=>[41], 'count'=>0],
+    ['sql'=>'FROM fact_rels WHERE IDPAG = ?', 'params'=>[41,7], 'count'=>0],
+    ['sql'=>'FROM payment_transaction pt', 'params'=>[41,7,7,41,7], 'count'=>0],
     ['sql'=>'FROM redsys_callback_queue q', 'params'=>[41], 'count'=>1],
-    ['sql'=>'FROM invoice_before_payment_coverage', 'params'=>[7], 'count'=>0]
+    ['sql'=>'FROM invoice_before_payment_coverage', 'params'=>[7], 'count'=>0],
+    ['sql'=>'FROM enrollment_fund_movement WHERE', 'params'=>[7,7], 'count'=>0],
+    ['sql'=>'FROM enrollment_cancellation_case WHERE', 'params'=>[7], 'count'=>0]
 ]);
 $result=$svc->preview($legacy,$sif,['identity_type'=>'ENROLLMENT_ID','id'=>7]);
 checkRecovery($result['status']==='REVIEW_REQUIRED', 'never authorizes');
@@ -107,14 +109,19 @@ $legacyPack=new RecoveryTestDb([[
 $sifPack=new RecoveryTestDb([
  ['sql'=>'FROM redsys_payment_intent WHERE IDPAG = ?', 'params'=>[99], 'rows'=>[]],
  ['sql'=>'FROM redsys_notifications n', 'params'=>[99], 'rows'=>[]],
- ['sql'=>'FROM fact_rels WHERE IDPAG = ?', 'params'=>[99], 'count'=>1],
- ['sql'=>'FROM payment_transaction WHERE IDPAG = ?', 'params'=>[99], 'count'=>1],
+ ['sql'=>'FROM fact_rels WHERE IDPAG = ?', 'params'=>[99,3,4], 'count'=>1],
+ ['sql'=>'FROM payment_transaction pt', 'params'=>[99,3,4,3,4,99,3,4], 'count'=>1],
  ['sql'=>'FROM redsys_callback_queue q', 'params'=>[99], 'count'=>0],
- ['sql'=>'FROM invoice_before_payment_coverage', 'params'=>[3,4], 'count'=>1]
+ ['sql'=>'FROM invoice_before_payment_coverage', 'params'=>[3,4], 'count'=>1],
+ ['sql'=>'FROM enrollment_fund_movement WHERE', 'params'=>[3,4,3,4], 'count'=>2],
+ ['sql'=>'FROM enrollment_cancellation_case WHERE', 'params'=>[3,4], 'count'=>1]
 ]);
 $pack=$svc->preview($legacyPack,$sifPack,['identity_type'=>'LEGACY_IDPAG','id'=>99]);
 checkRecovery($pack['evidence']['enrollments']===2, 'shared enrollment count');
 checkRecovery($pack['evidence']['sif_before_payment_claims']===1, 'prior billing');
+checkRecovery($pack['evidence']['sif_enrollment_fund_movements']===2, 'transfer/refund evidence linked to enrollment');
+checkRecovery($pack['evidence']['sif_enrollment_cancellation_cases']===1, 'cancellation evidence linked to enrollment');
+checkRecovery(in_array('ENROLLMENT_LIFECYCLE_REVIEW',$pack['reason_codes'],true), 'lifecycle requires human reconciliation');
 checkRecovery(in_array('MULTIPLE_ENROLLMENTS',$pack['reason_codes'],true), 'shared group review');
 checkRecovery($pack['may_create_intent']===false, 'no new intent for pack');
 
