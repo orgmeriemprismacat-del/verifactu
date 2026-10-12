@@ -1,0 +1,30 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const base = path.resolve(__dirname, '../..');
+const read = p => fs.readFileSync(path.join(base,p),'utf8');
+const prepare = read('web/pagina_efectuar_pagament_taller_automatic.php');
+const callback = read('web/realitzaPagamentTallerAutomatic.php');
+const verifier = read('web/inc/TallerLegacyCallbackVerifier.php');
+const token = read('web/inc/TallerLegacyCallbackToken.php');
+const manifest = JSON.parse(read('sif/config/pay-domain-deployment.json'));
+const deps = JSON.parse(read('sif/config/pay-web-dependencies.json'));
+assert.match(prepare,/SIF_REDSYS_TALLER_SANDBOX_ONLY/);
+assert.match(prepare,/TallerLegacyAmountGuard::authorize/);
+assert.match(prepare,/TallerLegacyCallbackToken::issue/);
+assert.doesNotMatch(prepare, /&dni='/);
+assert.match(prepare,/random_int\(100000000000, 999999999999\)/);
+assert.match(callback,/TallerLegacyCallbackVerifier::verify/);
+const signature = callback.indexOf('TallerLegacyCallbackVerifier::verify');
+const binding = callback.indexOf('TallerLegacyCallbackToken::verify');
+const lookup = callback.indexOf('SELECT DNI, CURS FROM inscripcions');
+assert.ok(signature > 0 && binding > signature && lookup > binding);
+assert.doesNotMatch(callback,/\$_GET\['dni'\]/);
+assert.match(verifier,/TALLER_REDSYS_MERCHANT_MISMATCH/);
+assert.match(token,/hash_hmac\('sha256'/);
+for (const n of ['inc/TallerLegacyAmountGuard.php','inc/TallerLegacyCallbackVerifier.php','inc/TallerLegacyCallbackToken.php']) {
+    assert.ok(manifest.webRuntimeFiles.includes(n), 'missing runtime FTP '+n);
+    assert.ok(deps.includes(n), 'missing dependency '+n);
+}
+console.log('TALLER legacy guarded V1: static PASS (NOT SIF or E2E)');
