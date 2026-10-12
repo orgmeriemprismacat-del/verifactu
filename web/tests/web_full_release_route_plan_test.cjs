@@ -222,6 +222,7 @@ for (const file of ["database/migrations/2026_10_12_000006_create_enrollment_pay
  assert.ok(deployment.sifFiles.includes(file), 'new SIF concurrency guard dependency in release: ' + file);
 }
 assert.equal(config.deploymentAuthorized, false);
+assert.ok(rules.includes("RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pagament|pagina_efectuar_pagament|pagina_descompte_amic|pagina_descompte_grup)\\.php(?:/|$) - [R=404,END,NC]"),'Legacy transaction guard must be installed');
 assert.equal(config.paymentActivationAuthorized, false);
 console.log('WEB generic pages staged: STATIC CONTRACT PASS (DEV flag OFF, E2E not run)');
 if (process.argv.includes('--require-full-web-ready')) process.exitCode = 1;

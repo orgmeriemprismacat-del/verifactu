@@ -33,6 +33,12 @@ for(const group of blocked.groupings){
   assert.ok(rules.includes('/' + file),'route must remain inventoried: '+file);
  }
 }
+// No absent high-risk PHP handler can become executable through a stray FTP upload.
+const guardedPhp=['pagina_confirmacio_inscripcio','pagina_pagament','pagina_efectuar_pagament','pagina_descompte_amic','pagina_descompte_grup'];
+const guardRule='RewriteRule ^(?:'+guardedPhp.join('|')+')\\.php(?:/|$) - [R=404,END,NC]';
+assert.ok(rules.includes(guardRule),'five transactional PHP targets require Apache 404 guard');
+assert.ok(rules.indexOf(guardRule)<rules.indexOf('# BEGIN PAY migration'),'guard must precede redirect');
+for(const name of guardedPhp) assert.ok(!manifest.webFiles.includes(name+'.php'),'transaction handler packaged: '+name);
 const risk=blocked.groupings.find(x=>x.group==='legacy_payment_compatibility');
 assert.ok(risk.routes.includes('pagina_pagament.php'));
 assert.equal(routes.paymentActivationAuthorized,false);

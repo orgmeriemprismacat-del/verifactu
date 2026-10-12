@@ -16,6 +16,11 @@ RewriteRule ~ - [R=404,END]
 RewriteRule ^(?:(?:confirmacio|pagament|pagaments|efectPagAuto|efectPagGrupsAuto)Prova(?:/|$)|(?:regal|bescanvia|packs|tallers|descompte-curs-grup)/(?:confirmacio|pagament|efectuarPagament)Prova(?:/|$)|(?:bescanvia-regal|descompte-curs-grup)-prova(?:/|$)) - [R=404,END,NC]
 RewriteRule ^(?:pagina_|realitzaPagament)[^/]*prova[^/]*\.php(?:/|$) - [R=404,END,NC]
 
+# Safety boundary for unimplemented legacy transactional PHP entrypoints.
+# Prevent accidental activation by internal rewrite or accidental FTP upload.
+# Remove only when replacement SIF/PAY contract is approved and tested.
+RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pagament|pagina_efectuar_pagament|pagina_descompte_amic|pagina_descompte_grup)\.php(?:/|$) - [R=404,END,NC]
+
 # BEGIN PAY migration: temporary GET/HEAD compatibility only
 RewriteCond %{HTTP_HOST} ^(?:www\.)?prisma\.cat$ [NC]
 RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$

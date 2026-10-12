@@ -222,3 +222,13 @@ S'ha preparat `pagina_autor.php` amb `PublicAuthorDetailPage.php` sense reprodui
 Gate `WEB_AUTHOR_DETAIL_READ_ONLY_ENABLED=1` **OFF per defecte**, només `SIF_ENV=development` i `web-dev.prisma.cat`. Pendent la decisió explícita sobre dues exclusions particulars de la llista legacy d'autors, dades d'autorització de publicació, URL/SEO individual, CSS i proves contra WEB-DEV real. No s'ha reactivat cap AJAX ni crida externa.
 
 Tests pures i de gates versionats però **sense execució acreditada PHP/MySQL/HTTP/Apache/navegador/FTP**. Codi preparat desactivat, no publicable fins a paritat/consentiment. **22/29 PHP preparats apagats, 7 absents i 0 rutes noves amb E2E. NO-GO.**
+
+## 12/10 — Apache fail-closed per als cinc PHP transaccionals absents
+
+S'ha preparat una regla HTTP 404, abans de la migració WEB→PAY, que impedeix l'execució accidental dels tres PHP de pagament antic i dels dos PHP transaccionals de descomptes. La regla actua fins i tot quan es carrega un fitxer per FTP sense revisar o quan s'hi arriba amb una reescriptura interna. No modifica callbacks ni APIs SIF/PAY.
+
+Regla: `RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pagament|pagina_efectuar_pagament|pagina_descompte_amic|pagina_descompte_grup)\.php(?:/|$) - [R=404,END,NC]`.
+
+La protecció **no implementa la compatibilitat**: cal conservar les decisions sobre comandes antigues, proves de reintent, idempotència, pagament i confirmació fiscal abans de retirar el bloqueig. No s'ha desplegat ni provat amb Apache real. Els tests estàtics exigeixen la regla i que els cinc PHP no s'incloguin al manifest.
+
+**22/29 PHP preparats però desactivats; 7 absents, 0 E2E. NO-GO WEB completa.**

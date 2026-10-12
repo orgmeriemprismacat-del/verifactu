@@ -55,5 +55,18 @@
   "noPrematurePromotion": true,
   "notE2EValidated": true,
   "ownerDecisionRequired": true,
-  "notes": "Read-only author detail and workshop list are gated code candidates, not approved publication or legacy feature parity."
+  "notes": "Read-only author detail and workshop list are gated code candidates, not approved publication or legacy feature parity.",
+  "apacheFailClosed": {
+    "status": "IMPLEMENTED_IN_BRANCH_NOT_DEPLOYED",
+    "response": 404,
+    "scope": [
+      "pagina_confirmacio_inscripcio.php",
+      "pagina_pagament.php",
+      "pagina_efectuar_pagament.php",
+      "pagina_descompte_amic.php",
+      "pagina_descompte_grup.php"
+    ],
+    "excludes": "Does not block canonical SIF/PAY callbacks; old orders require separate approved compatibility adapter",
+    "conditionToLift": "explicit safe SIF/PAY implementation, historical order review and E2E"
+  }
 }

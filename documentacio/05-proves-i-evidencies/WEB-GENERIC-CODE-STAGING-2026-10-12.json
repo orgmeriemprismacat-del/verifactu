@@ -346,5 +346,20 @@
     "apache": false,
     "browser": false,
     "ftp": false
+  },
+  "transactionalApacheGuard": {
+    "date": "2026-10-12",
+    "status": "CODE_ONLY_NOT_DEPLOYED",
+    "targets": [
+      "pagina_confirmacio_inscripcio.php",
+      "pagina_pagament.php",
+      "pagina_efectuar_pagament.php",
+      "pagina_descompte_amic.php",
+      "pagina_descompte_grup.php"
+    ],
+    "ruleBeforePayMigration": true,
+    "apacheHttpExecuted": false,
+    "ftp": false,
+    "noRouteRecovered": true
   }
 }
