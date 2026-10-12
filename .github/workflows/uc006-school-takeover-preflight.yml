@@ -38,6 +38,9 @@ jobs:
           php -l sif/src/Service/GroupSchoolTakeoverPreviewService.php
           php -l sif/src/Service/GroupSchoolPayerTakeoverCommitService.php
           php -l sif/src/Service/GroupSchoolPayerTakeoverGuard.php
+          php -l sif/src/Service/PaymentLinkSourceBlockGuard.php
+          php -l sif/tests/Unit/GroupSchoolPayerTakeoverGuardTest.php
+          php -l sif/tests/Unit/PaymentLinkSourceBlockGuardTest.php
           php -l sif/src/Service/RedsysGroupInvoiceService.php
           php -l sif/src/Service/RedsysGroupPaymentIntentService.php
           php -l sif/src/Service/InvoiceService.php
