@@ -1,8 +1,8 @@
 {
   "date": "2026-10-12",
-  "status": "SOURCE_RECONCILED_STATIC_ONLY_NO_GO",
+  "status": "SOURCE_STATIC_CHECKS_PASSED_CI_UNAVAILABLE_MERGE_APPROVED_DEPLOY_NO_GO",
   "pr": 661,
-  "baselineMainCommit": "9b85019faa4f7f37d3b696c8911ec5189791eb9c",
+  "baselineMainCommit": "71b7e1fa520fc9447fba2dff57a3acd38c3f706c",
   "mergeCommit": "4239b0af5211407ab29d03867597de2768d1d1f2",
   "decisionReconciliationCommit": "627833372537330b232e25ed06f2f50cd5a7d728",
   "source": "GitHub Git tree and manifest comparison; no local checkout of complete repository",
@@ -67,7 +67,9 @@
       "jobSteps": [],
       "logAvailable": false,
       "passed": false
-    }
+    },
+    "currentArtifactBuilt": false,
+    "currentArtifactHashesValidated": false
   },
   "pending": [
     "Build FTP staging directory from reconciled checkout with --require-complete",
@@ -80,5 +82,24 @@
   "notes": [
     "This record attests GitHub source reconciliation, not a deployable binary artifact.",
     "Legacy fiscal services and callbacks are taken from main snapshot, never overwritten by old PR sources."
-  ]
+  ],
+  "finalSourceReconciliationCommit": "82089806c5a118c0a17b31249947af523fa8d5b7",
+  "approvedDecision": "DEC-REL-WEBPAY-MERGE-2026-10-12-02",
+  "staticCheckOutcome": {
+    "sifManifestFiles": 699,
+    "webPayFiles": 80,
+    "webRuntimeFiles": 589,
+    "expectedDestinations": 2037,
+    "missingFiles": 0,
+    "omittedMainRuntimePhpOrSql": 0,
+    "duplicateDestinations": 0,
+    "forbiddenSecrets": 0,
+    "symlinks": 0,
+    "protectedWebFilesEqual": 14,
+    "intendedSifRuntimeDelta": [
+      "src/Service/PayCheckoutIncludeAudit.php"
+    ],
+    "otherSifRuntimeDrift": 0,
+    "conclusion": "PASS_FOR_SOURCE_INTEGRATION_ONLY"
+  }
 }
