@@ -299,6 +299,17 @@ final class PrismaStudentCourseCheckoutService
                 ],
             ];
 
+            if (isset($intentRequest['confirmed_billing'])) {
+                if (!is_array($intentRequest['confirmed_billing'])
+                    || !is_array($intentRequest['declared_payer'] ?? null)
+                    || !is_string($intentRequest['billing_confirmed_at'] ?? null)) {
+                    throw SifException::validation('Alumne PrisMa billing confirmation is incomplete');
+                }
+                $snapshot['confirmed_billing'] = $intentRequest['confirmed_billing'];
+                $snapshot['declared_payer'] = $intentRequest['declared_payer'];
+                $snapshot['billing_confirmed_at'] = $intentRequest['billing_confirmed_at'];
+            }
+
             $intentInput = $intentRequest;
             $intentInput['idpag'] = (int) $enrollment['IDPAG'];
             $intentInput['source_type'] = 'CURS';

@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * UC-014 GRUP signed PAY -> SIF boundary.
+ *
+ * Prevents a confirmation covering just one enrolment, a stale amount or
+ * another IDPAG from creating a GRUP Redsys intent. The authoritative
+ * enrolment list is always rebuilt from the SIF legacy repository.
+ */
+final class GroupBillingConfirmationPolicy
+{
+    public static function normalize(mixed $input, array $trustedSnapshot, int $idpag, string $amount): array
+    {
+        $confirmed = CourseBillingConfirmationPolicy::normalize($input);
+        $scope = is_array($input) ? ($input['group_scope'] ?? null) : null;
+        if (!is_array($scope)
+            || !is_int($scope['idpag'] ?? null)
+            || $scope['idpag'] !== $idpag
+            || !is_string($scope['amount'] ?? null)
+            || $scope['amount'] !== $amount
+            || !is_array($scope['inscription_ids'] ?? null)) {
+            throw SifException::conflict('Group billing confirmation has mismatched IDPAG or amount');
+        }
+
+        $actual = self::idsFromSnapshot($trustedSnapshot);
+        $claimed = $scope['inscription_ids'];
+        if (count($claimed) !== count($actual)) {
+            throw SifException::conflict('Group billing confirmation does not cover all inscriptions');
+        }
+        foreach ($claimed as $index => $rawId) {
+            if (!is_int($rawId) || $rawId !== $actual[$index]) {
+                throw SifException::conflict('Group billing inscription ordering or identity changed');
+            }
+        }
+        $confirmed['group_scope'] = [
+            'idpag' => $idpag,
+            'amount' => $amount,
+            'inscription_ids' => $actual,
+        ];
+        return $confirmed;
+    }
+
+    /** @return list<int> */
+    public static function idsFromSnapshot(array $snapshot): array
+    {
+        $items = $snapshot['items'] ?? null;
+        if (!is_array($items) || $items === [] || count($items) > 2000) {
+            throw SifException::validation('Group fiscal confirmation requires bounded inscriptions');
+        }
+        $ids = [];
+        foreach ($items as $item) {
+            if (!is_array($item) || !is_array($item['inscription'] ?? null)) {
+                throw SifException::validation('Invalid group fiscal confirmation inscription');
+            }
+            $value = $item['inscription']['ID'] ?? null;
+            $raw = is_int($value) || is_string($value) ? (string) $value : '';
+            if (!preg_match('/^[1-9][0-9]*$/D', $raw)
+                || (int) $raw <= 0 || (string) (int) $raw !== $raw) {
+                throw SifException::validation('Invalid group inscription ID');
+            }
+            $id = (int) $raw;
+            if (isset($ids[$id])) {
+                throw SifException::conflict('Duplicate group inscription ID');
+            }
+            $ids[$id] = true;
+        }
+        $result = array_keys($ids);
+        sort($result, SORT_NUMERIC);
+        return $result;
+    }
+
+    public static function assertSameFrozen(array $storedSnapshot, array $confirmation): void
+    {
+        CourseBillingConfirmationPolicy::assertSameFrozen($storedSnapshot, $confirmation);
+        if (!is_array($storedSnapshot['confirmed_group_scope'] ?? null)
+            || $storedSnapshot['confirmed_group_scope'] !== $confirmation['group_scope']) {
+            throw SifException::conflict(
+                'Pending group intent has a different confirmed inscription scope'
+            );
+        }
+    }
+}

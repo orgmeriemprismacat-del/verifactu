@@ -102,6 +102,26 @@ try {
     exit('Aquest pagament no està disponible. Torna a la inscripció o contacta amb secretaria.');
 }
 
+// Require the matching, unexpired server-held billing version BEFORE any Redsys intent.
+$billingConfirmation = null;
+if ($useSifCourseCheckout) {
+    try {
+        require_once __DIR__ . '/inc/CourseBillingConfirmation.php';
+        $billingConfirmation = CourseBillingConfirmation::requireConfirmed(
+            $validatedCheckout,
+            (string) ($_POST['checkout_token'] ?? ''),
+            (string) ($_POST['billing_confirmation_nonce'] ?? '')
+        );
+        // The cardholder is operational data, not the fiscal invoice recipient.
+        $_POST['nom-titular'] = $billingConfirmation['payer']['name'];
+        $_POST['dni'] = $billingConfirmation['payer']['document'];
+    } catch (Throwable $exception) {
+        http_response_code(409);
+        header('Content-Type: text/plain; charset=utf-8');
+        exit('Cal confirmar les dades de facturació abans d\'efectuar el pagament.');
+    }
+}
+
 // Stage and validate the SIF intent before emitting any HTML or Redsys form.
 $sifCourseIntent = null;
 if ($useSifCourseCheckout) {
@@ -114,7 +134,8 @@ if ($useSifCourseCheckout) {
         $sifCourseIntent = (new SifRedsysCourseIntentClient())->create(
             (int) $validatedCheckout['idpag'],
             (string) $validatedCheckout['payment_amount'],
-            $terminalForIntent
+            $terminalForIntent,
+            $billingConfirmation
         );
     } catch (Throwable $exception) {
         error_log('UC014 SIF course checkout unavailable: ' . get_class($exception));
@@ -198,16 +219,13 @@ if ($useSifCourseCheckout) {
          $importPagare = (string) $sifCourseIntent['amount'];
          $billing = $sifCourseIntent['billing'] ?? null;
          if (is_array($billing)) {
-            $name = trim((string) ($billing['name'] ?? ''));
-            $nif = trim((string) ($billing['nif'] ?? ''));
-            if ($name === '' || $nif === '') {
-               throw new RuntimeException('SIF_AUTHORISED_BILLING_INCOMPLETE');
-            }
-            $nomTitularPag = $name;
-            $dniTitularPag = $nif;
-            $titular = stripslashes($nomTitularPag);
-            if (trim((string) ($billing['email'] ?? '')) !== '') {
-               $email = trim((string) $billing['email']);
+            // A fiscal recipient (e.g. USOC student) must not overwrite the
+            // payer or cardholder declared in the PAY checkout form.
+            foreach (['name', 'nif', 'address', 'cp', 'city', 'province', 'country', 'email'] as $field) {
+               if (!is_string($billing[$field] ?? null)
+                   || $billing[$field] !== $billingConfirmation['billing'][$field]) {
+                  throw new RuntimeException('SIF_AUTHORISED_BILLING_MISMATCH');
+               }
             }
          }
       } else {
