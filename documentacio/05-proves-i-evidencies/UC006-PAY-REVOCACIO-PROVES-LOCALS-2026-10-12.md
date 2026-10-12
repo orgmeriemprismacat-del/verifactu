@@ -63,3 +63,12 @@ No confondre el nombre de casos escrits amb un PASS. Cal verificar amb PHP CLI l
 
 **Conclusió:** NO-GO DEV/TEST com a circuit bancari fins a les proves corresponents; PRE/PROD NO-GO. Els flags de liquidació i publicació es mantenen OFF i no s'ha executat cap desplegament.
 
+## Continuació: tests de cancel·lació del nou enllaç
+
+`sif/tests/Unit/WithdrawnDebtLinkCancellationPolicyTest.php`: **5 mètodes de prova ESCRITS i NO EXECUTATS** per cancel·lar un link sense intenció, cancel·lar una ordre PENDING sense resultat, rebutjar qualsevol notificació/CHARGE, rebutjar identitat o estat bancari diferent, i denegar estats SETTLED/REVIEW/CANCELLED o un LINK_ISSUED amb ordre inesperada.
+
+`sif/tests/Unit/WithdrawalDebtEligibilityPolicyTest.php`: **2 regressions noves ESCRITES i NO EXECUTADES** que rebutgen un descompte incorporat a la línia de producte o un ajustament amb `IMPORT_BASE` no zero. `WithdrawalDebtEligibilityService` ja llegeix ara `IMPORT_BASE` de MySQL.
+
+**Encara sense evidència:** lint de tots els fitxers exactes GitHub, runner íntegre, MySQL 8 i concurrència, Redsys TEST, callback posterior a cancel·lació, pantalla amb rol/CSRF, releases FTP i prova de recuperació després de rollback. Les 4 proves PASS de l'antic mirall local continuen sent només evidència d'aquell mirall; no estendre aquest PASS a les proves noves.
+
+**Veredicte de proves:** NO-GO PRE/PROD. No hi ha cap cobrament bancari real ni desplegament confirmat.
