@@ -51,6 +51,9 @@ for(const asset of ['css1619773569/pagina.min.css','css1619773569/paginaNoFollow
  assert.ok(fs.existsSync(path.join(root,'web',asset)), 'exists ' + asset);
  assert.ok(deployment.webRuntimeFiles.includes(asset), 'packaged ' + asset);
 }
+for (const file of ["database/migrations/2026_10_12_000006_create_enrollment_payment_flow_lock.sql","src/Repository/EnrollmentPaymentFlowLockRepository.php","src/Repository/InvoiceBeforePaymentRedsysGuardRepository.php"]) {
+ assert.ok(deployment.sifFiles.includes(file), 'new SIF concurrency guard dependency in release: ' + file);
+}
 assert.equal(config.deploymentAuthorized, false);
 assert.equal(config.paymentActivationAuthorized, false);
 console.log('WEB generic pages staged: STATIC CONTRACT PASS (DEV flag OFF, E2E not run)');

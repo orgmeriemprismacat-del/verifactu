@@ -51,3 +51,8 @@ node web/tests/web_release_route_coverage.cjs
 ```
 
 **Estat:** fonts al Git de la PR; no hi ha proves PHP/MySQL/Apache/navegador executades ni autorització FTP.
+
+
+### Conciliació del manifest fiscal amb main
+
+El 12/10, després d'afegir les pàgines DEV, main ha incorporat la migració i els repositoris del bloqueig bilateral de pagament SIF. S'inclouen com a **fonts empaquetades, no executades**: `database/migrations/2026_10_12_000006_create_enrollment_payment_flow_lock.sql`, `src/Repository/EnrollmentPaymentFlowLockRepository.php`, `src/Repository/InvoiceBeforePaymentRedsysGuardRepository.php`. Cal repetir `--require-complete` i verificar que no hi ha altres omissions amb cada nou main. Sense accés executiu al hosting ni autorització SQL.
