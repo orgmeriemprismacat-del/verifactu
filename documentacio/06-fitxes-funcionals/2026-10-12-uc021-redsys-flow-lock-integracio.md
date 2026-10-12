@@ -78,3 +78,28 @@ Aquest entorn no té `pdo_mysql`; els tests de dues connexions
 s'han incorporat però NO s'han executat. Mantindre NO-GO PRE/PROD
 fins a conservar evidències de les dues sessions, els callbacks tardans,
 les fraccions, els rebuts mixtos i l'absència de doble cobrament/factura.
+
+
+## Evidència local reproduïda el 12/10/2026
+
+Entorn de verificació: PHP CLI 8.4.24; `PDO` disponible, però sense cap
+driver PDO ni servidor MySQL. Els fitxers PHP utilitzats als tests offline
+s'han copiat del repositori i s'han contrastat per Git blob SHA.
+
+| Comprovació | Resultat |
+| --- | --- |
+| `php -l` sobre `EnrollmentPaymentFlowLockRepository.php` i els dos tests de lock | PASS |
+| `php -l` sobre `InvoiceBeforePaymentRedsysGuardRepository.php` i els dos tests nous | PASS |
+| `php sif/tests/run-uc021-lock-offline.php` | **5/5 PASS** |
+| `php sif/tests/run-uc021-guards-offline.php` | **5/5 PASS** |
+| Dues connexions `pdo_mysql` / MySQL 8, migració i E2E | **NO EXECUTAT / NO-GO** |
+| GitHub Actions | Runs de la PR en fallada; sense evidència d'execució de passos |
+
+La segona suite verifica els dos `SOURCE_TYPE`, vigència UTC, lectura
+`FOR UPDATE`, intents `REVIEW` bloquejants, refusos bancaris `ERROR`,
+factura existent i validador d'identitat. **Aquests tests fan servir PDO
+simulat**: no són una evidència de serialització de dues connexions MySQL.
+Cal passar `run-uc021-lock-mysql.php` sobre `sif_test*`, revisar el
+flux econòmic E2E i registrar els seus resultats abans d'aprovar PRE/PROD.
+
+**Aprovació de fusió de codi, si es realitza, no és aprovació de desplegament.**
