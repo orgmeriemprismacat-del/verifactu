@@ -1,6 +1,6 @@
 # Consolidació de la font WEB/PAY #578
 
-Continuació de **DEC-PR-HYGIENE-2026-10-12-01** encarregada expressament per Meriem. Font #578 `0cb95373453afc2ad12739f6916d31a4f3cbe610`, branch `refactor/pay-canonical-source-runtime-2026-10-11` (consultar el manifest per al nom exacte), tall main `3e592da09650ebdb87db959429f75005ffedce04`.
+Continuació de **DEC-PR-HYGIENE-2026-10-12-01** encarregada expressament per Meriem. Font #578 `0cb95373453afc2ad12739f6916d31a4f3cbe610`, branch `refactor/promote-pay-web-boundary-2026-10-11`, tall main `3e592da09650ebdb87db959429f75005ffedce04`.
 
 189 blobs font rellegits, 7 exactes a main a la mateixa ruta. 134 rutes checkout-legacy/checkout-support contrastades amb web/: 69 exactes després del trasllat. Total 76 amb cobertura byte a byte i 113 sense cobertura exacta acreditada; les diferències no equivalen a mancances funcionals ni a descart autoritzat.
 
