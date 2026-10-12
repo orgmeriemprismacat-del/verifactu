@@ -38,6 +38,12 @@ jobs:
           php -l sif/src/Service/GroupSchoolPayerTakeoverPolicy.php
           php -l sif/src/Service/GroupSchoolTakeoverLockedSnapshotReader.php
           php -l sif/src/Service/GroupSchoolTakeoverPreviewService.php
+          php -l sif/src/Service/GroupSchoolDebtReadModel.php
+          php -l sif/src/Service/GroupSchoolDebtReadService.php
+          php -l sif/public/api/groups/school-debt-preview.php
+          php -l sif/tests/Unit/GroupSchoolDebtReadModelTest.php
+          php -l intranet/SifInternalApiClient.php
+          php -l intranet/SifPaymentLinkAdminService.php
           php -l sif/src/Service/GroupSchoolPayerTakeoverCommitService.php
           php -l sif/src/Service/GroupSchoolPayerTakeoverGuard.php
           php -l sif/src/Service/PaymentLinkSourceBlockGuard.php
