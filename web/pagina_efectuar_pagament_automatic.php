@@ -219,16 +219,13 @@ if ($useSifCourseCheckout) {
          $importPagare = (string) $sifCourseIntent['amount'];
          $billing = $sifCourseIntent['billing'] ?? null;
          if (is_array($billing)) {
-            $name = trim((string) ($billing['name'] ?? ''));
-            $nif = trim((string) ($billing['nif'] ?? ''));
-            if ($name === '' || $nif === '') {
-               throw new RuntimeException('SIF_AUTHORISED_BILLING_INCOMPLETE');
-            }
-            $nomTitularPag = $name;
-            $dniTitularPag = $nif;
-            $titular = stripslashes($nomTitularPag);
-            if (trim((string) ($billing['email'] ?? '')) !== '') {
-               $email = trim((string) $billing['email']);
+            // A fiscal recipient (e.g. USOC student) must not overwrite the
+            // payer or cardholder declared in the PAY checkout form.
+            foreach (['name', 'nif', 'address', 'cp', 'city', 'province', 'country', 'email'] as $field) {
+               if (!is_string($billing[$field] ?? null)
+                   || $billing[$field] !== $billingConfirmation['billing'][$field]) {
+                  throw new RuntimeException('SIF_AUTHORISED_BILLING_MISMATCH');
+               }
             }
          }
       } else {
