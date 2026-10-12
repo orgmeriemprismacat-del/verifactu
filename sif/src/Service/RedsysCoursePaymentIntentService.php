@@ -425,8 +425,8 @@ final class RedsysCoursePaymentIntentService
 
         $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
         if ($expiresAt !== '') {
-            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt);
-            if (!$expiry instanceof \DateTimeImmutable || $expiry <= new \DateTimeImmutable('now')) {
+            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt, new \DateTimeZone('UTC'));
+            if (!$expiry instanceof \DateTimeImmutable || $expiry <= new \DateTimeImmutable('now', new \DateTimeZone('UTC'))) {
                 throw SifException::conflict(
                     'Course payment intent expired and requires reconciliation before retry'
                 );
@@ -672,9 +672,9 @@ final class RedsysCoursePaymentIntentService
 
         $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
         if ($expiresAt !== '') {
-            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt);
+            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt, new \DateTimeZone('UTC'));
             if (!$expiry instanceof \DateTimeImmutable
-                || $expiry <= new \DateTimeImmutable('now')
+                || $expiry <= new \DateTimeImmutable('now', new \DateTimeZone('UTC'))
             ) {
                 throw SifException::conflict(
                     'Existing USOC Redsys intent expired and requires reconciliation'
