@@ -70,6 +70,7 @@ final class ResolvedInvoiceVisibilityPolicy implements InvoiceVisibilityPolicyIn
                 'estat_factura' => $invoice['estat_factura'] ?? null,
                 'estat_cobrament' => $invoice['estat_cobrament'] ?? null,
                 'estat_aeat' => $invoice['estat_aeat'] ?? null,
+                'pdf_status' => $invoice['pdf_status'] ?? 'NOT_ENQUEUED',
             ],
             'lines' => [],
             'relations' => [],
