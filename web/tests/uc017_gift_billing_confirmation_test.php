@@ -4,6 +4,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/GiftCheckoutToken.php';
 require dirname(__DIR__) . '/inc/CourseBillingConfirmation.php';
 require dirname(__DIR__) . '/inc/GiftBillingConfirmation.php';
+require dirname(__DIR__) . '/inc/GiftBillingScopeReader.php';
 
 ob_start();
 $old = getenv('SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET');
@@ -22,6 +23,16 @@ function giftReject(callable $call): void
 }
 
 try {
+    // Identical canonical cents at WEB/PAY and at the SIF source boundary.
+    foreach (['120' => '120.00', '120.5' => '120.50',
+              '000120.50' => '120.50', '120.50' => '120.50'] as $raw => $canonical) {
+        giftCheck(GiftBillingScopeReader::canonicalAmount((string) $raw) === $canonical,
+            'canonical gift amount ' . $raw);
+    }
+    foreach (['120,00', '120.004', '120.000', '1e2', 120.004, null, '0'] as $bad) {
+        giftReject(fn () => GiftBillingScopeReader::canonicalAmount($bad));
+        giftCheck(true, 'invalid gift amount rejected');
+    }
     $token = GiftCheckoutToken::issue(77);
     giftCheck(GiftCheckoutToken::verify($token) === 77, 'signed gift token verified');
     putenv('SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET=<placeholder-with-at-least-32-characters>');
@@ -49,6 +60,15 @@ try {
     giftCheck(true, 'forged CSRF refused');
     $confirm = GiftBillingConfirmation::confirm($scope, $token, $csrf, $billing);
     $record = GiftBillingConfirmation::requireConfirmed($scope, $token, $confirm['nonce']);
+    giftReject(fn () => GiftBillingConfirmation::confirm($scope, $token, $csrf, [
+        ...$billing, 'name' => 'Substitució Il·legal',
+    ]));
+    giftCheck(true, 'confirmed fiscal recipient cannot be overwritten with reused CSRF');
+    giftCheck(
+        GiftBillingConfirmation::requireConfirmed($scope, $token, $confirm['nonce'])['billing']['name']
+            === $billing['name'],
+        'original confirmed fiscal recipient remains intact'
+    );
     giftCheck($record['billing']['name'] !== $record['payer']['name'], 'fiscal recipient separate from payer');
     giftCheck($record['gift_scope']['gift_id'] === 77, 'gift ID frozen');
     giftReject(fn () => GiftBillingConfirmation::requireConfirmed(
@@ -72,7 +92,7 @@ try {
         $scope, $token, $confirm['nonce']
     ));
     giftCheck(true, 'new confirmation supersedes old nonce');
-    echo "UC017 gift billing confirmation {$passed}/10 PASS\n";
+    echo "UC017 gift billing confirmation {$passed} checks PASS\n";
 } finally {
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     if ($old === false) putenv('SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET');
