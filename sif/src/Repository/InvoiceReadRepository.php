@@ -199,6 +199,23 @@ final class InvoiceReadRepository
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Public-facing PDF lifecycle status; excludes queue identifiers and errors.
+     * An absent job is reported explicitly so operations can reconcile it.
+     */
+    public function latestPdfStatus(\PDO $db, string $uuidFactura): string
+    {
+        $stmt = $db->prepare(
+            "SELECT STATUS FROM document_job
+             WHERE UUID_FACTURA = ? AND DOCUMENT_TYPE = 'PDF'
+             ORDER BY CREATED_AT DESC, ID DESC LIMIT 1"
+        );
+        $stmt->execute([$uuidFactura]);
+        $status = $stmt->fetchColumn();
+
+        return is_string($status) && $status !== '' ? $status : 'NOT_ENQUEUED';
+    }
+
     public function findDocumentJobs(\PDO $db, string $uuidFactura): array
     {
         $stmt = $db->prepare(
