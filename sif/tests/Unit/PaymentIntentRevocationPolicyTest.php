@@ -62,4 +62,57 @@ final class PaymentIntentRevocationPolicyTest
                 $intent, null, 0, 0, $this->request()
             ), 409);
     }
+
+    public function testSameCancellationCanBeReplayedWithoutNewMutation(): void
+    {
+        $intent = $this->intent();
+        $intent['STATUS'] = 'CANCELLED';
+        $prior = [
+            'UUID_INTENT' => $intent['UUID_INTENT'],
+            'DS_ORDER' => $intent['DS_ORDER'],
+            'SOURCE_TYPE' => 'CURS', 'SOURCE_ID' => '501',
+            'IDPAG' => '950', 'REASON_CODE' => 'WITHDRAWAL',
+            'ACTOR_ID' => 'INTRANET:OPERADOR-1',
+        ];
+        Assert::same(true, PaymentIntentRevocationPolicy::assertRevocable(
+            $intent, $prior, 0, 0, $this->request()
+        ));
+        $differentActor = $this->request();
+        $differentActor['actor_id'] = 'INTRANET:OPERADOR-2';
+        Assert::throws(SifException::class, fn () =>
+            PaymentIntentRevocationPolicy::assertRevocable(
+                $intent, $prior, 0, 0, $differentActor
+            ), 409);
+    }
+
+    public function testExistingPaymentPreventsCancellation(): void
+    {
+        Assert::throws(SifException::class, fn () =>
+            PaymentIntentRevocationPolicy::assertRevocable(
+                $this->intent(), null, 0, 1, $this->request()
+            ), 409);
+    }
+
+    public function testRequiresValidatedReasonAndAuthenticatedActorId(): void
+    {
+        foreach ([['actor_id', ''], ['reason_code', 'arbitrary'], ['idpag', '950']] as [$key, $value]) {
+            $request = $this->request();
+            $request[$key] = $value;
+            Assert::throws(SifException::class, fn () =>
+                PaymentIntentRevocationPolicy::assertRequest($request), 422);
+        }
+    }
+
+    public function testAuditRowCannotPreexistPendingIntent(): void
+    {
+        $prior = [
+            'UUID_INTENT' => $this->intent()['UUID_INTENT'],
+            'DS_ORDER' => '20261012001',
+        ];
+        Assert::throws(SifException::class, fn () =>
+            PaymentIntentRevocationPolicy::assertRevocable(
+                $this->intent(), $prior, 0, 0, $this->request()
+            ), 409);
+    }
+
 }
