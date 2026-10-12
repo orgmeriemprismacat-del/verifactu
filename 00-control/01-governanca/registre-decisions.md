@@ -1735,13 +1735,3 @@ DOCUMENTAT/IMPLEMENTAT en branca; proves PREPARADES, PHP/MySQL/E2E NO EXECUTATS.
 Revalidació tècnica de DEC-FRAC-2026-10-11-01 i 05 per l'encàrrec de Meriem de completar cobrament manual posterior PACK/GRUP, continuat amb «CONTINUA». Es conserva DATA_MOVIMENT i es valida íntegrament la titularitat dels lots originals en replay, inclòs UUID_OPERATION nul i identitats/evidència absents. No s'atribueixen diners des del saldo actual ni s'alteren lots després d'un canvi, baixa, compensació o devolució. Alternativa descartada: un COUNT permissiu que accepta comparacions SQL amb NULL o reconstrueix evidència absent.
 
 Traça: PR #711 i [revisió del cicle](../../documentacio/04-casos-us/UC-006/2026-10-12-manual-shared-lifecycle-review.md). Correcció IMPLEMENTADA en branca; regressions PREPARADES, PHP/MySQL/E2E NO EXECUTATS en aquesta sessió; DESPLEGAT no. #707 integrada no equival a cicle complet verificat. La proposta d'aprovador de #713 queda posteriorment descartada; veure DEC-MANUAL-SHARED-ORDER-2026-10-12-01; cobrament nou després de transformacions continua bloquejat. No nova decisió fiscal ni activació de flags.
-
-## 2026-10-12 — DEC-UC006-BAIXA-DEUTE-ENLLAC-2026-10-12-01
-
-**ACORDADA:** després d'una baixa, qualsevol deute que realment continuï pendent correspon a la inscripció i al curs ORIGINALS de la baixa. Ni la matrícula inactiva ni l'anul·lació de l'enllaç de pagament no extingeixen per si mateixes el deute. El saldo exigible es verifica contra la situació econòmica i fiscal SIF. No crear una matrícula fictícia per cobrar. Un canvi de curs segueix la traçabilitat A→B, no trasllada mecànicament el deute.
-
-**PENDENT D'IMPLEMENTACIÓ COMPLETA:** quan un grup passa de pagament individual a pagament de l'escola, s'han de bloquejar autoritzacions individuals afectades, conservar pagaments previs i resoldre factura i destinatari fiscal. És una reassignació d'obligació pendent, no reescriptura de pagaments. La generació d'un enllaç substitutiu exigeix una autorització comercial/fiscal nova i pas de confirmació de facturació PAY (#713).
-
-**CODI PARCIAL A PR #747:** bloqueig d'origen IDPAG/inscripció, revocació de PENDING sense notificació/CHARGE, connector intern signat Intranet/SIF i guarda a checkout de curs. Sense controladora autenticada d'Intranet, nova emissió de link de deute de baixa, workflow escola, migració, E2E ni desplegament. Flags OFF per defecte; NO-GO PRE/PROD.
-
-[Contracte complet i estat verificat](DEC-UC006-BAIXA-DEUTE-ENLLAC-2026-10-12-01.md). Relacionat: #741, #702, #711, #713, #719.
