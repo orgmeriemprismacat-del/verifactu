@@ -58,10 +58,10 @@ try {
         throw new RuntimeException('Accés restringit a gestió de facturació', 403);
     }
 
-    if (empty($_SESSION['csrf_alumnes_lifecycle'])) {
-        $_SESSION['csrf_alumnes_lifecycle'] = bin2hex(random_bytes(32));
+    if (empty($_SESSION['csrf_sif_link_admin'])) {
+        $_SESSION['csrf_sif_link_admin'] = bin2hex(random_bytes(32));
     }
-    $csrf = htmlspecialchars((string) $_SESSION['csrf_alumnes_lifecycle'], ENT_QUOTES, 'UTF-8');
+    $csrf = htmlspecialchars((string) $_SESSION['csrf_sif_link_admin'], ENT_QUOTES, 'UTF-8');
     $id = filter_input(INPUT_GET, 'id_insc', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     $idpag = filter_input(INPUT_GET, 'idpag', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     $authorized = true;
