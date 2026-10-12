@@ -792,6 +792,8 @@
     "CarousselTastets.php",
     "ConnexioBBDD.php",
     "ConnexioBBDD_PreparedStatment.php",
+    "CourseCheckoutPostGuard.php",
+    "CourseCheckoutToken.php",
     "Curs.php",
     "Date.php",
     "Docent.php",
@@ -821,6 +823,7 @@
     "PagamentRegal.php",
     "PaginaConfirmacioTastet.php",
     "Perfil.php",
+    "SifRedsysCourseIntentClient.php",
     "Slider.php",
     "Slideshow.php",
     "Tastet.php",
@@ -944,6 +947,7 @@
     "css1619773569/pagamentRegal.min.css",
     "css1619773569/regal.min.css",
     "css1619773569/regal_targetes.min.css",
+    "errors/404.html",
     "inc/JasomNovicePaymentGate.php",
     "inc/LegacyPaymentToken.php",
     "inc/PackConfirmationToken.php",
@@ -1372,10 +1376,7 @@
     "vendor/phpmailer/src/Exception.php",
     "vendor/phpmailer/src/OAuthTokenProvider.php",
     "vendor/phpmailer/src/PHPMailer.php",
-    "vendor/phpmailer/src/SMTP.php",
-    "CourseCheckoutToken.php",
-    "CourseCheckoutPostGuard.php",
-    "SifRedsysCourseIntentClient.php"
+    "vendor/phpmailer/src/SMTP.php"
   ],
   "kind": "complete_dev_code_release_requires_server_configuration",
   "webScope": "course_catalog_enrollment_and_existing_pay_routes"

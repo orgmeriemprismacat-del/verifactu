@@ -42,7 +42,7 @@ Header always set Cache-Control "private, no-store, max-age=0" env=PRISMA_PAY_RE
 Header always set X-Robots-Tag "noindex, nofollow, noarchive" env=PRISMA_PAY_REDIRECT
 # END PAY migration
 
-errorDocument 404 /pagina.php
+ErrorDocument 404 /errors/404.html
 
 Order Allow,Deny
 Allow from all
