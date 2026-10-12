@@ -347,7 +347,8 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
                 $sifDb,
                 $snapshot,
                 $payload,
-                $idpag
+                $idpag,
+                (new SharedReceiptRuntimePolicy())->enabled()
             );
             if ($ownsTransaction) {
                 $sifDb->commit();
