@@ -40,3 +40,18 @@
 - [ ] Executar SQL read-only, classificar discrepàncies abans de backfill. Cap SQL correctiu automàtic.
 
 La traçabilitat econòmica no substitueix la validació UC-074, els permisos, ni les regles d'emissió Veri*Factu.
+
+
+## Revisió posterior a #701/#707 — projecció WEB del CHARGE compartit (12/10/2026)
+
+**Problema concret corregit en branca:** `SharedReceiptLegacyProjectionService` calculava els pagaments WEB sumant només els `enrollment_fund_movement` que trobava. Un `payment_transaction` confirmat amb dos `payment_allocation` (p. ex. 30 € + 20 €) però només el primer lot de 30 € podia donar una projecció aparentment coherent i incompleta. Això no acredita la quadratura de l'únic `UUID_PAYMENT`.
+
+**Nou invariant implementat:** abans de cap `UPDATE inscripcions`, la projecció llegeix la família completa de factures de `commercial_operation`, totes les assignacions per `UUID_PAYMENT + UUID_FACTURA`, el total global de cadascun dels CHARGE i tots els lots amb la prova immutable `shared_receipt_fund_ownership`. `SharedReceiptLegacyLedgerPolicy` exigeix:
+- rebut `CONFIRMED/CHARGE` i igualtat entre import real i totes les assignacions (sense imputacions de fora de l'obligació);
+- igualtat exacta per parella `UUID_PAYMENT × UUID_FACTURA` entre `payment_allocation` i lots originals, inclosos els cobraments amb **zero lots** que abans quedaven invisibles;
+- vincles fiscals reals per `factura_linia/operation_line_invoice_link/commercial_operation_line`, `ID_INSC` correcte, sense lot repetit ni titularitat original absent;
+- import pagat per matrícula dins el límit comercial immutable.
+
+Si falla, `SifException(409)` abans d'escriure la projecció legacy; el callback es pot reintentar conservant el CHARGE original. **No autoritza fabricar lots, imports, documents ni propietaris**. El diagnòstic complementari és `sif/database/diagnostics/2026_10_12_shared_legacy_projection_preflight_readonly.sql` (només lectura; no executar sobre una instal·lació DEV incompleta ni deduir-ne cap GO).
+
+**Evidència:** proves unitàries pures noves per rebut 50 = 30 + 20, manca del segon lot, lot parcial, origen fiscal/inscripció aliè, owner absent, duplicat i pagament no confirmat, incloses al runner pur. **Proves escrites però no executades** en aquesta sessió; PHP lint, MySQL, concurrència i E2E segueixen pendents. La decisió sobre el procediment d'acreditació #713 continua **PENDENT**. No activar PAY/PRE/PROD ni canviar les regles aprovades.
