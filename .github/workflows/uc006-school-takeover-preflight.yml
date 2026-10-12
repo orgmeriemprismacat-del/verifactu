@@ -12,6 +12,7 @@ on:
       - "sif/src/Service/InvoiceService.php"
       - "sif/src/Service/PaymentLinkService.php"
       - "sif/src/Service/RedsysPaymentIntentService.php"
+      - "sif/src/Service/ManualSharedExistingInvoicePaymentService.php"
       - "sif/tests/run-school-payer-assumption-pure.php"
       - ".github/workflows/uc006-school-takeover-preflight.yml"
   workflow_dispatch:
@@ -42,6 +43,7 @@ jobs:
           php -l sif/src/Service/InvoiceService.php
           php -l sif/src/Service/PaymentLinkService.php
           php -l sif/src/Service/RedsysPaymentIntentService.php
+          php -l sif/src/Service/ManualSharedExistingInvoicePaymentService.php
           php -l sif/tests/Unit/GroupSchoolPayerTakeoverCommitServiceTest.php
           php -l sif/tests/run-school-payer-assumption-pure.php
           php -l sif/tests/Unit/GroupSchoolPayerTakeoverPolicyTest.php
