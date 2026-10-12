@@ -100,6 +100,28 @@ final class GroupSchoolPayerTakeoverPolicyTest
         Assert::throws(SifException::class, fn () => $policy->assertSameSnapshot($a, $c), 409);
     }
 
+
+    public function testVerifiedCreditMayReduceSchoolDebtWithoutRewritingOldCharges(): void
+    {
+        $snapshot = $this->snapshot();
+        $snapshot['enrollments'][0]['effective_funding'] = '20.00';
+        // Funding has been reconciled from a legitimate credit or transfer,
+        // even when the original school takeover receipt had no CHARGE.
+        $result = (new GroupSchoolPayerTakeoverPolicy())->prepare(
+            $snapshot, $this->authority()
+        );
+        Assert::same('140.00', $result['total_outstanding']);
+        Assert::same('40.00', $result['historic_confirmed_charges']);
+    }
+
+    public function testFiscalReviewChoiceNeverBecomesDirectPaymentAuthorization(): void
+    {
+        $decision = $this->authority();
+        $decision['tax_recipient_resolution'] = 'SCHOOL_AFTER_FISCAL_REVIEW';
+        $result = (new GroupSchoolPayerTakeoverPolicy())->prepare($this->snapshot(), $decision);
+        Assert::same('PENDING_FISCAL_REVIEW', $result['status']);
+    }
+
     private function snapshot(): array
     {
         return [
