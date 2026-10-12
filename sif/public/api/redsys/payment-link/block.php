@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require dirname(__DIR__, 3) . '/src/autoload.php';
+require dirname(__DIR__, 4) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Exception\SifException;
@@ -27,7 +27,7 @@ if (!is_string($rawBody) || $rawBody === '') {
 }
 
 try {
-    $config = require dirname(__DIR__, 3) . '/config/sif.php';
+    $config = require dirname(__DIR__, 4) . '/config/sif.php';
     $sifDb = ConnectionFactory::make($config);
     $internal = (array) ($config['internal_api'] ?? []);
     $actor = (new InternalApiAuthenticator(
