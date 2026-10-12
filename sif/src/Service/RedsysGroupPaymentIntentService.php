@@ -135,6 +135,15 @@ final class RedsysGroupPaymentIntentService
                     || $this->moneyToCents($fiscal['paid_before']) !== $paidBeforeCents) {
                     throw SifException::conflict('Legacy and locked SIF group balances differ before Redsys');
                 }
+                // The operation's historical PAYER is a fiscal recipient,
+                // never the PAY-declared bank payer. Reject conflicts before
+                // opening Redsys instead of failing after a confirmed charge.
+                if ($confirmation !== null) {
+                    (new SharedCheckoutFiscalRecipientPreflightGuard())->assertLockedCompatible(
+                        $sifDb, $uuidOperation, $confirmation['billing'],
+                        $scope['recipient_key']
+                    );
+                }
                 (new ConfirmedReceiptInvoiceRoutingPolicy())->plan(
                     $fiscal['contract_total'],
                     $fiscal['paid_before'],
