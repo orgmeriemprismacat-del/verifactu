@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Tests\Integration;
 
+use Prisma\Sif\Contract\DocumentStorageWriterInterface;
 use Prisma\Sif\Contract\FiscalDocumentRendererInterface;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Repository\DocumentJobRepository;
@@ -307,6 +308,77 @@ final class FiscalDocumentJobProcessorTest
             Assert::same(false, $renderer->called);
             Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_documents')->fetchColumn());
             Assert::same('%PDF-1.4 incomplete', file_get_contents($root . '/' . $key));
+        } finally {
+            $this->removeDirectory($root);
+        }
+    }
+
+    public function testConcurrentPublicationKeepsWinningImmutableBytes(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'TEST|DOCUMENT-WORKER|CONCURRENT-PUBLISH',
+            ])
+        );
+        (new InvoiceBeforePaymentDocumentQueueService(
+            new TransactionRunner($db),
+            new DocumentJobRepository(),
+            'uc004-fiscal-pdf-v1'
+        ))->ensurePdf(
+            $invoice['uuid_factura'],
+            'INTRANET|FACTURA_ABANS_COBRAR|REF:CONCURRENT-PUBLISH'
+        );
+        $root = $this->temporaryDirectory();
+        $winningPdf = "%PDF-1.4 winning immutable bytes\n%%EOF";
+        try {
+            $physical = new PrivateDocumentWriter($root);
+            $racingWriter = new class($physical, $winningPdf) implements DocumentStorageWriterInterface {
+                private bool $inserted = false;
+                public function __construct(
+                    private PrivateDocumentWriter $physical,
+                    private string $original
+                ) {
+                }
+                public function readVerifiedIfExists(string $storageKey): ?array
+                {
+                    return $this->physical->readVerifiedIfExists($storageKey);
+                }
+                public function writeVerified(string $storageKey, string $contents): array
+                {
+                    if (!$this->inserted) {
+                        $this->inserted = true;
+                        $this->physical->writeVerified($storageKey, $this->original);
+                    }
+                    return $this->physical->writeVerified($storageKey, $contents);
+                }
+            };
+            $renderer = new class implements FiscalDocumentRendererInterface {
+                public int $calls = 0;
+                public function render(array $snapshot, array $job): array
+                {
+                    $this->calls++;
+                    return [
+                        'contents' => "%PDF-1.4 losing renderer bytes\n%%EOF",
+                        'extension' => 'pdf',
+                    ];
+                }
+            };
+            $processor = new FiscalDocumentJobProcessor(
+                $db,
+                new TransactionRunner($db),
+                new DocumentJobRepository(),
+                $renderer,
+                $racingWriter,
+                new DocumentRepository()
+            );
+            $result = $processor->processNext();
+            Assert::same(true, $result['ok']);
+            Assert::same(true, $result['storage_reused']);
+            Assert::same(1, $renderer->calls);
+            Assert::same(hash('sha256', $winningPdf), $result['output_hash']);
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_documents')->fetchColumn());
+            Assert::same($winningPdf, file_get_contents($root . '/' . $result['storage_key']));
         } finally {
             $this->removeDirectory($root);
         }
