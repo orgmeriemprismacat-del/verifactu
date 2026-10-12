@@ -95,6 +95,13 @@ jobs:
       - run: php -l web/pagina_trobades.php
       - run: php web/tests/public_meetings_read_only_test.php
       - run: node web/tests/public_meetings_gate_test.cjs
+      - run: php -l web/inc/PublicAccreditationDetailPage.php
+      - run: php -l web/inc/PublicTutorDetailPage.php
+      - run: php -l web/pagina_curs_cdd.php
+      - run: php -l web/pagina_perfil.php
+      - run: php -l web/pagina_tutor.php
+      - run: php web/tests/public_accreditation_tutor_test.php
+      - run: node web/tests/public_accreditation_tutor_gate_test.cjs
       - run: node web/tests/web_legacy_page_safety_audit_test.cjs
       - run: node web/tests/web_legacy_page_safety_audit.cjs
       - run: node web/tests/web_release_route_coverage.cjs

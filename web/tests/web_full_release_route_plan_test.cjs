@@ -24,7 +24,7 @@ for (const route of config.routes) {
   }
 }
 assert.deepEqual(config.routes.filter(r => r.status === 'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E').map(r=>r.file).sort(),
-  ['pagina.php','pagina_autors.php','pagina_cdd.php','pagina_contacte.php','pagina_cursos_escola_estiu.php','pagina_cursos_nomes_edicions_estiu.php','pagina_cursos_subvencionats.php','pagina_docents.php','pagina_nofollow.php','pagina_perfils.php','pagina_sortejos.php','pagina_trobada.php','pagina_trobades.php']);
+  ['pagina.php','pagina_autors.php','pagina_cdd.php','pagina_contacte.php','pagina_curs_cdd.php','pagina_cursos_escola_estiu.php','pagina_cursos_nomes_edicions_estiu.php','pagina_cursos_subvencionats.php','pagina_docents.php','pagina_nofollow.php','pagina_perfil.php','pagina_perfils.php','pagina_sortejos.php','pagina_trobada.php','pagina_trobades.php','pagina_tutor.php']);
 assert.equal(config.routes.filter(r => r.sourceGitBlob).length, 27);
 assert.equal(config.routes.filter(r => !r.sourceGitBlob).length, 2);
 assert.equal(config.routes.filter(r => r.action === 'REPLACE_WITH_PAY_COMPAT_OR_EXPLICIT_RETIRE').length, 3);
@@ -104,6 +104,26 @@ assert.match(meetingClass,/web-dev\.prisma\.cat/);
 assert.match(meetingClass,/t\.ESTAT = 1/);
 assert.match(meetingClass,/a\.URL = \?/);
 assert.doesNotMatch(meetingClass,/DNI_PONENT|gtag\(|googletagmanager|Ds_Merchant_|https:\/\/www\.prisma\.cat/);
+
+for(const file of ['pagina_curs_cdd.php','pagina_perfil.php','pagina_tutor.php']){
+ assert.ok(deployment.webFiles.includes(file),'staged gated PHP must be packaged '+file);
+ assert.equal(config.routes.find(r=>r.file===file).status,'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E');
+}
+for(const file of ['inc/PublicAccreditationDetailPage.php','inc/PublicTutorDetailPage.php']){
+ assert.ok(deployment.webRuntimeFiles.includes(file),'read-only PHP class must be packaged '+file);
+ const php=fs.readFileSync(path.join(root,'web',file),'utf8');
+ assert.match(php,/getenv\('SIF_ENV'\) !== 'development'/);
+ assert.match(php,/web-dev\.prisma\.cat/);
+ assert.doesNotMatch(php,/googletagmanager|gtag\(|Ds_Merchant_|https:\/\/www\.prisma\.cat/);
+}
+const accreditationClass=fs.readFileSync(path.join(root,'web/inc/PublicAccreditationDetailPage.php'),'utf8');
+assert.match(accreditationClass,/WEB_ACCREDITATION_DETAIL_ENABLED/);
+assert.match(accreditationClass,/c\.PUBLIC = 1/);
+assert.match(accreditationClass,/c\.CDD <> 0/);
+const tutorClass=fs.readFileSync(path.join(root,'web/inc/PublicTutorDetailPage.php'),'utf8');
+assert.match(tutorClass,/WEB_TUTOR_DETAIL_READ_ONLY_ENABLED/);
+assert.match(tutorClass,/EXISTS \(SELECT 1 FROM honoraris/);
+assert.match(tutorClass,/p\.ESTAT = 1/);
 
 assert.match(rules, /^ErrorDocument 404 \/errors\/404\.html$/mi);
 assert.ok(deployment.webRuntimeFiles.includes('errors/404.html'));

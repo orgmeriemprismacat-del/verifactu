@@ -150,3 +150,13 @@ Investigació addicional de `pagina_jornades.php`: al codi de referència el con
 Proves PHP pur/gates/manifest/CI afegides en codi, però sense execució acreditada contra PHP real de servidor, `web_dev`, Apache, navegador o FTP.
 
 **Estat: 13/29 preparades desactivades, 16/29 absents, 0 E2E; NO-GO WEB completa.**
+
+## 12/10 — Fitxes CDD, perfils i tutor read-only: 16/29
+
+Aquesta branca prepara `pagina_curs_cdd.php`, `pagina_perfil.php` i `pagina_tutor.php` sense activar-los. `PublicAccreditationDetailPage` recupera selectivament l'enllaç legacy `/competencia-digital/:slug` i `/perfils-professionals/:slug` vers `/cursos/:slug`: consulta `informacio`, `amigable`, `curs`, `perfils` i `perfils_list`, només sobre cursos/edicions públics i actius. No promet la paritat dels historials GTAF, cursos tancats, acreditacions anteriors o tota la informació legal de cada edició. Mostra títol/any escolar/edició/perfil, escapats, i únicament URL local de curs.
+
+`PublicTutorDetailPage` reprodueix una fitxa mínima de docent actiu utilitzant només `personal.NOM` i `COGNOMS`; un `EXISTS` amb `honoraris` verifica la condició de tutor. Cap identificador personal, IBAN, dades de contacte, curriculum, fotografia ni fitxa privada es mostra al navegador. És una versió deliberadament incompleta del detall original que requereix paritat de continguts públics i criteris d'autorització abans de publicar.
+
+Flags independents `WEB_ACCREDITATION_DETAIL_ENABLED=1` i `WEB_TUTOR_DETAIL_READ_ONLY_ENABLED=1`: **OFF per defecte**; codi limita a `SIF_ENV=development` i host exacte `web-dev.prisma.cat`. Sense AJAX, JS legacy, cookies, pagaments, escrits SQL ni URLs externes. `pagina_autor.php` continua pendent de decisió de reconstrucció/retirada, perquè no hi ha font legacy original. Els tests PHP purs, gates i workflow estan preparats en codi, **no hi ha execució acreditada contra PHP/MySQL/Apache/HTTP/FTP real**.
+
+**16/29 PHP preparats desactivats, 13 absents, 0 noves rutes E2E acreditades. WEB completa NO-GO.**
