@@ -67,13 +67,19 @@ final class PackMultiRecipientLockedCoverageRepository
         }
         $operation = $this->row($db,
             'SELECT UUID_OPERATION, SOURCE_TYPE, SOURCE_ID, NET_AMOUNT, UUID_FACTURA,
-                    UUID_INTENT, CURRENCY FROM commercial_operation
+                    UUID_INTENT, UUID_PAYMENT, CURRENCY, PRODUCT_TYPE,
+                    CLASSIFICATION, STATUS FROM commercial_operation
              WHERE UUID_OPERATION = ? FOR UPDATE', [$uuidOperation]);
         if ($operation === null
             || (string) $operation['SOURCE_TYPE'] !== 'PACK_PAYMENT'
             || !preg_match('/^IDPAG:' . $idpag . '\|PACK:[1-9][0-9]*$/D',
                 (string) ($operation['SOURCE_ID'] ?? ''))
             || (string) $operation['CURRENCY'] !== 'EUR'
+            || (string) ($operation['PRODUCT_TYPE'] ?? '') !== 'PACK'
+            || (string) ($operation['CLASSIFICATION'] ?? '') !== 'BILLABLE'
+            || !in_array((string) ($operation['STATUS'] ?? ''),
+                ['READY_FOR_PAYMENT', 'INTENT_CREATED'], true)
+            || trim((string) ($operation['UUID_PAYMENT'] ?? '')) !== ''
             || strtolower((string) ($operation['UUID_INTENT'] ?? ''))
                 !== strtolower((string) ($intent['UUID_INTENT'] ?? ''))) {
             throw SifException::conflict('PACK commercial operation is not the signed intent origin');
@@ -82,6 +88,7 @@ final class PackMultiRecipientLockedCoverageRepository
         $lines = $this->rows($db,
             "SELECT l.UUID_LINE, l.ORDRE, l.LINE_TYPE, l.NET_AMOUNT, l.GROSS_AMOUNT,
                     l.DISCOUNT_AMOUNT, l.SNAPSHOT_JSON, l.PARTICIPANT_PARTY_KEY,
+                    l.TAX_REGIME, l.EXEMPTION_OR_NON_SUBJECT_REASON,
                     p.PARTY_ROLE, p.NIF_CIF, p.PARTY_KEY
              FROM commercial_operation_line l
              JOIN commercial_operation_party p
@@ -104,6 +111,8 @@ final class PackMultiRecipientLockedCoverageRepository
             if (!self::uuid($uuidLine)
                 || (int) ($line['ORDRE'] ?? 0) !== $index + 1
                 || ($line['LINE_TYPE'] ?? null) !== 'PRODUCT'
+                || ($line['TAX_REGIME'] ?? null) !== 'EXEMPT'
+                || ($line['EXEMPTION_OR_NON_SUBJECT_REASON'] ?? null) !== 'E1'
                 || ($line['PARTY_ROLE'] ?? null) !== 'BILLING_RECIPIENT'
                 || (string) ($line['PARTICIPANT_PARTY_KEY'] ?? '') !== (string) ($line['PARTY_KEY'] ?? '')
                 || !preg_match('/^[A-Z0-9]{5,20}$/D', $nif)
@@ -187,6 +196,19 @@ final class PackMultiRecipientLockedCoverageRepository
                         );
                     }
                 }
+            }
+        }
+
+        // Also inspect PACK-level relations. An older invoice with a PACK
+        // origin but no new SIF line linkage is never safe to reissue.
+        $packOrigin = $this->rows($db,
+            "SELECT DISTINCT UUID_FACTURA FROM fact_rels
+             WHERE SOURCE_TYPE = 'PACK' AND IDPAG = ?
+               AND RELATION_TYPE = 'ORIGIN' FOR UPDATE", [$idpag]);
+        foreach ($packOrigin as $origin) {
+            $uuid = strtolower((string) ($origin['UUID_FACTURA'] ?? ''));
+            if (!self::uuid($uuid) || !isset($byInvoice[$uuid])) {
+                throw SifException::conflict('PACK has historical fiscal origin outside locked coverage');
             }
         }
 
