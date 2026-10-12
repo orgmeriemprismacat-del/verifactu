@@ -94,6 +94,13 @@ En #742 la vista prèvia de cobrament compartit ja no dedueix l'ordre només del
 
 ## Addenda de procedència i revisió documental PENDENT (12/10/2026)
 
-Atenció: les referències històriques anteriors a «adaptador pendent» o «implementat a #711» reflecteixen fases prèvies del treball, no l'estat actual. **#711** és la font del repartiment manual per ordre d'inscripció i del replay; l'adaptador signat SIF/intranet, la migració operativa, la previsualització i la pantalla staged pertanyen a la **[#742](https://github.com/orgmeriemprismacat-del/verifactu/pull/742)**, que continua oberta en Draft. La consolidació de les decisions PACK/GRUP i confirmació de dades fiscals PAY s'ha incorporat a `main` a través de **#749**; la font documental #713 va quedar tancada sense fusió.
+Atenció: les referències històriques anteriors a «adaptador pendent» o «implementat a #711» reflecteixen fases prèvies del treball, no l'estat actual. **#711** és la font del repartiment manual per ordre d'inscripció i del replay; l'adaptador signat SIF/intranet, la migració operativa, la previsualització i la pantalla staged pertanyen a la **[#742](https://github.com/orgmeriemprismacat-del/verifactu/pull/742)**, que en el moment de redactar aquesta addenda encara estava en Draft; posteriorment s'ha fusionat a `main`. La consolidació de les decisions PACK/GRUP i confirmació de dades fiscals PAY s'ha incorporat a `main` a través de **#749**; la font documental #713 va quedar tancada sense fusió.
 
 **PENDENT REVISAR LA DOCUMENTACIÓ**, sense executar validacions ara. [Inventari de decisions d'aquesta conversa i checklist documental](2026-10-12-decisions-conversa-pendent-revisio-documental.md). Els punts tècnics de prova, FTP, MySQL i E2E d'aquest dossier són antecedents per al futur, no tasques que calgui executar en aquesta passada. No anotar cap PASS, verificació ni desplegament.
+
+
+## Registre de fusió de #742 (12/10/2026)
+
+La PR [#742](https://github.com/orgmeriemprismacat-del/verifactu/pull/742) consta **fusionada** a `main`, commit `d1529244fe559ec41af6314406554e99e258261d`, com a **integració de codi inactiu**. Manté la UI, consulta, API interna i adaptador de transferències, però no equival a completar la release física d'intranet ni habilitar el cobrament. El tractament de la data del rebut, la identitat del pagador i el repartiment sota locks conserva les decisions aprovades.
+
+**PENDENT REVISIÓ DOCUMENTAL** i **VALIDACIÓ AJORNADA** (PHP, MySQL/concurrència, E2E, FTP i servidor). En particular, la UI exigeix seleccionar factures segons ordre global d'inscripció, però cal comprovar que el servidor rebutja directament una selecció que se salti inscripcions d'altres factures. No activar `SIF_MANUAL_SHARED_RECEIPT_ENABLED`, ni executar migracions o publicar els fitxers de l'overlay aïlladament.
