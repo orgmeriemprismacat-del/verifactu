@@ -1,0 +1,30 @@
+# PACK/GRUP — pagador de PAY vinculat al rebut atòmic (candidata)
+
+**12/10/2026.** Decisions aplicades: DEC-FUNDS-OWNER-PACK-GRUP-2026-10-12-01, DEC-PAY-BILLING-CONFIRM-2026-10-12-01, DEC-INT-PACK-GRUP-2026-10-12-01. Referències #679, #701, #713, #756, #778 i PR PACK #782.
+
+**Estat:** codi en branca, sense activar flags ni fer desplegaments. **NO-GO PRE/PROD.** Aquesta nota no crea cap decisió funcional addicional i no certifica proves MySQL/AEAT/PDF/QR.
+
+## Font, identitats i frontera de confiança
+
+El checkout PAY confirma **pagador** (`name`, `document`, `source=PAY_CHECKOUT_DECLARED`) i **destinatari fiscal** (`confirmed_billing`) separadament, abans de crear Redsys. La crida PAY→SIF ha d'estar autenticada i el SIF valida i congela les dades a `redsys_payment_intent.SNAPSHOT_JSON`.
+
+A la liquidació, `SharedReceiptWorkerBridge` utilitza el **destinatari congelat** en comptes del receptor provisional reconstruït del legacy. `SharedReceiptCheckoutPayerResolver` rellegeix l'intent `FOR UPDATE` dins de la transacció CHARGE/F1/assignacions/lots. Vincula DS_ORDER, UUID_OPERATION, IDPAG, tipus PACK/GRUP, import exacte, confirmació, abast ordenat d'inscripcions i identitat declarada.
+
+La procedència queda marcada `PAY_CHECKOUT_DECLARED|SHA256:<hash>`, amb referència pseudonimitzada al document i amb una atribució operativa al mateix pagador del rebut. **No és una comprovació de titularitat del compte bancari.** No es creen files `PROVIDER_VERIFIED`, `ACCOUNTING_APPROVED` ni una aprovació manual fictícia. Si hi ha dubte real sobre un tercer titular o un canvi de pagador no autoritzat, continua aplicant REVIEW/conciliació; no reinterpretar `DIRECT` com una certificació bancària.
+
+L'ordre de repartiment continua sent el **numèric d'inscripció** definit en els planificadors SIF: el resolver no accepta repartiments ni ordres del navegador. Un rebut continua donant un CHARGE, N assignacions i lots, factura nova només si hi ha import descobert i replays immutables.
+
+## Compatibilitat i límits
+
+- **GRUP:** ja existeix a main la confirmació PAY/SIF i el `declared_payer` congelat (#756). Es consumeix quan la intenció està completa. La confirmació no canvia automàticament el responsable operatiu `respGrups`.
+- **PACK:** `main` encara no incorpora la confirmació de PACK amb `declared_payer`/ `confirmed_pack_scope`; depèn d'integrar selectivament #782 i d'acabar els supòsits de #778. Fins llavors el nou resolver **no inventa** el pagador.
+- **Legacy sense confirmació PAY:** es conserva `SharedReceiptVerifiedOwnerResolver` i el requisit preexistent d'evidència autoritzada. Una confirmació **parcial** és conflicte, mai fallback.
+- Identitats amb document de tipus PERSON/ENTITY ambigu o estranger: REVIEW fins que el contracte PAY capture explícitament el tipus amb validació. No deduir una escola d'un NIF desconegut.
+- La comparació de destinatari fiscal amb la part comercial i la cobertura de diversos destinataris poden fallar tancades en alguns casos; #778 i #679 segueixen obertes. Les factures prèvies no s'han de reemetre.
+- El runtime atòmic segueix limitat per `SIF_SHARED_RECEIPT_ATOMIC_ENABLED=1` i `SIF_ENV=DEV/TEST`, només en BD `sif_dev/sif_test*`. Flags OFF per defecte, i sempre NO-GO PRE/PROD.
+
+## Proves
+
+Afegit test pur `SharedReceiptCheckoutPayerResolverTest` al runner `php sif/tests/run-shared-receipt-distribution-pure.php`, amb pagador individual/entitat, PACK parcial, import/abast alterats, matrícula aliena, document ambigu i evidència reproduïble.
+
+**Pendents abans de GO:** executar PHP lint i runner; MySQL8 amb 2 sessions/concurrència, avaluar integritat de `shared_receipt_fund_ownership` sobre COMMIT/rollback/retry; E2E WEB→PAY→SIF→Redsys→worker per GRUP i PACK (després #782), factures ja emeses, 60+20/80, mixt 30+20, descomptes, canvi pagador escola, replays, REVIEWS, outbox i PDF/QR/AEAT. No marcar PASS sense evidència.
