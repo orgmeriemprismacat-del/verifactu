@@ -45,7 +45,7 @@ La cobertura física completa i les condicions de release són a [UC006-PAY-REVO
 
 **Executat al repositori:** canvis de PHP/SQL/documentació preparats.  
 **No executat:** php-l dels fitxers versionats, runner PHP, proves amb MySQL 8, dues sessions, callback Redsys real, E2E de PAY/Intranet, pujada FTP, migracions al servidor.  
-**No connectat encara:** endpoint UI d'Intranet amb sessió/CSRF, enllaç substitutiu del deute del curs de baixa, canvi atòmic a escola, confirmació fiscal de PAY, facturació de deute residual.  
+**Controlador AJAX preparat (no desplegat ni enllaçat a una pantalla):** `intranet/ajax/facturacio/sifBloquejarEnllacPagament.php`, amb sessió, same-origin, CSRF, permís d'edició, rol financer i confirmació expressa; el servei de SIF requereix `DATA_BAIXA` registrada per al motiu `WITHDRAWAL`. **No connectat encara:** botó/formulari real que l'invoqui, enllaç substitutiu del deute del curs de baixa, canvi atòmic a escola, confirmació fiscal PAY i facturació de deute residual.  
 **NO-GO PRE/PROD:** sí. No dir que tota l'UC-006 estigui completada.
 
 Traçabilitat: [issue #741](https://github.com/orgmeriemprismacat-del/verifactu/issues/741), [issue #702](https://github.com/orgmeriemprismacat-del/verifactu/issues/702), PR #747, #711, #713 i #719.
