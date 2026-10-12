@@ -18,10 +18,14 @@ use Prisma\Sif\Tests\Unit\SharedInstallmentFiscalLinkPolicyTest;
 use Prisma\Sif\Tests\Unit\SharedInstallmentNetSharePlannerTest;
 use Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest;
 use Prisma\Sif\Tests\Unit\SharedReceiptLegacyLedgerPolicyTest;
+use Prisma\Sif\Tests\Unit\SharedReceiptCheckoutPayerResolverTest;
+use Prisma\Sif\Tests\Unit\SharedCheckoutFiscalRecipientPreflightGuardTest;
+use Prisma\Sif\Tests\Unit\SharedAtomicIntentConfirmationGateTest;
+use Prisma\Sif\Tests\Unit\SharedReceiptFirstSettlementIntentGateTest;
 
 $passed = 0;
 $failed = 0;
-foreach ([new EconomicPaymentDistributionPlannerTest(), new SharedReceiptDistributionCoordinatorTest(), new SharedInvoiceNetCoverageProjectorTest(), new SharedReceiptFundPersistenceServiceTest(), new GroupLegacyFullInvoiceGuardTest(), new SharedCommercialInvoiceCoverageRepositoryTest(), new GroupCoveredReceiptRouteGateTest(), new SharedSifReceiptRoutePreparationServiceTest(), new SharedReceiptCommercialParticipantPolicyTest(), new SharedInstallmentFiscalLineBuilderTest(), new SharedInstallmentFiscalLinkPolicyTest(), new SharedInstallmentNetSharePlannerTest(), new SharedEnrollmentOrderedMixedReceiptTest(), new SharedReceiptLegacyLedgerPolicyTest()] as $test) {
+foreach ([new EconomicPaymentDistributionPlannerTest(), new SharedReceiptDistributionCoordinatorTest(), new SharedInvoiceNetCoverageProjectorTest(), new SharedReceiptFundPersistenceServiceTest(), new GroupLegacyFullInvoiceGuardTest(), new SharedCommercialInvoiceCoverageRepositoryTest(), new GroupCoveredReceiptRouteGateTest(), new SharedSifReceiptRoutePreparationServiceTest(), new SharedReceiptCommercialParticipantPolicyTest(), new SharedInstallmentFiscalLineBuilderTest(), new SharedInstallmentFiscalLinkPolicyTest(), new SharedInstallmentNetSharePlannerTest(), new SharedEnrollmentOrderedMixedReceiptTest(), new SharedReceiptLegacyLedgerPolicyTest(), new SharedReceiptCheckoutPayerResolverTest(), new SharedCheckoutFiscalRecipientPreflightGuardTest(), new SharedAtomicIntentConfirmationGateTest(), new SharedReceiptFirstSettlementIntentGateTest()] as $test) {
     foreach ((new ReflectionClass($test))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
         if (!str_starts_with($method->getName(), 'test')) {
             continue;

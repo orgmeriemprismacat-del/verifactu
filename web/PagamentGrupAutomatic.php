@@ -693,11 +693,19 @@ class PagamentGrupAutomatic {
       $templates = new Template();
       $urlEfectPagament = PrismaPayUrls::url('/efectPagGrupsAuto/');
       $groupCheckoutToken = '';
+      $packCheckoutToken = '';
       if ($this->tipusInsc === 'G'
           && filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
          require_once __DIR__ . '/GroupCheckoutToken.php';
          $groupCheckoutToken = GroupCheckoutToken::issue((int) $this->obtenirIdPag());
          $urlEfectPagament = PrismaPayUrls::url('/confirmarFacturacioGrup/');
+      }
+
+      if ($this->tipusInsc === 'P'
+          && filter_var(getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+         require_once __DIR__ . '/PackCheckoutToken.php';
+         $packCheckoutToken = PackCheckoutToken::issue((int) $this->obtenirIdPag());
+         $urlEfectPagament = PrismaPayUrls::url('/confirmarFacturacioPack/');
       }
 
       $inputNom = $templates->getTemplate_Web_Formulari_Nom();
@@ -727,6 +735,10 @@ class PagamentGrupAutomatic {
       }
 
       $textInputs = "<input type='hidden' id='idPag' name='idPag' value='".$this->obtenirIdPag()."'>";
+      if ($packCheckoutToken !== '') {
+         $textInputs .= "<input type='hidden' id='pack_checkout_token' name='pack_checkout_token' value='"
+            . htmlspecialchars($packCheckoutToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'>";
+      }
       if ($groupCheckoutToken !== '') {
          $textInputs .= "<input type='hidden' id='group_checkout_token' name='group_checkout_token' value='"
             . htmlspecialchars($groupCheckoutToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'>";

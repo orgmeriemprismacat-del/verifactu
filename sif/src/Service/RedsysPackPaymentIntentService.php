@@ -63,8 +63,45 @@ final class RedsysPackPaymentIntentService
             throw SifException::conflict('PACK source ID does not match authoritative snapshot');
         }
 
+        // Opt-in: no PACK Redsys intent may be prepared without human fiscal
+        // confirmation bound to the exact signed PAY commercial snapshot.
+        $fiscalConfirmEnabled = filter_var(
+            getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN
+        );
+        if (!$fiscalConfirmEnabled && array_key_exists('billing_confirmation', $input)
+            && $input['billing_confirmation'] !== null) {
+            throw SifException::conflict('PAY sent PACK fiscal confirmation but SIF cutover is disabled');
+        }
+        if (!$fiscalConfirmEnabled && (array_key_exists('confirmed_billing', $snapshot)
+            || array_key_exists('declared_payer', $snapshot)
+            || array_key_exists('confirmed_pack_scope', $snapshot)
+            || array_key_exists('billing_confirmed_at', $snapshot))) {
+            throw SifException::conflict('PACK fiscal fields cannot be supplied without SIF verification');
+        }
+        if ($fiscalConfirmEnabled) {
+            if (isset($snapshot['confirmed_billing']) || isset($snapshot['confirmed_pack_scope'])) {
+                throw SifException::conflict('PACK fiscal fields must be created by SIF, not supplied in snapshot');
+            }
+            $confirmation = PackBillingConfirmationPolicy::normalize(
+                $input['billing_confirmation'] ?? null, $snapshot, $idpag, $packId, $expectedAmount
+            );
+            $snapshot['confirmed_billing'] = $confirmation['billing'];
+            $snapshot['declared_payer'] = $confirmation['payer'];
+            $snapshot['billing_confirmed_at'] = $confirmation['confirmed_at'];
+            $snapshot['confirmed_pack_scope'] = $confirmation['pack_scope'];
+        }
+
         $createdBy = trim((string) ($input['created_by'] ?? ''));
         if ((new SharedReceiptRuntimePolicy())->enabled()) {
+            // Never open a new shared Redsys charge without immutable PAY
+            // payer and fiscal confirmation. Historical intents remain
+            // readable by the separately verified worker replay path.
+            if (!$fiscalConfirmEnabled) {
+                throw SifException::conflict('Atomic PACK checkout requires the SIF fiscal confirmation cutover');
+            }
+            (new SharedAtomicIntentConfirmationGate())->assertConfirmed(
+                $snapshot, 'PACK', $idpag, $expectedAmount
+            );
             (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($db);
             return $this->createSharedFractionIntent(
                 $db, $input, $snapshot, $idpag, $packId,
@@ -205,6 +242,14 @@ final class RedsysPackPaymentIntentService
             if ($this->strictCents($fiscal['contract_total']) !== $contract) {
                 throw SifException::conflict('Frozen PACK contract differs from SIF commercial obligation');
             }
+            // Never charge Redsys if the current single-recipient SIF
+            // issuer cannot honor the PAY-confirmed fiscal identity.
+            if (isset($snapshot['confirmed_billing'])) {
+                (new SharedCheckoutFiscalRecipientPreflightGuard())->assertLockedCompatible(
+                    $db, $operation, $snapshot['confirmed_billing'],
+                    $locked['recipient_key']
+                );
+            }
             (new ConfirmedReceiptInvoiceRoutingPolicy())->plan(
                 $fiscal['contract_total'], $fiscal['paid_before'], $requestedAmount,
                 $fiscal['issued_coverage'], $idpag,
@@ -308,6 +353,21 @@ final class RedsysPackPaymentIntentService
             throw SifException::conflict(
                 'PACK commercial operation references a missing Redsys intent'
             );
+        }
+
+        // A compatible retry keeps the FIRST consent timestamp. Material
+        // changes to payer, fiscal recipient or covered inscriptions fail closed.
+        if (isset($snapshot['confirmed_pack_scope'])) {
+            $frozen = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true);
+            if (!is_array($frozen)) {
+                throw SifException::conflict('Existing PACK intent has no readable fiscal snapshot');
+            }
+            PackBillingConfirmationPolicy::assertSameFrozen($frozen, [
+                'billing' => $snapshot['confirmed_billing'],
+                'payer' => $snapshot['declared_payer'],
+                'pack_scope' => $snapshot['confirmed_pack_scope'],
+            ]);
+            $snapshot['billing_confirmed_at'] = $frozen['billing_confirmed_at'];
         }
 
         $matches = (int) ($intent['IDPAG'] ?? 0) === $idpag
@@ -478,9 +538,16 @@ final class RedsysPackPaymentIntentService
 
     private function moneyEquals(mixed $left, mixed $right): bool
     {
-        return is_numeric($left)
-            && is_numeric($right)
-            && number_format((float) $left, 2, '.', '')
-                === number_format((float) $right, 2, '.', '');
+        $normalize = static function (mixed $value): ?string {
+            if (!is_string($value) && !is_int($value)) return null;
+            $raw = trim((string) $value);
+            if (!preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $raw)) {
+                return null;
+            }
+            [$whole, $decimals] = array_pad(explode('.', $raw, 2), 2, '');
+            return $whole . '.' . str_pad($decimals, 2, '0', STR_PAD_RIGHT);
+        };
+        $a = $normalize($left);
+        return $a !== null && $a === $normalize($right);
     }
 }

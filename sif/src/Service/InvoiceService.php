@@ -167,13 +167,14 @@ final class InvoiceService
      * ONE atomic, opt-in settlement of an authenticated PACK/GRUP Redsys
      * receipt. This method owns the transaction and its only COMMIT.
      *
-     * The ownership resolver MUST be a server-authoritative SIF/provider
-     * adapter. It is invoked INSIDE the locked transaction and must return:
+     * The ownership resolver MUST read a SIF-frozen, authenticated channel
+     * source inside the locked transaction (PAY checkout declaration or
+     * independently verified legacy/transfer evidence). It must return:
      *   ['payer'=>['type'=>'PERSON|ENTITY','ref'=>'...'],
      *    'owners'=>[ID_INSC=>['type','ref','ownership_basis','evidence_ref']]]
-     * Never pass browser ownership assertions or infer a bank payer from the
-     * fiscal recipient. Until that resolver is implemented, the workers MUST
-     * leave uncovered/mixed payments in REVIEW.
+     * A PAY_CHECKOUT_DECLARED provenance is operational payer information,
+     * NOT bank/provider verification. Never infer a payer from the fiscal
+     * recipient or silently treat a browser field as verified evidence.
      *
      * There is deliberately no nested issueInvoice()/registerPayment() call.
      */
@@ -241,6 +242,16 @@ final class InvoiceService
                     'Shared Redsys replay/receipt is not bound to its signed commercial operation'
                 );
             }
+            // The worker may have reconstructed a legacy payload before
+            // locking this intent. Never permit a stale or substituted fiscal
+            // recipient to enter the atomic settlement after confirmation.
+            if (array_key_exists('confirmed_billing', $intentSnapshot)
+                && (!is_array($intentSnapshot['confirmed_billing'])
+                    || $trustedBilling !== $intentSnapshot['confirmed_billing'])) {
+                throw SifException::conflict(
+                    'Shared fiscal recipient differs from the locked PAY confirmation'
+                );
+            }
             $existingStmt = $db->prepare(
                 'SELECT UUID_PAYMENT, IMPORT, DS_ORDER, IDPAG, PROVIDER_REF,
                         METODE, SOURCE_CHANNEL, TIPUS_MOVIMENT, ESTAT
@@ -278,6 +289,13 @@ final class InvoiceService
                 if ((int) $proof->fetchColumn() > 0) {
                     throw SifException::conflict('Shared receipt replay lacks immutable original fund ownership');
                 }
+                // Ownership rows may exist yet refer to a different payer or
+                // different checkout receipt. Re-read original, locked fund
+                // evidence without mutating an already confirmed CHARGE.
+                (new SharedReceiptCheckoutPayerResolver())->assertReplayEvidence(
+                    $db, $intent, $uuidOperation, $dsOrder,
+                    $uuidPayment, $receiptAmount
+                );
                 $allocations = [];
                 foreach ($this->payments->findAllocations($db, $uuidPayment) as $row) {
                     $allocations[] = [
@@ -319,6 +337,12 @@ final class InvoiceService
                 }
                 return $result;
             }
+
+            // A first callback may have been VALIDATED before a concurrent
+            // revoke/change marked the intent REVIEW. Do not post new money
+            // just because a queued worker still holds the signed DS_ORDER.
+            // The already-committed CHARGE replay above remains immutable.
+            (new SharedReceiptFirstSettlementIntentGate())->assertPending($intent);
 
             $route = (new SharedSifReceiptRoutePreparationService())->prepare(
                 $db, $uuidOperation, $dsOrder, $fiscalTiming
@@ -436,8 +460,9 @@ final class InvoiceService
             $lockedFunds = (new SharedReceiptFundCoverageRepository())->lockForSettlement(
                 $db, $uuidOperation, $allFiscalFamily, $paidBefore
             );
-            // This callback must authenticate funding ownership against
-            // separate server/provider evidence, not the fiscal PAYER.
+            // Resolver reads immutable, authenticated channel provenance
+            // (online PAY declaration or separately verified legacy evidence).
+            // Neither is inferred from the fiscal PAYER.
             $owners = $verifiedOwnershipResolver($db, $route, $lockedFunds['rows']);
             if (!is_array($owners) || !is_array($owners['payer'] ?? null)
                 || !is_array($owners['owners'] ?? null)) {

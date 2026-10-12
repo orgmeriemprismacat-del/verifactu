@@ -545,10 +545,17 @@ final class PackPaymentCommercialStager
 
     private function moneyEquals(mixed $left, mixed $right): bool
     {
-        return is_numeric($left)
-            && is_numeric($right)
-            && number_format((float) $left, 2, '.', '')
-                === number_format((float) $right, 2, '.', '');
+        $normalize = static function (mixed $value): ?string {
+            if (!is_string($value) && !is_int($value)) return null;
+            $raw = trim((string) $value);
+            if (!preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $raw)) {
+                return null;
+            }
+            [$whole, $decimals] = array_pad(explode('.', $raw, 2), 2, '');
+            return $whole . '.' . str_pad($decimals, 2, '0', STR_PAD_RIGHT);
+        };
+        $a = $normalize($left);
+        return $a !== null && $a === $normalize($right);
     }
 
     private function json(array $value): string
