@@ -188,7 +188,7 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
                 'amount' => $amount,
                 'allocation_type' => 'INVOICE_PAYMENT',
             ]],
-        ]];
+        ];
 
         // Validate the locked, SIF-owned full fiscal route BEFORE recording
         // the CHARGE. The same transaction then commits money and funds.
