@@ -1,0 +1,32 @@
+name: SIF fiscal amount precision (no DB)
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Service/InvoicePayloadValidator.php"
+      - "sif/src/Domain/DecimalAmount.php"
+      - "sif/tests/Unit/InvoicePayloadValidatorTest.php"
+      - "sif/tests/Unit/DecimalAmountTest.php"
+      - "sif/tests/run-invoice-money-precision-no-db.php"
+      - ".github/workflows/sif-invoice-money-precision.yml"
+  push:
+    branches: [main]
+    paths:
+      - "sif/src/Service/InvoicePayloadValidator.php"
+      - "sif/src/Domain/DecimalAmount.php"
+      - "sif/tests/Unit/InvoicePayloadValidatorTest.php"
+      - "sif/tests/Unit/DecimalAmountTest.php"
+      - "sif/tests/run-invoice-money-precision-no-db.php"
+
+jobs:
+  invoice-money-precision:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check PHP syntax
+        run: |
+          php -l sif/src/Service/InvoicePayloadValidator.php
+          php -l sif/tests/Unit/InvoicePayloadValidatorTest.php
+          php -l sif/tests/run-invoice-money-precision-no-db.php
+      - name: Run exact fiscal money tests (no database)
+        run: php sif/tests/run-invoice-money-precision-no-db.php
