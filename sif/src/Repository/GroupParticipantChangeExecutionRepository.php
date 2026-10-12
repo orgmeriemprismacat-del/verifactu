@@ -100,14 +100,12 @@ final class GroupParticipantChangeExecutionRepository
             if ((string) $existing['INPUT_HASH'] !== $inputHash) {
                 throw SifException::conflict('Group change step input changed on retry');
             }
-            if ((string) $existing['STATUS'] === 'FAILED') {
-                $db->prepare(
-                    "UPDATE group_participant_change_step
-                     SET STATUS='IN_PROGRESS', ERROR_CODE=NULL, ERROR_MESSAGE=NULL,
-                         STARTED_AT=NOW(6)
-                     WHERE UUID_EXECUTION=? AND STEP_NAME=?"
-                )->execute([$uuidExecution, $stepName]);
-                $existing = $this->findStep($db, $uuidExecution, $stepName, true);
+            if ((string) $existing['STATUS'] !== 'COMPLETED') {
+                // IN_PROGRESS may belong to another caller or a crashed effect.
+                // FAILED does not prove that the external effect did not happen.
+                throw SifException::conflict(
+                    'Group change step is unfinished and requires reconciliation before retry'
+                );
             }
             return $existing;
         }
@@ -244,7 +242,8 @@ final class GroupParticipantChangeExecutionRepository
             && (int) ($existing['IDPAG'] ?? 0) === (int) ($input['idpag'] ?? 0)
             && (string) $existing['EXPECTED_FINGERPRINT'] === strtolower(trim((string) $input['expected_fingerprint']))
             && (string) $existing['DECISION_HASH'] === strtolower(trim((string) $input['decision_hash']))
-            && (string) $existing['PLAN_JSON'] === $planJson;
+            && (string) $existing['PLAN_JSON'] === $planJson
+            && (string) ($existing['ACTOR_ID'] ?? '') === trim((string) $input['actor_id']);
 
         if (!$same) {
             throw SifException::conflict(
