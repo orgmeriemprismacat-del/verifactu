@@ -60,6 +60,34 @@ function connection(string $prefix, bool $streamSource = false): PDO
     );
 }
 
+/**
+ * Destination INSERTs must never truncate values silently or remap an
+ * explicit legacy auto_increment value of 0 to a freshly generated ID.
+ * Only changes the current DEV connection session, never persisted config.
+ */
+function enforceSafeCopySqlMode(PDO $connection): void
+{
+    $original = (string) $connection->query('SELECT @@SESSION.sql_mode')->fetchColumn();
+    $modes = array_values(array_filter(array_map('trim', explode(',', strtoupper($original)))));
+    foreach (['STRICT_ALL_TABLES', 'NO_AUTO_VALUE_ON_ZERO'] as $required) {
+        if (!in_array($required, $modes, true)) {
+            $modes[] = $required;
+        }
+    }
+    $quoted = $connection->quote(implode(',', $modes));
+    if (!is_string($quoted)) {
+        stopCopy('TARGET_SQL_MODE_UNSAFE');
+    }
+    $connection->exec('SET SESSION sql_mode=' . $quoted);
+    $effective = array_values(array_filter(array_map(
+        'trim', explode(',', strtoupper((string) $connection->query('SELECT @@SESSION.sql_mode')->fetchColumn()))
+    )));
+    if (!in_array('STRICT_ALL_TABLES', $effective, true)
+        || !in_array('NO_AUTO_VALUE_ON_ZERO', $effective, true)) {
+        stopCopy('TARGET_SQL_MODE_UNSAFE');
+    }
+}
+
 function databaseName(PDO $connection): string
 {
     return (string) $connection->query('SELECT DATABASE()')->fetchColumn();
@@ -204,6 +232,10 @@ try {
         || databaseName($gestio) !== 'gestio_dev') {
         stopCopy('DESTINATION_DATABASE_MISMATCH');
     }
+    // Fail closed on truncation, and preserve legacy numeric ID=0 exactly.
+    // This sets DEV PDO session modes only, before any table is copied.
+    enforceSafeCopySqlMode($web);
+    enforceSafeCopySqlMode($gestio);
 
     $allSourceTables = schemaTables($source, $sourceSchema);
     $required = array_merge($webTables, $gestioTables, [$stage['source_table']],
