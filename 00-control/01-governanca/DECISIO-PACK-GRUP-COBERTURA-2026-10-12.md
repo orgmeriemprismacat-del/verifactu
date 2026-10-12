@@ -363,3 +363,8 @@ promoció a PRE/PROD. No s'ha executat cap migració sobre bases reals.
 **Nous tests d'integració escrits:** `RedsysPackPaymentIntentServiceTest::testSharedPackInvoiceWorkerSettlesTwoFractionsAndReplays` prova el handler PACK real amb 80+130 €, dos DS_ORDER, una F1 i un CHARGE per fracció, idempotència al retry i lots de fons. `SharedReceiptAtomicSettlementTest::testSharedGroupInvoiceWorkerRoutesMixedReceiptAndReplay` passa pel handler GRUP real amb 30 € preemesos + 20 € descoberts cobrats en un únic CHARGE de 50 €, dos `payment_allocation`, reclamacions preinvoice de la mateixa família i replay sense duplicats. Completen les proves directes 80+60+60, mixt i rollback ja disponibles; no substitueixen un E2E de la cua.
 
 **Evidència d'execució:** les Actions del commit reporten `failure` però els logs dels jobs consultats retornen `BlobNotFound`/404, de manera que no hi ha prova recuperable de l'execució de PHP o MySQL. Aquest entorn local té PHP però no `pdo_mysql` ni MySQL 8, i no s'han pogut executar els tests. **No marcar PASS ni integrar PRE/PROD** fins a `php -l`, MySQL i prova E2E dels dos workers i la projecció post-commit. Els flags de DEV/TEST no autoritzen la producció.
+
+
+### Rebase de la PR #701 sobre main nou — 2026-10-12
+
+La migració d'evidència de titularitat passa de seqüència 000006 a 000007, ja que la 000006 és ara reservada a enrollment_payment_flow_lock a main. El nom original de branca encara no s'ha desplegat ni s'ha d'executar. Les modificacions UC-021 de InvoiceService queden preservades en la candidata d'integració. **La fusió de codi no equival a validació MySQL/E2E ni a activació PRE/PROD**.

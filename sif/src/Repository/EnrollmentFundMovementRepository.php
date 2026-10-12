@@ -478,19 +478,37 @@ final class EnrollmentFundMovementRepository
             throw SifException::conflict('Payment changed while reconciling its invoice lots');
         }
         $stmt = $db->prepare(
-            'SELECT IMPORT_ASSIGNAT
+            'SELECT UUID_FACTURA, IMPORT_ASSIGNAT
              FROM payment_allocation
              WHERE UUID_PAYMENT = ?
+             ORDER BY ID
              FOR UPDATE'
         );
         $stmt->execute([$uuidPayment]);
+        $allocatedByInvoice = [];
         $allInvoiceCents = 0;
-        foreach ($stmt->fetchAll(\PDO::FETCH_COLUMN) as $amount) {
-            $allInvoiceCents += $this->cents($amount);
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $invoice = trim((string) ($row['UUID_FACTURA'] ?? ''));
+            $cents = $this->cents($row['IMPORT_ASSIGNAT'] ?? null);
+            if ($invoice === '' || $cents <= 0) {
+                throw SifException::conflict('Payment has an invalid invoice allocation');
+            }
+            $allocatedByInvoice[$invoice] = ($allocatedByInvoice[$invoice] ?? 0) + $cents;
+            $allInvoiceCents += $cents;
         }
-        if ($allInvoiceCents !== $this->cents($payment['IMPORT'])) {
+        if (!$allocatedByInvoice || $allInvoiceCents !== $this->cents($payment['IMPORT'])) {
             throw SifException::conflict(
                 'Confirmed UUID_PAYMENT does not match its cross-invoice payment allocations'
+            );
+        }
+        // All invoices funded by one physical receipt must have independently
+        // verifiable enrollment lots. Otherwise a lifecycle action against a
+        // complete invoice could conceal missing lots on a second invoice.
+        // Single-invoice historical backfills retain their separate, restricted
+        // reconstruction policy below.
+        if (count($allocatedByInvoice) > 1) {
+            $this->assertSharedPaymentLotsComplete(
+                $db, $uuidPayment, $movementType, $allocatedByInvoice
             );
         }
 
@@ -618,6 +636,103 @@ final class EnrollmentFundMovementRepository
         }
 
         return ['covered' => false, 'movements' => []];
+    }
+
+
+    /**
+     * Fail closed across ALL invoices of a multi-invoice confirmed payment.
+     * The caller already holds the parent payment and allocations FOR UPDATE.
+     * Never infer missing cents or attach another enrollment's money.
+     *
+     * @param array<string, int> $allocatedByInvoice
+     */
+    private function assertSharedPaymentLotsComplete(
+        \PDO $db,
+        string $uuidPayment,
+        string $movementType,
+        array $allocatedByInvoice
+    ): void {
+        $stmt = $db->prepare(
+            "SELECT UUID_FACTURA, ID_FACTURA_LINIA, ID_INSC_ORIGEN,
+                    ID_INSC_DESTI, MOVEMENT_TYPE, IMPORT
+             FROM enrollment_fund_movement
+             WHERE UUID_PAYMENT = ?
+               AND MOVEMENT_TYPE IN (
+                   'EXTERNAL_ALLOCATION', 'REFUND_EXIT', 'COMPENSATION_ALLOCATION'
+               )
+             ORDER BY ID
+             FOR UPDATE"
+        );
+        $stmt->execute([$uuidPayment]);
+        $actual = [];
+        $seen = [];
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $lot) {
+            $invoice = trim((string) ($lot['UUID_FACTURA'] ?? ''));
+            $cents = $this->cents($lot['IMPORT'] ?? null);
+            if (!isset($allocatedByInvoice[$invoice])
+                || $lot['MOVEMENT_TYPE'] !== $movementType || $cents <= 0
+            ) {
+                throw SifException::conflict(
+                    'Payment has orphan, mixed-type or invalid cross-invoice lots'
+                );
+            }
+            $origin = (int) ($lot['ID_INSC_ORIGEN'] ?? 0);
+            $destination = (int) ($lot['ID_INSC_DESTI'] ?? 0);
+            $lineId = (int) ($lot['ID_FACTURA_LINIA'] ?? 0);
+            if ($movementType === 'REFUND_EXIT') {
+                if ($origin <= 0 || $destination !== 0) {
+                    throw SifException::conflict('Refund lot has no exact origin enrollment');
+                }
+            } else {
+                if ($destination <= 0 || $origin !== 0 || $lineId <= 0) {
+                    throw SifException::conflict(
+                        'Shared payment lot lacks exact invoice-line enrollment'
+                    );
+                }
+                $key = $invoice . '|' . $lineId . '|' . $destination;
+                if (isset($seen[$key])) {
+                    throw SifException::conflict(
+                        'Duplicate invoice-line enrollment share for one payment'
+                    );
+                }
+                $seen[$key] = true;
+                $lineStmt = $db->prepare(
+                    'SELECT UUID_FACTURA, SOURCE_TYPE, SOURCE_ID
+                     FROM factura_linia WHERE ID = ? FOR UPDATE'
+                );
+                $lineStmt->execute([$lineId]);
+                $line = $lineStmt->fetch(\PDO::FETCH_ASSOC);
+                if (!is_array($line)
+                    || (string) $line['UUID_FACTURA'] !== $invoice
+                ) {
+                    throw SifException::conflict('Shared fund lot references an unrelated invoice line');
+                }
+                if (strtoupper((string) ($line['SOURCE_TYPE'] ?? '')) !== 'INSCRIPCIO'
+                    || (int) ($line['SOURCE_ID'] ?? 0) !== $destination
+                ) {
+                    $link = $db->prepare(
+                        "SELECT ID FROM fact_rels
+                         WHERE UUID_FACTURA = ? AND ID_FACTURA_LINIA = ?
+                           AND SOURCE_TYPE = 'INSCRIPCIO' AND SOURCE_ID = ?
+                         LIMIT 1 FOR UPDATE"
+                    );
+                    $link->execute([$invoice, $lineId, $destination]);
+                    if ($link->fetchColumn() === false) {
+                        throw SifException::conflict(
+                            'Shared fund lot has no verified invoice-line enrollment link'
+                        );
+                    }
+                }
+            }
+            $actual[$invoice] = ($actual[$invoice] ?? 0) + $cents;
+        }
+        ksort($allocatedByInvoice, SORT_STRING);
+        ksort($actual, SORT_STRING);
+        if ($actual !== $allocatedByInvoice) {
+            throw SifException::conflict(
+                'Multi-invoice payment has missing or excess enrollment lots'
+            );
+        }
     }
 
     private function signedCentsForReconciliation(mixed $value): int
