@@ -1523,3 +1523,12 @@ E2E. No canvia DEC-FRAC-2026-10-11-01..06.
 **Revisió tècnica, sense canvi de decisió fiscal.** El main f0a291ca457458ccd0ce470214652e836f9073e3 ja incorpora millor verificació de tipus i de lots a UC-006/UC-023 que la branca original. Es descarten aquests deltes duplicats de #670. Només resten el lector de saldo de grup en cèntims per rebuts confirmats, el parser estricte de pagaments manuals CLI i la verificació completa de l'atribució compartida abans del COMMIT.
 
 Traçabilitat: [PR #670](https://github.com/orgmeriemprismacat-del/verifactu/pull/670), [revalidació UC-023](../../documentacio/04-casos-us/UC-023/2026-10-12-revalidacio-main-664-665.md). Estats: IMPLEMENTAT en branca; verificació PHP/MySQL i E2E pendents; NO-GO PRE/PROD. GitHub Actions sense passos no significa tests PASS.
+
+
+## 2026-10-12 — DEC-DOC-PDF-2026-10-12-01 — Cua PDF transaccional per a totes les emissions
+
+**Estat:** ACORDADA (confirmació expressa de la responsable del 12/10/2026). **Implementació:** branca `fix/central-pdf-jobs-20261012`; proves i integració a main pendents.
+
+Totes les factures noves emeses mitjançant el servei central han de persistir un únic treball PDF idempotent per factura/tipus/versió en la mateixa transacció fiscal. La generació fallida després del commit només pot provocar reintent o incidència documental, no pas una altra factura. Cal recuperar de forma segura factures SIF sense job ni document READY i exposar l'estat del PDF. UC-004 reutilitza el mateix connector.
+
+**Contracte complet, alternatives i traçabilitat:** [DEC-DOC-PDF-2026-10-12-01](DECISIO-PDF-EMISSIO-TRANSVERSAL-2026-10-12.md). **No confondre una PR amb codi validat/desplegat.**
