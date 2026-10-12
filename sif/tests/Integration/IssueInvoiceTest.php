@@ -32,7 +32,7 @@ final class IssueInvoiceTest
              'id_insc' => 751, 'net_amount' => '20.00', 'fiscal_line_index' => 0],
         ];
         Assert::throws(
-            \\Prisma\\Sif\\Exception\\SifException::class,
+            \Prisma\Sif\Exception\SifException::class,
             fn () => self::serviceFor($db)->issueInvoice($payload), 409
         );
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
