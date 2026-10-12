@@ -26,3 +26,7 @@
 - [ ] Navegador, FTP, credencials i rols reals, i E2E d'una baixa amb saldo exigible.
 
 **Conclusió de qualitat:** els quatre casos pures es comporten com s'esperava **només al mirall aïllat**. Cap GO de PRE/PROD, cap prova transaccional/HTTP acreditada, ni desplegament.
+
+## Proves negatives noves preparades després del mirall
+
+`PaymentLinkSourceBlockServiceGateTest` afegeix 5 escenaris: feature OFF, DB de producció, DB PRE disfressada de test, bloqueig del canvi de pagador individual a escola fins a operació atòmica, ID d'inscripció no canònic. Aquestes proves estan **ESCRITES A GITHUB però NO EXECUTADES**; s'inclouen al runner per al futur gate local/FTP. Suma de proves pures de la PR: **9** (4 PASS local mirall reproduït, 5 pendents d'execució). Cap E2E ni prova amb MySQL.
