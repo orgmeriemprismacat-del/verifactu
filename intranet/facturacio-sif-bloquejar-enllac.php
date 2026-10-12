@@ -147,6 +147,20 @@ i que l'enllaç caducarà sense reactivar-ne l'antic.
 <button id="publish-debt-link" type="button" disabled>Publicar nou enllaç de pagament</button>
 <p id="published-debt-url" role="status" aria-live="polite"></p>
 </div>
+<section aria-labelledby="cancel-new-link-title">
+<h3 id="cancel-new-link-title">Anul·lar un enllaç nou de baixa</h3>
+<p>Indica l'identificador de l'expedient original. No s'anul·la cap deute,
+factura o cobrament bancari existent.</p>
+<label>UUID de l'expedient de deute
+<input type="text" id="cancel-new-link-uuid" maxlength="36" autocomplete="off">
+</label>
+<label class="confirm">
+<input type="checkbox" id="confirm-cancel-new-link">
+Confirmo l'anul·lació d'aquesta autorització de cobrament.
+</label>
+<button type="button" id="cancel-new-link" disabled>Anul·lar nou enllaç</button>
+<p id="cancel-new-link-result" role="status" aria-live="polite"></p>
+</section>
 </section>
 <p>No utilitzis aquesta pantalla per traspassar un grup a una escola: aquesta operació ha de ser atòmica i està pendent.</p>
 </main>
