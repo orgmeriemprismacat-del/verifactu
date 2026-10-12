@@ -54,6 +54,8 @@ Consultes A-H: quadratura global; quadratura bidireccional per factura/pagament 
 ## Estat real i següents gates
 
 - [x] Revisat el codi de conciliació a main i el contracte de #664/#673/#629; comprovat que la funció de conciliació local verifica els imports globals de payment_allocation però recupera els lots **només de la factura tractada**. Una factura coassignada pot tenir un altre tram sense lots verificats; no declarar conservació global dels lots només per haver conciliat la factura actual.
+- [x] Corrector de codi a `EnrollmentFundMovementRepository::reconcileExistingPaymentAttributions()`: conserva la suma de payment_allocation per UUID_PAYMENT i rebutja un pagament multi-factura si falta qualsevol lot de les altres factures, sobra import, canvia el tipus de moviment, hi ha un lot duplicat o un vincle de línia/inscripció no verificable. Per a factures històriques d'una única factura preserva el camí de recuperació restringit.
+- [x] Regressions ampliades a `EnrollmentFundReconciliationTotalsTest`: cas 80 = 30+50 complet, manca de lots en la segona factura, línia òrfena, lot duplicat, devolució i compensació repartides. Fixtures PDO antigues `EnrollmentFundReconciliationAttributionTest` actualitzades al contracte de payment_transaction i payment_allocation.
 - [x] Preparat SQL de verificació transversal, estrictament read-only; sense tocar dades històriques.
 - [ ] Lint/execució del diagnòstic contra còpia MySQL 8; adjuntar retorn de cada consulta i comptatge.
 - [ ] Fixtures i evidències de E01-E13 amb identificadors sintètics, després dels merges/coordinació #687/#690 i lock #681.
@@ -62,3 +64,22 @@ Consultes A-H: quadratura global; quadratura bidireccional per factura/pagament 
 - [ ] Validar transaccions i rollback reals abans de qualsevol promoció de PRE/PROD.
 
 **Límits de la intervenció:** no s'ha executat MySQL 8, E2E ni CI, no s'han aplicat migracions, no es declara cap comprovació de diners històrics de producció. Aquesta branca és de diagnòstic i traçabilitat, no una correcció ja desplegada.
+
+
+### Ordre d'execució de la verificació
+
+En un checkout local de la branca, amb PHP configurat:
+
+```bash
+php -l sif/src/Repository/EnrollmentFundMovementRepository.php
+php -l sif/tests/Unit/EnrollmentFundReconciliationTotalsTest.php
+php -l sif/tests/Unit/EnrollmentFundReconciliationAttributionTest.php
+php sif/tests/run-money-trail-pure.php
+php sif/tests/run-payment-fund-integrity-pure.php
+```
+
+A continuació, executar A-H del diagnòstic SQL en una còpia MySQL 8 amb permisos de només lectura, guardar el recompte/mostres de cada consulta i documentar els 409 esperats. Després, en una base dedicada `sif_test*`, preparar les operacions amb fixtures reals per E01–E13, coordinar prèviament les dependències de #687/#690 i els locks de #681 i comparar taules abans/després de replays/rollback.
+
+**No executat en aquesta intervenció:** PHP lint/tests, SQL MySQL 8 ni E2E, perquè no hi ha checkout de repositori connectat a un runner MySQL 8. Les comprovacions de diff/estat de PR no són proves de runtime.
+
+**Límit explícit de la correcció:** s'activa quan el conciliador de canvi/baixa invoca `reconcileExistingPaymentAttributions` sobre un pagament amb diverses factures. No s'ha introduït una guarda universal en tots els constructors de pagaments. En particular, el cobrament manual posterior sobre factura PACK/GRUP, la integració de la transacció de #690 i el retorn/compensació complet continuen pendents de connexió i E2E; no registrar com a «verificat» cap d'aquests camins.
