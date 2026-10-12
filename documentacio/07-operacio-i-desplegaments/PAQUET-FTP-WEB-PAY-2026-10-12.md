@@ -1,5 +1,7 @@
 # Paquet FTP WEB/PAY DEV i verificació física
 
+**Procediment per a la responsable (12/10/2026): NOMÉS FTPS + navegador + panell de hosting/phpMyAdmin, sense SSH ni Bash.** Les ordres Node/PHP d'aquesta guia són exclusivament per a qui prepara i verifica el paquet **fora del servidor**; no són passos que hagi d'executar la responsable. La prova de preflight UC-014 temporal es detalla a [la fitxa E2E FTPS](../04-casos-us/UC-014/09-verificacio-e2e-checkout-pay-2026-10-12.md). No considerar PASS cap prova CLI que no s'hagi executat.
+
 **Integració local al projecte oficial (12/10/2026):** el codi promogut viu ara
 a `verifactu/web/` i `verifactu/sif/`. Es conserva el nucli de main `0f689afab`,
 incloses les migracions i classes posteriors a la branca de release. El paquet
@@ -11,9 +13,9 @@ PHP. Cal completar placeholders i integrar-los amb la configuració existent.
 
 Encàrrec de Meriem del 12/10/2026: inventariar dependències, rutes, connexions i migracions i preparar el paquet FTP sobre la release revisada. Continuació de DEC-REL-WEBPAY-2026-10-12-01. Font: branca `codex/web-pay-release-deps-isolated`, que incorpora main `c85ae5384` i la promoció selectiva de dependències. No altera serveis fiscals ni referències històriques.
 
-## Construcció
+## Construcció del paquet per l'entorn de build (NO al hosting; no l'ha d'executar la responsable)
 
-Amb Node i PHP 8 CLI (`PHP_BINARY` si cal):
+Si un executor de desenvolupament disposa de Node i PHP 8 CLI (`PHP_BINARY` si cal), pot preparar l'artefacte:
 
 ```text
 node sif/scripts/build-web-pay-ftp.cjs .codex-temp/web-pay-ftp-2026-10-12
@@ -46,7 +48,7 @@ SMTP té hosts fixos als wrappers existents i credencials proporcionades pels cr
 
 ## Migracions i connexions reals
 
-`inventory/migrations.json` enumera cada SQL SIF inclòs amb SHA-256; `appliedOnHosting=null` significa **no inspeccionat**. No reinstal·lar `sif_dev`. Abans d'executar el runner CLI, obtenir des de cada connexió `DATABASE()`, `CURRENT_USER()` i grants, i el ledger `sif_schema_migration` amb `MIGRATION_FILE`, `SHA256`, `APPLIED_AT`. Contrastar tots els noms i hashes, inclosos registres desconeguts. El runner valida el ledger complet i aplica els fitxers pendents en ordre de nom; el DDL MySQL no té rollback transaccional general. Cal backup/restauració i usuari migrador separat abans d'aplicar pendents.
+`inventory/migrations.json` enumera cada SQL SIF inclòs amb SHA-256; `appliedOnHosting=null` significa **no inspeccionat**. No reinstal·lar `sif_dev`. Abans de qualsevol migració autoritzada, inspeccionar via phpMyAdmin del hosting (només lectura) les connexions i el ledger; cal obtenir de cada connexió `DATABASE()`, `CURRENT_USER()` i grants, i el ledger `sif_schema_migration` amb `MIGRATION_FILE`, `SHA256`, `APPLIED_AT`. Contrastar tots els noms i hashes, inclosos registres desconeguts. El runner de migracions continua sent CLI-only i **NO s'ha de convertir en pàgina PHP pública**. El DDL MySQL no té rollback transaccional general. Cal backup/restauració i usuari migrador separat abans d'aplicar pendents.
 
 WEB no rep bootstrap automàtic al paquet: el circuit promogut consumeix l'esquema legacy, i la variant greenfield no s'ha d'importar damunt del legacy. Inspeccionar les taules reals de `web_dev` i usar el procediment de bootstrap només si es confirma buida i compatible. No importar dades productives. Les migracions locals incloses no acrediten migracions aplicades al hosting.
 
@@ -54,7 +56,7 @@ WEB no rep bootstrap automàtic al paquet: el circuit promogut consumeix l'esque
 
 1. Contrastar hashes, backups, topologia i configuració PHP efectiva.
 2. Verificar connexions i esquema/ledger amb comptes DEV; afegir fixtures sintètiques revisades.
-3. Executar els inspectors empaquetats, `scripts/preflight-sif.php` i `scripts/preflight-pay-domain.php` a PAY; conservar sortida i codi d'exit privats.
+3. **Sense terminal al hosting:** pujar temporalment per FTPS `sif/tools/uc014-ftp-preflight.php` a `htdocs/public/uc014-ftp-preflight.php`, amb token únic a `htdocs/private/config/uc014-ftp-preflight.token`. Obrir el formulari HTTPS de PAY-DEV, guardar JSON sense secrets i eliminar els dos fitxers en acabar. És només lectura: comprova 12 fitxers crítics, sintaxi, extensions i flags, però no executa MySQL, Redsys ni cap worker. Altres inspectors CLI segueixen PENDENTS fins que hi hagi executor privat segur.
 4. Comprovar HTTP: recursos privats/config/SQL/secrets inaccessibles; rutes WEB, redirects al PAY-DEV, callbacks i retorns sense host productiu.
 5. Provar compra sintètica, SMTP controlat, Redsys sandbox, idempotència, PDF/QR privat i cua fiscal/AEAT TEST.
 
