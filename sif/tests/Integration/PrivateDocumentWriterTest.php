@@ -37,6 +37,63 @@ final class PrivateDocumentWriterTest
         }
     }
 
+    public function testReadsOnlyAlreadyPublishedVerifiedOriginalBytes(): void
+    {
+        $root = $this->temporaryDirectory();
+        try {
+            $writer = new PrivateDocumentWriter($root);
+            $key = 'factures/immutable/pdf/original.pdf';
+            Assert::same(null, $writer->readVerifiedIfExists($key));
+
+            $contents = '%PDF-1.4 original\\n%%EOF';
+            $writer->writeVerified($key, $contents);
+            $original = $writer->readVerifiedIfExists($key);
+            Assert::same(true, is_array($original));
+            Assert::same(true, $original['reused']);
+            Assert::same($contents, $original['contents']);
+            Assert::same(hash('sha256', $contents), $original['hash']);
+            Assert::same(strlen($contents), $original['size']);
+            Assert::same($key, $original['storage_key']);
+
+            // The recovery API never repairs an unreadable/invalid existing
+            // target by replacing it with newly rendered bytes.
+            Assert::throws(SifException::class, function () use ($writer, $key): void {
+                $writer->writeVerified($key, '%PDF-1.4 different');
+            }, 409);
+        } finally {
+            $this->removeDirectory($root);
+        }
+    }
+
+    public function testRejectsSymlinkedAncestorWithinPrivateRoot(): void
+    {
+        // Windows without developer-mode symlink privileges cannot create
+        // this fixture; the Linux/macOS real-symlink check remains required.
+        if (DIRECTORY_SEPARATOR === '\\') {
+            return;
+        }
+        $root = $this->temporaryDirectory();
+        try {
+            $realDir = $root . '/factures/actual/pdf';
+            if (!mkdir($realDir, 0700, true) && !is_dir($realDir)) {
+                throw new \RuntimeException('Could not create real custody directory');
+            }
+            $aliasDir = $root . '/factures/alias';
+            if (!symlink($root . '/factures/actual', $aliasDir)) {
+                throw new \RuntimeException('Could not create symlink fixture');
+            }
+            $writer = new PrivateDocumentWriter($root);
+            Assert::throws(SifException::class, function () use ($writer): void {
+                $writer->writeVerified('factures/alias/pdf/a.pdf', '%PDF-1.4 fixture');
+            }, 403);
+            Assert::throws(SifException::class, function () use ($writer): void {
+                $writer->readVerifiedIfExists('factures/alias/pdf/a.pdf');
+            }, 403);
+        } finally {
+            $this->removeDirectory($root);
+        }
+    }
+
     public function testRejectsTraversalStorageKey(): void
     {
         $root = $this->temporaryDirectory();

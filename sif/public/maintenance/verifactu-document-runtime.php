@@ -5,6 +5,7 @@ require dirname(__DIR__, 2) . '/config/load-runtime-secrets.php';
 
 use Prisma\Sif\Service\AeatInvoiceQrUrlBuilder;
 use Prisma\Sif\Service\PdfEngineFactory;
+use Prisma\Sif\Service\PdfQrReadbackVerifier;
 use Prisma\Sif\Service\PrivateDocumentStore;
 use Prisma\Sif\Service\PrivateDocumentWriter;
 use Prisma\Sif\Service\QrCodePngEncoderFactory;
@@ -58,14 +59,17 @@ $tokenReady = strlen($token) >= 32;
 
 if ($method === 'GET') {
     header('Content-Type: text/html; charset=utf-8');
-    renderPage($tokenReady, null, null, null);
+    renderPage($tokenReady, null, null);
     return;
 }
 
 $action = strtolower(trim((string) ($_POST['action'] ?? 'run')));
 
 if ($action === 'browser-decode') {
-    browserDecodeConfirmation($tokenReady, $token, $tokenFile);
+    // A browser decoding the original PNG cannot certify the final PDF.
+    http_response_code(410);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['ok' => false, 'error' => 'Final-PDF optical readback is mandatory']);
     return;
 }
 
@@ -73,7 +77,7 @@ $submittedToken = (string) ($_POST['token'] ?? '');
 if (!$tokenReady || $submittedToken === '' || !hash_equals($token, $submittedToken)) {
     http_response_code(403);
     header('Content-Type: text/html; charset=utf-8');
-    renderPage($tokenReady, null, 'Token de verificació incorrecte o no configurat.', null);
+    renderPage($tokenReady, null, 'Token de verificació incorrecte o no configurat.');
     return;
 }
 
@@ -81,7 +85,6 @@ if (!$tokenReady || $submittedToken === '' || !hash_equals($token, $submittedTok
 
 $result = null;
 $error = null;
-$browserState = null;
 
 try {
     $config = require $sifRoot . '/config/sif.php';
@@ -111,63 +114,40 @@ try {
         (string) ($issuer['nif'] ?? ''),
         (int) ($documents['qr_size_mm'] ?? 35),
         $storageRoot,
-        runtimePublicRoot($sifRoot)
+        runtimePublicRoot($sifRoot),
+        new PdfQrReadbackVerifier(
+            (string) ($documents['pdfinfo_binary'] ?? '/usr/bin/pdfinfo'),
+            (string) ($documents['pdftoppm_binary'] ?? '/usr/bin/pdftoppm'),
+            (string) ($documents['pdfimages_binary'] ?? '/usr/bin/pdfimages'),
+            $zbarBinary
+        )
     );
 
-    $result = $verifier->verify($decoder === null);
+    $result = $verifier->verify();
 
-    if (($result['ok'] ?? false) === true && $decoder !== null) {
-        $tokenRemoved = @unlink($tokenFile);
-        $result['http_verifier'] = [
-            'executed_over_https' => true,
-            'server_qr_decoder' => true,
-            'browser_decode_required' => false,
-            'final_pass' => true,
-            'one_time_token_removed' => $tokenRemoved,
-        ];
-    } elseif (($result['ok'] ?? false) === true) {
-        $browser = is_array($result['_browser'] ?? null) ? $result['_browser'] : [];
-        unset($result['_browser']);
-
-        $base64 = (string) ($browser['qr_png_base64'] ?? '');
-        $expectedHash = strtolower((string) ($browser['expected_payload_hash'] ?? ''));
-
-        if ($base64 === '' || preg_match('/^[0-9a-f]{64}$/D', $expectedHash) !== 1) {
-            throw new RuntimeException('Browser QR verification artifact is incomplete');
-        }
-
-        $challenge = $expectedHash . '.' . hash_hmac(
-            'sha256',
-            'browser-decode|' . $expectedHash,
-            $token
-        );
-
-        setcookie('sif_vf_qr_verify', $challenge, [
-            'expires' => time() + 600,
-            'path' => '/',
-            'secure' => true,
-            'httponly' => true,
-            'samesite' => 'Strict',
-        ]);
-
-        $browserState = [
-            'image_data_uri' => 'data:image/png;base64,' . $base64,
-        ];
-
-        $result['http_verifier'] = [
-            'executed_over_https' => true,
-            'server_qr_decoder' => false,
-            'browser_decode_required' => true,
-            'final_pass' => false,
-            'one_time_token_removed' => false,
-        ];
+    if (($result['ok'] ?? false) !== true) {
+        throw new RuntimeException('Final PDF optical verification did not PASS');
     }
+    $tokenRemoved = @unlink($tokenFile);
+    if (!$tokenRemoved) {
+        throw new RuntimeException('Final PDF verified but one-time verification token could not be removed');
+    }
+    $result['http_verifier'] = [
+        'executed_over_https' => true,
+        'server_qr_decoder' => true,
+        'final_pdf_optical_readback' => true,
+        'browser_decode_required' => false,
+        'final_pass' => true,
+        'one_time_token_removed' => true,
+    ];
 } catch (Throwable $exception) {
+    // No UI/JSON result may retain ok=true after any finalization failure.
     $error = $exception->getMessage();
+    $result = null;
 }
 
 header('Content-Type: text/html; charset=utf-8');
-renderPage($tokenReady, $result, $error, $browserState);
+renderPage($tokenReady, $result, $error);
 
 function runtimeVerificationTokenPath(string $sifRoot): string
 {
@@ -194,78 +174,10 @@ function runtimePublicRoot(string $sifRoot): string
     return $sifRoot . '/public';
 }
 
-function browserDecodeConfirmation(bool $tokenReady, string $token, string $tokenFile): void
-{
-    header('Content-Type: application/json; charset=utf-8');
-
-    if (
-        !$tokenReady
-        || strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) !== 'xmlhttprequest'
-    ) {
-        http_response_code(403);
-        echo json_encode(['ok' => false, 'error' => 'Browser verification is not authorised']);
-        return;
-    }
-
-    $cookie = (string) ($_COOKIE['sif_vf_qr_verify'] ?? '');
-    $parts = explode('.', $cookie, 2);
-    $expectedHash = strtolower((string) ($parts[0] ?? ''));
-    $providedHmac = strtolower((string) ($parts[1] ?? ''));
-
-    if (
-        preg_match('/^[0-9a-f]{64}$/D', $expectedHash) !== 1
-        || preg_match('/^[0-9a-f]{64}$/D', $providedHmac) !== 1
-    ) {
-        http_response_code(403);
-        echo json_encode(['ok' => false, 'error' => 'Browser verification challenge is invalid']);
-        return;
-    }
-
-    $expectedHmac = hash_hmac('sha256', 'browser-decode|' . $expectedHash, $token);
-    if (!hash_equals($expectedHmac, $providedHmac)) {
-        http_response_code(403);
-        echo json_encode(['ok' => false, 'error' => 'Browser verification challenge does not match']);
-        return;
-    }
-
-    $decodedPayload = (string) ($_POST['decoded_payload'] ?? '');
-    if ($decodedPayload === '' || strlen($decodedPayload) > 4096) {
-        http_response_code(400);
-        echo json_encode(['ok' => false, 'error' => 'Decoded QR payload is invalid']);
-        return;
-    }
-
-    $decodedHash = hash('sha256', $decodedPayload);
-    if (!hash_equals($expectedHash, $decodedHash)) {
-        http_response_code(409);
-        echo json_encode(['ok' => false, 'error' => 'Decoded QR payload differs from generated URL']);
-        return;
-    }
-
-    $tokenRemoved = @unlink($tokenFile);
-
-    setcookie('sif_vf_qr_verify', '', [
-        'expires' => time() - 3600,
-        'path' => '/',
-        'secure' => true,
-        'httponly' => true,
-        'samesite' => 'Strict',
-    ]);
-
-    echo json_encode([
-        'ok' => true,
-        'decoded_url_matches' => true,
-        'payload_hash' => $decodedHash,
-        'confirmed_at_utc' => gmdate('c'),
-        'one_time_token_removed' => $tokenRemoved,
-    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-}
-
 function renderPage(
     bool $tokenReady,
     ?array $result,
-    ?string $error,
-    ?array $browserState
+    ?string $error
 ): void {
     $escape = static fn (string $value): string => htmlspecialchars(
         $value,
@@ -273,15 +185,9 @@ function renderPage(
         'UTF-8'
     );
 
-    $browserPending = $result !== null
-        && ($result['ok'] ?? false) === true
-        && is_array($browserState);
-
-    $status = $browserPending
-        ? 'PENDENT DECODIFICACIÓ'
-        : (($result !== null && ($result['ok'] ?? false) === true)
-            ? 'PASS'
-            : ($error !== null ? 'FAIL' : 'READY'));
+    $status = ($result !== null && ($result['ok'] ?? false) === true && $error === null)
+        ? 'PASS'
+        : ($error !== null ? 'FAIL' : 'READY');
 
     $json = $result !== null
         ? json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
@@ -295,7 +201,6 @@ function renderPage(
     echo 'code,pre{font-family:ui-monospace,monospace}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f5f5;padding:16px;border-radius:8px}';
     echo '.card{border:1px solid #ddd;border-radius:10px;padding:18px;margin:18px 0}';
     echo 'input{width:min(100%,620px);padding:10px}button{padding:10px 16px;margin-top:10px}';
-    echo '#qr-runtime-probe{width:240px;height:240px;image-rendering:pixelated}';
     echo '</style></head><body>';
 
     echo '<h1>Verificació runtime PDF + QR VERI*FACTU</h1>';
@@ -313,19 +218,9 @@ function renderPage(
         echo '<p>El token es conserva perquè puguis corregir el problema i repetir la prova.</p></div>';
     }
 
-    if ($browserPending) {
-        echo '<div class="card">';
-        echo '<p><strong>Generació server-side: PASS.</strong> El servidor no té <code>zbarimg</code>; ';
-        echo 'la decodificació independent es completa ara al navegador amb una llibreria local.</p>';
-        echo '<img id="qr-runtime-probe" alt="QR sintètic de verificació" src="'
-            . $escape((string) $browserState['image_data_uri']) . '">';
-        echo '<p id="browser-decode-status">Decodificant QR…</p>';
-        echo '</div>';
-        echo '<script src="vendor/jsQR.js" defer></script>';
-        echo '<script src="verifactu-document-runtime.js" defer></script>';
-    } elseif ($result !== null && ($result['ok'] ?? false) === true) {
-        echo '<div class="card"><p><strong>PASS.</strong> QR, decodificació, PDF i custòdia privada han passat el gate runtime.</p>';
-        echo '<p>Si el servidor ha pogut eliminar el token, el verificador queda desactivat automàticament.</p></div>';
+    if ($result !== null && ($result['ok'] ?? false) === true && $error === null) {
+        echo '<div class="card"><p><strong>PASS.</strong> El QR del PDF final ha estat llegit òpticament, '
+            . 'amb URL i mida verificades, i la custòdia privada ha superat la prova.</p></div>';
     }
 
     if ($result !== null) {

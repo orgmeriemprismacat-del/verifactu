@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Tests\Unit;
 
 use Prisma\Sif\Contract\PdfEngineInterface;
+use Prisma\Sif\Contract\PdfQrReadbackVerifierInterface;
 use Prisma\Sif\Contract\QrCodePayloadDecoderInterface;
 use Prisma\Sif\Contract\QrCodePngEncoderInterface;
 use Prisma\Sif\Exception\SifException;
@@ -66,7 +67,24 @@ final class VerifactuDocumentRuntimeVerifierTest
                 'G00000000',
                 35,
                 $storage,
-                $public
+                $public,
+                new class implements PdfQrReadbackVerifierInterface {
+                    public function verify(string $pdfBytes, string $expectedUrl, int $expectedSizeMm): array
+                    {
+                        if (!str_starts_with($pdfBytes, '%PDF-') || $expectedSizeMm !== 35) {
+                            throw new \RuntimeException('Unexpected final PDF contract');
+                        }
+                        return [
+                            'ok' => true,
+                            'decoded_url_matches' => true,
+                            'qr_size_mm' => 35.0,
+                            'page_count' => 2,
+                            'qr_page' => 2,
+                            'payload_hash' => hash('sha256', $expectedUrl),
+                            'pdf_hash' => hash('sha256', $pdfBytes),
+                        ];
+                    }
+                }
             );
 
             $result = $verifier->verify();
@@ -74,6 +92,8 @@ final class VerifactuDocumentRuntimeVerifierTest
             Assert::same(true, $result['ok']);
             Assert::same(true, $result['checks']['qr_url_utf8_rfc3986']);
             Assert::same(true, $result['checks']['qr_decode_round_trip']);
+            Assert::same(true, $result['checks']['qr_pdf_final_readback']);
+            Assert::same(2, $result['pdf']['readback']['qr_page']);
             Assert::same(true, $result['checks']['storage_write_read_hash_match']);
             Assert::same(true, $result['storage']['probe_removed']);
             Assert::same('M', $result['qr']['error_correction']);
@@ -138,7 +158,52 @@ final class VerifactuDocumentRuntimeVerifierTest
         }
     }
 
-    public function testAllowsBrowserDecodeFallbackWhenServerDecoderIsUnavailable(): void
+    public function testRejectsMissingFinalPdfOpticalReadbackEvenWhenPngDecodeMatches(): void
+    {
+        $base = sys_get_temp_dir() . '/sif-runtime-no-pdf-readback-' . bin2hex(random_bytes(6));
+        $storage = $base . '/private-documents';
+        $public = $base . '/public';
+        mkdir($storage, 0700, true);
+        mkdir($public, 0700, true);
+
+        try {
+            $encoder = new class implements QrCodePngEncoderInterface {
+                public function encode(string $payload, string $errorCorrection = 'M'): string
+                {
+                    return "\x89PNG\r\n\x1a\n" . $payload;
+                }
+            };
+            $decoder = new class implements QrCodePayloadDecoderInterface {
+                public function decode(string $pngBytes): string { return substr($pngBytes, 8); }
+            };
+            $pdf = new class implements PdfEngineInterface {
+                public function renderHtml(string $html): string { return '%PDF-1.7 synthetic'; }
+            };
+
+            $verifier = new VerifactuDocumentRuntimeVerifier(
+                new AeatInvoiceQrUrlBuilder('https://example.test/ValidarQR'),
+                $encoder,
+                $decoder,
+                $pdf,
+                new PrivateDocumentWriter($storage),
+                new PrivateDocumentStore($storage),
+                'G00000000',
+                35,
+                $storage,
+                $public
+            );
+            Assert::throws(SifException::class, function () use ($verifier): void {
+                $verifier->verify();
+            }, 409);
+        } finally {
+            @rmdir($storage . '/runtime-checks');
+            @rmdir($storage);
+            @rmdir($public);
+            @rmdir($base);
+        }
+    }
+
+    public function testRejectsBrowserDecodeFallbackWhenServerDecoderIsUnavailable(): void
     {
         $base = sys_get_temp_dir() . '/sif-runtime-browser-' . bin2hex(random_bytes(6));
         $storage = $base . '/private-documents';
@@ -174,16 +239,10 @@ final class VerifactuDocumentRuntimeVerifierTest
                 $public
             );
 
-            $result = $verifier->verify(true);
-
-            Assert::same(true, $result['ok']);
-            Assert::same(null, $result['checks']['qr_decode_round_trip']);
-            Assert::same(false, $result['runtime']['server_qr_decoder_available']);
-            Assert::same(true, isset($result['_browser']['qr_png_base64']));
-            Assert::same(
-                $result['qr']['payload_hash'],
-                $result['_browser']['expected_payload_hash']
-            );
+            // The PNG/browser fallback MUST NOT mark final-PDF readback as PASS.
+            Assert::throws(SifException::class, function () use ($verifier): void {
+                $verifier->verify(true);
+            }, 409);
         } finally {
             @rmdir($storage . '/runtime-checks');
             @rmdir($storage);

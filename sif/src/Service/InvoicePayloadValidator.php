@@ -70,10 +70,15 @@ final class InvoicePayloadValidator
             throw SifException::validation('Invalid totals block');
         }
 
-        foreach (['import_base', 'taxable_base', 'total'] as $key) {
+        foreach (['import_base', 'taxable_base', 'iva_import', 'total'] as $key) {
             if (!isset($payload['totals'][$key]) || !is_numeric($payload['totals'][$key])) {
                 throw SifException::validation("Invalid total {$key}");
             }
+        }
+
+        if (!is_string($payload['totals']['iva_regim'] ?? null)
+            || trim($payload['totals']['iva_regim']) === '') {
+            throw SifException::validation('Missing mandatory PDF tax field totals.iva_regim');
         }
 
         $this->assertExemptionReason($payload['totals']);

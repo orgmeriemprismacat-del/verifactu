@@ -1530,6 +1530,7 @@ Traçabilitat: [PR #670](https://github.com/orgmeriemprismacat-del/verifactu/pul
 
 Traça: [revalidació UC-023](../../documentacio/04-casos-us/UC-023/2026-10-12-ruta-signada-participants-sif.md). Implementació candidata en branca; proves PHP/MySQL/E2E pendents, NO-GO PRE/PROD.
 
+<<<<<<< HEAD
 ## 2026-10-12 — DEC-REL-WEBPAY-2026-10-12-01: completar la release i les dependències DEV
 
 **Estat: ACORDADA quant a l'encàrrec i a la política de fonts.** Responsable:
@@ -1584,3 +1585,16 @@ d'activació, merge o producció es dedueix d'aquest paquet.
 ## 2026-10-12 — DEC-REL-WEBPAY-2026-10-12-02: integració al projecte oficial
 
 ACORDADA per Meriem: després de demanar integrar el codi a les carpetes oficials, encarrega expressament «fes». El codi i les eines de release es reconcilien a verifactu/web i verifactu/sif sobre main 0f689afab, sense copiar ni modificar original/ o codi-drive/. Es conserva el nucli fiscal més recent; només es promocionen dependències WEB i controls de release. Configuracions sense secrets versionades a les carpetes existents; paquets generats només com a sortida temporal. Alternativa descartada: mantenir release-deps com a font paral·lela o substituir el nucli SIF amb la còpia antiga. DOCUMENTAT/IMPLEMENTAT localment; proves segons evidència de la integració. No implica commit remot, merge de PR, desplegament ni activació.
+=======
+## 2026-10-12 — DEC-DOC-2026-10-12-01 · Decodificació del QR del PDF final
+
+Decisió aprovada per la responsable: un PDF fiscal només es considera verificat si el QR es pot llegir del **PDF final rasteritzat** amb un lector independent, amb URL exacta, mida real 30–40 mm, UTF-8, rectificatives i multipàgina. `decode=null` és NO-GO, mai PASS. Fitxa completa: [DEC-PDF-QR-FINAL-2026-10-12.md](DEC-PDF-QR-FINAL-2026-10-12.md). Estat: implementació en branca, proves d'entorn encara pendents.
+
+## 2026-10-12 — DEC-DOC-RETRY-2026-10-12-01: recuperació de PDF immutable després de caiguda
+
+**Estat de decisió: ACORDADA PER ENCÀRREC TÈCNIC.** Meriem ha encarregat triar una estratègia de recuperació que preservi hash i custòdia immutable després de la publicació física i abans del commit. S'adopta recuperar **els mateixos bytes verificats del fitxer existent**, sense re-render amb tFPDF (`CreationDate=time()`); es comproven snapshot fiscal, ruta privada, mida/hash i capçalera/EOF del PDF. Una discrepància o fitxer present invàlid és error *fail-closed*, mai sobreescriptura ni una nova factura. Alternativa descartada per a aquest canvi: forçar bytes nous deterministes en el motor de PDF.
+
+**Motiu:** la publicació per hard link i la confirmació SQL no són atòmiques entre si; un reintent podia produir bytes nous sota una clau immutable ja ocupada. **Límit:** sense hash precommit en un suport extern, el SHA autocatalogat no acredita procedència si la custòdia física ha estat compromesa.
+
+**Traça:** [fitxa completa de decisió](DECISIO-RECUPERACIO-PDF-IMMUTABLE-2026-10-12.md), branca `fix/pdf-immutable-crash-recovery-20261012`, PR #188/#490, `FiscalDocumentJobProcessorTest` i `PrivateDocumentWriterTest`. DOCUMENTAT i IMPLEMENTAT **en branca**; proves reals PHP/MySQL i hosting **PENDENTS**, VERIFICAT no, DESPLEGAT no, **NO-GO PRE/PROD**.
+>>>>>>> 6305333cf3a16aa639ecb936ee3d26ac5daccdc4

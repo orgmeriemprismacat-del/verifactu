@@ -1,5 +1,6 @@
 # Release de codi WEB/PAY DEV — circuit principal
 
+<<<<<<< HEAD
 **Integració local al projecte oficial:** el codi de la release s'ha reconciliat
 a `verifactu/web/` i `verifactu/sif/` sobre main `0f689afab`. El nucli fiscal
 més recent es conserva i el manifest de desplegament inclou 67 migracions.
@@ -7,6 +8,8 @@ Els números i baselines següents descriuen la revisió històrica de la branca
 els resultats de la integració actual són a
 [l'evidència oficial](../05-proves-i-evidencies/INTEGRACIO-WEB-PAY-OFICIAL-2026-10-12.json).
 
+=======
+>>>>>>> 6305333cf3a16aa639ecb936ee3d26ac5daccdc4
 Decisió: **DEC-REL-WEBPAY-2026-10-12-01**, registrada a
 [`registre-decisions.md`](../../00-control/01-governanca/registre-decisions.md).
 Baseline: `main@5dd50b55f2926b7142ef2780cd04bfedf3c3749b`.
@@ -133,3 +136,111 @@ principal no disposen d'una release completa verificada en aquest paquet.
 Resten servidor/DNS/TLS/FTPS, Apache, BD i dades sintètiques, SMTP, Redsys,
 PDF fiscal/QR, cua fiscal i AEAT TEST. L'evidència local és de dependències i
 transport; no acredita E2E del curs ni autoritza merge fiscal o desplegament.
+<<<<<<< HEAD
+=======
+
+## Revalidació contra el main posterior (12/10/2026) — NO-GO
+
+**Aquesta evidència local és d'un snapshot anterior i NO és una autorització
+per publicar el paquet actual.** En una comparació posterior s'ha observat:
+`main=0f689afabf7056605f08e4741cbc9f880f8f0b70`,
+`PR #661=b72e03780b6f0f4e7d061d5c7fce443f3f53e4bd`;
+103 commits de main no incorporats en aquesta branca. Aquest resultat
+descriu l'estat consultat, no fixa main per al desplegament futur.
+
+El manifest congelat de #661 no conté dues migracions disponibles a main:
+`2026_10_08_000001_add_aeat_attempt_release_id.sql` i
+`2026_10_12_000005_shared_receipt_fund_ownership.sql`.
+Tampoc no inclou 13 serveis SIF afegits després del baseline, entre els quals
+`SharedReceiptDistributionCoordinator`,
+`PaymentFundAttributionIntegrityGuard`,
+`SharedInstallmentFiscalLineBuilder` i
+`ConfirmedInvoicePaymentBalanceReader`; veure l'[auditoria de la PR](https://github.com/orgmeriemprismacat-del/verifactu/pull/661#issuecomment-6115640828)
+per a la llista íntegra. El `FiscalQueueProcessor.php` de main ja no coincideix
+literalment amb el de la branca. Tot i que alguns endpoints Redsys mostrejats
+sí coincidien, no es pot donar per vigent el conjunt fiscal.
+
+**Acció necessària abans de generar cap paquet FTP final:**
+reconciliar #661 sobre una release revisada de main amb SHA fix,
+preservar el WEB auditat, actualitzar tots els manifestos SIF i reconstruir de
+zero el paquet amb `--require-complete`. Repetir tots els checks i els E2E
+sobre l'artefacte final; els resultats antics no es transfereixen de versió.
+No ejecutar SQL automàticament ni barrejar el codi fiscal antic de #661 amb
+les migracions noves de main.
+
+La configuració física PAY-DEV esperada continua sent
+`/furanet/sites/pay-dev.prisma.cat/web/htdocs/public` com a DocumentRoot;
+el runtime WEB PAY a `htdocs/private/checkout-release/` i la custòdia/INI
+privats fora de `public/`. **La destinació WEB-DEV, permisos efectius,
+connexions `web_dev`/`sif_dev`, FTPS verificat i E2E continuen pendents de
+validació al hosting.** El runbook de separació documenta un problema de
+certificat FTPS que s'ha de resoldre abans de transferir res. Mantenir
+`readyToActivate=false`, sense desplegament, activació ni fusió de la release
+antiga.
+
+
+## Reconciliació executada sobre main actual (12/10/2026)
+
+La secció anterior «Revalidació contra el main posterior» descriu un bloqueig
+**ja resolt al nivell de fonts Git**, no un bloqueig vigent de sincronització:
+la branca #661 ha rebut un commit de dos pares
+`4239b0af5211407ab29d03867597de2768d1d1f2` que incorpora
+`main@9b85019faa4f7f37d3b696c8911ec5189791eb9c`.
+GitHub Compare va confirmar **0 commits behind** respecte d'aquest snapshot.
+El subtree de `web/` de la PR era compatible perquè el WEB de main no
+havia canviat des del baseline original. El runtime fiscal, els workers i
+els endpoints SIF provenen de main, amb només les adaptacions de release
+de #661 superposades. No s'ha forçat cap ref.
+
+El manifest SIF ara conté **699 fitxers** i inclou les 2 migracions,
+1 repositori i 13 serveis que faltaven. El generador defineix **2.037
+còpies** al paquet final. La comprovació d'arbres Git va constatar:
+- cap fitxer referenciat absent del manifest;
+- cap PHP sota `sif/src/` ni SQL versionat de `sif/database/migrations/`
+  del main comparat sense incloure;
+- cap duplicat entre `webFiles` i `webRuntimeFiles`;
+- 14 dependències WEB protegides literalment idèntiques a
+  `codi-drive/web-actual/` pel seu blob Git.
+
+**Això és una verificació estàtica de codi, NO una prova del paquet generat.**
+Evidència precisa: [registre de reconciliació](../05-proves-i-evidencies/RELEASE-WEB-PAY-DEV-RECONCILIACIO-2026-10-12.json).
+L'evidència original de **2.021 hashes** només aplica al snapshot antic i no
+pot utilitzar-se per certificar els 2.037 fitxers nous.
+
+El workflow PAY es va iniciar després de la reconciliació, però va fallar
+amb **0 passos registrats i sense logs descarregables**. Per tant,
+`php -l`, Node, la construcció real `--require-complete`, els hashes
+SHA-256 de l'artefacte nou, les proves MySQL/Apache i els E2E segueixen
+**PENDENTS**. No adjudicar-ho a un error de codi sense logs.
+
+### Com generar el paquet reconstruït (encara NO executat)
+
+Des d'una còpia local neta de la branca #661 reconciliada, amb Node i PHP,
+a l'arrel del repositori:
+
+```sh
+node sif/scripts/build-pay-dev-overlay.cjs .codex-temp/web-pay-dev-release-reconciled --require-complete
+node web/tests/release_protected_dependencies_test.cjs
+node web/tests/pay_domain_release_test.cjs
+php web/tests/release_dependency_runtime_test.php
+php sif/scripts/inspect-web-pay-release.php web
+php sif/scripts/inspect-sif-code-release.php sif
+```
+
+Si el destí ja existeix cal utilitzar-ne un altre de buit;
+el generador rebutja sobreescriptures. Revisar `manifest.json`,
+`dependency-report.json` i `sif-code-report.json` i exigir
+`codeDependenciesComplete=true`, 0 fonts absents i 2.037 destinacions
+amb SHA-256 verificat **sobre els bytes copiats**, no sobre la proposta.
+
+**Abans de qualsevol FTPS real**, validar el certificat TLS de l'endpoint
+Comvive, `htdocs/public/` com a DocumentRoot exclusiu de PAY-DEV, les
+carpetes privades germanes, el DocumentRoot real de WEB-DEV i els permisos.
+No publicar l'arrel `htdocs/` com a webroot. Comprovar el ledger de
+`sif_schema_migration` i els secrets existents; no copiar-los ni
+sobreescriure'ls. E2E amb dades sintètiques i flags de pagament desactivats
+fins a validació expressa del cutover.
+
+**ESTAT: branca reconciliada / paquet executat NO / desplegament NO /
+PRE-PROD NO-GO / readyToActivate=false.**
+>>>>>>> 6305333cf3a16aa639ecb936ee3d26ac5daccdc4

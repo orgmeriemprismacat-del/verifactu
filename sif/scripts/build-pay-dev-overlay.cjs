@@ -11,8 +11,11 @@ const dependencies = require('../config/pay-web-dependencies.json');
 const output = path.resolve(process.argv[2] || path.join(root,'.codex-temp/pay-dev-overlay'));
 const revision = spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8',windowsHide:true});
 const sourceCommit = revision.status === 0 ? revision.stdout.trim() : null;
+<<<<<<< HEAD
 const status = spawnSync('git',['status','--porcelain'],{cwd:root,encoding:'utf8',windowsHide:true});
 const sourceWorkingTreeModified = status.status !== 0 || status.stdout.trim() !== '';
+=======
+>>>>>>> 6305333cf3a16aa639ecb936ee3d26ac5daccdc4
 if (fs.existsSync(output)) throw new Error('Output already exists; use a fresh directory.');
 const files = [];
 const destinations = new Set();
@@ -78,7 +81,10 @@ if (process.argv.includes('--require-complete')) {
 fs.writeFileSync(path.join(output,'manifest.json'),JSON.stringify({
     environment:'development',hosts:['pay-dev.prisma.cat','web-dev.prisma.cat'],
     sourceCommit,
+<<<<<<< HEAD
     sourceWorkingTreeModified,
+=======
+>>>>>>> 6305333cf3a16aa639ecb936ee3d26ac5daccdc4
     kind:manifest.kind || 'overlay_requires_existing_reviewed_release',readyToActivate:false,
     dependencyInventoryScope:'minimum_files_only_not_transitive_or_server_validation',
     codeDependenciesComplete:dependencyReport?.code_dependencies_complete === true && coreReport?.code_dependencies_complete === true,
