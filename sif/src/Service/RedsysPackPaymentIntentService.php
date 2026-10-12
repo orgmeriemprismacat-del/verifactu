@@ -96,13 +96,12 @@ final class RedsysPackPaymentIntentService
             // Never open a new shared Redsys charge without immutable PAY
             // payer and fiscal confirmation. Historical intents remain
             // readable by the separately verified worker replay path.
-            if (!$fiscalConfirmEnabled
-                || !is_array($snapshot['declared_payer'] ?? null)
-                || !is_array($snapshot['confirmed_pack_scope'] ?? null)) {
-                throw SifException::conflict(
-                    'Atomic PACK checkout requires a validated payer and fiscal confirmation'
-                );
+            if (!$fiscalConfirmEnabled) {
+                throw SifException::conflict('Atomic PACK checkout requires the SIF fiscal confirmation cutover');
             }
+            (new SharedAtomicIntentConfirmationGate())->assertConfirmed(
+                $snapshot, 'PACK', $idpag, $expectedAmount
+            );
             (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($db);
             return $this->createSharedFractionIntent(
                 $db, $input, $snapshot, $idpag, $packId,
