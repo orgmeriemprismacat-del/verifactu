@@ -182,7 +182,8 @@ final class InvoiceService
         string $dsOrder,
         array $trustedBilling,
         callable $verifiedOwnershipResolver,
-        string $fiscalTiming = 'ON_RECEIPT'
+        string $fiscalTiming = 'ON_RECEIPT',
+        ?callable $onSettledInTransaction = null
     ): array {
         $settlementEnvironment = strtoupper(trim((string) (getenv('SIF_ENV') ?: '')));
         if (!in_array($settlementEnvironment, ['DEV', 'DEVELOPMENT', 'TEST', 'TESTING'], true)) {
@@ -198,7 +199,7 @@ final class InvoiceService
 
         return $this->transactions->run(function (\PDO $db) use (
             $uuidOperation, $dsOrder, $trustedBilling,
-            $verifiedOwnershipResolver, $fiscalTiming
+            $verifiedOwnershipResolver, $fiscalTiming, $onSettledInTransaction
         ): array {
             (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($db);
             // Strictly validate the Redsys signature, approved response and
@@ -306,12 +307,17 @@ final class InvoiceService
                     array_column($allocations, 'uuid_factura'), true)) {
                     throw SifException::conflict('Shared replay invoice is not paid by its original receipt');
                 }
-                return [
+                $result = [
                     'ok' => true, 'idempotency_reused' => true,
                     'uuid_payment' => $uuidPayment,
                     'invoice_allocations' => $allocations,
                     'new_invoice_uuid' => $newUuid,
                 ];
+                if ($onSettledInTransaction !== null) {
+                    // Idempotent replay repairs legacy omissions without a new CHARGE.
+                    $result['notification_outbox'] = $onSettledInTransaction($db, $result);
+                }
+                return $result;
             }
 
             $route = (new SharedSifReceiptRoutePreparationService())->prepare(
@@ -535,6 +541,12 @@ final class InvoiceService
                     'uuid_payment' => (string) $payment['uuid_payment'],
                 ]);
                 $this->appendIssueAudit($db, $payload, $audit, false);
+            }
+
+            if ($onSettledInTransaction !== null) {
+                // The outbox and the invoice/CHARGE/fund allocations share
+                // the same COMMIT. Never send email or project WEB here.
+                $result['notification_outbox'] = $onSettledInTransaction($db, $result);
             }
 
             return $result;
