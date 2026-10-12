@@ -88,7 +88,7 @@
     "profilesCodeSafety": "Static source review pending execution: read-only public/active course constraints, exact DEV gate, no payments or external scripts",
     "summerAndContestsCodeSafety": "Static inspection, unexecuted: PHP gated read-only, no legacy checkout, no third-party script",
     "meetingsReadOnlyCandidate": "source reviewed, code staged and disabled; zero DB or HTTP tests executed",
-    "accreditationTutorCodeSafety": "Static gate/SQL/output review only, unexecuted PHP/MySQL/Apache/browser tests",
+    "accreditationTutorCodeSafety": "Static SQL review: p.hores=c.HORES, qualified school-year ORDER BY and original people-list guards, PHP runtime not executed",
     "tastetsCodeSafety": "review of source and SQL, PHP execution pending"
   },
   "executedTests": {
@@ -251,7 +251,8 @@
     "apache": false,
     "phpLint": false,
     "browser": false,
-    "ftp": false
+    "ftp": false,
+    "sqlReview": "CHECKED_against_legacy_profile_hours_and_public_people_list_filters"
   },
   "tastetsStage": {
     "date": "2026-10-12",

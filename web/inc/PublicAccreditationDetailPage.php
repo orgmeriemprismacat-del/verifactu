@@ -67,11 +67,11 @@ final class PublicAccreditationDetailPage
                     'pl.NOM AS PROFILE_NAME ' .
                     'FROM informacio i INNER JOIN amigable a ON a.ID = i.ID_AMIGABLE ' .
                     'INNER JOIN curs c ON c.CURS = i.CODI_CURS ' .
-                    'INNER JOIN perfils p ON p.codi = c.CURS AND p.curs_escolar = c.CURS_ESCOLAR ' .
+                    'INNER JOIN perfils p ON p.codi = c.CURS AND p.curs_escolar = c.CURS_ESCOLAR AND p.hores = c.HORES ' .
                     'INNER JOIN perfils_list pl ON pl.ID = p.ID_PERFIL ' .
                     "WHERE a.URL = ? AND i.ESTAT = 1 AND c.PUBLIC = 1 AND c.ESTAT = '1' ";
             }
-            $sql .= 'ORDER BY CURS_ESCOLAR DESC, ANY DESC, MES DESC LIMIT 101';
+            $sql .= 'ORDER BY c.CURS_ESCOLAR DESC, c.ANY DESC, c.MES DESC LIMIT 101';
             $stmt = $db->prepare($sql);
             if (!$stmt) throw new RuntimeException('WEB_ACCREDITATION_QUERY_NOT_PREPARED');
             $stmt->bind_param('s', $courseUrl);

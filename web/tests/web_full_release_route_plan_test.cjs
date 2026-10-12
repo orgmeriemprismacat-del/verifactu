@@ -124,6 +124,9 @@ const tutorClass=fs.readFileSync(path.join(root,'web/inc/PublicTutorDetailPage.p
 assert.match(tutorClass,/WEB_TUTOR_DETAIL_READ_ONLY_ENABLED/);
 assert.match(tutorClass,/EXISTS \(SELECT 1 FROM honoraris/);
 assert.match(tutorClass,/p\.ESTAT = 1/);
+assert.match(tutorClass,/h\.CURS NOT LIKE '%0%'/);
+assert.match(accreditationClass,/p\.hores = c\.HORES/);
+assert.match(accreditationClass,/ORDER BY c\.CURS_ESCOLAR DESC/);
 
 for(const file of ['pagina_tastet.php','pagina_tastets.php']){
  assert.ok(deployment.webFiles.includes(file),'tastets PHP packaged');

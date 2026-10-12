@@ -54,7 +54,10 @@ final class PublicTutorDetailPage
                 'WHERE p.ESTAT = 1 AND a.URL = ? ' .
                 'AND EXISTS (SELECT 1 FROM honoraris h WHERE h.DNI_TUTOR = p.DNI ' .
                 "AND h.ESTAT = 1 AND h.PERFIL = 'tutor' " .
-                "AND h.CURS <> 'PROVA' AND h.CURS <> 'JOR') LIMIT 2"
+                "AND h.DNI_TUTOR NOT IN ('0','1','X') " .
+                "AND h.DNI_TUTOR REGEXP '^[0123456789XYZ]' " .
+                "AND h.CURS <> 'PROVA' AND h.CURS <> 'JOR' " .
+                "AND h.CURS NOT LIKE '%0%') LIMIT 2"
             );
             if (!$stmt) throw new RuntimeException('WEB_TUTOR_QUERY_NOT_PREPARED');
             $stmt->bind_param('s', $uri);

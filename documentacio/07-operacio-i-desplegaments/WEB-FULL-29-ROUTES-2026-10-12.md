@@ -168,3 +168,9 @@ Preparats `pagina_tastets.php` i `pagina_tastet.php` sota `PublicTastetsReadOnly
 El flag `WEB_TASTETS_READ_ONLY_ENABLED=1` és OFF per defecte i exigeix `SIF_ENV=development` + `web-dev.prisma.cat`; PRE/PROD sempre 503. No es recuperen sessions, vídeo, promocions, mailing, formularis o inscripcions. S'afegeixen test pur de renderització, gates PHP/Node, checklist de manifests i passos CI; no són execucions acreditades a BD/hosting.
 
 Pendents la reconstrucció funcional de presentació i textos de `textos`, CSS, publicació SEO, dades `web_dev`, validació PHP, HTTP/Apache, navegador i FTP. **18/29 PHP preparats però apagats, 11 absents, 0 rutes noves E2E. NO-GO WEB completa.**
+
+### 12/10 — correcció de consistència de les fitxes recentment preparades
+
+A `PublicAccreditationDetailPage`, la relació entre `perfils` i `curs` comprova ara també **`p.hores = c.HORES`**, com l'origen AJAX d'acreditacions, per evitar atribuir un perfil a una edició amb una durada diferent. L'`ORDER BY` especifica `c.CURS_ESCOLAR / c.ANY / c.MES` sense ambigüitat a les consultes amb dues taules de curs escolar.
+
+A `PublicTutorDetailPage` s'alineen els filtres bàsics de `honoraris` amb `PublicPeopleListPage`: exclusió de documents sentinella `0,1,X`, patró de document controlat i exclusió dels codis de prova amb `0`, a més del rol tutor/ESTAT/PROVA/JOR. **No es publica el DNI**; es fa servir només al servidor en `EXISTS`. Cal revisar en dades reals si les regles històriques d'exclusió segueixen vigents. Cap gate activat ni prova real de BD acreditada.
