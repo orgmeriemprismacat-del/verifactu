@@ -237,7 +237,10 @@ final class InvoicePayloadValidator
 
     private function toCents(mixed $value): int
     {
-        if (!is_numeric($value)) {
+        // JSON decimal strings (or whole integers) retain the original
+        // monetary precision. PHP floats do not: their source precision
+        // may already be lost, so the fiscal boundary must reject them.
+        if ((!is_string($value) && !is_int($value)) || !is_numeric($value)) {
             throw SifException::validation('Invalid invoice monetary value');
         }
 
