@@ -64,11 +64,28 @@ final class RedsysPackPaymentIntentService
         }
 
         $createdBy = trim((string) ($input['created_by'] ?? ''));
+        $confirmation = null;
+        if (array_key_exists('billing_confirmation', $input)) {
+            $confirmation = PackBillingConfirmationPolicy::normalize(
+                $input['billing_confirmation'], $snapshot, $idpag, $expectedAmount
+            );
+            $snapshot['confirmed_billing'] = $confirmation['billing'];
+            $snapshot['declared_payer'] = $confirmation['payer'];
+            $snapshot['billing_confirmed_at'] = $confirmation['confirmed_at'];
+            $snapshot['confirmed_pack_scope'] = $confirmation['pack_scope'];
+        }
+        // This gate can be activated only alongside the new PAY confirmation
+        // page. The current legacy/worker callers preserve their old contract.
+        if ($createdBy === 'pay-prisma-cat'
+            && filter_var(getenv('SIF_UC015_PACK_BILLING_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+            && $confirmation === null) {
+            throw SifException::validation('PACK PAY invoice recipient must be confirmed before Redsys');
+        }
         if ((new SharedReceiptRuntimePolicy())->enabled()) {
             (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($db);
             return $this->createSharedFractionIntent(
                 $db, $input, $snapshot, $idpag, $packId,
-                $expectedAmount, $terminal, $createdBy
+                $expectedAmount, $terminal, $createdBy, $confirmation
             );
         }
         $ownsTransaction = !$db->inTransaction();
@@ -97,6 +114,7 @@ final class RedsysPackPaymentIntentService
                     (string) $staged['uuid_intent'],
                     true
                 );
+                $this->restoreFrozenBilling($existing, $snapshot, $confirmation);
                 $result = $this->existingIntentResult(
                     $db,
                     $existing,
@@ -164,7 +182,8 @@ final class RedsysPackPaymentIntentService
         int $packId,
         string $requestedAmount,
         string $terminal,
-        string $createdBy
+        string $createdBy,
+        ?array $confirmation
     ): array {
         $contract = 0;
         $items = $snapshot['items'] ?? null;
@@ -224,6 +243,7 @@ final class RedsysPackPaymentIntentService
                 throw SifException::conflict('Multiple outstanding Redsys intents for one PACK');
             }
             if (count($pending) === 1) {
+                $this->restoreFrozenBilling($pending[0], $snapshot, $confirmation);
                 $result = $this->existingIntentResult(
                     $db, $pending[0], $input, $idpag, $packId,
                     $requestedAmount, $terminal, $snapshot, $staged
@@ -291,6 +311,24 @@ final class RedsysPackPaymentIntentService
     {
         return intdiv($cents, 100) . '.'
             . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    }
+
+    private function restoreFrozenBilling(?array $storedIntent, array &$snapshot, ?array $confirmation): void
+    {
+        if ($confirmation === null) return;
+        if ($storedIntent === null) {
+            throw SifException::conflict('PACK pending intent disappeared');
+        }
+        $old = json_decode((string) ($storedIntent['SNAPSHOT_JSON'] ?? ''), true);
+        if (!is_array($old)) {
+            throw SifException::conflict('PACK pending intent snapshot is unavailable');
+        }
+        PackBillingConfirmationPolicy::assertSameFrozen($old, $confirmation);
+        $originalTime = trim((string) ($old['billing_confirmed_at'] ?? ''));
+        if ($originalTime === '') {
+            throw SifException::conflict('PACK pending intent lacks original billing confirmation');
+        }
+        $snapshot['billing_confirmed_at'] = $originalTime;
     }
 
     private function existingIntentResult(
