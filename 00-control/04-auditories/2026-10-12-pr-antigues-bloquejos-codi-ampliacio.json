@@ -1,0 +1,296 @@
+{
+  "date": "2026-10-12",
+  "base": "5c9a822f812c1920b8d4e8e03aac16d19d013d76",
+  "open_inventory_count": 26,
+  "scope": "Targeted critical-path code reads for 18 candidates; not exhaustive review of all files",
+  "inventory": [
+    {
+      "number": 223,
+      "title": "audit(UC-013): iniciar tancament sobre main 2026-10-08",
+      "state": "open",
+      "head": "749c1789aad748f538d1272572474075b14bb489",
+      "code_review_scope": "targeted"
+    },
+    {
+      "number": 234,
+      "title": "UC-016A/B: preview-plan segur i sagues postemissió",
+      "state": "open",
+      "head": "1ca494262ccbde03eaeecc080ea84a8ed029a4c6",
+      "code_review_scope": "targeted"
+    },
+    {
+      "number": 271,
+      "title": "feat(SEC-015-02): migració navegador gp2 PACK/GRUP amb caducitat (DRAFT)",
+      "state": "open",
+      "head": "9844c88b40909f9b4ae64872cf2a97f93e8a5461",
+      "code_review_scope": "targeted"
+    },
+    {
+      "number": 320,
+      "title": "audit(UC-010): reconciliar hardening i UML de PR212 sobre main actual",
+      "state": "open",
+      "head": "4fe00f3d81189c988c98003b0e4e0337d3e6744f",
+      "code_review_scope": "targeted"
+    },
+    {
+      "number": 331,
+      "title": "feat(UC-009): preparar panell AEAT nou en intranet amb actor compartit",
+      "state": "open",
+      "head": "54ba3da57081a81c7f50831fe17299bb34a7af71",
+      "code_review_scope": "targeted"
+    },
+    {
+      "number": 390,
+      "title": "fix(UC-111): impedir claim SMTP sense journal complet i hashes validats (DRAFT stacked)",
+      "state": "open",
+      "head": "ed88cd6f8c296cfd79bcb0a7556479506cc09f17",
+      "code_review_scope": "targeted"
+    },
+    {
+      "number": 393,
+      "title": "fix(UC-012): reintentar rebuts verificats sense perdre saldo històric",
+      "state": "open",
+      "head": "1a30673c76bed3bdcb316fbb3a8d2e83ea020695",
+      "code_review_scope": "targeted"
+    },
+    {
+      "number": 474,
+      "title": "fix(UC-011): detectar orígens històrics no canònics al preflight",
+      "state": "open",
+      "head": "3a3dcd508f02f952a2ca92052f58cf0362314500",
+      "code_review_scope": "targeted"
+    },
+    {
+      "number": 475,
+      "title": "fix(UC-006): recuperar POST completat via UUID SIF, sense recrear el pagament",
+      "state": "open",
+      "head": "572eb2fb363bcf72d7aed80b8d0fe279916b9319",
+      "code_review_scope": "targeted"
+    },
+    {
+      "number": 501,
+      "title": "Fiscal: consolidar exempció E1 acreditada i eliminar fallbacks EXEMPT",
+      "state": "open",
+      "head": "a2cca79b49782d47d288df00a09081ec6f7e8eca",
+      "code_review_scope": "targeted"
+    },
+    {
+      "number": 541,
+      "title": "integration(UC-005/009): guard AEAT sobre UC-074 #540 i UC-006 integrada",
+      "state": "open",
+      "head": "ab2ad45567ae7fb5b407155b282ed5d5934d7547",
+      "code_review_scope": "targeted"
+    },
+    {
+      "number": 543,
+      "title": "integration(UC-002): reconciliar PR #215 i correcció #386 sobre main",
+      "state": "open",
+      "head": "dbb82b4307e5077e259b3ad7c987e88fb8c19556",
+      "code_review_scope": "targeted"
+    },
+    {
+      "number": 558,
+      "title": "WEB/GESTIO DEV: 66+14 taules i pont grup FACTURA_RELACIONADA → UUID SIF (sense imports)",
+      "state": "open",
+      "head": "8d3989812bf41195af9913e30418d298c3df63b7",
+      "code_review_scope": "inventory_only"
+    },
+    {
+      "number": 597,
+      "title": "docs(bd): mapa 4 BDs DEV, diccionari SIF i bootstrap pendent de validació",
+      "state": "open",
+      "head": "459d7654124badbf4ca60e5d6627fca5b9541dff",
+      "code_review_scope": "inventory_only"
+    },
+    {
+      "number": 608,
+      "title": "fix(UC-013/006/074/005): integració neta de baixes USOC i refunds sobre main",
+      "state": "open",
+      "head": "ded58f3bbcb0baf24f9054ad119d509637118b18",
+      "code_review_scope": "targeted"
+    },
+    {
+      "number": 609,
+      "title": "feat(notifications): consolidar sync SIF → INTRA amb contracte únic (staged)",
+      "state": "open",
+      "head": "a032f942cc0b4ec0b25f30654967387f014fe0d5",
+      "code_review_scope": "targeted"
+    },
+    {
+      "number": 637,
+      "title": "draft(UC-020): recuperar P05, idempotència i conciliació USOC de #200",
+      "state": "open",
+      "head": "fb4f63a33bf366e28db1dfd66dce0200f130d930",
+      "code_review_scope": "targeted"
+    },
+    {
+      "number": 645,
+      "title": "draft(UC-007): unificar PR antigues #321 i #409 sense retrocedir main",
+      "state": "open",
+      "head": "b20934ea8c7383fbf99fda603e14356587f110ce",
+      "code_review_scope": "targeted"
+    },
+    {
+      "number": 696,
+      "title": "test(sif) [BLOQUEJADA]: PDF crash/recovery, pendent SIF DEV i TEST complets",
+      "state": "open",
+      "head": "f32445b29fe78e9ed00c9f27840f0f6dab68f647",
+      "code_review_scope": "inventory_only"
+    },
+    {
+      "number": 697,
+      "title": "feat(web): inspector V1 intern signat, 24 rutes OFF i 5 checkout pendents",
+      "state": "open",
+      "head": "521b6e9063f7e713372f1d67a69bc5d64f44e378",
+      "code_review_scope": "inventory_only"
+    },
+    {
+      "number": 703,
+      "title": "UC-004 P06: candidata única de backend documental i intranet (#317/#343)",
+      "state": "open",
+      "head": "7bf4e096dcd8e99e8df2b5f28ef51a629ed5efd1",
+      "code_review_scope": "targeted"
+    },
+    {
+      "number": 747,
+      "title": "feat(UC-006): revocar intents PAY sense extingir el deute del curs de baixa",
+      "state": "open",
+      "head": "d03f7e7e2bbaf7e701e17764b5eb2c9f0a0d58aa",
+      "code_review_scope": "inventory_only"
+    },
+    {
+      "number": 753,
+      "title": "security(TALLER): retirar claus Redsys de codi i escapar POST legacy (NO-GO)",
+      "state": "open",
+      "head": "d2b6639e27238b7ae4e2a65aed380af8c664f601",
+      "code_review_scope": "inventory_only"
+    },
+    {
+      "number": 759,
+      "title": "fix(UC-019): reconciliar #288 i bloquejar peticions sense esquema de serialització",
+      "state": "open",
+      "head": "2a0e9457f851786cfd0c17afe8ec7e48b330f24e",
+      "code_review_scope": "targeted"
+    },
+    {
+      "number": 761,
+      "title": "UC-017: confirmació fiscal editable del REGAL abans de Redsys SIF (NO-GO, dependent de #743)",
+      "state": "open",
+      "head": "8d7d87eb469b85c5cbd5eaa6c51baa09522d128c",
+      "code_review_scope": "inventory_only"
+    },
+    {
+      "number": 767,
+      "title": "feat(REGAL): confirmació fiscal editable abans de Redsys SIF (stacked #743, NO-GO)",
+      "state": "open",
+      "head": "8bc7794626f934158b5348af373a58e3371803b0",
+      "code_review_scope": "inventory_only"
+    }
+  ],
+  "source_files": [
+    {
+      "path": "331:intranet/SifInternalAeatClient.php",
+      "blob": "fee763f7f20ce74d31dbec2d1828015127fd940c"
+    },
+    {
+      "path": "331:intranet/ajax/sif/sifAeat.php",
+      "blob": "86d80c3c920932a0aa848d05ba6c880def89d2e2"
+    },
+    {
+      "path": "637:codi-drive/intranet-actual/ajax/alumnes/sendMsgValidatCurosDescomptes.php",
+      "blob": "f78cc097eb76981bae294a8d069ff73393448394"
+    },
+    {
+      "path": "645:intranet/inc/comprovarSessio.php",
+      "blob": "eb46b40b68933e7075e4faa90396fb220721f916"
+    },
+    {
+      "path": "645:sif/src/Repository/InvoiceReadRepository.php",
+      "blob": "b2a6c422fddb6eb4864be9583431a31069dd00f8"
+    },
+    {
+      "path": "543:intranet/ajax/alumnes/efectuarPagament.php",
+      "blob": "b9611b0a2f7beff9578679133a04fa3409c94f29"
+    },
+    {
+      "path": "543:sif/src/Service/PaymentService.php",
+      "blob": "b06277cfea9e4862ba08dbf7c55d6868bf0f1012"
+    },
+    {
+      "path": "393:sif/src/Service/ClaimPaymentBalanceGuard.php",
+      "blob": "d0b03aba48ff22205dc6f205d1c1321aaee93eb2"
+    },
+    {
+      "path": "393:sif/src/Domain/DebtClaimPaymentReplayInvariant.php",
+      "blob": "3a5954f5df7c4a54b4c2a8eb45d325f486c47546"
+    },
+    {
+      "path": "474:sif/src/Database/MigrationRunner.php",
+      "blob": "d896ab8be5ddc173bd3e8696d013a5420e3c763b"
+    },
+    {
+      "path": "474:sif/src/Service/HistoricalInvoiceMigrationService.php",
+      "blob": "e9a7c8d87b3e00212fa3740d75671955d331363c"
+    },
+    {
+      "path": "475:codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php",
+      "blob": "e7729f20e994ccb6ea9ec9d0a74811dec44600b1"
+    },
+    {
+      "path": "608:sif/src/Service/UsocCancellationExecutionService.php",
+      "blob": "c7c4b0438c82570960e80cc110544450218c817c"
+    },
+    {
+      "path": "541:sif/src/Service/FiscalQueueProcessor.php",
+      "blob": "0d27652466b8472f9e6d9d5605baea63150b42df"
+    },
+    {
+      "path": "501:sif/src/Service/InvoiceService.php",
+      "blob": "fd45aaf90b245258b45f7532d7be234e8844f7a6"
+    },
+    {
+      "path": "609:intranet/SifIncidentSyncApplication.php",
+      "blob": "40f3f0ad5fb09c1089dab7bd27c7ceaa9db2ac10"
+    },
+    {
+      "path": "703:intranet/SifInternalDocumentClient.php",
+      "blob": "0e2544c989e4303e7fdfcc4dcb069c61c93f6fe6"
+    }
+  ],
+  "main_files": [
+    {
+      "path": "sif/src/Database/MigrationRunner.php",
+      "blob": "e1485e75e7f55318acb3a53bd981bf949bac5434"
+    },
+    {
+      "path": "sif/src/Service/InvoiceService.php",
+      "blob": "af9d3d0b22f7e26b6d48dfe9cf011755e8291e88"
+    },
+    {
+      "path": "sif/src/Service/PaymentService.php",
+      "blob": "7688c46987764e4b2bb23aaf5e269755c61aa20e"
+    },
+    {
+      "path": "sif/src/Service/FiscalQueueProcessor.php",
+      "blob": "4f0e52916def2356de34888830f3bfb5fc8c9263"
+    },
+    {
+      "path": "sif/src/Repository/InvoiceReadRepository.php",
+      "blob": "a72035c336502f382bfe299e451342a7f583aa9b"
+    }
+  ],
+  "new_findings": {
+    "331": "Revisió de codi ampliada: assertSecureUrl accepta qualsevol HTTPS sense allowlist d'host ni correspondència amb SIF_ENV/signedPath, i només exigeix secret no buit. PHP 8.3.6 constructor real accepta outside.example, pay.prisma.cat amb SIF_ENV=development i /api/wrong.php amb una clau sintètica d'un byte. Cap HTTP executat. Cal guard host/entorn/path i força de secret abans d'integrar l'overlay; cURL redirects/TLS ja estan bloquejats/verificats, no es repeteix aquella troballa.",
+    "474": "Revisió de merge ampliada: MigrationRunner candidat no preserva els controls actuals main de tipus/FKs/índexs canònics reconciliation_run/item ni la preferència del baseline setembre. Mateixa família de regressió que #320: integrar el guard UC011 sense reemplaçar el runner complet antic. No s'ha executat DDL/import.",
+    "501": "Revisió de merge ampliada: InvoiceService candidat no conté settleSharedConfirmedReceipt(), issueCourseInstallmentInvoice() ni altres mètodes/PDF actuals. SharedReceiptWorkerBridge de main crida settleSharedConfirmedReceipt i és connectat als workers PACK/GRUP. Substituir el servei sencer trencaria aquest camí quan activat. Cal aplicar només el delta fiscal sobre el servei vigent; no es modifica ni revalida cap criteri fiscal en aquesta revisió.",
+    "637": "Revisió ampliada: per VALID_DESC ja resolt, la reconciliació SIF només es fa si TIPUS_DESC encara és 4. Si una denegació reclassifica TIPUS_DESC a 0/1, el reintent retorna ALREADY_APPLIED sense consultar el requestId SIF. La memòria de sessió vincula matrícula/decisió però no actor i es consulta abans de resoldre actor SIF. Cal coordinar aquesta reparació amb #759 i promoció canònica, sense activar SMTP ni copiar codi-drive en bloc.",
+    "645": "Revisió de merge ampliada: InvoiceReadRepository candidat no conté latestPdfStatus() ni findReconciliationPayments(). InvoiceQueryService de main crida latestPdfStatus() a la consulta, de manera que substituir el repo sencer introdueix un mètode absent. Cal portar paginació/família fiscal com a delta preservant mètodes actuals. Bootstrap separat encara requereix dependències i revisió de credencial legacy amb IV no autenticat."
+  },
+  "runtime_evidence": {
+    "php": "8.3.6",
+    "aeat_constructor": "external host, production host under DEV and wrong path accepted; one-byte synthetic key; no HTTP",
+    "class_contracts": "source classes loaded; four method_exists checks confirm missing methods; no service execution"
+  },
+  "no_deployment": true,
+  "no_functional_merge": true
+}
