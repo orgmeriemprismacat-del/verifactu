@@ -41,11 +41,16 @@ final class RedsysCallbackService
             $this->assertMatchesIntent($intent, $payload);
             $status = $this->statusForResponseCode($payload['response_code']);
             $existing = $this->notifications->findByDsOrder($db, $payload['ds_order'], true);
-            // Expiry applies to the first authorization, never to a settled replay.
-            // REVIEW is sticky: replay cannot re-enable automatic fiscal work.
+            // Expiry and the intent's state govern the FIRST authorization.
+            // A pre-existing REVIEW/non-PENDING intent cannot become VALIDATED
+            // merely because it has not received a notification yet. Already
+            // validated notifications still preserve their settled replay.
             $review = $status === 'VALIDATED'
                 && (($existing['STATUS'] ?? null) === 'REVIEW'
-                    || ($existing === null && $this->intentExpired($intent)));
+                    || ($existing === null && (
+                        strtoupper(trim((string) ($intent['STATUS'] ?? ''))) !== 'PENDING'
+                        || $this->intentExpired($intent)
+                    )));
             $record = $this->notifications->recordReceived(
                 $db,
                 $payload['ds_order'],
@@ -66,7 +71,7 @@ final class RedsysCallbackService
                     'source_type' => (string) $intent['SOURCE_TYPE'],
                     'source_id' => (string) $intent['SOURCE_ID'],
                     'expires_at' => $intent['EXPIRES_AT'],
-                    'message' => 'Authorized callback requires reconciliation after intent expiry',
+                    'message' => 'Authorized callback requires reconciliation for non-pending or expired intent',
                 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
                 $this->incidents->openDetailedWithJournal($db, [
                     'source_type' => (string) $intent['SOURCE_TYPE'],

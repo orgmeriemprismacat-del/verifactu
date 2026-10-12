@@ -1662,3 +1662,13 @@ Per executar l'encàrrec de gestió de PR de Meriem, les fonts històriques dive
 ### Continuació administrativa: fonts GRUP/consulta/manual/reclamació
 
 Dins DEC-PR-HYGIENE-2026-10-12-01, les fonts #147/#210/#240/#219/#170/#174 es retiren com a candidates històriques directes amb manifests i branches preservats. Deltes pendents a #714/#715/#716/#717; #234/#645/#386/#393 i altres lots actuals enllaçats. No es declaren recuperades ni es descarten funcions. La regla de factura única de #240 ja és SUPERADA per DEC-INT-PACK-GRUP-2026-10-12-01; no s'aprova un canvi fiscal nou. Retarget #234 a main és administratiu, sense rebase o GO funcional. [Evidència i límits](../04-auditories/2026-10-12-pr-antigues-sisena-passada.md).
+
+## 2026-10-12 — DEC-REDSYS-REVIEW-FIRST-2026-10-12-01: bloqueig del primer callback en REVIEW
+
+**ACORDADA per encàrrec explícit de Meriem:** «Un intent Redsys en REVIEW pot rebre un primer callback i activar feina automàtica. La correcció #698 continua oberta. Ha d'impedir encuar factura/cobrament automàtic per a una intenció que ja requereix revisió».
+
+Primera autorització automàtica només per intenció PENDING no caducada sota lock; REVIEW preexistent conserva evidència signada i incidència idempotent, sense job/factura/CHARGE/assignacions/AEAT. Termini futur o NULL no evita el guard. Es preserva el replay d'una autorització acceptada abans, segons DEC-REDSYS-2026-10-12-01. No canvia criteris fiscals ni desbloqueja una revisió manual. Alternativa descartada: acceptar el primer callback només perquè encara no existeix notificació i no ha caducat.
+
+**Contracte i límits:** [primer callback REVIEW](../../documentacio/03-contractes-i-integracions/REDSYS-CALLBACKS-CADUCATS-2026-10-12.md#primer-callback-duna-intenció-ja-en-review--698). **Traça:** PR #698, RedsysCallbackService i RedsysCallbackTest. DOCUMENTAT/IMPLEMENTAT en branca; revisió estàtica feta; proves PHP/MySQL/sandbox NO EXECUTADES en aquesta sessió. VERIFICAT al hosting/DESPLEGAT: NO. E2E pendent separat #699; cap PASS heretat de #660.
+
+**Autorització d'integració de #698 (12/10/2026):** Meriem encarrega explícitament «FUSIONA» després de la revisió i ampliació de regressió. Es reconcilia amb main conservant el builder i el manifest actualitzats i totes les decisions posteriors. La fusió no acredita execució PHP/MySQL, sandbox ni desplegament; #699 continua pendent.

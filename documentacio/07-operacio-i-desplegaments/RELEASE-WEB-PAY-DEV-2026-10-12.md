@@ -8,6 +8,8 @@ El recompte que autoritza una transferència ha de provenir del paquet REAL,
 generat i verificat sobre el mateix SHA. No hi ha proves FTP, PHP/MySQL,
 Redsys o E2E real executades amb aquesta correcció.
 
+**Advertiment actual (12/10/2026):** aquesta fitxa combina evidència històrica amb revalidacions posteriors i no acredita una release FTP desplegada. El generador de l'overlay s'ha corregit en branca, però cal reconstruir i verificar tot el paquet, les dependències i les migracions abans de transferir-lo. Les passes UC-014 per FTPS i navegador són a `documentacio/04-casos-us/UC-014/09-verificacio-e2e-checkout-pay-2026-10-12.md`.
+
 **Integració local al projecte oficial:** el codi de la release s'ha reconciliat
 a `verifactu/web/` i `verifactu/sif/` sobre main `0f689afab`. El nucli fiscal
 més recent es conserva i el manifest de desplegament inclou 67 migracions.
@@ -280,3 +282,4 @@ AJAX dinàmic, CSS, imatges, fonts/favicon, servidor, permisos, dades i E2E.
 No s'han recuperat ni activat automàticament handlers legacy.
 **NO-GO** de substitució completa de WWW i de desplegament FTP
 fins que es resolgui #688 i els gates físics, fiscal i funcional.
+

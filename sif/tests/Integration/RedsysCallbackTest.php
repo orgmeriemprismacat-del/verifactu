@@ -328,6 +328,55 @@ final class RedsysCallbackTest
         Assert::same(1, (int) $row['SIGNATURE_VALID']);
     }
 
+    public function testExistingReviewIntentFirstAuthorizationCannotQueueFiscalWork(): void
+    {
+        foreach (['CURS', 'GRUP', 'USOC_ALUMNE'] as $sourceType) {
+            foreach ([null, '2099-01-01 00:00:00'] as $expiresAt) {
+                $db = TestDatabase::fresh();
+                // REVIEW must block even with a future deadline or legacy NULL expiry.
+                $this->createIntent($db, 'REVIEWFIRST1', $sourceType, '80.00', $expiresAt);
+                $db->exec("UPDATE redsys_payment_intent SET STATUS='REVIEW' WHERE DS_ORDER='REVIEWFIRST1'");
+                $service = $this->callbackService();
+                $payload = [
+                    'ds_order' => 'REVIEWFIRST1',
+                    'amount' => '80.00',
+                    'response_code' => '0000',
+                    'currency' => 'EUR',
+                    'terminal' => '1',
+                    'signature_version' => 'HMAC_SHA512_V2',
+                    'payload_hash' => str_repeat('8', 64),
+                ];
+
+                $first = $service->receiveCallback($db, $payload, true);
+                $repeat = $service->receiveCallback($db, $payload, true);
+
+                Assert::same('REVIEW', $first['status']);
+                Assert::same('REVIEW', $repeat['status']);
+                Assert::same(false, $first['duplicate']);
+                Assert::same(true, $repeat['duplicate']);
+                Assert::same(null, $first['uuid_job']);
+                Assert::same(null, $repeat['uuid_job']);
+                Assert::same(null, $first['queue_status']);
+                Assert::same(null, $repeat['queue_status']);
+                $notice = $db->query('SELECT SIGNATURE_VALID, RAW_PAYLOAD_JSON, PAYLOAD_HASH FROM redsys_notifications')->fetch(\PDO::FETCH_ASSOC);
+                Assert::same(1, (int) $notice['SIGNATURE_VALID']);
+                $storedPayload = json_decode($notice['RAW_PAYLOAD_JSON'], true);
+                $expectedPayload = $payload;
+                ksort($storedPayload);
+                ksort($expectedPayload);
+                Assert::same($expectedPayload, $storedPayload);
+                Assert::same($payload['payload_hash'], $notice['PAYLOAD_HASH']);
+                Assert::same('REVIEW', $db->query('SELECT STATUS FROM redsys_payment_intent')->fetchColumn());
+                Assert::same('REVIEW', $db->query('SELECT STATUS FROM redsys_notifications')->fetchColumn());
+                Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_notifications')->fetchColumn());
+                Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
+                foreach (['redsys_callback_queue', 'factura', 'payment_transaction', 'payment_allocation', 'fiscal_queue'] as $table) {
+                    Assert::same(0, (int) $db->query("SELECT COUNT(*) FROM {$table}")->fetchColumn());
+                }
+            }
+        }
+    }
+
     public function testExpiredAuthorizationIsReviewAndReplayHasNoAutomaticEffects(): void
     {
         foreach (['CURS', 'GRUP', 'USOC_ALUMNE'] as $sourceType) {
