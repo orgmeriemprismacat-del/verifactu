@@ -1030,6 +1030,7 @@
     "inc/PublicMeetingsReadOnlyPage.php",
     "inc/PublicPeopleListPage.php",
     "inc/PublicProfilesReadOnlyPage.php",
+    "inc/PublicReadOnlyRouteUri.php",
     "inc/PublicSummerCatalogPage.php",
     "inc/PublicTastetsReadOnlyPage.php",
     "inc/PublicTutorDetailPage.php",
