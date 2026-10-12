@@ -27,7 +27,7 @@ function sourceInspection(file, text, webRoot) {
     if (legacyPaymentRoute) risk.push('LEGACY_PAYMENT_ROUTE_REVIEW');
     const externalScripts = extract(text, /<script\b[^>]*\bsrc\s*=\s*['"](https?:\/\/[^'"]+)['"]/gi);
     if (externalScripts.length) risk.push('THIRD_PARTY_SCRIPTS');
-    const productionUrls = extract(text, /https?:\/\/(?:www|pay)\.prisma\.cat(?:\/[A-Za-z0-9_.~!$&'()*+,;=:@%/-]*)?/gi);
+    const productionUrls = extract(text, /(https?:\/\/(?:www|pay)\.prisma\.cat(?:\/[A-Za-z0-9_.~!extract(text, /https?:\/\/(?:www|pay)\.prisma\.cat(?:\/[A-Za-z0-9_.~!$&'()*+,;=:@%/-]*)?/gi)'()*+,;=:@%/-]*)?)/gi);
     if (productionUrls.length) risk.push('HARDCODED_PRODUCTION_URLS');
     const phpImports = extract(text, /\b(?:require|include)(?:_once)?\s*(?:\(\s*)?['"]([^'"]+\.php)['"]/gi);
     const unresolvedImports = phpImports.filter(rel => {
