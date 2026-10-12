@@ -87,3 +87,11 @@ També provar rutes candidates de catàleg, perfils, autors, trobades, jornades,
 - **BD:** corregir diffs respecte de `main`, postflights reals, validació dels lectors/escriptors, pont `fact_rels`, UC-011 i `mailing`.
 - **FTP:** evidència de bytes desplegats i hashes, configuració efectiva, permisos i control de secrets.
 - **Decisió final:** PRs #697 i #558 **DRAFT / NO-GO** fins que aquests punts tinguin evidències. No fer merge automàtic ni tocar producció.
+
+## 12/10 — URLs informatives amb UTM, sense heretar tokens legacy
+
+A la #697, quinze renderers WEB read-only comparaven l'URI completa (o n'acceptaven el query string sense restricció). Això provocava 404 per a URL informatives amb `?utm_source=...` o comportaments inconsistents. Nou `web/inc/PublicReadOnlyRouteUri.php`: extreu el **camí d'una petició origin-form**, amb longitud i caràcters restringits, i només ignora les claus `utm_source`, `utm_medium`, `utm_campaign`, `utm_term` i `utm_content`, cadascuna com a màxim una vegada, amb valors ASCII limitats.
+
+**No** accepta `token`, `idpag`, cap query desconeguda, valors codificats amb `%`, camins escapats ni autoritats externes; no desxifra tokens, no fa redireccions ni aprova cobraments. S'ha connectat als 15 renderers (inclosa `PublicGenericContentPage`) i incorporat al manifest FTP WEB/PAY. Els cinc PHP transaccionals i les URLs `*_antic` segueixen protegits amb HTTP 404 per Apache, independentment de l'allowlist informativa.
+
+**Evidència:** `web/tests/public_readonly_route_uri_test.php` ha passat **21/21 casos PHP 8.4.24 locals**, contrastant abans els hashes Git exactes del helper i el test. `web/tests/public_readonly_utm_routing_test.cjs` prepara **45 casos sobre 15 handlers** amb processos PHP i gates OFF o query de token rebutjada; està inscrit al workflow, però no hi ha execució acreditada de les 45 proves ni MySQL, HTTP/Apache, navegador o FTP. No activar flags en producció per aquesta correcció.
