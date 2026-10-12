@@ -68,7 +68,7 @@
       "csrfScope": "legacy_recovery",
       "requiresSessionAndEditPermission": true,
       "customerPaymentAccessible": false,
-      "browserProjection": "11 bounded evidence counters + closed reason enum, no IDPAG nor new fields"
+      "browserProjection": "exact 11 evidence counters and enumerated reason codes; internal IDPAG filtered"
     }
   }
 }

@@ -443,5 +443,13 @@
     "mysqlExecuted": false,
     "apacheExecuted": false,
     "ftp": false
+  },
+  "legacyRecoveryLocalPhpEvidence": {
+    "asOf": "2026-10-12",
+    "file": "documentacio/05-proves-i-evidencies/WEB-V1-RECOVERY-LOCAL-PHP-2026-10-12.json",
+    "phpPureGate": "PASS",
+    "phpPureProjection": "PASS",
+    "sourceGitHashVerified": true,
+    "serverE2e": false
   }
 }

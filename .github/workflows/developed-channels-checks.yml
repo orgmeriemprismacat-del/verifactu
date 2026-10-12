@@ -98,5 +98,11 @@ jobs:
       - name: V1 recovery page, SIF HMAC bridge and browser safety (Node isolated)
         run: node intranet/tests/test-legacy-payment-recovery-contract.cjs
 
+      - name: V1 signed recovery browser boundary (Node)
+        run: node intranet/tests/test-legacy-payment-recovery-static.cjs
+
+      - name: V1 response privacy allowlist (PHP isolated)
+        run: php intranet/tests/test-legacy-payment-recovery-view.php
+
       - name: UC-111 legacy lookup source contract (no database)
         run: php intranet/tests/uc111-novice-lookup-source-test.php
