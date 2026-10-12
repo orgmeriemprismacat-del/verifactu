@@ -14,6 +14,11 @@ final class PaymentLinkSourceBlockGuard
         if ($idInsc <= 0 || $idpag <= 0) {
             throw SifException::validation('Invalid original course checkout scope');
         }
+        // A committed school takeover is durable: disabling the separate
+        // revocation feature must NOT re-enable individual CURS/USOC links.
+        (new GroupSchoolPayerTakeoverGuard())->assertOriginalIndividualCheckoutAllowed(
+            $db, $idInsc, $idpag
+        );
         // Migration is required before enabling this flag; a missing table or
         // query error must fail closed, never be swallowed.
         if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1') {
