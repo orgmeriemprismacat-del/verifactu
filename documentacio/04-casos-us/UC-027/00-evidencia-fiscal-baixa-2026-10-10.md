@@ -1,6 +1,8 @@
 # UC-027 / UC-072 — Frontera de baixa econòmica i decisió fiscal
 
-**Tall de revisió:** 10/10/2026. **Integració només documental de la PR #516, sense cap canvi al codi de `main`.** Les correccions de guard i tests descrites més avall continuen candidates a la PR original, no s'han executat ni desplegat en aquesta integració. Aquest document és una correcció limitada i verificable de l'evidència `NO_FISCAL_EFFECT`, **no** el tancament de UC-027/072. El catàleg vigent històric continua a `documentacio-pendent-validacio/06-fitxes-funcionals/uc-027.md` i `uc-072.md`; preservar-ne les fitxes originals.
+> **Reconciliació 12/10/2026 (auditoria PR #516):** els guards, validador, tests i runner de #516 ja existeixen a `main` amb els mateixos blobs Git; `EnrollmentCancellationExecutionService::assertFiscalEvidence()` crida ambdós guards. La descripció anterior «no integrat» ha quedat superada. Aquesta comprovació és de codi, no execució runtime ni desplegament. Persistència causal de la baixa, revalidació del fingerprint i proves multi-factura/E2E continuen pendents. [Evidència de contingut](../../../00-control/04-auditories/2026-10-12-pr-antigues-contingut-segona-passada.md).
+
+**Tall de revisió:** 10/10/2026. **Integració només documental de la PR #516, sense cap canvi al codi de `main`.** En aquell tall les correccions de guard i tests encara es descrivien com a candidates; la comprovació de contingut del 12/10 les identifica ja a main. No s'acredita aquí execució ni desplegament. Aquest document és una correcció limitada i verificable de l'evidència `NO_FISCAL_EFFECT`, **no** el tancament de UC-027/072. El catàleg vigent històric continua a `documentacio-pendent-validacio/06-fitxes-funcionals/uc-027.md` i `uc-072.md`; preservar-ne les fitxes originals.
 
 ## Problema P0 confirmat en MAIN
 
@@ -11,10 +13,10 @@
 
 L'orquestrador `FiscalCorrectionClassifier` de la PR #500 **produeix només** `decision=RECTIFICATION`. No hi ha evidència que produeixi `NO_FISCAL_EFFECT` amb el contracte estricte. La branca evita interpretar una classificació de rectificació com a absència d'efecte fiscal; també impedeix marcar una R com a completada quan el tipus/mode no concorden amb la classificació. **No inventa cap aprovació nova**.
 
-## Canvi de codi proposat a la PR #516 — encara NO integrat a main
+## Codi originat a la PR #516 — presència integrada comprovada el 12/10/2026
 
 - `sif/src/Service/CancellationNoFiscalEffectEvidenceGuard.php` (nou): exigeix event existent, `RESOURCE_TYPE=FACTURA`, UUID original coincident, action/result autoritzats, changeset JSON íntegre amb `classification.source_uc=UC-74`, `classification.decision=NO_FISCAL_EFFECT`, `reason_code`, `policy_version` i `source_fingerprint` presents; rebutja `invoice_type` o `rectification_mode` en un no-effect.
-- `sif/src/Service/EnrollmentCancellationExecutionService.php`: la ruta `NO_FISCAL_EFFECT` invoca el guard i denega 409 en cas d'inconsistència, **abans de cap moviment econòmic**; no s'ha modificat el flux `RECTIFICATION_COMPLETED`.
+- `sif/src/Service/EnrollmentCancellationExecutionService.php`: la ruta `NO_FISCAL_EFFECT` invoca el guard i denega 409 en cas d'inconsistència, **abans de cap moviment econòmic**; el flux `RECTIFICATION_COMPLETED` també invoca el guard específic de classificació descrit més avall.
 - `sif/tests/Unit/CancellationNoFiscalEffectEvidenceGuardTest.php`: proves de classificador R usat com a no-effect, event aliè, JSON malformat i evidència que sí conté decisió explícita.
 - `sif/src/Service/CancellationRectificationEvidenceGuard.php`: per `RECTIFICATION_COMPLETED` cal classificació UC-074 realment `RECTIFICATION`, de la mateixa factura original, amb tipus R1/R3/R4 i mode S/I concordants amb la rectificativa **emesa i vinculada**.
 - `EnrollmentCancellationDecisionValidator`: ara exigeix `classification_event_uuid` per declarar `RECTIFICATION_COMPLETED`; la simple referència a UUID de R ja no és suficient.
