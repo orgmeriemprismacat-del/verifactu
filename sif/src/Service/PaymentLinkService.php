@@ -77,7 +77,7 @@ final class PaymentLinkService
                 );
             }
 
-            $netAmount = number_format((float) $operation['NET_AMOUNT'], 2, '.', '');
+            $netAmount = $this->canonicalAmount($operation['NET_AMOUNT'], false);
             if ($this->cents($expectedAmount) > $this->cents($netAmount)) {
                 throw SifException::conflict(
                     'Payment link expected amount cannot exceed commercial operation net amount'
@@ -164,8 +164,8 @@ final class PaymentLinkService
                 );
             }
 
-            $linkAmount = number_format((float) $link['EXPECTED_AMOUNT'], 2, '.', '');
-            $operationNetAmount = number_format((float) $operation['NET_AMOUNT'], 2, '.', '');
+            $linkAmount = $this->amount($link['EXPECTED_AMOUNT']);
+            $operationNetAmount = $this->canonicalAmount($operation['NET_AMOUNT'], false);
             if ($this->cents($linkAmount) > $this->cents($operationNetAmount)) {
                 throw SifException::conflict(
                     'Payment link amount no longer matches commercial operation'
@@ -252,16 +252,36 @@ final class PaymentLinkService
 
     private function amount(mixed $value): string
     {
-        if (!is_numeric($value) || (float) $value <= 0) {
+        return $this->canonicalAmount($value, true);
+    }
+
+    /**
+     * Accept exact decimal monetary values only. Never round a float or
+     * silently accept precision beyond cents from checkout/API/DB.
+     * Handles max 12 integer digits to fit safely into signed PHP cents.
+     */
+    private function canonicalAmount(mixed $value, bool $requirePositive): string
+    {
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation('Payment link amount requires an exact decimal string');
+        }
+        $raw = (string) $value;
+        if (preg_match('/^(0|[1-9][0-9]{0,11})(?:\.([0-9]{1,2}))?$/D', $raw, $matches) !== 1) {
+            throw SifException::validation('Payment link amount has invalid monetary precision');
+        }
+        $fraction = str_pad($matches[2] ?? '', 2, '0');
+        $canonical = $matches[1] . '.' . $fraction;
+        if ($requirePositive && $this->cents($canonical) <= 0) {
             throw SifException::validation('Payment link expected amount must be positive');
         }
-
-        return number_format((float) $value, 2, '.', '');
+        return $canonical;
     }
 
     private function cents(string $amount): int
     {
-        return (int) round(((float) $amount) * 100);
+        // Input was already normalized by canonicalAmount().
+        [$whole, $fraction] = explode('.', $amount, 2);
+        return (int) $whole * 100 + (int) $fraction;
     }
 
     private function requiredString(mixed $value, string $field): string
