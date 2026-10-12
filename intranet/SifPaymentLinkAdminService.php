@@ -19,6 +19,50 @@ final class SifPaymentLinkAdminService
     }
 
     /**
+     * Intranet controller must authenticate session, CSRF and same-origin
+     * BEFORE calling this method. Read-only debt, never a school transfer.
+     */
+    public function previewGroupSchoolDebt(
+        object $authenticatedUser, string $uuidOperation, int $idpag
+    ): array {
+        if ($idpag < 1
+            || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',
+                $uuidOperation) !== 1) {
+            throw new InvalidArgumentException('Invalid group debt preview', 422);
+        }
+        [$actorId, $roles] = SifAuthenticatedActor::fromUser($authenticatedUser);
+        $normalized = array_values(array_unique(array_filter(array_map(
+            static fn ($role): string => strtoupper(trim((string) $role)), $roles
+        ))));
+        $allowed = array_values(array_filter(array_map('trim', explode(',',
+            strtoupper((string) (getenv('SIF_PAYMENT_LINK_REVOCATION_WRITE_ROLES') ?: ''))
+        ))));
+        if ($allowed === [] || array_intersect($allowed, $normalized) === []
+            || in_array('PAYMENT_CHANNEL', $normalized, true)
+            || getenv('SIF_GROUP_SCHOOL_DEBT_PREVIEW_ENABLED') !== '1') {
+            throw new RuntimeException('No autoritzat a consultar el deute escolar', 403);
+        }
+        $response = ($this->client ?? new SifInternalApiClient())->previewGroupSchoolDebt(
+            $actorId, $normalized, $uuidOperation, $idpag
+        );
+        $result = $response['result'] ?? null;
+        if (($response['ok'] ?? false) !== true
+            || (int) ($response['_http_status'] ?? 0) !== 200
+            || !is_array($result)
+            || (int) ($result['idpag'] ?? 0) !== $idpag
+            || ($result['uuid_operation'] ?? null) !== $uuidOperation
+            || ($result['state'] ?? null) !== 'READ_ONLY_FISCAL_REVIEW_REQUIRED'
+            || ($result['read_only'] ?? null) !== true
+            || ($result['can_commit_takeover'] ?? null) !== false
+            || ($result['can_start_redsys'] ?? null) !== false
+            || ($result['can_issue_invoice'] ?? null) !== false
+            || ($result['can_issue_payment_link'] ?? null) !== false) {
+            throw new RuntimeException('El SIF no ha confirmat una lectura segura', 409);
+        }
+        return $result;
+    }
+
+    /**
      * Read-only, original-enrollment economics including any historic
      * rectifications/refunds. The summary is NOT a charge authorization.
      */
