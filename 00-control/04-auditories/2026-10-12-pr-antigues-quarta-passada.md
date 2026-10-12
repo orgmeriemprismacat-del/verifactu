@@ -318,3 +318,10 @@ Contrast de SHA de blobs i patch, no execució PHP/MySQL/browser/AEAT ni despleg
 | sif/tests/Unit/FiscalCorrectionDecisionResolverFakePdoTest.php | 2fc3f17ffc7883257da841746c0ee0e03bb86836 | 2fc3f17ffc7883257da841746c0ee0e03bb86836 | IDÈNTIC |
 | sif/tests/run-uc005-resolver-fakepdo-unit.php | 04cc1f84512edaf4b22d24d3edcac5c50b54950f | 04cc1f84512edaf4b22d24d3edcac5c50b54950f | IDÈNTIC |
 | sif/tests/run-uc005-tests.php | d020fa120c363ea1b3b36b53b224696b8ae945c3 | 8ca5b21d87fb3ae1ddb59a248c21ea9b44e698e6 | TOTS ELS AFEGITS DEL PATCH PRESENTS |
+
+
+## Execució verificada
+
+#381 i #366 tancades. Document històric #381 versionat; document font #366 recuperat a #541 amb SHA exacte 10b1870b64ba3a0d3e115449638a1b9bf52a41e4. Únic canvi al seu head: document afegit en commit ab2ad45567ae7fb5b407155b282ed5d5934d7547. #541 segueix oberta DRAFT. Caps font i fitxers actuals del worker revalidats abans del tancament. Registre canònic rellegit: zero delimitadors de conflicte i ambdues decisions preservades.
+
+Total acumulat de tancaments de l'auditoria: 12. Recompte remot final: 61 PR obertes. #578 i #156 segueixen pendents. Treballs actuals preservats; cap merge executable nou en aquesta passada.
