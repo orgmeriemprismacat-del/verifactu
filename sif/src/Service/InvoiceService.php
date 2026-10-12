@@ -222,6 +222,13 @@ final class InvoiceService
                 throw SifException::conflict('Shared payment lacks an approved matching signed Redsys intent');
             }
             $idpag = (int) $intent['IDPAG'];
+            if ((string) $intent['SOURCE_TYPE'] === 'GRUP') {
+                // This is INSIDE the single fiscal transaction: an old
+                // callback after school takeover may replay a confirmed
+                // original CHARGE, but must never create a fresh one.
+                (new GroupSchoolPayerTakeoverGuard())
+                    ->assertOriginalGroupReceiptReplayOnly($db, $idpag, $dsOrder);
+            }
             $receiptAmount = (string) $notification['IMPORT'];
             $currency = trim((string) ($notification['CURRENCY_CODE'] ?? ''));
             $terminal = trim((string) ($notification['TERMINAL'] ?? ''));
