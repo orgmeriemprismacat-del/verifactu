@@ -2,7 +2,7 @@
 
 final class SifRedsysGroupIntentClient
 {
-    public function create(int $idPag, string $requestedAmount, string $terminal): array
+    public function create(int $idPag, string $requestedAmount, string $terminal, ?array $billingConfirmation = null): array
     {
         $requestedAmount = trim(str_replace(',', '.', $requestedAmount));
         if ($idPag < 1
@@ -42,11 +42,15 @@ final class SifRedsysGroupIntentClient
             }
         }
 
-        $body = json_encode([
+        $request = [
             'idpag' => $idPag,
             'requested_amount' => $requestedAmount,
             'terminal' => $terminal,
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        ];
+        if ($billingConfirmation !== null) {
+            $request['billing_confirmation'] = $billingConfirmation;
+        }
+        $body = json_encode($request, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($body === false) {
             throw new RuntimeException('Could not encode SIF group intent request');
         }
