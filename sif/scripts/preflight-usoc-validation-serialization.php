@@ -10,6 +10,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Database\UsocValidationSerializationSchemaInspector;
 
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "CLI only.\n");
@@ -26,6 +27,7 @@ $checks = [
 $pending = null;
 $duplicates = null;
 $indexReady = false;
+$schemaState = null;
 $failure = null;
 
 try {
@@ -62,15 +64,12 @@ try {
         )->fetchColumn();
         $checks['no_duplicate_requested_inscriptions'] = $duplicates === 0;
 
-        $indexReady = (int) $db->query(
-            "SELECT COUNT(*) FROM information_schema.STATISTICS
-             WHERE TABLE_SCHEMA = DATABASE()
-               AND TABLE_NAME = 'usoc_validation_decision'
-               AND INDEX_NAME = 'uq_usoc_validation_active_inscription'
-               AND NON_UNIQUE = 0
-               AND COLUMN_NAME = 'ACTIVE_ID_INSC'
-               AND SEQ_IN_INDEX = 1"
-        )->fetchColumn() === 1;
+        $schemaState = (new UsocValidationSerializationSchemaInspector())->inspect($db);
+        $indexReady = $schemaState['ready'];
+        // A wholly absent contract is pending migration; a partial or invalid
+        // physical contract requires explicit reconciliation, not another ALTER.
+        $checks['serialization_schema_consistent'] = $schemaState['ready']
+            || (!$schemaState['index_present'] && !$schemaState['column_present']);
     }
 } catch (Throwable $exception) {
     // Do not include DSN, SQL errors or connection credentials in logs.
@@ -87,7 +86,9 @@ $result = [
     'checks' => $checks,
     'requested_decisions' => $pending,
     'inscriptions_with_multiple_requested_decisions' => $duplicates,
-    'unique_active_inscription_index_present' => $indexReady,
+    'unique_active_inscription_index_present' => $schemaState['index_ready'] ?? false,
+    'active_inscription_generated_column_valid' => $schemaState['column_ready'] ?? false,
+    'serialization_schema_ready' => $indexReady,
     'migration_can_be_considered' => $ok && !$indexReady,
     'migration_already_indexed' => $ok && $indexReady,
     // A SELECT-only snapshot is not a lock: writers could race the ALTER TABLE.
