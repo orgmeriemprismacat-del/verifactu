@@ -36,9 +36,8 @@ assert.match(contactClass, /getenv\('SIF_ENV'\) !== 'development'/);
 assert.match(contactClass, /web-dev\.prisma\.cat/);
 assert.match(contactClass, /SELECT ADRECA, CP, POBLE, FIX, MBL, EMAIL, HORARI, HESTIU FROM contacte WHERE ESTAT = 1 LIMIT 2/);
 assert.doesNotMatch(contactClass, /gtag|googletagmanager|<script|<form|Ds_Merchant_|https:\/\/www\.prisma\.cat/i);
-for (const f of ['pagina_contacte.php','inc/PublicContactPage.php']) {
-  assert.ok(deployment.webRuntimeFiles.includes(f), 'contact staging asset packaged: ' + f);
-}
+assert.ok(deployment.webFiles.includes('pagina_contacte.php'), 'contact entrypoint packaged');
+assert.ok(deployment.webRuntimeFiles.includes('inc/PublicContactPage.php'), 'contact renderer packaged');
 
 assert.match(rules, /^ErrorDocument 404 \/errors\/404\.html$/mi);
 assert.ok(deployment.webRuntimeFiles.includes('errors/404.html'));
