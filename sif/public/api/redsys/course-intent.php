@@ -90,6 +90,7 @@ try {
             'idpag' => $payload['idpag'] ?? null,
             'requested_amount' => $payload['requested_amount'] ?? null,
             'terminal' => $payload['terminal'] ?? null,
+            'billing_confirmation' => $payload['billing_confirmation'] ?? null,
             'created_by' => (string) ($actor['actor_id'] ?? 'pay-prisma-cat'),
         ], (int) ($config['redsys']['course_intent_ttl_seconds'] ?? 1800)),
     ]);
