@@ -299,6 +299,7 @@ return [
     ],
     'redsys' => [
         'merchant_key' => getenv('SIF_REDSYS_MERCHANT_KEY') ?: '',
+        'course_intent_ttl_seconds' => (int) (getenv('SIF_REDSYS_COURSE_INTENT_TTL_SECONDS') ?: 1800),
         'merchant_code' => getenv('SIF_REDSYS_MERCHANT_CODE') ?: getenv('REDSYS_MERCHANT_CODE') ?: '',
         'intent_create_roles' => array_values(array_filter(array_map(
             'trim',
