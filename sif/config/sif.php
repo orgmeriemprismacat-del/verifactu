@@ -191,6 +191,7 @@ return [
         'dashboard_signed_path' => getenv('SIF_INTERNAL_DASHBOARD_SIGNED_PATH') ?: '/api/dashboard/index.php',
         'redsys_intent_signed_path' => getenv('SIF_INTERNAL_REDSYS_INTENT_SIGNED_PATH') ?: '/api/redsys/intents/create.php',
         'redsys_course_intent_signed_path' => getenv('SIF_INTERNAL_REDSYS_COURSE_INTENT_SIGNED_PATH') ?: '/api/redsys/course-intent.php',
+        'payment_link_block_signed_path' => getenv('SIF_INTERNAL_PAYMENT_LINK_BLOCK_SIGNED_PATH') ?: '/api/redsys/payment-link/block.php',
         'redsys_group_intent_signed_path' => getenv('SIF_INTERNAL_REDSYS_GROUP_INTENT_SIGNED_PATH') ?: '/api/redsys/group-intent.php',
         'redsys_gift_intent_signed_path' => getenv('SIF_INTERNAL_REDSYS_GIFT_INTENT_SIGNED_PATH') ?: '/api/redsys/gift-intent.php',
         'redsys_gift_status_signed_path' => getenv('SIF_INTERNAL_REDSYS_GIFT_STATUS_SIGNED_PATH') ?: '/api/redsys/gift-status.php',
@@ -201,6 +202,14 @@ return [
         'gift_redemption_signed_path' => getenv('SIF_INTERNAL_GIFT_REDEMPTION_SIGNED_PATH') ?: '/api/gifts/redemption/redeem.php',
         'gift_redemption_notification_signed_path' => getenv('SIF_INTERNAL_GIFT_REDEMPTION_NOTIFICATION_SIGNED_PATH') ?: '/api/gifts/redemption/notifications.php',
         'gift_reservation_notification_signed_path' => getenv('SIF_INTERNAL_GIFT_RESERVATION_NOTIFICATION_SIGNED_PATH') ?: '/api/gifts/reservation/notifications.php',
+    ],
+    'payment_link_revocation' => [
+        // Empty by default: no HMAC caller can revoke a link without a role
+        // explicitly configured for backoffice financial administration.
+        'write_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_PAYMENT_LINK_REVOCATION_WRITE_ROLES') ?: '')
+        ))),
     ],
     'course_change' => [
         'preview_roles' => array_values(array_filter(array_map(
