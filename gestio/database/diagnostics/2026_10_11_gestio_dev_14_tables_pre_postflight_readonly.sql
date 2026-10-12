@@ -3,7 +3,9 @@
 USE `gestio_dev`;
 
 SELECT DATABASE() AS selected_database,VERSION() AS mysql_version,
- COUNT(*) AS total_tables,14 AS target_tables,
+ COUNT(*) AS total_tables,14 AS target_business_tables,
+ COALESCE(SUM(TABLE_NAME <> 'legacy_facts_rels_snapshot'),0) AS business_tables,
+ COALESCE(SUM(TABLE_NAME = 'legacy_facts_rels_snapshot'),0) AS approved_staging_tables,
  COALESCE(SUM(ENGINE='InnoDB'),0) AS innodb_tables,
  COALESCE(SUM(ENGINE<>'InnoDB'),0) AS non_innodb,
  COALESCE(SUM(TABLE_COLLATION NOT LIKE 'utf8mb4_%'),0) AS non_utf8mb4
@@ -12,10 +14,13 @@ WHERE TABLE_SCHEMA='gestio_dev' AND TABLE_TYPE='BASE TABLE';
 
 -- BEFORE import: first SELECT must show total_tables=0. In that case
 -- the missing_table result intentionally lists all 14 required tables.
--- AFTER import: expect total_tables=14, no missing_table/unexpected_table.
+-- AFTER import: expect business_tables=14, total_tables=14 or 15.
+-- A 15th table is permitted ONLY if it is legacy_facts_rels_snapshot
+-- intentionally created in DEV for UC-011. Do not DROP any unexpected table.
+-- Expect zero missing_table / unexpected_table.
 WITH expected AS (
  SELECT name FROM JSON_TABLE(
-  '["aobservacions","bestretes","calendaris","cobraments","dates_cobraments","estat","factures","informe_tutor","intranet","mailing_centres","mailing_trobades","mesos","revisio_tutor","suspesos"]', '$[*]' COLUMNS(name VARCHAR(128) PATH '$')
+  '["aobservacions","bestretes","calendaris","cobraments","dates_cobraments","estat","factures","informe_tutor","intranet","legacy_facts_rels_snapshot","mailing_centres","mailing_trobades","mesos","revisio_tutor","suspesos"]', '$[*]' COLUMNS(name VARCHAR(128) PATH '$')
  ) AS j
 )
 SELECT e.name AS missing_table
