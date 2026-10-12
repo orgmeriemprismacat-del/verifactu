@@ -35,6 +35,7 @@ final class WebSifInvoiceBridgePlanner
             return $base;
         }
         $sourceIds = [];
+        $sourceGroups = [];
         foreach ($sifRelations as $relation) {
             if (!is_array($relation) || !isset($relation['source_type'])) {
                 $base['reason_codes'][] = 'INVALID_SIF_RELATION';
@@ -49,6 +50,16 @@ final class WebSifInvoiceBridgePlanner
                 return $base;
             }
             $sourceIds[$id] = true;
+            $sourceGroupRaw = $relation['factura_relacionada'] ?? null;
+            if ($sourceGroupRaw !== null && $sourceGroupRaw !== '') {
+                $sourceGroup = self::positiveInt($sourceGroupRaw);
+                if ($sourceGroup === null
+                    || (isset($sourceGroups[$id]) && $sourceGroups[$id] !== $sourceGroup)) {
+                    $base['reason_codes'][] = 'CONFLICTING_SIF_GROUP_RELATION';
+                    return $base;
+                }
+                $sourceGroups[$id] = $sourceGroup;
+            }
         }
         if ($sourceIds === []) {
             $base['reason_codes'][] = 'NO_EXPLICIT_SIF_ENROLLMENT_RELATIONS';
@@ -86,6 +97,10 @@ final class WebSifInvoiceBridgePlanner
                 return $base;
             }
             $group = $matched[$id];
+            if (isset($sourceGroups[$id]) && $sourceGroups[$id] !== $group) {
+                $base['reason_codes'][] = 'SIF_AND_WEB_GROUP_MISMATCH';
+                return $base;
+            }
             if (count($allGroupScopes[$group]) !== 1) {
                 $base['reason_codes'][] = 'GROUP_REUSED_ACROSS_SCOPES';
                 return $base;
