@@ -43,7 +43,9 @@ final class LegacyGiftInvoicePayloadBuilder
             'source_type' => 'REGAL',
             'source_channel' => 'REDSYS',
             'created_by' => 'legacy-gift',
-            'billing' => $this->billing($gift),
+            'billing' => isset($snapshot['confirmed_billing'])
+                ? $this->confirmedBilling($snapshot['confirmed_billing'])
+                : $this->billing($gift),
             'totals' => $this->totals($amount),
             'lines' => [$line],
             'relations' => [$this->relation($gift, $giftId)],
@@ -67,6 +69,19 @@ final class LegacyGiftInvoicePayloadBuilder
         }
 
         return $payload;
+    }
+
+    private function confirmedBilling(mixed $billing): array
+    {
+        if (!is_array($billing)) {
+            throw SifException::validation('Invalid confirmed gift invoice recipient');
+        }
+        foreach (['name', 'nif', 'address', 'cp', 'city', 'country', 'email'] as $key) {
+            if (!is_string($billing[$key] ?? null) || trim($billing[$key]) === '') {
+                throw SifException::validation('Incomplete confirmed gift invoice recipient');
+            }
+        }
+        return $billing;
     }
 
     private function billing(array $gift): array
