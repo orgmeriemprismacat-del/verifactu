@@ -9,6 +9,7 @@ use Prisma\Sif\Repository\DocumentRepository;
 use Prisma\Sif\Service\FiscalDocumentJobProcessor;
 use Prisma\Sif\Service\InvoiceBeforePaymentDocumentQueueService;
 use Prisma\Sif\Service\PrivateDocumentWriter;
+use Prisma\Sif\Service\TfpdfPdfEngine;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\Fixtures;
 use Prisma\Sif\Tests\Support\TestDatabase;
@@ -151,6 +152,161 @@ final class FiscalDocumentJobProcessorTest
             Assert::same(null, $job['LAST_ERROR']);
             Assert::same(true, (int) $job['FACTURA_DOCUMENT_ID'] > 0);
             Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_documents')->fetchColumn());
+        } finally {
+            $this->removeDirectory($root);
+        }
+    }
+
+    public function testRecoversRealTfpdfPdfAfterCrashBetweenFilePublicationAndCommit(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'TEST|DOCUMENT-WORKER|CRASH-AFTER-PUBLISH',
+            ])
+        );
+        $queued = (new InvoiceBeforePaymentDocumentQueueService(
+            new TransactionRunner($db),
+            new DocumentJobRepository(),
+            'uc004-fiscal-pdf-v1'
+        ))->ensurePdf(
+            $invoice['uuid_factura'],
+            'INTRANET|FACTURA_ABANS_COBRAR|REF:CRASH-AFTER-PUBLISH'
+        );
+        $stmt = $db->prepare('SELECT * FROM document_job WHERE ID = ?');
+        $stmt->execute([(int) $queued['document_job_id']]);
+        $job = $stmt->fetch(\PDO::FETCH_ASSOC);
+        Assert::same(true, is_array($job));
+
+        $sifRoot = dirname(__DIR__, 2);
+        $engine = new TfpdfPdfEngine(
+            $sifRoot . '/vendor/tfpdf/tfpdf.php',
+            $sifRoot . '/vendor/tfpdf/font/unifont'
+        );
+        $pdf = $engine->renderHtml(
+            '<!doctype html><html><body><h1>Factura recuperada À-2026-0001</h1>'
+            . '<p>Original creat amb tFPDF — no tornar a renderitzar.</p></body></html>'
+        );
+        Assert::same('%PDF-', substr($pdf, 0, 5));
+        Assert::stringContainsString('%%EOF', $pdf);
+        Assert::stringContainsString('/CreationDate', $pdf);
+
+        $key = 'factures/' . strtolower((string) $job['UUID_FACTURA']) . '/pdf/'
+            . substr(hash('sha256', (string) $job['GENERATOR_VERSION']), 0, 16)
+            . '-' . strtolower((string) $job['UUID_JOB']) . '.pdf';
+        $root = $this->temporaryDirectory();
+
+        try {
+            $writer = new PrivateDocumentWriter($root);
+            $published = $writer->writeVerified($key, $pdf);
+            Assert::same(false, $published['reused']);
+
+            // Simulate death after hard-link publication but before the SQL
+            // registerDocument/complete transaction. Only the immutable file
+            // exists; the job retains an expired PROCESSING lease.
+            $db->prepare(
+                "UPDATE document_job
+                 SET STATUS = 'PROCESSING', ATTEMPTS = 1, LOCKED_AT = ?
+                 WHERE ID = ?"
+            )->execute(['2026-01-01 00:00:00.000000', (int) $job['ID']]);
+            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_documents')->fetchColumn());
+
+            $renderer = new class implements FiscalDocumentRendererInterface {
+                public bool $called = false;
+                public function render(array $snapshot, array $job): array
+                {
+                    $this->called = true;
+                    throw new \RuntimeException('Recovery must reuse tFPDF bytes, not render again');
+                }
+            };
+            $processor = new FiscalDocumentJobProcessor(
+                $db,
+                new TransactionRunner($db),
+                new DocumentJobRepository(),
+                $renderer,
+                $writer,
+                new DocumentRepository(),
+                1,
+                10,
+                60
+            );
+            $result = $processor->processNext();
+
+            Assert::same(true, $result['ok']);
+            Assert::same('COMPLETED', $result['status']);
+            Assert::same(true, $result['storage_reused']);
+            Assert::same(false, $renderer->called);
+            Assert::same(hash('sha256', $pdf), $result['output_hash']);
+            Assert::same($pdf, file_get_contents($root . '/' . $key));
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_documents')->fetchColumn());
+
+            $storedJob = $db->query(
+                'SELECT STATUS, ATTEMPTS, STORAGE_KEY, OUTPUT_HASH FROM document_job'
+            )->fetch(\PDO::FETCH_ASSOC);
+            $doc = $db->query(
+                'SELECT PATH_FITXER, HASH_FITXER FROM factura_documents'
+            )->fetch(\PDO::FETCH_ASSOC);
+            Assert::same('COMPLETED', $storedJob['STATUS']);
+            Assert::same(2, (int) $storedJob['ATTEMPTS']);
+            Assert::same($key, $storedJob['STORAGE_KEY']);
+            Assert::same($key, $doc['PATH_FITXER']);
+            Assert::same(hash('sha256', $pdf), $storedJob['OUTPUT_HASH']);
+            Assert::same($storedJob['OUTPUT_HASH'], $doc['HASH_FITXER']);
+        } finally {
+            $this->removeDirectory($root);
+        }
+    }
+
+    public function testInvalidOrphanPdfIsNotReRenderedOrRegistered(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'TEST|DOCUMENT-WORKER|INVALID-PUBLISHED',
+            ])
+        );
+        $queued = (new InvoiceBeforePaymentDocumentQueueService(
+            new TransactionRunner($db),
+            new DocumentJobRepository(),
+            'uc004-fiscal-pdf-v1'
+        ))->ensurePdf(
+            $invoice['uuid_factura'],
+            'INTRANET|FACTURA_ABANS_COBRAR|REF:INVALID-PUBLISHED'
+        );
+        $stmt = $db->prepare('SELECT * FROM document_job WHERE ID = ?');
+        $stmt->execute([(int) $queued['document_job_id']]);
+        $job = $stmt->fetch(\PDO::FETCH_ASSOC);
+        $key = 'factures/' . strtolower((string) $job['UUID_FACTURA']) . '/pdf/'
+            . substr(hash('sha256', (string) $job['GENERATOR_VERSION']), 0, 16)
+            . '-' . strtolower((string) $job['UUID_JOB']) . '.pdf';
+        $root = $this->temporaryDirectory();
+
+        try {
+            $writer = new PrivateDocumentWriter($root);
+            $writer->writeVerified($key, '%PDF-1.4 incomplete');
+            $renderer = new class implements FiscalDocumentRendererInterface {
+                public bool $called = false;
+                public function render(array $snapshot, array $job): array
+                {
+                    $this->called = true;
+                    throw new \RuntimeException('Should not replace published bytes');
+                }
+            };
+
+            $processor = new FiscalDocumentJobProcessor(
+                $db,
+                new TransactionRunner($db),
+                new DocumentJobRepository(),
+                $renderer,
+                $writer,
+                new DocumentRepository()
+            );
+            $result = $processor->processNext();
+            Assert::same(false, $result['ok']);
+            Assert::same('RETRY', $result['status']);
+            Assert::same(false, $renderer->called);
+            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_documents')->fetchColumn());
+            Assert::same('%PDF-1.4 incomplete', file_get_contents($root . '/' . $key));
         } finally {
             $this->removeDirectory($root);
         }
