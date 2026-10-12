@@ -30,3 +30,24 @@ La primera ordre comprova l'inventari i la inclusió del fallback estàtic; les 
 4. Després de la implementació, reconciliar el pla i el manifest amb el nou main, construir el paquet, validar hashes, DNS/TLS, grants BD, Apache i E2E DEV.
 
 **Aprovació:** només la correcció defensiva del 404 i la classificació tècnica. **Decisions funcionals de redirecció/retirada:** pendents, no inventades. Cap FTP, SQL, emissió o activació real autoritzats.
+
+
+## 12/10 — Primer lot recuperat en codi amb gate tancat
+
+S'han **preparat (no activat)** `pagina.php` i `pagina_nofollow.php`, 3 CSS d'origen conservat i un JS nou amb peticions WEB de lectura (header/footer); el JS legacy no es promociona perquè feia GET mutador al butlletí i crides a PRODUCCIÓ. `PublicGenericContentPage` fa lectura CMS amb consulta preparada (URL, pàgina activa, contingut, imatge), rebutja ambigüitat, limita les rutes, saneja HTML i retorna 404/503 reals quan no hi ha dades o aprovació. No s'executa `Page.php` antic (errors d'imatge i condicions). No es recuperen els imports antics de `parametres_connexio.php`.
+
+**Activació deliberadament bloquejada:** `SIF_ENV=development`, `Host=web-dev.prisma.cat` i `WEB_GENERIC_PAGES_ENABLED=1` són necessaris simultàniament; sense aquests retorna 503 sense accedir a BD. No habilitar el flag abans d'E2E. No es pot activar a PRE ni PROD amb aquesta implementació. Les entrades encara són de **codi preparat**, no de release web funcional.
+
+**Pendent abans de GO:** dades CMS i plantilla real de cada ruta, FAQ/FISS (AJAX no promoguts), imatges, JSON-LD, qualitat de HTML després de sanejament, consentiment de WWW, compatibilitat d'enllaços i Bootstrap/header, proves HTML i HTTP amb host/flag, verificació de CSS/fonts. La navegació de capçalera legacy utilitza atributs inline que la CSP estricta bloqueja: cal substituir-la per gestors locals. El butlletí GET queda inactiu en aquest JS; mai no s'hauria d'habilitar com a efecte lateral accidental.
+
+Execució reproduïble:
+```sh
+php -l web/inc/PublicGenericContentPage.php
+php -l web/pagina.php
+php -l web/pagina_nofollow.php
+node --check web/js1619773569/mostrarPagina.min.js
+node web/tests/web_full_release_route_plan_test.cjs
+node web/tests/web_release_route_coverage.cjs
+```
+
+**Estat:** fonts al Git de la PR; no hi ha proves PHP/MySQL/Apache/navegador executades ni autorització FTP.

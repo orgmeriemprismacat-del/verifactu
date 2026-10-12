@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -10,18 +9,49 @@ const deployment = JSON.parse(fs.readFileSync(path.join(root, 'sif/config/pay-do
 const rules = fs.readFileSync(path.join(root, 'web/.htaccess'), 'utf8');
 const fallback = fs.readFileSync(path.join(root, 'web/errors/404.html'), 'utf8');
 const inventory = audit(root);
-assert.equal(config.routes.length, 29, 'one disposition per historical missing route');
+assert.equal(config.routes.length, 29, 'one record per initially missing route');
 assert.equal(new Set(config.routes.map(r => r.file)).size, 29, 'no duplicates');
-assert.deepEqual(config.routes.map(r => r.file).sort(), inventory.missingFromWeb.slice().sort(),
- 'the inventory must be updated whenever routes are restored/removed');
+const originallyMissing = config.routes.map(r => r.file);
+const currentMissing = new Set(inventory.missingFromWeb);
+assert.ok(inventory.missingFromWeb.every(f => originallyMissing.includes(f)), 'all current holes must be tracked');
+for (const route of config.routes) {
+  const staged = route.status === 'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E';
+  if (staged) {
+    assert.ok(!currentMissing.has(route.file), 'staged route PHP exists');
+    assert.ok(deployment.webFiles.includes(route.file), 'staged PHP must be packaged');
+  } else {
+    assert.ok(currentMissing.has(route.file), 'no untracked code promotion');
+  }
+}
+assert.deepEqual(config.routes.filter(r => r.status === 'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E').map(r=>r.file).sort(),
+  ['pagina.php', 'pagina_nofollow.php']);
 assert.equal(config.routes.filter(r => r.sourceGitBlob).length, 27);
 assert.equal(config.routes.filter(r => !r.sourceGitBlob).length, 2);
 assert.equal(config.routes.filter(r => r.action === 'REPLACE_WITH_PAY_COMPAT_OR_EXPLICIT_RETIRE').length, 3);
 assert.match(rules, /^ErrorDocument 404 \/errors\/404\.html$/mi);
-assert.ok(deployment.webRuntimeFiles.includes('errors/404.html'), '404 asset packaged into WEB release');
+assert.ok(deployment.webRuntimeFiles.includes('errors/404.html'));
 assert.match(fallback, /<meta name="robots" content="noindex, nofollow, noarchive">/);
-assert.doesNotMatch(fallback, /<script\b|<form\b|https?:\/\/|<\?php/i, '404 must be standalone inert markup');
+assert.doesNotMatch(fallback, /<script\b|<form\b|https?:\/\/|<\?php/i);
+const renderer = fs.readFileSync(path.join(root, 'web/inc/PublicGenericContentPage.php'), 'utf8');
+assert.match(renderer, /WEB_GENERIC_PAGES_ENABLED/);
+assert.match(renderer, /getenv\('SIF_ENV'\) !== 'development'/);
+assert.match(renderer, /web-dev\.prisma\.cat/);
+assert.match(renderer, /WEB_GENERIC_PAGE_NOT_READY/);
+assert.match(renderer, /SELECT p\.TITOL, c\.CONTINGUT/);
+assert.match(renderer, /bind_param\('s', \$path\)/);
+assert.doesNotMatch(renderer, /sis(?:-t)?\.redsys\.es|Ds_Merchant_|merchantparameters|https:\/\/www\.prisma\.cat/i);
+const script = fs.readFileSync(path.join(root, 'web/js1619773569/mostrarPagina.min.js'), 'utf8');
+assert.doesNotMatch(script, /www\.prisma\.cat|pay\.prisma\.cat|mailingNou|gtag|googletagmanager|redsys/i);
+for(const route of ['pagina.php', 'pagina_nofollow.php']) {
+  const content = fs.readFileSync(path.join(root, 'web',route), 'utf8');
+  assert.match(content, /PublicGenericContentPage::render/);
+  assert.ok(!/www\.prisma\.cat|gtag|\$_POST|Redsys/.test(content));
+}
+for(const asset of ['css1619773569/pagina.min.css','css1619773569/paginaNoFollow.min.css','css1619773569/perfil.min.css','js1619773569/mostrarPagina.min.js','inc/PublicGenericContentPage.php']) {
+ assert.ok(fs.existsSync(path.join(root,'web',asset)), 'exists ' + asset);
+ assert.ok(deployment.webRuntimeFiles.includes(asset), 'packaged ' + asset);
+}
 assert.equal(config.deploymentAuthorized, false);
 assert.equal(config.paymentActivationAuthorized, false);
-console.log('WEB 29 route plan + independent 404 fallback: STATIC PASS (not runtime E2E)');
+console.log('WEB generic pages staged: STATIC CONTRACT PASS (DEV flag OFF, E2E not run)');
 if (process.argv.includes('--require-full-web-ready')) process.exitCode = 1;
