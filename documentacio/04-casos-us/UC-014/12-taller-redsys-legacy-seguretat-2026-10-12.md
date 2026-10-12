@@ -32,3 +32,25 @@ Aquestes troballes són de **seguretat i arquitectura del codi**, sense prova qu
 **Estat:** correcció tècnica parcial en branca, tests estàtics disponibles, **cap test PHP/MySQL/Redsys de servidor acreditat, cap desplegament**. NO-GO per activació/preproducció/producció fins a migració fiscal del TALLER i revocació confirmada de les credencials històriques.
 
 **Accés operatiu:** la responsable només té FTP al hosting; no pressuposem shell/Bash. La publicació s'ha de planificar sobre la release completa i amb secrets privats, un cop certificat el flux.
+
+
+## Ampliació de la correcció — callback i imports (12/10/2026)
+
+Auditoria posterior de `web/realitzaPagamentTallerAutomatic.php`: hi havia **una segona clau literal** i es calculava la signatura però no es comparava amb la signatura rebuda **abans** d'enviar correus i actualitzar `inscripcions`/`factures`. Això és un bloqueig crític addicional.
+
+### Controls preparats a la branca #753
+
+- `web/inc/TallerLegacyAmountGuard.php`: lectura servidor de `inscripcions` per `IDPAG`; exigència de registre únic, estat i validació, càlcul decimal en cèntims sense `floatval`, fraccionament coherent i import estrictament positiu que no pot superar el pendent. Sense fraccionament cal abonar exactament tot el pendent. JASOM queda exclòs d'aquest pont perquè necessita una validació acadèmica diferenciada.
+- `web/pagina_efectuar_pagament_taller_automatic.php`: només permet iniciar intents **en sandbox**, amb `SIF_REDSYS_TALLER_SANDBOX_ONLY=1`, la URL exacta `https://sis-t.redsys.es:25443/sis/realizarPago` i host corresponent. Per defecte i en producció retorna `503`, sense preparar formulari ni signar cap nova operació. Els imports Redsys i visualitzats passen a sortir del guard servidor.
+- `web/inc/TallerLegacyCallbackVerifier.php`: signatura **V1** verificada amb clau d'entorn i `hash_equals`, abans del primer correu/SQL. Comprova versió, ordre, import signat i coherència amb el retorn legacy. Una notificació absent, modificada o sense clau es rebutja sense processament.
+- `web/realitzaPagamentTallerAutomatic.php`: elimina també la clau literal del callback, invoca el verificador abans dels efectes laterals i pren l'import del resultat verificat.
+- `web/tests/uc014_taller_security_contract_test.php`: proves pures sense BD per format de cèntims, signatura V1 vàlida, falsificació de signatura, ordre, import i versió. El runner estàtic cobreix l'ordre de comprovació abans dels efectes.
+
+### Advertiments imprescindibles
+
+1. **No és un checkout TALLER segur ni un GO.** L'`IDPAG` de la query antiga no està unit criptogràficament a un intent fiscal immutable / `DS_ORDER`; comparar la signatura i l'import no resol atribució del cobrament, replay, duplicats, liquidacions tardanes ni una F1 errònia.
+2. El fraccionament llegit des de WEB tampoc revalida atòmicament la cobertura fiscal SIF sota lock. El guard limita errors evidents d'import; no substitueix `redsys_payment_intent`, `CHARGE`, `payment_allocation`, conciliació ni registre AEAT.
+3. **No fusionar/desplegar aquesta branca com a habilitació de cobrament TALLER.** La nova entrada legacy queda inhabilitada fora del sandbox; al hosting cal avisar secretaria i reconciliar les operacions iniciades abans del tall. El callback històric encara necessita un mecanisme de drenatge amb associació verificable `DS_ORDER`↔`IDPAG`; no és segur autoritzar-lo per signatura sola.
+4. Rotar **fora de GitHub**, a la passarel·la/configuració privada, totes les claus V1 exposades històricament; no posar valors als tests ni a la documentació. El certificat AEAT no substitueix la clau Redsys.
+5. **Criteri de sortida:** `node web/tests/uc014_taller_legacy_hardening_test.cjs`, `php web/tests/uc014_taller_security_contract_test.php`, `php -l` dels PHP afectats, després MySQL 8, Redsys TEST, idempotència, callback tardà, confirmació fiscal editable, factura/QR/AEAT i FTP/navegador.
+6. Tall definitiu: **#779** (PAY→confirmació fiscal→SIF). Diferenciar *decisió fiscal aprovada*, *enduriment preparat a #753* i *implementació pendent a #779*.
