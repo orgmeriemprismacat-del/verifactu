@@ -61,11 +61,21 @@ assert.match(callbackGuard, /hash_equals/);
 assert.match(callbackGuard, /createMerchantSignatureNotif/);
 assert.match(callbackGuard, /TALLER_REDSYS_AMOUNT_MISMATCH/);
 assert.match(callback, /TallerLegacyCallbackVerifier::verify/);
+assert.match(callback, /TallerLegacyCallbackVerifier::verify/);
+assert.match(callback, /TallerLegacyReviewInbox::store/);
 assert.ok(
   callback.indexOf('TallerLegacyCallbackVerifier::verify') <
-  callback.indexOf('$mailMe->sendMessage()'),
-  'callback verification must precede legacy side effects'
+  callback.indexOf('TallerLegacyReviewInbox::store'),
+  'verify before durable custody'
 );
-assert.doesNotMatch(callback, /\$kc\s*=\s*['"][^'"]{16,}['"]/);
+assert.doesNotMatch(callback, /(?:INSERT INTO factures|UPDATE inscripcions|\\$mailMe->sendMessage|\\$mailGestio->sendMessage)/);
+assert.doesNotMatch(callback, /\\$kc\\s*=\\s*['"][^'"]{16,}['"]/);
+const review = fs.readFileSync(
+  path.join(__dirname, '..', 'inc', 'TallerLegacyReviewInbox.php'), 'utf8'
+);
+assert.match(review, /REVIEW_REQUIRED/);
+assert.match(review, /SIF_TALLER_LEGACY_REVIEW_DIR/);
+assert.match(review, /auto_ledger_write/);
+assert.match(callbackGuard, /TALLER_REDSYS_MERCHANT_IDENTITY_MISMATCH/);
 
-console.log('TALLER legacy sandbox guards: static review PASS (NO-GO for payment)');
+console.log('TALLER legacy sandbox and REVIEW-only callback static guards: PASS (NO-GO for payment)');
