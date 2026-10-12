@@ -205,6 +205,10 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
                 $paymentService, $paymentPayload, $uuidFactura,
                 $dsOrder, $basePayload, $amount
             ): array {
+                (new GroupSchoolPayerTakeoverGuard())
+                    ->assertOriginalGroupReceiptReplayOnly(
+                        $db, (int) ($paymentPayload['idpag'] ?? 0), $dsOrder
+                    );
                 $receipt = $db->prepare(
                     'SELECT UUID_PAYMENT FROM payment_transaction
                      WHERE DS_ORDER = ? ORDER BY UUID_PAYMENT FOR UPDATE'
