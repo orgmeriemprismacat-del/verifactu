@@ -37,6 +37,7 @@ final class SharedReceiptLegacyLedgerPolicyTest
                 'invoice_line_id' => 91, 'id_insc' => 501,
                 'amount' => '30.00', 'movement_type' => 'EXTERNAL_ALLOCATION',
                 'owner_evidence' => 'verified-movement-A',
+                'owner_source_type' => 'GRUP',
                 'fiscal_source_type' => 'INSCRIPCIO', 'fiscal_source_id' => 501,
                 'line_operation' => self::OP, 'link_type' => 'MATERIALISED_AS',
             ],
@@ -45,6 +46,7 @@ final class SharedReceiptLegacyLedgerPolicyTest
                 'invoice_line_id' => 92, 'id_insc' => 502,
                 'amount' => '20.00', 'movement_type' => 'EXTERNAL_ALLOCATION',
                 'owner_evidence' => 'verified-movement-B',
+                'owner_source_type' => 'GRUP',
                 'fiscal_source_type' => 'INSCRIPCIO', 'fiscal_source_id' => 502,
                 'line_operation' => self::OP, 'link_type' => 'MATERIALISED_AS',
             ],
@@ -59,7 +61,7 @@ final class SharedReceiptLegacyLedgerPolicyTest
     {
         [$allocations, $lots, $enrollments] = $this->input();
         $result = (new SharedReceiptLegacyLedgerPolicy())->verify(
-            self::OP, self::PAY, $allocations, $lots, $enrollments
+            self::OP, self::PAY, 'GRUP', $allocations, $lots, $enrollments
         );
         Assert::same(3000, $result['paid_by_enrollment'][501]);
         Assert::same(2000, $result['paid_by_enrollment'][502]);
@@ -86,7 +88,7 @@ final class SharedReceiptLegacyLedgerPolicyTest
         $lots[] = $lots[0];
         Assert::throws(SifException::class, fn () =>
             (new SharedReceiptLegacyLedgerPolicy())->verify(
-                self::OP, self::PAY, $allocations, $lots, $enrollments
+                self::OP, self::PAY, 'GRUP', $allocations, $lots, $enrollments
             ), 409
         );
     }
@@ -97,7 +99,7 @@ final class SharedReceiptLegacyLedgerPolicyTest
         array_pop($lots);
         Assert::throws(SifException::class, fn () =>
             (new SharedReceiptLegacyLedgerPolicy())->verify(
-                self::OP, self::PAY, $allocations, $lots, $enrollments
+                self::OP, self::PAY, 'GRUP', $allocations, $lots, $enrollments
             ), 409
         );
     }
@@ -108,7 +110,18 @@ final class SharedReceiptLegacyLedgerPolicyTest
         $lots[1]['amount'] = '19.99';
         Assert::throws(SifException::class, fn () =>
             (new SharedReceiptLegacyLedgerPolicy())->verify(
-                self::OP, self::PAY, $allocations, $lots, $enrollments
+                self::OP, self::PAY, 'GRUP', $allocations, $lots, $enrollments
+            ), 409
+        );
+    }
+
+    public function testOwnerProofForWrongCommercialSourceFailsClosed(): void
+    {
+        [$allocations, $lots, $enrollments] = $this->input();
+        $lots[1]['owner_source_type'] = 'PACK';
+        Assert::throws(SifException::class, fn () =>
+            (new SharedReceiptLegacyLedgerPolicy())->verify(
+                self::OP, self::PAY, 'GRUP', $allocations, $lots, $enrollments
             ), 409
         );
     }
@@ -119,7 +132,7 @@ final class SharedReceiptLegacyLedgerPolicyTest
         $lots[0]['owner_evidence'] = '';
         Assert::throws(SifException::class, fn () =>
             (new SharedReceiptLegacyLedgerPolicy())->verify(
-                self::OP, self::PAY, $allocations, $lots, $enrollments
+                self::OP, self::PAY, 'GRUP', $allocations, $lots, $enrollments
             ), 409
         );
     }
@@ -130,14 +143,14 @@ final class SharedReceiptLegacyLedgerPolicyTest
         $lots[1]['line_operation'] = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
         Assert::throws(SifException::class, fn () =>
             (new SharedReceiptLegacyLedgerPolicy())->verify(
-                self::OP, self::PAY, $allocations, $lots, $enrollments
+                self::OP, self::PAY, 'GRUP', $allocations, $lots, $enrollments
             ), 409
         );
         [$allocations, $lots, $enrollments] = $this->input();
         $lots[1]['fiscal_source_id'] = 501;
         Assert::throws(SifException::class, fn () =>
             (new SharedReceiptLegacyLedgerPolicy())->verify(
-                self::OP, self::PAY, $allocations, $lots, $enrollments
+                self::OP, self::PAY, 'GRUP', $allocations, $lots, $enrollments
             ), 409
         );
     }
@@ -152,7 +165,7 @@ final class SharedReceiptLegacyLedgerPolicyTest
         unset($allocation);
         Assert::throws(SifException::class, fn () =>
             (new SharedReceiptLegacyLedgerPolicy())->verify(
-                self::OP, self::PAY, $allocations, $lots, $enrollments
+                self::OP, self::PAY, 'GRUP', $allocations, $lots, $enrollments
             ), 409
         );
     }
@@ -162,14 +175,14 @@ final class SharedReceiptLegacyLedgerPolicyTest
         [$allocations, $lots, $enrollments] = $this->input();
         Assert::throws(SifException::class, fn () =>
             (new SharedReceiptLegacyLedgerPolicy())->verify(
-                self::OP, 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+                self::OP, 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'GRUP',
                 $allocations, $lots, $enrollments
             ), 409
         );
         $allocations[0]['status'] = 'PENDING';
         Assert::throws(SifException::class, fn () =>
             (new SharedReceiptLegacyLedgerPolicy())->verify(
-                self::OP, self::PAY, $allocations, $lots, $enrollments
+                self::OP, self::PAY, 'GRUP', $allocations, $lots, $enrollments
             ), 409
         );
     }
