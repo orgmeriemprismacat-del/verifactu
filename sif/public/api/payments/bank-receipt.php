@@ -13,6 +13,7 @@ use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\PaymentActionEventRepository;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Service\BankReceiptPaymentService;
+use Prisma\Sif\Service\ManualSharedIntranetReceiptAdapter;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\PaymentActionGateway;
 use Prisma\Sif\Service\PaymentAuditContextFactory;
@@ -58,6 +59,10 @@ try {
     $payload = json_decode($rawBody, true);
     if (!is_array($payload)) {
         throw SifException::validation('Invalid JSON');
+    }
+    $action = strtolower(trim((string) ($payload['action'] ?? 'register')));
+    if (!in_array($action, ['register', 'ordered_shared'], true)) {
+        throw SifException::validation('Unknown bank receipt operation');
     }
 
     $roles = array_values(array_filter(array_map(
@@ -114,7 +119,9 @@ try {
         'CREATE'
     );
 
-    $payload['created_by'] = (string) ($actor['actor_id'] ?? '');
+    if ($action === 'register') {
+        $payload['created_by'] = (string) ($actor['actor_id'] ?? '');
+    }
 
     $result = (new PaymentActionGateway(
         $db,
@@ -122,7 +129,9 @@ try {
         new PaymentActionEventRepository(new UuidGenerator())
     ))->run(
         $auditContext,
-        static fn (\PDO $txDb): array => $service->register($txDb, $payload)
+        static fn (\PDO $txDb): array => $action === 'ordered_shared'
+            ? (new ManualSharedIntranetReceiptAdapter($service))->register($txDb, $payload, $actor)
+            : $service->register($txDb, $payload)
     );
 
     $result['actor_id'] = (string) ($actor['actor_id'] ?? '');

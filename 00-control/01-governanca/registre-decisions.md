@@ -1781,3 +1781,13 @@ Flux online: pàgina de pagament → confirmar dades de facturació → efectuar
 ### Reconciliació documental #713 — DEC-PR-HYGIENE-2026-10-12-01
 
 Els quatre registres anteriors es recuperen de la font #713 preservada, sense substituir cap entrada prèvia de main. Per al canal manual preval la concreció DEC-MANUAL-SHARED-ORDER-2026-10-12-01; el contracte ampli enllaçat n'explica l'abast. La menció inicial a obligacions de baixa pendents queda precisada per DEC-UC006-BAIXA-DEUTE-CURS-2026-10-12-01 quant al curs/inscripció d'origen; import exigible, canvi a escola, revocació/callbacks tardans i execució continuen subjectes als seus gates. DOCUMENTAT després de la consolidació; runtime/proves de #742/#743/#741 separats, sense activació ni desplegament. Les descripcions «en branca #713» són l'estat històric de la font, no una negació de la integració documental.
+
+## 2026-10-12 — REV-DOC-UC006-SHARED-2026-10-12-01: PENDENT REVISIÓ DOCUMENTAL
+
+**Instrucció de seguiment de la responsable:** «deixa apart la validació. continua i recorda marcar que s'ha de revisar en la documentació». No és una decisió fiscal nova i no transforma el treball pendent en verificat.
+
+**Decisions aplicables:** DEC-MANUAL-SHARED-ORDER-2026-10-12-01, DEC-FUNDS-OWNER-PACK-GRUP-2026-10-12-01, DEC-PAY-BILLING-CONFIRM-2026-10-12-01, DEC-FRAC-2026-10-11-01 i 05. Mantindre: ordre numèric d'inscripció pel pendent; pagador del canal real (rebut de transferència vs checkout); cap aprovador extra per rebut; un CHARGE amb assignacions/lots, reintents immutables; cap repartiment ni propietat dictats pel navegador; diferenciar pantalla de confirmació del rebut manual a intranet i pàgina de confirmació de facturació PAY abans de Redsys. Les famílies transformades continuen protegides.
+
+**Traça actualitzada:** PR #711 ja fusionada per l'entrada ordenada i replay; PR #749 fusionada per la recuperació de decisions de #713; PR #742 oberta i Draft per l'adaptador de transferències, previsualització i UI staged. L'afirmació històrica «PR #711 ampliada amb l'adaptador» queda corregida: els canvis de la connexió intranet són de la **#742**, no de la fusió de #711. No confondre dada de pagador consignada per personal autoritzat amb acreditació del titular bancari.
+
+**REVISAR DOCUMENTACIÓ: PENDENT.** [Consolidació i checklist documental UC-006](../../documentacio/04-casos-us/UC-006/2026-10-12-decisions-conversa-pendent-revisio-documental.md). Revisar contractes, UC i seqüències afectades; conservar estats separats. **Validacions PHP/MySQL, concurrència, E2E, FTP/hosting i desplegament ajornats per aquesta passada**, no executats ni superats; no canviar flags ni PRE/PROD. L'informe de decisions s'envia per correu a la responsable com a notificació, no com a substitut de GitHub.

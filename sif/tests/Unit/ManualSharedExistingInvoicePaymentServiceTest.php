@@ -70,13 +70,17 @@ final class ManualSharedExistingInvoicePaymentServiceTest
         });
     }
 
-    public function testRejectsNestedTransactionBeforePostingPayment(): void
+    public function testAuditOwnedTransactionStillValidatesBeforePostingPayment(): void
     {
         $this->withConfig('test', '1', function (): void {
             $db = new ManualSharedReceiptGatePdo('sif_test', true);
-            Assert::throws(\LogicException::class, fn () =>
-                $this->service()->register($db, $this->receipt(), static fn (): array => [])
-            );
+            $receipt = $this->receipt();
+            $receipt['amount'] = '0.001';
+            Assert::throws(SifException::class, fn () =>
+                $this->service()->register($db, $receipt, static fn (): array => [])
+            , 422);
+            // No second transaction or fiscal mutation may be started by
+            // the shared service when the audit gateway owns the boundary.
             Assert::same(0, $db->transactionsStarted);
         });
     }
