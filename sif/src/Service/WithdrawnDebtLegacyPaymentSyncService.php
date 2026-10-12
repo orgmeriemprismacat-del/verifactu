@@ -21,6 +21,41 @@ final class WithdrawnDebtLegacyPaymentSyncService
         ) {
             throw SifException::validation('Invalid withdrawn course WEB projection scope');
         }
+        // This projection is only for an unchanged original course F1.
+        // Rectified, cancelled or multi-source fiscal families require review.
+        $invoiceStmt = $sifDb->prepare(
+            "SELECT f.TOTAL, f.TIPUS_SERIE, f.TIPUS_FACTURA, f.ESTAT_FACTURA
+             FROM factura f
+             WHERE f.UUID_FACTURA = ?"
+        );
+        $invoiceStmt->execute([$uuidInvoice]);
+        $invoice = $invoiceStmt->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($invoice)
+            || (string) $invoice['TIPUS_SERIE'] !== 'A'
+            || (string) $invoice['TIPUS_FACTURA'] !== 'F1'
+            || (string) $invoice['ESTAT_FACTURA'] !== 'ISSUED'
+        ) {
+            throw SifException::conflict('Withdrawn course projection requires an unchanged issued original F1');
+        }
+        $rectifications = $sifDb->prepare(
+            'SELECT 1 FROM factura_rectificacio
+             WHERE UUID_FACTURA_RECTIFICATIVA = ?
+                OR UUID_FACTURA_RECTIFICADA = ? LIMIT 1'
+        );
+        $rectifications->execute([$uuidInvoice, $uuidInvoice]);
+        if ($rectifications->fetchColumn() !== false) {
+            throw SifException::conflict('Rectified withdrawn course needs full fiscal-family reconciliation');
+        }
+        $origin = $sifDb->prepare(
+            "SELECT 1 FROM fact_rels
+             WHERE UUID_FACTURA = ? AND SOURCE_TYPE = 'INSCRIPCIO'
+               AND SOURCE_ID = ? AND RELATION_TYPE = 'ORIGIN' LIMIT 1"
+        );
+        $origin->execute([$uuidInvoice, $idInsc]);
+        if ($origin->fetchColumn() === false) {
+            throw SifException::conflict('Withdrawn-course invoice has no verified original enrollment');
+        }
+
         $receipt = $sifDb->prepare(
             "SELECT UUID_PAYMENT, TIPUS_MOVIMENT, METODE, ESTAT, IMPORT, IDPAG
              FROM payment_transaction WHERE UUID_PAYMENT = ?"
@@ -101,6 +136,9 @@ final class WithdrawnDebtLegacyPaymentSyncService
 
         $newCents = $this->cents($amount);
         $allCents = array_sum($totals);
+        if ($allCents <= 0 || $allCents > $this->cents($invoice['TOTAL'])) {
+            throw SifException::conflict('Projected withdrawn-course charges exceed original F1 net total');
+        }
         $previousCents = $allCents - $newCents;
         if ($previousCents < 0) {
             throw SifException::conflict('Withdrawn course prior charge total is negative');
