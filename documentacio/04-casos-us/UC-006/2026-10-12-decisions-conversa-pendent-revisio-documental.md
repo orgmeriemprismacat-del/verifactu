@@ -91,3 +91,9 @@ La comprovació de factures de la UI #742 no autoritza a un client intern HMAC a
 La correcció servidor de l'ordre global queda **fusionada a main** amb la [PR #754](https://github.com/orgmeriemprismacat-del/verifactu/pull/754), commit `a8c0226844302188439a94353b926c57944966b8`. Les frases històriques «es prepara» descriuen l'estat anterior a la fusió.
 
 **PENDENT REVISAR DOCUMENTACIÓ:** diferenciar factures F1 vinculades fiscalment que cobreix la correcció, inscripcions encara sense factura i casos de repartiment mixt/factura nova. Revisar també excepcions de titularitat, històrics incomplets i concurrència d'altres canals. Aquest seguiment no equival a una validació. **PROVES I DESPLEGAMENT AJORNATS**, flags inactius.
+
+### Continuació PACK/GRUP mixt — dossier UC-015/016
+
+En relació amb els rebuts compartits ja emesos de UC-006, la liquidació **mixta** PAY/Redsys ha d'evitar també el salt de matrícules anteriors sense factura. El camí atòmic de `InvoiceService` ja existia a `main`; s'ha preparat l'ordenació neta per `ID_INSC` i la conciliació global dels imports i descomptes, sense tocar cap pagament real. Aquest apartat **no** transforma el connector manual de UC-006 en un emissor de factura nova.
+
+**PENDENT REVISIÓ DOCUMENTAL:** revisar la compatibilitat de la regla d'ordre global amb el rutatge per data d'emissió de factura, els exemples antics proporcionals i la font del pagador PAY/checkout. [Dossier UC-015/016](../UC-015-016/2026-10-12-ordered-mixed-receipt-sif.md). Proves i desplegament **AJORNATS / NO EXECUTATS**, flags desactivats.
