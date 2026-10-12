@@ -49,6 +49,8 @@ jobs:
       - run: node web/tests/uc108_frontend_contract_test.js
       - run: node web/tests/pay_domain_release_test.cjs
       - run: node web/tests/web_release_route_coverage_test.cjs
+      - run: node web/tests/web_legacy_page_safety_audit_test.cjs
+      - run: node web/tests/web_legacy_page_safety_audit.cjs
       - run: node web/tests/web_release_route_coverage.cjs
       - run: php web/tests/release_dependency_runtime_test.php
       - run: node web/tests/release_protected_dependencies_test.cjs
