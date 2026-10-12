@@ -1622,3 +1622,12 @@ Contracte, dependències, proves pendents i criteri GO/NO-GO: [UC-014 — checko
 Totes les factures noves emeses mitjançant el servei central han de persistir un únic treball PDF idempotent per factura/tipus/versió en la mateixa transacció fiscal. La generació fallida després del commit només pot provocar reintent o incidència documental, no pas una altra factura. Cal recuperar de forma segura factures SIF sense job ni document READY i exposar l'estat del PDF. UC-004 reutilitza el mateix connector.
 
 **Contracte complet, alternatives i traçabilitat:** [DEC-DOC-PDF-2026-10-12-01](DECISIO-PDF-EMISSIO-TRANSVERSAL-2026-10-12.md). **No confondre una PR amb codi validat/desplegat.**
+
+
+## 2026-10-12 — DEC-PR-HYGIENE-2026-10-12-01: auditoria i consolidació de PR antigues
+
+**ACORDADA quant a l'encàrrec de Meriem:** «AUDITA LES PRS ANTIGUES ... FUSIONAR-LES O TANCAR-LES. DEIXA ... LES QUALS ESTEM TREBALLANT ARA MATEIX», continuada amb «CONTINUEM?» i «CONTINUA».
+
+Regla: preservar les candidates del treball actual; tancar redundants amb prova d'ascendència o cobertura íntegra dels deltes. Conservar branques, commits i procedència; les peces pendents es consoliden en candidates DRAFT actuals, sense declarar-les aprovades tècnicament ni funcionalment. Mai inferir substitució de títols o de la falta d'un merge directe. No restaurar serveis/config històrics en bloc. Alternatives descartades: fusionar totes les PR, tancar per antiguitat o perdre deltes de documentació/proves.
+
+Traça: [inventari i tancaments inicials](../04-auditories/2026-10-12-pr-obertes-consolidacio-segura.md), [contrast de contingut i snapshots](../04-auditories/2026-10-12-pr-antigues-contingut-segona-passada.md), [tercera passada i candidata UC-004](../04-auditories/2026-10-12-pr-antigues-tercera-passada.md). Consolidació #317/#343: 32 blobs exactes més camp de configuració additiu; verificació d'integració/runtime pendent. L'encàrrec autoritza treball de consolidació, no desplegament ni aprovació de noves regles fiscals.
