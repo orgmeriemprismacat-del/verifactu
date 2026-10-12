@@ -24,8 +24,11 @@ final class GroupSchoolTakeoverPreviewService
         }
         $sifDb->beginTransaction();
         try {
+            // Active generic links are included in the frozen snapshot;
+            // preview does not revoke them. COMMIT must re-lock/revalidate
+            // and revoke all of them atomically or perform no writes.
             $locked = (new GroupSchoolTakeoverLockedSnapshotReader())->read(
-                $sifDb, $uuidOperation, $idpag
+                $sifDb, $uuidOperation, $idpag, true
             );
             $proposal = (new GroupSchoolPayerTakeoverPolicy())->prepare(
                 $locked, $trustedAdministrativeDecision
