@@ -32,6 +32,6 @@ Abast: operacions de pagament online a PAY. Estat de desplegament: NO-GO.
 - Redsys sandbox de principi a fi, callback tardà V1/V2, factura fiscal, PDF/QR, AEAT, proves de no filtració de dades fiscals i recorregut de cancel·lació/revocació.
 - Paquet FTP DEV/TEST real, claus WEB/PAY consistents i evidències per URL/versió. Sense activació PRE/PROD fins a GO acreditat.
 
-Seguiment de deutes i canvis de pagador: #741, #702, #679. Seguretat TALLER: #753.
+Seguiment d'implementació transversal: #777 REGAL, #778 PACK, #779 TALLER, #780 legacy. Deutes i canvis de pagador: #741, #702, #679. Seguretat TALLER: #753.
 
 **Estats diferenciats:** DOCUMENTAT no vol dir CODI COMPLET; CODI EN BRANCA no vol dir FUSIONAT; FUSIONAT no vol dir PROVAT, DESPLEGAT ni GO.
