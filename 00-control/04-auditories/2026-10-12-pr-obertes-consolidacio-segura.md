@@ -125,3 +125,10 @@ Primera passada: #215/#224/#229 tancades, successores #386/#393/#242 reorientade
 #381 tancada com a delta de worker recuperat via #677; document històric arxivat. #366 tancada després de comprovar cobertura en #541 i recuperar-hi el document absent. #541 oberta/DRAFT; #578 i #156 tenen deltes encara no reconciliats. Corregits els delimitadors de conflicte del registre, conservant DEC-QR-LOCAL i DEC-PR-HYGIENE.
 
 Total de tancaments de l'auditoria: 12. PR obertes al tall final: 61. [Mapatge i evidència](2026-10-12-pr-antigues-quarta-passada.md).
+
+
+## Cinquena passada: fonts històriques amb feina pendent
+
+#140/#143/#152/#166 retirades com a candidates antigues de fusió directa, amb branches/commits/manifests conservats i deltes oberts a #705/#708/#706/#709. Això actualitza els dictàmens inicials de conservar-les com a PR obertes; no es declaren absorbides ni funcionalment completes. Candidates actuals i feina pendent continuen. [Evidència, riscos d'esquema i manifests](2026-10-12-pr-antigues-cinquena-passada.md).
+
+Total de tancaments executats: 16 (12 per recuperació/consolidació verificada; 4 arxius administratius amb pendents explícits). PR obertes al tall: 57. No barrejar tancament de PR amb tancament de UC.
