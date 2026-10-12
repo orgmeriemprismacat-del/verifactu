@@ -1,0 +1,74 @@
+{
+  "decision": "DEC-PR-HYGIENE-2026-10-12-01",
+  "issue": 755,
+  "source": {
+    "pr": 290,
+    "head": "88a7dcc8b70d984fa02b8a932556eda9221ad2fb",
+    "branch": "fix/uc-111-secretaria-idempotency-2026-10-09"
+  },
+  "candidate": {
+    "pr": 390,
+    "original_head": "642499f86449959f989017471c80859d0ac10957",
+    "head": "ce886416c9f205f827566206e0167e6f83b65f7f",
+    "branch": "fix/uc-111-preclaim-journal-gate-2026-10-09"
+  },
+  "main_baseline": "58bded82455db4fb602388253449a88c439c670c",
+  "source_files": [
+    {
+      "path": "00-control/04-auditories/uc-111-idempotencia-secretaria-2026-10-09.md",
+      "source_blob": "228498a4791d4fd6eba17e73e7a7c4ac11ff6cee",
+      "main_blob": "228498a4791d4fd6eba17e73e7a7c4ac11ff6cee"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-111/04-idempotencia-secretaria-candidat-2026-10-09.md",
+      "source_blob": "dcd72e53fe2c54dc31dfdb11164f13b2e4fa6b1d",
+      "main_blob": "dcd72e53fe2c54dc31dfdb11164f13b2e4fa6b1d"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-111/README.md",
+      "source_blob": "a05f1a1bf4030f37ff9e29e1a8339a7e1a77c54d",
+      "original_candidate_blob": "74afca65bb1a6255c5f9903fe2a1bef84a67848c",
+      "main_blob": "bf7fa3c8632a5dc90c70a71c770a6210b523cd0d"
+    },
+    {
+      "path": "intranet/NoviceValidationRequestMemo.php",
+      "source_blob": "f5b2717714dff8ac3aa00495dd6e4413534f3b7f",
+      "original_candidate_blob": "f5b2717714dff8ac3aa00495dd6e4413534f3b7f",
+      "main_blob": "f5b2717714dff8ac3aa00495dd6e4413534f3b7f"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php",
+      "source_blob": "00846e5970377e469423efca631e50394ebf585d"
+    },
+    {
+      "path": "intranet/tests/uc111-decision-request-memo-test.php",
+      "source_blob": "8c12e7c2221220f9501f000834c8fe73f1fb4df9",
+      "main_blob": "8c12e7c2221220f9501f000834c8fe73f1fb4df9"
+    }
+  ],
+  "exact_recovered": [
+    {
+      "path": "00-control/04-auditories/uc-111-idempotencia-secretaria-2026-10-09.md",
+      "source_blob": "228498a4791d4fd6eba17e73e7a7c4ac11ff6cee"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-111/04-idempotencia-secretaria-candidat-2026-10-09.md",
+      "source_blob": "dcd72e53fe2c54dc31dfdb11164f13b2e4fa6b1d"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php",
+      "source_blob": "00846e5970377e469423efca631e50394ebf585d"
+    },
+    {
+      "path": "intranet/tests/uc111-decision-request-memo-test.php",
+      "source_blob": "8c12e7c2221220f9501f000834c8fe73f1fb4df9"
+    }
+  ],
+  "helper_already_exact": true,
+  "readme": "Additive link and explicit legacy-before-SIF blocker; journal entries retained",
+  "limits": [
+    "Handler recovered but not reconnected to journal",
+    "No runtime merged to main",
+    "No tests executed or deployment; issue311 remains open"
+  ]
+}
