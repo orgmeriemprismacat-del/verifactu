@@ -243,3 +243,10 @@ No PHP/MySQL/E2E/SMTP/AEAT executats en aquesta passada. No fusionar candidates 
 | sif/tests/Integration/UsocIntranetUiContractTest.php | d64b1a46f3984b0297ba17ddaf7581f277f93f39 | 46752cad38d60a24440d81cf828e0d95997210a1 | DIFERENT |
 | sif/tests/Integration/UsocValidationDecisionServiceTest.php | 120fec7a84b85f4c78376c7aae84890d05e09ffe | 41d6ed8fea9fb7aa45f186112e741f7872fd9e77 | DIFERENT |
 | sif/tests/Unit/LegacyUsocSnapshotRepositoryTest.php | 1b71916357baf5f53066d33c8d52ffc17859b85e | ddb527974b96104df97b5028cc6ffdd2d72f774d | DIFERENT |
+
+
+## Execució confirmada
+
+#140/#143/#152/#166 tancades com a fonts històriques, sense fusionar ni donar les funcions per recuperades. Issues #705/#708/#706/#709 oberts abans de tancar; branques i heads comprovats i preservats. Manifest #140/#152: 126 rutes amb blobs. Manifest #143: 45 rutes amb blobs; #166: 814 rutes del patch fixades a commit, sense afirmar comparació funcional íntegra. Candidates #393/#288/#223/#221 enllaçades als pendents.
+
+Total acumulat de tancaments de l'auditoria: 16; dels quals 4 són arxius administratius amb deltes encara pendents. Recompte de PR obertes al tall de verificació: 57. Activitat paral·lela pot canviar la xifra. Cap codi executable/migració/flag desplegat o modificat en aquesta passada.
