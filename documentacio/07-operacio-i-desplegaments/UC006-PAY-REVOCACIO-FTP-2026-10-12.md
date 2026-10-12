@@ -116,3 +116,21 @@ La PR #747 ara conté un circuit **candidat** complet en codi — enllaç nou, c
 **Sense proves E2E verificades, els flags han de continuar OFF.** No desplegar a PRE/PROD. La migració 000013 i el nou worker no autoritzen un GO per si sols.
 
 [Contracte UC-006 actual](../04-casos-us/UC-006/2026-10-12-deute-baixa-redsys-cobrament.md).
+
+## 11. Anul·lació auditada d'una nova URL de deute de baixa
+
+**Migració addicional (ordre):** 000010 revocació de l'intent, 000011 bloqueig del link original, 000012 expedient de deute, 000013 token/ordre Redsys i **000014** `withdrawn_course_debt_link_cancellation` abans de provar l'anul·lació nova. No s'ha executat a cap BD.
+
+**Fitxers:** `sif/src/Service/WithdrawnDebtLinkCancellationPolicy.php` i migració 000014 incorporats a `sif/config/pay-domain-deployment.json`; el mètode `WithdrawnDebtPaymentLinkService::cancel()`, `/api/withdrawn-course-debt/manage.php`, `intranet/SifInternalApiClient.php`, `intranet/SifPaymentLinkAdminService.php`, AJAX i pantalla de gestió ja són part dels mateixos paquets SIF/Intranet.
+
+**Escenaris de prova per FTP/navegador i MySQL en DEV/TEST:**
+- Token nou sense intenció bancària: cancel·lació confirmada -> estat CANCELLED, token anterior deixa de funcionar, audit amb actor i data.
+- Intent Redsys PENDING, sense notificació ni CHARGE: cancel·lació conjunta en una transacció, intenció CANCELLED i dues auditories; callback posterior validat -> REVIEW, sense job/factura/càrrec automàtic.
+- Intent amb notificació, pagament registrat, ordre d'un altre expedient, REVIEW o SETTLED: 409, cap mutació.
+- Cancel·lació i callback simultanis amb dues connexions MySQL; replay idempotent mateix actor, motiu immutable; actor/UUID de matrícula diferents -> conflicte.
+- Verificar la relectura de saldo abans de reutilitzar una ordre PENDING i les línies fiscals compatibles amb `CourseEnrollmentFundAllocationService`.
+- Quan hi ha pagament confirmat que requereix devolució, seguir el procediment econòmic/fiscal: mai marcar-lo com a no existent pel fet de cancel·lar una URL.
+
+**Operació de seguretat:** mentre hi hagi links/ordres publicats, no desactivar flags per saltar els guards, no eliminar la taula d'auditoria ni restaurar una release vella que torni a validar `IDPAG` com a URL activa. No confondre aquest subcas amb el canvi atòmic de pagador del grup a escola.
+
+**Estat:** funcionalitat versionada però NO provada en BD real, Redsys TEST, navegador ni FTP. NO-GO PRE/PROD i cap activació d'enllaços.
