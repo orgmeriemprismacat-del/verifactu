@@ -11,6 +11,7 @@ for (const item of [
   {env:'production',host:'www.prisma.cat',flag:'1',method:'GET',uri:'/contacte',result:'WEB_CONTACT_NOT_READY'},
   {env:'development',host:'www.prisma.cat',flag:'1',method:'GET',uri:'/contacte',result:'WEB_CONTACT_NOT_READY'},
   {env:'development',host:'web-dev.prisma.cat',flag:'1',method:'POST',uri:'/contacte',result:'METHOD_NOT_ALLOWED'},
+  {env:'development',host:'web-dev.prisma.cat',flag:'0',method:'GET',uri:'/contacte?utm_source=newsletter',result:'WEB_CONTACT_NOT_READY'},
   {env:'development',host:'web-dev.prisma.cat',flag:'1',method:'GET',uri:'/contacte?token=abc',result:'PAGE_NOT_FOUND'},
   {env:'development',host:'web-dev.prisma.cat',flag:'1',method:'GET',uri:'/pagament',result:'PAGE_NOT_FOUND'}
 ]) {
@@ -25,4 +26,4 @@ for (const item of [
  assert.equal(run.stderr.trim(),'','no warnings');
  assert.equal(run.stdout.trim(),item.result,'fail-closed ' + item.uri);
 }
-console.log('Public contact gates PASS (7 cases, no DB)');
+console.log('Public contact gates PASS (8 cases, no DB)');
