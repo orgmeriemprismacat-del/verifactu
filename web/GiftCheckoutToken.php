@@ -56,7 +56,8 @@ final class GiftCheckoutToken
         if ($secret === '') {
             $secret = (string) getenv('UC017_GIFT_CHECKOUT_HMAC_SECRET');
         }
-        if (strlen($secret) < 32) {
+        // Placeholder values from documented INI examples are not real keys.
+        if (strlen($secret) < 32 || str_contains($secret, '<') || str_contains($secret, '>')) {
             throw new RuntimeException('UC017_GIFT_CHECKOUT_HMAC_SECRET_NOT_CONFIGURED');
         }
 
