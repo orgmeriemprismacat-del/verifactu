@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/PublicReadOnlyRouteUri.php';
 
 /**
  * Safe, read-only DEV candidate for historical pagina.php / pagina_nofollow.php.
@@ -37,7 +38,7 @@ final class PublicGenericContentPage
             self::fail(405, 'METHOD_NOT_ALLOWED');
         }
 
-        $path = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
+        $path = PublicReadOnlyRouteUri::path((string) ($_SERVER['REQUEST_URI'] ?? ''));
         if (!is_string($path) || $path === '' || str_contains($path, '%')
             || strlen($path) > 250 || !preg_match('~^/[a-z0-9/-]+$~D', $path)) {
             self::fail(404, 'PAGE_NOT_FOUND');
