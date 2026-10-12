@@ -146,6 +146,10 @@ final class WithdrawnDebtPaymentLinkService
                         'Existing withdrawn debt Redsys order has an outcome; reconcile before retry'
                     );
                 }
+                // An order not yet notified is not automatically still payable:
+                // withdraw/correction/charge changes after the first POST
+                // must block replay before another presentation to Redsys.
+                $this->assertSameEligibility($db, $webDb, $auth);
                 $intent = (new RedsysPaymentIntentRepository())->findByDsOrder($db, $order, true);
                 $storedPayer = json_decode((string) ($auth['PAYER_SNAPSHOT_JSON'] ?? ''), true);
                 if (!is_array($intent) || (string) $intent['STATUS'] !== 'PENDING'
