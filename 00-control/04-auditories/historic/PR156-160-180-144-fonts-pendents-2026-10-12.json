@@ -1,0 +1,1351 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-12",
+  "decision": "DEC-PR-HYGIENE-2026-10-12-01",
+  "scope": "Arxiu administratiu; deltes funcionals pendents, no absorció íntegra",
+  "main_observed": "47d9af02846ba729b64086757483b811e6ecca66",
+  "method": "Comparació SHA de blobs Git a heads immutables; arbres no recursius no truncats. codi-drive/web-actual → web, codi-drive/intranet-actual → intranet.",
+  "sources": [
+    {
+      "pr": 156,
+      "head": "audit/uc-003-2026-10-04-rebased",
+      "head_sha": "d254a2e569a8f4c1dcf26c68310a962c63de4c14",
+      "issue": 721,
+      "continuation": "#211",
+      "rows": [
+        {
+          "pr": 156,
+          "path": "documentacio/06-fitxes-funcionals/README.md",
+          "canonical": "documentacio/06-fitxes-funcionals/README.md",
+          "source": "ad769717e541a46da84a76a4fbf0a3d5d2b1e2e0",
+          "main": "25e3be7bf966c2e3825a529fda45c29254834b2a",
+          "status": "different",
+          "later": "afa54e1cbc73644a80d12ce8c67e7fe567286072",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "documentacio/06-fitxes-funcionals/uc-003.md",
+          "canonical": "documentacio/06-fitxes-funcionals/uc-003.md",
+          "source": "56dfe8f171293c1edd1288cc8c6b02a3cd6178f5",
+          "main": null,
+          "status": "absent",
+          "later": "84dd52213726e1a345f69677a216c75445acb9a3",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "documentacio/07-uml-integrat/README.md",
+          "canonical": "documentacio/07-uml-integrat/README.md",
+          "source": "67de6c40c36451c710978e0abc7ada9f4d8fd8c0",
+          "main": "b90fe44f775e06838b89f88a9acbca1b6d79666c",
+          "status": "different",
+          "later": "bb8214daa75f24d8ef085c802c08e01b75cb0ad6",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "documentacio/07-uml-integrat/uc-003-activitats-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-003-activitats-actual-final.md",
+          "source": "576e74c96463ba26fd7c351e33cb0b1cdaa74b06",
+          "main": null,
+          "status": "absent",
+          "later": "b160495f37ab4e7006ee6e3afaf9c500cd42af89",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "documentacio/07-uml-integrat/uc-003-auditoria-tracabilitat-2026-10-03.md",
+          "canonical": "documentacio/07-uml-integrat/uc-003-auditoria-tracabilitat-2026-10-03.md",
+          "source": "e5c71f9d1413e3044065047abf6b8c833c95c669",
+          "main": null,
+          "status": "absent",
+          "later": "7f0ed56c6804a07d5258d6fa62119d284da16c75",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "documentacio/07-uml-integrat/uc-003-classes-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-003-classes-actual-final.md",
+          "source": "a985ac15710b1fc251c3ba49e9f5ff8dc0e674ca",
+          "main": null,
+          "status": "absent",
+          "later": "4c906bea88c3474e6b494ba776e99507710c1bff",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "documentacio/07-uml-integrat/uc-003-inventari-codi-php-js-actual-final-2026-10-03.md",
+          "canonical": "documentacio/07-uml-integrat/uc-003-inventari-codi-php-js-actual-final-2026-10-03.md",
+          "source": "5d3825b6f1900eceb0d3c716354637c7b1b0b97b",
+          "main": null,
+          "status": "absent",
+          "later": "2a7898c138121f511a21831d019fb9f0626dc353",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "documentacio/07-uml-integrat/uc-003-processar-cobrament-redsys-asincron.md",
+          "canonical": "documentacio/07-uml-integrat/uc-003-processar-cobrament-redsys-asincron.md",
+          "source": "1e7ad6d8b01719ddf1ea8304d281be093068460e",
+          "main": null,
+          "status": "absent",
+          "later": "23ce2247af95be25e4128f3f4c72eb84425bb9b6",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "documentacio/07-uml-integrat/uc-003-sequencies-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-003-sequencies-actual-final.md",
+          "source": "2e827650e86b0b2e1f53354e28403cedfe27358b",
+          "main": null,
+          "status": "absent",
+          "later": "2053e2839cb9e8e2751ea97e77f891edaa8a865a",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "sif/database/migrations/2026_10_04_000033_add_invoice_origin_guard.sql",
+          "canonical": "sif/database/migrations/2026_10_04_000033_add_invoice_origin_guard.sql",
+          "source": "890f4cb314a04de38b4e904128b8a5449610a687",
+          "main": null,
+          "status": "absent",
+          "later": null,
+          "status211": "absent"
+        },
+        {
+          "pr": 156,
+          "path": "sif/scripts/preflight-invoice-before-payment-from-legacy.php",
+          "canonical": "sif/scripts/preflight-invoice-before-payment-from-legacy.php",
+          "source": "4ab4a87c48a98e7cddfae888fbf6d9794d60a769",
+          "main": "32939c45f67164004fd011fbf343e7434594e418",
+          "status": "different",
+          "later": "4ab4a87c48a98e7cddfae888fbf6d9794d60a769",
+          "status211": "exact"
+        },
+        {
+          "pr": 156,
+          "path": "sif/scripts/preflight-invoice-before-payment.php",
+          "canonical": "sif/scripts/preflight-invoice-before-payment.php",
+          "source": "c93750da85dd930e64eee9386431af3c4030a617",
+          "main": "c7d51d4209261c8e898d687e74dcf3ccfa83d348",
+          "status": "different",
+          "later": "c93750da85dd930e64eee9386431af3c4030a617",
+          "status211": "exact"
+        },
+        {
+          "pr": 156,
+          "path": "sif/scripts/preflight-redsys-callback-queue.php",
+          "canonical": "sif/scripts/preflight-redsys-callback-queue.php",
+          "source": "a7966318a0e9c0c676f385a96bfc4db6702df39e",
+          "main": "e0ed16221d5b453543bee9c68ab0314d1bed34e1",
+          "status": "different",
+          "later": "beebbb5c75e222ad24502ad9c9f54c0001928a96",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "sif/scripts/preflight-redsys-course.php",
+          "canonical": "sif/scripts/preflight-redsys-course.php",
+          "source": "5d311b80a56478472e7946df2f479534f4ff2c3e",
+          "main": "8560ffd4d609563046467b2e61e69c0cd6515066",
+          "status": "different",
+          "later": "5902d1523d608f41f9ecf98b605acf705000f722",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "sif/scripts/preview-redsys-course.php",
+          "canonical": "sif/scripts/preview-redsys-course.php",
+          "source": "a26e63de0634582c730759142199c941b70ed184",
+          "main": "5db2c02d51aac6d26ebc8a5fcdbc92f8804fd7eb",
+          "status": "different",
+          "later": "55369845e6811371ac88986075a0521e91837d67",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "sif/scripts/process-redsys-callback-queue.php",
+          "canonical": "sif/scripts/process-redsys-callback-queue.php",
+          "source": "4372f9088a3f387176d6f2b5b1ac8904a8a96089",
+          "main": "6de03459298300277eb72bcb16d9b5560b4dbf3c",
+          "status": "different",
+          "later": "cfa0a0d12e134541685b5a46154202fee684fc2c",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "sif/scripts/process-redsys-course.php",
+          "canonical": "sif/scripts/process-redsys-course.php",
+          "source": "856a324afec60225c7bbac87de670ae13e3c9aee",
+          "main": "4170dc0545c73bcb6645464c0169bbbd47a2f524",
+          "status": "different",
+          "later": "8b83b4ca0ee6b29b123f1b6b1cec3eff85815ad3",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php",
+          "canonical": "sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php",
+          "source": "45828fa5f8aeaad421349893e1336e51d83d7632",
+          "main": "fd530d7a0d6fbf72572cdd23ee87e4f3d96f83cd",
+          "status": "different",
+          "later": "f491cf45b66c536a77dc2eeae7ddede3e431addc",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "sif/src/Repository/LegacyCourseSnapshotRepository.php",
+          "canonical": "sif/src/Repository/LegacyCourseSnapshotRepository.php",
+          "source": "18d715a2cbd486cd329a18116fe536f16f68d00e",
+          "main": "0ec04672530b2f73e73ba5065bd5d6a22577728d",
+          "status": "different",
+          "later": "c7865a0a871abe239e498e237b80ace5890217b8",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "sif/src/Repository/RedsysCallbackQueueRepository.php",
+          "canonical": "sif/src/Repository/RedsysCallbackQueueRepository.php",
+          "source": "6b1a06db966647f70530fcc7e6253cbf5ddfaf74",
+          "main": "23d49386d24a9155891e7e88c3e187fc70b435d6",
+          "status": "different",
+          "later": "22b20def782256933d42b4a2034513dda325c6ae",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "sif/src/Service/CourseEnrollmentFundAllocationService.php",
+          "canonical": "sif/src/Service/CourseEnrollmentFundAllocationService.php",
+          "source": "667026a9412f774e465fea9a8b60cc76b4393820",
+          "main": "ba6ffd9bd3038674282daeb505ddd13505a7236c",
+          "status": "different",
+          "later": "533122cb1856e1cddd0cef48ffc50deb0b005dfe",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "sif/src/Service/InvoiceService.php",
+          "canonical": "sif/src/Service/InvoiceService.php",
+          "source": "527faa9ba97c7e71335a437d15e8eea651db62a4",
+          "main": "50358cfbaecf0fcb8584488286af41bb3fde271c",
+          "status": "different",
+          "later": "472161f98f1274f3401c77ab912483c2c782849a",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "sif/src/Service/PaymentService.php",
+          "canonical": "sif/src/Service/PaymentService.php",
+          "source": "ad6c439a3eaf9a370dd9655ae068454d7fa49fdc",
+          "main": "7688c46987764e4b2bb23aaf5e269755c61aa20e",
+          "status": "different",
+          "later": "5dedafb28c4a9fbdc5d18a2cd12df8c383cd2050",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "sif/src/Service/RedsysCallbackWorker.php",
+          "canonical": "sif/src/Service/RedsysCallbackWorker.php",
+          "source": "f6755957048c50c35d7b3f65a29ce4e2e8f251a0",
+          "main": "1f98f973feb9e4025bca17912829970a1106435f",
+          "status": "different",
+          "later": "a2167b0b075249aedccb820df1a96a9ada3267cd",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "sif/src/Service/RedsysCourseInvoiceService.php",
+          "canonical": "sif/src/Service/RedsysCourseInvoiceService.php",
+          "source": "77c9834295edfdfe29b3544dba0d8394456e2254",
+          "main": "fe1dabfcd694cc8cdea72980c795b6af461d4b2b",
+          "status": "different",
+          "later": "b0d52b4f9184b4d7f55163c74f2a1c549b455016",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "sif/src/Service/RedsysCoveredInvoicePaymentService.php",
+          "canonical": "sif/src/Service/RedsysCoveredInvoicePaymentService.php",
+          "source": "5ecf1ac2b3f13b0efd28e9e65fe27c9745786942",
+          "main": null,
+          "status": "absent",
+          "later": "11d981549573a933b8f6adffb5bc5ab040d2035b",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "sif/tests/Integration/InvoiceBeforePaymentLegacyScriptsTest.php",
+          "canonical": "sif/tests/Integration/InvoiceBeforePaymentLegacyScriptsTest.php",
+          "source": "fa7723adc7c986b68e39d756f4e149c3294ad37b",
+          "main": "89ebefcb8e9607209e41c1c697677b7e3681a5fc",
+          "status": "different",
+          "later": "89ebefcb8e9607209e41c1c697677b7e3681a5fc",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "sif/tests/Integration/InvoiceBeforePaymentPreflightScriptTest.php",
+          "canonical": "sif/tests/Integration/InvoiceBeforePaymentPreflightScriptTest.php",
+          "source": "03ecc0bc60b32ad9c547e4dbc324083277ec36ee",
+          "main": "ccc717979e223018d2b78fbdcc9334a0c4640007",
+          "status": "different",
+          "later": "ccc717979e223018d2b78fbdcc9334a0c4640007",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "sif/tests/Integration/InvoiceBeforePaymentServiceTest.php",
+          "canonical": "sif/tests/Integration/InvoiceBeforePaymentServiceTest.php",
+          "source": "3af0a07cd32ba47cc34942f82c4da97703ae215e",
+          "main": "87bb7dd31fe4b9ae6203a77c1ff2dd2a44cb3d50",
+          "status": "different",
+          "later": "c2f2e664d1a106dba73fbc8192715f55829c486a",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "sif/tests/Integration/RedsysCallbackWorkerTest.php",
+          "canonical": "sif/tests/Integration/RedsysCallbackWorkerTest.php",
+          "source": "41bab2d101c9e97013ee58258dc2def8a89a3061",
+          "main": "b3dcd232e4724158737bd06fc969224639373a81",
+          "status": "different",
+          "later": "5709e00d0abdb3664961581adc85e598293ced5d",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "sif/tests/Integration/RedsysCourseCoveredInvoicePaymentTest.php",
+          "canonical": "sif/tests/Integration/RedsysCourseCoveredInvoicePaymentTest.php",
+          "source": "7b6d2974fa795cf682c27e3d3671e4eea815c17a",
+          "main": null,
+          "status": "absent",
+          "later": "e4f57b00b09c0339a4c397e9d45780a0828e5a27",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "sif/tests/Integration/RedsysCourseInvoiceServiceTest.php",
+          "canonical": "sif/tests/Integration/RedsysCourseInvoiceServiceTest.php",
+          "source": "1f4b6d5e0af2e1023a576ca6a79f9c6ee4a6798e",
+          "main": "e6c03f1b2ad6c4f8cf9f314944630ea38bbe5568",
+          "status": "different",
+          "later": "1f4b6d5e0af2e1023a576ca6a79f9c6ee4a6798e",
+          "status211": "exact"
+        },
+        {
+          "pr": 156,
+          "path": "sif/tests/Integration/RedsysCoursePreflightScriptTest.php",
+          "canonical": "sif/tests/Integration/RedsysCoursePreflightScriptTest.php",
+          "source": "b24322daabcea16af04c2f9da376a63fca391d97",
+          "main": "02ff95799b27a80422cfd3b1d9f919f398dc0805",
+          "status": "different",
+          "later": "b24322daabcea16af04c2f9da376a63fca391d97",
+          "status211": "exact"
+        },
+        {
+          "pr": 156,
+          "path": "sif/tests/Integration/RedsysCoursePreproductionBoundaryTest.php",
+          "canonical": "sif/tests/Integration/RedsysCoursePreproductionBoundaryTest.php",
+          "source": "07973675cbf3455671421325fb40e252ef817a13",
+          "main": "0b6887d58494391315fa91dd2f362288a5cf0972",
+          "status": "different",
+          "later": "940c11b4ed35c93eec35be032205cf694619b404",
+          "status211": "different"
+        },
+        {
+          "pr": 156,
+          "path": "sif/tests/Integration/RedsysCoursePreproductionScriptTest.php",
+          "canonical": "sif/tests/Integration/RedsysCoursePreproductionScriptTest.php",
+          "source": "5490a44099a2092df99369bb7365a8383feafcd3",
+          "main": "bb1fce4d13a0a4f98696722e2085fc3e82131640",
+          "status": "different",
+          "later": "5490a44099a2092df99369bb7365a8383feafcd3",
+          "status211": "exact"
+        },
+        {
+          "pr": 156,
+          "path": "sif/tests/Integration/RedsysCoursePreviewScriptTest.php",
+          "canonical": "sif/tests/Integration/RedsysCoursePreviewScriptTest.php",
+          "source": "55c9f7bd42e86d2e3a349b1ec0e23a5b49e27741",
+          "main": "539d0a6c435f9fc087e7aa8dc8a5602ea79e2797",
+          "status": "different",
+          "later": "55c9f7bd42e86d2e3a349b1ec0e23a5b49e27741",
+          "status211": "exact"
+        },
+        {
+          "pr": 156,
+          "path": "sif/tests/Integration/RedsysCoveredInvoiceWorkerContractTest.php",
+          "canonical": "sif/tests/Integration/RedsysCoveredInvoiceWorkerContractTest.php",
+          "source": "32183f7c9ab4c641e4292b31ec85554cc7fe5e9c",
+          "main": null,
+          "status": "absent",
+          "later": "32183f7c9ab4c641e4292b31ec85554cc7fe5e9c",
+          "status211": "exact"
+        }
+      ]
+    },
+    {
+      "pr": 160,
+      "head": "audit/uc-018-revalidacio-2026-10-04-v2",
+      "head_sha": "ca6bfd1099397a1e09126866cb5b599196954ac0",
+      "issue": 722,
+      "continuation": "main; #697 només CMS/rutes WEB, no substitut de UC-018",
+      "rows": [
+        {
+          "pr": 160,
+          "path": ".github/workflows/sif-tests.yml",
+          "canonical": ".github/workflows/sif-tests.yml",
+          "source": "befa115eb610fda0a098da5c054ac80ab9f6c182",
+          "main": "71f922acd3a5dda81f92976c8382d9a9c776243e",
+          "status": "different"
+        },
+        {
+          "pr": 160,
+          "path": ".github/workflows/uc018-sif-checks.yml",
+          "canonical": ".github/workflows/uc018-sif-checks.yml",
+          "source": "6eba13155e8a0d79ceeaca9d8629ef212935b2d6",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 160,
+          "path": "codi-drive/web-actual/.htaccess",
+          "canonical": "web/.htaccess",
+          "source": "1843ec9cbc4408e9d1dd760fdaa1649f39df9c46",
+          "main": "2ea680ea4ced9002e01aaa45d95acf036bab0cf9",
+          "status": "different"
+        },
+        {
+          "pr": 160,
+          "path": "codi-drive/web-actual/ajax/enviarInscripcioBescanvia.php",
+          "canonical": "web/ajax/enviarInscripcioBescanvia.php",
+          "source": "28d657bb3ca4549eacec5d0f96ab4e62ef978ad2",
+          "main": "cb2957b59f58ca7150209561c01aa877918b5186",
+          "status": "different"
+        },
+        {
+          "pr": 160,
+          "path": "codi-drive/web-actual/ajax/mostrar_confirmacio_bescanvia.php",
+          "canonical": "web/ajax/mostrar_confirmacio_bescanvia.php",
+          "source": "b41c5527d902333611af0e775db8096d1eb66de9",
+          "main": "2a691d268fac5d1f59686acdb89cee1aa5173592",
+          "status": "different"
+        },
+        {
+          "pr": 160,
+          "path": "codi-drive/web-actual/inc/GiftRedemptionConfirmationToken.php",
+          "canonical": "web/inc/GiftRedemptionConfirmationToken.php",
+          "source": "eaab8bf736e729e42d73e1836afe0ff58cc61bfb",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 160,
+          "path": "codi-drive/web-actual/js1619773569/mostrarBescanvia.min.js",
+          "canonical": "web/js1619773569/mostrarBescanvia.min.js",
+          "source": "8133cb1532f5a3703ed57433dc5178497fb5e8d0",
+          "main": "f68991700c9a99eb46a1490a8c2d091c3ffbf331",
+          "status": "different"
+        },
+        {
+          "pr": 160,
+          "path": "codi-drive/web-actual/js1619773569/mostrarConfirmacioBescanvia.min.js",
+          "canonical": "web/js1619773569/mostrarConfirmacioBescanvia.min.js",
+          "source": "3f62ee126ce6dd9086d36770bebaba5eb3badeb5",
+          "main": "429fc73207e69aa4d8c1af60aeadf9f098a38bc4",
+          "status": "different"
+        },
+        {
+          "pr": 160,
+          "path": "codi-drive/web-actual/pagina_confirmacio_bescanvia.php",
+          "canonical": "web/pagina_confirmacio_bescanvia.php",
+          "source": "62efbc47f2fcc1047ef4211bc563aa829e0375a4",
+          "main": "7e80b98a623adf89402c8b862003144968a4c6d7",
+          "status": "different"
+        },
+        {
+          "pr": 160,
+          "path": "documentacio/06-fitxes-funcionals/uc-018.md",
+          "canonical": "documentacio/06-fitxes-funcionals/uc-018.md",
+          "source": "369f45ac45caaa9771763117a46643d401f0a7d0",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 160,
+          "path": "documentacio/07-uml-integrat/05-proves-pendents-uc-018-implementacio.md",
+          "canonical": "documentacio/07-uml-integrat/05-proves-pendents-uc-018-implementacio.md",
+          "source": "b8c5382698f36cf50feb741e92c8d558af6454d0",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 160,
+          "path": "documentacio/07-uml-integrat/11-revalidacio-auditoria-uc-018-2026-10-03.md",
+          "canonical": "documentacio/07-uml-integrat/11-revalidacio-auditoria-uc-018-2026-10-03.md",
+          "source": "07380d184d4a9282f7807aceafc98a778e3d226f",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 160,
+          "path": "documentacio/07-uml-integrat/12-inventari-codi-php-js-uc-018-2026-10-03.md",
+          "canonical": "documentacio/07-uml-integrat/12-inventari-codi-php-js-uc-018-2026-10-03.md",
+          "source": "f07740b83070f8ceae6d0893563b5116f39fa34e",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 160,
+          "path": "documentacio/07-uml-integrat/13-revalidacio-auditoria-uc-018-2026-10-04.md",
+          "canonical": "documentacio/07-uml-integrat/13-revalidacio-auditoria-uc-018-2026-10-04.md",
+          "source": "1a869a04c59f43656b6684ba54f83ee1d14faadc",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 160,
+          "path": "documentacio/07-uml-integrat/14-execucio-selectiva-uc-018-sif-test-preproduccio.md",
+          "canonical": "documentacio/07-uml-integrat/14-execucio-selectiva-uc-018-sif-test-preproduccio.md",
+          "source": "c9ea8cb9e88c1a2f1e69f2e706b142fa5b0c1079",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 160,
+          "path": "documentacio/07-uml-integrat/README.md",
+          "canonical": "documentacio/07-uml-integrat/README.md",
+          "source": "ebdf822221dd525cda1131b35ebcdcac23db809b",
+          "main": "b90fe44f775e06838b89f88a9acbca1b6d79666c",
+          "status": "different"
+        },
+        {
+          "pr": 160,
+          "path": "documentacio/07-uml-integrat/uc-018-activitats-pagines-bescanvi-regal-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-018-activitats-pagines-bescanvi-regal-actual-final.md",
+          "source": "437e7ce25f28cf06f5161519bb466a93e323f10d",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 160,
+          "path": "documentacio/07-uml-integrat/uc-018-bescanviar-regal.md",
+          "canonical": "documentacio/07-uml-integrat/uc-018-bescanviar-regal.md",
+          "source": "aff2dc2cb04fdb03de7d8646f095a4e24d708919",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 160,
+          "path": "documentacio/07-uml-integrat/uc-018-classes-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-018-classes-actual-final.md",
+          "source": "1459d2c0748d96ab0dba78a764be7a19961e46ed",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 160,
+          "path": "documentacio/07-uml-integrat/uc-018-sequencies-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-018-sequencies-actual-final.md",
+          "source": "d66e5aaeceea16acd14dcd8f05941153805f8b1f",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 160,
+          "path": "sif/src/Service/GiftEnrollmentStager.php",
+          "canonical": "sif/src/Service/GiftEnrollmentStager.php",
+          "source": "f4b7f5866236a0417ac98227a7af6665c1f3d471",
+          "main": "dab64da8e39f2642aefa78f4c774841f139f0fba",
+          "status": "different"
+        },
+        {
+          "pr": 160,
+          "path": "sif/src/Service/GiftRedemptionTrustedContextResolver.php",
+          "canonical": "sif/src/Service/GiftRedemptionTrustedContextResolver.php",
+          "source": "f606401b4701f83b14f7eddff183313171f6ba7c",
+          "main": "f95fd318f5cdbfcfd7da9238186559bdcf8f6261",
+          "status": "different"
+        },
+        {
+          "pr": 160,
+          "path": "sif/tests/Integration/GiftEnrollmentStagerTest.php",
+          "canonical": "sif/tests/Integration/GiftEnrollmentStagerTest.php",
+          "source": "39b875273130105faf832c1381a1754a5c262e55",
+          "main": "9df47dc3feffb24e9195bdd67f2312333a22eb72",
+          "status": "different"
+        },
+        {
+          "pr": 160,
+          "path": "sif/tests/Integration/GiftRedemptionConcurrencyTest.php",
+          "canonical": "sif/tests/Integration/GiftRedemptionConcurrencyTest.php",
+          "source": "e8da9c0fdf6f43c80f10a6a188b39ea121318a90",
+          "main": "1cad95b977762447b3f0c67479fff26ac9e6fea8",
+          "status": "different"
+        },
+        {
+          "pr": 160,
+          "path": "sif/tests/Integration/GiftRedemptionConfirmationBoundaryTest.php",
+          "canonical": "sif/tests/Integration/GiftRedemptionConfirmationBoundaryTest.php",
+          "source": "7367fef87c3ed9454378e11f61fb6dd9674c2973",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 160,
+          "path": "sif/tests/Integration/GiftRedemptionLegacyMailBoundaryTest.php",
+          "canonical": "sif/tests/Integration/GiftRedemptionLegacyMailBoundaryTest.php",
+          "source": "3862636e71e9c4efc9be130e0bc05c7d359ba3ca",
+          "main": "fc52362ef18df1da85031e4a42ade4a45ebbd78a",
+          "status": "different"
+        },
+        {
+          "pr": 160,
+          "path": "sif/tests/Integration/GiftRedemptionTrustedContextResolverTest.php",
+          "canonical": "sif/tests/Integration/GiftRedemptionTrustedContextResolverTest.php",
+          "source": "3ffe2f84649d3e1ef12d826277814adde18d9621",
+          "main": "3972ce8b6356b45ac89dc51189f635870fb636a6",
+          "status": "different"
+        },
+        {
+          "pr": 160,
+          "path": "sif/tests/Integration/GiftRedemptionWebClientBoundaryTest.php",
+          "canonical": "sif/tests/Integration/GiftRedemptionWebClientBoundaryTest.php",
+          "source": "6bd3fd8cefa070434f90ef59942614bb5183cd2d",
+          "main": "d09543ba08dd43df7dfef02727f3f500a7a00cc3",
+          "status": "different"
+        },
+        {
+          "pr": 160,
+          "path": "sif/tests/run-uc018-tests.php",
+          "canonical": "sif/tests/run-uc018-tests.php",
+          "source": "7e28321e6535019c2fe32236266bc8c17036d61e",
+          "main": null,
+          "status": "absent"
+        }
+      ]
+    },
+    {
+      "pr": 180,
+      "head": "fix/aeat-compliance-mapper-documents-2026-10-04",
+      "head_sha": "7701368e9783d13f0a6cc144d7f0ea9674c0bf03",
+      "issue": 723,
+      "continuation": "#213/#331/#313/#316/#324 i #696, segons subflux",
+      "rows": [
+        {
+          "pr": 180,
+          "path": "codi-drive/intranet-actual/ajax/sif/sifAeat.php",
+          "canonical": "intranet/ajax/sif/sifAeat.php",
+          "source": "c9551088757f8d6745baa194bcd1f343c534ffec",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "codi-drive/intranet-actual/js/sif-registres-aeat.js",
+          "canonical": "intranet/js/sif-registres-aeat.js",
+          "source": "a40f407a20b14f07d767f92480433e79ec6056bf",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "codi-drive/intranet-actual/sif-registres-aeat.php",
+          "canonical": "intranet/sif-registres-aeat.php",
+          "source": "d2c497517d5a3bc598f2c95e4e69cfc2075677fa",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "documentacio/01-compliment-aeat/declaracio-responsable-sif-prisma.md",
+          "canonical": "documentacio/01-compliment-aeat/declaracio-responsable-sif-prisma.md",
+          "source": "bd82ff932d1ebb43186587fff28b1da517f5c057",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "documentacio/01-compliment-aeat/matriu-integracio-fiscal-2026-10-04.md",
+          "canonical": "documentacio/01-compliment-aeat/matriu-integracio-fiscal-2026-10-04.md",
+          "source": "d5b557bf28797052d7b7c391cd27802b7dbf6617",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "documentacio/07-uml-integrat/uc-001-emetre-o-reutilitzar-factura.md",
+          "canonical": "documentacio/07-uml-integrat/uc-001-emetre-o-reutilitzar-factura.md",
+          "source": "9e5169d01d3f51aeb16e365dfb4f451efe29a479",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "documentacio/07-uml-integrat/uc-004-emetre-factura-abans-cobrar.md",
+          "canonical": "documentacio/07-uml-integrat/uc-004-emetre-factura-abans-cobrar.md",
+          "source": "4322beb07eaeb0b00d05c2d7ee5190f0f8b59f05",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "documentacio/07-uml-integrat/uc-005-rectificar-factura.md",
+          "canonical": "documentacio/07-uml-integrat/uc-005-rectificar-factura.md",
+          "source": "ff8e38e4e9e2bcc10074240007f3daeb696d21b1",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "documentacio/07-uml-integrat/uc-009-remetre-registre-aeat.md",
+          "canonical": "documentacio/07-uml-integrat/uc-009-remetre-registre-aeat.md",
+          "source": "d9991fb1a88aee92b09265f0108f984d9646f445",
+          "main": "99495dc8ff1840d9fb635b2a83d9d1b0bd61f406",
+          "status": "different"
+        },
+        {
+          "pr": 180,
+          "path": "documentacio/07-uml-integrat/uc-014-comprar-curs-redsys.md",
+          "canonical": "documentacio/07-uml-integrat/uc-014-comprar-curs-redsys.md",
+          "source": "8f527daf4b814c012b828ce60acc41abe9eaff3b",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "documentacio/07-uml-integrat/uc-015-comprar-pack.md",
+          "canonical": "documentacio/07-uml-integrat/uc-015-comprar-pack.md",
+          "source": "e4df2bcdc03f12f7ca53329d88d8c2a0087f38a8",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "documentacio/07-uml-integrat/uc-016-facturar-grup.md",
+          "canonical": "documentacio/07-uml-integrat/uc-016-facturar-grup.md",
+          "source": "63131d0294cd32424cb9c32cec7783e2243abd6d",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "documentacio/07-uml-integrat/uc-017-comprar-regal.md",
+          "canonical": "documentacio/07-uml-integrat/uc-017-comprar-regal.md",
+          "source": "0fd081a6b533a18b7b23205347d3fd1049008c93",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "documentacio/07-uml-integrat/uc-019a-facturar-part-alumne-usoc.md",
+          "canonical": "documentacio/07-uml-integrat/uc-019a-facturar-part-alumne-usoc.md",
+          "source": "696ac1f103f1a7274643dc9d60fe767f285f0b7d",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "documentacio/07-uml-integrat/uc-019b-facturar-part-entitat-usoc.md",
+          "canonical": "documentacio/07-uml-integrat/uc-019b-facturar-part-entitat-usoc.md",
+          "source": "7b434fea110c34ef6df5144b0ba178f4949167d1",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "documentacio/07-uml-integrat/uc-046-activar-versio-declaracio-responsable.md",
+          "canonical": "documentacio/07-uml-integrat/uc-046-activar-versio-declaracio-responsable.md",
+          "source": "3622a8e36a50d915cebfb44ab572d2a5293c3849",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "documentacio/07-uml-integrat/uc-074-classificar-correccio-fiscal.md",
+          "canonical": "documentacio/07-uml-integrat/uc-074-classificar-correccio-fiscal.md",
+          "source": "4a82654abe1a9be6194e1c746c668e488aec4563",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "documentacio/07-uml-integrat/uc-075-crear-registre-anullacio.md",
+          "canonical": "documentacio/07-uml-integrat/uc-075-crear-registre-anullacio.md",
+          "source": "388390a4584ddf029f225bfc0d10b3333ce075cd",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "documentacio/07-uml-integrat/uc-076-crear-registre-subsanacio.md",
+          "canonical": "documentacio/07-uml-integrat/uc-076-crear-registre-subsanacio.md",
+          "source": "a2f15ffbbd6730a9044d98c2adf9521586a03b99",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "documentacio/07-uml-integrat/uc-078-generar-custodiar-pdf-qr-xml.md",
+          "canonical": "documentacio/07-uml-integrat/uc-078-generar-custodiar-pdf-qr-xml.md",
+          "source": "130b97700d4bb8026ad20259ab7491225d66daab",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "documentacio/07-uml-integrat/uc-083-registrar-activar-versio-declaracio.md",
+          "canonical": "documentacio/07-uml-integrat/uc-083-registrar-activar-versio-declaracio.md",
+          "source": "01de452a43ad7e46724d3e39f35ec9af66c6b955",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "sif/config/sif.php",
+          "canonical": "sif/config/sif.php",
+          "source": "923bc392a7414a5906f4c65709130c80194ccb40",
+          "main": "47983148b3ec1652a584aa28dfc816b610738bd3",
+          "status": "different"
+        },
+        {
+          "pr": 180,
+          "path": "sif/public/api/aeat/operations.php",
+          "canonical": "sif/public/api/aeat/operations.php",
+          "source": "80c57e685aecba139ff0614ebdab6f85e42e9dc7",
+          "main": "47373efa16bc032e05dd2a1904c6e9aad6e27bb7",
+          "status": "different"
+        },
+        {
+          "pr": 180,
+          "path": "sif/public/api/documents/download.php",
+          "canonical": "sif/public/api/documents/download.php",
+          "source": "7a40491399af24ef2aa95324c7cdf43c79909ad4",
+          "main": "584c22ab6313b677feb7061a9becbbfc7903d2c7",
+          "status": "different"
+        },
+        {
+          "pr": 180,
+          "path": "sif/scripts/run-document-worker.php",
+          "canonical": "sif/scripts/run-document-worker.php",
+          "source": "b3a04aa765ea2ff0500f02664a1fee44c8cbca07",
+          "main": "e9ca0e4c96c34e260fcd93ae628aae2b47030eb5",
+          "status": "different"
+        },
+        {
+          "pr": 180,
+          "path": "sif/src/Aeat/FiscalMapper.php",
+          "canonical": "sif/src/Aeat/FiscalMapper.php",
+          "source": "012cf1c2ab5752b07efa7af92274ffbb8a68f1a9",
+          "main": "9eeb87a74590af24df8d2ff5b486a3977e57cae1",
+          "status": "different"
+        },
+        {
+          "pr": 180,
+          "path": "sif/src/Repository/AeatOperationsReadRepository.php",
+          "canonical": "sif/src/Repository/AeatOperationsReadRepository.php",
+          "source": "762fb42977d95401fd3c2fcec93738b2a41d17d9",
+          "main": "0cec6163c1d2a1b2dd06e8c82a68e335c988f329",
+          "status": "different"
+        },
+        {
+          "pr": 180,
+          "path": "sif/src/Repository/DocumentRepository.php",
+          "canonical": "sif/src/Repository/DocumentRepository.php",
+          "source": "5b90cd1330cd17355489999f6af9eebd7e99686e",
+          "main": "c16b28fd85c56951eb2358056ba12d0fe7a6e446",
+          "status": "different"
+        },
+        {
+          "pr": 180,
+          "path": "sif/src/Repository/FiscalRecordRepository.php",
+          "canonical": "sif/src/Repository/FiscalRecordRepository.php",
+          "source": "58f15b92f0484599bf80d4cd42ba513943373082",
+          "main": "7caf9de9153c58b23ad8bacaa7590820f2fb8abd",
+          "status": "different"
+        },
+        {
+          "pr": 180,
+          "path": "sif/src/Repository/InvoiceRepository.php",
+          "canonical": "sif/src/Repository/InvoiceRepository.php",
+          "source": "b685784abb0cb4987e374e7bf461ea47471c14b2",
+          "main": "20076d4ed9c87cfa2792c1e40cb34c0a222f8833",
+          "status": "different"
+        },
+        {
+          "pr": 180,
+          "path": "sif/src/Service/AeatFiscalCorrectionService.php",
+          "canonical": "sif/src/Service/AeatFiscalCorrectionService.php",
+          "source": "11e2946e6b59df26a7cd143da066fdf1cccbd224",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "sif/src/Service/AeatInvoiceRecordMapper.php",
+          "canonical": "sif/src/Service/AeatInvoiceRecordMapper.php",
+          "source": "90ceece9790c8e92163e405f52bc3faa22b2ec95",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "sif/src/Service/FiscalDocumentJobProcessor.php",
+          "canonical": "sif/src/Service/FiscalDocumentJobProcessor.php",
+          "source": "b97df6751a36f3cd088a15167ee7186a598f9a28",
+          "main": "1f059a4f54b39eb20972697118bd25a3bc1f0a04",
+          "status": "different"
+        },
+        {
+          "pr": 180,
+          "path": "sif/src/Service/InvoicePayloadValidator.php",
+          "canonical": "sif/src/Service/InvoicePayloadValidator.php",
+          "source": "d3b9f2b22d278cd4f3fbaaeed8584f846c8c3c01",
+          "main": "75b78a691239cec49135781a2b23cac4f51acde1",
+          "status": "different"
+        },
+        {
+          "pr": 180,
+          "path": "sif/src/Service/InvoiceService.php",
+          "canonical": "sif/src/Service/InvoiceService.php",
+          "source": "a1f337b9a5e2967e270834f1c2e103fa5f79856d",
+          "main": "50358cfbaecf0fcb8584488286af41bb3fde271c",
+          "status": "different"
+        },
+        {
+          "pr": 180,
+          "path": "sif/src/Service/NativeFiscalDocumentRenderer.php",
+          "canonical": "sif/src/Service/NativeFiscalDocumentRenderer.php",
+          "source": "8dcf72fff19ea5a629fa39471b4f3f62574bdf9c",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "sif/src/Service/PrivateDocumentStore.php",
+          "canonical": "sif/src/Service/PrivateDocumentStore.php",
+          "source": "66ec99484158494163d3db55c252bb458f685e58",
+          "main": "f0cd570e0626347bd39dd8085846a864b4ab24f9",
+          "status": "different"
+        },
+        {
+          "pr": 180,
+          "path": "sif/src/Service/PrivateDocumentWriter.php",
+          "canonical": "sif/src/Service/PrivateDocumentWriter.php",
+          "source": "a8f58b9fa0df8a03585f308c9bf2254a3887f6c8",
+          "main": "a9f70c6dddeac8a7e0541936f9f83c9aabf2b6ff",
+          "status": "different"
+        },
+        {
+          "pr": 180,
+          "path": "sif/tests/Integration/AeatFiscalCorrectionServiceTest.php",
+          "canonical": "sif/tests/Integration/AeatFiscalCorrectionServiceTest.php",
+          "source": "bfbd5c5146ba5b9104f3496bf58cd40565626bd6",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "sif/tests/Integration/AeatIntranetUiContractTest.php",
+          "canonical": "sif/tests/Integration/AeatIntranetUiContractTest.php",
+          "source": "7fd2c1e325562bdfba21afa71c4137c6e0caca77",
+          "main": "72718496e772b69064c1efd9a42284157c13673c",
+          "status": "different"
+        },
+        {
+          "pr": 180,
+          "path": "sif/tests/Integration/AeatInvoiceRecordMapperTest.php",
+          "canonical": "sif/tests/Integration/AeatInvoiceRecordMapperTest.php",
+          "source": "f665f3c1b50dfdb8bfb7e4ebddf84ea974496cbb",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 180,
+          "path": "sif/tests/Integration/AeatOperationsReadRepositoryTest.php",
+          "canonical": "sif/tests/Integration/AeatOperationsReadRepositoryTest.php",
+          "source": "9967c67b47ad288cb85c797fade81d0270ee453c",
+          "main": "93fe4390b812b2c8e5610d46931a4fc7b2b43ed1",
+          "status": "different"
+        },
+        {
+          "pr": 180,
+          "path": "sif/tests/Integration/IssueInvoiceTest.php",
+          "canonical": "sif/tests/Integration/IssueInvoiceTest.php",
+          "source": "6e96c358dbf6a3703147cecce4bfa8b0993e2abc",
+          "main": "0241ea1527f40898421bf35794118527ecce120b",
+          "status": "different"
+        },
+        {
+          "pr": 180,
+          "path": "sif/tests/Integration/PrivateDocumentWriterTest.php",
+          "canonical": "sif/tests/Integration/PrivateDocumentWriterTest.php",
+          "source": "1660954a3cc0e7b08ad7f47922d0321d49560ef8",
+          "main": "b9c4b2671825de9e0977e7f26f24b4eec08ae7a1",
+          "status": "different"
+        },
+        {
+          "pr": 180,
+          "path": "sif/tests/Unit/AeatCentralFiscalMapperTest.php",
+          "canonical": "sif/tests/Unit/AeatCentralFiscalMapperTest.php",
+          "source": "e76eea8cc8de0283e6d144341d6ea8667fc535ce",
+          "main": "c4f4f080393278d5e2d5b92cde254cd05cd08633",
+          "status": "different"
+        },
+        {
+          "pr": 180,
+          "path": "sif/tests/Unit/InvoicePayloadValidatorTest.php",
+          "canonical": "sif/tests/Unit/InvoicePayloadValidatorTest.php",
+          "source": "47ecefa86169271ac06e1ce878a118a4bbdc2c7b",
+          "main": "40036ce5b57b7de38d84a1515b94dddb9d30da83",
+          "status": "different"
+        },
+        {
+          "pr": 180,
+          "path": "sif/tests/Unit/NativeFiscalDocumentRendererTest.php",
+          "canonical": "sif/tests/Unit/NativeFiscalDocumentRendererTest.php",
+          "source": "466f3cd9e78c1b8a4d7425901d6cd04230abe93f",
+          "main": null,
+          "status": "absent"
+        }
+      ]
+    },
+    {
+      "pr": 144,
+      "head": "audit/uc-021-2026-10-03",
+      "head_sha": "7388f77d00d0f642ecc4cd0c9bfeb17024f61e34",
+      "issue": 724,
+      "continuation": "main via #681; #703 UC004; #711/#719 manuals compartits",
+      "rows": [
+        {
+          "pr": 144,
+          "path": ".github/workflows/uc021-sif-flow.yml",
+          "canonical": ".github/workflows/uc021-sif-flow.yml",
+          "source": "83c1b7a53c8700124b8bb086183c2c5dc79a4f49",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 144,
+          "path": "documentacio/06-fitxes-funcionals/uc-021.md",
+          "canonical": "documentacio/06-fitxes-funcionals/uc-021.md",
+          "source": "3f75d48bbaaa609f456b2fe9387cb8dd13abb6ac",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 144,
+          "path": "documentacio/07-uml-integrat/auditoria-uc-021-2026-10-03.md",
+          "canonical": "documentacio/07-uml-integrat/auditoria-uc-021-2026-10-03.md",
+          "source": "37ed6ae9135f1875db870cc2ed2477cd3fd0e03c",
+          "main": "37ed6ae9135f1875db870cc2ed2477cd3fd0e03c",
+          "status": "exact"
+        },
+        {
+          "pr": 144,
+          "path": "documentacio/07-uml-integrat/uc-021-empresa-responsable-paga-inscripcions.md",
+          "canonical": "documentacio/07-uml-integrat/uc-021-empresa-responsable-paga-inscripcions.md",
+          "source": "f3a4b1814829249eb5d3db0867aaf464d0639bc3",
+          "main": "f3a4b1814829249eb5d3db0867aaf464d0639bc3",
+          "status": "exact"
+        },
+        {
+          "pr": 144,
+          "path": "sif/database/migrations/2026_10_04_000001_create_enrollment_payment_flow_lock.sql",
+          "canonical": "sif/database/migrations/2026_10_04_000001_create_enrollment_payment_flow_lock.sql",
+          "source": "b54ac79d5cb0ebe2e068e49eff447d4b1302b7c4",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 144,
+          "path": "sif/public/api/factures/before-payment.php",
+          "canonical": "sif/public/api/factures/before-payment.php",
+          "source": "9103ca508550488946c153c3c0a59c273c3fb885",
+          "main": "2019375a683b32c3fb1d02908fd378e45c5cf046",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/public/api/redsys/course-intent.php",
+          "canonical": "sif/public/api/redsys/course-intent.php",
+          "source": "a23aaac6ee854fe9f56c5019560d528e15f3fa72",
+          "main": "046fda2bf94e497eae34855a68b0f16e68a5af54",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/scripts/preflight-invoice-before-payment-from-legacy.php",
+          "canonical": "sif/scripts/preflight-invoice-before-payment-from-legacy.php",
+          "source": "84fbb7073b5412c1898c0011617add32f33330c8",
+          "main": "32939c45f67164004fd011fbf343e7434594e418",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/scripts/preflight-invoice-before-payment.php",
+          "canonical": "sif/scripts/preflight-invoice-before-payment.php",
+          "source": "cbd4282c09877aa67ac466f1e7150aeb3d4ebdb3",
+          "main": "c7d51d4209261c8e898d687e74dcf3ccfa83d348",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/scripts/preview-invoice-before-payment-from-legacy.php",
+          "canonical": "sif/scripts/preview-invoice-before-payment-from-legacy.php",
+          "source": "dcc9a222813f00e15e1e477507cd1d4f1256ab10",
+          "main": "3f6d95030d703b4469a5f0d2ea18e91535b853ba",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/scripts/process-invoice-before-payment-from-legacy.php",
+          "canonical": "sif/scripts/process-invoice-before-payment-from-legacy.php",
+          "source": "f9d84ffab2e2d58191089ab7c94d13e617876546",
+          "main": "c74814a16d47b4cf6cf3bb744d6602515c423341",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/scripts/process-invoice-before-payment.php",
+          "canonical": "sif/scripts/process-invoice-before-payment.php",
+          "source": "79f3a4626158eb5dd4ff70729f47caed41604e63",
+          "main": "4d0aa7ed9d9878159fa9e3d0374ca8c89a454c6c",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/scripts/process-manual-payment.php",
+          "canonical": "sif/scripts/process-manual-payment.php",
+          "source": "e3c8ffc161a837ed924f63bb947b4fed6b0a2169",
+          "main": "42e261aba1aef7db24b3219e9d9956af23a0909e",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/scripts/process-redsys-callback-queue.php",
+          "canonical": "sif/scripts/process-redsys-callback-queue.php",
+          "source": "9a471ccef328195c4215df4c053781a853dbd2ef",
+          "main": "6de03459298300277eb72bcb16d9b5560b4dbf3c",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/scripts/process-redsys-course.php",
+          "canonical": "sif/scripts/process-redsys-course.php",
+          "source": "d5797e50bc18717f3d219e60d010399adcc02768",
+          "main": "4170dc0545c73bcb6645464c0169bbbd47a2f524",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/src/Repository/EnrollmentPaymentFlowLockRepository.php",
+          "canonical": "sif/src/Repository/EnrollmentPaymentFlowLockRepository.php",
+          "source": "f32d4647c90c19405ee48b23640cee689ec396ff",
+          "main": "f32d4647c90c19405ee48b23640cee689ec396ff",
+          "status": "exact"
+        },
+        {
+          "pr": 144,
+          "path": "sif/src/Repository/InvoiceBeforePaymentRedsysGuardRepository.php",
+          "canonical": "sif/src/Repository/InvoiceBeforePaymentRedsysGuardRepository.php",
+          "source": "e420b98c54ef927c780927d576d815d924850a4e",
+          "main": "f146497485dd2aec17dd95b17f15433206513078",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/src/Service/InvoiceBeforePaymentAeatPayloadEnricher.php",
+          "canonical": "sif/src/Service/InvoiceBeforePaymentAeatPayloadEnricher.php",
+          "source": "1e94f3020c2026d48a09248d12fc57ffb045d28e",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 144,
+          "path": "sif/src/Service/InvoiceBeforePaymentServerPayloadAssembler.php",
+          "canonical": "sif/src/Service/InvoiceBeforePaymentServerPayloadAssembler.php",
+          "source": "2583bec2220f5be91f69e69adcdbdab0478b0f2f",
+          "main": "35b808f24dcd74948a10af263a43fa040633e739",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/src/Service/InvoiceService.php",
+          "canonical": "sif/src/Service/InvoiceService.php",
+          "source": "681df5f981ee073bde9be6188e44b222f2abb429",
+          "main": "50358cfbaecf0fcb8584488286af41bb3fde271c",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/src/Service/JointInvoiceEnrollmentFundAllocationService.php",
+          "canonical": "sif/src/Service/JointInvoiceEnrollmentFundAllocationService.php",
+          "source": "eb4c60ebd25538a97b7bacd2ff4a0b7b1ac0c432",
+          "main": "eb4c60ebd25538a97b7bacd2ff4a0b7b1ac0c432",
+          "status": "exact"
+        },
+        {
+          "pr": 144,
+          "path": "sif/src/Service/ManualPaymentService.php",
+          "canonical": "sif/src/Service/ManualPaymentService.php",
+          "source": "964110fca4972430ecdd9c06ebcc4fb3f9021959",
+          "main": "361c45076ea80342b94e284cfd5c642227279aaa",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/src/Service/PrismaStudentCourseCheckoutService.php",
+          "canonical": "sif/src/Service/PrismaStudentCourseCheckoutService.php",
+          "source": "dee95c1753e2e2d50c18ba199c620d0eb056a5b6",
+          "main": "b3e736f65f03173524effb4bfe599a57c9e35b98",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/src/Service/RedsysCourseInvoiceService.php",
+          "canonical": "sif/src/Service/RedsysCourseInvoiceService.php",
+          "source": "7355dbc0e6f664c63aa46ab0ffaf9a83415c85a5",
+          "main": "fe1dabfcd694cc8cdea72980c795b6af461d4b2b",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+          "canonical": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+          "source": "d75ae15ed807fdad0ba460f4a176d4bcc1428246",
+          "main": "4f684451dd1c1668a663f0e26e12749729b91ee9",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/tests/Integration/InvoiceBeforePaymentAeatPayloadEnricherTest.php",
+          "canonical": "sif/tests/Integration/InvoiceBeforePaymentAeatPayloadEnricherTest.php",
+          "source": "26c5bdc14857dbeb8beea6127dac53aa9acb6b7d",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 144,
+          "path": "sif/tests/Integration/InvoiceBeforePaymentHttpEndpointTest.php",
+          "canonical": "sif/tests/Integration/InvoiceBeforePaymentHttpEndpointTest.php",
+          "source": "3cb87c224d58a8993af23029c1a6be8faffe9103",
+          "main": "0848c02dee5e909e4ef05496d59eda1be4140d44",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/tests/Integration/InvoiceBeforePaymentLegacyPreparationServiceTest.php",
+          "canonical": "sif/tests/Integration/InvoiceBeforePaymentLegacyPreparationServiceTest.php",
+          "source": "31c4b45a761d731967ed94a48107480bc1ebcc68",
+          "main": "7c3ef96c3abd8c0e828d37be8a7b476c918e873c",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/tests/Integration/InvoiceBeforePaymentLegacyScriptsTest.php",
+          "canonical": "sif/tests/Integration/InvoiceBeforePaymentLegacyScriptsTest.php",
+          "source": "42c0312de2c49ad4c0035fff6a2731a1d5ae75df",
+          "main": "89ebefcb8e9607209e41c1c697677b7e3681a5fc",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/tests/Integration/InvoiceBeforePaymentPreflightScriptTest.php",
+          "canonical": "sif/tests/Integration/InvoiceBeforePaymentPreflightScriptTest.php",
+          "source": "8609550f7cc0788e404099b23e2f94c49129d08d",
+          "main": "ccc717979e223018d2b78fbdcc9334a0c4640007",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/tests/Integration/IssueInvoiceTest.php",
+          "canonical": "sif/tests/Integration/IssueInvoiceTest.php",
+          "source": "36f6b151294bc6c5087e38f6b104dd262376a99d",
+          "main": "0241ea1527f40898421bf35794118527ecce120b",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/tests/Integration/ManualPaymentServiceTest.php",
+          "canonical": "sif/tests/Integration/ManualPaymentServiceTest.php",
+          "source": "48cc8ec3616121ca76f287260830387b07f58062",
+          "main": "4cccdbbd3d29b710bca80bb1e1a681d4e1437cc9",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/tests/Integration/RedsysCourseInvoiceServiceTest.php",
+          "canonical": "sif/tests/Integration/RedsysCourseInvoiceServiceTest.php",
+          "source": "a60a88d8b9dc14210f06eb46bc09ea4e54f496d2",
+          "main": "e6c03f1b2ad6c4f8cf9f314944630ea38bbe5568",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/tests/Integration/RedsysCoursePaymentIntentServiceTest.php",
+          "canonical": "sif/tests/Integration/RedsysCoursePaymentIntentServiceTest.php",
+          "source": "6e8aa1e565c1691832901af2429f6d9cab4db75a",
+          "main": "db9b086197fe92faa20e5b73531d5abdb6a94c22",
+          "status": "different"
+        },
+        {
+          "pr": 144,
+          "path": "sif/tests/Integration/Uc021CompanyResponsiblePaymentFlowTest.php",
+          "canonical": "sif/tests/Integration/Uc021CompanyResponsiblePaymentFlowTest.php",
+          "source": "31c662d911745dfd3412e88293931c8ae074ce2c",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 144,
+          "path": "sif/tests/Integration/Uc021InvoiceVisibilityTest.php",
+          "canonical": "sif/tests/Integration/Uc021InvoiceVisibilityTest.php",
+          "source": "9a717a9de8bb693d11ad554dfe8081cd56d662b3",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 144,
+          "path": "sif/tests/Integration/Uc021RedsysConcurrencyTest.php",
+          "canonical": "sif/tests/Integration/Uc021RedsysConcurrencyTest.php",
+          "source": "ae302ef959ecac5a0b893a00faa3f389aa4d9d21",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 144,
+          "path": "sif/tests/Support/ConcurrentUc021RedsysWorker.php",
+          "canonical": "sif/tests/Support/ConcurrentUc021RedsysWorker.php",
+          "source": "8eff276d616e208124d5cc462ebe40befcfba71c",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 144,
+          "path": "sif/tests/run-uc021-tests.php",
+          "canonical": "sif/tests/run-uc021-tests.php",
+          "source": "744da20084f4374ab4dfa87521298648283a0045",
+          "main": null,
+          "status": "absent"
+        }
+      ]
+    }
+  ],
+  "renamed_migrations": [
+    {
+      "pr": 144,
+      "old": "sif/database/migrations/2026_10_04_000001_create_enrollment_payment_flow_lock.sql",
+      "current": "sif/database/migrations/2026_10_12_000006_create_enrollment_payment_flow_lock.sql",
+      "same_blob": "b54ac79d5cb0ebe2e068e49eff447d4b1302b7c4"
+    },
+    {
+      "pr": 156,
+      "old_blob": "890f4cb314a04de38b4e904128b8a5449610a687",
+      "later_path": "sif/database/migrations/2026_10_07_000034_add_invoice_origin_guard.sql",
+      "later_blob": "a25013478ce5dd5d004afa9466c7f02552d410e1",
+      "equivalence": "NO ACREDITADA; blobs diferents"
+    }
+  ]
+}
