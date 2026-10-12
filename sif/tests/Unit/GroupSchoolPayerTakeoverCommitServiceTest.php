@@ -1,0 +1,83 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Tests\Unit;
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\GroupSchoolPayerTakeoverCommitService;
+use Prisma\Sif\Tests\Support\Assert;
+
+final class GroupSchoolPayerTakeoverCommitServiceTest
+{
+    public function testCommittedReplayRequiresUnchangedAuthority(): void
+    {
+        $service = new GroupSchoolPayerTakeoverCommitService();
+        $method = new \ReflectionMethod($service, 'assertSameReplay');
+        $method->invoke($service, $this->saved(), $this->decision(), str_repeat('a', 64));
+        Assert::same(true, true);
+    }
+
+    public function testChangedSchoolActorOrDecisionVersionRefusesReplay(): void
+    {
+        $service = new GroupSchoolPayerTakeoverCommitService();
+        $method = new \ReflectionMethod($service, 'assertSameReplay');
+        foreach ([
+            ['school_party_ref' => 'SCHOOL-B'],
+            ['authorized_actor' => 'another-administrator'],
+            ['authorization_ref' => 'OTHER-DECISION'],
+            ['decision_version' => 2],
+            ['evidence_sha256' => str_repeat('b', 64)],
+        ] as $variation) {
+            $decision = array_merge($this->decision(), $variation);
+            Assert::throws(SifException::class, fn () =>
+                $method->invoke($service, $this->saved(), $decision, str_repeat('a', 64)), 409
+            );
+        }
+    }
+
+    public function testChangedOriginalSnapshotCannotReplay(): void
+    {
+        $service = new GroupSchoolPayerTakeoverCommitService();
+        $method = new \ReflectionMethod($service, 'assertSameReplay');
+        Assert::throws(SifException::class, fn () =>
+            $method->invoke($service, $this->saved(), $this->decision(), str_repeat('c', 64)), 409
+        );
+    }
+
+    public function testNonCommittedStatusCannotReplay(): void
+    {
+        $service = new GroupSchoolPayerTakeoverCommitService();
+        $method = new \ReflectionMethod($service, 'assertSameReplay');
+        $row = $this->saved();
+        $row['STATUS'] = 'REVIEW';
+        Assert::throws(SifException::class, fn () =>
+            $method->invoke($service, $row, $this->decision(), str_repeat('a', 64)), 409
+        );
+    }
+
+    private function decision(): array
+    {
+        return [
+            'school_party_ref' => 'SCHOOL-A',
+            'authorization_ref' => 'AUTH-123',
+            'authorized_actor' => 'finance-reviewer',
+            'evidence_sha256' => str_repeat('d', 64),
+            'decision_version' => 1,
+        ];
+    }
+
+    private function saved(): array
+    {
+        return [
+            'STATUS' => 'COMMITTED',
+            'ORIGINAL_SNAPSHOT_SHA256' => str_repeat('a', 64),
+            'SCHOOL_PARTY_REF' => 'SCHOOL-A',
+            'AUTHORIZATION_REF' => 'AUTH-123',
+            'AUTHORIZED_ACTOR' => 'finance-reviewer',
+            'EVIDENCE_SHA256' => str_repeat('d', 64),
+            'DECISION_VERSION' => 1,
+            'FISCAL_RECIPIENT_MODE' => 'PRESERVE_ORIGINAL',
+        ];
+    }
+}
