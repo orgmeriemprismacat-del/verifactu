@@ -39,7 +39,8 @@ final class GroupInvoiceCommercialStager
         \PDO $db,
         array $snapshot,
         array $invoicePayload,
-        int $idpag
+        int $idpag,
+        bool $allowSharedPartialCoverage = false
     ): array {
         if ($idpag <= 0) {
             throw SifException::validation('Invalid group IDPAG');
@@ -153,11 +154,18 @@ final class GroupInvoiceCommercialStager
             $invoicePayload['lines'][$index]['uuid_operation_line'] = $uuidLine;
         }
 
-        $this->reuseBeforePaymentInvoiceIfCovered(
-            $db,
-            $uuidOperation,
-            $invoicePayload
-        );
+        // The legacy reuse gate requires one fully covered F1. For the
+        // explicit Redsys shared-receipt path, a locked fiscal-family route
+        // instead decides how an existing partial F1 is collected and how
+        // only uncovered cents are issued. Manual/legacy callers keep the
+        // strict preinvoice guard by default.
+        if (!$allowSharedPartialCoverage) {
+            $this->reuseBeforePaymentInvoiceIfCovered(
+                $db,
+                $uuidOperation,
+                $invoicePayload
+            );
+        }
 
         return $invoicePayload;
     }
