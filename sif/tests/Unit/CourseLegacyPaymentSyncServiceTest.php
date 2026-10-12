@@ -38,6 +38,7 @@ final class CourseLegacyPaymentSyncServiceTest
 final class CourseLegacySyncSifPdo extends \PDO
 {
     public function __construct(private string $sum) {}
+    public function inTransaction(): bool { return false; }
     public function prepare(string $query, array $options = []): \PDOStatement|false
     { return new CourseLegacySyncSifStatement($this->sum); }
 }
@@ -54,6 +55,11 @@ final class CourseLegacySyncLegacyPdo extends \PDO
     public ?string $updatedPayment = null;
     private int $prepareCount = 0;
     public function __construct(private string $total, private string $paid) {}
+    private bool $activeTransaction = false;
+    public function inTransaction(): bool { return $this->activeTransaction; }
+    public function beginTransaction(): bool { $this->activeTransaction = true; return true; }
+    public function commit(): bool { $this->activeTransaction = false; return true; }
+    public function rollBack(): bool { $this->activeTransaction = false; return true; }
     public function prepare(string $query, array $options = []): \PDOStatement|false
     {
         $this->prepareCount++;
