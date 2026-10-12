@@ -1,5 +1,9 @@
 # UC-006 — Auditoria reconciliada sobre main (09-10-2026)
 
+> **Nota 12/10/2026:** l'avís següent recupera una revalidació històrica de #656. #655 ja consta fusionada; consultar els estats actuals abans de reutilitzar els pendents del tall antic. No acredita E2E ni desplegament.
+
+> **AVÍS DE VIGÈNCIA (11/10/2026):** Aquest document descriu una baseline històrica i conserva les troballes de la data del seu títol. Les frases «l'executor econòmic no existeix a main», «`ECONOMIC_PENDING`/acció `economic_complete` només #217», «migracions només PR» i les corresponents etiquetes `ACTUAL/FINAL` **han quedat superades** per codi present a `main@2dcee01273b6525941218bbf787ad373ee3d2eb1`. Abans de concloure sobre UC-006, llegir la [revalidació del HEAD de l'11/10](07-revalidacio-baseline-main-2026-10-11.md). Implementat a main no vol dir provat, verificat ni desplegat. L'auditoria històrica es conserva íntegra.
+
 > **Estat:** AUDITORIA ESTÀTICA PARCIAL / NO APTE PER MERGE FUNCIONAL NI DESPLEGAMENT. **Tall de main:** `6912af0207c4125d2244aacb022a9bba4e628d25`. Branca de codi candidat: `audit/uc-006-reconciliada-2026-10-08@92c232a06dbc3f8ca504b4afbc281e79dd043251` (PR [#217](https://github.com/orgmeriemprismacat-del/verifactu/pull/217), **draft**, divergent). L'auditoria ha estat feta mitjançant lectura estàtica del repositori; no constitueix execució de proves, desplegament ni inspecció de producció.
 
 ## 1. Abast i definició
