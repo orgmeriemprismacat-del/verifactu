@@ -1575,3 +1575,15 @@ retrocedir workers, AEAT i fiscalitat. Manifest ampliat amb **16 fitxers**
 i un paquet projectat de **2.037 còpies**.
 La reconciliació de codi i manifest **no prova la construcció ni el desplegament**.
 Continuem sense autorització per a cutover o per a PRE/PROD.
+
+## 2026-10-12 — DEC-REL-WEBPAY-MERGE-2026-10-12-02: integració de codi WEB/PAY sense CI operativa
+
+**Decisió expressa de la responsable (12/10/2026):** «no funciona el github com hem dit. de moment es fusiona aixi o fes els checks. I CONTINUA». S'autoritza integrar **el codi de la PR #661 a main**, malgrat que GitHub Actions no executi els passos. Aquesta autorització **no aprova** desplegament FTP, connexions a BD, execució de migracions, activació de Redsys, AEAT, workers, PRE ni PROD.
+
+**Base de comprovació manual prèvia a la integració:** #661 reconciliada contra main, inclosa la correcció fiscal PDF de #685 (merge parent `71b7e1fa520fc9447fba2dff57a3acd38c3f706c`). Auditoria estàtica dels Git blobs i manifest: 699 fitxers SIF, 80 WEB PAY i 589 WEB de runtime; 2.037 destinacions de còpia sense duplicats, 0 fonts absents, 0 PHP/SQL versionats SIF de main omesos, 0 symlinks i 0 secrets prohibits; 14/14 dependències WEB protegides idèntiques. Codi fiscal existent de main conservat; únic delta intencional al runtime SIF dins `src/Service/`: `PayCheckoutIncludeAudit.php`, auditat a la PR. L'overlay continua amb `readyToActivate=false` i el preflight no supera el gate de scripts externs.
+
+**Excepció explícita de CI:** GitHub Actions retorna `failure` sense passos ni logs; no s'afirma que tests PHP/MySQL/Apache/E2E hagin passat. Els 2.021 hashes/46 tests de l'evidència prèvia corresponen a un snapshot antic; la construcció real de la release reconciliada i els nous hashes encara estan pendents.
+
+**Condicions postmerge:** treballar amb el nou main com a font de veritat, generar i provar l'artefacte FTP amb `--require-complete` en un entorn executiu; validar privacitat, scripts externs, SSL/FTPS, `web_dev`/`sif_dev`, Redsys sandbox, cua, idempotència, PDF/QR i migracions contra el ledger abans de donar GO al desplegament. Cap activació implícita del checkout.
+
+**Traçabilitat:** [PR #661](https://github.com/orgmeriemprismacat-del/verifactu/pull/661) i `documentacio/05-proves-i-evidencies/RELEASE-WEB-PAY-DEV-RECONCILIACIO-2026-10-12.json`. **Estat autoritzat:** fusió de codi DEV; **estat no autoritzat:** desplegament i PRE/PROD.
