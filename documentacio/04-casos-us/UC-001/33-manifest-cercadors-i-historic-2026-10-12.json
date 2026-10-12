@@ -1,0 +1,272 @@
+{
+  "uc": "UC-001",
+  "recorded_at_utc": "2026-10-12T20:13:54.977652+00:00",
+  "chat": "01a12f16-ceef-7302-b851-fd62e1e4164c",
+  "branch": "local/uc001-pantalla-autenticacio",
+  "initial_base_commit": "332de31c752bc2f469f6beeac1041774a977c7b8",
+  "observed_commit": "4a828e2d1e28ec04bc673250d9898a08c31466f9",
+  "main_contrasted_initial": "816b9dd45cbe780cd28d9aedefe47c323dac40ab",
+  "main_contrasted_final": "f5b67fe799cccda0b6c6b3b03fa9d9cf698b4feb",
+  "main_merged_locally": false,
+  "commit_or_push_by_this_run": false,
+  "new_pr_by_this_run": null,
+  "files": [
+    {
+      "path": "intranet/Uc001LegacyInvoiceLookup.php",
+      "initial_base_blob": null,
+      "observed_commit_blob": "d67e73c1f346854d9ebc32a37402ffcc9b5363a5",
+      "main_blob": null,
+      "local_git_blob": "d67e73c1f346854d9ebc32a37402ffcc9b5363a5",
+      "local_sha256": "69487ea0e51b9848b0dce5a3a2c2206fedc7e341de9dc5cf2fd34fd957ea536b",
+      "source": "codi-drive/intranet-actual/Intranet.php: reviewed lookup/table/list methods",
+      "justification": "Reviewed selective lookup or regression; preserve fail-closed partial page",
+      "state": "OBSERVED_COMMIT_4A828",
+      "deployed": false
+    },
+    {
+      "path": "intranet/Uc001LegacyLookupEndpoint.php",
+      "initial_base_blob": null,
+      "observed_commit_blob": "8b7c35554fb4abfc08db7201be0a0901601bd0c8",
+      "main_blob": null,
+      "local_git_blob": "22e5fadc043d913b1f138fa7d8bd1d9d84b99e6b",
+      "local_sha256": "27b6432c3b25bfba3e1cbcbd4563e95249f2e529cb894f4698d361dd86986aa0",
+      "source": "codi-drive/intranet-actual/Intranet.php: reviewed lookup/table/list methods",
+      "justification": "POST, form/body limits, current session/FULL, origin/flags/pins and generic errors",
+      "state": "LOCAL_DELTA_NOT_COMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/ConnexioGestio.php",
+      "initial_base_blob": null,
+      "observed_commit_blob": "4f579e4c4346541151c5ccfd5fd949116ba815ec",
+      "main_blob": null,
+      "local_git_blob": "4f579e4c4346541151c5ccfd5fd949116ba815ec",
+      "local_sha256": "739d7e1953ac4cbb397ed9f815ff4c6e870e881a8c5d5a4be4c2cb4c51b42afd",
+      "source": "main816 WEB/GESTIO ownership contract + InvoiceReadDatabaseConnection",
+      "justification": "Exact DEV historical DB and localhost synthetic TEST reader; no writes or fallback",
+      "state": "OBSERVED_COMMIT_4A828",
+      "deployed": false
+    },
+    {
+      "path": "intranet/ajax/alumnes/consultaUsuarisFacturaRelacionada.php",
+      "initial_base_blob": null,
+      "observed_commit_blob": "e2ac8d65e0468ea3b0d2c6510a744e0ffa25b5ce",
+      "main_blob": null,
+      "local_git_blob": "e2ac8d65e0468ea3b0d2c6510a744e0ffa25b5ce",
+      "local_sha256": "4e11348e704cb686515b85ba6fcf2d85f8059c8411543caa8f68f7923b6168f2",
+      "source": "codi-drive/intranet-actual/Intranet.php: reviewed lookup/table/list methods",
+      "justification": "Only one reviewed read action; no Intranet serialization or legacy writers",
+      "state": "OBSERVED_COMMIT_4A828",
+      "deployed": false
+    },
+    {
+      "path": "intranet/ajax/alumnes/mostrarTaulaUsuaris2.php",
+      "initial_base_blob": null,
+      "observed_commit_blob": "eea97a0357afa213d7572b1748a8e6acc6c01a2e",
+      "main_blob": null,
+      "local_git_blob": "eea97a0357afa213d7572b1748a8e6acc6c01a2e",
+      "local_sha256": "9d4a71dbceb619202adf6757e209426edc10e506e3587e99171ef28605d848e9",
+      "source": "codi-drive/intranet-actual/Intranet.php: reviewed lookup/table/list methods",
+      "justification": "Only one reviewed read action; no Intranet serialization or legacy writers",
+      "state": "OBSERVED_COMMIT_4A828",
+      "deployed": false
+    },
+    {
+      "path": "intranet/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php",
+      "initial_base_blob": null,
+      "observed_commit_blob": "109246887646d3d99ec81b9d60fa09417f5d86dc",
+      "main_blob": null,
+      "local_git_blob": "109246887646d3d99ec81b9d60fa09417f5d86dc",
+      "local_sha256": "c7f78c415516af0c630e1c978dd817ff6d52448ce3bcf8a2343d66e404e2c81a",
+      "source": "codi-drive/intranet-actual/Intranet.php: reviewed lookup/table/list methods",
+      "justification": "Only one reviewed read action; no Intranet serialization or legacy writers",
+      "state": "OBSERVED_COMMIT_4A828",
+      "deployed": false
+    },
+    {
+      "path": "intranet/Uc001InvoicePageCutoverGate.php",
+      "initial_base_blob": "5dd5c404a3c9ad5c5b5d87c8c3e74e09a6dac690",
+      "observed_commit_blob": "0e634da8ce641b3cc35eb0f7ac5e0447c2547f48",
+      "main_blob": "98a6e8d6e3940b11dd68a00456aac4e217fb49f6",
+      "local_git_blob": "7683cb62c47f77dfc5d98812c833335789b54598",
+      "local_sha256": "e9651e640747dd7e4b68de1fed16d5a9797d64d96eddcc4de55677e49fd5ecf6",
+      "source": "codi-drive/intranet-actual/Intranet.php: reviewed lookup/table/list methods",
+      "justification": "Reviewed selective lookup or regression; preserve fail-closed partial page",
+      "state": "LOCAL_DELTA_NOT_COMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/tests/test-uc001-invoice-page-cutover.php",
+      "initial_base_blob": "0746f509cc0e3a22fc6622da744d6f6a889e544d",
+      "observed_commit_blob": "417d7ff50a3200b6f68b304b8a384d2c6e53db45",
+      "main_blob": "b86220b884e3cca6035e6f98ad6f09c5718897d5",
+      "local_git_blob": "cce172199c446feaf1822e7ab0985dcbc045e288",
+      "local_sha256": "5dbba07edcf8d5936108f0e353a4e524dc0f502e10dc1e408428940fbc42bb0b",
+      "source": "codi-drive/intranet-actual/Intranet.php: reviewed lookup/table/list methods",
+      "justification": "Real split DB/HTTP checks or gate/JS regression; data synthetic only",
+      "state": "LOCAL_DELTA_NOT_COMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/tests/test-uc001-page-browser-assets.php",
+      "initial_base_blob": "2794e4fa429d8bb5b80b02e20ee6871153ef3b59",
+      "observed_commit_blob": "a5d422bcd50c3d3887a9f8396dc9e9f216c759f9",
+      "main_blob": "11600d85c9be86f8f3f23fd0c00655a25a54c0d0",
+      "local_git_blob": "5e454767011806a8ca962b79722ca1e078a1914e",
+      "local_sha256": "d90bdb133384b9a56bce4137ffa60390e9d1b966b99a07cf9c309f26cdf05ac1",
+      "source": "codi-drive/intranet-actual/Intranet.php: reviewed lookup/table/list methods",
+      "justification": "Real split DB/HTTP checks or gate/JS regression; data synthetic only",
+      "state": "LOCAL_DELTA_NOT_COMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/tests/test-uc001-read-channel-mysql-http.php",
+      "initial_base_blob": "e262d40d1bfe6df630e752aec2f508743df93eed",
+      "observed_commit_blob": "3f6f621f47a47468a265bcdb7b5a9a0cf8bb3fa5",
+      "main_blob": null,
+      "local_git_blob": "41e911edc1b672f5eccba333a77932b39e96736b",
+      "local_sha256": "721c74066b3358d7ff14c0f9ce5ac20e8f96f404a74a13008654e8542a3eb39b",
+      "source": "codi-drive/intranet-actual/Intranet.php: reviewed lookup/table/list methods",
+      "justification": "Real split DB/HTTP checks or gate/JS regression; data synthetic only",
+      "state": "LOCAL_DELTA_NOT_COMMITTED",
+      "deployed": false
+    },
+    {
+      "path": "intranet/tests/fixtures/uc001-history-factures.sql",
+      "initial_base_blob": null,
+      "observed_commit_blob": null,
+      "main_blob": null,
+      "local_git_blob": "1ef3a875b5f688a133d526b7032fd7e5d3818a6d",
+      "local_sha256": "f9957418ac96b0b1afc5a4a5f54b029e387afb573947cb87c2adaef39f275508",
+      "source": "main816:gestio/database/schema-candidates/gestio_dev_admin_historic_candidate_2026-10-11.sql",
+      "justification": "Single structure-only test fixture, required by isolated history DB test; not a hosting migration",
+      "state": "LOCAL_DELTA_NOT_COMMITTED",
+      "deployed": false
+    }
+  ],
+  "sources": [
+    {
+      "path": "original/intranet/Intranet.php",
+      "local_sha256": "ddf0fc7f88a65e37fc62e0371b1837713beba51752fb6b10dcbb1e4c5cbe9e8f",
+      "initial_base_blob": "80ad7ade3df319607e3ce2bcf5a12d9326b4db13",
+      "observed_commit_blob": "80ad7ade3df319607e3ce2bcf5a12d9326b4db13",
+      "main_blob": "80ad7ade3df319607e3ce2bcf5a12d9326b4db13"
+    },
+    {
+      "path": "codi-drive/intranet-actual/Intranet.php",
+      "local_sha256": "4ead845bb2c107ee7d362114c9cdd7d330494da97b6032b150733e0c83315d41",
+      "initial_base_blob": "1c264f683a9030c3e9954e0dd69dd6b42aeeef17",
+      "observed_commit_blob": "1c264f683a9030c3e9954e0dd69dd6b42aeeef17",
+      "main_blob": "1c264f683a9030c3e9954e0dd69dd6b42aeeef17"
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-001.md",
+      "local_sha256": "0634c2afc737c1dccb096291736af14c71c3070c6ae9b835e3856009712d1db5",
+      "initial_base_blob": "6bf89dd97aa99b5eb1f1020344d5555fab948e45",
+      "observed_commit_blob": "6bf89dd97aa99b5eb1f1020344d5555fab948e45",
+      "main_blob": "6bf89dd97aa99b5eb1f1020344d5555fab948e45"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "local_sha256": "64bca732fbf61e4882813273954a002a6bc5106aea3ae658039e340394dca840",
+      "initial_base_blob": "666b776e462322f5112b52908a178e9a026cc979",
+      "observed_commit_blob": "666b776e462322f5112b52908a178e9a026cc979",
+      "main_blob": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "path": "sif/src/Service/InternalInvoiceScopeResolver.php",
+      "local_sha256": "c3621bf2ad270cf4304c55c3b15e711db08f9c3891287af9f29e2ee35b115893",
+      "initial_base_blob": "9b684ed9da47c893265ac65fc1ebaf107f480f27",
+      "observed_commit_blob": "9b684ed9da47c893265ac65fc1ebaf107f480f27",
+      "main_blob": "9b684ed9da47c893265ac65fc1ebaf107f480f27"
+    },
+    {
+      "path": "sif/src/Service/InvoiceService.php",
+      "local_sha256": "37cf37782801fc2d6b1040b3a5094d5afa95e9c99d3f152bed171c55112f9375",
+      "initial_base_blob": "af9d3d0b22f7e26b6d48dfe9cf011755e8291e88",
+      "observed_commit_blob": "af9d3d0b22f7e26b6d48dfe9cf011755e8291e88",
+      "main_blob": "fe92c932a487aa1d317cc2ab36e72528e4146614"
+    },
+    {
+      "path": "sif/src/Service/InvoicePayloadValidator.php",
+      "local_sha256": "e003d6cb86b0d93afa3a62063365cef14cd769d3aca90c3a458ac8e22b83619e",
+      "initial_base_blob": "d21013e648170cb4547c1ab6399f8f537f071085",
+      "observed_commit_blob": "61b39fcdc31f6ac48bfe29f5cd7c21347ee1f905",
+      "main_blob": "8178409b4d46bb7aabfa33d543b32fb145180a2f"
+    },
+    {
+      "path": "intranet/InvoiceReadDatabaseConnection.php",
+      "local_sha256": "4dfbcaa504a7d8108bdb0f777d3f0e7abea60bbde2bf40ac30d69a1b0c251a31",
+      "initial_base_blob": "bf7e41629cb654bcf06f91af7b86f33c326efe63",
+      "observed_commit_blob": "bf7e41629cb654bcf06f91af7b86f33c326efe63",
+      "main_blob": null
+    }
+  ],
+  "evidence": [
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-cercadors-locals/channel.json",
+      "sha256": "372c255ff196b64afbf6cca249ba57e36e76d7091cc16d504d7ea109d81eefeb"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-cercadors-locals/lint.json",
+      "sha256": "50d9257da7f7f39f0806c98dba6456eb43f309492be93203ccd9adc202cbcdbd"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-cercadors-locals/regression.json",
+      "sha256": "5dfeeba949dd8cf05294b92cf7729341376b1e0329fe10a2f9a2298db527d224"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-cercadors-locals/page-gate.json",
+      "sha256": "5ba1dc370895f80834040bd8263d7acbb8051cda70f355878ae571da7cabb18b"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-cercadors-locals/concurrency-initial.json",
+      "sha256": "9680451de68a1742af33cead25e3e69ce785a0b0744beff5cbce65582071e920"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-cercadors-locals/concurrency-final.json",
+      "sha256": "48ca7993091cab6d6575ac0c892ea39d0b2d3ef3c2d5a47b92b534ea0e6d07f1"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-cercadors-locals/export-metadata.json",
+      "sha256": "cfa3c51554e693f04ad86d7f50049bc06d8a90edc4edba5379d8ff87f1f3982d"
+    }
+  ],
+  "results": {
+    "channel_checks": 128,
+    "regression_assertions": 185,
+    "regression_suites": 4,
+    "php_lints": 10,
+    "failed": 0,
+    "environment": "LOCAL_SYNTHETIC_SPLIT_MYSQL_HTTP"
+  },
+  "previous_sif_suite": {
+    "source": "31-manifest-formulari-precisio-2026-10-12.json",
+    "unit": 66,
+    "mysql_http": 60,
+    "rerun_this_scope": false
+  },
+  "missing_direct_files": [
+    "Intranet.php",
+    "ajax/alumnes/descarregaFactura.php",
+    "ajax/alumnes/mostraModalConsultaInformacio_Factures.php",
+    "ajax/alumnes/mostraModalPrevFactura_Factures.php",
+    "js/general.js"
+  ],
+  "required_direct_files": 42,
+  "safe_to_deploy": false,
+  "production_runtime_verified": false,
+  "historical_export_provenance_pending": true,
+  "additional_code_scope_blocked_by_final_unknown_active_cloud": true,
+  "own_reservation_released": true,
+  "limits": [
+    "Five direct prerequisites and transitive full page dependencies still missing",
+    "MySQL8/mysqlnd used; hosting not qualified",
+    "No common transaction snapshot across WEB and GESTIO readers",
+    "Legacy detail/preview/download not implemented by this sublot",
+    "No fiscal eligibility/PDF renderer/QR/AEAT or actual production runtime qualification",
+    "Main f5 not merged or fully retested",
+    "Observed remote branch commit includes only part of this increment; final fixture and deltas require manual review/publication"
+  ],
+  "immutable_sources_unchanged": true
+}

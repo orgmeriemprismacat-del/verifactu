@@ -9,6 +9,7 @@ require dirname(__DIR__) . '/Text.php';
 require dirname(__DIR__) . '/Usuari.php';
 require dirname(__DIR__) . '/ConnexioWeb.php';
 require dirname(__DIR__) . '/ConnexioIntranet.php';
+require dirname(__DIR__) . '/ConnexioGestio.php';
 
 use Prisma\Sif\Tests\Support\TestDatabase;
 use Prisma\Sif\Tests\Support\Fixtures;
@@ -82,17 +83,21 @@ try {
     // The real prepared connectors enforce localhost and exact fixture DBs.
     $webReader = new ConnexioWeb(); $webReader->connectarBD(); $webReader->desconectarBD();
     $intraReader = new ConnexioIntranet(); $intraReader->connectarBD(); $intraReader->desconectarBD();
+    $historyReader = new ConnexioGestio(); $historyReader->connectarBD(); $historyReader->desconectarBD();
     $web = new PDO((string) getenv('SIF_LEGACY_DB_DSN'), (string) getenv('SIF_LEGACY_DB_USER'), (string) getenv('SIF_LEGACY_DB_PASSWORD'), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $intra = new PDO((string) getenv('SIF_LEGACY_INTRANET_DB_DSN'), (string) getenv('SIF_LEGACY_INTRANET_DB_USER'), (string) getenv('SIF_LEGACY_INTRANET_DB_PASSWORD'), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $history = new PDO((string) getenv('SIF_LEGACY_HISTORY_DB_DSN'), (string) getenv('SIF_LEGACY_HISTORY_DB_USER'), (string) getenv('SIF_LEGACY_HISTORY_DB_PASSWORD'), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     foreach (['params', 'inscripcions', 'factures'] as $table) $web->exec('DROP TABLE IF EXISTS ' . $table);
     foreach (['usuaris', 'apartats'] as $table) $intra->exec('DROP TABLE IF EXISTS ' . $table);
     $web->exec('CREATE TABLE params (TIPUS VARCHAR(50), VALOR TEXT, DATAI TIMESTAMP, DATAF TIMESTAMP NULL)');
     $web->exec('CREATE TABLE inscripcions (ID INT, DNI VARCHAR(32), CORREU VARCHAR(190), NOM VARCHAR(50), COGNOMS VARCHAR(50), DATA_INSC DATETIME, FACTURA_RELACIONADA INT)');
-    // Only the factures DDL from the checked-in legacy bootstrap, no real rows
-    // and no bulk import. The exact connector database guards ran above.
-    $schema = file_get_contents($repo . '/web/database/bootstrap/web_dev_2026-10-10.sql');
+    // Only the reviewed history candidate table, no real rows or bulk import.
+    // Exact connector guards ran before any DDL. WEB has no factures table.
+    $history->exec('DROP TABLE IF EXISTS factures');
+    $schema = file_get_contents(__DIR__ . '/fixtures/uc001-history-factures.sql');
     if (preg_match('/CREATE TABLE `factures` \(.*?\) ENGINE=.*?;/s', $schema, $ddl) !== 1) throw new RuntimeException('Legacy invoice fixture DDL absent');
-    $web->exec($ddl[0]);
+    $history->exec($ddl[0]);
+    channelCheck('separated WEB has no historical invoice table', $web->query("SHOW TABLES LIKE 'factures'")->rowCount() === 0);
     $intra->exec('CREATE TABLE usuaris (USUARI VARCHAR(80), PASSWORD TEXT, ROLS TEXT, MENU_EXT TEXT)');
     $intra->exec('CREATE TABLE apartats (URL VARCHAR(190), ROLS_VISUALITZAR TEXT)');
     $key = 'synthetic-legacy-key-only';
@@ -106,7 +111,7 @@ try {
     $inscription->execute([11, '45678901A', 'other%_@example.test', '<script>p</script>', 'Alpha', '2026-01-02', 500]);
     $inscription->execute([12, '87654321X', 'second@example.test', 'Beta', 'Zulu', '2026-01-03', 700]);
     $inscription->execute([13, '11111111H', 'no-invoice@example.test', 'Private', 'Unrelated', '2026-01-04', 900]);
-    $legacyInvoice = $web->prepare("INSERT INTO factures (id, factura_relacionada, any, num, rao, cif, entitat, forma_pagament, curs, hores) VALUES (?, ?, ?, ?, ?, ?, 'TEST', 'TEST', 'C000001', 1)");
+    $legacyInvoice = $history->prepare("INSERT INTO factures (id, factura_relacionada, any, num, rao, cif, entitat, forma_pagament, curs, hores) VALUES (?, ?, ?, ?, ?, ?, 'TEST', 'TEST', 'C000001', 1)");
     $legacyRows = [
         [100, 500, 2026, 'A10', '<script>company</script>', 'B12345678'],
         [101, 500, 2026, 'A11', '<script>company</script>', 'B12345678'],
@@ -117,7 +122,7 @@ try {
         [106, 800, 2026, 'R1', 'Orphan company', '11111111H'],
     ];
     foreach ($legacyRows as $row) $legacyInvoice->execute($row);
-    $webSnapshot = $web->query('SELECT * FROM factures ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
+    $historySnapshot = $history->query('SELECT * FROM factures ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
     $intra->prepare('INSERT INTO usuaris VALUES (?, ?, ?, ?)')->execute(['fixture-reader', $credential, 'FACTURACIO', '']);
     $intra->prepare('INSERT INTO apartats VALUES (?, ?)')->execute(['/alumnes/factura/', 'FACTURACIO|SUPORT']);
     mkdir($temporary, 0700); mkdir($temporary . '/documents', 0700); mkdir($temporary . '/sessions', 0700);
@@ -230,13 +235,24 @@ ROUTER;
     channelCheck('legacy invoice list renders bounded read rows', $listing['status'] === 200 && str_contains($listing['bytes'], 'A11') && str_contains($listing['bytes'], 'A10'));
     channelCheck('legacy invoice list ordered by visible sequence', strpos($listing['bytes'], 'A11') < strpos($listing['bytes'], 'A10'));
     channelCheck('legacy list escaping and no uncertified actions', !str_contains($listing['bytes'], '<img') && !str_contains($listing['bytes'], 'anula-factura') && !str_contains($listing['bytes'], 'prev-factura') && str_contains($listing['bytes'], '&lt;img'));
+    channelCheck('legacy list identifies pending detail and PDF', str_contains($listing['bytes'], 'PDF llegat pendents de validació'));
     channelCheck('participant can list shared company invoices', str_contains($formRequest($list, ['dni' => '45678901A'], $cookie)['bytes'], 'A11'));
     channelCheck('list rejects malformed identifier', $formRequest($list, ['dni' => ['12345678Z']], $cookie)['status'] === 422);
     channelCheck('list title bounded', $formRequest($list, ['dni' => '12345678Z', 'cercaPer' => str_repeat('a', 1201)], $cookie)['status'] === 422);
     for ($i = 0; $i < 2001; ++$i) $legacyInvoice->execute([2000 + $i, 2000 + $i, 2026, 'BULK', 'Synthetic volume', sprintf('P%08d', $i)]);
     $overflow = $formRequest($lookup, ['factNum' => 'BULK'], $cookie);
     channelCheck('volume overflow denied without partial identifiers', $overflow['status'] === 422 && !str_contains($overflow['bytes'], '#P'));
-    $web->exec('DELETE FROM factures WHERE id >= 2000');
+    $history->exec('DELETE FROM factures WHERE id >= 2000');
+    for ($i = 0; $i < 2001; ++$i) $inscription->execute([2000 + $i, '88888888T', 'volume@example.test', 'Synthetic', 'Volume', '2026-01-01', 2000 + $i]);
+    channelCheck('WEB relation volume bounded before history search', $formRequest($lookup, ['dni' => '88888888T'], $cookie)['status'] === 422);
+    channelCheck('invoice list WEB relation volume bounded', $formRequest($list, ['dni' => '88888888T'], $cookie)['status'] === 422);
+    $web->exec('DELETE FROM inscripcions WHERE ID >= 2000');
+    channelCheck('company with null group remains listable', str_contains($formRequest($list, ['dni' => 'C12345678'], $cookie)['bytes'], 'A9'));
+    file_put_contents($temporary . '/mode.json', json_encode(['SIF_LEGACY_HISTORY_DB_DSN' => 'mysql:host=127.0.0.1;port=3332;dbname=gestio;charset=utf8mb4']));
+    channelCheck('PROD historical database name denied before connection', $formRequest($lookup, ['dni' => 'B12345678'], $cookie)['status'] === 503);
+    file_put_contents($temporary . '/mode.json', json_encode(['SIF_LEGACY_HISTORY_DB_DSN' => '']));
+    channelCheck('missing history connection never falls back to WEB', $formRequest($lookup, ['dni' => 'B12345678'], $cookie)['status'] === 503);
+    file_put_contents($temporary . '/mode.json', '{}');
     $intra->exec("UPDATE usuaris SET ROLS = 'SUPORT'");
     foreach ([$lookup, $candidates, $list] as $path) {
         $minimalLegacy = $formRequest($path, ['dni' => '12345678Z', 'dnies' => '12345678Z', 'orderBy' => 'dni', 'asc' => '1'], $cookie);
@@ -342,6 +358,7 @@ ROUTER;
     file_put_contents($temporary . '/mode.json', json_encode(['SIF_INTERNAL_API_URL' => 'https://pay.prisma.cat/api/factures/query.php']));
     channelCheck('production SIF target denied in test', channelRequest($intraAddress, $query, $search, $cookie)['status'] === 503);
     file_put_contents($temporary . '/mode.json', json_encode(['SIF_UC007_QUERY_ENABLED' => '0']));
+    channelCheck('legacy fallback cannot bypass disabled SIF query flag', $formRequest($lookup, ['dni' => '12345678Z'], $cookie)['status'] === 503);
     $disabled = channelRequest($intraAddress, $query, $search, $cookie);
     channelCheck('disabled query contract includes has_more', ($disabled['json']['resolution'] ?? '') === 'FEATURE_DISABLED' && ($disabled['json']['has_more'] ?? null) === false);
     channelCheck('main fails closed when query disabled', channelRequest($intraAddress, $mainPath, [], $cookie, 'GET')['status'] === 503);
@@ -358,7 +375,8 @@ ROUTER;
     try { $webReader->prepare('DELETE FROM params'); channelCheck('reader blocks SQL write', false); }
     catch (RuntimeException $expected) { channelCheck('reader blocks SQL write', true); }
     $webReader->desconectarBD();
-    channelCheck('legacy factures remain byte-equivalent rows after read flow', $webSnapshot === $web->query('SELECT * FROM factures ORDER BY id')->fetchAll(PDO::FETCH_ASSOC));
+    channelCheck('GESTIO factures remain byte-equivalent rows after read flow', $historySnapshot === $history->query('SELECT * FROM factures ORDER BY id')->fetchAll(PDO::FETCH_ASSOC));
+    channelCheck('WEB invoice table not recreated by readers', $web->query("SHOW TABLES LIKE 'factures'")->rowCount() === 0);
     foreach (['factura', 'factura_registres', 'fiscal_queue', 'document_job'] as $table) {
         channelCheck('read flow does not mutate ' . $table, (int) $db->query('SELECT COUNT(*) FROM ' . $table)->fetchColumn() === 1);
     }

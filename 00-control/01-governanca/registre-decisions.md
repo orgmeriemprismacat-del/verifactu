@@ -1,5 +1,11 @@
 # Registre de decisions
 
+## 2026-10-12 · UC-001: aplicació del contracte WEB/GESTIO ja acordat
+
+**Aplicació tècnica d'una decisió existent; no aprova activació ni una regla fiscal nova.** La [proposta de separació versionada a main816](https://github.com/orgmeriemprismacat-del/verifactu/blob/816b9dd45cbe780cd28d9aedefe47c323dac40ab/documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md) declara acordada la propietat: inscripcions a WEB i factures històriques a GESTIO, sense nova emissió fiscal legacy. S'adapten selectivament els cercadors/llista UC-001 amb dues connexions preparades; es reutilitza la política FULL/MINIMAL SIF per protegir DNI/CIF/noms. La infraestructura i els SQL candidats continuen NO-GO fins a qualificació; no s'importen dades reals ni s'aproven pins, desplegament o elegibilitat fiscal.
+
+**Traça:** [dossier32](../../documentacio/04-casos-us/UC-001/32-cercadors-i-historic-separat-2026-10-12.md) i [manifest33](../../documentacio/04-casos-us/UC-001/33-manifest-cercadors-i-historic-2026-10-12.json). 128 comprovacions locals del canal, 185 assertions de quatre regressions i10 lints PASS. Commit4a828 observat durant la feina; Codex no ha fet commit/push/PR/fusió en aquesta represa, i el delta final queda local per DEC-UC001-PUBLICACIO-MANUAL. UC-001 parcial, sense desplegament; nou abast de codi bloquejat fins recuperar el context cloud actiu no llegible. PENDENT VALIDACIÓ FISCAL i ACTUAL PRODUCCIÓ.
+
 ## 2026-10-12 · UC-001: aplicació local de DEC-SIF-2026-10-12 ja versionada a main
 
 **No és una decisió fiscal nova.** La [font de precisió monetària fiscal](https://github.com/orgmeriemprismacat-del/verifactu/blob/adeaf71e7d91850fe3ce7671333eb19ac12c6949/documentacio/06-compliment-aeat/decisio-precisio-monetaria-fiscal-2026-10-12.md), integrada amb #783, declara la decisió aprovada per al validador general. S'aplica el delta selectiu `DecimalAmount::cents` sobre el lot UC-001 existent, mantenint la causa d'exempció explícita i sense substituir serveis/callers antics. Es preserva el rebuig de floats/subcèntims i formats no canònics; quantity/percentatge són camps no monetaris. Aquest increment no aprova elegibilitat, pins, totes les variants de caller ni desplegament.

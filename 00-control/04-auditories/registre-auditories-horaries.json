@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
   "automation_id": "auditoria-hor-ria-de-casos-d-s-verifactu",
-  "actualitzat_utc": "2026-10-12T19:51:48.876219+00:00",
+  "actualitzat_utc": "2026-10-12T20:13:54.977652+00:00",
   "criteri": "Una fila per UC en ordre; revisar evidencies i concurrencia abans de reservar. Una reserva remota no es tancament de revisio.",
   "auditories": [
     {
       "uc": "UC-001",
       "chat": "01a12f16-ceef-7302-b851-fd62e1e4164c",
-      "data": "2026-10-12T19:37:12.694003+00:00",
-      "commit_base": "332de31c752bc2f469f6beeac1041774a977c7b8",
+      "data": "2026-10-12T20:13:54.977652+00:00",
+      "commit_base": "4a828e2d1e28ec04bc673250d9898a08c31466f9",
       "abast": "Represa auditoria parcial: emissio/reutilitzacio, API, intranet, dependencies, UML, proves i quatre perspectives",
-      "estat_revisio": "EN_CURS_LOCAL_CERCADORS",
+      "estat_revisio": "PARCIAL_LOCAL_CERCADORS_BLOQUEIG_NOU_ABAST",
       "evidencies": [
         "documentacio/04-casos-us/UC-001/20-represa-cobertura-i-fitxa-2026-10-12.md",
         "documentacio/04-casos-us/UC-001/21-uml-quatre-perspectives-2026-10-12.md",
@@ -23,13 +23,15 @@
         "documentacio/04-casos-us/UC-001/28-recuperacio-context-i-dependencies-transitives-2026-10-12.md",
         "documentacio/04-casos-us/UC-001/29-inventari-context-transitiu-2026-10-12.json",
         "documentacio/04-casos-us/UC-001/30-continuacio-formulari-i-precisio-2026-10-12.md",
-        "documentacio/04-casos-us/UC-001/31-manifest-formulari-precisio-2026-10-12.json"
+        "documentacio/04-casos-us/UC-001/31-manifest-formulari-precisio-2026-10-12.json",
+        "documentacio/04-casos-us/UC-001/32-cercadors-i-historic-separat-2026-10-12.md",
+        "documentacio/04-casos-us/UC-001/33-manifest-cercadors-i-historic-2026-10-12.json"
       ],
       "branca": "local/uc001-pantalla-autenticacio",
       "pr": "https://github.com/orgmeriemprismacat-del/verifactu/pull/770",
       "pendents": [
         "P01 Login complet, crypto legacy, objectes Intranet i pins expressos",
-        "P02 8 dependencies absents de39 i transitius candidats; no copiar legacy en bloc",
+        "P02 5 dependencies absents de42 i transitius candidats; no copiar legacy en bloc",
         "P03 Navegador i hosting amb permisos, estats, CSRF i fixtures independents",
         "P04 Callers i cobertura universal; variants comercials i family/pagination #645",
         "P05 Classificacio tecnica local; PENDENT VALIDACIO FISCAL i compatibilitat callers/#501",
@@ -37,28 +39,27 @@
         "P07 Redsys/AEAT TEST i preproduccio; loopback no acredita hosting",
         "P08 ACTUAL PRODUCCIO: trace i manifest reals encara no localitzats",
         "P09 Nou delta local pendent de revisio/publicacio manual i reconciliacio main/CI",
-        "P10 Render UML i paritat visual de pantalla/assets"
+        "P10 Render UML i paritat visual de pantalla/assets",
+        "P00 Recuperar abast del nou xat cloud actiu i migracio abans de modificar mes codi",
+        "P11 Confirmar procedencia/zona del nou export gestio.sql; no substitueix trace UC001/runtime/release",
+        "P12 Delta final i fixture SQL de prova pendents de publicacio manual; consultar manifest33"
       ],
-      "reserva_activa": true,
+      "reserva_activa": false,
       "chat_anterior": "01a12edd-1de2-70b0-840a-00e7e118b56a",
       "commit_provat": null,
       "proves": {
-        "sif_unit": 66,
-        "sif_mysql_http": 60,
-        "read_channel_mysql_http": 63,
-        "intranet_assertions": 349,
-        "intranet_cli_paths": 9,
-        "invalid_fiscal_cases": 7,
-        "invalid_fiscal_tables_per_case": 8,
+        "canal_mysql_http_checks": 128,
+        "regression_assertions": 185,
+        "regression_suites": 4,
         "php_lints": 10,
         "failed": 0,
-        "entorn": "LOCAL_SINTETIC",
+        "entorn": "LOCAL_SINTETIC_WEB_GESTIO_SEPARATS",
         "desplegat": false
       },
       "revisio_completa": false,
-      "estat_integracio": "LOT332_COMES_REMOT_NOU_DELTA_FORMULARI_LOCAL_NO_MAIN",
-      "publicacio": "NOU_DELTA_LOCAL_SENSE_COMMIT_PUSH",
-      "integritat_codi_provat": "documentacio/04-casos-us/UC-001/31-manifest-formulari-precisio-2026-10-12.json",
+      "estat_integracio": "COMMIT_4A828_OBSERVAT_FORA_MAIN_DELTA_FINAL_LOCAL",
+      "publicacio": "PART_PUBLICADA_EXTERNAMENT_NOU_DELTA_LOCAL_SENSE_COMMIT_PUSH_PER_CODEX",
+      "integritat_codi_provat": "documentacio/04-casos-us/UC-001/33-manifest-cercadors-i-historic-2026-10-12.json",
       "estat_revisio_anterior": "PARCIAL_LOCAL_CANAL_NO_TANCADA",
       "ultima_represa_context": {
         "active_chat_listing": "NO_RESPONSE_TWO_ATTEMPTS_ORCHESTRATION_STOPPED",
@@ -75,7 +76,8 @@
         "date_utc": "2026-10-12T19:51:48.876219+00:00",
         "chat": "01a12f16-ceef-7302-b851-fd62e1e4164c",
         "scope": "Cercadors i llista de lectura UC001, per fitxer",
-        "concurrency": "Accessible local peer idle/completed; cloud read-only peer completed. ChatGPT listing unavailable: not full source inventory."
+        "concurrency": "Accessible local peer idle/completed; cloud read-only peer completed. ChatGPT listing unavailable: not full source inventory.",
+        "released_at_utc": "2026-10-12T20:13:54.977652+00:00"
       },
       "concurrencia_resolta": {
         "date_utc": "2026-10-12T19:24:09.850089+00:00",
@@ -84,7 +86,29 @@
         "peer_automation_completed": true,
         "evidence": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-formulari-local/concurrency-final-evidence.json"
       },
-      "main_contrastat": "adeaf71e7d91850fe3ce7671333eb19ac12c6949"
+      "main_contrastat": "f5b67fe799cccda0b6c6b3b03fa9d9cf698b4feb",
+      "proves_anteriors": {
+        "sif_unit": 66,
+        "sif_mysql_http": 60,
+        "read_channel_mysql_http": 63,
+        "intranet_assertions": 349,
+        "intranet_cli_paths": 9,
+        "invalid_fiscal_cases": 7,
+        "invalid_fiscal_tables_per_case": 8,
+        "php_lints": 10,
+        "failed": 0,
+        "entorn": "LOCAL_SINTETIC",
+        "desplegat": false
+      },
+      "concurrencia_darrera_comprovacio": {
+        "date_utc": "2026-10-12T20:13:54.977652+00:00",
+        "initial_cleared": true,
+        "final_unknown_cloud_active": "01a131a8-9096-7273-a64b-63be5bbc8055",
+        "active_migration_context": "01a131ad-894c-7d12-b790-ddbfd40e5d07",
+        "unavailable_source": "chatgpt",
+        "new_code_scope": "BLOCKED_RECOVERY_ONLY",
+        "evidence": "documentacio/04-casos-us/UC-001/evidencies/2026-10-12-cercadors-locals/concurrency-final.json"
+      }
     },
     {
       "uc": "UC-002",

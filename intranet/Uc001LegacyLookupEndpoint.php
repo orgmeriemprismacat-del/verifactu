@@ -28,13 +28,17 @@ final class Uc001LegacyLookupEndpoint
             $type = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0]));
             if (!ctype_digit((string) $length) || (int) $length > 131072) throw new RuntimeException('Cos massa gran', 413);
             if ($type !== 'application/x-www-form-urlencoded') throw new RuntimeException('Format no admes', 415);
+            $body = file_get_contents('php://input', false, null, 0, 131073);
+            if (!is_string($body)) throw new RuntimeException('Petició no disponible', 503);
+            if (strlen($body) > 131072) throw new RuntimeException('Cos massa gran', 413);
+            parse_str($body, $input);
             switch ($action) {
                 case 'search':
-                    $ids = Uc001LegacyInvoiceLookup::search($_POST);
+                    $ids = Uc001LegacyInvoiceLookup::search($input);
                     echo $ids === [] ? "No s'han trobat resultats" : '#' . implode('|', $ids);
                     break;
-                case 'candidates': echo Uc001LegacyInvoiceLookup::renderCandidates($_POST); break;
-                case 'invoices': echo Uc001LegacyInvoiceLookup::renderInvoices($_POST); break;
+                case 'candidates': echo Uc001LegacyInvoiceLookup::renderCandidates($input); break;
+                case 'invoices': echo Uc001LegacyInvoiceLookup::renderInvoices($input); break;
                 default: throw new RuntimeException('Accio no admesa', 503);
             }
         } catch (Throwable $error) {

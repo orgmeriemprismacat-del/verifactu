@@ -1,0 +1,15 @@
+{
+  "checked_at_utc": "2026-10-12T20:09:41.830285+00:00",
+  "source_chat": "01a131ad-894c-7d12-b790-ddbfd40e5d07",
+  "source_kind": "User supplied SQL export in migration chat",
+  "file_exists": true,
+  "actual_production_runtime_proven": false,
+  "scope": "File metadata/header only; no INSERT rows or personal data read into evidence",
+  "bytes": 169101270,
+  "sha256": "978e692de223567b948925220b2402ffb7afbf2d296fe5a423824ee3b321802e",
+  "modified_at_utc": "2026-10-12T19:58:47.276743+00:00",
+  "database_gestio_declared": true,
+  "limits": "Dump may evidence stored history after provenance validation; does not prove UC001 runtime, deployed commit, actor permissions, PDF or AEAT. File mtime is not a production event date.",
+  "export_datetime_as_declared": "12-10-2026 21:58:31",
+  "export_timezone": "UNVERIFIED"
+}

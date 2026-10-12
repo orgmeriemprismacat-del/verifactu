@@ -1,0 +1,62 @@
+[
+  {
+    "result": "No syntax errors detected in intranet/Uc001LegacyInvoiceLookup.php",
+    "sha256": "69487ea0e51b9848b0dce5a3a2c2206fedc7e341de9dc5cf2fd34fd957ea536b",
+    "file": "intranet/Uc001LegacyInvoiceLookup.php",
+    "exit_code": 0
+  },
+  {
+    "result": "No syntax errors detected in intranet/Uc001LegacyLookupEndpoint.php",
+    "sha256": "27b6432c3b25bfba3e1cbcbd4563e95249f2e529cb894f4698d361dd86986aa0",
+    "file": "intranet/Uc001LegacyLookupEndpoint.php",
+    "exit_code": 0
+  },
+  {
+    "result": "No syntax errors detected in intranet/ConnexioGestio.php",
+    "sha256": "739d7e1953ac4cbb397ed9f815ff4c6e870e881a8c5d5a4be4c2cb4c51b42afd",
+    "file": "intranet/ConnexioGestio.php",
+    "exit_code": 0
+  },
+  {
+    "result": "No syntax errors detected in intranet/ajax/alumnes/consultaUsuarisFacturaRelacionada.php",
+    "sha256": "4e11348e704cb686515b85ba6fcf2d85f8059c8411543caa8f68f7923b6168f2",
+    "file": "intranet/ajax/alumnes/consultaUsuarisFacturaRelacionada.php",
+    "exit_code": 0
+  },
+  {
+    "result": "No syntax errors detected in intranet/ajax/alumnes/mostrarTaulaUsuaris2.php",
+    "sha256": "9d4a71dbceb619202adf6757e209426edc10e506e3587e99171ef28605d848e9",
+    "file": "intranet/ajax/alumnes/mostrarTaulaUsuaris2.php",
+    "exit_code": 0
+  },
+  {
+    "result": "No syntax errors detected in intranet/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php",
+    "sha256": "c7f78c415516af0c630e1c978dd817ff6d52448ce3bcf8a2343d66e404e2c81a",
+    "file": "intranet/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php",
+    "exit_code": 0
+  },
+  {
+    "result": "No syntax errors detected in intranet/Uc001InvoicePageCutoverGate.php",
+    "sha256": "e9651e640747dd7e4b68de1fed16d5a9797d64d96eddcc4de55677e49fd5ecf6",
+    "file": "intranet/Uc001InvoicePageCutoverGate.php",
+    "exit_code": 0
+  },
+  {
+    "result": "No syntax errors detected in intranet/tests/test-uc001-invoice-page-cutover.php",
+    "sha256": "5dbba07edcf8d5936108f0e353a4e524dc0f502e10dc1e408428940fbc42bb0b",
+    "file": "intranet/tests/test-uc001-invoice-page-cutover.php",
+    "exit_code": 0
+  },
+  {
+    "result": "No syntax errors detected in intranet/tests/test-uc001-page-browser-assets.php",
+    "sha256": "d90bdb133384b9a56bce4137ffa60390e9d1b966b99a07cf9c309f26cdf05ac1",
+    "file": "intranet/tests/test-uc001-page-browser-assets.php",
+    "exit_code": 0
+  },
+  {
+    "result": "No syntax errors detected in intranet/tests/test-uc001-read-channel-mysql-http.php",
+    "sha256": "721c74066b3358d7ff14c0f9ce5ac20e8f96f404a74a13008654e8542a3eb39b",
+    "file": "intranet/tests/test-uc001-read-channel-mysql-http.php",
+    "exit_code": 0
+  }
+]

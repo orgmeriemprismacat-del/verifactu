@@ -1,0 +1,255 @@
+{
+  "at": "2026-10-12 19:50:42 UTC",
+  "current": "01a12f16-ceef-7302-b851-fd62e1e4164c",
+  "threads": [
+    {
+      "id": "01a12c9a-48b4-7701-a17f-216fc6673a2f",
+      "status": "notLoaded",
+      "host": "local",
+      "title": "Revisa el repositori Verifactu",
+      "cwd": "C:\\Users\\me_ri\\Documents\\ChatGPT\\Verifactu"
+    },
+    {
+      "id": "01a12e78-07e3-76a1-a526-571204d3b07e",
+      "status": "idle",
+      "host": "local",
+      "title": "Revisa el traspàs de documentació",
+      "cwd": "C:\\Users\\me_ri\\Documents\\ChatGPT\\Verifactu"
+    },
+    {
+      "id": "01a12f16-ceef-7302-b851-fd62e1e4164c",
+      "status": "active",
+      "host": "local",
+      "title": "Auditoria UC-001 · Verifactu",
+      "cwd": "C:\\Users\\me_ri\\Documents\\ChatGPT\\Verifactu"
+    },
+    {
+      "id": "01a12e9c-8207-7a22-a389-4512d63e99d6",
+      "status": "idle",
+      "host": "local",
+      "title": "Programa la unificació horària de PR",
+      "cwd": "C:\\Users\\me_ri\\Documents\\ChatGPT\\Verifactu"
+    },
+    {
+      "id": "01a13182-35e3-77f0-8073-6908e25daf0d",
+      "status": "idle",
+      "host": "local",
+      "title": "Auditoria UC-001 · Verifactu",
+      "cwd": "C:\\Users\\me_ri\\Documents\\ChatGPT\\Verifactu"
+    },
+    {
+      "id": "01a13151-b815-76b8-af18-bc23143de054",
+      "status": "idle",
+      "host": "durable",
+      "title": "01a13151-b815-76b8-af18-bc23143de054",
+      "cwd": "/workspace/scratch/9e121ee005a5"
+    },
+    {
+      "id": "01a13151-1be6-7438-b68f-5d810a19707d",
+      "status": "active",
+      "host": "durable",
+      "title": "01a13151-1be6-7438-b68f-5d810a19707d",
+      "cwd": "/workspace/scratch/d435a1f5ebe9"
+    },
+    {
+      "id": "01a12e23-4170-7456-81bd-79c8e2f94063",
+      "status": "idle",
+      "host": "durable",
+      "title": "01a12e23-4170-7456-81bd-79c8e2f94063",
+      "cwd": "/workspace/scratch/91a811ab9384"
+    },
+    {
+      "id": "01a12dc1-fc69-71f6-9dcf-cbf8601ba04b",
+      "status": "idle",
+      "host": "durable",
+      "title": "01a12dc1-fc69-71f6-9dcf-cbf8601ba04b",
+      "cwd": "/workspace/scratch/34a5b705d5bf"
+    },
+    {
+      "id": "01a12e23-519f-725f-9359-b4a04248607e",
+      "status": "idle",
+      "host": "durable",
+      "title": "01a12e23-519f-725f-9359-b4a04248607e",
+      "cwd": "/workspace/scratch/3360a6853d70"
+    },
+    {
+      "id": "01a12e76-291b-7963-8cf3-535f153c0095",
+      "status": "notLoaded",
+      "host": "local",
+      "title": "Revisa inconsistencias documentación",
+      "cwd": "C:\\Users\\me_ri\\Documents\\ChatGPT\\Verifactu"
+    },
+    {
+      "id": "01a12df2-f41c-74ac-805c-a1fc4be69077",
+      "status": "idle",
+      "host": "durable",
+      "title": "01a12df2-f41c-74ac-805c-a1fc4be69077",
+      "cwd": "/workspace/scratch/71cec281afdb"
+    },
+    {
+      "id": "01a12df3-4de9-7077-9b07-3852675be07b",
+      "status": "idle",
+      "host": "durable",
+      "title": "01a12df3-4de9-7077-9b07-3852675be07b",
+      "cwd": "/workspace/scratch/3b3366de5454"
+    },
+    {
+      "id": "01a12df3-1c82-73fe-bff0-6f5e12df3041",
+      "status": "idle",
+      "host": "durable",
+      "title": "01a12df3-1c82-73fe-bff0-6f5e12df3041",
+      "cwd": "/workspace/scratch/fd7a7895e7f5"
+    },
+    {
+      "id": "01a12df1-3e23-7309-bf73-1f9c31a7e068",
+      "status": "idle",
+      "host": "durable",
+      "title": "01a12df1-3e23-7309-bf73-1f9c31a7e068",
+      "cwd": "/workspace/scratch/2b20478ff859"
+    },
+    {
+      "id": "01a12df3-425b-766f-9fce-13cffb908072",
+      "status": "idle",
+      "host": "durable",
+      "title": "01a12df3-425b-766f-9fce-13cffb908072",
+      "cwd": "/workspace/scratch/def3f1233a6c"
+    },
+    {
+      "id": "01a12cdc-541d-78b2-a3be-be12b66a1e12",
+      "status": "notLoaded",
+      "host": "local",
+      "title": "Revisa el circuit web a factura",
+      "cwd": "C:\\Users\\me_ri\\Documents\\ChatGPT\\Verifactu"
+    },
+    {
+      "id": "01a12cf3-7fd4-7659-a688-f88c04a7107b",
+      "status": "idle",
+      "host": "durable",
+      "title": "01a12cf3-7fd4-7659-a688-f88c04a7107b",
+      "cwd": "/workspace/scratch/55556f905c1a"
+    },
+    {
+      "id": "01a12dc0-28a9-7683-8b18-64ff5b08a9de",
+      "status": "notLoaded",
+      "host": "local",
+      "title": "Verificar QR en PDFs reals",
+      "cwd": "C:\\Users\\me_ri\\Documents\\ChatGPT\\Verifactu"
+    },
+    {
+      "id": "01a12dc0-ddf6-7db3-891f-be23edee090a",
+      "status": "notLoaded",
+      "host": "local",
+      "title": "Verifica hosting DEV/PRE",
+      "cwd": "C:\\Users\\me_ri\\Documents\\ChatGPT\\Verifactu"
+    },
+    {
+      "id": "01a12dc0-b347-77d0-ac52-5aa4084f4f3a",
+      "status": "notLoaded",
+      "host": "local",
+      "title": "Detecta incidències antigues sense l",
+      "cwd": "C:\\Users\\me_ri\\Documents\\ChatGPT\\Verifactu"
+    },
+    {
+      "id": "01a12dc0-8500-7710-8a0d-069a935ef6e7",
+      "status": "notLoaded",
+      "host": "local",
+      "title": "Prova el circuit real de l’AEAT",
+      "cwd": "C:\\Users\\me_ri\\Documents\\ChatGPT\\Verifactu"
+    },
+    {
+      "id": "01a12dc0-5152-7121-8002-6076b2916141",
+      "status": "notLoaded",
+      "host": "local",
+      "title": "Completa l’evidència de rectificació",
+      "cwd": "C:\\Users\\me_ri\\Documents\\ChatGPT\\Verifactu"
+    },
+    {
+      "id": "01a12d3f-7f3a-7443-917c-1a01a2231e9b",
+      "status": "notLoaded",
+      "host": "local",
+      "title": "Prepara la release completa WEB/PAY",
+      "cwd": "C:\\Users\\me_ri\\Documents\\ChatGPT\\Verifactu"
+    },
+    {
+      "id": "01a12cde-f411-7030-b7f7-a760977adc5a",
+      "status": "notLoaded",
+      "host": "local",
+      "title": "Audita el circuit de compra",
+      "cwd": "C:\\Users\\me_ri\\Documents\\ChatGPT\\Verifactu"
+    },
+    {
+      "id": "01a12d32-621a-7373-aa39-18eba083ffc6",
+      "status": "notLoaded",
+      "host": "local",
+      "title": "Endureix la validació d’imports i ǰ",
+      "cwd": "C:\\Users\\me_ri\\Documents\\ChatGPT\\Verifactu"
+    },
+    {
+      "id": "01a12d0a-3e33-75f2-99d7-83604b546044",
+      "status": "idle",
+      "host": "durable",
+      "title": "01a12d0a-3e33-75f2-99d7-83604b546044",
+      "cwd": "/workspace/scratch/47e38b45388d"
+    },
+    {
+      "id": "01a12d30-e8d5-74d3-9245-98d991abd77e",
+      "status": "notLoaded",
+      "host": "local",
+      "title": "Validar dades abans d’emetre fact P",
+      "cwd": "C:\\Users\\me_ri\\Documents\\ChatGPT\\Verifactu"
+    },
+    {
+      "id": "01a12d21-41c1-7222-98fb-47bf2d54bf7a",
+      "status": "notLoaded",
+      "host": "local",
+      "title": "Recupera reintents del PDF immutable",
+      "cwd": "C:\\Users\\me_ri\\Documents\\ChatGPT\\Verifactu"
+    },
+    {
+      "id": "01a12d1e-97a6-7a72-b3ca-ee0a63a11f3c",
+      "status": "notLoaded",
+      "host": "local",
+      "title": "Fixar recuperació de PDFs d’emissió",
+      "cwd": "C:\\Users\\me_ri\\Documents\\ChatGPT\\Verifactu"
+    },
+    {
+      "id": "01a12d07-e59b-750e-998d-167ddee1c072",
+      "status": "idle",
+      "host": "durable",
+      "title": "01a12d07-e59b-750e-998d-167ddee1c072",
+      "cwd": "/workspace/scratch/c01570922bee"
+    },
+    {
+      "id": "01a12d07-1134-714b-9698-cf25fe2ab058",
+      "status": "idle",
+      "host": "durable",
+      "title": "01a12d07-1134-714b-9698-cf25fe2ab058",
+      "cwd": "/workspace/scratch/2045abf2a09f"
+    },
+    {
+      "id": "01a12d00-c948-7d51-a644-da81f4779c8e",
+      "status": "notLoaded",
+      "host": "local",
+      "title": "Connecta PAY amb course-intent.php",
+      "cwd": "C:\\Users\\me_ri\\Documents\\ChatGPT\\Verifactu"
+    }
+  ],
+  "unavailableHosts": [],
+  "unavailableSources": [
+    "chatgpt"
+  ],
+  "activeCloudRead": {
+    "type": "idle"
+  },
+  "peer": {
+    "type": "idle"
+  },
+  "double_check": {
+    "peer": "01a13182-35e3-77f0-8073-6908e25daf0d",
+    "status": {
+      "type": "idle"
+    },
+    "turn": "01a13182-392b-7cd0-936d-a66fd3b8ce83"
+  },
+  "reserved_at": "2026-10-12 19:51:49 UTC"
+}
