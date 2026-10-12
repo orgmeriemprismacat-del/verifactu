@@ -46,3 +46,23 @@ Entorn: PHP 8.4.24 CLI, dades **exclusivament sintètiques**.
 
 **Resultat actual: hardening implementat en branca, prova sintètica parcial
 PASS, no certificat en navegador/hosting, DRAFT i NO-GO de desplegament.**
+
+## Continuació posterior — sincronització i proves locals
+
+- Branca sincronitzada amb `main` commit `4871afef548e0a4d1845e0387ae8758ecf2520ce`
+  mitjançant commit de merge `229841c668ddf2606e5f37dda9209b07fce16edc`,
+  preservant el registre de decisions PAY i tots els canvis econòmics.
+- PHP 8.4.24 local, `LegacyPaymentToken.php` amb hash Git
+  `f1732d7394f522e6dfbc6a3deae3ec14471d15da`: `php -l` PASS;
+  test sintètic de descodificació vàlida, MAC i ciphertext manipulats:
+  PASS. Manipular un byte de l'IV canvia l'ID 12345 a 13345 tot
+  mantenint la HMAC: risc de format legacy confirmat.
+- Smoke local PHP 8.4: regex del nou auditor de `<link rel=stylesheet>`
+  remot i `dataLayer` inline validada amb `php -l` i una mostra
+  sintètica, PASS. **No** és execució del fitxer PHP complet del repositori
+  ni de `PayCheckoutRemoteScriptAuditTest`.
+- No hi ha Playwright instal·lat al contenidor d'aquesta revisió; no s'ha
+  acreditat Chromium ni peticions HTTP del hosting. CI de GitHub mostra
+  workflows en error sense evidència de passos executats.
+- Regressions noves preparades al repositori; executar lint/suites completes
+  i proves de navegador/Apache abans de la fusió.

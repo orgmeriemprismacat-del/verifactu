@@ -58,6 +58,20 @@ final class PayCheckoutRemoteScriptAudit
                         $blocked[] = $row;
                     }
                 }
+                // Third-party stylesheet tags and tracking code must not be hidden
+                // behind the consent guard. PHP-generated assets still require HAR.
+                preg_match_all('~<link\b[^>]*>~i', $data, $linkTags);
+                foreach ($linkTags[0] as $tag) {
+                    if (!preg_match('~\brel\s*=\s*([\'"])stylesheet\1~i', $tag)) {
+                        continue;
+                    }
+                    if (preg_match('~\bhref\s*=\s*([\'"])((?:https?:)?//[^\'"]+)\1~i', $tag, $href)) {
+                        $blocked[] = ['page' => $handler, 'url' => $href[2]];
+                    }
+                }
+                if (preg_match('~\bgtag\s*\(|\bdataLayer\b|googletagmanager\.com|google-analytics\.com|googleadservices\.com|fonts\.googleapis\.com|kit\.fontawesome\.com|(?:https?:)?//cdnjs\.cloudflare\.com|(?:https?:)?//stackpath\.bootstrapcdn\.com~i', $data)) {
+                    $blocked[] = ['page' => $handler, 'url' => 'literal-marketing-or-remote-resource-marker'];
+                }
                 // Local SVG+JS also observes icons added by header/footer AJAX.
                 if ($kitCount !== 1) {
                     $missingOrRepeatedKit[] = ['page' => $handler, 'kit_count' => $kitCount];
@@ -77,7 +91,7 @@ final class PayCheckoutRemoteScriptAudit
         usort($blocked, $sort);
         return [
             'ok' => $blocked === [] && $missingOrRepeatedKit === [],
-            'scope' => 'literal_html_script_src_and_legacy_css_only',
+            'scope' => 'literal_html_script_stylesheet_and_tracking_markers',
             'checked_pages' => count($checked),
             'approved_dependency_count' => count($approved),
             'approved_dependencies' => $approved,

@@ -33,6 +33,12 @@ checkPay(rejectsPay(base64_encode($badMac), $key), 'tampered MAC');
 $badCipher = $raw;
 $badCipher[48] = chr(ord($badCipher[48]) ^ 1);
 checkPay(rejectsPay(base64_encode($badCipher), $key), 'tampered ciphertext');
+// Legacy IV remains UNAUTHENTICATED: a diagnostic demonstrating the NO-GO
+// vulnerability, not an acceptance of this format for new links.
+$changedIv = $raw;
+$changedIv[1] = chr(ord($changedIv[1]) ^ 1);
+checkPay(LegacyPaymentToken::decode(base64_encode($changedIv), $key) === 13345,
+    'documented unauthenticated legacy IV vulnerability');
 checkPay(rejectsPay('not!base64', $key), 'non-base64');
 checkPay(rejectsPay(base64_encode(substr($raw, 0, 44)), $key), 'truncated payload');
 checkPay(rejectsPay(makePayLegacy('0', $key), $key), 'zero ID');

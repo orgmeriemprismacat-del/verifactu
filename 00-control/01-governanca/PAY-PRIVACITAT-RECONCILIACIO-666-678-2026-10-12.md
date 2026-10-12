@@ -80,3 +80,16 @@ En el mateix consumer `mostrar_confirmacio_bescanvia.php` s'escapen amb
 `htmlspecialchars(ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')` el codi de regal i
 l'adreça de correu recuperats de BD abans d'interpolar-los a la resposta HTML.
 No es modifica la cerca per ID ni el destinatari de la factura.
+
+## Preflight ampliat després de sincronitzar #700 amb main
+
+`PayCheckoutRemoteScriptAudit::inspect()` continua comprovant els
+`<script src>` de les 18 plantilles PAY. A més, la candidata detecta
+etiquetes literals `<link rel="stylesheet" href="https://...">` de
+tercers i marcadors `gtag(`, `dataLayer` i dominis d'analítica/CDN
+inclosos directament al fitxer PHP. S'afegeixen regressions unitàries per
+a una font remota i per a tracking inline; l'auditoria no pretén cobrir
+recursos creats dinàmicament ni substitueix un HAR real.
+
+La prova PHP sintètica de tokens documenta explícitament la manca
+d'autenticació de l'IV del format legacy. Aquest test no és un GO.

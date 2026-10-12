@@ -45,6 +45,16 @@ final class PayCheckoutRemoteScriptAuditTest
             file_put_contents($root . '/confirmacio.php', $jquery . $kit . '<script src="https://kit.fontawesome.com/4243633f4a.js"></script>');
             Assert::same(false, PayCheckoutRemoteScriptAudit::inspect($root, $config)['ok']);
 
+            file_put_contents($root . '/confirmacio.php', $jquery . $kit
+                . '<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto">');
+            $result = PayCheckoutRemoteScriptAudit::inspect($root, $config);
+            Assert::same(false, $result['ok']);
+
+            file_put_contents($root . '/confirmacio.php', $jquery . $kit
+                . '<script>window.dataLayer=[]; function gtag(){}</script>');
+            $result = PayCheckoutRemoteScriptAudit::inspect($root, $config);
+            Assert::same(false, $result['ok']);
+
             file_put_contents($root . '/confirmacio.php', $jquery . $kit . $kit);
             $result = PayCheckoutRemoteScriptAudit::inspect($root, $config);
             Assert::same(false, $result['ok']);
