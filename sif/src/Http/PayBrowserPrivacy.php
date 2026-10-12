@@ -1,0 +1,90 @@
+<?php
+
+namespace Prisma\Sif\Http;
+
+/** Browser transport only: a cookie is never proof of payment or token validity. */
+final class PayBrowserPrivacy
+{
+    public const TOKEN_ROUTES = [
+        'confirmacio' => 'mostrar_confirmacio_inscripcio_automatic.php',
+        'pagament' => 'mostrar_pagina_pagament_automatic.php',
+        'pagaments' => 'mostrar_pagina_pagament_grup_automatic.php',
+        'tallers/confirmacio' => 'mostrar_confirmacio_taller_automatic.php',
+        'regal/confirmacio' => 'mostrar_confirmacio_regal_pagament_automatic.php',
+        'regal/pagament' => 'mostrar_pagina_pagament_regal_automatic.php',
+        'bescanvia/confirmacio' => 'mostrar_confirmacio_bescanvia.php',
+    ];
+
+    public static function policy(string $environment): string
+    {
+        $web = [
+            'development' => 'https://web-dev.prisma.cat',
+            'preproduction' => 'https://web-pre.prisma.cat',
+            'production' => 'https://www.prisma.cat',
+            'test' => '',
+        ];
+        if (!array_key_exists($environment, $web)) {
+            throw new \RuntimeException('PAY_PRIVACY_ENVIRONMENT_NOT_CONFIGURED');
+        }
+        $assets = "'self'" . ($web[$environment] === '' ? '' : ' ' . $web[$environment]);
+        $bank = $environment === 'production'
+            ? 'https://sis.redsys.es/sis/realizarPago'
+            : 'https://sis-t.redsys.es:25443/sis/realizarPago';
+        // Inline legacy code still requires unsafe-inline; do not claim XSS isolation.
+        return "default-src 'none'; script-src $assets 'unsafe-inline'; "
+            . "connect-src $assets; style-src $assets 'unsafe-inline'; "
+            . "img-src $assets data:; font-src $assets data:; "
+            . "form-action 'self' $bank; frame-src 'none'; object-src 'none'; "
+            . "base-uri 'self'; frame-ancestors 'none'";
+    }
+
+    public static function cookieName(string $endpoint, string $view): string
+    {
+        return 'pay_access_' . substr(hash('sha256', $endpoint), 0, 16) . '_' . $view;
+    }
+
+    /** Returns true only after emitting a terminal response/redirect. */
+    public static function exchange(array $route, string $uri, string $method): bool
+    {
+        if (isset($route['file']) && str_starts_with($route['file'], 'resposta')
+            && in_array($method, ['GET', 'HEAD'], true) && str_contains($uri, '?')) {
+            header('Location: ' . explode('?', $uri, 2)[0], true, 303);
+            return true;
+        }
+        if (!isset($route['file']) || !str_starts_with($route['file'], 'pagina_')) return false;
+        $path = explode('?', $uri, 2)[0];
+        foreach (self::TOKEN_ROUTES as $prefix => $endpoint) {
+            $clean = '/' . $prefix . '/';
+            if ($path !== '/' . $prefix && !str_starts_with($path, $clean)) continue;
+            // A public selector binds each tab to its own HttpOnly cookie. It grants no access alone.
+            $view = bin2hex(random_bytes(8));
+            $cookie = self::cookieName($endpoint, $view);
+            $options = ['path' => '/ajax/' . $endpoint, 'secure' => true,
+                'httponly' => true, 'samesite' => 'Strict'];
+            $token = (string) ($route['key'] ?? '');
+            if ($method === 'POST') {
+                $hosts = ['development' => 'pay-dev.prisma.cat', 'test' => 'pay-test.prisma.cat',
+                    'preproduction' => 'pay-pre.prisma.cat', 'production' => 'pay.prisma.cat'];
+                $host = $hosts[(string) getenv('SIF_ENV')] ?? '';
+                if ($host === '' || ($_SERVER['HTTP_HOST'] ?? '') !== $host
+                    || ($_SERVER['HTTP_ORIGIN'] ?? '') !== 'https://' . $host
+                ) {
+                    http_response_code(403);
+                    return true;
+                }
+                $value = $_POST['accessToken'] ?? null;
+                $token = is_string($value) ? $value : '';
+            }
+            if ($token === '' && $method !== 'POST') return false;
+            if (strlen($token) > 2048 || preg_match('#^[A-Za-z0-9._~+/=-]+$#D', $token) !== 1) {
+                setcookie($cookie, '', $options + ['expires' => time() - 3600]);
+                http_response_code(400);
+                return true;
+            }
+            setcookie($cookie, $token, $options); // session lifetime, no new business TTL
+            header('Location: ' . $clean . '?view=' . $view, true, 303);
+            return true;
+        }
+        return false;
+    }
+}

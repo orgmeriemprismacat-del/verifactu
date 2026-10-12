@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../inc/PayBrowserAccess.php';
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -16,7 +17,7 @@ require_once "../GiftLegacyLinkToken.php";
 $connexio = null;
 
 try {
-    $encr = trim((string) ($_GET['keyEncr'] ?? ''));
+    $encr = trim(PayBrowserAccess::token('mostrar_confirmacio_regal_pagament_automatic.php'));
     if ($encr === '' || strlen($encr) > 2048) {
         throw new RuntimeException('INVALID_GIFT_CONFIRMATION_LINK');
     }

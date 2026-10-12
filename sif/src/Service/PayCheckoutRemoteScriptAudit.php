@@ -3,25 +3,10 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
-/**
- * Política d'assets transaccionals: es conserva jQuery + Bootstrap legacy.
- *
- * Per evitar falsos positius, una dependència HTTPS exacta i revisada
- * NO és per si mateixa un NO-GO. URLs arbitràries, HTTP, canvis de versió,
- * esquemes protocol-relative i Font Awesome duplicat sí que es bloquegen.
- *
- * IMPORTANT: aquesta auditoria estàtica NO certifica versions/seguretat de
- * tercers ni la versió remota del Kit de Font Awesome. Cal prova browser.
- */
+/** DEC-PAY-PRIVACY-2026-10-12-01: browser dependencies are served first-party. */
 final class PayCheckoutRemoteScriptAudit
 {
-    private const APPROVED_URLS = [
-        'https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js' => 'jquery-3.5.1',
-        'https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js' => 'bootstrap-4.5.0',
-        'https://kit.fontawesome.com/4243633f4a.js' => 'fontawesome-kit',
-    ];
-
-    private const FONT_AWESOME_KIT = 'https://kit.fontawesome.com/4243633f4a.js';
+    private const FONT_AWESOME_KIT = '/js1619773569/fontawesome-free-7.3.1.min.js';
 
     public static function inspect(string $runtime, array $routeConfig): array
     {
@@ -60,19 +45,20 @@ final class PayCheckoutRemoteScriptAudit
                     if ($url === self::FONT_AWESOME_KIT) {
                         ++$kitCount;
                     }
-                    if (preg_match('~^(?:https?:)?//~i', $url) !== 1) {
-                        continue;
-                    }
                     $row = ['page' => $handler, 'url' => $url];
-                    if (isset(self::APPROVED_URLS[$url])) {
-                        $row['library'] = self::APPROVED_URLS[$url];
+                    $local = preg_match('~^/js1619773569/[A-Za-z0-9._-]+(?:\?ver=[A-Za-z0-9._-]+)?$~D', $url) === 1;
+                    $webPrefix = '<?= PrismaPayUrls::webBase() ?>/js1619773569/';
+                    $web = str_starts_with($url, $webPrefix)
+                        && preg_match('~^[A-Za-z0-9._-]+(?:\?ver=[A-Za-z0-9._-]+)?$~D', substr($url, strlen($webPrefix))) === 1;
+                    if ($local || $web) {
+                        $row['library'] = 'first-party-reviewed-runtime';
                         $approved[] = $row;
                     } else {
+                        // Includes protocol-relative URLs, data/blob schemes and all remote CDNs/Kits.
                         $blocked[] = $row;
                     }
                 }
-                // Font Awesome carrega les icones del header/footer AJAX també.
-                // Els retorns Redsys també mostren el capçal i peu i exigeixen el Kit.
+                // Local SVG+JS also observes icons added by header/footer AJAX.
                 if ($kitCount !== 1) {
                     $missingOrRepeatedKit[] = ['page' => $handler, 'kit_count' => $kitCount];
                 }
@@ -98,8 +84,9 @@ final class PayCheckoutRemoteScriptAudit
             'blocked_dependency_count' => count($blocked),
             'blocked_dependencies' => $blocked,
             'kit_issues' => $missingOrRepeatedKit,
-            'kit_version_verified' => false,
-            'pending' => 'Configure Font Awesome Kit for v7.3.1, subset by icon; review third-party security, dynamic imports and browser E2E',
+            'kit_version_verified' => false, // legacy output field; no remote Kit permitted
+            'icon_issues' => $missingOrRepeatedKit,
+            'pending' => 'Verify local vendor hashes, dynamic resources, effective CSP and browser E2E',
             'production_authorized' => false,
         ];
     }

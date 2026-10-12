@@ -55,3 +55,12 @@ plantilles reals en DEV/PRE/PROD amb metadades i BD sintètiques.
 Per als entorns buits `web_dev` i `web_pre` hi ha dos SQL de creació fidel de **80 taules legacy** a [`web/database/bootstrap/`](database/bootstrap/). Cada fitxer porta `USE` fix al seu destí, només conté DDL i es pot importar per phpMyAdmin.
 
 **Abans d'importar:** consulta [procediment i preflight](../documentacio/05-bases-de-dades/BOOTSTRAP-WEB-INTRANET-DEV-PRE-2026-10-10.md). Sense cap còpia de dades, paràmetres, alumnes ni credencials. No migrar la fiscalitat del SIF replicant les seves taules aquí. Els canvis de bridge dependran de l'auditoria de codi PHP/JS.
+
+## Privadesa del navegador PAY
+
+Decisió acordada DEC-PAY-PRIVACY-2026-10-12-01: PAY només amb mètriques
+internes agregades; sense Analytics/Ads/Kit remot. [Contracte i límits](../00-control/01-governanca/PAY-ANALITICA-I-PRIVACITAT-2026-10-12.md).
+La candidata usa vendors locals amb llicències/procedència a
+`js1619773569/pay-vendors.json`, cookies HttpOnly per set fronteres i bundles
+PAY `pay-privacy-1`. Els bundles d'inscripció WEB continuen en `pay-2`.
+No activar/desplegar sense la release coordinada, browser/hosting i gp2 revisats.

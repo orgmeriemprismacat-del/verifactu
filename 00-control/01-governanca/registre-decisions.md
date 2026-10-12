@@ -1529,3 +1529,14 @@ Traçabilitat: [PR #670](https://github.com/orgmeriemprismacat-del/verifactu/pul
 **Revalidació tècnica de DEC-FRAC-2026-10-11-01..06 i DEC-INT-PACK-GRUP-2026-10-12-01; no nova decisió fiscal.** El main ja preparava la ruta a partir del Redsys signat amb SharedSifReceiptRoutePreparationService, i s'ha evitat duplicar-lo. S'integra al mateix service la validació de PAYER fiscal únic, IDPAG d'origen, PARTCIPANT/PAYER per línia, snapshot immutable per inscripció i conciliació de NET_AMOUNT. El pagador contractual no prova la titularitat bancària. Rutes sense prova suficient = 409/REVIEW; cap nova emissió activa.
 
 Traça: [revalidació UC-023](../../documentacio/04-casos-us/UC-023/2026-10-12-ruta-signada-participants-sif.md). Implementació candidata en branca; proves PHP/MySQL/E2E pendents, NO-GO PRE/PROD.
+## 2026-10-12 — DEC-PAY-PRIVACY-2026-10-12-01: PAY només amb mètriques internes
+
+**Estat: ACORDADA.** Responsable: Meriem. Font explícita: selecció «Només mètriques internes (Recommended)» a la pregunta «Quina política vols aplicar a les pàgines transaccionals de PAY?» en aquesta sessió del 12/10/2026. Abast: PAY DEV/TEST/PRE/PROD, confirmacions, checkout i retorns; no canvia l'analítica de la WEB pública.
+
+**Regla:** cap Analytics/Ads/píxel o Kit JavaScript remot al navegador de PAY. Només mètriques operatives agregades dins de PrisMa, sense exportació publicitària. No transportar tokens, URL completa, dades personals, identificadors fiscals/bancaris o MerchantParameters a analítica. Redsys és una destinació operativa del formulari signat, separada del tracking. Recursos de tercers revisats es serveixen localment, amb versió/procedència fixades.
+
+**Motiu i alternatives descartades:** consentiment de cookies i `send_page_view=false` no impedeixen que un script extern llegeixi DOM/fragments/dades. Conversions publicitàries server-to-server i Analytics al navegador amb consentiment exigirien nova decisió i contracte.
+
+**Contracte/evidència:** [PAY-ANALITICA-I-PRIVACITAT-2026-10-12.md](PAY-ANALITICA-I-PRIVACITAT-2026-10-12.md). #612 no resol privadesa: el Kit remot no es porta a PAY. #271 modifica `codi-drive/web-actual/`; es recupera el criteri fragment/POST/cookie/303 a les fonts canòniques, sense activar gp2 ni inventar TTL/allowlist.
+
+**Lliurament:** DOCUMENTAT/IMPLEMENTAT a la candidata. PROVAT local: Node, regressió frontend, HTTP PHP (39 renders DEV/PRE/PROD + 7 fronteres) i lint. VERIFICAT només aquest abast. Navegador/CSP efectiva Apache/hosting, gp2 i E2E econòmica pendents. Mètriques noves: contracte definit, cap collector nou. DESPLEGAT: no. No autoritza merge/activació.
