@@ -67,7 +67,8 @@
       "hostSetting": "INTRANET_LEGACY_RECOVERY_EXPECTED_HOST (must not equal intranet.prisma.cat)",
       "csrfScope": "legacy_recovery",
       "requiresSessionAndEditPermission": true,
-      "customerPaymentAccessible": false
+      "customerPaymentAccessible": false,
+      "browserProjection": "11 bounded evidence counters + closed reason enum, no IDPAG nor new fields"
     }
   }
 }

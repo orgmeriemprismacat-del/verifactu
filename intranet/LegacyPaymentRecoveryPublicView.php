@@ -62,7 +62,7 @@ final class LegacyPaymentRecoveryPublicView
         return [
             'ok'=>true,'status'=>'REVIEW_REQUIRED',
             'payment_authorized'=>false,'billing_confirmed'=>false,
-            'may_create_intent'=>false,'idpag'=>$data['idpag'],
+            'may_create_intent'=>false,
             'evidence'=>$stats,'reason_codes'=>$reasons,
         ];
     }

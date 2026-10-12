@@ -39,6 +39,8 @@ for (const fragment of [
  "($response['may_create_intent'] ?? null) !== false"
 ]) assert.ok(ajax.includes(fragment),'AJAX lacks '+fragment);
 assert.match(target,/legacy_recovery_read_roles/);
+const projection = read('intranet/LegacyPaymentRecoveryPublicView.php');
+assert.ok(projection.includes("'idpag'=>$data['idpag']") === false,'internal IDPAG cannot be included in browser projection');
 assert.match(target,/InternalApiAuthenticator/);
 assert.doesNotMatch(page+ajax,/LegacyPaymentToken|openssl_decrypt|RedsysPaymentIntentService|DS_ORDER=|Ds_MerchantParameters/);
 assert.doesNotMatch(js,/\bwindow\.location\b|document\.cookie|localStorage|sessionStorage|<script|Ds_Merchant|idpag\s*=/i);

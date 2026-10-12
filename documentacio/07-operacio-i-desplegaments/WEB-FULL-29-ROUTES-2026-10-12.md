@@ -303,3 +303,7 @@ Preparats `intranet/alumnes-recuperacio-pagaments-v1.php` i l'adaptador AJAX `in
 ### Privadesa de resposta de la revisió V1 — 12/10
 
 La intranet filtra la resposta signada del SIF amb `LegacyPaymentRecoveryPublicView` abans d'enviar-la al navegador. Només accepta l'estructura exacta REVIEW_REQUIRED, 11 comptadors enters i motius enumerats; rebutja camps nous o personals inesperats, import, pagament autoritzat, dades fiscals i resultats incomplets. Tests purs negatius en CI. És codi preparat, no executat en MySQL/Apache/FTP, i no aixeca cap 404 de pagament antic.
+
+### 12/10 — Minimització addicional: no retornar IDPAG al navegador
+
+El `LegacyPaymentRecoveryPublicView::filter` continua **validant** el `idpag` intern retornat pel SIF, però ja **no l'emet** a la resposta JSON del navegador: només retorna estat `REVIEW_REQUIRED`, flags de no cobrament, onze comptadors i motius enumerats. Així un identificador d'inscripció introduït per l'operador no revela per resposta una altra clau interna de pagament. Regressions PHP/estàtiques versionades. Cap activació ni prova E2E de HTTP/FTP.

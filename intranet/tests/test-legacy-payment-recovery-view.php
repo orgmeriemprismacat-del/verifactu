@@ -14,6 +14,8 @@ $valid=['ok'=>true,'status'=>'REVIEW_REQUIRED','payment_authorized'=>false,
         'evidence'=>$stats,'reason_codes'=>$reasons];
 $good=LegacyPaymentRecoveryPublicView::filter($valid);
 if ($good['payment_authorized'] !== false || count($good['evidence']) !== 11) exit(1);
+if (array_key_exists('idpag', $good)) { fwrite(STDERR, 'Internal IDPAG leaked to browser'.PHP_EOL); exit(1); }
+
 $bad=[
     array_merge($valid,['dni'=>'SECRET']),
     array_merge($valid,['billing_nif'=>'PRIVATE']),
