@@ -12,10 +12,12 @@ if (PHP_SAPI !== 'cli') {
 require __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/Unit/VerifactuFiscalPdfRendererTest.php';
 require_once __DIR__ . '/Unit/FiscalIssuerAddressSnapshotTest.php';
+require_once __DIR__ . '/Unit/FiscalPdfPreissueValidationTest.php';
 
 $testClasses = [
     \Prisma\Sif\Tests\Unit\VerifactuFiscalPdfRendererTest::class,
     \Prisma\Sif\Tests\Unit\FiscalIssuerAddressSnapshotTest::class,
+    \Prisma\Sif\Tests\Unit\FiscalPdfPreissueValidationTest::class,
 ];
 $passed = 0;
 $failed = 0;
