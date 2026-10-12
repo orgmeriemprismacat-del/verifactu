@@ -1672,3 +1672,8 @@ Primera autorització automàtica només per intenció PENDING no caducada sota 
 **Contracte i límits:** [primer callback REVIEW](../../documentacio/03-contractes-i-integracions/REDSYS-CALLBACKS-CADUCATS-2026-10-12.md#primer-callback-duna-intenció-ja-en-review--698). **Traça:** PR #698, RedsysCallbackService i RedsysCallbackTest. DOCUMENTAT/IMPLEMENTAT en branca; revisió estàtica feta; proves PHP/MySQL/sandbox NO EXECUTADES en aquesta sessió. VERIFICAT al hosting/DESPLEGAT: NO. E2E pendent separat #699; cap PASS heretat de #660.
 
 **Autorització d'integració de #698 (12/10/2026):** Meriem encarrega explícitament «FUSIONA» després de la revisió i ampliació de regressió. Es reconcilia amb main conservant el builder i el manifest actualitzats i totes les decisions posteriors. La fusió no acredita execució PHP/MySQL, sandbox ni desplegament; #699 continua pendent.
+
+
+### Setena passada administrativa: fonts UC-003/018/021 i AEAT
+
+Dins DEC-PR-HYGIENE-2026-10-12-01, les fonts històriques #156/#160/#180/#144 s'han tancat com a candidates directes, amb branches i heads originals preservats i manifest de 152 blobs. Deltes pendents a #721/#722/#723/#724; continuacions #211, WEB/SIF actual, #213/#331, #703 i manuals compartits. No es declara absorció íntegra, descart funcional, proves PASS ni GO de merge/desplegament. UC018 necessita recuperació selectiva pròpia; #697 no substitueix el bescanvi. #681 només acredita les peces de lock/guard de UC021, no portal/ACL/concurrència complets. [Troballes, comparacions i límits](../04-auditories/2026-10-12-pr-antigues-setena-passada.md).
