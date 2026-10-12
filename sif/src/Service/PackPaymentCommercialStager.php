@@ -217,9 +217,13 @@ final class PackPaymentCommercialStager
             $priceSnapshot
         );
 
-        if (trim((string) ($operation['UUID_FACTURA'] ?? '')) !== '') {
+        if (trim((string) ($operation['UUID_FACTURA'] ?? '')) !== ''
+            && !(new SharedReceiptRuntimePolicy())->enabled()) {
             throw SifException::conflict('PACK purchase is already invoiced');
         }
+        // Opt-in fractional PACK may have earlier, already issued F1s.
+        // The signed intent and SIF fiscal-family reader (inside locks) are
+        // responsible for validating that no covered cent is reissued.
 
         $uuidOperation = (string) $operation['UUID_OPERATION'];
         $this->ensureParty(
@@ -377,6 +381,13 @@ final class PackPaymentCommercialStager
                 'gross_amount' => $lineSnapshot['gross_amount'],
                 'discount_amount' => $lineSnapshot['discount_amount'],
                 'net_amount' => $lineSnapshot['net_amount'],
+                // Trusted commercial provenance for future exact fractions.
+                // Old staged lines without this immutable evidence remain
+                // REVIEW rather than silently manufacturing a discount label.
+                'discount_origin' => $lineSnapshot['discount_amount'] === '0.00'
+                    ? null : 'PACK',
+                'discount_text' => $lineSnapshot['discount_amount'] === '0.00'
+                    ? null : 'Descompte pack',
             ]),
             'status' => 'READY_FOR_PAYMENT',
         ]);
