@@ -47,6 +47,14 @@ final class InvoiceService
 
     public function issueInvoice(array $payload, ?callable $beforeCommit = null): array
     {
+        // A shared installment carries NET commercial links that the legacy
+        // graph writer cannot yet persist per positive product/discount pair.
+        // Never silently ignore those links and issue a fiscally incorrect F1.
+        if (array_key_exists('net_line_links', $payload)) {
+            throw SifException::conflict(
+                'Shared installment needs explicit atomic net commercial line linkage; legacy invoice issue blocked'
+            );
+        }
         if (isset($payload['course_receipt_existing_allocations'])) {
             throw SifException::validation('Mixed course receipt requires the explicit course installment issuer');
         }

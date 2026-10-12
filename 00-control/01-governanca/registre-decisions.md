@@ -1524,6 +1524,12 @@ E2E. No canvia DEC-FRAC-2026-10-11-01..06.
 
 Traçabilitat: [PR #670](https://github.com/orgmeriemprismacat-del/verifactu/pull/670), [revalidació UC-023](../../documentacio/04-casos-us/UC-023/2026-10-12-revalidacio-main-664-665.md). Estats: IMPLEMENTAT en branca; verificació PHP/MySQL i E2E pendents; NO-GO PRE/PROD. GitHub Actions sense passos no significa tests PASS.
 
+## 2026-10-12 — REV-UC023-SIGNED-SCOPE-2026-10-12-01: parts comercials a la ruta signada
+
+**Revalidació tècnica de DEC-FRAC-2026-10-11-01..06 i DEC-INT-PACK-GRUP-2026-10-12-01; no nova decisió fiscal.** El main ja preparava la ruta a partir del Redsys signat amb SharedSifReceiptRoutePreparationService, i s'ha evitat duplicar-lo. S'integra al mateix service la validació de PAYER fiscal únic, IDPAG d'origen, PARTCIPANT/PAYER per línia, snapshot immutable per inscripció i conciliació de NET_AMOUNT. El pagador contractual no prova la titularitat bancària. Rutes sense prova suficient = 409/REVIEW; cap nova emissió activa.
+
+Traça: [revalidació UC-023](../../documentacio/04-casos-us/UC-023/2026-10-12-ruta-signada-participants-sif.md). Implementació candidata en branca; proves PHP/MySQL/E2E pendents, NO-GO PRE/PROD.
+
 ## 2026-10-12 — DEC-UC014-PAY-INTENT-2026-10-12: checkout curs PAY amb intenció SIF canònica
 
 **Estat de decisió: ACORDADA**, per instrucció expressa de la responsable en la tasca del 12/10/2026. **Estat de lliurament:** documentat i implementat en branca; provat MySQL/E2E, verificat al hosting i desplegat: **NO**.
