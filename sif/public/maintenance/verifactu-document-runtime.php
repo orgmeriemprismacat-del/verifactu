@@ -141,7 +141,9 @@ try {
         'one_time_token_removed' => true,
     ];
 } catch (Throwable $exception) {
+    // No UI/JSON result may retain ok=true after any finalization failure.
     $error = $exception->getMessage();
+    $result = null;
 }
 
 header('Content-Type: text/html; charset=utf-8');
