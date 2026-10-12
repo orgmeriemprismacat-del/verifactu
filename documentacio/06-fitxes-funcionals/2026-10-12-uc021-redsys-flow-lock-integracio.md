@@ -36,3 +36,45 @@
 No s'han executat migracions, backfills, proves MySQL ni desplegaments en DEV/PRE/PROD. GitHub Actions continuava sense evidència fiable d'execució: els checks no es consideren verds.
 
 **Criteri:** si qualsevol camí de cobrament continua sense el lock/guard bilateral o no preserva una evidència de cobrament tardà, la PR no pot desplegar-se. La fusió de desenvolupament, si s'autoritza, no implica GO de desplegament.
+
+
+## Reconciliació amb main i verificació final de la PR #681
+
+La branca incorpora el merge de main i conserva els seus canvis de callback:
+`RedsysCallbackService` ja envia un primer cobrament Redsys signat i tardà a
+`REVIEW`, obre incidència amb journal i **no encua cap emissió fiscal**.
+No duplicar aquesta lògica ni reobrir-la en un replay.
+
+Canvis bilaterals verificables al codi:
+- L'emissió UC-021 i l'emissió Redsys CURS prenen la mateixa fila
+  `enrollment_payment_flow_lock` abans de consultar cobertura.
+- Els intents Redsys CURS, USOC_ALUMNE i Alumne PrisMa prenen la mateixa clau
+  abans de crear o reutilitzar una intenció.
+- El guard cerca també intents `USOC_ALUMNE`, compara venciments via
+  `UTC_TIMESTAMP()` i bloqueja notificacions `REVIEW`.
+- `InvoiceBeforePaymentCoverageRepository::findClaims` admet
+  `FOR UPDATE` per evitar lectures d'una instantània anterior
+  en `REPEATABLE READ` als recorreguts serialitzats.
+
+Comprovacions (no confondre fitxers de test amb proves executades):
+```bash
+php -l sif/src/Repository/EnrollmentPaymentFlowLockRepository.php
+php -l sif/src/Repository/InvoiceBeforePaymentRedsysGuardRepository.php
+php -l sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php
+php -l sif/src/Service/InvoiceService.php
+php -l sif/src/Service/RedsysCoursePaymentIntentService.php
+php -l sif/src/Service/PrismaStudentCourseCheckoutService.php
+php -l sif/tests/run-uc021-lock-mysql.php
+php sif/tests/run-uc021-lock-offline.php
+
+# Només en localhost sif_test* amb migracions aplicades prèviament:
+SIF_ENV=test SIF_UC021_RUN_MYSQL=1 php sif/tests/run-uc021-lock-mysql.php
+# Inclou els regressius de callback REVIEW a la mateixa BD aïllada:
+php sif/tests/run-redsys-callback-review-tests.php
+```
+
+**Estat: no s'ha acreditat cap execució MySQL 8 ni E2E.**
+Aquest entorn no té `pdo_mysql`; els tests de dues connexions
+s'han incorporat però NO s'han executat. Mantindre NO-GO PRE/PROD
+fins a conservar evidències de les dues sessions, els callbacks tardans,
+les fraccions, els rebuts mixtos i l'absència de doble cobrament/factura.
