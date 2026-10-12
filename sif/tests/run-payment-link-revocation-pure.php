@@ -1,0 +1,24 @@
+<?php
+
+declare(strict_types=1);
+
+require __DIR__ . '/bootstrap.php';
+
+$test = new \Prisma\Sif\Tests\Unit\PaymentIntentRevocationPolicyTest();
+$pass = 0;
+$fail = 0;
+foreach ((new ReflectionClass($test))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+    if (!str_starts_with($method->getName(), 'test')) {
+        continue;
+    }
+    try {
+        $method->invoke($test);
+        ++$pass;
+        echo '[PASS] ' . $method->getName() . PHP_EOL;
+    } catch (Throwable $error) {
+        ++$fail;
+        echo '[FAIL] ' . $method->getName() . ': ' . $error->getMessage() . PHP_EOL;
+    }
+}
+echo "Payment link revocation policy: {$pass} PASS / {$fail} FAIL" . PHP_EOL;
+exit($fail === 0 && $pass > 0 ? 0 : 1);
