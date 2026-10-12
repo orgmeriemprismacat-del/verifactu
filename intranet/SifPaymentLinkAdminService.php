@@ -28,12 +28,6 @@ final class SifPaymentLinkAdminService
             throw new InvalidArgumentException('Invalid original enrollment id', 422);
         }
         [$actorId, $roles] = SifAuthenticatedActor::fromUser($authenticatedUser);
-        if ($reasonCode === 'PAYER_TRANSFER') {
-            throw new RuntimeException(
-                'El canvi de pagador a escola requereix operació atòmica de grup', 409
-            );
-        }
-
         $result = ($this->client ?? new SifInternalApiClient())
             ->viewStudentEconomics($actorId, $roles, $idInsc);
         if (($result['ok'] ?? false) !== true
@@ -68,6 +62,11 @@ final class SifPaymentLinkAdminService
         if ($allowed === [] || array_intersect($allowed, $normalized) === []) {
             throw new RuntimeException(
                 'No autoritzat a anul·lar enllaços de cobrament', 403
+            );
+        }
+        if ($reasonCode === 'PAYER_TRANSFER') {
+            throw new RuntimeException(
+                'El canvi de pagador a escola requereix operació atòmica de grup', 409
             );
         }
         if (!in_array($reasonCode, [
