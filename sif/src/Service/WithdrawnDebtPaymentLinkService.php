@@ -18,11 +18,14 @@ use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
  */
 final class WithdrawnDebtPaymentLinkService
 {
-    public function publish(\PDO $db, \PDO $webDb, string $uuidAuth): array
+    public function publish(\PDO $db, \PDO $webDb, string $uuidAuth, int $expectedEnrollmentId): array
     {
         $this->assertEnabled($db, 'SIF_WITHDRAWAL_DEBT_LINK_ISSUANCE_ENABLED');
         $uuidAuth = $this->uuid($uuidAuth);
         $scope = $this->scopeByAuth($db, $uuidAuth);
+        if ($expectedEnrollmentId < 1 || $scope['id_insc'] !== $expectedEnrollmentId) {
+            throw SifException::conflict('Withdrawn-debt publication scope differs from original enrollment');
+        }
         $db->beginTransaction();
         try {
             (new EnrollmentPaymentFlowLockRepository())->lockInscription($db, $scope['id_insc']);
