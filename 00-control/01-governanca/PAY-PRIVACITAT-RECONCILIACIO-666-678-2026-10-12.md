@@ -1,0 +1,58 @@
+# Reconciliació tècnica PAY — PR #666 + #678
+
+Data: 2026-10-12. **Candidata de revisió; NO-GO d'integració final i de desplegament.**
+
+## Criteri vigent
+
+La decisió canònica és DEC-PAY-PRIVACY-2026-10-12-01: mètriques funcionals
+internes sense identificadors personals, fiscals o transaccionals i sense
+GTM/gtag/GA4/Ads, píxels, analytics de tercers, kits o CDN executables a PAY.
+La WEB pública continua amb consentiment independent.
+
+## Reconciliació de les PRs
+
+- **#666:** es porten els deltes canònics de les 18 plantilles PAY,
+  recursos locals fixats, AJAX amb cookie, selector `view`, POST/303, CSP,
+  auditoria d'scripts, tests i evidències històriques.
+- **#678:** s'incorpora el criteri de denegació de tracking a PAY i la CSP.
+  No es copien guards que deixin loaders de marketing dins les plantilles
+  PAY: se n'eliminen íntegrament els carregadors. Les plantilles exclusives de
+  WEB romanen amb el contracte de WEB. No s'importen les excepcions temporals
+  de CDN ni el Kit remot de Font Awesome.
+- **Main vigent:** es preserven els fluxos nous de checkout de curs
+  `SifRedsysCourseIntentClient`, `CourseCheckoutPostGuard`, el callback,
+  `DS_ORDER` i els flags. Només s'han reemplaçat el head transaccional i
+  els resources remots del tail en aquest fitxer.
+- La release gran de `main` no s'ha reemplaçat amb el manifest antic #666.
+  Els `sifFiles`, `webFiles`, `webRuntimeFiles` existents es mantenen;
+  les noves dependències PAY s'incorporen, inclòs el fitxer
+  `inc/PayBrowserAccess.php` al manifest JSON de dependències.
+- El workflow actual de `main` manté les proves de release i seguretat
+  i afegeix contractes PAY, invariant de cutover i la fixture Chromium.
+
+## Bloquejos de seguretat
+
+1. La cookie HttpOnly/Secure/SameSite=Strict és només transport. No substitueix
+   `exp`, signatura, validació de negoci, control de replays o revocació.
+   La migració `gp2`, TTL, compatibilitat/cutoff legacy i productors d'enllaços
+   de #271 encara són pendents.
+2. El primer GET legacy amb bearer a URL pot quedar als logs/proxy abans del
+   303; cal política de redacció i nous enllaços fragment/POST.
+3. No hi ha cap HAR verificat de navegador real en hosting DEV/PRE, ni comprovació
+   de Chrome+Firefox+mòbil, CSP efectiva, SVG/AJAX/modal, Referrer, cookies,
+   sessió caducada, dues pestanyes, ni E2E Redsys/SIF/BD real.
+4. `unsafe-inline` queda per compatibilitat legacy: no és garantia XSS.
+5. El manifest/overlay i els tests de build s'han de tornar a executar
+   des de la release actual, amb proves reals de navegador i PHP/Node.
+
+## Criteris de sortida
+
+Executar PHP/Node/Playwright i proves Apache en DEV i PRE, capturar traces de
+xarxa redaccionades amb consentiment acceptat i denegat; comprovar que PAY
+només crida orígens propis i Redsys, cookies segures i selector, 303, URLs netes,
+cap bearer a Referer ni access logs, token caducat/alterat, callbacks tardans,
+PACK/GRUP/REGAL/curs/taller, no duplicació de cobrament ni de factura.
+No fer merge ni activació fins evidència verificable.
+
+**Estat:** política reconciliada, implementació candidata; no navegació real
+confirmada ni desplegament. No confondre tests preparats amb PASS.

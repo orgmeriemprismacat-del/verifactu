@@ -1612,3 +1612,13 @@ Contracte, dependències, proves pendents i criteri GO/NO-GO: [UC-014 — checko
 Totes les factures noves emeses mitjançant el servei central han de persistir un únic treball PDF idempotent per factura/tipus/versió en la mateixa transacció fiscal. La generació fallida després del commit només pot provocar reintent o incidència documental, no pas una altra factura. Cal recuperar de forma segura factures SIF sense job ni document READY i exposar l'estat del PDF. UC-004 reutilitza el mateix connector.
 
 **Contracte complet, alternatives i traçabilitat:** [DEC-DOC-PDF-2026-10-12-01](DECISIO-PDF-EMISSIO-TRANSVERSAL-2026-10-12.md). **No confondre una PR amb codi validat/desplegat.**
+
+
+## 2026-10-12 — DEC-PAY-PRIVACY-2026-10-12-01
+
+**Aprovada la política, NO-GO de desplegament:** PAY només pot generar mètriques
+funcionals internes sense identificadors personals/fiscals; no GA4, GTM, Ads,
+píxels ni scripts de tercers, independentment del consentiment WEB. WEB conserva
+política diferenciada. Document canònic: `00-control/01-governanca/PAY-ANALITICA-I-PRIVACITAT-2026-10-12.md`.
+Reconciliació #666/#678: `00-control/01-governanca/PAY-PRIVACITAT-RECONCILIACIO-666-678-2026-10-12.md`.
+No validar tokens legacy/TTL, navegador, hosting, E2E Redsys ni activació amb aquesta decisió.

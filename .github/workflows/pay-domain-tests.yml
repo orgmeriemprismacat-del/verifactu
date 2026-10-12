@@ -45,6 +45,15 @@ jobs:
           node-version: "22"
       - run: php sif/tests/run-pay-domain-tests.php --mysql
       - run: node web/tests/pay_domain_frontend_test.cjs
+      - run: node web/tests/pay_browser_privacy_contract_test.cjs
+      - run: node web/tests/pay_privacy_course_cutover_contract_test.cjs
+      - run: node web/tests/pay_browser_privacy_http_test.cjs
+      - name: Install browser privacy test runtime
+        run: |
+          npm install --no-save --package-lock=false playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Validate PAY privacy in Chromium
+        run: node web/tests/pay_browser_network_test.cjs
       - run: node web/tests/pay_domain_http_test.cjs
       - run: node web/tests/uc108_frontend_contract_test.js
       - run: node web/tests/pay_domain_release_test.cjs
