@@ -32,7 +32,7 @@ final class RedsysPaymentIntentService
 
         if ($sourceType === 'WITHDRAWN_COURSE_DEBT'
             && (getenv('SIF_WITHDRAWAL_DEBT_REDSYS_SETTLEMENT_ENABLED') !== '1'
-                || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'test'], true))
+                || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'development', 'test'], true))
         ) {
             throw SifException::conflict('Withdrawn-course payment intent is disabled');
         }
