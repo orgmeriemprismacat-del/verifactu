@@ -27,7 +27,7 @@ final class CourseLegacyPaymentSyncService
         $lock = $sifDb->prepare('SELECT GET_LOCK(?, 10)');
         $lock->execute([$lockName]);
         if ((int) $lock->fetchColumn() !== 1) {
-            throw SifException::conflict('Course legacy projection lock could not be acquired');
+            throw new \RuntimeException('Course legacy projection lock unavailable; retry original callback');
         }
 
         try {
@@ -40,7 +40,7 @@ final class CourseLegacyPaymentSyncService
             $unlock = $sifDb->prepare('SELECT RELEASE_LOCK(?)');
             $unlock->execute([$lockName]);
             if ((int) $unlock->fetchColumn() !== 1) {
-                throw SifException::conflict('Course legacy projection lock could not be released');
+                throw new \RuntimeException('Course legacy projection lock release failed; retry original callback');
             }
         }
     }
