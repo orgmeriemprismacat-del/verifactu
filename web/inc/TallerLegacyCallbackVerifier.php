@@ -8,9 +8,10 @@ declare(strict_types=1);
 final class TallerLegacyCallbackVerifier
 {
     /** @return array{order: string, amount_cents: int, amount_euros: string} */
-    public static function verify(array $post, array $query, string $key): array
+    public static function verify(array $post, array $query, string $key, string $merchantCode, string $terminal): array
     {
-        if ($key === '') {
+        if ($key === '' || !preg_match('/^[0-9]{8,15}$/D', $merchantCode)
+            || !preg_match('/^[0-9]{1,3}$/D', $terminal)) {
             throw new RuntimeException('TALLER_REDSYS_KEY_NOT_CONFIGURED');
         }
         if (($post['Ds_SignatureVersion'] ?? null) !== 'HMAC_SHA256_V1') {
@@ -36,6 +37,16 @@ final class TallerLegacyCallbackVerifier
         $order = (string) $redsys->getParameter('Ds_Order');
         $signedAmount = (string) $redsys->getParameter('Ds_Amount');
         $response = (string) $redsys->getParameter('Ds_Response');
+        $signedMerchantCode = (string) $redsys->getParameter('Ds_MerchantCode');
+        $signedTerminal = (string) $redsys->getParameter('Ds_Terminal');
+        $signedCurrency = (string) $redsys->getParameter('Ds_Currency');
+        if (!hash_equals($merchantCode, $signedMerchantCode)
+            || !preg_match('/^[0-9]{1,3}$/D', $signedTerminal)
+            || (int) $signedTerminal !== (int) $terminal
+            || $signedCurrency !== '978') {
+            throw new RuntimeException('TALLER_REDSYS_MERCHANT_IDENTITY_MISMATCH');
+        }
+
         if (!preg_match('/^[0-9]{4,12}$/D', $order)
             || !preg_match('/^[0-9]{1,9}$/D', $signedAmount)
             || !preg_match('/^[0-9]{4}$/D', $response)) {
@@ -55,6 +66,9 @@ final class TallerLegacyCallbackVerifier
             'order' => $order,
             'amount_cents' => $queryCents,
             'amount_euros' => TallerLegacyAmountGuard::euros($queryCents),
+            'response_code' => $response,
+            'merchant_code' => $signedMerchantCode,
+            'terminal' => $signedTerminal,
         ];
     }
 }
