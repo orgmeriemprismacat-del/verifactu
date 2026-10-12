@@ -95,6 +95,18 @@ final class SharedReceiptAtomicSettlementTest
         $db = TestDatabase::fresh();
         [$operation, $billing, $snapshot] = $this->stageGroup($db);
         $previous = $this->issueTestPreinvoice($db, $operation, $billing, '30.00');
+        // An existing before-payment coverage claim used to trigger the
+        // legacy full-invoice-only gate. The new path can reuse it ONLY
+        // because both enrollment lines belong to the same locked family.
+        (new \Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository())->claim(
+            $db,
+            [
+                ['source_type' => 'INSCRIPCIO', 'source_id' => 751],
+                ['source_type' => 'INSCRIPCIO', 'source_id' => 752],
+            ],
+            $previous,
+            'TEST|GROUP|PREINVOICE|30'
+        );
         $dsOrder = 'TESTGROUPWORKERMIX950';
         $this->signedReceipt($db, $operation, $dsOrder, '50.00', 0);
         $notifications = new RedsysNotificationRepository();
