@@ -74,6 +74,11 @@ jobs:
       - run: php -l web/pagina_cursos_subvencionats.php
       - run: php web/tests/public_catalog_page_test.php
       - run: node web/tests/public_catalog_gate_test.cjs
+      - run: php -l web/inc/PublicPeopleListPage.php
+      - run: php -l web/pagina_docents.php
+      - run: php -l web/pagina_autors.php
+      - run: php web/tests/public_people_list_test.php
+      - run: node web/tests/public_people_gate_test.cjs
       - run: node web/tests/web_legacy_page_safety_audit_test.cjs
       - run: node web/tests/web_legacy_page_safety_audit.cjs
       - run: node web/tests/web_release_route_coverage.cjs

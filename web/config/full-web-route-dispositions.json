@@ -135,13 +135,15 @@
       "reference": "codi-drive/web-actual/pagina_docents.php",
       "sourceGitBlob": "2f274c8423873231c61e3cfc00d667a879bcbc19",
       "action": "RECOVER_REVIEW_ADAPT",
-      "status": "PENDING_IMPLEMENTATION_AND_E2E",
+      "status": "CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E",
       "constraints": [
-        "Review dynamic imports, AJAX, JS, CSS and assets",
-        "Use WEB origin for the current environment",
-        "Review consent/tracking and third parties",
-        "HTTP GET/HEAD and browser E2E before publication"
-      ]
+        "Server-rendered read-only public list of names from personal/honoraris, not a recovered individual profile",
+        "WEB_PEOPLE_LIST_ENABLED=1 with SIF_ENV=development and web-dev.prisma.cat host; defaults OFF and hard-blocks PRE/PROD",
+        "No DNI, email, financial, phone, image or personal profile URL in the rendered HTML",
+        "Legacy excluded-person parity and missing /docents/:slug, /autors/:slug pages require functional decision",
+        "Verify DB, distinct active memberships, SEO, link navigation and browser E2E before release"
+      ],
+      "stagingPR": 697
     },
     {
       "file": "pagina_autor.php",
@@ -159,13 +161,15 @@
       "reference": "codi-drive/web-actual/pagina_autors.php",
       "sourceGitBlob": "a4ec999fc56f03b39a8677d9502de13291b2c7ef",
       "action": "RECOVER_REVIEW_ADAPT",
-      "status": "PENDING_IMPLEMENTATION_AND_E2E",
+      "status": "CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E",
       "constraints": [
-        "Review dynamic imports, AJAX, JS, CSS and assets",
-        "Use WEB origin for the current environment",
-        "Review consent/tracking and third parties",
-        "HTTP GET/HEAD and browser E2E before publication"
-      ]
+        "Server-rendered read-only public list of names from personal/honoraris, not a recovered individual profile",
+        "WEB_PEOPLE_LIST_ENABLED=1 with SIF_ENV=development and web-dev.prisma.cat host; defaults OFF and hard-blocks PRE/PROD",
+        "No DNI, email, financial, phone, image or personal profile URL in the rendered HTML",
+        "Legacy excluded-person parity and missing /docents/:slug, /autors/:slug pages require functional decision",
+        "Verify DB, distinct active memberships, SEO, link navigation and browser E2E before release"
+      ],
+      "stagingPR": 697
     },
     {
       "file": "pagina_tastet.php",

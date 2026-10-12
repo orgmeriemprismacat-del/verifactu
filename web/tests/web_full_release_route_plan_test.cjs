@@ -24,7 +24,7 @@ for (const route of config.routes) {
   }
 }
 assert.deepEqual(config.routes.filter(r => r.status === 'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E').map(r=>r.file).sort(),
-  ['pagina.php','pagina_cdd.php','pagina_contacte.php','pagina_cursos_subvencionats.php','pagina_nofollow.php']);
+  ['pagina.php','pagina_autors.php','pagina_cdd.php','pagina_contacte.php','pagina_cursos_subvencionats.php','pagina_docents.php','pagina_nofollow.php']);
 assert.equal(config.routes.filter(r => r.sourceGitBlob).length, 27);
 assert.equal(config.routes.filter(r => !r.sourceGitBlob).length, 2);
 assert.equal(config.routes.filter(r => r.action === 'REPLACE_WITH_PAY_COMPAT_OR_EXPLICIT_RETIRE').length, 3);
@@ -42,6 +42,18 @@ for (const file of ['pagina_cdd.php','pagina_cursos_subvencionats.php']) {
  assert.ok(deployment.webFiles.includes(file), 'gated catalog entrypoint packaged: '+file);
  assert.equal(config.routes.find(r=>r.file===file).status, 'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E');
 }
+for(const f of ['pagina_autors.php','pagina_docents.php']){
+  assert.ok(deployment.webFiles.includes(f),'people list included: '+f);
+  assert.equal(config.routes.find(r=>r.file===f).status,'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E');
+}
+assert.ok(deployment.webRuntimeFiles.includes('inc/PublicPeopleListPage.php'),'people class included');
+const peopleClass = fs.readFileSync(path.join(root,'web/inc/PublicPeopleListPage.php'),'utf8');
+assert.match(peopleClass, /WEB_PEOPLE_LIST_ENABLED/);
+assert.match(peopleClass, /getenv\('SIF_ENV'\) !== 'development'/);
+assert.match(peopleClass, /web-dev\.prisma\.cat/);
+assert.match(peopleClass, /FROM personal p/);
+assert.match(peopleClass, /FROM honoraris h/);
+assert.doesNotMatch(peopleClass, /gtag\(|googletagmanager|Ds_Merchant_|https:\/\/www\.prisma\.cat/);
 assert.ok(deployment.webRuntimeFiles.includes('inc/PublicCatalogReadOnlyPage.php'), 'catalog class packaged');
 const catalogClass = fs.readFileSync(path.join(root,'web/inc/PublicCatalogReadOnlyPage.php'),'utf8');
 assert.match(catalogClass, /WEB_CATALOG_READ_ONLY_ENABLED/);

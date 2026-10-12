@@ -10,9 +10,9 @@
     "missing": 29
   },
   "codeAfterThisBranch": {
-    "stagedFromMissing": 5,
-    "phpTargetsPresent": 31,
-    "remainingMissingPhpTargets": 24,
+    "stagedFromMissing": 7,
+    "phpTargetsPresent": 33,
+    "remainingMissingPhpTargets": 22,
     "stagedEnabled": false,
     "fullyFunctionalProven": 0
   },
@@ -21,7 +21,9 @@
     "pagina_nofollow.php",
     "pagina_cdd.php",
     "pagina_cursos_subvencionats.php",
-    "pagina_contacte.php"
+    "pagina_contacte.php",
+    "pagina_docents.php",
+    "pagina_autors.php"
   ],
   "sourceCSS": {
     "css1619773569/pagina.min.css": "37bc86da91f3bbe95960339d1758b46b7cb14f8c",
@@ -52,16 +54,16 @@
     "manifestIncludesStagedPages": true,
     "manifestIncludesRuntimeAssets": true,
     "sifFilesInManifest": 720,
-    "webFilesInManifest": 92,
-    "webRuntimeFilesInManifest": 601,
+    "webFilesInManifest": 94,
+    "webRuntimeFilesInManifest": 602,
     "cssBlobParityIncludingVariables": "4/4 original Git blobs",
     "genericHeadIncludesNoExternalScripts": true,
     "faqApartatUsesIntegerZero": true,
     "fissLinksLocalOnly": true,
-    "allManifestSourcePathsPresent": true,
+    "allManifestSourcePathsPresent": false,
     "sifPhpSqlSourceOmissions": 0,
     "duplicateWebDestinationPaths": 0,
-    "githubTreeAudit": "PASS: merged Git tree d66709d6c (17,506 source blobs, not truncated); all 1,413 manifest paths present, no duplicate manifest entries",
+    "githubTreeAudit": "Re-run after people staging commit; previous static tree audit applies only to earlier commit",
     "nodeTestFileSyntax": "PASS: V8 parser for WEB full route plan, catalog gate, and contact gate scripts; Node CLI suite not run",
     "mysqlSchemaReview": "READ_ONLY DDL inspection: faq.APARTAT integer, pagina/content and curs/FISS fields verified",
     "cssImportVariableBlob": "3f005e3d619c1e3f4487f9e5046b27e2476b973e",
@@ -81,9 +83,12 @@
     "phpGateTest": false,
     "catalogPhpLint": false,
     "catalogPureRenderer": false,
-    "catalogPhpGates": false
+    "catalogPhpGates": false,
+    "peoplePhpLint": false,
+    "peoplePureRenderer": false,
+    "peoplePhpGates": false
   },
-  "outcome": "5_CODE_STAGED_DISABLED_24_MISSING_NO_GO",
+  "outcome": "7_CODE_STAGED_DISABLED_22_MISSING_NO_GO",
   "deploymentAuthorized": false,
   "catalogReadOnlyStage": {
     "date": "2026-10-12",
@@ -104,5 +109,21 @@
   },
   "baselineMainReconciled": "90d562577df65b283eaba74b1995cb19bdfba7ae",
   "mainReconciliationMerge": "d66709d6cec40eef3fa8b001b6db420aa4777d57",
-  "finalAssessment": "NO_GO: code staged disabled, 24 PHP targets missing, PHP CLI/MySQL/Apache/browser/FTP unverified"
+  "finalAssessment": "NO_GO: 7 code-staged disabled routes, 22 missing, no PHP/MySQL/Apache/browser/FTP E2E",
+  "peopleReadOnlyStage": {
+    "date": "2026-10-12",
+    "targets": [
+      "pagina_docents.php",
+      "pagina_autors.php"
+    ],
+    "stagedEnabled": false,
+    "gate": "WEB_PEOPLE_LIST_ENABLED=1",
+    "notPubliclyDeployed": true,
+    "legacyIndividualProfiles": "MISSING",
+    "legacySpecialExclusions": "REVIEW_REQUIRED",
+    "mysql": false,
+    "apache": false,
+    "browser": false,
+    "ftp": false
+  }
 }
