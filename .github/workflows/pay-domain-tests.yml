@@ -51,6 +51,8 @@ jobs:
       - run: php sif/scripts/stage-pay-checkout.php --check
       - run: node web/tests/pay_domain_source_contract_test.cjs
       - run: node web/tests/pay_fontawesome_inventory.cjs --json
+      - run: node web/tests/www_fontawesome_contract_test.cjs
+      - run: node web/tests/www_fontawesome_inventory.cjs --json
       - run: node web/tests/pay_domain_staging_test.cjs
       - name: Confirmar paquet privat parcial i preflight NO-GO sense secrets
         shell: bash
