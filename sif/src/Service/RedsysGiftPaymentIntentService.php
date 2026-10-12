@@ -28,6 +28,13 @@ final class RedsysGiftPaymentIntentService
     {
         $giftId = $this->positiveInt($input['gift_id'] ?? null, 'gift_id');
 
+        // Do not rely solely on the HTTP controller. Any direct/internal SIF
+        // caller must also supply fiscal confirmation once the cutover is ON.
+        if (filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+            && !is_array($input['billing_confirmation'] ?? null)) {
+            throw SifException::validation('Gift billing confirmation is required in SIF cutover');
+        }
+
         $terminal = trim((string) ($input['terminal'] ?? ''));
         if (!preg_match('/^[0-9]{1,3}$/D', $terminal)) {
             throw SifException::validation('Invalid Redsys gift terminal');
@@ -48,13 +55,28 @@ final class RedsysGiftPaymentIntentService
                 throw SifException::conflict('Gift ID does not match authoritative legacy snapshot');
             }
             $amount = $this->money($gift['IMPORT'] ?? null, 'gift.IMPORT');
+            $confirmation = null;
+            if (array_key_exists('billing_confirmation', $input)) {
+                $confirmation = GiftBillingConfirmationPolicy::normalize(
+                    $input['billing_confirmation'], $snapshot
+                );
+                $snapshot['confirmed_billing'] = $confirmation['billing'];
+                $snapshot['declared_payer'] = $confirmation['payer'];
+                $snapshot['billing_confirmed_at'] = $confirmation['confirmed_at'];
+                $snapshot['confirmed_gift_scope'] = $confirmation['gift_scope'];
+            }
             if (trim((string) ($gift['CODI'] ?? '')) === '') {
                 throw SifException::conflict('Authoritative legacy gift code is missing');
             }
 
             $factRel = $gift['FACT_REL'] ?? null;
-            if ($factRel !== null && $factRel !== '' && is_numeric($factRel) && (int) $factRel > 0) {
-                throw SifException::conflict('Gift purchase is already invoiced');
+            // A non-empty legacy invoice reference means the gift cannot be
+            // charged again, even if the value is malformed or non-numeric.
+            // Keep this consistent with the PAY-side GiftBillingScopeReader.
+            if ($factRel !== null
+                && trim((string) $factRel) !== ''
+                && trim((string) $factRel) !== '0') {
+                throw SifException::conflict('Gift purchase is already invoiced or requires reconciliation');
             }
 
             $ownsTransaction = !$sifDb->inTransaction();
@@ -67,7 +89,8 @@ final class RedsysGiftPaymentIntentService
                 $staged = $this->commercialStager->stage(
                     $sifDb,
                     $gift,
-                    $createdBy
+                    $createdBy,
+                    $confirmation['payer'] ?? null
                 );
 
                 if ($this->intentRepository->hasValidatedNotificationForSource(
@@ -94,6 +117,17 @@ final class RedsysGiftPaymentIntentService
                 $requestedOrder = trim((string) ($input['ds_order'] ?? ''));
                 $expiresAt = null;
                 if ($pending !== []) {
+                    if ($confirmation !== null) {
+                        $frozen = json_decode((string) ($pending[0]['SNAPSHOT_JSON'] ?? ''), true);
+                        if (!is_array($frozen)) {
+                            throw SifException::conflict('Pending gift intent snapshot is unavailable');
+                        }
+                        GiftBillingConfirmationPolicy::assertSameFrozen($frozen, $confirmation);
+                        $snapshot['billing_confirmed_at'] = (string) ($frozen['billing_confirmed_at'] ?? '');
+                        if ($snapshot['billing_confirmed_at'] === '') {
+                            throw SifException::conflict('Gift retry lacks original billing timestamp');
+                        }
+                    }
                     if ($staged['uuid_intent'] === null) {
                         throw SifException::conflict(
                             'Pending gift intent predates commercial staging and requires reconciliation'

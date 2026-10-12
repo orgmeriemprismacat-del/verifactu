@@ -276,7 +276,7 @@ final class GroupSchoolTakeoverLockedSnapshotReader
              FROM payment_link_source_block
              WHERE IDPAG = ? AND SOURCE_TYPE IN ('CURS','USOC_ALUMNE')
                AND SOURCE_ID IN (" . $marks . ")
-             ORDER BY SOURCE_ID FOR UPDATE"
+             ORDER BY SOURCE_ID, SOURCE_TYPE FOR UPDATE"
         );
         $blocks->execute(array_merge([$idpag], array_map('strval', $origins)));
         $blockRows = $blocks->fetchAll(\PDO::FETCH_ASSOC);
@@ -288,7 +288,7 @@ final class GroupSchoolTakeoverLockedSnapshotReader
 
         $links = $db->prepare(
             "SELECT UUID_PAYMENT_LINK, STATUS, REVOKED_AT
-             FROM payment_link WHERE UUID_OPERATION = ? FOR UPDATE"
+             FROM payment_link WHERE UUID_OPERATION = ? ORDER BY UUID_PAYMENT_LINK FOR UPDATE"
         );
         $links->execute([$uuidOperation]);
         $genericLinkRows = $links->fetchAll(\PDO::FETCH_ASSOC);

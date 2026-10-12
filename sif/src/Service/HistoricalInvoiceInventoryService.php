@@ -236,12 +236,6 @@ final class HistoricalInvoiceInventoryService
                 $legacyEFact,
                 (int) ($invoice['E_FACT'] ?? 0)
             );
-            $this->compare(
-                $differences,
-                'emesa_abans_cobrament',
-                $legacyEFact,
-                (int) ($invoice['EMESA_ABANS_COBRAMENT'] ?? 0)
-            );
         }
 
         $sifRelation = $this->nullablePositiveInt($invoice['FACTURA_RELACIONADA'] ?? null);

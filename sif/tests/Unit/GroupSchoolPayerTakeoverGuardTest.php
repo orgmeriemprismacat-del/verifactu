@@ -80,6 +80,18 @@ final class GroupSchoolPayerTakeoverGuardTest
         });
     }
 
+    public function testCommittedAssumptionRemainsEnforcedInIsolatedDevFixtureWithFlagOff(): void
+    {
+        $this->withEnv(function (): void {
+            $db = new GroupSchoolGuardFakePdo(
+                ['STATUS' => 'COMMITTED', 'PARTICIPANTS_JSON' => '[{"id_insc":101}]'],
+                true, 'sif_dev_school_fixture'
+            );
+            Assert::throws(SifException::class, static fn () =>
+                (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($db, 101, 940), 409);
+        });
+    }
+
     private function withEnv(callable $callback): void
     {
         $keys = [
@@ -108,7 +120,8 @@ final class GroupSchoolGuardFakePdo extends PDO
 
     public function __construct(
         private ?array $assumption,
-        private bool $schemaExists = true
+        private bool $schemaExists = true,
+        private string $database = 'sif_dev'
     ) {
     }
 
@@ -119,7 +132,7 @@ final class GroupSchoolGuardFakePdo extends PDO
         if (trim($query) !== 'SELECT DATABASE()') {
             throw new \LogicException('Unexpected PDO query');
         }
-        return new GroupSchoolGuardFakeStatement('sif_dev');
+        return new GroupSchoolGuardFakeStatement($this->database);
     }
 
     public function prepare(string $query, array $options = []): PDOStatement|false

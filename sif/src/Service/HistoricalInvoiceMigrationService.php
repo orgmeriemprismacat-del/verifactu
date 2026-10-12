@@ -50,14 +50,14 @@ final class HistoricalInvoiceMigrationService
         array $payload,
         array $result
     ): void {
-        if ((int) ($payload['legacy_e_fact'] ?? 0) !== 1) {
+        if ((int) ($payload['emesa_abans_cobrament'] ?? 0) !== 1) {
             return;
         }
 
         $expectedOrigins = $this->inscriptionOriginIds($payload['relations'] ?? []);
         if ($expectedOrigins === []) {
             throw \Prisma\Sif\Exception\SifException::validation(
-                'Historical E_FACT invoice requires at least one INSCRIPCIO/ORIGIN relation'
+                'Historical invoice issued before payment requires at least one INSCRIPCIO/ORIGIN relation'
             );
         }
 

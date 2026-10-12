@@ -115,24 +115,19 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
             throw SifException::conflict('Incomplete Redsys legacy sync payload');
         }
 
-        $this->legacySync->syncAfterSifSuccess(
-            $this->legacyDb,
-            $relations,
-            $uuidFactura,
-            $numVisible,
-            $estatCobrament
-        );
-
         if (($sync['mode'] ?? '') === 'PACK_FULL_PAYMENT') {
             $movementDate = trim((string) ($sync['movement_date'] ?? ''));
             if ($movementDate === '') {
                 throw SifException::conflict('Missing pack payment movement date for legacy sync');
             }
 
+            $uuidPayment = trim((string) ($result['uuid_payment'] ?? ''));
+            if ($uuidPayment === '') {
+                throw SifException::conflict('PACK legacy WEB projection has no SIF payment UUID');
+            }
             $this->legacySync->syncPackFullPayment(
-                $this->legacyDb,
-                $relations,
-                $movementDate
+                $sifDb, $this->legacyDb, $relations, $movementDate,
+                $uuidFactura, $uuidPayment
             );
         }
 
@@ -147,13 +142,18 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
             }
 
             $this->legacySync->syncGroupPaymentProjection(
-                $this->legacyDb,
-                $relations,
-                $paidTotal,
-                $movementDate,
-                $idpag
+                $sifDb, $this->legacyDb, $relations, $paidTotal,
+                $movementDate, $idpag, $uuidFactura
             );
         }
+
+        $this->legacySync->syncAfterSifSuccess(
+            $this->legacyDb,
+            $relations,
+            $uuidFactura,
+            $numVisible,
+            $estatCobrament
+        );
 
         $result['legacy_sync_executed'] = true;
 

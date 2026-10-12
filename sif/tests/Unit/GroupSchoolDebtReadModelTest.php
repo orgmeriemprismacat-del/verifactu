@@ -49,7 +49,7 @@ final class GroupSchoolDebtReadModelTest
     public function testDuplicateOrWrongFiscalIdentityRefused(): void
     {
         $snapshot = $this->snapshot();
-        $snapshot['enrollments'][1]['id_insc'] = 101;
+        $snapshot['enrollments'][1]['id_insc'] = $snapshot['enrollments'][0]['id_insc'];
         Assert::throws(SifException::class, fn () =>
             (new GroupSchoolDebtReadModel())->project($snapshot), 409
         );

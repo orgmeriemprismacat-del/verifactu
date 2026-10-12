@@ -5,6 +5,7 @@ on:
     paths:
       - "sif/src/Service/GroupSchool*"
       - "sif/tests/Unit/GroupSchool*"
+      - "sif/tests/Unit/SharedEnrollmentOrderedMixedReceiptTest.php"
       - "sif/tests/run-school-payer-takeover-pure.php"
       - "sif/database/diagnostics/*group_school*"
       - "sif/database/migrations/*group_school*"
@@ -15,6 +16,10 @@ on:
       - "sif/public/api/groups/**"
       - "intranet/SifInternalApiClient.php"
       - "intranet/SifPaymentLinkAdminService.php"
+      - "intranet/SifSchoolPayerAdminAccess.php"
+      - "intranet/facturacio-sif-pagador-escola.php"
+      - "intranet/ajax/facturacio/sifPagadorEscola.php"
+      - "intranet/js/sif-school-payer-admin.js"
       - "sif/tests/Unit/PaymentLinkSourceBlockGuardTest.php"
       - "sif/src/Service/RedsysPaymentIntentService.php"
       - "sif/src/Service/ManualSharedExistingInvoicePaymentService.php"
@@ -34,7 +39,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: mbstring, openssl
+          extensions: mbstring, openssl, pdo, tokenizer
           coverage: none
       - name: Syntax lint of new backend components
         run: |
@@ -43,6 +48,14 @@ jobs:
           php -l sif/src/Service/GroupSchoolTakeoverPreviewService.php
           php -l sif/src/Service/GroupSchoolDebtReadModel.php
           php -l sif/src/Service/GroupSchoolDebtReadService.php
+          php -l sif/src/Service/GroupSchoolAdministrativeDecision.php
+          php -l sif/public/api/groups/school-payer.php
+          php -l intranet/SifSchoolPayerAdminAccess.php
+          php -l intranet/facturacio-sif-pagador-escola.php
+          php -l intranet/ajax/facturacio/sifPagadorEscola.php
+          php -l sif/tests/Unit/GroupSchoolAdministrativeDecisionTest.php
+          php -l sif/tests/Unit/GroupSchoolIntranetAdministrationTest.php
+          php -l sif/tests/Unit/SharedEnrollmentOrderedMixedReceiptTest.php
           php -l sif/public/api/groups/school-debt-preview.php
           php -l sif/tests/Unit/GroupSchoolDebtReadModelTest.php
           php -l sif/tests/Unit/GroupSchoolDebtPreviewBoundaryTest.php
@@ -67,6 +80,8 @@ jobs:
         run: php sif/tests/run-school-payer-takeover-pure.php
       - name: Execute school assumption immutable decision regressions
         run: php sif/tests/run-school-payer-assumption-pure.php
+      - name: Syntax of administrative browser adapter
+        run: node --check intranet/js/sif-school-payer-admin.js
       - name: Confirm governance and non-deployed migration
         run: |
           test -f 00-control/01-governanca/DEC-UC006-GRUP-ESCOLA-2026-10-12-PENDENT.md

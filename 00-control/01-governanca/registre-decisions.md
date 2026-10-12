@@ -1,5 +1,9 @@
 # Registre de decisions
 
+## 2026-10-12 · DEC-UC006-ESCOLA-ADMIN-2026-10-12 · Responsable escolar i autoritat administrativa
+
+**ACORDADA** per encàrrec explícit de Meriem al fitxer «VERIFACTU — Continuar i tancar el cicle econòmic real». Reutilitzar permisos financers existents, registrar actor/decisió/evidència, assumir únicament el pendent, revocar atòmicament els enllaços i preservar CHARGE/F1/titulars històrics. Sense aprovacions addicionals ni activació PRE/PROD. Supera només el pendent de facultat administrativa de DEC-UC006-GRUP-ESCOLA-2026-10-12; fiscalitat i lifecycle complex continuen pendents. [Decisió completa](DEC-UC006-ESCOLA-ADMIN-2026-10-12.md), [implementació i proves](../../documentacio/04-casos-us/UC-006/13-connector-administratiu-escola-work-2026-10-12.md). #775 integrada; connector preparat a #790, nou PAY escolar i concurrència encara NO-GO.
+
 ## 2026-10-12 · DEC-REL-REPAIR-2026-10-12-01 · Reparació local de conflictes de release
 
 **ACORDADA**, per encàrrec explícit de la responsable en aquest xat:

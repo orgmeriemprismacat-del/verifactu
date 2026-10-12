@@ -42,6 +42,19 @@ final class GroupSchoolPayerTakeoverCommitService
             throw SifException::conflict('School invoice recipient needs fiscal review before takeover');
         }
 
+        $record = $trustedAuthorization['administrative_record'] ?? null;
+        if (!is_array($record)) {
+            throw SifException::validation('School takeover requires a recorded administrative decision');
+        }
+        $rebuilt = (new GroupSchoolAdministrativeDecision())->fromRequest(
+            $record, (string) ($trustedAuthorization['authorized_actor'] ?? '')
+        );
+        foreach ($rebuilt as $key => $value) {
+            if (($trustedAuthorization[$key] ?? null) !== $value) {
+                throw SifException::conflict('Administrative evidence does not match school authority');
+            }
+        }
+
         $db->beginTransaction();
         try {
             // Durable replay: committed result describes ORIGINAL snapshot,
@@ -196,8 +209,9 @@ final class GroupSchoolPayerTakeoverCommitService
                     AUTHORIZED_ACTOR, EVIDENCE_SHA256, DECISION_VERSION,
                     FISCAL_RECIPIENT_MODE, ORIGINAL_SNAPSHOT_SHA256,
                     ORIGINAL_FAMILY_SHA256, ASSUMED_OUTSTANDING,
-                    HISTORIC_CONFIRMED_CHARGES, PARTICIPANTS_JSON, STATUS)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'COMMITTED')"
+                    HISTORIC_CONFIRMED_CHARGES, PARTICIPANTS_JSON,
+                    ADMINISTRATIVE_DECISION_JSON, STATUS)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'COMMITTED')"
             );
             $save->execute([
                 $proposal['uuid_operation'], $proposal['idpag'],
@@ -207,6 +221,7 @@ final class GroupSchoolPayerTakeoverCommitService
                 $proposal['snapshot_sha256'], $proposal['family_identity_hash'],
                 $proposal['total_outstanding'],
                 $proposal['historic_confirmed_charges'], $json,
+                json_encode($record, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
             ]);
             $db->commit();
             return [

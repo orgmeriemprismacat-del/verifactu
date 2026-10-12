@@ -1,5 +1,7 @@
 # DEC-UC006-GRUP-ESCOLA-2026-10-12 — PENDENT D'AUTORITZACIÓ
 
+**Addenda Work 12/10/2026:** el pendent d'autoritat administrativa queda **SUPERAT PER** [DEC-UC006-ESCOLA-ADMIN-2026-10-12](DEC-UC006-ESCOLA-ADMIN-2026-10-12.md), per encàrrec exprés de Meriem de reutilitzar els permisos financers existents. Es conserva l'històric següent; fiscalitat, lifecycle complet i activació continuen pendents. #775 fusionada `12222b64633c4168590d0fa8c259ebfc664e2d30`; connector i correccions a #790, sense desplegament.
+
 Estat: **DECISIÓ PARCIAL** (contracte econòmic ja acordat; autoritat i circuit fiscal encara pendents). Vincle: #679, #702, #741, #747.
 
 ## Contracte vigent que s'ha de preservar

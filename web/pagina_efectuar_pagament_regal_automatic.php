@@ -1,5 +1,12 @@
 <?php
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
+// Do not prepare a parallel legacy order once the canonical SIF gift cutover
+// is enabled. Old signed callbacks remain available at their own endpoint.
+if (filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+    http_response_code(410);
+    header('Cache-Control: private, no-store, max-age=0');
+    exit('Aquest circuit antic de pagament de regal està desactivat.');
+}
 ?>
 <!DOCTYPE HTML PUBLIC "-/W3C/DTD HTML 4.01/EN" "http:/www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http:/ogp.me/ns# fb: http:/ogp.me/ns/fb# video: http:/ogp.me/ns/video#">

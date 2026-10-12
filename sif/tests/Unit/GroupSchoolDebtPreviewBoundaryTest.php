@@ -22,8 +22,8 @@ final class GroupSchoolDebtPreviewBoundaryTest
             '->authenticate(',
             'SIF_GROUP_SCHOOL_DEBT_PREVIEW_ENABLED',
             "in_array('PAYMENT_CHANNEL'",
-            "($payload['action'] ?? null) !== 'preview'",
-            "array_diff(array_keys($payload), ['action', 'uuid_operation', 'idpag'])",
+            "(\$payload['action'] ?? null) !== 'preview'",
+            "array_diff(array_keys(\$payload), ['action', 'uuid_operation', 'idpag'])",
             'GroupSchoolDebtReadService',
         ] as $needle) {
             Assert::same(true, str_contains($code, $needle));
@@ -49,10 +49,10 @@ final class GroupSchoolDebtPreviewBoundaryTest
             'function previewGroupSchoolDebt(',
             'SIF_GROUP_SCHOOL_DEBT_PREVIEW_ENABLED',
             "'READ_ONLY_FISCAL_REVIEW_REQUIRED'",
-            "($result['can_commit_takeover'] ?? null) !== false",
-            "($result['can_start_redsys'] ?? null) !== false",
-            "($result['can_issue_invoice'] ?? null) !== false",
-            "($result['can_issue_payment_link'] ?? null) !== false",
+            "(\$result['can_commit_takeover'] ?? null) !== false",
+            "(\$result['can_start_redsys'] ?? null) !== false",
+            "(\$result['can_issue_invoice'] ?? null) !== false",
+            "(\$result['can_issue_payment_link'] ?? null) !== false",
         ] as $needle) {
             Assert::same(true, str_contains($admin, $needle));
         }

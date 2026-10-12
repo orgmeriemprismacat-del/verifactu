@@ -115,7 +115,13 @@ final class RedsysGroupPaymentIntentService
                 );
             }
 
-            // Same locked commercial operation serializes checkout against\n            // a committed school assumption. The old GRUP link must never\n            // resurrect the individual payer after transfer.\n            (new GroupSchoolPayerTakeoverGuard())\n                ->assertOriginalGroupCheckoutAllowed($sifDb, $idpag);\n\n            $linkedInvoice = trim((string) ($operation['UUID_FACTURA'] ?? ''));
+            // Same locked commercial operation serializes checkout against
+            // a committed school assumption. The old GRUP link must never
+            // resurrect the individual payer after transfer.
+            (new GroupSchoolPayerTakeoverGuard())
+                ->assertOriginalGroupCheckoutAllowed($sifDb, $idpag);
+
+            $linkedInvoice = trim((string) ($operation['UUID_FACTURA'] ?? ''));
             if ($linkedInvoice === '' && $paidBeforeCents > 0) {
                 throw SifException::conflict(
                     'Group has legacy payments before the first SIF invoice and requires reconciliation'

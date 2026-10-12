@@ -142,8 +142,7 @@ final class GroupSchoolPayerTakeoverGuard
         // cannot break current production. On DEV/TEST, a committed transfer
         // remains enforceable EVEN WHEN the feature flag is later switched OFF.
         $database = (string) $db->query('SELECT DATABASE()')->fetchColumn();
-        if ($database !== 'sif_dev'
-            && preg_match('/^sif_test(?:_[a-z0-9]+)*$/D', $database) !== 1) {
+        if (preg_match('/^sif_(?:dev|test)(?:_[a-z0-9_]+)?$/D', $database) !== 1) {
             if ((string) getenv('SIF_GROUP_SCHOOL_TAKEOVER_COMMIT_ENABLED') === '1') {
                 throw SifException::conflict('School payer takeover cannot run outside isolated DEV/TEST');
             }

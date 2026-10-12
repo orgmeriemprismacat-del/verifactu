@@ -5,6 +5,9 @@ declare(strict_types=1);
 require __DIR__ . '/bootstrap.php';
 
 $classes = [
+    \Prisma\Sif\Tests\Unit\GroupSchoolAdministrativeDecisionTest::class,
+    \Prisma\Sif\Tests\Unit\GroupSchoolIntranetAdministrationTest::class,
+    \Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::class,
     \Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverPolicyTest::class,
     \Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverCommitServiceTest::class,
     \Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverGuardTest::class,

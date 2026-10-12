@@ -173,6 +173,8 @@ return [
         'secret' => getenv('SIF_INTERNAL_API_SECRET') ?: '',
         'max_clock_skew_seconds' => (int) (getenv('SIF_INTERNAL_API_MAX_SKEW') ?: 300),
         'signed_path' => getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php',
+        'legacy_recovery_signed_path' => getenv('SIF_INTERNAL_LEGACY_RECOVERY_SIGNED_PATH') ?: '/api/payments/legacy-recovery-preview.php',
+        'legacy_recovery_read_roles' => array_values(array_filter(array_map('trim', explode(',', getenv('SIF_LEGACY_RECOVERY_READ_ROLES') ?: '')))),
         'student_economics_signed_path' => getenv('SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH') ?: '/api/students/economics.php',
         'payment_signed_path' => getenv('SIF_INTERNAL_PAYMENT_SIGNED_PATH') ?: '/api/payments/register.php',
         'payment_reconciliation_signed_path' => getenv('SIF_INTERNAL_PAYMENT_RECONCILIATION_SIGNED_PATH') ?: '/api/payments/reconcile.php',

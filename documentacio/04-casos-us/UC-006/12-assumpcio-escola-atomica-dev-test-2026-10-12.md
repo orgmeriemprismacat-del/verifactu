@@ -1,5 +1,7 @@
 # UC-006 · Etapa A: assumpció atòmica GRUP particulars → escola (12/10/2026)
 
+**Addenda Work:** #775 ja fusionada i #790 reorientada a main. Les limitacions històriques següents es revaliden al [dossier del connector](13-connector-administratiu-escola-work-2026-10-12.md): actor/decisió/evidència administrativa i historial preparats, PHP executat; concurrència, nou PAY escolar, lifecycle i desplegament pendents.
+
 Relacionat amb [#679](https://github.com/orgmeriemprismacat-del/verifactu/issues/679), [#702](https://github.com/orgmeriemprismacat-del/verifactu/issues/702), [#741](https://github.com/orgmeriemprismacat-del/verifactu/issues/741) i PR #747 (MERGED a main). Aquesta PR és **STACKED** sobre #775: no integrar-la per separat a main abans de #775.
 
 ## Implementat en aquesta branca

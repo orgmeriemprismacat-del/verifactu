@@ -114,6 +114,8 @@ final class SharedEnrollmentOrderedMixedReceiptTest
     public function testGlobalFundGuardAcceptsExactMixedAttribution(): void
     {
         $coverage = $this->fundCoverage();
+        // A has already received 20: only 80 remain before allocating to B.
+        $coverage[1]['paid_before'] = '20.00';
         (new SharedOrderedReceiptAttributionGuard())->assertConsistent(
             $coverage, [
                 $this->attribution(self::INV_B, 102, 502, '20.00'),
@@ -186,6 +188,37 @@ final class SharedEnrollmentOrderedMixedReceiptTest
         $broken[1]['uuid_line'] = self::B;
         Assert::throws(SifException::class, fn () =>
             $planner->plan($broken, '1.00'), 409);
+    }
+
+    public function testThreeInstallmentsEightySixtySixtyPreserveEnrollmentOrder(): void
+    {
+        $planner = new SharedEnrollmentOrderedNetSharePlanner();
+        Assert::same([self::A => '80.00', self::B => '0.00'], $planner->plan($this->lines(), '80.00'));
+        Assert::same([self::A => '20.00', self::B => '40.00'],
+            $planner->plan($this->lines('80.00', '0.00'), '60.00'));
+        Assert::same([self::A => '0.00', self::B => '60.00'],
+            $planner->plan($this->lines('100.00', '40.00'), '60.00'));
+    }
+
+    public function testPreissuedTwoHundredReceivesFirstEightyOnExistingCoverage(): void
+    {
+        (new SharedOrderedReceiptAttributionGuard())->assertConsistent(
+            $this->fundCoverage(), [$this->attribution(self::INV_A, 101, 501, '80.00')], '80.00'
+        );
+    }
+
+    public function testMixedThirtyExistingAndTwentyNewCoverageOfSameEnrollment(): void
+    {
+        $coverage = [
+            ['uuid_factura' => self::INV_A, 'invoice_line_id' => 101,
+                'id_insc' => 501, 'total' => '30.00', 'paid_before' => '0.00'],
+            ['uuid_factura' => self::INV_B, 'invoice_line_id' => 103,
+                'id_insc' => 501, 'total' => '20.00', 'paid_before' => '0.00'],
+        ];
+        (new SharedOrderedReceiptAttributionGuard())->assertConsistent($coverage, [
+            $this->attribution(self::INV_A, 101, 501, '30.00'),
+            $this->attribution(self::INV_B, 103, 501, '20.00'),
+        ], '50.00');
     }
 
     private function commercialCapacity(): array
