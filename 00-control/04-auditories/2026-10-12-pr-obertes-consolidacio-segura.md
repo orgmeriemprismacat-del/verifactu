@@ -146,3 +146,10 @@ Total d'aquesta auditoria: 22 PR retirades de la cua oberta (12 per recuperació
 Fonts #156/#160/#180/#144 tancades administrativament; issues oberts #721/#722/#723/#724, 152 rutes amb blobs/fonts immutables i branches preservats. #211/#213/#331/#703 enllaçades; #697/#696/#711/#713/#719 preservades. [Informe de deltes i criteris de recuperació](2026-10-12-pr-antigues-setena-passada.md).
 
 Verificació posterior: quatre PR CLOSED, no MERGED, amb mateix head; manifest complet i issues oberts. Total executat per aquesta auditoria: **26 PR retirades de la cua** (12 per recuperació/consolidació, 14 arxius administratius amb feina pendent). **48 PR obertes** al tall directe paginat posterior; inclou canvis simultanis externs a aquesta passada, per això el decrement global no és només quatre. L'auditoria completa de la cua restant continua pendent; no inferir que les 48 són totes candidates finals.
+
+
+## Vuitena passada completada
+
+#666/#678/#612 tancades administrativament, preservant fonts/branches i 224 rutes. Pendents oberts #726/#727; #700 consta integrada. **#271 mantinguda oberta** per gp2/TTL/productors/cutoff, també amb 15 rutes al manifest (239 en total). #697/#696/#703/#711/#713/#719 i nova #725 de treball simultani preservades. [Evidència i criteris de recuperació](2026-10-12-pr-antigues-vuitena-passada.md).
+
+Total executat per aquesta auditoria: **29 PR retirades** (12 recuperació/consolidació, 17 arxius amb deltes pendents). Recompte directe paginat al final: **46 PR obertes**, inclosa candidata creada simultàniament fora d'aquesta passada. Verificats tancaments sense merge i mateix head, manifest de 239 blobs i seguiment. No s'ha completat tota la cua restant ni es declaren verificats els subfluxos arxivats.
