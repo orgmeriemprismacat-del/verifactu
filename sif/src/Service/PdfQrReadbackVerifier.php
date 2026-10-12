@@ -81,7 +81,7 @@ final class PdfQrReadbackVerifier implements PdfQrReadbackVerifierInterface
                     // zbarimg reads pixels rasterized from the actual PDF page.
                     // --raw may return multiple lines when more than one QR is present.
                     $decoded = $this->command(
-                        [$this->zbarimg, '--quiet', '--raw', $pngPath],
+                        [$this->zbarimg, '--quiet', '--raw', '-Sdisable', '-Sqrcode.enable', $pngPath],
                         true
                     );
                 } finally {
