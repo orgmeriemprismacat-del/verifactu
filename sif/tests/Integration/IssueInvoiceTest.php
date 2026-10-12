@@ -21,6 +21,24 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class IssueInvoiceTest
 {
+    public function testSharedInstallmentManifestCannotBeIssuedByLegacyGraphWriter(): void
+    {
+        $db = TestDatabase::fresh();
+        $payload = Fixtures::invoicePayload([
+            'idempotency_key' => 'TEST|SHARED|UNBILLED|PARTIAL',
+        ]);
+        $payload['net_line_links'] = [
+            ['uuid_operation_line' => '11111111-1111-4111-8111-111111111111',
+             'id_insc' => 751, 'net_amount' => '20.00', 'fiscal_line_index' => 0],
+        ];
+        Assert::throws(
+            \\Prisma\\Sif\\Exception\\SifException::class,
+            fn () => self::serviceFor($db)->issueInvoice($payload), 409
+        );
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_sequence')->fetchColumn());
+    }
+
     public function testQualifiedEnvironmentRejectsInvoiceWithoutOfficialAeatSnapshot(): void
     {
         $db = TestDatabase::fresh();
