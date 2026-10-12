@@ -265,9 +265,10 @@ if ($useSifCourseCheckout) {
 
       $url = $useSifCourseCheckout
          ? $sifMerchantUrl : PrismaPayUrls::url('/realitzaPagamentAutomatic.php');
-      $returnQuery = http_build_query(['order' => $order, 'idPag' => (int) $idPag], '', '&', PHP_QUERY_RFC3986);
-      $urlOK = PrismaPayUrls::url('/respostaOkPagamentAutomatic.php') . '?' . $returnQuery;
-      $urlKO = PrismaPayUrls::url('/respostaKoPagamentAutomatic.php') . '?' . $returnQuery;
+      // Browser return is not settlement and must not expose DS_ORDER/IDPAG
+      // to analytics, history or referrer query strings.
+      $urlOK = PrismaPayUrls::url('/respostaOkPagamentAutomatic.php');
+      $urlKO = PrismaPayUrls::url('/respostaKoPagamentAutomatic.php');
 
       if (!preg_match('/^\d{1,10}\.\d{2}$/D', $importPagare)) {
          throw new RuntimeException('INVALID_AUTHORISED_PAYMENT_AMOUNT');
