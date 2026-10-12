@@ -257,6 +257,20 @@ final class InvoiceService
                         'amount' => (string) $row['IMPORT_ASSIGNAT'],
                     ];
                 }
+                $family = (new \Prisma\Sif\Repository\SharedCommercialInvoiceCoverageRepository())
+                    ->lockCoverage($db, $uuidOperation);
+                if ($family['source_type'] !== (string) $intent['SOURCE_TYPE']) {
+                    throw SifException::conflict('Replayed payment belongs to another commercial source');
+                }
+                $known = [];
+                foreach ($family['issued_coverage'] as $coveredInvoice) {
+                    $known[strtolower((string) $coveredInvoice['uuid_factura'])] = true;
+                }
+                foreach ($allocations as $allocation) {
+                    if (!isset($known[$allocation['uuid_factura']])) {
+                        throw SifException::conflict('Replayed payment has a foreign invoice allocation');
+                    }
+                }
                 $newKey = 'SIF|ISSUE|IDPAG:' . $idpag
                     . '|RECEIPT:' . hash('sha256', $dsOrder);
                 $newInvoice = $this->invoices->findByIdempotencyKey($db, $newKey, true);
