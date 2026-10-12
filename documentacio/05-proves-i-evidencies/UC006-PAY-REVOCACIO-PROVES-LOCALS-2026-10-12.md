@@ -52,3 +52,14 @@ En aquest lot s'han **ESCRIT però NO EXECUTAT sobre els fitxers remots exactes*
 **Execució local en aquesta continuació:** s'ha tornat a executar el runner del *mirall local anterior* de `PaymentLinkSourceBlockGuardTest` a `/mnt/data/revocation_qa` amb PHP 8.4.24, resultat **4 PASS / 0 FAIL**. És només el mateix guard antic en mirall (no valida els PHP nous ni la correspondència de bytes del repositori). No s'han executat les altres proves, el SIF complet, ni MySQL 8 o Redsys.
 
 No confondre el nombre de casos escrits amb un PASS. Cal verificar amb PHP CLI local o un procediment de prova controlat per FTP (sense runners públics), documentar hashes exactes i executar E2E posteriorment amb l'entorn DEV/TEST complet.
+
+## Nova preparació de liquidació Redsys de baixa — evidència pendent
+
+**Codi versionat (NO E2E acreditat):** `WithdrawnDebtBillingConfirmationPolicy`, `WithdrawnDebtPaymentLinkService`, `RedsysWithdrawnDebtSettlementHandler`, `WithdrawnDebtLegacyPaymentSyncService`, rutes internes SIF i pàgines WEB/PAY. S'ha revisat estàticament que el processador especial retorna factura i cobrament originals, que les assignacions de fons es fan al SIF abans del commit, que el replay d'una notificació bancària no torna a presentar la mateixa ordre, i que WEB només actualitza `PAGAMENT` sense canviar la baixa.
+
+**Proves pures noves ESCRITES però NO EXECUTADES:** `sif/tests/Unit/WithdrawnDebtBillingConfirmationPolicyTest.php` (6 escenaris de destinatari F1 immutable, canvi de fingerprint, adreça invàlida, caràcters HTML, pagador declarat al PAY i origen del pagador incorrecte); inclòs al runner pur. Les proves de política econòmica i d'estat Redsys anteriors continuen amb les limitacions ja descrites.
+
+**Pendents crítics:** lint PHP dels fitxers exactes de la PR, execució de proves pures amb el repositori i autoload real, migracions MySQL 8 000010-000013, idempotència en dues connexions, event callback validat / rebutjat / tardà, control de fons i CHARGE, sincronització WEB fallida i retry, tokens/cookies/URLs sense filtració, formulari/confirmació fiscal i política de baixa contractual. Cap PASS nou no s'infereix del codi ni del manifest.
+
+**Conclusió:** NO-GO DEV/TEST com a circuit bancari fins a les proves corresponents; PRE/PROD NO-GO. Els flags de liquidació i publicació es mantenen OFF i no s'ha executat cap desplegament.
+
