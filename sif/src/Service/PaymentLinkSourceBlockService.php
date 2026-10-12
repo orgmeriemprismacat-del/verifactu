@@ -39,6 +39,13 @@ final class PaymentLinkSourceBlockService
         ) {
             throw SifException::validation('Invalid payment-link source block request');
         }
+        // Individual source revocation cannot represent an atomic GRUP
+        // person-to-school transfer. Never leave the group half-reassigned.
+        if ($reason === 'PAYER_TRANSFER') {
+            throw SifException::conflict(
+                'School payer transfer requires an atomic group-level obligation change'
+            );
+        }
         if ($sifDb->inTransaction()) {
             throw new \LogicException('Payment-link source blocker owns its transaction');
         }
