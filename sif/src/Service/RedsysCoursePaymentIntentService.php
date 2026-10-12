@@ -443,6 +443,15 @@ final class RedsysCoursePaymentIntentService
                        AND r.SOURCE_TYPE = 'INSCRIPCIO'
                        AND r.SOURCE_ID = ?
                        AND r.RELATION_TYPE = 'ORIGIN'
+                       AND NOT EXISTS (
+                           SELECT 1 FROM fact_rels other_rel
+                           WHERE other_rel.UUID_FACTURA = f.UUID_FACTURA
+                             AND (
+                                 other_rel.SOURCE_TYPE <> 'INSCRIPCIO'
+                                 OR other_rel.SOURCE_ID <> ?
+                                 OR other_rel.RELATION_TYPE <> 'ORIGIN'
+                             )
+                       )
                        AND f.TIPUS_SERIE = 'A'
                        AND f.TIPUS_FACTURA = 'F1'
                        AND f.ESTAT_FACTURA = 'ISSUED'
@@ -452,7 +461,7 @@ final class RedsysCoursePaymentIntentService
                        )
                      LIMIT 1 FOR UPDATE"
                 );
-                $stmt->execute([$uuid, $sourceId]);
+                $stmt->execute([$uuid, $sourceId, $sourceId]);
                 if ($stmt->fetchColumn() !== false) {
                     return;
                 }
