@@ -65,6 +65,7 @@ final class RedsysPackPaymentIntentService
 
         $createdBy = trim((string) ($input['created_by'] ?? ''));
         if ((new SharedReceiptRuntimePolicy())->enabled()) {
+            (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($db);
             return $this->createSharedFractionIntent(
                 $db, $input, $snapshot, $idpag, $packId,
                 $expectedAmount, $terminal, $createdBy
