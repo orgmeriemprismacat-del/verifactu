@@ -1,0 +1,319 @@
+{
+    "source": "codi-drive/intranet-actual/Intranet.php",
+    "source_sha256": "4ead845bb2c107ee7d362114c9cdd7d330494da97b6032b150733e0c83315d41",
+    "roots": [
+        "__mostrarPage_Alumnes_ConsultaFactura",
+        "buscarUsuaris_Factures",
+        "mostrarTaulaUsuaris2_Alumnes",
+        "mostrarTotesFacturesUsuari_Factures",
+        "modalConsultaInformacio_Factures",
+        "modalPrevisualitzaFactura_Factures",
+        "generaFactura",
+        "consultaRolsEdiicio",
+        "consultaRolsUsuari",
+        "actualitzarDesplegable_MenuLateral"
+    ],
+    "methods": [
+        {
+            "name": "__mostrarPage_Alumnes_ConsultaFactura",
+            "start_line": 14574,
+            "end_line": 14603,
+            "sha256": "642be661b8f70f04ca48c099985155f74888ff68d133a2aa8a6989206d960aa9",
+            "direct_this_calls": [
+                "__mostrarInput"
+            ],
+            "new_classes": [],
+            "sql_table_candidates": [],
+            "constructor_query_keys": [],
+            "indirect_write_key_candidate": false,
+            "invalid_mysqli_num_rows_call_candidate": false,
+            "write_syntax_candidate": false,
+            "filesystem_write_candidate": false
+        },
+        {
+            "name": "buscarUsuaris_Factures",
+            "start_line": 14616,
+            "end_line": 14894,
+            "sha256": "aa4bc8bde715bd74cc44ac27e86d9b116082d21bd3d960f4e2a60384465c2559",
+            "direct_this_calls": [],
+            "new_classes": [
+                "ConnexioWeb",
+                "Exception",
+                "Text"
+            ],
+            "sql_table_candidates": [],
+            "constructor_query_keys": [
+                "consultesBD_Web:buscaFactRelInsc",
+                "consultesBD_Web:buscarIdFact",
+                "consultesBD_Web:buscaIdFactCif",
+                "consultesBD_Web:buscaIdFactCorreuID",
+                "consultesBD_Web:buscaIdFactCorreu",
+                "consultesBD_Web:buscaIdFactRelID",
+                "consultesBD_Web:buscaIdFactRel",
+                "consultesBD_Web:buscaIdFactNumID",
+                "consultesBD_Web:buscaIdFactNum",
+                "consultesBD_Web:buscaDniIdFact"
+            ],
+            "indirect_write_key_candidate": false,
+            "invalid_mysqli_num_rows_call_candidate": true,
+            "write_syntax_candidate": false,
+            "filesystem_write_candidate": false
+        },
+        {
+            "name": "mostrarTaulaUsuaris2_Alumnes",
+            "start_line": 5871,
+            "end_line": 5981,
+            "sha256": "6187810a9fe8479d2f54adc7accf6cfab208dcdeb5083259db14b8dd1af5fd5f",
+            "direct_this_calls": [
+                "__escapeHtmlValue"
+            ],
+            "new_classes": [
+                "ConnexioWeb",
+                "Exception"
+            ],
+            "sql_table_candidates": [
+                "factures"
+            ],
+            "constructor_query_keys": [
+                "consultesBD_Web:buscaNomCogInscOrd"
+            ],
+            "indirect_write_key_candidate": false,
+            "invalid_mysqli_num_rows_call_candidate": true,
+            "write_syntax_candidate": false,
+            "filesystem_write_candidate": false
+        },
+        {
+            "name": "mostrarTotesFacturesUsuari_Factures",
+            "start_line": 14901,
+            "end_line": 15139,
+            "sha256": "69a67d060bbaceedd634bb1cf6bfff6dc6981759742f91e0477cd6d2af2ead1d",
+            "direct_this_calls": [
+                "__escapeHtmlValue",
+                "__modalConsultaInformacio_Factures",
+                "__modalAnularFactura_Factures",
+                "__modalPrevisualitzaFactura_Factures"
+            ],
+            "new_classes": [
+                "ConnexioWeb",
+                "Exception"
+            ],
+            "sql_table_candidates": [],
+            "constructor_query_keys": [
+                "consultesBD_Web:buscaFactRelInsc",
+                "consultesBD_Web:buscaFactRelFact",
+                "consultesBD_Web:buscarIdFact",
+                "consultesBD_Web:buscaIdFactCif",
+                "consultesBD_Web:buscarTotesFactId"
+            ],
+            "indirect_write_key_candidate": false,
+            "invalid_mysqli_num_rows_call_candidate": true,
+            "write_syntax_candidate": false,
+            "filesystem_write_candidate": false
+        },
+        {
+            "name": "modalConsultaInformacio_Factures",
+            "start_line": 15217,
+            "end_line": 15330,
+            "sha256": "d2909995c1b9246ad92b5fd94179bb1734a4c8d18f9ebe97ac65a222b442a839",
+            "direct_this_calls": [
+                "__mostrarInput",
+                "__escapeHtmlValue"
+            ],
+            "new_classes": [
+                "ConnexioWeb",
+                "Exception",
+                "RuntimeException",
+                "Date"
+            ],
+            "sql_table_candidates": [],
+            "constructor_query_keys": [
+                "consultesBD_Web:buscarInfoFacturaId",
+                "consultesBD_Web:buscarInfoFactInsc2"
+            ],
+            "indirect_write_key_candidate": false,
+            "invalid_mysqli_num_rows_call_candidate": true,
+            "write_syntax_candidate": false,
+            "filesystem_write_candidate": false
+        },
+        {
+            "name": "modalPrevisualitzaFactura_Factures",
+            "start_line": 15730,
+            "end_line": 15759,
+            "sha256": "78d20f57588f31df0f15aabc54513072bb513dc598829c8c802131cb18892ab5",
+            "direct_this_calls": [
+                "generaFactura",
+                "__mostrarInput"
+            ],
+            "new_classes": [
+                "ConnexioWeb",
+                "Exception",
+                "RuntimeException"
+            ],
+            "sql_table_candidates": [],
+            "constructor_query_keys": [
+                "consultesBD_Web:buscarInfoFacturaId"
+            ],
+            "indirect_write_key_candidate": false,
+            "invalid_mysqli_num_rows_call_candidate": true,
+            "write_syntax_candidate": false,
+            "filesystem_write_candidate": false
+        },
+        {
+            "name": "generaFactura",
+            "start_line": 10122,
+            "end_line": 10341,
+            "sha256": "5988ee109c5e7c247c34f43559c9c61228ffa30c5ec4365cf5e100be72e052c6",
+            "direct_this_calls": [
+                "__escapeHtmlValue"
+            ],
+            "new_classes": [
+                "ConnexioWeb",
+                "Text",
+                "Exception",
+                "RuntimeException",
+                "DateTime",
+                "\\Dompdf\\Options",
+                "\\Dompdf\\Dompdf"
+            ],
+            "sql_table_candidates": [],
+            "constructor_query_keys": [
+                "consultesBD_Web:buscarInfoFactura",
+                "consultesBD_Web:updGeneratFactura"
+            ],
+            "indirect_write_key_candidate": true,
+            "invalid_mysqli_num_rows_call_candidate": true,
+            "write_syntax_candidate": false,
+            "filesystem_write_candidate": true
+        },
+        {
+            "name": "consultaRolsEdiicio",
+            "start_line": 1333,
+            "end_line": 1350,
+            "sha256": "8bc6c6566a848d23bdf15b7765a29878643ab46b9f821ebf7be3bc492183edda",
+            "direct_this_calls": [],
+            "new_classes": [
+                "ConnexioIntranet",
+                "Exception"
+            ],
+            "sql_table_candidates": [],
+            "constructor_query_keys": [
+                "consultesBD_Intra:cnsRolsEditarApartat"
+            ],
+            "indirect_write_key_candidate": false,
+            "invalid_mysqli_num_rows_call_candidate": false,
+            "write_syntax_candidate": false,
+            "filesystem_write_candidate": false
+        },
+        {
+            "name": "consultaRolsUsuari",
+            "start_line": 1356,
+            "end_line": 1375,
+            "sha256": "1a039406130be5dce6f15ee50062a210fc4e1ea8d8e9ca220d47031effaaec1b",
+            "direct_this_calls": [],
+            "new_classes": [
+                "ConnexioIntranet",
+                "Exception"
+            ],
+            "sql_table_candidates": [],
+            "constructor_query_keys": [
+                "consultesBD_Intra:cnsInfoUsuari"
+            ],
+            "indirect_write_key_candidate": false,
+            "invalid_mysqli_num_rows_call_candidate": false,
+            "write_syntax_candidate": false,
+            "filesystem_write_candidate": false
+        },
+        {
+            "name": "actualitzarDesplegable_MenuLateral",
+            "start_line": 1284,
+            "end_line": 1302,
+            "sha256": "03dcb14e8a84b4aafb6907b43b6297b6fdd8bf6d8339f3e2baaea7fe316eb81c",
+            "direct_this_calls": [],
+            "new_classes": [
+                "ConnexioIntranet",
+                "Exception"
+            ],
+            "sql_table_candidates": [],
+            "constructor_query_keys": [
+                "consultesBD_Intra:updMenuExt"
+            ],
+            "indirect_write_key_candidate": true,
+            "invalid_mysqli_num_rows_call_candidate": false,
+            "write_syntax_candidate": false,
+            "filesystem_write_candidate": false
+        },
+        {
+            "name": "__mostrarInput",
+            "start_line": 39471,
+            "end_line": 39493,
+            "sha256": "35d37610dad73e98320665faf222b21345c19ca7b518159ad54469d872152283",
+            "direct_this_calls": [],
+            "new_classes": [],
+            "sql_table_candidates": [],
+            "constructor_query_keys": [],
+            "indirect_write_key_candidate": false,
+            "invalid_mysqli_num_rows_call_candidate": false,
+            "write_syntax_candidate": false,
+            "filesystem_write_candidate": false
+        },
+        {
+            "name": "__escapeHtmlValue",
+            "start_line": 39463,
+            "end_line": 39469,
+            "sha256": "ed8a97f9aca5782990595bc029a40a1593ba77d9fdcdc896cea345bc4c7fb559",
+            "direct_this_calls": [],
+            "new_classes": [],
+            "sql_table_candidates": [],
+            "constructor_query_keys": [],
+            "indirect_write_key_candidate": false,
+            "invalid_mysqli_num_rows_call_candidate": false,
+            "write_syntax_candidate": false,
+            "filesystem_write_candidate": false
+        },
+        {
+            "name": "__modalConsultaInformacio_Factures",
+            "start_line": 15145,
+            "end_line": 15163,
+            "sha256": "5316d9c17a3cbddc63acdf37416e5f9018837be3089eef230130330a133e43c0",
+            "direct_this_calls": [],
+            "new_classes": [],
+            "sql_table_candidates": [],
+            "constructor_query_keys": [],
+            "indirect_write_key_candidate": false,
+            "invalid_mysqli_num_rows_call_candidate": false,
+            "write_syntax_candidate": false,
+            "filesystem_write_candidate": false
+        },
+        {
+            "name": "__modalAnularFactura_Factures",
+            "start_line": 15169,
+            "end_line": 15187,
+            "sha256": "97a0810f58568af86878800f7b4890e4bf65ac656b1674e8d1317c49cf645b75",
+            "direct_this_calls": [],
+            "new_classes": [],
+            "sql_table_candidates": [],
+            "constructor_query_keys": [],
+            "indirect_write_key_candidate": false,
+            "invalid_mysqli_num_rows_call_candidate": false,
+            "write_syntax_candidate": false,
+            "filesystem_write_candidate": false
+        },
+        {
+            "name": "__modalPrevisualitzaFactura_Factures",
+            "start_line": 15193,
+            "end_line": 15211,
+            "sha256": "fab7fe9b1b9b95d00317c71286f900649b76915464d3d5ca9644b2fa408f4e0d",
+            "direct_this_calls": [],
+            "new_classes": [],
+            "sql_table_candidates": [],
+            "constructor_query_keys": [],
+            "indirect_write_key_candidate": false,
+            "invalid_mysqli_num_rows_call_candidate": false,
+            "write_syntax_candidate": false,
+            "filesystem_write_candidate": false
+        }
+    ],
+    "unresolved": [],
+    "scope": "Read-only token extraction, no execution, no data access",
+    "limits": "Direct calls only; SQL/string matches are candidates, not exhaustive semantic audit; dispatch/constructor query maps need review"
+}

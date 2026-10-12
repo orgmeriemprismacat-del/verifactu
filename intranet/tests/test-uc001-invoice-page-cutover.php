@@ -175,8 +175,8 @@ try {
     $report = $inspect($viewOnly);
     $check('UC007 works with UC005 disabled', $report['ready_for_authenticated_runtime'] === true);
     $check('UC005 disabled reports false', $report['rectification_enabled'] === false);
-    $check('UC005 disabled requires 38 files', $report['required_file_count'] === 38);
-    $check('UC005 enabled requires 40 files', $complete['required_file_count'] === 40);
+    $check('UC005 disabled requires 42 files', $report['required_file_count'] === 42);
+    $check('UC005 enabled requires 44 files', $complete['required_file_count'] === 44);
 
     $viewOnly['SIF_UC005_RECTIFICATION_UI_ENABLED'] = '';
     $check('empty UC005 flag is disabled', $inspect($viewOnly)['ready_for_authenticated_runtime'] === true);

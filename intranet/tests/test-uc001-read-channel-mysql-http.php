@@ -54,10 +54,10 @@ function channelStart(string $address, string $root, string $router, array $envi
         usleep(10000);
     } while (true);
 }
-function channelRequest(string $address, string $path, array $payload, string $cookie = '', string $method = 'POST', ?string $origin = null): array
+function channelRequest(string $address, string $path, array $payload, string $cookie = '', string $method = 'POST', ?string $origin = null, bool $form = false): array
 {
-    $body = json_encode($payload, JSON_THROW_ON_ERROR);
-    $headers = ['Content-Type: application/json', 'X-Requested-With: XMLHttpRequest',
+    $body = $form ? http_build_query($payload) : json_encode($payload, JSON_THROW_ON_ERROR);
+    $headers = ['Content-Type: ' . ($form ? 'application/x-www-form-urlencoded' : 'application/json'), 'X-Requested-With: XMLHttpRequest',
         'Origin: ' . ($origin ?? 'http://' . $address)];
     if ($cookie !== '') $headers[] = 'Cookie: ' . $cookie;
     $context = stream_context_create(['http' => ['method' => $method, 'content' => $body,
@@ -84,10 +84,15 @@ try {
     $intraReader = new ConnexioIntranet(); $intraReader->connectarBD(); $intraReader->desconectarBD();
     $web = new PDO((string) getenv('SIF_LEGACY_DB_DSN'), (string) getenv('SIF_LEGACY_DB_USER'), (string) getenv('SIF_LEGACY_DB_PASSWORD'), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $intra = new PDO((string) getenv('SIF_LEGACY_INTRANET_DB_DSN'), (string) getenv('SIF_LEGACY_INTRANET_DB_USER'), (string) getenv('SIF_LEGACY_INTRANET_DB_PASSWORD'), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-    foreach (['params', 'inscripcions'] as $table) $web->exec('DROP TABLE IF EXISTS ' . $table);
+    foreach (['params', 'inscripcions', 'factures'] as $table) $web->exec('DROP TABLE IF EXISTS ' . $table);
     foreach (['usuaris', 'apartats'] as $table) $intra->exec('DROP TABLE IF EXISTS ' . $table);
     $web->exec('CREATE TABLE params (TIPUS VARCHAR(50), VALOR TEXT, DATAI TIMESTAMP, DATAF TIMESTAMP NULL)');
-    $web->exec('CREATE TABLE inscripcions (ID INT, DNI VARCHAR(32), CORREU VARCHAR(190))');
+    $web->exec('CREATE TABLE inscripcions (ID INT, DNI VARCHAR(32), CORREU VARCHAR(190), NOM VARCHAR(50), COGNOMS VARCHAR(50), DATA_INSC DATETIME, FACTURA_RELACIONADA INT)');
+    // Only the factures DDL from the checked-in legacy bootstrap, no real rows
+    // and no bulk import. The exact connector database guards ran above.
+    $schema = file_get_contents($repo . '/web/database/bootstrap/web_dev_2026-10-10.sql');
+    if (preg_match('/CREATE TABLE `factures` \(.*?\) ENGINE=.*?;/s', $schema, $ddl) !== 1) throw new RuntimeException('Legacy invoice fixture DDL absent');
+    $web->exec($ddl[0]);
     $intra->exec('CREATE TABLE usuaris (USUARI VARCHAR(80), PASSWORD TEXT, ROLS TEXT, MENU_EXT TEXT)');
     $intra->exec('CREATE TABLE apartats (URL VARCHAR(190), ROLS_VISUALITZAR TEXT)');
     $key = 'synthetic-legacy-key-only';
@@ -96,7 +101,23 @@ try {
     if ($cipher === false) throw new RuntimeException('Cannot encrypt synthetic fixture');
     $credential = base64_encode($iv . hash_hmac('sha256', $cipher, $key, true) . $cipher);
     $web->prepare('INSERT INTO params VALUES (?, ?, CURRENT_TIMESTAMP - INTERVAL 1 DAY, NULL)')->execute(['keyEncriptar', $key]);
-    $web->prepare('INSERT INTO inscripcions VALUES (10, ?, ?)')->execute(['12345678Z', 'client@example.test']);
+    $web->prepare('INSERT INTO inscripcions VALUES (10, ?, ?, ?, ?, ?, ?)')->execute(['12345678Z', 'client@example.test', 'Client', 'Exemple', '2026-01-01', 600]);
+    $inscription = $web->prepare('INSERT INTO inscripcions VALUES (?, ?, ?, ?, ?, ?, ?)');
+    $inscription->execute([11, '45678901A', 'other%_@example.test', '<script>p</script>', 'Alpha', '2026-01-02', 500]);
+    $inscription->execute([12, '87654321X', 'second@example.test', 'Beta', 'Zulu', '2026-01-03', 700]);
+    $inscription->execute([13, '11111111H', 'no-invoice@example.test', 'Private', 'Unrelated', '2026-01-04', 900]);
+    $legacyInvoice = $web->prepare("INSERT INTO factures (id, factura_relacionada, any, num, rao, cif, entitat, forma_pagament, curs, hores) VALUES (?, ?, ?, ?, ?, ?, 'TEST', 'TEST', 'C000001', 1)");
+    $legacyRows = [
+        [100, 500, 2026, 'A10', '<script>company</script>', 'B12345678'],
+        [101, 500, 2026, 'A11', '<script>company</script>', 'B12345678'],
+        [102, 600, 2026, 'A2', 'Client Exemple', '12345678Z'],
+        [103, 700, 2026, 'A3', 'Second', '87654321X'],
+        [104, null, 2026, 'A9', 'Company only', 'C12345678'],
+        [105, 700, 2025, 'A%_9', 'Second', '87654321X'],
+        [106, 800, 2026, 'R1', 'Orphan company', '11111111H'],
+    ];
+    foreach ($legacyRows as $row) $legacyInvoice->execute($row);
+    $webSnapshot = $web->query('SELECT * FROM factures ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
     $intra->prepare('INSERT INTO usuaris VALUES (?, ?, ?, ?)')->execute(['fixture-reader', $credential, 'FACTURACIO', '']);
     $intra->prepare('INSERT INTO apartats VALUES (?, ?)')->execute(['/alumnes/factura/', 'FACTURACIO|SUPORT']);
     mkdir($temporary, 0700); mkdir($temporary . '/documents', 0700); mkdir($temporary . '/sessions', 0700);
@@ -114,6 +135,7 @@ try {
         'SIF_INTERNAL_DOCUMENT_API_URL' => 'http://' . $sifAddress . '/api/documents/download.php',
         'INTRANET_ALLOWED_ORIGINS' => 'http://' . $intraAddress,
         'SIF_UC007_QUERY_ENABLED' => '1', 'SIF_UC080_DOCUMENT_ENABLED' => '1',
+        'SIF_UC001_INVOICE_PAGE_ENABLED' => '1',
     ]);
     foreach (['inc/comprovarSessio.php' => 'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB',
         'SifInvoiceReadContext.php' => 'SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB'] as $relative => $variable) {
@@ -165,6 +187,81 @@ ROUTER;
     channelCheck('wrong method denied', channelRequest($intraAddress, $query, [], '', 'GET')['status'] === 405);
     $login = channelRequest($intraAddress, '/fixture-login', []); $cookie = $login['cookie'];
     channelCheck('fixture session cookie issued', $cookie !== '');
+    $lookup = '/ajax/alumnes/consultaUsuarisFacturaRelacionada.php';
+    $candidates = '/ajax/alumnes/mostrarTaulaUsuaris2.php';
+    $list = '/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php';
+    $formRequest = static fn (string $path, array $data, string $session = ''): array => channelRequest($intraAddress, $path, $data, $session, 'POST', null, true);
+    foreach ([$lookup, $candidates, $list] as $path) {
+        channelCheck('legacy adapter session required ' . basename($path), $formRequest($path, ['dni' => '12345678Z'])['status'] === 401);
+        channelCheck('legacy adapter GET denied ' . basename($path), channelRequest($intraAddress, $path, [], $cookie, 'GET')['status'] === 405);
+        channelCheck('legacy adapter foreign origin denied ' . basename($path), channelRequest($intraAddress, $path, ['dni' => '12345678Z'], $cookie, 'POST', 'http://foreign.example.test', true)['status'] === 403);
+        channelCheck('legacy adapter JSON rejected ' . basename($path), channelRequest($intraAddress, $path, ['dni' => '12345678Z'], $cookie)['status'] === 415);
+    }
+    $found = $formRequest($lookup, ['dni' => '12345678Z'], $cookie);
+    channelCheck('participant-first legacy search works', $found['status'] === 200 && $found['bytes'] === '#12345678Z');
+    channelCheck('company fallback deduplicates invoice identifiers', $formRequest($lookup, ['dni' => 'B12345678'], $cookie)['bytes'] === '#B12345678');
+    channelCheck('company without enrolment still found', $formRequest($lookup, ['dni' => 'C12345678'], $cookie)['bytes'] === '#C12345678');
+    channelCheck('participant linked to company resolves billing identifier', $formRequest($lookup, ['dni' => '45678901A'], $cookie)['bytes'] === '#B12345678');
+    channelCheck('email wildcard characters are literal', $formRequest($lookup, ['email' => '%_'], $cookie)['bytes'] === '#B12345678');
+    channelCheck('relation substring follows legacy contract', $formRequest($lookup, ['factRel' => '50'], $cookie)['bytes'] === '#B12345678');
+    channelCheck('invoice number is exact and escaped', $formRequest($lookup, ['factNum' => 'A%_9'], $cookie)['bytes'] === '#87654321X');
+    channelCheck('all four filters intersect', $formRequest($lookup, ['dni' => '45678901A', 'email' => '%_', 'factRel' => '500', 'factNum' => 'A11'], $cookie)['bytes'] === '#B12345678');
+    channelCheck('empty first filter result never broadens second', str_contains($formRequest($lookup, ['dni' => 'NOTFOUND', 'email' => 'client'], $cookie)['bytes'], 'No s\'han trobat resultats'));
+    channelCheck('conflicting populated filters return no match', str_contains($formRequest($lookup, ['dni' => '12345678Z', 'factNum' => 'A11'], $cookie)['bytes'], 'No s\'han trobat resultats'));
+    channelCheck('orphan participant relation does not fall back to company', str_contains($formRequest($lookup, ['dni' => '11111111H'], $cookie)['bytes'], 'No s\'han trobat resultats'));
+    channelCheck('SQL injection criteria remain parameters', str_contains($formRequest($lookup, ['dni' => "' OR 1=1 --"], $cookie)['bytes'], 'No s\'han trobat resultats'));
+    foreach ([[], ['dni' => []], ['email' => str_repeat('a', 191)], ['dni' => "123\0"]] as $invalid) {
+        channelCheck('invalid legacy criteria rejected ' . count($results), $formRequest($lookup, $invalid, $cookie)['status'] === 422);
+    }
+    channelCheck('legacy request body bounded', $formRequest($lookup, ['dni' => str_repeat('a', 131073)], $cookie)['status'] === 413);
+    $table = $formRequest($candidates, ['dnies' => 'B12345678|12345678Z|B12345678', 'orderBy' => 'dni', 'asc' => '1'], $cookie);
+    channelCheck('company table preserves JS selection contract', $table['status'] === 200 && str_contains($table['bytes'], 'class="boto-blau seleccionar" id="B12345678"') && str_contains($table['bytes'], 'id="th-cog"'));
+    channelCheck('company HTML is escaped', !str_contains($table['bytes'], '<script>') && str_contains($table['bytes'], '&lt;script&gt;company&lt;/script&gt;'));
+    channelCheck('table candidates deduplicated', substr_count($table['bytes'], 'id="B12345678"') === 1);
+    channelCheck('ascending table order', strpos($table['bytes'], 'id="12345678Z"') < strpos($table['bytes'], 'id="B12345678"'));
+    $descending = $formRequest($candidates, ['dnies' => 'B12345678|12345678Z', 'orderBy' => 'dni', 'asc' => '0'], $cookie);
+    channelCheck('descending table order', strpos($descending['bytes'], 'id="B12345678"') < strpos($descending['bytes'], 'id="12345678Z"'));
+    $unrelated = $formRequest($candidates, ['dnies' => '99999999X', 'orderBy' => 'nom', 'asc' => '1'], $cookie);
+    channelCheck('table does not disclose arbitrary identity without invoice', $unrelated['status'] === 200 && !str_contains($unrelated['bytes'], '99999999X'));
+    foreach ([['dnies' => '12345678Z', 'orderBy' => 'cog;DROP', 'asc' => '1'], ['dnies' => '12345678Z', 'orderBy' => 'cog', 'asc' => '2'], ['dnies' => 'x<script>', 'orderBy' => 'cog', 'asc' => '1'], ['dnies' => implode('|', array_fill(0, 2001, '12345678Z')), 'orderBy' => 'dni', 'asc' => '1']] as $invalid) {
+        channelCheck('invalid table request rejected ' . count($results), $formRequest($candidates, $invalid, $cookie)['status'] === 422);
+    }
+    $listing = $formRequest($list, ['dni' => 'B12345678', 'cercaPer' => '<img src=x onerror=1>'], $cookie);
+    channelCheck('legacy invoice list renders bounded read rows', $listing['status'] === 200 && str_contains($listing['bytes'], 'A11') && str_contains($listing['bytes'], 'A10'));
+    channelCheck('legacy invoice list ordered by visible sequence', strpos($listing['bytes'], 'A11') < strpos($listing['bytes'], 'A10'));
+    channelCheck('legacy list escaping and no uncertified actions', !str_contains($listing['bytes'], '<img') && !str_contains($listing['bytes'], 'anula-factura') && !str_contains($listing['bytes'], 'prev-factura') && str_contains($listing['bytes'], '&lt;img'));
+    channelCheck('participant can list shared company invoices', str_contains($formRequest($list, ['dni' => '45678901A'], $cookie)['bytes'], 'A11'));
+    channelCheck('list rejects malformed identifier', $formRequest($list, ['dni' => ['12345678Z']], $cookie)['status'] === 422);
+    channelCheck('list title bounded', $formRequest($list, ['dni' => '12345678Z', 'cercaPer' => str_repeat('a', 1201)], $cookie)['status'] === 422);
+    for ($i = 0; $i < 2001; ++$i) $legacyInvoice->execute([2000 + $i, 2000 + $i, 2026, 'BULK', 'Synthetic volume', sprintf('P%08d', $i)]);
+    $overflow = $formRequest($lookup, ['factNum' => 'BULK'], $cookie);
+    channelCheck('volume overflow denied without partial identifiers', $overflow['status'] === 422 && !str_contains($overflow['bytes'], '#P'));
+    $web->exec('DELETE FROM factures WHERE id >= 2000');
+    $intra->exec("UPDATE usuaris SET ROLS = 'SUPORT'");
+    foreach ([$lookup, $candidates, $list] as $path) {
+        $minimalLegacy = $formRequest($path, ['dni' => '12345678Z', 'dnies' => '12345678Z', 'orderBy' => 'dni', 'asc' => '1'], $cookie);
+        channelCheck('minimal role legacy PII denied ' . basename($path), $minimalLegacy['status'] === 403 && !str_contains($minimalLegacy['bytes'], '12345678Z') && !str_contains($minimalLegacy['bytes'], 'Client'));
+    }
+    $intra->exec("UPDATE usuaris SET ROLS = 'FACTURACIO'");
+    file_put_contents($temporary . '/mode.json', json_encode(['SIF_INVOICE_MINIMAL_READ_ROLES' => 'FACTURACIO']));
+    channelCheck('ambiguous FULL/MINIMAL role configuration denied', $formRequest($lookup, ['dni' => '12345678Z'], $cookie)['status'] === 403);
+    file_put_contents($temporary . '/mode.json', json_encode(['SIF_INVOICE_FULL_READ_ROLES' => '']));
+    channelCheck('missing FULL role configuration denies PII', $formRequest($lookup, ['dni' => '12345678Z'], $cookie)['status'] === 403);
+    file_put_contents($temporary . '/mode.json', '{}');
+    $mainPath = '/ajax/mostrarMain.php?url=' . rawurlencode('/alumnes/factura/');
+    $mainDenied = channelRequest($intraAddress, $mainPath, [], '', 'GET');
+    channelCheck('main form requires real session', $mainDenied['status'] === 401 && !str_contains($mainDenied['bytes'], 'id="content-page"'));
+    channelCheck('main form rejects POST', channelRequest($intraAddress, $mainPath, [], $cookie)['status'] === 405);
+    channelCheck('main form rejects foreign origin', channelRequest($intraAddress, $mainPath, [], $cookie, 'GET', 'http://foreign.example.test')['status'] === 403);
+    $main = channelRequest($intraAddress, $mainPath, [], $cookie, 'GET');
+    channelCheck('main form renders with refreshed reader', $main['status'] === 200 && str_contains($main['bytes'], 'id="content-page"') && str_contains($main['bytes'], 'id="cercar-factura"'));
+    channelCheck('main form preserves all search field IDs', count(array_filter(['dni', 'email', 'fact-rel', 'fact-num'], static fn ($id) => str_contains($main['bytes'], 'id="' . $id . '"'))) === 4);
+    channelCheck('main form has no credential or legacy cancellation control', !str_contains($main['bytes'], $credential) && !str_contains($main['bytes'], 'anular') && !str_contains($main['bytes'], 'https://intranet.prisma.cat'));
+    $otherRoute = channelRequest($intraAddress, '/ajax/mostrarMain.php?url=' . rawurlencode('/admin/'), [], $cookie, 'GET');
+    channelCheck('main route scope rejects general dispatcher', $otherRoute['status'] === 422 && !str_contains($otherRoute['bytes'], 'id="content-page"'));
+    $badRoute = channelRequest($intraAddress, '/ajax/mostrarMain.php?url=' . rawurlencode('<script>attack()</script>'), [], $cookie, 'GET');
+    channelCheck('main route error never reflects hostile input', $badRoute['status'] === 422 && !str_contains($badRoute['bytes'], 'attack') && !str_contains($badRoute['bytes'], '<script'));
+    channelCheck('main rejects array route', channelRequest($intraAddress, '/ajax/mostrarMain.php?url%5B%5D=1', [], $cookie, 'GET')['status'] === 422);
     channelCheck('foreign origin denied', channelRequest($intraAddress, $query, $search, $cookie, 'POST', 'http://foreign.example.test')['status'] === 403);
     $response = channelRequest($intraAddress, $query, $search, $cookie);
     channelCheck('session to signed SIF search succeeds', $response['status'] === 200 && ($response['json']['count'] ?? 0) === 1);
@@ -198,8 +295,11 @@ ROUTER;
     $minimal = channelRequest($intraAddress, $query, ['action' => 'view', 'uuid_factura' => $issued['uuid_factura']], $cookie);
     channelCheck('role change refreshes minimal projection', $minimal['status'] === 200 && !str_contains($minimal['bytes'], 'client@example.test') && !str_contains($minimal['bytes'], 'Client Exemple'));
     channelCheck('minimal role cannot download PDF', channelRequest($intraAddress, $download, $docPayload, $cookie)['status'] === 403);
+    channelCheck('minimal reader can open initial form without UC005', channelRequest($intraAddress, $mainPath, [], $cookie, 'GET')['status'] === 200);
     $intra->exec("UPDATE usuaris SET ROLS = ''");
+    channelCheck('legacy search revalidates revoked roles', $formRequest($lookup, ['dni' => '12345678Z'], $cookie)['status'] === 403);
     channelCheck('revoked reader role denied', channelRequest($intraAddress, $query, $search, $cookie)['status'] === 403);
+    channelCheck('main revalidates revoked role', channelRequest($intraAddress, $mainPath, [], $cookie, 'GET')['status'] === 403);
     $intra->exec("UPDATE usuaris SET ROLS = 'FACTURACIO'");
     $intra->prepare('UPDATE usuaris SET PASSWORD = ?')->execute(['different-current-credential']);
     channelCheck('credential rotation invalidates old session', channelRequest($intraAddress, $query, $search, $cookie)['status'] === 401);
@@ -226,7 +326,9 @@ ROUTER;
     $intra->prepare('UPDATE usuaris SET PASSWORD = ?')->execute([$credential]);
     file_put_contents($temporary . '/credential', $credential);
     file_put_contents($temporary . '/mode.json', json_encode(['SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB' => str_repeat('0', 40)]));
+    channelCheck('legacy search refuses unapproved bootstrap', $formRequest($lookup, ['dni' => '12345678Z'], $cookie)['status'] === 503);
     channelCheck('unapproved bootstrap bytes denied', channelRequest($intraAddress, $query, $search, $cookie)['status'] === 503);
+    channelCheck('main cannot render with wrong session pin', channelRequest($intraAddress, $mainPath, [], $cookie, 'GET')['status'] === 503);
     file_put_contents($temporary . '/mode.json', json_encode(['SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB' => str_repeat('0', 40)]));
     channelCheck('unapproved modern context denied', channelRequest($intraAddress, $query, $search, $cookie)['status'] === 503);
     file_put_contents($temporary . '/mode.json', json_encode(['SIF_INTERNAL_API_SECRET' => 'weak']));
@@ -234,12 +336,19 @@ ROUTER;
     file_put_contents($temporary . '/mode.json', json_encode(['SIF_UC080_DOCUMENT_ENABLED' => '0']));
     channelCheck('document flag disabled returns 503', channelRequest($intraAddress, $download, $docPayload, $cookie)['status'] === 503);
     file_put_contents($temporary . '/mode.json', json_encode(['SIF_ENV' => 'production']));
+    channelCheck('legacy search production environment denied', $formRequest($lookup, ['dni' => '12345678Z'], $cookie)['status'] === 503);
     channelCheck('production mode denied before DB access', channelRequest($intraAddress, $query, $search, $cookie)['status'] === 503);
+    channelCheck('main cannot render in production', channelRequest($intraAddress, $mainPath, [], $cookie, 'GET')['status'] === 503);
     file_put_contents($temporary . '/mode.json', json_encode(['SIF_INTERNAL_API_URL' => 'https://pay.prisma.cat/api/factures/query.php']));
     channelCheck('production SIF target denied in test', channelRequest($intraAddress, $query, $search, $cookie)['status'] === 503);
     file_put_contents($temporary . '/mode.json', json_encode(['SIF_UC007_QUERY_ENABLED' => '0']));
     $disabled = channelRequest($intraAddress, $query, $search, $cookie);
     channelCheck('disabled query contract includes has_more', ($disabled['json']['resolution'] ?? '') === 'FEATURE_DISABLED' && ($disabled['json']['has_more'] ?? null) === false);
+    channelCheck('main fails closed when query disabled', channelRequest($intraAddress, $mainPath, [], $cookie, 'GET')['status'] === 503);
+    file_put_contents($temporary . '/mode.json', json_encode(['SIF_UC001_INVOICE_PAGE_ENABLED' => '0']));
+    channelCheck('legacy page flag denies fallback', $formRequest($lookup, ['dni' => '12345678Z'], $cookie)['status'] === 503);
+    $disabledMain = channelRequest($intraAddress, $mainPath, [], $cookie, 'GET');
+    channelCheck('main page flag prevents form HTML', $disabledMain['status'] === 503 && !str_contains($disabledMain['bytes'], 'id="content-page"'));
     file_put_contents($temporary . '/mode.json', '{}');
     file_put_contents($temporary . '/redirect', '1');
     channelCheck('query redirect refused', channelRequest($intraAddress, $query, $search, $cookie)['status'] === 502);
@@ -249,6 +358,7 @@ ROUTER;
     try { $webReader->prepare('DELETE FROM params'); channelCheck('reader blocks SQL write', false); }
     catch (RuntimeException $expected) { channelCheck('reader blocks SQL write', true); }
     $webReader->desconectarBD();
+    channelCheck('legacy factures remain byte-equivalent rows after read flow', $webSnapshot === $web->query('SELECT * FROM factures ORDER BY id')->fetchAll(PDO::FETCH_ASSOC));
     foreach (['factura', 'factura_registres', 'fiscal_queue', 'document_job'] as $table) {
         channelCheck('read flow does not mutate ' . $table, (int) $db->query('SELECT COUNT(*) FROM ' . $table)->fetchColumn() === 1);
     }

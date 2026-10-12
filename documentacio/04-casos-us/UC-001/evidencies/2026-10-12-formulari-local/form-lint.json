@@ -1,0 +1,56 @@
+{
+  "date_utc": "2026-10-12T19:34:49.2491252Z",
+  "environment": "LOCAL_PHP_8_4_26",
+  "checks": [
+    {
+      "file": "intranet/Uc001InvoicePageView.php",
+      "passed": true,
+      "output": "No syntax errors detected in intranet/Uc001InvoicePageView.php"
+    },
+    {
+      "file": "intranet/inc/missatgesError.php",
+      "passed": true,
+      "output": "No syntax errors detected in intranet/inc/missatgesError.php"
+    },
+    {
+      "file": "intranet/ajax/mostrarMain.php",
+      "passed": true,
+      "output": "No syntax errors detected in intranet/ajax/mostrarMain.php"
+    },
+    {
+      "file": "intranet/Uc001InvoicePageCutoverGate.php",
+      "passed": true,
+      "output": "No syntax errors detected in intranet/Uc001InvoicePageCutoverGate.php"
+    },
+    {
+      "file": "intranet/tests/test-uc001-invoice-page-cutover.php",
+      "passed": true,
+      "output": "No syntax errors detected in intranet/tests/test-uc001-invoice-page-cutover.php"
+    },
+    {
+      "file": "intranet/tests/test-uc001-page-browser-assets.php",
+      "passed": true,
+      "output": "No syntax errors detected in intranet/tests/test-uc001-page-browser-assets.php"
+    },
+    {
+      "file": "intranet/tests/test-uc001-read-channel-mysql-http.php",
+      "passed": true,
+      "output": "No syntax errors detected in intranet/tests/test-uc001-read-channel-mysql-http.php"
+    },
+    {
+      "file": "sif/src/Service/InvoicePayloadValidator.php",
+      "passed": true,
+      "output": "No syntax errors detected in sif/src/Service/InvoicePayloadValidator.php"
+    },
+    {
+      "file": "sif/tests/Unit/InvoicePayloadValidatorTest.php",
+      "passed": true,
+      "output": "No syntax errors detected in sif/tests/Unit/InvoicePayloadValidatorTest.php"
+    },
+    {
+      "file": "sif/tests/Integration/IssueInvoiceTest.php",
+      "passed": true,
+      "output": "No syntax errors detected in sif/tests/Integration/IssueInvoiceTest.php"
+    }
+  ]
+}

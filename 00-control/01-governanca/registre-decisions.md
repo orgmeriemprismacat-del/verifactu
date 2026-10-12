@@ -1,5 +1,11 @@
 # Registre de decisions
 
+## 2026-10-12 · UC-001: aplicació local de DEC-SIF-2026-10-12 ja versionada a main
+
+**No és una decisió fiscal nova.** La [font de precisió monetària fiscal](https://github.com/orgmeriemprismacat-del/verifactu/blob/adeaf71e7d91850fe3ce7671333eb19ac12c6949/documentacio/06-compliment-aeat/decisio-precisio-monetaria-fiscal-2026-10-12.md), integrada amb #783, declara la decisió aprovada per al validador general. S'aplica el delta selectiu `DecimalAmount::cents` sobre el lot UC-001 existent, mantenint la causa d'exempció explícita i sense substituir serveis/callers antics. Es preserva el rebuig de floats/subcèntims i formats no canònics; quantity/percentatge són camps no monetaris. Aquest increment no aprova elegibilitat, pins, totes les variants de caller ni desplegament.
+
+**Traça/estats:** [dossier local de formulari i precisió](../../documentacio/04-casos-us/UC-001/30-continuacio-formulari-i-precisio-2026-10-12.md), base `332de31c7`, main contrastat `adeaf71e7`. DOCUMENTAT/IMPLEMENTAT/PROVAT locals; 66 unit i 60 MySQL/HTTP, set casos d'absència de writes i 63 comprovacions de canal. **PENDENT VALIDACIÓ FISCAL** dels supòsits i compatibilitat de tots els productors, navegador/hosting i ACTUAL PRODUCCIÓ. Sense commit/push en aquest increment, per DEC-UC001-PUBLICACIO-MANUAL; no activat ni desplegat.
+
 ## 2026-10-12 · DEC-UC001-PUBLICACIO-MANUAL-2026-10-12-01 · Canvis locals per pujada manual
 
 **Estat: APROVADA expressament per la responsable.** Font: xat `01a12f16-ceef-7302-b851-fd62e1e4164c`, instrucció «no vull que penjis directament fitxers», després de demanar que els canvis siguin visibles per pujar-los a GitHub.
