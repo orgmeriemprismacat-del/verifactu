@@ -95,10 +95,8 @@ function httpTestProcessor(PDO $db, FiscalDocumentRendererInterface $renderer, D
 
 // A DNS/Host header alone is not authentication. Both runtime mode and an
 // external one-time secret must agree, and the DB is separately allowlisted.
-if (strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== 'pay-test.prisma.cat'
-    || strtolower((string) (getenv('SIF_ENV') ?: '')) === 'production') {
-    // SIF_ENV is normally provided by runtime-secrets.ini, loaded below.
-    // Host gate is intentionally checked before including any application.
+if (strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== 'pay-test.prisma.cat') {
+    // Host gate precedes loading secrets; SIF_ENV is validated below.
     httpTestFail('Not found', 404);
 }
 if (empty($_SERVER['HTTPS']) || strtolower((string) $_SERVER['HTTPS']) === 'off') {
@@ -222,7 +220,13 @@ try {
             ];
         }
     };
-    $storage = new PrivateDocumentWriter($testRoot . '/documents');
+    $documentsRoot = $testRoot . '/documents';
+    if (!is_dir($documentsRoot) && !mkdir($documentsRoot, 0700, true)) {
+        throw new RuntimeException('Private PDF test storage cannot be created');
+    }
+    httpTestAssert(!is_link($documentsRoot), 'PDF test storage must not be a symlink');
+    @chmod($documentsRoot, 0700);
+    $storage = new PrivateDocumentWriter($documentsRoot);
 
     if ($action === 'start') {
         httpTestAssert($state === null, 'run already exists; do not erase it automatically');
