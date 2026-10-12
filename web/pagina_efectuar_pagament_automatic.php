@@ -33,7 +33,7 @@ $gatewayParts = parse_url($gatewayUrl);
 if (!is_array($gatewayParts) || ($gatewayParts['scheme'] ?? '') !== 'https'
     || $expectedGatewayHost === ''
     || strtolower((string) ($gatewayParts['host'] ?? '')) !== $expectedGatewayHost
-    || isset($gatewayParts['user'], $gatewayParts['pass'])
+    || isset($gatewayParts['user']) || isset($gatewayParts['pass']) || isset($gatewayParts['port'])
     || isset($gatewayParts['fragment'])
 ) {
     http_response_code(503);
@@ -253,6 +253,7 @@ if ($useSifCourseCheckout) {
             }
             $nomTitularPag = $name;
             $dniTitularPag = $nif;
+            $titular = stripslashes($nomTitularPag);
             if (trim((string) ($billing['email'] ?? '')) !== '') {
                $email = trim((string) $billing['email']);
             }
