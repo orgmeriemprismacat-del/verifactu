@@ -78,6 +78,12 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         if ($uuidOperation === '') {
             throw SifException::conflict('Group invoice payload lacks commercial operation');
         }
+        if ((new SharedReceiptRuntimePolicy())->enabled()) {
+            return (new SharedReceiptWorkerBridge())->settle(
+                $sifDb, $this->invoices, $uuidOperation,
+                $dsOrder, (array) ($basePayload['billing'] ?? [])
+            );
+        }
 
         $operation = $this->commercialOperations->findByUuid(
             $sifDb,
@@ -341,7 +347,8 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
                 $sifDb,
                 $snapshot,
                 $payload,
-                $idpag
+                $idpag,
+                (new SharedReceiptRuntimePolicy())->enabled()
             );
             if ($ownsTransaction) {
                 $sifDb->commit();

@@ -64,6 +64,13 @@ final class RedsysPackPaymentIntentService
         }
 
         $createdBy = trim((string) ($input['created_by'] ?? ''));
+        if ((new SharedReceiptRuntimePolicy())->enabled()) {
+            (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($db);
+            return $this->createSharedFractionIntent(
+                $db, $input, $snapshot, $idpag, $packId,
+                $expectedAmount, $terminal, $createdBy
+            );
+        }
         $ownsTransaction = !$db->inTransaction();
         if ($ownsTransaction) {
             $db->beginTransaction();
@@ -142,6 +149,148 @@ final class RedsysPackPaymentIntentService
             }
             throw $exception;
         }
+    }
+
+    /**
+     * Separate DEV/TEST path. One commercial PACK obligation can have several
+     * Redsys receipts but each unpaid state gets at most one pending intent.
+     * The full operation is staged independently of the current fraction.
+     */
+    private function createSharedFractionIntent(
+        \PDO $db,
+        array $input,
+        array $snapshot,
+        int $idpag,
+        int $packId,
+        string $requestedAmount,
+        string $terminal,
+        string $createdBy
+    ): array {
+        $contract = 0;
+        $items = $snapshot['items'] ?? null;
+        if (!is_array($items) || count($items) < 2) {
+            throw SifException::validation('Fractional PACK requires immutable multi-course lines');
+        }
+        foreach ($items as $item) {
+            $inscription = is_array($item) ? ($item['inscription'] ?? null) : null;
+            if (!is_array($inscription) || !is_string($inscription['TOTAL'] ?? null)) {
+                throw SifException::validation('Missing exact PACK commercial invoice line');
+            }
+            $contract += $this->strictCents($inscription['TOTAL']);
+        }
+        $contractTotal = $this->money($contract);
+        if ($this->strictCents($requestedAmount) > $contract) {
+            throw SifException::conflict('Requested PACK fraction exceeds commercial contract');
+        }
+
+        $owns = !$db->inTransaction();
+        if ($owns) {
+            $db->beginTransaction();
+        }
+        try {
+            $staged = $this->commercialStager->stage(
+                $db, $snapshot, $idpag, $contractTotal, $createdBy
+            );
+            $operation = strtolower((string) $staged['uuid_operation']);
+            $snapshot = $this->withCommercialReferences(
+                $snapshot, $operation, (array) $staged['line_uuids_by_ordinal']
+            );
+            $snapshot['payment'] = [
+                'idpag' => $idpag, 'amount' => $requestedAmount,
+            ];
+
+            $locked = (new \Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository())
+                ->lockForNewInvoice($db, $operation, $idpag);
+            $fiscal = $locked['fiscal'];
+            if ($this->strictCents($fiscal['contract_total']) !== $contract) {
+                throw SifException::conflict('Frozen PACK contract differs from SIF commercial obligation');
+            }
+            (new ConfirmedReceiptInvoiceRoutingPolicy())->plan(
+                $fiscal['contract_total'], $fiscal['paid_before'], $requestedAmount,
+                $fiscal['issued_coverage'], $idpag,
+                'PACK_INTENT_PREFLIGHT:' . $idpag, 'ON_RECEIPT'
+            );
+
+            $pendingStmt = $db->prepare(
+                "SELECT i.* FROM redsys_payment_intent i
+                 LEFT JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
+                 WHERE i.SOURCE_TYPE = 'PACK' AND i.IDPAG = ? AND i.SOURCE_ID = ?
+                   AND n.ID IS NULL
+                 ORDER BY i.DS_ORDER FOR UPDATE"
+            );
+            $pendingStmt->execute([$idpag, (string) $packId]);
+            $pending = $pendingStmt->fetchAll(\PDO::FETCH_ASSOC);
+            if (count($pending) > 1) {
+                throw SifException::conflict('Multiple outstanding Redsys intents for one PACK');
+            }
+            if (count($pending) === 1) {
+                $result = $this->existingIntentResult(
+                    $db, $pending[0], $input, $idpag, $packId,
+                    $requestedAmount, $terminal, $snapshot, $staged
+                );
+                if ($owns) {
+                    $db->commit();
+                }
+                return $result;
+            }
+
+            $unsettledStmt = $db->prepare(
+                "SELECT i.DS_ORDER FROM redsys_payment_intent i
+                 JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
+                 LEFT JOIN payment_transaction pt ON pt.DS_ORDER = i.DS_ORDER
+                 WHERE i.SOURCE_TYPE = 'PACK' AND i.IDPAG = ? AND i.SOURCE_ID = ?
+                   AND n.STATUS = 'VALIDATED' AND pt.UUID_PAYMENT IS NULL
+                 LIMIT 1 FOR UPDATE"
+            );
+            $unsettledStmt->execute([$idpag, (string) $packId]);
+            if ($unsettledStmt->fetchColumn() !== false) {
+                throw SifException::conflict('Earlier PACK callback must settle before a second receipt');
+            }
+            $command = $input;
+            $command['idpag'] = $idpag;
+            $command['source_type'] = 'PACK';
+            $command['source_id'] = (string) $packId;
+            $command['expected_amount'] = $requestedAmount;
+            $command['currency'] = 'EUR';
+            $command['terminal'] = $terminal;
+            $command['snapshot'] = $snapshot;
+            $command['created_by'] = $createdBy;
+            $intent = $this->intents->create($db, $command);
+            if ($staged['uuid_intent'] === null) {
+                $this->commercialStager->attachIntent(
+                    $db, $operation, (string) $intent['uuid_intent']
+                );
+            }
+            if ($owns) {
+                $db->commit();
+            }
+            return $intent + [
+                'uuid_operation' => $operation,
+                'operation_line_uuids' => array_values(
+                    (array) $staged['line_uuids_by_ordinal']
+                ),
+            ];
+        } catch (\Throwable $error) {
+            if ($owns && $db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    private function strictCents(string $money): int
+    {
+        if (preg_match('/^(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,2})?$/D', $money) !== 1) {
+            throw SifException::validation('PACK commercial money must use exact EUR cents');
+        }
+        [$whole, $fraction] = array_pad(explode('.', $money, 2), 2, '');
+        return (int) $whole * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
+    }
+
+    private function money(int $cents): string
+    {
+        return intdiv($cents, 100) . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 
     private function existingIntentResult(

@@ -217,7 +217,12 @@ final class RedsysPaymentIntentService
         $sumAmount = intdiv($sumCents, 100)
             . '.'
             . str_pad((string) ($sumCents % 100), 2, '0', STR_PAD_LEFT);
-        if ($sumAmount !== $expectedAmount) {
+        if ((new SharedReceiptRuntimePolicy())->enabled()) {
+            if ($this->amount($expectedAmount) !== $expectedAmount
+                || $this->centsExact($expectedAmount) > $sumCents) {
+                throw SifException::conflict('PACK fractional receipt exceeds frozen full contract');
+            }
+        } elseif ($sumAmount !== $expectedAmount) {
             throw SifException::conflict('Redsys pack snapshot total does not match expected amount');
         }
     }
@@ -361,6 +366,15 @@ final class RedsysPaymentIntentService
         return intdiv($cents, 100)
             . '.'
             . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    }
+
+    private function centsExact(string $amount): int
+    {
+        if (preg_match('/^(?:0|[1-9][0-9]{0,8})(?:\\.[0-9]{1,2})?$/D', $amount) !== 1) {
+            throw SifException::validation('PACK receipt must use exact EUR cents');
+        }
+        [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '');
+        return (int) $whole * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
     }
 
     private function dsOrder(mixed $value): string

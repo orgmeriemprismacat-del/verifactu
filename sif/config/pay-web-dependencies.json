@@ -33,5 +33,6 @@
   "inc/PrismaPayUrls.php",
   "CourseCheckoutToken.php",
   "CourseCheckoutPostGuard.php",
-  "SifRedsysCourseIntentClient.php"
+  "SifRedsysCourseIntentClient.php",
+  "inc/PayBrowserAccess.php"
 ]
