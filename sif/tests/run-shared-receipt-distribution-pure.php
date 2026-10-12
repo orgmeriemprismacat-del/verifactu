@@ -15,10 +15,11 @@ use Prisma\Sif\Tests\Unit\SharedSifReceiptRoutePreparationServiceTest;
 use Prisma\Sif\Tests\Unit\SharedReceiptCommercialParticipantPolicyTest;
 use Prisma\Sif\Tests\Unit\SharedInstallmentFiscalLineBuilderTest;
 use Prisma\Sif\Tests\Unit\SharedInstallmentFiscalLinkPolicyTest;
+use Prisma\Sif\Tests\Unit\SharedInstallmentNetSharePlannerTest;
 
 $passed = 0;
 $failed = 0;
-foreach ([new EconomicPaymentDistributionPlannerTest(), new SharedReceiptDistributionCoordinatorTest(), new SharedInvoiceNetCoverageProjectorTest(), new SharedReceiptFundPersistenceServiceTest(), new GroupLegacyFullInvoiceGuardTest(), new SharedCommercialInvoiceCoverageRepositoryTest(), new GroupCoveredReceiptRouteGateTest(), new SharedSifReceiptRoutePreparationServiceTest(), new SharedReceiptCommercialParticipantPolicyTest(), new SharedInstallmentFiscalLineBuilderTest(), new SharedInstallmentFiscalLinkPolicyTest()] as $test) {
+foreach ([new EconomicPaymentDistributionPlannerTest(), new SharedReceiptDistributionCoordinatorTest(), new SharedInvoiceNetCoverageProjectorTest(), new SharedReceiptFundPersistenceServiceTest(), new GroupLegacyFullInvoiceGuardTest(), new SharedCommercialInvoiceCoverageRepositoryTest(), new GroupCoveredReceiptRouteGateTest(), new SharedSifReceiptRoutePreparationServiceTest(), new SharedReceiptCommercialParticipantPolicyTest(), new SharedInstallmentFiscalLineBuilderTest(), new SharedInstallmentFiscalLinkPolicyTest(), new SharedInstallmentNetSharePlannerTest()] as $test) {
     foreach ((new ReflectionClass($test))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
         if (!str_starts_with($method->getName(), 'test')) {
             continue;
