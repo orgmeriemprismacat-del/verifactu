@@ -128,7 +128,9 @@ La responsable confirma que el runtime privat no és servible per HTTP: només `
 - `SIF_QR_ENCODER`: `php|cli|auto`; default **`php`**. El mode `php` usa el generador inclòs a `sif/vendor/phpqrcode` i no necessita cap binari del servidor.
 - `SIF_QR_PHP_LIBRARY`: override opcional del fitxer PHP QR; per defecte `sif/vendor/phpqrcode/phpqrcode.php`.
 - `SIF_QRENCODE_BINARY`: executable opcional `qrencode`; només s'utilitza amb `SIF_QR_ENCODER=cli` o, si existeix, amb `auto`.
-- `SIF_ZBARIMG_BINARY`: decoder CLI opcional. Al verificador HTTP, si `zbarimg` no existeix, la decodificació independent es fa al navegador amb `jsQR` servit localment.
+- `SIF_ZBARIMG_BINARY`: decodificador òptic CLI independent. **Obligatori per al PASS de QR del PDF final**; el fallback del PNG amb `jsQR` no acredita el PDF.
+- `SIF_PDFINFO_BINARY`, `SIF_PDFTOPPM_BINARY`, `SIF_PDFIMAGES_BINARY`: eines Poppler per comptar pàgines, rasteritzar **el PDF final** a 300 DPI i mesurar la mida física real del QR (30–40 mm). Si algun binari no existeix, el gate retorna FAIL/NO VERIFICAT.
+- Regla aprovada: [DEC-DOC-2026-10-12-01](../../00-control/01-governanca/DEC-PDF-QR-FINAL-2026-10-12.md). `decode=null` mai és PASS. Les proves de rectificativa i multipàgina sobre el motor real continuen requerint evidència de PRE.
 - `SIF_PDF_ENGINE`: `tfpdf|dompdf|auto`; default **`tfpdf`**. El mode `tfpdf` usa el motor inclòs a `sif/vendor/tfpdf` amb fonts DejaVu Sans Unicode i no necessita Composer ni Dompdf al servidor.
 - `SIF_TFPDF_LIBRARY`: override opcional del fitxer `tfpdf.php`; per defecte `sif/vendor/tfpdf/tfpdf.php`.
 - `SIF_TFPDF_FONT_DIRECTORY`: override opcional de `font/unifont`; per defecte `sif/vendor/tfpdf/font/unifont`.

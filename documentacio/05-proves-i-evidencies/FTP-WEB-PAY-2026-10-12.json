@@ -1,0 +1,26 @@
+{
+  "date": "2026-10-12",
+  "sourceCommit": "017cbaff6",
+  "branch": "codex/web-pay-release-deps-isolated",
+  "generator": "sif/scripts/build-web-pay-ftp.cjs",
+  "artifact": ".codex-temp/web-pay-ftp-2026-10-12.zip",
+  "zipBytes": 13348752,
+  "zipSha256": "254640e4515bec5c87e7b4ebe30c86f695b2613a070e4a006161752f36b4deb1",
+  "zipEntries": 2040,
+  "verifiedContentHashesInsideZip": 2039,
+  "migrationsIncluded": 65,
+  "codeDependenciesComplete": true,
+  "checks": {
+    "buildWithRequireComplete": "PASS",
+    "packagedWebAndSifInspectors": "PASS",
+    "pay_domain_release_test": "PASS: 2021 file hashes and negative runtime checks",
+    "release_protected_dependencies_test": "PASS: 14 unchanged protected files",
+    "release_dependency_runtime_test": "PASS: DB guards, adapters, MIME, PDF, disabled provider",
+    "zipContentHashVerification": "PASS: includes hidden .htaccess files"
+  },
+  "hostingConnectionsVerified": false,
+  "hostingMigrationLedgerVerified": false,
+  "readyToActivate": false,
+  "deployed": false,
+  "scope": "reviewed principal WEB/PAY code circuit; pending assets, other modules, UC-108 backend and external-script gate remain documented"
+}

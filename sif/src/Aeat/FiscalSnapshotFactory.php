@@ -30,6 +30,7 @@ final class FiscalSnapshotFactory
 
         $identity = $this->runtimeIdentity();
         $this->assertCompleteRecipientBeforeFreezing($payload);
+        $this->assertPdfTaxHeaderBeforeFreezing($payload);
 
         return [
             'version' => 1,
@@ -56,18 +57,15 @@ final class FiscalSnapshotFactory
     /**
      * A full invoice must not be irreversibly issued if its required recipient
      * postal data is missing, leaving a fiscal record without a deliverable PDF.
-     * This gate is qualified-env only until all legacy commercial entry points
-     * have been assessed and updated.
+     * This guard is environment-independent: development must not persist
+     * immutable invoices that the final fiscal PDF cannot render.
      */
     private function assertCompleteRecipientBeforeFreezing(array $payload): void
     {
-        $qualified = in_array(
-            strtoupper(trim((string) (getenv('SIF_ENV') ?: 'DEVELOPMENT'))),
-            ['PROD', 'PRODUCTION', 'PRE', 'PREPROD', 'PREPRODUCTION'],
-            true
-        );
         $type = strtoupper(trim((string) ($payload['type'] ?? '')));
-        if (!$qualified || in_array($type, ['F2', 'R5'], true)) {
+        // Same exception as VerifactuFiscalPdfRenderer: simplified invoices
+        // do not require the complete Article 6 recipient postal address.
+        if (in_array($type, ['F2', 'R5'], true)) {
             return;
         }
         $billing = $payload['billing'] ?? null;
@@ -80,6 +78,24 @@ final class FiscalSnapshotFactory
                     'Missing mandatory full invoice recipient field: billing.' . $field
                 );
             }
+        }
+    }
+
+    /** The renderer never substitutes an absent VAT quota or classification. */
+    private function assertPdfTaxHeaderBeforeFreezing(array $payload): void
+    {
+        $totals = $payload['totals'] ?? null;
+        if (!is_array($totals)) {
+            throw SifException::validation('Missing mandatory PDF tax header totals');
+        }
+        foreach (['taxable_base', 'iva_import'] as $field) {
+            if (!is_numeric($totals[$field] ?? null)) {
+                throw SifException::validation('Missing mandatory PDF tax field: totals.' . $field);
+            }
+        }
+        if (!is_string($totals['iva_regim'] ?? null)
+            || trim($totals['iva_regim']) === '') {
+            throw SifException::validation('Missing mandatory PDF tax field: totals.iva_regim');
         }
     }
 
@@ -114,17 +130,23 @@ final class FiscalSnapshotFactory
             'province' => trim((string) (getenv('SIF_ISSUER_PROVINCE') ?: '')),
             'country' => trim((string) (getenv('SIF_ISSUER_COUNTRY') ?: '')),
         ];
-        if ($qualified) {
-            foreach ([
-                'address' => 'SIF_ISSUER_ADDRESS',
-                'postal_code' => 'SIF_ISSUER_POSTAL_CODE',
-                'city' => 'SIF_ISSUER_CITY',
-                'country' => 'SIF_ISSUER_COUNTRY',
-            ] as $field => $name) {
-                if ($issuerPostal[$field] === '') {
-                    throw SifException::validation("Missing required fiscal issuer setting {$name}");
-                }
+        // Renderer::issuerAddressMetadata() rejects missing fields and
+        // values over 250 bytes even in DEV. Fail before immutable issuance.
+        foreach ([
+            'address' => 'SIF_ISSUER_ADDRESS',
+            'postal_code' => 'SIF_ISSUER_POSTAL_CODE',
+            'city' => 'SIF_ISSUER_CITY',
+            'country' => 'SIF_ISSUER_COUNTRY',
+        ] as $field => $name) {
+            if ($issuerPostal[$field] === '') {
+                throw SifException::validation("Missing required fiscal issuer setting {$name}");
             }
+            if (strlen($issuerPostal[$field]) > 250) {
+                throw SifException::validation("Fiscal issuer setting {$name} exceeds PDF limit (250 bytes)");
+            }
+        }
+        if (strlen($issuerPostal['province']) > 250) {
+            throw SifException::validation('Fiscal issuer setting SIF_ISSUER_PROVINCE exceeds PDF limit (250 bytes)');
         }
 
         $systemName = $this->runtimeValue(

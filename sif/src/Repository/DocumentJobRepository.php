@@ -114,6 +114,45 @@ final class DocumentJobRepository
         ];
     }
 
+    /**
+     * A physical document may have been published just before the last
+     * permitted attempt crashed. Give the processor a chance to finalize
+     * that exact immutable artifact before terminalizing the stale job.
+     * No new rendering or extra processing attempt is granted here.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public function findStaleExhaustedForDocumentRecovery(
+        \PDO $db,
+        int $leaseSeconds = 900,
+        ?\DateTimeImmutable $now = null,
+        ?string $documentType = null
+    ): array {
+        if ($documentType !== null && !in_array($documentType, ['PDF', 'XML', 'QR'], true)) {
+            throw SifException::validation('Invalid document worker type filter');
+        }
+        $leaseSeconds = max(60, $leaseSeconds);
+        $now ??= new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid'));
+        $staleBefore = $now->modify('-' . $leaseSeconds . ' seconds');
+
+        $stmt = $db->prepare(
+            "SELECT *
+             FROM document_job
+             WHERE STATUS = 'PROCESSING'
+               AND LOCKED_AT IS NOT NULL
+               AND LOCKED_AT < ?
+               AND ATTEMPTS >= MAX_ATTEMPTS
+               AND (? IS NULL OR DOCUMENT_TYPE = ?)
+             ORDER BY LOCKED_AT ASC, ID ASC"
+        );
+        $stmt->execute([
+            $staleBefore->format('Y-m-d H:i:s.u'),
+            $documentType,
+            $documentType,
+        ]);
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
     public function recoverStaleProcessing(
         \PDO $db,
         int $leaseSeconds = 900,

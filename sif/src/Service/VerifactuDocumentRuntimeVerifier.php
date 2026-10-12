@@ -4,6 +4,7 @@ namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Contract\DocumentStorageWriterInterface;
 use Prisma\Sif\Contract\PdfEngineInterface;
+use Prisma\Sif\Contract\PdfQrReadbackVerifierInterface;
 use Prisma\Sif\Contract\QrCodePayloadDecoderInterface;
 use Prisma\Sif\Contract\QrCodePngEncoderInterface;
 use Prisma\Sif\Exception\SifException;
@@ -20,7 +21,8 @@ final class VerifactuDocumentRuntimeVerifier
         private string $issuerNif,
         private int $qrSizeMm,
         private string $storageRoot,
-        private string $publicRoot
+        private string $publicRoot,
+        private ?PdfQrReadbackVerifierInterface $pdfReadback = null
     ) {
     }
 
@@ -53,15 +55,14 @@ final class VerifactuDocumentRuntimeVerifier
             throw SifException::conflict('VERI*FACTU QR error-correction level is not M');
         }
 
+        if ($this->decoder === null) {
+            throw SifException::conflict('Independent QR decoder unavailable: verification cannot PASS');
+        }
         $png = $this->encoder->encode($url, 'M');
-        $decoded = null;
-        $decodedUrlMatches = null;
-        if ($this->decoder !== null) {
-            $decoded = $this->decoder->decode($png);
-            $decodedUrlMatches = hash_equals($url, $decoded);
-            if (!$decodedUrlMatches) {
-                throw SifException::conflict('QR round-trip decoded payload differs from source URL');
-            }
+        $decoded = $this->decoder->decode($png);
+        $decodedUrlMatches = $decoded !== '' && hash_equals($url, $decoded);
+        if (!$decodedUrlMatches) {
+            throw SifException::conflict('QR round-trip decoded payload differs from source URL');
         }
 
         $html = '<!doctype html><html><head><meta charset="UTF-8"><style>'
@@ -74,6 +75,17 @@ final class VerifactuDocumentRuntimeVerifier
         $pdf = $this->pdfEngine->renderHtml($html);
         if (!str_starts_with($pdf, '%PDF-')) {
             throw SifException::conflict('Document runtime did not produce a PDF');
+        }
+
+        if ($this->pdfReadback === null) {
+            throw SifException::conflict('Final PDF QR optical reader unavailable: verification cannot PASS');
+        }
+        $readback = $this->pdfReadback->verify($pdf, $url, $this->qrSizeMm);
+        if (($readback['ok'] ?? null) !== true
+            || ($readback['decoded_url_matches'] ?? null) !== true
+            || ($readback['payload_hash'] ?? null) !== hash('sha256', $url)
+            || ($readback['pdf_hash'] ?? null) !== hash('sha256', $pdf)) {
+            throw SifException::conflict('Final PDF QR independent readback evidence is incomplete');
         }
 
         $storage = $this->verifyStorageRoundTrip();
@@ -96,7 +108,8 @@ final class VerifactuDocumentRuntimeVerifier
                 'qr_url_utf8_rfc3986' => true,
                 'qr_error_correction_m' => true,
                 'qr_size_30_40_mm' => true,
-                'qr_decode_round_trip' => $decodedUrlMatches,
+                'qr_decode_round_trip' => true,
+                'qr_pdf_final_readback' => true,
                 'pdf_generated' => true,
                 'storage_outside_public_root' => true,
                 'storage_write_read_hash_match' => true,
@@ -113,18 +126,12 @@ final class VerifactuDocumentRuntimeVerifier
             'pdf' => [
                 'hash' => hash('sha256', $pdf),
                 'size' => strlen($pdf),
+                'readback' => $readback,
                 'label' => 'QR tributario:',
                 'legend' => 'VERI*FACTU',
             ],
             'storage' => $storage,
         ];
-
-        if ($includeBrowserArtifact && $this->decoder === null) {
-            $result['_browser'] = [
-                'qr_png_base64' => base64_encode($png),
-                'expected_payload_hash' => hash('sha256', $url),
-            ];
-        }
 
         return $result;
     }

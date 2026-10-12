@@ -4,18 +4,37 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
 const manifest = require('../config/pay-domain-deployment.json');
+const dependencies = require('../config/pay-web-dependencies.json');
 const output = path.resolve(process.argv[2] || path.join(root,'.codex-temp/pay-dev-overlay'));
+const revision = spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8',windowsHide:true});
+const sourceCommit = revision.status === 0 ? revision.stdout.trim() : null;
+<<<<<<< HEAD
+const status = spawnSync('git',['status','--porcelain'],{cwd:root,encoding:'utf8',windowsHide:true});
+const sourceWorkingTreeModified = status.status !== 0 || status.stdout.trim() !== '';
+=======
+>>>>>>> 6305333cf3a16aa639ecb936ee3d26ac5daccdc4
 if (fs.existsSync(output)) throw new Error('Output already exists; use a fresh directory.');
 const files = [];
+const destinations = new Set();
 function copy(source, destination) {
+    const versionedMigration = /^sif\/database\/migrations\/\d{4}_\d{2}_\d{2}_\d+_[A-Za-z0-9_]+\.sql$/.test(source);
     if (!/^(web|sif)\//.test(source) || source.includes('..')
-        || /(?:^|\/)(?:private|secrets|tests|database|\.git)(?:\/|$)/.test(source)
-        || /(?:runtime-secrets\.ini|parametres[-_]connexio|\.env|\.(?:sql|pem|key|p12|pfx))$/i.test(source)) {
+        || /(?:^|\/)(?:private|secrets|tests|\.git)(?:\/|$)/.test(source)
+        || ((/^(?:sif|web)\/database\//.test(source) || /\.sql$/i.test(source)) && !versionedMigration)
+        || /(?:runtime-secrets\.ini|parametres[-_]connexio|\.env|\.(?:pem|key|p12|pfx))$/i.test(source)) {
         throw new Error('Source outside the code-only allowlist: ' + source);
     }
-    const bytes = fs.readFileSync(path.join(root,source));
+    const sourcePath = path.join(root,source);
+    if (fs.lstatSync(sourcePath).isSymbolicLink()
+        || !fs.realpathSync(sourcePath).startsWith(root + path.sep)) {
+        throw new Error('Source must be a regular file inside the repository: ' + source);
+    }
+    if (destinations.has(destination)) throw new Error('Duplicate release destination: ' + destination);
+    destinations.add(destination);
+    const bytes = fs.readFileSync(sourcePath);
     const target = path.join(output,destination);
     fs.mkdirSync(path.dirname(target),{recursive:true});
     fs.writeFileSync(target,bytes);
@@ -27,10 +46,53 @@ for (const file of manifest.webFiles) {
     if (file !== '.htaccess') copy('web/'+file,'pay-dev/htdocs/private/checkout-release/'+file);
     copy('web/'+file,'web-dev/htdocs/'+file);
 }
+const privateCourseDependencies = new Set(['CourseCheckoutToken.php','CourseCheckoutPostGuard.php','SifRedsysCourseIntentClient.php','inc/JasomNovicePaymentGate.php']);
+for (const file of manifest.webRuntimeFiles || []) {
+    copy('web/'+file,'pay-dev/htdocs/private/checkout-release/'+file);
+    if (!privateCourseDependencies.has(file)) copy('web/'+file,'web-dev/htdocs/'+file);
+}
 copy('sif/config/pay-domain.development.runtime-secrets.example.ini','configuration/pay-domain.development.runtime-secrets.example.ini');
+const payPrefix = 'pay-dev/htdocs/private/checkout-release/';
+const delivered = new Set(files.filter(file => file.destination.startsWith(payPrefix))
+    .map(file => file.destination.slice(payPrefix.length)));
+const missingRuntimeDependencies = dependencies.filter(file => !delivered.has(file));
+fs.writeFileSync(path.join(output,payPrefix,'release-manifest.json'),JSON.stringify({
+    environment:'development',files:files.filter(file=>file.destination.startsWith(payPrefix))
+        .map(file=>({path:file.destination.slice(payPrefix.length),sha256:file.sha256}))
+},null,2)+'\n');
+let dependencyReport = null;
+let coreReport = null;
+if (process.argv.includes('--require-complete')) {
+    const result = spawnSync(process.env.PHP_BINARY || 'php',
+        [path.join(output,'pay-dev/htdocs/scripts/inspect-web-pay-release.php'),path.join(output,payPrefix)],
+        {encoding:'utf8',windowsHide:true});
+    if (result.error || !result.stdout) {
+        dependencyReport = {code_dependencies_complete:false,error:'PHP_DEPENDENCY_INSPECTOR_NOT_AVAILABLE'};
+    } else {
+        try { dependencyReport = JSON.parse(result.stdout); }
+        catch { dependencyReport = {code_dependencies_complete:false,error:'INVALID_DEPENDENCY_INSPECTION_RESULT'}; }
+    }
+    fs.writeFileSync(path.join(output,'dependency-report.json'),JSON.stringify(dependencyReport,null,2)+'\n');
+    const core = spawnSync(process.env.PHP_BINARY || 'php',
+        [path.join(output,'pay-dev/htdocs/scripts/inspect-sif-code-release.php'),path.join(output,'pay-dev/htdocs')],
+        {encoding:'utf8',windowsHide:true});
+    try { coreReport = core.error ? null : JSON.parse(core.stdout); } catch { coreReport = null; }
+    fs.writeFileSync(path.join(output,'sif-code-report.json'),JSON.stringify(coreReport,null,2)+'\n');
+}
 fs.writeFileSync(path.join(output,'manifest.json'),JSON.stringify({
     environment:'development',hosts:['pay-dev.prisma.cat','web-dev.prisma.cat'],
-    kind:'overlay_requires_existing_reviewed_release',readyToActivate:false,files
+    sourceCommit,
+<<<<<<< HEAD
+    sourceWorkingTreeModified,
+=======
+>>>>>>> 6305333cf3a16aa639ecb936ee3d26ac5daccdc4
+    kind:manifest.kind || 'overlay_requires_existing_reviewed_release',readyToActivate:false,
+    dependencyInventoryScope:'minimum_files_only_not_transitive_or_server_validation',
+    codeDependenciesComplete:dependencyReport?.code_dependencies_complete === true && coreReport?.code_dependencies_complete === true,
+    missingRuntimeDependencies,files
 },null,2)+'\n');
-fs.copyFileSync(path.join(root,'documentacio/07-operacio-i-desplegaments/DESPLEGAMENT-PAY-DEV-2026-10-11.md'),path.join(output,'LLEGIU-ABANS-DE-PUJAR.md'));
-console.log(JSON.stringify({output,files:files.length,readyToActivate:false,containsSecrets:false}));
+fs.copyFileSync(path.join(root,'documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md'),path.join(output,'LLEGIU-ABANS-DE-PUJAR.md'));
+console.log(JSON.stringify({output,files:files.length,readyToActivate:false,containsSecrets:false,
+    missingRuntimeDependencies}));
+if (process.argv.includes('--require-complete') && (missingRuntimeDependencies.length !== 0
+    || dependencyReport?.code_dependencies_complete !== true || coreReport?.code_dependencies_complete !== true)) process.exitCode = 1;

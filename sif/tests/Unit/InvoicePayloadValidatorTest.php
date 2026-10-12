@@ -125,6 +125,30 @@ final class InvoicePayloadValidatorTest
         }
     }
 
+    public function testRejectsMissingVatQuotaNeededByFinalPdf(): void
+    {
+        $payload = $this->validPayload();
+        unset($payload['totals']['iva_import']);
+        $error = Assert::throws(
+            SifException::class,
+            static fn () => (new InvoicePayloadValidator())->validate($payload),
+            422
+        );
+        Assert::stringContainsString('iva_import', $error->getMessage());
+    }
+
+    public function testRejectsMissingVatClassificationNeededByFinalPdf(): void
+    {
+        $payload = $this->validPayload();
+        $payload['totals']['iva_regim'] = '  ';
+        $error = Assert::throws(
+            SifException::class,
+            static fn () => (new InvoicePayloadValidator())->validate($payload),
+            422
+        );
+        Assert::stringContainsString('totals.iva_regim', $error->getMessage());
+    }
+
     public function testInvoiceRequiresAtLeastOneLine(): void
     {
         $payload = $this->validPayload();

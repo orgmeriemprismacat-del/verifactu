@@ -1,0 +1,18 @@
+{
+  "baseline": "0f689afabf7056605f08e4741cbc9f880f8f0b70",
+  "newWebFiles": 592,
+  "modifiedExistingWebFiles": [
+    "web/README.md",
+    "web/tests/pay_domain_release_test.cjs"
+  ],
+  "inventoryFiles": 589,
+  "literalPromotions": 507,
+  "literalContentDifferences": [],
+  "lineEndingOnlyDifferences": 480,
+  "adaptedDependencies": 75,
+  "pinnedLibraryFiles": 5,
+  "newInfrastructure": 2,
+  "dompdfFiles": 338,
+  "allTargetIdentitiesMatchInventory": true,
+  "scope": "local source and provenance comparison; not hosting or business E2E acceptance"
+}

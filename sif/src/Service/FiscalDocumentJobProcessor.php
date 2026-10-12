@@ -36,6 +36,15 @@ final class FiscalDocumentJobProcessor
 
     public function processNext(): ?array
     {
+        // A crash after physical publication can exhaust the final attempt.
+        // Reconcile only already-published bytes before the normal stale-job
+        // sweeper turns that PROCESSING lease into a terminal ERROR.
+        $finalAttemptRecovery = $this->recoverPublishedExhaustedJob();
+        if ($finalAttemptRecovery !== null) {
+            $this->recordUnreportedTerminalIncidents();
+            return $finalAttemptRecovery;
+        }
+
         $job = $this->transactions->run(function (\PDO $db): ?array {
             $this->jobs->recoverStaleProcessing($db, $this->leaseSeconds, null, $this->documentTypeFilter);
 
@@ -55,21 +64,48 @@ final class FiscalDocumentJobProcessor
                 $this->db,
                 (string) $job['UUID_FACTURA']
             );
-            $rendered = $this->renderer->render($snapshot, $job);
-            $contents = $rendered['contents'] ?? null;
-            $extension = strtolower(trim((string) ($rendered['extension'] ?? '')));
-
-            if (!is_string($contents) || $contents === '') {
-                throw SifException::validation('Document renderer returned empty contents');
-            }
-
             $expectedExtension = $this->extensionForType((string) $job['DOCUMENT_TYPE']);
-            if ($extension !== $expectedExtension) {
-                throw SifException::validation('Document renderer returned an unexpected extension');
-            }
+            $storageKey = $this->storageKey($job, $expectedExtension);
 
-            $storageKey = $this->storageKey($job, $extension);
-            $stored = $this->storage->writeVerified($storageKey, $contents);
+            // Publication and SQL commit cannot be one transaction. If the
+            // worker crashed after immutable publication, the exact verified
+            // bytes are authoritative; tFPDF's CreationDate=time() makes a
+            // new render potentially different even for the same snapshot.
+            $recovered = $this->storage->readVerifiedIfExists($storageKey);
+            if ($recovered !== null) {
+                $contents = $this->verifiedRecoveredBytes($recovered, $expectedExtension);
+                // Recheck the published key, including its hash, before DB
+                // registration. Never overwrite or silently repair custody.
+                $stored = $this->storage->writeVerified($storageKey, $contents);
+            } else {
+                $rendered = $this->renderer->render($snapshot, $job);
+                $contents = $rendered['contents'] ?? null;
+                $extension = strtolower(trim((string) ($rendered['extension'] ?? '')));
+
+                if (!is_string($contents) || $contents === '') {
+                    throw SifException::validation('Document renderer returned empty contents');
+                }
+                if ($extension !== $expectedExtension) {
+                    throw SifException::validation('Document renderer returned an unexpected extension');
+                }
+
+                try {
+                    $stored = $this->storage->writeVerified($storageKey, $contents);
+                } catch (SifException $publicationConflict) {
+                    if ((int) $publicationConflict->getCode() !== 409) {
+                        throw $publicationConflict;
+                    }
+                    // Another leased worker may have published the same key
+                    // during rendering. Prefer the original valid bytes,
+                    // never the losing render or an overwrite.
+                    $raced = $this->storage->readVerifiedIfExists($storageKey);
+                    if ($raced === null) {
+                        throw $publicationConflict;
+                    }
+                    $contents = $this->verifiedRecoveredBytes($raced, $expectedExtension);
+                    $stored = $this->storage->writeVerified($storageKey, $contents);
+                }
+            }
 
             $completed = $this->transactions->run(function (\PDO $db) use (
                 $job,
@@ -186,6 +222,97 @@ final class FiscalDocumentJobProcessor
         }
     }
 
+    /**
+     * Reconcile at most one expired final-attempt job per poll. This is not
+     * another retry: no renderer is called, ATTEMPTS does not increase and a
+     * missing or invalid file still follows the normal terminal-ERROR path.
+     * One row is locked per transaction to fence any concurrent completion.
+     */
+    private function recoverPublishedExhaustedJob(): ?array
+    {
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid'));
+        $cutoff = $now->modify('-' . $this->leaseSeconds . ' seconds')
+            ->format('Y-m-d H:i:s.u');
+        $candidates = $this->jobs->findStaleExhaustedForDocumentRecovery(
+            $this->db,
+            $this->leaseSeconds,
+            $now,
+            $this->documentTypeFilter
+        );
+
+        foreach ($candidates as $candidate) {
+            try {
+                $completed = $this->transactions->run(function (\PDO $db) use ($candidate, $cutoff): ?array {
+                    $current = $this->jobs->findById($db, (int) $candidate['ID'], true);
+                    if ($current === null
+                        || strtoupper((string) $current['STATUS']) !== 'PROCESSING'
+                        || (string) $current['UUID_JOB'] !== (string) $candidate['UUID_JOB']
+                        || (int) $current['ATTEMPTS'] !== (int) $candidate['ATTEMPTS']
+                        || (int) $current['ATTEMPTS'] < (int) $current['MAX_ATTEMPTS']
+                        || empty($current['LOCKED_AT'])
+                        || (string) $current['LOCKED_AT'] >= $cutoff
+                    ) {
+                        return null;
+                    }
+
+                    // Do not bypass the immutable ALTA hash check simply
+                    // because bytes already exist on disk.
+                    $this->snapshots->loadFrozen($db, (string) $current['UUID_FACTURA']);
+                    $extension = $this->extensionForType((string) $current['DOCUMENT_TYPE']);
+                    $storageKey = $this->storageKey($current, $extension);
+                    $published = $this->storage->readVerifiedIfExists($storageKey);
+                    if ($published === null) {
+                        return null;
+                    }
+                    $contents = $this->verifiedRecoveredBytes($published, $extension);
+                    $stored = $this->storage->writeVerified($storageKey, $contents);
+                    $registered = $this->documents->registerDocument(
+                        $db,
+                        (string) $current['UUID_FACTURA'],
+                        (string) $current['DOCUMENT_TYPE'],
+                        (string) $stored['storage_key'],
+                        $contents,
+                        'READY'
+                    );
+                    if (!hash_equals((string) $stored['hash'], (string) $registered['hash'])) {
+                        throw SifException::conflict('Recovered document hash differs from SQL registration');
+                    }
+                    $this->jobs->complete(
+                        $db,
+                        (int) $current['ID'],
+                        (int) $current['ATTEMPTS'],
+                        (int) $registered['document_id'],
+                        (string) $stored['storage_key'],
+                        (string) $stored['hash']
+                    );
+
+                    return [
+                        'ok' => true,
+                        'status' => 'COMPLETED',
+                        'job_id' => (int) $current['ID'],
+                        'uuid_job' => (string) $current['UUID_JOB'],
+                        'uuid_factura' => (string) $current['UUID_FACTURA'],
+                        'document_id' => (int) $registered['document_id'],
+                        'document_type' => (string) $current['DOCUMENT_TYPE'],
+                        'storage_key' => (string) $stored['storage_key'],
+                        'output_hash' => (string) $stored['hash'],
+                        'storage_reused' => true,
+                    ];
+                });
+                if ($completed !== null) {
+                    return $completed;
+                }
+            } catch (\Throwable $error) {
+                // Leave this job untouched; the existing stale-lease sweeper
+                // will terminalize it and record its incident fail-closed.
+                // Never create new bytes or reset MAX_ATTEMPTS here.
+                continue;
+            }
+        }
+
+        return null;
+    }
+
     private function recordUnreportedTerminalIncidents(): void
     {
         $this->transactions->run(function (\PDO $db): void {
@@ -217,6 +344,29 @@ final class FiscalDocumentJobProcessor
             'actor_id' => 'fiscal-document-worker',
             'actor_role' => 'SYSTEM',
         ]);
+    }
+
+    /**
+     * The custody reader checks the private path, size and stable SHA-256.
+     * Re-check the returned bytes and minimal PDF signature at the processor
+     * boundary before registering the artifact under the fiscal job.
+     */
+    private function verifiedRecoveredBytes(array $recovered, string $extension): string
+    {
+        $contents = $recovered['contents'] ?? null;
+        $expectedHash = $recovered['hash'] ?? null;
+        if (!is_string($contents) || $contents === ''
+            || !is_string($expectedHash)
+            || preg_match('/^[0-9a-f]{64}$/D', $expectedHash) !== 1
+            || !hash_equals($expectedHash, hash('sha256', $contents))) {
+            throw SifException::conflict('Recovered document bytes failed integrity verification');
+        }
+        if ($extension === 'pdf'
+            && (!str_starts_with($contents, '%PDF-') || !str_contains($contents, '%%EOF'))) {
+            throw SifException::conflict('Recovered immutable PDF is not structurally recognizable');
+        }
+
+        return $contents;
     }
 
     private function storageKey(array $job, string $extension): string

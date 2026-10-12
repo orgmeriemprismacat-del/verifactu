@@ -665,6 +665,87 @@ final class RedsysCoursePaymentIntentServiceTest
         }, 422);
     }
 
+    public function testCanonicalPayReusesPendingDsOrderAcrossTwoRequests(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service();
+        $input = [
+            'idpag' => 700, 'requested_amount' => '100.00',
+            'terminal' => '1', 'created_by' => 'pay-prisma-cat',
+        ];
+        $first = $service->createForPayCheckout($db, $this->legacyDb(false), $input);
+        $second = $service->createForPayCheckout($db, $this->legacyDb(false), $input);
+
+        Assert::same($first['ds_order'], $second['ds_order']);
+        Assert::same($first['uuid_intent'], $second['uuid_intent']);
+        Assert::same(false, $first['idempotency_reused']);
+        Assert::same(true, $second['idempotency_reused']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        $expiry = $db->query('SELECT EXPIRES_AT FROM redsys_payment_intent')->fetchColumn();
+        Assert::same(true, is_string($expiry) && $expiry !== '');
+    }
+
+    public function testCanonicalPayRejectsChangedInstallmentWhilePreviousIntentIsPending(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service();
+        $service->createForPayCheckout($db, $this->legacyDb(true), [
+            'idpag' => 700, 'requested_amount' => '50.00',
+            'terminal' => '1', 'created_by' => 'pay-prisma-cat',
+        ]);
+        Assert::throws(SifException::class, function () use ($service, $db): void {
+            $service->createForPayCheckout($db, $this->legacyDb(true), [
+                'idpag' => 700, 'requested_amount' => '40.00',
+                'terminal' => '1', 'created_by' => 'pay-prisma-cat',
+            ]);
+        }, 409);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
+    public function testCanonicalPayDoesNotReviveReviewedOrExpiredOrders(): void
+    {
+        foreach (['REVIEW', 'EXPIRED'] as $case) {
+            $db = TestDatabase::fresh();
+            $service = $this->service();
+            $input = [
+                'idpag' => 700, 'requested_amount' => '50.00',
+                'terminal' => '1', 'created_by' => 'pay-prisma-cat',
+            ];
+            $service->createForPayCheckout($db, $this->legacyDb(true), $input);
+            if ($case === 'REVIEW') {
+                $db->exec("UPDATE redsys_payment_intent SET STATUS='REVIEW'");
+            } else {
+                $db->exec("UPDATE redsys_payment_intent SET EXPIRES_AT='2020-01-01 00:00:00'");
+            }
+            Assert::throws(SifException::class, function () use ($service, $db, $input): void {
+                $service->createForPayCheckout($db, $this->legacyDb(true), $input);
+            }, 409);
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        }
+    }
+
+    public function testCanonicalPayRejectsConflictingTerminalAndExplicitOrder(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service();
+        $first = $service->createForPayCheckout($db, $this->legacyDb(false), [
+            'idpag' => 700, 'requested_amount' => '100.00',
+            'terminal' => '1', 'created_by' => 'pay-prisma-cat',
+        ]);
+        foreach ([
+            ['terminal' => '2'],
+            ['ds_order' => '700000000098'],
+        ] as $override) {
+            Assert::throws(SifException::class, function () use ($service, $db, $override): void {
+                $service->createForPayCheckout($db, $this->legacyDb(false), $override + [
+                    'idpag' => 700, 'requested_amount' => '100.00',
+                    'terminal' => '1', 'created_by' => 'pay-prisma-cat',
+                ]);
+            }, 409);
+        }
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
     private function service(bool $allowLegacyFixture = true): RedsysCoursePaymentIntentService
     {
         return new RedsysCoursePaymentIntentService(

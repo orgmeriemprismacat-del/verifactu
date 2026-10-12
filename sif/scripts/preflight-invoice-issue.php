@@ -47,6 +47,12 @@ $checks = [
     'invoice_issue_write_roles_configured' => $writeRoles !== [],
     'issuer_nif_configured' => $issuerNif !== '' && $issuerNif !== 'G00000000',
     'issuer_name_configured' => $issuerName !== '',
+    // These are required by VerifactuFiscalPdfRenderer in every environment.
+    'issuer_address_configured' => validPdfIssuerField('SIF_ISSUER_ADDRESS'),
+    'issuer_postal_code_configured' => validPdfIssuerField('SIF_ISSUER_POSTAL_CODE'),
+    'issuer_city_configured' => validPdfIssuerField('SIF_ISSUER_CITY'),
+    'issuer_country_configured' => validPdfIssuerField('SIF_ISSUER_COUNTRY'),
+    'issuer_province_within_pdf_limit' => strlen(trim((string) (getenv('SIF_ISSUER_PROVINCE') ?: ''))) <= 250,
     'aeat_system_name_configured' => !$qualifiedEnvironment
         || trim((string) ($aeat['system_name'] ?? '')) !== '',
     'aeat_system_id_configured' => !$qualifiedEnvironment
@@ -148,4 +154,10 @@ function rowExists(\PDO $db, string $sql): bool
     $stmt = $db->query($sql);
 
     return $stmt !== false && (int) $stmt->fetchColumn() === 1;
+}
+
+function validPdfIssuerField(string $setting): bool
+{
+    $value = trim((string) (getenv($setting) ?: ''));
+    return $value !== '' && strlen($value) <= 250;
 }

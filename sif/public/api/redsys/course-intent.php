@@ -86,12 +86,12 @@ try {
 
     JsonResponse::send([
         'ok' => true,
-        'intent' => $service->create($sifDb, $legacyDb, [
+        'intent' => $service->createForPayCheckout($sifDb, $legacyDb, [
             'idpag' => $payload['idpag'] ?? null,
             'requested_amount' => $payload['requested_amount'] ?? null,
             'terminal' => $payload['terminal'] ?? null,
             'created_by' => (string) ($actor['actor_id'] ?? 'pay-prisma-cat'),
-        ]),
+        ], (int) ($config['redsys']['course_intent_ttl_seconds'] ?? 1800)),
     ]);
 } catch (\Throwable $exception) {
     JsonResponse::fromThrowable($exception);

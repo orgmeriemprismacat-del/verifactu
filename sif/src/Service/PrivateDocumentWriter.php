@@ -32,6 +32,7 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
         $target = $this->targetPath($storageKey);
         $parent = dirname($target);
         $this->ensureDirectory($parent);
+        $this->assertNoSymlinkedAncestors($target);
 
         if (is_link($target)) {
             throw SifException::forbidden('Document storage target cannot be a symbolic link');
@@ -94,6 +95,60 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
         ];
     }
 
+    /**
+     * A worker may have published the file and died before the DB transaction.
+     * The immutable key is the recovery identity: inspect it before rendering.
+     * The returned bytes are the very bytes that were verified on disk.
+     */
+    public function readVerifiedIfExists(string $storageKey): ?array
+    {
+        $storageKey = $this->normaliseStorageKey($storageKey);
+        $target = $this->targetPath($storageKey);
+        $this->assertNoSymlinkedAncestors($target);
+
+        if (is_link($target)) {
+            throw SifException::forbidden('Document storage target cannot be a symbolic link');
+        }
+        if (!file_exists($target)) {
+            return null;
+        }
+        if (!is_file($target) || !is_readable($target)) {
+            throw SifException::unavailable('Existing private document is not a readable regular file');
+        }
+
+        // Reject symlinked ancestor directories and paths outside private custody.
+        $resolved = realpath($target);
+        if ($resolved === false || !str_starts_with($resolved, $this->root . DIRECTORY_SEPARATOR)) {
+            throw SifException::forbidden('Existing document escapes private storage');
+        }
+
+        $size = filesize($resolved);
+        if ($size === false || $size < 1 || $size > $this->maxBytes) {
+            throw SifException::conflict('Existing private document size is invalid');
+        }
+
+        $bytes = file_get_contents($resolved);
+        if (!is_string($bytes) || strlen($bytes) !== $size) {
+            throw SifException::conflict('Existing private document could not be verified');
+        }
+        $hash = hash('sha256', $bytes);
+
+        // Confirm the published path has not changed while the bytes were read.
+        $again = file_get_contents($resolved);
+        if (!is_string($again) || !hash_equals($hash, hash('sha256', $again))
+            || strlen($again) !== $size || is_link($target) || realpath($target) !== $resolved) {
+            throw SifException::conflict('Existing private document changed during verification');
+        }
+
+        return [
+            'contents' => $bytes,
+            'storage_key' => $storageKey,
+            'hash' => $hash,
+            'size' => $size,
+            'reused' => true,
+        ];
+    }
+
     private function existingResult(
         string $storageKey,
         string $target,
@@ -151,6 +206,27 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
         return $this->root
             . DIRECTORY_SEPARATOR
             . str_replace('/', DIRECTORY_SEPARATOR, $storageKey);
+    }
+
+    /**
+     * A symlink inside the private root can redirect a key to another invoice
+     * while still passing the realpath containment test. Custody keys must
+     * map directly to physical directories, never aliases.
+     */
+    private function assertNoSymlinkedAncestors(string $target): void
+    {
+        $cursor = dirname($target);
+        $prefix = $this->root . DIRECTORY_SEPARATOR;
+        while ($cursor !== $this->root) {
+            if (!str_starts_with($cursor, $prefix) || is_link($cursor)) {
+                throw SifException::forbidden('Document directory is a symbolic link or escapes private storage');
+            }
+            $parent = dirname($cursor);
+            if ($parent === $cursor) {
+                throw SifException::forbidden('Invalid private document directory ancestry');
+            }
+            $cursor = $parent;
+        }
     }
 
     private function ensureDirectory(string $directory): void
