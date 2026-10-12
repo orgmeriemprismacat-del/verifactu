@@ -7,6 +7,8 @@ require __DIR__ . '/bootstrap.php';
 $classes = [
     \Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverPolicyTest::class,
     \Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverCommitServiceTest::class,
+    \Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverGuardTest::class,
+    \Prisma\Sif\Tests\Unit\PaymentLinkSourceBlockGuardTest::class,
 ];
 
 $pass = 0;
