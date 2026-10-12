@@ -48,16 +48,23 @@
     "cssAbsoluteHttpUrls": 0,
     "manifestIncludesStagedPages": true,
     "manifestIncludesRuntimeAssets": true,
-    "sifFilesInManifest": 712,
-    "webFilesInManifest": 82,
+    "sifFilesInManifest": 717,
+    "webFilesInManifest": 89,
     "webRuntimeFilesInManifest": 599,
     "cssBlobParityIncludingVariables": "4/4 original Git blobs",
     "genericHeadIncludesNoExternalScripts": true,
     "faqApartatUsesIntegerZero": true,
-    "fissLinksLocalOnly": true
+    "fissLinksLocalOnly": true,
+    "allManifestSourcePathsPresent": true,
+    "sifPhpSqlSourceOmissions": 0,
+    "duplicateWebDestinationPaths": 0,
+    "githubTreeAudit": "PASS at branch merge 8cc923bcb449cc50dc887fd2d030dce8a078af2a, Git tree not truncated",
+    "nodeTestFileSyntax": "PASS by V8 parsing after Node shebang removal; no actual Node CLI test run",
+    "mysqlSchemaReview": "READ_ONLY DDL inspection: faq.APARTAT integer, pagina/content and curs/FISS fields verified",
+    "cssImportVariableBlob": "3f005e3d619c1e3f4487f9e5046b27e2476b973e"
   },
   "executedTests": {
-    "phpLint": "PASS: PublicGenericContentSections.php only, PHP 8.4.24, exact Git blob",
+    "phpLint": "PASS: PublicGenericContentSections.php, PHP 8.4.24, local file Git blob c3e7025fbefa69a9961e24255a3db24c6c07a63f",
     "nodeCli": false,
     "phpSanitizerTest": false,
     "apacheHttp": false,
@@ -66,9 +73,9 @@
     "ftp": false,
     "redsys": false,
     "aeat": false,
-    "offlineFissPure": "PASS: eight independent checks in PHP 8.4.24, exact Git blob",
+    "offlineFissPure": "PASS: local PHP 8.4.24, local source Git blob c3e7025fbefa69a9961e24255a3db24c6c07a63f",
     "phpGateTest": false
   },
-  "outcome": "SOURCE_STAGE_PLUS_PURE_FISS_LOCAL_PASS_NO_DB_OR_BROWSER_E2E_NO_GO",
+  "outcome": "SOURCE_TREES_AND_PURE_PHP_PASS_RUNTIME_DATABASE_BROWSER_FTP_NOT_TESTED_NO_GO",
   "deploymentAuthorized": false
 }
