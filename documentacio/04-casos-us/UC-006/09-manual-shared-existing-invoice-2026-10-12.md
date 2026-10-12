@@ -30,8 +30,10 @@ Aquest callable ha de procedir d'un servei de comptabilitat amb autenticació i 
 
 ## Proves i límits
 
-- [x] Proves negatives PHP preparades per defecte desactivat, PROD, BD PRE, imports invàlids, factures duplicades i transacció anidada. Runner: php sif/tests/run-manual-shared-receipt-pure.php.
-- [ ] Executar php -l, proves PHP i MySQL 8 dedicat sif_test* amb logs reals.
+- [x] Proves negatives PHP preparades per defecte desactivat, PROD, BD PRE, imports invàlids, dates impossibles, factures duplicades i transacció anidada. Runner: php sif/tests/run-manual-shared-receipt-pure.php.
+- [x] Protecció fail-closed del circuit genèric BankReceiptPaymentService / ManualPaymentService / ManualInstallmentPaymentService quan la F1 ja té un origen PACK/GRUP a fact_rels. L'entrada inicial ManualPackInvoiceService / ManualGroupInvoiceService (factura + cobrament) no es canvia.
+- [x] En comprovació aïllada real amb PHP 8.4: php -l de SharedManualPaymentAttributionGuard.php i SharedManualPaymentAttributionGuardTest.php, i 3 regressions del guard PASS; el contingut local comprovat coincideix byte a byte amb la branca (longitud i Adler32). Els stubs de SifException/Assert només serveixen per a aquestes regressions aïllades, NO per certificar tot el repositori.
+- [ ] Executar php -l del connector transaccional complet, runner complet, i MySQL 8 dedicat sif_test* amb logs reals (la comprovació aïllada de 3 tests no és suficient).
 - [ ] E2E 80+120, una factura i dues; replay, canvi d'import, concurrència de 2 sessions, callback que falla a lot N, reversió completa.
 - [ ] Connectar l'aprovador autenticat, autorització i traça del banc real, intranet, conciliació legacy WEB.
 - [ ] Validar canvi de curs, baixa, devolució i compensació a la matriu UC-006 E01–E13, amb UC-074 i beneficiari bancari separats.
