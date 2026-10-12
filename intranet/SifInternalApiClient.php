@@ -303,6 +303,24 @@ class SifInternalApiClient
         );
     }
 
+    /**
+     * Signed back-office transfer capture. Never transmits browser-supplied
+     * per-enrollment allocations; SIF freezes and orders those itself.
+     * The recorded payer is a staff declaration from the receipt, not a
+     * certified bank-account holder.
+     */
+    public function registerOrderedSharedReceipt(
+        string $actorId, array $roles, array $receipt
+    ): array {
+        $path = trim((string) (getenv('SIF_INTERNAL_BANK_RECEIPT_SIGNED_PATH')
+            ?: '/api/payments/bank-receipt.php'));
+        $url = trim((string) (getenv('SIF_BANK_RECEIPT_API_URL')
+            ?: $this->urlWithPath($this->url, $path, $this->signedPath)));
+        $this->assertSecureUrl($url);
+        $receipt['action'] = 'ordered_shared';
+        return $this->requestTo($url, $path, $actorId, $roles, $receipt);
+    }
+
     public function reconcileTpvFile(
         string $actorId,
         array $roles,
