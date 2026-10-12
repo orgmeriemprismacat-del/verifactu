@@ -17,6 +17,17 @@ assert.ok(home.includes('jquery/3.5.1/jquery.min.js'), 'Existing AJAX depends on
 assert.ok(home.includes('bootstrap/4.5.0/js/bootstrap.min.js'), 'Existing modals and collapse depend on Bootstrap 4');
 assert.ok(home.includes('jquery.touchswipe/1.6.4/jquery.touchSwipe.min.js'), 'Do not drop homepage swipe interactions');
 
+const webDir=path.join(root,'web');
+const wwwPages=fs.readdirSync(webDir).filter(n=>/^pagina_.*\\.php$/.test(n));
+assert.equal(wwwPages.length,7,'Seven canonical WWW enrollment pages');
+for(const name of wwwPages){
+  const html=fs.readFileSync(path.join(webDir,name),'utf8');
+  assert.equal([...html.matchAll(/kit\\.fontawesome\\.com\\/[a-z0-9]+\\.js/g)].length,1,name);
+  assert.ok(html.includes(kit),name);
+  assert.ok(!html.includes('font-awesome-prisma.min.css'),name);
+  assert.ok(html.includes('jquery/3.5.1/jquery.min.js'),name);
+  assert.ok(html.includes('bootstrap/4.5.0/js/bootstrap.min.js'),name);
+}
 const pay = path.join(root,'sif/checkout-legacy');
 const pages = fs.readdirSync(pay).filter(n => /^pagina_(confirmacio|pagament|efectuar_pagament)_.*\.php$|^resposta(?:Ok|Ko).*\.php$/.test(n));
 assert.equal(pages.length,18);
@@ -34,4 +45,4 @@ const report = JSON.parse(r.stdout);
 assert.ok(report.scanned_files >= 18);
 assert.ok(report.unique_names >= 10);
 assert.ok(report.icons.some(x=>x.types.includes('legacy-pseudo-selector')), 'Legacy CSS pseudo-icons need migration review');
-console.log('Font Awesome: canonical WEB and 18 PAY pages share one official Kit; jQuery/Bootstrap kept; inventory generated PASS');
+console.log('Font Awesome: canonical WWW home + 7 enrollment pages and 18 PAY pages share one official Kit; jQuery/Bootstrap kept; inventory generated PASS');
