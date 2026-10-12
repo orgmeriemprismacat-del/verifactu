@@ -425,5 +425,23 @@
     "executedInActions": false,
     "executedLocally": false,
     "status": "VERSIONED_TEST_NOT_EXECUTED"
+  },
+  "legacyPaymentInspector": {
+    "asOf": "2026-10-12",
+    "commitInThisPR": true,
+    "files": [
+      "sif/src/Service/LegacyPaymentRecoveryPreviewService.php",
+      "sif/public/api/payments/legacy-recovery-preview.php",
+      "sif/tests/Unit/LegacyPaymentRecoveryPreviewServiceTest.php",
+      "web/tests/web_legacy_payment_inspector_contract_test.cjs"
+    ],
+    "runtimeFlagDefaultOff": true,
+    "roleRestricted": true,
+    "webBrowserRouteAvailable": false,
+    "financialMutation": false,
+    "phpCliTestExecuted": false,
+    "mysqlExecuted": false,
+    "apacheExecuted": false,
+    "ftp": false
   }
 }
