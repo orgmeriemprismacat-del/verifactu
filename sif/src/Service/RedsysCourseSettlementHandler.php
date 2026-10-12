@@ -151,8 +151,23 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
             throw SifException::conflict('Redsys course payment exceeds the real SIF contract balance');
         }
 
+        $collectionGuard = new CourseBeforePaymentCollectionGuard();
+        $claimedPriorInvoice = $collectionGuard->resolve(
+            $db,
+            $idInsc,
+            $contractCents,
+            $confirmedCents,
+            $amountCents,
+            is_array($snapshot['confirmed_billing'] ?? null) ? $snapshot['confirmed_billing'] : []
+        );
+        $frozenPriorInvoice = $snapshot['payment']['before_payment_invoice_uuid'] ?? null;
+        if ($frozenPriorInvoice !== null && !is_string($frozenPriorInvoice)) {
+            throw SifException::conflict('Corrupted frozen course prior-invoice UUID');
+        }
+
         $priorAdvance = $this->hasPriorAdvance($db, $idInsc);
         $plan = $this->selectReceiptPlan($db, $idInsc, $idpag, $dsOrder, $amountCents, $contractCents, $confirmedCents);
+        $collectionGuard->assertFrozenRoute($claimedPriorInvoice, $frozenPriorInvoice, $plan, $amountCents);
         $allocations = $plan['invoice_allocations'];
         $newAmount = $plan['new_invoice_amount'];
         $classification = $newAmount === null ? 'INVOICE_COLLECTION'
