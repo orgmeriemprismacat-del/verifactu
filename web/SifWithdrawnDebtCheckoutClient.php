@@ -31,7 +31,7 @@ final class SifWithdrawnDebtCheckoutClient
     private function request(array $body): array
     {
         if (getenv('SIF_WITHDRAWAL_DEBT_PUBLIC_ENABLED') !== '1'
-            || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'test'], true)
+            || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'development', 'test'], true)
         ) {
             throw new RuntimeException('Withdrawn-debt PAY is not enabled');
         }
