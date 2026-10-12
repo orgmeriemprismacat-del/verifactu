@@ -2,6 +2,13 @@ sif/database/migrations/*.sql text eol=lf
 sif/resources/aeat/*.xsd text eol=lf
 sif/resources/aeat/*.wsdl text eol=lf
 sif/resources/aeat/*.json text eol=lf
+# UC-001 validates deployed bytes against approved Git blobs. Preserve LF on
+# Windows too; CRLF conversion changes these pins and must never be ignored.
+intranet/js/alumnes-factura.js text eol=lf
+intranet/ajax/alumnes/guardarDadesFactura_Factures.php text eol=lf
+intranet/ajax/alumnes/anularFactura_Factures.php text eol=lf
+# The read-only staging audit compares this reference to its exact Git blob.
+codi-drive/intranet-actual/js/alumnes-factura.js text eol=lf
 # Preserve the pinned upstream library bytes used by the release inventory.
 web/regal/dompdf/vendor/** -text
 web/vendor/phpmailer/** -text
