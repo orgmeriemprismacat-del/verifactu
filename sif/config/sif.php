@@ -173,6 +173,8 @@ return [
         'secret' => getenv('SIF_INTERNAL_API_SECRET') ?: '',
         'max_clock_skew_seconds' => (int) (getenv('SIF_INTERNAL_API_MAX_SKEW') ?: 300),
         'signed_path' => getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php',
+        'legacy_recovery_signed_path' => getenv('SIF_INTERNAL_LEGACY_RECOVERY_SIGNED_PATH') ?: '/api/payments/legacy-recovery-preview.php',
+        'legacy_recovery_read_roles' => array_values(array_filter(array_map('trim', explode(',', getenv('SIF_LEGACY_RECOVERY_READ_ROLES') ?: '')))),
         'student_economics_signed_path' => getenv('SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH') ?: '/api/students/economics.php',
         'payment_signed_path' => getenv('SIF_INTERNAL_PAYMENT_SIGNED_PATH') ?: '/api/payments/register.php',
         'payment_reconciliation_signed_path' => getenv('SIF_INTERNAL_PAYMENT_RECONCILIATION_SIGNED_PATH') ?: '/api/payments/reconcile.php',
@@ -191,6 +193,10 @@ return [
         'dashboard_signed_path' => getenv('SIF_INTERNAL_DASHBOARD_SIGNED_PATH') ?: '/api/dashboard/index.php',
         'redsys_intent_signed_path' => getenv('SIF_INTERNAL_REDSYS_INTENT_SIGNED_PATH') ?: '/api/redsys/intents/create.php',
         'redsys_course_intent_signed_path' => getenv('SIF_INTERNAL_REDSYS_COURSE_INTENT_SIGNED_PATH') ?: '/api/redsys/course-intent.php',
+        'payment_link_block_signed_path' => getenv('SIF_INTERNAL_PAYMENT_LINK_BLOCK_SIGNED_PATH') ?: '/api/redsys/payment-link/block.php',
+        'payment_link_status_signed_path' => getenv('SIF_INTERNAL_PAYMENT_LINK_STATUS_SIGNED_PATH') ?: '/api/redsys/payment-link/status.php',
+        'withdrawal_debt_signed_path' => getenv('SIF_INTERNAL_WITHDRAWAL_DEBT_SIGNED_PATH') ?: '/api/withdrawn-course-debt/manage.php',
+        'withdrawn_debt_checkout_signed_path' => getenv('SIF_INTERNAL_WITHDRAWN_DEBT_CHECKOUT_SIGNED_PATH') ?: '/api/withdrawn-course-debt/checkout.php',
         'redsys_group_intent_signed_path' => getenv('SIF_INTERNAL_REDSYS_GROUP_INTENT_SIGNED_PATH') ?: '/api/redsys/group-intent.php',
         'redsys_gift_intent_signed_path' => getenv('SIF_INTERNAL_REDSYS_GIFT_INTENT_SIGNED_PATH') ?: '/api/redsys/gift-intent.php',
         'redsys_gift_status_signed_path' => getenv('SIF_INTERNAL_REDSYS_GIFT_STATUS_SIGNED_PATH') ?: '/api/redsys/gift-status.php',
@@ -201,6 +207,14 @@ return [
         'gift_redemption_signed_path' => getenv('SIF_INTERNAL_GIFT_REDEMPTION_SIGNED_PATH') ?: '/api/gifts/redemption/redeem.php',
         'gift_redemption_notification_signed_path' => getenv('SIF_INTERNAL_GIFT_REDEMPTION_NOTIFICATION_SIGNED_PATH') ?: '/api/gifts/redemption/notifications.php',
         'gift_reservation_notification_signed_path' => getenv('SIF_INTERNAL_GIFT_RESERVATION_NOTIFICATION_SIGNED_PATH') ?: '/api/gifts/reservation/notifications.php',
+    ],
+    'payment_link_revocation' => [
+        // Empty by default: no HMAC caller can revoke a link without a role
+        // explicitly configured for backoffice financial administration.
+        'write_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_PAYMENT_LINK_REVOCATION_WRITE_ROLES') ?: '')
+        ))),
     ],
     'course_change' => [
         'preview_roles' => array_values(array_filter(array_map(

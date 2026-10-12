@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Repository;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
 final class LegacyGiftSnapshotRepository
@@ -52,11 +53,22 @@ final class LegacyGiftSnapshotRepository
         }
 
         if (isset($row['IMPORT']) && $row['IMPORT'] !== '') {
-            if (!is_numeric($row['IMPORT'])) {
+            // A fiscal source must never silently round a sub-cent amount.
+            // MySQL DECIMAL values arrive as strings; a PHP float cannot
+            // prove its original precision and is therefore rejected.
+            try {
+                if (is_float($row['IMPORT'])) {
+                    throw new \InvalidArgumentException('Legacy gift amount lost its precision');
+                }
+                $cents = DecimalAmount::cents($row['IMPORT']);
+            } catch (\InvalidArgumentException) {
+                throw SifException::validation('Invalid legacy gift amount');
+            }
+            if ($cents <= 0) {
                 throw SifException::validation('Invalid legacy gift amount');
             }
 
-            $row['IMPORT'] = number_format((float) $row['IMPORT'], 2, '.', '');
+            $row['IMPORT'] = DecimalAmount::format($cents);
         }
 
         $row['ID'] = (int) $row['ID'];

@@ -124,6 +124,15 @@ final class RedsysGroupPaymentIntentService
 
             $sharedEnabled = (new SharedReceiptRuntimePolicy())->enabled();
             if ($sharedEnabled) {
+                // The shared atomic worker cannot derive an online payer
+                // from respGrups, invoice PAYER or legacy POST. Stop before
+                // generating a Redsys order if PAY was not confirmed.
+                if ($confirmation === null) {
+                    throw SifException::conflict('Atomic GRUP checkout requires SIF-validated PAY fiscal confirmation');
+                }
+                (new SharedAtomicIntentConfirmationGate())->assertConfirmed(
+                    $snapshot, 'GRUP', $idpag, $requestedAmount
+                );
                 (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($sifDb);
                 // This is only a pre-Redsys guard. The callback will re-read
                 // the signed intent, fiscal family and money under its own
@@ -135,6 +144,13 @@ final class RedsysGroupPaymentIntentService
                     || $this->moneyToCents($fiscal['paid_before']) !== $paidBeforeCents) {
                     throw SifException::conflict('Legacy and locked SIF group balances differ before Redsys');
                 }
+                // The operation's historical PAYER is a fiscal recipient,
+                // never the PAY-declared bank payer. Reject conflicts before
+                // opening Redsys instead of failing after a confirmed charge.
+                (new SharedCheckoutFiscalRecipientPreflightGuard())->assertLockedCompatible(
+                    $sifDb, $uuidOperation, $confirmation['billing'],
+                    $scope['recipient_key']
+                );
                 (new ConfirmedReceiptInvoiceRoutingPolicy())->plan(
                     $fiscal['contract_total'],
                     $fiscal['paid_before'],

@@ -18,6 +18,32 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
     public function process(\PDO $sifDb, array $job): array
     {
         $result = $this->inner->process($sifDb, $job);
+
+        if (strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? ''))) === 'WITHDRAWN_COURSE_DEBT') {
+            // Only after the SIF atomic CHARGE + fund commit. Failure leaves
+            // the worker retryable; the receipt replays without another F1.
+            $snapshot = json_decode((string) ($job['SNAPSHOT_JSON'] ?? ''), true);
+            $debt = is_array($snapshot) ? ($snapshot['withdrawn_course'] ?? null) : null;
+            if (!is_array($debt)
+                || !is_int($debt['id_insc'] ?? null)
+                || !is_int($debt['idpag'] ?? null)
+                || (string) ($debt['uuid_factura'] ?? '') !== (string) ($result['uuid_factura'] ?? '')
+                || ($result['no_new_invoice'] ?? null) !== true
+            ) {
+                throw SifException::conflict('Withdrawn-debt SIF settlement projection scope is incomplete');
+            }
+            $result['legacy_withdrawn_debt_sync'] =
+                (new WithdrawnDebtLegacyPaymentSyncService())->sync(
+                    $sifDb, $this->legacyDb,
+                    $debt['id_insc'], $debt['idpag'],
+                    (string) $result['uuid_factura'],
+                    (string) ($result['uuid_payment'] ?? ''),
+                    (string) ($debt['amount'] ?? '')
+                );
+            $result['legacy_sync_executed'] = true;
+            return $result;
+        }
+
         $shared = $result['shared_receipt_sync'] ?? null;
         if (is_array($shared)) {
             // Executed strictly AFTER the SIF settlement commits. Any
@@ -89,24 +115,19 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
             throw SifException::conflict('Incomplete Redsys legacy sync payload');
         }
 
-        $this->legacySync->syncAfterSifSuccess(
-            $this->legacyDb,
-            $relations,
-            $uuidFactura,
-            $numVisible,
-            $estatCobrament
-        );
-
         if (($sync['mode'] ?? '') === 'PACK_FULL_PAYMENT') {
             $movementDate = trim((string) ($sync['movement_date'] ?? ''));
             if ($movementDate === '') {
                 throw SifException::conflict('Missing pack payment movement date for legacy sync');
             }
 
+            $uuidPayment = trim((string) ($result['uuid_payment'] ?? ''));
+            if ($uuidPayment === '') {
+                throw SifException::conflict('PACK legacy WEB projection has no SIF payment UUID');
+            }
             $this->legacySync->syncPackFullPayment(
-                $this->legacyDb,
-                $relations,
-                $movementDate
+                $sifDb, $this->legacyDb, $relations, $movementDate,
+                $uuidFactura, $uuidPayment
             );
         }
 
@@ -121,13 +142,18 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
             }
 
             $this->legacySync->syncGroupPaymentProjection(
-                $this->legacyDb,
-                $relations,
-                $paidTotal,
-                $movementDate,
-                $idpag
+                $sifDb, $this->legacyDb, $relations, $paidTotal,
+                $movementDate, $idpag, $uuidFactura
             );
         }
+
+        $this->legacySync->syncAfterSifSuccess(
+            $this->legacyDb,
+            $relations,
+            $uuidFactura,
+            $numVisible,
+            $estatCobrament
+        );
 
         $result['legacy_sync_executed'] = true;
 

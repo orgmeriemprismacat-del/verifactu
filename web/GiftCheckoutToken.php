@@ -49,8 +49,13 @@ final class GiftCheckoutToken
 
     private static function signature(string $payload): string
     {
-        $secret = (string) getenv('UC017_GIFT_CHECKOUT_HMAC_SECRET');
-        if (strlen($secret) < 32) {
+        // SIF-prefixed values load from private runtime-secrets.ini on PAY.
+        // WEB and PAY MUST use the same environment-specific secret.
+        $secret = trim((string) getenv('SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET'));
+        if ($secret === '') {
+            $secret = (string) getenv('UC017_GIFT_CHECKOUT_HMAC_SECRET');
+        }
+        if (strlen($secret) < 32 || str_contains($secret, '<') || str_contains($secret, '>')) {
             throw new RuntimeException('UC017_GIFT_CHECKOUT_HMAC_SECRET_NOT_CONFIGURED');
         }
 

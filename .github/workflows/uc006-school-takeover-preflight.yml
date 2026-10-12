@@ -1,0 +1,39 @@
+name: UC-006 school payer takeover preflight (NO-GO)
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Service/GroupSchool*"
+      - "sif/tests/Unit/GroupSchool*"
+      - "sif/tests/run-school-payer-takeover-pure.php"
+      - "sif/database/diagnostics/*group_school*"
+      - ".github/workflows/uc006-school-takeover-preflight.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-and-syntax:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring, openssl
+          coverage: none
+      - name: Syntax lint of new backend components
+        run: |
+          php -l sif/src/Service/GroupSchoolPayerTakeoverPolicy.php
+          php -l sif/src/Service/GroupSchoolTakeoverLockedSnapshotReader.php
+          php -l sif/src/Service/GroupSchoolTakeoverPreviewService.php
+          php -l sif/tests/Unit/GroupSchoolPayerTakeoverPolicyTest.php
+          php -l sif/tests/run-school-payer-takeover-pure.php
+      - name: Execute fail-closed pure regression suite
+        run: php sif/tests/run-school-payer-takeover-pure.php
+      - name: Confirm no executable PAY or DDL release gate exists
+        run: |
+          test -f 00-control/01-governanca/DEC-UC006-GRUP-ESCOLA-2026-10-12-PENDENT.md
+          test -f documentacio/04-casos-us/UC-006/11-traspas-pagador-escola-operacio-atomica-2026-10-12.md

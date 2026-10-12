@@ -86,11 +86,12 @@ final class HistoricalInvoiceMigrationServiceTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
     }
 
-    public function testPreservesLegacyInvoiceBeforePaymentFlag(): void
+    public function testPreservesDistinctElectronicAndBeforePaymentFlags(): void
     {
         $db = TestDatabase::fresh();
         $input = $this->input();
         $input['E_FACT'] = 1;
+        $input['emesa_abans_cobrament'] = 1;
         $input['relations'] = [
             [
                 'source_type' => 'HISTORIC_WEB_FACTURES',
@@ -116,6 +117,47 @@ final class HistoricalInvoiceMigrationServiceTest
         Assert::same(1, (int) $row['E_FACT']);
         Assert::same(1, (int) $row['EMESA_ABANS_COBRAMENT']);
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+    }
+
+    public function testElectronicHistoricalInvoiceDoesNotClaimBeforePaymentCoverage(): void
+    {
+        $db = TestDatabase::fresh();
+        $input = $this->input();
+        $input['E_FACT'] = 1;
+        $input['emesa_abans_cobrament'] = 0;
+
+        // Only a historical document relation, no INSCRIPCIO/ORIGIN relation.
+        $this->service($db)->importHistoricalInvoice($input);
+
+        $row = $db->query(
+            'SELECT E_FACT, EMESA_ABANS_COBRAMENT FROM factura'
+        )->fetch(\PDO::FETCH_ASSOC);
+
+        Assert::same(1, (int) $row['E_FACT']);
+        Assert::same(0, (int) $row['EMESA_ABANS_COBRAMENT']);
+        Assert::same(0, (int) $db->query(
+            'SELECT COUNT(*) FROM invoice_before_payment_coverage'
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
+    }
+
+    public function testBeforePaymentHistoricalInvoiceNeedsExplicitEnrollmentEvenIfNotElectronic(): void
+    {
+        $db = TestDatabase::fresh();
+        $input = $this->input();
+        $input['E_FACT'] = 0;
+        $input['emesa_abans_cobrament'] = 1;
+
+        $error = Assert::throws(
+            SifException::class,
+            fn (): array => $this->service($db)->importHistoricalInvoice($input),
+            422
+        );
+        Assert::stringContainsString('before payment', $error->getMessage());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            'SELECT COUNT(*) FROM invoice_before_payment_coverage'
+        )->fetchColumn());
     }
 
     public function testStoresIdempotencyPayloadHash(): void

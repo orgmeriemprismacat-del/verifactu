@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialOperationLineRepository;
@@ -27,7 +28,7 @@ final class GiftPurchaseCommercialStager
         $this->lines = $lines ?? new CommercialOperationLineRepository();
     }
 
-    public function stage(\PDO $db, array $gift, string $createdBy): array
+    public function stage(\PDO $db, array $gift, string $createdBy, ?array $declaredPayer = null): array
     {
         $giftId = $this->positiveInt($gift['ID'] ?? $gift['id'] ?? null, 'gift.ID');
         $amount = $this->money($gift['IMPORT'] ?? $gift['amount'] ?? null, 'gift.IMPORT');
@@ -44,7 +45,20 @@ final class GiftPurchaseCommercialStager
         $buyerName = $this->required($gift['NOMC'] ?? null, 'gift.NOMC');
         $buyerNif = $this->required($gift['NIFC'] ?? null, 'gift.NIFC');
         $buyerEmail = trim((string) ($gift['MAILC'] ?? ''));
+        // Keep the stable party key derived from the original gift legacy identity.
+        // On replay it will hit the same row and refuse changed payer details.
         $partyKey = 'legacy-nif-sha256:' . hash('sha256', $this->canonicalNif($buyerNif));
+        if ($declaredPayer !== null) {
+            if (($declaredPayer['source'] ?? null) !== 'PAY_CHECKOUT_DECLARED'
+                || !is_string($declaredPayer['name'] ?? null)
+                || !is_string($declaredPayer['document'] ?? null)) {
+                throw SifException::validation('Gift PAY declared payer source is invalid');
+            }
+            $buyerName = $this->required($declaredPayer['name'], 'declared payer name');
+            $buyerNif = $this->required($declaredPayer['document'], 'declared payer document');
+            // The buyer's gift email is not necessarily the declared payer's email.
+            $buyerEmail = '';
+        }
         $operationKey = self::OPERATION_KEY_PREFIX . $giftId;
 
         $priceSnapshot = $this->json([
@@ -134,7 +148,8 @@ final class GiftPurchaseCommercialStager
             $buyerNif,
             $buyerEmail,
             $amount,
-            $giftId
+            $giftId,
+            $declaredPayer === null ? 'legacy_gift_buyer' : 'pay_checkout_declared'
         );
         $uuidLine = $this->ensureLine(
             $db,
@@ -199,16 +214,20 @@ final class GiftPurchaseCommercialStager
         string $nif,
         string $email,
         string $amount,
-        int $giftId
+        int $giftId,
+        string $payerSource
     ): void {
         $existing = $this->parties->find($db, $uuidOperation, $partyKey, 'PAYER', true);
         if ($existing !== null) {
-            if ($this->canonicalNif((string) $existing['NIF_CIF']) !== $this->canonicalNif($nif)
+            $storedProvenance = json_decode((string) ($existing['SNAPSHOT_JSON'] ?? ''), true);
+            if (!is_array($storedProvenance)
+                || (string) ($storedProvenance['source'] ?? '') !== $payerSource
+                || $this->canonicalNif((string) $existing['NIF_CIF']) !== $this->canonicalNif($nif)
                 || (string) $existing['NOM_RAO'] !== $name
                 || !$this->moneyEquals($existing['LINE_AMOUNT'] ?? null, $amount)
             ) {
                 throw SifException::conflict(
-                    'Gift purchase payer conflicts with authoritative legacy gift'
+                    'Gift purchase payer differs from frozen operational identity or source'
                 );
             }
             return;
@@ -226,7 +245,7 @@ final class GiftPurchaseCommercialStager
             'product_edition' => null,
             'line_amount' => $amount,
             'snapshot_json' => $this->json([
-                'source' => 'legacy_gift_buyer',
+                'source' => $payerSource,
                 'gift_id' => $giftId,
             ]),
         ]);
@@ -306,22 +325,30 @@ final class GiftPurchaseCommercialStager
 
     private function money(mixed $value, string $label): string
     {
-        if (!is_numeric($value)) {
+        try {
+            if (is_float($value)) {
+                throw new \InvalidArgumentException('Gift amount lost its original precision');
+            }
+            $cents = DecimalAmount::cents($value);
+        } catch (\InvalidArgumentException) {
             throw SifException::validation('Invalid ' . $label);
         }
-        $amount = number_format((float) $value, 2, '.', '');
-        if ((float) $amount <= 0) {
+        if ($cents <= 0) {
             throw SifException::validation('Invalid ' . $label);
         }
-        return $amount;
+        return DecimalAmount::format($cents);
     }
 
     private function moneyEquals(mixed $left, mixed $right): bool
     {
-        return is_numeric($left)
-            && is_numeric($right)
-            && number_format((float) $left, 2, '.', '')
-                === number_format((float) $right, 2, '.', '');
+        try {
+            if (is_float($left) || is_float($right)) {
+                return false;
+            }
+            return DecimalAmount::cents($left) === DecimalAmount::cents($right);
+        } catch (\InvalidArgumentException) {
+            return false;
+        }
     }
 
     private function canonicalNif(string $value): string

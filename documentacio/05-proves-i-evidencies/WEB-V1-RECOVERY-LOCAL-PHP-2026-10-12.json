@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-10-12",
+  "githubPr": 697,
+  "host": "ISOLATED_LOCAL_TOOL_CONTAINER",
+  "php": "PHP 8.4.24 CLI",
+  "classes": [
+    {
+      "path": "intranet/LegacyPaymentRecoveryIntranetGate.php",
+      "gitBlob": "b153a4a672b62d3f38e2e17c67e50e718ac37ee0",
+      "test": "intranet/tests/test-legacy-payment-recovery-gate.php",
+      "testGitBlob": "964b6f8eeca6aa4be3b8c47f04c6eab0d33b182b",
+      "syntax": "PASS",
+      "execution": "PASS",
+      "cases": "valid INT32, host/DEV restrictions, 14 malformed inputs and env/host failures"
+    },
+    {
+      "path": "intranet/LegacyPaymentRecoveryPublicView.php",
+      "gitBlob": "9dff08a7622c6cf4c46357f8b55af2a50e593341",
+      "test": "intranet/tests/test-legacy-payment-recovery-view.php",
+      "testGitBlob": "3df17cff2f318a90be6672581a42249ed81a58d5",
+      "syntax": "PASS",
+      "execution": "PASS",
+      "cases": "rejects missing/extra PII, unrecognized nested/duplicate reason arrays, out-of-range counters, no IDPAG in browser projection"
+    }
+  ],
+  "reproduce": "php -l for all 4 exact Git-blob-matching local copies; php execution of both tests; git hash-object matched all four blob SHAs",
+  "webServer": false,
+  "realMysql": false,
+  "realIntranetSession": false,
+  "redsys": false,
+  "ftp": false,
+  "apache": false,
+  "conclusion": "PURE_PHP_PASS_NOT_DEPLOYED_NO_E2E"
+}

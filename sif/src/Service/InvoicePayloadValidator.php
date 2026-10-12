@@ -113,8 +113,9 @@ final class InvoicePayloadValidator
                     throw SifException::validation("Invalid invoice line amount {$key}");
                 }
             }
-
-            // Exact monetary precision; quantity and percentage are distinct fields.
+            // Monetary fields require exact cents even if a field is not
+            // used by the header reconciliation (e.g. unit_price).
+            // Quantity and IVA percentage are not monetary amounts.
             foreach (['unit_price', 'base', 'total', 'import_base',
                       'discount_amount', 'taxable_base', 'iva_import'] as $key) {
                 if (array_key_exists($key, $line)) {
@@ -236,7 +237,9 @@ final class InvoicePayloadValidator
 
     private function toCents(mixed $value): int
     {
-        // Source precision may already be lost in floats; require exact input.
+        // JSON decimal strings (or whole integers) retain the original
+        // monetary precision. PHP floats do not: their source precision
+        // may already be lost, so the fiscal boundary must reject them.
         if ((!is_string($value) && !is_int($value)) || !is_numeric($value)) {
             throw SifException::validation('Invalid invoice monetary value');
         }
@@ -244,6 +247,7 @@ final class InvoicePayloadValidator
         try {
             return DecimalAmount::cents($value);
         } catch (\InvalidArgumentException $exception) {
+            // Fail closed: never round a subcent input into an issued invoice.
             throw SifException::validation('Invalid invoice monetary value');
         }
     }

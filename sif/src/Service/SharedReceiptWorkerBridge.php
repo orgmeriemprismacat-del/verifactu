@@ -18,7 +18,8 @@ final class SharedReceiptWorkerBridge
         InvoiceService $invoices,
         string $uuidOperation,
         string $dsOrder,
-        array $billing
+        array $billing,
+        ?callable $onSettledInTransaction = null
     ): array {
         if (!(new SharedReceiptRuntimePolicy())->enabled()) {
             throw SifException::conflict('Shared PACK/GRUP runtime is not authorized');
@@ -31,10 +32,24 @@ final class SharedReceiptWorkerBridge
             throw SifException::conflict('Shared receipt has no approved PACK/GRUP intent');
         }
 
+        // The mutable legacy snapshot is not authoritative for a corrected
+        // invoice recipient. Prefer SIF's immutable, validated PAY confirmation.
+        $frozenSnapshot = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true);
+        if (!is_array($frozenSnapshot)) {
+            throw SifException::conflict('Shared checkout intent has an invalid frozen snapshot');
+        }
+        if (array_key_exists('confirmed_billing', $frozenSnapshot)) {
+            if (!is_array($frozenSnapshot['confirmed_billing'])) {
+                throw SifException::conflict('Shared checkout has invalid confirmed recipient');
+            }
+            $billing = $frozenSnapshot['confirmed_billing'];
+        }
+
         $result = $invoices->settleSharedConfirmedReceipt(
             $uuidOperation, $dsOrder, $billing,
-            [new SharedReceiptVerifiedOwnerResolver(), 'resolve'],
-            'ON_RECEIPT'
+            [new SharedReceiptCheckoutPayerResolver(), 'resolve'],
+            'ON_RECEIPT',
+            $onSettledInTransaction
         );
         $invoiceUuid = (string) ($result['new_invoice_uuid'] ?? '');
         if ($invoiceUuid === '') {

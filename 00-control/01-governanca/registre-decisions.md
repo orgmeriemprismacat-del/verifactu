@@ -1,5 +1,13 @@
 # Registre de decisions
 
+## 2026-10-13 · DEC-UC001-INTEGRACIO-PR809-2026-10-13-01 · Integració autoritzada de la #809
+
+**ACORDADA per Meriem**, instrucció explícita «uneixem la 809 amb main». Autoritza la reconciliació i fusió del lot publicat de la #809. **SUPERADA PER aquesta entrada:** DEC-UC001-PUBLICACIO-MANUAL-2026-10-12-01 només per aquest lot; es preserva la traça de la preparació local anterior. No autoritza desplegament, pins, flags, importacions ni una nova interpretació fiscal.
+
+Es preserven les operacions actuals del client intern i la precisió monetària exacta de main; s'incorporen el canal de lectura UC-001 DEV/TEST, connexions WEB/GESTIO separades i classificació d'exempció explícita. L'alternativa de substituir fitxers de main per còpies antigues queda descartada. Fiscalitat concreta, compatibilitat de tots els productors i hosting continuen pendents.
+
+**Traça i evidències:** [reconciliació #809](../../documentacio/04-casos-us/UC-001/34-reconciliacio-pr809-main-2026-10-13.md). 43 proves unitàries i 173 comprovacions dels quatre tests de gates/context PASS en PHP 8.3.6 local; lint de 43 PHP del perímetre i dependències PASS. MySQL/HTTP/navegador/AEAT no reexecutats en aquesta reconciliació. DOCUMENTAT i CODIFICAT a la branca reconciliada; fusió comprovable a #809. DESPLEGAT: no; activació PRE/PROD NO-GO.
+
 ## 2026-10-12 · UC-001: aplicació del contracte WEB/GESTIO ja acordat
 
 **Aplicació tècnica d'una decisió existent; no aprova activació ni una regla fiscal nova.** La [proposta de separació versionada a main816](https://github.com/orgmeriemprismacat-del/verifactu/blob/816b9dd45cbe780cd28d9aedefe47c323dac40ab/documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md) declara acordada la propietat: inscripcions a WEB i factures històriques a GESTIO, sense nova emissió fiscal legacy. S'adapten selectivament els cercadors/llista UC-001 amb dues connexions preparades; es reutilitza la política FULL/MINIMAL SIF per protegir DNI/CIF/noms. La infraestructura i els SQL candidats continuen NO-GO fins a qualificació; no s'importen dades reals ni s'aproven pins, desplegament o elegibilitat fiscal.
@@ -14,7 +22,7 @@
 
 ## 2026-10-12 · DEC-UC001-PUBLICACIO-MANUAL-2026-10-12-01 · Canvis locals per pujada manual
 
-**Estat: APROVADA expressament per la responsable.** Font: xat `01a12f16-ceef-7302-b851-fd62e1e4164c`, instrucció «no vull que penjis directament fitxers», després de demanar que els canvis siguin visibles per pujar-los a GitHub.
+**Estat: SUPERADA PER DEC-UC001-INTEGRACIO-PR809-2026-10-13-01 per al lot de la PR #809.** Es conserva l'aprovació històrica. Font: xat `01a12f16-ceef-7302-b851-fd62e1e4164c`, instrucció «no vull que penjis directament fitxers», després de demanar que els canvis siguin visibles per pujar-los a GitHub.
 
 **Abast/motiu:** aquesta represa individual UC-001 prepara i verifica els canvis al repositori real, deixant-los locals, sense commit/push ni publicació remota, perquè la responsable controli la revisió i la pujada. **Alternativa descartada:** publicació directa per Codex en aquest lot. Supera l'autorització inicial d'integració automàtica només pel que fa a aquests nous canvis; no altera criteris funcionals/fiscals ni autoritza desplegament.
 
