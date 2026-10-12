@@ -74,7 +74,7 @@ try {
     bcReject(static fn () => CourseBillingConfirmation::confirm($approved, $token, $freshCsrf, $invalidBilling));
     bcCheck(true, 'invalid email rejected');
 
-    echo "UC014 billing confirmation: {$passed}/8 PASS\n";
+    echo "UC014 billing confirmation: {$passed}/9 PASS\n";
 } finally {
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     if ($previous === false) putenv('UC014_COURSE_CHECKOUT_HMAC_SECRET');
