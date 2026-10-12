@@ -101,6 +101,12 @@ try {
         'review dir in document root'
     );
     $_SERVER['DOCUMENT_ROOT'] = '/var/empty/taller-test-document-root';
+    chmod($directory, 0755);
+    tallerExpectRejected(
+        static fn() => TallerLegacyReviewInbox::store($verified, $query, $post),
+        'review directory must not be world readable'
+    );
+    chmod($directory, 0700);
     $stored = TallerLegacyReviewInbox::store($verified, $query, $post);
     tallerAssert($stored['stored'] === true, 'first receipt archived');
     $replayed = TallerLegacyReviewInbox::store($verified, $query, $post);
