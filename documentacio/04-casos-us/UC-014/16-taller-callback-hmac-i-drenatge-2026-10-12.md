@@ -20,3 +20,10 @@ Data: 12/10/2026. Branca `feat/uc014-taller-legacy-boundary-20261012`. Origen de
 **Bloqueig addicional de seguretat:** la branca exigeix a la preparació i al callback V1 `SIF_REDSYS_TALLER_SANDBOX_ONLY=1`, Redsys TEST i SIF_ENV DEV/TEST; en PRE/PROD respon 503 sense efectes, i els callbacks antics necessiten conciliació separada. Aquesta restricció és deliberada: el nou HMAC no proporciona ledger de replays ni substitueix el treballador SIF.
 
 **NO-GO PRE/PROD**. `SIF_REDSYS_TALLER_SANDBOX_ONLY=0` per defecte a tots els entorns. Seguiment #779 i #780. #753 continua com a font de treball original.
+
+## Bloqueig at-most-once del callback sandbox (fase no desplegada)
+
+- `TallerLegacyCallbackClaimGate` insereix `DS_ORDER` a una taula WEB DEV/TEST amb clau primària única **abans** de qualsevol correu, pagament o numeració fiscal legacy; segon callback rebutjat sense mutacions.
+- Esquema candidat: `web/database/schema-next/2026_10_12_taller_legacy_callback_claim.sql`. **No aplicat** ni a DEV ni a TEST; per tant, amb aquest codi, si falta la taula la via sandbox es bloqueja (fail-closed).
+- L'estat inicial `CLAIMED_REVIEW_IF_INTERRUPTED` NO implica cobrament/factura completats; si PHP cau després de reservar la clau, la notificació va a revisió manual, sense repetir automàticament els efectes.
+- La taula no resol la concurrència de dos intents/ordres diferents sobre la mateixa inscripció, ni el registre de titularitat dels fons, ni la integració fiscal SIF. Cap GO fins treballador SIF, migració, proves MySQL dues sessions i conciliació de callbacks V1 previs.
