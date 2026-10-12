@@ -191,11 +191,11 @@ final class PackMultiRecipientLockedCoverageRepository
         // family before planning ANY new fiscal materialization.
         foreach (array_keys($ids) as $inscriptionId) {
             foreach ([
-                "SELECT DISTINCT UUID_FACTURA FROM factura_linia
-                 WHERE SOURCE_TYPE = 'INSCRIPCIO' AND SOURCE_ID = ? FOR UPDATE",
-                "SELECT DISTINCT UUID_FACTURA FROM fact_rels
+                "SELECT UUID_FACTURA FROM factura_linia
+                 WHERE SOURCE_TYPE = 'INSCRIPCIO' AND SOURCE_ID = ? ORDER BY ID FOR UPDATE",
+                "SELECT UUID_FACTURA FROM fact_rels
                  WHERE SOURCE_TYPE = 'INSCRIPCIO' AND SOURCE_ID = ?
-                   AND RELATION_TYPE = 'ORIGIN' FOR UPDATE",
+                   AND RELATION_TYPE = 'ORIGIN' ORDER BY ID FOR UPDATE",
             ] as $familySql) {
                 $family = $this->rows($db, $familySql, [(int) $inscriptionId]);
                 foreach ($family as $invoiceRow) {
@@ -212,9 +212,9 @@ final class PackMultiRecipientLockedCoverageRepository
         // Also inspect PACK-level relations. An older invoice with a PACK
         // origin but no new SIF line linkage is never safe to reissue.
         $packOrigin = $this->rows($db,
-            "SELECT DISTINCT UUID_FACTURA FROM fact_rels
+            "SELECT UUID_FACTURA FROM fact_rels
              WHERE SOURCE_TYPE = 'PACK' AND IDPAG = ?
-               AND RELATION_TYPE = 'ORIGIN' FOR UPDATE", [$idpag]);
+               AND RELATION_TYPE = 'ORIGIN' ORDER BY ID FOR UPDATE", [$idpag]);
         foreach ($packOrigin as $origin) {
             $uuid = strtolower((string) ($origin['UUID_FACTURA'] ?? ''));
             if (!self::uuid($uuid) || !isset($byInvoice[$uuid])) {
