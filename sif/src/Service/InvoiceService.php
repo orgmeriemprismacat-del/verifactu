@@ -167,13 +167,14 @@ final class InvoiceService
      * ONE atomic, opt-in settlement of an authenticated PACK/GRUP Redsys
      * receipt. This method owns the transaction and its only COMMIT.
      *
-     * The ownership resolver MUST be a server-authoritative SIF/provider
-     * adapter. It is invoked INSIDE the locked transaction and must return:
+     * The ownership resolver MUST read a SIF-frozen, authenticated channel
+     * source inside the locked transaction (PAY checkout declaration or
+     * independently verified legacy/transfer evidence). It must return:
      *   ['payer'=>['type'=>'PERSON|ENTITY','ref'=>'...'],
      *    'owners'=>[ID_INSC=>['type','ref','ownership_basis','evidence_ref']]]
-     * Never pass browser ownership assertions or infer a bank payer from the
-     * fiscal recipient. Until that resolver is implemented, the workers MUST
-     * leave uncovered/mixed payments in REVIEW.
+     * A PAY_CHECKOUT_DECLARED provenance is operational payer information,
+     * NOT bank/provider verification. Never infer a payer from the fiscal
+     * recipient or silently treat a browser field as verified evidence.
      *
      * There is deliberately no nested issueInvoice()/registerPayment() call.
      */
@@ -436,8 +437,9 @@ final class InvoiceService
             $lockedFunds = (new SharedReceiptFundCoverageRepository())->lockForSettlement(
                 $db, $uuidOperation, $allFiscalFamily, $paidBefore
             );
-            // This callback must authenticate funding ownership against
-            // separate server/provider evidence, not the fiscal PAYER.
+            // Resolver reads immutable, authenticated channel provenance
+            // (online PAY declaration or separately verified legacy evidence).
+            // Neither is inferred from the fiscal PAYER.
             $owners = $verifiedOwnershipResolver($db, $route, $lockedFunds['rows']);
             if (!is_array($owners) || !is_array($owners['payer'] ?? null)
                 || !is_array($owners['owners'] ?? null)) {
