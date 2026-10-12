@@ -1,0 +1,156 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Repository;
+
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * Locked per-product NET fiscal balances for a PACK/GRUP receipt.
+ *
+ * The commercial line link, not gross factura_linia.TOTAL, is the net cap.
+ * Previously paid money is evidenced by confirmed CHARGE fund lots, and must
+ * reconcile per invoice with the SIF payment_allocation ledger.
+ */
+final class SharedReceiptFundCoverageRepository
+{
+    /**
+     * @param list<array{uuid_factura:string,amount:string}> $targetInvoices
+     * @param array<string,string> $paidBeforeByInvoice
+     * @return array{rows:list<array<string,mixed>>,products_by_invoice:array<string,list<array<string,mixed>>>}
+     */
+    public function lockForSettlement(
+        \PDO $db,
+        string $uuidOperation,
+        array $targetInvoices,
+        array $paidBeforeByInvoice
+    ): array {
+        if (!$db->inTransaction() || $targetInvoices === []) {
+            throw SifException::conflict('Shared fund coverage requires transaction and invoice routing');
+        }
+
+        $rows = [];
+        $byInvoice = [];
+        $seenInvoices = [];
+        foreach ($targetInvoices as $target) {
+            $invoice = strtolower((string) ($target['uuid_factura'] ?? ''));
+            if (!preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $invoice)
+                || isset($seenInvoices[$invoice])) {
+                throw SifException::conflict('Duplicate or invalid routed invoice');
+            }
+            $seenInvoices[$invoice] = true;
+
+            $stmt = $db->prepare(
+                'SELECT l.UUID_LINE, l.LINKED_AMOUNT, fl.ID, fl.ORDRE,
+                        fl.UUID_FACTURA, fl.SOURCE_TYPE, fl.SOURCE_ID, fl.TOTAL
+                 FROM commercial_operation_line col
+                 JOIN operation_line_invoice_link l ON l.UUID_LINE = col.UUID_LINE
+                 JOIN factura_linia fl ON fl.ID = l.FACTURA_LINE_ID
+                 WHERE col.UUID_OPERATION = ? AND fl.UUID_FACTURA = ?
+                 ORDER BY fl.ORDRE, fl.ID FOR UPDATE'
+            );
+            $stmt->execute([$uuidOperation, $invoice]);
+            $materializations = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            if ($materializations === []) {
+                throw SifException::conflict('Shared invoice has no immutable commercial line links');
+            }
+
+            $fundStmt = $db->prepare(
+                'SELECT fm.ID_FACTURA_LINIA, fm.ID_INSC_DESTI, fm.IMPORT,
+                        fm.MOVEMENT_TYPE, pt.ESTAT, pt.TIPUS_MOVIMENT
+                 FROM enrollment_fund_movement fm
+                 JOIN payment_transaction pt ON pt.UUID_PAYMENT = fm.UUID_PAYMENT
+                 WHERE fm.UUID_FACTURA = ?
+                 ORDER BY fm.ID FOR UPDATE'
+            );
+            $fundStmt->execute([$invoice]);
+            $funds = [];
+            foreach ($fundStmt->fetchAll(\PDO::FETCH_ASSOC) as $lot) {
+                if ((string) $lot['MOVEMENT_TYPE'] !== 'EXTERNAL_ALLOCATION'
+                    || (string) $lot['ESTAT'] !== 'CONFIRMED'
+                    || (string) $lot['TIPUS_MOVIMENT'] !== 'CHARGE') {
+                    throw SifException::conflict('Historic refund/transfer/unverified fund requires review');
+                }
+                $key = (int) $lot['ID_FACTURA_LINIA'];
+                $insc = (int) $lot['ID_INSC_DESTI'];
+                if ($key <= 0 || $insc <= 0) {
+                    throw SifException::conflict('Historic fund lot lacks fiscal line or enrollment');
+                }
+                $funds[$key]['insc'][$insc] = true;
+                $funds[$key]['paid'] = ($funds[$key]['paid'] ?? 0)
+                    + $this->cents($lot['IMPORT']);
+            }
+
+            $sumNet = 0;
+            $sumPaid = 0;
+            $seenLines = [];
+            $products = [];
+            foreach ($materializations as $i => $link) {
+                $uuidLine = strtolower((string) $link['UUID_LINE']);
+                $lineId = (int) $link['ID'];
+                $idInsc = (int) $link['SOURCE_ID'];
+                $net = $this->cents($link['LINKED_AMOUNT']);
+                $paid = $funds[$lineId]['paid'] ?? 0;
+                if (isset($seenLines[$lineId]) || isset($seenLines[$uuidLine])
+                    || $lineId <= 0 || $idInsc <= 0
+                    || (string) $link['SOURCE_TYPE'] !== 'INSCRIPCIO'
+                    || $net <= 0 || $paid > $net
+                    || (isset($funds[$lineId]) && (
+                        count($funds[$lineId]['insc']) !== 1
+                        || !isset($funds[$lineId]['insc'][$idInsc])
+                    ))) {
+                    throw SifException::conflict('Fund and fiscal commercial-line identity mismatch');
+                }
+                $seenLines[$lineId] = true;
+                $seenLines[$uuidLine] = true;
+                unset($funds[$lineId]);
+                $sumNet += $net;
+                $sumPaid += $paid;
+                $products[] = [
+                    'uuid_line' => $uuidLine,
+                    'ordinal' => $i + 1,
+                    'net_amount' => $this->money($net),
+                    'covered_before' => $this->money($paid),
+                    'invoice_line_id' => $lineId,
+                    'id_insc' => $idInsc,
+                ];
+                $rows[] = [
+                    'uuid_factura' => $invoice,
+                    'invoice_line_id' => $lineId,
+                    'id_insc' => $idInsc,
+                    'total' => $this->money($net),
+                    'line_total' => $this->money($net),
+                    'paid_before' => $this->money($paid),
+                ];
+            }
+            if ($funds !== []) {
+                throw SifException::conflict('Historic fund lot is unrelated to shared commercial coverage');
+            }
+            $head = $db->prepare('SELECT TOTAL FROM factura WHERE UUID_FACTURA = ? FOR UPDATE');
+            $head->execute([$invoice]);
+            $total = $head->fetchColumn();
+            if (!is_string($total) || $sumNet !== $this->cents($total)
+                || $sumPaid !== $this->cents($paidBeforeByInvoice[$invoice] ?? null)) {
+                throw SifException::conflict('Invoice net or previous funds do not reconcile with payment ledger');
+            }
+            $byInvoice[$invoice] = $products;
+        }
+        return ['rows' => $rows, 'products_by_invoice' => $byInvoice];
+    }
+
+    private function cents(mixed $value): int
+    {
+        if (!is_string($value)
+            || preg_match('/^(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,2})?$/D', $value) !== 1) {
+            throw SifException::validation('Shared funds require exact EUR amounts');
+        }
+        [$whole, $part] = array_pad(explode('.', $value, 2), 2, '');
+        return (int) $whole * 100 + (int) str_pad($part, 2, '0', STR_PAD_RIGHT);
+    }
+
+    private function money(int $cents): string
+    {
+        return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    }
+}
