@@ -21,6 +21,10 @@
   const publicationConfirm = document.getElementById('confirm-publication');
   const publicationButton = document.getElementById('publish-debt-link');
   const publishedUrl = document.getElementById('published-debt-url');
+  const cancelNewUuid = document.getElementById('cancel-new-link-uuid');
+  const cancelNewConfirm = document.getElementById('confirm-cancel-new-link');
+  const cancelNewButton = document.getElementById('cancel-new-link');
+  const cancelNewResult = document.getElementById('cancel-new-link-result');
   const debtPreviewButton = document.getElementById('preview-debt');
   const debtPrepareButton = document.getElementById('prepare-debt');
   const debtConfirmation = document.getElementById('confirm-debt');
@@ -249,6 +253,7 @@
       // it is never sent to an analytics pixel or logged in the browser.
       publishedUrl.textContent = 'Enllaç nou (copia’l ara; només es mostra un cop): '
         + response.url + ' · Caduca: ' + response.expires_at;
+      cancelNewUuid.value = selected.uuid_auth;
       preparedAuth = null;
       publicationConfirm.checked = false;
       publicationConfirm.disabled = true;
@@ -257,6 +262,57 @@
     } finally {
       busy = false;
       publicationButton.disabled = true;
+    }
+  });
+
+  const refreshCancelEnabled = () => {
+    cancelNewButton.disabled = busy || !publicationAllowed
+      || !cancelNewConfirm.checked
+      || !/^[a-f0-9-]{36}$/.test(cancelNewUuid.value.trim());
+  };
+  cancelNewConfirm.addEventListener('change', refreshCancelEnabled);
+  cancelNewUuid.addEventListener('input', () => {
+    cancelNewResult.textContent = '';
+    refreshCancelEnabled();
+  });
+
+  cancelNewButton.addEventListener('click', async () => {
+    if (busy || !publicationAllowed || !cancelNewConfirm.checked) return;
+    const uuid = cancelNewUuid.value.trim();
+    if (!/^[a-f0-9-]{36}$/.test(uuid)) {
+      cancelNewResult.textContent = 'Indica un UUID d’expedient vàlid.';
+      return;
+    }
+    let idInsc;
+    try {
+      idInsc = debtScope().id_insc;
+    } catch (error) {
+      cancelNewResult.textContent = error.message;
+      return;
+    }
+    busy = true;
+    cancelNewButton.disabled = true;
+    try {
+      const result = await post({
+        action: 'cancel_withdrawn_debt_link',
+        id_insc: idInsc,
+        uuid_auth: uuid,
+        confirmed: true
+      });
+      if (result.state !== 'CANCELLED') {
+        throw new Error('El SIF no ha confirmat l’anul·lació de la nova URL.');
+      }
+      cancelNewResult.textContent =
+        'Nova autorització anul·lada. No es modifica cap deute, factura ni cobrament.';
+      // Any previously displayed bearer URL is obsolete and should be
+      // cleared from the screen; do not expose or retain it for copy.
+      publishedUrl.textContent = '';
+      cancelNewConfirm.checked = false;
+    } catch (error) {
+      cancelNewResult.textContent = error.message || 'Cal conciliar aquest enllaç amb Redsys.';
+    } finally {
+      busy = false;
+      refreshCancelEnabled();
     }
   });
 
