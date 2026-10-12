@@ -1,3 +1,5 @@
+> **Estat actual, 12/10/2026:** La PR [#788](https://github.com/orgmeriemprismacat-del/verifactu/pull/788) està **fusionada a main** (commit `2def54496d0f3df4559fb358394e2e81146a9461`). Les mencions més avall a "branca", "draft" o "pendent d'integrar" descriuen l'estat de preparació original i no l'estat de GitHub després del merge. **NO-GO de desplegament i d'activació:** proves PHP/MySQL/Redsys/FTP no acreditades, compartit limitat a DEV/TEST sota opt-in i flags OFF. La PR alternativa #782 està tancada com a substituïda; l'excepció de `commercial_operation_party.PAYER` es documenta a [#808](https://github.com/orgmeriemprismacat-del/verifactu/issues/808), i PACK multi-destinatari a [#778](https://github.com/orgmeriemprismacat-del/verifactu/issues/778). Seguiment de proves i activació a [#679](https://github.com/orgmeriemprismacat-del/verifactu/issues/679).
+
 # PACK/GRUP — pagador de PAY vinculat al rebut atòmic (candidata)
 
 **12/10/2026.** Decisions aplicades: DEC-FUNDS-OWNER-PACK-GRUP-2026-10-12-01, DEC-PAY-BILLING-CONFIRM-2026-10-12-01, DEC-INT-PACK-GRUP-2026-10-12-01. Referències #679, #701, #713, #756, #778 i PR PACK #782.
