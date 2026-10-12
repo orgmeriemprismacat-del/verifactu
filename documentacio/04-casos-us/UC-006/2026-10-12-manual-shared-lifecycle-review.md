@@ -83,3 +83,9 @@ La UI local `/js/alumnes-pagaments-compartits.js` inclou selecció suggerida de 
 6. Mantenir **NO-GO** per a famílies transformades, PRE/PROD, pagaments reals i el pas de confirmació de facturació PAY/Redsys fins a les seves proves i decisions separades.
 
 **Evidència disponible:** codi d'interfície i proves unitàries/contracte preparades al runner `sif/tests/run-manual-shared-receipt-pure.php`. Execució PHP/MySQL, proves de navegador, proves de dues connexions i verificació de hosting: **NO EXECUTADES/NO ACREDITADES**.
+
+## Addenda de procedència i revisió documental PENDENT (12/10/2026)
+
+Atenció: les referències històriques anteriors a «adaptador pendent» o «implementat a #711» reflecteixen fases prèvies del treball, no l'estat actual. **#711** és la font del repartiment manual per ordre d'inscripció i del replay; l'adaptador signat SIF/intranet, la migració operativa, la previsualització i la pantalla staged pertanyen a la **[#742](https://github.com/orgmeriemprismacat-del/verifactu/pull/742)**, que continua oberta en Draft. La consolidació de les decisions PACK/GRUP i confirmació de dades fiscals PAY s'ha incorporat a `main` a través de **#749**; la font documental #713 va quedar tancada sense fusió.
+
+**PENDENT REVISAR LA DOCUMENTACIÓ**, sense executar validacions ara. [Inventari de decisions d'aquesta conversa i checklist documental](2026-10-12-decisions-conversa-pendent-revisio-documental.md). Els punts tècnics de prova, FTP, MySQL i E2E d'aquest dossier són antecedents per al futur, no tasques que calgui executar en aquesta passada. No anotar cap PASS, verificació ni desplegament.
