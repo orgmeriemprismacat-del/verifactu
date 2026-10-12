@@ -1,6 +1,6 @@
 # UC-014 · TALLER Redsys V1 — custòdia privada i conciliació obligatòria
 
-**Data:** 12/10/2026. **Estat:** codi preparat a branca, NO-GO de publicació i cobrament fins a validació del servidor. Relacionats: #753 (enduriment preliminar fusionat), #779 (migració fiscal SIF encara pendent).
+**Data:** 12/10/2026. **Estat:** PR #797 fusionada a `main` (`cebfe694928306e80957100afa3798f912840606`), però **NO-GO de publicació i cobrament** fins a validar custòdia i circuit fiscal al servidor. Relacionats: #753 (enduriment preliminar fusionat), #779 (migració fiscal SIF encara pendent).
 
 ## Motiu i política
 
@@ -38,3 +38,7 @@ Verificar en DEV/TEST:
 `#779`: lector TALLER específic (info_taller, inscripcions), comprovació de deute/cobertura a SIF, HMAC i autorització del checkout, pantalla **editable** de facturació, snapshot fiscal immutabilitzat, DS_ORDER únic vinculat a IDPAG i inscripció, worker de CHARGE/F1 amb factura ja emesa/fraccionament, idempotència, compensacions i E2E PDF/QR/AEAT. La implementació CURS no és reutilitzable sense adaptar-ne repositori i règim fiscal TALLER.
 
 **La fusió del codi a GitHub, si es fa, NO activa TALLER, NO significa rotació de la clau Redsys, NO configura el servidor i NO acredita tests PHP/MySQL/Redsys reals.**
+
+## Verificació després de fusionar
+
+El tree de `main` conté el nou callback exclusivament de revisió, els verificadors, la carpeta configurada per entorn i els manifests FTP actualitzats. 8/8 invariants finals comprovats per lectura directa del codi. **No hi ha desplegament, prova real de Redsys, test de PHP executat ni rotació de secrets acreditada.** Abans de fer FTP cal preparar primer `SIF_TALLER_LEGACY_REVIEW_DIR` (mode 0700) i identificar cobraments anteriors pendents. Si no es prepara, cada callback V1 vàlid rebrà 503, cosa que pot provocar la pèrdua de notificacions quan acabi la política de reintents del banc.
