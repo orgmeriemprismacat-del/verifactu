@@ -34,5 +34,7 @@
   "CourseCheckoutToken.php",
   "CourseCheckoutPostGuard.php",
   "SifRedsysCourseIntentClient.php",
-  "inc/PayBrowserAccess.php"
+  "inc/PayBrowserAccess.php",
+  "inc/TallerLegacyAmountGuard.php",
+  "inc/TallerLegacyCallbackVerifier.php"
 ]
