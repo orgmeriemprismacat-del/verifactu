@@ -315,7 +315,7 @@ final class RedsysCoursePaymentIntentService
             // PAY and Redsys now use the exact same fiscal coverage planner.
             // Run before creating the external payment order; settlement
             // reruns it under its own lock after the signed callback.
-            (new CourseReceiptCoveragePlanner())->selectReceiptPlan(
+            $preflightPlan = (new CourseReceiptCoveragePlanner())->selectReceiptPlan(
                 $sifDb,
                 (int) $inscription['ID'],
                 $idpag,
@@ -324,6 +324,27 @@ final class RedsysCoursePaymentIntentService
                 $totalCents,
                 $balance['paid_cents']
             );
+            // An invoice-before-payment claim must never fall back to issuing
+            // a new invoice, even if other coverage rows were reconciled.
+            $preissuedClaims = $this->beforePaymentCoverage->findClaims($sifDb, [[
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => (int) $inscription['ID'],
+                'relation_type' => 'ORIGIN',
+            ]], true);
+            if ($preissuedClaims !== []) {
+                $claimedUuid = strtolower(trim((string) ($preissuedClaims[0]['UUID_FACTURA'] ?? '')));
+                $allocations = $preflightPlan['invoice_allocations'] ?? [];
+                if (count($preissuedClaims) !== 1
+                    || ($preflightPlan['new_invoice_amount'] ?? null) !== null
+                    || count($allocations) !== 1
+                    || strtolower((string) ($allocations[0]['uuid_factura'] ?? '')) !== $claimedUuid
+                    || (string) ($allocations[0]['amount'] ?? '') !== $requested
+                ) {
+                    throw SifException::conflict(
+                        'Preissued course invoice cannot cover the requested receipt without new issuance'
+                    );
+                }
+            }
 
             $staged = $this->commercialStager->stage(
                 $sifDb,
