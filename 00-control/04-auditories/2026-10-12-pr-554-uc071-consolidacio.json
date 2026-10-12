@@ -1,0 +1,139 @@
+{
+  "decision": "DEC-PR-HYGIENE-2026-10-12-01",
+  "issue": 746,
+  "source": {
+    "pr": 554,
+    "head": "9e8f143da9774a2fbb5f9292db37187db692cf8a",
+    "branch": "feat/uc-071-motiu-canvi-projector-2026-10-11"
+  },
+  "candidates": [
+    {
+      "pr": 475,
+      "head": "572eb2fb363bcf72d7aed80b8d0fe279916b9319"
+    },
+    {
+      "pr": 558,
+      "head": "8d3989812bf41195af9913e30418d298c3df63b7"
+    }
+  ],
+  "main": "2e4692eab6ffa1f18413680ad3f682183f3ab997",
+  "coverage": {
+    "exact_main": 4,
+    "main_superset": 2,
+    "pending": 14
+  },
+  "files": [
+    {
+      "path": "documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md",
+      "source": "06168c250aa3bd79507b976428f72b397f2d00b7",
+      "candidate558": "135f8b3a691733e626d2cccf79a0445a764ed33a",
+      "main": "135f8b3a691733e626d2cccf79a0445a764ed33a"
+    },
+    {
+      "path": "documentacio/05-bases-de-dades/AUDITORIA-SEPARACIO-REAL-BD-WEB-INTRA-SIF-2026-10-11.md",
+      "source": "0e6cad4de1b19bebe04c55ef75947931b9be800c"
+    },
+    {
+      "path": "documentacio/05-bases-de-dades/QA-ESQUEMES-GREENFIELD-2026-10-10.md",
+      "source": "74c9f3c16d0743f4a490f3dca695619211801ea7",
+      "candidate558": "9e6e047b26714b943d4a4ddc5d63b7302eb169c7",
+      "main": "9e6e047b26714b943d4a4ddc5d63b7302eb169c7"
+    },
+    {
+      "path": "documentacio/05-bases-de-dades/UC071-PROJECCIO-MOTIU-CANVI-INTRANET-2026-10-11.md",
+      "source": "4f79cdf90c00e22e1b65cbeb8489914b0257f437"
+    },
+    {
+      "path": "documentacio/05-bases-de-dades/WEB-DEV-INVENTARI-I-CANVIS-ESTRUCTURALS-2026-10-11.md",
+      "source": "7294bc35f22ca36db35e7ccd931db57a87d128c2"
+    },
+    {
+      "path": "intranet/CourseChangeReasonProjector.php",
+      "source": "8d3e99c84683b9606bf031b3524a89e7db81c081",
+      "main": "8b3d127acd81d87ebe209fd00d8e5af96f956664"
+    },
+    {
+      "path": "intranet/README.md",
+      "source": "206a885c054f04b6ae16bbdb3c4fc33f13f36bad",
+      "candidate558": "c91f17108d8b8202ef426d051ca47c2b53f67503",
+      "main": "c91f17108d8b8202ef426d051ca47c2b53f67503"
+    },
+    {
+      "path": "intranet/ajax/alumnes/realitzarCanviCurs_CanviCurs.php",
+      "source": "e5d33bea899530208ae9b518d84df9acdcac1054"
+    },
+    {
+      "path": "intranet/database/diagnostics/2026_10_11_intra_dev_13table_inventory_readonly.sql",
+      "source": "796d3f433a4b17954462f7adade640e788cb9e97",
+      "main": "796d3f433a4b17954462f7adade640e788cb9e97"
+    },
+    {
+      "path": "intranet/database/diagnostics/2026_10_11_intra_dev_course_change_schema_state_gate_readonly.sql",
+      "source": "d5dfd412bb6c7f06ea715a814b2ee553e69eb79d",
+      "main": "d5dfd412bb6c7f06ea715a814b2ee553e69eb79d"
+    },
+    {
+      "path": "intranet/database/diagnostics/2026_10_11_intra_dev_export_15tables_postflight_readonly.sql",
+      "source": "b206dc89e018b83198c0eb762e3bb43827c69c94",
+      "main": "b206dc89e018b83198c0eb762e3bb43827c69c94"
+    },
+    {
+      "path": "intranet/database/migrations/2026_10_11_000003_restore_missing_checks_intra_dev.sql",
+      "source": "c6bb867f5eb009de3d902eb13d83c02d23a304fd"
+    },
+    {
+      "path": "intranet/tests/check-uc071-course-change-projection-integration.php",
+      "source": "3bfd835fe3776ef173454e52d11ec06a29eb9b18"
+    },
+    {
+      "path": "intranet/tests/run-uc071-course-change-reason-projection.sh",
+      "source": "7020fb04d6564093edb50347d63b2de81dc4e671"
+    },
+    {
+      "path": "intranet/tests/test-uc071-course-change-reason-projector.php",
+      "source": "ace6e1d20c5c3a860b40e589458c212d5e1cbfda",
+      "main": "2aad2306956e71d115bc5248074a44052e8db1dc"
+    },
+    {
+      "path": "scripts/check-greenfield-web-intra-sql.py",
+      "source": "08e8b6ce1989f50a25255a7a70396ba04813ffb5",
+      "candidate558": "0aac6b2a48425f4a397460f0ecd2a20190289e44",
+      "main": "0aac6b2a48425f4a397460f0ecd2a20190289e44"
+    },
+    {
+      "path": "sif/src/Service/CourseChangeCommandService.php",
+      "source": "59b4e248c4318a7ca6e675bb0a1b995bd201a338",
+      "candidate475": "308866dcc5eb2e633d577145964e0874ba84a193",
+      "candidate558": "26a04ef003c507898bd1063d83589762f5b6deb2",
+      "main": "26a04ef003c507898bd1063d83589762f5b6deb2"
+    },
+    {
+      "path": "sif/src/Service/CourseChangeEconomicExecutionService.php",
+      "source": "22b1f1c242a69a83a9d48ca647ac324dd230bd43",
+      "candidate475": "160123a1cc6530b6a3eada6dffb5c6758dfe54b5",
+      "candidate558": "20c920879653da7abd1eb36ebb72358988fb884e",
+      "main": "20c920879653da7abd1eb36ebb72358988fb884e"
+    },
+    {
+      "path": "web/database/diagnostics/2026_10_11_web_dev_inventory_readonly.sql",
+      "source": "5915e0e917a3524f2e3518f900d7653378cdab98",
+      "main": "5915e0e917a3524f2e3518f900d7653378cdab98"
+    },
+    {
+      "path": "web/database/schema-next/README.md",
+      "source": "caceb00926524d34de83aed56ebefdeded93ffda",
+      "candidate558": "d76e5a88fc63852439607bc152ac0587f16d608e",
+      "main": "d76e5a88fc63852439607bc152ac0587f16d608e"
+    }
+  ],
+  "supersetVerification": {
+    "projector": "source exact after removing only added distinct-enrollment guard",
+    "test": "source exact after removing only added target=source failure case"
+  },
+  "limits": [
+    "No tests executed",
+    "14 paths pending functional reconciliation",
+    "No whole runtime integration",
+    "No branch deletion or deployment"
+  ]
+}

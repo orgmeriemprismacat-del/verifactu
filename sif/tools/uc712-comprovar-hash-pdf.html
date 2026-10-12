@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; form-action 'none'; img-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>UC-712 · Comprovar hash PDF local</title>
+<style>
+body{font:16px/1.5 system-ui,Arial,sans-serif;max-width:740px;margin:2rem auto;padding:0 1rem}
+label{display:block;margin:1rem 0 .35rem;font-weight:600}
+input{font:inherit;padding:.5rem;max-width:100%;box-sizing:border-box}
+input[type=text],input[type=number]{width:100%}
+button{font:inherit;padding:.65rem 1rem;margin:1rem 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eee;padding:1rem}
+</style>
+</head>
+<body>
+<h1>UC-712 · Verificar PDF descarregat</h1>
+<p>Comprovador <strong>100% local</strong> per al PDF fiscal sintètic descarregat amb autorització. No fa peticions de xarxa, no desa ni envia el PDF. La prova del QR és diferent.</p>
+<label for="file">PDF local (màxim 20 MiB)</label>
+<input id="file" type="file" accept=".pdf,application/pdf">
+<label for="expected">HASH_FITXER esperat del SIF (64 dígits hexadecimals)</label>
+<input id="expected" type="text" maxlength="64" autocomplete="off" spellcheck="false">
+<label for="size">Mida esperada en bytes (opcional)</label>
+<input id="size" type="number" min="1" max="20971520" step="1">
+<button id="calculate" type="button">Calcular i comparar SHA-256</button>
+<pre id="result" role="status" aria-live="polite">NO EXECUTAT</pre>
+<p>El SHA esperat ha de provenir de la BD SIF per un canal de confiança; mai del mateix PDF. El resultat no acredita lectura QR, dades fiscals ni permisos.</p>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const button = byId('calculate');
+const output = byId('result');
+button.addEventListener('click', async () => {
+  output.textContent = 'NO VERIFICAT';
+  const file = byId('file').files?.[0];
+  const expected = byId('expected').value.trim().toLowerCase();
+  const rawSize = byId('size').value.trim();
+  const max = 20 * 1024 * 1024;
+  if (!file || file.size < 1 || file.size > max) {
+    output.textContent = 'NO EXECUTAT: tria un fitxer de 1 a 20 MiB.'; return;
+  }
+  if (!/^[a-f0-9]{64}$/.test(expected)) {
+    output.textContent = 'NO EXECUTAT: falta el SHA-256 obtingut del SIF.'; return;
+  }
+  let wantedSize = null;
+  if (rawSize !== '') {
+    if (!/^[0-9]+$/.test(rawSize)) {
+      output.textContent = 'NO EXECUTAT: mida esperada invàlida.'; return;
+    }
+    wantedSize = Number(rawSize);
+    if (!Number.isSafeInteger(wantedSize) || wantedSize < 1 || wantedSize > max) {
+      output.textContent = 'NO EXECUTAT: mida fora de rang.'; return;
+    }
+  }
+  if (!globalThis.crypto?.subtle) {
+    output.textContent = 'NO EXECUTAT: WebCrypto no disponible en aquest navegador/context.'; return;
+  }
+  button.disabled = true;
+  try {
+    const bytes = await file.arrayBuffer();
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    const sha = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+    const hashOk = sha === expected;
+    const sizeOk = wantedSize === null ? null : bytes.byteLength === wantedSize;
+    const status = !hashOk || sizeOk === false ? 'FAIL: hash o mida diferents' :
+      sizeOk === null ? 'HASH COINCIDENT: mida no contrastada' : 'PASS: hash i mida coincidents';
+    output.textContent = status + '\nSHA-256 calculat: ' + sha +
+      '\nSHA-256 esperat: ' + expected + '\nBytes: ' + bytes.byteLength +
+      '\nMida esperada: ' + (wantedSize === null ? 'pendent' : wantedSize) +
+      '\nQR i permisos: NO VERIFICATS';
+  } catch (_) {
+    output.textContent = 'NO EXECUTAT: error llegint el fitxer o calculant SHA-256.';
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

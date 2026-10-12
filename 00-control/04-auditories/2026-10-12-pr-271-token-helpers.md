@@ -1,0 +1,9 @@
+# UC-015: helpers GP2 canònics preparatoris
+
+DEC-PR-HYGIENE-2026-10-12-01; reparació per integració. Font de helpers #271 head 9844c88b40909f9b4ae64872cf2a97f93e8a5461; es promocionen selectivament de codi-drive a web/inc sense editar la referència.
+Dos helpers de política/compatibilitat són exactes; GroupedPaymentAccessToken conserva AES-256-CBC + HMAC SHA256 sobre IV+ciphertext, claus derivades separades i expiració, i endureix la clau d'entrada: mínim 32 bytes per encode/decode. Clau sintètica de prova, cap secret real.
+PROVAT: 4 lint PHP PASS i runner 20 PASS / exit 0 en PHP 8.3.6 + ctype, OpenSSL real: roundtrip, clau errònia/feble, IV/MAC/ciphertext alterats, expiració, iat futur, sostre, TTL explícit i compatibilitat default-off/allowlist/cutoff. No HTTP/BD/mail.
+No s'han promocionat els productors, consumidors, .htaccess, pàgines o JS de #271. No es configura flag, TTL real, allowlist ni cutoff: aquestes decisions i la migració d'enllaços continuen pendents; no s'inventa una durada de negoci.
+La candidata font també conté proves obsoletes que exigeixen URLs fixes de www i presència de Google Tag Manager; cal reconciliar-les amb PrismaPayUrls i la política PAY de main. No copiar les pàgines històriques sobre els recursos locals actuals. Lint dels onze PHP font passat però cap suite de navegador font executada; no confondre amb els 20 casos del nou runner pur.
+#271 segueix oberta per la resta. NO-GO d'activació/deploy, integració de navegador i Redsys/E2E pendents.
+Fonts: codi-drive/web-actual/inc/GroupedPaymentAccessToken.php=d9f2225cb5c3d84b36fa1165652098baee98ddfe; codi-drive/web-actual/inc/GroupedPaymentTokenPolicy.php=a3a562a84cd43968bea8572a6a324c7396779d13; codi-drive/web-actual/inc/GroupedPaymentLegacyCompatibility.php=347a0ab408c93f3caf8a82763f65b389e38e564f.

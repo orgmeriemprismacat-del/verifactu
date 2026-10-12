@@ -47,6 +47,16 @@ final class RedsysGroupPaymentIntentService
             $idpag,
             $requestedAmount
         );
+        $confirmation = null;
+        if (array_key_exists('billing_confirmation', $input)) {
+            $confirmation = GroupBillingConfirmationPolicy::normalize(
+                $input['billing_confirmation'], $snapshot, $idpag, $requestedAmount
+            );
+            $snapshot['confirmed_billing'] = $confirmation['billing'];
+            $snapshot['declared_payer'] = $confirmation['payer'];
+            $snapshot['billing_confirmed_at'] = $confirmation['confirmed_at'];
+            $snapshot['confirmed_group_scope'] = $confirmation['group_scope'];
+        }
         $invoicePayload = $this->legacyPayloads->build($snapshot);
 
         $totalCents = $this->moneyToCents(
@@ -196,6 +206,18 @@ final class RedsysGroupPaymentIntentService
                 );
             }
             if (count($unnotified) === 1) {
+                if ($confirmation !== null) {
+                    $oldSnapshot = json_decode((string) ($unnotified[0]['SNAPSHOT_JSON'] ?? ''), true);
+                    if (!is_array($oldSnapshot)) {
+                        throw SifException::conflict('Pending group intent has no immutable snapshot');
+                    }
+                    GroupBillingConfirmationPolicy::assertSameFrozen($oldSnapshot, $confirmation);
+                    $originalConfirmedAt = trim((string) ($oldSnapshot['billing_confirmed_at'] ?? ''));
+                    if ($originalConfirmedAt === '') {
+                        throw SifException::conflict('Pending group intent lacks original billing confirmation');
+                    }
+                    $snapshot['billing_confirmed_at'] = $originalConfirmedAt;
+                }
                 $result = $this->reuseIntent(
                     $unnotified[0],
                     $idpag,

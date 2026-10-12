@@ -1,0 +1,1205 @@
+{
+  "uc": "UC-001",
+  "created_at_utc": "2026-10-12T17:22:35.280083+00:00",
+  "base_commit": "5807760c1d8b930f1bf8fa421011253541f7258d",
+  "tested_commit": "eb31ba9804db62ef35e5de63661990aadf6f529a",
+  "review_status": "PARCIAL_REVALIDADA_NO_TANCADA",
+  "environment": {
+    "type": "LOCAL_SYNTHETIC",
+    "php": "8.4.26",
+    "mysql": "8.4.10",
+    "database": "sif_test_uc001_hourly",
+    "address": "127.0.0.1:3331"
+  },
+  "original_unchanged": true,
+  "reference_git_blobs_unchanged": true,
+  "production_evidence": "PENDENT_NO_MANIFEST_OR_DATED_UC001_RUNTIME_TRACE",
+  "sources": [
+    {
+      "path": ".gitattributes",
+      "git_blob": "234c4d96d567d257fc2d2a944f5dc1fedc141006",
+      "working_sha256": "6acf4406df350243e4c9290406c9dd7d8c43441ce483f0f7261c5e3677496953",
+      "working_git_blob": "3da5f643c863a2a9ffa4d9a1f4085ebec02791ee"
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PDF-EMISSIO-TRANSVERSAL-2026-10-12.md",
+      "git_blob": "bfa52ef1bf2a8be3e838ab5a8795776fcb73c7a0",
+      "working_sha256": "640bdca5ea4efe6e780f72d7ffd53e37ea2f34b2d6e5de39269ab99723398a54",
+      "working_git_blob": "7b4960c86f7130d19cddca39ddd20c3448d41dd2"
+    },
+    {
+      "path": "00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md",
+      "git_blob": "1138901b8c50c0509c0cb8d7f348af2787dd7a06",
+      "working_sha256": "9ef0d301768e653659fcb1570a34217e4432aad887554503bc72cdc3fa88453a",
+      "working_git_blob": "fc7cd947936c1484e2f059a4275de1c5ab030811"
+    },
+    {
+      "path": "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+      "git_blob": "cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da",
+      "working_sha256": "5d73a1a01b52c9675263a7326ab615ab97b87ab65be93a36b38936d5fc26e38e",
+      "working_git_blob": "28ab51b187b85e3f4c65da0f51bee9f2e1f49d35"
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "git_blob": "e1fa5d670cebe4a4c59361a9d6397bd85c78710d",
+      "working_sha256": "5b10ae3908d207f90e002776888e05e52bca9a824fd5bdf018117ecb643574fd",
+      "working_git_blob": "c67d08a52bd7907c414759a5d0d2ff10cbe87dd5"
+    },
+    {
+      "path": "AGENTS.md",
+      "git_blob": "c30d3d58bd74c7b2ffb4e474b734f8ab41eab9c3",
+      "working_sha256": "dac31776e59308e94747187de3cbe8263a3d85183e5563d979309a16ee04a124",
+      "working_git_blob": "7899cc0c08a14f00fcc4c90a7db67229ed1d96ea"
+    },
+    {
+      "path": "README.md",
+      "git_blob": "51011a87515ec7f5d0dbf53163cdaeb4cf2cdda6",
+      "working_sha256": "a92a7e47e3e3d26afadb2733adcd1f78c690c0d6cd143c8a5a0b4eb44db1657b",
+      "working_git_blob": "454df8e212bd7f9802e74e012065ac72db97090b"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ConnexioWeb.php",
+      "git_blob": "052103d697b65c2836695a35acfb3344ad756d9f",
+      "working_sha256": "929a0424b52d1c211c37616ee1e69afc203d633c7700f525074b10d2651ced3a",
+      "working_git_blob": "c85acdffb513d6291a603537a09e03cc6b5d75c9"
+    },
+    {
+      "path": "codi-drive/intranet-actual/Intranet.php",
+      "git_blob": "1c264f683a9030c3e9954e0dd69dd6b42aeeef17",
+      "working_sha256": "4ead845bb2c107ee7d362114c9cdd7d330494da97b6032b150733e0c83315d41",
+      "working_git_blob": "bd7fae6927dd745fd83d8b1a97575a712070c56f"
+    },
+    {
+      "path": "codi-drive/intranet-actual/alumnes-factura.php",
+      "git_blob": "46c272b09ac4a0cd288e5c31d1dcf4ae208fa4cc",
+      "working_sha256": "ee9d2733289c6e2cc93357cfa82d916b2bdd9863f9ce1700f602707ecc8e7735",
+      "working_git_blob": "58ce41ccb55b9bb58d7cb37f9bd73b330c57f02c"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/alumnes-factura.js",
+      "git_blob": "967395873d063b2b6564c331878c4b9e6a7a02bf",
+      "working_sha256": "d7819992ca533c080ae9a9eb37f3f7a1966f5ee7fbbae35f2a7ff1476d90b5ff",
+      "working_git_blob": "967395873d063b2b6564c331878c4b9e6a7a02bf"
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-001.md",
+      "git_blob": "6bf89dd97aa99b5eb1f1020344d5555fab948e45",
+      "working_sha256": "0634c2afc737c1dccb096291736af14c71c3070c6ae9b835e3856009712d1db5",
+      "working_git_blob": "9e8b361d001ad7d6e49975821742da05ef84004d"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-001-auditoria-tracabilitat-2026-10-02.md",
+      "git_blob": "29b919243caa0acf7df1cf7dfb2b05581268ce7d",
+      "working_sha256": "e2f20e9ed2a31f362c9b773ad418c2c1b76e24dd54ffac589518391db9e18457",
+      "working_git_blob": "b9abc64729eb9471db32995dc1e5ee332226f3cb"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-001-revalidacio-2026-10-07.md",
+      "git_blob": "60e7c94e6ca711274c9063a91042e570c35daf4f",
+      "working_sha256": "8a400be818ec9e9ef9c0aef915a2f1aaad20e63308f3d842f93c6076d985057c",
+      "working_git_blob": "2d266cb82366961585ad395d22dc124793baa44c"
+    },
+    {
+      "path": "documentacio/README.md",
+      "git_blob": "73c006e5ca3580ecc58edfa655f033f9bfaee7c4",
+      "working_sha256": "c30e3aa0cea1c913ca2cdc2cc1e048dea9056334d54e347ec4242987dbccf3ff",
+      "working_git_blob": "6c89b2e72e8b4371e7d84380b25cbf45374c2b5c"
+    },
+    {
+      "path": "intranet/LegacyInvoiceReadContext.php",
+      "git_blob": "9aa7ac23ae848ec992e417392b457e4f33f58067",
+      "working_sha256": "025b97413c8bcf0dcca8cdf7d64e5c3dd919a31a5e6426ca13d59eef2afedef0",
+      "working_git_blob": "bcf81cdd1f12a5fb80a1b1a6dd4f7fe8b342fff1"
+    },
+    {
+      "path": "intranet/README.md",
+      "git_blob": "c33ae241761528efd0131f7c1a503181e04981f1",
+      "working_sha256": "8eb4cc2634151bf2ec2021aa627d9616877fb357c620f7da348d86b51f973039",
+      "working_git_blob": "d5d120d77e5ac558c0304d6d9bb211c565358a5a"
+    },
+    {
+      "path": "intranet/Uc001InvoicePageCutoverGate.php",
+      "git_blob": "98a6e8d6e3940b11dd68a00456aac4e217fb49f6",
+      "working_sha256": "c7cc0755522ecbd1e764b03c27e7591098da8f58ee7e6127a606a5c40be12804",
+      "working_git_blob": "b81ba5cb745f910f24ac470f92bf81eb56254f00"
+    },
+    {
+      "path": "intranet/alumnes-factura.php",
+      "git_blob": "97ce48992fe4a09a783cab3248e2b7ba24ef2ab2",
+      "working_sha256": "3f7c745331a19daa5e914882e4c004c9db2024e66ba3b6e81b3fa552d4dcc5f9",
+      "working_git_blob": "ab2ea0db7a05471f486eca5dd8a4df30bd6650fc"
+    },
+    {
+      "path": "intranet/tests/Uc001LegacyConsumerCutoverGate.php",
+      "git_blob": "d3e5a03ae126f278996171d67c805ee335c898a6",
+      "working_sha256": "c7ab151dbfd44f21e28e6f4d9e241b82ba66842c8807052815c19966a7ebc89f",
+      "working_git_blob": "2fba6be5a19a32f663c5cf936be29279584cb72a"
+    },
+    {
+      "path": "intranet/tests/Uc001LegacyWriterStaticAudit.php",
+      "git_blob": "e061130661fb078bbf9780f6d8b7fe717ef9eff5",
+      "working_sha256": "eb549711221038542bb9363f6504448a65b13696f5b00f9c4037b34dc636ac20",
+      "working_git_blob": "85d1e624ec55ab849f352ad1370a8475a7a8da12"
+    },
+    {
+      "path": "intranet/tests/Uc001StagedInvoiceJsAudit.php",
+      "git_blob": "676523451da896931465dfae0ad922ab0549bca0",
+      "working_sha256": "6c47b49f3db5fa1a357e76445cdcdc36a4e4fd9dc56a8d8d2e69745cb1befb69",
+      "working_git_blob": "a9ead9ac3be712ee7ef2e34c7001fdd73ab954b0"
+    },
+    {
+      "path": "intranet/tests/check-uc001-consumer-cutover.php",
+      "git_blob": "725ad08f70faef743426ea53fcddefe24bb2a5a2",
+      "working_sha256": "c5984982894dfed80f8873d349af04b574bfa06eb77ee8f3a8d7f82454d24836",
+      "working_git_blob": "f1699a637f9959635cbd1031d92350308b3b946b"
+    },
+    {
+      "path": "intranet/tests/check-uc001-invoice-page-cutover.php",
+      "git_blob": "37bfc439dfd3276db53919d393d2278c50e22da0",
+      "working_sha256": "69cb68c400fac45533487ef4fe7bf67ca8d1b7763771ab787f49b25694c8d2d3",
+      "working_git_blob": "dec16b13017cebec2dab470abf958eab65b5ca58"
+    },
+    {
+      "path": "intranet/tests/check-uc001-legacy-writer-gate.php",
+      "git_blob": "9e74a0a8642542d2d4e4936afbbd66a16a9fca51",
+      "working_sha256": "a063198793a217a24e4f7091b2e1afe84da721d2d007b88675f807fa15bea36f",
+      "working_git_blob": "2469b6c2c3d21441dcf38fa418235bcc7f042c98"
+    },
+    {
+      "path": "intranet/tests/check-uc001-staged-invoice-js.php",
+      "git_blob": "369ba614e907dd18da867f5f9a54b98c7a47deb5",
+      "working_sha256": "3577d0a3bf008e881d5d150801edeed415114b7323b5a003cabfae77d206b8f7",
+      "working_git_blob": "c4854ac5b1799225e01aada0fff1a0a2080cff53"
+    },
+    {
+      "path": "intranet/tests/run-uc001-boundary.sh",
+      "git_blob": "c75ad48a6abd28dfe97c3e00aa9abb192b53992a",
+      "working_sha256": "167b711a8150633b5972934bf0582f6aed6232eb3f681bb587013cd02c989336",
+      "working_git_blob": "061f4064ae284d7f4dfd1b9b6d8b5b08306ff03c"
+    },
+    {
+      "path": "intranet/tests/run-uc001-invoice-page-disabled.sh",
+      "git_blob": "350d48acd70721c185a2960d9e63762301e7958f",
+      "working_sha256": "8ffc4cbb7260a518f4be70ef1bce8a7dd33a9e267c418d31bf3a133bf52a870c",
+      "working_git_blob": "d929cbdad01edb140a1b8618ec3e81f96b521822"
+    },
+    {
+      "path": "intranet/tests/run-uc001-legacy-tombstones.sh",
+      "git_blob": "a7a0cfcabad02e8657806c80c01ce63ce11415a4",
+      "working_sha256": "b34cb5cd3fa322c0f93be142735a29ff75d6f78ec973594975b0e3ce80f49534",
+      "working_git_blob": "df5449d1c90f6531980dc4c1c143bbd68e5b44a5"
+    },
+    {
+      "path": "intranet/tests/test-uc001-consumer-cutover-gate.php",
+      "git_blob": "98892aa0edd37db53061a833dcca210a9d2cd599",
+      "working_sha256": "850810c6e23336b743a0e8affb67e9538aa623e14b1feab73263d6dd9bf28be5",
+      "working_git_blob": "e57d7b59ef32273114610d42da6b8d4dd0f8c791"
+    },
+    {
+      "path": "intranet/tests/test-uc001-intranet-mutation-csrf.php",
+      "git_blob": "61646c926354c746e41964d798e413b45487f395",
+      "working_sha256": "9cebf15acdb45f78d507f30d18002f548d6461c682788b19885786d13001f577",
+      "working_git_blob": "6f88b6314460b12e34a905f7e91acf84ba83c56f"
+    },
+    {
+      "path": "intranet/tests/test-uc001-invoice-page-actor-mode.php",
+      "git_blob": "f856f5643b8f1f14a5a352a1e3cd3f2c57492d2b",
+      "working_sha256": "06731e31aadc98821eb206fa6cf36c3ecbdd1943aace07bbbbaef658e4397a50",
+      "working_git_blob": "671e8bad2335cf084f718e8c955f5702513e0c4d"
+    },
+    {
+      "path": "intranet/tests/test-uc001-invoice-page-cutover.php",
+      "git_blob": "b86220b884e3cca6035e6f98ad6f09c5718897d5",
+      "working_sha256": "e549543d02ff8bbb3dfa98f96f84b0a9c9bd542c34c559c7c940c1548da543b7",
+      "working_git_blob": "f193b7c16d2ed0e63b4fa51ce10a7bd5f87a3f8c"
+    },
+    {
+      "path": "intranet/tests/test-uc001-invoice-page-mock-runtime.php",
+      "git_blob": "cb67512f8d3616a7e8236b2a798e713f915f8306",
+      "working_sha256": "f929cbe0239a9d2785a3e817c7bea438da13b0a401e50e53a785b6154beca7d4",
+      "working_git_blob": "95aa2422ba48c721db63b71ee9b298970b46dc0c"
+    },
+    {
+      "path": "intranet/tests/test-uc001-legacy-invoice-authorization.php",
+      "git_blob": "cd528e7dceeee86c22ac0ee6f2ef616026619d26",
+      "working_sha256": "efb646c478de262d70f23f87b41fd1da74b86e4428116b9ddfbcf83f6500cee6",
+      "working_git_blob": "bc695de63d2a909d47e01f8a2f1d1687ff63a4ae"
+    },
+    {
+      "path": "intranet/tests/test-uc001-legacy-writer-static-audit.php",
+      "git_blob": "2505d9f5091d52505b347ca79e4e47633d2f77a6",
+      "working_sha256": "018c4a4c0a5c3cc41cd933e0510a785f9865ff2ade01dba14805e776a91838f8",
+      "working_git_blob": "7005a5d57bb7b491d65b40b2b70cf969235c1879"
+    },
+    {
+      "path": "intranet/tests/test-uc001-page-browser-assets.php",
+      "git_blob": "11600d85c9be86f8f3f23fd0c00655a25a54c0d0",
+      "working_sha256": "1f82edb0d496ce2c2a9b0abb4b822e87109a877b11b1ab54101d25220053432c",
+      "working_git_blob": "46d5534631f4ec570a16d095d4b198de6d15011c"
+    },
+    {
+      "path": "intranet/tests/test-uc001-session-approval-pins.php",
+      "git_blob": "c29f7a7f02102d45a97e26d4320fc142283c48e1",
+      "working_sha256": "2197452d91fce5d54f80810380091af3332893ea03a38fd6a9b2b7dcedecdf16",
+      "working_git_blob": "14b240c5ecb5cd624331f57c8bbdf4414c070ef5"
+    },
+    {
+      "path": "intranet/tests/test-uc001-sif-boundary.php",
+      "git_blob": "e91a3ae89236fb493749a35cb2f7ef6b1aad6a94",
+      "working_sha256": "93e97f5c34893fe5709553cee48d19164fe3b50009b3ce648fef0a886015c06b",
+      "working_git_blob": "f95ff9f844b9cbc80bcbdcb219cc927669ef7953"
+    },
+    {
+      "path": "intranet/tests/test-uc001-staged-invoice-js.php",
+      "git_blob": "c2240025c0c8b837a1c974e28a9fbe442902d7b0",
+      "working_sha256": "5be1b5b77a0b89ab04e99a84f856b57e6dca5053c4e1150301e369f713a3ed11",
+      "working_git_blob": "e93f6975b45c2bef7d634d69a0a573cd2af86b0c"
+    },
+    {
+      "path": "original/intranet/Intranet.php",
+      "git_blob": "80ad7ade3df319607e3ce2bcf5a12d9326b4db13",
+      "working_sha256": "ddf0fc7f88a65e37fc62e0371b1837713beba51752fb6b10dcbb1e4c5cbe9e8f",
+      "working_git_blob": "ab4daa9a397b1a3df768f27f67fa78f82bbfd5f9"
+    },
+    {
+      "path": "original/intranet/ajax/alumnes/anularFactura_Factures.php",
+      "git_blob": "3b619093356a8de0f20f68bd71b4d93fb5ae20f9",
+      "working_sha256": "9a7ad12724e08b88e85d118153aea8cc07c05f7a583c658e0e6d67788f67de78",
+      "working_git_blob": "8c82e9bc5cb0c615b714067bebcc990d3653a866"
+    },
+    {
+      "path": "original/intranet/ajax/alumnes/guardarDadesFactura_Factures.php",
+      "git_blob": "bf502220098c3f5151bc28c80b36c27ec0dc77b2",
+      "working_sha256": "608fbafc62cf68dde79b7dce76d5ad15c9aaf0b3f1f62695f6e7afd6ce559621",
+      "working_git_blob": "2cc19596b5addadf0ff922587c05482d6b086cd3"
+    },
+    {
+      "path": "original/intranet/js/alumnes-factura.js",
+      "git_blob": "4bbe64ccd7434c8aa907d04cb26c8a096be58422",
+      "working_sha256": "8f824e7df92212f21e9fd55e4859bb1f2a7e5b3ade6cf14df4fe43f5f77d057c",
+      "working_git_blob": "0423cd4f10f7d7aed6c250fa85ae3be10f0358ea"
+    },
+    {
+      "path": "sif/README.md",
+      "git_blob": "86847e678a5d08b7f38179a020994cedd8f721e4",
+      "working_sha256": "4680d541d4f80234d720e5c807e93b06874341a3ca6a78eb58c43df4a14f3967",
+      "working_git_blob": "4a66fa8cfdcec5454c70678b19edfbc3b9cd02ab"
+    },
+    {
+      "path": "sif/config/ENVIRONMENTS.md",
+      "git_blob": "6efc375de0e8a28717017cf4e309423ddbc20f09",
+      "working_sha256": "ebac4117bd33123fd6a2c8a96ab61ba1760043a8774c4e3cc30e120ca5b04f7b",
+      "working_git_blob": "12cbb320b0f0df21bf4845c3b33f93fb38510bbc"
+    },
+    {
+      "path": "sif/database/migrations/2026_06_02_000001_create_sif_core.sql",
+      "git_blob": "5576add8216fe877fd8f0b8e1500fea59c04aa6d",
+      "working_sha256": "1c132b701622accfbc15b9a2483175da1b37fa93f251c69ebc853e18241f64bd",
+      "working_git_blob": "5576add8216fe877fd8f0b8e1500fea59c04aa6d"
+    },
+    {
+      "path": "sif/database/migrations/2026_06_19_000002_create_redsys_payment_intent.sql",
+      "git_blob": "3f8dafc33169ead2bc64bb09292e93f2f4465f60",
+      "working_sha256": "c7bce34180e90b22b6be8117ca88b7dda891f31f032818625c3ffe0e190bfba1",
+      "working_git_blob": "3f8dafc33169ead2bc64bb09292e93f2f4465f60"
+    },
+    {
+      "path": "sif/database/migrations/2026_06_19_000003_create_redsys_callback_queue.sql",
+      "git_blob": "354a08d9fba851483d2ec576871b4a2492514b4f",
+      "working_sha256": "89055e66b35e891b2f6a76ec75951d84d53e4c4b05589f5b49d6b8d0eec2f356",
+      "working_git_blob": "354a08d9fba851483d2ec576871b4a2492514b4f"
+    },
+    {
+      "path": "sif/database/migrations/2026_06_19_000004_harden_redsys_notifications.sql",
+      "git_blob": "5f7f492e6e41f6cd52d7f2210ed3bfb03420b0e4",
+      "working_sha256": "2ff6d10d418a1ffac50b7dc44bc33ecdabddba544d645fad0b2b425da778df4d",
+      "working_git_blob": "5f7f492e6e41f6cd52d7f2210ed3bfb03420b0e4"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql",
+      "git_blob": "7853919c63bbe39d712ffb715c89f1283badbdd9",
+      "working_sha256": "5e6cd5b8a52904f6fb919f0d25e74aefde6286c3a878a41d4b3cec8768785cc9",
+      "working_git_blob": "7853919c63bbe39d712ffb715c89f1283badbdd9"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql",
+      "git_blob": "00519e69952fad9ed62bcd5116b005b26b76e82c",
+      "working_sha256": "68282c6ea16051372a74a4ca86ba7b6f00f823d895086959db89d115a6d289b5",
+      "working_git_blob": "00519e69952fad9ed62bcd5116b005b26b76e82c"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql",
+      "git_blob": "4a7c29a2e92c7869835d567dcbd971a07abfca8b",
+      "working_sha256": "683af42a645445a6c07975d79c9a280f253237cc7d6d823ad83ab0da77d93a6d",
+      "working_git_blob": "4a7c29a2e92c7869835d567dcbd971a07abfca8b"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql",
+      "git_blob": "59ed46f7ea4a015acc21e6e077a47096afb9c9f3",
+      "working_sha256": "2f32aa1975a048da1e64e5e4164b13b6f3ab5d87adf9b22c2cc681dce9910d25",
+      "working_git_blob": "59ed46f7ea4a015acc21e6e077a47096afb9c9f3"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_21_000007_add_idempotency_payload_hashes.sql",
+      "git_blob": "3ee5addb41803972fb3714deb65f659093eef5bf",
+      "working_sha256": "8a7ceddb7a5e97535f091371f11e4730eb2a1254a83b8b177d2356229ecca0bb",
+      "working_git_blob": "3ee5addb41803972fb3714deb65f659093eef5bf"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_22_000008_add_novice_promotion_grant.sql",
+      "git_blob": "f02b71f9bf1e94c904d6296f7439abb5a04cef6c",
+      "working_sha256": "e95b7676b21a54ea6952c1dd10742aec418f69d1a31f4fca36d79794e25b4d0d",
+      "working_git_blob": "f02b71f9bf1e94c904d6296f7439abb5a04cef6c"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_23_000008_add_aeat_flow_control.sql",
+      "git_blob": "1949a363e228f8e880e7842b46720d5b4c9b7275",
+      "working_sha256": "3700728e26108367f1c029104e7c6b417b23c8b623fffec864e72f8d88d18458",
+      "working_git_blob": "1949a363e228f8e880e7842b46720d5b4c9b7275"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_23_000009_add_novice_promotion_code_outbox.sql",
+      "git_blob": "752fceb308faf73590709a5b58ac2f24c30a2ab0",
+      "working_sha256": "510a34d51cb9bae8b0db8a31de71defccfc0c14f7e109e0abab8edd1e1869dd4",
+      "working_git_blob": "752fceb308faf73590709a5b58ac2f24c30a2ab0"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_23_000010_add_novice_promotion_delivery_attempt.sql",
+      "git_blob": "daffb92936efef07e98c2a82c4e2879db72d087f",
+      "working_sha256": "a133bfebe0b1e76d82a4dbd17db7ee125f9faf1edea73d755bc941a40089d485",
+      "working_git_blob": "daffb92936efef07e98c2a82c4e2879db72d087f"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_23_000011_add_novice_promotion_email_challenge.sql",
+      "git_blob": "f344577cda284ca885cd94de77b8da269f63cbc2",
+      "working_sha256": "77a71d851868b6a9476631e6aecc92b9fdc85d72dc92e6df54171194053c7156",
+      "working_git_blob": "f344577cda284ca885cd94de77b8da269f63cbc2"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_25_000012_add_novice_promotion_application.sql",
+      "git_blob": "74bbc037afb69900d746abc42fb792a61ffbd861",
+      "working_sha256": "6c58b651bfe1c0769dbe3c3871b8063825baf187123873d3d95a0bcf3a3ddc07",
+      "working_git_blob": "74bbc037afb69900d746abc42fb792a61ffbd861"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_25_000013_add_novice_promotion_lineage.sql",
+      "git_blob": "e3d8e9a7abbc9f3bc9b940ddcf577273f393d44b",
+      "working_sha256": "6afbb36a9e4753d69f0083e33f328baef1831cd6143a52929171b2deae147eb2",
+      "working_git_blob": "e3d8e9a7abbc9f3bc9b940ddcf577273f393d44b"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_25_000014_add_novice_promotion_transfer_review_evidence.sql",
+      "git_blob": "43fc0ba811a71e759ed4e78f9c0155ed83644837",
+      "working_sha256": "3afe4ac05d38d42f6912d38d41c139ef47a19d13ff204893d9265e8acf77749e",
+      "working_git_blob": "43fc0ba811a71e759ed4e78f9c0155ed83644837"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_25_000015_reject_pending_novice_derived_review.sql",
+      "git_blob": "9a9b0b453d9797fa1329a7d103524107497ec350",
+      "working_sha256": "ee153c1915308f9950559759917da36e722bb382499278959dd70d893e5c02c2",
+      "working_git_blob": "9a9b0b453d9797fa1329a7d103524107497ec350"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_25_000016_confirm_novice_promotion_course_transfer.sql",
+      "git_blob": "2bb38c1a7a9269c2f6b11825a1147379e245f287",
+      "working_sha256": "18122992dd1798c68012a56dbd1fe43b0aa6e84a4cd89589189887318265d29c",
+      "working_git_blob": "2bb38c1a7a9269c2f6b11825a1147379e245f287"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_26_000017_harden_novice_derived_application_redemption.sql",
+      "git_blob": "bcd3a5ccd52da26719abca7891ed0967564a6aba",
+      "working_sha256": "8b1cf6c92cf1f94b7c0291423c55716175e18bd65e02920f9123234afac7bd1e",
+      "working_git_blob": "bcd3a5ccd52da26719abca7891ed0967564a6aba"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_26_000018_allow_derived_balance_from_confirmed_transfer.sql",
+      "git_blob": "ab084a6bee67cf992b8971a8c39e318548602d27",
+      "working_sha256": "530ef2f3e4258f24521a39abef63bb481903a0c68f36fc23570124db33108e52",
+      "working_git_blob": "ab084a6bee67cf992b8971a8c39e318548602d27"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_26_000019_close_confirmed_transfer_into_derived_balance.sql",
+      "git_blob": "44412c5490d20459473ca3f69e60de3ff0816cb5",
+      "working_sha256": "10875a85ee054def7f4c1f2b587fdfc8ee5013143f8bf2aa9ee4a5f77139e8b4",
+      "working_git_blob": "44412c5490d20459473ca3f69e60de3ff0816cb5"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_27_000020_harden_successive_novice_transfer_sources.sql",
+      "git_blob": "b358c9216d6e0cb3fe15109b8377cd73181c40ff",
+      "working_sha256": "a43a01627ba860c9e7b57074b47e7fc717ae06454fb5f3737111d8d5d606f784",
+      "working_git_blob": "b358c9216d6e0cb3fe15109b8377cd73181c40ff"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_27_000021_add_novice_root_refund_review.sql",
+      "git_blob": "346cc1ef26b3e871897d2cdd2b6ffe223a82d99f",
+      "working_sha256": "1ae4c0de36cdefc291c1dc3b81e28cee939de2f71e0fc31cb9a3dd888364b362",
+      "working_git_blob": "346cc1ef26b3e871897d2cdd2b6ffe223a82d99f"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_27_000022_add_novice_root_refund_recovery_items.sql",
+      "git_blob": "23253da10a012decef8c7684d154b4aac64ca102",
+      "working_sha256": "299314a97a3905c63feb9edfcdba9f90392d844c20c88cfe621d5cae81bac3dc",
+      "working_git_blob": "23253da10a012decef8c7684d154b4aac64ca102"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_27_000023_add_novice_recovery_resolution_evidence.sql",
+      "git_blob": "9b23f413ae3d3b0f5bdb071eeb2b031d0ecea7d7",
+      "working_sha256": "3046955b02a0e356c5e6203359ebbd5f979ce5a4429771e1baa346ec49482d90",
+      "working_git_blob": "9b23f413ae3d3b0f5bdb071eeb2b031d0ecea7d7"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_27_000024_add_novice_origin_refund_evidence.sql",
+      "git_blob": "6d5b753a7353d5490eed20c3fa87b36625f0c7e3",
+      "working_sha256": "7ec9296fe78773b03044d0b42adf57e768044f70768e30eccee505794b683c89",
+      "working_git_blob": "6d5b753a7353d5490eed20c3fa87b36625f0c7e3"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_27_000025_add_root_refund_approved_waiting_state.sql",
+      "git_blob": "3b5823aa18fef183da82baae0af026794ac437b3",
+      "working_sha256": "93f17b35929af786ba32f9384b62aa133fd002435044f5cbbed966dad938a637",
+      "working_git_blob": "3b5823aa18fef183da82baae0af026794ac437b3"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_27_000025_close_novice_root_refund_recovery_workflow.sql",
+      "git_blob": "ea0fad1b0b15b97452e50a968fdb6758cabd7aee",
+      "working_sha256": "96348c3c1e75106fc89a6736e6f5f6ae57f3b1310010628f12887a8b9d228b2f",
+      "working_git_blob": "ea0fad1b0b15b97452e50a968fdb6758cabd7aee"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_27_000026_keep_origin_refund_evidence_after_recovery_closure.sql",
+      "git_blob": "05dc4a84e7812961c2f8f939a40f4b581b98db6e",
+      "working_sha256": "e053c78bd563a60a1b95ec7c6e4c8ffe6e900866a6d36d7769eaad5067b2be23",
+      "working_git_blob": "05dc4a84e7812961c2f8f939a40f4b581b98db6e"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_27_000027_reconcile_novice_root_refund_states.sql",
+      "git_blob": "497b3ccbfc3b4504c930588c058b1f2053c02e04",
+      "working_sha256": "48f5a98bc4aacaef3b94ae6e2fe441cc08f9d01c306a50fd307070b7008487d8",
+      "working_git_blob": "497b3ccbfc3b4504c930588c058b1f2053c02e04"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_29_000009_add_internal_api_replay_guard.sql",
+      "git_blob": "3ceb5aea757ce007dd45afda509cee33b998fd61",
+      "working_sha256": "418bbcfa93da02feecd1ea8b7b6af785860a450b72a9601652928f9abdf985bc",
+      "working_git_blob": "3ceb5aea757ce007dd45afda509cee33b998fd61"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_29_000009_guard_uc004_inscription_coverage.sql",
+      "git_blob": "12f5330d863d35d6ecdc3458aee01d2e7a6909c8",
+      "working_sha256": "7112556c76d31a633e7ca5b01b9dfff0471a5283fb77aa0b1063d7f5afac7661",
+      "working_git_blob": "12f5330d863d35d6ecdc3458aee01d2e7a6909c8"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_29_000010_add_aeat_queue_claim_token.sql",
+      "git_blob": "4e45edf45d28418bbc0f45f5eb9c0781e82d8e61",
+      "working_sha256": "fa8ecd949a2b38a9a6946729926855627206f41484aacb1fe12d195d0ac05934",
+      "working_git_blob": "4e45edf45d28418bbc0f45f5eb9c0781e82d8e61"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_29_000010_add_incident_lifecycle.sql",
+      "git_blob": "f46960e3f1e831b1bda3584bd7b0ccf26fda1703",
+      "working_sha256": "cd2eb9ecd085b475e64c253b242d45434910fe8d57a95d364f3ab42fff4989e4",
+      "working_git_blob": "f46960e3f1e831b1bda3584bd7b0ccf26fda1703"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_29_000028_close_derived_application_into_child_balance.sql",
+      "git_blob": "c2f2c292b2f56e634f4840879ef6f9e4772de1e3",
+      "working_sha256": "e567acd443137ce1b5a189d9133e79e0c35558b13e3c71b43f00e0353fe7a767",
+      "working_git_blob": "c2f2c292b2f56e634f4840879ef6f9e4772de1e3"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql",
+      "git_blob": "c2dd365a5092822b1ee0c4baf2b164ede8b2ef61",
+      "working_sha256": "c9fad266444edcfca5b7dd9e436e76bb38593a262b97263ed56e59268892c3e9",
+      "working_git_blob": "c2dd365a5092822b1ee0c4baf2b164ede8b2ef61"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql",
+      "git_blob": "33d0ea03d945dd792af903d9942ab63b8eed43a1",
+      "working_sha256": "6c3aaa1231904e00d603650d3b1fcc69a7b2fe96079e53219891d2bab1b375b6",
+      "working_git_blob": "33d0ea03d945dd792af903d9942ab63b8eed43a1"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql",
+      "git_blob": "cf1cf33349cebd8411f02cd16077d349a00fc6f6",
+      "working_sha256": "7831d2da4ad3c411f3287c6a8159dd99c7e56da3eb4b2e8b5ec7608285a19e07",
+      "working_git_blob": "cf1cf33349cebd8411f02cd16077d349a00fc6f6"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_30_000031_harden_novice_evidence_storage.sql",
+      "git_blob": "8e88764b359c32d81c5c2a210a8255c246a720af",
+      "working_sha256": "2aa2dd9a748f1cc0caba1fb1d1d47d4144f3a7a236670a6305a9ef127f1dff34",
+      "working_git_blob": "8e88764b359c32d81c5c2a210a8255c246a720af"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql",
+      "git_blob": "1039d7c58c11b0fa0fcb8927e998338c961a1045",
+      "working_sha256": "62298b45666ed9057b05dfcaa6572c6d5f25dad0fa469845b44679617cb0242c",
+      "working_git_blob": "1039d7c58c11b0fa0fcb8927e998338c961a1045"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+      "git_blob": "429fcca1ba9786cf5c35320a0766532bb1b24516",
+      "working_sha256": "0abb9ed5a09da3e989d015fa010b5ba17a80f96df0c3a572356189bd94be4cec",
+      "working_git_blob": "429fcca1ba9786cf5c35320a0766532bb1b24516"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_03_000033_add_credit_balance_idempotency.sql",
+      "git_blob": "3d21355fc50ecbc7656ed72bde4fac665af3fb70",
+      "working_sha256": "d879834162350b6812f582aae7a2aedc6f2a75328bf534f64ef6a04c0bfcb651",
+      "working_git_blob": "3d21355fc50ecbc7656ed72bde4fac665af3fb70"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_04_000001_harden_uc010_version_governance.sql",
+      "git_blob": "722114045069b5e58c3030ac147057dea7c72d05",
+      "working_sha256": "600454d266ef322ee8b8f36e71a800c45d519e3d6e4ac39ca48d1859ad8c8b92",
+      "working_git_blob": "722114045069b5e58c3030ac147057dea7c72d05"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_04_000002_harden_uc010_singleton_state.sql",
+      "git_blob": "4b9cfa24527f3ecfed78fb5638c067023f4208f3",
+      "working_sha256": "704a939f1fec6c4d2ea4dc7972871e4f9daa15b8e2e685312afb770fbea3385a",
+      "working_git_blob": "4b9cfa24527f3ecfed78fb5638c067023f4208f3"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_04_000033_add_aeat_attempt_evidence_id.sql",
+      "git_blob": "4685043907a3928fe099a7c4fb452fe20e43b164",
+      "working_sha256": "d0dc1e46137214f907f60a99378c834503fb317672fbb431904635ef15dd3014",
+      "working_git_blob": "4685043907a3928fe099a7c4fb452fe20e43b164"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_04_000033_add_payment_external_receipt_claim.sql",
+      "git_blob": "093f6140e8f0295e626a7f268f9226995186b55e",
+      "working_sha256": "2899a022ffd4eeebc878e368ebe6a215ffcd2be96a703947d5d8b89bf4acce85",
+      "working_git_blob": "093f6140e8f0295e626a7f268f9226995186b55e"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_04_000034_anchor_aeat_evidence_response.sql",
+      "git_blob": "d660dae18fbe71a32fd155cd5baf625c5b89814a",
+      "working_sha256": "82556a5e5683ed71872031dc0751de80d0847bf4a7896a4b7f7a3b393063e940",
+      "working_git_blob": "d660dae18fbe71a32fd155cd5baf625c5b89814a"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_04_000034_extend_enrollment_fund_exits.sql",
+      "git_blob": "1b22f3b99328257369e4fafc398e3125ad34c9b1",
+      "working_sha256": "32b3a8e214004227dee3c611183d8f2f4d0bc74c982fc9858680b629859eb41f",
+      "working_git_blob": "1b22f3b99328257369e4fafc398e3125ad34c9b1"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_04_000034_prepare_course_change_event_legacy.sql",
+      "git_blob": "9c914b416c622ffd8bb2f4df125030ca21e931d6",
+      "working_sha256": "90404886d132e8a17e24cf7f9be08eb6520c19f723f23caa91d88499c9d90eb1",
+      "working_git_blob": "9c914b416c622ffd8bb2f4df125030ca21e931d6"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_04_000035_add_course_change_orchestration.sql",
+      "git_blob": "29f2f9eb70f623cef65d245a32735b3f915a788f",
+      "working_sha256": "2164c2ad299b71c626b25b23bd069f74bfdafb829cdc2a04246f001d2731a672",
+      "working_git_blob": "29f2f9eb70f623cef65d245a32735b3f915a788f"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_04_000035_add_enrollment_cancellation_case.sql",
+      "git_blob": "79ec951fa6d8090686141c2792b7dc225b3c862b",
+      "working_sha256": "ddab5fcff78844c8bede5cac1133740c89b6d82434bcbc6f6b544b545abc2018",
+      "working_git_blob": "79ec951fa6d8090686141c2792b7dc225b3c862b"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_04_000035_add_tpv_reconciliation_ledger.sql",
+      "git_blob": "cbcf8b6865d94bb13893d508453f7767e5b7da02",
+      "working_sha256": "5545456b30277365d28bdc0da1adbbe245c59ed3b1e266aa717686cb55764bdd",
+      "working_git_blob": "cbcf8b6865d94bb13893d508453f7767e5b7da02"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_04_000035_harden_rectification_visibility.sql",
+      "git_blob": "9c4dc67324ff453bdb0309bf7982e4d3c3900289",
+      "working_sha256": "d190d78737a82dea4457ca5df35b12dd6d9918ec698d49e7dd8c01f300d38b32",
+      "working_git_blob": "9c4dc67324ff453bdb0309bf7982e4d3c3900289"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_04_000036_extend_enrollment_fund_non_return.sql",
+      "git_blob": "98c0a46bf522abd86082c604b4544da83d348910",
+      "working_sha256": "ee32f979cd545f0881a9cfe0f8c4e25b2a70740a8ad06683f74885a56fb85180",
+      "working_git_blob": "98c0a46bf522abd86082c604b4544da83d348910"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_04_000037_add_cancellation_decision_revision.sql",
+      "git_blob": "70ca51f65a766e4ede4759942d2f7ce602cc8292",
+      "working_sha256": "fd135210d8a7439c470ee0e0153dbb78632acfcf6aa15a0eecd30882465eb049",
+      "working_git_blob": "70ca51f65a766e4ede4759942d2f7ce602cc8292"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_05_000001_add_payment_bank_name.sql",
+      "git_blob": "ecc11785fcb3e38338645cf5df69cc8f3239d4c6",
+      "working_sha256": "0a9cff22c0a208e29ca970394df93bea33a61238b0d5322ee8b2184f1ec68568",
+      "working_git_blob": "ecc11785fcb3e38338645cf5df69cc8f3239d4c6"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_08_000001_add_aeat_attempt_release_id.sql",
+      "git_blob": "4a96e68144aa09084bf46315e29a24b3c4f38a92",
+      "working_sha256": "d90ede3d48f167cf498c61ae54e479f9c3bc77980a90fb173619b42719038bd9",
+      "working_git_blob": "4a96e68144aa09084bf46315e29a24b3c4f38a92"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_08_000001_add_course_change_economic_pending.sql",
+      "git_blob": "95877c631e7587462badc96a427352c7a1127dc2",
+      "working_sha256": "728a95b6a37ec1328d01c35a4b8bce8a4becb0b2d8e417a8eb1f8c5eca53b19c",
+      "working_git_blob": "95877c631e7587462badc96a427352c7a1127dc2"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_08_000002_add_enrollment_fund_provenance.sql",
+      "git_blob": "e77140646599fa8dd66b52c4b02b3ec579505035",
+      "working_sha256": "e97c134f5caec5616b6031a91d6fb940eb1bb23a5816c140c865ee5b66e8208c",
+      "working_git_blob": "e77140646599fa8dd66b52c4b02b3ec579505035"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_08_000003_extend_course_change_fiscal_effect_evidence.sql",
+      "git_blob": "683b237c43697fe9e5cc3e81e5c0ece42659cc0b",
+      "working_sha256": "6d75e254275579c7382e94f3d5e0b7e2c3f7b2f2af86d8da5af5e863e2fdffcd",
+      "working_git_blob": "683b237c43697fe9e5cc3e81e5c0ece42659cc0b"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_11_000001_add_sif_panel_dashboard.sql",
+      "git_blob": "65eb0d9c3c468f9aab42f178942d2b3ac92cbd9a",
+      "working_sha256": "fce9f310d1233f3931589b50bb0addf7fc6456bcc71b619d9c7786c20569c33a",
+      "working_git_blob": "65eb0d9c3c468f9aab42f178942d2b3ac92cbd9a"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_11_000002_add_commercial_course_invoice_coverage.sql",
+      "git_blob": "151d32d62b7dab9d1d1d62c6d16521c703b46ab7",
+      "working_sha256": "1a5428a82b20478d2c0199f0e1e23e632bc38974a76aa34a787cf7f78907cc53",
+      "working_git_blob": "151d32d62b7dab9d1d1d62c6d16521c703b46ab7"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_11_000002_add_redsys_course_balance_lock.sql",
+      "git_blob": "327ae0b3037b77b2d38a723afc3c4a716f14d9cc",
+      "working_sha256": "355674897ce1da4b90b3db66e349e9ee5f460d8e1684dbc82495b8e74de369f4",
+      "working_git_blob": "327ae0b3037b77b2d38a723afc3c4a716f14d9cc"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_11_000002_course_redsys_fiscal_links.sql",
+      "git_blob": "7801e1df499f844e3699a4626bb459178d1bb570",
+      "working_sha256": "4f05770fabc0ccefec39976fdcc334a473628e6ff665f5f87b00758986930972",
+      "working_git_blob": "7801e1df499f844e3699a4626bb459178d1bb570"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_11_000003_course_receipt_invoice_allocations.sql",
+      "git_blob": "6725d7cf15844d8a6a80d728381814a65dccdf60",
+      "working_sha256": "b025fa97f2df2774470995eea29ad1e336cb1e8cf830dee0d72455252d3f4707",
+      "working_git_blob": "6725d7cf15844d8a6a80d728381814a65dccdf60"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_12_000005_shared_receipt_fund_ownership.sql",
+      "git_blob": "635dcab46acca584306efc33ee87daf861464200",
+      "working_sha256": "cad8d21f97592c5e80516f9b8665bd5236ae2775014167ec38f304275976bf6f",
+      "working_git_blob": "635dcab46acca584306efc33ee87daf861464200"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_12_000006_create_enrollment_payment_flow_lock.sql",
+      "git_blob": "b54ac79d5cb0ebe2e068e49eff447d4b1302b7c4",
+      "working_sha256": "14985006264c49ad15de9271d01d0a3a7c89b7e090c56d36e9fac6c0cab1fb4c",
+      "working_git_blob": "b54ac79d5cb0ebe2e068e49eff447d4b1302b7c4"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_12_000007_shared_verified_receipt_owner.sql",
+      "git_blob": "3386b8c0fec1439690ce4e10906282485a01e2c8",
+      "working_sha256": "ec8c0d48cefddadb2d3d3764a24fe275209ad507fcb056de294c43fec7e365f2",
+      "working_git_blob": "3386b8c0fec1439690ce4e10906282485a01e2c8"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_12_000008_manual_shared_receipt_payer_source.sql",
+      "git_blob": "64756b53ae10437667ab2d4e66cbd5d5cc58d7c9",
+      "working_sha256": "9f671ff6cffe9373bcba0569c79615bddd01dcce0d13fb29de53a43756d8ac0f",
+      "working_git_blob": "64756b53ae10437667ab2d4e66cbd5d5cc58d7c9"
+    },
+    {
+      "path": "sif/public/api/factures/issue.php",
+      "git_blob": "cc3d2cbb112459745ab16c2b3775b39fa5d22a11",
+      "working_sha256": "0c5168342ee2177c5c9420d5a257e6a32cdcaa439192c67ba261ee155371cf95",
+      "working_git_blob": "6a7c6ee6a0ece7a73835b20105ce28c0c71927eb"
+    },
+    {
+      "path": "sif/scripts/preflight-invoice-issue.php",
+      "git_blob": "cd46bc081c3ccae03de17397b360a139528b84c6",
+      "working_sha256": "dd6354d273d3d02f5f8623fc1b3b5374fa9ce08135e0a1efb180eeaa263c62b8",
+      "working_git_blob": "23f203183f265365803e993d7f8dcb2c53688689"
+    },
+    {
+      "path": "sif/scripts/recover-missing-pdf-jobs.php",
+      "git_blob": "b5225c983443173bc43e5e84482d1f39768b0c3f",
+      "working_sha256": "a5a9eef2bfb69a52c21ab98b0ee775e57d2f53878c234fbbfb40bb19e335fa45",
+      "working_git_blob": "be9142c8a7e9429a1a6ef5ad4d5de1b5b80cd83b"
+    },
+    {
+      "path": "sif/scripts/verify-invoice-issue-preproduction.php",
+      "git_blob": "c25c84d1423a573eb7b2e8923c2c0714e3b10a1e",
+      "working_sha256": "db14ba16f01238e05b8a835e39669f1c626800d0bf2f63868ba4191ba273eba9",
+      "working_git_blob": "4f3247588f9b0f6d5bc2712edafa4e4d3f303753"
+    },
+    {
+      "path": "sif/src/Aeat/FiscalMapper.php",
+      "git_blob": "9eeb87a74590af24df8d2ff5b486a3977e57cae1",
+      "working_sha256": "614242f976d61870010a07f14c75acb448e75d56d8dd9eaaaef72631aaee67ff",
+      "working_git_blob": "18df3bb4637e2da19e4f1ce0c9ec8cac6f576c6a"
+    },
+    {
+      "path": "sif/src/Aeat/FiscalSnapshotFactory.php",
+      "git_blob": "e8aa13be3d2e6305a0d3a83a2daf168a0f1351bf",
+      "working_sha256": "bf6263d7435ad43f63f3bd063baae57e7cedf4f74b26c460d5b66929d38bfc9c",
+      "working_git_blob": "7653932281756a90fb1e2661a1d058ad3f1c32ff"
+    },
+    {
+      "path": "sif/src/Aeat/RegistrationSnapshot.php",
+      "git_blob": "5fc0cbe0eea4c299b8016778b06488e6e9514d37",
+      "working_sha256": "f52eec53df24827bd1b058c07b9c9fb15531d7504575f00f12ac5f505a5d637a",
+      "working_git_blob": "884dbcf28b4e892499f782f2974ed30daa25d502"
+    },
+    {
+      "path": "sif/src/Repository/CommercialCourseInvoiceCoverageRepository.php",
+      "git_blob": "751c07e0fad916c44c4c45c3416ca7843750e959",
+      "working_sha256": "a25c99acf2cbcebab03ea1a166ee449d46e15caab9d83d3c39c46e223d41926b",
+      "working_git_blob": "056adb0f265ce2e4dca157a70d5deb0059d385d0"
+    },
+    {
+      "path": "sif/src/Repository/DocumentJobRepository.php",
+      "git_blob": "316e291ae705fe41d8e3e7f832182ef836c2d052",
+      "working_sha256": "500f65bc4726c109dc73caae5775768cc56f3b450fecdffbf1a38f2ddadac5a4",
+      "working_git_blob": "cb692b500c3e369eb8f72e197d1b8424c56c5d3a"
+    },
+    {
+      "path": "sif/src/Repository/FiscalSequenceRepository.php",
+      "git_blob": "ee1520a1df3ce62baf1869801ddbe6407d649f5a",
+      "working_sha256": "06f2932b23e14486022635bbce26684815ef0cfebc7841d9cbfa6c8816e5234e",
+      "working_git_blob": "457617e797cc338b0715ec40976728e7ffdd5075"
+    },
+    {
+      "path": "sif/src/Repository/InvoiceRepository.php",
+      "git_blob": "20076d4ed9c87cfa2792c1e40cb34c0a222f8833",
+      "working_sha256": "5c10347fe16f97fc946bb2cc52921de4ffb38ffc4702867b30207e546ffeadfe",
+      "working_git_blob": "d22aca9fd1e27f3a89ec4d2613ddce16d42acfd3"
+    },
+    {
+      "path": "sif/src/Service/FiscalYearResolver.php",
+      "git_blob": "74970ea0cb520aefefc75c4e6d9ccca82ad98172",
+      "working_sha256": "4812ffd8512b67f5dc90b76d1e48b721bb427847cf5532c0fcd85e6e45101b4b",
+      "working_git_blob": "b7b142b025f4a299a72f8a3e154fbf2d9a51eb97"
+    },
+    {
+      "path": "sif/src/Service/InternalApiAuthenticator.php",
+      "git_blob": "332dc71b65aef6d21ea359c9ba1324c1819fbb5b",
+      "working_sha256": "60b7d38c1e6e5f594b5f66d27f20d9e38e58be6c77c2ced2aeb5975bc8f20c04",
+      "working_git_blob": "28858c401a2ef54989b50408a0c960effe4201a2"
+    },
+    {
+      "path": "sif/src/Service/InternalInvoiceIssuePayloadPolicy.php",
+      "git_blob": "1e98f899c31ea388b243d93c73d8a7a491732401",
+      "working_sha256": "61d37785560cacdc4cec2dbccc3f4438b4862694b87e0da805b43010d4e7ec6b",
+      "working_git_blob": "d4b3da055055e2b53ef6f9512a172a8be02a2011"
+    },
+    {
+      "path": "sif/src/Service/InternalInvoiceIssueScopeResolver.php",
+      "git_blob": "e004513caaf54a3dc49c11ce5d609d09e00471be",
+      "working_sha256": "0046eb95d673ced99ac8a0da40136beacb7a413a26c89a3885e971f258ef2f72",
+      "working_git_blob": "5167b27aea0b34abe234091e31ce4732bc7b7043"
+    },
+    {
+      "path": "sif/src/Service/InvoicePayloadValidator.php",
+      "git_blob": "75b78a691239cec49135781a2b23cac4f51acde1",
+      "working_sha256": "7fd19eab8c0e32c4e4e57941c27006b1d9646aac58a4e0320d6ea00ea09d457c",
+      "working_git_blob": "abdd5af3e5ca84caa36c72372537e11ddebd7e85"
+    },
+    {
+      "path": "sif/src/Service/InvoicePdfJobRecoveryService.php",
+      "git_blob": "a545497c65add093bbdd61763c1868702420666d",
+      "working_sha256": "6c8ecbe754ca2e223bb3ac80441025aa38eb19f7502b8727e0963cd01fe6bd72",
+      "working_git_blob": "ef7bde8cbfc8efdf192e87d300ee68e8cdaf464d"
+    },
+    {
+      "path": "sif/src/Service/InvoiceService.php",
+      "git_blob": "af9d3d0b22f7e26b6d48dfe9cf011755e8291e88",
+      "working_sha256": "37cf37782801fc2d6b1040b3a5094d5afa95e9c99d3f152bed171c55112f9375",
+      "working_git_blob": "e1e518a0e2744a823c2019f0c0d4ebe879809688"
+    },
+    {
+      "path": "sif/src/Service/PayloadIdempotencyValidator.php",
+      "git_blob": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+      "working_sha256": "1e358853110a30a0ed35653b2b4c45d348df0dfe5447fb591c1c647719e4157a",
+      "working_git_blob": "b14787461d92d2d9548032d9a2cfe5dd03a2f504"
+    },
+    {
+      "path": "sif/tests/Integration/CommercialCourseInstallmentInvoiceCoverageTest.php",
+      "git_blob": "e0ba77d82fa117f7ea22fd4f18ba8320f58c4d34",
+      "working_sha256": "4683623a2bebf3c67605028d9568d0e09a8041923787cf17f52c44b7862a92c8",
+      "working_git_blob": "3079bf1dcd0648e0b92d61a13443830e7cb5ce67"
+    },
+    {
+      "path": "sif/tests/Integration/InternalApiAuthenticatorTest.php",
+      "git_blob": "3a532a5ba261daa06016b491888a8701e92fcca7",
+      "working_sha256": "419f72aabc325e415344b41b4c7144c8b3e5492cd45c2760836914730b6887a4",
+      "working_git_blob": "6eae4a6a13b778ad449c086ca3b2329aa28c397b"
+    },
+    {
+      "path": "sif/tests/Integration/InvoiceIssueContentionTest.php",
+      "git_blob": "3c26c4beb3c3fadbb3549d871b6668eb3e5c3681",
+      "working_sha256": "4355a73131f48de0c6136b08593f5a3ad6ed1c05334119e9bd992cfb5ea6a532",
+      "working_git_blob": "3c26c4beb3c3fadbb3549d871b6668eb3e5c3681"
+    },
+    {
+      "path": "sif/tests/Integration/InvoiceIssueHttpEndpointTest.php",
+      "git_blob": "55ddbd4f9aa4354d609ebf808b471416f74f6a91",
+      "working_sha256": "423419ff1c5cad62b984867186cbae2814e1fcffbe5dc460f050bb2839e2b5a0",
+      "working_git_blob": "694ba9fb5f65d770b55aacd15b4f62b73a2e6e91"
+    },
+    {
+      "path": "sif/tests/Integration/InvoiceIssuePreflightScriptTest.php",
+      "git_blob": "fbdf3bb0224ff94d44ee89bc8a069cfe19b607b7",
+      "working_sha256": "a20d940ba1b5fd24bd48945dbf161bdc052ab1c80ba2b405e37497bf320c1690",
+      "working_git_blob": "ea0abb2d1ced549da79a486bc9b5f67389a3d71f"
+    },
+    {
+      "path": "sif/tests/Integration/InvoiceIssuePreproductionVerificationTest.php",
+      "git_blob": "06e585656bee870314fc478fec2ba096c580256b",
+      "working_sha256": "a9c83957328f00e121a03c753fff91e020e3633dfe3c06a4c9355fddc631a021",
+      "working_git_blob": "e4455b0ef958aead9897ca13be5d30dbabfa95ee"
+    },
+    {
+      "path": "sif/tests/Integration/InvoiceIssueSignedHttpTest.php",
+      "git_blob": "bb6b85c89455e2ea6eddd00e9ad146c9cdde4e52",
+      "working_sha256": "cf77287d891161a2e1ea7fad6bb182b1a99ddf402e6383f30ec15e359e7d7c98",
+      "working_git_blob": "bb6b85c89455e2ea6eddd00e9ad146c9cdde4e52"
+    },
+    {
+      "path": "sif/tests/Integration/InvoicePdfJobRecoveryServiceTest.php",
+      "git_blob": "84853fdf420875303fc2a070c92571839a6002c1",
+      "working_sha256": "c191e24b3afe94aed5cb9da45bbdd2dc6185102ef908ed704407ea702cf8268a",
+      "working_git_blob": "aae4292456d78a05d67a8500385959166897bca0"
+    },
+    {
+      "path": "sif/tests/Integration/IssueInvoiceTest.php",
+      "git_blob": "0241ea1527f40898421bf35794118527ecce120b",
+      "working_sha256": "18dac9af8172b2bb81cf26d7ba874e0a16c3045d1264ad6b15891ffeb4e5250c",
+      "working_git_blob": "c07f296e9c7a76227f63b70c7c7184677e969e52"
+    },
+    {
+      "path": "sif/tests/Unit/FiscalPdfPreissueValidationTest.php",
+      "git_blob": "3eaaa56f480072df5b4f13bd53fe07133ceb8e1f",
+      "working_sha256": "18573186e4c8c234d034bb1357df818941536015652dd75e7e4a1a6ada15769a",
+      "working_git_blob": "8379d1935aecf66bb4b301b1766dc87ddd88e27a"
+    },
+    {
+      "path": "sif/tests/Unit/FiscalYearResolverTest.php",
+      "git_blob": "9440b07474a257e12dee2eda770f4ccfe2ed753d",
+      "working_sha256": "deeb5983cea9b44c4d86adb1f265bd3b51a8fd90411ce5139f9bf2d1d7185352",
+      "working_git_blob": "2651bee2977ed3c5f9ca085ad9a383e38631c614"
+    },
+    {
+      "path": "sif/tests/Unit/InternalInvoiceIssuePayloadPolicyTest.php",
+      "git_blob": "bc41148b63bfe7920ab4ac726e18b05a65ffc48b",
+      "working_sha256": "65810542c3f0bfd2c9f43df10b7effacb10938405c4e4d0f70985e4568e2b0b9",
+      "working_git_blob": "d2bd74f7902f870eae8db6181ca3fa261c0fbcf3"
+    },
+    {
+      "path": "sif/tests/Unit/InternalInvoiceIssueScopeResolverTest.php",
+      "git_blob": "dbe39af64d1eaf07aa29bc4314ba459e3d0a9acf",
+      "working_sha256": "88fd3f9a8205a10ce82098c30a0632a4af21a77e486acce46c78bfdcf9677a47",
+      "working_git_blob": "b9cef539293b37afdf955d9e86b1f256a1f8ea3b"
+    },
+    {
+      "path": "sif/tests/Unit/InvoicePayloadValidatorTest.php",
+      "git_blob": "40036ce5b57b7de38d84a1515b94dddb9d30da83",
+      "working_sha256": "f6c35d392a2c11eccbd22b3f82d6370961bb8c79a64960167e72b1e457595f5c",
+      "working_git_blob": "4648c8ff599d1a187847c699a5a566907c608964"
+    },
+    {
+      "path": "sif/tests/Unit/PayloadIdempotencyValidatorTest.php",
+      "git_blob": "d2d4c2cec2ae7a2b1e3e896f57dd3cdc81bdb09f",
+      "working_sha256": "75c550cb10e34b462ff304f37a2590e173a6b77750dd455f8b1995d76cc9e725",
+      "working_git_blob": "39623f71b014c7c608f9567db3b80eb2430fc1bd"
+    },
+    {
+      "path": "sif/tests/run-uc001-reviewed-tests.php",
+      "git_blob": "e3a1001130579d1820eb191b8f1cb0021182833e",
+      "working_sha256": "a2145176200535a90bba6b5f9f9ebba2e988999ea454b04e1a40eca14625e53c",
+      "working_git_blob": "e3a1001130579d1820eb191b8f1cb0021182833e"
+    },
+    {
+      "path": "web/README.md",
+      "git_blob": "caa8d4014c842a8877f70b5faa21d9531a84eff0",
+      "working_sha256": "8eafa221445265dab35ac58a2ab97c9cdde4dafd1456f7262722b32188414a51",
+      "working_git_blob": "532d4613ffc992a544ae7922027d6f1e3770b0a1"
+    }
+  ],
+  "page_dependencies": [
+    {
+      "relative_path": "LegacyInvoiceReadContext.php",
+      "intranet_blob": "9aa7ac23ae848ec992e417392b457e4f33f58067",
+      "original_blob": null,
+      "reference_blob": "9aa7ac23ae848ec992e417392b457e4f33f58067",
+      "promotion": "PRESERVAR_EXISTENT"
+    },
+    {
+      "relative_path": "LegacyInvoiceReadAuthorization.php",
+      "intranet_blob": "a3b88a836e5799ef581e4667abfab29532283acc",
+      "original_blob": null,
+      "reference_blob": "3ca78423c89e1f9f102aafa42264dc72f2b1ed97",
+      "promotion": "PRESERVAR_EXISTENT"
+    },
+    {
+      "relative_path": "LegacyInvoiceMutationAuthorization.php",
+      "intranet_blob": "214e56495463059d426261cc20d1877fa2601944",
+      "original_blob": null,
+      "reference_blob": "ecaa201f0c55ee776ac048afac13f330ea6d3799",
+      "promotion": "PRESERVAR_EXISTENT"
+    },
+    {
+      "relative_path": "SifAuthenticatedActor.php",
+      "intranet_blob": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7",
+      "original_blob": null,
+      "reference_blob": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7",
+      "promotion": "PRESERVAR_EXISTENT"
+    },
+    {
+      "relative_path": "SifInternalApiClient.php",
+      "intranet_blob": "4aa80dd08480d29d00c82b62dcc0181e813d3139",
+      "original_blob": null,
+      "reference_blob": "3744c655b8c044c704655634f112035ce7dc177e",
+      "promotion": "PRESERVAR_EXISTENT"
+    },
+    {
+      "relative_path": "SifInternalDocumentClient.php",
+      "intranet_blob": null,
+      "original_blob": null,
+      "reference_blob": "5e2d48ae8aca9c67abea8fe48f511ed3a4a315b7",
+      "promotion": "NO_PROMOURE_SENSE_CONTRACTE_PROVES_I_DEPENDENCIES"
+    },
+    {
+      "relative_path": "Uc001InvoicePageActorMode.php",
+      "intranet_blob": "588a5a4df7c3758ba3aaf293330009992963f04e",
+      "original_blob": null,
+      "reference_blob": null,
+      "promotion": "PRESERVAR_EXISTENT"
+    },
+    {
+      "relative_path": "Intranet.php",
+      "intranet_blob": null,
+      "original_blob": "80ad7ade3df319607e3ce2bcf5a12d9326b4db13",
+      "reference_blob": "1c264f683a9030c3e9954e0dd69dd6b42aeeef17",
+      "promotion": "NO_PROMOURE_SENSE_CONTRACTE_PROVES_I_DEPENDENCIES"
+    },
+    {
+      "relative_path": "ConnexioIntranet.php",
+      "intranet_blob": null,
+      "original_blob": "429490d75c0d52aa65316c97121b92b94a0d6881",
+      "reference_blob": "429490d75c0d52aa65316c97121b92b94a0d6881",
+      "promotion": "NO_PROMOURE_SENSE_CONTRACTE_PROVES_I_DEPENDENCIES"
+    },
+    {
+      "relative_path": "ConnexioWeb.php",
+      "intranet_blob": null,
+      "original_blob": "62b53e6c00cef453daacee36ad28129ca2bc0eb9",
+      "reference_blob": "052103d697b65c2836695a35acfb3344ad756d9f",
+      "promotion": "NO_PROMOURE_SENSE_CONTRACTE_PROVES_I_DEPENDENCIES"
+    },
+    {
+      "relative_path": "Usuari.php",
+      "intranet_blob": "1b24e7839b3950be3ec9449f7a32bfa79a143e91",
+      "original_blob": "2cf8fc924a4c4eb04c64cbed74c68d946f1457f6",
+      "reference_blob": "1b24e7839b3950be3ec9449f7a32bfa79a143e91",
+      "promotion": "PRESERVAR_EXISTENT"
+    },
+    {
+      "relative_path": "Text.php",
+      "intranet_blob": null,
+      "original_blob": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+      "reference_blob": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+      "promotion": "NO_PROMOURE_SENSE_CONTRACTE_PROVES_I_DEPENDENCIES"
+    },
+    {
+      "relative_path": "inc/comprovarSessio.php",
+      "intranet_blob": null,
+      "original_blob": "4077aeff9d2a63a5071a579abe7ef59434b66728",
+      "reference_blob": "43cd0fe69ff80a89de3120091bf1a60dc82538d5",
+      "promotion": "NO_PROMOURE_SENSE_CONTRACTE_PROVES_I_DEPENDENCIES"
+    },
+    {
+      "relative_path": "inc/missatgesError.php",
+      "intranet_blob": null,
+      "original_blob": "3e2c31f6a68544da546451cbf9e4d4f70b3273a1",
+      "reference_blob": "3e2c31f6a68544da546451cbf9e4d4f70b3273a1",
+      "promotion": "NO_PROMOURE_SENSE_CONTRACTE_PROVES_I_DEPENDENCIES"
+    },
+    {
+      "relative_path": "ajax/mostrarMain.php",
+      "intranet_blob": null,
+      "original_blob": "c1a41e186bb067a0cbf0b554a023a368be492292",
+      "reference_blob": "d6cd4655737643d3e945f47a3e41c9b44c518152",
+      "promotion": "NO_PROMOURE_SENSE_CONTRACTE_PROVES_I_DEPENDENCIES"
+    },
+    {
+      "relative_path": "ajax/alumnes/sifFactures.php",
+      "intranet_blob": null,
+      "original_blob": null,
+      "reference_blob": "05c0107eedb7b8c42eaf8576321d12f39f7128d4",
+      "promotion": "NO_PROMOURE_SENSE_CONTRACTE_PROVES_I_DEPENDENCIES"
+    },
+    {
+      "relative_path": "ajax/alumnes/sifDocument.php",
+      "intranet_blob": null,
+      "original_blob": null,
+      "reference_blob": "a3983004bf86e00b4f7014cd743f31e18dd56568",
+      "promotion": "NO_PROMOURE_SENSE_CONTRACTE_PROVES_I_DEPENDENCIES"
+    },
+    {
+      "relative_path": "ajax/alumnes/consultaUsuarisFacturaRelacionada.php",
+      "intranet_blob": null,
+      "original_blob": "a98eed000d891f43372b2a9c5ce9d6d9447d8d4c",
+      "reference_blob": "2f67b8b560409960fe1f4e638c263473956000ba",
+      "promotion": "NO_PROMOURE_SENSE_CONTRACTE_PROVES_I_DEPENDENCIES"
+    },
+    {
+      "relative_path": "ajax/alumnes/mostrarTaulaUsuaris2.php",
+      "intranet_blob": null,
+      "original_blob": "15f89e7125a2111f5664303d6f95c39181f1f923",
+      "reference_blob": "8af03f2f1e8a2dc7d3cc145f2d14340daa3914e7",
+      "promotion": "NO_PROMOURE_SENSE_CONTRACTE_PROVES_I_DEPENDENCIES"
+    },
+    {
+      "relative_path": "ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php",
+      "intranet_blob": null,
+      "original_blob": "e72fe487e5864bd65e5dcc435ad9339a34349743",
+      "reference_blob": "c0d6c0d4968b4600a8510b9b27bb59478b9d8df4",
+      "promotion": "NO_PROMOURE_SENSE_CONTRACTE_PROVES_I_DEPENDENCIES"
+    },
+    {
+      "relative_path": "ajax/alumnes/mostraModalConsultaInformacio_Factures.php",
+      "intranet_blob": null,
+      "original_blob": "92a8347872faa89da8756cf5e99a40daa271a0de",
+      "reference_blob": "1603e1a49711189a9c34f9f5b1da2b9d3125c3cc",
+      "promotion": "NO_PROMOURE_SENSE_CONTRACTE_PROVES_I_DEPENDENCIES"
+    },
+    {
+      "relative_path": "ajax/alumnes/mostraModalPrevFactura_Factures.php",
+      "intranet_blob": null,
+      "original_blob": "7dbf63b5990a6bb6582134fcaea9b01267874670",
+      "reference_blob": "d0900ef359847f28f1ee89a8b41c5cb3e3a7838b",
+      "promotion": "NO_PROMOURE_SENSE_CONTRACTE_PROVES_I_DEPENDENCIES"
+    },
+    {
+      "relative_path": "ajax/alumnes/descarregaFactura.php",
+      "intranet_blob": null,
+      "original_blob": "188667c390d1367d834efb913671e498e427d581",
+      "reference_blob": "0c3c1d923331409c909684e06d8864a3e57d03c5",
+      "promotion": "NO_PROMOURE_SENSE_CONTRACTE_PROVES_I_DEPENDENCIES"
+    },
+    {
+      "relative_path": "ajax/alumnes/guardarDadesFactura_Factures.php",
+      "intranet_blob": "20548601e3e226e056567daea0d6f6125ac2d7e2",
+      "original_blob": "bf502220098c3f5151bc28c80b36c27ec0dc77b2",
+      "reference_blob": "9c460c5f50cc575f85dbb93b0a492a7ce01bf812",
+      "promotion": "PRESERVAR_EXISTENT"
+    },
+    {
+      "relative_path": "ajax/alumnes/anularFactura_Factures.php",
+      "intranet_blob": "291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6",
+      "original_blob": "3b619093356a8de0f20f68bd71b4d93fb5ae20f9",
+      "reference_blob": "3b9828ad37771a1b465dd14e0188f2107472ddeb",
+      "promotion": "PRESERVAR_EXISTENT"
+    },
+    {
+      "relative_path": "js/alumnes-factura.js",
+      "intranet_blob": "38787edc91fa63657fc6f551d97f86b452448188",
+      "original_blob": "4bbe64ccd7434c8aa907d04cb26c8a096be58422",
+      "reference_blob": "967395873d063b2b6564c331878c4b9e6a7a02bf",
+      "promotion": "PRESERVAR_EXISTENT"
+    },
+    {
+      "relative_path": "js/general.js",
+      "intranet_blob": null,
+      "original_blob": "b408129d284b89a436e8d0225719833748026236",
+      "reference_blob": "b408129d284b89a436e8d0225719833748026236",
+      "promotion": "NO_PROMOURE_SENSE_CONTRACTE_PROVES_I_DEPENDENCIES"
+    },
+    {
+      "relative_path": "css/general.min.css",
+      "intranet_blob": null,
+      "original_blob": "d9ff068bee755e278e839a2bf74a571f41bee132",
+      "reference_blob": "d9ff068bee755e278e839a2bf74a571f41bee132",
+      "promotion": "NO_PROMOURE_SENSE_CONTRACTE_PROVES_I_DEPENDENCIES"
+    },
+    {
+      "relative_path": "css/forms.min.css",
+      "intranet_blob": null,
+      "original_blob": "90787228a673e423580bce7c6d4e5dece3687b30",
+      "reference_blob": "90787228a673e423580bce7c6d4e5dece3687b30",
+      "promotion": "NO_PROMOURE_SENSE_CONTRACTE_PROVES_I_DEPENDENCIES"
+    },
+    {
+      "relative_path": "css/table.css",
+      "intranet_blob": null,
+      "original_blob": "8831447c43e0417a866b02f1b75a2dfcc5bf3025",
+      "reference_blob": "8831447c43e0417a866b02f1b75a2dfcc5bf3025",
+      "promotion": "NO_PROMOURE_SENSE_CONTRACTE_PROVES_I_DEPENDENCIES"
+    },
+    {
+      "relative_path": "css/alerts.min.css",
+      "intranet_blob": null,
+      "original_blob": "30d4dffc799c5cadd5c27bb6aa909f9e9c2ffc65",
+      "reference_blob": "30d4dffc799c5cadd5c27bb6aa909f9e9c2ffc65",
+      "promotion": "NO_PROMOURE_SENSE_CONTRACTE_PROVES_I_DEPENDENCIES"
+    },
+    {
+      "relative_path": "css/modals.min.css",
+      "intranet_blob": null,
+      "original_blob": "fdfeec4883fff56401cb7fa9c8f6ec0c5ab11713",
+      "reference_blob": "fdfeec4883fff56401cb7fa9c8f6ec0c5ab11713",
+      "promotion": "NO_PROMOURE_SENSE_CONTRACTE_PROVES_I_DEPENDENCIES"
+    },
+    {
+      "relative_path": "css/alumnes-factura.css",
+      "intranet_blob": null,
+      "original_blob": "e8a8ec6d225f7736895a0d9c863677d33ae7d65f",
+      "reference_blob": "e8a8ec6d225f7736895a0d9c863677d33ae7d65f",
+      "promotion": "NO_PROMOURE_SENSE_CONTRACTE_PROVES_I_DEPENDENCIES"
+    }
+  ],
+  "read_only_dependency_count": 33,
+  "absent_dependency_count": 23,
+  "limits": [
+    "Signed HTTP loopback only; no hosting HTTP",
+    "No real session/browser/hosting",
+    "No AEAT/Redsys remote calls",
+    "No real PDF renderer/QR/custody test",
+    "UML render pending",
+    "No deployment",
+    "No real data"
+  ],
+  "evidence_files": [
+    {
+      "path": "evidencies/2026-10-12/gate-consumer-cutover.json",
+      "sha256": "6b1fcc8b5c55c4f9bb79a0ddc638041ce6f33ccddd10c682479ff622aa9d71cb"
+    },
+    {
+      "path": "evidencies/2026-10-12/gate-invoice-page-cutover.json",
+      "sha256": "0de52e4a8ccd3327d43a5a81b3b9c04dee3a032bd349983a97d789901b61f9fc"
+    },
+    {
+      "path": "evidencies/2026-10-12/gate-legacy-writer-gate.json",
+      "sha256": "7cbfadb9d4c3595ff30e732ccb1700b9285fa3e61f3dadf857b2af297e5a2654"
+    },
+    {
+      "path": "evidencies/2026-10-12/gate-staged-invoice-js.json",
+      "sha256": "551ae6ac7f82ab4efd4eb72f235ef20e888d426d4108fc3c685903b1266bf588"
+    },
+    {
+      "path": "evidencies/2026-10-12/intranet-suite.log",
+      "sha256": "7d1149426afb168f66ea3b30b7ea15594088dd4473a0addcb640b85f8baefa2c"
+    },
+    {
+      "path": "evidencies/2026-10-12/sif-mysql.json",
+      "sha256": "f6b41939f5b3d9f525d13cce7acf6d1311e8a442b72c0aecf77d6db75a2bdac3"
+    },
+    {
+      "path": "evidencies/2026-10-12/sif-unit.json",
+      "sha256": "7a4e338d7ae03d9e4660b24bcf70cd0e03d0109c64df7a4b7ab20e3d9ccb11cb"
+    }
+  ]
+}

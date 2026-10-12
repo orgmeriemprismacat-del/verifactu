@@ -7,6 +7,9 @@ require __DIR__ . '/bootstrap.php';
 $classes = [
     \Prisma\Sif\Tests\Unit\ManualSharedExistingInvoicePaymentServiceTest::class,
     \Prisma\Sif\Tests\Unit\SharedManualPaymentAttributionGuardTest::class,
+    \Prisma\Sif\Tests\Unit\ManualSharedIntranetReceiptAdapterTest::class,
+    \Prisma\Sif\Tests\Unit\ManualSharedReceiptPreviewServiceTest::class,
+    \Prisma\Sif\Tests\Unit\ManualSharedGlobalInvoiceScopeTest::class,
 ];
 $passed = 0;
 $failed = 0;
