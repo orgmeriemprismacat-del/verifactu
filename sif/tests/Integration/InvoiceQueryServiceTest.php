@@ -81,6 +81,7 @@ final class InvoiceQueryServiceTest
         Assert::same(1, count($fullView['document_jobs']));
         Assert::same('PDF', $fullView['document_jobs'][0]['DOCUMENT_TYPE']);
         Assert::same('PENDING', $fullView['document_jobs'][0]['STATUS']);
+        Assert::same('PENDING', $fullView['invoice']['pdf_status']);
         Assert::same('uc004-fiscal-pdf-v1', $fullView['document_jobs'][0]['GENERATOR_VERSION']);
         Assert::same(false, array_key_exists('IDEMPOTENCY_KEY', $fullView['document_jobs'][0]));
         Assert::same(false, array_key_exists('STORAGE_KEY', $fullView['document_jobs'][0]));
@@ -100,6 +101,7 @@ final class InvoiceQueryServiceTest
         ], $issued['uuid_factura']);
 
         Assert::same([], $minimalView['document_jobs']);
+        Assert::same('PENDING', $minimalView['invoice']['pdf_status']);
     }
 
     public function testViewFailsClosedWhenVisibilityPolicyDeniesInvoice(): void
