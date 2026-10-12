@@ -8,7 +8,7 @@ use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 
 final class RedsysPaymentIntentService
 {
-    private const SOURCE_TYPES = ['CURS', 'PACK', 'GRUP', 'REGAL', 'USOC_ALUMNE'];
+    private const SOURCE_TYPES = ['CURS', 'PACK', 'GRUP', 'REGAL', 'USOC_ALUMNE', 'WITHDRAWN_COURSE_DEBT'];
 
     public function __construct(
         private RedsysPaymentIntentRepository $intents,
@@ -29,6 +29,13 @@ final class RedsysPaymentIntentService
         $sourceType = $this->sourceType($input['source_type'] ?? null);
         $sourceId = $this->sourceId($input['source_id'] ?? null);
         $expectedAmount = $this->amount($input['expected_amount'] ?? null);
+
+        if ($sourceType === 'WITHDRAWN_COURSE_DEBT'
+            && (getenv('SIF_WITHDRAWAL_DEBT_REDSYS_SETTLEMENT_ENABLED') !== '1'
+                || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'test'], true))
+        ) {
+            throw SifException::conflict('Withdrawn-course payment intent is disabled');
+        }
 
         if ($sourceType === 'CURS') {
             $this->courseSnapshots->validate($snapshot, $idpag, $sourceId, $expectedAmount);
