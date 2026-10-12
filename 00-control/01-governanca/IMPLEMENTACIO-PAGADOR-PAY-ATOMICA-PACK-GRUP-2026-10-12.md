@@ -88,3 +88,9 @@ l'estat real ha canviat després de l'intent.
 Test pur `SharedAtomicIntentConfirmationGateTest` afegit al runner i
 classe inclosa en el manifest PAY/SIF. **No equival a un test E2E ni
 habilita cap flag.**
+
+## Diagnòstics d'acceptació MySQL/phpMyAdmin
+
+S'ha afegit `sif/database/diagnostics/2026_10_12_shared_checkout_atomic_readonly.sql`, només amb consultes `SELECT`, per a DEV/TEST. Identifica callbacks validats pendents de conciliació, més d'un CHARGE per DS_ORDER, cobraments que no quadren amb `payment_allocation`, lots `EXTERNAL_ALLOCATION` que no sumen el rebut, manca de `shared_receipt_fund_ownership` i múltiples pagadors operatius dins el mateix rebut. **No s'ha executat en cap BD** i un callback pendent de worker no constitueix necessàriament una incidència definitiva. Executar-lo només quan el codi, les migracions i les dades de prova hagin estat desplegats i revisats.
+
+La comprovació de PACK amb import en cèntims exactes s'ha incorporat selectivament de #782 a `LegacyPackInvoicePayloadBuilder`. El test `PackMoneyExactnessTest` està inscrit a `run-pay-domain-tests.php` però sense resultat d'execució acreditat. El model multi-receptor continua fallant tancat abans de Redsys fins a un acord fiscal i un emissor particionat autoritzat.
