@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/GroupCheckoutToken.php';
+require dirname(__DIR__) . '/inc/CourseBillingConfirmation.php';
+require dirname(__DIR__) . '/inc/GroupBillingConfirmation.php';
+
+$prior = getenv('SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET');
+putenv('SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET=uc014-group-unit-test-key-with-more-than-32-chars');
+$passed = 0;
+
+function gcAssert(bool $ok, string $what): void
+{
+    global $passed;
+    if (!$ok) throw new RuntimeException($what);
+    ++$passed;
+}
+function gcReject(callable $test): void
+{
+    try { $test(); } catch (RuntimeException) { return; }
+    throw new RuntimeException('Unsafe GRUP confirmation was accepted');
+}
+
+try {
+    $token = GroupCheckoutToken::issue(940);
+    gcAssert(GroupCheckoutToken::verify($token)['idpag'] === 940, 'round-trip group token');
+    $changed = explode('.', $token);
+    $changed[1] = '941';
+    gcReject(fn () => GroupCheckoutToken::verify(implode('.', $changed)));
+    gcAssert(true, 'tampered IDPAG rejected');
+    $scope = [
+        'amount' => '80.00',
+        'group_scope' => [
+            'idpag' => 940,
+            'amount' => '80.00',
+            'inscription_ids' => [701, 702],
+        ],
+    ];
+    $payer = ['name' => 'Persona Pagadora', 'document' => '12345678Z'];
+    $billing = [
+        'name' => 'Destinatari Factura', 'nif' => 'B12345678',
+        'address' => 'Carrer Fiscal 10', 'cp' => '17001',
+        'city' => 'Girona', 'province' => 'Girona',
+        'country' => 'ES', 'email' => 'factura@example.org',
+    ];
+    $csrf = GroupBillingConfirmation::begin($scope, $token, $payer);
+    gcAssert(preg_match('/^[a-f0-9]{64}$/D', $csrf) === 1, 'CSRF created');
+    gcReject(fn () => GroupBillingConfirmation::confirm($scope, $token, 'invalid', $billing));
+    gcAssert(true, 'CSRF invalid rejected');
+    $result = GroupBillingConfirmation::confirm($scope, $token, $csrf, $billing);
+    $confirmed = GroupBillingConfirmation::requireConfirmed($scope, $token, $result['nonce']);
+    gcAssert($confirmed['billing']['nif'] === 'B12345678'
+        && $confirmed['payer']['name'] === 'Persona Pagadora'
+        && $confirmed['group_scope']['inscription_ids'] === [701, 702], 'fiscal/payer/scope kept separate');
+    gcReject(fn () => GroupBillingConfirmation::requireConfirmed(
+        array_replace($scope, ['amount' => '79.00', 'group_scope' => array_replace(
+            $scope['group_scope'], ['amount' => '79.00']
+        )]), $token, $result['nonce']
+    ));
+    gcAssert(true, 'changed amount invalidates confirmation');
+    gcReject(fn () => GroupBillingConfirmation::requireConfirmed(
+        array_replace($scope, ['group_scope' => array_replace(
+            $scope['group_scope'], ['inscription_ids' => [701]]
+        )]), $token, $result['nonce']
+    ));
+    gcAssert(true, 'partial group scope invalidates confirmation');
+    GroupBillingConfirmation::begin($scope, $token, $payer);
+    gcReject(fn () => GroupBillingConfirmation::requireConfirmed($scope, $token, $result['nonce']));
+    gcAssert(true, 'new confirmation invalidates old nonce');
+    echo "Group billing contract: {$passed}/8 PASS\n";
+} finally {
+    if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+    if ($prior === false) putenv('SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET');
+    else putenv('SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET=' . $prior);
+}
