@@ -91,3 +91,12 @@ La branca ha estat reconciliada amb **main@c61321332eba1bd2f145e83494b2ac7982475
 El lector FAQ/FISS ara està codificat i exposat **només rere el triple gate de WEB-DEV**. L'endpoint intern de l'aplicació reglets segueix 503. L'script SQL read-only `web/database/diagnostics/WEB_GENERIC_FAQ_FISS_DEV_READ_ONLY.sql` permet contrastar les dades reals quan s'autoritzi accés al servidor. No s'han donat per passades les proves amb `web_dev`, `ext-dom`, Apache, navegador ni l'E2E. **`WEB_GENERIC_PAGES_ENABLED` roman OFF a la configuració de desplegament; PRE i PROD queden bloquejats per codi.**
 
 **Fonts de veritat:** PR #697, incidència #688, manifest actual del HEAD de la branca i `WEB-GENERIC-CODE-STAGING-2026-10-12.json`. Les mencions històriques anteriors a 702 o 712 fonts SIF corresponen a snapshots previs i no s'han d'utilitzar per desplegar.
+
+ 
+## 12/10 — Contacte, recuperació read-only a DEV (sense activació)
+
+`pagina_contacte.php` és ara una tercera destinació **preparada en codi**, no una ruta publicada. L'origen històric carregava gtag, jQuery/CDN i `mostrarContacte.min.js`; aquests recursos no es promocionen. El nou `PublicContactPage.php` és de lectura exclusiva sobre una única fila activa de `web_dev.contacte`, mostra adreça, codi postal, població, telèfons, email i horaris com a text escapat. Sense mapa incrustat, formularis, píxels ni JS. Dades absents, duplicades o malformades donen HTTP 503; mètodes no segurs 405; rutes alienes 404.
+
+**Gate independent OFF**: `SIF_ENV=development` + `HTTP_HOST=web-dev.prisma.cat` + `WEB_CONTACT_READ_ONLY_ENABLED=1`. Amb qualsevol altra combinació respon 503 sense accedir a BD. Es mantenen el noindex, la CSP i els recursos locals. El flag no s'ha d'activar abans de comprovar la fila de contacte, l'adaptador DB, el renderitzat, recursos CSS, navegació, accesibilitat i l'E2E HTTP des del navegador. La versió de lectura no acredita la funcionalitat d'un possible formulari de contacte antic; no és un GO de WWW.
+
+Tests incorporats però no declarats PASS fins a executar-los a l'entorn adequat: `php -l web/inc/PublicContactPage.php`, `php web/tests/public_contact_page_test.php`, `node web/tests/public_contact_gate_test.cjs` i `node web/tests/web_full_release_route_plan_test.cjs`. La release completa continua NO-GO.

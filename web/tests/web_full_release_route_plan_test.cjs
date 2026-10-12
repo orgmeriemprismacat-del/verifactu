@@ -24,10 +24,22 @@ for (const route of config.routes) {
   }
 }
 assert.deepEqual(config.routes.filter(r => r.status === 'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E').map(r=>r.file).sort(),
-  ['pagina.php', 'pagina_nofollow.php']);
+  ['pagina.php', 'pagina_contacte.php', 'pagina_nofollow.php']);
 assert.equal(config.routes.filter(r => r.sourceGitBlob).length, 27);
 assert.equal(config.routes.filter(r => !r.sourceGitBlob).length, 2);
 assert.equal(config.routes.filter(r => r.action === 'REPLACE_WITH_PAY_COMPAT_OR_EXPLICIT_RETIRE').length, 3);
+const contactRoute = config.routes.find(r => r.file === 'pagina_contacte.php');
+assert.equal(contactRoute.status, 'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E');
+const contactClass = fs.readFileSync(path.join(root,'web/inc/PublicContactPage.php'),'utf8');
+assert.match(contactClass, /WEB_CONTACT_READ_ONLY_ENABLED/);
+assert.match(contactClass, /getenv\('SIF_ENV'\) !== 'development'/);
+assert.match(contactClass, /web-dev\.prisma\.cat/);
+assert.match(contactClass, /SELECT ADRECA, CP, POBLE, FIX, MBL, EMAIL, HORARI, HESTIU FROM contacte WHERE ESTAT = 1 LIMIT 2/);
+assert.doesNotMatch(contactClass, /gtag|googletagmanager|<script|<form|Ds_Merchant_|https:\/\/www\.prisma\.cat/i);
+for (const f of ['pagina_contacte.php','inc/PublicContactPage.php']) {
+  assert.ok(deployment.webRuntimeFiles.includes(f), 'contact staging asset packaged: ' + f);
+}
+
 assert.match(rules, /^ErrorDocument 404 \/errors\/404\.html$/mi);
 assert.ok(deployment.webRuntimeFiles.includes('errors/404.html'));
 assert.match(fallback, /<meta name="robots" content="noindex, nofollow, noarchive">/);
