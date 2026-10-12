@@ -42,9 +42,9 @@ final class GroupCheckoutToken
 
     private static function mac(string $payload): string
     {
-        $secret = (string) getenv('UC014_GROUP_CHECKOUT_HMAC_SECRET');
+        $secret = (string) getenv('SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET');
         if (strlen($secret) < 32) {
-            throw new RuntimeException('UC014_GROUP_CHECKOUT_HMAC_SECRET_NOT_CONFIGURED');
+            throw new RuntimeException('SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET_NOT_CONFIGURED');
         }
         return rtrim(strtr(base64_encode(
             hash_hmac('sha256', 'UC014|GROUP_CHECKOUT|' . $payload, $secret, true)
