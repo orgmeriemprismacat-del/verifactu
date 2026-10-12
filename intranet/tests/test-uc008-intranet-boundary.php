@@ -119,6 +119,13 @@ try {
         && str_contains($js, "credentials: 'same-origin'")
         && !str_contains($js, 'https://intranet.prisma.cat/'));
 
+    $clientSource = file_get_contents($root . '/SifInternalIncidentClient.php');
+    checkUc008('Signed HTTP transport disables cURL and stream redirects', static fn () =>
+        is_string($clientSource)
+        && str_contains($clientSource, 'CURLOPT_FOLLOWLOCATION => false')
+        && str_contains($clientSource, "'follow_location' => 0")
+        && str_contains($clientSource, "'max_redirects' => 0"));
+
     $incidentsAjax = file_get_contents($root . '/ajax/sif/sifIncidents.php');
     $launchAjax = file_get_contents($root . '/ajax/sif/sifPanelLaunch.php');
     $css = file_get_contents($root . '/css/sif-verifactu.css');
