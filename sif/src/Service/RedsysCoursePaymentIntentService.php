@@ -84,6 +84,9 @@ final class RedsysCoursePaymentIntentService
         }
 
         try {
+            (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
+                $sifDb, (int) $sourceId, $idpag
+            );
             $unnotified = array_merge(
                 $this->intentRecords->findUnnotifiedBySource($sifDb, 'CURS', $sourceId),
                 $this->intentRecords->findUnnotifiedBySource($sifDb, 'USOC_ALUMNE', $sourceId)
@@ -161,6 +164,13 @@ final class RedsysCoursePaymentIntentService
 
         $context = $trustedContext ?? $this->legacySnapshots->loadCourseContextByIdpag($legacyDb, $idpag);
         $inscription = $context['inscription'];
+        // Includes direct internal callers that do not use the PAY named lock.
+        // Source-level revocations must not be bypassed by a fresh DS_ORDER.
+        (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
+            $sifDb,
+            $this->positiveInt($inscription['ID'] ?? null, 'inscription.ID'),
+            $idpag
+        );
 
         $totalCents = $this->cents($inscription['A_PAGAR'] ?? null, 'A_PAGAR');
         $paidCents = $this->cents($inscription['PAGAMENT'] ?? 0, 'PAGAMENT');
