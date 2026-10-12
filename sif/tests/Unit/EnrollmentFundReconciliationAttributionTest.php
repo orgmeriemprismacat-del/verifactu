@@ -192,7 +192,7 @@ final class ReconciliationTestPdo extends PDO
                 'columns'
             );
         }
-        throw new \\RuntimeException('Unexpected SQL in reconciliation test: ' . $query);
+        throw new \RuntimeException('Unexpected SQL in reconciliation test: ' . $query);
     }
 }
 
