@@ -60,6 +60,10 @@ final class RedsysLegacySyncingProcessorSifPdo extends \PDO
 
     public function prepare(string $query, array $options = []): \PDOStatement|false
     {
+        // The real CURS projection uses the settlement's advisory mutex.
+        if (str_contains($query, 'GET_LOCK') || str_contains($query, 'RELEASE_LOCK')) {
+            return new RedsysLegacySyncingProcessorSifStatement('1');
+        }
         return new RedsysLegacySyncingProcessorSifStatement($this->sum);
     }
 }
