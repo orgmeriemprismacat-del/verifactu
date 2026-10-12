@@ -48,6 +48,16 @@ final class RedsysGiftPaymentIntentService
                 throw SifException::conflict('Gift ID does not match authoritative legacy snapshot');
             }
             $amount = $this->money($gift['IMPORT'] ?? null, 'gift.IMPORT');
+            $confirmation = null;
+            if (array_key_exists('billing_confirmation', $input)) {
+                $confirmation = GiftBillingConfirmationPolicy::normalize(
+                    $input['billing_confirmation'], $giftId, $amount
+                );
+                $snapshot['confirmed_billing'] = $confirmation['billing'];
+                $snapshot['declared_payer'] = $confirmation['payer'];
+                $snapshot['billing_confirmed_at'] = $confirmation['confirmed_at'];
+                $snapshot['confirmed_gift_scope'] = $confirmation['gift_scope'];
+            }
             if (trim((string) ($gift['CODI'] ?? '')) === '') {
                 throw SifException::conflict('Authoritative legacy gift code is missing');
             }
@@ -94,6 +104,15 @@ final class RedsysGiftPaymentIntentService
                 $requestedOrder = trim((string) ($input['ds_order'] ?? ''));
                 $expiresAt = null;
                 if ($pending !== []) {
+                    if ($confirmation !== null) {
+                        $stored = json_decode((string) ($pending[0]['SNAPSHOT_JSON'] ?? ''), true);
+                        if (!is_array($stored)) {
+                            throw SifException::conflict('Pending gift intent has no frozen snapshot');
+                        }
+                        GiftBillingConfirmationPolicy::assertSameFrozen($stored, $confirmation);
+                        // Preserve the first consent timestamp across safe retries.
+                        $snapshot['billing_confirmed_at'] = $stored['billing_confirmed_at'];
+                    }
                     if ($staged['uuid_intent'] === null) {
                         throw SifException::conflict(
                             'Pending gift intent predates commercial staging and requires reconciliation'
