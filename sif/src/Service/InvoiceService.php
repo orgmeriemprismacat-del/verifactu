@@ -289,6 +289,13 @@ final class InvoiceService
                 if ((int) $proof->fetchColumn() > 0) {
                     throw SifException::conflict('Shared receipt replay lacks immutable original fund ownership');
                 }
+                // Ownership rows may exist yet refer to a different payer or
+                // different checkout receipt. Re-read original, locked fund
+                // evidence without mutating an already confirmed CHARGE.
+                (new SharedReceiptCheckoutPayerResolver())->assertReplayEvidence(
+                    $db, $intent, $uuidOperation, $dsOrder,
+                    $uuidPayment, $receiptAmount
+                );
                 $allocations = [];
                 foreach ($this->payments->findAllocations($db, $uuidPayment) as $row) {
                     $allocations[] = [
