@@ -56,6 +56,16 @@ final class PackMultiRecipientLockedCoverageRepository
             || self::cents($intent['EXPECTED_AMOUNT'] ?? null) !== self::cents($receipt['IMPORT'] ?? null)) {
             throw SifException::conflict('PACK multi-recipient plan lacks approved matching Redsys intent');
         }
+        // A previously recorded CHARGE for this DS_ORDER is a replay, not
+        // a request to issue an additional fiscal family. Its invariant
+        // must be checked by the real payment settlement, never by preview.
+        $existingCharge = $this->rows($db,
+            'SELECT UUID_PAYMENT FROM payment_transaction
+             WHERE DS_ORDER = ? FOR UPDATE', [$dsOrder]);
+        if ($existingCharge !== []) {
+            throw SifException::conflict('PACK receipt already has an economic payment requiring replay verification');
+        }
+
         $idpag = (int) $intent['IDPAG'];
         $amount = (string) $receipt['IMPORT'];
         $frozen = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true);
