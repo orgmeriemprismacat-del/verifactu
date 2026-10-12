@@ -1781,3 +1781,51 @@ Flux online: pàgina de pagament → confirmar dades de facturació → efectuar
 ### Reconciliació documental #713 — DEC-PR-HYGIENE-2026-10-12-01
 
 Els quatre registres anteriors es recuperen de la font #713 preservada, sense substituir cap entrada prèvia de main. Per al canal manual preval la concreció DEC-MANUAL-SHARED-ORDER-2026-10-12-01; el contracte ampli enllaçat n'explica l'abast. La menció inicial a obligacions de baixa pendents queda precisada per DEC-UC006-BAIXA-DEUTE-CURS-2026-10-12-01 quant al curs/inscripció d'origen; import exigible, canvi a escola, revocació/callbacks tardans i execució continuen subjectes als seus gates. DOCUMENTAT després de la consolidació; runtime/proves de #742/#743/#741 separats, sense activació ni desplegament. Les descripcions «en branca #713» són l'estat històric de la font, no una negació de la integració documental.
+
+## 2026-10-12 — REV-DOC-UC006-SHARED-2026-10-12-01: PENDENT REVISIÓ DOCUMENTAL
+
+**Instrucció de seguiment de la responsable:** «deixa apart la validació. continua i recorda marcar que s'ha de revisar en la documentació». No és una decisió fiscal nova i no transforma el treball pendent en verificat.
+
+**Decisions aplicables:** DEC-MANUAL-SHARED-ORDER-2026-10-12-01, DEC-FUNDS-OWNER-PACK-GRUP-2026-10-12-01, DEC-PAY-BILLING-CONFIRM-2026-10-12-01, DEC-FRAC-2026-10-11-01 i 05. Mantindre: ordre numèric d'inscripció pel pendent; pagador del canal real (rebut de transferència vs checkout); cap aprovador extra per rebut; un CHARGE amb assignacions/lots, reintents immutables; cap repartiment ni propietat dictats pel navegador; diferenciar pantalla de confirmació del rebut manual a intranet i pàgina de confirmació de facturació PAY abans de Redsys. Les famílies transformades continuen protegides.
+
+**Traça actualitzada:** PR #711 ja fusionada per l'entrada ordenada i replay; PR #749 fusionada per la recuperació de decisions de #713; PR #742 fusionada a `main` (codi staged, inactiu) per l'adaptador de transferències, previsualització i UI staged. L'afirmació històrica «PR #711 ampliada amb l'adaptador» queda corregida: els canvis de la connexió intranet són de la **#742**, no de la fusió de #711. No confondre dada de pagador consignada per personal autoritzat amb acreditació del titular bancari.
+
+**REVISAR DOCUMENTACIÓ: PENDENT.** [Consolidació i checklist documental UC-006](../../documentacio/04-casos-us/UC-006/2026-10-12-decisions-conversa-pendent-revisio-documental.md). Revisar contractes, UC i seqüències afectades; conservar estats separats. **Validacions PHP/MySQL, concurrència, E2E, FTP/hosting i desplegament ajornats per aquesta passada**, no executats ni superats; no canviar flags ni PRE/PROD. L'informe de decisions s'envia per correu a la responsable com a notificació, no com a substitut de GitHub.
+
+
+### Tancament d'integració de codi #742 — 12/10/2026
+
+**INTEGRAT a `main`:** PR #742, merge `d1529244fe559ec41af6314406554e99e258261d`. Integra el connector servidor/intranet per rebut manual compartit, el registre de font de pagador, la previsualització de línies pendents per inscripció i la pantalla staged; la #711 ja era font del planificador ordenat. No es modifica cap criteri fiscal ni es restableixen GET legacy.
+
+**Separació d'estats obligatòria:** DECISIÓ ACORDADA / DOCUMENTAT i CODIFICAT A MAIN: sí. **REVISIÓ DOCUMENTAL: PENDENT**. PHP/MySQL/E2E/FTP/hosting: **VALIDACIÓ AJORNADA / NO EXECUTADA**. Migració, flag i release física: no aplicades. PRE/PROD: **NO-GO**. Cal revisar l'abast de factura i l'ordre global també al servidor abans de qualsevol activació.
+
+### Continuació tècnica UC-006 — guard servidor d'ordre global (12/10/2026)
+
+S'aplica la regla **ja aprovada** DEC-MANUAL-SHARED-ORDER-2026-10-12-01 al POST intern signat, independentment de les factures que triï el client: l'origen comercial complet es descobreix a SIF, es bloquegen les inscripcions de tota l'operació en ordre numèric, es revisa la cobertura de totes les factures originals i es compara el resultat per factura/línia/inscripció/import amb el repartiment global. Un subconjunt de factures que salta una inscripció pendent produeix conflicte abans de persistir un CHARGE. No és una nova validació bancària o fiscal ni un aprovador documental nou.
+
+**Traça:** [contracte i pendents](../../documentacio/04-casos-us/UC-006/2026-10-12-server-global-order-continuacio.md), continuació de #742 en branca de correcció. **PENDENT REVISIÓ DOCUMENTAL**, tests i validació ajornats per instrucció de Meriem; no activat, no desplegat, PRE/PROD NO-GO.
+
+### Integració de codi UC-006 #754 — ordre global al servidor (12/10/2026)
+
+**INTEGRAT A MAIN:** PR #754, commit `a8c0226844302188439a94353b926c57944966b8`. Implementa el guard de les factures originals materialitzades de la mateixa operació PACK/GRUP i compara imports per inscripció, línia i factura sobre cobertura bloquejada. No crea una nova decisió de fiscalitat ni modifica la font del pagador; el replay original conserva la seva traça.
+
+**REVISIÓ DOCUMENTAL PENDENT**, incloent les inscripcions comercials encara sense factura i l'abast exacte d'aquest connector només per factures ja emeses. PHP/MySQL, concurrència, E2E, hosting i FTP **AJORNATS / NO EXECUTATS**. Flags no activats, cap migració ni desplegament; **PRE/PROD NO-GO**.
+
+### Continuació tècnica PACK/GRUP: cobrament mixt i ordre d'inscripció (12/10/2026)
+
+**Aplicació de decisions APROVADES, sense nova decisió fiscal.** El camí atòmic SIF ja existia a `main`, però el builder de factura nova i el repartiment de lots compartits utilitzaven quotes proporcionals, incompatibles amb el criteri d'`ID_INSC` numèric de DEC-MANUAL-SHARED-ORDER i DEC-FUNDS-OWNER-PACK-GRUP. En aquesta continuació s'ha afegit un planificador ordenat en cèntims i guards abans del CHARGE, tant sobre factures fiscalment materialitzades com sobre **l'obligació comercial completa**, incloses les inscripcions sense factura. El rutatge per factura antiga no es reinventa: una combinació que salti matrícula anterior falla tancada.
+
+**PENDENT REVISIÓ DOCUMENTAL I FUNCIONAL:** adaptar el rutatge mixt per poder resoldre tots els casos compatibles amb la regla, i substituir l'exigència d'un aprovador/evidència independent per la font del pagador del canal PAY aprovada, sempre sense falsificar titularitat. Veure [dossier de continuació](../../documentacio/04-casos-us/UC-015-016/2026-10-12-ordered-mixed-receipt-sif.md). La confirmació de dades de facturació PAY abans de Redsys continua en una altra tasca.
+
+CODIFICAT en branca; proves només preparades. **VALIDACIÓ AJORNADA**, sense PHP/MySQL/E2E/FTP ni deploy. No modificar flags `SIF_SHARED_RECEIPT_ATOMIC_ENABLED` o `SIF_MANUAL_SHARED_RECEIPT_ENABLED`; PRE/PROD NO-GO.
+
+### Integració a main de la continuació PACK/GRUP mixta — PR #757
+
+**CODI FUSIONAT:** PR #757, commit `80485e79374d17d178626108f855c1d5b24438c6`. El circuit atòmic preexistent ara disposa de repartiment net ordenat per ID_INSC i verificació del cobrament contra totes les línies fiscals i comercials de l'operació, incloses inscripcions sense factura. Cap aprovació fiscal nova ni modificació d'entorns.
+
+**DEUTES NO RESOLTS:** refactoritzar el rutatge de factures mixtes per permetre els casos compatibles amb l'ordre global en lloc de rebutjar-los; connectar el pagador PAY segons les dades del checkout sense aprovador documental inventat; completar confirmació de dades de facturació abans de Redsys en tasca separada. **PENDENT REVISIÓ DOCUMENTAL.** Validacions PHP/MySQL/E2E/FTP ajornades, no executades; flags inactius i PRE/PROD NO-GO.
+
+
+### Dotzena passada de DEC-PR-HYGIENE-2026-10-12-01 — revalidació del vespre
+
+Sis candidates #543/#541/#475/#393/#761/#767 contrastades contra main a6a4c993795cb7982d479092e357bd1bc27542f6, amb 208 rutes font i heads/branches preservats. Les quatre primeres conserven deltes de codi absents/diferents i seguiment existent #738/#751/#734/#746/#705/#717; no es retiren per antiguitat. #761 i #767 divergeixen (ahead=61/behind=31), no són redundants demostrades. Com que #743 consta fusionada i avantpassada de main, les dues bases es reorienten administrativament a main **amb mateix head**: no rebase, resolució de conflictes, aprovació de criteris fiscals ni GO. Totes sis continuen obertes. Cap test funcional/DDL/flags/desplegament executat. [Evidència i blocs residuals](../04-auditories/2026-10-12-pr-antigues-dotzena-passada-vespre.md).

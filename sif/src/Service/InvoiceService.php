@@ -182,7 +182,8 @@ final class InvoiceService
         string $dsOrder,
         array $trustedBilling,
         callable $verifiedOwnershipResolver,
-        string $fiscalTiming = 'ON_RECEIPT'
+        string $fiscalTiming = 'ON_RECEIPT',
+        ?callable $onSettledInTransaction = null
     ): array {
         $settlementEnvironment = strtoupper(trim((string) (getenv('SIF_ENV') ?: '')));
         if (!in_array($settlementEnvironment, ['DEV', 'DEVELOPMENT', 'TEST', 'TESTING'], true)) {
@@ -198,7 +199,7 @@ final class InvoiceService
 
         return $this->transactions->run(function (\PDO $db) use (
             $uuidOperation, $dsOrder, $trustedBilling,
-            $verifiedOwnershipResolver, $fiscalTiming
+            $verifiedOwnershipResolver, $fiscalTiming, $onSettledInTransaction
         ): array {
             (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($db);
             // Strictly validate the Redsys signature, approved response and
@@ -306,12 +307,17 @@ final class InvoiceService
                     array_column($allocations, 'uuid_factura'), true)) {
                     throw SifException::conflict('Shared replay invoice is not paid by its original receipt');
                 }
-                return [
+                $result = [
                     'ok' => true, 'idempotency_reused' => true,
                     'uuid_payment' => $uuidPayment,
                     'invoice_allocations' => $allocations,
                     'new_invoice_uuid' => $newUuid,
                 ];
+                if ($onSettledInTransaction !== null) {
+                    // Idempotent replay repairs legacy omissions without a new CHARGE.
+                    $result['notification_outbox'] = $onSettledInTransaction($db, $result);
+                }
+                return $result;
             }
 
             $route = (new SharedSifReceiptRoutePreparationService())->prepare(
@@ -343,14 +349,17 @@ final class InvoiceService
                 $allFiscalFamily[] = ['uuid_factura' => $fiscalUuid];
             }
 
+            // Read EVERY commercial enrollment, even if its portion has not
+            // yet been materialized as a fiscal invoice. Needed to prevent
+            // paying a later issued invoice while an earlier inscription
+            // remains unbilled; the browser cannot define this scope.
+            $frozenGlobal = (new SharedInstallmentCommercialCoverageRepository())
+                ->lockForNewInvoice($db, $uuidOperation, $idpag);
+            if ($frozenGlobal['recipient_key'] !== $route['fiscal_recipient_key']) {
+                throw SifException::conflict('Recipient changed during shared fiscal routing');
+            }
             if (is_string($route['new_invoice_amount'] ?? null)) {
-                // Re-read net capacities and historical discounts after
-                // signed-intent/fiscal locks; issue only the NEW remainder.
-                $frozen = (new SharedInstallmentCommercialCoverageRepository())
-                    ->lockForNewInvoice($db, $uuidOperation, $idpag);
-                if ($frozen['recipient_key'] !== $route['fiscal_recipient_key']) {
-                    throw SifException::conflict('Recipient changed during shared fiscal issuance');
-                }
+                $frozen = $frozenGlobal;
                 $payerStmt = $db->prepare(
                     "SELECT NOM_RAO, NIF_CIF FROM commercial_operation_party
                      WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PAYER' FOR UPDATE"
@@ -366,7 +375,7 @@ final class InvoiceService
                         !== trim((string) $payerRows[0]['NOM_RAO'])) {
                     throw SifException::conflict('Invoice recipient is not the frozen SIF fiscal payer');
                 }
-                $built = (new SharedInstallmentFiscalLineBuilder())->buildFromLockedCoverage(
+                $built = (new SharedInstallmentFiscalLineBuilder())->buildOrderedFromLockedCoverage(
                     $frozen['lines'],
                     $route['new_invoice_amount'],
                     $route['fiscal_recipient_key']
@@ -437,7 +446,7 @@ final class InvoiceService
             $attributions = [];
             foreach ($expected as $allocation) {
                 $invoice = strtolower((string) $allocation['uuid_factura']);
-                $shares = (new SharedInstallmentNetSharePlanner())->plan(
+                $shares = (new SharedEnrollmentOrderedNetSharePlanner())->plan(
                     $lockedFunds['products_by_invoice'][$invoice],
                     (string) $allocation['amount']
                 );
@@ -468,6 +477,21 @@ final class InvoiceService
             $plan = $coordinator->verifyDistribution(
                 $route, $lockedFunds['rows'], $attributions,
                 $owners['payer'], $newInvoiceUuid
+            );
+            // Route, new fiscal materialization, and money-owner partitions
+            // must all honor the SAME approved global ID_INSC priority.
+            // No CHARGE/AEAT record is written if older invoice routing
+            // would skip an earlier enrollment on another invoice.
+            (new SharedOrderedReceiptAttributionGuard())->assertConsistent(
+                $lockedFunds['rows'],
+                $plan['attributions'],
+                (string) $route['receipt_amount']
+            );
+            (new SharedOrderedReceiptCommercialGuard())->assertConsistent(
+                $frozenGlobal['lines'],
+                $lockedFunds['rows'],
+                $plan['attributions'],
+                (string) $route['receipt_amount']
             );
             $paymentPayload = [
                 'idempotency_key' => 'PAYMENT|REDSYS|ORDER:' . $dsOrder,
@@ -517,6 +541,12 @@ final class InvoiceService
                     'uuid_payment' => (string) $payment['uuid_payment'],
                 ]);
                 $this->appendIssueAudit($db, $payload, $audit, false);
+            }
+
+            if ($onSettledInTransaction !== null) {
+                // The outbox and the invoice/CHARGE/fund allocations share
+                // the same COMMIT. Never send email or project WEB here.
+                $result['notification_outbox'] = $onSettledInTransaction($db, $result);
             }
 
             return $result;

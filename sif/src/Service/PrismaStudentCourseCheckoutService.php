@@ -112,6 +112,9 @@ final class PrismaStudentCourseCheckoutService
             // UC-020 must share the UC-021/Redsys mutex even when its own
             // commercial and legacy pricing checks use different tables.
             (new EnrollmentPaymentFlowLockRepository())->lockInscription($sifDb, $enrollmentId);
+            (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
+                $sifDb, $enrollmentId, (int) $enrollment['IDPAG']
+            );
             $claims = (new InvoiceBeforePaymentCoverageRepository())->findClaims($sifDb, [[
                 'source_type' => 'INSCRIPCIO',
                 'source_id' => $enrollmentId,
@@ -298,6 +301,17 @@ final class PrismaStudentCourseCheckoutService
                     'internal_reason' => 'discount_validation:' . $uuidValidation,
                 ],
             ];
+
+            if (isset($intentRequest['confirmed_billing'])) {
+                if (!is_array($intentRequest['confirmed_billing'])
+                    || !is_array($intentRequest['declared_payer'] ?? null)
+                    || !is_string($intentRequest['billing_confirmed_at'] ?? null)) {
+                    throw SifException::validation('Alumne PrisMa billing confirmation is incomplete');
+                }
+                $snapshot['confirmed_billing'] = $intentRequest['confirmed_billing'];
+                $snapshot['declared_payer'] = $intentRequest['declared_payer'];
+                $snapshot['billing_confirmed_at'] = $intentRequest['billing_confirmed_at'];
+            }
 
             $intentInput = $intentRequest;
             $intentInput['idpag'] = (int) $enrollment['IDPAG'];

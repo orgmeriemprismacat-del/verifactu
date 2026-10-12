@@ -303,6 +303,42 @@ class SifInternalApiClient
         );
     }
 
+    /**
+     * Signed back-office transfer capture. Never transmits browser-supplied
+     * per-enrollment allocations; SIF freezes and orders those itself.
+     * The recorded payer is a staff declaration from the receipt, not a
+     * certified bank-account holder.
+     */
+    /**
+     * SIF read-only scope lookup for a PACK/GRUP receipt.
+     * This does not authorize posting or promise that a balance remains.
+     */
+    public function previewOrderedSharedReceipt(
+        string $actorId, array $roles, string $uuidFactura
+    ): array {
+        $path = trim((string) (getenv('SIF_INTERNAL_SHARED_PREVIEW_SIGNED_PATH')
+            ?: '/api/payments/shared-receipt-preview.php'));
+        $url = trim((string) (getenv('SIF_SHARED_PREVIEW_API_URL')
+            ?: $this->urlWithPath($this->url, $path, $this->signedPath)));
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'action' => 'preview',
+            'uuid_factura' => strtolower(trim($uuidFactura)),
+        ]);
+    }
+
+    public function registerOrderedSharedReceipt(
+        string $actorId, array $roles, array $receipt
+    ): array {
+        $path = trim((string) (getenv('SIF_INTERNAL_BANK_RECEIPT_SIGNED_PATH')
+            ?: '/api/payments/bank-receipt.php'));
+        $url = trim((string) (getenv('SIF_BANK_RECEIPT_API_URL')
+            ?: $this->urlWithPath($this->url, $path, $this->signedPath)));
+        $this->assertSecureUrl($url);
+        $receipt['action'] = 'ordered_shared';
+        return $this->requestTo($url, $path, $actorId, $roles, $receipt);
+    }
+
     public function reconcileTpvFile(
         string $actorId,
         array $roles,
@@ -450,6 +486,149 @@ class SifInternalApiClient
         if ($this->rectificationUrl === '' || $this->rectificationSignedPath === '') {
             throw new RuntimeException('SIF rectification API is not configured');
         }
+    }
+
+    /**
+     * Trusted backoffice only. Invalidates the ORIGINAL enrollment IDPAG
+     * authorization, not the course debt, invoice or already collected money.
+     * The SIF will bind the action to the signed actor identity.
+     */
+    public function blockOriginalCoursePaymentLink(
+        string $actorId,
+        array $roles,
+        int $idInsc,
+        int $idpag,
+        string $reasonCode,
+        string $sourceType = 'CURS'
+    ): array {
+        if ($idInsc <= 0 || $idpag <= 0
+            || !in_array($sourceType, ['CURS', 'USOC_ALUMNE'], true)
+        ) {
+            throw new InvalidArgumentException('Invalid original payment link identity');
+        }
+        $signedPath = trim((string) (
+            getenv('SIF_INTERNAL_PAYMENT_LINK_BLOCK_SIGNED_PATH')
+            ?: '/api/redsys/payment-link/block.php'
+        ));
+        if ($signedPath !== '/api/redsys/payment-link/block.php') {
+            throw new RuntimeException('Unexpected signed payment link block path');
+        }
+        $url = trim((string) (
+            getenv('SIF_PAYMENT_LINK_BLOCK_API_URL')
+            ?: $this->urlWithPath($this->url, $signedPath, $this->signedPath)
+        ));
+        $this->assertSecureUrl($url);
+        $parts = parse_url($url);
+        $base = parse_url($this->url);
+        if (!is_array($parts) || !is_array($base)
+            || strtolower((string) ($parts['host'] ?? '')) !== strtolower((string) ($base['host'] ?? ''))
+            || ($parts['path'] ?? '') !== $signedPath
+            || isset($parts['query']) || isset($parts['fragment'])
+        ) {
+            throw new RuntimeException('Payment link block URL must use the configured SIF endpoint');
+        }
+        return $this->requestTo(
+            $url, $signedPath, $actorId, $roles,
+            [
+                'action' => 'block_original_course_link',
+                'source_type' => $sourceType,
+                'source_id' => (string) $idInsc,
+                'idpag' => $idpag,
+                'reason_code' => $reasonCode,
+            ]
+        );
+    }
+
+    /**
+     * SIF finance-only withdrawal debt preview/prepare. The result never
+     * includes a bearer link or a REDSYS order; PREPARED is non-payable.
+     */
+    public function manageWithdrawnCourseDebt(
+        string $actorId, array $roles, int $idInsc,
+        string $action, ?string $fingerprint = null
+    ): array {
+        if ($idInsc < 1 || !in_array($action, ['preview', 'prepare'], true)) {
+            throw new InvalidArgumentException('Invalid withdrawn-course debt request', 422);
+        }
+        $path = '/api/withdrawn-course-debt/manage.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        $base = parse_url($this->url);
+        $target = parse_url($url);
+        if (!is_array($base) || !is_array($target)
+            || strtolower((string) ($target['host'] ?? ''))
+                !== strtolower((string) ($base['host'] ?? ''))
+            || ($target['path'] ?? '') !== $path
+            || isset($target['query']) || isset($target['fragment'])
+        ) {
+            throw new RuntimeException('Withdrawn-course SIF endpoint origin mismatch');
+        }
+        $payload = ['action' => $action, 'id_insc' => $idInsc];
+        if ($action === 'prepare') {
+            if (!is_string($fingerprint) || preg_match('/^[0-9a-f]{64}$/D', $fingerprint) !== 1) {
+                throw new InvalidArgumentException('Withdrawn debt preview fingerprint required', 422);
+            }
+            $payload['expected_fingerprint'] = $fingerprint;
+        }
+        return $this->requestTo($url, $path, $actorId, $roles, $payload);
+    }
+
+    /**
+     * Cancels a NEW withdrawn-course bearer link, or a pending order only if
+     * no Redsys bank notification/payment has been received yet.
+     */
+    public function cancelWithdrawnCourseDebtLink(
+        string $actorId, array $roles, int $idInsc, string $uuidAuth
+    ): array {
+        if ($idInsc < 1 || preg_match('/^[a-f0-9-]{36}$/D', $uuidAuth) !== 1) {
+            throw new InvalidArgumentException('Invalid withdrawn debt link cancellation scope', 422);
+        }
+        $path = '/api/withdrawn-course-debt/manage.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        $base = parse_url($this->url);
+        $target = parse_url($url);
+        if (!is_array($base) || !is_array($target)
+            || strtolower((string) ($base['host'] ?? ''))
+                !== strtolower((string) ($target['host'] ?? ''))
+            || ($target['path'] ?? '') !== $path
+            || isset($target['query']) || isset($target['fragment'])
+        ) {
+            throw new RuntimeException('Withdrawn debt cancellation endpoint origin mismatch');
+        }
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'action' => 'cancel_link',
+            'id_insc' => $idInsc,
+            'uuid_auth' => $uuidAuth,
+            'confirmed' => true,
+        ]);
+    }
+
+    public function publishWithdrawnCourseDebtLink(
+        string $actorId, array $roles, int $idInsc, string $uuidAuth
+    ): array {
+        if ($idInsc < 1 || preg_match('/^[a-f0-9-]{36}$/D', $uuidAuth) !== 1) {
+            throw new InvalidArgumentException('Invalid withdrawn debt publication scope', 422);
+        }
+        $path = '/api/withdrawn-course-debt/manage.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        $base = parse_url($this->url);
+        $target = parse_url($url);
+        if (!is_array($base) || !is_array($target)
+            || strtolower((string) ($base['host'] ?? ''))
+                !== strtolower((string) ($target['host'] ?? ''))
+            || ($target['path'] ?? '') !== $path
+            || isset($target['query']) || isset($target['fragment'])
+        ) {
+            throw new RuntimeException('Withdrawn debt publication origin does not match SIF');
+        }
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'action' => 'publish_link',
+            'id_insc' => $idInsc,
+            'uuid_auth' => $uuidAuth,
+            'confirmed' => true,
+        ]);
     }
 
     private function request(string $actorId, array $roles, array $payload): array

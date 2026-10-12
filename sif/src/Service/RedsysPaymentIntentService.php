@@ -8,7 +8,7 @@ use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 
 final class RedsysPaymentIntentService
 {
-    private const SOURCE_TYPES = ['CURS', 'PACK', 'GRUP', 'REGAL', 'USOC_ALUMNE'];
+    private const SOURCE_TYPES = ['CURS', 'PACK', 'GRUP', 'REGAL', 'USOC_ALUMNE', 'WITHDRAWN_COURSE_DEBT'];
 
     public function __construct(
         private RedsysPaymentIntentRepository $intents,
@@ -29,6 +29,13 @@ final class RedsysPaymentIntentService
         $sourceType = $this->sourceType($input['source_type'] ?? null);
         $sourceId = $this->sourceId($input['source_id'] ?? null);
         $expectedAmount = $this->amount($input['expected_amount'] ?? null);
+
+        if ($sourceType === 'WITHDRAWN_COURSE_DEBT'
+            && (getenv('SIF_WITHDRAWAL_DEBT_REDSYS_SETTLEMENT_ENABLED') !== '1'
+                || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'development', 'test'], true))
+        ) {
+            throw SifException::conflict('Withdrawn-course payment intent is disabled');
+        }
 
         if ($sourceType === 'CURS') {
             $this->courseSnapshots->validate($snapshot, $idpag, $sourceId, $expectedAmount);
@@ -78,6 +85,11 @@ final class RedsysPaymentIntentService
 
         $existing = $this->intents->findByDsOrder($db, $intent['ds_order']);
         if ($existing !== null) {
+            // A revoked/expired/REVIEW order must never be handed back as a
+            // fresh payment authorization, even if all identity fields match.
+            if ((string) ($existing['STATUS'] ?? '') !== 'PENDING') {
+                throw SifException::conflict('Redsys payment intent is not pending; reconcile before retry');
+            }
             if (!$this->sameIntent($existing, $intent)) {
                 throw SifException::conflict('Redsys payment intent DS_ORDER already exists with different data');
             }
@@ -105,6 +117,9 @@ final class RedsysPaymentIntentService
             if ($winner === null) {
                 // A different unique key (e.g. UUID_INTENT) failed.
                 throw $exception;
+            }
+            if ((string) ($winner['STATUS'] ?? '') !== 'PENDING') {
+                throw SifException::conflict('Redsys payment intent is not pending; reconcile before retry');
             }
             if (!$this->sameIntent($winner, $intent)) {
                 throw SifException::conflict('Redsys payment intent DS_ORDER already exists with different data');

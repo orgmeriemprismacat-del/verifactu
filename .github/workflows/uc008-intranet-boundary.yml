@@ -1,0 +1,42 @@
+name: UC-008 intranet boundary
+
+on:
+  pull_request:
+    paths:
+      - "intranet/SifInternalIncidentClient.php"
+      - "intranet/SifPanelLaunchToken.php"
+      - "intranet/SifIncidentPanelRuntimeGate.php"
+      - "intranet/sif-verifactu.php"
+      - "intranet/js/sif-verifactu.js"
+      - "intranet/ajax/sif/sifIncidents.php"
+      - "intranet/ajax/sif/sifPanelLaunch.php"
+      - "intranet/css/sif-verifactu.css"
+      - "intranet/tests/test-uc008-intranet-boundary.php"
+      - ".github/workflows/uc008-intranet-boundary.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-uc008:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: PHP syntax
+        run: |
+          php -l intranet/SifInternalIncidentClient.php
+          php -l intranet/SifPanelLaunchToken.php
+          php -l intranet/SifIncidentPanelRuntimeGate.php
+          php -l intranet/sif-verifactu.php
+          php -l intranet/ajax/sif/sifIncidents.php
+          php -l intranet/ajax/sif/sifPanelLaunch.php
+          php -l intranet/tests/test-uc008-intranet-boundary.php
+      - name: JavaScript syntax
+        run: node --check intranet/js/sif-verifactu.js
+      - name: UC-008 fail-closed boundary contracts
+        run: php intranet/tests/test-uc008-intranet-boundary.php

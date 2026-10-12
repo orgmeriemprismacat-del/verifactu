@@ -42,7 +42,9 @@ final class LegacyCourseInvoicePayloadBuilder
             'type' => 'F1',
             'source_channel' => 'REDSYS',
             'created_by' => 'redsys-curs-normal',
-            'billing' => $this->billing($inscription),
+            'billing' => isset($snapshot['confirmed_billing'])
+                ? $this->confirmedBilling($snapshot['confirmed_billing'])
+                : $this->billing($inscription),
             'totals' => $this->totals($amounts),
             'lines' => [
                 $this->line(
@@ -102,6 +104,22 @@ final class LegacyCourseInvoicePayloadBuilder
         }
 
         return (new InvoiceDiscountLineSplitter())->split($payload, $components);
+    }
+
+    private function confirmedBilling(mixed $billing): array
+    {
+        if (!is_array($billing)) {
+            throw SifException::validation('Invalid frozen UC014 invoice recipient');
+        }
+        // The original confirmed payload is already validated at signed API intake.
+        // Recheck required fields on every fiscal issuance/replay.
+        foreach (['name', 'nif', 'address', 'cp', 'city', 'country', 'email'] as $field) {
+            if (!is_string($billing[$field] ?? null)
+                || trim($billing[$field]) === '') {
+                throw SifException::validation('Incomplete frozen UC014 invoice recipient');
+            }
+        }
+        return $billing;
     }
 
     private function billing(array $inscription): array

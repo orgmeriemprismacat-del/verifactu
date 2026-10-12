@@ -442,6 +442,18 @@ class PagamentCursAutomatic {
       if ($cutover !== $drain) {
          throw new RuntimeException('COURSE_CHECKOUT_CUTOVER_PHASE_INVALID');
       }
+      // An old IDPAG URL is never a fresh payment authorization.
+      // When the revocation feature is active, the legacy checkout must be
+      // disabled or it could bypass the SIF source-block ledger.
+      if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') === '1') {
+         if (!$cutover || !$drain) {
+            throw new RuntimeException('COURSE_PAYMENT_LINK_REQUIRES_SIF_CUTOVER');
+         }
+         require_once __DIR__ . '/SifPaymentLinkStatusClient.php';
+         (new SifPaymentLinkStatusClient())->assertUsable(
+            (int) $this->obtenirIdInsc(), (int) $this->obtenirIdPag()
+         );
+      }
       $checkoutToken = '';
       if ($cutover) {
          require_once __DIR__ . '/CourseCheckoutToken.php';
@@ -449,6 +461,7 @@ class PagamentCursAutomatic {
             (int) $this->obtenirIdPag(),
             (int) $this->obtenirIdInsc()
          );
+         $urlEfectPagament = PrismaPayUrls::url('/confirmarFacturacioAuto/');
          $expectedHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_PAY_HOST')));
          $actualHost = strtolower((string) parse_url($urlEfectPagament, PHP_URL_HOST));
          if ($expectedHost === '' || $actualHost === ''
@@ -499,7 +512,7 @@ class PagamentCursAutomatic {
          /* #################################################################### */
 
          $templates = new Template();
-         $urlEfectPagament = PrismaPayUrls::url('/efectPagAuto/');
+         $urlEfectPagament = PrismaPayUrls::url($cutover ? '/confirmarFacturacioAuto/' : '/efectPagAuto/');
          // $urlEfectPagament = "https://www.prisma.cat/efectPagAutoProva/";
 
          $inputNom = $templates->getTemplate_Web_Formulari_Nom();

@@ -1,0 +1,6 @@
+# UC-111: handler preparatori blocat abans de legacy
+
+DEC-PR-HYGIENE-2026-10-12-01; encàrrec de reparar PR per integrar/tancar.
+Font #390/#290: handler original 00846e5970377e469423efca631e50394ebf585d. El candidat conté una crida legacy anterior a projectDecision que pot enviar correu sense journal; no es pot activar amb seguretat. S'afegeix retorn incondicional 503 JSON UC111_SECRETARY_CUTOVER_PENDING abans de qualsevol include/session, mutation_performed=false i notification_queued=false. Cap flag el pot activar. El cos candidat es preserva després del return com a procedència, pendent de reemplaçament pel writer/journal auditat. Aquesta és preparació de codi, no retirada permanent de la funció operativa.
+PROVAT PHP 8.3.6: handler/runner lint PASS i GET/POST/PUT simulats invocant el fitxer real: 3 PASS / exit 0, sessió intacta, sense includes existents, DB/SIF/SMTP. No HTTP real.
+Lot integrable de només handler desactivat + test + aquest dossier. #390 continua activa per journal, preclaim, migracions i transport, dependències #755/#311. No es fusiona NotificationOutboxDeliveryService ni es configura SMTP. NO-GO de cutover/desplegament; la intranet completa encara és parcial.

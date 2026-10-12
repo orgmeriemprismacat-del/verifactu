@@ -149,6 +149,46 @@ final class RedsysCoursePaymentStatusServiceTest
         }, 404);
     }
 
+    public function testCancelledIntentWithoutCallbackNeverAppearsPending(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->createIntent($db, 'STATUS000007', 707);
+        $db->prepare("UPDATE redsys_payment_intent SET STATUS = 'CANCELLED' WHERE DS_ORDER = ?")
+            ->execute(['STATUS000007']);
+
+        $result = $this->service()->status($db, 'STATUS000007', 707);
+        Assert::same('CANCELLED', $result['status']);
+        Assert::same(null, $result['uuid_factura']);
+        Assert::same(null, $result['uuid_payment']);
+    }
+
+    public function testReviewIntentWithoutCallbackNeverAppearsPending(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->createIntent($db, 'STATUS000008', 708);
+        $db->prepare("UPDATE redsys_payment_intent SET STATUS = 'REVIEW' WHERE DS_ORDER = ?")
+            ->execute(['STATUS000008']);
+
+        Assert::same('REVIEW', $this->service()->status($db, 'STATUS000008', 708)['status']);
+    }
+
+    public function testLateAuthorizedCallbackAfterCancellationIsReview(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->createIntent($db, 'STATUS000009', 709);
+        $db->prepare("UPDATE redsys_payment_intent SET STATUS = 'CANCELLED' WHERE DS_ORDER = ?")
+            ->execute(['STATUS000009']);
+        (new RedsysNotificationRepository())->recordReceived(
+            $db, 'STATUS000009', 709, '50.00', '0000', true,
+            $this->rawPayload('STATUS000009'), 'REVIEW'
+        );
+
+        $result = $this->service()->status($db, 'STATUS000009', 709);
+        Assert::same('REVIEW', $result['status']);
+        Assert::same(null, $result['uuid_factura']);
+        Assert::same(null, $result['uuid_payment']);
+    }
+
     private function service(): RedsysCoursePaymentStatusService
     {
         return new RedsysCoursePaymentStatusService(

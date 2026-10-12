@@ -43,6 +43,7 @@ use Prisma\Sif\Service\RedsysCallbackWorker;
 use Prisma\Sif\Service\RedsysCourseInvoiceService;
 use Prisma\Sif\Service\PaymentService;
 use Prisma\Sif\Service\RedsysCourseSettlementHandler;
+use Prisma\Sif\Service\RedsysWithdrawnDebtSettlementHandler;
 use Prisma\Sif\Service\NovicePromotionInvoiceLinkService;
 use Prisma\Sif\Service\NovicePromotionGrantService;
 use Prisma\Sif\Service\NovicePromotionCodePreparationService;
@@ -177,6 +178,24 @@ try {
             )
         ),
         new RedsysUsocInvoiceService($notifications, new LegacyUsocSnapshotRepository(), new LegacyUsocInvoicePayloadBuilder(), $redsysPayloads, $invoiceService),
+        // Strictly independent collection on ONE existing F1 of the ORIGINAL
+        // withdrawn enrollment. No fiscal emission or academic activation.
+        // Requires a separately confirmed, frozen PAY billing snapshot and
+        // an authorization already transitioned to REDSYS_PENDING.
+        ...(getenv('SIF_WITHDRAWAL_DEBT_REDSYS_SETTLEMENT_ENABLED') === '1'
+            ? [new RedsysWithdrawnDebtSettlementHandler(
+                $legacyDb,
+                new PaymentService(
+                    new TransactionRunner($db),
+                    new PaymentPayloadValidator(),
+                    new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
+                ),
+                $notifications,
+                new CourseEnrollmentFundAllocationService(
+                    new EnrollmentFundMovementRepository(new UuidGenerator())
+                )
+            )]
+            : []),
     ]);
     $processor = new RedsysLegacySyncingProcessor(
         $dispatcher,
