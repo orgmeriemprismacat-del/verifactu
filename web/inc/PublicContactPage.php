@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/PublicReadOnlyRouteUri.php';
 
 /**
  * WEB-DEV only: historical /contacte read-only replacement candidate.
@@ -22,7 +23,7 @@ final class PublicContactPage
             header('Allow: GET, HEAD');
             self::fail(405, 'METHOD_NOT_ALLOWED');
         }
-        $uri = $_SERVER['REQUEST_URI'] ?? '';
+        $uri = PublicReadOnlyRouteUri::path((string) ($_SERVER['REQUEST_URI'] ?? '')) ?? '';
         if ($uri !== '/contacte' && $uri !== '/contacte/') {
             self::fail(404, 'PAGE_NOT_FOUND');
         }
