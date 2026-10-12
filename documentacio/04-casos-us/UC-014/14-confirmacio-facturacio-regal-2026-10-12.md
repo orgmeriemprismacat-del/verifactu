@@ -45,3 +45,11 @@
 **Desplegament:** no fet. La responsable disposa d'accés **FTP**, sense Bash remot. WEB-DEV/PAY-DEV/`sif_dev` no acrediten encara les dades ni la release necessàries per fer E2E. No activar cap tall en PRE/PROD.
 
 **Estats diferenciats:** DECISIÓ APROVADA I DOCUMENTADA A MAIN / CODI EN BRANCA / SUITES ESCRITES / PROVES REALS NO ACREDITADES / NO FUSIONAT / NO DESPLEGAT / NO-GO.
+
+## Consolidació #761 + #767 sobre main (12/10/2026)
+
+- Implementació principal recuperada de #761: confirmació editable, HMAC PAY/SIF, pagador declarat, scope amb hash de codi, integracions, proves i plantilla TEST.
+- Proteccions incorporades des de #767: exigir SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED=1 juntament amb el tall SIF abans d'obrir/confirmar el circuit o crear l'intent; rebutjar secrets d'exemple. Un FACT_REL no buit (diferent de 0) impedeix crear un altre checkout.
+- Manifest reconciliat amb main: les dues pàgines públiques pertanyen a webFiles; els helpers i client a webRuntimeFiles. Fonts principals de main preservades sense fusió a cegues.
+- Branca actual: feat/uc014-billing-gift-consolidated-20261012. Encara NO-GO: proves PHP/Node/MySQL/Redsys/PDF/AEAT i desplegament FTP no acreditats. Els pagadors declarats no són titulars bancaris verificats.
+- #761 i #767 només es poden tancar com a substituïdes un cop integrada la PR consolidada i comprovada la traçabilitat.

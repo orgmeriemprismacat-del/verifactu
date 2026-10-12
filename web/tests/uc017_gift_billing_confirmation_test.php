@@ -24,6 +24,10 @@ function giftReject(callable $call): void
 try {
     $token = GiftCheckoutToken::issue(77);
     giftCheck(GiftCheckoutToken::verify($token) === 77, 'signed gift token verified');
+    putenv('SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET=<placeholder-with-at-least-32-characters>');
+    giftReject(fn () => GiftCheckoutToken::issue(77));
+    giftCheck(true, 'sample placeholder cannot sign token');
+    putenv('SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET=gift-fiscal-confirmation-contract-test-secret-32-plus');
     $scope = [
         'gift_scope' => [
             'gift_id' => 77,
@@ -68,7 +72,7 @@ try {
         $scope, $token, $confirm['nonce']
     ));
     giftCheck(true, 'new confirmation supersedes old nonce');
-    echo "UC017 gift billing confirmation {$passed}/9 PASS\n";
+    echo "UC017 gift billing confirmation {$passed}/10 PASS\n";
 } finally {
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     if ($old === false) putenv('SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET');

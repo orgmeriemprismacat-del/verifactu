@@ -37,6 +37,11 @@ assert.match(pay, /HMAC_SHA512_V2/);
 assert.match(client, /billing_confirmation/);
 assert.match(client, /'gift_id'\s*=>\s*\$giftId/);
 assert.match(api, /Gift billing confirmation is required/);
+for (const part of [entry, page, pay, api]) {
+  assert.match(part, /SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED/, 'legacy drain must gate REGAL SIF');
+}
+assert.match(source('web/GiftCheckoutToken.php'), /str_contains\(\$secret, '<'\)/);
+assert.match(source('web/inc/GiftBillingScopeReader.php'), /\$invoice !== null/);
 assert.match(intent, /GiftBillingConfirmationPolicy::normalize/);
 assert.match(intent, /GiftBillingConfirmationPolicy::assertSameFrozen/);
 assert.match(intent, /confirmed_gift_scope/);
