@@ -1,0 +1,275 @@
+{
+  "decision": "DEC-PR-HYGIENE-2026-10-12-01",
+  "issue": 739,
+  "source": {
+    "pr": 550,
+    "head": "b48d052f472953a17c782b0a844e95cbbd4ca981",
+    "branch": "fix/uc006-refund-same-invoice-provenance-2026-10-11",
+    "base": "92c232a06dbc3f8ca504b4afbc281e79dd043251"
+  },
+  "candidate": {
+    "pr": 608,
+    "base_head": "47d455f8025ba0bf62382e417780f1542ef9df9b",
+    "branch": "sync/uc013-uc006-main-2026-10-11",
+    "consolidation_head": "ded58f3bbcb0baf24f9054ad119d509637118b18"
+  },
+  "full_source_paths": [
+    {
+      "path": ".github/workflows/uc006-sif-checks.yml",
+      "status": "modified",
+      "source_blob": "4fe01606dec50f74650246628258e8dd97c9d7e7"
+    },
+    {
+      "path": "codi-drive/intranet-actual/Intranet.php",
+      "status": "modified",
+      "source_blob": "1c264f683a9030c3e9954e0dd69dd6b42aeeef17"
+    },
+    {
+      "path": "codi-drive/intranet-actual/SifInternalApiClient.php",
+      "status": "modified",
+      "source_blob": "3744c655b8c044c704655634f112035ce7dc177e"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php",
+      "status": "modified",
+      "source_blob": "9230ed71caee0e2a307fa32394cc0c250dede2c6"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/alumnes/sifCanviCursPreview.php",
+      "status": "modified",
+      "source_blob": "00fffd9b116996d6e422c39e776d28e926a216fb"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/alumnes-canvi-curs-sif.js",
+      "status": "modified",
+      "source_blob": "c3549ab4262395b801cc4c04f16023514c938b78"
+    },
+    {
+      "path": "documentacio/05-governanca-operacio/21-seguretat-permisos-accessos.md",
+      "status": "modified",
+      "source_blob": "bef470424ce9a429def998236f1263997d322787"
+    },
+    {
+      "path": "documentacio/06-fitxes-funcionals/uc-006.md",
+      "status": "modified",
+      "source_blob": "acd7f643a80d0b467b59bcb6e132e1630a66828d"
+    },
+    {
+      "path": "documentacio/07-uml-integrat/uc-006-activitats-pagines-actual-final.md",
+      "status": "modified",
+      "source_blob": "88c4464b0ec34febcc2575b133d192cb82743b3b"
+    },
+    {
+      "path": "documentacio/07-uml-integrat/uc-006-auditoria-tracabilitat-2026-10-03.md",
+      "status": "modified",
+      "source_blob": "95ba8102dfb88f7577dcf712f7b0ae37fe5a6c08"
+    },
+    {
+      "path": "documentacio/07-uml-integrat/uc-006-classes-actual-final.md",
+      "status": "modified",
+      "source_blob": "2d523c3a14cb9c5c4cf7868c580e64efedd66b18"
+    },
+    {
+      "path": "documentacio/07-uml-integrat/uc-006-inventari-artefactes.md",
+      "status": "modified",
+      "source_blob": "7f47e75a1d61e1c868aa060e3abf17eda55a1539"
+    },
+    {
+      "path": "documentacio/07-uml-integrat/uc-006-sequencies-actual-final.md",
+      "status": "modified",
+      "source_blob": "b2055ce4959f140871ef07def3e1eaab883e8950"
+    },
+    {
+      "path": "documentacio/07-uml-integrat/uc-006-verificacio-test-preproduccio-2026-10-04.md",
+      "status": "modified",
+      "source_blob": "f146c4035c8dbcb588bd4bd570187c7120b58421"
+    },
+    {
+      "path": "sif/config/sif.php",
+      "status": "modified",
+      "source_blob": "04293888a8defc97620c5617481cb44e5379d3ad"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_04_000034_prepare_course_change_event_legacy.sql",
+      "status": "added",
+      "source_blob": "9c914b416c622ffd8bb2f4df125030ca21e931d6"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_08_000001_add_course_change_economic_pending.sql",
+      "status": "added",
+      "source_blob": "95877c631e7587462badc96a427352c7a1127dc2"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_08_000002_add_enrollment_fund_provenance.sql",
+      "status": "added",
+      "source_blob": "e77140646599fa8dd66b52c4b02b3ec579505035"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_08_000003_extend_course_change_fiscal_effect_evidence.sql",
+      "status": "added",
+      "source_blob": "683b237c43697fe9e5cc3e81e5c0ece42659cc0b"
+    },
+    {
+      "path": "sif/public/api/course-changes/manage.php",
+      "status": "modified",
+      "source_blob": "dbec7adcddbca19dde2f986c7840f5c86f892542"
+    },
+    {
+      "path": "sif/public/api/course-changes/preview.php",
+      "status": "modified",
+      "source_blob": "56ff06caef635a0f26c2858b97c16fc99685eaed"
+    },
+    {
+      "path": "sif/public/api/incidents/manage.php",
+      "status": "modified",
+      "source_blob": "7b7e9887843db74b3e8b4109a9ee07d9f3f93640"
+    },
+    {
+      "path": "sif/scripts/preflight-incidents-panel.php",
+      "status": "modified",
+      "source_blob": "dfd5c26af29c7f34bdd550b3ef8de63e205580ca"
+    },
+    {
+      "path": "sif/src/Repository/CourseChangeRepository.php",
+      "status": "modified",
+      "source_blob": "dc9a86b321c8192997a2f17d1909c784507b8fbb"
+    },
+    {
+      "path": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+      "status": "modified",
+      "source_blob": "3b65316186fca648b45fc025b2df56c042155567"
+    },
+    {
+      "path": "sif/src/Service/CourseChangeCommandService.php",
+      "status": "modified",
+      "source_blob": "26a04ef003c507898bd1063d83589762f5b6deb2"
+    },
+    {
+      "path": "sif/src/Service/CourseChangeEconomicExecutionService.php",
+      "status": "added",
+      "source_blob": "20c920879653da7abd1eb36ebb72358988fb884e"
+    },
+    {
+      "path": "sif/src/Service/CourseChangeEconomicPlanner.php",
+      "status": "modified",
+      "source_blob": "f8a952102398703cda74492ed2f240c2bfdabce9"
+    },
+    {
+      "path": "sif/src/Service/CourseChangeFundReconciliationService.php",
+      "status": "added",
+      "source_blob": "739f6bb43a774866a4b50111c47d0ae3c15414be"
+    },
+    {
+      "path": "sif/src/Service/CourseChangePreviewService.php",
+      "status": "modified",
+      "source_blob": "dc152cf02c0b3d2718b699e7b8ba54a95036060e"
+    },
+    {
+      "path": "sif/src/Service/CourseChangeTargetInvoiceBindingService.php",
+      "status": "added",
+      "source_blob": "0c42333abb3164221cb38aee957b09fa2c6aa617"
+    },
+    {
+      "path": "sif/src/Service/IncidentLifecycleService.php",
+      "status": "modified",
+      "source_blob": "0874ce10571620ed51ed5bb7d0af85df6419ac0a"
+    },
+    {
+      "path": "sif/tests/Integration/CourseChangeCommandServiceTest.php",
+      "status": "modified",
+      "source_blob": "f4db13408999c81aa7aeefa59a9daf2778add258"
+    },
+    {
+      "path": "sif/tests/Integration/CourseChangeTargetInvoiceBindingServiceTest.php",
+      "status": "added",
+      "source_blob": "a9b9a7fc40f4d946280fda5a6a498fc09371fe23"
+    },
+    {
+      "path": "sif/tests/Integration/CourseEnrollmentFundAllocationServiceTest.php",
+      "status": "modified",
+      "source_blob": "f3a6b5e0cb8b2a136713410ab74374fdbed828b7"
+    },
+    {
+      "path": "sif/tests/Integration/CreditBalanceServiceTest.php",
+      "status": "modified",
+      "source_blob": "f5fbaaf072f00359e1539de7ca44bc3558ae4c01"
+    },
+    {
+      "path": "sif/tests/Integration/EnrollmentFundTransferServiceTest.php",
+      "status": "modified",
+      "source_blob": "271332b1b96444d1cda1cae13f0976398e8d0b73"
+    },
+    {
+      "path": "sif/tests/Integration/IncidentLifecycleTest.php",
+      "status": "modified",
+      "source_blob": "a843cbbad8f361ecbf2fe9033f7e233ace248a71"
+    },
+    {
+      "path": "sif/tests/Integration/IncidentPanelPreflightScriptTest.php",
+      "status": "modified",
+      "source_blob": "90865700c8c677f9ba99b4eb1fb0517f47608aaa"
+    },
+    {
+      "path": "sif/tests/Integration/LegacyPrismaStudentCourseChangeBoundaryTest.php",
+      "status": "modified",
+      "source_blob": "c2a5bd13883fba09e631e51a261db8427a65c571"
+    },
+    {
+      "path": "sif/tests/Integration/ManualRefundServiceTest.php",
+      "status": "modified",
+      "source_blob": "cef5cb5c5a48c7d6f8f1b6630f938f671e0ed247"
+    },
+    {
+      "path": "sif/tests/Integration/RefundInvoiceLotIsolationTest.php",
+      "status": "added",
+      "source_blob": "03499053bc6919ee30865e39e71f4206b564eaa5"
+    },
+    {
+      "path": "sif/tests/Unit/CourseChangeEconomicPlannerTest.php",
+      "status": "modified",
+      "source_blob": "14cb545a672fff2a98a3a70ae41bfbbf2784c822"
+    },
+    {
+      "path": "sif/tests/run-uc006-tests.php",
+      "status": "modified",
+      "source_blob": "40073844d2a43678156ae4a21b9804c3dbfcece0"
+    }
+  ],
+  "stacked_delta": [
+    {
+      "filename": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+      "status": "modified",
+      "additions": 44,
+      "deletions": 1,
+      "changes": 45,
+      "previous_filename": null
+    },
+    {
+      "filename": "sif/tests/Integration/RefundInvoiceLotIsolationTest.php",
+      "status": "added",
+      "additions": 180,
+      "deletions": 0,
+      "changes": 180,
+      "previous_filename": null
+    },
+    {
+      "filename": "sif/tests/run-uc006-tests.php",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "previous_filename": null
+    }
+  ],
+  "recovery": {
+    "exact_test": "03499053bc6919ee30865e39e71f4206b564eaa5",
+    "runner": "840801d38a222e8aeb23fde77baa92437a2fa0e3",
+    "unchanged_candidate_guard": "749da9d1c4c7ca654065922646cc2501d6936c8b"
+  },
+  "limits": [
+    "Runtime not executed",
+    "Source inherited history not fully reconciled",
+    "Source transfer/compensation permission not reinstated",
+    "Candidate draft; no deployment"
+  ]
+}

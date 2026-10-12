@@ -1,0 +1,152 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * Pure read-model guard before projecting PACK/GRUP money to legacy WEB.
+ *
+ * The complete confirmed CHARGE/payment_allocation ledger must equal the
+ * original, verified enrollment fund lots. A partial list of lots must NEVER
+ * silently become the WEB paid total. No mutation is allowed here.
+ */
+final class SharedReceiptLegacyLedgerPolicy
+{
+    /**
+     * @param array<int,array{uuid_payment:string,uuid_factura:string,amount:string,receipt_amount:string,global_allocated:string,status:string,movement_type:string}> $allocations
+     * @param array<int,array{uuid_payment:string,uuid_factura:string,amount:string,id_insc:int,invoice_line_id:int,movement_type:string,owner_evidence:string,owner_source_type:string,fiscal_source_type:string,fiscal_source_id:int,line_operation:string,link_type:string}> $lots
+     * @param array<int,array{cap:int,paid:int}> $enrollments
+     * @return array{paid_by_enrollment:array<int,int>,payment_count:int,lot_count:int}
+     */
+    public function verify(
+        string $uuidOperation,
+        string $requiredUuidPayment,
+        string $sourceType,
+        array $allocations,
+        array $lots,
+        array $enrollments
+    ): array {
+        $operation = $this->uuid($uuidOperation);
+        $required = $this->uuid($requiredUuidPayment);
+        if (!in_array($sourceType, ['PACK', 'GRUP'], true)) {
+            throw SifException::validation('Unsupported shared source type for legacy fund projection');
+        }
+        if ($allocations === [] || $lots === [] || $enrollments === []) {
+            throw SifException::conflict('Shared legacy projection has incomplete SIF economic evidence');
+        }
+
+        $expected = [];
+        $receipts = [];
+        $global = [];
+        foreach ($allocations as $row) {
+            if (!is_array($row) || ($row['status'] ?? null) !== 'CONFIRMED'
+                || ($row['movement_type'] ?? null) !== 'CHARGE') {
+                throw SifException::conflict('Shared fiscal family contains unconfirmed or adjusted payment');
+            }
+            $payment = $this->uuid($row['uuid_payment'] ?? null);
+            $invoice = $this->uuid($row['uuid_factura'] ?? null);
+            $amount = $this->cents($row['amount'] ?? null);
+            $receipt = $this->cents($row['receipt_amount'] ?? null);
+            $allAllocated = $this->cents($row['global_allocated'] ?? null);
+            if ($amount <= 0 || $receipt <= 0 || $allAllocated !== $receipt
+                || (isset($receipts[$payment]) && $receipts[$payment] !== $receipt)
+                || (isset($global[$payment]) && $global[$payment] !== $allAllocated)) {
+                throw SifException::conflict('Shared receipt cannot be reconciled globally');
+            }
+            $receipts[$payment] = $receipt;
+            $global[$payment] = $allAllocated;
+            $key = $payment . '|' . $invoice;
+            $expected[$key] = ($expected[$key] ?? 0) + $amount;
+        }
+
+        $actual = [];
+        $paidByEnrollment = [];
+        $seenLots = [];
+        foreach ($lots as $row) {
+            if (!is_array($row) || ($row['movement_type'] ?? null) !== 'EXTERNAL_ALLOCATION'
+                || !is_string($row['owner_evidence'] ?? null)
+                || trim($row['owner_evidence']) === ''
+                || ($row['owner_source_type'] ?? null) !== $sourceType
+                || ($row['fiscal_source_type'] ?? null) !== 'INSCRIPCIO'
+                || ($row['link_type'] ?? null) !== 'MATERIALISED_AS'
+                || strtolower((string) ($row['line_operation'] ?? '')) !== $operation) {
+                throw SifException::conflict('Shared fund lot has no immutable fiscal origin or owner');
+            }
+            $payment = $this->uuid($row['uuid_payment'] ?? null);
+            $invoice = $this->uuid($row['uuid_factura'] ?? null);
+            $line = (int) ($row['invoice_line_id'] ?? 0);
+            $idInsc = (int) ($row['id_insc'] ?? 0);
+            $sourceId = (int) ($row['fiscal_source_id'] ?? 0);
+            $amount = $this->cents($row['amount'] ?? null);
+            $key = $payment . '|' . $invoice;
+            $lotKey = $key . '|' . $line . '|' . $idInsc;
+            if ($line <= 0 || $idInsc <= 0 || $sourceId !== $idInsc
+                || !isset($enrollments[$idInsc]) || $amount <= 0
+                || !isset($expected[$key]) || isset($seenLots[$lotKey])) {
+                throw SifException::conflict('Duplicated or foreign shared enrollment payment lot');
+            }
+            $seenLots[$lotKey] = true;
+            $actual[$key] = ($actual[$key] ?? 0) + $amount;
+            $paidByEnrollment[$idInsc] = ($paidByEnrollment[$idInsc] ?? 0) + $amount;
+            if ($paidByEnrollment[$idInsc] > $enrollments[$idInsc]['cap']) {
+                throw SifException::conflict('Shared enrollment exceeds its immutable contract amount');
+            }
+        }
+
+        ksort($actual, SORT_STRING);
+        ksort($expected, SORT_STRING);
+        if (!isset($receipts[$required]) || $actual !== $expected) {
+            throw SifException::conflict(
+                'SIF CHARGE/payment_allocation amounts differ from verified enrollment fund lots'
+            );
+        }
+        $sumByPayment = [];
+        foreach ($expected as $key => $amount) {
+            $payment = explode('|', $key, 2)[0];
+            $sumByPayment[$payment] = ($sumByPayment[$payment] ?? 0) + $amount;
+        }
+        foreach ($receipts as $payment => $receipt) {
+            if (($sumByPayment[$payment] ?? 0) !== $receipt) {
+                // No cross-operation allocation may silently enter this
+                // enrollment projection: require explicit reconciliation.
+                throw SifException::conflict('Shared receipt has outside-family invoice allocations');
+            }
+        }
+
+        foreach ($enrollments as $id => $item) {
+            $paidByEnrollment[$id] ??= 0;
+            if (!is_int($item['cap'] ?? null) || $item['cap'] <= 0
+                || $paidByEnrollment[$id] > $item['cap']) {
+                throw SifException::conflict('Shared enrollment cap differs from SIF money');
+            }
+        }
+        ksort($paidByEnrollment, SORT_NUMERIC);
+        return [
+            'paid_by_enrollment' => $paidByEnrollment,
+            'payment_count' => count($receipts),
+            'lot_count' => count($lots),
+        ];
+    }
+
+    private function uuid(mixed $raw): string
+    {
+        if (!is_string($raw)
+            || preg_match('/^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$/D', $raw) !== 1) {
+            throw SifException::validation('Shared legacy ledger requires canonical UUID identity');
+        }
+        return strtolower($raw);
+    }
+
+    private function cents(mixed $raw): int
+    {
+        if (!is_string($raw)
+            || preg_match('/^(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,2})?$/D', $raw) !== 1) {
+            throw SifException::validation('Shared legacy ledger requires exact EUR cents');
+        }
+        [$whole, $fraction] = array_pad(explode('.', $raw, 2), 2, '');
+        return (int) $whole * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
+    }
+}

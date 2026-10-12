@@ -196,7 +196,11 @@ final class RedsysCourseCutoverBoundaryTest
         Assert::stringContainsString('SIF_REDSYS_COURSE_CUTOVER_ENABLED', $source);
         Assert::stringContainsString('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED', $source);
         Assert::stringContainsString('http_response_code(503)', $source);
-        Assert::stringContainsString('http_response_code(410)', $source);
+        Assert::stringContainsString('if ($courseCutoverEnabled && !$legacyDrainConfirmed)', $source);
+        Assert::stringContainsString('$useSifCourseCheckout = $courseCutoverEnabled && $legacyDrainConfirmed;', $source);
+        Assert::stringContainsString('if (!$courseCutoverEnabled && $legacyDrainConfirmed)', $source);
+        Assert::stringContainsString("\$order = (string) \$sifCourseIntent['ds_order'];", $source);
+        Assert::stringContainsString("} else {\n         \$order = (string) random_int", str_replace("\r\n", "\n", $source));
 
         $guard = strpos($source, 'SIF_REDSYS_COURSE_CUTOVER_ENABLED');
         $gate = strpos($source, 'JasomNovicePaymentGate.php');

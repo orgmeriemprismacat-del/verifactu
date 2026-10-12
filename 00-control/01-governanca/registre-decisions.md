@@ -1,5 +1,25 @@
 # Registre de decisions
 
+## 2026-10-12 · DEC-REL-REPAIR-2026-10-12-01 · Reparació local de conflictes de release
+
+**ACORDADA**, per encàrrec explícit de la responsable en aquest xat:
+«arregla els fitxers doncs» i «soluciona doncs». Es retiren conflictes de merge
+de PHPMailer, la seva llicència, el generador WEB/PAY i el document de release.
+Es conserven les classes equivalents, una llicència íntegra i la traça de
+working tree modificat del manifest. La prova de release es reconcilia amb el
+gate frontend implementat actualment, conservant els casos negatius de
+tampering, dependències absents i domini incorrecte. Alternativa descartada:
+relaxar el preflight o copiar handlers fiscals antics per omplir la cobertura.
+També es repara el tokenitzador JavaScript de l'inspector per a bundles grans
+i s'exclou del manifest el bundle de descomptes USOC amb AJAX de prova absents
+i sense consumidor a la release; es conserva la font. La regressió del curs
+s'alinea amb el checkout canònic integrat (intenció SIF després del drenatge).
+Abast: reparació tècnica local, sense nova regla fiscal, import de dades,
+activació de flags ni desplegament. Traça i límits al
+[document de release](../../documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md).
+IMPLEMENTAT localment; resultats de proves a la comunicació de la tasca.
+La cobertura WWW completa i les verificacions d'entorn continuen pendents.
+
 ## 2026-10-12 · DEC-UC005-2026-10-12-01 · Evidència per original
 
 ACORDADA per petició explícita de la responsable: completar el mapa de fingerprints
@@ -1692,3 +1712,101 @@ Fonts #227/#216/#658/#629 arxivades administrativament amb deltes pendents a #72
 ### Desena passada de DEC-PR-HYGIENE-2026-10-12-01 — AEAT/incidències
 
 Ports #313/#316/#324 tancats per cobertura de fonts a main: 14/15, 5/6 i 8/8 blobs exactes; les dues diferències de proves/runner són subconjunts ordenats íntegres del main. No és execució de suites ni acceptació AEAT. Fonts #213/#236 arxivades administrativament amb deltes pendents #732/#733, sense descart funcional. Candidates intranet #331/#315 preservades i dependències actualitzades: els seus 8/10 fitxers són absents de main, overlay no integrat ni desplegable sol. Manifest de 158 rutes amb branch/head originals verificats. No s'aplica DDL ni es modifiquen criteris fiscals, flags o entorns. [Evidència i límits](../04-auditories/2026-10-12-pr-antigues-desena-passada.md).
+
+
+### Onzena passada de DEC-PR-HYGIENE-2026-10-12-01 — UC005/004/011 i preservació UC010
+
+Fonts #218/#221/#222 retirades administrativament amb deltes a #734/#736/#737; manifest de 286 rutes inclou #320 conservada oberta. #541/#703/#474 són continuacions parcials, no absorció íntegra de les fonts. #320 manté 12 migracions UC010 i altres deltes pendents, sense substitut més nou acreditat; no es tanca ni s'aplica DDL. Branch/heads originals, issues oberts i cobertura de fonts verificats. No restaurem renderers/codi-drive/claims/config antics en bloc ni inferim aprovació fiscal/operativa del tancament. [Traça i límits](../04-auditories/2026-10-12-pr-antigues-onzena-passada.md).
+
+## 2026-10-12 — DEC-MANUAL-SHARED-ORDER-2026-10-12-01: atribució manual per ordre d'inscripció
+
+**ACORDADA quant al criteri funcional.** Responsable: Meriem. Aclariment exprés de la responsable en el treball PACK/GRUP: «SI TENS UN PAGAMENT PER MÉS D'UNA INSCRIPCIO ES FA PER ORDRE D'INSCRIPCIÓ PER EXEMPLE. SI EL PAGAMENT EL FA UNA PERSONA PER LA PÀGINA DE PAGAMENT ES POSARÀ EL D'ALLÀ I SI ES FA PER TRANSFERENCIA, PER TRANSFERENCIA». L'encàrrec aquí continua amb «CONTINUA».
+
+Regla: distribuir el rebut confirmat pel pendent real de les inscripcions, conservant la font del pagador del canal de cobrament i les assignacions originals. No imposar un expedient/aprovador documental nou a cada rebut; la proposta inicial de #713 està descartada, i la interpretació com a ordre de pagaments queda corregida per ordre d'inscripció. Implementació tècnica estable: ID_INSC numèric ascendent, empat ID de línia/UUID de factura. Els reintents no redistribueixen els lots originals.
+
+Abast d'aquesta implementació: entrada manual/transferència sobre factures existents. La font backend ha d'estar vinculada a la mateixa referència de rebut; no és autorització per tractar un POST arbitrari com a identitat acreditada. Traça RECEIPT|hash és origen operatiu, no certificació bancària ni autorització de devolució a un altre destinatari. No s'inventen PROVIDER_VERIFIED/ACCOUNTING_APPROVED. No es modifiquen DEC-FRAC-2026-10-11-01..06 ni efectes fiscals.
+
+Alternatives descartades: repartir la fracció completa a cada inscripció; ordenar per arribada de callbacks; exigir aprovació comptable nova per rebut; inferir pagador del destinatari fiscal. [Traçabilitat i exemples](../../documentacio/04-casos-us/UC-006/2026-10-12-manual-shared-lifecycle-review.md), PR #711; #713 documenta la retirada de la proposta original en una branca separada.
+
+DOCUMENTAT/IMPLEMENTAT en branca; proves PREPARADES, PHP/MySQL/E2E NO EXECUTATS. Adaptador operatiu i pàgina de confirmació de facturació abans del TPV pendents d'integració separada. DESPLEGAT no; flags i bloqueig de famílies transformades intactes.
+
+## 2026-10-12 — REV-UC006-MANUAL-REPLAY-2026-10-12-01
+
+Revalidació tècnica de DEC-FRAC-2026-10-11-01 i 05 per l'encàrrec de Meriem de completar cobrament manual posterior PACK/GRUP, continuat amb «CONTINUA». Es conserva DATA_MOVIMENT i es valida íntegrament la titularitat dels lots originals en replay, inclòs UUID_OPERATION nul i identitats/evidència absents. No s'atribueixen diners des del saldo actual ni s'alteren lots després d'un canvi, baixa, compensació o devolució. Alternativa descartada: un COUNT permissiu que accepta comparacions SQL amb NULL o reconstrueix evidència absent.
+
+Traça: PR #711 i [revisió del cicle](../../documentacio/04-casos-us/UC-006/2026-10-12-manual-shared-lifecycle-review.md). Correcció IMPLEMENTADA en branca; regressions PREPARADES, PHP/MySQL/E2E NO EXECUTATS en aquesta sessió; DESPLEGAT no. #707 integrada no equival a cicle complet verificat. La proposta d'aprovador de #713 queda posteriorment descartada; veure DEC-MANUAL-SHARED-ORDER-2026-10-12-01; cobrament nou després de transformacions continua bloquejat. No nova decisió fiscal ni activació de flags.
+
+
+## 2026-10-12 — DEC-FUNDS-OWNER-PACK-GRUP-2026-10-12-01: repartiment per ordre d'inscripció i dades del canal
+
+**ACORDADA segons correcció expressa de Meriem.** La interpretació anterior «ordre de pagament» era incorrecta; queda substituïda. La responsable indica que un pagament per diverses inscripcions es reparteix per ordre d'inscripció i que les dades del pagador provenen de la pàgina de pagament o del cobrament per transferència, segons el canal. La proposta de nova aprovació documental per cada cobrament continua DESCARTADA.
+
+[Contracte corregit, instrucció textual i exemple 60+20](PROCEDIMENT-PACK-GRUP-TITULARITAT-FONS-2026-10-12.md). Ordre i pendents autoritatius al servidor; un CHARGE i N assignacions exactes; replay sense recalcular. Contrastar la representació de l'ordre amb el circuit existent. Adaptar els planificadors i el resolver a les dades operatives reals; no fingir verificació bancària amb etiquetes PROVIDER_VERIFIED/ACCOUNTING_APPROVED. Pagador i destinatari fiscal es mantenen diferenciats.
+
+Preserva DEC-INT-PACK-GRUP-2026-10-12-01 i DEC-FRAC-2026-10-11-01..06; precisa el repartiment econòmic. DOCUMENTAT en branca #713; adaptació runtime, proves i desplegament PENDENTS.
+
+
+
+## 2026-10-12 — DEC-PAY-BILLING-CONFIRM-2026-10-12-01: confirmar facturació abans de pagar
+
+**ACORDADA. Responsable: Meriem.** Font expressa: «RECORDA QUE HEM D'AFEGIR ENTRE LA PAGINA DE PAGAMENT I EFECTUAR PAGAMENT, UNA PÀGINA PER CONFIRMAR LES DADES DE FACTURACIO».
+
+Flux online: pàgina de pagament → confirmar dades de facturació → efectuar pagament. Mostrar/corregir les dades; validar i congelar la versió confirmada al servidor; impedir saltar el pas o pagar amb confirmació obsoleta. Diferenciar pagador i destinatari fiscal. Confirmació no emet factura ni registra cobrament; mantenir intents, idempotència i guardes del checkout. Canvis amb intent en vol requereixen reconciliació, sense mutar el snapshot original. No imposar aquest checkout a una transferència manual.
+
+[Abast, criteris d'acceptació i dependències](PROCEDIMENT-PACK-GRUP-TITULARITAT-FONS-2026-10-12.md). Vinculada a DEC-UC014-PAY-INTENT-2026-10-12 i DEC-FUNDS-OWNER-PACK-GRUP-2026-10-12-01. DOCUMENTAT a #713; pàgina/connector NO IMPLEMENTATS en aquesta PR; proves, verificació al hosting i desplegament PENDENTS.
+
+
+
+## 2026-10-12 — DEC-PAY-DEUTE-ENLLAC-2026-10-12-01: distingir deute, autorització de cobrament i estat acadèmic
+
+**Regla funcional ACORDADA per aclariment de Meriem:** una baixa o canvi de curs i l'anul·lació d'un enllaç de pagament **no són l'anul·lació automàtica del deute**. Si una autorització de pagament no ha de continuar funcionant, cal invalidar-la expressament. L'estat de la inscripció no és prova suficient de saldo zero ni d'exigibilitat; el deute no es deriva de `web.inscripcions.A_PAGAR - PAGAMENT` sense conciliar-lo amb SIF. En un canvi de curs, la relació econòmica pot seguir per la inscripció destí; en una baixa pot no existir cap inscripció acadèmica activa.
+
+**Necessitat funcional detectada:** els grups poden passar de pagament individual a pagament assumit per una escola. Cal anul·lar les autoritzacions individuals afectades i generar la nova via de cobrament quan sigui legítim, sense esborrar els cobraments reals ni duplicar obligacions. Distingir responsable de cobrament, titular dels diners ja ingressats i destinatari fiscal de les factures. Canviar el pagador no rectifica automàticament factures emeses.
+
+**PENDENT DE DECISIÓ/IMPLEMENTACIÓ (NO APROVAT COM A DETALL):** quines obligacions concretes subsisteixen després d'una baixa, com s'acredita l'assumpció del pagament per part de l'escola, tractament de factures prèvies/rectificatives, canal de cobrament d'un deute residual sense matrícula activa i mecanisme de revocació de l'intent amb callback tardà. No s'aprova un cobrament general sobre baixes ni es retira cap 409 fins definir aquestes regles i provar concurrència. La revocació d'un link no pot amagar un pagament Redsys ja confirmat; gestionar-lo amb conciliació/REVIEW.
+
+**Traçabilitat i abast:** [issue #741](https://github.com/orgmeriemprismacat-del/verifactu/issues/741), [E2E #702](https://github.com/orgmeriemprismacat-del/verifactu/issues/702), PR #711, #713, #719; UC-006/015/016/021/023. La taula `debt_claim_case` (UC-012 candidata #393, no fusionada) és d'expedients de reclamació, **no** de saldo universal de la persona. No hi ha en aquest canvi revocador de pagaments en producció, migració, E2E ni desplegament.
+
+
+
+## 2026-10-12 — DEC-UC006-BAIXA-DEUTE-CURS-2026-10-12-01
+
+**ACORDADA per Meriem:** si una persona es dona de baixa i té un deute pendent, el deute correspon al mateix curs del qual s'ha donat de baixa i a la seva inscripció d'origen. No necessita una altra inscripció activa ni s'ha de traslladar artificialment a un curs nou. L'estat acadèmic de baixa i l'anul·lació de l'enllaç de pagament no esborren per si mateixos l'obligació econòmica real. La quantia exigible continua subjecta a conciliació del ledger SIF, factures, rectificatives i condicions econòmiques aplicables; no assumir import simplement amb A_PAGAR-PAGAMENT.
+
+**DIFERENCIAR:** inscripció, deute, responsable pagador, autorització de pagament i titular dels cobraments ja confirmats. Un canvi de persona pagadora a escola requereix revocar els enllaços individuals afectats sense duplicar el deute ni refer les factures automàticament. El reintent de DS_ORDER anul·lat no és un nou pagament legítim. L'original de baixa es conserva com a referència econòmica immutable.
+
+**IMPLEMENTACIÓ:** política i primitiu tècnic a branca feat/pay-intent-revocation-uc006-20261012; issue #741. El backoffice, nou canal de cobrament del saldo de baixa, canvi a escola i proves MySQL/E2E encara són pendents. No-GO PRE/PROD.
+
+
+### Reconciliació documental #713 — DEC-PR-HYGIENE-2026-10-12-01
+
+Els quatre registres anteriors es recuperen de la font #713 preservada, sense substituir cap entrada prèvia de main. Per al canal manual preval la concreció DEC-MANUAL-SHARED-ORDER-2026-10-12-01; el contracte ampli enllaçat n'explica l'abast. La menció inicial a obligacions de baixa pendents queda precisada per DEC-UC006-BAIXA-DEUTE-CURS-2026-10-12-01 quant al curs/inscripció d'origen; import exigible, canvi a escola, revocació/callbacks tardans i execució continuen subjectes als seus gates. DOCUMENTAT després de la consolidació; runtime/proves de #742/#743/#741 separats, sense activació ni desplegament. Les descripcions «en branca #713» són l'estat històric de la font, no una negació de la integració documental.
+
+## 2026-10-12 — REV-DOC-UC006-SHARED-2026-10-12-01: PENDENT REVISIÓ DOCUMENTAL
+
+**Instrucció de seguiment de la responsable:** «deixa apart la validació. continua i recorda marcar que s'ha de revisar en la documentació». No és una decisió fiscal nova i no transforma el treball pendent en verificat.
+
+**Decisions aplicables:** DEC-MANUAL-SHARED-ORDER-2026-10-12-01, DEC-FUNDS-OWNER-PACK-GRUP-2026-10-12-01, DEC-PAY-BILLING-CONFIRM-2026-10-12-01, DEC-FRAC-2026-10-11-01 i 05. Mantindre: ordre numèric d'inscripció pel pendent; pagador del canal real (rebut de transferència vs checkout); cap aprovador extra per rebut; un CHARGE amb assignacions/lots, reintents immutables; cap repartiment ni propietat dictats pel navegador; diferenciar pantalla de confirmació del rebut manual a intranet i pàgina de confirmació de facturació PAY abans de Redsys. Les famílies transformades continuen protegides.
+
+**Traça actualitzada:** PR #711 ja fusionada per l'entrada ordenada i replay; PR #749 fusionada per la recuperació de decisions de #713; PR #742 fusionada a `main` (codi staged, inactiu) per l'adaptador de transferències, previsualització i UI staged. L'afirmació històrica «PR #711 ampliada amb l'adaptador» queda corregida: els canvis de la connexió intranet són de la **#742**, no de la fusió de #711. No confondre dada de pagador consignada per personal autoritzat amb acreditació del titular bancari.
+
+**REVISAR DOCUMENTACIÓ: PENDENT.** [Consolidació i checklist documental UC-006](../../documentacio/04-casos-us/UC-006/2026-10-12-decisions-conversa-pendent-revisio-documental.md). Revisar contractes, UC i seqüències afectades; conservar estats separats. **Validacions PHP/MySQL, concurrència, E2E, FTP/hosting i desplegament ajornats per aquesta passada**, no executats ni superats; no canviar flags ni PRE/PROD. L'informe de decisions s'envia per correu a la responsable com a notificació, no com a substitut de GitHub.
+
+
+### Tancament d'integració de codi #742 — 12/10/2026
+
+**INTEGRAT a `main`:** PR #742, merge `d1529244fe559ec41af6314406554e99e258261d`. Integra el connector servidor/intranet per rebut manual compartit, el registre de font de pagador, la previsualització de línies pendents per inscripció i la pantalla staged; la #711 ja era font del planificador ordenat. No es modifica cap criteri fiscal ni es restableixen GET legacy.
+
+**Separació d'estats obligatòria:** DECISIÓ ACORDADA / DOCUMENTAT i CODIFICAT A MAIN: sí. **REVISIÓ DOCUMENTAL: PENDENT**. PHP/MySQL/E2E/FTP/hosting: **VALIDACIÓ AJORNADA / NO EXECUTADA**. Migració, flag i release física: no aplicades. PRE/PROD: **NO-GO**. Cal revisar l'abast de factura i l'ordre global també al servidor abans de qualsevol activació.
+
+### Continuació tècnica UC-006 — guard servidor d'ordre global (12/10/2026)
+
+S'aplica la regla **ja aprovada** DEC-MANUAL-SHARED-ORDER-2026-10-12-01 al POST intern signat, independentment de les factures que triï el client: l'origen comercial complet es descobreix a SIF, es bloquegen les inscripcions de tota l'operació en ordre numèric, es revisa la cobertura de totes les factures originals i es compara el resultat per factura/línia/inscripció/import amb el repartiment global. Un subconjunt de factures que salta una inscripció pendent produeix conflicte abans de persistir un CHARGE. No és una nova validació bancària o fiscal ni un aprovador documental nou.
+
+**Traça:** [contracte i pendents](../../documentacio/04-casos-us/UC-006/2026-10-12-server-global-order-continuacio.md), continuació de #742 en branca de correcció. **PENDENT REVISIÓ DOCUMENTAL**, tests i validació ajornats per instrucció de Meriem; no activat, no desplegat, PRE/PROD NO-GO.
+
+### Integració de codi UC-006 #754 — ordre global al servidor (12/10/2026)
+
+**INTEGRAT A MAIN:** PR #754, commit `a8c0226844302188439a94353b926c57944966b8`. Implementa el guard de les factures originals materialitzades de la mateixa operació PACK/GRUP i compara imports per inscripció, línia i factura sobre cobertura bloquejada. No crea una nova decisió de fiscalitat ni modifica la font del pagador; el replay original conserva la seva traça.
+
+**REVISIÓ DOCUMENTAL PENDENT**, incloent les inscripcions comercials encara sense factura i l'abast exacte d'aquest connector només per factures ja emeses. PHP/MySQL, concurrència, E2E, hosting i FTP **AJORNATS / NO EXECUTATS**. Flags no activats, cap migració ni desplegament; **PRE/PROD NO-GO**.
