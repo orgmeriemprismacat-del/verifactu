@@ -1,0 +1,66 @@
+{
+  "reviewedOn": "2026-10-12",
+  "scope": "WEB_GENERIC_CONTENT_CODE_STAGING_ONLY",
+  "pr": 697,
+  "issue": 688,
+  "baselineMainIntegrated": "df8eb6f2e2575074623eb43093a9f71838945ce4",
+  "initialCoverage": {
+    "uniquePhpRewriteTargets": 55,
+    "inWeb": 26,
+    "missing": 29
+  },
+  "codeAfterThisBranch": {
+    "stagedFromMissing": 2,
+    "phpTargetsPresent": 28,
+    "remainingMissingPhpTargets": 27,
+    "stagedEnabled": false,
+    "fullyFunctionalProven": 0
+  },
+  "staged": [
+    "pagina.php",
+    "pagina_nofollow.php"
+  ],
+  "sourceCSS": {
+    "css1619773569/pagina.min.css": "37bc86da91f3bbe95960339d1758b46b7cb14f8c",
+    "css1619773569/paginaNoFollow.min.css": "79878c83de51de3e46acab131888150bbc0b3cc3",
+    "css1619773569/perfil.min.css": "b0ec95a3aa90faf7714d42ae031c124e489f8a83"
+  },
+  "cssGitBlobParity": "3/3 with codi-drive/web-actual",
+  "changedWebJs": "custom first-party read-only fragment loader; no legacy payment or mutation",
+  "gate": {
+    "environment": "development",
+    "host": "web-dev.prisma.cat",
+    "flag": "WEB_GENERIC_PAGES_ENABLED=1",
+    "defaultResponse": "503",
+    "dynamicDependenciesBlocked": [
+      "/preguntes-frequents",
+      "/activitats-formacio-interes-serveis-socials",
+      "/app/reglets-cuisenaire"
+    ],
+    "preproductionEnabled": false,
+    "productionEnabled": false
+  },
+  "sourceLevelChecks": {
+    "jsSyntaxCompiledUsingV8": true,
+    "phpDelimitersBalanced": true,
+    "cssAbsoluteHttpUrls": 0,
+    "manifestIncludesStagedPages": true,
+    "manifestIncludesRuntimeAssets": true,
+    "sifFilesInManifest": 702,
+    "webFilesInManifest": 82,
+    "webRuntimeFilesInManifest": 598
+  },
+  "executedTests": {
+    "phpLint": false,
+    "nodeCli": false,
+    "phpSanitizerTest": false,
+    "apacheHttp": false,
+    "mysql": false,
+    "browser": false,
+    "ftp": false,
+    "redsys": false,
+    "aeat": false
+  },
+  "outcome": "SOURCE_ONLY_PENDING_RUNTIME_VERIFICATION_NO_GO",
+  "deploymentAuthorized": false
+}
