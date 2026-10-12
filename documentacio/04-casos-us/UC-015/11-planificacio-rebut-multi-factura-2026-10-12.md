@@ -34,3 +34,20 @@ S'ha afegit `web/database/diagnostics/2026_10_12_pack_multirecipient_inventory_r
 **No s'ha retirat cap guard de receptor únic del circuit actiu.** Quan hi hagi un PACK de destinataris diferents, continua en revisió, no es força el cobrament.
 
 Referències: #713, #741, #778, #782, #797, #798.
+
+
+## Fase 2 — lector SIF bloquejat i contracte de resultat (implementats; NO connectats)
+
+Classes noves:
+- sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php — lector SIF de només lectura, transacció oberta, FOR UPDATE sobre intent i notificació Redsys, operació, parts comercials, línies, factures F1 i relacions. Comprova import exacte, signatura Redsys, estat fiscal, rectificacions, cadena fiscal i orígens històrics orfes. Reutilitza SharedReceiptFundCoverageRepository per a conciliació amb pagaments confirmats i lots de titularitat.
+- sif/src/Service/PackMultiRecipientLockedPreflightService.php — executa aquest lector sota TransactionRunner i allibera els locks en acabar. El resultat és només una vista temporal; l'executor definitiu ha de tornar a bloquejar i rellegir abans de qualsevol emissió.
+- sif/src/Service/PackMultiRecipientAtomicResultGuard.php — comprovació pura del resultat econòmic, que haurà de garantir N factures requerides, 1 CHARGE per DS_ORDER, imports assignats per factura i lots per inscripció. No escriu a MySQL.
+- sif/database/diagnostics/2026_10_12_pack_multi_recipient_locked_preflight_readonly.sql — inventari aggregate-only per phpMyAdmin DEV/TEST; no executat.
+- .github/workflows/uc015-pack-multi-recipient-preflight.yml — prepara lint de PHP i proves pures. Aquests tests NO acrediten encara MySQL/Redsys/AEAT.
+- Manifest SIF actualitzat amb els nous components i flag SIF_PACK_MULTI_RECIPIENT_PLAN_ENABLED=0 en els quatre entorns exemple. Aquest flag només podria activar la prevalidació de lectura a sif_dev/sif_test, no una liquidació.
+
+**Bloqueig de modelatge:** el lector exigeix per cada línia una part fiscal comercial BILLING_RECIPIENT immutabilitzada en SIF. El PackPaymentCommercialStager actual registra una part PAYER per a PACK homogeni. No convertir PAYER en destinatari fiscal ni acreditar propietat bancària per inferència; cal staging multipartit real amb confirmació editable separada per receptor.
+
+**Bloqueig de liquidació:** InvoiceService::settleSharedConfirmedReceipt encara assumeix un únic receptor fiscal i una única nova F1. Falta la implementació transaccional completa que creï N F1 amb numeració i cadena fiscal centrals, registri 1 CHARGE, N assignacions i lots, publiqui l'outbox de totes les factures i faci ROLLBACK si falla la segona F1. El nou guard de resultat no és l'executor.
+
+No s'ha modificat el worker ni el checkout productius. Falten php -l, execució de tests pures, MySQL8, dues sessions, Redsys TEST i E2E PDF/QR/AEAT. No desplegar per FTP ni activar funcionalitats en PRE/PROD.
