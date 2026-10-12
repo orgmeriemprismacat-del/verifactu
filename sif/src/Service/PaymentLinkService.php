@@ -58,6 +58,7 @@ final class PaymentLinkService
                 throw SifException::notFound('Commercial operation not found for payment link');
             }
             $this->assertPayableOperation($operation);
+            $this->assertNoCommittedSchoolGroupTakeover($db, $operation);
 
             $operationExpiry = $operation['EXPIRES_AT'] ?? null;
             if (
@@ -147,6 +148,7 @@ final class PaymentLinkService
                 throw SifException::notFound('Commercial operation for payment link not found');
             }
             $this->assertPayableOperation($operation);
+            $this->assertNoCommittedSchoolGroupTakeover($db, $operation);
 
             $operationExpiry = $operation['EXPIRES_AT'] ?? null;
             if (
@@ -235,6 +237,21 @@ final class PaymentLinkService
                 'idempotency_reused' => false,
             ];
         });
+    }
+
+    /** Prevent generic payment-link issuance and resolution for old GRUP debt. */
+    private function assertNoCommittedSchoolGroupTakeover(
+        \PDO $db, array $operation
+    ): void {
+        if ((string) ($operation['SOURCE_TYPE'] ?? '') !== 'GRUP_INVOICE') {
+            return;
+        }
+        $sourceId = (string) ($operation['SOURCE_ID'] ?? '');
+        if (preg_match('/^IDPAG:([1-9][0-9]*)$/D', $sourceId, $match) !== 1) {
+            throw SifException::conflict('Invalid locked GRUP operation source for payment link');
+        }
+        (new GroupSchoolPayerTakeoverGuard())
+            ->assertOriginalGroupCheckoutAllowed($db, (int) $match[1]);
     }
 
     private function assertPayableOperation(array $operation): void
