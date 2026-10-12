@@ -18,7 +18,7 @@ final class LegacyCourseInvoicePayloadBuilderTest
         $snapshot = $this->courseSnapshot();
         $snapshot['confirmed_billing'] = [
             'name' => 'Destinatari Fiscal Confirmat',
-            'nif' => 'B12345678',
+            'nif' => '00000000T',
             'address' => 'Avinguda Fiscal 5',
             'cp' => '08001',
             'city' => 'Barcelona',
@@ -29,7 +29,7 @@ final class LegacyCourseInvoicePayloadBuilderTest
         $payload = (new LegacyCourseInvoicePayloadBuilder())->build($snapshot);
         (new InvoicePayloadValidator())->validate($payload);
         Assert::same($snapshot['confirmed_billing'], $payload['billing']);
-        Assert::same('B12345678', $payload['billing']['nif']);
+        Assert::same('00000000T', $payload['billing']['nif']);
         Assert::same('12345678Z', $snapshot['inscription']['DNI']);
     }
 
