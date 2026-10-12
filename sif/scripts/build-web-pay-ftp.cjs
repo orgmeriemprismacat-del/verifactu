@@ -56,6 +56,21 @@ write('inventory/connections.json', {
 fs.copyFileSync(path.join(root,'sif/config/web-pay-dependency-inventory.json'),path.join(output,'inventory/dependencies.json'));
 const runbook = path.join(root,'documentacio/07-operacio-i-desplegaments/PAQUET-FTP-WEB-PAY-2026-10-12.md');
 fs.copyFileSync(runbook,path.join(output,'INSTAL-LACIO-FTP.md'));
+// Freeze the 29-route WEB recovery boundary inside each local FTP review
+// bundle. This is a static/no-hosting audit, NOT release authorization.
+const webStaging = JSON.parse(execFileSync(process.execPath,
+    [path.join(root,'web/tools/prepare-full-web-staging-audit.cjs')],
+    {encoding:'utf8',windowsHide:true}));
+if (webStaging.staticInventoryOk !== true || webStaging.candidates !== 24
+    || webStaging.unimplementedTransactional !== 5
+    || webStaging.readyToActivate !== false) {
+    throw new Error('WEB_FULL_STAGING_INVENTORY_NOT_SAFE');
+}
+write('inventory/full-web-staging.json', webStaging);
+fs.copyFileSync(
+    path.join(root,'documentacio/07-operacio-i-desplegaments/WEB-FTP-DB-BROWSER-ACCEPTANCE-2026-10-12.md'),
+    path.join(output,'WEB-FULL-NO-GO-CHECKLIST.md'));
+// A package with this inventory still needs PHP/MySQL/Apache/browser validation.
 write('configuration/web-process.environment.example.txt', 'SIF_ENV=development\nWEB_DB_HOST=<mysql-host>\nWEB_DB_PORT=3306\nWEB_DB_NAME=web_dev\nWEB_DB_USER=<web-dev-runtime-user>\nWEB_DB_PASSWORD=<secret>\n\nApply these variables to BOTH WEB and PAY PHP processes via hosting configuration.\nDo not upload this file to a DocumentRoot. The SIF INI loader does not import WEB_*.\n');
 write('inventory/physical-validation.json',{status:'PENDING_HOSTING_VERIFICATION',checks:['DocumentRoot WEB and PAY','PHP handler/environment variables/extensions','MySQL DATABASE() CURRENT_USER() and grants for each connector','SIF migration ledger names and SHA256','WEB actual schema and synthetic fixtures','private directories inaccessible over HTTP','SMTP sandbox recipients','Redsys sandbox callback/return','PDF QR custody and workers','AEAT TEST'],readyToActivate:false});
 // Include generated support files and deny rules in a separate whole-bundle hash list.
