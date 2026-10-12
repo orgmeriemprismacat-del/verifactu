@@ -83,7 +83,8 @@ final class GroupParticipantRemovalCoordinator
                 $uuidFactura,
                 $idInsc,
                 $expectedFingerprint,
-                $decisionHash
+                $decisionHash,
+                $actorId
             );
 
             $plan = json_decode(
@@ -190,9 +191,11 @@ final class GroupParticipantRemovalCoordinator
         string $uuidFactura,
         int $idInsc,
         string $expectedFingerprint,
-        string $decisionHash
+        string $decisionHash,
+        string $actorId
     ): void {
-        if ((string) $execution['CHANGE_TYPE'] !== 'REMOVE'
+        if ((string) ($execution['ACTOR_ID'] ?? '') !== $actorId
+            || (string) $execution['CHANGE_TYPE'] !== 'REMOVE'
             || (string) $execution['UUID_FACTURA']
                 !== trim($uuidFactura)
             || (int) $execution['ID_INSC'] !== $idInsc
