@@ -140,6 +140,12 @@ final class WithdrawalDebtEligibilityPolicy
             'source_type' => 'INSCRIPCIO',
             'source_id' => $id,
             'idpag' => $idpag,
+            'academic_course' => [
+                'any' => (string) ($enrollment['ANY'] ?? ''),
+                'mes' => (string) ($enrollment['MES'] ?? ''),
+                'curs' => (string) ($enrollment['CURS'] ?? ''),
+            ],
+            'withdrawal_recorded_at' => (string) $enrollment['DATA_BAIXA'],
             'uuid_factura' => $uuid,
             'fiscal_total_cents' => $total,
             'paid_cents' => $paid,
