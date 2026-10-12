@@ -218,12 +218,15 @@ final class GiftPurchaseCommercialStager
     ): void {
         $existing = $this->parties->find($db, $uuidOperation, $partyKey, 'PAYER', true);
         if ($existing !== null) {
-            if ($this->canonicalNif((string) $existing['NIF_CIF']) !== $this->canonicalNif($nif)
+            $storedProvenance = json_decode((string) ($existing['SNAPSHOT_JSON'] ?? ''), true);
+            if (!is_array($storedProvenance)
+                || (string) ($storedProvenance['source'] ?? '') !== $payerSource
+                || $this->canonicalNif((string) $existing['NIF_CIF']) !== $this->canonicalNif($nif)
                 || (string) $existing['NOM_RAO'] !== $name
                 || !$this->moneyEquals($existing['LINE_AMOUNT'] ?? null, $amount)
             ) {
                 throw SifException::conflict(
-                    'Gift purchase payer conflicts with authoritative legacy gift'
+                    'Gift purchase payer differs from frozen operational identity or source'
                 );
             }
             return;
