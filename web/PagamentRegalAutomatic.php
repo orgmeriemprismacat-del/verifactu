@@ -227,11 +227,13 @@ class PagamentRegal {
          FILTER_VALIDATE_BOOLEAN
       );
       if ($giftCutoverEnabled) {
-         $urlEfectPagament = trim((string) getenv('SIF_GIFT_CHECKOUT_URL'));
-         if (!str_starts_with($urlEfectPagament, 'https://')) {
-            throw new RuntimeException('SIF_GIFT_CHECKOUT_URL_NOT_CONFIGURED', 500);
+         // The old /regal/efectuarPagament/ endpoint is a legacy charge.
+         // SIF gift purchases must first confirm the fiscal recipient.
+         $urlEfectPagament = PrismaPayUrls::url('/confirmarFacturacioRegal/');
+         $configuredGiftUrl = trim((string) getenv('SIF_GIFT_CHECKOUT_URL'));
+         if ($configuredGiftUrl !== $urlEfectPagament) {
+            throw new RuntimeException('SIF_GIFT_BILLING_CONFIRMATION_URL_NOT_CONFIGURED', 500);
          }
-         PrismaPayUrls::assertPayUrl($urlEfectPagament);
       }
       else {
          $urlEfectPagament = PrismaPayUrls::url('/regal/efectuarPagament/');
