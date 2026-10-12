@@ -113,12 +113,13 @@ final class PaymentLinkSourceBlockService
                 // Lock all matching intents before deciding which pending ones
                 // may be marked CANCELLED. Confirmed charges are NEVER reversed.
                 $stmt = $sifDb->prepare(
-                    'SELECT UUID_INTENT, DS_ORDER, STATUS
+                    "SELECT UUID_INTENT, DS_ORDER, STATUS, SOURCE_TYPE
                      FROM redsys_payment_intent
-                     WHERE SOURCE_TYPE = ? AND SOURCE_ID = ? AND IDPAG = ?
-                     ORDER BY UUID_INTENT FOR UPDATE'
+                     WHERE SOURCE_TYPE IN ('CURS','USOC_ALUMNE')
+                       AND SOURCE_ID = ? AND IDPAG = ?
+                     ORDER BY UUID_INTENT FOR UPDATE"
                 );
-                $stmt->execute([$sourceType, $sourceId, $idpag]);
+                $stmt->execute([$sourceId, $idpag]);
                 $intents = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 
                 foreach ($intents as $intent) {
@@ -175,7 +176,7 @@ final class PaymentLinkSourceBlockService
                     );
                     $audit->execute([
                         $intent['UUID_INTENT'], $intent['DS_ORDER'], $idpag,
-                        $sourceType, $sourceId, $reason, $actor,
+                        (string) $intent['SOURCE_TYPE'], $sourceId, $reason, $actor,
                     ]);
                 }
 
