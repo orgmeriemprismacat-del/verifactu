@@ -1,0 +1,184 @@
+[
+  {
+    "number": 700,
+    "title": "fix(PAY): reconciliar privadesa #666/#678 sobre main preservant SIF",
+    "state": "closed",
+    "merged": true,
+    "draft": false,
+    "head": "fix/pay-privacy-666-678-reconciled-2026-10-12",
+    "head_sha": "5e863b23830e946444419c3a2f3288c7b82d311a",
+    "base_sha": "5e9fc468b47dca6f9a100621c93ff57b7a76a399",
+    "merge_commit_sha": "091c5750982862c9699f5a4df77d932e7b1c302a",
+    "merged_at": "2026-10-12T02:26:10Z",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/700",
+    "uc_mentions": [],
+    "body_references": [],
+    "referenced_prs": [
+      666,
+      678,
+      271
+    ],
+    "state_note": [
+      "- #678: mateixa política de denegació de tercers a PAY. No es recuperen guards de tracking als HTML PAY perquè el carregador s'elimina directament. Tampoc excepcions CDN/Kit. WEB manté consentiment independent.",
+      "## NO-GO fins verificar",
+      "- `gp2`, expiració real del token, revocació, replays i allowlist/cutoff legacy de #271 pendents."
+    ]
+  },
+  {
+    "number": 711,
+    "title": "feat(UC-006): cobrament manual compartit per ordre d'inscripció i replay immutable",
+    "state": "closed",
+    "merged": true,
+    "draft": false,
+    "head": "feat/uc006-manual-shared-existing-invoices-20261012",
+    "head_sha": "0e0c8d9b5286f27ead733c2cbb4f97be20af74fc",
+    "base_sha": "1e8ad3d27b419a5a62383147a32ce1a05741e893",
+    "merge_commit_sha": "3e592da09650ebdb87db959429f75005ffedce04",
+    "merged_at": "2026-10-12T03:31:07Z",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/711",
+    "uc_mentions": [
+      "UC-006"
+    ],
+    "body_references": [],
+    "referenced_prs": [
+      713
+    ],
+    "state_note": [
+      "El cobrament manual posterior PACK/GRUP disposa d'una entrada per repartir el rebut pel pendent real en ordre d'inscripció, sense una nova aprovació documental per cada cobrament. BankReceiptPaymentService::registerOrderedShared delega a registerInEnrollmentOrder: la font backend retorna el pagador del rebut i ha de coincidir exactament amb la seva referència externa. No rep repartiments per alumne del navegador.",
+      "Pendents: connectar l'adaptador operatiu existent de transferències; nou cobrament sobre famílies transformades encara bloquejat; validar cicle econòmic complet. La proposta inicial d'un aprovador documental #713 està DESCARTADA per Meriem. La confirmació de facturació abans del TPV és feina PAY separada. Cada factura seleccionada ha de rebre import positiu; el conjunt es rebutja si s'esgota el rebut abans d'assignar totes les factures seleccionades.",
+      "**Encara NO-GO d'ús real, fusió funcional i desplegament:** la carpeta `intranet/` és un overlay parcial, sense el HTML/JS definitiu ni el productor de token CSRF `shared_receipt`; cal integrar aquesta UI sense restaurar `codi-drive/` en bloc. Falta aplicar migració en una BD DEV de proves, configurar URL/roles de l'API interna signada, executar PHP lint, regressions/dues connexions MySQL i E2E del cicle complet, tot pel procediment FTP/navegador/phpMyAdmin. No s'ha activat flag DEV/TEST, PRE o PROD ni s'ha fet cobrament real. Protecció de famílies transformades intacta. El pas de confirmació de facturació abans de Redsys és treball PAY separat."
+    ]
+  },
+  {
+    "number": 742,
+    "title": "feat(UC-006): connectar transferències intranet a repartiment PACK/GRUP ordenat",
+    "state": "closed",
+    "merged": true,
+    "draft": false,
+    "head": "feat/uc006-ordered-transfer-intranet-adapter-20261012",
+    "head_sha": "2024737f0aed7d37884552ca465468364a516507",
+    "base_sha": "ac705775448a8d616b79ed1504f4ba754e1dec90",
+    "merge_commit_sha": "d1529244fe559ec41af6314406554e99e258261d",
+    "merged_at": "2026-10-12T04:22:18Z",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/742",
+    "uc_mentions": [
+      "UC-006",
+      "uc006"
+    ],
+    "body_references": [],
+    "referenced_prs": [
+      711,
+      749,
+      742
+    ],
+    "state_note": [
+      "## Límits i gates NO-GO",
+      "**Estats:** decisió ACORDADA; documentat/codificat a branca: SÍ; integrat a main, provat E2E i desplegat: NO. #711 **fusionada abans d'aquesta continuació** (no confondre amb aquesta nova PR).",
+      "- `sif/src/Service/ManualSharedReceiptPreviewService.php` + `sif/public/api/payments/shared-receipt-preview.php`: lectura **sense mutació** de la mateixa operació PACK/GRUP a partir d'un UUID de factura; llegeix factures F1 originals i saldo pendent orientatiu, rebutja operacions ambigües, imports/lligams incompatibles o pagaments no estàndard. HMAC, rols de conciliació i entorn/BD DEV/TEST obligatoris."
+    ]
+  },
+  {
+    "number": 749,
+    "title": "docs: consolidar decisions aprovades #713 sobre main actual",
+    "state": "closed",
+    "merged": true,
+    "draft": false,
+    "head": "integration/decisions-713-current-main-20261012",
+    "head_sha": "381e593e53a53fb53803b841c26523e9a077e1a2",
+    "base_sha": "1c09aea97fa04f9e4be76367bdf03c8fa58dcda3",
+    "merge_commit_sha": "0b87a5c676857c86bca9a3f171913d841f5700cc",
+    "merged_at": "2026-10-12T03:59:00Z",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/749",
+    "uc_mentions": [],
+    "body_references": [],
+    "referenced_prs": [
+      713,
+      742,
+      743,
+      741
+    ],
+    "state_note": [
+      "Autorització: encàrrec de Meriem de continuar unió de PRs, DEC-PR-HYGIENE-2026-10-12-01. AGENTS/protocol/registre i #713/#742/#743 llegits. Verificació: dues rutes documentals rellegides, registre antic íntegre com a prefix i quatre blocs font preservats; només addendes de reconciliació. No nou codi, fiscalitat, test PHP/MySQL/E2E, DDL o flags. DOCUMENTAT integrable; PROVAT/VERIFICAT hosting/DESPLEGAT no. NO-GO PRE/PROD intacte."
+    ]
+  },
+  {
+    "number": 690,
+    "title": "SIF: transacció atòmica PACK/GRUP de factura descobert + CHARGE + assignacions + fons",
+    "state": "closed",
+    "merged": false,
+    "draft": true,
+    "head": "feat/shared-pack-group-atomic-settlement-20261012",
+    "head_sha": "06d4184f3ca7922a685596540ac090cba727bf4f",
+    "base_sha": "5416e563f7dc1f4ade32ef37e961a7b0efab09dd",
+    "merge_commit_sha": "3cf82261e04bc2448ca1324e46a61cdb476f05c0",
+    "merged_at": null,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/690",
+    "uc_mentions": [
+      "UC-015"
+    ],
+    "body_references": [],
+    "referenced_prs": [
+      679,
+      687,
+      690
+    ],
+    "state_note": [
+      "**Dependència:** PR #687 (lector de cobertura i enllaços nets de factura) → aquesta PR #690. **Estat: DRAFT, només desenvolupament. NO-GO PRE/PROD/AEAT.**",
+      "- `SharedReceiptVerifiedOwnerResolver` consulta `shared_receipt_verified_owner` (migració additiva 2026_10_12_000006) per `DS_ORDER` i per totes les inscripcions, amb tipus/identitat de pagador, titular real, font documental, referència i aprovador. **Aquestes evidències han de ser inserides per un procés de verificació autenticat independent, que encara s'ha de construir/aprovar.** No deriva cap identitat del `PAYER` fiscal, navegador ni nom d'inscripció.",
+      "- `SharedReceiptLegacyProjectionService`: després del COMMIT, `RedsysLegacySyncingProcessor` projecta els totals **per matrícula segons els lots SIF reals**. Substitueix el repartiment sequential legacy dels grups; si no pot sincronitzar, el worker retorna error i reintenta sense duplicar CHARGE ni F1. Encara falta consolidar el writer complet de `web.fact_rels` multifatura."
+    ]
+  },
+  {
+    "number": 754,
+    "title": "fix(UC-006): imposar al servidor l'ordre global d'inscripció PACK/GRUP",
+    "state": "closed",
+    "merged": true,
+    "draft": false,
+    "head": "fix/uc006-server-global-enrollment-order-20261012",
+    "head_sha": "15a6842f8f01cee9710ef994c760a73837253172",
+    "base_sha": "732c8302fafe37f14317480e40cde44585bf3a47",
+    "merge_commit_sha": "a8c0226844302188439a94353b926c57944966b8",
+    "merged_at": "2026-10-12T04:31:40Z",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/754",
+    "uc_mentions": [
+      "UC-006",
+      "uc006"
+    ],
+    "body_references": [],
+    "referenced_prs": [
+      742
+    ],
+    "state_note": [
+      "Continuació de la #742 ja fusionada: **aplicar al servidor l'ordre global d'inscripció**, encara que un client intern signat HMAC enviï només un subconjunt de factures. Sense variar DEC-MANUAL-SHARED-ORDER ni crear aprovacions documentals noves.",
+      "- `ManualSharedExistingInvoicePaymentService::registerInEnrollmentOrder`: lectura completa de factures, cobraments confirmats i cobertura per línia sota bloqueig; planifica únicament les factures realment seleccionades però exigeix que el resultat concordi al cèntim, línia, inscripció i factura amb el que correspondria a **totes** les inscripcions pendents de l'operació. Saltar-ne una retorna conflicte abans del CHARGE.",
+      "- DOCUMENTACIÓ: AFEGIDA; **PENDENT REVISIÓ DOCUMENTAL** de UC-006/015/016, contractes i seqüències."
+    ]
+  },
+  {
+    "number": 748,
+    "title": "UC-712: integrar runbook FTPS i comprovador local de hash de #725",
+    "state": "closed",
+    "merged": true,
+    "draft": false,
+    "head": "integration/uc712-ftp-tools-current-main-20261012",
+    "head_sha": "8a63fabe0f3b4884afc8127014f15b2324af8549",
+    "base_sha": "cbe8301bfebbe00e65605d87ef42cf6f1f3b1b33",
+    "merge_commit_sha": "e1145d797f1e05e7c5d9898283cc8a509b15f61d",
+    "merged_at": "2026-10-12T03:55:26Z",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/748",
+    "uc_mentions": [
+      "UC-712"
+    ],
+    "body_references": [],
+    "referenced_prs": [
+      725,
+      698,
+      712,
+      699
+    ],
+    "state_note": [
+      "La verificació del PDF per FTP no disposava del comprovador local ni del runbook E2E a main. Recupera els dos fitxers de #725 sobre main actual; HTML byte-idèntic, i actualitza només l'estat de #698 al runbook (ja integrada, proves reals pendents).",
+      "Validació: 2 rutes úniques, contingut remot rellegit; HTML exacte a source #725; JavaScript original passa sintaxi V8, sense APIs de xarxa. NO prova de navegador/WebCrypto ni hash sobre PDF real; NO PHP/MySQL/hosting, E2E, Redsys o AEAT executats. Preparació DEV/TEST ajornada per Meriem. Integració documental/eina local; NO-GO PRE/PROD intacte, sense DDL, flags o desplegament. Issues #712/#699 continuen oberts. #725 es pot retirar com a font després de verificar contingut a main; branca original preservada."
+    ]
+  }
+]
