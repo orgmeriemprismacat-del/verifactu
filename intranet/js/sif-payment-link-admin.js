@@ -15,6 +15,12 @@
   let verified = null;
   let busy = false;
   let debtPreview = null;
+  let preparedAuth = null;
+  const publicationAllowed = root.dataset.linkEnabled === '1';
+  const publicationArea = document.getElementById('withdrawn-link-publish-area');
+  const publicationConfirm = document.getElementById('confirm-publication');
+  const publicationButton = document.getElementById('publish-debt-link');
+  const publishedUrl = document.getElementById('published-debt-url');
   const debtPreviewButton = document.getElementById('preview-debt');
   const debtPrepareButton = document.getElementById('prepare-debt');
   const debtConfirmation = document.getElementById('confirm-debt');
@@ -35,6 +41,11 @@
   };
   const resetDebt = () => {
     debtPreview = null;
+    preparedAuth = null;
+    publicationArea.hidden = true;
+    publicationConfirm.checked = false;
+    publicationButton.disabled = true;
+    publishedUrl.textContent = '';
     debtConfirmation.checked = false;
     debtConfirmation.disabled = true;
     debtPrepareButton.disabled = true;
@@ -186,7 +197,11 @@
       debtPrepareText.textContent =
         'Expedient preparat: ' + response.uuid_auth
         + '. Import: ' + response.amount
-        + ' €. Encara NO es pot enviar un enllaç de pagament.';
+        + ' €. El cobrament continua subjecte a autorització independent.';
+      if (publicationAllowed && /^[a-f0-9-]{36}$/.test(response.uuid_auth)) {
+        preparedAuth = {id_insc: original.ids.id_insc, uuid_auth: response.uuid_auth};
+        publicationArea.hidden = false;
+      }
     } catch (error) {
       debtPrepareText.textContent = error.message || 'No s’ha pogut preparar el deute.';
     } finally {
@@ -195,6 +210,53 @@
       debtConfirmation.checked = false;
       debtConfirmation.disabled = true;
       debtPreview = null;
+    }
+  });
+
+  publicationConfirm.addEventListener('change', () => {
+    publicationButton.disabled = busy || !publicationConfirm.checked || preparedAuth === null;
+  });
+
+  publicationButton.addEventListener('click', async () => {
+    if (busy || !publicationConfirm.checked || preparedAuth === null) return;
+    const selected = preparedAuth;
+    try {
+      if (debtScope().id_insc !== selected.id_insc) {
+        throw new Error('La matrícula original ha canviat. Torna a preparar l’expedient.');
+      }
+    } catch (error) {
+      resetDebt();
+      publishedUrl.textContent = error.message;
+      return;
+    }
+    busy = true;
+    publicationButton.disabled = true;
+    try {
+      const response = await post({
+        action: 'publish_withdrawn_debt_link',
+        id_insc: selected.id_insc,
+        uuid_auth: selected.uuid_auth,
+        confirmed: true
+      });
+      if (response.state !== 'LINK_ISSUED'
+        || response.can_start_redsys !== false
+        || typeof response.url !== 'string'
+        || !/^https:\/\/pay-(?:dev|test)\.prisma\.cat\/deute-baixa\?token=[a-f0-9]{64}$/.test(response.url)
+      ) {
+        throw new Error('No s’ha rebut una URL segura del SIF.');
+      }
+      // Text, never innerHTML. Token is displayed once for an operator to copy;
+      // it is never sent to an analytics pixel or logged in the browser.
+      publishedUrl.textContent = 'Enllaç nou (copia’l ara; només es mostra un cop): '
+        + response.url + ' · Caduca: ' + response.expires_at;
+      preparedAuth = null;
+      publicationConfirm.checked = false;
+      publicationConfirm.disabled = true;
+    } catch (error) {
+      publishedUrl.textContent = error.message || 'No s’ha pogut publicar l’enllaç.';
+    } finally {
+      busy = false;
+      publicationButton.disabled = true;
     }
   });
 
