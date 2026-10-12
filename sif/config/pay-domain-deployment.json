@@ -744,7 +744,8 @@
     "vendor/tfpdf/tfpdf.php",
     "src/Service/PackBillingConfirmationPolicy.php",
     "src/Service/SharedReceiptCheckoutPayerResolver.php",
-    "src/Service/SharedCheckoutFiscalRecipientPreflightGuard.php"
+    "src/Service/SharedCheckoutFiscalRecipientPreflightGuard.php",
+    "src/Service/SharedAtomicIntentConfirmationGate.php"
   ],
   "webFiles": [
     ".htaccess",
