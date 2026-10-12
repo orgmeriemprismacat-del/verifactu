@@ -17,7 +17,7 @@ L'ordre de repartiment continua sent el **numèric d'inscripció** definit en el
 ## Compatibilitat i límits
 
 - **GRUP:** ja existeix a main la confirmació PAY/SIF i el `declared_payer` congelat (#756). Es consumeix quan la intenció està completa. La confirmació no canvia automàticament el responsable operatiu `respGrups`.
-- **PACK:** `main` encara no incorpora la confirmació de PACK amb `declared_payer`/ `confirmed_pack_scope`; depèn d'integrar selectivament #782 i d'acabar els supòsits de #778. Fins llavors el nou resolver **no inventa** el pagador.
+- **PACK:** aquesta candidata reconcilia els 22 fitxers inicials de #782 (confirmació PAY, política SIF, token, sessió, flags OFF i manifest) amb #788. Continua sense GO: no s'han validat els casos fraccionats/multidestinatari de #778 ni el funcionament al servidor. Els pagadors declarats han de quedar immutables dins de la intenció.
 - **Legacy sense confirmació PAY:** es conserva `SharedReceiptVerifiedOwnerResolver` i el requisit preexistent d'evidència autoritzada. Una confirmació **parcial** és conflicte, mai fallback.
 - Identitats amb document de tipus PERSON/ENTITY ambigu o estranger: REVIEW fins que el contracte PAY capture explícitament el tipus amb validació. No deduir una escola d'un NIF desconegut.
 - La comparació de destinatari fiscal amb la part comercial i la cobertura de diversos destinataris poden fallar tancades en alguns casos; #778 i #679 segueixen obertes. Les factures prèvies no s'han de reemetre.
@@ -28,3 +28,11 @@ L'ordre de repartiment continua sent el **numèric d'inscripció** definit en el
 Afegit test pur `SharedReceiptCheckoutPayerResolverTest` al runner `php sif/tests/run-shared-receipt-distribution-pure.php`, amb pagador individual/entitat, PACK parcial, import/abast alterats, matrícula aliena, document ambigu i evidència reproduïble.
 
 **Pendents abans de GO:** executar PHP lint i runner; MySQL8 amb 2 sessions/concurrència, avaluar integritat de `shared_receipt_fund_ownership` sobre COMMIT/rollback/retry; E2E WEB→PAY→SIF→Redsys→worker per GRUP i PACK (després #782), factures ja emeses, 60+20/80, mixt 30+20, descomptes, canvi pagador escola, replays, REVIEWS, outbox i PDF/QR/AEAT. No marcar PASS sense evidència.
+
+## Conciliació de la revisió posterior de #782
+
+Després d'importar la revisió base de #782 (head aab08572), la seva branca ha rebut una modificació posterior de `PackPaymentCommercialStager` (head 5fbdd633) que intenta convertir el rol `commercial_operation_party.PAYER` del destinatari/part antiga en pagador declarat del checkout. **No s'ha incorporat automàticament** aquest delta tardà: `InvoiceService::settleSharedConfirmedReceipt` encara interpreta aquest rol com a receptor fiscal quan materialitza una F1 nova. Adoptar-lo literalment sense separar els rols faria fallar o malinterpretar la prova de destinatari. El pagador declarat sí es vincula al CHARGE i als lots mitjançant `SharedReceiptCheckoutPayerResolver` i `shared_receipt_fund_ownership`.
+
+Abans de migrar el rol comercial cal un nou rol/projecció `PAY_DECLARED_PAYER` amb font explícita sense trencar l'històric ni rellegir dades del navegador. No es fa cap substitució destructiva ni modificació de factures existents.
+
+**No s'han executat PHP/MySQL/Redsys E2E en aquest entorn.** Les fallades actuals de GitHub Actions s'han reportat sense passos visibles; no serveixen com a prova de codi defectuós ni com a PASS. La branca és candidatura per integrar sota gates tancats; desplegament NO-GO.
