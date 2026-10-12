@@ -65,6 +65,35 @@ final class PrivateDocumentWriterTest
         }
     }
 
+    public function testRejectsSymlinkedAncestorWithinPrivateRoot(): void
+    {
+        // Windows without developer-mode symlink privileges cannot create
+        // this fixture; the Linux/macOS real-symlink check remains required.
+        if (DIRECTORY_SEPARATOR === '\\') {
+            return;
+        }
+        $root = $this->temporaryDirectory();
+        try {
+            $realDir = $root . '/factures/actual/pdf';
+            if (!mkdir($realDir, 0700, true) && !is_dir($realDir)) {
+                throw new \RuntimeException('Could not create real custody directory');
+            }
+            $aliasDir = $root . '/factures/alias';
+            if (!symlink($root . '/factures/actual', $aliasDir)) {
+                throw new \RuntimeException('Could not create symlink fixture');
+            }
+            $writer = new PrivateDocumentWriter($root);
+            Assert::throws(SifException::class, function () use ($writer): void {
+                $writer->writeVerified('factures/alias/pdf/a.pdf', '%PDF-1.4 fixture');
+            }, 403);
+            Assert::throws(SifException::class, function () use ($writer): void {
+                $writer->readVerifiedIfExists('factures/alias/pdf/a.pdf');
+            }, 403);
+        } finally {
+            $this->removeDirectory($root);
+        }
+    }
+
     public function testRejectsTraversalStorageKey(): void
     {
         $root = $this->temporaryDirectory();
