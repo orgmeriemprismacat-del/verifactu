@@ -21,3 +21,11 @@
 - És una política d'entrada de dades, **no** una verificació visual/decodificació del QR incrustat al PDF final.
 - Abans de producció: executar PHP lint, proves dirigides i regressions del pipeline documental; revisar factures F/R i PDF final (lector QR extern, URL exacta).
 - Aquesta decisió no autoritza desplegament ni substitueix gates AEAT, preproducció o publicació fiscal.
+
+## Extensió de la frontera PDF (2026-10-12)
+
+El registre fiscal immutable carrega `PAYLOAD_JSON`; la propietat `payload.totals.total` ha de ser **string decimal**. `VerifactuFiscalPdfRenderer::render()` rebutja explícitament un `float`, un `int` o un valor absent **abans** de passar-lo a `AeatInvoiceQrUrlBuilder`. No es permet convertir prèviament l'import a `string`, perquè una conversió `(string) 120.0` faria desaparèixer el tipus original i el validador estricte no podria detectar-lo.
+
+**Prova de regressió:** `sif/tests/Unit/VerifactuFiscalPdfRendererTest.php` (total fiscal immutable `120.0` o `120` ha de fallar amb 422; el valor canònic `'120.00'` continua vàlid).
+
+**Estat:** codi implementat en branca; prova real i promoció subjectes a les evidències pertinents. Aquesta extensió no modifica imports fiscals, factures persistides ni registres AEAT.
