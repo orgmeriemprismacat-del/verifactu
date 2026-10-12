@@ -463,6 +463,10 @@ final class RedsysCoursePaymentIntentService
                 );
                 $stmt->execute([$uuid, $sourceId, $sourceId]);
                 if ($stmt->fetchColumn() !== false) {
+                    // The card payment must not be launched against a fiscal
+                    // invoice that cannot accept another allocation. All
+                    // economic amounts remain authoritative in SIF.
+                    $this->assertPreissuedCourseInvoiceAllocatable($sifDb, $uuid, $sourceId);
                     return;
                 }
             }
@@ -471,6 +475,78 @@ final class RedsysCoursePaymentIntentService
         throw SifException::conflict(
             'Redsys intent conflicts with invoice-before-payment enrollment coverage'
         );
+    }
+
+    /**
+     * Fail closed before redirecting to Redsys if an already issued course
+     * invoice cannot be reconciled to one enrolment or its net total.
+     * Final allocation still takes place in the settlement transaction.
+     */
+    private function assertPreissuedCourseInvoiceAllocatable(\PDO $db, string $uuid, int $sourceId): void
+    {
+        $invoice = $db->prepare('SELECT TOTAL FROM factura WHERE UUID_FACTURA = ? FOR UPDATE');
+        $invoice->execute([$uuid]);
+        $total = $this->cents($invoice->fetchColumn(), 'preissued invoice total');
+        if ($total <= 0) {
+            throw SifException::conflict('Preissued course invoice has no collectable total');
+        }
+
+        $stmt = $db->prepare(
+            'SELECT TOTAL, DESC_IMPORT, SOURCE_TYPE, SOURCE_ID
+             FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ORDRE FOR UPDATE'
+        );
+        $stmt->execute([$uuid]);
+        $lines = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($lines) < 1 || count($lines) > 21) {
+            throw SifException::conflict('Missing or ambiguous preissued course lines');
+        }
+        $net = 0;
+        $products = 0;
+        foreach ($lines as $line) {
+            $raw = trim((string) ($line['TOTAL'] ?? ''));
+            if (!preg_match('/^-?(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $raw)) {
+                throw SifException::conflict('Preissued course line has invalid money precision');
+            }
+            $negative = str_starts_with($raw, '-');
+            $lineCents = $this->cents(ltrim($raw, '-'), 'preissued line total') * ($negative ? -1 : 1);
+            if ((string) ($line['SOURCE_TYPE'] ?? '') === 'INSCRIPCIO'
+                && (string) ($line['SOURCE_ID'] ?? '') === (string) $sourceId) {
+                if ($lineCents <= 0 || ++$products !== 1) {
+                    throw SifException::conflict('Preissued course has ambiguous product lines');
+                }
+            } else {
+                if ($lineCents >= 0 || trim((string) ($line['SOURCE_TYPE'] ?? '')) !== ''
+                    || trim((string) ($line['SOURCE_ID'] ?? '')) !== ''
+                    || $this->cents($line['DESC_IMPORT'] ?? null, 'preissued discount') !== -$lineCents) {
+                    throw SifException::conflict('Preissued course discount is not reconcilable');
+                }
+            }
+            $net += $lineCents;
+        }
+        if ($products !== 1 || $net !== $total) {
+            throw SifException::conflict('Preissued course lines do not match invoice total');
+        }
+
+        $balance = $db->prepare(
+            "SELECT pt.TIPUS_MOVIMENT, pa.IMPORT_ASSIGNAT
+             FROM payment_allocation pa
+             JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
+             WHERE pa.UUID_FACTURA = ? AND pt.ESTAT = 'CONFIRMED'
+             FOR UPDATE"
+        );
+        $balance->execute([$uuid]);
+        $allocated = 0;
+        foreach ($balance->fetchAll(\PDO::FETCH_ASSOC) as $payment) {
+            $type = (string) $payment['TIPUS_MOVIMENT'];
+            if (!in_array($type, ['CHARGE', 'COMPENSATION', 'REFUND'], true)) {
+                throw SifException::conflict('Preissued invoice has unresolved payment movement');
+            }
+            $amount = $this->cents($payment['IMPORT_ASSIGNAT'], 'preissued allocation');
+            $allocated += $type === 'REFUND' ? -$amount : $amount;
+        }
+        if ($allocated < 0 || $allocated >= $total) {
+            throw SifException::conflict('Preissued invoice has no reconcilable pending balance');
+        }
     }
 
     private function existingIntentResult(
