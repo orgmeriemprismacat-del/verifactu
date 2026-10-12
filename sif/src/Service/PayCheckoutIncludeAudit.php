@@ -10,22 +10,39 @@ namespace Prisma\Sif\Service;
  */
 final class PayCheckoutIncludeAudit
 {
-    public static function inspect(string $runtime): array
+    public static function inspect(string $runtime, ?array $entrypoints = null, array $dynamicImports = []): array
     {
         $root = realpath($runtime);
         if ($root === false || !is_dir($root)) {
             throw new \RuntimeException('PAY_CHECKOUT_RUNTIME_MISSING');
         }
         $root = rtrim($root, DIRECTORY_SEPARATOR);
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)
-        );
+        $paths = [];
+        if ($entrypoints === null) {
+            $iterator = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)
+            );
+            foreach ($iterator as $file) {
+                if ($file->isFile() && $file->getExtension() === 'php') $paths[] = $file->getPathname();
+            }
+        } else {
+            foreach ($entrypoints as $relative) {
+                $file = realpath($root . '/' . $relative);
+                if (is_string($file) && str_starts_with($file, $root . DIRECTORY_SEPARATOR)
+                    && is_file($file) && pathinfo($file, PATHINFO_EXTENSION) === 'php') $paths[] = $file;
+            }
+        }
         $missing = [];
         $dynamic = 0;
         $operations = 0;
-        foreach ($iterator as $file) {
-            if (!$file->isFile() || $file->getExtension() !== 'php') continue;
-            $path = $file->getPathname();
+        $visited = [];
+        $dynamicSources = [];
+        $recognizedDynamic = [];
+        for ($cursor = 0; $cursor < count($paths); ++$cursor) {
+            $path = realpath($paths[$cursor]);
+            if (!is_string($path) || isset($visited[$path])
+                || !str_starts_with($path, $root . DIRECTORY_SEPARATOR)) continue;
+            $visited[$path] = true;
             $relative = ltrim(substr($path, strlen($root)), DIRECTORY_SEPARATOR);
             $tokens = token_get_all((string) file_get_contents($path));
             $size = count($tokens);
@@ -38,7 +55,29 @@ final class PayCheckoutIncludeAudit
                 ++$operations;
                 $value = self::literalPath($tokens, $i + 1, $path);
                 if ($value === null) {
+                    $normalizedRelative = str_replace('\\', '/', $relative);
+                    $declared = $dynamicImports[$normalizedRelative . ':' . ($token[2] ?? 0)] ?? null;
+                    $covered = is_array($declared) && isset($declared['sha256'], $declared['targets'])
+                        && hash_equals($declared['sha256'], hash_file('sha256', $path))
+                        && is_array($declared['targets']) && $declared['targets'] !== [];
+                    if ($covered) {
+                        foreach ($declared['targets'] as $target => $sha256) {
+                            $resolved = realpath($root . '/' . $target);
+                            if ($resolved === false || !is_file($resolved)
+                                || !str_starts_with($resolved, $root . DIRECTORY_SEPARATOR)
+                                || !hash_equals($sha256, hash_file('sha256', $resolved))) {
+                                $covered = false;
+                                break;
+                            }
+                        }
+                    }
+                    if ($covered) {
+                        $recognizedDynamic[] = ['source' => $normalizedRelative, 'line' => $token[2],
+                            'scope' => 'pinned_vendor_loader_and_target_inventory_not_runtime_execution'];
+                        continue;
+                    }
                     ++$dynamic;
+                    $dynamicSources[] = ['source' => $relative, 'line' => $token[2] ?? 0];
                     continue;
                 }
 
@@ -52,6 +91,9 @@ final class PayCheckoutIncludeAudit
                     if (is_string($resolved) && is_file($resolved)
                         && str_starts_with($resolved, $root . DIRECTORY_SEPARATOR)) {
                         $found = true;
+                        if ($entrypoints !== null && pathinfo($resolved, PATHINFO_EXTENSION) === 'php') {
+                            $paths[] = $resolved;
+                        }
                         break;
                     }
                 }
@@ -69,6 +111,11 @@ final class PayCheckoutIncludeAudit
             'scope' => 'literal_include_statics_only',
             'include_operations' => $operations,
             'dynamic_includes_pending' => $dynamic,
+            'dynamic_include_sources' => $dynamicSources,
+            'recognized_vendor_dynamic_imports' => $recognizedDynamic,
+            'checked_php_files' => count($visited),
+            'checked_php_sources' => array_map(static fn (string $file): string =>
+                str_replace('\\', '/', substr($file, strlen($root) + 1)), array_keys($visited)),
             'missing_count' => count($missing),
             'missing' => $missing,
             'production_authorized' => false,

@@ -1,0 +1,135 @@
+# Release de codi WEB/PAY DEV — circuit principal
+
+**Integració local al projecte oficial:** el codi de la release s'ha reconciliat
+a `verifactu/web/` i `verifactu/sif/` sobre main `0f689afab`. El nucli fiscal
+més recent es conserva i el manifest de desplegament inclou 67 migracions.
+Els números i baselines següents descriuen la revisió històrica de la branca;
+els resultats de la integració actual són a
+[l'evidència oficial](../05-proves-i-evidencies/INTEGRACIO-WEB-PAY-OFICIAL-2026-10-12.json).
+
+Decisió: **DEC-REL-WEBPAY-2026-10-12-01**, registrada a
+[`registre-decisions.md`](../../00-control/01-governanca/registre-decisions.md).
+Baseline: `main@5dd50b55f2926b7142ef2780cd04bfedf3c3749b`.
+
+## Abast i fonts
+
+`web/` conté el codi del catàleg de cursos, la inscripció i les dependències dels
+handlers PAY. `sif/` conserva el nucli fiscal de main. El manifest
+[`pay-domain-deployment.json`](../../sif/config/pay-domain-deployment.json)
+enumera cada fitxer que es transfereix. Els fitxers de `codi-drive/` i `original/`
+s'han contrastat i traspassat selectivament a `web/`; aquestes referències no
+s'han modificat i el generador no les llegeix com a fonts de desplegament.
+
+El paquet inclou el nucli SIF, API, workers, recursos, biblioteques i migracions
+versionades, més el runtime privat de checkout i els fitxers WEB. Les migracions
+**no s'executen en construir el paquet**. `sif_dev` ja té estructura: no aplicar
+un bootstrap ni reexecutar migracions sense inspeccionar el ledger de l'entorn.
+La carpeta `intranet/` continua amb el seu lliurament independent.
+
+Les dependències protegides de pagament, tokens i templates es conserven
+literalment; `release_protected_dependencies_test.cjs` contrasta 14 fitxers amb
+la referència de main. Els callbacks existents, serveis d'emissió, cobrament,
+assignació, fraccionament i rectificació no tenen canvis en aquesta PR.
+
+## Correccions de dependències
+
+- Classes, templates i AJAX necessaris recuperats amb origen i hashes a
+  [`web-pay-dependency-inventory.json`](../../sif/config/web-pay-dependency-inventory.json).
+- Connexions `ConnexioBBDD` i `ConnexioBBDDSTMT` amb configuració explícita,
+  port i charset `utf8mb4`; cap fitxer antic de credencials al paquet.
+- PHPMailer 7.1.1, [font oficial](https://github.com/PHPMailer/PHPMailer/releases/tag/v7.1.1),
+  amb pont per als noms globals utilitzats pels wrappers existents. Fonts i
+  llicència a `web/vendor/phpmailer/`. El `__autoload` PHP 5 de la referència
+  no és compatible amb PHP 8.
+- Dompdf 3.1.0 i les seves dependències/llicències recuperades del paquet
+  versionat `original/web/regal/dompdf/`. S'utilitza per al document de regal
+  existent; els serveis de PDF fiscal SIF no canvien.
+- Importador Composer de Dompdf ancorat al SHA-256 del loader i de tots els
+  seus fitxers; una alteració deixa el gate de dependències dinàmiques pendent.
+- Recursos i AJAX de les vistes WEB recuperades usen el WEB del mateix entorn.
+  S'han recuperat CSS i JS referenciats disponibles al repositori.
+- `Info`/`InfoPack` usen la classe real `LlistatCursos`, amb la interfície
+  esperada; `LlistatCursosProva` no existeix a la referència.
+- El connector Carnet Jove evita traspassar credencials incrustades. Queda
+  desactivat per defecte; activar-lo exigeix configuració HTTPS i extensió SOAP.
+  Les credencials històriques exposades al repositori s'han de revisar/rotar.
+
+## Construcció i verificació
+
+Requisits locals: Node i PHP 8 amb les extensions documentades del projecte.
+WEB necessita `mysqli`, `openssl`, `mbstring`, `dom`, `iconv` i les extensions
+estàndard de hash/JSON/ctype/filter. SIF necessita també `pdo_mysql` i les
+extensions dels seus preflights. No cal executar Composer: les biblioteques
+de la release estan incloses i versionades.
+Establir `PHP_BINARY` amb el camí del PHP CLI si no està al PATH. Des de l'arrel:
+
+```text
+node sif/scripts/build-pay-dev-overlay.cjs .codex-temp/web-pay-dev-release --require-complete
+php sif/scripts/inspect-web-pay-release.php web
+php sif/scripts/inspect-sif-code-release.php sif
+php web/tests/release_dependency_runtime_test.php
+node web/tests/release_protected_dependencies_test.cjs
+node web/tests/pay_domain_release_test.cjs
+```
+
+El nom històric del generador es manté per compatibilitat. Cal un destí nou.
+Amb `--require-complete`, una dependència absent o sintaxi PHP invàlida retorna
+exit 1. `dependency-report.json` i `sif-code-report.json` detallen el resultat.
+`manifest.json` relaciona les fonts i destinacions amb SHA-256.
+
+`private/checkout-release/release-manifest.json` permet al preflight rebutjar
+classes substituïdes per stubs, fitxers alterats o fitxers inesperats. No
+substitueix la revisió de codi, la comprovació de signatures o proves E2E.
+La prova executa **el preflight empaquetat**, sense dependre del checkout origen.
+
+## Evidència local del 12/10/2026
+
+[Resultats reproduïbles](../05-proves-i-evidencies/RELEASE-WEB-PAY-DEV-LOCAL-2026-10-12.json):
+PHP 8.4.26, Node 16.16.0. `php -l`: **1.051 fitxers / 0 errors**;
+sintaxi JS: **38 fitxers / 0 errors**; suite PAY sense BD: **46 PASS / 0 FAIL**;
+transport HTTP: **39 renderitzats** DEV/PRE/PROD; frontend UC-108: **11/11**;
+14 dependències protegides idèntiques a la referència. MIME i PDF reals
+preparats localment, sense enviaments, connexions BD ni peticions externes.
+La prova de release verifica **2.021 hashes** i els casos negatius de
+dependències/tampering/origen incorrecte. MySQL, Apache, CI i hosting no es
+consideren validats per aquests resultats.
+
+## Destinacions i configuració pendent
+
+| Contingut | Destinació DEV |
+| --- | --- |
+| `web-dev/htdocs/` | DocumentRoot WEB-DEV |
+| `pay-dev/htdocs/public/` | DocumentRoot PAY-DEV `htdocs/public/` |
+| `pay-dev/htdocs/src`, `config`, `scripts`, `resources`, `vendor`, `database/migrations` | Fora de `public/`, mantenint l'estructura SIF |
+| `pay-dev/htdocs/private/checkout-release/` | Runtime privat PAY |
+| `configuration/` | Plantilles per consultar i integrar; no substituir secrets existents |
+
+Als processos PHP de WEB-DEV i PAY-DEV: `SIF_ENV=development` i
+`WEB_DB_NAME=web_dev`, `WEB_DB_HOST`, `WEB_DB_USER`, `WEB_DB_PASSWORD`,
+`WEB_DB_PORT` opcional (3306). La connexió es configura sense obrir BD al
+constructor. DEV rebutja noms de BD productius. PRE usa `web_pre`.
+Els tests locals només accepten fixtures `sif_legacy_test*` sobre loopback.
+
+La càrrega privada SIF importa `SIF_*`; **no importa `WEB_*` ni `REDSYS_*`**.
+Cal configurar-les al procés PHP també a PAY, que llegeix les dades de negoci
+WEB. La BD fiscal usa `SIF_DB_DSN` i els secrets privats SIF existents.
+No s'ha verificat connexió física, grants ni correspondència amb l'esquema DEV.
+SMTP, destinataris de proves, sandbox Redsys i workers s'han de configurar i
+provar al servidor abans de permetre una compra.
+
+## Límits i gates conservats
+
+`readyToActivate=false` i `production_authorized=false` es mantenen sempre.
+El preflight encara rebutja els scripts externs dels handlers de main
+(tracking/Kit antic); les decisions i verificacions de frontend són una tasca
+independent. No es relaxa aquest gate per haver completat els fitxers.
+
+UC-108: els handlers d'alta/duplicat tastet de la referència estan incomplets
+i no superen el parseig PHP. Es publiquen punts 503 explícits, sense BD, correu
+o alta fictícia, fins al lliurament del backend UC-108. No activar el formulari.
+`pagina_tallers.php`, imatges/favicon i altres mòduls/campus fora del circuit
+principal no disposen d'una release completa verificada en aquest paquet.
+
+Resten servidor/DNS/TLS/FTPS, Apache, BD i dades sintètiques, SMTP, Redsys,
+PDF fiscal/QR, cua fiscal i AEAT TEST. L'evidència local és de dependències i
+transport; no acredita E2E del curs ni autoritza merge fiscal o desplegament.

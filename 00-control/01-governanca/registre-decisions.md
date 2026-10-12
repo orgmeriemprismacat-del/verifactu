@@ -1529,3 +1529,58 @@ Traçabilitat: [PR #670](https://github.com/orgmeriemprismacat-del/verifactu/pul
 **Revalidació tècnica de DEC-FRAC-2026-10-11-01..06 i DEC-INT-PACK-GRUP-2026-10-12-01; no nova decisió fiscal.** El main ja preparava la ruta a partir del Redsys signat amb SharedSifReceiptRoutePreparationService, i s'ha evitat duplicar-lo. S'integra al mateix service la validació de PAYER fiscal únic, IDPAG d'origen, PARTCIPANT/PAYER per línia, snapshot immutable per inscripció i conciliació de NET_AMOUNT. El pagador contractual no prova la titularitat bancària. Rutes sense prova suficient = 409/REVIEW; cap nova emissió activa.
 
 Traça: [revalidació UC-023](../../documentacio/04-casos-us/UC-023/2026-10-12-ruta-signada-participants-sif.md). Implementació candidata en branca; proves PHP/MySQL/E2E pendents, NO-GO PRE/PROD.
+
+## 2026-10-12 — DEC-REL-WEBPAY-2026-10-12-01: completar la release i les dependències DEV
+
+**Estat: ACORDADA quant a l'encàrrec i a la política de fonts.** Responsable:
+Meriem. Fonts expresses en aquesta tasca: «completa la release i les
+dependències», confirmació que `web/`, `intranet/` i `sif/` són les carpetes
+de destí i aclariment «codi-drive no es per modificar-se. es on teniem codi
+modificat i que haviem traspasar d'allà on tocava si estava bé».
+
+**Abast autoritzat:** recuperar selectivament les dependències compatibles
+del circuit principal de compra, documentar-ne origen i proves, i construir
+un paquet de codi DEV verificable. `codi-drive/` i `original/` es conserven
+intactes. Els fitxers protegits traspassats mantenen el contingut de la
+referència de main; els serveis fiscals/econòmics i els callbacks existents
+no s'editen. No s'intervé en les PRs o canvis simultanis de Work.
+
+**Criteris tècnics derivats de l'encàrrec:** manifest explícit de fonts,
+hashes, dependències transitives, configuració de BD per entorn sense
+credencials legacy, biblioteques compatibles amb PHP 8 i bloqueig de codi
+de referència incomplet. No restaurar funcionalitat amb stubs que simulin
+èxit ni tornar a afegir secrets incrustats. El paquet inclou les migracions
+versionades però no n'executa cap; no reinstal·lar `sif_dev`.
+
+**Alternatives descartades:** copiar tota la referència com a release,
+barrejar canvis no validats d'altres tasques, ometre classes del preflight,
+i considerar presència de fitxers com a evidència d'una compra completa.
+
+**Traçabilitat:** [runbook de release](../../documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md),
+manifest `sif/config/pay-domain-deployment.json`, inventari de dependències,
+generador `build-pay-dev-overlay.cjs` i proves de runtime/empaquetat.
+Baseline `main@5dd50b55f2926b7142ef2780cd04bfedf3c3749b`.
+DOCUMENTAT/IMPLEMENTAT en la branca de release; proves locals segons
+l'evidència del 12/10. VERIFICAT només l'abast local. DESPLEGAT: no.
+Aquesta decisió no aprova merge, activació de cutover, ús de dades reals,
+enviaments Redsys/SMTP/AEAT ni cap canvi de criteri fiscal.
+
+**Continuació expressa del 12/10/2026:** Meriem encarrega inventariar dependències,
+rutes, connexions i migracions reals i preparar el paquet FTP complet sobre la
+release revisada, amb directoris públics i privats correctes. S'implementa
+`sif/scripts/build-web-pay-ftp.cjs` sobre el generador revisat, sense canviar el
+runtime fiscal. [Instal·lació i límits](../../documentacio/07-operacio-i-desplegaments/PAQUET-FTP-WEB-PAY-2026-10-12.md).
+Inventari derivat del paquet: 65 migracions amb hashes, rutes, consumidors de
+variables i connexions esperades. Paquet de 2.040 fitxers; 2.039 hashes de
+contingut verificats dins el ZIP (el manifest d'integritat no s'autoinclou).
+Inspectors de dependències WEB/SIF PASS; proves de release, 14 dependències
+protegides i runtime WEB PASS. [Evidència](../../documentacio/05-proves-i-evidencies/FTP-WEB-PAY-2026-10-12.json).
+DOCUMENTAT/IMPLEMENTAT/PROVAT localment. Configuració efectiva, connexions,
+grants i migracions aplicades al hosting NO VERIFICATS; DESPLEGAT: no.
+La completesa és de codi del circuit revisat; absències d'assets/mòduls,
+UC-108 503 i gate de scripts externs continuen oberts. Cap autorització nova
+d'activació, merge o producció es dedueix d'aquest paquet.
+
+## 2026-10-12 — DEC-REL-WEBPAY-2026-10-12-02: integració al projecte oficial
+
+ACORDADA per Meriem: després de demanar integrar el codi a les carpetes oficials, encarrega expressament «fes». El codi i les eines de release es reconcilien a verifactu/web i verifactu/sif sobre main 0f689afab, sense copiar ni modificar original/ o codi-drive/. Es conserva el nucli fiscal més recent; només es promocionen dependències WEB i controls de release. Configuracions sense secrets versionades a les carpetes existents; paquets generats només com a sortida temporal. Alternativa descartada: mantenir release-deps com a font paral·lela o substituir el nucli SIF amb la còpia antiga. DOCUMENTAT/IMPLEMENTAT localment; proves segons evidència de la integració. No implica commit remot, merge de PR, desplegament ni activació.
