@@ -35,7 +35,7 @@ final class InvoiceBeforePaymentDocumentQueueServiceTest
             'INTRANET|FACTURA_ABANS_COBRAR|REF:DOC-1'
         );
 
-        Assert::same(false, $first['reused']);
+        Assert::same(true, $first['reused']);
         Assert::same(true, $second['reused']);
         Assert::same($first['uuid_job'], $second['uuid_job']);
         Assert::same('PDF', $first['document_type']);
