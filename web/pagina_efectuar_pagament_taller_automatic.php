@@ -1,5 +1,17 @@
 <?php
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
+header('Cache-Control: private, no-store, max-age=0');
+header('Referrer-Policy: no-referrer');
+header('X-Content-Type-Options: nosniff');
+header('X-Robots-Tag: noindex, nofollow, noarchive');
+// Legacy hardening ONLY: a replacement SIF checkout + billing confirmation is still required.
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    http_response_code(405);
+    exit('Mètode no permès.');
+}
+function tallerPayEscape(mixed $value): string {
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
 ?>
 <!DOCTYPE HTML PUBLIC "-/W3C/DTD HTML 4.01/EN" "http:/www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http:/ogp.me/ns# fb: http:/ogp.me/ns/fb# video: http:/ogp.me/ns/video#">
@@ -23,15 +35,15 @@ require_once __DIR__ . '/inc/PrismaPayUrls.php';
    <header></header>
 
    <div id='cnt-pagament' class="prisma-container container separacio-peu" role="main">
-      <div id='codiCurs' style='display:none'><?php echo $_POST['codiCurs']?></div>
-      <div id='titol' style='display:none'><?php echo $_POST['titol']?></div>
-      <div id='dni' style='display:none'><?php echo $_POST['dni']?></div>
-      <div id='nom-titular' style='display:none'><?php echo $_POST['nom-titular']?></div>
-      <div id='nom-alumne' style='display:none'><?php echo $_POST['nom-alumne']?></div>
-      <div id='import' style='display:none'><?php echo $_POST['import']?></div>
-      <div id='importPagat' style='display:none'><?php echo $_POST['importPagat']?></div>
-      <div id='frac' style='display:none'><?php echo $_POST['frac']?></div>
-      <div id='email' style='display:none'><?php echo $_POST['email']?></div>
+      <div id='codiCurs' style='display:none'><?php echo tallerPayEscape($_POST['codiCurs'] ?? ''); ?></div>
+      <div id='titol' style='display:none'><?php echo tallerPayEscape($_POST['titol'] ?? ''); ?></div>
+      <div id='dni' style='display:none'><?php echo tallerPayEscape($_POST['dni'] ?? ''); ?></div>
+      <div id='nom-titular' style='display:none'><?php echo tallerPayEscape($_POST['nom-titular'] ?? ''); ?></div>
+      <div id='nom-alumne' style='display:none'><?php echo tallerPayEscape($_POST['nom-alumne'] ?? ''); ?></div>
+      <div id='import' style='display:none'><?php echo tallerPayEscape($_POST['import'] ?? ''); ?></div>
+      <div id='importPagat' style='display:none'><?php echo tallerPayEscape($_POST['importPagat'] ?? ''); ?></div>
+      <div id='frac' style='display:none'><?php echo tallerPayEscape($_POST['frac'] ?? ''); ?></div>
+      <div id='email' style='display:none'><?php echo tallerPayEscape($_POST['email'] ?? ''); ?></div>
 
       <?php
       include("./ConnexioBBDD_PreparedStatment.php");
@@ -57,15 +69,25 @@ require_once __DIR__ . '/inc/PrismaPayUrls.php';
       $miObj = new RedsysAPI;
 
       // Valores de entrada
-      $fuc="11250743";
-      $terminal="1";
-		// $terminal="001";
+      $fuc = trim((string) getenv('REDSYS_MERCHANT_CODE'));
+      $terminal = trim((string) getenv('REDSYS_TERMINAL'));
+      if ($fuc === '' || !preg_match('/^[0-9]{1,3}$/D', $terminal)) {
+         http_response_code(503);
+         exit('Configuració Redsys de tallers no disponible.');
+      }
       $moneda="978";
       $trans="0";
       $id=time();
       $order = strval($id);
 
-      $url=PrismaPayUrls::url('/realitzaPagamentTallerAutomatic.php?idPag=').$idPag."&codiCurs=".$cursPag."&dni=".$dniTitularPag."&order=".$order."&frac=".$frac."&import=".$importPagare;
+      // Legacy contract still includes payer identifiers in query. Encode until SIF migration.
+      $url = PrismaPayUrls::url('/realitzaPagamentTallerAutomatic.php')
+         . '?idPag=' . rawurlencode((string) $idPag)
+         . '&codiCurs=' . rawurlencode((string) $cursPag)
+         . '&dni=' . rawurlencode((string) $dniTitularPag)
+         . '&order=' . rawurlencode((string) $order)
+         . '&frac=' . rawurlencode((string) $frac)
+         . '&import=' . rawurlencode((string) $importPagare);
       $urlOK=PrismaPayUrls::url('/respostaOkPagamentAutomatic.php');
       $urlKO=PrismaPayUrls::url('/respostaKoPagamentAutomatic.php');
 
@@ -73,7 +95,18 @@ require_once __DIR__ . '/inc/PrismaPayUrls.php';
 
       $name='Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa';
 
-      $producto=$dniTitularPag." | ".stripslashes($titolPag);
+      $producto = $dniTitularPag . ' | ' . stripslashes($titolPag);
+      $gatewayUrl = trim((string) getenv('REDSYS_GATEWAY_URL'));
+      $gatewayParts = parse_url($gatewayUrl);
+      $expectedHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST')));
+      if (!is_array($gatewayParts) || ($gatewayParts['scheme'] ?? '') !== 'https'
+          || ($gatewayParts['host'] ?? '') === ''
+          || ($expectedHost !== '' && strtolower((string) $gatewayParts['host']) !== $expectedHost)
+          || isset($gatewayParts['user']) || isset($gatewayParts['pass'])
+          || isset($gatewayParts['fragment'])) {
+         http_response_code(503);
+         exit('Passarel·la Redsys de tallers no disponible.');
+      }
 
       // Se Rellenan los campos
       $miObj->setParameter("DS_MERCHANT_AMOUNT",$amount);
@@ -90,8 +123,11 @@ require_once __DIR__ . '/inc/PrismaPayUrls.php';
 
       //Datos de configuración
       $version="HMAC_SHA256_V1";
-		$kc = 'N5LhVEkBj0Btcimodf7F+6Pj6ZJTydPb';//Clave recuperada de CANALES
-		// $kc = 'sq7HjrUOBfKmC576ILgskD5srU870gJ7';//Clave recuperada de CANALES prova
+		$kc = trim((string) getenv('REDSYS_MERCHANT_KEY'));
+      if ($kc === '') {
+         http_response_code(503);
+         exit('Clau Redsys del canal de tallers no configurada.');
+      }
 
       // Se generan los parámetros de la petición
       $request = "";
@@ -102,30 +138,29 @@ require_once __DIR__ . '/inc/PrismaPayUrls.php';
       <h1>Pagament amb targeta</h1>
       <div class='d-flex flex-column tota-pagina'><div class='container'><div class='row'>
          <div class='d-flex flex-column cnt_enviar_dades border-0 align-items-center w-100 mb-4'>
-            <p><span class='font-weight-bold'>Titular de la targeta: </span><?php echo $nomTitularPag; ?></p>
-            <p><span class='font-weight-bold'>DNI: </span><?php echo $dniTitularPag; ?></p>
+            <p><span class='font-weight-bold'>Titular de la targeta: </span><?php echo tallerPayEscape($nomTitularPag); ?></p>
+            <p><span class='font-weight-bold'>DNI: </span><?php echo tallerPayEscape($dniTitularPag); ?></p>
             <?php
                if ($frac=='0') {
             ?>
-               <p><span class='font-weight-bold'>Import a pagar: </span><?php echo $importAPagar; ?> euros</p>
+               <p><span class='font-weight-bold'>Import a pagar: </span><?php echo tallerPayEscape($importAPagar); ?> euros</p>
             <?php
                }
                else {
             ?>
-               <p><span class='font-weight-bold'>Preu del curs: </span><?php echo $importAPagar; ?> euros</p>
-               <p><span class='font-weight-bold'>Import pagat: </span><?php echo $importPagat; ?> euros</p>
-               <p><span class='font-weight-bold'>Import a pagar ara: </span><?php echo $importPagare; ?> euros</p>
+               <p><span class='font-weight-bold'>Preu del curs: </span><?php echo tallerPayEscape($importAPagar); ?> euros</p>
+               <p><span class='font-weight-bold'>Import pagat: </span><?php echo tallerPayEscape($importPagat); ?> euros</p>
+               <p><span class='font-weight-bold'>Import a pagar ara: </span><?php echo tallerPayEscape($importPagare); ?> euros</p>
             <?php
                }
             ?>
          </div>
-         <form id='frm' name='frm' action='https://sis.redsys.es/sis/realizarPago' method='post'>
-   		<!-- <form id='frm' name='frm' action='https://sis-t.redsys.es:25443/sis/realizarPago' method='post'> -->
-   		   <input type="hidden" name="producto" value="<?php echo $producto; ?>"/>
-            <input type="hidden" name="rebut" value="<?php echo $id; ?>"/>
-            <input type="hidden" name="Ds_SignatureVersion" value="<?php echo $version; ?>"/>
-            <input type="hidden" name="Ds_MerchantParameters" value="<?php echo $params; ?>"/>
-            <input type="hidden" name="Ds_Signature" value="<?php echo $signature; ?>"/>
+         <form id='frm' name='frm' action='<?php echo tallerPayEscape($gatewayUrl); ?>' method='post'>
+   		   <input type="hidden" name="producto" value="<?php echo tallerPayEscape($producto); ?>"/>
+            <input type="hidden" name="rebut" value="<?php echo tallerPayEscape($id); ?>"/>
+            <input type="hidden" name="Ds_SignatureVersion" value="<?php echo tallerPayEscape($version); ?>"/>
+            <input type="hidden" name="Ds_MerchantParameters" value="<?php echo tallerPayEscape($params); ?>"/>
+            <input type="hidden" name="Ds_Signature" value="<?php echo tallerPayEscape($signature); ?>"/>
          </form>
          <div class='d-flex cnt_enviar_dades border-0 justify-content-center w-100'>
             <a id='form_cancelar_dades' role='button' class='boto-blau-disable
