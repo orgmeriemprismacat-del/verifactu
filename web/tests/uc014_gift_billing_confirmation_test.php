@@ -25,6 +25,10 @@ function gbReject(callable $fn): void
 try {
     $token = GiftCheckoutToken::issue(17);
     gbCheck(GiftCheckoutToken::verify($token) === 17, 'gift token validates');
+    putenv('SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET=<example-secret-that-must-not-be-used>');
+    gbReject(fn () => GiftCheckoutToken::issue(17));
+    gbCheck(true, 'INI placeholder cannot sign browser checkout');
+    putenv('SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET=gift-billing-unit-test-secret-with-at-least-32-characters');
     $trusted = [
         'gift_scope' => ['gift_id' => 17, 'amount' => '80.00'],
         'code_hash' => hash('sha256', 'SYNTHETIC-CODE'),
@@ -54,7 +58,7 @@ try {
     GiftBillingConfirmation::begin($trusted, $token, $payer);
     gbReject(fn () => GiftBillingConfirmation::requireConfirmed($trusted, $token, $result['nonce']));
     gbCheck(true, 'new session invalidates old nonce');
-    echo "UC014 gift fiscal confirmation: {$passed}/7 PASS\n";
+    echo "UC014 gift fiscal confirmation: {$passed}/8 PASS\n";
 } finally {
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     putenv($before === false ? 'UC017_GIFT_CHECKOUT_HMAC_SECRET' :
