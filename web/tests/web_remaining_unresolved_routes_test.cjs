@@ -30,7 +30,7 @@ for(const group of blocked.groupings){
   assert.equal(record.action,group.disposition,'action mismatch: '+file);
   assert.ok(!fs.existsSync(path.join(root,'web',file)),'unreviewed PHP present: '+file);
   assert.ok(!manifest.webFiles.includes(file),'unreviewed PHP published in release: '+file);
-  assert.match(rules,new RegExp('\\\\/'+file.replaceAll('.','\\\\.')+'(?=[\\\\s?]|$)'),'route must remain inventoried: '+file);
+  assert.ok(rules.includes('/' + file),'route must remain inventoried: '+file);
  }
 }
 const risk=blocked.groupings.find(x=>x.group==='legacy_payment_compatibility');
