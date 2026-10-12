@@ -122,6 +122,9 @@ final class SifInternalIncidentClient
                 'content' => $body,
                 'timeout' => $this->timeout,
                 'ignore_errors' => true,
+                // Never forward signed actor/role/HMAC headers to a redirect target.
+                'follow_location' => 0,
+                'max_redirects' => 0,
             ],
         ]);
 
