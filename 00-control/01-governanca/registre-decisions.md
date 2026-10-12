@@ -1677,3 +1677,18 @@ Primera autorització automàtica només per intenció PENDING no caducada sota 
 ### Setena passada administrativa: fonts UC-003/018/021 i AEAT
 
 Dins DEC-PR-HYGIENE-2026-10-12-01, les fonts històriques #156/#160/#180/#144 s'han tancat com a candidates directes, amb branches i heads originals preservats i manifest de 152 blobs. Deltes pendents a #721/#722/#723/#724; continuacions #211, WEB/SIF actual, #213/#331, #703 i manuals compartits. No es declara absorció íntegra, descart funcional, proves PASS ni GO de merge/desplegament. UC018 necessita recuperació selectiva pròpia; #697 no substitueix el bescanvi. #681 només acredita les peces de lock/guard de UC021, no portal/ACL/concurrència complets. [Troballes, comparacions i límits](../04-auditories/2026-10-12-pr-antigues-setena-passada.md).
+
+
+### Vuitena passada de DEC-PR-HYGIENE-2026-10-12-01 — fonts de privadesa i icones
+
+#700 ja integrada; fonts #666/#678 retirades administrativament amb pendents a #726. #612 retirada amb deltes visuals/JS/WEB a #727; Kit remot a PAY no es recupera segons DEC-PAY-PRIVACY-2026-10-12-01. #271 queda oberta: transport cookie/303 no substitueix gp2, TTL, integritat IV+payload, productors/cutoff ni E2E. Manifest de 239 blobs (inclou 15 de #271) i heads originals preservats. No s'afirma absorció completa, verificació funcional o desplegament. Documents de privadesa actualitzats només per distingir l'estat integrat de la preparació històrica. [Traça i límits](../04-auditories/2026-10-12-pr-antigues-vuitena-passada.md).
+
+
+### Novena passada de DEC-PR-HYGIENE-2026-10-12-01 — checkout i lifecycle
+
+Fonts #227/#216/#658/#629 arxivades administrativament amb deltes pendents a #728/#729/#730/#731, respectivament. Manifest de 151 rutes/blob i branches/heads originals preservats. #684/#701/#664/#673/#698 ja integrades; no es declara absorció íntegra de les fonts. #271 queda oberta per gp2; #711/#719 i treballs #697/#696/#703/#713/#725 preservats. No restaurem els callbacks/handlers antics ni el guard temporal de factura completa com a bloqueig global del camí atòmic DEV/TEST. Comparacions de SHA i text no són proves funcionals. [Troballes i criteris](../04-auditories/2026-10-12-pr-antigues-novena-passada.md).
+
+
+### Desena passada de DEC-PR-HYGIENE-2026-10-12-01 — AEAT/incidències
+
+Ports #313/#316/#324 tancats per cobertura de fonts a main: 14/15, 5/6 i 8/8 blobs exactes; les dues diferències de proves/runner són subconjunts ordenats íntegres del main. No és execució de suites ni acceptació AEAT. Fonts #213/#236 arxivades administrativament amb deltes pendents #732/#733, sense descart funcional. Candidates intranet #331/#315 preservades i dependències actualitzades: els seus 8/10 fitxers són absents de main, overlay no integrat ni desplegable sol. Manifest de 158 rutes amb branch/head originals verificats. No s'aplica DDL ni es modifiquen criteris fiscals, flags o entorns. [Evidència i límits](../04-auditories/2026-10-12-pr-antigues-desena-passada.md).
