@@ -537,6 +537,37 @@ class SifInternalApiClient
         return $this->requestTo($url, $path, $actorId, $roles, $payload);
     }
 
+    /**
+     * Cancels a NEW withdrawn-course bearer link, or a pending order only if
+     * no Redsys bank notification/payment has been received yet.
+     */
+    public function cancelWithdrawnCourseDebtLink(
+        string $actorId, array $roles, int $idInsc, string $uuidAuth
+    ): array {
+        if ($idInsc < 1 || preg_match('/^[a-f0-9-]{36}$/D', $uuidAuth) !== 1) {
+            throw new InvalidArgumentException('Invalid withdrawn debt link cancellation scope', 422);
+        }
+        $path = '/api/withdrawn-course-debt/manage.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        $base = parse_url($this->url);
+        $target = parse_url($url);
+        if (!is_array($base) || !is_array($target)
+            || strtolower((string) ($base['host'] ?? ''))
+                !== strtolower((string) ($target['host'] ?? ''))
+            || ($target['path'] ?? '') !== $path
+            || isset($target['query']) || isset($target['fragment'])
+        ) {
+            throw new RuntimeException('Withdrawn debt cancellation endpoint origin mismatch');
+        }
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'action' => 'cancel_link',
+            'id_insc' => $idInsc,
+            'uuid_auth' => $uuidAuth,
+            'confirmed' => true,
+        ]);
+    }
+
     public function publishWithdrawnCourseDebtLink(
         string $actorId, array $roles, int $idInsc, string $uuidAuth
     ): array {
