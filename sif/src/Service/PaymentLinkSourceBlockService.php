@@ -92,6 +92,23 @@ final class PaymentLinkSourceBlockService
                 (new EnrollmentPaymentFlowLockRepository())->lockInscription(
                     $sifDb, (int) $sourceId
                 );
+                // Re-read the legacy identity after obtaining the shared SIF
+                // lock; external academic writers may have changed it while
+                // this request was acquiring the lock. This is not a
+                // cross-database atomic snapshot: integrated lifecycle events
+                // still need their own transactional authorization.
+                $identity->execute([(int) $sourceId]);
+                $latest = $identity->fetch(\PDO::FETCH_ASSOC);
+                if (!is_array($latest)
+                    || (int) ($latest['ID'] ?? 0) !== (int) $sourceId
+                    || (int) ($latest['IDPAG'] ?? 0) !== $idpag
+                    || ($reason === 'WITHDRAWAL'
+                        && trim((string) ($latest['DATA_BAIXA'] ?? '')) === '')
+                ) {
+                    throw SifException::conflict(
+                        'Original enrollment identity or withdrawal changed while blocking link'
+                    );
+                }
                 $stmt = $sifDb->prepare(
                     'SELECT SOURCE_TYPE, SOURCE_ID, IDPAG, REASON_CODE, ACTOR_ID
                      FROM payment_link_source_block
