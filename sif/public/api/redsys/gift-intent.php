@@ -62,6 +62,10 @@ try {
     if (!is_array($payload['billing_confirmation'] ?? null)) {
         throw SifException::validation('Gift billing confirmation is required');
     }
+    if (!filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+        || !filter_var(getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+        throw SifException::conflict('Gift SIF cutover and legacy drain must be confirmed');
+    }
     $service = new RedsysGiftPaymentIntentService(
         new LegacyGiftSnapshotRepository(),
         new RedsysPaymentIntentService(

@@ -22,7 +22,7 @@ final class GiftBillingScopeReader
         $stmt->bind_result($id, $value, $code, $title, $name, $nif, $email, $address, $city, $cp, $invoice);
         $stmt->fetch();
         $stmt->close();
-        if ((int) $id !== $giftId || (int) $invoice > 0 || trim((string) $code) === '') {
+        if ((int) $id !== $giftId || ($invoice !== null && trim((string) $invoice) !== '' && trim((string) $invoice) !== '0') || trim((string) $code) === '') {
             throw new RuntimeException('GIFT_ALREADY_ISSUED_OR_INVALID');
         }
         $raw = trim(str_replace(',', '.', (string) $value));

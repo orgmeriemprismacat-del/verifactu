@@ -28,6 +28,7 @@ $allowedOrigins = [PrismaPayUrls::base()];
 try { $allowedOrigins[] = PrismaPayUrls::webBase(); } catch (Throwable) {}
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
     || !filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+    || !filter_var(getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN)
     || !hash_equals($payHost, $host)
     || ($fetchSite !== '' && !in_array($fetchSite, ['same-origin', 'same-site'], true))
     || ($origin !== '' && !in_array($origin, $allowedOrigins, true))) {

@@ -29,6 +29,7 @@ $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
 $fetchSite = strtolower((string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''));
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
     || !filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+    || !filter_var(getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN)
     || !hash_equals($expectedHost, $host)
     || ($origin !== '' && !hash_equals(PrismaPayUrls::base(), $origin))
     || ($fetchSite !== '' && $fetchSite !== 'same-origin')) {

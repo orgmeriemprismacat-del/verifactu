@@ -227,6 +227,9 @@ class PagamentRegal {
          FILTER_VALIDATE_BOOLEAN
       );
       if ($giftCutoverEnabled) {
+         if (!filter_var(getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+            throw new RuntimeException('SIF_GIFT_LEGACY_DRAIN_INCOMPLETE', 503);
+         }
          // The old /regal/efectuarPagament/ endpoint is a legacy charge.
          // SIF gift purchases must first confirm the fiscal recipient.
          $urlEfectPagament = PrismaPayUrls::url('/confirmarFacturacioRegal/');
