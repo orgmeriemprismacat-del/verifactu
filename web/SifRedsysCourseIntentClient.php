@@ -25,9 +25,16 @@ final class SifRedsysCourseIntentClient
         if ($expectedHost === '') {
             throw new RuntimeException('SIF expected pay host is not configured');
         }
-        $baseHost = strtolower((string) parse_url($baseUrl, PHP_URL_HOST));
-        if ($baseHost === '' || !hash_equals($expectedHost, $baseHost)) {
-            throw new RuntimeException('SIF internal API host mismatch');
+        $baseParts = parse_url($baseUrl);
+        $baseHost = is_array($baseParts) ? strtolower((string) ($baseParts['host'] ?? '')) : '';
+        if (!is_array($baseParts) || ($baseParts['scheme'] ?? '') !== 'https'
+            || $baseHost === '' || !hash_equals($expectedHost, $baseHost)
+            || isset($baseParts['user']) || isset($baseParts['pass'])
+            || isset($baseParts['port']) || isset($baseParts['query'])
+            || isset($baseParts['fragment'])
+            || !in_array((string) ($baseParts['path'] ?? ''), ['', '/'], true)
+        ) {
+            throw new RuntimeException('SIF internal API origin mismatch');
         }
 
         $body = json_encode([
@@ -105,6 +112,7 @@ final class SifRedsysCourseIntentClient
         if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder)
             || !preg_match('/^\\d{1,10}\\.\\d{2}$/D', $responseAmount)
             || $responseAmount === '0.00'
+            || !hash_equals($requestedAmount, $responseAmount)
             || !is_numeric($responseIdpag) || (int) $responseIdpag !== $idPag
             || !hash_equals($terminal, $responseTerminal)
         ) {
