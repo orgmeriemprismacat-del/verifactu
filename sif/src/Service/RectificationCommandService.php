@@ -145,6 +145,14 @@ final class RectificationCommandService
                         );
                     }
 
+                    $confirmedClassification = array_merge(
+                        $prepared['classification'],
+                        (new RectificationConfirmationSourceEvidence())->capture(
+                            $db,
+                            (string) $issued['uuid_factura']
+                        )
+                    );
+
                     $documentJobs = [];
                     if ($this->documentJobs !== null) {
                         foreach (['PDF', 'XML', 'QR'] as $documentType) {
@@ -194,7 +202,7 @@ final class RectificationCommandService
                         'before_snapshot' => $this->invoiceSnapshot($lockedOriginal),
                         'after_snapshot' => $after,
                         'changeset' => [
-                            'classification' => $prepared['classification'],
+                            'classification' => $confirmedClassification,
                             'fingerprint' => $lockedFingerprint,
                             'idempotency_reused' => (bool) ($issued['idempotency_reused'] ?? false),
                         ],

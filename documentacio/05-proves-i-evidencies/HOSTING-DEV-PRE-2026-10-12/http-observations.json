@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "captured_at_utc": "2026-10-12T01:38:08.6305292Z",
+  "local_sha": "45afc35cbdf081175bd997c9a5b71bddceb3d4d9",
+  "deployed_sha": null,
+  "status": "INCOMPLETE_NO_GO",
+  "method": "HTTPS HEAD; certificate verification enabled; no redirect following; no authenticated operations",
+  "http": [
+    {
+      "url": "https://web-dev.prisma.cat/",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 200 OK\nDate: Mon, 12 Oct 2026 01:38:03 GMT\nServer: Apache\nUpgrade: h2\nConnection: Upgrade\nCache-Control: max-age=1\nExpires: Mon, 12 Oct 2026 01:38:04 GMT\nContent-Type: text/html; charset=UTF-8\n"
+    },
+    {
+      "url": "https://web-dev.prisma.cat/private/",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 404 Not Found\nDate: Mon, 12 Oct 2026 01:38:04 GMT\nServer: Apache\nUpgrade: h2\nConnection: Upgrade\nContent-Type: text/html; charset=UTF-8\n"
+    },
+    {
+      "url": "https://web-dev.prisma.cat/config/",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 404 Not Found\nDate: Mon, 12 Oct 2026 01:38:04 GMT\nServer: Apache\nUpgrade: h2\nConnection: Upgrade\nContent-Type: text/html; charset=UTF-8\n"
+    },
+    {
+      "url": "https://web-dev.prisma.cat/database/",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 404 Not Found\nDate: Mon, 12 Oct 2026 01:38:04 GMT\nServer: Apache\nUpgrade: h2\nConnection: Upgrade\nContent-Type: text/html; charset=UTF-8\n"
+    },
+    {
+      "url": "https://web-dev.prisma.cat/scripts/",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 404 Not Found\nDate: Mon, 12 Oct 2026 01:38:04 GMT\nServer: Apache\nUpgrade: h2\nConnection: Upgrade\nContent-Type: text/html; charset=UTF-8\n"
+    },
+    {
+      "url": "https://web-dev.prisma.cat/js1619773569/prisma-pay.js",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 200 OK\nDate: Mon, 12 Oct 2026 01:38:05 GMT\nServer: Apache\nUpgrade: h2\nConnection: Upgrade\nLast-Modified: Mon, 12 Oct 2026 00:06:53 GMT\nETag: \"676-65d9979bae5a5\"\nAccept-Ranges: bytes\nContent-Length: 1654\nCache-Control: max-age=2592000\nExpires: Wed, 11 Nov 2026 01:38:05 GMT\nVary: Accept-Encoding\nContent-Type: text/javascript\n"
+    },
+    {
+      "url": "https://pay-dev.prisma.cat/",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 200 OK\nDate: Mon, 12 Oct 2026 01:38:05 GMT\nServer: Apache\nUpgrade: h2\nConnection: Upgrade\nLast-Modified: Sat, 03 Oct 2026 15:46:33 GMT\nETag: \"47-65cf18d9eefca\"\nAccept-Ranges: bytes\nContent-Length: 71\nContent-Type: text/html\n"
+    },
+    {
+      "url": "https://pay-dev.prisma.cat/private/",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 404 Not Found\nDate: Mon, 12 Oct 2026 01:38:05 GMT\nServer: Apache\nContent-Type: text/html; charset=iso-8859-1\n"
+    },
+    {
+      "url": "https://pay-dev.prisma.cat/config/",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 404 Not Found\nDate: Mon, 12 Oct 2026 01:38:05 GMT\nServer: Apache\nContent-Type: text/html; charset=iso-8859-1\n"
+    },
+    {
+      "url": "https://pay-dev.prisma.cat/database/",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 404 Not Found\nDate: Mon, 12 Oct 2026 01:38:05 GMT\nServer: Apache\nContent-Type: text/html; charset=iso-8859-1\n"
+    },
+    {
+      "url": "https://pay-dev.prisma.cat/scripts/",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 404 Not Found\nDate: Mon, 12 Oct 2026 01:38:06 GMT\nServer: Apache\nContent-Type: text/html; charset=iso-8859-1\n"
+    },
+    {
+      "url": "https://pay-dev.prisma.cat/js1619773569/prisma-pay.js",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 404 Not Found\nDate: Mon, 12 Oct 2026 01:38:06 GMT\nServer: Apache\nContent-Type: text/html; charset=iso-8859-1\n"
+    },
+    {
+      "url": "https://web-pre.prisma.cat/",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 200 OK\nDate: Mon, 12 Oct 2026 01:38:06 GMT\nServer: Apache\nUpgrade: h2\nConnection: Upgrade\nLast-Modified: Sat, 03 Oct 2026 15:06:39 GMT\nETag: \"47-65cf0fef8a018\"\nAccept-Ranges: bytes\nContent-Length: 71\nContent-Type: text/html\n"
+    },
+    {
+      "url": "https://web-pre.prisma.cat/private/",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 404 Not Found\nDate: Mon, 12 Oct 2026 01:38:06 GMT\nServer: Apache\nContent-Type: text/html; charset=iso-8859-1\n"
+    },
+    {
+      "url": "https://web-pre.prisma.cat/config/",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 404 Not Found\nDate: Mon, 12 Oct 2026 01:38:07 GMT\nServer: Apache\nContent-Type: text/html; charset=iso-8859-1\n"
+    },
+    {
+      "url": "https://web-pre.prisma.cat/database/",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 404 Not Found\nDate: Mon, 12 Oct 2026 01:38:07 GMT\nServer: Apache\nContent-Type: text/html; charset=iso-8859-1\n"
+    },
+    {
+      "url": "https://web-pre.prisma.cat/scripts/",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 404 Not Found\nDate: Mon, 12 Oct 2026 01:38:07 GMT\nServer: Apache\nContent-Type: text/html; charset=iso-8859-1\n"
+    },
+    {
+      "url": "https://web-pre.prisma.cat/js1619773569/prisma-pay.js",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 404 Not Found\nDate: Mon, 12 Oct 2026 01:38:07 GMT\nServer: Apache\nContent-Type: text/html; charset=iso-8859-1\n"
+    },
+    {
+      "url": "https://pay-pre.prisma.cat/",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 200 OK\nDate: Mon, 12 Oct 2026 01:38:08 GMT\nServer: Apache\nUpgrade: h2\nConnection: Upgrade\nLast-Modified: Sat, 03 Oct 2026 14:59:11 GMT\nETag: \"47-65cf0e43b0b4e\"\nAccept-Ranges: bytes\nContent-Length: 71\nContent-Type: text/html\n"
+    },
+    {
+      "url": "https://pay-pre.prisma.cat/private/",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 404 Not Found\nDate: Mon, 12 Oct 2026 01:38:08 GMT\nServer: Apache\nContent-Type: text/html; charset=iso-8859-1\n"
+    },
+    {
+      "url": "https://pay-pre.prisma.cat/config/",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 404 Not Found\nDate: Mon, 12 Oct 2026 01:38:08 GMT\nServer: Apache\nContent-Type: text/html; charset=iso-8859-1\n"
+    },
+    {
+      "url": "https://pay-pre.prisma.cat/database/",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 404 Not Found\nDate: Mon, 12 Oct 2026 01:38:09 GMT\nServer: Apache\nContent-Type: text/html; charset=iso-8859-1\n"
+    },
+    {
+      "url": "https://pay-pre.prisma.cat/scripts/",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 404 Not Found\nDate: Mon, 12 Oct 2026 01:38:09 GMT\nServer: Apache\nContent-Type: text/html; charset=iso-8859-1\n"
+    },
+    {
+      "url": "https://pay-pre.prisma.cat/js1619773569/prisma-pay.js",
+      "curl_exit": 0,
+      "headers": "HTTP/1.1 404 Not Found\nDate: Mon, 12 Oct 2026 01:38:09 GMT\nServer: Apache\nContent-Type: text/html; charset=iso-8859-1\n"
+    }
+  ],
+  "database_verified": false,
+  "migrations_verified": false,
+  "worker_schedule_verified": false,
+  "production_isolation_verified": false
+}
