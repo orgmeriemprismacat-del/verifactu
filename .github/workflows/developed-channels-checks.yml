@@ -92,5 +92,11 @@ jobs:
       - name: UC-111 request memo unit
         run: php intranet/tests/uc111-decision-request-memo-unit-test.php
 
+      - name: V1 recovery admin gates (PHP isolated)
+        run: php intranet/tests/test-legacy-payment-recovery-gate.php
+
+      - name: V1 recovery page, SIF HMAC bridge and browser safety (Node isolated)
+        run: node intranet/tests/test-legacy-payment-recovery-contract.cjs
+
       - name: UC-111 legacy lookup source contract (no database)
         run: php intranet/tests/uc111-novice-lookup-source-test.php

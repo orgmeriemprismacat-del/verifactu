@@ -41,5 +41,9 @@ jobs:
           coverage: none
       - name: Test channel runner failure modes in isolated fixtures
         run: python3 .github/scripts/test-channel-route-checks.py
+      - name: V1 recovery intranet host and identity gates
+        run: php intranet/tests/test-legacy-payment-recovery-gate.php
+      - name: V1 recovery browser and signed bridge static audit
+        run: node intranet/tests/test-legacy-payment-recovery-contract.cjs
       - name: PHP and JavaScript syntax plus isolated channel contracts
         run: bash .github/scripts/run-channel-route-checks.sh
