@@ -26,7 +26,7 @@ WHERE t.TABLE_NAME IS NULL ORDER BY e.name;
 
 WITH expected AS (
  SELECT name FROM JSON_TABLE(
-  '["aobservacions","bestretes","calendaris","cobraments","dates_cobraments","factures","informe_tutor","intranet","mailing_centres","mailing_trobades","mesos","revisio_tutor","suspesos"]', '$[*]' COLUMNS(name VARCHAR(128) PATH '$')
+  '["aobservacions","bestretes","calendaris","cobraments","dates_cobraments","estat","factures","informe_tutor","intranet","mailing_centres","mailing_trobades","mesos","revisio_tutor","suspesos"]', '$[*]' COLUMNS(name VARCHAR(128) PATH '$')
  ) AS j
 )
 SELECT t.TABLE_NAME AS unexpected_table
