@@ -13,6 +13,37 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class LegacyUsocInvoicePayloadBuilderTest
 {
+    public function testFrozenConfirmedBillingOverridesLegacyInvoiceRecipient(): void
+    {
+        $snapshot = $this->usocSnapshot();
+        $snapshot['confirmed_billing'] = [
+            'name' => 'Destinatari Fiscal Confirmat',
+            'nif' => 'B12345678',
+            'address' => 'Avinguda Fiscal 5',
+            'cp' => '08001',
+            'city' => 'Barcelona',
+            'province' => 'Barcelona',
+            'country' => 'ES',
+            'email' => 'comptabilitat@example.org',
+        ];
+        $payload = (new LegacyUsocInvoicePayloadBuilder())->buildStudentPayload($snapshot);
+        (new InvoicePayloadValidator())->validate($payload);
+        Assert::same($snapshot['confirmed_billing'], $payload['billing']);
+        Assert::same('B12345678', $payload['billing']['nif']);
+        Assert::same('12345678Z', $snapshot['inscription']['DNI']);
+    }
+
+    public function testIncompleteFrozenBillingFailsClosedInsteadOfFallingBackToLegacy(): void
+    {
+        $snapshot = $this->usocSnapshot();
+        $snapshot['confirmed_billing'] = [
+            'name' => 'Dades incompletes', 'nif' => 'B12345678',
+        ];
+        Assert::throws(SifException::class, function () use ($snapshot): void {
+            (new LegacyUsocInvoicePayloadBuilder())->buildStudentPayload($snapshot);
+        }, 422);
+    }
+
     public function testBuildsStudentPayloadFromValidatedUsocSnapshot(): void
     {
         $payload = (new LegacyUsocInvoicePayloadBuilder())->buildStudentPayload($this->usocSnapshot());
