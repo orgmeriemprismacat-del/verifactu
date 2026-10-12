@@ -1,0 +1,1235 @@
+{
+  "decision": "DEC-PR-HYGIENE-2026-10-12-01",
+  "issue": 740,
+  "source": {
+    "pr": 578,
+    "head": "0cb95373453afc2ad12739f6916d31a4f3cbe610",
+    "branch": "refactor/promote-pay-web-boundary-2026-10-11"
+  },
+  "main": "3e592da09650ebdb87db959429f75005ffedce04",
+  "counts": {
+    "source": 189,
+    "same_path_exact": 7,
+    "mapped": 134,
+    "mapped_exact": 69,
+    "pending": 113
+  },
+  "files": [
+    {
+      "path": ".github/workflows/pay-domain-tests.yml",
+      "source": "d9eb08e0e89f9106153f5c459b42756c8a95dcbc",
+      "main": "b831312cf39ecf07bbf2e6e30695e534d6e35dab"
+    },
+    {
+      "path": "documentacio/05-bases-de-dades/SEPARACIO-WWW-PAY-2026-10-11.md",
+      "source": "f888886fef1e691dec1133b8a18669999275b7c1",
+      "main": "e7afbf2c468ab7fd770ad600ffe46c5f6d2432e4"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/historic/PR568-SEPARACIO-WWW-PAY-2026-10-11.md",
+      "source": "adba1816fac613d7e5ca8c49aa18539fb17279a9"
+    },
+    {
+      "path": "sif/README.md",
+      "source": "08f421179f9aed527072a564daf3a0f3678e61c1",
+      "main": "86847e678a5d08b7f38179a020994cedd8f721e4"
+    },
+    {
+      "path": "sif/checkout-legacy/PagamentCursAutomatic.php",
+      "source": "c1d5998e59cc27a426254ac88b3ce3310c92faaf",
+      "mapped_path": "web/PagamentCursAutomatic.php",
+      "mapped_main": "a60eec36f338a75593bae4d9c25b874f4a5881c1"
+    },
+    {
+      "path": "sif/checkout-legacy/PagamentGrupAutomatic.php",
+      "source": "2e8499530f6c51ae3ce8783377335684ba101ade",
+      "mapped_path": "web/PagamentGrupAutomatic.php",
+      "mapped_main": "25e0b9ed1e999ee7b947299651938a23f9b03b83"
+    },
+    {
+      "path": "sif/checkout-legacy/PagamentRegalAutomatic.php",
+      "source": "3cee4812c722d68a97e49b5c703c51b91e69ad87",
+      "mapped_path": "web/PagamentRegalAutomatic.php",
+      "mapped_main": "3cee4812c722d68a97e49b5c703c51b91e69ad87"
+    },
+    {
+      "path": "sif/checkout-legacy/PagamentTallerAutomatic.php",
+      "source": "b5b60888779906ae2a6a10b611238bc6a5e3e9b1",
+      "mapped_path": "web/PagamentTallerAutomatic.php",
+      "mapped_main": "b5b60888779906ae2a6a10b611238bc6a5e3e9b1"
+    },
+    {
+      "path": "sif/checkout-legacy/README.md",
+      "source": "9e3b1d6d3e1020e86a94fdafe8d9b75682f473a9",
+      "mapped_path": "web/README.md",
+      "mapped_main": "caa8d4014c842a8877f70b5faa21d9531a84eff0"
+    },
+    {
+      "path": "sif/checkout-legacy/ajax/mostrarErrorEfectuarPagamentAutomatic.php",
+      "source": "5d98ec13223f3f503a0c38a201107e56980d19e1",
+      "mapped_path": "web/ajax/mostrarErrorEfectuarPagamentAutomatic.php",
+      "mapped_main": "5d98ec13223f3f503a0c38a201107e56980d19e1"
+    },
+    {
+      "path": "sif/checkout-legacy/ajax/mostrar_confirmacio_bescanvia.php",
+      "source": "ad1b26363201903a7ed8693e406d031a8a527beb",
+      "mapped_path": "web/ajax/mostrar_confirmacio_bescanvia.php",
+      "mapped_main": "2a691d268fac5d1f59686acdb89cee1aa5173592"
+    },
+    {
+      "path": "sif/checkout-legacy/ajax/mostrar_confirmacio_inscripcio_automatic.php",
+      "source": "86f6b39c855ea275095418c1ef9b597831f0b6c5",
+      "mapped_path": "web/ajax/mostrar_confirmacio_inscripcio_automatic.php",
+      "mapped_main": "8fce8ed2380a83fd7183d9394d97010fb4989670"
+    },
+    {
+      "path": "sif/checkout-legacy/ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php",
+      "source": "254b2b121546b99c1ccd5f8d6f40a89ba45ae21c",
+      "mapped_path": "web/ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php",
+      "mapped_main": "661f91b59bd00ddfc9d4a2bc66bd8501b1543ec8"
+    },
+    {
+      "path": "sif/checkout-legacy/ajax/mostrar_confirmacio_regal_pagament_automatic.php",
+      "source": "111d72d82469a6adee48dad561f32dea3097b31c",
+      "mapped_path": "web/ajax/mostrar_confirmacio_regal_pagament_automatic.php",
+      "mapped_main": "03bec845ddfd86102f16933d305c8edafa03666f"
+    },
+    {
+      "path": "sif/checkout-legacy/ajax/mostrar_confirmacio_taller_automatic.php",
+      "source": "14088cb5d3cba96bf9882ce0962de26e51319a51",
+      "mapped_path": "web/ajax/mostrar_confirmacio_taller_automatic.php",
+      "mapped_main": "7c10d724dba402ba888bcfe745506c18adcfe05a"
+    },
+    {
+      "path": "sif/checkout-legacy/ajax/mostrar_footer_2.php",
+      "source": "ec552c11d1539692a469bedbe6ebf99a7972f829",
+      "mapped_path": "web/ajax/mostrar_footer_2.php",
+      "mapped_main": "5714a1f263ba3be65af72480543c05a4156f4407"
+    },
+    {
+      "path": "sif/checkout-legacy/ajax/mostrar_header_2.php",
+      "source": "f00c3651bccfaad11050351368bd4c960ae69935",
+      "mapped_path": "web/ajax/mostrar_header_2.php",
+      "mapped_main": "273579385b297029c3f9842836312f75822bf627"
+    },
+    {
+      "path": "sif/checkout-legacy/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php",
+      "source": "2b33f649adcda4d9b0ae13a00c97511cbf69f6fa",
+      "mapped_path": "web/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php",
+      "mapped_main": "2b33f649adcda4d9b0ae13a00c97511cbf69f6fa"
+    },
+    {
+      "path": "sif/checkout-legacy/ajax/mostrar_pagina_pagament_automatic.php",
+      "source": "e2fec9acb36ca979cd75ea19cc2b81e97096a450",
+      "mapped_path": "web/ajax/mostrar_pagina_pagament_automatic.php",
+      "mapped_main": "2ead27e62289343674f6876dbf659700ff8e7343"
+    },
+    {
+      "path": "sif/checkout-legacy/ajax/mostrar_pagina_pagament_grup_automatic.php",
+      "source": "a74d0daa9b08f1f405a4a63e477b0df057116e8f",
+      "mapped_path": "web/ajax/mostrar_pagina_pagament_grup_automatic.php",
+      "mapped_main": "d13a1907a9f2162285a548b6ec4d5d282bea7f63"
+    },
+    {
+      "path": "sif/checkout-legacy/ajax/mostrar_pagina_pagament_regal_automatic.php",
+      "source": "3f5521c3c7b9616b064c04633aed8c879219ffff",
+      "mapped_path": "web/ajax/mostrar_pagina_pagament_regal_automatic.php",
+      "mapped_main": "c05994ca6474849646adb45069d747dacbfc1193"
+    },
+    {
+      "path": "sif/checkout-legacy/inc/payMeta.php",
+      "source": "a32d8c27894b9e902bef09bb66fd124fba81d0c5",
+      "mapped_path": "web/inc/payMeta.php"
+    },
+    {
+      "path": "sif/checkout-legacy/js1619773569/mostrarConfirmacioBescanvia.min.js",
+      "source": "fa4d2ab1da9cd2bb8d39d625a217ce70c757f5a4",
+      "mapped_path": "web/js1619773569/mostrarConfirmacioBescanvia.min.js",
+      "mapped_main": "429fc73207e69aa4d8c1af60aeadf9f098a38bc4"
+    },
+    {
+      "path": "sif/checkout-legacy/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js",
+      "source": "578921eb1a8fc30af41dffde3345f721fb667fd1",
+      "mapped_path": "web/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js",
+      "mapped_main": "6ac3d09194c9e288ee8913e1c02fb55eef1f4c1f"
+    },
+    {
+      "path": "sif/checkout-legacy/js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js",
+      "source": "ca84b30f57232037c4b277567b7cf2bd61da7755",
+      "mapped_path": "web/js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js",
+      "mapped_main": "a77d3212073806b5d4a32393fda9bcb22b2dfb25"
+    },
+    {
+      "path": "sif/checkout-legacy/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
+      "source": "9e754fcea7706238f3fba9cde39883d117743b65",
+      "mapped_path": "web/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
+      "mapped_main": "a751e08d02aa39de3041a09b7ad20704aa274fd4"
+    },
+    {
+      "path": "sif/checkout-legacy/js1619773569/mostrarConfirmacioRegal.min.js",
+      "source": "853d70464738e5ff923e7dce8cfbfcc821c15936",
+      "mapped_path": "web/js1619773569/mostrarConfirmacioRegal.min.js",
+      "mapped_main": "7f6f80acb1e4a85300cb9795ec5764bf7151d833"
+    },
+    {
+      "path": "sif/checkout-legacy/js1619773569/mostrarConfirmacioTallerAutomatic.min.js",
+      "source": "3055c826417c60fe70df9044c812c3f0f0cd936d",
+      "mapped_path": "web/js1619773569/mostrarConfirmacioTallerAutomatic.min.js",
+      "mapped_main": "4a1d10caa2c05bab797daa9fefb76783eee54407"
+    },
+    {
+      "path": "sif/checkout-legacy/js1619773569/mostrarEfectuarPagamentAutomatic.js",
+      "source": "01c7f50af9950eebda2b629ee5ea0877bed598c6",
+      "mapped_path": "web/js1619773569/mostrarEfectuarPagamentAutomatic.js",
+      "mapped_main": "1f8d321c63d5b03001d7f116d6ad68c449ddd377"
+    },
+    {
+      "path": "sif/checkout-legacy/js1619773569/mostrarEfectuarPagamentGrupAutomatic.min.js",
+      "source": "296bc4d48ccfd9dcf0409d690895a027a9c5afbb",
+      "mapped_path": "web/js1619773569/mostrarEfectuarPagamentGrupAutomatic.min.js",
+      "mapped_main": "81d9f9a4f4320e875008b80dd9d43f7f501154dc"
+    },
+    {
+      "path": "sif/checkout-legacy/js1619773569/mostrarEfectuarPagamentRegal.min.js",
+      "source": "41b7796b611bf83b8f81540c516d19a7f1987e7b",
+      "mapped_path": "web/js1619773569/mostrarEfectuarPagamentRegal.min.js",
+      "mapped_main": "88952b1bc2cb9839e46cbc7540ea4016dc69cdcc"
+    },
+    {
+      "path": "sif/checkout-legacy/js1619773569/mostrarEfectuarPagamentTallerAutomatic.js",
+      "source": "01c7f50af9950eebda2b629ee5ea0877bed598c6",
+      "mapped_path": "web/js1619773569/mostrarEfectuarPagamentTallerAutomatic.js",
+      "mapped_main": "1f8d321c63d5b03001d7f116d6ad68c449ddd377"
+    },
+    {
+      "path": "sif/checkout-legacy/js1619773569/mostrarPagamentAutomatic.min.js",
+      "source": "0bba743e4808340fb364c485176ab3de3e57586c",
+      "mapped_path": "web/js1619773569/mostrarPagamentAutomatic.min.js",
+      "mapped_main": "f2cd2a13aeb153ededd9d4fa54cf95875e947ac6"
+    },
+    {
+      "path": "sif/checkout-legacy/js1619773569/mostrarPagamentGrupAutomatic.min.js",
+      "source": "3a6e06f7948746487cf3e8c2ed69d5a21f03054d",
+      "mapped_path": "web/js1619773569/mostrarPagamentGrupAutomatic.min.js",
+      "mapped_main": "16e6ddac8d84e77385460bd215ee75ef0c47f55d"
+    },
+    {
+      "path": "sif/checkout-legacy/js1619773569/mostrarPagamentRegal.min.js",
+      "source": "36dde5b210cd94ea31c388a1f5a81c13779ff586",
+      "mapped_path": "web/js1619773569/mostrarPagamentRegal.min.js",
+      "mapped_main": "f2c0c7baddd41576b86a17fc198750628ad0d270"
+    },
+    {
+      "path": "sif/checkout-legacy/js1619773569/mostrarRespostaKoPagamentAutomatic.min.js",
+      "source": "5a9922219051ecc007c6064ee02f4bb007b6eb40",
+      "mapped_path": "web/js1619773569/mostrarRespostaKoPagamentAutomatic.min.js",
+      "mapped_main": "7e4812a82ede4fc03a01973bbad6d1ae606d4f07"
+    },
+    {
+      "path": "sif/checkout-legacy/js1619773569/mostrarRespostaOkPagamentAutomatic.min.js",
+      "source": "5a9922219051ecc007c6064ee02f4bb007b6eb40",
+      "mapped_path": "web/js1619773569/mostrarRespostaOkPagamentAutomatic.min.js",
+      "mapped_main": "7e4812a82ede4fc03a01973bbad6d1ae606d4f07"
+    },
+    {
+      "path": "sif/checkout-legacy/js1619773569/mostrarRespostaPagamentRegal.min.js",
+      "source": "2bd9bb41a5f1ef2dea2e8538405def4cd2db022a",
+      "mapped_path": "web/js1619773569/mostrarRespostaPagamentRegal.min.js",
+      "mapped_main": "09f11cad8b8668c5df11acbc105d0936d56aee1e"
+    },
+    {
+      "path": "sif/checkout-legacy/pagina_confirmacio_bescanvia.php",
+      "source": "4e265c3233a8f483534cb3bd38e3e681ac909326",
+      "mapped_path": "web/pagina_confirmacio_bescanvia.php",
+      "mapped_main": "7e80b98a623adf89402c8b862003144968a4c6d7"
+    },
+    {
+      "path": "sif/checkout-legacy/pagina_confirmacio_descompte_grup.php",
+      "source": "7abde2694665129591a3280353c33eef3b7b4121",
+      "mapped_path": "web/pagina_confirmacio_descompte_grup.php",
+      "mapped_main": "17b4902f3552989856096f14c42dcc95ad5abb50"
+    },
+    {
+      "path": "sif/checkout-legacy/pagina_confirmacio_grup_automatic.php",
+      "source": "57e14b8626fc0e040aee8b100f0270d6f081774e",
+      "mapped_path": "web/pagina_confirmacio_grup_automatic.php",
+      "mapped_main": "4a6ae9e7f22c8c1f93d1ef831dbd46f264ea5d71"
+    },
+    {
+      "path": "sif/checkout-legacy/pagina_confirmacio_inscripcio_automatic.php",
+      "source": "3fb90bfd4f63758bb83877855147c21877c76061",
+      "mapped_path": "web/pagina_confirmacio_inscripcio_automatic.php",
+      "mapped_main": "8aeea6f0af50b9feb4aee144ffa38b9fc3bad77c"
+    },
+    {
+      "path": "sif/checkout-legacy/pagina_confirmacio_regal_automatic.php",
+      "source": "808609a23841cedd0cdb434edd094b8dfc37cbcd",
+      "mapped_path": "web/pagina_confirmacio_regal_automatic.php",
+      "mapped_main": "5e934cef9b9d7fc651d509713e4721f54ed26c8f"
+    },
+    {
+      "path": "sif/checkout-legacy/pagina_confirmacio_taller_automatic.php",
+      "source": "fc1eead89d866bbc64f94060b3533f16808b3ea6",
+      "mapped_path": "web/pagina_confirmacio_taller_automatic.php",
+      "mapped_main": "b31802a49814694f2506f747a93b2f91732b2667"
+    },
+    {
+      "path": "sif/checkout-legacy/pagina_confirmacio_tastets_automatic.php",
+      "source": "2103283e2c43067fa18cc6c62824d8e6a0e4feee",
+      "mapped_path": "web/pagina_confirmacio_tastets_automatic.php",
+      "mapped_main": "c2d40a41ec2c4af8cbb88f6b60dee1208d953396"
+    },
+    {
+      "path": "sif/checkout-legacy/pagina_efectuar_pagament_automatic.php",
+      "source": "71c581701e42d62032981b52881f3da568f9ea7e",
+      "mapped_path": "web/pagina_efectuar_pagament_automatic.php",
+      "mapped_main": "5341dfe766800cc197587d3c3fe5cea35f83e85e"
+    },
+    {
+      "path": "sif/checkout-legacy/pagina_efectuar_pagament_grup_automatic.php",
+      "source": "89b299525a79e3b745ebe5349e61898e4bccea62",
+      "mapped_path": "web/pagina_efectuar_pagament_grup_automatic.php",
+      "mapped_main": "dbf7c45406f4ea46394c8dafa931edfbf2c3c090"
+    },
+    {
+      "path": "sif/checkout-legacy/pagina_efectuar_pagament_regal_automatic.php",
+      "source": "50e25296b76596e065e447a71d9c144dcd24dc94",
+      "mapped_path": "web/pagina_efectuar_pagament_regal_automatic.php",
+      "mapped_main": "630e1ae79954e5b6ade4f60c9ca4bac3daf25b1e"
+    },
+    {
+      "path": "sif/checkout-legacy/pagina_efectuar_pagament_taller_automatic.php",
+      "source": "7d13c2eaa8d02992a7a4284c564cc11a99a0a509",
+      "mapped_path": "web/pagina_efectuar_pagament_taller_automatic.php",
+      "mapped_main": "b1bad9227db4d00f7dcd8dd963355ebc48373b10"
+    },
+    {
+      "path": "sif/checkout-legacy/pagina_pagament_automatic.php",
+      "source": "0fd1c2b47353ef391af60ee71987378a6239e295",
+      "mapped_path": "web/pagina_pagament_automatic.php",
+      "mapped_main": "2c8c53f015161ac9bb83aadaa65cd0b94ec68ef0"
+    },
+    {
+      "path": "sif/checkout-legacy/pagina_pagament_grup_automatic.php",
+      "source": "fde4427317d343a2a7dffae0d1751c6dd139a6f1",
+      "mapped_path": "web/pagina_pagament_grup_automatic.php",
+      "mapped_main": "a836c394c50ea76efd094989a39061b0db23b1b2"
+    },
+    {
+      "path": "sif/checkout-legacy/pagina_pagament_regal_automatic.php",
+      "source": "733338d6461748347f05ae966ec4706293fb5c77",
+      "mapped_path": "web/pagina_pagament_regal_automatic.php",
+      "mapped_main": "3e443bbc745bcbefb5c92ed323dba35f9a2bf556"
+    },
+    {
+      "path": "sif/checkout-legacy/realitzaPagamentAutomatic.php",
+      "source": "44b16e25b1ba5f5e1055775de21f8f3b6cacfaab",
+      "mapped_path": "web/realitzaPagamentAutomatic.php",
+      "mapped_main": "25dec43354acb7d369650c93e8800129b2ee87d4"
+    },
+    {
+      "path": "sif/checkout-legacy/realitzaPagamentGrupAutomatic.php",
+      "source": "0aa10edcfbfb25b399c214f8bb5e0449b37d30f9",
+      "mapped_path": "web/realitzaPagamentGrupAutomatic.php",
+      "mapped_main": "70f056a5e9b6565a8979225381436db830a00bc4"
+    },
+    {
+      "path": "sif/checkout-legacy/realitzaPagamentRegalAutomatic.php",
+      "source": "5d2e11d58b40d856ee0dfbcf4a2980b390b6fc51",
+      "mapped_path": "web/realitzaPagamentRegalAutomatic.php",
+      "mapped_main": "d4dad40cad3fb1f8cf353a477ddd7187050fabb4"
+    },
+    {
+      "path": "sif/checkout-legacy/realitzaPagamentTallerAutomatic.php",
+      "source": "e5f5fc9a914c84b4bbc28a5f2c0154b908f80ca2",
+      "mapped_path": "web/realitzaPagamentTallerAutomatic.php",
+      "mapped_main": "8e1c8ea3ad85189d7a3dfcce10a27afe4b723f23"
+    },
+    {
+      "path": "sif/checkout-legacy/respostaKoPagamentAutomatic.php",
+      "source": "226d4cb5c92245cb33c249932ffd1847b2c6c164",
+      "mapped_path": "web/respostaKoPagamentAutomatic.php",
+      "mapped_main": "ac8cc30378f5c82375b2a5df0cf3876a48802059"
+    },
+    {
+      "path": "sif/checkout-legacy/respostaKoPagamentRegal.php",
+      "source": "f6ef8e046e6b97bac11023c961da387afd1fa158",
+      "mapped_path": "web/respostaKoPagamentRegal.php",
+      "mapped_main": "db400304a207b4fc5f2e9b38e901a83caaf48a51"
+    },
+    {
+      "path": "sif/checkout-legacy/respostaOkPagamentAutomatic.php",
+      "source": "b7a730d3c243031d332ed4565f2d67fbf3d68ad8",
+      "mapped_path": "web/respostaOkPagamentAutomatic.php",
+      "mapped_main": "aac3493ff42743148e6e19d21c77f5bfea9106b1"
+    },
+    {
+      "path": "sif/checkout-legacy/respostaOkPagamentRegal.php",
+      "source": "10950e63d683b0d80d52fd080ae4e709964f5025",
+      "mapped_path": "web/respostaOkPagamentRegal.php",
+      "mapped_main": "045b79c7f8a5ff443ca70185165566d2df34e1ce"
+    },
+    {
+      "path": "sif/config/pay-domain.runtime-secrets.example.ini",
+      "source": "bd70e8deb5fc199bee65677dbd7bacb8ed8e4790",
+      "main": "ed016d4a07fb4a11ba2f70eac73fb08349140348"
+    },
+    {
+      "path": "sif/config/pay-web-routes.php",
+      "source": "498e6ef79c7b2ea40a64cf192f433a68f31fb687",
+      "main": "76c894f22b116ebc35a3249f4f6621008bad7f5c"
+    },
+    {
+      "path": "sif/public/pay-web.php",
+      "source": "a196c1ff39f2797995a416d4fa4fce7a3752d6a2",
+      "main": "6e902ab0ae3864f44e370366cd3707b4075a41fb"
+    },
+    {
+      "path": "sif/scripts/audit-pay-runtime-includes.php",
+      "source": "7e919a2cdedd894d996fca00bd5f966d189aa2f8",
+      "main": "7e919a2cdedd894d996fca00bd5f966d189aa2f8"
+    },
+    {
+      "path": "sif/scripts/preflight-pay-domain.php",
+      "source": "36c3173af32814683816045bac424ccb4d24cbad",
+      "main": "a862d60dd1f36b52b2ccfe49c5f24d8f6256e1d7"
+    },
+    {
+      "path": "sif/scripts/stage-pay-checkout.php",
+      "source": "d86d9cd76e71a9fa6afc1316ddfba4ebb456eee8"
+    },
+    {
+      "path": "sif/src/Http/PayWebRouter.php",
+      "source": "b0dc1b51bad2b81bef2fbcbb8cdb5469d689b35d",
+      "main": "426698080948f57f3ea62961ddbb9b544264d396"
+    },
+    {
+      "path": "sif/src/Service/PayCheckoutIncludeAudit.php",
+      "source": "9e39773cfe871a3d7aafa99acf75da65d0caa931",
+      "main": "d8697af09dfbe92714723d2bcfbc1930bcf2e249"
+    },
+    {
+      "path": "sif/src/Service/PayCheckoutRemoteScriptAudit.php",
+      "source": "520e4536d5b14359d161ba0f70707019e9246fee",
+      "main": "2f0dde9d8b226a866f2f58a6557666545e48e61f"
+    },
+    {
+      "path": "sif/tests/Integration/PublicWebMutationAuthorizationTest.php",
+      "source": "0441056fa7d62dfa2a3dd48e6233a24d290a0caf",
+      "main": "83fbfa7132fd608f4a21b7f7b1d4df46797bc981"
+    },
+    {
+      "path": "sif/tests/Unit/PayCheckoutIncludeAuditTest.php",
+      "source": "2a1d6a35b72d5554ff4c90e0300ea76436d71036",
+      "main": "23c935602718380050562e1318a54e2dd5cf0e3b"
+    },
+    {
+      "path": "sif/tests/Unit/PayCheckoutRemoteScriptAuditTest.php",
+      "source": "e0dd2d5d2955e463893471fbce5b960ea4d808a7",
+      "main": "18cc14427e04423d4db12db1109392486d6109ed"
+    },
+    {
+      "path": "sif/tests/Unit/PayPackEditionSummaryTest.php",
+      "source": "c3910336ee3658c1995b3bc2caaf5cbaf1d7436b",
+      "main": "be7f7e333febbd36961e039d9cf3d11963c4ecc1"
+    },
+    {
+      "path": "sif/tests/Unit/PayWebRouterTest.php",
+      "source": "8b20d461277d4bb538d7269c91877fcf844cfda8",
+      "main": "fcc3edc9edb10460678412cb23d76885151f1712"
+    },
+    {
+      "path": "sif/tests/Unit/PrismaPayUrlsTest.php",
+      "source": "127e387d5c833dded6000dbec36550bd94955a25",
+      "main": "b0317f4a1a366ed58fff5985719fd35ca9e41b70"
+    },
+    {
+      "path": "sif/tests/run-pay-domain-tests.php",
+      "source": "8f2360eb89dec9275d3741cdc03644cf8236c9b0",
+      "main": "5274518f3b461f1b5dcbf06fd52a6c73ddb6a250"
+    },
+    {
+      "path": "web/DescompteAmic.php",
+      "source": "b369fbefe64edaf1f510ce01819128b074ccbb9b",
+      "main": "08d418174fa679128184131cafb177442ccc2a90"
+    },
+    {
+      "path": "web/DescompteGrup.php",
+      "source": "bffa9e6171c6cfe57b24e330a0ef3c8175d9726d",
+      "main": "904f997e086e0abca3a6006084d4241adcdac8a5"
+    },
+    {
+      "path": "web/README.md",
+      "source": "c32adf4debe710d51224f4cf2892b3a21c3b8487",
+      "main": "caa8d4014c842a8877f70b5faa21d9531a84eff0"
+    },
+    {
+      "path": "web/RegalCurs.php",
+      "source": "9b29085629f46a3d2609df03e4e683e7421bf547",
+      "main": "ade39e844ca3874d5bf4fa8fa8a9e6a2ff32b5e7"
+    },
+    {
+      "path": "web/ajax/enviarInscripcio.php",
+      "source": "6529410a3e5fbc23f0b52c98c1b5e72be8618b31",
+      "main": "2888bf6f43e8eebab6f14116a1d4469cde46aa65"
+    },
+    {
+      "path": "web/ajax/enviarInscripcioAfiliat.php",
+      "source": "6aa8be0d4b454618fe02c4a34ee0cb71bdd2b04c",
+      "main": "6aa8be0d4b454618fe02c4a34ee0cb71bdd2b04c"
+    },
+    {
+      "path": "web/ajax/enviarInscripcioPack.php",
+      "source": "6cd8c4225ba7134362591759f6c8895534572cd2",
+      "main": "6cd8c4225ba7134362591759f6c8895534572cd2"
+    },
+    {
+      "path": "web/ajax/enviarInscripcioTaller.php",
+      "source": "5be10887abf622e18432f9dea0b1115f51e62e53",
+      "main": "5be10887abf622e18432f9dea0b1115f51e62e53"
+    },
+    {
+      "path": "web/checkout-support/ConnexioBBDD_PreparedStatment.php",
+      "source": "bd0b05e6bfabd748a024fb8ecc2b69720e6327d0",
+      "mapped_path": "web/ConnexioBBDD_PreparedStatment.php",
+      "mapped_main": "e39e9aff328944191f76028ce79559291d43de89"
+    },
+    {
+      "path": "web/checkout-support/Curs.php",
+      "source": "6b21d2478e8e5903c129442be505dde6d1e4897d",
+      "mapped_path": "web/Curs.php",
+      "mapped_main": "7b51928bbd3fc401f069f0a082644a6c43762eb9"
+    },
+    {
+      "path": "web/checkout-support/Date.php",
+      "source": "e18781122f5eff55b3e409006881203443d46a3f",
+      "mapped_path": "web/Date.php",
+      "mapped_main": "e18781122f5eff55b3e409006881203443d46a3f"
+    },
+    {
+      "path": "web/checkout-support/Edicio.php",
+      "source": "be0177b534644eba1a94046af64ae938d5648a23",
+      "mapped_path": "web/Edicio.php",
+      "mapped_main": "a2a8b70110406b0e071ccd6fead6f607268330cc"
+    },
+    {
+      "path": "web/checkout-support/GiftCheckoutToken.php",
+      "source": "b18e01604a693c96afe28df3288a4b655c99cbaa",
+      "mapped_path": "web/GiftCheckoutToken.php",
+      "mapped_main": "b18e01604a693c96afe28df3288a4b655c99cbaa"
+    },
+    {
+      "path": "web/checkout-support/GiftLegacyLinkToken.php",
+      "source": "3b952a0a80245a90d42316fa094b48c37b0b3fbc",
+      "mapped_path": "web/GiftLegacyLinkToken.php",
+      "mapped_main": "3b952a0a80245a90d42316fa094b48c37b0b3fbc"
+    },
+    {
+      "path": "web/checkout-support/Imatge.php",
+      "source": "d93f9a769b22c62cfcdf1cae64c1cf1a69fb9004",
+      "mapped_path": "web/Imatge.php",
+      "mapped_main": "d93f9a769b22c62cfcdf1cae64c1cf1a69fb9004"
+    },
+    {
+      "path": "web/checkout-support/Mail.php",
+      "source": "ffb50cc264b400e8453690a607def8a58c40689d",
+      "mapped_path": "web/Mail.php",
+      "mapped_main": "4bf262cd1371fc4f7c5c58208038566f759d4c06"
+    },
+    {
+      "path": "web/checkout-support/MailSMTP.php",
+      "source": "6ba846e6877db35217f6bce24e7f1175c7c25d93",
+      "mapped_path": "web/MailSMTP.php",
+      "mapped_main": "6ba846e6877db35217f6bce24e7f1175c7c25d93"
+    },
+    {
+      "path": "web/checkout-support/MailSMTPComvive.php",
+      "source": "8fd9d1f625a2045cdd628df88b906d6d7f6894df",
+      "mapped_path": "web/MailSMTPComvive.php",
+      "mapped_main": "8fd9d1f625a2045cdd628df88b906d6d7f6894df"
+    },
+    {
+      "path": "web/checkout-support/Numero.php",
+      "source": "6881e3409a0519325f407af0beecca0fecdda8e6",
+      "mapped_path": "web/Numero.php",
+      "mapped_main": "6881e3409a0519325f407af0beecca0fecdda8e6"
+    },
+    {
+      "path": "web/checkout-support/PHPMailerAutoload.php",
+      "source": "eaa2e30349bb1d221ae88846e05361e83e610731",
+      "mapped_path": "web/PHPMailerAutoload.php",
+      "mapped_main": "2f9985006a2dfd6459c50c1aab9d5af11f56aa35"
+    },
+    {
+      "path": "web/checkout-support/PagamentRegal.php",
+      "source": "4b75b78af74d8cdb250780254d491397312752ec",
+      "mapped_path": "web/PagamentRegal.php",
+      "mapped_main": "4b75b78af74d8cdb250780254d491397312752ec"
+    },
+    {
+      "path": "web/checkout-support/PaginaConfirmacioTastet.php",
+      "source": "31d2f5540c89c172636157e9d62e584b7b5be0e1",
+      "mapped_path": "web/PaginaConfirmacioTastet.php",
+      "mapped_main": "31d2f5540c89c172636157e9d62e584b7b5be0e1"
+    },
+    {
+      "path": "web/checkout-support/PayPackEditionSummary.php",
+      "source": "65f112de02e946ec299b405cad8f95beddf1407f",
+      "main": "65f112de02e946ec299b405cad8f95beddf1407f",
+      "mapped_path": "web/PayPackEditionSummary.php"
+    },
+    {
+      "path": "web/checkout-support/Perfil.php",
+      "source": "0b88002605eaa10930a0ac04e05367dd74d67c2b",
+      "mapped_path": "web/Perfil.php",
+      "mapped_main": "0b88002605eaa10930a0ac04e05367dd74d67c2b"
+    },
+    {
+      "path": "web/checkout-support/Template.php",
+      "source": "0ee8d5c0e2ddc28db5bfd8166bb3622d5d44d864",
+      "mapped_path": "web/Template.php",
+      "mapped_main": "0ee8d5c0e2ddc28db5bfd8166bb3622d5d44d864"
+    },
+    {
+      "path": "web/checkout-support/Text.php",
+      "source": "8d3f616a789ab929f572b23fc566b4bf8ca35b7b",
+      "mapped_path": "web/Text.php",
+      "mapped_main": "8d3f616a789ab929f572b23fc566b4bf8ca35b7b"
+    },
+    {
+      "path": "web/checkout-support/Uc108ConfirmationToken.php",
+      "source": "588dd6c8ded4247dfde4dc1a32f2feae20877a4f",
+      "mapped_path": "web/Uc108ConfirmationToken.php",
+      "mapped_main": "51c2bc51f7d68cc36dabf311388d7035a53caaad"
+    },
+    {
+      "path": "web/checkout-support/Url.php",
+      "source": "09eab07d6e466a75106bc32aa22c05f1a984f3f9",
+      "mapped_path": "web/Url.php",
+      "mapped_main": "09eab07d6e466a75106bc32aa22c05f1a984f3f9"
+    },
+    {
+      "path": "web/checkout-support/Video.php",
+      "source": "07ab746c97df7441116f254e7365429ad9b0d098",
+      "mapped_path": "web/Video.php",
+      "mapped_main": "07ab746c97df7441116f254e7365429ad9b0d098"
+    },
+    {
+      "path": "web/checkout-support/class.phpmailer.php",
+      "source": "5579589894547f395c506bbc55fcac49ee77dcd5",
+      "mapped_path": "web/class.phpmailer.php",
+      "mapped_main": "6fc5b36b3f0be313aaefb660b83b7cea0aa59bc8"
+    },
+    {
+      "path": "web/checkout-support/class.smtp.php",
+      "source": "81a85d08a28edb101504e368c558858709d87e3b",
+      "mapped_path": "web/class.smtp.php",
+      "mapped_main": "6fc5b36b3f0be313aaefb660b83b7cea0aa59bc8"
+    },
+    {
+      "path": "web/checkout-support/inc/GroupedPaymentAccessToken.php",
+      "source": "d9f2225cb5c3d84b36fa1165652098baee98ddfe",
+      "mapped_path": "web/inc/GroupedPaymentAccessToken.php"
+    },
+    {
+      "path": "web/checkout-support/inc/GroupedPaymentLegacyCompatibility.php",
+      "source": "347a0ab408c93f3caf8a82763f65b389e38e564f",
+      "mapped_path": "web/inc/GroupedPaymentLegacyCompatibility.php"
+    },
+    {
+      "path": "web/checkout-support/inc/GroupedPaymentTokenPolicy.php",
+      "source": "a3a562a84cd43968bea8572a6a324c7396779d13",
+      "mapped_path": "web/inc/GroupedPaymentTokenPolicy.php"
+    },
+    {
+      "path": "web/checkout-support/inc/JasomNovicePaymentGate.php",
+      "source": "d7daf9db7b6adaa4821fda660bf5367c1ae03c35",
+      "mapped_path": "web/inc/JasomNovicePaymentGate.php",
+      "mapped_main": "0923a78875ec33d4db8867884d75973123ecded4"
+    },
+    {
+      "path": "web/checkout-support/inc/LegacyPaymentToken.php",
+      "source": "f1732d7394f522e6dfbc6a3deae3ec14471d15da",
+      "mapped_path": "web/inc/LegacyPaymentToken.php",
+      "mapped_main": "f1732d7394f522e6dfbc6a3deae3ec14471d15da"
+    },
+    {
+      "path": "web/checkout-support/inc/PackConfirmationToken.php",
+      "source": "bd7b9e85e6f7e8503952bb90765c0a90521bdf21",
+      "mapped_path": "web/inc/PackConfirmationToken.php",
+      "mapped_main": "bd7b9e85e6f7e8503952bb90765c0a90521bdf21"
+    },
+    {
+      "path": "web/checkout-support/inc/PackPaymentGate.php",
+      "source": "00487684f073185c4c13136d1155c936092e7b2a",
+      "mapped_path": "web/inc/PackPaymentGate.php",
+      "mapped_main": "00487684f073185c4c13136d1155c936092e7b2a"
+    },
+    {
+      "path": "web/checkout-support/inc/SifPaymentIntentClient.php",
+      "source": "92cfc8cf05d3e21fcef95b82ee4905db71938b2b",
+      "mapped_path": "web/inc/SifPaymentIntentClient.php",
+      "mapped_main": "92cfc8cf05d3e21fcef95b82ee4905db71938b2b"
+    },
+    {
+      "path": "web/checkout-support/inc/SifRedsysGroupIntentClient.php",
+      "source": "bdebf2b329dd01e6265bf7f3c355517c4ac6ee81",
+      "mapped_path": "web/inc/SifRedsysGroupIntentClient.php",
+      "mapped_main": "bdebf2b329dd01e6265bf7f3c355517c4ac6ee81"
+    },
+    {
+      "path": "web/checkout-support/inc/apiRedsys.php",
+      "source": "d1bd132bfb63ebd8abcd7658c62e28570f2096fa",
+      "mapped_path": "web/inc/apiRedsys.php",
+      "mapped_main": "d1bd132bfb63ebd8abcd7658c62e28570f2096fa"
+    },
+    {
+      "path": "web/checkout-support/inc/buscarPaginaStmt.php",
+      "source": "e1f5a88eee1400ed01428d31de8a3dc71e50e9e3",
+      "mapped_path": "web/inc/buscarPaginaStmt.php",
+      "mapped_main": "e1f5a88eee1400ed01428d31de8a3dc71e50e9e3"
+    },
+    {
+      "path": "web/checkout-support/inc/missatgesError.php",
+      "source": "c669d678a790ce0cdc87da8c8cb55f0fe39f7561",
+      "mapped_path": "web/inc/missatgesError.php",
+      "mapped_main": "c669d678a790ce0cdc87da8c8cb55f0fe39f7561"
+    },
+    {
+      "path": "web/checkout-support/templates/dades/dadesAlumneCentre.php",
+      "source": "9c8ebb23358196e4a7b8e97f0628b454fb784a68",
+      "mapped_path": "web/templates/dades/dadesAlumneCentre.php",
+      "mapped_main": "9c8ebb23358196e4a7b8e97f0628b454fb784a68"
+    },
+    {
+      "path": "web/checkout-support/templates/dades/dadesAlumnesCentre.php",
+      "source": "9a4cd8bcf42f25e00a61d68b03c26a9a9088c6eb",
+      "mapped_path": "web/templates/dades/dadesAlumnesCentre.php",
+      "mapped_main": "9a4cd8bcf42f25e00a61d68b03c26a9a9088c6eb"
+    },
+    {
+      "path": "web/checkout-support/templates/dades/dadesContacteCentre.php",
+      "source": "3bb9ef8b8a4144dabc6d9df9edbaa78a0a38e25e",
+      "mapped_path": "web/templates/dades/dadesContacteCentre.php",
+      "mapped_main": "3bb9ef8b8a4144dabc6d9df9edbaa78a0a38e25e"
+    },
+    {
+      "path": "web/checkout-support/templates/dades/dadesCursCentre.php",
+      "source": "b816fa775f8cca4a738e325d2460cac0a9850668",
+      "mapped_path": "web/templates/dades/dadesCursCentre.php",
+      "mapped_main": "b816fa775f8cca4a738e325d2460cac0a9850668"
+    },
+    {
+      "path": "web/checkout-support/templates/dades/dadesNecesariesAlumnesDescompteGrup.php",
+      "source": "0dfffa53c5d63a01dbb1edaadd51712585211481",
+      "mapped_path": "web/templates/dades/dadesNecesariesAlumnesDescompteGrup.php",
+      "mapped_main": "0dfffa53c5d63a01dbb1edaadd51712585211481"
+    },
+    {
+      "path": "web/checkout-support/templates/dades/dadesNecesariesContacteDescompteGrup.php",
+      "source": "612d35124f9ab24600f55522cf472479a77e3c31",
+      "mapped_path": "web/templates/dades/dadesNecesariesContacteDescompteGrup.php",
+      "mapped_main": "612d35124f9ab24600f55522cf472479a77e3c31"
+    },
+    {
+      "path": "web/checkout-support/templates/dades/dadesNecesariesInscripcio.php",
+      "source": "622e8521fc75c84e43ab21b3d6959e1e623a3cbc",
+      "mapped_path": "web/templates/dades/dadesNecesariesInscripcio.php",
+      "mapped_main": "622e8521fc75c84e43ab21b3d6959e1e623a3cbc"
+    },
+    {
+      "path": "web/checkout-support/templates/dades/dadesNecesariesPack.php",
+      "source": "5e23728cd689512dbf328e789d09519c71b81825",
+      "mapped_path": "web/templates/dades/dadesNecesariesPack.php",
+      "mapped_main": "5e23728cd689512dbf328e789d09519c71b81825"
+    },
+    {
+      "path": "web/checkout-support/templates/dades/dadesNecesariesRegal.php",
+      "source": "4b170405ee06061a5bab13a7d448dc195a763689",
+      "mapped_path": "web/templates/dades/dadesNecesariesRegal.php",
+      "mapped_main": "4b170405ee06061a5bab13a7d448dc195a763689"
+    },
+    {
+      "path": "web/checkout-support/templates/dades/pagaments/dadesComanda.php",
+      "source": "db6f98b855b10f6b29708cda7e66819155133ad3",
+      "mapped_path": "web/templates/dades/pagaments/dadesComanda.php",
+      "mapped_main": "db6f98b855b10f6b29708cda7e66819155133ad3"
+    },
+    {
+      "path": "web/checkout-support/templates/dades/pagaments/dadesComandaNoPagament.php",
+      "source": "8229d3c488b9eacd6d643acf4dab2dde1e75d07b",
+      "mapped_path": "web/templates/dades/pagaments/dadesComandaNoPagament.php",
+      "mapped_main": "8229d3c488b9eacd6d643acf4dab2dde1e75d07b"
+    },
+    {
+      "path": "web/checkout-support/templates/dades/pagaments/missatgeTextManeresPagar.php",
+      "source": "ca7dbda1ceb75f65e003260990955e7b70b700ea",
+      "mapped_path": "web/templates/dades/pagaments/missatgeTextManeresPagar.php",
+      "mapped_main": "ca7dbda1ceb75f65e003260990955e7b70b700ea"
+    },
+    {
+      "path": "web/checkout-support/templates/dades/pagaments/missatgeTextManeresPagar2.php",
+      "source": "3f23bb64c608a997a153d08e25242479d5887739",
+      "mapped_path": "web/templates/dades/pagaments/missatgeTextManeresPagar2.php",
+      "mapped_main": "3f23bb64c608a997a153d08e25242479d5887739"
+    },
+    {
+      "path": "web/checkout-support/templates/dades/pagaments/textManeresPagarVersioWebTargeta.php",
+      "source": "a14c1436a93760514278630d4844f80d2995546a",
+      "mapped_path": "web/templates/dades/pagaments/textManeresPagarVersioWebTargeta.php",
+      "mapped_main": "a14c1436a93760514278630d4844f80d2995546a"
+    },
+    {
+      "path": "web/checkout-support/templates/dades/pagaments/textManeresPagarVersioWebTransferencia.php",
+      "source": "e1de3357a75aee536c669546d3b0825a482d2d4b",
+      "mapped_path": "web/templates/dades/pagaments/textManeresPagarVersioWebTransferencia.php",
+      "mapped_main": "e1de3357a75aee536c669546d3b0825a482d2d4b"
+    },
+    {
+      "path": "web/checkout-support/templates/dades/requadreDadesCurs_DescompteGrup.php",
+      "source": "6e9fe943dbfaf817ea4f7e2eb06c150f8ef25637",
+      "mapped_path": "web/templates/dades/requadreDadesCurs_DescompteGrup.php",
+      "mapped_main": "6e9fe943dbfaf817ea4f7e2eb06c150f8ef25637"
+    },
+    {
+      "path": "web/checkout-support/templates/dades/requadreDadesPersonals.php",
+      "source": "36495a1f5d496d410d5cdd023e7ae79e719cf162",
+      "mapped_path": "web/templates/dades/requadreDadesPersonals.php",
+      "mapped_main": "36495a1f5d496d410d5cdd023e7ae79e719cf162"
+    },
+    {
+      "path": "web/checkout-support/templates/dades/requadreDadesPersonalsCurs.php",
+      "source": "6479a4271123adabd8f121a09d90f6149c16910b",
+      "mapped_path": "web/templates/dades/requadreDadesPersonalsCurs.php",
+      "mapped_main": "6479a4271123adabd8f121a09d90f6149c16910b"
+    },
+    {
+      "path": "web/checkout-support/templates/dades/requadreDadesPersonalsProfessionals.php",
+      "source": "c9de45c5bbe43031735e46bbfb8d0d8c989717f8",
+      "mapped_path": "web/templates/dades/requadreDadesPersonalsProfessionals.php",
+      "mapped_main": "c9de45c5bbe43031735e46bbfb8d0d8c989717f8"
+    },
+    {
+      "path": "web/checkout-support/templates/inscripcions/enviamentAlumnesDescompteGrup.php",
+      "source": "5429ca8f6fce325e8216840353e7df4f5865694a",
+      "mapped_path": "web/templates/inscripcions/enviamentAlumnesDescompteGrup.php",
+      "mapped_main": "5429ca8f6fce325e8216840353e7df4f5865694a"
+    },
+    {
+      "path": "web/checkout-support/templates/inscripcions/enviamentBescanvia.php",
+      "source": "42bc05f1f64da40866795d72d6c24c74fc1430aa",
+      "mapped_path": "web/templates/inscripcions/enviamentBescanvia.php",
+      "mapped_main": "42bc05f1f64da40866795d72d6c24c74fc1430aa"
+    },
+    {
+      "path": "web/checkout-support/templates/inscripcions/enviamentContacteDescompteGrup.php",
+      "source": "52e2b0c72168ce8539b611c2b5026749f6e2fd7a",
+      "mapped_path": "web/templates/inscripcions/enviamentContacteDescompteGrup.php",
+      "mapped_main": "52e2b0c72168ce8539b611c2b5026749f6e2fd7a"
+    },
+    {
+      "path": "web/checkout-support/templates/inscripcions/enviamentInscripcio.php",
+      "source": "5eba1ebf7aa2dc0b2896978f1e0a681a9fd2486b",
+      "mapped_path": "web/templates/inscripcions/enviamentInscripcio.php",
+      "mapped_main": "5eba1ebf7aa2dc0b2896978f1e0a681a9fd2486b"
+    },
+    {
+      "path": "web/checkout-support/templates/inscripcions/enviamentInscripcioAmbDescompte.php",
+      "source": "a0bd78de08416f7cba01c01700326bf405866fd1",
+      "mapped_path": "web/templates/inscripcions/enviamentInscripcioAmbDescompte.php",
+      "mapped_main": "a0bd78de08416f7cba01c01700326bf405866fd1"
+    },
+    {
+      "path": "web/checkout-support/templates/inscripcions/enviamentInscripcioCurt.php",
+      "source": "116ed6e44fe5e00aa16685037e8d0046f7873f0e",
+      "mapped_path": "web/templates/inscripcions/enviamentInscripcioCurt.php",
+      "mapped_main": "116ed6e44fe5e00aa16685037e8d0046f7873f0e"
+    },
+    {
+      "path": "web/checkout-support/templates/inscripcions/enviamentPack.php",
+      "source": "c1c47c2b0e7e9494efddd8c1f929bdd4190783a2",
+      "mapped_path": "web/templates/inscripcions/enviamentPack.php",
+      "mapped_main": "c1c47c2b0e7e9494efddd8c1f929bdd4190783a2"
+    },
+    {
+      "path": "web/checkout-support/templates/inscripcions/enviamentPackCurt.php",
+      "source": "0e3d25e6b141febedac04b9bdb545140692f0519",
+      "mapped_path": "web/templates/inscripcions/enviamentPackCurt.php",
+      "mapped_main": "0e3d25e6b141febedac04b9bdb545140692f0519"
+    },
+    {
+      "path": "web/checkout-support/templates/inscripcions/enviamentRegal.php",
+      "source": "83b521d979cda85571f8d941cc5c42d28e38bbe3",
+      "mapped_path": "web/templates/inscripcions/enviamentRegal.php",
+      "mapped_main": "83b521d979cda85571f8d941cc5c42d28e38bbe3"
+    },
+    {
+      "path": "web/checkout-support/templates/inscripcions/enviamentRegalCurt.php",
+      "source": "2dd882c31d9e372afcf068ab18c97e2c57d3742f",
+      "mapped_path": "web/templates/inscripcions/enviamentRegalCurt.php",
+      "mapped_main": "2dd882c31d9e372afcf068ab18c97e2c57d3742f"
+    },
+    {
+      "path": "web/checkout-support/templates/inscripcions/enviamentUSOC.php",
+      "source": "d069e69e70a07a184f989a81fb20fd60b36bc40d",
+      "mapped_path": "web/templates/inscripcions/enviamentUSOC.php",
+      "mapped_main": "d069e69e70a07a184f989a81fb20fd60b36bc40d"
+    },
+    {
+      "path": "web/checkout-support/templates/inscripcions/enviamentUSOCCurt.php",
+      "source": "6bb999aa791b631714cce6c1032bc218e08d43a9",
+      "mapped_path": "web/templates/inscripcions/enviamentUSOCCurt.php",
+      "mapped_main": "6bb999aa791b631714cce6c1032bc218e08d43a9"
+    },
+    {
+      "path": "web/checkout-support/templates/inscripcions/usoc/enviamentInscripcioAmbDescompte.php",
+      "source": "01ab27f3781807556cdefafd81ff6ddf19ea7aa2",
+      "mapped_path": "web/templates/inscripcions/usoc/enviamentInscripcioAmbDescompte.php",
+      "mapped_main": "01ab27f3781807556cdefafd81ff6ddf19ea7aa2"
+    },
+    {
+      "path": "web/checkout-support/templates/vistes/inputText.php",
+      "source": "c8130624b4922b7495bce1d7fd1b4341dba032cc",
+      "mapped_path": "web/templates/vistes/inputText.php",
+      "mapped_main": "c8130624b4922b7495bce1d7fd1b4341dba032cc"
+    },
+    {
+      "path": "web/checkout-support/templates/vistes/paginaPagamentError.php",
+      "source": "d7993c935649d1a19966935f33e48889dd3cefab",
+      "mapped_path": "web/templates/vistes/paginaPagamentError.php",
+      "mapped_main": "d7993c935649d1a19966935f33e48889dd3cefab"
+    },
+    {
+      "path": "web/checkout-support/templates/vistes/paginaPagamentVistaFooter.php",
+      "source": "0982812c4b493f3e1d2b389863b0673ad074db44",
+      "mapped_path": "web/templates/vistes/paginaPagamentVistaFooter.php",
+      "mapped_main": "0982812c4b493f3e1d2b389863b0673ad074db44"
+    },
+    {
+      "path": "web/checkout-support/templates/vistes/paginaPagamentVistaHeader.php",
+      "source": "6477b3d54d159d7f107f9d5df32a803e61839006",
+      "mapped_path": "web/templates/vistes/paginaPagamentVistaHeader.php",
+      "mapped_main": "6477b3d54d159d7f107f9d5df32a803e61839006"
+    },
+    {
+      "path": "web/checkout-support/templates/vistes/paginaPagaments/curs.php",
+      "source": "13508c6723c91b21b5fa534a4d6a693d7cb448d5",
+      "mapped_path": "web/templates/vistes/paginaPagaments/curs.php",
+      "mapped_main": "13508c6723c91b21b5fa534a4d6a693d7cb448d5"
+    },
+    {
+      "path": "web/checkout-support/templates/vistes/paginaPagaments/grup.php",
+      "source": "929d3133840b0d2c8da1c1a64787c8832a85c00a",
+      "mapped_path": "web/templates/vistes/paginaPagaments/grup.php",
+      "mapped_main": "929d3133840b0d2c8da1c1a64787c8832a85c00a"
+    },
+    {
+      "path": "web/checkout-support/templates/vistes/paginaPagaments/html/inputDNI.php",
+      "source": "4e9f2ebe08a71f4d7407c58556a7056b0e189e95",
+      "mapped_path": "web/templates/vistes/paginaPagaments/html/inputDNI.php",
+      "mapped_main": "4e9f2ebe08a71f4d7407c58556a7056b0e189e95"
+    },
+    {
+      "path": "web/checkout-support/templates/vistes/paginaPagaments/html/inputFraccionat.php",
+      "source": "522482a9a8cb37fb795c6fa247cb176edf6af8b2",
+      "mapped_path": "web/templates/vistes/paginaPagaments/html/inputFraccionat.php",
+      "mapped_main": "522482a9a8cb37fb795c6fa247cb176edf6af8b2"
+    },
+    {
+      "path": "web/checkout-support/templates/vistes/paginaPagaments/html/inputNom.php",
+      "source": "31a4f251101cd922fb2cdf43c275235e8b972e5b",
+      "mapped_path": "web/templates/vistes/paginaPagaments/html/inputNom.php",
+      "mapped_main": "31a4f251101cd922fb2cdf43c275235e8b972e5b"
+    },
+    {
+      "path": "web/checkout-support/templates/vistes/paginaPagaments/pack.php",
+      "source": "b38a41eacd8920b5641a2b8b34f01f54b60230a1",
+      "mapped_path": "web/templates/vistes/paginaPagaments/pack.php",
+      "mapped_main": "b38a41eacd8920b5641a2b8b34f01f54b60230a1"
+    },
+    {
+      "path": "web/checkout-support/templates/vistes/paginaPagaments/regal.php",
+      "source": "c5aa76f85f0364d06a014ebda9a0760740e2de49",
+      "mapped_path": "web/templates/vistes/paginaPagaments/regal.php",
+      "mapped_main": "c5aa76f85f0364d06a014ebda9a0760740e2de49"
+    },
+    {
+      "path": "web/inc/PrismaPayUrls.php",
+      "source": "c4b3e08a3a62d4402d2d86bf84533be45d109b5a",
+      "main": "f430a9e5b4630ab2e2c471cad641d47792e8945e"
+    },
+    {
+      "path": "web/inc/PublicWebMutationAuthorization.php",
+      "source": "6276f68724b8293c2e5a6edf245287edc479d9a1",
+      "main": "46458d8c279afbfd5da71dae5d24fb591cafac22"
+    },
+    {
+      "path": "web/js1619773569/lazysizes.min.js",
+      "source": "510a292e1deb510d8425ed948a8f353979a69f78",
+      "main": "510a292e1deb510d8425ed948a8f353979a69f78"
+    },
+    {
+      "path": "web/js1619773569/mostrarBescanvia.min.js",
+      "source": "e2271e5aae2f5087431cb496cb296c9469c168a0",
+      "main": "f68991700c9a99eb46a1490a8c2d091c3ffbf331"
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcioPack.min.js",
+      "source": "afcd8fadb8bc6e234bc0454e9c22a21847769575",
+      "main": "24a4c2744250cd2b3ab0e1af53582d4a6f4e7353"
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcioTaller.min.js",
+      "source": "8c0766ad81d7fe9bc3eaa8108a770e425438922a",
+      "main": "e4084d7f089d7b9639437c767da09d548885e56d"
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcions.min.js",
+      "source": "29d384c5dae180d5f385c0022c6a63304876d1a2",
+      "main": "2adee6760301c743dd18ca8f6310f0ca94d65358"
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+      "source": "5cc1deaf3a7e5e9544730464b8d365b4523798e1",
+      "main": "ec25692ba9e0b097287f77575c28248f8b06ff33"
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcionsDescomptesUsoc.min.js",
+      "source": "6fc0000cad8a6a35976e25d56b2b39a6c5f55430",
+      "main": "4b7a07f8498599cc4e7d8052b418be0d4cac50ec"
+    },
+    {
+      "path": "web/js1619773569/mostrarRegal.min.js",
+      "source": "84354c1741b77d52f03f1c2a701d100f3d800391",
+      "main": "0c09e166634d202f77725105266de6a1e64b342c"
+    },
+    {
+      "path": "web/js1619773569/obrirTancar.min.js",
+      "source": "4ba105f0171d42a49a125eaab6edb1ff8f6a60bc",
+      "main": "4ba105f0171d42a49a125eaab6edb1ff8f6a60bc"
+    },
+    {
+      "path": "web/js1619773569/prisma-pay.js",
+      "source": "cf6f6a447376fdf951531d18134ed9c0567103f0",
+      "main": "438701c732a1c6efc5d0b7fe19c26448f9015d51"
+    },
+    {
+      "path": "web/legacy-content/EdicioPack.php",
+      "source": "db892041c0782bef55ad1b923888904242f325bf"
+    },
+    {
+      "path": "web/pagina_bescanvia.php",
+      "source": "dd1c3df56e342765c173758b874eaada1c22cd95",
+      "main": "e7411d6be129e994a292fbf0d9f964db0ef1b96a"
+    },
+    {
+      "path": "web/pagina_inscripcio_afiliats.php",
+      "source": "b9faee662830818b71552e498305c9cc1829f43c",
+      "main": "4a75986d227da9bad4dd48c78e6069d454d51ede"
+    },
+    {
+      "path": "web/pagina_inscripcio_pack.php",
+      "source": "88112658544f97c3e880b90e1b9acdc51f7e9f9d",
+      "main": "994d1245a35452f89fb224ced63785eb8e9deefb"
+    },
+    {
+      "path": "web/pagina_inscripcio_taller.php",
+      "source": "0ecfb7e2d5349872d88b5a678035d17673e3f7a3",
+      "main": "8814cd4fa97ec7db9988a5f4f6924daa2f756f57"
+    },
+    {
+      "path": "web/pagina_inscripcions.php",
+      "source": "cf670ca3c80e41113ed175fbe6292fa7ac6fe066",
+      "main": "a06b1b6681b630e8329bf0ced16de50bbb11bf83"
+    },
+    {
+      "path": "web/pagina_inscripcions_tastets.php",
+      "source": "507a3747356154aeb3fd97cf8ddb60c293e49539",
+      "main": "e15b44801f85002a3abbe4618960ee5c2d61b59c"
+    },
+    {
+      "path": "web/pagina_regal.php",
+      "source": "2a622a0d5dfd682db54da1eb4769d464bf9b402a",
+      "main": "9945c3c736bed914d52a5b5127aed0c743e899a1"
+    },
+    {
+      "path": "web/sql/auditoria_packs_checkout_pay.sql",
+      "source": "f1572fc930683cf7ed0246a2ab3c857ed3ddc2e4"
+    },
+    {
+      "path": "web/tests/pay_domain_frontend_test.cjs",
+      "source": "40523d885485ca52532d006a59bb868ea4865ce8",
+      "main": "e8bfef5e04de9832bdfedef17eea27f2658e41fe"
+    },
+    {
+      "path": "web/tests/pay_domain_http_test.cjs",
+      "source": "a36b70be3581564130e918a9963acfa01661078f",
+      "main": "b6ae22a4eed471ed7e193ac8421fd2e7a0f81b22"
+    },
+    {
+      "path": "web/tests/pay_domain_source_contract_test.cjs",
+      "source": "77f1c0b7bd9601dfbaa5fab70c8cd8175acab5ef"
+    },
+    {
+      "path": "web/tests/pay_domain_staging_test.cjs",
+      "source": "f994b313a54b4fd7f247a6f36e9ec9709b5f7e98"
+    },
+    {
+      "path": "web/tests/pay_fontawesome_inventory.cjs",
+      "source": "655de3e38903262778d33043bd0bc038d70a36e3"
+    },
+    {
+      "path": "web/tests/uc108_frontend_contract_test.js",
+      "source": "d66f6b94610843816261d1becf93c0d96bd5d66d",
+      "main": "e61d9f20668c8fb767535f9c11b673c2c72d74df"
+    }
+  ],
+  "preserved_active_pr501": {
+    "head": "a2cca79b49782d47d288df00a09081ec6f7e8eca",
+    "files": [
+      {
+        "path": "documentacio-pendent-validacio/00-index-i-pla/documentacio-verifactu.md",
+        "source": "4481a35c9c2b296f7fb4e8a3a585da682778670d",
+        "main": "b919ced0013360665ba03ecf42d8bd87c3a3346b"
+      },
+      {
+        "path": "documentacio-pendent-validacio/01-compliment-aeat/README.md",
+        "source": "e867fc936bc361decd60f9211abb3a031b5fcf75",
+        "main": "231f5411880afef4da40be40bbaab12290fc9d7e"
+      },
+      {
+        "path": "documentacio-pendent-validacio/01-compliment-aeat/documentacio-sif-aeat.md",
+        "source": "a59383c3df8607dac3cee0d8e73449f32fc037ee",
+        "main": "a00c2a231ffe3a8ad484393812169add97efe33f"
+      },
+      {
+        "path": "documentacio-pendent-validacio/01-compliment-aeat/politica-fiscal-cursos-exempts-e1.md",
+        "source": "6982465726f9b51f1b1d2062600874f8117b4009"
+      },
+      {
+        "path": "documentacio-pendent-validacio/03-canvis-pendents/04-fluxos-facturacio.md",
+        "source": "a98da44e50e9fcd4d0edf664d7fb884bab355565",
+        "main": "6e4ba63c4e62a0ae9a61b40f8af33a3ee6e475cc"
+      },
+      {
+        "path": "documentacio-pendent-validacio/05-governanca-operacio/24-diccionari-camps-i-valors.md",
+        "source": "b58940b3975dc0edffb0aade5de4560334287479",
+        "main": "5c6f1c1ceb3331338ecc45c903092de761760795"
+      },
+      {
+        "path": "documentacio-pendent-validacio/07-uml-integrat/uc-069-confirmar-congelar-dades-fiscals.md",
+        "source": "bd699c2cbbe0fe0f890238915a2caf048bf8cedf",
+        "main": "497c14c250d9b2a25e46d5e3937ec30930a41c55"
+      },
+      {
+        "path": "documentacio-pendent-validacio/07-uml-integrat/uc-112-congelar-snapshot-abans-tpv.md",
+        "source": "f78048720332750388ff58cfdb6e89268f899b70",
+        "main": "770189c9228798ca4d9d2856b5e2a8087e888aca"
+      },
+      {
+        "path": "sif/src/Aeat/FiscalSnapshotFactory.php",
+        "source": "f90e64f824a2749591e9fe5c24ed64b27290fc85",
+        "main": "e8aa13be3d2e6305a0d3a83a2daf168a0f1351bf"
+      },
+      {
+        "path": "sif/src/Repository/InvoiceRepository.php",
+        "source": "bce210a7ccaea64acce59a368169e0d279e5eb21",
+        "main": "20076d4ed9c87cfa2792c1e40cb34c0a222f8833"
+      },
+      {
+        "path": "sif/src/Service/CommercialTaxSnapshotGuard.php",
+        "source": "1c245f5bd3ca01473752c060672e9345daf93d32"
+      },
+      {
+        "path": "sif/src/Service/GroupInvoiceCommercialStager.php",
+        "source": "b6421a64277949a77fdc56b1657941f52146169a",
+        "main": "2a0218b565fb66c9484272ff11e667c08b3d26ae"
+      },
+      {
+        "path": "sif/src/Service/InvoiceBeforePaymentPayloadBuilder.php",
+        "source": "bb8c6117d01f37d5caacdefe04da10c496d40527",
+        "main": "fcf7e1bc0e7d574f3b9c5cd7dc9945eb3b36a2b3"
+      },
+      {
+        "path": "sif/src/Service/InvoicePayloadValidator.php",
+        "source": "a188324c8fb4a1d0a9ea37ca230046e39dd9922e",
+        "main": "75b78a691239cec49135781a2b23cac4f51acde1"
+      },
+      {
+        "path": "sif/src/Service/InvoiceService.php",
+        "source": "fd45aaf90b245258b45f7532d7be234e8844f7a6",
+        "main": "50358cfbaecf0fcb8584488286af41bb3fde271c"
+      },
+      {
+        "path": "sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php",
+        "source": "1eb819f08d43009e72cfb85cffa91283b1113d72",
+        "main": "40b32fdee1aa6ed85ae03e5e97dadfb1ec3fe0f4"
+      },
+      {
+        "path": "sif/src/Service/ManualInvoicePayloadBuilder.php",
+        "source": "22d3e97100ff896aaf0f6b3687d3f2f6d9fe6d75",
+        "main": "faad458e9ca4a68e1eea6856c9de1abb0812a645"
+      },
+      {
+        "path": "sif/src/Service/ManualRectificationPayloadBuilder.php",
+        "source": "8dff0b566ff6a123eb1bf56b18a4af01656647b3",
+        "main": "c914d23d1d310454fb4a61c2e7c47fbcc0009478"
+      },
+      {
+        "path": "sif/src/Service/PrismaStudentCourseCheckoutService.php",
+        "source": "e5828d250ead999707878dd1255520f93441d4a9",
+        "main": "b3e736f65f03173524effb4bfe599a57c9e35b98"
+      },
+      {
+        "path": "sif/src/Service/UsocCommercialStager.php",
+        "source": "aaee8325f93e74e13b7a64a31c8fb9ec9e8094ff",
+        "main": "6a6eecb067402e788a30de434f099fc65214da11"
+      },
+      {
+        "path": "sif/tests/Integration/IssueInvoiceTest.php",
+        "source": "b89466213509845d9e57b404cac72c716e67d702",
+        "main": "0241ea1527f40898421bf35794118527ecce120b"
+      },
+      {
+        "path": "sif/tests/Integration/PrismaStudentCommercialSnapshotImmutabilityTest.php",
+        "source": "0ff489a077bc0a6e0d5c1e6b5ea0225d241c94f5",
+        "main": "c946b632448a4c92b940d2b9583fa82700f6b426"
+      },
+      {
+        "path": "sif/tests/Integration/PrismaStudentCourseCheckoutServiceTest.php",
+        "source": "fd44081f83bdb6359af1e26cbfd974312c60f599",
+        "main": "bba314f51a0f834a1b23b2880af47f86852d14e7"
+      },
+      {
+        "path": "sif/tests/Integration/RedsysCoursePaymentIntentPrismaStudentTest.php",
+        "source": "896b8f19e2e0908c9929e63f7a9d4126ca0ce367",
+        "main": "59f024c0513160f1fa994bf36c8dc58b28c1fa91"
+      },
+      {
+        "path": "sif/tests/Unit/CommercialTaxSnapshotGuardTest.php",
+        "source": "47c2d5df6bfff6ee69cf10e29704c2791e1f917b"
+      },
+      {
+        "path": "sif/tests/Unit/InvoicePayloadValidatorTest.php",
+        "source": "8a5cb9094e5869d69c83f8184764e2d7a3248ba9",
+        "main": "40036ce5b57b7de38d84a1515b94dddb9d30da83"
+      },
+      {
+        "path": "sif/tests/Unit/ManualInvoicePayloadBuilderTest.php",
+        "source": "8200e7cc77f4b42e406d8981d525d655cd79390b",
+        "main": "eab00f9ef9ac54cc39013cc63637102253a6eb95"
+      },
+      {
+        "path": "sif/tests/Unit/ManualRectificationPayloadBuilderTest.php",
+        "source": "7ce8fdb3d8d184a5f9a32cf9e01794583a24e913",
+        "main": "3b9eee68f894f81f81520ef57661e81af866e0b0"
+      }
+    ],
+    "reason": "Unique commercial tax snapshot guard/test and policy; no whole coverage accredited"
+  },
+  "limits": [
+    "No functional tests executed",
+    "All pending delta functionality preserved",
+    "No branches deleted or runtime merged"
+  ]
+}
