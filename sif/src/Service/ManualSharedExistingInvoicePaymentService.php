@@ -286,6 +286,14 @@ final class ManualSharedExistingInvoicePaymentService
                 );
             }
 
+            // A school takeover freezes the ORIGINAL GRUP payer channels.
+            // A later school transfer receipt needs its own authorized route;
+            // it must not impersonate an old individual/manual receipt.
+            if ($source === 'GRUP') {
+                (new GroupSchoolPayerTakeoverGuard())
+                    ->assertOriginalGroupCheckoutAllowed($db, $idpag);
+            }
+
             $paidBefore = [];
             $requests = [];
             $invoiceScope = $enforceGlobalOrder
