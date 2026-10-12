@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/PublicReadOnlyRouteUri.php';
 
 /**
  * Defensive read-only candidate for /perfils-professionals.
@@ -24,7 +25,7 @@ final class PublicProfilesReadOnlyPage
             header('Allow: GET, HEAD');
             self::fail(405, 'METHOD_NOT_ALLOWED');
         }
-        $uri = (string) ($_SERVER['REQUEST_URI'] ?? '');
+        $uri = PublicReadOnlyRouteUri::path((string) ($_SERVER['REQUEST_URI'] ?? '')) ?? '';
         if ($uri !== '/perfils-professionals' && $uri !== '/perfils-professionals/') {
             self::fail(404, 'PAGE_NOT_FOUND');
         }
