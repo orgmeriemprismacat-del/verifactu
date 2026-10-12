@@ -214,6 +214,17 @@ final class RedsysCoursePaymentIntentService
 
         $requestedDsOrder = trim((string) ($input['ds_order'] ?? ''));
 
+        // Special discount/USOC handlers are not authorized to collect a
+        // UC-004 invoice through their separate fiscal workflows.
+        if (in_array((int) ($inscription['TIPUS_DESC'] ?? 0), [1, 4], true)
+            && $this->beforePaymentCoverage->findClaims($sifDb, [[
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => (int) $inscription['ID'],
+                'relation_type' => 'ORIGIN',
+            ]]) !== []) {
+            throw SifException::conflict('Special course checkout with pre-issued invoice requires reconciliation');
+        }
+
         if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 4) {
             // TIPUS_DESC=4 alone does NOT prove that USOC is the other
             // contractual payer. Resolve only from trusted server data.
@@ -297,7 +308,7 @@ final class RedsysCoursePaymentIntentService
         }
 
         try {
-            $this->lockAndAssertUnclaimed($sifDb, (int) $inscription['ID']);
+            $this->paymentFlowLocks->lockInscription($sifDb, (int) $inscription['ID']);
             (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
                 $sifDb, (int) $inscription['ID'], $idpag
             );
@@ -311,6 +322,17 @@ final class RedsysCoursePaymentIntentService
             if ($requestedCents > $balance['pending_cents']) {
                 throw SifException::conflict('Course installment exceeds the reconciled SIF pending balance.');
             }
+
+            // UC-004 coverage is not permission to emit another F1. Verify
+            // the invoice and original recipient BEFORE redirecting to Redsys.
+            $priorInvoiceUuid = (new CourseBeforePaymentCollectionGuard())->resolve(
+                $sifDb,
+                (int) $inscription['ID'],
+                $totalCents,
+                (int) $balance['paid_cents'],
+                $requestedCents,
+                is_array($context['confirmed_billing'] ?? null) ? $context['confirmed_billing'] : []
+            );
 
             $staged = $this->commercialStager->stage(
                 $sifDb,
@@ -339,6 +361,13 @@ final class RedsysCoursePaymentIntentService
                     $terminal,
                     $staged
                 );
+                $storedSnapshot = is_array($existingIntent)
+                    ? json_decode((string) ($existingIntent['SNAPSHOT_JSON'] ?? ''), true) : null;
+                $storedPriorUuid = is_array($storedSnapshot)
+                    ? ($storedSnapshot['payment']['before_payment_invoice_uuid'] ?? null) : null;
+                if ($storedPriorUuid !== $priorInvoiceUuid) {
+                    throw SifException::conflict('Course retry changed the original prior-invoice collection route');
+                }
 
                 if ($ownsTransaction) {
                     $sifDb->commit();
@@ -366,6 +395,7 @@ final class RedsysCoursePaymentIntentService
                 'sif_confirmed_before' => $balance['sif_confirmed_before'],
                 'opening_legacy_paid' => $balance['opening_legacy_paid'],
                 'historical_opening_unmigrated' => $balance['historical_opening_unmigrated'],
+                'before_payment_invoice_uuid' => $priorInvoiceUuid,
             ];
             $snapshot['operation'] = [
                 'uuid' => $staged['uuid_operation'],
