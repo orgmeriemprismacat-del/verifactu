@@ -18,6 +18,7 @@ return [
     ],
     'post' => [
         'confirmarFacturacioAuto' => 'pagina_confirmar_facturacio_automatic.php',
+        'confirmarFacturacioGrup' => 'pagina_confirmar_facturacio_grup.php',
         'efectPagAuto' => 'pagina_efectuar_pagament_automatic.php',
         'efectPagGrupsAuto' => 'pagina_efectuar_pagament_grup_automatic.php',
         'tallers/efectuarPagament' => 'pagina_efectuar_pagament_taller_automatic.php',
