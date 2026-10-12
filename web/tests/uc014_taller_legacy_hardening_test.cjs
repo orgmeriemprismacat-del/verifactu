@@ -25,11 +25,40 @@ assert.match(source, /Cache-Control: private, no-store/);
 assert.match(source, /Referrer-Policy: no-referrer/);
 
 const outputFields = [
-  'codiCurs','titol','dni','nom-titular','nom-alumne',
-  'import','importPagat','frac','email',
+  'titol','dni','nom-titular','nom-alumne','email',
 ];
 for (const field of outputFields) {
   assert.ok(source.includes("tallerPayEscape($_POST['" + field + "'] ?? '')"),
       'unescaped POST output: ' + field);
 }
-console.log('TALLER legacy credential/output contract: static review PASS (NO-GO for payment)');
+
+const callback = fs.readFileSync(
+  path.join(__dirname, '..', 'realitzaPagamentTallerAutomatic.php'), 'utf8'
+);
+const amountGuard = fs.readFileSync(
+  path.join(__dirname, '..', 'inc', 'TallerLegacyAmountGuard.php'), 'utf8'
+);
+const callbackGuard = fs.readFileSync(
+  path.join(__dirname, '..', 'inc', 'TallerLegacyCallbackVerifier.php'), 'utf8'
+);
+assert.match(source, /SIF_REDSYS_TALLER_SANDBOX_ONLY/);
+assert.match(source, /TallerLegacyAmountGuard::authorize/);
+assert.match(source, /payment_cents/);
+assert.doesNotMatch(source, /floatval\(str_replace/);
+for (const field of ['course_code', 'total_amount', 'already_paid_amount']) {
+  assert.ok(source.includes("tallerPayEscape($tallerAuthorized['" + field + "'])"));
+}
+assert.match(amountGuard, /SELECT CURS, A_PAGAR, PAGAMENT, FRACCIONAT, VALID_DESC/);
+assert.match(amountGuard, /requested > \$remaining/);
+assert.match(callbackGuard, /hash_equals/);
+assert.match(callbackGuard, /createMerchantSignatureNotif/);
+assert.match(callbackGuard, /TALLER_REDSYS_AMOUNT_MISMATCH/);
+assert.match(callback, /TallerLegacyCallbackVerifier::verify/);
+assert.ok(
+  callback.indexOf('TallerLegacyCallbackVerifier::verify') <
+  callback.indexOf('$mailMe->sendMessage()'),
+  'callback verification must precede legacy side effects'
+);
+assert.doesNotMatch(callback, /\$kc\s*=\s*['"][^'"]{16,}['"]/);
+
+console.log('TALLER legacy sandbox guards: static review PASS (NO-GO for payment)');
