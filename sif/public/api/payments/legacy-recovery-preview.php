@@ -21,7 +21,12 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     JsonResponse::send(['ok' => false, 'error' => 'Method not allowed'], 405);
     return;
 }
-if (getenv('SIF_ENV') !== 'development' || getenv('SIF_LEGACY_RECOVERY_PREVIEW_ENABLED') !== '1') {
+$expectedHost = strtolower(trim((string) getenv('SIF_LEGACY_RECOVERY_EXPECTED_HOST')));
+$host = strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? '')));
+if (getenv('SIF_ENV') !== 'development'
+    || getenv('SIF_LEGACY_RECOVERY_PREVIEW_ENABLED') !== '1'
+    || $expectedHost !== 'pay-dev.prisma.cat'
+    || !hash_equals($expectedHost, $host)) {
     JsonResponse::send(['ok' => false, 'error' => 'Recovery unavailable'], 503);
     return;
 }

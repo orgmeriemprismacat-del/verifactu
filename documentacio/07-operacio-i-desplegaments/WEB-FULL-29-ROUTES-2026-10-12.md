@@ -317,3 +317,8 @@ L'ID intern es valida com a cadena decimal canònica amb comparació lexicogràf
 ### Comprovació estricta dels codis de revisió — 12/10
 
 El filtre de resposta de la intranet deixa d'usar `array_unique` sobre valors encara no tipats: valida primer que tots els motius són cadenes de l'allowlist i després comprova la unicitat amb claus d'array. Així evita avisos de conversió d'arrays a text o exceptions inesperades en respostes malformades. Proves negatives addicionals per arrays anidats, duplicats, `null`, llistes amb salts d'índex, decimals i límits de comptador. La resposta continua sense `IDPAG`, dades fiscals ni autorització de pagament. Sense E2E ni desplegament FTP.
+
+
+### SIF V1 host de lectura fixat a PAY-DEV
+
+L'API signada de diagnòstic ara requereix la variable privada `SIF_LEGACY_RECOVERY_EXPECTED_HOST=pay-dev.prisma.cat` i que el host real sigui exactament aquest, a més de `SIF_ENV=development`, rol financer explícit i flag OFF per defecte. No accepta `pay.prisma.cat`, `pay-pre.prisma.cat` o dominis arbitraris encara que el flag s'activés per error. Test de contracte i exemple privat DEV actualitzats. Sense desplegament ni proves HTTP reals.

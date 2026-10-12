@@ -23,11 +23,15 @@ for(const literal of ["'REVIEW_REQUIRED'","'payment_authorized' => false",
 assert.ok(endpoint.includes('InternalApiAuthenticator'));
 assert.ok(endpoint.includes("SIF_LEGACY_RECOVERY_PREVIEW_ENABLED"));
 assert.ok(endpoint.includes("getenv('SIF_ENV') !== 'development'"));
+assert.ok(endpoint.includes("SIF_LEGACY_RECOVERY_EXPECTED_HOST"));
+assert.ok(endpoint.includes("$expectedHost !== 'pay-dev.prisma.cat'"));
+assert.ok(endpoint.includes('hash_equals($expectedHost, $host)'));
 assert.ok(endpoint.includes("legacy_recovery_read_roles"));
 assert.ok(config.includes("SIF_LEGACY_RECOVERY_READ_ROLES"));
 const privateExample=read("sif/config/environments/development.runtime-secrets.example.ini");
 assert.ok(privateExample.includes('SIF_LEGACY_RECOVERY_PREVIEW_ENABLED="0"'));
 assert.ok(privateExample.includes('SIF_LEGACY_RECOVERY_READ_ROLES=""'));
+assert.ok(privateExample.includes('SIF_LEGACY_RECOVERY_EXPECTED_HOST="pay-dev.prisma.cat"'));
 assert.ok(endpoint.includes("new InternalApiRequestRepository()"));
 assert.doesNotMatch(endpoint,/LegacyPaymentToken|openssl_decrypt|RedsysPaymentIntentService|header\('Location:/);
 assert.ok(config.includes('legacy_recovery_signed_path'));
