@@ -7,6 +7,11 @@ on:
       - "sif/tests/Unit/GroupSchool*"
       - "sif/tests/run-school-payer-takeover-pure.php"
       - "sif/database/diagnostics/*group_school*"
+      - "sif/database/migrations/*group_school*"
+      - "sif/src/Service/RedsysGroup*"
+      - "sif/src/Service/InvoiceService.php"
+      - "sif/src/Service/PaymentLinkService.php"
+      - "sif/tests/run-school-payer-assumption-pure.php"
       - ".github/workflows/uc006-school-takeover-preflight.yml"
   workflow_dispatch:
 
@@ -29,11 +34,23 @@ jobs:
           php -l sif/src/Service/GroupSchoolPayerTakeoverPolicy.php
           php -l sif/src/Service/GroupSchoolTakeoverLockedSnapshotReader.php
           php -l sif/src/Service/GroupSchoolTakeoverPreviewService.php
+          php -l sif/src/Service/GroupSchoolPayerTakeoverCommitService.php
+          php -l sif/src/Service/GroupSchoolPayerTakeoverGuard.php
+          php -l sif/src/Service/RedsysGroupInvoiceService.php
+          php -l sif/src/Service/RedsysGroupPaymentIntentService.php
+          php -l sif/src/Service/InvoiceService.php
+          php -l sif/src/Service/PaymentLinkService.php
+          php -l sif/tests/Unit/GroupSchoolPayerTakeoverCommitServiceTest.php
+          php -l sif/tests/run-school-payer-assumption-pure.php
           php -l sif/tests/Unit/GroupSchoolPayerTakeoverPolicyTest.php
           php -l sif/tests/run-school-payer-takeover-pure.php
       - name: Execute fail-closed pure regression suite
         run: php sif/tests/run-school-payer-takeover-pure.php
-      - name: Confirm no executable PAY or DDL release gate exists
+      - name: Execute school assumption immutable decision regressions
+        run: php sif/tests/run-school-payer-assumption-pure.php
+      - name: Confirm governance and non-deployed migration
         run: |
           test -f 00-control/01-governanca/DEC-UC006-GRUP-ESCOLA-2026-10-12-PENDENT.md
           test -f documentacio/04-casos-us/UC-006/11-traspas-pagador-escola-operacio-atomica-2026-10-12.md
+          test -f documentacio/04-casos-us/UC-006/12-assumpcio-escola-atomica-dev-test-2026-10-12.md
+          test -f sif/database/migrations/2026_10_12_000015_group_school_payer_assumption.sql
