@@ -6,7 +6,7 @@ Data: 12/10/2026 · PR #558 · #697 (WEB informativa) · issue #561 (UC-011).
 
 ## Correccions verificables dins la branca
 
-- El postflight `web/database/diagnostics/2026_10_11_web_domain_split_66_postflight_readonly.sql` ja usa `JSON_TABLE(<json>, '$[*]' COLUMNS(...))` en **les dues** consultes d'inventari. Abans faltava el path i podia fallar a phpMyAdmin.
+- El postflight `web/database/diagnostics/2026_10_11_web_domain_split_66_postflight_readonly.sql` ja usa `JSON_TABLE(<json>, '$[*]' COLUMNS(...))` en **les tres** consultes d'inventari. Abans faltava el path i podia fallar a phpMyAdmin.
 - El postflight `gestio/database/diagnostics/2026_10_11_gestio_dev_14_tables_pre_postflight_readonly.sql` inclou `estat` a la llista de 14 taules exigides. Una `legacy_facts_rels_snapshot` **opcional i identificada** no altera el recompte de 14 taules de negoci: després del staging poden ser 15 taules físiques.
 - Nou informe ràpid `scripts/migration/2026_10_12_dev_pre_split_quick_preflight_readonly.sql`: esquema, motor/collation, 66 WEB, 14 GESTIO (+ staging opcional), SIF existent, nou pont i taules legacy prohibides a WEB. **Només SELECT sobre metadades**.
 
@@ -38,3 +38,13 @@ Data: 12/10/2026 · PR #558 · #697 (WEB informativa) · issue #561 (UC-011).
 - Aprovació de la responsable per PRE/PROD després de comprovar rollback/restauració, absència de duplicats i reconciliació.
 
 **Conclusió:** aquests SQL són instruments de diagnòstic, no migracions. #558 roman **DRAFT/NO-GO** i les bases de producció no es toquen.
+
+## 12/10 — reconciliació dels diagnòstics i de l'ETL: integritat transaccional
+
+La validació estàtica posterior va trobar **tres** consultes `JSON_TABLE` al postflight WEB; les dues reparacions anteriors havien deixat incomplet el `PATH '$'` en dos blocs. **Commit `5fac92b8`: reparades les tres expressions** `JSON_TABLE(json, '$[*]' COLUMNS(name VARCHAR(128) PATH '$'))`, preservant les tres llistes exactes de 66 taules.
+
+L'ETL `scripts/migration/copy_web_production_to_development.php` depèn d'una instantània consistent `REPEATABLE READ` a origen i de `ROLLBACK` per cada taula de destí. Amb **MyISAM**, cap de les dues garanties queda assegurada. **Commit `cf962a43`: preflight bloquejant** per a cadascuna de les 80 taules d'origen i de destí, i per a la nova `web_dev.fact_rels`, quan `information_schema.TABLES.ENGINE` no és exactament InnoDB. Codis `SOURCE_ENGINE_NOT_TRANSACTIONAL`, `DESTINATION_ENGINE_NOT_TRANSACTIONAL` i `NEW_WEB_BRIDGE_ENGINE_NOT_TRANSACTIONAL`. Cap fila s'insereix si algun motor no és apte.
+
+S'ha afegit `scripts/migration/tests/web_gestio_split_safety_test.cjs` i el workflow `.github/workflows/web-gestio-split-safety.yml` amb `php -l`, prova estàtica 66 WEB + 14 GESTIO, comprovació de les 3 `JSON_TABLE`, motor InnoDB i absència de mutadors al preflight. **La lògica de la prova estàtica s'ha executat amb les fonts Git actuals en un entorn JS aïllat i ha passat; encara no s'ha executat el workflow real ni MySQL, FTP, PHP CLI complet o cap còpia de dades.**
+
+Aquesta protecció pot aturar un origen legacy amb taules MyISAM: **no relaxar el guard per desbloquejar la còpia**. Revisar un snapshot/transició transaccional autoritzat i reconciliar les dades abans de reprendre. #558 continua DRAFT/NO-GO.
