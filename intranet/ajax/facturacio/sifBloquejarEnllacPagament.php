@@ -144,6 +144,25 @@ try {
         return;
     }
 
+    if ($action === 'publish_withdrawn_debt_link') {
+        if (getenv('SIF_WITHDRAWAL_DEBT_LINK_ISSUANCE_ENABLED') !== '1'
+            || ($data['confirmed'] ?? null) !== true
+            || !is_string($data['uuid_auth'] ?? null)
+        ) {
+            throw new RuntimeException('Publicació no autoritzada', 422);
+        }
+        $published = $admin->publishWithdrawnCourseDebtLink(
+            $sessionUser, $id, $data['uuid_auth']
+        );
+        echo json_encode([
+            'ok' => true, 'state' => $published['state'],
+            'url' => $published['url'],
+            'expires_at' => $published['expires_at'],
+            'can_start_redsys' => false,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        return;
+    }
+
     if ($action !== 'block_original_course_link'
         || ($data['confirmed'] ?? null) !== true
     ) {
