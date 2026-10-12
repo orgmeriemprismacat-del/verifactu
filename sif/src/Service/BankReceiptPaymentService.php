@@ -144,6 +144,18 @@ final class BankReceiptPaymentService
             ->register($db, $verifiedReceipt, $approvedAccountingDistribution);
     }
 
+    /**
+     * Transfer/manual receipt distributed by fiscal enrollment ID.
+     * Payer resolver reads the existing authenticated receipt source;
+     * it is not a new per-receipt accounting approval step.
+     */
+    public function registerOrderedShared(
+        \PDO $db, array $receipt, callable $receiptPayerSource
+    ): array {
+        return (new ManualSharedExistingInvoicePaymentService($this->payments))
+            ->registerInEnrollmentOrder($db, $receipt, $receiptPayerSource);
+    }
+
     private function resolveInvoice(\PDO $db, array $allocation): array
     {
         $uuid = trim((string) ($allocation['uuid_factura'] ?? ''));

@@ -12,9 +12,9 @@ use Prisma\Sif\Repository\SharedReceiptFundCoverageRepository;
 /**
  * Opt-in, fail-closed back-office receipt on EXISTING PACK/GRUP F1 invoices.
  *
- * The approval resolver MUST be an authenticated, server-side accounting
- * source: it receives locked fiscal coverage and returns verified payer and
- * per-line fund ownership. Browser form values must never be used as proof.
+ * Ordered receipts use the existing authenticated receipt payer source.
+ * Explicit exceptional distributions still require trusted backend context.
+ * Browser fields alone must never override a recorded receipt identity.
  * This service never issues a new fiscal invoice or performs a backfill.
  */
 final class ManualSharedExistingInvoicePaymentService
@@ -32,6 +32,98 @@ final class ManualSharedExistingInvoicePaymentService
         $this->coverage = $coverage ?? new SharedReceiptFundCoverageRepository();
         $this->distribution = $distribution ?? new EconomicPaymentDistributionPlanner();
         $this->funds = $funds ?? new EnrollmentFundMovementRepository(new UuidGenerator());
+    }
+
+
+    /**
+     * Existing transfer/manual source resolves its recorded payer, without a
+     * separate accounting approval or browser-provided fund-owner partition.
+     * Resolver returns type/ref and the SAME external receipt type/id.
+     */
+    public function registerInEnrollmentOrder(
+        \PDO $db, array $receipt, callable $receiptPayerSource
+    ): array {
+        return $this->register(
+            $db, $receipt,
+            function (\PDO $tx, array $lockedReceipt, array $coverage) use ($receiptPayerSource): array {
+                $payer = $receiptPayerSource($tx, $lockedReceipt);
+                if (!is_array($payer)
+                    || ($payer['external_receipt_type'] ?? null) !== $lockedReceipt['external_receipt_type']
+                    || ($payer['external_receipt_id'] ?? null) !== $lockedReceipt['external_receipt_id']
+                    || !in_array(($payer['type'] ?? null), ['PERSON', 'ENTITY'], true)
+                    || !is_string($payer['ref'] ?? null)
+                    || trim($payer['ref']) === '' || strlen($payer['ref']) > 120
+                ) {
+                    throw SifException::conflict('Recorded payer does not match the manual receipt source');
+                }
+                $payer = ['type' => $payer['type'], 'ref' => trim($payer['ref'])];
+                // Trace to the actual receipt, not a fictitious bank/accounting
+                // ownership certificate or an independent approval record.
+                $reference = 'RECEIPT|' . hash('sha256',
+                    $lockedReceipt['external_receipt_type'] . '|' . $lockedReceipt['external_receipt_id']
+                );
+                return [
+                    'payer' => $payer,
+                    'attributions' => $this->orderedAttributions(
+                        $coverage, $lockedReceipt['amount'], $payer, $reference
+                    ),
+                ];
+            }
+        );
+    }
+
+    /**
+     * Ascending fiscal enrollment ID, then stable fiscal line ID/UUID.
+     * Existing confirmed allocations remain immutable; consume only pending.
+     */
+    private function orderedAttributions(
+        array $coverage, string $amount, array $payer, string $receiptReference
+    ): array {
+        $remaining = $this->cents($amount);
+        if ($remaining <= 0 || $coverage === []) {
+            throw SifException::validation('Ordered manual receipt requires positive amount and fiscal coverage');
+        }
+        $seen = [];
+        foreach ($coverage as $row) {
+            if (!is_array($row) || !is_int($row['id_insc'] ?? null) || $row['id_insc'] <= 0
+                || !is_int($row['invoice_line_id'] ?? null) || $row['invoice_line_id'] <= 0
+                || !is_string($row['uuid_factura'] ?? null)
+                || !preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $row['uuid_factura'])
+                || !is_string($row['total'] ?? null) || !is_string($row['paid_before'] ?? null)
+                || $this->cents($row['paid_before']) > $this->cents($row['total'])
+            ) {
+                throw SifException::conflict('Invalid immutable enrollment coverage for manual receipt');
+            }
+            $key = $row['uuid_factura'] . '|' . $row['invoice_line_id'] . '|' . $row['id_insc'];
+            if (isset($seen[$key])) {
+                throw SifException::conflict('Duplicate enrollment coverage in ordered manual receipt');
+            }
+            $seen[$key] = true;
+        }
+        usort($coverage, static fn (array $a, array $b): int =>
+            ($a['id_insc'] <=> $b['id_insc'])
+            ?: ($a['invoice_line_id'] <=> $b['invoice_line_id'])
+            ?: strcmp($a['uuid_factura'], $b['uuid_factura'])
+        );
+        $result = [];
+        foreach ($coverage as $row) {
+            $pending = $this->cents($row['total']) - $this->cents($row['paid_before']);
+            $allocated = min($pending, $remaining);
+            if ($allocated > 0) {
+                $result[] = [
+                    'uuid_factura' => $row['uuid_factura'],
+                    'invoice_line_id' => $row['invoice_line_id'],
+                    'id_insc' => $row['id_insc'], 'amount' => $this->money($allocated),
+                    'owner_type' => $payer['type'], 'owner_ref' => $payer['ref'],
+                    'ownership_basis' => 'DIRECT', 'evidence_ref' => $receiptReference,
+                ];
+                $remaining -= $allocated;
+            }
+        }
+        if ($remaining !== 0) {
+            throw SifException::conflict('Ordered manual receipt exceeds pending fiscal coverage');
+        }
+        return $result;
     }
 
     /**

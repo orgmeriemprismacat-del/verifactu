@@ -194,6 +194,62 @@ final class ManualSharedExistingInvoicePaymentServiceTest
         ];
     }
 
+
+    public function testOrderedReceiptFirstAndSuccessiveFractionsKeepEnrollmentShares(): void
+    {
+        $rows = [$this->orderedCoverage(502, 102, '100.00', '0.00'),
+                 $this->orderedCoverage(501, 101, '100.00', '0.00')];
+        $first = $this->orderedPlan($rows, '80.00');
+        Assert::same([501], array_column($first, 'id_insc'));
+        Assert::same(['80.00'], array_column($first, 'amount'));
+        $rows[1]['paid_before'] = '80.00';
+        $second = $this->orderedPlan($rows, '120.00');
+        Assert::same([501, 502], array_column($second, 'id_insc'));
+        Assert::same(['20.00', '100.00'], array_column($second, 'amount'));
+        Assert::same('ENTITY:950', $second[0]['owner_ref']);
+        Assert::same('DIRECT', $second[1]['ownership_basis']);
+        Assert::same('RECEIPT|TEST', $second[1]['evidence_ref']);
+    }
+
+    public function testOrderedReceiptUsesNumericEnrollmentOrderAndExactCents(): void
+    {
+        $rows = [$this->orderedCoverage(10, 110, '0.02', '0.00'),
+                 $this->orderedCoverage(2, 102, '0.01', '0.00')];
+        $result = $this->orderedPlan($rows, '0.03');
+        Assert::same([2, 10], array_column($result, 'id_insc'));
+        Assert::same(['0.01', '0.02'], array_column($result, 'amount'));
+        $reverse = $this->orderedPlan(array_reverse($rows), '0.03');
+        Assert::same($result, $reverse);
+    }
+
+    public function testOrderedReceiptRejectsOverpaymentDuplicateOrCorruptCoverage(): void
+    {
+        $row = $this->orderedCoverage(501, 101, '100.00', '80.00');
+        Assert::throws(SifException::class, fn () => $this->orderedPlan([$row], '20.01'), 409);
+        Assert::throws(SifException::class, fn () => $this->orderedPlan([$row, $row], '20.00'), 409);
+        $row['paid_before'] = '100.01';
+        Assert::throws(SifException::class, fn () => $this->orderedPlan([$row], '0.01'), 409);
+        Assert::throws(SifException::class, fn () => $this->orderedPlan([], '0.01'), 422);
+    }
+
+    private function orderedCoverage(int $enrollment, int $line, string $total, string $paid): array
+    {
+        return [
+            'uuid_factura' => self::INVOICE, 'id_insc' => $enrollment,
+            'invoice_line_id' => $line, 'total' => $total,
+            'line_total' => $total, 'paid_before' => $paid,
+        ];
+    }
+
+    private function orderedPlan(array $rows, string $amount): array
+    {
+        return (new ReflectionClass(ManualSharedExistingInvoicePaymentService::class))
+            ->getMethod('orderedAttributions')->invoke(
+                $this->service(), $rows, $amount,
+                ['type' => 'ENTITY', 'ref' => 'ENTITY:950'], 'RECEIPT|TEST'
+            );
+    }
+
     private function service(): ManualSharedExistingInvoicePaymentService
     {
         // Dependency must not be invoked in any fail-closed test path.
