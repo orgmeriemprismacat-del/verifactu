@@ -973,6 +973,7 @@
     "GroupCheckoutToken.php",
     "Imatge.php",
     "inc/TallerLegacyAmountGuard.php",
+    "inc/TallerLegacyCallbackToken.php",
     "inc/TallerLegacyCallbackVerifier.php",
     "inc/analitics.html",
     "inc/apiRedsys.php",

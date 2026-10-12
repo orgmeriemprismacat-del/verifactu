@@ -10,6 +10,7 @@
   "GiftLegacyLinkToken.php",
   "GroupCheckoutToken.php",
   "inc/TallerLegacyAmountGuard.php",
+  "inc/TallerLegacyCallbackToken.php",
   "inc/TallerLegacyCallbackVerifier.php",
   "inc/apiRedsys.php",
   "inc/buscarMetaTags.php",
