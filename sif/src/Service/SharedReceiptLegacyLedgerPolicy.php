@@ -17,19 +17,23 @@ final class SharedReceiptLegacyLedgerPolicy
 {
     /**
      * @param array<int,array{uuid_payment:string,uuid_factura:string,amount:string,receipt_amount:string,global_allocated:string,status:string,movement_type:string}> $allocations
-     * @param array<int,array{uuid_payment:string,uuid_factura:string,amount:string,id_insc:int,invoice_line_id:int,movement_type:string,owner_evidence:string,fiscal_source_type:string,fiscal_source_id:int,line_operation:string,link_type:string}> $lots
+     * @param array<int,array{uuid_payment:string,uuid_factura:string,amount:string,id_insc:int,invoice_line_id:int,movement_type:string,owner_evidence:string,owner_source_type:string,fiscal_source_type:string,fiscal_source_id:int,line_operation:string,link_type:string}> $lots
      * @param array<int,array{cap:int,paid:int}> $enrollments
      * @return array{paid_by_enrollment:array<int,int>,payment_count:int,lot_count:int}
      */
     public function verify(
         string $uuidOperation,
         string $requiredUuidPayment,
+        string $sourceType,
         array $allocations,
         array $lots,
         array $enrollments
     ): array {
         $operation = $this->uuid($uuidOperation);
         $required = $this->uuid($requiredUuidPayment);
+        if (!in_array($sourceType, ['PACK', 'GRUP'], true)) {
+            throw SifException::validation('Unsupported shared source type for legacy fund projection');
+        }
         if ($allocations === [] || $lots === [] || $enrollments === []) {
             throw SifException::conflict('Shared legacy projection has incomplete SIF economic evidence');
         }
@@ -65,6 +69,7 @@ final class SharedReceiptLegacyLedgerPolicy
             if (!is_array($row) || ($row['movement_type'] ?? null) !== 'EXTERNAL_ALLOCATION'
                 || !is_string($row['owner_evidence'] ?? null)
                 || trim($row['owner_evidence']) === ''
+                || ($row['owner_source_type'] ?? null) !== $sourceType
                 || ($row['fiscal_source_type'] ?? null) !== 'INSCRIPCIO'
                 || ($row['link_type'] ?? null) !== 'MATERIALISED_AS'
                 || strtolower((string) ($row['line_operation'] ?? '')) !== $operation) {
