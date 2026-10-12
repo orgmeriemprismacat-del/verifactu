@@ -64,3 +64,11 @@ Per resoldre el cas de factures amb línies intercalades, la lectura SIF passa a
 El client d'intranet calcula una **simulació orientativa en cèntims** sobre aquestes línies per proposar factures i mostra el detall per inscripció al pas de revisió. Aquest detall **NO és part del POST de registre**: el SIF recalcula dins la transacció i rebutja diferències. Una inscripció inicial completament cobrada no determina la primera inscripció encara pendent d'aquella factura.
 
 **PENDENT REVISAR DOCUMENTACIÓ:** contracte de dades de previsualització, ordenació global vs abast de factures seleccionades, fitxes d'UC-006/015/016, diagrames i tractament de reintents quan el rebut original ja ha exhaurit la cobertura. El servei no realitza cap backfill d'històric incomplet. **VALIDACIÓ CONTINUA AJORNADA:** fixtures preparades, cap execució PHP/MySQL/E2E ni desplegament en aquesta passada.
+
+## Preparació per integrar el codi a main (12/10/2026)
+
+**Abast de la integració sol·licitada:** incorporar el codi staged de #742 i la seva documentació a `main`, no habilitar-lo al servidor. Això no canvia l'aprovació dels controls de producció ni certifica la funcionalitat completa.
+
+- La selecció de factures del formulari només pot coincidir amb les primeres inscripcions pendents de l'operació; no pot saltar una factura anterior amb inscripcions pendents. La UI contrasta la selecció amb la proposta global de `pending_enrollment_lines`. El detall monetari orientatiu no s'envia com a atribució.
+- **PENDENT REVISIÓ DOCUMENTAL I TÈCNICA abans d'activar el flag:** confirmar que l'API signada imposa l'ordre global també quan un client intern envia directament un subconjunt de factures, i revisar la concurrència amb cobraments d'altres canals sobre inscripcions de factures no seleccionades. La comprovació de la UI no és una garantia de servidor. L'entorn real, les migracions i la release completa de la intranet segueixen pendents.
+- La PR pot fusionar-se com a **codi inactiu** si es manté el feature gate de DEV/TEST i el bloqueig de PRE/PROD. No qualificar-ho com a GO operatiu. Continuem sense executar la validació ajornada per instrucció de Meriem.
