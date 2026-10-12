@@ -1,0 +1,53 @@
+# UC-006 / UC-021 — Release FTP i comprovacions de bloqueig d'enllaços PAY
+
+**Data:** 12-10-2026 · **Base:** PR #747 · **Estat:** CANDIDATA parcial, NO-GO PRE/PROD.
+
+## 1. Què s'ha construït
+
+La revocació és de l'**autorització per pagar** una inscripció d'un curs, no del deute del curs. El servei intern signat `POST /api/redsys/payment-link/block.php` rep `action=block_original_course_link`, `source_type=CURS|USOC_ALUMNE`, `source_id=ID_INSC`, `idpag`, `reason_code` i extreu **actor_id de la signatura interna**, no del JSON. El connector d'Intranet és `SifPaymentLinkAdminService`, que requereix un objecte usuari autenticat i rol financer configurat. **No existeix encara un nou controlador AJAX de sessió/CSRF ni una pantalla**: no exposar el servei al navegador.
+
+L'operació verifica l'ID d'inscripció original i l'IDPAG a WEB, amb consulta sense filtre d'inscripció activa. Sota un lock compartit amb el checkout, persisteix `payment_link_source_block` encara que encara no hi hagi `UUID_INTENT`; els intents `PENDING` sense notificació o pagament es marquen `CANCELLED` i cadascun té fila a `redsys_payment_intent_revocation`. Si un intent PENDING ja té resultat bancari o un pagament, retorna conflicte: **conciliar abans d'anul·lar**. No es canvia cap valor a `inscripcions`, `factura`, `payment_transaction`, `credit_balance` ni lots.
+
+El checkout `RedsysCoursePaymentIntentService` rebutja un `source_id + IDPAG` bloquejat i `RedsysPaymentIntentService` no reutilitza cap DS_ORDER no pendent. El callback signat ja envia al REVIEW els intents no PENDING. Cal comprovar la carrera en MySQL i la cua real.
+
+## 2. Configuració (cap secret al repositori)
+
+- `SIF_PAYMENT_LINK_REVOCATION_ENABLED=1` només quan s'han verificat les dues migracions i **únicament DEV/TEST**. Inicialment OFF. No canviar de nou a OFF després de bloquejar enllaços sense un pla de tall: desactivaria la guarda del checkout.
+- `SIF_PAYMENT_LINK_REVOCATION_WRITE_ROLES`: llista no buida de rols financers autoritzats de la intranet; mai `PAYMENT_CHANNEL` com a única autorització. Sense configurar, l'API retorna 403.
+- `SIF_INTERNAL_PAYMENT_LINK_BLOCK_SIGNED_PATH=/api/redsys/payment-link/block.php`.
+- `SIF_PAYMENT_LINK_BLOCK_API_URL`: URL HTTPS exacta del nou endpoint al mateix host SIF del client; el client també pot derivar-la de `SIF_INTERNAL_API_URL`.
+- Identitat HMAC existent: `SIF_INTERNAL_API_KEY_ID` i `SIF_INTERNAL_API_SECRET` configurats als directoris privats de l'entorn.
+- `SIF_ENV=dev` amb `sif_dev` o `SIF_ENV=test` amb `sif_test*`. `sif_pre` i `factures` són explícitament denegades.
+
+## 3. Fitxers SQL: executar només a base controlada quan estigui completa
+
+Ordre: (1) `sif/database/migrations/2026_10_12_000010_add_redsys_intent_revocation.sql`; (2) `sif/database/migrations/2026_10_12_000011_add_payment_link_source_block.sql`. No executar si les taules `redsys_payment_intent`, `redsys_notifications`, `payment_transaction` o `enrollment_payment_flow_lock` no estan preparades. No assumir que `sif_dev` o `sif_test` estiguin poblades. No reconstruir ni reinstal·lar l'esquema existent.
+
+Consulta **SELECT ONLY** al phpMyAdmin després de preparar dades sintètiques: `sif/database/diagnostics/2026_10_12_pay_link_revocation_readonly.sql`. Zero files a discrepancies; els comptadors d'intent pendent bloquejat/confirmat s'han d'explicar individualment. No publicar dades de persones en evidències.
+
+## 4. Proves obligatòries sense Bash al servidor
+
+- Preparar fitxers de release via FTP mantenint `public/` públic i `src/`, `config/` i altres directoris privats fora de `DocumentRoot`. No pujar tests o diagnostics al web públic com si fossin endpoints.
+- Amb rol correcte, bloquejar una inscripció existent amb una antiga URL basada en IDPAG *sense* intenció Redsys: la lectura del curs/deute es conserva, el checkout no crea DS_ORDER i retorna conflicte.
+- Amb una intenció PENDING sense notificació: bloqueig del scope i intenció CANCELLED amb auditoria idempotent; repetint exactament el mateix bloqueig es reaprofita sense noves files. Motiu/actor diferent retorna 409.
+- Amb callback bancari validat o CHARGE confirmat: no esborra l'operació, no retorna una cancel·lació neta; requereix conciliació.
+- Callback Redsys signat tardà que arriba **després** de CANCELLED: REVISION/REVIEW, incidència i sense cua de factura ni doble CHARGE.
+- Dos processos simultanis amb canvis d'estat, i reintent de DS_ORDER diferent sobre un source bloquejat; cap bypass del lock.
+- Flag OFF / rol absent / request sense HMAC / origen diferent / base PRE-PROD: errors tancats sense mutacions.
+- Consultar SIF read-only del curs de baixa, amb actiu/inactiu, devolució, rectificativa i crèdit. El camp WEB `A_PAGAR-PAGAMENT` no substitueix la conciliació.
+
+Les proves unitàries PHP estan versionades a `sif/tests/run-payment-link-revocation-pure.php`; la seva execució **NO està acreditada** i no equival a les proves MySQL. El servidor de l'usuària no requereix ni admet Bash: només FTP, navegació i phpMyAdmin quan existeixin els entorns necessaris.
+
+## 5. Circuit pendent d'Intranet/PAY
+
+- Enllaçar el servei `SifPaymentLinkAdminService` a una controladora real de la Intranet amb sessió autenticada, CSRF, POST mateix origen, rol i confirmació explícita.
+- Crear una **autorització nova de cobrament** diferenciada de la URL anul·lada, després de consultar el pendent real SIF. No reutilitzar `IDPAG` com a prova d'autorització ni modificar l'intent original.
+- Després de baixa, mantenir `ID_INSC` i curs d'origen com a deute, sense una matrícula activa fictícia.
+- Quan una escola assumeix un GRUP, la retirada dels múltiples enllaços individuals ha de ser **atòmica** conjuntament amb l'assumpció del saldo del grup. L'endpoint individual rebutja per ara `PAYER_TRANSFER` (409). Falta resoldre factures ja emeses als particulars i el destinatari fiscal de l'escola.
+- Confirmar dades fiscals al pas intermedi aprovat abans del TPV (PR #713). Cap bypass amb token antic o sessió oberta.
+
+## 6. GO/NO-GO
+
+**Només codi preparat i diagnòstics escrits.** El bloqueig com a primitiu no equival a la funcionalitat end-to-end d'anul·lar i substituir enllaços. PRE/PROD no autoritzats, no fusionar com a feature acabada i no desplegar amb cap flag ON fins que existeixin les proves d'aquesta fitxa i la interfície operativa autoritzada. Els enllaços bloquejats s'han de mantenir bloquejats durant qualsevol rollback; desactivar la guarda per tornar a una release antiga pot reactivar-los.
+
+**Traçabilitat:** DEC-UC006-BAIXA-DEUTE-ENLLAC-2026-10-12-01, #747, #741, #702, #713, #711, #719, UC-006/021/023.
