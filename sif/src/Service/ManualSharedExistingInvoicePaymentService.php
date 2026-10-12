@@ -90,14 +90,14 @@ final class ManualSharedExistingInvoicePaymentService
         try {
             $existingStmt = $db->prepare(
                 'SELECT UUID_PAYMENT, IMPORT, TIPUS_MOVIMENT, ESTAT, METODE,
-                        IDPAG, PROVIDER_REF, REFERENCIA_BANCARIA
+                        IDPAG, PROVIDER_REF, REFERENCIA_BANCARIA, DATA_MOVIMENT
                  FROM payment_transaction WHERE IDEMPOTENCY_KEY = ? FOR UPDATE'
             );
             $existingStmt->execute([$key]);
             $existing = $existingStmt->fetch(\PDO::FETCH_ASSOC);
             if (is_array($existing)) {
                 $result = $this->assertImmutableReplay(
-                    $db, $existing, $type, $externalId, $amount, $idpag, $source, $operation, $target
+                    $db, $existing, $type, $externalId, $amount, $idpag, $source, $operation, $target, $date
                 );
                 $db->commit();
                 return $result;
@@ -345,12 +345,13 @@ final class ManualSharedExistingInvoicePaymentService
 
     private function assertImmutableReplay(
         \PDO $db, array $payment, string $type, string $reference,
-        string $amount, int $idpag, string $source, string $operation, array $target
+        string $amount, int $idpag, string $source, string $operation, array $target, string $date
     ): array {
         $uuid = (string) $payment['UUID_PAYMENT'];
         if ((string) $payment['TIPUS_MOVIMENT'] !== 'CHARGE'
             || (string) $payment['ESTAT'] !== 'CONFIRMED'
             || $this->cents((string) $payment['IMPORT']) !== $this->cents($amount)
+            || (string) ($payment['DATA_MOVIMENT'] ?? '') !== $date
             || (int) $payment['IDPAG'] !== $idpag
             || (string) $payment['METODE'] !== ($type === 'BANK_REFERENCE' ? 'TRANSFERENCIA' : 'MANUAL')
             || (string) $payment[$type === 'BANK_REFERENCE' ? 'REFERENCIA_BANCARIA' : 'PROVIDER_REF'] !== $reference

@@ -81,6 +81,31 @@ final class ManualSharedExistingInvoicePaymentServiceTest
         });
     }
 
+
+    public function testReplayRejectsChangedOrMissingOriginalMovementDateBeforeReadingLots(): void
+    {
+        $method = (new ReflectionClass(ManualSharedExistingInvoicePaymentService::class))
+            ->getMethod('assertImmutableReplay');
+        $receipt = $this->receipt();
+        foreach (['2026-10-13 11:00:00', ''] as $storedDate) {
+            $payment = [
+                'UUID_PAYMENT' => '33333333-3333-4333-8333-333333333333',
+                'IMPORT' => '80.00', 'TIPUS_MOVIMENT' => 'CHARGE',
+                'ESTAT' => 'CONFIRMED', 'METODE' => 'TRANSFERENCIA',
+                'IDPAG' => 950, 'REFERENCIA_BANCARIA' => 'TEST-ACCOUNTING-001',
+                'DATA_MOVIMENT' => $storedDate,
+            ];
+            // No SQL is supported: a conflicting date must fail before
+            // reading allocations, lots or recreating lifecycle movements.
+            Assert::throws(SifException::class, fn () => $method->invoke(
+                $this->service(), new ManualSharedReceiptGatePdo('sif_test'),
+                $payment, 'BANK_REFERENCE', $receipt['external_receipt_id'],
+                '80.00', 950, 'GRUP', self::OPERATION,
+                [self::INVOICE => true], $receipt['movement_date']
+            ), 409);
+        }
+    }
+
     private function service(): ManualSharedExistingInvoicePaymentService
     {
         // Dependency must not be invoked in any fail-closed test path.
