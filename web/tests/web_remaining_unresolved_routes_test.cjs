@@ -1,0 +1,40 @@
+#!/usr/bin/env node
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'../..');
+const blocked=JSON.parse(fs.readFileSync(path.join(root,'web/config/full-web-remaining-route-blockers.json'),'utf8'));
+const routes=JSON.parse(fs.readFileSync(path.join(root,'web/config/full-web-route-dispositions.json'),'utf8'));
+const manifest=JSON.parse(fs.readFileSync(path.join(root,'sif/config/pay-domain-deployment.json'),'utf8'));
+const rules=fs.readFileSync(path.join(root,'web/.htaccess'),'utf8');
+const expected=[
+ 'pagina_autor.php','pagina_confirmacio_inscripcio.php','pagina_pagament.php',
+ 'pagina_efectuar_pagament.php','pagina_descompte_amic.php','pagina_descompte_grup.php',
+ 'pagina_jornada.php','pagina_jornades.php','pagina_tallers.php'
+].sort();
+assert.equal(blocked.schemaVersion,1);
+assert.equal(blocked.decisionStatus,'PENDING');
+assert.equal(blocked.deploymentAuthorized,false);
+assert.equal(blocked.mergeAsFullWebAuthorized,false);
+const list=blocked.groupings.flatMap(x=>x.routes);
+assert.deepEqual(list.slice().sort(),expected,'exact unresolved WWW targets');
+assert.equal(new Set(list).size,list.length,'no duplicate blocking entries');
+const stillMissing=routes.routes.filter(x=>x.status==='PENDING_IMPLEMENTATION_AND_E2E').map(x=>x.file).sort();
+assert.deepEqual(stillMissing,expected,'all unresolved routes remain explicit, no silent promotion');
+for(const group of blocked.groupings){
+ assert.ok(group.requires.length>=3,'each group needs actionable decision contract');
+ for(const file of group.routes) {
+  const record=routes.routes.find(x=>x.file===file);
+  assert.ok(record,'missing route disposition: '+file);
+  assert.equal(record.action,group.disposition,'action mismatch: '+file);
+  assert.ok(!fs.existsSync(path.join(root,'web',file)),'unreviewed PHP present: '+file);
+  assert.ok(!manifest.webFiles.includes(file),'unreviewed PHP published in release: '+file);
+  assert.match(rules,new RegExp('\\\\/'+file.replaceAll('.','\\\\.')+'(?=[\\\\s?]|$)'),'route must remain inventoried: '+file);
+ }
+}
+const risk=blocked.groupings.find(x=>x.group==='legacy_payment_compatibility');
+assert.ok(risk.routes.includes('pagina_pagament.php'));
+assert.equal(routes.paymentActivationAuthorized,false);
+assert.equal(routes.deploymentAuthorized,false);
+console.log('WEB 9 unresolved destinations guarded as PENDING: STATIC CONTRACT PASS (no PHP/MySQL/HTTP/FTP executed)');

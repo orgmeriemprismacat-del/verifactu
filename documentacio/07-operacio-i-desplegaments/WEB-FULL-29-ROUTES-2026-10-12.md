@@ -188,3 +188,21 @@ Gate `WEB_DISCOUNT_INFO_ENABLED=1`, **OFF per defecte**, només `SIF_ENV=develop
 ### Correcció post-auditoria de navegació de descomptes
 
 Retirats del nou renderer informatiu els enllaços actius a `/descompte-amic` i `/descompte-curs-grup`: aquests processos transaccionals encara estan absents de la release i no s'han de presentar com si funcionessin. Es conserva només l'enllaç informatiu local a `/descomptes-usoc`, també darrere del mateix gate DEV/OFF. Test de no regressió incorporat; cap canvi a flags ni desplegament.
+
+## 12/10 — Contractes pendents per a les 9 destinacions encara absents
+
+Les **9 rutes restants no són fitxers perduts per recuperar amb una còpia literal**. S'han inventariat al contracte `web/config/full-web-remaining-route-blockers.json` amb estat `PENDING`, sense promoure-les al manifest ni declarar-los prova E2E.
+
+| Bloc | PHP | Decisió pendent |
+| --- | --- | --- |
+| PAY legacy | `pagina_confirmacio_inscripcio.php`, `pagina_pagament.php`, `pagina_efectuar_pagament.php` | Adaptador segur de compatibilitat o retirada explícita, sense reactivació de Redsys/AEAT legacy |
+| Descomptes transaccionals | `pagina_descompte_amic.php`, `pagina_descompte_grup.php` | Reimplementació SIF/PAY validada o retirada SEO acordada, sense AJAX ni preus del navegador |
+| Contingut sense font o trencat | `pagina_autor.php`, `pagina_jornada.php`, `pagina_jornades.php`, `pagina_tallers.php` | Reconstrucció funcional basada en dades públiques aprovades o retirada SEO revisada |
+
+Nova auditoria de `pagina_jornada.php`: el constructor de `Jornada.php` de referència és **buit**; `Jornades.php` llança excepció codi **302**. Hi ha una taula històrica `jornades`, però cap prova que el circuit antic sigui publicable o que el slug i estat actual siguin vàlids. `pagina_jornada.php` passa a `FUNCTIONAL_DECISION_REBUILD_OR_RETIRE`. No s'inventa una redirecció de SEO.
+
+La ruta de facturació de WEB→PAY ha de respectar la confirmació de dades de facturació abans del pagament (decisió documentada a #713), però **no s'implementa en aquest lot**. No s'esborren les rutes de pagaments històrics mentre existeixi drenatge pendent.
+
+El nou control `web/tests/web_remaining_unresolved_routes_test.cjs` falla si algun dels 9 fitxers és promocionat automàticament al manifest o desapareix de l'inventari sense una actualització conscient del contracte. És un control **estàtic**, no un test de servidor. No s'activa res a DEV/PRE/PROD i no hi ha cap FTP.
+
+**Recompte sense inflar cobertura: 20/29 en codi desactivat; 9/29 pendents de decisions/implementació; 0 E2E nous. NO-GO.**

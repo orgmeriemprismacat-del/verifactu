@@ -376,13 +376,13 @@
       "file": "pagina_jornada.php",
       "reference": "codi-drive/web-actual/pagina_jornada.php",
       "sourceGitBlob": "63f9bf85dbeb5db1c7d592f42f305d8c07f32680",
-      "action": "RECOVER_REVIEW_ADAPT",
+      "action": "FUNCTIONAL_DECISION_REBUILD_OR_RETIRE",
       "status": "PENDING_IMPLEMENTATION_AND_E2E",
       "constraints": [
-        "Review dynamic imports, AJAX, JS, CSS and assets",
-        "Use WEB origin for the current environment",
-        "Review consent/tracking and third parties",
-        "HTTP GET/HEAD and browser E2E before publication"
+        "Archived Jornada::__construct is empty and archived JS runtime for jornada not present at expected source path",
+        "Only historic jornadas table structure available; publication/status/SEO and enrolment behavior not established",
+        "Must decide approved public detail read-only rebuild or SEO-controlled retirement, never copy incomplete legacy shell",
+        "No guessed redirect; no enabling PRE/PROD until functional decision and DB/browser evidence"
       ]
     },
     {

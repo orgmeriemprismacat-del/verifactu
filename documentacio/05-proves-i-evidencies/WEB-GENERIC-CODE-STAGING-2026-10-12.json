@@ -152,7 +152,7 @@
   },
   "baselineMainReconciled": "90d562577df65b283eaba74b1995cb19bdfba7ae",
   "mainReconciliationMerge": "d66709d6cec40eef3fa8b001b6db420aa4777d57",
-  "finalAssessment": "NO_GO: 20 code-staged disabled routes, 9 missing; 0 new PHP/MySQL/Apache/browser/FTP E2E",
+  "finalAssessment": "NO_GO: 20 code-staged disabled routes, 9 separately guarded decisions; zero new PHP/MySQL/Apache/browser/FTP E2E",
   "peopleReadOnlyStage": {
     "date": "2026-10-12",
     "targets": [
@@ -293,6 +293,22 @@
     "phpRuntime": false,
     "apache": false,
     "browser": false,
+    "ftp": false
+  },
+  "remainingRouteDecisionLedger": {
+    "date": "2026-10-12",
+    "path": "web/config/full-web-remaining-route-blockers.json",
+    "status": "PENDING",
+    "routeCount": 9,
+    "groups": [
+      "legacy_payment_compatibility",
+      "transactional_discounts",
+      "content_missing_or_broken"
+    ],
+    "jornadaSourceReview": "EMPTY_CONSTRUCTOR",
+    "jornadasSourceReview": "CONSTRUCTOR_THROWS_302",
+    "testsVersioned": true,
+    "nodeTestExecuted": false,
     "ftp": false
   }
 }

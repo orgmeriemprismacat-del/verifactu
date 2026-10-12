@@ -154,6 +154,13 @@ assert.doesNotMatch(discountClass,/SELECT |INSERT |UPDATE |DELETE |<script|<form
 for(const file of ['pagina_descompte_amic.php','pagina_descompte_grup.php'])
  assert.equal(config.routes.find(r=>r.file===file).action,'REPLACE_WITH_SIF_SAFE_FLOW_OR_EXPLICIT_RETIRE');
 
+const pendingDecisionLedger=JSON.parse(fs.readFileSync(path.join(root,'web/config/full-web-remaining-route-blockers.json'),'utf8'));
+assert.equal(pendingDecisionLedger.decisionStatus,'PENDING');
+assert.equal(pendingDecisionLedger.deploymentAuthorized,false);
+assert.equal(pendingDecisionLedger.groupings.flatMap(g=>g.routes).length,9);
+for(const f of pendingDecisionLedger.groupings.flatMap(g=>g.routes))
+ assert.equal(config.routes.find(r=>r.file===f).status,'PENDING_IMPLEMENTATION_AND_E2E');
+
 assert.match(rules, /^ErrorDocument 404 \/errors\/404\.html$/mi);
 assert.ok(deployment.webRuntimeFiles.includes('errors/404.html'));
 assert.match(fallback, /<meta name="robots" content="noindex, nofollow, noarchive">/);

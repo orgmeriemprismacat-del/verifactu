@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "reviewedOn": "2026-10-12",
+  "sourcePr": 697,
+  "sourceIssue": 688,
+  "purpose": "Explicitly guard 9 currently unimplemented WWW PHP rewrite targets",
+  "decisionStatus": "PENDING",
+  "deploymentAuthorized": false,
+  "mergeAsFullWebAuthorized": false,
+  "groupings": [
+    {
+      "group": "legacy_payment_compatibility",
+      "routes": [
+        "pagina_confirmacio_inscripcio.php",
+        "pagina_pagament.php",
+        "pagina_efectuar_pagament.php"
+      ],
+      "disposition": "REPLACE_WITH_PAY_COMPAT_OR_EXPLICIT_RETIRE",
+      "requires": [
+        "decide GET/POST/token provenance and any outstanding historical orders",
+        "safe WEB→PAY link/redirect preserving callback idempotency but never reposting credentials or creating a new payment",
+        "new fiscal invoice confirmation before payment as documented separately in #713",
+        "explicit non-regression tests for repeated requests, late callbacks and safety gates"
+      ]
+    },
+    {
+      "group": "transactional_discounts",
+      "routes": [
+        "pagina_descompte_amic.php",
+        "pagina_descompte_grup.php"
+      ],
+      "disposition": "REPLACE_WITH_SIF_SAFE_FLOW_OR_EXPLICIT_RETIRE",
+      "requires": [
+        "approved discount qualification and calculation in SIF/PAY, not the legacy browser",
+        "person/group attribution and amount snapshot before initiating charge",
+        "registration→billing details confirmation→payment intent→Redsys or bank transfer reconciliation",
+        "idempotency, refund/rectificative handling and real end-to-end evidence"
+      ]
+    },
+    {
+      "group": "content_missing_or_broken",
+      "routes": [
+        "pagina_autor.php",
+        "pagina_jornada.php",
+        "pagina_jornades.php",
+        "pagina_tallers.php"
+      ],
+      "disposition": "FUNCTIONAL_DECISION_REBUILD_OR_RETIRE",
+      "requires": [
+        "product/SEO decision on public content and canonical destinations, never invent redirect to another route",
+        "valid source data and permissions (individual author and workshops original source missing)",
+        "jornades legacy constructor throws 302; jornada legacy constructor empty",
+        "written approved decision then read-only reconstruction and complete browser/FTP checks, or reviewed SEO retirement"
+      ]
+    }
+  ],
+  "noPrematurePromotion": true,
+  "notE2EValidated": true,
+  "ownerDecisionRequired": true
+}
