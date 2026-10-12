@@ -91,6 +91,35 @@ final class RedsysWithdrawnDebtSettlementHandler implements RedsysIntentHandler
             ) {
                 throw SifException::conflict('Missing or changed confirmed fiscal billing snapshot');
             }
+            // Freeze the distinction between the legal recipient of
+            // the existing F1 and the person declared at PAY. Neither may
+            // silently mutate between checkout confirmation and the callback.
+            $invoiceBilling = $db->prepare(
+                'SELECT BILLING_NOM_RAO, BILLING_NIF_CIF, BILLING_ADRECA,
+                        BILLING_CP, BILLING_POBLACIO, BILLING_PROVINCIA,
+                        BILLING_PAIS, BILLING_EMAIL
+                 FROM factura WHERE UUID_FACTURA = ? FOR UPDATE'
+            );
+            $invoiceBilling->execute([$expectedInvoice]);
+            $fiscalRecipient = $invoiceBilling->fetch(\PDO::FETCH_ASSOC);
+            if (!is_array($fiscalRecipient)
+                || !hash_equals(
+                    WithdrawnDebtBillingConfirmationPolicy::fingerprint($fiscalRecipient),
+                    $billingHash
+                )
+            ) {
+                throw SifException::conflict('Original F1 billing recipient changed before bank settlement');
+            }
+            $confirmedPayer = $snapshot['payer'] ?? null;
+            $storedPayer = json_decode(
+                (string) ($auth['PAYER_SNAPSHOT_JSON'] ?? ''), true
+            );
+            if (!is_array($confirmedPayer) || !is_array($storedPayer)
+                || $storedPayer !== WithdrawnDebtBillingConfirmationPolicy::confirmedPayer($confirmedPayer)
+            ) {
+                throw SifException::conflict('PAY payer identity differs from the frozen bank authorization');
+            }
+
             $intent = (new RedsysPaymentIntentRepository())->findByDsOrder($db, $dsOrder, true);
             if (!is_array($intent)
                 || (string) $intent['SOURCE_TYPE'] !== $this->sourceType()
