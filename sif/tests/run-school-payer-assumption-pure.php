@@ -8,6 +8,7 @@ $classes = [
     \Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverPolicyTest::class,
     \Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverCommitServiceTest::class,
     \Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverGuardTest::class,
+    \Prisma\Sif\Tests\Unit\GroupSchoolDebtReadModelTest::class,
     \Prisma\Sif\Tests\Unit\PaymentLinkSourceBlockGuardTest::class,
 ];
 
