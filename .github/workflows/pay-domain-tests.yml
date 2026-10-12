@@ -45,6 +45,8 @@ jobs:
           node-version: "22"
       - run: php sif/tests/run-pay-domain-tests.php --mysql
       - run: node web/tests/pay_domain_frontend_test.cjs
+      - run: php web/tests/pay_tracking_policy_test.php
+      - run: node web/tests/pay_third_party_tracking_contract_test.cjs
       - run: node web/tests/pay_domain_http_test.cjs
       - run: node web/tests/uc108_frontend_contract_test.js
       - run: node web/tests/pay_domain_release_test.cjs

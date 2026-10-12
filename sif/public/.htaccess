@@ -21,7 +21,9 @@ Header always set Pragma "no-cache"
 Header always set Referrer-Policy "no-referrer"
 Header always set X-Content-Type-Options "nosniff"
 Header always set X-Frame-Options "DENY"
-Header always set Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'"
+# PAY_PRIVACY_HEADERS: active boundary excludes marketing domains even in legacy pages.
+# Temporary CDN allowances for jQuery/Bootstrap are NOT GO-approved; vendor locally before release.
+Header always set Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.prisma.cat https://web-dev.prisma.cat https://web-pre.prisma.cat https://cdnjs.cloudflare.com https://stackpath.bootstrapcdn.com; connect-src 'self' https://www.prisma.cat https://web-dev.prisma.cat https://web-pre.prisma.cat; img-src 'self' data: https://www.prisma.cat https://web-dev.prisma.cat https://web-pre.prisma.cat; style-src 'self' 'unsafe-inline' https://www.prisma.cat https://web-dev.prisma.cat https://web-pre.prisma.cat https://fonts.googleapis.com; font-src 'self' data: https://www.prisma.cat https://web-dev.prisma.cat https://web-pre.prisma.cat https://fonts.gstatic.com"
 <IfModule mod_expires.c>
     ExpiresActive Off
 </IfModule>

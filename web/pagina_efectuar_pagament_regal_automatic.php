@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/inc/PayTrackingPolicy.php'; ?>
 <?php
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
 ?>
@@ -5,7 +6,8 @@ require_once __DIR__ . '/inc/PrismaPayUrls.php';
 <html lang="ca" prefix="og: http:/ogp.me/ns# fb: http:/ogp.me/ns/fb# video: http:/ogp.me/ns/video#">
 <head>
 <script src="/js1619773569/prisma-pay.js?ver=2"></script>
-	<script async src="https://www.googletagmanager.com/gtag/js?id=G-DD77YFRVS0"></script>
+	<?php if (PayTrackingPolicy::marketingAnalyticsAllowed()): ?>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-DD77YFRVS0"></script>
 	<script>
 	  window.dataLayer = window.dataLayer || [];
 	  function gtag(){dataLayer.push(arguments);}
@@ -13,6 +15,7 @@ require_once __DIR__ . '/inc/PrismaPayUrls.php';
 	  gtag('config', 'G-DD77YFRVS0');
      gtag('config', 'AW-10936157157');
 	</script>
+<?php endif; ?>
    <meta charset="utf-8">
    <meta http-equiv="X-UA-Compatible" content="IE=edge">
    <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -27,7 +30,7 @@ require_once __DIR__ . '/inc/PrismaPayUrls.php';
 </head>
 <body class="index">
    <header></header>
-   <?php include('inc/analitics.html'); ?>
+   <?php if (PayTrackingPolicy::marketingAnalyticsAllowed()): include('inc/analitics.html'); endif; ?>
    <div id='cnt-pagament' class="prisma-container container separacio-peu" role="main">
 		<div id='codiCurs' style='display:none'><?php echo htmlspecialchars((string) ($_POST['codiCurs'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></div>
 		<div id='codiRegal' style='display:none'><?php echo htmlspecialchars((string) ($_POST['codiRegal'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></div>

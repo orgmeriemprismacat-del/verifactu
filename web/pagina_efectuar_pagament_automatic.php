@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/inc/PayTrackingPolicy.php'; ?>
 <?php
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
 header('Cache-Control: private, no-store, max-age=0');
@@ -52,7 +53,8 @@ try {
 <html lang="ca" prefix="og: http:/ogp.me/ns# fb: http:/ogp.me/ns/fb# video: http:/ogp.me/ns/video#">
 <head>
 <script src="/js1619773569/prisma-pay.js?ver=2"></script>
-	<script>
+	<?php if (PayTrackingPolicy::marketingAnalyticsAllowed()): ?>
+<script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   if ( !localStorage.getItem("acceptCookies") ) {
@@ -104,6 +106,14 @@ try {
     });
   }
 </script>
+<?php else: ?>
+<script>
+function consentGrantedAdStorage() {}
+function consentGrantedAdUserData() {}
+function consentGrantedAdPersonalization() {}
+function consentGrantedAnalyticsStorage() {}
+</script>
+<?php endif; ?>
    <meta charset="utf-8">
    <meta http-equiv="X-UA-Compatible" content="IE=edge">
    <meta name="viewport" content="width=device-width, initial-scale=1">
