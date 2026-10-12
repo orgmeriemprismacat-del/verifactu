@@ -45,6 +45,16 @@ final class PublicGenericContentPage
             self::fail(404, 'PAGE_NOT_FOUND');
         }
 
+        // These routes need separate FAQ/FISS or embedded-app dependencies.
+        // Do not return HTTP 200 with missing business content.
+        if (in_array($path, [
+            '/preguntes-frequents',
+            '/activitats-formacio-interes-serveis-socials',
+            '/app/reglets-cuisenaire',
+        ], true)) {
+            self::fail(503, 'WEB_PAGE_DYNAMIC_DEPENDENCIES_NOT_READY');
+        }
+
         // Never enable these unfinished pages on WWW/PRE/PROD even if a flag is mis-set.
         if (getenv('SIF_ENV') !== 'development'
             || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== 'web-dev.prisma.cat'

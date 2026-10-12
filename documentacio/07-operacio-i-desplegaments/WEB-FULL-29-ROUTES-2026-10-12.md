@@ -56,3 +56,6 @@ node web/tests/web_release_route_coverage.cjs
 ### Conciliació del manifest fiscal amb main
 
 El 12/10, després d'afegir les pàgines DEV, main ha incorporat la migració i els repositoris del bloqueig bilateral de pagament SIF. S'inclouen com a **fonts empaquetades, no executades**: `database/migrations/2026_10_12_000006_create_enrollment_payment_flow_lock.sql`, `src/Repository/EnrollmentPaymentFlowLockRepository.php`, `src/Repository/InvoiceBeforePaymentRedsysGuardRepository.php`. Cal repetir `--require-complete` i verificar que no hi ha altres omissions amb cada nou main. Sense accés executiu al hosting ni autorització SQL.
+
+
+**Ajust de fail-closed:** `/preguntes-frequents`, `/activitats-formacio-interes-serveis-socials` i `/app/reglets-cuisenaire` retornen 503 explícit encara que el flag DEV s'habiliti, fins que es recuperin FAQ/FISS i l'aplicació incrustada. No s'accepta una pàgina visualment incompleta amb HTTP 200. Afegida prova PHP del sanejador sense BD: `php web/tests/public_generic_content_page_test.php`. No s'ha executat aquí.

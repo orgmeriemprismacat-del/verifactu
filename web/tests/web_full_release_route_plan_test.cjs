@@ -37,6 +37,7 @@ assert.match(renderer, /WEB_GENERIC_PAGES_ENABLED/);
 assert.match(renderer, /getenv\('SIF_ENV'\) !== 'development'/);
 assert.match(renderer, /web-dev\.prisma\.cat/);
 assert.match(renderer, /WEB_GENERIC_PAGE_NOT_READY/);
+assert.match(renderer, /WEB_PAGE_DYNAMIC_DEPENDENCIES_NOT_READY/);
 assert.match(renderer, /SELECT p\.TITOL, c\.CONTINGUT/);
 assert.match(renderer, /bind_param\('s', \$path\)/);
 assert.doesNotMatch(renderer, /sis(?:-t)?\.redsys\.es|Ds_Merchant_|merchantparameters|https:\/\/www\.prisma\.cat/i);
