@@ -53,7 +53,7 @@ final class PaymentLinkSourceBlockService
         // A withdrawn course still has the ORIGINAL legacy enrollment row.
         // Never ask the active-enrollment-only query to resolve this debt.
         $identity = $legacyDb->prepare(
-            'SELECT ID, IDPAG FROM inscripcions WHERE ID = ?'
+            'SELECT ID, IDPAG, DATA_BAIXA FROM inscripcions WHERE ID = ?'
         );
         $identity->execute([(int) $sourceId]);
         $legacy = $identity->fetch(\PDO::FETCH_ASSOC);
@@ -63,6 +63,17 @@ final class PaymentLinkSourceBlockService
         ) {
             throw SifException::conflict(
                 'Original course enrollment and IDPAG do not match the recorded payment link'
+            );
+        }
+
+        // An ordinary withdrawal can invalidate the link only after the
+        // original enrollment is actually marked withdrawn in the source.
+        // We never infer a withdrawal or outstanding debt from browser input.
+        if ($reason === 'WITHDRAWAL'
+            && trim((string) ($legacy['DATA_BAIXA'] ?? '')) === ''
+        ) {
+            throw SifException::conflict(
+                'Original enrollment has no recorded withdrawal; no automatic debt/link mutation'
             );
         }
 
