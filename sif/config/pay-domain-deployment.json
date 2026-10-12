@@ -743,7 +743,8 @@
     "vendor/tfpdf/README.md",
     "vendor/tfpdf/tfpdf.php",
     "src/Service/PackBillingConfirmationPolicy.php",
-    "src/Service/SharedReceiptCheckoutPayerResolver.php"
+    "src/Service/SharedReceiptCheckoutPayerResolver.php",
+    "src/Service/SharedCheckoutFiscalRecipientPreflightGuard.php"
   ],
   "webFiles": [
     ".htaccess",
