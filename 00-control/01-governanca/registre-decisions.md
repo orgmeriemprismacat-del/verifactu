@@ -1857,3 +1857,8 @@ CODIFICAT en branca; proves només preparades. **VALIDACIÓ AJORNADA**, sense PH
 ### Dotzena passada de DEC-PR-HYGIENE-2026-10-12-01 — revalidació del vespre
 
 Sis candidates #543/#541/#475/#393/#761/#767 contrastades contra main a6a4c993795cb7982d479092e357bd1bc27542f6, amb 208 rutes font i heads/branches preservats. Les quatre primeres conserven deltes de codi absents/diferents i seguiment existent #738/#751/#734/#746/#705/#717; no es retiren per antiguitat. #761 i #767 divergeixen (ahead=61/behind=31), no són redundants demostrades. Com que #743 consta fusionada i avantpassada de main, les dues bases es reorienten administrativament a main **amb mateix head**: no rebase, resolució de conflictes, aprovació de criteris fiscals ni GO. Totes sis continuen obertes. Cap test funcional/DDL/flags/desplegament executat. [Evidència i blocs residuals](../04-auditories/2026-10-12-pr-antigues-dotzena-passada-vespre.md).
+
+
+### Consolidació efectiva #787/#789 → #810 — 13/10/2026
+
+Continuació autoritzada de DEC-PR-HYGIENE-2026-10-12-01 per «continua unint les prs». Candidata única #810 sobre main fb8cd13e93bf3a2d5e19d0d20017eb02f1d04c20: mutex CURS del settlement més lock WEB/lectura SIF fresca i refús de BEGIN/UPDATE/COMMIT fallits; sense canviar imports, regla fiscal o crear nous cobraments. Fonts #787/#789 tancades, branches i heads preservats; sis blobs exactes i tres fitxers reconciliats. 15 proves pures PASS/0 FAIL i lint local PHP 8.3.6 amb integritat remota verificada; MySQL/dues connexions/integració/hosting pendents, #791 separat. IMPLEMENTAT/PROVAT LOCALMENT a candidata DRAFT; **NO fusionada a main ni desplegada**, NO-GO d'entorn, cap flag/DDL. [Dossier i manifest](../04-auditories/2026-10-13-pr-787-789-consolidacio-810.md).
