@@ -55,6 +55,8 @@ jobs:
           php intranet/tests/test-legacy-payment-recovery-view.php
       - name: Public URI UTM allowlist and payment token denial (pure PHP)
         run: php web/tests/public_readonly_route_uri_test.php
+      - name: WEB UTM and legacy token gates across 14 staged handlers (PHP CLI)
+        run: node web/tests/public_readonly_utm_routing_test.cjs
       - name: WEB 29-route staged OFF and five transactional 404 gates
         run: |
           node web/tests/web_full_release_route_plan_test.cjs
