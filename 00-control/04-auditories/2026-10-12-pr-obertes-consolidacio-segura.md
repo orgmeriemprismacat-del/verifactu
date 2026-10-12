@@ -132,3 +132,10 @@ Total de tancaments de l'auditoria: 12. PR obertes al tall final: 61. [Mapatge i
 #140/#143/#152/#166 retirades com a candidates antigues de fusió directa, amb branches/commits/manifests conservats i deltes oberts a #705/#708/#706/#709. Això actualitza els dictàmens inicials de conservar-les com a PR obertes; no es declaren absorbides ni funcionalment completes. Candidates actuals i feina pendent continuen. [Evidència, riscos d'esquema i manifests](2026-10-12-pr-antigues-cinquena-passada.md).
 
 Total de tancaments executats: 16 (12 per recuperació/consolidació verificada; 4 arxius administratius amb pendents explícits). PR obertes al tall: 57. No barrejar tancament de PR amb tancament de UC.
+
+
+## Sisena passada completada
+
+Fonts #147/#210/#240/#219/#170/#174 tancades administrativament; pendents en #714/#715/#716/#717, manifest de 235 rutes i caps originals preservats. #234 passa a main com a base de PR amb mateix head; #645/#386/#393 mantenen seguiment explícit. [Evidència i riscos](2026-10-12-pr-antigues-sisena-passada.md).
+
+Total d'aquesta auditoria: 22 PR retirades de la cua oberta (12 per recuperació/consolidació, 10 arxius amb deltes pendents). Recompte directe paginat al final: 53 PR obertes. Treball actual preservat; no barrejar aquest tancament administratiu amb implementació o desplegament.
