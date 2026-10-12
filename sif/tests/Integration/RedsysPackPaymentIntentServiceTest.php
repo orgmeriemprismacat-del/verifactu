@@ -222,7 +222,10 @@ final class RedsysPackPaymentIntentServiceTest
                 new \Prisma\Sif\Repository\LegacyPackSnapshotRepository(),
                 new \Prisma\Sif\Service\LegacyPackInvoicePayloadBuilder(),
                 new \Prisma\Sif\Service\RedsysInvoicePayloadBuilder($notifications),
-                IssueInvoiceTest::serviceFor($db)
+                IssueInvoiceTest::serviceFor($db),
+                new \Prisma\Sif\Service\PackPaymentNotificationService(
+                    new \Prisma\Sif\Repository\NotificationOutboxRepository(new UuidGenerator())
+                )
             );
             $operation = null;
             $uuids = [];
@@ -267,10 +270,12 @@ final class RedsysPackPaymentIntentServiceTest
                 Assert::same($dsOrder, $first['shared_receipt_sync']['ds_order']);
                 Assert::same(1, count($first['invoice_allocations']));
                 Assert::same($amount, $first['invoice_allocations'][0]['amount']);
+                Assert::same(false, $first['notification_outbox']['idempotency_reused']);
                 $replay = $worker->issueFromIntentSnapshot($db, $dsOrder, $frozen);
                 Assert::same(true, $replay['idempotency_reused']);
                 Assert::same($first['uuid_factura'], $replay['uuid_factura']);
                 Assert::same($first['uuid_payment'], $replay['uuid_payment']);
+                Assert::same(true, $replay['notification_outbox']['idempotency_reused']);
                 $uuids[] = $first['uuid_factura'];
             }
             Assert::same(2, count(array_unique($uuids)));
@@ -282,12 +287,113 @@ final class RedsysPackPaymentIntentServiceTest
                 'payment_allocation' => 2,
                 'enrollment_fund_movement' => 4,
                 'shared_receipt_fund_ownership' => 4,
+                'notification_outbox' => 2,
             ] as $table => $count) {
                 Assert::same(
                     $count,
                     (int) $db->query('SELECT COUNT(*) FROM ' . $table)->fetchColumn()
                 );
             }
+            $rows = $db->query(
+                "SELECT UUID_PAYMENT, TEMPLATE_CODE, PAYLOAD_JSON
+                 FROM notification_outbox ORDER BY IDEMPOTENCY_KEY"
+            )->fetchAll(\PDO::FETCH_ASSOC);
+            $amounts = [];
+            foreach ($rows as $row) {
+                Assert::same('PACK_RECEIPT_CONFIRMED', $row['TEMPLATE_CODE']);
+                $payload = json_decode((string) $row['PAYLOAD_JSON'], true, 512, JSON_THROW_ON_ERROR);
+                Assert::same('RECEIPT_ONLY', $payload['confirmation_scope']);
+                Assert::same(1, count($payload['invoice_allocations']));
+                Assert::same((string) $row['UUID_PAYMENT'], $payload['uuid_payment']);
+                $amounts[] = $payload['receipt_amount'];
+            }
+            sort($amounts);
+            Assert::same(['130.00', '80.00'], $amounts);
+        } finally {
+            $oldEnv === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $oldEnv);
+            $oldFlag === false ? putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED')
+                : putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=' . $oldFlag);
+        }
+    }
+
+    public function testAtomicPackOutboxIdempotencyConflictRollsBackFiscalAndEconomicWrites(): void
+    {
+        $db = TestDatabase::fresh();
+        $oldEnv = getenv('SIF_ENV');
+        $oldFlag = getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED');
+        try {
+            putenv('SIF_ENV=test');
+            putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=1');
+            $dsOrder = '910PACKOUTBOXFAIL';
+            $input = $this->input($dsOrder);
+            $input['expected_amount'] = '80.00';
+            $input['snapshot']['payment']['amount'] = '80.00';
+            $intent = $this->service()->create($db, $input);
+            $operation = (string) $intent['uuid_operation'];
+            $notifications = new RedsysNotificationRepository();
+            $notifications->recordReceived(
+                $db, $dsOrder, 910, '80.00', '0000', true,
+                ['source' => 'synthetic-pack-atomic-rollback'], 'VALIDATED'
+            );
+            foreach ([501, 502] as $id) {
+                $db->prepare(
+                    'INSERT INTO shared_receipt_verified_owner (
+                        DS_ORDER, UUID_OPERATION, IDPAG, ID_INSC, PAYER_TYPE,
+                        PAYER_REF, OWNER_TYPE, OWNER_REF, OWNERSHIP_BASIS,
+                        EVIDENCE_SOURCE, EVIDENCE_REF, VERIFIED_BY, VERIFIED_AT
+                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(6))'
+                )->execute([
+                    $dsOrder, $operation, 910, $id,
+                    'PERSON', 'provider:test:910', 'PERSON', 'provider:test:910',
+                    'DIRECT', 'PROVIDER_VERIFIED', 'synthetic:' . $dsOrder,
+                    'authenticated-test-provider',
+                ]);
+            }
+            $stmt = $db->prepare('SELECT SNAPSHOT_JSON FROM redsys_payment_intent WHERE DS_ORDER = ?');
+            $stmt->execute([$dsOrder]);
+            $frozen = json_decode((string) $stmt->fetchColumn(), true, 512, JSON_THROW_ON_ERROR);
+            // A conflicting pre-existing idempotency key forces failure
+            // precisely when the outbox is enqueued, after the SIF receipt
+            // has been prepared in the same transaction.
+            (new \Prisma\Sif\Repository\NotificationOutboxRepository(
+                new UuidGenerator()
+            ))->enqueue($db, [
+                'idempotency_key' => 'NOTIFY|PACK_RECEIPT_CONFIRMED|ORDER:' . $dsOrder,
+                'template_code' => 'CONFLICTING_TEST_MESSAGE',
+                'template_version' => 'v1',
+                'recipient_type' => 'ALUMNE',
+                'recipient_hash' => hash('sha256', 'other@example.test'),
+                'correlation_id' => 'REDSYS|' . $dsOrder,
+                'payload' => ['test_conflict' => true],
+            ]);
+            $worker = new \Prisma\Sif\Service\RedsysPackInvoiceService(
+                $notifications,
+                new \Prisma\Sif\Repository\LegacyPackSnapshotRepository(),
+                new \Prisma\Sif\Service\LegacyPackInvoicePayloadBuilder(),
+                new \Prisma\Sif\Service\RedsysInvoicePayloadBuilder($notifications),
+                IssueInvoiceTest::serviceFor($db),
+                new \Prisma\Sif\Service\PackPaymentNotificationService(
+                    new \Prisma\Sif\Repository\NotificationOutboxRepository(new UuidGenerator())
+                )
+            );
+            Assert::throws(\Prisma\Sif\Exception\SifException::class,
+                fn () => $worker->issueFromIntentSnapshot($db, $dsOrder, $frozen)
+            );
+            foreach (['factura', 'factura_registres', 'payment_transaction',
+                'payment_allocation', 'enrollment_fund_movement',
+                'fiscal_queue'] as $table) {
+                Assert::same(0, (int) $db->query(
+                    'SELECT COUNT(*) FROM ' . $table
+                )->fetchColumn());
+            }
+            Assert::same(1, (int) $db->query(
+                'SELECT COUNT(*) FROM notification_outbox'
+            )->fetchColumn());
+            Assert::same(
+                'CONFLICTING_TEST_MESSAGE',
+                (string) $db->query('SELECT TEMPLATE_CODE FROM notification_outbox')
+                    ->fetchColumn()
+            );
         } finally {
             $oldEnv === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $oldEnv);
             $oldFlag === false ? putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED')
