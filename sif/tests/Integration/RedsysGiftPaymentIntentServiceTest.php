@@ -6,6 +6,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\LegacyGiftSnapshotRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
+use Prisma\Sif\Service\GiftPurchaseCommercialStager;
 use Prisma\Sif\Service\RedsysDsOrderGenerator;
 use Prisma\Sif\Service\RedsysGiftPaymentIntentService;
 use Prisma\Sif\Service\RedsysPaymentIntentService;
@@ -334,6 +335,43 @@ final class RedsysGiftPaymentIntentServiceTest
         }, 409);
 
         Assert::same(0, (int) $sifDb->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
+    public function testRejectsNonNumericLegacyInvoiceReference(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        foreach (['INVOICE-EXISTS', '-1', '0.00'] as $reference) {
+            $row = $this->giftRow();
+            $row['FACT_REL'] = $reference;
+            Assert::throws(SifException::class, function () use ($sifDb, $row): void {
+                $this->service()->create(
+                    $sifDb,
+                    new RedsysGiftIntentLegacySpyPdo([$row]),
+                    ['gift_id' => 77, 'terminal' => '1']
+                );
+            }, 409);
+            Assert::same(0, (int) $sifDb->query(
+                'SELECT COUNT(*) FROM redsys_payment_intent'
+            )->fetchColumn());
+        }
+    }
+
+    public function testRejectsSubcentOrExponentGiftAmountsWithoutRounding(): void
+    {
+        foreach (['120.004', '120.000', '1e2', 120.004] as $invalid) {
+            $row = $this->giftRow();
+            $row['IMPORT'] = $invalid;
+            Assert::throws(SifException::class, function () use ($row): void {
+                (new LegacyGiftSnapshotRepository())->loadById(
+                    new RedsysGiftIntentLegacySpyPdo([$row]), 77
+                );
+            }, 422);
+            Assert::throws(SifException::class, function () use ($row): void {
+                (new GiftPurchaseCommercialStager(new UuidGenerator()))->stage(
+                    new RedsysGiftIntentLegacySpyPdo([]), $row, 'test'
+                );
+            }, 422);
+        }
     }
 
     public function testRejectsInvalidTerminalAndOrder(): void
