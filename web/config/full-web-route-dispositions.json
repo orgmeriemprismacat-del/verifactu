@@ -295,51 +295,53 @@
       "reference": "codi-drive/web-actual/pagina_descomptes_usoc.php",
       "sourceGitBlob": "0622b5cc0750049cdc5cf7af7f03cdb5c28fc9ed",
       "action": "RECOVER_REVIEW_ADAPT",
-      "status": "PENDING_IMPLEMENTATION_AND_E2E",
+      "status": "CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E",
       "constraints": [
-        "Review dynamic imports, AJAX, JS, CSS and assets",
-        "Use WEB origin for the current environment",
-        "Review consent/tracking and third parties",
-        "HTTP GET/HEAD and browser E2E before publication"
-      ]
+        "Only static public informational candidate, explicitly not active offer, discount eligibility or pricing",
+        "WEB_DISCOUNT_INFO_ENABLED=1 OFF by default, DEV exact host/environment only",
+        "Historical dynamic discount calculations, legal terms and promotions not restored or claimed valid",
+        "Actual SIF/PAY discount validation, visual/SEO parity, PHP/Apache/HTTP/browser E2E pending"
+      ],
+      "stagingPR": 697
     },
     {
       "file": "pagina_descomptes.php",
       "reference": "codi-drive/web-actual/pagina_descomptes.php",
       "sourceGitBlob": "5c9380663efbc26f2f74f9717437376bd4f04ca9",
       "action": "RECOVER_REVIEW_ADAPT",
-      "status": "PENDING_IMPLEMENTATION_AND_E2E",
+      "status": "CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E",
       "constraints": [
-        "Review dynamic imports, AJAX, JS, CSS and assets",
-        "Use WEB origin for the current environment",
-        "Review consent/tracking and third parties",
-        "HTTP GET/HEAD and browser E2E before publication"
-      ]
+        "Only static public informational candidate, explicitly not active offer, discount eligibility or pricing",
+        "WEB_DISCOUNT_INFO_ENABLED=1 OFF by default, DEV exact host/environment only",
+        "Historical dynamic discount calculations, legal terms and promotions not restored or claimed valid",
+        "Actual SIF/PAY discount validation, visual/SEO parity, PHP/Apache/HTTP/browser E2E pending"
+      ],
+      "stagingPR": 697
     },
     {
       "file": "pagina_descompte_amic.php",
       "reference": "codi-drive/web-actual/pagina_descompte_amic.php",
       "sourceGitBlob": "057e6a148a60d17ac84b559ffd46e375768fe859",
-      "action": "RECOVER_REVIEW_ADAPT",
+      "action": "REPLACE_WITH_SIF_SAFE_FLOW_OR_EXPLICIT_RETIRE",
       "status": "PENDING_IMPLEMENTATION_AND_E2E",
       "constraints": [
-        "Review dynamic imports, AJAX, JS, CSS and assets",
-        "Use WEB origin for the current environment",
-        "Review consent/tracking and third parties",
-        "HTTP GET/HEAD and browser E2E before publication"
+        "Archived UI is transactional, not a static discount page: sends enrollment personal information, calculates prices and creates subscriptions",
+        "Do not copy old AJAX/JS or create a placeholder counted as restored function",
+        "Require explicit SIF/PAY adapter, approved discount rules, registration/payment confirmation, provenance and idempotency",
+        "Until integration/SEO decision, do not enable these pages or redirect to unverified destinations"
       ]
     },
     {
       "file": "pagina_descompte_grup.php",
       "reference": "codi-drive/web-actual/pagina_descompte_grup.php",
       "sourceGitBlob": "9312b06c1de0823a34d8713f2d1c18636efb1725",
-      "action": "RECOVER_REVIEW_ADAPT",
+      "action": "REPLACE_WITH_SIF_SAFE_FLOW_OR_EXPLICIT_RETIRE",
       "status": "PENDING_IMPLEMENTATION_AND_E2E",
       "constraints": [
-        "Review dynamic imports, AJAX, JS, CSS and assets",
-        "Use WEB origin for the current environment",
-        "Review consent/tracking and third parties",
-        "HTTP GET/HEAD and browser E2E before publication"
+        "Archived UI is transactional, not a static discount page: sends enrollment personal information, calculates prices and creates subscriptions",
+        "Do not copy old AJAX/JS or create a placeholder counted as restored function",
+        "Require explicit SIF/PAY adapter, approved discount rules, registration/payment confirmation, provenance and idempotency",
+        "Until integration/SEO decision, do not enable these pages or redirect to unverified destinations"
       ]
     },
     {

@@ -174,3 +174,13 @@ Pendents la reconstrucció funcional de presentació i textos de `textos`, CSS, 
 A `PublicAccreditationDetailPage`, la relació entre `perfils` i `curs` comprova ara també **`p.hores = c.HORES`**, com l'origen AJAX d'acreditacions, per evitar atribuir un perfil a una edició amb una durada diferent. L'`ORDER BY` especifica `c.CURS_ESCOLAR / c.ANY / c.MES` sense ambigüitat a les consultes amb dues taules de curs escolar.
 
 A `PublicTutorDetailPage` s'alineen els filtres bàsics de `honoraris` amb `PublicPeopleListPage`: exclusió de documents sentinella `0,1,X`, patró de document controlat i exclusió dels codis de prova amb `0`, a més del rol tutor/ESTAT/PROVA/JOR. **No es publica el DNI**; es fa servir només al servidor en `EXISTS`. Cal revisar en dades reals si les regles històriques d'exclusió segueixen vigents. Cap gate activat ni prova real de BD acreditada.
+
+## 12/10 — Descomptes informatius vs. transaccionals (20/29)
+
+`pagina_descomptes.php` i `pagina_descomptes_usoc.php` preparats únicament com a informació estàtica limitada, amb `PublicDiscountInformationPage.php`. Recuperen **les categories existents al codi públic legacy**, no l'oferta econòmica: no es publiquen percentatges, imports, dates de vigència, descomptes garantits ni promeses de recalcul automàtic. El text avisa que la informació és orientativa i que condicions i preu els ha de validar el circuit de contractació vigent. La CSS és local, sense analítica, dependències de tercers, formularis, AJAX, càlculs, sessions, escrits SQL o pagaments.
+
+Gate `WEB_DISCOUNT_INFO_ENABLED=1`, **OFF per defecte**, només `SIF_ENV=development` i `web-dev.prisma.cat`. PRE/PROD retornen 503. Tests PHP/Node de renderització i gates, manifest i workflow preparats en font però no executats contra PHP/Apache/HTTP/hosting real.
+
+**IMPORTANT:** `pagina_descompte_amic.php` i `pagina_descompte_grup.php` NO s'han recuperat. La revisió del legacy mostra un procés transaccional (formularis, dades personals, imports, inscripció i comunicacions) amb AJAX d'enviament. Acció inventariada: `REPLACE_WITH_SIF_SAFE_FLOW_OR_EXPLICIT_RETIRE`, no copia literal. El contracte d'import, descompte, grup, beneficiaris i confirmació ha de passar pel circuit canònic SIF/PAY i per decisions aprovades a GitHub. Cal garantir procedència de dades, consentiment, idempotència, inscripció i factura/cobrament abans de GO.
+
+**Total: 20 de 29 PHP preparats amb gates OFF, 9 absents, cap E2E acreditat; WEB completa NO-GO.**
