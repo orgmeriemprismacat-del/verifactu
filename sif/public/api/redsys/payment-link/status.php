@@ -29,7 +29,7 @@ try {
     $db = ConnectionFactory::make($config);
     // Do not return "not blocked" when the revocation ledger is unavailable.
     if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1'
-        || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'test'], true)
+        || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'development', 'test'], true)
     ) {
         throw SifException::unavailable('Payment link revocation guard is not available');
     }
