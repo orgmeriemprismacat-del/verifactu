@@ -38,3 +38,9 @@ No s'ha fet PHP, MySQL, SMTP, pagament, AEAT, FTPS ni hosting. Sense PHP CLI loc
 
 ## Tancament de font
 #315 es pot tancar administrativament només després de verificar tots els fitxers font a la nova candidata. Aquest tancament no equival a merge ni a GO; la candidata conserva els bloquejos i la branca font es manté.
+
+## Evidència posterior i integració acotada — 12/10/2026
+
+Encàrrec explícit: «arregla-les per integrar-les o tancar-es», dins DEC-PR-HYGIENE-2026-10-12-01. Es permet integrar aquest lot preparatori desactivat després de les proves locals; això no elimina el NO-GO d'activació/desplegament.
+PHP CLI temporal 8.3.6, sense php.ini, sense MySQL/SMTP/SIF extern: lint de 7 fitxers PHP PASS; runner test-uc008-intranet-boundary.php 44 PASS / 0 FAIL / exit 0; node --check JS exit 0. Git blob de les 7 fonts PHP i JS local coincideix amb GitHub al head 1ae4ed5d4b1acd63ab37430bc56c76242c93200c. No són proves en PHP 8.4 ni E2E. La prova invoca les tres entrades HTTP desactivades en CLI i constata 503 abans de sessió; la política DEV s'executa amb bootstrap fixture que no es carrega.
+Els avisos previs de PHP pendent queden superats únicament per aquest lint/runner aïllat. Continuen pendents transport real 302/nonredirect, sessió/ACL/CSRF, dependències, navegador, deep-link, SIF i hosting. Cap flag configurada, cap deploy. CI continua sense evidència útil de passos.
