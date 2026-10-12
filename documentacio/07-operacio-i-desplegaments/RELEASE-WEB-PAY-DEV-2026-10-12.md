@@ -1,6 +1,13 @@
 # Release de codi WEB/PAY DEV — circuit principal
 
-<<<<<<< HEAD
+**ESTAT VIGENT (12/10/2026): PREPARACIÓ DE FONTS, NO DESPLEGAMENT.** El manifest
+SIF de la branca de reparació FTP incorpora les fonts de runtime que estaven
+absents del llistat de main, i el generador rebutja nous PHP/SQL SIF no
+declarats. La guia conté seccions històriques amb recomptes d'altres snapshots.
+El recompte que autoritza una transferència ha de provenir del paquet REAL,
+generat i verificat sobre el mateix SHA. No hi ha proves FTP, PHP/MySQL,
+Redsys o E2E real executades amb aquesta correcció.
+
 **Integració local al projecte oficial:** el codi de la release s'ha reconciliat
 a `verifactu/web/` i `verifactu/sif/` sobre main `0f689afab`. El nucli fiscal
 més recent es conserva i el manifest de desplegament inclou 67 migracions.
@@ -8,8 +15,6 @@ Els números i baselines següents descriuen la revisió històrica de la branca
 els resultats de la integració actual són a
 [l'evidència oficial](../05-proves-i-evidencies/INTEGRACIO-WEB-PAY-OFICIAL-2026-10-12.json).
 
-=======
->>>>>>> 6305333cf3a16aa639ecb936ee3d26ac5daccdc4
 Decisió: **DEC-REL-WEBPAY-2026-10-12-01**, registrada a
 [`registre-decisions.md`](../../00-control/01-governanca/registre-decisions.md).
 Baseline: `main@5dd50b55f2926b7142ef2780cd04bfedf3c3749b`.
@@ -136,8 +141,6 @@ principal no disposen d'una release completa verificada en aquest paquet.
 Resten servidor/DNS/TLS/FTPS, Apache, BD i dades sintètiques, SMTP, Redsys,
 PDF fiscal/QR, cua fiscal i AEAT TEST. L'evidència local és de dependències i
 transport; no acredita E2E del curs ni autoritza merge fiscal o desplegament.
-<<<<<<< HEAD
-=======
 
 ## Revalidació contra el main posterior (12/10/2026) — NO-GO
 
@@ -243,9 +246,6 @@ fins a validació expressa del cutover.
 
 **ESTAT: branca reconciliada / paquet executat NO / desplegament NO /
 PRE-PROD NO-GO / readyToActivate=false.**
-<<<<<<< HEAD
->>>>>>> 6305333cf3a16aa639ecb936ee3d26ac5daccdc4
-=======
 
 
 ## Cobertura completa de rutes WWW: gate independent (12/10/2026)
@@ -280,4 +280,3 @@ AJAX dinàmic, CSS, imatges, fonts/favicon, servidor, permisos, dades i E2E.
 No s'han recuperat ni activat automàticament handlers legacy.
 **NO-GO** de substitució completa de WWW i de desplegament FTP
 fins que es resolgui #688 i els gates físics, fiscal i funcional.
->>>>>>> 70777663bc97e0813935c414dab03555cbbbf8e8
