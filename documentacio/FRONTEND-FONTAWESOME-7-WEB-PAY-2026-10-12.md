@@ -33,3 +33,9 @@
 **Fonts externes oficials:** https://fontawesome.com/versions · https://docs.fontawesome.com/web/setup/use-kit · https://docs.fontawesome.com/web/dig-deeper/performance · https://docs.fontawesome.com/upgrade/upgrade-from-older-versions
 
 **No hi ha desplegament ni fusió a main d'aquesta decisió.**
+
+## Cobertura ampliada a WWW
+
+A mes de la portada, s'ha instal.lat el mateix Kit oficial a les set pagines d'inscripcio WEB canonica. En total el contracte estatic comprova vuit documents WWW (home + 7 inscripcions) i divuit documents PAY: un sol Kit per document, sense referencies internes al CSS font-awesome-prisma.min.css a les fonts canonique i amb jQuery i Bootstrap intactes. La portada tambe manté TouchSwipe.
+
+El pas seguent es validar les icones que generen AJAX, els noms antics (FA4/FA5), els selectors CSS ::before, el rendiment i la configuracio real del Kit oficial a DEV/PRE. Els frontends d'intranet i els historics de codi-drive/intranet-actual necessiten auditoria separada. Aquest canvi es de codi canonic: no constitueix una autoritzacio de desplegament.
