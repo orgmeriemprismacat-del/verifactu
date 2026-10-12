@@ -113,6 +113,7 @@ final class SharedReceiptLegacyProjectionService
             'SELECT fm.UUID_PAYMENT, fm.UUID_FACTURA, fm.ID_FACTURA_LINIA,
                     fm.ID_INSC_DESTI, fm.IMPORT, fm.MOVEMENT_TYPE,
                     own.UUID_MOVEMENT AS OWNER_EVIDENCE,
+                    own.SOURCE_TYPE AS OWNER_SOURCE_TYPE,
                     fl.SOURCE_TYPE AS FISCAL_SOURCE_TYPE,
                     fl.SOURCE_ID AS FISCAL_SOURCE_ID,
                     col.UUID_OPERATION AS LINE_OPERATION, l.LINK_TYPE
@@ -139,6 +140,7 @@ final class SharedReceiptLegacyProjectionService
                 'amount' => (string) $row['IMPORT'],
                 'movement_type' => (string) $row['MOVEMENT_TYPE'],
                 'owner_evidence' => (string) ($row['OWNER_EVIDENCE'] ?? ''),
+                'owner_source_type' => (string) ($row['OWNER_SOURCE_TYPE'] ?? ''),
                 'fiscal_source_type' => (string) ($row['FISCAL_SOURCE_TYPE'] ?? ''),
                 'fiscal_source_id' => (int) $row['FISCAL_SOURCE_ID'],
                 'line_operation' => (string) ($row['LINE_OPERATION'] ?? ''),
@@ -146,7 +148,7 @@ final class SharedReceiptLegacyProjectionService
             ];
         }
         $verified = (new SharedReceiptLegacyLedgerPolicy())->verify(
-            $uuidOperation, $uuidPayment, $allocations, $lots, $targets
+            $uuidOperation, $uuidPayment, $type, $allocations, $lots, $targets
         );
         foreach ($verified['paid_by_enrollment'] as $idInsc => $paid) {
             $targets[$idInsc]['paid'] = $paid;
