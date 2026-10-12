@@ -1,0 +1,48 @@
+{
+  "contract_version": "PAY_LINK_REVOCATION_DEV_V1",
+  "status": "DRAFT_NO_GO",
+  "environment_scope": [
+    "dev",
+    "test"
+  ],
+  "intranet_root_files": [
+    "SifAuthenticatedActor.php",
+    "SifInternalApiClient.php",
+    "SifPaymentLinkAdminService.php",
+    "LegacyInvoiceMutationAuthorization.php",
+    "facturacio-sif-bloquejar-enllac.php",
+    "ajax/facturacio/sifBloquejarEnllacPagament.php",
+    "js/sif-payment-link-admin.js",
+    "css/sif-payment-link-admin.css"
+  ],
+  "existing_host_dependencies": [
+    "Usuari.php",
+    "Intranet.php",
+    "inc/comprovarSessio.php"
+  ],
+  "sif_php_files": [
+    "public/api/redsys/payment-link/block.php",
+    "src/Service/PaymentLinkSourceBlockGuard.php",
+    "src/Service/PaymentLinkSourceBlockService.php",
+    "src/Service/RedsysCoursePaymentIntentService.php",
+    "src/Service/PrismaStudentCourseCheckoutService.php",
+    "src/Service/RedsysPaymentIntentService.php",
+    "config/sif.php"
+  ],
+  "sif_sql_migrations": [
+    "database/migrations/2026_10_12_000010_add_redsys_intent_revocation.sql",
+    "database/migrations/2026_10_12_000011_add_payment_link_source_block.sql"
+  ],
+  "security_gates": [
+    "SIF_ENV dev/test",
+    "SIF_PAYMENT_LINK_REVOCATION_ENABLED initially OFF",
+    "SIF_PAYMENT_LINK_REVOCATION_WRITE_ROLES explicit finance roles on both SIF and Intranet",
+    "HTTPS and signed SIF internal API",
+    "Intranet authenticated session, editorial permission, same-origin and dedicated csrf_sif_link_admin",
+    "no new PAY links for withdrawn-course residual debts",
+    "no individual PAYER_TRANSFER until full GRUP transaction exists"
+  ],
+  "hosting_deployed": false,
+  "mysql_applied": false,
+  "e2e_pass": false
+}
