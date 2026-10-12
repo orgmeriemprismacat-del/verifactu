@@ -144,6 +144,25 @@ try {
         return;
     }
 
+    if ($action === 'cancel_withdrawn_debt_link') {
+        if (getenv('SIF_WITHDRAWAL_DEBT_LINK_ISSUANCE_ENABLED') !== '1'
+            || ($data['confirmed'] ?? null) !== true
+            || !is_string($data['uuid_auth'] ?? null)
+            || preg_match('/^[a-f0-9-]{36}$/D', $data['uuid_auth']) !== 1
+        ) {
+            throw new RuntimeException('Cal confirmar l’anul·lació del nou enllaç', 422);
+        }
+        $cancelled = $admin->cancelWithdrawnCourseDebtLink(
+            $sessionUser, $id, $data['uuid_auth']
+        );
+        echo json_encode([
+            'ok' => true,
+            'state' => 'CANCELLED',
+            'idempotency_reused' => (bool) ($cancelled['idempotency_reused'] ?? false),
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        return;
+    }
+
     if ($action === 'publish_withdrawn_debt_link') {
         if (getenv('SIF_WITHDRAWAL_DEBT_LINK_ISSUANCE_ENABLED') !== '1'
             || ($data['confirmed'] ?? null) !== true
