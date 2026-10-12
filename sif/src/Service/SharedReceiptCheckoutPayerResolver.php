@@ -36,7 +36,8 @@ final class SharedReceiptCheckoutPayerResolver
         if (!is_array($snapshot)) {
             throw SifException::conflict('Shared Redsys payer snapshot is invalid');
         }
-        $hasCheckoutConfirmation = array_key_exists('declared_payer', $snapshot)
+        $hasCheckoutConfirmation = array_key_exists('confirmed_billing', $snapshot)
+            || array_key_exists('declared_payer', $snapshot)
             || array_key_exists('confirmed_group_scope', $snapshot)
             || array_key_exists('confirmed_pack_scope', $snapshot)
             || array_key_exists('billing_confirmed_at', $snapshot);
