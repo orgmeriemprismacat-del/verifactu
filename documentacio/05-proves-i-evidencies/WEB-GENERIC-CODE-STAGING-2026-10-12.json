@@ -376,5 +376,20 @@
     "apache": false,
     "browser": false,
     "ftp": false
+  },
+  "legacyPaymentSourceGuard": {
+    "date": "2026-10-12",
+    "sourcePaths": [
+      "confirmacio_antic",
+      "pagament_antic",
+      "efectuarPagament_antic"
+    ],
+    "enforcement": "WEB .htaccess HTTP 404, earlier than PAY redirects",
+    "originalLegacyBehavior": "GET with raw URI token and AJAX legacy GET with personal fields",
+    "implementedHandoff": false,
+    "explicitLiveProof": false,
+    "apacheRuntime": false,
+    "ftp": false,
+    "status": "CODE_STAGED_NOT_DEPLOYED"
   }
 }

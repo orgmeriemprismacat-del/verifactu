@@ -240,3 +240,19 @@ S'han afegit `pagina_jornades.php` i `pagina_jornada.php`, que reutilitzen una c
 Gate `WEB_JORNADES_READ_ONLY_ENABLED=1`, **OFF per defecte**, només `SIF_ENV=development` i host `web-dev.prisma.cat`. **PENDENTS**: decidir si el catàleg de jornades s'ha de recuperar o retirar; validar publicació, SEO/canònics, paritat d'historial i disponibilitat; proves PHP/MySQL, Apache, navegador i FTP. Ni el flag ni la WEB completa tenen GO.
 
 Inventari: **24/29 preparats apagats, 5/29 transaccionals absents, 0 noves E2E**.
+
+## 12/10 — Tancar els tres accessos d'URL `*_antic` abans de PAY
+
+L'auditoria del legacy ha confirmat que les URL `/confirmacio_antic/:token` i `/pagament_antic/:token` eren reenviades a PHP antics inexistents, fins i tot amb una referència `?key=$2` que no correspon a cap grup capturat (només hi ha `(.+)`). El JavaScript de `pagina_efectuar_pagament.php` feia AJAX GET a `ajax/efectuarPagament.php` amb `dni`, `import`, `nomTit` i altres camps a l'URL. **Cap d'aquests contractes és admissible com a credencial PAY.**
+
+Afegit a `web/.htaccess` un bloqueig primerenc de fonts, **independent del mètode** i abans de totes les redireccions WEB→PAY:
+
+```apache
+RewriteRule ^(?:confirmacio_antic|pagament_antic|efectuarPagament_antic)(?:/|$) - [R=404,END,NC]
+```
+
+Els tres `RewriteRule` antics romanen **inalcançables i només serveixen per mantenir la comptabilitat dels 29 RewriteRule inicials**; no s'han reactivat els PHP ni els seus AJAX. El guard complementa el 404 anterior dels cinc fitxers transaccionals directes. No altera `/confirmacio`, `/pagament`, `/efectPagAuto` ni els callbacks.
+
+Contracte de substitució **pendent d'implementació**: font servidor autoritzada per recuperar una comanda històrica, determinació fiable de titularitat/estat, no generar un nou CHARGE/DS_ORDER en GET, preservar replays i callbacks tardans, i aplicar la **confirmació de dades de facturació abans d'efectuar el pagament** (decisió #713). No convertir mai la cadena d'URL `*_antic` en token SIF validat per simple reescriptura.
+
+El nou test estàtic `web/tests/web_legacy_payment_source_guard_test.cjs` comprova precedència i negatives sobre endpoints canònics. **No s'han executat Apache/HTTP/FTP ni E2E de pagament**; NO-GO i gates OFF, 24/29 PHP en codi, 5 transaccionals absents.

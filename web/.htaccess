@@ -16,6 +16,11 @@ RewriteRule ~ - [R=404,END]
 RewriteRule ^(?:(?:confirmacio|pagament|pagaments|efectPagAuto|efectPagGrupsAuto)Prova(?:/|$)|(?:regal|bescanvia|packs|tallers|descompte-curs-grup)/(?:confirmacio|pagament|efectuarPagament)Prova(?:/|$)|(?:bescanvia-regal|descompte-curs-grup)-prova(?:/|$)) - [R=404,END,NC]
 RewriteRule ^(?:pagina_|realitzaPagament)[^/]*prova[^/]*\.php(?:/|$) - [R=404,END,NC]
 
+# Legacy URL boundary: reject opaque pre-SIF links without parsing or forwarding tokens.
+# Applies to GET, HEAD, POST and all accepted WEB hosts; never issue a 302 to PAY.
+# Historical RewriteRules below stay unreachable for route inventory only.
+RewriteRule ^(?:confirmacio_antic|pagament_antic|efectuarPagament_antic)(?:/|$) - [R=404,END,NC]
+
 # Safety boundary for unimplemented legacy transactional PHP entrypoints.
 # Prevent accidental activation by internal rewrite or accidental FTP upload.
 # Remove only when replacement SIF/PAY contract is approved and tested.

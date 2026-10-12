@@ -17,10 +17,12 @@
       ],
       "disposition": "REPLACE_WITH_PAY_COMPAT_OR_EXPLICIT_RETIRE",
       "requires": [
-        "decide GET/POST/token provenance and any outstanding historical orders",
-        "safe WEB→PAY link/redirect preserving callback idempotency but never reposting credentials or creating a new payment",
-        "new fiscal invoice confirmation before payment as documented separately in #713",
-        "explicit non-regression tests for repeated requests, late callbacks and safety gates"
+        "Inspect outstanding historical payment intent identifiers and determine trusted server-side provenance — legacy URL path is not itself proof of ownership",
+        "Build authenticated/authorized server-side compatibility lookup; old GET URLs never create charge, invoice or new DS_ORDER",
+        "Require confirmed billing snapshot and server-side confirmation gate (#713) BEFORE any canonical Redsys payment is authorized",
+        "Keep existing original CHARGE/DS_ORDER and callback idempotency; replay, expired orders, paid orders and late callbacks fail safely",
+        "Verify order/amount/channel, no personal data in URLs, 303 only after verified server-side state; do not forward opaque legacy token as canonical token",
+        "Only lift HTTP 404 source and handler guards after WEB/PAY integration tests and explicit release/FTP verification"
       ]
     },
     {
@@ -53,6 +55,16 @@
       "pagina_descompte_grup.php"
     ],
     "excludes": "Does not block canonical SIF/PAY callbacks; old orders require separate approved compatibility adapter",
-    "conditionToLift": "explicit safe SIF/PAY implementation, historical order review and E2E"
+    "conditionToLift": "explicit safe SIF/PAY implementation, historical order review and E2E",
+    "legacySourcePaths": [
+      "confirmacio_antic",
+      "pagament_antic",
+      "efectuarPagament_antic"
+    ],
+    "legacySourceRule": "web/.htaccess: HTTP 404 before WEB→PAY redirects; all methods; no legacy token handoff",
+    "runtimeAuthorization": "NONE — old URL path tokens cannot be promoted to canonical PAY credentials without server validation",
+    "legacyCallbackPolicy": "Do not modify canonical SIF callbacks; late events remain subject to current idempotent workers",
+    "legacyRewritesForAuditOnly": true,
+    "phpHandlerRuleAlreadyPresent": true
   }
 }

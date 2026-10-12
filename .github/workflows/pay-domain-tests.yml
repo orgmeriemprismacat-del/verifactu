@@ -61,6 +61,7 @@ jobs:
       - run: node web/tests/web_release_route_coverage_test.cjs
       - run: node web/tests/web_full_release_route_plan_test.cjs
       - run: node web/tests/web_remaining_unresolved_routes_test.cjs
+      - run: node web/tests/web_legacy_payment_source_guard_test.cjs
       - run: node web/tests/public_generic_gate_test.cjs
       - run: php -l web/inc/PublicGenericContentPage.php
       - run: php -l web/inc/PublicGenericContentSections.php

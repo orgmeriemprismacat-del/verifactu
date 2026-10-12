@@ -38,6 +38,10 @@ const guardRule='RewriteRule ^(?:'+guardedPhp.join('|')+')\\.php(?:/|$) - [R=404
 assert.ok(rules.includes(guardRule),'five transactional PHP targets require Apache 404 guard');
 assert.ok(rules.indexOf(guardRule)<rules.indexOf('# BEGIN PAY migration'),'guard must precede redirect');
 for(const name of guardedPhp) assert.ok(!manifest.webFiles.includes(name+'.php'),'transaction handler packaged: '+name);
+const legacySourceGuard = "RewriteRule ^(?:confirmacio_antic|pagament_antic|efectuarPagament_antic)(?:/|$) - [R=404,END,NC]";
+assert.ok(rules.includes(legacySourceGuard),'all three legacy URL sources must fail closed');
+assert.ok(rules.indexOf(legacySourceGuard) < rules.indexOf('# BEGIN PAY migration'),
+ 'legacy URL guard must precede PAY redirects');
 const risk=blocked.groupings.find(x=>x.group==='legacy_payment_compatibility');
 assert.ok(risk.routes.includes('pagina_pagament.php'));
 assert.equal(routes.paymentActivationAuthorized,false);
