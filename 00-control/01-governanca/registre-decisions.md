@@ -1517,3 +1517,9 @@ DOCUMENTAT en branca, IMPLEMENTACIÓ PARCIAL en classes pures, connector de pers
 PROVAT/VERIFICAT MySQL: NO ACREDITAT, DESPLEGAT: no; PENDENT VALIDACIÓ FISCAL.
 Encara falten connectors SIF, propietat immutable, workers, proves reals i
 E2E. No canvia DEC-FRAC-2026-10-11-01..06.
+
+## 2026-10-12 — REV-UC023-LEDGER-2026-10-12-02: reconciliació de la candidata #670
+
+**Revisió tècnica, sense canvi de decisió fiscal.** El main f0a291ca457458ccd0ce470214652e836f9073e3 ja incorpora millor verificació de tipus i de lots a UC-006/UC-023 que la branca original. Es descarten aquests deltes duplicats de #670. Només resten el lector de saldo de grup en cèntims per rebuts confirmats, el parser estricte de pagaments manuals CLI i la verificació completa de l'atribució compartida abans del COMMIT.
+
+Traçabilitat: [PR #670](https://github.com/orgmeriemprismacat-del/verifactu/pull/670), [revalidació UC-023](../../documentacio/04-casos-us/UC-023/2026-10-12-revalidacio-main-664-665.md). Estats: IMPLEMENTAT en branca; verificació PHP/MySQL i E2E pendents; NO-GO PRE/PROD. GitHub Actions sense passos no significa tests PASS.

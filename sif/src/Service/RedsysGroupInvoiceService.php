@@ -276,24 +276,10 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
 
     private function paidTotalForInvoice(\PDO $db, string $uuidFactura): string
     {
-        $stmt = $db->prepare(
-            "SELECT COALESCE(SUM(
-                CASE
-                    WHEN pt.TIPUS_MOVIMENT IN ('CHARGE', 'COMPENSATION')
-                        THEN pa.IMPORT_ASSIGNAT
-                    WHEN pt.TIPUS_MOVIMENT = 'REFUND'
-                        THEN -pa.IMPORT_ASSIGNAT
-                    ELSE 0
-                END
-             ), 0)
-             FROM payment_allocation pa
-             INNER JOIN payment_transaction pt
-                ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
-             WHERE pa.UUID_FACTURA = ?"
+        // Only confirmed receipts, cent-exact; do not silence excess refunds.
+        return (new ConfirmedInvoicePaymentBalanceReader())->totalForInvoice(
+            $db, $uuidFactura
         );
-        $stmt->execute([$uuidFactura]);
-
-        return number_format(max(0.0, (float) $stmt->fetchColumn()), 2, '.', '');
     }
 
     private function stageCommercialPayload(

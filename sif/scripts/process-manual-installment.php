@@ -18,6 +18,7 @@ use Prisma\Sif\Service\ManualInstallmentPaymentPayloadBuilder;
 use Prisma\Sif\Service\ManualInstallmentPaymentService;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PaymentService;
+use Prisma\Sif\Service\ManualCliMoneyAmount;
 
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This script can only run from CLI.\n");
@@ -158,16 +159,8 @@ function amount(mixed $value): string
         usage('process');
     }
 
-    if (!is_numeric($value)) {
-        throw SifException::validation('Invalid installment amount');
-    }
-
-    $amount = (float) $value;
-    if ($amount <= 0.0) {
-        throw SifException::validation('Invalid installment amount');
-    }
-
-    return number_format($amount, 2, '.', '');
+    // Reject sub-cents, scientific notation and float casts before entering SIF.
+    return ManualCliMoneyAmount::normalize($value);
 }
 
 function movementDate(mixed $value): string
