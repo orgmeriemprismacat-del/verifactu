@@ -1647,3 +1647,8 @@ píxels ni scripts de tercers, independentment del consentiment WEB. WEB conserv
 política diferenciada. Document canònic: `00-control/01-governanca/PAY-ANALITICA-I-PRIVACITAT-2026-10-12.md`.
 Reconciliació #666/#678: `00-control/01-governanca/PAY-PRIVACITAT-RECONCILIACIO-666-678-2026-10-12.md`.
 No validar tokens legacy/TTL, navegador, hosting, E2E Redsys ni activació amb aquesta decisió.
+
+
+### Continuació administrativa de DEC-PR-HYGIENE-2026-10-12-01 — fonts històriques #140/#152
+
+Per executar l'encàrrec de gestió de PR de Meriem, les fonts històriques divergents #140/#152 es retiren com a candidates de fusió directa després de publicar manifest de tots els seus blobs i traslladar els deltes a issues oberts #705/#706, vinculats a #393/#223. **No és un descart funcional ni una afirmació que tot el codi estigui recuperat.** La cobertura de deltes continua PENDENT. No esborrem branques o commits, no activem flags, no apliquem DDL i no aprovem criteris fiscals nous. [Auditoria i font](../04-auditories/2026-10-12-pr-antigues-cinquena-passada.md).
