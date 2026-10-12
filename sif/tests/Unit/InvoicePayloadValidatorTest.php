@@ -407,6 +407,66 @@ final class InvoicePayloadValidatorTest
         Assert::same($payload, (new InvoicePayloadValidator())->validate($payload));
     }
 
+    public function testRejectsSubcentTotalsIncludingOptionalDiscount(): void
+    {
+        foreach (['import_base', 'taxable_base', 'iva_import', 'total', 'discount'] as $field) {
+            $payload = $this->validPayload();
+            $payload['totals'][$field] = '120.000';
+
+            $exception = Assert::throws(
+                SifException::class,
+                static fn () => (new InvoicePayloadValidator())->validate($payload),
+                422
+            );
+            Assert::same('Invalid invoice monetary value', $exception->getMessage());
+        }
+    }
+
+    public function testRejectsSubcentLineAmountsIncludingFieldsOutsideReconciliation(): void
+    {
+        foreach (['unit_price', 'base', 'total', 'import_base',
+                  'discount_amount', 'taxable_base', 'iva_import'] as $field) {
+            $payload = $this->validPayload();
+            $payload['lines'][0][$field] = '120.001';
+
+            $exception = Assert::throws(
+                SifException::class,
+                static fn () => (new InvoicePayloadValidator())->validate($payload),
+                422
+            );
+            Assert::same('Invalid invoice monetary value', $exception->getMessage());
+        }
+    }
+
+    public function testRejectsSubcentFloatsScientificNotationAndNonCanonicalMoney(): void
+    {
+        foreach ([19.999, '19.999', '1e2', '19,99', '99999999999.00'] as $value) {
+            $payload = $this->validPayload();
+            $payload['totals']['total'] = $value;
+
+            Assert::throws(
+                SifException::class,
+                static fn () => (new InvoicePayloadValidator())->validate($payload),
+                422
+            );
+        }
+    }
+
+    public function testAcceptsExactIntegerAndOneDecimalMoneyWithoutRewritingIt(): void
+    {
+        $payload = $this->validPayload();
+        $payload['totals']['import_base'] = 120;
+        $payload['totals']['taxable_base'] = '120.0';
+        $payload['totals']['total'] = 120.0;
+        $payload['lines'][0]['unit_price'] = '120';
+        $payload['lines'][0]['base'] = 120;
+        $payload['lines'][0]['total'] = '120.0';
+        $payload['lines'][0]['quantity'] = '1.125';
+        $payload['lines'][0]['iva_pct'] = '0.000';
+
+        Assert::same($payload, (new InvoicePayloadValidator())->validate($payload));
+    }
+
     private function validPayload(): array
     {
         return [
