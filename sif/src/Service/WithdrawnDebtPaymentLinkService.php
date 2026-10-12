@@ -125,11 +125,9 @@ final class WithdrawnDebtPaymentLinkService
                 throw SifException::conflict('New payment link cannot be cancelled from its fiscal state');
             }
 
-            if ((string) $auth['STATE'] === 'LINK_ISSUED'
-                && ($auth['UUID_INTENT'] !== null || $auth['DS_ORDER'] !== null)
-            ) {
-                throw SifException::conflict(
-                    'Unnotified withdrawn link contains a bank order requiring reconciliation'
+            if ((string) $auth['STATE'] === 'LINK_ISSUED') {
+                WithdrawnDebtLinkCancellationPolicy::assertRevocable(
+                    $auth, null, false, false
                 );
             }
             if ((string) $auth['STATE'] === 'REDSYS_PENDING') {
@@ -160,13 +158,11 @@ final class WithdrawnDebtPaymentLinkService
                      WHERE DS_ORDER = ? LIMIT 1 FOR UPDATE'
                 );
                 $charged->execute([$order]);
-                if ($notified->fetchColumn() !== false
-                    || $charged->fetchColumn() !== false
-                ) {
-                    throw SifException::conflict(
-                        'Bank order has a callback or confirmed receipt; reconcile before cancellation'
-                    );
-                }
+                WithdrawnDebtLinkCancellationPolicy::assertRevocable(
+                    $auth, $intent,
+                    $notified->fetchColumn() !== false,
+                    $charged->fetchColumn() !== false
+                );
                 $update = $db->prepare(
                     "UPDATE redsys_payment_intent SET STATUS = 'CANCELLED'
                      WHERE UUID_INTENT = ? AND STATUS = 'PENDING'"
