@@ -285,7 +285,7 @@ final class RedsysWithdrawnDebtSettlementHandler implements RedsysIntentHandler
     {
         if (getenv('SIF_WITHDRAWAL_DEBT_REDSYS_SETTLEMENT_ENABLED') !== '1'
             || getenv('SIF_WITHDRAWAL_DEBT_AUTHORIZATION_ENABLED') !== '1'
-            || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'test'], true)
+            || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'development', 'test'], true)
         ) {
             throw SifException::conflict('Withdrawn-course Redsys settlement is disabled');
         }
