@@ -1,4 +1,19 @@
 <?php
+// Preparatory endpoint: the legacy writer may send mail before SIF journal.
+// Keep every method blocked until the audited writer/journal cutover replaces
+// this candidate. No environment flag can enable the unsafe legacy path.
+http_response_code(503);
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: private, no-store, max-age=0');
+header('X-Content-Type-Options: nosniff');
+echo json_encode([
+    'ok' => false,
+    'error_code' => 'UC111_SECRETARY_CUTOVER_PENDING',
+    'mutation_performed' => false,
+    'notification_queued' => false,
+]);
+return;
+
 
 include ('../../ConnexioIntranet.php');
 include ('../../ConnexioWeb.php');
