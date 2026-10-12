@@ -47,5 +47,7 @@
   "Text.php",
   "Uc108ConfirmationToken.php",
   "WithdrawnDebtPaySession.php",
+  "inc/TallerLegacyAmountGuard.php",
+  "inc/TallerLegacyCallbackVerifier.php",
   "pagina_confirmar_facturacio_pack.php"
 ]

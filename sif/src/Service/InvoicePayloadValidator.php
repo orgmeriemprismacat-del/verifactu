@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
 final class InvoicePayloadValidator
@@ -74,6 +75,10 @@ final class InvoicePayloadValidator
             if (!isset($payload['totals'][$key]) || !is_numeric($payload['totals'][$key])) {
                 throw SifException::validation("Invalid total {$key}");
             }
+            $this->toCents($payload['totals'][$key]);
+        }
+        if (array_key_exists('discount', $payload['totals'])) {
+            $this->toCents($payload['totals']['discount']);
         }
 
         if (!is_string($payload['totals']['iva_regim'] ?? null)
@@ -106,6 +111,15 @@ final class InvoicePayloadValidator
             foreach (['quantity', 'unit_price', 'base', 'total'] as $key) {
                 if (!is_numeric($line[$key])) {
                     throw SifException::validation("Invalid invoice line amount {$key}");
+                }
+            }
+            // Monetary fields require exact cents even if a field is not
+            // used by the header reconciliation (e.g. unit_price).
+            // Quantity and IVA percentage are not monetary amounts.
+            foreach (['unit_price', 'base', 'total', 'import_base',
+                      'discount_amount', 'taxable_base', 'iva_import'] as $key) {
+                if (array_key_exists($key, $line)) {
+                    $this->toCents($line[$key]);
                 }
             }
 
@@ -223,11 +237,19 @@ final class InvoicePayloadValidator
 
     private function toCents(mixed $value): int
     {
-        if (!is_numeric($value)) {
+        // JSON decimal strings (or whole integers) retain the original
+        // monetary precision. PHP floats do not: their source precision
+        // may already be lost, so the fiscal boundary must reject them.
+        if ((!is_string($value) && !is_int($value)) || !is_numeric($value)) {
             throw SifException::validation('Invalid invoice monetary value');
         }
 
-        return (int) round((float) $value * 100, 0, PHP_ROUND_HALF_UP);
+        try {
+            return DecimalAmount::cents($value);
+        } catch (\InvalidArgumentException $exception) {
+            // Fail closed: never round a subcent input into an issued invoice.
+            throw SifException::validation('Invalid invoice monetary value');
+        }
     }
 
     private function assertOperationLineUuid(array $line): void
