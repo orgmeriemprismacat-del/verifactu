@@ -46,7 +46,7 @@ final class CourseLegacyPaymentSyncServiceTest
         );
 
         Assert::same(
-            ['lock_acquire', 'sif_balance_read', 'legacy_read', 'legacy_update', 'lock_release'],
+            ['lock_acquire', 'web_begin', 'legacy_read', 'sif_balance_read', 'legacy_update', 'web_commit', 'lock_release'],
             $trace->calls
         );
         Assert::same($sif->expectedMutex, $sif->acquiredMutex);
@@ -83,7 +83,7 @@ final class CourseLegacyPaymentSyncServiceTest
         });
 
         Assert::same(
-            ['lock_acquire', 'sif_balance_read', 'legacy_read', 'legacy_update', 'lock_release'],
+            ['lock_acquire', 'web_begin', 'legacy_read', 'sif_balance_read', 'legacy_update', 'web_rollback', 'lock_release'],
             $trace->calls
         );
     }
@@ -121,6 +121,8 @@ final class CourseLegacySyncSifPdo extends \PDO
     ) {
         $this->expectedMutex = 'SIF.CURS.' . substr(hash('sha256', '710'), 0, 40);
     }
+
+    public function inTransaction(): bool { return false; }
 
     public function prepare(string $query, array $options = []): \PDOStatement|false
     {
@@ -165,6 +167,7 @@ final class CourseLegacySyncLegacyPdo extends \PDO
 {
     public ?string $updatedPayment = null;
     private int $prepareCount = 0;
+    private bool $active = false;
 
     public function __construct(
         private string $total,
@@ -172,6 +175,29 @@ final class CourseLegacySyncLegacyPdo extends \PDO
         private ?CourseLegacySyncTrace $trace = null,
         private bool $failUpdate = false
     ) {}
+
+    public function inTransaction(): bool { return $this->active; }
+
+    public function beginTransaction(): bool
+    {
+        if ($this->trace !== null) { $this->trace->calls[] = 'web_begin'; }
+        $this->active = true;
+        return true;
+    }
+
+    public function commit(): bool
+    {
+        if ($this->trace !== null) { $this->trace->calls[] = 'web_commit'; }
+        $this->active = false;
+        return true;
+    }
+
+    public function rollBack(): bool
+    {
+        if ($this->trace !== null) { $this->trace->calls[] = 'web_rollback'; }
+        $this->active = false;
+        return true;
+    }
 
     public function prepare(string $query, array $options = []): \PDOStatement|false
     {
