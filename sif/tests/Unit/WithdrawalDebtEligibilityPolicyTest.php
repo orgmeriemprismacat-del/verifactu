@@ -15,7 +15,9 @@ final class WithdrawalDebtEligibilityPolicyTest
     private function base(): array
     {
         return [
-            'enrollment' => ['ID' => 501, 'IDPAG' => 950, 'DATA_BAIXA' => '2026-10-12 10:00:00'],
+            'enrollment' => ['ID' => 501, 'IDPAG' => 950, 'ANY' => 2026,
+                'MES' => '10', 'CURS' => 'ABC',
+                'DATA_BAIXA' => '2026-10-12 10:00:00'],
             'invoices' => [[
                 'UUID_FACTURA' => self::INVOICE,
                 'TIPUS_SERIE' => 'A', 'TIPUS_FACTURA' => 'F1',
@@ -127,6 +129,17 @@ final class WithdrawalDebtEligibilityPolicyTest
         $data['allocations'] = [];
         $data['movements'] = [];
         Assert::same('180.00', $this->eligibility($data)['amount']);
+    }
+
+    public function testChangingCourseOrWithdrawalRecordInvalidatesPreviewFingerprint(): void
+    {
+        $data = $this->base();
+        $original = $this->eligibility($data)['fingerprint'];
+        $data['enrollment']['CURS'] = 'XYZ';
+        Assert::notSame($original, $this->eligibility($data)['fingerprint']);
+        $data = $this->base();
+        $data['enrollment']['DATA_BAIXA'] = '2026-10-13 10:00:00';
+        Assert::notSame($original, $this->eligibility($data)['fingerprint']);
     }
 
     public function testSubcentAndFloatLikeMonetaryValuesCannotSlipThrough(): void
