@@ -11,6 +11,8 @@ on:
       - "sif/tests/Unit/PackMultiRecipientAtomicResultGuardTest.php"
       - "sif/src/Service/PackMultiRecipientAtomicResultGuard.php"
       - "sif/tests/run-pack-multi-recipient-no-db.php"
+      - "sif/tests/Integration/PackMultiRecipientLockedPreflightMysqlTest.php"
+      - "sif/tests/run-pack-multi-recipient-mysql.php"
       - ".github/workflows/uc015-pack-multi-recipient-preflight.yml"
   push:
     branches: [main]
@@ -23,6 +25,8 @@ on:
       - "sif/tests/Unit/PackMultiRecipientAtomicResultGuardTest.php"
       - "sif/src/Service/PackMultiRecipientAtomicResultGuard.php"
       - "sif/tests/run-pack-multi-recipient-no-db.php"
+      - "sif/tests/Integration/PackMultiRecipientLockedPreflightMysqlTest.php"
+      - "sif/tests/run-pack-multi-recipient-mysql.php"
 
 jobs:
   pack-multi-recipient-pure:
@@ -39,5 +43,7 @@ jobs:
           php -l sif/tests/Unit/PackMultiRecipientLockedCoverageRepositoryTest.php
           php -l sif/tests/Unit/PackMultiRecipientAtomicResultGuardTest.php
           php -l sif/tests/run-pack-multi-recipient-no-db.php
+          php -l sif/tests/Integration/PackMultiRecipientLockedPreflightMysqlTest.php
+          php -l sif/tests/run-pack-multi-recipient-mysql.php
       - name: Run pure partition and locked-reader contracts
         run: php sif/tests/run-pack-multi-recipient-no-db.php
