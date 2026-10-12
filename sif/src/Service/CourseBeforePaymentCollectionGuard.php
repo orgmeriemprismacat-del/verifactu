@@ -53,6 +53,8 @@ final class CourseBeforePaymentCollectionGuard
                     f.BILLING_NOM_RAO, f.BILLING_NIF_CIF, f.BILLING_ADRECA,
                     f.BILLING_CP, f.BILLING_POBLACIO, f.BILLING_PROVINCIA,
                     f.BILLING_PAIS, f.BILLING_EMAIL,
+                    (SELECT MIN(fr.FISCAL_ORDER) FROM factura_registres fr
+                     WHERE fr.UUID_FACTURA = f.UUID_FACTURA) AS ISSUE_ORDER,
                     EXISTS(SELECT 1 FROM factura_rectificacio x
                            WHERE x.UUID_FACTURA_RECTIFICADA=f.UUID_FACTURA) AS HAS_RECTIFICATION
              FROM factura f WHERE f.UUID_FACTURA = ?" . $suffix
@@ -65,6 +67,7 @@ final class CourseBeforePaymentCollectionGuard
             || (string) $invoice['ESTAT_FACTURA'] !== 'ISSUED'
             || (int) $invoice['EMESA_ABANS_COBRAMENT'] !== 1
             || (int) $invoice['HAS_RECTIFICATION'] !== 0
+            || (int) ($invoice['ISSUE_ORDER'] ?? 0) < 1
             || $this->cents($invoice['TOTAL']) !== $contractCents) {
             throw SifException::conflict('Course prior invoice is not an unrectified full-coverage F1');
         }
