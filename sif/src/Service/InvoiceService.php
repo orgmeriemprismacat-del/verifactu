@@ -7,6 +7,7 @@ use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialOperationRepository;
+use Prisma\Sif\Repository\DocumentJobRepository;
 use Prisma\Sif\Repository\CommercialCourseInvoiceCoverageRepository;
 use Prisma\Sif\Repository\FiscalSequenceRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
@@ -33,7 +34,9 @@ final class InvoiceService
         private ?CommercialOperationRepository $commercialOperations = null,
         private ?AeatFiscalMapper $aeatFiscalMapper = null,
         private ?FiscalYearResolver $fiscalYears = null,
-        private ?CommercialCourseInvoiceCoverageRepository $courseInvoiceCoverage = null
+        private ?CommercialCourseInvoiceCoverageRepository $courseInvoiceCoverage = null,
+        private ?DocumentJobRepository $documentJobs = null,
+        private ?string $documentGeneratorVersion = null
     ) {
         $this->operationalEventsExplicitlyProvided = $this->operationalEvents !== null;
         $this->idempotency ??= new PayloadIdempotencyValidator();
@@ -41,6 +44,13 @@ final class InvoiceService
         $this->auditEvents ??= new SifAuditEventRepository(new UuidGenerator());
         $this->commercialOperations ??= new CommercialOperationRepository();
         $this->fiscalYears ??= new FiscalYearResolver();
+        $this->documentJobs ??= new DocumentJobRepository();
+        $this->documentGeneratorVersion = trim((string) (
+            $this->documentGeneratorVersion ?? (getenv('SIF_DOCUMENT_GENERATOR_VERSION') ?: 'uc004-fiscal-pdf-v1')
+        ));
+        if ($this->documentGeneratorVersion === '' || strlen($this->documentGeneratorVersion) > 80) {
+            throw new \RuntimeException('Invoice PDF generator version is not configured');
+        }
         // BC only: legacy mapper constructor argument is retained but never used.
         // AEAT mappings are produced by FiscalSnapshotFactory/RegistrationSnapshot.
     }
@@ -211,6 +221,7 @@ final class InvoiceService
                 $result['uuid_payment'] = $payment['uuid_payment'];
             }
 
+            $result = $this->withPdfJob($db, $result);
             $result = $this->withStatusProjection($db, $result);
 
             $result = $this->appendIssueAudit($db, $payload, $result, false);
@@ -451,7 +462,7 @@ final class InvoiceService
         } else {
             $this->linkCommercialOperationIfPresent($db, $payload, (string) $existing['UUID_FACTURA']);
         }
-        $result = $this->existingResult($existing);
+        $result = $this->withPdfJob($db, $this->existingResult($existing));
 
         if (!array_key_exists('payment', $payload) || $payload['payment'] === null) {
             $result = $this->withStatusProjection($db, $result);
@@ -492,6 +503,35 @@ final class InvoiceService
         return $this->appendIssueAudit($db, $payload, $result, true);
     }
 
+    /**
+     * Persist the PDF outbox within the same invoice transaction.
+     * The uniqueness key belongs to UUID_FACTURA + document type + renderer
+     * version, never the source channel or retry request. Replays only
+     * recover the existing job and cannot create another fiscal invoice.
+     */
+    private function withPdfJob(\PDO $db, array $result): array
+    {
+        $uuid = (string) $result['uuid_factura'];
+        $job = $this->documentJobs->ensurePending(
+            $db,
+            $uuid,
+            'PDF',
+            $this->documentGeneratorVersion,
+            'INVOICE-PDF:' . hash('sha256', strtolower($uuid))
+        );
+        $result['document_status'] = (string) $job['status'];
+        $result['document_job'] = [
+            'id' => (int) $job['document_job_id'],
+            'uuid_job' => (string) $job['uuid_job'],
+            'type' => (string) $job['document_type'],
+            'generator_version' => (string) $job['generator_version'],
+            'status' => (string) $job['status'],
+            'reused' => (bool) $job['reused'],
+        ];
+
+        return $result;
+    }
+
     private function withStatusProjection(\PDO $db, array $result): array
     {
         $projection = $this->invoices->statusProjection($db, (string) $result['uuid_factura']);
@@ -502,6 +542,7 @@ final class InvoiceService
             'fiscal_queue' => $projection['fiscal_queue_status'],
             'document' => $projection['document_status'],
             'document_type' => $projection['document_type'],
+            'pdf' => $projection['pdf_status'],
         ];
         $result['fiscal_order'] = $projection['fiscal_order'];
 
