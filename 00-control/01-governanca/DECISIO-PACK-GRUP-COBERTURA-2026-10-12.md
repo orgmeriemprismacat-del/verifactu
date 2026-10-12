@@ -342,3 +342,15 @@ Nova emissió automàtica PACK/GRUP i PRE/PROD continuen NO-GO.**
 **Proves noves escrites, no executades:** opt-in de worker amb testimoni de titularitat sintètic i replay; denegació del mode PRE/PROD, intent GRUP inicial parcial de 80 €, PACK primer intent parcial/reintent i segona fracció de 130 € després de cobrar els 80 €. Ja consten en #690 les proves 80+60+60, mixt 30+20 i rollback integral. No hi ha resultats PHP/MySQL 8 E2E ni prova de concurrència amb dues connexions. L'escaneig estàtic de PHP no substitueix `php -l`. **No s'ha executat la migració ni cap pagament real.**
 
 **NO-GO:** flag apagat per defecte, PRE/PROD fora d'abast. Cal executar totes les proves MySQL/PHP/E2E, revisar les races i l'escriptor WEB multi-factura, aprovar el workflow de certificació del titular i validar fiscalment abans del canvi de configuració.
+
+### Protecció física dels entorns (revisió de la PR #690)
+
+A més del flag `SIF_SHARED_RECEIPT_ATOMIC_ENABLED=1` i la llista
+DEV/TEST, `SharedReceiptRuntimePolicy::assertDevelopmentDatabase(PDO)`
+comprova el resultat real de `SELECT DATABASE()` i només accepta
+`sif_dev`, `sif_test` o variants de prova amb aquest prefix.
+Es crida al creador d'intents PACK/GRUP, al pont del worker i a la
+transacció d'emissió. La BD productiva `factures` no està autoritzada,
+encara que una variable `SIF_ENV` estigui equivocada. Aquest bloqueig
+és intencionat fins a proves/evidència i una aprovació separada de
+promoció a PRE/PROD. No s'ha executat cap migració sobre bases reals.
