@@ -43,5 +43,7 @@
   "Template.php",
   "Text.php",
   "Uc108ConfirmationToken.php",
-  "WithdrawnDebtPaySession.php"
+  "WithdrawnDebtPaySession.php",
+  "inc/TallerLegacyAmountGuard.php",
+  "inc/TallerLegacyCallbackVerifier.php"
 ]

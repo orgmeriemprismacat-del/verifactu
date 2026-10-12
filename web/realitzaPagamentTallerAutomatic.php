@@ -8,12 +8,33 @@
 	include("./MailSMTP.php");
 	include("./Mail.php");
 
+    // TALLER V1 callback: authentication before PII email, SQL writes or invoices.
+    // The legacy GET IDPAG is not cryptographically bound to this notification.
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+        http_response_code(405);
+        exit('Mètode no permès.');
+    }
+    require_once __DIR__ . '/inc/TallerLegacyAmountGuard.php';
+    require_once __DIR__ . '/inc/TallerLegacyCallbackVerifier.php';
+    try {
+        $tallerCallback = TallerLegacyCallbackVerifier::verify(
+            $_POST,
+            $_GET,
+            trim((string) getenv('REDSYS_MERCHANT_KEY'))
+        );
+    } catch (Throwable $exception) {
+        error_log('TALLER callback verification rejected: ' . get_class($exception));
+        http_response_code(403);
+        header('Content-Type: text/plain; charset=utf-8');
+        exit('Notificació no vàlida.');
+    }
+
 	$cursPag = $_GET['codiCurs'];
 	$dniTitularPag = $_GET['dni'];
-	$importPag = floatval($_GET['import']);
+	$importPag = (float) $tallerCallback['amount_euros'];
 	$frac = intval($_GET['frac']);
 	$idPag = $_GET['idPag'];
-	$order = $_GET['order'];
+	$order = $tallerCallback['order'];
 
 	include('inc/analitics.html');
 
@@ -41,7 +62,8 @@
 		$signatureRecibida = $_POST["Ds_Signature"];
 
 		$decodec = $miObj->decodeMerchantParameters($datos);
-		$kc = 'sq7HjrUOBfKmC576ILgskD5srU870gJ7'; //Clave recuperada de CANALES
+		$kc = trim((string) getenv('REDSYS_MERCHANT_KEY'));
+		// La signatura i l'import s'han comprovat abans de qualsevol efecte.
 		$firma = $miObj->createMerchantSignatureNotif($kc,$datos);
 
 	   $ordre = $miObj->getParameter('Ds_Order');
@@ -50,7 +72,7 @@
 		$preu = $miObj->getParameter('Ds_Amount');
 	   $codiResposta = $miObj->getParameter("Ds_Response");
 
-		if (intval($codiResposta)>=0 && intval($codiResposta)<=99) {
+		if (ctype_digit((string) $codiResposta) && strlen((string) $codiResposta) === 4 && intval($codiResposta)>=0 && intval($codiResposta)<=99) {
 			$tipusError =  "Transacció autoritzada per a pagaments i preautoritzacions";
 
 			require_once 'ConnexioBBDD_PreparedStatment.php';
