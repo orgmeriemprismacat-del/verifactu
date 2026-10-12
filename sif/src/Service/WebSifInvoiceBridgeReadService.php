@@ -88,7 +88,7 @@ final class WebSifInvoiceBridgeReadService
         $inscriptionIds = array_keys($sources);
         $marks = implode(',', array_fill(0, count($inscriptionIds), '?'));
         $sourceWeb = $web->prepare(
-            "SELECT ID, FACTURA_RELACIONADA, \`ANY\`, ENTITAT
+            "SELECT ID, FACTURA_RELACIONADA, `ANY`, ENTITAT
              FROM inscripcions WHERE ID IN ($marks)"
         );
         $sourceWeb->execute($inscriptionIds);
@@ -111,7 +111,7 @@ final class WebSifInvoiceBridgeReadService
         $groupIds = array_keys($groups);
         $groupMarks = implode(',', array_fill(0, count($groupIds), '?'));
         $allWeb = $web->prepare(
-            "SELECT ID, FACTURA_RELACIONADA, \`ANY\`, ENTITAT
+            "SELECT ID, FACTURA_RELACIONADA, `ANY`, ENTITAT
              FROM inscripcions WHERE FACTURA_RELACIONADA IN ($groupMarks) LIMIT 5001"
         );
         $allWeb->execute($groupIds);
