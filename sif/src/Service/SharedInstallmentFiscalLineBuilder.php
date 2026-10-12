@@ -20,7 +20,8 @@ final class SharedInstallmentFiscalLineBuilder
     /**
      * @param list<array<string,mixed>> $commercialLines
      * Required per row: uuid_line, ordinal, id_insc, recipient_key, description,
-     * gross_amount, discount_amount, net_amount, tax_regime, exemption_reason.
+     * gross_amount, discount_amount, net_amount, tax_regime, exemption_reason,
+     * discount_materialized_before (verified against persisted fiscal rows).
      * If discounted: discount_origin, discount_text (accredited SIF snapshot).
      * @param array<string,string> $fiscalCoveredBefore UUID_LINE => exact net
      * @param array<string,string> $newNetByLine UUID_LINE => new net share
@@ -86,6 +87,15 @@ final class SharedInstallmentFiscalLineBuilder
             // cannot use the same discount cent; the final one closes exactly.
             // Monetary parser caps values so the integer product cannot overflow.
             $previousDiscount = intdiv($discount * $previous, $net);
+            // Historic discount materialization is an independent SIF fact,
+            // NOT reconstructible merely from the total already invoiced.
+            // Fail closed for a legacy fraction with a different apportionment.
+            if (!array_key_exists('discount_materialized_before', $row)
+                || $this->cents($row['discount_materialized_before']) !== $previousDiscount) {
+                throw SifException::conflict(
+                    'Prior shared discount attribution is not reconciled with immutable fiscal lines'
+                );
+            }
             $nextDiscount = intdiv($discount * ($previous + $new), $net);
             $thisDiscount = $nextDiscount - $previousDiscount;
             $thisGross = $new + $thisDiscount;
