@@ -81,6 +81,7 @@ final class WithdrawalDebtEligibilityPolicy
 
         $paid = 0;
         $byPayment = [];
+        $paymentTotals = [];
         foreach ($allocations as $allocation) {
             $payment = trim((string) ($allocation['UUID_PAYMENT'] ?? ''));
             $allocated = $this->cents($allocation['IMPORT_ASSIGNAT'] ?? null);
@@ -91,8 +92,21 @@ final class WithdrawalDebtEligibilityPolicy
             ) {
                 throw SifException::conflict('Course has non-standard or incomplete previous payment allocation');
             }
+            $chargeAmount = $this->cents($allocation['PAYMENT_IMPORT'] ?? null);
+            if ($chargeAmount <= 0) {
+                throw SifException::conflict('Previous payment has no valid confirmed gross amount');
+            }
+            $paymentTotals[$payment] = $chargeAmount;
             $paid += $allocated;
             $byPayment[$payment] = ($byPayment[$payment] ?? 0) + $allocated;
+        }
+
+        foreach ($byPayment as $paymentId => $allocatedCents) {
+            if ($paymentTotals[$paymentId] !== $allocatedCents) {
+                throw SifException::conflict(
+                    'Previous confirmed payment contains uncovered or foreign allocations'
+                );
+            }
         }
 
         $fundsByPayment = [];
