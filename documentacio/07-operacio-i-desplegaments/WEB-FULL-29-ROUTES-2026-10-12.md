@@ -307,3 +307,8 @@ La intranet filtra la resposta signada del SIF amb `LegacyPaymentRecoveryPublicV
 ### 12/10 — Minimització addicional: no retornar IDPAG al navegador
 
 El `LegacyPaymentRecoveryPublicView::filter` continua **validant** el `idpag` intern retornat pel SIF, però ja **no l'emet** a la resposta JSON del navegador: només retorna estat `REVIEW_REQUIRED`, flags de no cobrament, onze comptadors i motius enumerats. Així un identificador d'inscripció introduït per l'operador no revela per resposta una altra clau interna de pagament. Regressions PHP/estàtiques versionades. Cap activació ni prova E2E de HTTP/FTP.
+
+
+### Enduriment d'identitat V1 i defensa de segon nivell
+
+L'ID intern es valida com a cadena decimal canònica amb comparació lexicogràfica del límit INT32, sense `float`. El client `SifInternalApiClient::previewLegacyPaymentRecovery` torna a exigir el gate del host i l'entorn DEV abans de signar cap consulta, encara que el controlador AJAX ja l'hagi fet. Afegits tests negatius per màxim de 32 bits, zeros inicials, decimals, espais i execució sense gate. Sense activació ni prova Apache/MySQL/FTP; segueix només lectura i NO-GO.

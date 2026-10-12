@@ -18,6 +18,7 @@ assert.match(gate,/INTRANET_LEGACY_RECOVERY_PREVIEW_ENABLED/);
 assert.match(gate,/INTRANET_LEGACY_RECOVERY_EXPECTED_HOST/);
 assert.match(gate,/intranet\.prisma\.cat/);
 assert.match(client,/function previewLegacyPaymentRecovery\(/);
+assert.match(client,/LegacyPaymentRecoveryIntranetGate::assertEnabled\(\$_SERVER\)/);
 assert.match(client,/LegacyPaymentRecoveryIntranetGate::normalize\(/);
 assert.match(client,/SIF_INTERNAL_LEGACY_RECOVERY_SIGNED_PATH/);
 assert.match(client,/requestTo\(\$url, \$path, \$actorId, \$roles, \$validated\)/);

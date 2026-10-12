@@ -37,7 +37,8 @@ final class LegacyPaymentRecoveryIntranetGate
             || !in_array($type, ['ENROLLMENT_ID', 'LEGACY_IDPAG'], true)
             || !is_string($raw)
             || !preg_match('/^[1-9][0-9]{0,9}$/D', $raw)
-            || (float) $raw > 2147483647) {
+            || strlen($raw) > 10
+            || (strlen($raw) === 10 && strcmp($raw, '2147483647') > 0)) {
             throw new InvalidArgumentException('Identificador intern no vàlid', 422);
         }
 

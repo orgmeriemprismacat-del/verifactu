@@ -323,6 +323,7 @@ class SifInternalApiClient
         require_once __DIR__ . '/LegacyPaymentRecoveryIntranetGate.php';
         // Converts only an already validated server-side identity. Browser
         // cannot pass amount, raw V1 token or an authority-bearing field.
+        LegacyPaymentRecoveryIntranetGate::assertEnabled($_SERVER);
         $validated = LegacyPaymentRecoveryIntranetGate::normalize([
             'identity_type' => $identityType,
             'id' => (string) $id,
