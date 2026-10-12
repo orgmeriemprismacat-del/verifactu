@@ -10,6 +10,8 @@ foreach (['overview', 'usoc'] as $kind) {
     assertTrue(!str_contains($html, '<script') && !str_contains($html, '<form'), 'no active content');
     assertTrue(!str_contains($html, 'https://') && !str_contains($html, 'http://'), 'no remote resources');
     assertTrue(!str_contains($html, 'mailto:'), 'no external action');
+    assertTrue(!str_contains($html, 'href="/descompte-amic"'), 'no broken friend route');
+    assertTrue(!str_contains($html, 'href="/descompte-curs-grup"'), 'no broken group route');
     assertTrue(!str_contains($html, '20 %') && !str_contains($html, ' €'), 'no unverified prices');
     assertTrue(str_contains($html, '<h1>'), 'accessible heading');
 }

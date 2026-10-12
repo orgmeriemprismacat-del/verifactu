@@ -64,9 +64,7 @@ final class PublicDiscountInformationPage
               ' alumnat de PrisMa, Carnet Jove, descomptes socials, USOC i grups o centres.</p>' .
               '<p>La disponibilitat, l’acumulació, els requisits i els imports de cada descompte' .
               ' s’han de confirmar en el circuit de contractació vigent.</p>' .
-              '<ul><li><a href="/descomptes-usoc">Informació USOC</a></li>' .
-              '<li><a href="/descompte-amic">Descompte d’amic (circuit pendent de revisió)</a></li>' .
-              '<li><a href="/descompte-curs-grup">Grups i centres (circuit pendent de revisió)</a></li></ul>';
+              '<p><a href="/descomptes-usoc">Informació USOC</a></p>';
         $safeTitle = htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         return '<!doctype html><html lang="ca"><head><meta charset="utf-8">' .
             '<meta name="viewport" content="width=device-width, initial-scale=1">' .

@@ -147,6 +147,7 @@ for(const file of ['pagina_descomptes.php','pagina_descomptes_usoc.php']){
 assert.ok(deployment.webRuntimeFiles.includes('inc/PublicDiscountInformationPage.php'),'informational renderer packaged');
 const discountClass=fs.readFileSync(path.join(root,'web/inc/PublicDiscountInformationPage.php'),'utf8');
 assert.match(discountClass,/WEB_DISCOUNT_INFO_ENABLED/);
+assert.doesNotMatch(discountClass,/href=\\?"\/descompte-amic|href=\\?"\/descompte-curs-grup/);
 assert.match(discountClass,/getenv\('SIF_ENV'\) !== 'development'/);
 assert.match(discountClass,/web-dev\.prisma\.cat/);
 assert.doesNotMatch(discountClass,/SELECT |INSERT |UPDATE |DELETE |<script|<form|Ds_Merchant_|googletagmanager|gtag\(/i);

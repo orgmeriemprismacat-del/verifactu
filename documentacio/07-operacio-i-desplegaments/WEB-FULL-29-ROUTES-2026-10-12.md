@@ -184,3 +184,7 @@ Gate `WEB_DISCOUNT_INFO_ENABLED=1`, **OFF per defecte**, només `SIF_ENV=develop
 **IMPORTANT:** `pagina_descompte_amic.php` i `pagina_descompte_grup.php` NO s'han recuperat. La revisió del legacy mostra un procés transaccional (formularis, dades personals, imports, inscripció i comunicacions) amb AJAX d'enviament. Acció inventariada: `REPLACE_WITH_SIF_SAFE_FLOW_OR_EXPLICIT_RETIRE`, no copia literal. El contracte d'import, descompte, grup, beneficiaris i confirmació ha de passar pel circuit canònic SIF/PAY i per decisions aprovades a GitHub. Cal garantir procedència de dades, consentiment, idempotència, inscripció i factura/cobrament abans de GO.
 
 **Total: 20 de 29 PHP preparats amb gates OFF, 9 absents, cap E2E acreditat; WEB completa NO-GO.**
+
+### Correcció post-auditoria de navegació de descomptes
+
+Retirats del nou renderer informatiu els enllaços actius a `/descompte-amic` i `/descompte-curs-grup`: aquests processos transaccionals encara estan absents de la release i no s'han de presentar com si funcionessin. Es conserva només l'enllaç informatiu local a `/descomptes-usoc`, també darrere del mateix gate DEV/OFF. Test de no regressió incorporat; cap canvi a flags ni desplegament.
