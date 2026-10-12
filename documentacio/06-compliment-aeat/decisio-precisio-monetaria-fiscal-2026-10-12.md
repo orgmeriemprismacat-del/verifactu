@@ -5,7 +5,7 @@
 
 ## Decisió
 
-1. Cap import monetari de la factura no es pot acceptar si conté més de dues xifres decimals, encara que les decimals sobrants siguin zero (`120.000` és invàlid).
+1. Cap import monetari de la factura no es pot acceptar si conté més de dues xifres decimals, encara que les decimals sobrants siguin zero (`120.000` és invàlid). Es requereixen cadenes decimals exactes o enters; un `float` PHP és invàlid, fins i tot si aparentment té dues decimals, perquè pot haver perdut la precisió original.
 2. Es prohibeix arrodonir o truncar implícitament els imports d'entrada. La validació falla **abans** de persistir factura, numeració fiscal, PDF/QR o registres AEAT.
 3. Les xifres en notació científica i els formats monetaris no canònics no són vàlids en la frontera fiscal.
 4. La conciliació de capçalera i línies es realitza en cèntims enters, amb `Prisma\\Sif\\Domain\\DecimalAmount`, sense convertir a `float` ni invocar `round()` en el validador general.
@@ -17,7 +17,8 @@
 
 | Entrada | Resultat |
 | --- | --- |
-| `120`, `120.0`, `120.00` | vàlid (12000 cèntims) |
+| `'120'`, `'120.0'`, `'120.00'`, enter `120` | vàlid (12000 cèntims) |
+| `float` PHP `120.0` | error de validació (422) |
 | `120.004`, `120.000` | error de validació (422) |
 | `1.2e2` | error de validació (422) |
 | `120,00` | error de validació (422) |
