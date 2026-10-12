@@ -73,8 +73,12 @@ final class RedsysCoursePaymentIntentService
         if ($intentTtlSeconds < 300 || $intentTtlSeconds > 86400) {
             throw SifException::validation('Invalid Redsys course intent TTL');
         }
+        $confirmation = CourseBillingConfirmationPolicy::normalize($input['billing_confirmation'] ?? null);
         $idpag = $this->positiveInt($input['idpag'] ?? null, 'IDPAG');
         $context = $this->legacySnapshots->loadCourseContextByIdpag($legacyDb, $idpag);
+        $context['confirmed_billing'] = $confirmation['billing'];
+        $context['declared_payer'] = $confirmation['payer'];
+        $context['billing_confirmed_at'] = $confirmation['confirmed_at'];
         $sourceId = (string) $this->positiveInt($context['inscription']['ID'] ?? null, 'inscription.ID');
         $lockName = 'sif:uc014:course:' . $sourceId;
         $lock = $sifDb->prepare('SELECT GET_LOCK(?, 8)');
@@ -123,6 +127,16 @@ final class RedsysCoursePaymentIntentService
                     || $this->cents($existing['EXPECTED_AMOUNT'] ?? null, 'stored amount') !== $requested
                 ) {
                     throw SifException::conflict('Course retry does not match persisted SIF intent');
+                }
+                $storedSnapshot = json_decode((string) ($existing['SNAPSHOT_JSON'] ?? ''), true);
+                if (!is_array($storedSnapshot)) {
+                    throw SifException::conflict('Pending course intent snapshot is unavailable');
+                }
+                CourseBillingConfirmationPolicy::assertSameFrozen($storedSnapshot, $confirmation);
+                // Re-confirming materially identical data must not rewrite the first frozen timestamp.
+                $context['billing_confirmed_at'] = (string) ($storedSnapshot['billing_confirmed_at'] ?? '');
+                if ($context['billing_confirmed_at'] === '') {
+                    throw SifException::conflict('Pending course intent lacks original billing confirmation');
                 }
                 $input['ds_order'] = $existingOrder;
                 $input['expires_at'] = $existingExpiry;
@@ -258,6 +272,9 @@ final class RedsysCoursePaymentIntentService
                     'paid_before' => $paid,
                     'course_start_date' => $context['course']['DATAI'] ?? null,
                     'fractional' => $fractional,
+                    'confirmed_billing' => $context['confirmed_billing'] ?? null,
+                    'declared_payer' => $context['declared_payer'] ?? null,
+                    'billing_confirmed_at' => $context['billing_confirmed_at'] ?? null,
                     'created_by' => trim((string) ($input['created_by'] ?? 'pay-prisma-cat')),
                     'expires_at' => isset($input['expires_at']) ? trim((string) $input['expires_at']) : null,
                 ]
