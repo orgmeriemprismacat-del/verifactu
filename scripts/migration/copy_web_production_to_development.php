@@ -89,6 +89,23 @@ function tableColumns(PDO $connection, string $schema, string $table): array
 }
 
 /**
+ * Require identical value-bearing types and generated-column behavior.
+ * Source latin1 -> target utf8mb4 character conversion is intentional, so
+ * charset/collation are checked separately by the schema postflight.
+ * Never use matching column names alone as evidence of lossless copying.
+ */
+function tableCopyShape(PDO $connection, string $schema, string $table): array
+{
+    $q = $connection->prepare(
+        'SELECT COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, EXTRA, GENERATION_EXPRESSION
+         FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA=? AND TABLE_NAME=? ORDER BY ORDINAL_POSITION'
+    );
+    $q->execute([$schema, $table]);
+    return $q->fetchAll(PDO::FETCH_ASSOC);
+}
+
+/**
  * REPEATABLE READ does not provide a consistent MVCC snapshot on MyISAM;
  * a failed INSERT cannot be rolled back there either.
  */
@@ -236,6 +253,10 @@ try {
         $targetColumns = tableColumns($db, $destSchema, $to);
         if (!$sourceColumns || $sourceColumns !== $targetColumns) {
             stopCopy('COLUMN_MAPPING_DRIFT');
+        }
+        if (tableCopyShape($source, $sourceSchema, $from)
+            !== tableCopyShape($db, $destSchema, $to)) {
+            stopCopy('COLUMN_TYPE_OR_NULLABILITY_DRIFT');
         }
         if (countTargetTriggers($db, $destSchema, $to) > 0) {
             stopCopy('DESTINATION_TRIGGER_UNEXPECTED');
