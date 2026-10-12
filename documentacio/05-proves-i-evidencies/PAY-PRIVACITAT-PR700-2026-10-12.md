@@ -66,3 +66,45 @@ PASS, no certificat en navegador/hosting, DRAFT i NO-GO de desplegament.**
   workflows en error sense evidència de passos executats.
 - Regressions noves preparades al repositori; executar lint/suites completes
   i proves de navegador/Apache abans de la fusió.
+
+## Verificació posterior a la fusió — 12/10/2026 (Work)
+
+Aquest apartat actualitza l'estat d'integració; els apartats anteriors són evidència històrica i les mencions a DRAFT/branca pendent ja no descriuen l'estat actual de #700.
+
+- #700 **fusionada** a main el 2026-10-12T02:26:10Z (04:26 Europe/Madrid).
+  Commit de fusió: `091c5750982862c9699f5a4df77d932e7b1c302a`.
+- Baseline de codi revisada: `b947a5abb0a66dd79f50bca355177828681143f0`.
+- Execució local Node 24.19.0, fitxers recuperats de la baseline fixada:
+  - `node web/tests/pay_privacy_course_cutover_contract_test.cjs`: **PASS**.
+  - `node web/tests/pay_browser_privacy_contract_test.cjs`: **PASS**.
+  - 18 pàgines canòniques, absència dels carregadors coneguts GTM/GA4/Ads/CDN,
+    sintaxi dels bundles, intercanvi de fragment/neteja de query en DOM sintètic,
+    manifest overlay i conservació del checkout SIF.
+  - Tres vendors locals amb SHA-1 Git i SHA-256 comprovats contra el manifest.
+    El vendor Font Awesome s'ha recuperat per blob perquè fetch_file retornava
+    contingut buit; s'han normalitzat exclusivament salts finals afegits pel
+    transport local fins recuperar els hashes exactes. No s'ha alterat codi del repo.
+- Revisió estàtica: cookie host-only Secure/HttpOnly/SameSite=Strict i path AJAX
+  restringit; POST amb host/origen exactes; selector view no autoritza sense
+  cookie; 303 abans del render en fronteres amb bearer al path; CSP restringida
+  a PAY/WEB del mateix entorn i formulari Redsys. **No és prova HTTP executada.**
+- Token legacy a la baseline: `LegacyPaymentToken::decode()` autentica només
+  ciphertext, sense IV ni camp exp. La cookie de sessió no imposa caducitat
+  funcional ni revocació del token. El primer GET amb bearer continua exposat
+  als logs previs al 303. La migració gp2/cutoff no queda resolta per #700.
+- Navegador Chrome de Work: visita directa a
+  `https://pay-dev.prisma.cat/pagaments/` retorna **404 Not Found**.
+  No s'ha usat cap token, dada personal o pagament. No s'han provat altres
+  rutes ni es dedueix que tot PAY estigui caigut. Sense pàgina canònica accessible
+  ni SHA desplegat acreditat, no es poden validar cookies/CSP efectives,
+  peticions AJAX, consentiment ni HAR del checkout.
+- CI PAY del head #700: run `38195433274`, job `114636904360`,
+  estat failure, `steps=null`, `logs_url=null`. No aporta PASS ni permet
+  atribuir el failure a una regressió concreta.
+- PHP CLI absent en aquest entorn: no executats els tests PHP/HTTP ni la fixture
+  Playwright que requereix render PHP. La suite estàtica no els substitueix.
+
+**Estat:** IMPLEMENTAT I INTEGRAT; PROVAT localment estàtic parcial;
+VERIFICAT al hosting: pendent (ruta observada 404); DESPLEGAT: no acreditat.
+NO-GO d'activació fins validar release/hosting, gp2/TTL/revocació/cutoff/logs
+i navegador amb cookies/consentiment acceptats i rebutjats.
