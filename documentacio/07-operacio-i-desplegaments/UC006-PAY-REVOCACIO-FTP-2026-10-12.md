@@ -4,7 +4,7 @@
 
 ## 1. Què s'ha construït
 
-La revocació és de l'**autorització per pagar** una inscripció d'un curs, no del deute del curs. El servei intern signat `POST /api/redsys/payment-link/block.php` rep `action=block_original_course_link`, `source_type=CURS|USOC_ALUMNE`, `source_id=ID_INSC`, `idpag`, `reason_code` i extreu **actor_id de la signatura interna**, no del JSON. El connector d'Intranet és `SifPaymentLinkAdminService`, que requereix un objecte usuari autenticat i rol financer configurat. **No existeix encara un nou controlador AJAX de sessió/CSRF ni una pantalla**: no exposar el servei al navegador.
+La revocació és de l'**autorització per pagar** una inscripció d'un curs, no del deute del curs. El servei intern signat `POST /api/redsys/payment-link/block.php` rep `action=block_original_course_link`, `source_type=CURS|USOC_ALUMNE`, `source_id=ID_INSC`, `idpag`, `reason_code` i extreu **actor_id de la signatura interna**, no del JSON. El connector d'Intranet és `SifPaymentLinkAdminService`, que requereix un objecte usuari autenticat i rol financer configurat. **Controlador AJAX creat a `intranet/ajax/facturacio/sifBloquejarEnllacPagament.php`**, amb sessió, mateix origen, `X-Requested-With: XMLHttpRequest`, `X-CSRF-Token` (token `csrf_alumnes_lifecycle`), permís d'edició de factura, rol financer i confirmació `confirmed=true`. **Encara no està integrat en cap pantalla ni desplegat**; la seva URL només s'ha d'oferir des de la Intranet autenticada i sota flag de DEV/TEST.
 
 L'operació verifica l'ID d'inscripció original i l'IDPAG a WEB, amb consulta sense filtre d'inscripció activa. Sota un lock compartit amb el checkout, persisteix `payment_link_source_block` encara que encara no hi hagi `UUID_INTENT`; els intents `PENDING` sense notificació o pagament es marquen `CANCELLED` i cadascun té fila a `redsys_payment_intent_revocation`. Si un intent PENDING ja té resultat bancari o un pagament, retorna conflicte: **conciliar abans d'anul·lar**. No es canvia cap valor a `inscripcions`, `factura`, `payment_transaction`, `credit_balance` ni lots.
 
@@ -40,7 +40,7 @@ Les **9 proves pures** estan versionades a `sif/tests/run-payment-link-revocatio
 
 ## 5. Circuit pendent d'Intranet/PAY
 
-- Enllaçar el servei `SifPaymentLinkAdminService` a una controladora real de la Intranet amb sessió autenticada, CSRF, POST mateix origen, rol i confirmació explícita.
+- **Fet a nivell de codi:** controlador AJAX `intranet/ajax/facturacio/sifBloquejarEnllacPagament.php` amb sessió, CSRF, mateix origen, rol i confirmació. **Pendent:** incloure'l al paquet/overlay real d'Intranet, connectar-hi una pantalla amb token i revisar permisos/rutes en l'entorn efectiu; cap POST real executat.
 - Crear una **autorització nova de cobrament** diferenciada de la URL anul·lada, després de consultar el pendent real SIF. No reutilitzar `IDPAG` com a prova d'autorització ni modificar l'intent original.
 - Després de baixa, mantenir `ID_INSC` i curs d'origen com a deute, sense una matrícula activa fictícia.
 - Quan una escola assumeix un GRUP, la retirada dels múltiples enllaços individuals ha de ser **atòmica** conjuntament amb l'assumpció del saldo del grup. L'endpoint individual rebutja per ara `PAYER_TRANSFER` (409). Falta resoldre factures ja emeses als particulars i el destinatari fiscal de l'escola.
