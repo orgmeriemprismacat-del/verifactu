@@ -106,14 +106,19 @@ function tallerPayEscape(mixed $value): string {
       $id=time();
       $order = strval($id);
 
-      // Legacy contract still includes payer identifiers in query. Encode until SIF migration.
+      // SANDBOX ONLY: Redsys signature binds amount/order, and this HMAC
+      // additionally binds the formerly unsigned IDPAG and fraction.
+      // Never place DNI, fiscal recipient or name in MerchantURL.
+      require_once __DIR__ . '/inc/TallerLegacyCallbackToken.php';
+      $proof = TallerLegacyCallbackToken::issue(
+         (int) $idPag, (string) $order, (int) $tallerAuthorized['payment_cents'], (string) $frac
+      );
       $url = PrismaPayUrls::url('/realitzaPagamentTallerAutomatic.php')
          . '?idPag=' . rawurlencode((string) $idPag)
-         . '&codiCurs=' . rawurlencode((string) $cursPag)
-         . '&dni=' . rawurlencode((string) $dniTitularPag)
          . '&order=' . rawurlencode((string) $order)
          . '&frac=' . rawurlencode((string) $frac)
-         . '&import=' . rawurlencode((string) $importPagare);
+         . '&import=' . rawurlencode((string) $importPagare)
+         . '&proof=' . rawurlencode($proof);
       $urlOK=PrismaPayUrls::url('/respostaOkPagamentAutomatic.php');
       $urlKO=PrismaPayUrls::url('/respostaKoPagamentAutomatic.php');
 
