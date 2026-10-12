@@ -258,6 +258,22 @@ final class GroupSchoolTakeoverLockedSnapshotReader
             }
         }
 
+        // A previous withdrawal/course-change block is NOT permission to
+        // silently reassign its debt to the school. This preview is limited
+        // to ordinary untransformed groups or a matching prior takeover.
+        $blocks = $db->prepare(
+            "SELECT SOURCE_ID, REASON_CODE FROM payment_link_source_block
+             WHERE IDPAG = ? AND SOURCE_TYPE IN ('CURS','USOC_ALUMNE')
+               AND SOURCE_ID IN (" . $marks . ")
+             ORDER BY SOURCE_ID FOR UPDATE"
+        );
+        $blocks->execute(array_merge([$idpag], array_map('strval', $origins)));
+        foreach ($blocks->fetchAll(\PDO::FETCH_ASSOC) as $block) {
+            if ((string) $block['REASON_CODE'] !== 'PAYER_TRANSFER') {
+                throw SifException::conflict('Historical course-link block needs independent debt lifecycle review');
+            }
+        }
+
         $links = $db->prepare(
             "SELECT STATUS FROM payment_link WHERE UUID_OPERATION = ? FOR UPDATE"
         );
@@ -271,12 +287,16 @@ final class GroupSchoolTakeoverLockedSnapshotReader
         $intent = $db->prepare(
             "SELECT UUID_INTENT, DS_ORDER, SOURCE_TYPE, SOURCE_ID, STATUS
              FROM redsys_payment_intent
-             WHERE IDPAG = ? AND SOURCE_TYPE IN ('GRUP','CURS','USOC_ALUMNE')
+             WHERE IDPAG = ?
              ORDER BY UUID_INTENT FOR UPDATE"
         );
         $intent->execute([$idpag]);
         foreach ($intent->fetchAll(\PDO::FETCH_ASSOC) as $row) {
             $status = (string) $row['STATUS'];
+            if (!in_array((string) $row['SOURCE_TYPE'],
+                ['GRUP', 'CURS', 'USOC_ALUMNE'], true)) {
+                throw SifException::conflict('IDPAG contains another checkout channel needing reconciliation');
+            }
             if ($status === 'REVIEW' || !in_array($status,
                 ['PENDING', 'PROCESSED', 'CANCELLED'], true)) {
                 throw SifException::conflict('School takeover has unsettled bank intent');
