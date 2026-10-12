@@ -33,11 +33,31 @@ final class RedsysCoursePaymentStatusService
         }
 
         $notification = $this->notifications->findByDsOrder($db, $dsOrder);
+        $intentStatus = strtoupper(trim((string) ($intent['STATUS'] ?? '')));
+        $notificationStatus = $notification === null
+            ? '' : strtoupper(trim((string) ($notification['STATUS'] ?? '')));
+
+        // An administrative block must never appear as a payable PENDING
+        // intent. A callback that arrives after cancellation is preserved
+        // for review, not turned into an automatic confirmed receipt.
+        if ($intentStatus === 'CANCELLED') {
+            return $this->result(
+                $dsOrder, $idpag,
+                $notification === null ? 'CANCELLED' : 'REVIEW',
+                null, null, null
+            );
+        }
+        if ($intentStatus === 'REVIEW' || $notificationStatus === 'REVIEW') {
+            return $this->result($dsOrder, $idpag, 'REVIEW', null, null, null);
+        }
         if ($notification === null) {
-            return $this->result($dsOrder, $idpag, 'PENDING', null, null, null);
+            return $this->result(
+                $dsOrder, $idpag,
+                $intentStatus === 'PENDING' ? 'PENDING' : 'REVIEW',
+                null, null, null
+            );
         }
 
-        $notificationStatus = strtoupper((string) ($notification['STATUS'] ?? ''));
         if ($notificationStatus === 'ERROR') {
             return $this->result(
                 $dsOrder,
