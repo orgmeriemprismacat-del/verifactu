@@ -16,6 +16,16 @@ use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
  */
 final class WithdrawalDebtEligibilityService
 {
+    private function exactCents(mixed $amount): int
+    {
+        $raw = (string) $amount;
+        if (!preg_match('/^\d{1,10}\.\d{2}$/D', $raw)) {
+            throw SifException::conflict('Invalid original fiscal amount');
+        }
+        [$euros, $decimals] = explode('.', $raw, 2);
+        return ((int) $euros * 100) + (int) $decimals;
+    }
+
     public function inspect(\PDO $sifDb, \PDO $webDb, int $idInsc): array
     {
         if ($idInsc <= 0 || !$sifDb->inTransaction()) {
@@ -24,7 +34,7 @@ final class WithdrawalDebtEligibilityService
 
         (new EnrollmentPaymentFlowLockRepository())->lockInscription($sifDb, $idInsc);
         $stmt = $webDb->prepare(
-            'SELECT ID, IDPAG, ANY, MES, CURS, DATA_BAIXA
+            'SELECT ID, IDPAG, ANY, MES, CURS, DATA_BAIXA, PAGAMENT
              FROM inscripcions WHERE ID = ?'
         );
         $stmt->execute([$idInsc]);
@@ -130,6 +140,24 @@ final class WithdrawalDebtEligibilityService
             $enrollment, $invoices, $lines, $allocations, $movements,
             $withdrawnBlock, $credit, $hasUnresolvedIntent
         );
+
+        // WEB PAGAMENT is a projection, never a debt source. If an opening
+        // payment exists only in legacy data, migration/reconciliation is
+        // required before a new Redsys charge; otherwise we would charge
+        // that amount twice.
+        $legacyRaw = (string) ($enrollment['PAGAMENT'] ?? '0.00');
+        if (!preg_match('/^\d{1,10}\.\d{2}$/D', $legacyRaw)) {
+            throw SifException::conflict('Legacy paid projection has ambiguous precision');
+        }
+        [$legacyEuros, $legacyDecimals] = explode('.', $legacyRaw, 2);
+        $legacyPaid = ((int) $legacyEuros * 100) + (int) $legacyDecimals;
+        $authoritativePaid = $this->exactCents($invoices[0]['TOTAL'] ?? null)
+            - (int) $decision['pending_cents'];
+        if ($legacyPaid !== $authoritativePaid) {
+            throw SifException::conflict(
+                'Withdrawn-course legacy paid projection differs from confirmed SIF receipts'
+            );
+        }
 
         // A charge on the same IDPAG with no allocation to the original
         // invoice must never disappear from this eligibility calculation.
