@@ -25,9 +25,18 @@ final class CourseReceiptCoveragePlanner
              WHERE rel.SOURCE_TYPE = 'INSCRIPCIO'
                AND rel.SOURCE_ID = ?
                AND rel.RELATION_TYPE = 'ORIGIN'
+               AND NOT EXISTS (
+                   SELECT 1 FROM fact_rels other_rel
+                   WHERE other_rel.UUID_FACTURA = f.UUID_FACTURA
+                     AND (
+                         other_rel.SOURCE_TYPE <> 'INSCRIPCIO'
+                         OR other_rel.SOURCE_ID <> ?
+                         OR other_rel.RELATION_TYPE <> 'ORIGIN'
+                     )
+               )
              ORDER BY f.UUID_FACTURA"
         );
-        $stmt->execute([$idInsc]);
+        $stmt->execute([$idInsc, $idInsc]);
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
         $coverage = [];
         $invoiceByUuid = [];
