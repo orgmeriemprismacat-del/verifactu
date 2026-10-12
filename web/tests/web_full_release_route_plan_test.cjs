@@ -24,7 +24,7 @@ for (const route of config.routes) {
   }
 }
 assert.deepEqual(config.routes.filter(r => r.status === 'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E').map(r=>r.file).sort(),
-  ['pagina.php','pagina_autors.php','pagina_cdd.php','pagina_contacte.php','pagina_curs_cdd.php','pagina_cursos_escola_estiu.php','pagina_cursos_nomes_edicions_estiu.php','pagina_cursos_subvencionats.php','pagina_descomptes.php','pagina_descomptes_usoc.php','pagina_docents.php','pagina_nofollow.php','pagina_perfil.php','pagina_perfils.php','pagina_sortejos.php','pagina_tastet.php','pagina_tastets.php','pagina_trobada.php','pagina_trobades.php','pagina_tutor.php']);
+  ['pagina.php','pagina_autors.php','pagina_cdd.php','pagina_contacte.php','pagina_curs_cdd.php','pagina_cursos_escola_estiu.php','pagina_cursos_nomes_edicions_estiu.php','pagina_cursos_subvencionats.php','pagina_descomptes.php','pagina_descomptes_usoc.php','pagina_docents.php','pagina_nofollow.php','pagina_perfil.php','pagina_perfils.php','pagina_sortejos.php','pagina_tallers.php','pagina_tastet.php','pagina_tastets.php','pagina_trobada.php','pagina_trobades.php','pagina_tutor.php']);
 assert.equal(config.routes.filter(r => r.sourceGitBlob).length, 27);
 assert.equal(config.routes.filter(r => !r.sourceGitBlob).length, 2);
 assert.equal(config.routes.filter(r => r.action === 'REPLACE_WITH_PAY_COMPAT_OR_EXPLICIT_RETIRE').length, 3);
@@ -157,9 +157,20 @@ for(const file of ['pagina_descompte_amic.php','pagina_descompte_grup.php'])
 const pendingDecisionLedger=JSON.parse(fs.readFileSync(path.join(root,'web/config/full-web-remaining-route-blockers.json'),'utf8'));
 assert.equal(pendingDecisionLedger.decisionStatus,'PENDING');
 assert.equal(pendingDecisionLedger.deploymentAuthorized,false);
-assert.equal(pendingDecisionLedger.groupings.flatMap(g=>g.routes).length,9);
+assert.equal(pendingDecisionLedger.groupings.flatMap(g=>g.routes).length,8);
 for(const f of pendingDecisionLedger.groupings.flatMap(g=>g.routes))
  assert.equal(config.routes.find(r=>r.file===f).status,'PENDING_IMPLEMENTATION_AND_E2E');
+
+assert.ok(deployment.webFiles.includes('pagina_tallers.php'),'workshops list PHP packaged');
+assert.ok(deployment.webRuntimeFiles.includes('inc/PublicWorkshopsListPage.php'),'workshops list renderer packaged');
+assert.equal(config.routes.find(r=>r.file==='pagina_tallers.php').status,'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E');
+const workshopsClass=fs.readFileSync(path.join(root,'web/inc/PublicWorkshopsListPage.php'),'utf8');
+assert.match(workshopsClass,/WEB_WORKSHOPS_READ_ONLY_ENABLED/);
+assert.match(workshopsClass,/getenv\('SIF_ENV'\) !== 'development'/);
+assert.match(workshopsClass,/web-dev\.prisma\.cat/);
+assert.match(workshopsClass,/i.TIPUS_CURS = 'T'/);
+assert.match(workshopsClass,/t.DATAI >= CURRENT_DATE\(\)/);
+assert.doesNotMatch(workshopsClass,/googletagmanager|gtag\(|Ds_Merchant_|https:\/\/www\.prisma\.cat/);
 
 assert.match(rules, /^ErrorDocument 404 \/errors\/404\.html$/mi);
 assert.ok(deployment.webRuntimeFiles.includes('errors/404.html'));

@@ -401,12 +401,15 @@
       "file": "pagina_tallers.php",
       "reference": null,
       "sourceGitBlob": null,
-      "action": "FUNCTIONAL_DECISION_REBUILD_OR_RETIRE",
-      "status": "PENDING_IMPLEMENTATION_AND_E2E",
+      "action": "REBUILD_READ_ONLY_PENDING_PARITY",
+      "status": "CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E",
       "constraints": [
-        "No archived source in the two reviewed roots",
-        "Avoid an unapproved SEO redirect"
-      ]
+        "Reconstruction candidate from InfoTaller / info_taller + informacio TIPUS_CURS='T'; no archived listing source",
+        "WEB_WORKSHOPS_READ_ONLY_ENABLED=1 OFF unless exact SIF_ENV=development and web-dev.prisma.cat",
+        "Public, active, future workshop date and local /tallers/:slug only; no pricing, registration, card images or payments",
+        "Historical list parity, current course/registration status, DB credentials and HTTP/browser/FTP tests pending before publication"
+      ],
+      "stagingPR": 697
     }
   ],
   "recoveredSourceOnlyCount": 2

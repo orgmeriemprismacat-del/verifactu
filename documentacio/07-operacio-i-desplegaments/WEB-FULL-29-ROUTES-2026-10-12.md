@@ -206,3 +206,11 @@ La ruta de facturació de WEB→PAY ha de respectar la confirmació de dades de 
 El nou control `web/tests/web_remaining_unresolved_routes_test.cjs` falla si algun dels 9 fitxers és promocionat automàticament al manifest o desapareix de l'inventari sense una actualització conscient del contracte. És un control **estàtic**, no un test de servidor. No s'activa res a DEV/PRE/PROD i no hi ha cap FTP.
 
 **Recompte sense inflar cobertura: 20/29 en codi desactivat; 9/29 pendents de decisions/implementació; 0 E2E nous. NO-GO.**
+
+## 12/10 — Tallers read-only reconstruïts a partir de l'esquema (21/29)
+
+`pagina_tallers.php` no existeix a les fonts legacy revisades, però el model `InfoTaller.php` i la taula `info_taller` permeten preparar un llistat **de codi, no publicat** de tallers amb `informacio.TIPUS_CURS='T'`, `informacio.ESTAT=1`, `info_taller.ESTAT=1` i data futura. El nou `PublicWorkshopsListPage.php` emet només títol, ciutat, data i enllaç local `/tallers/:slug`. Sense imports, CTA de pagament, formulari o JS; no hi ha garantia de disponibilitat o paritat amb l'antiga pàgina de llistat.
+
+Gate `WEB_WORKSHOPS_READ_ONLY_ENABLED=1`, **OFF** i limitat a `SIF_ENV=development` + host exacte `web-dev.prisma.cat`. S'han preparat proves pures, de gates i integració al manifest; cap prova PHP/MySQL/Apache/navegador/FTP acreditada. La ruta s'extreu del grup sense implementació però **continua NO-GO per a la WEB completa**.
+
+Estat: **21/29 PHP preparats apagats, 8 PHP absents i cap nova ruta E2E**. El contracte pendent és `web/config/full-web-remaining-route-blockers.json`. Les explicacions anteriors de "9 pendents" són snapshots històrics.

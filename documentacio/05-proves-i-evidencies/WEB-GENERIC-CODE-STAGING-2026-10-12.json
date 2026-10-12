@@ -10,9 +10,9 @@
     "missing": 29
   },
   "codeAfterThisBranch": {
-    "stagedFromMissing": 20,
-    "phpTargetsPresent": 46,
-    "remainingMissingPhpTargets": 9,
+    "stagedFromMissing": 21,
+    "phpTargetsPresent": 47,
+    "remainingMissingPhpTargets": 8,
     "stagedEnabled": false,
     "fullyFunctionalProven": 0
   },
@@ -36,7 +36,8 @@
     "pagina_tastet.php",
     "pagina_tastets.php",
     "pagina_descomptes.php",
-    "pagina_descomptes_usoc.php"
+    "pagina_descomptes_usoc.php",
+    "pagina_tallers.php"
   ],
   "sourceCSS": {
     "css1619773569/pagina.min.css": "37bc86da91f3bbe95960339d1758b46b7cb14f8c",
@@ -67,8 +68,8 @@
     "manifestIncludesStagedPages": true,
     "manifestIncludesRuntimeAssets": true,
     "sifFilesInManifest": 720,
-    "webFilesInManifest": 107,
-    "webRuntimeFilesInManifest": 610,
+    "webFilesInManifest": 108,
+    "webRuntimeFilesInManifest": 611,
     "cssBlobParityIncludingVariables": "4/4 original Git blobs",
     "genericHeadIncludesNoExternalScripts": true,
     "faqApartatUsesIntegerZero": true,
@@ -86,7 +87,7 @@
     "manifestDuplicateWebRuntime": 0,
     "manifestWebOverlap": 0,
     "peopleListCodeSafety": "PASS static inspection: names only, no financial/private SELECT, external URLs or SQL writes; PHP lint/HTTP/MySQL pending",
-    "allManifestSourceCount": 1437,
+    "allManifestSourceCount": 1439,
     "profilesCodeSafety": "Static source review pending execution: read-only public/active course constraints, exact DEV gate, no payments or external scripts",
     "summerAndContestsCodeSafety": "Static inspection, unexecuted: PHP gated read-only, no legacy checkout, no third-party script",
     "meetingsReadOnlyCandidate": "source reviewed, code staged and disabled; zero DB or HTTP tests executed",
@@ -129,9 +130,12 @@
     "tastetsPhpGates": false,
     "discountPhpLint": false,
     "discountPureRenderer": false,
-    "discountPhpGates": false
+    "discountPhpGates": false,
+    "workshopsPhpLint": false,
+    "workshopsPureRenderer": false,
+    "workshopsPhpGates": false
   },
-  "outcome": "20_CODE_STAGED_DISABLED_9_MISSING_NO_GO",
+  "outcome": "21_CODE_STAGED_DISABLED_8_MISSING_NO_GO",
   "deploymentAuthorized": false,
   "catalogReadOnlyStage": {
     "date": "2026-10-12",
@@ -152,7 +156,7 @@
   },
   "baselineMainReconciled": "90d562577df65b283eaba74b1995cb19bdfba7ae",
   "mainReconciliationMerge": "d66709d6cec40eef3fa8b001b6db420aa4777d57",
-  "finalAssessment": "NO_GO: 20 code-staged disabled routes, 9 separately guarded decisions; zero new PHP/MySQL/Apache/browser/FTP E2E",
+  "finalAssessment": "NO_GO: 21 code-staged disabled PHP routes, 8 unimplemented; no proven MySQL/Apache/browser/FTP E2E",
   "peopleReadOnlyStage": {
     "date": "2026-10-12",
     "targets": [
@@ -299,7 +303,7 @@
     "date": "2026-10-12",
     "path": "web/config/full-web-remaining-route-blockers.json",
     "status": "PENDING",
-    "routeCount": 9,
+    "routeCount": 8,
     "groups": [
       "legacy_payment_compatibility",
       "transactional_discounts",
@@ -309,6 +313,21 @@
     "jornadasSourceReview": "CONSTRUCTOR_THROWS_302",
     "testsVersioned": true,
     "nodeTestExecuted": false,
+    "ftp": false
+  },
+  "workshopsReadOnlyStage": {
+    "date": "2026-10-12",
+    "target": "pagina_tallers.php",
+    "gate": "WEB_WORKSHOPS_READ_ONLY_ENABLED=1",
+    "gateDefaultOff": true,
+    "schemaSource": "web/database/bootstrap/web_dev_2026-10-10.sql, info_taller+informacio+amigable",
+    "originalListingSource": "NOT_FOUND",
+    "phpLint": false,
+    "phpPureRenderer": false,
+    "nodeGate": false,
+    "mysql": false,
+    "apache": false,
+    "browser": false,
     "ftp": false
   }
 }

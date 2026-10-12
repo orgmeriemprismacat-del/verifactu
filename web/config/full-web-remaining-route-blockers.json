@@ -3,7 +3,7 @@
   "reviewedOn": "2026-10-12",
   "sourcePr": 697,
   "sourceIssue": 688,
-  "purpose": "Explicitly guard 9 currently unimplemented WWW PHP rewrite targets",
+  "purpose": "Guard 8 currently unimplemented WWW PHP rewrite targets; workshop listing is staged OFF separately",
   "decisionStatus": "PENDING",
   "deploymentAuthorized": false,
   "mergeAsFullWebAuthorized": false,
@@ -42,13 +42,12 @@
       "routes": [
         "pagina_autor.php",
         "pagina_jornada.php",
-        "pagina_jornades.php",
-        "pagina_tallers.php"
+        "pagina_jornades.php"
       ],
       "disposition": "FUNCTIONAL_DECISION_REBUILD_OR_RETIRE",
       "requires": [
         "product/SEO decision on public content and canonical destinations, never invent redirect to another route",
-        "valid source data and permissions (individual author and workshops original source missing)",
+        "valid source data and permissions (individual author original source missing; workshops staged from schema but not verified)",
         "jornades legacy constructor throws 302; jornada legacy constructor empty",
         "written approved decision then read-only reconstruction and complete browser/FTP checks, or reviewed SEO retirement"
       ]
@@ -56,5 +55,6 @@
   ],
   "noPrematurePromotion": true,
   "notE2EValidated": true,
-  "ownerDecisionRequired": true
+  "ownerDecisionRequired": true,
+  "notes": "The separate /tallers read-only candidate is not approved for deployment and does not establish legacy functionality."
 }
