@@ -67,3 +67,24 @@ Proves pures afegides al runner compartit:
 compatible, variació de format NIF, destinatari diferent, factura prèvia,
 nom distint i identitat incompleta). La integració de MySQL 8/dues connexions
 i la transacció Redsys real **segueixen pendents**. Flags continuen OFF.
+
+## Fail-closed d'alta d'intents compartits sense confirmació
+
+El `SharedAtomicIntentConfirmationGate` exigeix, per a **nous** intents Redsys
+PACK/GRUP en mode atòmic DEV/TEST, la confirmació fiscal completa validada pel
+SIF i un `declared_payer` de procedència `PAY_CHECKOUT_DECLARED`.
+Comprova canal, `IDPAG`, import congelat, identitat fiscal, identificació
+del pagador, abast d'inscripcions i timestamp. No accepta combinacions de scopes
+PACK i GRUP. Les comprovacions profundes de matrícules continuen a
+`PackBillingConfirmationPolicy`/`GroupBillingConfirmationPolicy`.
+
+Si el mode compartit s'activa sense el flag de confirmació de PACK, o la
+confirmació de GRUP és absent, la creació de l'intent es rebutja amb 409
+**abans** de generar un cobrament Redsys. Això no altera el tractament
+d'intents antics ni el drenatge dels seus callbacks signats. El settlement
+continua fent comprovacions sota bloqueig i pot derivar a conciliació si
+l'estat real ha canviat després de l'intent.
+
+Test pur `SharedAtomicIntentConfirmationGateTest` afegit al runner i
+classe inclosa en el manifest PAY/SIF. **No equival a un test E2E ni
+habilita cap flag.**
