@@ -40,3 +40,15 @@ El controlador `intranet/ajax/facturacio/sifBloquejarEnllacPagament.php` ha esta
 **Total de proves de contracte preparades:** 9 SIF (4 mirall local PASS, 5 no executades) + 6 Intranet no executades. Això **no** és una suite E2E funcionalment superada.
 
 SIF `PaymentLinkSourceBlockService` ha afegit relectura de l'original després del lock, guard `DATA_BAIXA` per WITHDRAWAL i cancel·lació conjunta d'intents CURS/USOC. La relectura no equival a transacció distribuïda amb WEB; cal E2E de concurrència amb dos processos i la gestió real de baixes/canvis.
+
+## Continuació — estats Redsys i WEB/PAY
+
+En aquest lot s'han **ESCRIT però NO EXECUTAT sobre els fitxers remots exactes**:
+
+- 5 proves pures amb PDO simulat a `sif/tests/Unit/RedsysCancelledCourseStatusReadOnlyTest.php`: `CANCELLED` sense callback; `CANCELLED` amb callback tardà; `REVIEW` original; `PENDING` normal; estat desconegut no pendent.
+- 3 proves d'integració MySQL a `sif/tests/Integration/RedsysCoursePaymentStatusServiceTest.php`: cancel·lació sense notificació, review sense callback i notificació tardana en `REVIEW` després de cancel·lar.
+- Nou endpoint HMAC de només lectura `payment-link/status.php` i client WEB `SifPaymentLinkStatusClient.php`, amb guardes en la pàgina de pagament i POST canònic. **No hi ha encara test HTTP ni prova navegador d'aquesta comunicació**.
+
+**Execució local en aquesta continuació:** s'ha tornat a executar el runner del *mirall local anterior* de `PaymentLinkSourceBlockGuardTest` a `/mnt/data/revocation_qa` amb PHP 8.4.24, resultat **4 PASS / 0 FAIL**. És només el mateix guard antic en mirall (no valida els PHP nous ni la correspondència de bytes del repositori). No s'han executat les altres proves, el SIF complet, ni MySQL 8 o Redsys.
+
+No confondre el nombre de casos escrits amb un PASS. Cal verificar amb PHP CLI local o un procediment de prova controlat per FTP (sense runners públics), documentar hashes exactes i executar E2E posteriorment amb l'entorn DEV/TEST complet.
