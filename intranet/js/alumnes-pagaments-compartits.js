@@ -85,6 +85,12 @@
         const invoiceIds = new Set(data.invoices.map(function (invoice) {
             return invoice.uuid_factura;
         }));
+        if (data.invoices.some(function (invoice) {
+            return !Number.isInteger(invoice.first_pending_id_insc)
+                || invoice.first_pending_id_insc <= 0;
+        })) {
+            throw new Error('La previsualització no identifica les inscripcions pendents.');
+        }
         if (invoiceIds.size !== data.invoices.length
             || data.pending_enrollment_lines.some(function (line) {
                 return !invoiceIds.has(line.uuid_factura)
@@ -112,7 +118,7 @@
             input.value = invoice.uuid_factura;
             line.append(input, create('span',
                 (invoice.num_visible || invoice.uuid_factura) +
-                ' · 1a inscripció ' + invoice.first_id_insc +
+                ' · 1a inscripció pendent ' + invoice.first_pending_id_insc +
                 ' · pendent orientatiu ' + invoice.outstanding + ' €'
             ));
             options.append(line);
