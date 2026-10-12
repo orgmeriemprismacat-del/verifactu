@@ -260,7 +260,7 @@ final class RedsysGroupPaymentIntentServiceTest
 
         $db->beginTransaction();
         try {
-            $route = (new \Prisma\Sif\\Service\\SharedSifReceiptRoutePreparationService())
+            $route = (new \Prisma\Sif\Service\SharedSifReceiptRoutePreparationService())
                 ->prepare(
                     $db,
                     (string) $intent['uuid_operation'],
@@ -274,7 +274,7 @@ final class RedsysGroupPaymentIntentServiceTest
             Assert::same(2, $route['participant_count']);
             Assert::same(1, count($route['invoice_allocations']));
             Assert::same((string) $before['uuid_factura'], $route['invoice_allocations'][0]['uuid_factura']);
-            (new \Prisma\Sif\\Service\\GroupCoveredReceiptRouteGate())
+            (new \Prisma\Sif\Service\GroupCoveredReceiptRouteGate())
                 ->assertCompatible($route, (string) $before['uuid_factura'], '80.00');
         } finally {
             if ($db->inTransaction()) {
