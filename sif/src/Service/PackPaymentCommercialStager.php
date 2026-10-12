@@ -60,8 +60,28 @@ final class PackPaymentCommercialStager
         $expectedCents = $this->positiveCents($expectedAmount, 'PACK expected amount');
         $sourceId = 'IDPAG:' . $idpag . '|PACK:' . $packId;
         $idempotencyKey = 'UC015|PACK_PAYMENT|' . $sourceId;
-        $party = $this->billingParty($billing);
-        $partyKey = 'legacy-nif-sha256:' . hash('sha256', $this->canonicalNif($party['nif']));
+        $originalReceiver = $this->billingParty($billing);
+        $payer = $originalReceiver;
+        $payerSource = 'pack_authoritative_checkout';
+        if (is_array($snapshot['declared_payer'] ?? null)) {
+            $declared = $snapshot['declared_payer'];
+            if (($declared['source'] ?? null) !== 'PAY_CHECKOUT_DECLARED'
+                || !is_string($declared['name'] ?? null)
+                || !is_string($declared['document'] ?? null)
+                || trim($declared['name']) === ''
+                || trim($declared['document']) === '') {
+                throw SifException::validation('Invalid PACK PAY declared payer');
+            }
+            // Do not turn the cardholder's declaration into proof of bank ownership.
+            $payer = [
+                'name' => trim($declared['name']),
+                'nif' => strtoupper(trim($declared['document'])),
+                'email' => null,
+            ];
+            $payerSource = 'pay_checkout_declared';
+        }
+        $partyKey = $payerSource . '-nif-sha256:'
+            . hash('sha256', $this->canonicalNif($payer['nif']));
 
         $grossCents = 0;
         $discountCents = 0;
@@ -71,7 +91,7 @@ final class PackPaymentCommercialStager
         foreach ($items as $item) {
             $inscription = $this->requiredArray($item, 'inscription');
             $course = $this->requiredArray($item, 'course');
-            $this->assertBillingMatchesInscription($party, $inscription);
+            $this->assertBillingMatchesInscription($originalReceiver, $inscription);
             $ordinal = $this->positiveInt($item['ordinal'] ?? null, 'PACK item ordinal');
             $inscriptionId = $this->positiveInt(
                 $inscription['ID'] ?? $inscription['id'] ?? null,
@@ -230,11 +250,12 @@ final class PackPaymentCommercialStager
             $db,
             $uuidOperation,
             $partyKey,
-            $party,
+            $payer,
             $packCode,
             $this->amount($netCents),
             $packId,
-            $idpag
+            $idpag,
+            $payerSource
         );
 
         $lineUuids = [];
@@ -273,7 +294,8 @@ final class PackPaymentCommercialStager
         string $packCode,
         string $amount,
         int $packId,
-        int $idpag
+        int $idpag,
+        string $payerSource
     ): void {
         $existing = $this->parties->find($db, $uuidOperation, $partyKey, 'PAYER', true);
         if ($existing !== null) {
@@ -301,7 +323,8 @@ final class PackPaymentCommercialStager
             'product_edition' => null,
             'line_amount' => $amount,
             'snapshot_json' => $this->json([
-                'source' => 'pack_authoritative_checkout',
+                'source' => $payerSource,
+                'bank_holder_verified' => false,
                 'pack_id' => $packId,
                 'idpag' => $idpag,
             ]),
