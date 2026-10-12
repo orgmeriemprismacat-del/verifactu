@@ -58,12 +58,21 @@ try {
         throw SifException::validation('Original withdrawn-course enrollment ID required');
     }
     $action = (string) ($data['action'] ?? '');
-    if (!in_array($action, ['preview', 'prepare', 'publish_link'], true)) {
+    if (!in_array($action, ['preview', 'prepare', 'publish_link', 'cancel_link'], true)) {
         throw SifException::validation('Unknown withdrawn-course authorization action');
     }
     $web = ConnectionFactory::makeLegacy($config);
     $service = new WithdrawalDebtAuthorizationService();
-    if ($action === 'publish_link') {
+    if ($action === 'cancel_link') {
+        $uuidAuth = $data['uuid_auth'] ?? null;
+        if (!is_string($uuidAuth) || preg_match('/^[0-9a-f-]{36}$/D', $uuidAuth) !== 1
+            || ($data['confirmed'] ?? null) !== true
+        ) {
+            throw SifException::validation('Explicit confirmed link cancellation is required');
+        }
+        $response = (new \Prisma\Sif\Service\WithdrawnDebtPaymentLinkService())
+            ->cancel($db, $uuidAuth, $data['id_insc'], (string) $actor['actor_id']);
+    } elseif ($action === 'publish_link') {
         $uuidAuth = $data['uuid_auth'] ?? null;
         if (!is_string($uuidAuth) || !preg_match('/^[0-9a-f-]{36}$/D', $uuidAuth)
             || ($data['confirmed'] ?? null) !== true
