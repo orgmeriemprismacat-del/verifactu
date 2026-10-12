@@ -14,15 +14,50 @@ $legacyDrainConfirmed = filter_var(
     FILTER_VALIDATE_BOOLEAN
 );
 
-if ($courseCutoverEnabled && $legacyDrainConfirmed) {
-    http_response_code(410);
+if (!$courseCutoverEnabled && $legacyDrainConfirmed) {
+    http_response_code(503);
     header('Content-Type: text/plain; charset=utf-8');
-    exit('Checkout legacy de curs retirat. El pagament es prepara pel circuit SIF.');
+    exit('Configuració de tall de pagament no vàlida.');
 }
+$useSifCourseCheckout = $courseCutoverEnabled && $legacyDrainConfirmed;
 if ($courseCutoverEnabled && !$legacyDrainConfirmed) {
     http_response_code(503);
     header('Content-Type: text/plain; charset=utf-8');
     exit('Tall SIF en preparació. No es creen noves sessions TPV fins confirmar el drenatge legacy.');
+}
+
+// Validate transaction destinations before accessing the enrollment or creating an intent.
+$gatewayUrl = trim((string) getenv('REDSYS_GATEWAY_URL'));
+$expectedGatewayHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST')));
+$gatewayParts = parse_url($gatewayUrl);
+if (!is_array($gatewayParts) || ($gatewayParts['scheme'] ?? '') !== 'https'
+    || $expectedGatewayHost === ''
+    || strtolower((string) ($gatewayParts['host'] ?? '')) !== $expectedGatewayHost
+    || isset($gatewayParts['user'], $gatewayParts['pass'])
+    || isset($gatewayParts['fragment'])
+) {
+    http_response_code(503);
+    exit('La passarel·la de pagament no està disponible.');
+}
+$sifMerchantUrl = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
+if ($useSifCourseCheckout) {
+    $expectedPayHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_PAY_HOST')));
+    $actualPayHost = strtolower((string) parse_url(PrismaPayUrls::base(), PHP_URL_HOST));
+    if ($expectedPayHost === '' || !hash_equals($actualPayHost, $expectedPayHost)) {
+        http_response_code(503);
+        exit('El circuit de pagament no està configurat.');
+    }
+    try {
+        PrismaPayUrls::assertPayUrl($sifMerchantUrl);
+        $callbackParts = parse_url($sifMerchantUrl);
+        if (($callbackParts['path'] ?? '') !== '/api/redsys/callback.php'
+            || isset($callbackParts['query'])) {
+            throw new RuntimeException('SIF_CALLBACK_PATH_MISMATCH');
+        }
+    } catch (Throwable $exception) {
+        http_response_code(503);
+        exit('El callback del circuit SIF no està configurat.');
+    }
 }
 
 // UC-111: authoritative payment gate BEFORE rendering or building Redsys data.
@@ -31,21 +66,62 @@ if ($courseCutoverEnabled && !$legacyDrainConfirmed) {
 require_once __DIR__ . '/ConnexioBBDD_PreparedStatment.php';
 require_once __DIR__ . '/inc/JasomNovicePaymentGate.php';
 try {
-    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
-        throw new RuntimeException('PAYMENT_NOT_AVAILABLE');
-    }
-    $paymentGateDb = new ConnexioBBDDSTMT();
-    $paymentGateDb->connectarBD();
-    try {
-        $validatedCheckout = JasomNovicePaymentGate::assertCanPrepare($paymentGateDb->connexio, $_POST);
-    } finally {
-        $paymentGateDb->desconectarBD();
+    if ($useSifCourseCheckout) {
+        // Verify short-lived handoff before opening any database connection.
+        require_once __DIR__ . '/CourseCheckoutToken.php';
+        require_once __DIR__ . '/CourseCheckoutPostGuard.php';
+        $validatedCheckout = CourseCheckoutPostGuard::authorize(
+            (string) ($_SERVER['REQUEST_METHOD'] ?? ''),
+            $_POST,
+            static function (array $posted): array {
+                $database = new ConnexioBBDDSTMT();
+                $database->connectarBD();
+                try {
+                    return JasomNovicePaymentGate::assertCanPrepare($database->connexio, $posted);
+                } finally {
+                    $database->desconectarBD();
+                }
+            }
+        );
+    } else {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            throw new RuntimeException('PAYMENT_NOT_AVAILABLE');
+        }
+        $paymentGateDb = new ConnexioBBDDSTMT();
+        $paymentGateDb->connectarBD();
+        try {
+            $validatedCheckout = JasomNovicePaymentGate::assertCanPrepare($paymentGateDb->connexio, $_POST);
+        } finally {
+            $paymentGateDb->desconectarBD();
+        }
     }
 } catch (Throwable $exception) {
     http_response_code(409);
     header('Content-Type: text/plain; charset=utf-8');
     // Do not leak whether the participant's academic documents were approved.
     exit('Aquest pagament no està disponible. Torna a la inscripció o contacta amb secretaria.');
+}
+
+// Stage and validate the SIF intent before emitting any HTML or Redsys form.
+$sifCourseIntent = null;
+if ($useSifCourseCheckout) {
+    require_once __DIR__ . '/SifRedsysCourseIntentClient.php';
+    try {
+        $terminalForIntent = trim((string) getenv('REDSYS_TERMINAL'));
+        if (!preg_match('/^[0-9]{1,3}$/D', $terminalForIntent)) {
+            throw new RuntimeException('INVALID_REDSYS_TERMINAL');
+        }
+        $sifCourseIntent = (new SifRedsysCourseIntentClient())->create(
+            (int) $validatedCheckout['idpag'],
+            (string) $validatedCheckout['payment_amount'],
+            $terminalForIntent
+        );
+    } catch (Throwable $exception) {
+        error_log('UC014 SIF course checkout unavailable: ' . get_class($exception));
+        http_response_code(503);
+        header('Content-Type: text/plain; charset=utf-8');
+        exit('No podem preparar aquest pagament ara mateix. Contacta amb secretaria.');
+    }
 }
 ?>
 <!DOCTYPE HTML PUBLIC "-/W3C/DTD HTML 4.01/EN" "http:/www.w3.org/TR/html4/strict.dtd">
@@ -119,7 +195,7 @@ try {
 
    <div id='cnt-pagament' class="prisma-container container separacio-peu" role="main">
       <div id='codiCurs' style='display:none'><?php echo htmlspecialchars($validatedCheckout['course_code'], ENT_QUOTES, 'UTF-8'); ?></div>
-      <div id='titol' style='display:none'><?php echo htmlspecialchars((string) ($_POST['titol'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></div>
+      <div id='titol' style='display:none'><?php echo htmlspecialchars($validatedCheckout['course_title'], ENT_QUOTES, 'UTF-8'); ?></div>
       <div id='dni' style='display:none'><?php echo htmlspecialchars((string) ($_POST['dni'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></div>
       <div id='nom-titular' style='display:none'><?php echo htmlspecialchars((string) ($_POST['nom-titular'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></div>
       <div id='nom-alumne' style='display:none'><?php echo htmlspecialchars((string) ($_POST['nom-alumne'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></div>
@@ -137,7 +213,7 @@ try {
 
       $idPag = $validatedCheckout['idpag'];
       $cursPag = $validatedCheckout['course_code'];
-      $titolPag = (string) ($_POST['titol'] ?? '');
+      $titolPag = (string) $validatedCheckout['course_title'];
       $dniTitularPag = trim((string) ($_POST['dni'] ?? ''));
       $nomTitularPag = (string) ($_POST['nom-titular'] ?? '');
       $email = (string) ($_POST['email'] ?? '');
@@ -163,13 +239,34 @@ try {
       }
       $moneda="978";
       $trans="0";
-      $order = (string) random_int(100000000000, 999999999999);
+      // Legacy orders remain available only while cutover is disabled.
+      // During cutover the signed SIF response owns the stable DS_ORDER/amount.
+      if ($useSifCourseCheckout) {
+         $order = (string) $sifCourseIntent['ds_order'];
+         $importPagare = (string) $sifCourseIntent['amount'];
+         $billing = $sifCourseIntent['billing'] ?? null;
+         if (is_array($billing)) {
+            $name = trim((string) ($billing['name'] ?? ''));
+            $nif = trim((string) ($billing['nif'] ?? ''));
+            if ($name === '' || $nif === '') {
+               throw new RuntimeException('SIF_AUTHORISED_BILLING_INCOMPLETE');
+            }
+            $nomTitularPag = $name;
+            $dniTitularPag = $nif;
+            if (trim((string) ($billing['email'] ?? '')) !== '') {
+               $email = trim((string) $billing['email']);
+            }
+         }
+      } else {
+         $order = (string) random_int(100000000000, 999999999999);
+      }
       $id = $order;
 
-      // El context funcional viatja dins DS_MERCHANT_MERCHANTDATA signat, no al query-string.
-      $url=PrismaPayUrls::url('/realitzaPagamentAutomatic.php');
-      $urlOK=PrismaPayUrls::url('/respostaOkPagamentAutomatic.php');
-      $urlKO=PrismaPayUrls::url('/respostaKoPagamentAutomatic.php');
+      $url = $useSifCourseCheckout
+         ? $sifMerchantUrl : PrismaPayUrls::url('/realitzaPagamentAutomatic.php');
+      $returnQuery = http_build_query(['order' => $order, 'idPag' => (int) $idPag], '', '&', PHP_QUERY_RFC3986);
+      $urlOK = PrismaPayUrls::url('/respostaOkPagamentAutomatic.php') . '?' . $returnQuery;
+      $urlKO = PrismaPayUrls::url('/respostaKoPagamentAutomatic.php') . '?' . $returnQuery;
 
       if (!preg_match('/^\d{1,10}\.\d{2}$/D', $importPagare)) {
          throw new RuntimeException('INVALID_AUTHORISED_PAYMENT_AMOUNT');
@@ -195,14 +292,6 @@ try {
       $miObj->setParameter("DS_MERCHANT_MERCHANTURL",$url);
       $miObj->setParameter("DS_MERCHANT_URLOK",$urlOK);
       $miObj->setParameter("DS_MERCHANT_URLKO",$urlKO);
-
-      $gatewayUrl = trim((string) getenv('REDSYS_GATEWAY_URL'));
-      if ($gatewayUrl === '') {
-         throw new RuntimeException('REDSYS_GATEWAY_URL_NOT_CONFIGURED');
-      }
-      if (!str_starts_with($gatewayUrl, 'https://')) {
-         throw new RuntimeException('REDSYS_GATEWAY_URL_MUST_USE_HTTPS');
-      }
 
       //Datos de configuración
       $version="HMAC_SHA512_V2";
