@@ -58,6 +58,19 @@ const runbook = path.join(root,'documentacio/07-operacio-i-desplegaments/PAQUET-
 fs.copyFileSync(runbook,path.join(output,'INSTAL-LACIO-FTP.md'));
 write('configuration/web-process.environment.example.txt', 'SIF_ENV=development\nWEB_DB_HOST=<mysql-host>\nWEB_DB_PORT=3306\nWEB_DB_NAME=web_dev\nWEB_DB_USER=<web-dev-runtime-user>\nWEB_DB_PASSWORD=<secret>\n\nApply these variables to BOTH WEB and PAY PHP processes via hosting configuration.\nDo not upload this file to a DocumentRoot. The SIF INI loader does not import WEB_*.\n');
 write('inventory/physical-validation.json',{status:'PENDING_HOSTING_VERIFICATION',checks:['DocumentRoot WEB and PAY','PHP handler/environment variables/extensions','MySQL DATABASE() CURRENT_USER() and grants for each connector','SIF migration ledger names and SHA256','WEB actual schema and synthetic fixtures','private directories inaccessible over HTTP','SMTP sandbox recipients','Redsys sandbox callback/return','PDF QR custody and workers','AEAT TEST'],readyToActivate:false});
+// Require the full WEB route boundary as part of each FTP bundle (NO-GO).
+const webStage = JSON.parse(execFileSync(process.execPath,
+    [path.join(root,'web/tools/prepare-full-web-staging-audit.cjs')],
+    {encoding:'utf8',windowsHide:true}));
+if (webStage.staticInventoryOk !== true || webStage.candidates !== 24
+    || webStage.unimplementedTransactional !== 5 || webStage.readyToActivate !== false) {
+    throw new Error('WEB_29_ROUTE_INVENTORY_UNSAFE');
+}
+write('inventory/full-web-staging.json',webStage);
+fs.copyFileSync(
+    path.join(root,'documentacio/07-operacio-i-desplegaments/WEB-FTP-DB-BROWSER-ACCEPTANCE-2026-10-12.md'),
+    path.join(output,'WEB-FULL-NO-GO-CHECKLIST.md'));
+
 // Include generated support files and deny rules in a separate whole-bundle hash list.
 const all=[];
 function walk(directory) {

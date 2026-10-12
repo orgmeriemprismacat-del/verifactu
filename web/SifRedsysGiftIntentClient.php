@@ -5,7 +5,8 @@ final class SifRedsysGiftIntentClient
 {
     public function create(int $giftId, string $requestedAmount, string $terminal, array $billingConfirmation): array
     {
-        $requestedAmount = trim(str_replace(',', '.', $requestedAmount));
+        // The SIF amount is an exact decimal contract, never rewrite commas.
+        $requestedAmount = trim($requestedAmount);
         if ($giftId < 1 || !preg_match('/^\\d{1,10}\\.\\d{2}$/D', $requestedAmount) || $requestedAmount === '0.00') {
             throw new RuntimeException('Invalid Redsys gift intent input');
         }

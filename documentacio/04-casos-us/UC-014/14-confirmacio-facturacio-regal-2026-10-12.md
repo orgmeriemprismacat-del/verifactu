@@ -93,3 +93,12 @@ Decisió operativa expressa de la responsable del projecte:
 - **Distinció d'estats:** `INTEGRAT A MAIN` no significa `PROVAT` ni `DESPLEGAT`. Els errors de GitHub Actions consten a #793 com a incidència transversal independent; no declarar PASS ni falsejar evidències.
 
 Els apartats històrics d'aquest document marcats `NO-GO` fan referència al desplegament/activació i a la manca de proves executades; aquesta addenda estableix la nova seqüència d'integració de codi abans del FTP.
+
+
+## Addenda d'auditoria de preparació FTP (12/10/2026)
+
+Després del merge de #777 s'han identificat i corregit, abans del FTP, dues plantilles antigues de PAY que encara indicaven `SIF_GIFT_CHECKOUT_URL` cap a l'endpoint de pagament legacy. Els exemples DEV/PRE ara apunten a `/confirmarFacturacioRegal/` i mantenen `SIF_REDSYS_GIFT_CUTOVER_ENABLED=0` i `SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED=0`. La clau de checkout WEB/PAY només és un placeholder i s'ha de configurar a les variables privades reals de cada entorn. **No copiar sobre l'INI privat existent sense conciliació.**
+
+El client PAY→SIF deixa de convertir imports amb coma en imports amb punt. La pantalla de pagament torna a validar la quantitat signada i la seva igualtat exacta amb l'import autoritatiu abans de construir els paràmetres Redsys. S'afegeix regressió estàtica per evitar reintroduir les URL legacy o activar accidentalment flags d'exemple.
+
+Estat: **codi preparatori**, sense pujada FTP, sense comprovació de navegador, MySQL, callback Redsys, PDF/QR ni AEAT. L'activació es decidirà amb proves reals posteriors al FTP.

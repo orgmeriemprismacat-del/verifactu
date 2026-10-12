@@ -69,4 +69,23 @@ for (const p of ['pagina_confirmar_facturacio_regal.php',
 for (const group of ['webFiles', 'webRuntimeFiles', 'sifFiles']) {
   assert.equal(manifest[group].length, new Set(manifest[group]).size, 'duplicate ' + group);
 }
+
+// The old PAY runtime examples must never route REGAL back to the legacy
+// charge handler; activation remains a separate post-FTP decision.
+for (const [filename, expected] of [
+  ['sif/config/pay-domain.development.runtime-secrets.example.ini', 'pay-dev'],
+  ['sif/config/pay-domain.runtime-secrets.example.ini', 'pay-pre'],
+]) {
+  const env = source(filename);
+  assert.ok(env.includes('https://' + expected + '.prisma.cat/confirmarFacturacioRegal/'),
+    'wrong gift fiscal checkout URL in ' + filename);
+  assert.doesNotMatch(env, /SIF_GIFT_CHECKOUT_URL="[^"]*regal\/efectuarPagament\//);
+  assert.match(env, /SIF_REDSYS_GIFT_CUTOVER_ENABLED="0"/);
+  assert.match(env, /SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED="0"/);
+  assert.match(env, /SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET=/);
+}
+assert.doesNotMatch(client, /trim\(str_replace\(',', '\.', \$requestedAmount\)\)/);
+assert.match(pay, /hash_equals\(\$trusted\['amount'\], \$amount\)/);
+assert.match(pay, /GIFT_SIF_ORDER_INVALID/);
+
 console.log('UC017 billing confirmation wiring: static checks PASS (not Redsys E2E)');

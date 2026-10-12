@@ -743,6 +743,8 @@
     "vendor/tfpdf/LICENSE",
     "vendor/tfpdf/README.md",
     "vendor/tfpdf/tfpdf.php",
+    "public/api/payments/legacy-recovery-preview.php",
+    "src/Service/LegacyPaymentRecoveryPreviewService.php",
     "src/Service/PackBillingConfirmationPolicy.php",
     "src/Service/SharedReceiptCheckoutPayerResolver.php",
     "src/Service/SharedCheckoutFiscalRecipientPreflightGuard.php",
