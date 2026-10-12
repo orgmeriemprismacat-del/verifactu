@@ -9,6 +9,7 @@ $classes = [
     \Prisma\Sif\Tests\Unit\PaymentLinkSourceBlockServiceGateTest::class,
     \Prisma\Sif\Tests\Unit\RedsysCancelledCourseStatusReadOnlyTest::class,
     \Prisma\Sif\Tests\Unit\WithdrawalDebtEligibilityPolicyTest::class,
+    \Prisma\Sif\Tests\Unit\WithdrawnDebtBillingConfirmationPolicyTest::class,
 ];
 $pass = 0;
 $fail = 0;
