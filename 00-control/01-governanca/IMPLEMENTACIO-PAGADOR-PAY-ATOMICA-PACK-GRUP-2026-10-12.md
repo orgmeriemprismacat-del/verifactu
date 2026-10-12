@@ -36,3 +36,34 @@ Després d'importar la revisió base de #782 (head aab08572), la seva branca ha 
 Abans de migrar el rol comercial cal un nou rol/projecció `PAY_DECLARED_PAYER` amb font explícita sense trencar l'històric ni rellegir dades del navegador. No es fa cap substitució destructiva ni modificació de factures existents.
 
 **No s'han executat PHP/MySQL/Redsys E2E en aquest entorn.** Les fallades actuals de GitHub Actions s'han reportat sense passos visibles; no serveixen com a prova de codi defectuós ni com a PASS. La branca és candidatura per integrar sota gates tancats; desplegament NO-GO.
+
+## Protecció abans d'obrir Redsys: destinatari fiscal congelat
+
+Codi afegit a la mateixa candidata: `SharedCheckoutFiscalRecipientPreflightGuard`.
+Quan `SIF_SHARED_RECEIPT_ATOMIC_ENABLED=1` i hi ha confirmació de facturació,
+els constructors d'intent `RedsysPackPaymentIntentService` i
+`RedsysGroupPaymentIntentService` fan la comprovació **dins la transacció
+d'alta de l'intent**, després de llegir cobertura SIF amb locks, abans de
+crear `DS_ORDER`/redirigir a Redsys.
+
+Invariants:
+- La part `commercial_operation_party.PAYER` continua sent **identitat
+  fiscal històrica** en el model compartit actual. No és un titular bancari.
+- El `declared_payer` de PAY continua separat i **específic del DS_ORDER**,
+  en el snapshot immutable i els lots per rebut, no es reescriu el PAYER ni
+  la clau `legacy-nif-sha256:` d'operacions prèvies.
+- El destinatari fiscal editable només pot continuar automàticament si
+  coincideix (NIF normalitzat i nom) amb la part fiscal/comercial bloquejada
+  i amb el `recipient_key` de l'abast fiscal SIF. Si divergeix, **409 abans
+  de Redsys** amb reconciliació pendent; no s'autoritzen F1 automàtiques
+  amb receptor nou sense contracte fiscal explícit.
+- Les factures prèvies continuen immutables. No s'ha substituït la relació
+  fiscal ni executat cap migració de dades per canviar el pagador històric.
+- Això és una **protecció temporal deliberadament conservadora**, no
+  implementació de tots els canvis fiscals de destinatari del PACK/GRUP.
+
+Proves pures afegides al runner compartit:
+`SharedCheckoutFiscalRecipientPreflightGuardTest` (pagador diferent
+compatible, variació de format NIF, destinatari diferent, factura prèvia,
+nom distint i identitat incompleta). La integració de MySQL 8/dues connexions
+i la transacció Redsys real **segueixen pendents**. Flags continuen OFF.
