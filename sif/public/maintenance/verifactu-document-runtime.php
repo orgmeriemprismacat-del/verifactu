@@ -5,6 +5,7 @@ require dirname(__DIR__, 2) . '/config/load-runtime-secrets.php';
 
 use Prisma\Sif\Service\AeatInvoiceQrUrlBuilder;
 use Prisma\Sif\Service\PdfEngineFactory;
+use Prisma\Sif\Service\PdfQrReadbackVerifier;
 use Prisma\Sif\Service\PrivateDocumentStore;
 use Prisma\Sif\Service\PrivateDocumentWriter;
 use Prisma\Sif\Service\QrCodePngEncoderFactory;
@@ -65,7 +66,10 @@ if ($method === 'GET') {
 $action = strtolower(trim((string) ($_POST['action'] ?? 'run')));
 
 if ($action === 'browser-decode') {
-    browserDecodeConfirmation($tokenReady, $token, $tokenFile);
+    // A browser decoding the original PNG cannot certify the final PDF.
+    http_response_code(410);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['ok' => false, 'error' => 'Final-PDF optical readback is mandatory']);
     return;
 }
 
@@ -111,16 +115,23 @@ try {
         (string) ($issuer['nif'] ?? ''),
         (int) ($documents['qr_size_mm'] ?? 35),
         $storageRoot,
-        runtimePublicRoot($sifRoot)
+        runtimePublicRoot($sifRoot),
+        new PdfQrReadbackVerifier(
+            (string) ($documents['pdfinfo_binary'] ?? '/usr/bin/pdfinfo'),
+            (string) ($documents['pdftoppm_binary'] ?? '/usr/bin/pdftoppm'),
+            (string) ($documents['pdfimages_binary'] ?? '/usr/bin/pdfimages'),
+            $zbarBinary
+        )
     );
 
-    $result = $verifier->verify($decoder === null);
+    $result = $verifier->verify();
 
     if (($result['ok'] ?? false) === true && $decoder !== null) {
         $tokenRemoved = @unlink($tokenFile);
         $result['http_verifier'] = [
             'executed_over_https' => true,
             'server_qr_decoder' => true,
+            'final_pdf_optical_readback' => true,
             'browser_decode_required' => false,
             'final_pass' => true,
             'one_time_token_removed' => $tokenRemoved,
