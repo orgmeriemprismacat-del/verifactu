@@ -1,0 +1,52 @@
+{
+  "baseline": "5dd50b55f2926b7142ef2780cd04bfedf3c3749b",
+  "date": "2026-10-12",
+  "php": "8.4.26",
+  "node": "16.16.0",
+  "scope": "local_code_dependencies_and_transport_only",
+  "phpLint": {
+    "phpFiles": 1051,
+    "failures": []
+  },
+  "javascriptSyntax": {
+    "javascriptFiles": 38,
+    "errors": []
+  },
+  "offlinePayDomain": {
+    "passed": 46,
+    "failed": 0
+  },
+  "httpTemplates": {
+    "renders": 39,
+    "passed": true
+  },
+  "uc108Frontend": {
+    "passed": 11,
+    "failed": 0
+  },
+  "protectedDependencies": {
+    "files": 14,
+    "unchanged": true
+  },
+  "runtime": {
+    "databaseConfigurationGuards": true,
+    "mimePreparation": true,
+    "pdfRender": true,
+    "networkCalls": false
+  },
+  "packageIntegrity": {
+    "hashedFiles": 2021,
+    "passed": true
+  },
+  "mysqlExecuted": false,
+  "apacheExecuted": false,
+  "serverVerified": false,
+  "productionAuthorized": false,
+  "revalidatedAfterMainUpdate": {
+    "main": "5dd50b55f2926b7142ef2780cd04bfedf3c3749b",
+    "changedNativePhpFilesLinted": 4,
+    "payOfflinePassed": 46,
+    "packageHashesPassed": 2021,
+    "protectedDependenciesUnchanged": 14
+  }
+}
