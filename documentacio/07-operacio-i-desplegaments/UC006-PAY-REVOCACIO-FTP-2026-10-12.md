@@ -72,3 +72,20 @@ El manifest de `sif/config/pay-domain-deployment.json` inclou explícitament els
 Aquesta comprovació WEB és preventiva, **no un mecanisme per cobrar saldo de la baixa**: el nou enllaç de deute fiscalment conciliat i el canvi de pagador a escola segueixen pendents.
 
 [Contracte complet de l'entrada WEB](../04-casos-us/UC-006/2026-10-12-pay-consulta-enllac-revocat.md).
+
+## 9. Preparar expedient de deute d'una baixa sense iniciar cap cobrament
+
+**NOU EN PR #747:** API SIF `/api/withdrawn-course-debt/manage.php` (`preview` / `prepare`), `WithdrawalDebtEligibilityPolicy`, `WithdrawalDebtEligibilityService`, `WithdrawalDebtAuthorizationService` i migració `database/migrations/2026_10_12_000012_add_withdrawn_course_debt_authorization.sql`. Afegits a `sif/config/pay-domain-deployment.json`.
+
+**Paràmetres addicionals, OFF per defecte:**
+- `SIF_WITHDRAWAL_DEBT_AUTHORIZATION_ENABLED=1` només en DEV/TEST quan `SIF_PAYMENT_LINK_REVOCATION_ENABLED=1` i els bloqueigs antics i les migracions 000010/000011/000012 ja estiguin preparats.
+- `SIF_INTERNAL_WITHDRAWAL_DEBT_SIGNED_PATH=/api/withdrawn-course-debt/manage.php`; mateix secret HMAC privat de la connexió Intranet→SIF. Exigir rol financer de `SIF_PAYMENT_LINK_REVOCATION_WRITE_ROLES`; mai `PAYMENT_CHANNEL` per a aquesta gestió.
+- Els nous mètodes de `intranet/SifInternalApiClient.php` i `intranet/SifPaymentLinkAdminService.php`, el controlador AJAX i la secció UI només serveixen per **previsualitzar** i **preparar** l'expedient intern. No ofereixen cap enllaç cobrable.
+
+**Ordre per phpMyAdmin:** no executar cap script nou fins que `sif_dev` o `sif_test` i el seu registre de migracions estiguin verificats. Revisar dependències i aplicar els scripts 000010, 000011 i després **000012** de manera controlada. La taula 000012 crea una autorització `PREPARED_NOT_PAYABLE` per matrícula original com a màxim, no un cobrament.
+
+**Proves imprescindibles:** inscripció amb `DATA_BAIXA` i link original `WITHDRAWAL` revocat; F1 vigent d'una sola matrícula, total 180€ i CHARGE original 80€ correctament atribuït => proposta 100€; idempotència; dues peticions concurrents; fingerprint obsolet; sense F1; més d'una factura; canvi de curs; rectificativa, devolució, compensació, trasllat, crèdit, lot absent, saldo zero, pagament incomplet i error de dependències => 409/rollback, mai crear un DS_ORDER. També verificar que una baixa no recrea matrícula ni canvia factura.
+
+**Criteri GO:** cap per al checkout. L'estat `PREPARED_NOT_PAYABLE` no pot promocionar-se a Redsys per aquesta PR: falta connector fiscal de liquidació i confirmació de dades de facturació. **No enviar el UUID d'expedient a cap persona com a URL de pagament**. La família de factures rectificades després de baixa continua pendent de conciliador específic.
+
+[Fitxa UC-006 d'aquest subcas](../04-casos-us/UC-006/2026-10-12-deute-baixa-autoritzacio-no-cobrable.md).
