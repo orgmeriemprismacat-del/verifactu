@@ -26,19 +26,21 @@
     "css1619773569/perfil.min.css": "b0ec95a3aa90faf7714d42ae031c124e489f8a83"
   },
   "cssGitBlobParity": "3/3 with codi-drive/web-actual",
-  "changedWebJs": "custom first-party read-only fragment loader; no legacy payment or mutation",
+  "changedWebJs": "Removed temporary fragment-loader JS; server-rendered static local header/footer with no scripts",
   "gate": {
     "environment": "development",
     "host": "web-dev.prisma.cat",
     "flag": "WEB_GENERIC_PAGES_ENABLED=1",
     "defaultResponse": "503",
     "dynamicDependenciesBlocked": [
-      "/preguntes-frequents",
-      "/activitats-formacio-interes-serveis-socials",
       "/app/reglets-cuisenaire"
     ],
     "preproductionEnabled": false,
-    "productionEnabled": false
+    "productionEnabled": false,
+    "dynamicReadOnlyCandidates": [
+      "/preguntes-frequents",
+      "/activitats-formacio-interes-serveis-socials"
+    ]
   },
   "sourceLevelChecks": {
     "jsSyntaxCompiledUsingV8": true,
@@ -46,12 +48,16 @@
     "cssAbsoluteHttpUrls": 0,
     "manifestIncludesStagedPages": true,
     "manifestIncludesRuntimeAssets": true,
-    "sifFilesInManifest": 702,
+    "sifFilesInManifest": 712,
     "webFilesInManifest": 82,
-    "webRuntimeFilesInManifest": 598
+    "webRuntimeFilesInManifest": 599,
+    "cssBlobParityIncludingVariables": "4/4 original Git blobs",
+    "genericHeadIncludesNoExternalScripts": true,
+    "faqApartatUsesIntegerZero": true,
+    "fissLinksLocalOnly": true
   },
   "executedTests": {
-    "phpLint": false,
+    "phpLint": "PASS: PublicGenericContentSections.php only, PHP 8.4.24, exact Git blob",
     "nodeCli": false,
     "phpSanitizerTest": false,
     "apacheHttp": false,
@@ -59,8 +65,10 @@
     "browser": false,
     "ftp": false,
     "redsys": false,
-    "aeat": false
+    "aeat": false,
+    "offlineFissPure": "PASS: eight independent checks in PHP 8.4.24, exact Git blob",
+    "phpGateTest": false
   },
-  "outcome": "SOURCE_ONLY_PENDING_RUNTIME_VERIFICATION_NO_GO",
+  "outcome": "SOURCE_STAGE_PLUS_PURE_FISS_LOCAL_PASS_NO_DB_OR_BROWSER_E2E_NO_GO",
   "deploymentAuthorized": false
 }
