@@ -297,7 +297,7 @@ final class RedsysCoursePaymentIntentService
         }
 
         try {
-            $this->lockAndAssertUnclaimed($sifDb, (int) $inscription['ID'], true);
+            $this->lockAndAssertUnclaimed($sifDb, (int) $inscription['ID'], true, $requestedCents);
             (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
                 $sifDb, (int) $inscription['ID'], $idpag
             );
@@ -416,7 +416,7 @@ final class RedsysCoursePaymentIntentService
      * Same ordered InnoDB lock as UC-021 invoice confirmation. A zero-row
      * SELECT on coverage alone cannot serialize concurrent first writes.
      */
-    private function lockAndAssertUnclaimed(\PDO $sifDb, int $sourceId, bool $allowExistingCourseInvoice = false): void
+    private function lockAndAssertUnclaimed(\PDO $sifDb, int $sourceId, bool $allowExistingCourseInvoice = false, int $requestedCents = 0): void
     {
         $this->paymentFlowLocks->lockInscription($sifDb, $sourceId);
         $claims = $this->beforePaymentCoverage->findClaims($sifDb, [[
@@ -466,7 +466,7 @@ final class RedsysCoursePaymentIntentService
                     // The card payment must not be launched against a fiscal
                     // invoice that cannot accept another allocation. All
                     // economic amounts remain authoritative in SIF.
-                    $this->assertPreissuedCourseInvoiceAllocatable($sifDb, $uuid, $sourceId);
+                    $this->assertPreissuedCourseInvoiceAllocatable($sifDb, $uuid, $sourceId, $requestedCents);
                     return;
                 }
             }
@@ -482,7 +482,7 @@ final class RedsysCoursePaymentIntentService
      * invoice cannot be reconciled to one enrolment or its net total.
      * Final allocation still takes place in the settlement transaction.
      */
-    private function assertPreissuedCourseInvoiceAllocatable(\PDO $db, string $uuid, int $sourceId): void
+    private function assertPreissuedCourseInvoiceAllocatable(\PDO $db, string $uuid, int $sourceId, int $requestedCents): void
     {
         $invoice = $db->prepare('SELECT TOTAL FROM factura WHERE UUID_FACTURA = ? FOR UPDATE');
         $invoice->execute([$uuid]);
@@ -544,8 +544,9 @@ final class RedsysCoursePaymentIntentService
             $amount = $this->cents($payment['IMPORT_ASSIGNAT'], 'preissued allocation');
             $allocated += $type === 'REFUND' ? -$amount : $amount;
         }
-        if ($allocated < 0 || $allocated >= $total) {
-            throw SifException::conflict('Preissued invoice has no reconcilable pending balance');
+        if ($requestedCents <= 0 || $allocated < 0 || $allocated >= $total
+            || $requestedCents > $total - $allocated) {
+            throw SifException::conflict('Requested Redsys amount exceeds preissued invoice pending balance');
         }
     }
 
