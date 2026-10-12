@@ -5,6 +5,8 @@ namespace Prisma\Sif\Service;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialOperationRepository;
+use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
+use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 use Prisma\Sif\Repository\LegacyCourseSnapshotRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
@@ -19,6 +21,8 @@ final class RedsysCoursePaymentIntentService
     private RedsysPaymentIntentRepository $intentRecords;
     private RedsysNotificationRepository $notifications;
     private RedsysCourseSifBalanceGuard $sifBalance;
+    private EnrollmentPaymentFlowLockRepository $paymentFlowLocks;
+    private InvoiceBeforePaymentCoverageRepository $beforePaymentCoverage;
 
     public function __construct(
         private LegacyCourseSnapshotRepository $legacySnapshots,
@@ -45,6 +49,8 @@ final class RedsysCoursePaymentIntentService
         $this->commercialOperations = $commercialOperations
             ?? new CommercialOperationRepository();
         $this->sifBalance = $sifBalance ?? new RedsysCourseSifBalanceGuard();
+        $this->paymentFlowLocks = new EnrollmentPaymentFlowLockRepository();
+        $this->beforePaymentCoverage = new InvoiceBeforePaymentCoverageRepository();
     }
 
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
@@ -166,6 +172,7 @@ final class RedsysCoursePaymentIntentService
         }
 
         try {
+            $this->lockAndAssertUnclaimed($sifDb, (int) $inscription['ID']);
             $balance = $this->sifBalance->reconcile(
                 $sifDb,
                 $this->positiveInt($inscription['ID'] ?? null, 'inscription.ID'),
@@ -274,6 +281,25 @@ final class RedsysCoursePaymentIntentService
                 $sifDb->rollBack();
             }
             throw $exception;
+        }
+    }
+
+    /**
+     * Same ordered InnoDB lock as UC-021 invoice confirmation. A zero-row
+     * SELECT on coverage alone cannot serialize concurrent first writes.
+     */
+    private function lockAndAssertUnclaimed(\PDO $sifDb, int $sourceId): void
+    {
+        $this->paymentFlowLocks->lockInscription($sifDb, $sourceId);
+        $claims = $this->beforePaymentCoverage->findClaims($sifDb, [[
+            'source_type' => 'INSCRIPCIO',
+            'source_id' => $sourceId,
+            'relation_type' => 'ORIGIN',
+        ]]);
+        if ($claims !== []) {
+            throw SifException::conflict(
+                'Redsys intent conflicts with invoice-before-payment enrollment coverage'
+            );
         }
     }
 
@@ -410,6 +436,7 @@ final class RedsysCoursePaymentIntentService
         }
 
         try {
+            $this->lockAndAssertUnclaimed($sifDb, (int) $inscription['ID']);
             $payload = $this->usocCommercialStager->stageStudent(
                 $sifDb,
                 $snapshot,
