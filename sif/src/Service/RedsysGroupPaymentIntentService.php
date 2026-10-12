@@ -75,7 +75,8 @@ final class RedsysGroupPaymentIntentService
                 $sifDb,
                 $snapshot,
                 $invoicePayload,
-                $idpag
+                $idpag,
+                (new SharedReceiptRuntimePolicy())->enabled()
             );
             $snapshot = $this->withCommercialReferences(
                 $snapshot,
