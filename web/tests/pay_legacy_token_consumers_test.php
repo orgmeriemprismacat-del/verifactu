@@ -53,4 +53,7 @@ foreach ($paths as $path) {
     checkPay(!str_contains($source, 'openssl_decrypt('), 'no decrypt-before-MAC in ' . $path);
     checkPay(!str_contains($source, 'base64_decode('), 'no permissive base64 in ' . $path);
 }
+$redeem = file_get_contents($root . 'mostrar_confirmacio_bescanvia.php');
+checkPay(is_string($redeem) && str_contains($redeem, 'htmlspecialchars((string) $codiRegal')
+    && str_contains($redeem, 'htmlspecialchars((string) $email'), 'escape redemption PII in HTML');
 echo "PASS: legacy MAC/ciphertext/shape rejection and 3 PAY cookie consumers, synthetic only\n";

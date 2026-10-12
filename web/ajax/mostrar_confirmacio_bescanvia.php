@@ -45,6 +45,9 @@ if ($original_id > 0) {
 			$stmt->store_result();
 			$stmt->bind_result($email);
 			$stmt->fetch();
+			// El codi i el correu provenen de BD i no es poden interpolar com a HTML.
+			$safeGiftCode = htmlspecialchars((string) $codiRegal, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+			$safeEmail = htmlspecialchars((string) $email, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 			$mostrar .= ("
 			<h1 class='mb-4'>Confirmació de la inscripció</h1>
 			<div class='info-banner mb-4 pt-3'>
@@ -64,12 +67,12 @@ if ($original_id > 0) {
 				</picture>
 			</div>
 			<p>
-				Acabes d'utilitzar el codi regal <span class='font-weight-bold'>").$codiRegal."</span>.
+				Acabes d'utilitzar el codi regal <span class='font-weight-bold'>").$safeGiftCode."</span>.
 			</p>
 			<p>
 				Consulta la <span class='font-weight-bold'>safata d'entrada o el
 				correu brossa (<em>spam</em>)</span> de l'adreça
-				<span class='email font-weight-bold'>".$email.("</span> per
+				<span class='email font-weight-bold'>".$safeEmail.("</span> per
 				comprovar que has rebut el missatge de confirmació que se t'ha enviat.
 			</p>
 			<p>

@@ -73,3 +73,10 @@ pot acreditar integritat completa ni TTL sense migrar els productors i
 consumidors a `gp2` o un format autenticat equivalent. Cap GO de seguretat
 només amb aquest hardening. No s'ha executat PHP/Node ni navegador en aquesta
 revisió de codi via connector; el workflow és l'ordre de prova, no evidència.
+
+## Sortida HTML del bescanvi
+
+En el mateix consumer `mostrar_confirmacio_bescanvia.php` s'escapen amb
+`htmlspecialchars(ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')` el codi de regal i
+l'adreça de correu recuperats de BD abans d'interpolar-los a la resposta HTML.
+No es modifica la cerca per ID ni el destinatari de la factura.
