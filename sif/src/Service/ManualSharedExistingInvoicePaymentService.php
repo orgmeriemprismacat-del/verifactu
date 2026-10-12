@@ -103,6 +103,37 @@ final class ManualSharedExistingInvoicePaymentService
                 return $result;
             }
 
+            // Serialize this manual channel against UC-021 and Redsys using
+            // the same per-inscription coordination locks already in main.
+            // Discover candidate origins without locking fiscal rows first;
+            // then acquire locks in numeric order, and revalidate coverage.
+            $originStmt = $db->prepare(
+                "SELECT DISTINCT SOURCE_ID FROM fact_rels
+                 WHERE UUID_FACTURA = ? AND SOURCE_TYPE = 'INSCRIPCIO'
+                   AND RELATION_TYPE = 'ORIGIN'
+                 ORDER BY SOURCE_ID"
+            );
+            $lockRelations = [];
+            foreach (array_keys($target) as $uuid) {
+                $originStmt->execute([$uuid]);
+                foreach ($originStmt->fetchAll(\PDO::FETCH_COLUMN) as $raw) {
+                    $id = (int) $raw;
+                    if ($id <= 0) {
+                        throw SifException::conflict('Invalid shared fiscal enrollment origin');
+                    }
+                    $lockRelations[$id] = [
+                        'source_type' => 'INSCRIPCIO',
+                        'source_id' => $id,
+                        'relation_type' => 'ORIGIN',
+                    ];
+                }
+            }
+            if ($lockRelations === []) {
+                throw SifException::conflict('Manual shared receipt has no fiscal origin enrollments');
+            }
+            (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())
+                ->lockRelations($db, array_values($lockRelations));
+
             $operationStmt = $db->prepare(
                 'SELECT SOURCE_TYPE, SOURCE_ID, PRODUCT_TYPE, CURRENCY
                  FROM commercial_operation WHERE UUID_OPERATION = ? FOR UPDATE'
@@ -167,6 +198,15 @@ final class ManualSharedExistingInvoicePaymentService
             $locked = $this->coverage->lockForSettlement(
                 $db, $operation, $requests, $paidBefore
             );
+            $frozenIds = [];
+            foreach ($locked['rows'] as $row) {
+                $frozenIds[(int) ($row['id_insc'] ?? 0)] = true;
+            }
+            ksort($frozenIds, SORT_NUMERIC);
+            ksort($lockRelations, SORT_NUMERIC);
+            if (array_keys($frozenIds) !== array_keys($lockRelations)) {
+                throw SifException::conflict('Fiscal scope changed after acquiring enrollment flow locks');
+            }
             $verification = $approved($db, $receipt, $locked['rows']);
             if (!is_array($verification)
                 || !is_array($verification['payer'] ?? null)
