@@ -1810,3 +1810,11 @@ S'aplica la regla **ja aprovada** DEC-MANUAL-SHARED-ORDER-2026-10-12-01 al POST 
 **INTEGRAT A MAIN:** PR #754, commit `a8c0226844302188439a94353b926c57944966b8`. Implementa el guard de les factures originals materialitzades de la mateixa operació PACK/GRUP i compara imports per inscripció, línia i factura sobre cobertura bloquejada. No crea una nova decisió de fiscalitat ni modifica la font del pagador; el replay original conserva la seva traça.
 
 **REVISIÓ DOCUMENTAL PENDENT**, incloent les inscripcions comercials encara sense factura i l'abast exacte d'aquest connector només per factures ja emeses. PHP/MySQL, concurrència, E2E, hosting i FTP **AJORNATS / NO EXECUTATS**. Flags no activats, cap migració ni desplegament; **PRE/PROD NO-GO**.
+
+### Continuació tècnica PACK/GRUP: cobrament mixt i ordre d'inscripció (12/10/2026)
+
+**Aplicació de decisions APROVADES, sense nova decisió fiscal.** El camí atòmic SIF ja existia a `main`, però el builder de factura nova i el repartiment de lots compartits utilitzaven quotes proporcionals, incompatibles amb el criteri d'`ID_INSC` numèric de DEC-MANUAL-SHARED-ORDER i DEC-FUNDS-OWNER-PACK-GRUP. En aquesta continuació s'ha afegit un planificador ordenat en cèntims i guards abans del CHARGE, tant sobre factures fiscalment materialitzades com sobre **l'obligació comercial completa**, incloses les inscripcions sense factura. El rutatge per factura antiga no es reinventa: una combinació que salti matrícula anterior falla tancada.
+
+**PENDENT REVISIÓ DOCUMENTAL I FUNCIONAL:** adaptar el rutatge mixt per poder resoldre tots els casos compatibles amb la regla, i substituir l'exigència d'un aprovador/evidència independent per la font del pagador del canal PAY aprovada, sempre sense falsificar titularitat. Veure [dossier de continuació](../../documentacio/04-casos-us/UC-015-016/2026-10-12-ordered-mixed-receipt-sif.md). La confirmació de dades de facturació PAY abans de Redsys continua en una altra tasca.
+
+CODIFICAT en branca; proves només preparades. **VALIDACIÓ AJORNADA**, sense PHP/MySQL/E2E/FTP ni deploy. No modificar flags `SIF_SHARED_RECEIPT_ATOMIC_ENABLED` o `SIF_MANUAL_SHARED_RECEIPT_ENABLED`; PRE/PROD NO-GO.
