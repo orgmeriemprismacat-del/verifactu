@@ -312,3 +312,18 @@ Nova emissió automàtica PACK/GRUP i PRE/PROD continuen NO-GO.**
 - Els nous snapshots de línies comercials GROUP/PACK conserven origen i text de descompte per a eventuals fraccions; els antics que no disposin d'evidència suficient han de passar a revisió, sense backfill inferit.
 
 **Limitació determinant:** aquestes peces encara no són l'emissor transaccional ni estan invocades pels workers `RedsysGroupInvoiceService`/`RedsysPackInvoiceService`. Tampoc gestionen el `CHARGE` mixt, `payment_allocation`, `SharedReceiptFundPersistenceService`, factura + fons + outbox en un sol commit. PACK encara exigeix rebut igual a factura i GRUP té el guard legacy. Cal tancar la issue #679. Els tests purs s'han afegit al runner però **no s'han executat PHP/MySQL/E2E en aquesta sessió**; es comproven només els invariants estàtics. **PRE/PROD/AEAT NO-GO.**
+
+## Implementació de liquidació atòmica PACK/GRUP (12/10/2026) — DRAFT
+
+**Branca:** feat/shared-pack-group-atomic-settlement-20261012, **dependència** #687. Manté DEC-INT-PACK-GRUP-2026-10-12-01.
+
+- La nova entrada InvoiceService::settleSharedConfirmedReceipt() és un únic TransactionRunner SIF: valida notificació SIGNATURE_VALID i resposta aprovada, intent congelat, IDPAG, DS_ORDER, operació, moneda, import i terminal; resol la ruta fiscal sota locks.
+- Si cal F1 pel romanent, utilitza SharedInstallmentCommercialCoverageRepository, constructor de línies en cèntims i InvoiceRepository::createInvoiceGraph amb vincle net per matrícula. Factures ja emeses no es tornen a crear.
+- SharedReceiptFundCoverageRepository comprova sota locks el saldo per línia i el quadre dels lots històrics CHARGE confirmats amb payment_allocation; assigna un import exacte a cada línia per saldo pendent.
+- PaymentService::registerPaymentInTransaction crea UN únic CHARGE amb totes les payment_allocation, i abans del COMMIT invoca SharedReceiptFundPersistenceService::persist per escriure tots els lots i la titularitat immutable. Fallada després d'emetre => rollback de factura, numeració, registre/cua fiscal, CHARGE, assignacions i fons.
+- Replay del DS_ORDER: comprova signatura, operació congelada, pagament únic i fons/titularitat originals; retorna la identitat anterior sense reemetre ni recobrar.
+- La resolució de propietari/pagador real s'exigeix com a adapter backend independent (verifiedOwnershipResolver) amb evidència del proveïdor i titular per ID_INSC. Mai no s'infereix del receptor fiscal ni del navegador.
+
+**Tests MySQL preparats:** php sif/tests/run-shared-atomic-receipt-mysql.php prova 80+60+60, reutilització del DS_ORDER i rollback sense evidència de titular. Els tests encara NO s'han executat. Cal afegir i executar proves mixtes 30+20, dues connexions, preemeses, descomptes, refund/rectificació, PDF/QR, AEAT, outbox i E2E WEB/PAY/SIF.
+
+**Bloqueig runtime real:** el backend encara NO disposa del resolver d'evidència acreditada i RedsysGroupPaymentIntentService continua bloquejant la primera fracció, mentre RedsysPackInvoiceService conserva el guard de rebut complet. Cap worker invoca la nova entrada fins a tancar aquests bloquejos. No activar flags, PRE, PROD ni AEAT. La liquidació atòmica és codi nou, NO un E2E funcional validat.
