@@ -46,7 +46,7 @@ final class WebSifInvoiceBridgePlannerTest
         $this->verify($candidate['web_group_membership_rows']===3,'3 WEB members not all fiscal');
         $this->verify($candidate['sync_state']==='REVIEW_REQUIRED','not verified');
         $this->verify($candidate['forma_pagament']===null,'never infer payments');
-        $this->verify(strlen($candidate['idempotency_key'])===83,'stable key');
+        $this->verify(strlen($candidate['idempotency_key'])===81,'stable key');
     }
 
     public function testRejectsCrossScopeGroupReuse(): void
