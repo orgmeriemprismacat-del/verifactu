@@ -84,6 +84,14 @@ La UI local `/js/alumnes-pagaments-compartits.js` inclou selecció suggerida de 
 
 **Evidència disponible:** codi d'interfície i proves unitàries/contracte preparades al runner `sif/tests/run-manual-shared-receipt-pure.php`. Execució PHP/MySQL, proves de navegador, proves de dues connexions i verificació de hosting: **NO EXECUTADES/NO ACREDITADES**.
 
+### Continuació de desenvolupament sense validar — ordenació entre factures intercalades
+
+En #742 la vista prèvia de cobrament compartit ja no dedueix l'ordre només del pendent de capçalera de cada factura. `ManualSharedReceiptPreviewService` consulta els lots originals `EXTERNAL_ALLOCATION` i la titularitat vinculada, comprova la quadratura per línia/inscripció contra `payment_allocation` i retorna `pending_enrollment_lines` ordenades per `ID_INSC`, ID de línia fiscal i UUID. Si una línia inicial de la factura ja està cobrada, la UI identifica la **primera inscripció realment pendent** i no n'avança injustificadament una altra factura. La proposta visual de factures consumeix aquestes línies en ordre i rebutja seleccions on una factura acabaria sense import. No és una mutació i el cobrament definitiu continua a `registerInEnrollmentOrder` sota bloqueig.
+
+**PENDENT REVISAR DOCUMENTACIÓ:** com es limita l'abast de factures seleccionades, intercalació de línies i política d'ordre global a UC-006/015/016, contractes/diagrames de pagament i tota la cadena d'evidència de propietaris. Un rebut que ja s'ha cobrat completament pot no sortir a la previsualització nova: els reintents es resolen al registre immutable de pagaments, no reconstruint-los des del saldo pendent. L'operació amb línies antigues sense titularitat original completa queda bloquejada, no sanejada automàticament.
+
+**VALIDACIÓ AJORNADA per instrucció expressa:** s'han actualitzat fixtures de regressió per l'escenari d'inscripcions intercalades, però no s'ha executat PHP, MySQL, E2E, navegador ni desplegament. No assignar PASS/GO ni activar flags.
+
 ## Addenda de procedència i revisió documental PENDENT (12/10/2026)
 
 Atenció: les referències històriques anteriors a «adaptador pendent» o «implementat a #711» reflecteixen fases prèvies del treball, no l'estat actual. **#711** és la font del repartiment manual per ordre d'inscripció i del replay; l'adaptador signat SIF/intranet, la migració operativa, la previsualització i la pantalla staged pertanyen a la **[#742](https://github.com/orgmeriemprismacat-del/verifactu/pull/742)**, que continua oberta en Draft. La consolidació de les decisions PACK/GRUP i confirmació de dades fiscals PAY s'ha incorporat a `main` a través de **#749**; la font documental #713 va quedar tancada sense fusió.
