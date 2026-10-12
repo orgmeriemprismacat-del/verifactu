@@ -16,7 +16,8 @@ try {
         $user, $intranet, '/alumnes/pagaments/'
     );
     $csrf = IntranetMutationCsrf::token('shared_receipt');
-    $initial = strtolower(trim((string) ($_GET['uuid_factura'] ?? '')));
+    $initial = isset($_GET['uuid_factura']) && is_string($_GET['uuid_factura'])
+        ? strtolower(trim($_GET['uuid_factura'])) : '';
     if (preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $initial) !== 1) {
         $initial = '';
     }
@@ -101,7 +102,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-sr
         <button id="shared-suggest" type="button" class="secondary">Proposar factures segons el pendent</button>
         <p id="shared-invoice-hint" class="notice"></p>
 
-        <button type="submit">Revisar el cobrament</button>
+        <button type="submit" id="shared-review">Revisar el cobrament</button>
     </form>
 
     <section id="shared-confirm" hidden aria-labelledby="shared-confirm-title">
