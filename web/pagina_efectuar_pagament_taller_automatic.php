@@ -103,8 +103,8 @@ function tallerPayEscape(mixed $value): string {
       }
       $moneda="978";
       $trans="0";
-      $id=time();
-      $order = strval($id);
+      // Sandbox order only: high-entropy, not an authoritative persisted intent.
+      $order = (string) random_int(100000000000, 999999999999);
 
       // SANDBOX ONLY: Redsys signature binds amount/order, and this HMAC
       // additionally binds the formerly unsigned IDPAG and fraction.
