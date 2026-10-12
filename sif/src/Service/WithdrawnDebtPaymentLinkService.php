@@ -125,6 +125,13 @@ final class WithdrawnDebtPaymentLinkService
                 throw SifException::conflict('New payment link cannot be cancelled from its fiscal state');
             }
 
+            if ((string) $auth['STATE'] === 'LINK_ISSUED'
+                && ($auth['UUID_INTENT'] !== null || $auth['DS_ORDER'] !== null)
+            ) {
+                throw SifException::conflict(
+                    'Unnotified withdrawn link contains a bank order requiring reconciliation'
+                );
+            }
             if ((string) $auth['STATE'] === 'REDSYS_PENDING') {
                 $order = trim((string) ($auth['DS_ORDER'] ?? ''));
                 $intentUuid = trim((string) ($auth['UUID_INTENT'] ?? ''));
