@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/PublicReadOnlyRouteUri.php';
 
 /**
  * Intentionally limited WEB-DEV informational replacement for legacy
@@ -31,7 +32,7 @@ final class PublicDiscountInformationPage
             header('Allow: GET, HEAD');
             self::fail(405, 'METHOD_NOT_ALLOWED');
         }
-        $uri = (string) ($_SERVER['REQUEST_URI'] ?? '');
+        $uri = PublicReadOnlyRouteUri::path((string) ($_SERVER['REQUEST_URI'] ?? '')) ?? '';
         if ($uri !== self::PATHS[$kind] && $uri !== self::PATHS[$kind] . '/') {
             self::fail(404, 'WEB_DISCOUNT_PAGE_NOT_FOUND');
         }
