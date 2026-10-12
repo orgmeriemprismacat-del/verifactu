@@ -62,8 +62,13 @@ final class PdfQrReadbackVerifier implements PdfQrReadbackVerifierInterface
                 throw SifException::conflict('Final PDF page count exceeds QR verification limit');
             }
 
+            // Extract actual embedded images as well: a 35-mm logo on another
+            // page must never be mistaken for a correctly sized QR.
             $images = $this->command([$this->pdfimages, '-list', $file]);
-            $sizeMm = $this->assertEffectiveQrSize($images, $expectedSizeMm);
+            $imageRows = $this->imageRows($images);
+            $embeddedPrefix = $directory . '/embedded';
+            $this->command([$this->pdfimages, '-png', $file, $embeddedPrefix]);
+            $matchedImage = $this->findEncodedQrImage($imageRows, $embeddedPrefix, $expectedUrl, $expectedSizeMm);
 
             $decodedPages = [];
             for ($page = 1; $page <= $pages; $page++) {
@@ -101,13 +106,16 @@ final class PdfQrReadbackVerifier implements PdfQrReadbackVerifierInterface
             if (count($decodedPages) !== 1) {
                 throw SifException::conflict('Final PDF must contain exactly one independently readable fiscal QR');
             }
+            if ($matchedImage['page'] !== $decodedPages[0]) {
+                throw SifException::conflict('Final PDF QR size belongs to a different page than optical QR readback');
+            }
 
             return [
                 'ok' => true,
                 'decoded_url_matches' => true,
                 'page_count' => $pages,
                 'qr_page' => $decodedPages[0],
-                'qr_size_mm' => $sizeMm,
+                'qr_size_mm' => $matchedImage['size_mm'],
                 'expected_size_mm' => $expectedSizeMm,
                 'raster_dpi' => 300,
                 'payload_hash' => hash('sha256', $expectedUrl),
@@ -119,43 +127,91 @@ final class PdfQrReadbackVerifier implements PdfQrReadbackVerifierInterface
             foreach (['page.png', 'final.pdf'] as $basename) {
                 @unlink($directory . '/' . $basename);
             }
+            foreach (glob($directory . '/embedded-*') ?: [] as $extracted) {
+                if (is_file($extracted)) {
+                    @unlink($extracted);
+                }
+            }
             @rmdir($directory);
         }
     }
 
-    private function assertEffectiveQrSize(string $imageListing, int $expected): float
+    /**
+     * Enumerate images in the order pdfimages uses for embedded-000.png etc.
+     * Index 0 is not necessarily image num 0 on a later page.
+     */
+    private function imageRows(string $imageListing): array
     {
-        $sizes = [];
-        foreach (preg_split('/\R/', $imageListing) ?: [] as $line) {
-            $parts = preg_split('/\s+/', trim($line));
-            // pdfimages -list: page num type width height color comp bpc
-            // enc interp object ID x-ppi y-ppi size ratio.
+        $rows = [];
+        foreach (preg_split('/\\R/', $imageListing) ?: [] as $line) {
+            $parts = preg_split('/\\s+/', trim($line));
             if (!is_array($parts) || count($parts) < 14
                 || !ctype_digit((string) $parts[0])
-                || ($parts[2] ?? '') !== 'image') {
+                || !ctype_digit((string) $parts[1])) {
                 continue;
             }
-            $w = filter_var($parts[3], FILTER_VALIDATE_INT);
-            $h = filter_var($parts[4], FILTER_VALIDATE_INT);
+            $width = filter_var($parts[3], FILTER_VALIDATE_INT);
+            $height = filter_var($parts[4], FILTER_VALIDATE_INT);
             $xPpi = (float) $parts[12];
             $yPpi = (float) $parts[13];
-            if ($w === false || $h === false || $xPpi <= 0 || $yPpi <= 0) {
-                continue;
-            }
-            $mmX = $w * 25.4 / $xPpi;
-            $mmY = $h * 25.4 / $yPpi;
-            if ($mmX >= 30 && $mmX <= 40 && $mmY >= 30 && $mmY <= 40
-                && abs($mmX - $expected) <= 1.5
-                && abs($mmY - $expected) <= 1.5
-                && abs($mmX - $mmY) <= 1.5) {
-                $sizes[] = round(($mmX + $mmY) / 2, 2);
-            }
+            $rows[] = [
+                'page' => (int) $parts[0],
+                'type' => (string) $parts[2],
+                'mm_x' => $width !== false && $xPpi > 0 ? $width * 25.4 / $xPpi : 0,
+                'mm_y' => $height !== false && $yPpi > 0 ? $height * 25.4 / $yPpi : 0,
+            ];
         }
-        if ($sizes === []) {
-            throw SifException::conflict('Final PDF has no QR-sized image with verified physical dimensions');
+        if ($rows === [] || count($rows) > 250) {
+            throw SifException::conflict('No bounded set of PDF embedded images is available for QR measurement');
         }
 
-        return $sizes[0];
+        return $rows;
+    }
+
+    private function findEncodedQrImage(
+        array $rows,
+        string $prefix,
+        string $expectedUrl,
+        int $expectedSizeMm
+    ): array {
+        $matches = [];
+        foreach ($rows as $index => $row) {
+            if ($row['type'] !== 'image') {
+                continue;
+            }
+            $pngPath = $prefix . '-' . str_pad((string) $index, 3, '0', STR_PAD_LEFT) . '.png';
+            if (!is_file($pngPath)) {
+                // A missing extracted image is never sufficient evidence.
+                continue;
+            }
+            $decoded = rtrim($this->command(
+                [$this->zbarimg, '--quiet', '--raw', '-Sdisable', '-Sqrcode.enable', $pngPath],
+                true
+            ), "\\r\\n");
+            if ($decoded === '') {
+                continue;
+            }
+            if (preg_match('//u', $decoded) !== 1 || !hash_equals($expectedUrl, $decoded)) {
+                throw SifException::conflict('Embedded fiscal QR URL differs from immutable expected URL');
+            }
+
+            $mmX = $row['mm_x'];
+            $mmY = $row['mm_y'];
+            if ($mmX < 30 || $mmX > 40 || $mmY < 30 || $mmY > 40
+                || abs($mmX - $expectedSizeMm) > 1.5
+                || abs($mmY - $expectedSizeMm) > 1.5
+                || abs($mmX - $mmY) > 1.5) {
+                throw SifException::conflict('Actual embedded QR dimensions are outside the 30-40 mm contract');
+            }
+            $matches[] = [
+                'page' => $row['page'],
+                'size_mm' => round(($mmX + $mmY) / 2, 2),
+            ];
+        }
+        if (count($matches) !== 1) {
+            throw SifException::conflict('Final PDF must contain exactly one measurable embedded fiscal QR');
+        }
+        return $matches[0];
     }
 
     private function command(array $argv, bool $allowNoQr = false): string
