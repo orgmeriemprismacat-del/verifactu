@@ -73,10 +73,25 @@
 
     function renderPreview(data) {
         if (!Array.isArray(data.invoices) || !data.invoices.length
+            || !Array.isArray(data.pending_enrollment_lines)
+            || !data.pending_enrollment_lines.length
             || !['PACK', 'GRUP'].includes(data.source_type)
             || !uuidPattern.test(data.uuid_operation)
             || !Number.isInteger(data.idpag) || data.idpag <= 0) {
             throw new Error('El SIF ha retornat un abast incomplet; no es pot cobrar.');
+        }
+        // Treat an incomplete, duplicate or unsorted server projection as
+        // unavailable; it must never become a basis for operator allocation.
+        const invoiceIds = new Set(data.invoices.map(function (invoice) {
+            return invoice.uuid_factura;
+        }));
+        if (invoiceIds.size !== data.invoices.length
+            || data.pending_enrollment_lines.some(function (line) {
+                return !invoiceIds.has(line.uuid_factura)
+                    || !Number.isInteger(line.id_insc) || line.id_insc <= 0
+                    || !Number.isInteger(line.invoice_line_id) || line.invoice_line_id <= 0;
+            })) {
+            throw new Error('La consulta de cobertura del SIF és inconsistent.');
         }
         preview = data;
         draft = null;
@@ -109,29 +124,48 @@
         say(data.message || 'Consulta completada. No s’ha registrat cap moviment.', false);
     }
 
+    // All lines are ordered by enrollment ID by the server. An invoice
+    // with interleaved enrollments must not jump ahead of another invoice.
+    function calculateSuggestedInvoices(amountCents, allowedInvoices) {
+        if (!preview) throw new Error('Cal una consulta SIF abans de repartir.');
+        const lines = preview.pending_enrollment_lines;
+        let remaining = amountCents;
+        const byInvoice = new Map();
+        lines.forEach(function (line) {
+            if (remaining <= 0 || !allowedInvoices.has(line.uuid_factura)) return;
+            const pending = cents(line.outstanding);
+            const allocation = Math.min(pending, remaining);
+            if (allocation <= 0) return;
+            byInvoice.set(line.uuid_factura, (byInvoice.get(line.uuid_factura) || 0) + allocation);
+            remaining -= allocation;
+        });
+        return { byInvoice: byInvoice, remaining: remaining };
+    }
+
     function suggestInvoices() {
         if (!preview) return;
-        let remaining = cents(field('amount').value);
-        if (remaining <= 0) throw new Error('L’import rebut ha de ser positiu.');
+        const amount = cents(field('amount').value);
+        if (amount <= 0) throw new Error('L’import rebut ha de ser positiu.');
         const inputs = Array.from(options.querySelectorAll('input[name=selected_invoice]'));
-        let selectedCount = 0;
+        const allowed = new Set(preview.invoices.map(function (invoice) {
+            return invoice.uuid_factura;
+        }));
+        const suggestion = calculateSuggestedInvoices(amount, allowed);
         inputs.forEach(function (input) {
-            const invoice = preview.invoices.find(function (row) {
-                return row.uuid_factura === input.value;
-            });
-            const pending = cents(invoice.outstanding);
-            input.checked = remaining > 0 && pending > 0;
-            if (input.checked) {
-                remaining -= Math.min(remaining, pending);
-                selectedCount++;
-            }
+            input.checked = suggestion.byInvoice.has(input.value);
         });
-        if (remaining !== 0 || selectedCount === 0) {
-            hint.textContent = 'L’import supera el pendent de les factures originals. No es pot imputar cap excés.';
+        if (suggestion.remaining !== 0 || suggestion.byInvoice.size === 0) {
+            hint.textContent = 'L’import supera els pendents verificats per inscripció. Cal revisar el rebut.';
             return;
         }
-        hint.textContent = 'Selecció orientativa de ' + selectedCount +
-            ' factura/es. El SIF aplicarà l’ordre real de les inscripcions.';
+        hint.textContent = 'Proposta orientativa per ordre d’inscripció: ' +
+            Array.from(suggestion.byInvoice, function (part) {
+                const invoice = preview.invoices.find(function (row) {
+                    return row.uuid_factura === part[0];
+                });
+                return (invoice.num_visible || part[0]) + ': ' + money(part[1]) + ' €';
+            }).join(' · ') +
+            '. El SIF sempre recalcula i valida els imports sota bloqueig.';
     }
 
     function validatedDraft() {
@@ -152,14 +186,12 @@
 
         const total = cents(field('amount').value);
         if (total <= 0) throw new Error('L’import rebut ha de ser positiu.');
-        const possible = selected.reduce(function (value, uuid) {
-            const invoice = preview.invoices.find(function (item) {
-                return item.uuid_factura === uuid;
-            });
-            return value + cents(invoice.outstanding);
-        }, 0);
-        if (total > possible) {
-            throw new Error('El rebut supera el pendent orientatiu de les factures seleccionades.');
+        const ordered = calculateSuggestedInvoices(total, new Set(selected));
+        if (ordered.remaining !== 0) {
+            throw new Error('El rebut supera el pendent per inscripció de les factures seleccionades.');
+        }
+        if (selected.some(function (uuid) { return !ordered.byInvoice.has(uuid); })) {
+            throw new Error('Hi ha una factura seleccionada que no rep cap import per ordre d’inscripció.');
         }
         const reference = field('external_receipt_id').value.trim();
         const receiptType = field('external_receipt_type').value;
