@@ -1,0 +1,11 @@
+{
+  "__synthetic_fixture": true,
+  "invoices": [
+    {"id": 9123, "tipus": "A", "any": 2024, "ordre": 123, "num": "A2024/000123", "entitat": "Asso", "factura_relacionada": 700},
+    {"id": 9124, "tipus": "R", "any": 2024, "ordre": 124, "num": "R2024/000124", "entitat": "Asso", "factura_relacionada": 701}
+  ],
+  "links": [
+    {"ID": 54, "TIPUS": "A", "ANY": 2024, "ORDRE": 123, "ENTITAT": "Asso", "FACTURA_RELACIONADA": 700, "ESTAT": "generada"},
+    {"ID": 55, "TIPUS": "R", "ANY": 2024, "ORDRE": 124, "ENTITAT": "Asso", "FACTURA_RELACIONADA": 701, "ESTAT": "generada"}
+  ]
+}
