@@ -1,0 +1,1355 @@
+{
+  "date": "2026-10-12",
+  "decision": "DEC-PR-HYGIENE-2026-10-12-01",
+  "main_observed": "976985c2d86fc5a25ca2fa92efa81e05b57d9eb7",
+  "method": "SHA Git blob per heads fixats, arbres no recursius no truncats; codi-drive/intranet-actual → intranet només per contrast",
+  "sources": [
+    {
+      "pr": 213,
+      "head": "audit/uc-009-completar-pendents-2026-10-08",
+      "head_sha": "9a583db69eeaddf02b343050e1c833fdc752df71",
+      "base": "main",
+      "treatment": "ARXIU ADMINISTRATIU: deltes pendents",
+      "issue": 732,
+      "rows": [
+        {
+          "pr": 213,
+          "path": ".github/workflows/uc-009-audit.yml",
+          "canonical": ".github/workflows/uc-009-audit.yml",
+          "source": "5cfb3ba504a9d1b8c8720a5b95f01dbebd493a68",
+          "main": "d705cdd11304a2ab1c29934b5ae77733363a7f79",
+          "status": "different"
+        },
+        {
+          "pr": 213,
+          "path": "codi-drive/intranet-actual/js/sif-registres-aeat.js",
+          "canonical": "intranet/js/sif-registres-aeat.js",
+          "source": "444a8b5289bb9fef563ace42cb6a00c3f98a92b9",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 213,
+          "path": "codi-drive/intranet-actual/sif-registres-aeat.php",
+          "canonical": "intranet/sif-registres-aeat.php",
+          "source": "54254f88f15e78fa70446f53ddc659724f63279a",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 213,
+          "path": "documentacio/05-governanca-operacio/24-diccionari-camps-i-valors.md",
+          "canonical": "documentacio/05-governanca-operacio/24-diccionari-camps-i-valors.md",
+          "source": "ad6e92123ca0e6901dda0232b67ce3c2c68b219f",
+          "main": "ad6e92123ca0e6901dda0232b67ce3c2c68b219f",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "documentacio/05-governanca-operacio/uc-009-panell-registres-aeat-desplegament.md",
+          "canonical": "documentacio/05-governanca-operacio/uc-009-panell-registres-aeat-desplegament.md",
+          "source": "ae816d627764648355c106e9ec2f74677ff3dd2b",
+          "main": "ae816d627764648355c106e9ec2f74677ff3dd2b",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "documentacio/06-fitxes-funcionals/README.md",
+          "canonical": "documentacio/06-fitxes-funcionals/README.md",
+          "source": "25e3be7bf966c2e3825a529fda45c29254834b2a",
+          "main": "25e3be7bf966c2e3825a529fda45c29254834b2a",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "documentacio/06-fitxes-funcionals/uc-009.md",
+          "canonical": "documentacio/06-fitxes-funcionals/uc-009.md",
+          "source": "1cebada57e2acad3cbb6b07e641f6965f0299bc9",
+          "main": "1cebada57e2acad3cbb6b07e641f6965f0299bc9",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "documentacio/07-uml-integrat/README.md",
+          "canonical": "documentacio/07-uml-integrat/README.md",
+          "source": "b90fe44f775e06838b89f88a9acbca1b6d79666c",
+          "main": "b90fe44f775e06838b89f88a9acbca1b6d79666c",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "documentacio/07-uml-integrat/uc-009-activitats-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-009-activitats-actual-final.md",
+          "source": "7a5c345b654dd962aa7af50cda27bb0609d13419",
+          "main": "7a5c345b654dd962aa7af50cda27bb0609d13419",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "documentacio/07-uml-integrat/uc-009-auditoria-tracabilitat-2026-10-03.md",
+          "canonical": "documentacio/07-uml-integrat/uc-009-auditoria-tracabilitat-2026-10-03.md",
+          "source": "eadc60b29ca531254fa2b76066956146c46f5577",
+          "main": "eadc60b29ca531254fa2b76066956146c46f5577",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "documentacio/07-uml-integrat/uc-009-classes-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-009-classes-actual-final.md",
+          "source": "e808b7b6ae6a732ae1413b321f718a7ec06fd5e6",
+          "main": "e808b7b6ae6a732ae1413b321f718a7ec06fd5e6",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "documentacio/07-uml-integrat/uc-009-remetre-registre-aeat.md",
+          "canonical": "documentacio/07-uml-integrat/uc-009-remetre-registre-aeat.md",
+          "source": "99495dc8ff1840d9fb635b2a83d9d1b0bd61f406",
+          "main": "99495dc8ff1840d9fb635b2a83d9d1b0bd61f406",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "documentacio/07-uml-integrat/uc-009-revalidacio-2026-10-08.md",
+          "canonical": "documentacio/07-uml-integrat/uc-009-revalidacio-2026-10-08.md",
+          "source": "234eb44a797b25166915b092e34f6eb56457b312",
+          "main": "234eb44a797b25166915b092e34f6eb56457b312",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "documentacio/07-uml-integrat/uc-009-sequencies-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-009-sequencies-actual-final.md",
+          "source": "06e48d4454fea8a1e08054884f87019a0d473246",
+          "main": "06e48d4454fea8a1e08054884f87019a0d473246",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "documentacio/09-evidencies/UC-009/00-tancament-tecnic-2026-09-30.md",
+          "canonical": "documentacio/09-evidencies/UC-009/00-tancament-tecnic-2026-09-30.md",
+          "source": "949ffe92ed91c3fff45907f09f6518517ada68a4",
+          "main": "949ffe92ed91c3fff45907f09f6518517ada68a4",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "documentacio/09-evidencies/UC-009/01-ci-runtime-revalidacio-2026-10-08.md",
+          "canonical": "documentacio/09-evidencies/UC-009/01-ci-runtime-revalidacio-2026-10-08.md",
+          "source": "22a8e4adfc0712d561fd92fd38bb581274bd66ee",
+          "main": "22a8e4adfc0712d561fd92fd38bb581274bd66ee",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "documentacio/09-evidencies/UC-009/01-prova-real-aeat-preproduccio-2026-10-04.md",
+          "canonical": "documentacio/09-evidencies/UC-009/01-prova-real-aeat-preproduccio-2026-10-04.md",
+          "source": "6b36c8a38b09e1b0c49bd510dafaea5b36563658",
+          "main": "6b36c8a38b09e1b0c49bd510dafaea5b36563658",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "documentacio/09-evidencies/UC-009/02-acceptacio-preproduccio-uc-009.md",
+          "canonical": "documentacio/09-evidencies/UC-009/02-acceptacio-preproduccio-uc-009.md",
+          "source": "b40896ce0af14292c506c1618711eb00b051b0c0",
+          "main": "b40896ce0af14292c506c1618711eb00b051b0c0",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "documentacio/09-evidencies/UC-009/03-manifest-entrega-uc-009-2026-10-08.md",
+          "canonical": "documentacio/09-evidencies/UC-009/03-manifest-entrega-uc-009-2026-10-08.md",
+          "source": "83257bdcdfcd2ec830e3411b59f8d57411393ff7",
+          "main": "83257bdcdfcd2ec830e3411b59f8d57411393ff7",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "sif/config/README.md",
+          "canonical": "sif/config/README.md",
+          "source": "2ef04523b8fde7cfdd42de5c0233f6e4f0e5e162",
+          "main": "7e726bf8cca82d8c268a0cb3489db09b50ace4d2",
+          "status": "different"
+        },
+        {
+          "pr": 213,
+          "path": "sif/config/environments/development.runtime-secrets.example.ini",
+          "canonical": "sif/config/environments/development.runtime-secrets.example.ini",
+          "source": "9dcb16e758335991f8f2138674d70a79e7127929",
+          "main": "a605db69c209d22e9aee4366f6ba88cc6bb07cae",
+          "status": "different"
+        },
+        {
+          "pr": 213,
+          "path": "sif/config/environments/preproduction.runtime-secrets.example.ini",
+          "canonical": "sif/config/environments/preproduction.runtime-secrets.example.ini",
+          "source": "76422835de1761a56a4cf7af93e366b4ea1f6edf",
+          "main": "d0dca388191683f2737d4660b7b61e758dfb0ddc",
+          "status": "different"
+        },
+        {
+          "pr": 213,
+          "path": "sif/config/environments/production.runtime-secrets.example.ini",
+          "canonical": "sif/config/environments/production.runtime-secrets.example.ini",
+          "source": "e58a9cb668b417c3d563588f50e8294bc2cf0ae6",
+          "main": "7073efb787c82712ca0f2802738791832c69ee11",
+          "status": "different"
+        },
+        {
+          "pr": 213,
+          "path": "sif/config/environments/test.runtime-secrets.example.ini",
+          "canonical": "sif/config/environments/test.runtime-secrets.example.ini",
+          "source": "66945dcac839b0439f6a9518ca3b4fbda75617f7",
+          "main": "1cdf9cab54b4572919c8c20a36666296e68e3583",
+          "status": "different"
+        },
+        {
+          "pr": 213,
+          "path": "sif/database/migrations/2026_10_08_000001_add_aeat_attempt_release_id.sql",
+          "canonical": "sif/database/migrations/2026_10_08_000001_add_aeat_attempt_release_id.sql",
+          "source": "4a96e68144aa09084bf46315e29a24b3c4f38a92",
+          "main": "4a96e68144aa09084bf46315e29a24b3c4f38a92",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "sif/public/api/aeat/operations.php",
+          "canonical": "sif/public/api/aeat/operations.php",
+          "source": "47373efa16bc032e05dd2a1904c6e9aad6e27bb7",
+          "main": "47373efa16bc032e05dd2a1904c6e9aad6e27bb7",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "sif/scripts/preflight-aeat-worker.php",
+          "canonical": "sif/scripts/preflight-aeat-worker.php",
+          "source": "fdd99f901d98f8d8ab3eddbbdb7d834a0ceba76d",
+          "main": "e90824edf6c8d5787c58956077bd8858fcf97ae1",
+          "status": "different"
+        },
+        {
+          "pr": 213,
+          "path": "sif/scripts/run-aeat-worker.php",
+          "canonical": "sif/scripts/run-aeat-worker.php",
+          "source": "eae36bc415181f69ac015cfa9942ceea0058589c",
+          "main": "eae36bc415181f69ac015cfa9942ceea0058589c",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "sif/src/Aeat/EvidenceVerifier.php",
+          "canonical": "sif/src/Aeat/EvidenceVerifier.php",
+          "source": "3aa078028acb9212f20ea8e0e84b415e9d680698",
+          "main": "3aa078028acb9212f20ea8e0e84b415e9d680698",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "sif/src/Aeat/SerialWorker.php",
+          "canonical": "sif/src/Aeat/SerialWorker.php",
+          "source": "e2ff295422f1e68bc4d1fa3ac75f6a02eb5bde3a",
+          "main": "a8c745e2cadd5c999d01446d6bf8348c025db0ff",
+          "status": "different"
+        },
+        {
+          "pr": 213,
+          "path": "sif/src/Repository/AeatOperationsReadRepository.php",
+          "canonical": "sif/src/Repository/AeatOperationsReadRepository.php",
+          "source": "0cec6163c1d2a1b2dd06e8c82a68e335c988f329",
+          "main": "0cec6163c1d2a1b2dd06e8c82a68e335c988f329",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "sif/src/Repository/AeatSubmissionAttemptRepository.php",
+          "canonical": "sif/src/Repository/AeatSubmissionAttemptRepository.php",
+          "source": "4d51affeb3a1decb4169dfb797df6fb3003c3a15",
+          "main": "4d51affeb3a1decb4169dfb797df6fb3003c3a15",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "sif/src/Service/AeatEvidenceReconciliationService.php",
+          "canonical": "sif/src/Service/AeatEvidenceReconciliationService.php",
+          "source": "e570122e08a7478951ddf3583f7a9d763af66f37",
+          "main": "e570122e08a7478951ddf3583f7a9d763af66f37",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "sif/src/Service/AeatPreflight.php",
+          "canonical": "sif/src/Service/AeatPreflight.php",
+          "source": "b62a1e5e5124d59da767b3c7a1c22d85a623cc86",
+          "main": "b62a1e5e5124d59da767b3c7a1c22d85a623cc86",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "sif/src/Service/AeatReviewReconciliationService.php",
+          "canonical": "sif/src/Service/AeatReviewReconciliationService.php",
+          "source": "e19537fe35ebea8bc72dd991eac8f608ce41f5fd",
+          "main": "e19537fe35ebea8bc72dd991eac8f608ce41f5fd",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "sif/tests/Database/SifSchemaTest.php",
+          "canonical": "sif/tests/Database/SifSchemaTest.php",
+          "source": "a044f117d68bbff489fc6a1eabf746faf6a58fc4",
+          "main": "a044f117d68bbff489fc6a1eabf746faf6a58fc4",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "sif/tests/Integration/AeatEvidenceReconciliationServiceTest.php",
+          "canonical": "sif/tests/Integration/AeatEvidenceReconciliationServiceTest.php",
+          "source": "1748b71b6c5d61cdef9861bcd84183f9f9f6e6d9",
+          "main": "7b39ad8e083eecf96e8c7bb17d7250ea097bb7d6",
+          "status": "different"
+        },
+        {
+          "pr": 213,
+          "path": "sif/tests/Integration/AeatIntranetUiContractTest.php",
+          "canonical": "sif/tests/Integration/AeatIntranetUiContractTest.php",
+          "source": "431e4d38ac265f6cf1073ffa6bc1dfdf49706a36",
+          "main": "72718496e772b69064c1efd9a42284157c13673c",
+          "status": "different"
+        },
+        {
+          "pr": 213,
+          "path": "sif/tests/Integration/AeatOperationsReadRepositoryTest.php",
+          "canonical": "sif/tests/Integration/AeatOperationsReadRepositoryTest.php",
+          "source": "93fe4390b812b2c8e5610d46931a4fc7b2b43ed1",
+          "main": "93fe4390b812b2c8e5610d46931a4fc7b2b43ed1",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "sif/tests/Integration/AeatReviewReconciliationServiceTest.php",
+          "canonical": "sif/tests/Integration/AeatReviewReconciliationServiceTest.php",
+          "source": "13e876d4fb39804a1562042c987cf678e4798240",
+          "main": "13e876d4fb39804a1562042c987cf678e4798240",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "sif/tests/Integration/AeatWorkerPreflightScriptTest.php",
+          "canonical": "sif/tests/Integration/AeatWorkerPreflightScriptTest.php",
+          "source": "f5ca2db69935757601c152ac27cf5cc24e42bf0c",
+          "main": "228dc89ebdbe580f061924e2aa32008432904d16",
+          "status": "different"
+        },
+        {
+          "pr": 213,
+          "path": "sif/tests/Integration/AeatWorkflowTest.php",
+          "canonical": "sif/tests/Integration/AeatWorkflowTest.php",
+          "source": "358f6bd9cd9aa2dd25bd0c0299137ecf5d77b97d",
+          "main": "358f6bd9cd9aa2dd25bd0c0299137ecf5d77b97d",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "sif/tests/Unit/AeatIntegrityTest.php",
+          "canonical": "sif/tests/Unit/AeatIntegrityTest.php",
+          "source": "fbf1c8efe08d26407c79069751a1cafeedcec67a",
+          "main": "fbf1c8efe08d26407c79069751a1cafeedcec67a",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "sif/tests/Unit/AeatPreflightTest.php",
+          "canonical": "sif/tests/Unit/AeatPreflightTest.php",
+          "source": "1e3060cce6f1b6b0a7e0a5527c35b2553bafc653",
+          "main": "1e3060cce6f1b6b0a7e0a5527c35b2553bafc653",
+          "status": "exact"
+        },
+        {
+          "pr": 213,
+          "path": "sif/tests/run-uc009-tests.php",
+          "canonical": "sif/tests/run-uc009-tests.php",
+          "source": "4a51254ef7c4a920122202e8a39f057a02b1d881",
+          "main": "8600c3d262aa1188bb8fa2342b0e96bf19579ca7",
+          "status": "different"
+        }
+      ]
+    },
+    {
+      "pr": 236,
+      "head": "fix/uc-008-preproduction-boundary-final-2026-10-08",
+      "head_sha": "9ea52829f4b98d676e47fc973f17d45d3e8fd385",
+      "base": "main",
+      "treatment": "ARXIU ADMINISTRATIU: deltes pendents",
+      "issue": 733,
+      "rows": [
+        {
+          "pr": 236,
+          "path": "00-control/checklist-completitud.md",
+          "canonical": "00-control/checklist-completitud.md",
+          "source": "da63c8fa2d31ed1bef77fcbb0922eef0728fbeb9",
+          "main": "53390530a5675d719c413754c1b6ac37b414880a",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "codi-drive/intranet-actual/SifInternalIncidentClient.php",
+          "canonical": "intranet/SifInternalIncidentClient.php",
+          "source": "8fb9b8d9e9e4084adcf0916f2e62d6877ad76ecb",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "codi-drive/intranet-actual/SifPanelLaunchToken.php",
+          "canonical": "intranet/SifPanelLaunchToken.php",
+          "source": "69d9de368ee0aaa576abc360c503b7568e43c259",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "codi-drive/intranet-actual/js/sif-verifactu.js",
+          "canonical": "intranet/js/sif-verifactu.js",
+          "source": "17fc401500ad96c636547168d5e2f430f7127276",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "codi-drive/intranet-actual/preflight-sif-verifactu-bridge.php",
+          "canonical": "intranet/preflight-sif-verifactu-bridge.php",
+          "source": "7c9fd37c367ce227c616501315ba161c7fef854d",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "codi-drive/intranet-actual/preflight-sif-verifactu-menu.php",
+          "canonical": "intranet/preflight-sif-verifactu-menu.php",
+          "source": "c7a2121f1945052e86929b4ca1b4f7c08a074c39",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "codi-drive/intranet-actual/sif-verifactu.php",
+          "canonical": "intranet/sif-verifactu.php",
+          "source": "2fd8df0bd7cf4475f52717c4db4f09fb45ee0641",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "documentacio/04-estat-final/33-casos-us-sif.md",
+          "canonical": "documentacio/04-estat-final/33-casos-us-sif.md",
+          "source": "4e00198cd180b1a8fd1414cb15b19d16f81588cc",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "documentacio/06-fitxes-funcionals/uc-008.md",
+          "canonical": "documentacio/06-fitxes-funcionals/uc-008.md",
+          "source": "42dde93530cd062e866f35743bd51a732a1c3d3e",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "documentacio/07-uml-integrat/04b-auditoria-detallada-uc-008-2026-09-30.md",
+          "canonical": "documentacio/07-uml-integrat/04b-auditoria-detallada-uc-008-2026-09-30.md",
+          "source": "38342281839ae6bf283be22328d50b5de372d5d8",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "documentacio/07-uml-integrat/05-proves-pendents-uc-008-implementacio.md",
+          "canonical": "documentacio/07-uml-integrat/05-proves-pendents-uc-008-implementacio.md",
+          "source": "eddfbdf136d3dc5e59c38d70d19970060ffbf23e",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "documentacio/07-uml-integrat/06-desplegament-uc-008-panell-incidencies.md",
+          "canonical": "documentacio/07-uml-integrat/06-desplegament-uc-008-panell-incidencies.md",
+          "source": "5bee9af7607ab29750b275d4891ade81bd488496",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "documentacio/07-uml-integrat/07-alta-menu-intranet-uc-008.md",
+          "canonical": "documentacio/07-uml-integrat/07-alta-menu-intranet-uc-008.md",
+          "source": "8c6208313e4af4e7248f3591a2592b9e6188b106",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "documentacio/07-uml-integrat/08-evidencia-gestor-uc-008.md",
+          "canonical": "documentacio/07-uml-integrat/08-evidencia-gestor-uc-008.md",
+          "source": "c32a525b00364cf24cd79ff92fa7b156780b0722",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "documentacio/07-uml-integrat/09-tancament-auditoria-uc-008-2026-10-02.md",
+          "canonical": "documentacio/07-uml-integrat/09-tancament-auditoria-uc-008-2026-10-02.md",
+          "source": "9031954e47e5706a18a1282239d0b673fd5d6ab0",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "documentacio/07-uml-integrat/10-acceptacio-operativa-uc-008-preproduccio-2026-10-03.md",
+          "canonical": "documentacio/07-uml-integrat/10-acceptacio-operativa-uc-008-preproduccio-2026-10-03.md",
+          "source": "610a336775fe607d91fb6efb871f4d633093ad71",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "documentacio/07-uml-integrat/README.md",
+          "canonical": "documentacio/07-uml-integrat/README.md",
+          "source": "fb9599a32f0f11a8895ef0a3adcc2314eeeeb577",
+          "main": "b90fe44f775e06838b89f88a9acbca1b6d79666c",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "documentacio/07-uml-integrat/uc-008-activitats-pagines-incidencies-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-008-activitats-pagines-incidencies-actual-final.md",
+          "source": "598b4b4de9085c5ef856f5b73858aeb5b5f9811b",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "documentacio/07-uml-integrat/uc-008-classes-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-008-classes-actual-final.md",
+          "source": "0929063bb4e5924ad950a248e371b6363e4f8a92",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "documentacio/07-uml-integrat/uc-008-gestionar-incidencia-sif.md",
+          "canonical": "documentacio/07-uml-integrat/uc-008-gestionar-incidencia-sif.md",
+          "source": "94fe81bffbd9d8df9c0eb970f1d1b639ae41210e",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "documentacio/07-uml-integrat/uc-008-inventari-codi-php-js-actual-final-2026-10-03.md",
+          "canonical": "documentacio/07-uml-integrat/uc-008-inventari-codi-php-js-actual-final-2026-10-03.md",
+          "source": "2b4263e7f9648d949f539dedb82088fb1c8cbac4",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "documentacio/07-uml-integrat/uc-008-revalidacio-main-2026-10-03.md",
+          "canonical": "documentacio/07-uml-integrat/uc-008-revalidacio-main-2026-10-03.md",
+          "source": "447ee341f55bd96532dd1fbb949b4b04f1df4044",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "documentacio/07-uml-integrat/uc-008-revalidacio-main-2026-10-08.md",
+          "canonical": "documentacio/07-uml-integrat/uc-008-revalidacio-main-2026-10-08.md",
+          "source": "87e4296793159bdee3c981e3ea46d6df005c675e",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "documentacio/07-uml-integrat/uc-008-sequencies-actual-final.md",
+          "canonical": "documentacio/07-uml-integrat/uc-008-sequencies-actual-final.md",
+          "source": "465478717739a03e278c4ad3c2d920a0b53e4e3f",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "sif/config/sif.php",
+          "canonical": "sif/config/sif.php",
+          "source": "e1c8cd7781c378562234635b1053243837673621",
+          "main": "47983148b3ec1652a584aa28dfc816b610738bd3",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/public/sif/incidencies/actions.php",
+          "canonical": "sif/public/sif/incidencies/actions.php",
+          "source": "6e0f9761bf44e08aa82452e7c38a0957f02f7864",
+          "main": "a3b3d80685a3ce9562b38441fe6f266640d201f7",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/public/sif/incidencies/app.js",
+          "canonical": "sif/public/sif/incidencies/app.js",
+          "source": "ee249a2619b11eaf5a6ab9816ecc57785b9a8c8b",
+          "main": "b3c1c87c317e6d3a63860cbb9c54abd465aee198",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/public/sif/incidencies/index.php",
+          "canonical": "sif/public/sif/incidencies/index.php",
+          "source": "dddabb2c5f3a805bc57bac786594cd1e31d4948f",
+          "main": "c812fbcff82a3cfdee3595cbfc65672dffac9039",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/scripts/e2e-incidents-panel.php",
+          "canonical": "sif/scripts/e2e-incidents-panel.php",
+          "source": "9838e94cc60d20ed180bf85c2f6a27b6a3696527",
+          "main": "b120c2aa965889fc2e638626dbcffa02b1a16e84",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/scripts/preflight-incidents-panel.php",
+          "canonical": "sif/scripts/preflight-incidents-panel.php",
+          "source": "cf56ed488d3eb2fb426fa8f10b2fa7a3c0eece44",
+          "main": "dfd5c26af29c7f34bdd550b3ef8de63e205580ca",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/scripts/validate-uc008-evidence.php",
+          "canonical": "sif/scripts/validate-uc008-evidence.php",
+          "source": "60cfd9941a7975ddeb5feb185e5a90c8b2f0daf4",
+          "main": "27c617f83fce6d0cb5ba3beae699ae9c21376509",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/scripts/verify-incident-manager-evidence.php",
+          "canonical": "sif/scripts/verify-incident-manager-evidence.php",
+          "source": "6a1221ebd70844bf056e38f2d706e77a97c8c6ba",
+          "main": "74c4610707c9b5cf3450484cae205064cad3dccb",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/scripts/verify-incidents-panel-preproduction.php",
+          "canonical": "sif/scripts/verify-incidents-panel-preproduction.php",
+          "source": "03eef0ee30388f3f0dc2fbf2885093f5032d5480",
+          "main": "2019751f1fb5eb3107592f52fcf0da91a80d10f2",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/src/Http/IncidentPanelSession.php",
+          "canonical": "sif/src/Http/IncidentPanelSession.php",
+          "source": "79545a34c7f5279a1aef7b0eb372d7b7993668c2",
+          "main": "d1a3ecf6c3f222f3649f7c9bc11379cf7e768ba4",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/src/Repository/IncidentActionRepository.php",
+          "canonical": "sif/src/Repository/IncidentActionRepository.php",
+          "source": "9a156437f4dc56c2c15f4eca25ef80b3c2e9d5fe",
+          "main": "285e01c16ac21b2cdb6be0cccb8007c9e4598203",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/src/Repository/IncidentRepository.php",
+          "canonical": "sif/src/Repository/IncidentRepository.php",
+          "source": "5f94aa0d98dfdbdc10b1471abe15539714e850a4",
+          "main": "5d552c5e38661262b9d1ceba48f81ee6e151623f",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/src/Service/AeatReviewReconciliationService.php",
+          "canonical": "sif/src/Service/AeatReviewReconciliationService.php",
+          "source": "d47c97e227558e4092b3f001b1f2e458975a0656",
+          "main": "e19537fe35ebea8bc72dd991eac8f608ce41f5fd",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/src/Service/FiscalDocumentJobProcessor.php",
+          "canonical": "sif/src/Service/FiscalDocumentJobProcessor.php",
+          "source": "1377b24dfd826572e508c05e224333f5eb5fb642",
+          "main": "1f059a4f54b39eb20972697118bd25a3bc1f0a04",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/src/Service/FiscalQueueProcessor.php",
+          "canonical": "sif/src/Service/FiscalQueueProcessor.php",
+          "source": "2a786e7c8482281aca991efd4f219785e596f155",
+          "main": "4f0e52916def2356de34888830f3bfb5fc8c9263",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/src/Service/IncidentLifecycleService.php",
+          "canonical": "sif/src/Service/IncidentLifecycleService.php",
+          "source": "80cbf954172f839bfa480548b0b057e5a560be56",
+          "main": "cad2943830751fcc14d6907ba908dfd09f05cab9",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/src/Service/InternalApiAuthenticator.php",
+          "canonical": "sif/src/Service/InternalApiAuthenticator.php",
+          "source": "e6befca148438c15574d64ba863811b823ef1769",
+          "main": "332dc71b65aef6d21ea359c9ba1324c1819fbb5b",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/src/Service/PanelLaunchAuthenticator.php",
+          "canonical": "sif/src/Service/PanelLaunchAuthenticator.php",
+          "source": "624e519a0ae35abc7ae3d47c153e6911a314c1c6",
+          "main": "a794fe86c41fd37abfeb4ee9ca323d72a4d906ca",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/src/Service/RedsysCallbackWorker.php",
+          "canonical": "sif/src/Service/RedsysCallbackWorker.php",
+          "source": "af7550872bb1a36eddfa392954435ba3481b31f6",
+          "main": "1f98f973feb9e4025bca17912829970a1106435f",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/tests/Integration/AeatReviewReconciliationServiceTest.php",
+          "canonical": "sif/tests/Integration/AeatReviewReconciliationServiceTest.php",
+          "source": "331f6b08a3aa9d85a5c0ecf4340b502d7ad14f99",
+          "main": "13e876d4fb39804a1562042c987cf678e4798240",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/tests/Integration/DocumentsAndIncidentsTest.php",
+          "canonical": "sif/tests/Integration/DocumentsAndIncidentsTest.php",
+          "source": "879f6db99a911b793cbcadd0e608fa93f9619d99",
+          "main": "54c60161280e546f53131738a325aa9129add7aa",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/tests/Integration/FiscalDocumentJobProcessorTest.php",
+          "canonical": "sif/tests/Integration/FiscalDocumentJobProcessorTest.php",
+          "source": "672737ce456959943707d24310d8b132117560d8",
+          "main": "e18b1b6b71d42d093b987afe7e7fd460ddb25fe4",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/tests/Integration/FiscalQueueProcessorTest.php",
+          "canonical": "sif/tests/Integration/FiscalQueueProcessorTest.php",
+          "source": "9b3e0363344ef0a36204ed81e96bab7ab67f192d",
+          "main": "0fa74a5376f3dace4ec9ec3fdf4a120f5b8f655b",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/tests/Integration/IncidentConcurrencyTest.php",
+          "canonical": "sif/tests/Integration/IncidentConcurrencyTest.php",
+          "source": "96170e571a4ecc9b98322fb997caa615c9db9a8f",
+          "main": "96170e571a4ecc9b98322fb997caa615c9db9a8f",
+          "status": "exact"
+        },
+        {
+          "pr": 236,
+          "path": "sif/tests/Integration/IncidentLifecycleTest.php",
+          "canonical": "sif/tests/Integration/IncidentLifecycleTest.php",
+          "source": "743869cc4c5ea69befdd7755a3f98a2445a668a6",
+          "main": "a843cbbad8f361ecbf2fe9033f7e233ace248a71",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/tests/Integration/IncidentPanelE2eScriptTest.php",
+          "canonical": "sif/tests/Integration/IncidentPanelE2eScriptTest.php",
+          "source": "7b8e752d907e9524ed4922e77a088b334aaa9f3a",
+          "main": "02b57dc28c5cd9b2cf7fa05b83343775f8e4a054",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/tests/Integration/IncidentPanelEvidenceValidationScriptTest.php",
+          "canonical": "sif/tests/Integration/IncidentPanelEvidenceValidationScriptTest.php",
+          "source": "29b7cfadc49727e7752f7327a6cfffcc05d98612",
+          "main": "8f100f1308679082900f8fb046a86dba886be6ef",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/tests/Integration/IncidentPanelIntranetBoundaryTest.php",
+          "canonical": "sif/tests/Integration/IncidentPanelIntranetBoundaryTest.php",
+          "source": "34271cac45f82a4367d6c1981ca4b86da0a33ca6",
+          "main": "3cfd8caa33ab293a6e207b9c804028746f29e8ff",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/tests/Integration/IncidentPanelIntranetBridgePreflightScriptTest.php",
+          "canonical": "sif/tests/Integration/IncidentPanelIntranetBridgePreflightScriptTest.php",
+          "source": "96d2c5fbf279c483da7e33c9b486eeb65a7688bb",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "sif/tests/Integration/IncidentPanelIntranetMenuPreflightContractTest.php",
+          "canonical": "sif/tests/Integration/IncidentPanelIntranetMenuPreflightContractTest.php",
+          "source": "36475c5954eedcb78dcc124cc8e030f55ee28a92",
+          "main": "47589737ee9276fe55480d2e0da5263c80b95d60",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/tests/Integration/IncidentPanelLaunchAuthenticatorTest.php",
+          "canonical": "sif/tests/Integration/IncidentPanelLaunchAuthenticatorTest.php",
+          "source": "21d1cadfe3351d7fa79628f7cd0d6f1530cfcdfb",
+          "main": "fca5155b56577c9e61ce7ab949b7a572c696f09e",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/tests/Integration/IncidentPanelManagerEvidenceScriptTest.php",
+          "canonical": "sif/tests/Integration/IncidentPanelManagerEvidenceScriptTest.php",
+          "source": "06d15a987542efd2a991a1ab9f383abc798b96b4",
+          "main": "a90becd47d93e29c64c43528c9a2f5bc048a823c",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/tests/Integration/IncidentPanelPreflightScriptTest.php",
+          "canonical": "sif/tests/Integration/IncidentPanelPreflightScriptTest.php",
+          "source": "a85593029c6df7a9a8b8df8fb47c3292ee2ff29b",
+          "main": "90865700c8c677f9ba99b4eb1fb0517f47608aaa",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/tests/Integration/IncidentPanelPreproductionVerificationScriptTest.php",
+          "canonical": "sif/tests/Integration/IncidentPanelPreproductionVerificationScriptTest.php",
+          "source": "47cf07473f9b2090cb48ef6a7673c99d20d1c3e1",
+          "main": "3ca6c88d6ea2463404bd7857a0b5ccbcdaa3278d",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/tests/Integration/IncidentPanelUiContractTest.php",
+          "canonical": "sif/tests/Integration/IncidentPanelUiContractTest.php",
+          "source": "e6b2dcb372759543a6ff04027b33eb09fe34d48b",
+          "main": "de7850d1e7c6227c1e170f50798fc605816081e6",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/tests/Integration/InternalApiAuthenticatorTest.php",
+          "canonical": "sif/tests/Integration/InternalApiAuthenticatorTest.php",
+          "source": "eac7b86509ec390c18b5d975b3ec42c116fbc40d",
+          "main": "3a532a5ba261daa06016b491888a8701e92fcca7",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/tests/Integration/PanelLaunchSecurityTest.php",
+          "canonical": "sif/tests/Integration/PanelLaunchSecurityTest.php",
+          "source": "1e6eba25255a4d48b569443496ed2f130214d3bb",
+          "main": "e9eb0b25ad55f184efa07b2ac4f50a913d707a9c",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/tests/Integration/RedsysCallbackTest.php",
+          "canonical": "sif/tests/Integration/RedsysCallbackTest.php",
+          "source": "fe1d36cb722e96ec6b675e0a6cbac90749379be0",
+          "main": "61821d9354b8a65d85be4761ba0df1a652f4f597",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/tests/Integration/RedsysCallbackWorkerTest.php",
+          "canonical": "sif/tests/Integration/RedsysCallbackWorkerTest.php",
+          "source": "ec30c7980108a83c77c78cc4fc28b6b600b49112",
+          "main": "b3dcd232e4724158737bd06fc969224639373a81",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/tests/Support/ConcurrentIncidentWorker.php",
+          "canonical": "sif/tests/Support/ConcurrentIncidentWorker.php",
+          "source": "d51f2f8790c4e72c4c1f352de7222116ab6adce4",
+          "main": "851c8944dc18f44c03a244bc5a6dc26b45476e1c",
+          "status": "different"
+        },
+        {
+          "pr": 236,
+          "path": "sif/tests/Unit/IncidentPanelSessionTest.php",
+          "canonical": "sif/tests/Unit/IncidentPanelSessionTest.php",
+          "source": "20e5bbabbb2153bad7cbd78849fc3b49cc609e4e",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 236,
+          "path": "sif/tests/Unit/SifInternalIncidentClientSecurityTest.php",
+          "canonical": "sif/tests/Unit/SifInternalIncidentClientSecurityTest.php",
+          "source": "8c9ec563286e4e9f1068b2687a008b5ddfbb2093",
+          "main": null,
+          "status": "absent"
+        }
+      ]
+    },
+    {
+      "pr": 313,
+      "head": "fix/uc-009-ledger-worker-gates-2026-10-09",
+      "head_sha": "4455327f8ebf8b128ad17809eacabaa6f7113bc0",
+      "base": "main",
+      "treatment": "COBERTURA DE FONTS VERIFICADA A MAIN",
+      "issue": 732,
+      "rows": [
+        {
+          "pr": 313,
+          "path": ".github/workflows/uc-009-ledger-pure.yml",
+          "canonical": ".github/workflows/uc-009-ledger-pure.yml",
+          "source": "8ed82cca5ad3fc42f6a352c20922320c2e959a84",
+          "main": "8ed82cca5ad3fc42f6a352c20922320c2e959a84",
+          "status": "exact"
+        },
+        {
+          "pr": 313,
+          "path": "documentacio/04-casos-us/UC-009/03-port-selectiu-ledger-worker-2026-10-09.md",
+          "canonical": "documentacio/04-casos-us/UC-009/03-port-selectiu-ledger-worker-2026-10-09.md",
+          "source": "03fe7ad8ab0f3b0fec7d910e87da9608c2a93a25",
+          "main": "03fe7ad8ab0f3b0fec7d910e87da9608c2a93a25",
+          "status": "exact"
+        },
+        {
+          "pr": 313,
+          "path": "sif/database/migrations/2026_10_08_000001_add_aeat_attempt_release_id.sql",
+          "canonical": "sif/database/migrations/2026_10_08_000001_add_aeat_attempt_release_id.sql",
+          "source": "4a96e68144aa09084bf46315e29a24b3c4f38a92",
+          "main": "4a96e68144aa09084bf46315e29a24b3c4f38a92",
+          "status": "exact"
+        },
+        {
+          "pr": 313,
+          "path": "sif/scripts/run-aeat-worker.php",
+          "canonical": "sif/scripts/run-aeat-worker.php",
+          "source": "eae36bc415181f69ac015cfa9942ceea0058589c",
+          "main": "eae36bc415181f69ac015cfa9942ceea0058589c",
+          "status": "exact"
+        },
+        {
+          "pr": 313,
+          "path": "sif/src/Aeat/SerialWorker.php",
+          "canonical": "sif/src/Aeat/SerialWorker.php",
+          "source": "a8c745e2cadd5c999d01446d6bf8348c025db0ff",
+          "main": "a8c745e2cadd5c999d01446d6bf8348c025db0ff",
+          "status": "exact"
+        },
+        {
+          "pr": 313,
+          "path": "sif/src/Aeat/SoapTransport.php",
+          "canonical": "sif/src/Aeat/SoapTransport.php",
+          "source": "ad26a6bd08236020633d1637a77bfa0cf0481419",
+          "main": "ad26a6bd08236020633d1637a77bfa0cf0481419",
+          "status": "exact"
+        },
+        {
+          "pr": 313,
+          "path": "sif/src/Repository/AeatSubmissionAttemptRepository.php",
+          "canonical": "sif/src/Repository/AeatSubmissionAttemptRepository.php",
+          "source": "4d51affeb3a1decb4169dfb797df6fb3003c3a15",
+          "main": "4d51affeb3a1decb4169dfb797df6fb3003c3a15",
+          "status": "exact"
+        },
+        {
+          "pr": 313,
+          "path": "sif/tests/Database/SifSchemaTest.php",
+          "canonical": "sif/tests/Database/SifSchemaTest.php",
+          "source": "a044f117d68bbff489fc6a1eabf746faf6a58fc4",
+          "main": "a044f117d68bbff489fc6a1eabf746faf6a58fc4",
+          "status": "exact"
+        },
+        {
+          "pr": 313,
+          "path": "sif/tests/Integration/AeatWorkerGateContractTest.php",
+          "canonical": "sif/tests/Integration/AeatWorkerGateContractTest.php",
+          "source": "a5acf3db8c9a17d15aaacd778549343e20e4b52f",
+          "main": "a5acf3db8c9a17d15aaacd778549343e20e4b52f",
+          "status": "exact"
+        },
+        {
+          "pr": 313,
+          "path": "sif/tests/Integration/AeatWorkflowTest.php",
+          "canonical": "sif/tests/Integration/AeatWorkflowTest.php",
+          "source": "358f6bd9cd9aa2dd25bd0c0299137ecf5d77b97d",
+          "main": "358f6bd9cd9aa2dd25bd0c0299137ecf5d77b97d",
+          "status": "exact"
+        },
+        {
+          "pr": 313,
+          "path": "sif/tests/Unit/AeatIntegrityTest.php",
+          "canonical": "sif/tests/Unit/AeatIntegrityTest.php",
+          "source": "fbf1c8efe08d26407c79069751a1cafeedcec67a",
+          "main": "fbf1c8efe08d26407c79069751a1cafeedcec67a",
+          "status": "exact"
+        },
+        {
+          "pr": 313,
+          "path": "sif/tests/Unit/AeatReleaseMigrationDeclarationTest.php",
+          "canonical": "sif/tests/Unit/AeatReleaseMigrationDeclarationTest.php",
+          "source": "120b5049264115420406ae49cb0d743fef4af0c8",
+          "main": "120b5049264115420406ae49cb0d743fef4af0c8",
+          "status": "exact"
+        },
+        {
+          "pr": 313,
+          "path": "sif/tests/Unit/AeatSubmissionLedgerContextTest.php",
+          "canonical": "sif/tests/Unit/AeatSubmissionLedgerContextTest.php",
+          "source": "f43eb97fafce842ab1b678c4f57dbe273f295c49",
+          "main": "f43eb97fafce842ab1b678c4f57dbe273f295c49",
+          "status": "exact"
+        },
+        {
+          "pr": 313,
+          "path": "sif/tests/run-uc009-ledger-pure.php",
+          "canonical": "sif/tests/run-uc009-ledger-pure.php",
+          "source": "2a2b511b0d8cb613050c89d83d32c8529df0314d",
+          "main": "2a2b511b0d8cb613050c89d83d32c8529df0314d",
+          "status": "exact"
+        },
+        {
+          "pr": 313,
+          "path": "sif/tests/run-uc009-tests.php",
+          "canonical": "sif/tests/run-uc009-tests.php",
+          "source": "b92b559f39d816354ef69919c43e8e6f63f12b58",
+          "main": "8600c3d262aa1188bb8fa2342b0e96bf19579ca7",
+          "status": "different"
+        }
+      ]
+    },
+    {
+      "pr": 316,
+      "head": "fix/uc-009-reconcile-evidence-release-2026-10-09",
+      "head_sha": "e6187219d50cd3dff093aae79d9e9800bae0a398",
+      "base": "fix/uc-009-ledger-worker-gates-2026-10-09",
+      "treatment": "COBERTURA DE FONTS VERIFICADA A MAIN",
+      "issue": 732,
+      "rows": [
+        {
+          "pr": 316,
+          "path": "documentacio/04-casos-us/UC-009/04-port-reconciliacio-evidencia-2026-10-09.md",
+          "canonical": "documentacio/04-casos-us/UC-009/04-port-reconciliacio-evidencia-2026-10-09.md",
+          "source": "4d931e61b2ed3ccd8b511c5759aeb23901009473",
+          "main": "4d931e61b2ed3ccd8b511c5759aeb23901009473",
+          "status": "exact"
+        },
+        {
+          "pr": 316,
+          "path": "sif/src/Aeat/EvidenceVerifier.php",
+          "canonical": "sif/src/Aeat/EvidenceVerifier.php",
+          "source": "3aa078028acb9212f20ea8e0e84b415e9d680698",
+          "main": "3aa078028acb9212f20ea8e0e84b415e9d680698",
+          "status": "exact"
+        },
+        {
+          "pr": 316,
+          "path": "sif/src/Service/AeatEvidenceReconciliationService.php",
+          "canonical": "sif/src/Service/AeatEvidenceReconciliationService.php",
+          "source": "e570122e08a7478951ddf3583f7a9d763af66f37",
+          "main": "e570122e08a7478951ddf3583f7a9d763af66f37",
+          "status": "exact"
+        },
+        {
+          "pr": 316,
+          "path": "sif/src/Service/AeatReviewReconciliationService.php",
+          "canonical": "sif/src/Service/AeatReviewReconciliationService.php",
+          "source": "e19537fe35ebea8bc72dd991eac8f608ce41f5fd",
+          "main": "e19537fe35ebea8bc72dd991eac8f608ce41f5fd",
+          "status": "exact"
+        },
+        {
+          "pr": 316,
+          "path": "sif/tests/Integration/AeatEvidenceReconciliationServiceTest.php",
+          "canonical": "sif/tests/Integration/AeatEvidenceReconciliationServiceTest.php",
+          "source": "1748b71b6c5d61cdef9861bcd84183f9f9f6e6d9",
+          "main": "7b39ad8e083eecf96e8c7bb17d7250ea097bb7d6",
+          "status": "different"
+        },
+        {
+          "pr": 316,
+          "path": "sif/tests/Integration/AeatReviewReconciliationServiceTest.php",
+          "canonical": "sif/tests/Integration/AeatReviewReconciliationServiceTest.php",
+          "source": "13e876d4fb39804a1562042c987cf678e4798240",
+          "main": "13e876d4fb39804a1562042c987cf678e4798240",
+          "status": "exact"
+        }
+      ]
+    },
+    {
+      "pr": 324,
+      "head": "fix/uc-009-api-preflight-ledger-read-2026-10-09",
+      "head_sha": "12d914285138952c5c7750260e6bdb55c4d8f773",
+      "base": "fix/uc-009-ledger-worker-gates-2026-10-09",
+      "treatment": "COBERTURA DE FONTS VERIFICADA A MAIN",
+      "issue": 732,
+      "rows": [
+        {
+          "pr": 324,
+          "path": "documentacio/04-casos-us/UC-009/05-port-api-preflight-i-readmodel-2026-10-09.md",
+          "canonical": "documentacio/04-casos-us/UC-009/05-port-api-preflight-i-readmodel-2026-10-09.md",
+          "source": "570eb5e7f038b25826dc1ed6d2b73a7dbf23895d",
+          "main": "570eb5e7f038b25826dc1ed6d2b73a7dbf23895d",
+          "status": "exact"
+        },
+        {
+          "pr": 324,
+          "path": "sif/public/api/aeat/operations.php",
+          "canonical": "sif/public/api/aeat/operations.php",
+          "source": "47373efa16bc032e05dd2a1904c6e9aad6e27bb7",
+          "main": "47373efa16bc032e05dd2a1904c6e9aad6e27bb7",
+          "status": "exact"
+        },
+        {
+          "pr": 324,
+          "path": "sif/src/Repository/AeatOperationsReadRepository.php",
+          "canonical": "sif/src/Repository/AeatOperationsReadRepository.php",
+          "source": "0cec6163c1d2a1b2dd06e8c82a68e335c988f329",
+          "main": "0cec6163c1d2a1b2dd06e8c82a68e335c988f329",
+          "status": "exact"
+        },
+        {
+          "pr": 324,
+          "path": "sif/src/Service/AeatPreflight.php",
+          "canonical": "sif/src/Service/AeatPreflight.php",
+          "source": "b62a1e5e5124d59da767b3c7a1c22d85a623cc86",
+          "main": "b62a1e5e5124d59da767b3c7a1c22d85a623cc86",
+          "status": "exact"
+        },
+        {
+          "pr": 324,
+          "path": "sif/tests/Integration/AeatOperationsPreflightContractTest.php",
+          "canonical": "sif/tests/Integration/AeatOperationsPreflightContractTest.php",
+          "source": "403f0605b79143936730ea3a9569bf079663ed71",
+          "main": "403f0605b79143936730ea3a9569bf079663ed71",
+          "status": "exact"
+        },
+        {
+          "pr": 324,
+          "path": "sif/tests/Integration/AeatOperationsReadRepositoryTest.php",
+          "canonical": "sif/tests/Integration/AeatOperationsReadRepositoryTest.php",
+          "source": "93fe4390b812b2c8e5610d46931a4fc7b2b43ed1",
+          "main": "93fe4390b812b2c8e5610d46931a4fc7b2b43ed1",
+          "status": "exact"
+        },
+        {
+          "pr": 324,
+          "path": "sif/tests/Unit/AeatPreflightTest.php",
+          "canonical": "sif/tests/Unit/AeatPreflightTest.php",
+          "source": "1e3060cce6f1b6b0a7e0a5527c35b2553bafc653",
+          "main": "1e3060cce6f1b6b0a7e0a5527c35b2553bafc653",
+          "status": "exact"
+        },
+        {
+          "pr": 324,
+          "path": "sif/tests/run-uc009-tests.php",
+          "canonical": "sif/tests/run-uc009-tests.php",
+          "source": "8600c3d262aa1188bb8fa2342b0e96bf19579ca7",
+          "main": "8600c3d262aa1188bb8fa2342b0e96bf19579ca7",
+          "status": "exact"
+        }
+      ]
+    },
+    {
+      "pr": 331,
+      "head": "feat/uc-009-intranet-panel-candidate-2026-10-09",
+      "head_sha": "54ba3da57081a81c7f50831fe17299bb34a7af71",
+      "base": "main",
+      "treatment": "CONSERVADA OBERTA: runtime intranet pendent",
+      "issue": 732,
+      "rows": [
+        {
+          "pr": 331,
+          "path": ".github/workflows/uc-009-intranet-overlay.yml",
+          "canonical": ".github/workflows/uc-009-intranet-overlay.yml",
+          "source": "253c7f01d8f4d4361784ba5f19c9c19be3b310d1",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 331,
+          "path": "documentacio/04-casos-us/UC-009/06-candidat-intranet-panell-aeat-2026-10-09.md",
+          "canonical": "documentacio/04-casos-us/UC-009/06-candidat-intranet-panell-aeat-2026-10-09.md",
+          "source": "ffbd6f813f8a1f46240d13b1e9034fbb251246ed",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 331,
+          "path": "intranet/SifInternalAeatClient.php",
+          "canonical": "intranet/SifInternalAeatClient.php",
+          "source": "fee763f7f20ce74d31dbec2d1828015127fd940c",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 331,
+          "path": "intranet/ajax/sif/sifAeat.php",
+          "canonical": "intranet/ajax/sif/sifAeat.php",
+          "source": "86d80c3c920932a0aa848d05ba6c880def89d2e2",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 331,
+          "path": "intranet/css/sif-registres-aeat.css",
+          "canonical": "intranet/css/sif-registres-aeat.css",
+          "source": "49bd28c1f952c21e2d2c273d503c10a6fbd4368a",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 331,
+          "path": "intranet/js/sif-registres-aeat.js",
+          "canonical": "intranet/js/sif-registres-aeat.js",
+          "source": "444a8b5289bb9fef563ace42cb6a00c3f98a92b9",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 331,
+          "path": "intranet/sif-registres-aeat.php",
+          "canonical": "intranet/sif-registres-aeat.php",
+          "source": "54254f88f15e78fa70446f53ddc659724f63279a",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 331,
+          "path": "intranet/tests/test-uc009-panel-static.php",
+          "canonical": "intranet/tests/test-uc009-panel-static.php",
+          "source": "40fddc19e55b2383499797e0f870efd4d3f3bc08",
+          "main": null,
+          "status": "absent"
+        }
+      ]
+    },
+    {
+      "pr": 315,
+      "head": "fix/uc-008-intranet-boundary-isolated-2026-10-09",
+      "head_sha": "5baad93327d8638b53c838d0c9fe59d210f301f9",
+      "base": "main",
+      "treatment": "CONSERVADA OBERTA: runtime intranet pendent",
+      "issue": 733,
+      "rows": [
+        {
+          "pr": 315,
+          "path": ".github/workflows/uc008-intranet-boundary.yml",
+          "canonical": ".github/workflows/uc008-intranet-boundary.yml",
+          "source": "e3dbfbe86682c9866be4bfc9679431b633ac712a",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 315,
+          "path": "documentacio/04-casos-us/UC-008/04-lot-intranet-frontera-entorn-2026-10-09.md",
+          "canonical": "documentacio/04-casos-us/UC-008/04-lot-intranet-frontera-entorn-2026-10-09.md",
+          "source": "4f4b7bda2065f6addd3bf969aaceb154687eae1b",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 315,
+          "path": "intranet/SifInternalIncidentClient.php",
+          "canonical": "intranet/SifInternalIncidentClient.php",
+          "source": "8fb9b8d9e9e4084adcf0916f2e62d6877ad76ecb",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 315,
+          "path": "intranet/SifPanelLaunchToken.php",
+          "canonical": "intranet/SifPanelLaunchToken.php",
+          "source": "69d9de368ee0aaa576abc360c503b7568e43c259",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 315,
+          "path": "intranet/ajax/sif/sifIncidents.php",
+          "canonical": "intranet/ajax/sif/sifIncidents.php",
+          "source": "87aa720f9d4b8aab102a29baacdc75cf2732d20a",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 315,
+          "path": "intranet/ajax/sif/sifPanelLaunch.php",
+          "canonical": "intranet/ajax/sif/sifPanelLaunch.php",
+          "source": "482a98e77402cdb9a45fc75c22410ecbc471ca26",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 315,
+          "path": "intranet/css/sif-verifactu.css",
+          "canonical": "intranet/css/sif-verifactu.css",
+          "source": "538e4fe27aed5a407a17c4617ecd376c452636af",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 315,
+          "path": "intranet/js/sif-verifactu.js",
+          "canonical": "intranet/js/sif-verifactu.js",
+          "source": "17fc401500ad96c636547168d5e2f430f7127276",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 315,
+          "path": "intranet/sif-verifactu.php",
+          "canonical": "intranet/sif-verifactu.php",
+          "source": "2fd8df0bd7cf4475f52717c4db4f09fb45ee0641",
+          "main": null,
+          "status": "absent"
+        },
+        {
+          "pr": 315,
+          "path": "intranet/tests/test-uc008-intranet-boundary.php",
+          "canonical": "intranet/tests/test-uc008-intranet-boundary.php",
+          "source": "4524de6db5089f4974e333017d459118d5ac248e",
+          "main": null,
+          "status": "absent"
+        }
+      ]
+    }
+  ],
+  "ordered_source_superset": [
+    {
+      "pr": 313,
+      "path": "sif/tests/run-uc009-tests.php",
+      "proof": "Totes les línies font no buides, normalitzades només per espais de marge, en la mateixa seqüència a main; patch added lines presents."
+    },
+    {
+      "pr": 316,
+      "path": "sif/tests/Integration/AeatEvidenceReconciliationServiceTest.php",
+      "proof": "Totes les línies font no buides, normalitzades només per espais de marge, en la mateixa seqüència a main; patch added lines presents."
+    }
+  ],
+  "tests": "NO EXECUTATS; equivalència de fonts no és acceptació operativa"
+}
