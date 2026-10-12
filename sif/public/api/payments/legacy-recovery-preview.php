@@ -42,7 +42,7 @@ try {
         (string) ($api['legacy_recovery_signed_path'] ?? '/api/payments/legacy-recovery-preview.php'));
     $allowed = array_values(array_filter(array_map(
         static fn (mixed $v): string => strtoupper(trim((string) $v)),
-        (array) ($config['payments']['reconcile_roles'] ?? [])
+        (array) ($api['legacy_recovery_read_roles'] ?? [])
     )));
     if ($allowed === [] || !array_intersect($allowed, (array) ($actor['roles'] ?? []))) {
         throw SifException::forbidden('Reconciliation role required');

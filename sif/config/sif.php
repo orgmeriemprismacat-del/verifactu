@@ -178,6 +178,7 @@ return [
         'payment_reconciliation_signed_path' => getenv('SIF_INTERNAL_PAYMENT_RECONCILIATION_SIGNED_PATH') ?: '/api/payments/reconcile.php',
         'bank_receipt_signed_path' => getenv('SIF_INTERNAL_BANK_RECEIPT_SIGNED_PATH') ?: '/api/payments/bank-receipt.php',
         'legacy_recovery_signed_path' => getenv('SIF_INTERNAL_LEGACY_RECOVERY_SIGNED_PATH') ?: '/api/payments/legacy-recovery-preview.php',
+        'legacy_recovery_read_roles' => array_values(array_filter(array_map('trim', explode(',', getenv('SIF_LEGACY_RECOVERY_READ_ROLES') ?: '')))),
         'credit_apply_signed_path' => getenv('SIF_INTERNAL_CREDIT_APPLY_SIGNED_PATH') ?: '/api/credits/apply.php',
         'installment_payment_signed_path' => getenv('SIF_INTERNAL_INSTALLMENT_SIGNED_PATH') ?: '/api/payments/installment.php',
         'invoice_issue_signed_path' => getenv('SIF_INTERNAL_INVOICE_ISSUE_SIGNED_PATH') ?: '/api/factures/issue.php',

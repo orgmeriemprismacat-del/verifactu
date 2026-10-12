@@ -284,3 +284,9 @@ El servei `LegacyPaymentRecoveryPreviewService` accepta identificadors de servid
 El resultat és sempre REVIEW_REQUIRED, payment_authorized=false, billing_confirmed=false i may_create_intent=false. Cap GET ni POST d'aquest inspector genera factura, Redsys, càrrec o DS_ORDER. Encara falten autenticació del titular que recupera la compra, confirmació de facturació del curs/altres canals i un enllaç de pagament real autoritzat. No s'aixequen els 404 de pagament antic ni els gates WEB.
 
 NO-GO. Codi nou a la branca; sense FTP, PHP/MySQL/Apache E2E ni confirmació fiscal transaccional.
+
+### Enduriment de rols V1 (no heretar permisos de cobrament)
+
+L'inspector requereix ara `SIF_LEGACY_RECOVERY_READ_ROLES` explícit i no hereta els rols de cobrament o conciliació automàtica. Un actor amb PAY/PAYMENT_CHANNEL no obté per si sol accés al diagnòstic de comandes. Exemple d'entorn DEV amb `SIF_LEGACY_RECOVERY_PREVIEW_ENABLED=0` i rols buits, sense cap secret al repositori.
+
+El personal ha d'autoritzar i auditar les peticions abans d'activar el diagnòstic de DEV; el flag segueix OFF per defecte i no s'ha fet cap consulta real a SIF o la BD legacy.

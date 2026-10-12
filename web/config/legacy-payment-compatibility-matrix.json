@@ -50,7 +50,7 @@
     "internalSignedPath": "/api/payments/legacy-recovery-preview.php",
     "onlyEnv": "development",
     "gate": "SIF_LEGACY_RECOVERY_PREVIEW_ENABLED",
-    "roles": "configured reconciliation roles only",
+    "roles": "SIF_LEGACY_RECOVERY_READ_ROLES explicit finance-review roles; no fallback to payment write/reconcile roles",
     "browserTokenAccepted": false,
     "paymentAuthorized": false,
     "billingConfirmed": false,
