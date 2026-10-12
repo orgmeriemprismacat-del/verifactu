@@ -86,7 +86,7 @@ final class WithdrawalDebtEligibilityService
         $allocations = [];
         if ($uuid !== '') {
             $stmt = $sifDb->prepare(
-                'SELECT TOTAL, DESC_IMPORT, SOURCE_TYPE, SOURCE_ID
+                'SELECT TOTAL, IMPORT_BASE, DESC_IMPORT, SOURCE_TYPE, SOURCE_ID
                  FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ORDRE FOR UPDATE'
             );
             $stmt->execute([$uuid]);
