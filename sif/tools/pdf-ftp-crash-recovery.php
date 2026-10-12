@@ -118,6 +118,15 @@ try {
     ) {
         throw new RuntimeException('INVALID_TOKEN');
     }
+    // Separate operator opt-in: a token alone never authorizes fiscal test writes.
+    // The scheduler/AEAT worker isolation cannot be verified purely through FTP.
+    $approvalFile = dirname($tokenFile) . '/pdf-crash-ftp.approved';
+    $approval = is_file($approvalFile) && is_readable($approvalFile)
+        ? trim((string) file_get_contents($approvalFile)) : '';
+    if (!hash_equals('PAY_TEST_ONLY_NO_WORKERS_AND_SYNTHETIC_INVOICES', $approval)) {
+        throw new RuntimeException('TEST_OPERATOR_APPROVAL_REQUIRED');
+    }
+
     $action = (string) ($_POST['action'] ?? '');
     if (!in_array($action, ['preflight', 'prepare', 'publish_crash', 'recover', 'verify'], true)) {
         throw new RuntimeException('UNKNOWN_ACTION');
