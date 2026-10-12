@@ -51,9 +51,9 @@
     "cssAbsoluteHttpUrls": 0,
     "manifestIncludesStagedPages": true,
     "manifestIncludesRuntimeAssets": true,
-    "sifFilesInManifest": 717,
-    "webFilesInManifest": 89,
-    "webRuntimeFilesInManifest": 599,
+    "sifFilesInManifest": 720,
+    "webFilesInManifest": 92,
+    "webRuntimeFilesInManifest": 601,
     "cssBlobParityIncludingVariables": "4/4 original Git blobs",
     "genericHeadIncludesNoExternalScripts": true,
     "faqApartatUsesIntegerZero": true,
@@ -61,10 +61,11 @@
     "allManifestSourcePathsPresent": true,
     "sifPhpSqlSourceOmissions": 0,
     "duplicateWebDestinationPaths": 0,
-    "githubTreeAudit": "PASS at branch merge 8cc923bcb449cc50dc887fd2d030dce8a078af2a, Git tree not truncated",
-    "nodeTestFileSyntax": "PASS by V8 parsing after Node shebang removal; no actual Node CLI test run",
+    "githubTreeAudit": "PASS: merged Git tree d66709d6c (17,506 source blobs, not truncated); all 1,413 manifest paths present, no duplicate manifest entries",
+    "nodeTestFileSyntax": "PASS: V8 parser for WEB full route plan, catalog gate, and contact gate scripts; Node CLI suite not run",
     "mysqlSchemaReview": "READ_ONLY DDL inspection: faq.APARTAT integer, pagina/content and curs/FISS fields verified",
-    "cssImportVariableBlob": "3f005e3d619c1e3f4487f9e5046b27e2476b973e"
+    "cssImportVariableBlob": "3f005e3d619c1e3f4487f9e5046b27e2476b973e",
+    "catalogCodeSafety": "PASS static source audit: no outbound URLs, fiscal/payment calls or SQL writes; PHP lint and runtime still pending"
   },
   "executedTests": {
     "phpLint": "PASS: PublicGenericContentSections.php, PHP 8.4.24, local file Git blob c3e7025fbefa69a9961e24255a3db24c6c07a63f",
@@ -77,7 +78,10 @@
     "redsys": false,
     "aeat": false,
     "offlineFissPure": "PASS: local PHP 8.4.24, local source Git blob c3e7025fbefa69a9961e24255a3db24c6c07a63f",
-    "phpGateTest": false
+    "phpGateTest": false,
+    "catalogPhpLint": false,
+    "catalogPureRenderer": false,
+    "catalogPhpGates": false
   },
   "outcome": "5_CODE_STAGED_DISABLED_24_MISSING_NO_GO",
   "deploymentAuthorized": false,
@@ -97,5 +101,8 @@
     "sqlExecuted": false,
     "ftp": false,
     "outcome": "CODE_ONLY_PENDING_PHP_UNIT_HTTP_DB_AND_BROWSER_NO_GO"
-  }
+  },
+  "baselineMainReconciled": "90d562577df65b283eaba74b1995cb19bdfba7ae",
+  "mainReconciliationMerge": "d66709d6cec40eef3fa8b001b6db420aa4777d57",
+  "finalAssessment": "NO_GO: code staged disabled, 24 PHP targets missing, PHP CLI/MySQL/Apache/browser/FTP unverified"
 }
