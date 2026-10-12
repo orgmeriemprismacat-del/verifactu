@@ -1,0 +1,24 @@
+# UC-014 · Cobrar una factura CURS emesa abans del cobrament
+
+Data: 2026-10-12. Incidència #781; PR #784.
+
+## Diagnòstic
+
+- `RedsysCoursePaymentIntentService::lockAndAssertUnclaimed` rebutjava totes les files d'`invoice_before_payment_coverage`, també quan corresponien a la mateixa factura F1 emesa que s'havia de cobrar.
+- `RedsysCourseSettlementHandler::selectReceiptPlan` ja llegeix `fact_rels`, comprova factura emesa, rectificatives, línies i `payment_allocation` i calcula la ruta `INVOICE_COLLECTION`.
+- `CoursePaymentCommercialStager::stage` rebutja `commercial_operation.UUID_FACTURA` no buit. **No és equivalent** a tenir una factura preemesa: una operació de checkout nova per cobrar una factura anterior no ha de posseir aquella factura fiscal. Aquest control no s'elimina.
+- `RedsysCourseSettlementHandler::linkCommercialPaymentEvent` ja fa `return` si `collectionOnly`: no sobreescriu el vincle fiscal original.
+
+## Canvi limitat de la PR
+
+Sota el lock d'inscripció, el checkout ordinari CURS pot passar un únic claim `invoice_before_payment_coverage` només si l'UUID apunta a una F1/serie A emesa, no rectificada i amb `fact_rels` INSCRIPCIO/ORIGIN de la mateixa matrícula. No amplia el camí USOC. El worker fiscal continua tenint l'última paraula sobre cobertura, saldo i cobrament.
+
+## Proves i bloquejos abans de merge
+
+1. Comprovar `php -l` i proves pures UC-014 i Redsys Course.
+2. MySQL 8: factura F1 preemesa amb deute complet/parcial, rectificada, no vinculada, amb cobertura ambigua i saldo zero.
+3. Callback repetit, `DS_ORDER` repetit i dues sessions concurrents: zero factures noves i un sol CHARGE efectiu.
+4. Confirmar que `commercial_operation.UUID_FACTURA` queda buit en la nova operació de cobrament i que el treballador fa el vincle de `payment_allocation` amb la factura original.
+5. E2E PAY → confirmació de dades fiscals → Redsys → SIF → WEB i rebuig d'enllaç revocat.
+
+**NO-GO**: sense execució PHP/MySQL ni E2E real no es declara integrada ni apta per producció. No suavitzar el guard de l'operació comercial per resoldre el cobrament preemès.
