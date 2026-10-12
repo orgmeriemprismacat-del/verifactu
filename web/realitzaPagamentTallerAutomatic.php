@@ -67,6 +67,23 @@
         if (trim((string) $callbackCourse) === '' || trim((string) $callbackDni) === '') {
             throw new RuntimeException('TALLER_CALLBACK_IDENTITY_MISSING');
         }
+        // Prevent duplicate V1 callbacks from executing legacy money/fiscal
+        // mutations twice. A crash after the claim requires manual review.
+        // Missing DEV/TEST schema also blocks the mutation.
+        require_once __DIR__ . '/inc/TallerLegacyCallbackClaimGate.php';
+        $claimDb = new ConnexioBBDDSTMT();
+        $claimDb->connectarBD();
+        try {
+            TallerLegacyCallbackClaimGate::claim(
+                $claimDb->connexio,
+                $tallerCallback['order'],
+                $callbackIdpag,
+                $tallerCallback['amount_cents'],
+                hash('sha256', (string) ($_POST['Ds_MerchantParameters'] ?? ''))
+            );
+        } finally {
+            $claimDb->desconectarBD();
+        }
     } catch (Throwable $exception) {
         error_log('TALLER callback verification rejected: ' . get_class($exception));
         http_response_code(403);
