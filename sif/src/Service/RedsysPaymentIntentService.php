@@ -78,6 +78,11 @@ final class RedsysPaymentIntentService
 
         $existing = $this->intents->findByDsOrder($db, $intent['ds_order']);
         if ($existing !== null) {
+            // A revoked/expired/REVIEW order must never be handed back as a
+            // fresh payment authorization, even if all identity fields match.
+            if ((string) ($existing['STATUS'] ?? '') !== 'PENDING') {
+                throw SifException::conflict('Redsys payment intent is not pending; reconcile before retry');
+            }
             if (!$this->sameIntent($existing, $intent)) {
                 throw SifException::conflict('Redsys payment intent DS_ORDER already exists with different data');
             }
@@ -105,6 +110,9 @@ final class RedsysPaymentIntentService
             if ($winner === null) {
                 // A different unique key (e.g. UUID_INTENT) failed.
                 throw $exception;
+            }
+            if ((string) ($winner['STATUS'] ?? '') !== 'PENDING') {
+                throw SifException::conflict('Redsys payment intent is not pending; reconcile before retry');
             }
             if (!$this->sameIntent($winner, $intent)) {
                 throw SifException::conflict('Redsys payment intent DS_ORDER already exists with different data');
