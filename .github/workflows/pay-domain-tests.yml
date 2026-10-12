@@ -68,6 +68,7 @@ jobs:
       - run: php -l sif/tests/Unit/LegacyPaymentRecoveryPreviewServiceTest.php
       - run: php sif/tests/Unit/LegacyPaymentRecoveryPreviewServiceTest.php
       - run: node web/tests/web_legacy_payment_inspector_contract_test.cjs
+      - run: node web/tests/web_legacy_payment_endpoint_gate_test.cjs
       - run: node web/tests/public_generic_gate_test.cjs
       - run: php -l web/inc/PublicGenericContentPage.php
       - run: php -l web/inc/PublicGenericContentSections.php

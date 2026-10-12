@@ -322,3 +322,8 @@ El filtre de resposta de la intranet deixa d'usar `array_unique` sobre valors en
 ### SIF V1 host de lectura fixat a PAY-DEV
 
 L'API signada de diagnòstic ara requereix la variable privada `SIF_LEGACY_RECOVERY_EXPECTED_HOST=pay-dev.prisma.cat` i que el host real sigui exactament aquest, a més de `SIF_ENV=development`, rol financer explícit i flag OFF per defecte. No accepta `pay.prisma.cat`, `pay-pre.prisma.cat` o dominis arbitraris encara que el flag s'activés per error. Test de contracte i exemple privat DEV actualitzats. Sense desplegament ni proves HTTP reals.
+
+
+### Prova PHP executable dels gates SIF V1 (sense BD)
+
+Afegit `web/tests/web_legacy_payment_endpoint_gate_test.cjs`, que crida el punt d'entrada PHP real amb 11 escenaris negatius sobre GET/POST, `SIF_ENV`, flag de lectura, host dev, ports i configuració errònia. Només els camins de sortida anticipada són executats; l'únic cas amb host DEV vàlid arriba a la validació de cos buit i obté 400, sense arribar a cap connexió de base de dades. Són 44 assercions de regressió preparades en el workflow PAY, no una prova E2E real ni desplegament FTP.
