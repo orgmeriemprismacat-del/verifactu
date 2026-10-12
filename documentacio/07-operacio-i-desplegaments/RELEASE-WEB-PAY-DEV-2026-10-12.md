@@ -126,3 +126,42 @@ principal no disposen d'una release completa verificada en aquest paquet.
 Resten servidor/DNS/TLS/FTPS, Apache, BD i dades sintètiques, SMTP, Redsys,
 PDF fiscal/QR, cua fiscal i AEAT TEST. L'evidència local és de dependències i
 transport; no acredita E2E del curs ni autoritza merge fiscal o desplegament.
+
+## Revalidació contra el main posterior (12/10/2026) — NO-GO
+
+**Aquesta evidència local és d'un snapshot anterior i NO és una autorització
+per publicar el paquet actual.** En una comparació posterior s'ha observat:
+`main=0f689afabf7056605f08e4741cbc9f880f8f0b70`,
+`PR #661=b72e03780b6f0f4e7d061d5c7fce443f3f53e4bd`;
+103 commits de main no incorporats en aquesta branca. Aquest resultat
+descriu l'estat consultat, no fixa main per al desplegament futur.
+
+El manifest congelat de #661 no conté dues migracions disponibles a main:
+`2026_10_08_000001_add_aeat_attempt_release_id.sql` i
+`2026_10_12_000005_shared_receipt_fund_ownership.sql`.
+Tampoc no inclou 13 serveis SIF afegits després del baseline, entre els quals
+`SharedReceiptDistributionCoordinator`,
+`PaymentFundAttributionIntegrityGuard`,
+`SharedInstallmentFiscalLineBuilder` i
+`ConfirmedInvoicePaymentBalanceReader`; veure l'[auditoria de la PR](https://github.com/orgmeriemprismacat-del/verifactu/pull/661#issuecomment-6115640828)
+per a la llista íntegra. El `FiscalQueueProcessor.php` de main ja no coincideix
+literalment amb el de la branca. Tot i que alguns endpoints Redsys mostrejats
+sí coincidien, no es pot donar per vigent el conjunt fiscal.
+
+**Acció necessària abans de generar cap paquet FTP final:**
+reconciliar #661 sobre una release revisada de main amb SHA fix,
+preservar el WEB auditat, actualitzar tots els manifestos SIF i reconstruir de
+zero el paquet amb `--require-complete`. Repetir tots els checks i els E2E
+sobre l'artefacte final; els resultats antics no es transfereixen de versió.
+No ejecutar SQL automàticament ni barrejar el codi fiscal antic de #661 amb
+les migracions noves de main.
+
+La configuració física PAY-DEV esperada continua sent
+`/furanet/sites/pay-dev.prisma.cat/web/htdocs/public` com a DocumentRoot;
+el runtime WEB PAY a `htdocs/private/checkout-release/` i la custòdia/INI
+privats fora de `public/`. **La destinació WEB-DEV, permisos efectius,
+connexions `web_dev`/`sif_dev`, FTPS verificat i E2E continuen pendents de
+validació al hosting.** El runbook de separació documenta un problema de
+certificat FTPS que s'ha de resoldre abans de transferir res. Mantenir
+`readyToActivate=false`, sense desplegament, activació ni fusió de la release
+antiga.
