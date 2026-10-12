@@ -19,10 +19,13 @@
   "PagamentTallerAutomatic.php",
   "PaginaConfirmacioTastet.php",
   "SifRedsysCourseIntentClient.php",
+  "SifRedsysGiftIntentClient.php",
   "Template.php",
   "Text.php",
   "Uc108ConfirmationToken.php",
   "inc/CourseBillingConfirmation.php",
+  "inc/GiftBillingConfirmation.php",
+  "inc/GiftBillingScopeReader.php",
   "inc/JasomNovicePaymentGate.php",
   "inc/LegacyPaymentToken.php",
   "inc/PackConfirmationToken.php",
@@ -36,5 +39,7 @@
   "inc/buscarMetaTags.php",
   "inc/buscarPaginaStmt.php",
   "inc/missatgesError.php",
-  "pagina_confirmar_facturacio_automatic.php"
+  "pagina_confirmar_facturacio_automatic.php",
+  "pagina_confirmar_facturacio_regal.php",
+  "pagina_efectuar_pagament_regal_sif.php"
 ]
