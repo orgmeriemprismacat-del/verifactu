@@ -5,6 +5,8 @@ on:
     paths:
       - "web/**"
       - "intranet/**"
+      - "sif/config/pay-domain-deployment.json"
+      - "sif/scripts/build-web-pay-ftp.cjs"
       - "codi-drive/web-actual/**"
       - "codi-drive/intranet-actual/**"
       - "codi-drive/pay-prisma-cat-canvis-verifactu/**"
@@ -49,3 +51,8 @@ jobs:
         run: |
           bash .github/scripts/run-channel-route-checks.sh
           php intranet/tests/test-legacy-payment-recovery-view.php
+      - name: WEB 29-route staged OFF and five transactional 404 gates
+        run: |
+          node web/tests/web_full_release_route_plan_test.cjs
+          node web/tests/web_remaining_unresolved_routes_test.cjs
+          node web/tools/prepare-full-web-staging-audit.cjs
