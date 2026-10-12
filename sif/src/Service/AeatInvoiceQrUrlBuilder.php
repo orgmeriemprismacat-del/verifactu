@@ -78,45 +78,48 @@ final class AeatInvoiceQrUrlBuilder
 
     private function date(string|\DateTimeInterface $issuedAt): string
     {
-        if ($issuedAt instanceof \DateTimeInterface) {
-            return $issuedAt->format('d-m-Y');
-        }
+        // A DateTimeInterface already represents a valid date. Validate its
+        // formatted value with the same strict rules as a persisted SQL date.
+        $value = $issuedAt instanceof \DateTimeInterface
+            ? $issuedAt->format('Y-m-d H:i:s')
+            : $issuedAt;
 
-        $value = trim($issuedAt);
-        if ($value === '') {
+        if (preg_match(
+            '/\A([0-9]{4})-([0-9]{2})-([0-9]{2})(?: ([0-9]{2}):([0-9]{2}):([0-9]{2}))?\z/',
+            $value,
+            $parts
+        ) !== 1
+            || (int) $parts[1] < 1
+            || !checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])
+            || (isset($parts[4]) && (
+                (int) $parts[4] > 23
+                || (int) $parts[5] > 59
+                || (int) $parts[6] > 59
+            ))
+        ) {
             throw SifException::validation('Invalid issue date for AEAT invoice QR');
         }
 
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $value)
-            ?: \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-
-        if (!$date instanceof \DateTimeImmutable) {
-            throw SifException::validation('Invalid issue date for AEAT invoice QR');
-        }
-
-        return $date->format('d-m-Y');
+        return $parts[3] . '-' . $parts[2] . '-' . $parts[1];
     }
 
     private function amount(string|int|float $total): string
     {
-        if (!is_numeric($total)) {
-            throw SifException::validation('Invalid total for AEAT invoice QR');
-        }
-
-        $normalised = number_format((float) $total, 2, '.', '');
-        [$integer, $decimals] = array_pad(explode('.', $normalised, 2), 2, '');
-
-        $integer = ltrim($integer, '+');
-        if (
-            $integer === ''
-            || preg_match('/^-?\d{1,12}$/D', $integer) !== 1
+        // Floats are not an exact representation of the issued fiscal total.
+        // Only plain decimal strings (or integers) may cross the QR boundary.
+        if (is_float($total)
+            || preg_match('/\A(-?)([0-9]{1,12})(?:\.([0-9]{1,2}))?\z/', (string) $total, $parts) !== 1
         ) {
-            throw SifException::validation('Invoice total exceeds AEAT QR format');
+            throw SifException::validation('Invalid exact total for AEAT invoice QR');
         }
 
-        $canonical = rtrim(rtrim($integer . '.' . $decimals, '0'), '.');
+        $integer = ltrim($parts[2], '0');
+        $integer = $integer === '' ? '0' : $integer;
+        $fraction = rtrim(str_pad($parts[3] ?? '', 2, '0'), '0');
 
-        return $canonical === '-0' ? '0' : $canonical;
+        $negative = $parts[1] === '-'
+            && ($integer !== '0' || $fraction !== '');
+        return ($negative ? '-' : '') . $integer . ($fraction === '' ? '' : '.' . $fraction);
     }
 
     private function isValidUtf8(string $value): bool

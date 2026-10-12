@@ -74,6 +74,89 @@ final class AeatInvoiceQrUrlBuilderTest
         }, 422);
     }
 
+    public function testPreservesExactPlainDecimalValuesWithoutFloatConversion(): void
+    {
+        $builder = new AeatInvoiceQrUrlBuilder(
+            'https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR'
+        );
+
+        foreach ([
+            '241.40' => '241.4',
+            '0.01' => '0.01',
+            '0.00' => '0',
+            '-0.00' => '0',
+            '-12.50' => '-12.5',
+            '999999999999.99' => '999999999999.99',
+            '000000000001.00' => '1',
+        ] as $value => $expected) {
+            $qr = $builder->build('89890001K', 'F-2026-1', '2026-10-12', $value);
+            Assert::same($expected, $qr['parameters']['importe']);
+        }
+
+        Assert::same(
+            '12',
+            $builder->build('89890001K', 'F-2026-1', '2026-10-12', 12)['parameters']['importe']
+        );
+    }
+
+    public function testRejectsInexactOrMalformedMonetaryInputs(): void
+    {
+        $builder = new AeatInvoiceQrUrlBuilder(
+            'https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR'
+        );
+
+        foreach ([
+            '1.001', '1.230', '0.000', '2.999',
+            '1e2', '1E+2', '1e-2',
+            '1,23', '.50', '1.', '+1.00',
+            ' 1.00', '1.00 ', '', '-',
+            '1000000000000', 'NaN', 'INF',
+            1.25, 1.0, 1.0e20,
+        ] as $value) {
+            Assert::throws(SifException::class, static function () use ($builder, $value): void {
+                $builder->build('89890001K', 'F-2026-1', '2026-10-12', $value);
+            }, 422);
+        }
+    }
+
+    public function testRejectsImpossibleOrNormalisedIssueDates(): void
+    {
+        $builder = new AeatInvoiceQrUrlBuilder(
+            'https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR'
+        );
+
+        foreach ([
+            '2026-02-30', '2025-02-29', '2026-04-31',
+            '2026-00-12', '2026-13-12', '0000-01-01',
+            '2026-10-12 24:00:00', '2026-10-12 23:60:00',
+            '2026-10-12 23:59:60', '2026-10-12 12:00',
+            '2026-10-12T12:00:00', ' 2026-10-12',
+            '2026-10-12 ', '2026-10-12 extra', '',
+        ] as $value) {
+            Assert::throws(SifException::class, static function () use ($builder, $value): void {
+                $builder->build('89890001K', 'F-2026-1', $value, '1.00');
+            }, 422);
+        }
+
+        Assert::same(
+            '29-02-2024',
+            $builder->build('89890001K', 'F-2024-1', '2024-02-29', '1.00')['parameters']['fecha']
+        );
+        Assert::same(
+            '12-10-2026',
+            $builder->build('89890001K', 'F-2026-1', '2026-10-12 23:59:59', '1.00')['parameters']['fecha']
+        );
+        Assert::same(
+            '12-10-2026',
+            $builder->build(
+                '89890001K',
+                'F-2026-1',
+                new \DateTimeImmutable('2026-10-12T11:00:00+02:00'),
+                '1.00'
+            )['parameters']['fecha']
+        );
+    }
+
     public function testRejectsUnsafeBaseUrl(): void
     {
         Assert::throws(\RuntimeException::class, static function (): void {
