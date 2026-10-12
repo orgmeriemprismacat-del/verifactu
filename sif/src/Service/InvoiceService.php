@@ -284,6 +284,7 @@ final class InvoiceService
             $newInvoiceUuid = null;
             $newInvoice = null;
             $paidBefore = [];
+            $allFiscalFamily = [];
             foreach ($route['invoice_allocations'] as $allocation) {
                 // Filled using the LOCKED fiscal coverage, not the current
                 // partial payment plan (which may omit an already paid invoice).
@@ -294,7 +295,11 @@ final class InvoiceService
             $allPrior = (new \Prisma\Sif\Repository\SharedCommercialInvoiceCoverageRepository())
                 ->lockCoverage($db, $uuidOperation);
             foreach ($allPrior['issued_coverage'] as $coverage) {
-                $paidBefore[strtolower($coverage['uuid_factura'])] = $coverage['allocated_before'];
+                $fiscalUuid = strtolower((string) $coverage['uuid_factura']);
+                $paidBefore[$fiscalUuid] = (string) $coverage['allocated_before'];
+                // Include also fully paid prior invoices: incomplete old fund
+                // lineage must not be hidden by a new receipt's narrow route.
+                $allFiscalFamily[] = ['uuid_factura' => $fiscalUuid];
             }
 
             if (is_string($route['new_invoice_amount'] ?? null)) {
@@ -364,6 +369,7 @@ final class InvoiceService
                     $db, $uuidOperation, $newInvoiceUuid
                 );
                 $paidBefore[$newInvoiceUuid] = '0.00';
+                $allFiscalFamily[] = ['uuid_factura' => $newInvoiceUuid];
             }
 
             $expected = $route['invoice_allocations'];
@@ -378,7 +384,7 @@ final class InvoiceService
             }
 
             $lockedFunds = (new SharedReceiptFundCoverageRepository())->lockForSettlement(
-                $db, $uuidOperation, $expected, $paidBefore
+                $db, $uuidOperation, $allFiscalFamily, $paidBefore
             );
             // This callback must authenticate funding ownership against
             // separate server/provider evidence, not the fiscal PAYER.
