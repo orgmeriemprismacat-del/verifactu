@@ -56,3 +56,11 @@
 - **DOCUMENTACIÓ:** aquest inventari queda escrit en la branca de #742; **REVISIÓ DOCUMENTAL PENDENT**.
 - **IMPLEMENTACIÓ:** #711 fusionada, #742 preparada en branca; pantalla staged, no integració completa d'intranet.
 - **PROVES / VERIFICACIÓ / DESPLEGAMENT:** aparcats a petició de la responsable i **NO ACREDITATS**. Sense canvi de flags, SQL al hosting ni entorn productiu.
+
+## Addenda de desenvolupament #742 — detall orientatiu de cada inscripció
+
+Per resoldre el cas de factures amb línies intercalades, la lectura SIF passa a retornar `pending_enrollment_lines` amb ID_INSC, ID de línia fiscal, UUID de factura i pendent de cada línia original. El servei calcula el pendent després de confrontar `payment_allocation` amb lots originals de fons confirmats i titularitat registrada; no considera un total de capçalera suficient per establir l'ordre. L'ordenació és numèrica per inscripció i estable per línia/UUID.
+
+El client d'intranet calcula una **simulació orientativa en cèntims** sobre aquestes línies per proposar factures i mostra el detall per inscripció al pas de revisió. Aquest detall **NO és part del POST de registre**: el SIF recalcula dins la transacció i rebutja diferències. Una inscripció inicial completament cobrada no determina la primera inscripció encara pendent d'aquella factura.
+
+**PENDENT REVISAR DOCUMENTACIÓ:** contracte de dades de previsualització, ordenació global vs abast de factures seleccionades, fitxes d'UC-006/015/016, diagrames i tractament de reintents quan el rebut original ja ha exhaurit la cobertura. El servei no realitza cap backfill d'històric incomplet. **VALIDACIÓ CONTINUA AJORNADA:** fixtures preparades, cap execució PHP/MySQL/E2E ni desplegament en aquesta passada.
