@@ -1798,3 +1798,9 @@ Els quatre registres anteriors es recuperen de la font #713 preservada, sense su
 **INTEGRAT a `main`:** PR #742, merge `d1529244fe559ec41af6314406554e99e258261d`. Integra el connector servidor/intranet per rebut manual compartit, el registre de font de pagador, la previsualització de línies pendents per inscripció i la pantalla staged; la #711 ja era font del planificador ordenat. No es modifica cap criteri fiscal ni es restableixen GET legacy.
 
 **Separació d'estats obligatòria:** DECISIÓ ACORDADA / DOCUMENTAT i CODIFICAT A MAIN: sí. **REVISIÓ DOCUMENTAL: PENDENT**. PHP/MySQL/E2E/FTP/hosting: **VALIDACIÓ AJORNADA / NO EXECUTADA**. Migració, flag i release física: no aplicades. PRE/PROD: **NO-GO**. Cal revisar l'abast de factura i l'ordre global també al servidor abans de qualsevol activació.
+
+### Continuació tècnica UC-006 — guard servidor d'ordre global (12/10/2026)
+
+S'aplica la regla **ja aprovada** DEC-MANUAL-SHARED-ORDER-2026-10-12-01 al POST intern signat, independentment de les factures que triï el client: l'origen comercial complet es descobreix a SIF, es bloquegen les inscripcions de tota l'operació en ordre numèric, es revisa la cobertura de totes les factures originals i es compara el resultat per factura/línia/inscripció/import amb el repartiment global. Un subconjunt de factures que salta una inscripció pendent produeix conflicte abans de persistir un CHARGE. No és una nova validació bancària o fiscal ni un aprovador documental nou.
+
+**Traça:** [contracte i pendents](../../documentacio/04-casos-us/UC-006/2026-10-12-server-global-order-continuacio.md), continuació de #742 en branca de correcció. **PENDENT REVISIÓ DOCUMENTAL**, tests i validació ajornats per instrucció de Meriem; no activat, no desplegat, PRE/PROD NO-GO.
