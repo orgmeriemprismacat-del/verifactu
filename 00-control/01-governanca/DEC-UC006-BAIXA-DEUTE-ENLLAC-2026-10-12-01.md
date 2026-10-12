@@ -56,3 +56,15 @@ Enllaços: [PR #747](https://github.com/orgmeriemprismacat-del/verifactu/pull/74
 **NO confondre amb nova URL de pagament:** `PREPARED_NOT_PAYABLE` no crea token bearer, `DS_ORDER`, Redsys, factura ni `CHARGE`. La variant només admet una factura F1 original no rectificada i sense moviments transformadors; família fiscal complexa o desquadrada => 409. L'actor de la Intranet no pot usar-ho per traspassar pagador a escola. El nou checkout amb confirmació de dades fiscals, worker idempotent, distribució dels fons i callback real **PENDENTS**; PRE/PROD NO-GO i sense migració ni proves MySQL executades.
 
 [Fitxa d'implementació i criteris d'acceptació](../../documentacio/04-casos-us/UC-006/2026-10-12-deute-baixa-autoritzacio-no-cobrable.md).
+
+## Implementació complementària — invalidar també el nou link del curs de baixa
+
+**No és una decisió comercial nova:** segueix vigent que el deute subsistent és del curs original de la baixa i que cancel·lar una autorització de cobrament no esborra factura, saldo ni cap import rebut.
+
+**REGLA DE SEGURETAT APLICADA EN CODI A #747:** l'operador de facturació pot anul·lar també el **nou** enllaç específic `WITHDRAWN_COURSE_DEBT`. Si només existeix `LINK_ISSUED`, s'invalida l'URL; si ja existeix `REDSYS_PENDING` però no hi ha notificació ni cobrament, s'anul·len conjuntament l'autorització, la intenció Redsys i les seves auditories. Amb resultat bancari, REVIEW o SETTLED no es pot fer una anul·lació neta: cal conciliació.
+
+**Traçabilitat immutabilitzada:** migració `2026_10_12_000014_add_withdrawn_debt_link_cancellation.sql`, actor autenticat, data, motiu ADMIN_INVALIDATION, referència a UUID_AUTH i, si escau, a UUID_INTENT. Mètode `WithdrawnDebtPaymentLinkService::cancel`, política `WithdrawnDebtLinkCancellationPolicy`, API signada d'Intranet i formulari amb confirmació. La confirmació no canvia mai DATA_BAIXA ni les assignacions econòmiques originals.
+
+**Revisió de fidelitat fiscal:** el validador del saldo original comprova les mateixes restriccions de la línia positiva i els descomptes que l'assignador de fons; un deute que no es pogués assignar a la F1 no ha de produir un nou intent de pagament.
+
+**ESTAT:** implementat només en la branca #747, amb proves pures escrites però no executades i migracions/desplegament E2E pendents; la PR està endarrerida respecte de main. NO-GO PRE/PROD. El trasllat automàtic de pagador a escola encara no està resolt.
