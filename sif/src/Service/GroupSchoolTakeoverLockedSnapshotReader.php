@@ -78,6 +78,7 @@ final class GroupSchoolTakeoverLockedSnapshotReader
         if ($links === [] || count($links) > 250) {
             throw SifException::conflict('School group fiscal graph is empty or too large');
         }
+        $fiscalGraphRows = $links;
         $perLine = [];
         $seenInvoices = array_fill_keys($invoices, true);
         $seenOrigins = array_fill_keys($origins, true);
@@ -115,6 +116,8 @@ final class GroupSchoolTakeoverLockedSnapshotReader
         }
 
         $paidByInvoice = [];
+        $invoiceHeads = [];
+        $receiptAllocations = [];
         $relevantPayments = [];
         $invoiceRequests = [];
         $invoiceTotal = 0;
@@ -131,6 +134,7 @@ final class GroupSchoolTakeoverLockedSnapshotReader
                 throw SifException::conflict('School takeover requires original issued F1 coverage');
             }
             $invoiceTotal += $this->cents($invoice['TOTAL']);
+            $invoiceHeads[$uuid] = $invoice;
             $rect = $db->prepare(
                 'SELECT 1 FROM factura_rectificacio
                  WHERE UUID_FACTURA_RECTIFICADA = ?
@@ -178,7 +182,9 @@ final class GroupSchoolTakeoverLockedSnapshotReader
             );
             $all->execute([$uuidPayment]);
             $sum = 0;
-            foreach ($all->fetchAll(\PDO::FETCH_ASSOC) as $allocation) {
+            $allAllocations = $all->fetchAll(\PDO::FETCH_ASSOC);
+            $receiptAllocations[$uuidPayment] = $allAllocations;
+            foreach ($allAllocations as $allocation) {
                 if (!isset($seenInvoices[(string) $allocation['UUID_FACTURA']])) {
                     throw SifException::conflict('Shared receipt includes foreign fiscal coverage');
                 }
@@ -220,14 +226,16 @@ final class GroupSchoolTakeoverLockedSnapshotReader
 
         $marks = implode(',', array_fill(0, count($origins), '?'));
         $funds = $db->prepare(
-            'SELECT MOVEMENT_TYPE, UUID_FACTURA
+            'SELECT UUID_MOVEMENT, UUID_PAYMENT, ID_FACTURA_LINIA,
+                    ID_INSC_ORIGEN, ID_INSC_DESTI, IMPORT, MOVEMENT_TYPE, UUID_FACTURA
              FROM enrollment_fund_movement
              WHERE ID_INSC_ORIGEN IN (' . $marks . ')
                 OR ID_INSC_DESTI IN (' . $marks . ')
              ORDER BY ID FOR UPDATE'
         );
         $funds->execute(array_merge($origins, $origins));
-        foreach ($funds->fetchAll(\PDO::FETCH_ASSOC) as $movement) {
+        $fundRows = $funds->fetchAll(\PDO::FETCH_ASSOC);
+        foreach ($fundRows as $movement) {
             if ($movement['MOVEMENT_TYPE'] !== 'EXTERNAL_ALLOCATION'
                 || !isset($seenInvoices[(string) $movement['UUID_FACTURA']])) {
                 throw SifException::conflict('Credit, transfer or refund requires full #702 lifecycle reconciliation');
@@ -247,12 +255,14 @@ final class GroupSchoolTakeoverLockedSnapshotReader
         }
 
         $auth = $db->prepare(
-            'SELECT ID_INSC, STATE FROM withdrawn_course_debt_authorization
+            'SELECT UUID_AUTH, ID_INSC, STATE, UUID_INTENT, DS_ORDER
+             FROM withdrawn_course_debt_authorization
              WHERE IDPAG = ? AND ID_INSC IN (' . $marks . ')
              ORDER BY ID_INSC FOR UPDATE'
         );
         $auth->execute(array_merge([$idpag], $origins));
-        foreach ($auth->fetchAll(\PDO::FETCH_ASSOC) as $withdrawn) {
+        $authRows = $auth->fetchAll(\PDO::FETCH_ASSOC);
+        foreach ($authRows as $withdrawn) {
             if (!in_array($withdrawn['STATE'], ['CANCELLED', 'SETTLED'], true)) {
                 throw SifException::conflict('Course debt has a separate active authorization');
             }
@@ -262,23 +272,27 @@ final class GroupSchoolTakeoverLockedSnapshotReader
         // silently reassign its debt to the school. This preview is limited
         // to ordinary untransformed groups or a matching prior takeover.
         $blocks = $db->prepare(
-            "SELECT SOURCE_ID, REASON_CODE FROM payment_link_source_block
+            "SELECT SOURCE_TYPE, SOURCE_ID, REASON_CODE, ACTOR_ID, BLOCKED_AT
+             FROM payment_link_source_block
              WHERE IDPAG = ? AND SOURCE_TYPE IN ('CURS','USOC_ALUMNE')
                AND SOURCE_ID IN (" . $marks . ")
              ORDER BY SOURCE_ID FOR UPDATE"
         );
         $blocks->execute(array_merge([$idpag], array_map('strval', $origins)));
-        foreach ($blocks->fetchAll(\PDO::FETCH_ASSOC) as $block) {
+        $blockRows = $blocks->fetchAll(\PDO::FETCH_ASSOC);
+        foreach ($blockRows as $block) {
             if ((string) $block['REASON_CODE'] !== 'PAYER_TRANSFER') {
                 throw SifException::conflict('Historical course-link block needs independent debt lifecycle review');
             }
         }
 
         $links = $db->prepare(
-            "SELECT STATUS FROM payment_link WHERE UUID_OPERATION = ? FOR UPDATE"
+            "SELECT UUID_PAYMENT_LINK, STATUS, REVOKED_AT
+             FROM payment_link WHERE UUID_OPERATION = ? FOR UPDATE"
         );
         $links->execute([$uuidOperation]);
-        foreach ($links->fetchAll(\PDO::FETCH_ASSOC) as $link) {
+        $genericLinkRows = $links->fetchAll(\PDO::FETCH_ASSOC);
+        foreach ($genericLinkRows as $link) {
             if ($link['STATUS'] === 'ACTIVE') {
                 throw SifException::conflict('Generic active payment link must be revoked before school takeover');
             }
@@ -291,7 +305,8 @@ final class GroupSchoolTakeoverLockedSnapshotReader
              ORDER BY UUID_INTENT FOR UPDATE"
         );
         $intent->execute([$idpag]);
-        foreach ($intent->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+        $intentRows = $intent->fetchAll(\PDO::FETCH_ASSOC);
+        foreach ($intentRows as $row) {
             $status = (string) $row['STATUS'];
             if (!in_array((string) $row['SOURCE_TYPE'],
                 ['GRUP', 'CURS', 'USOC_ALUMNE'], true)) {
@@ -319,6 +334,39 @@ final class GroupSchoolTakeoverLockedSnapshotReader
             }
         }
 
+        // Include identities of original F1, receipts, exact allocations,
+        // lots, old authorizations and *all* old bank intents. A replacement
+        // 40 EUR CHARGE or a new pending DS_ORDER changes the fingerprint
+        // even when enrollment totals remain numerically identical.
+        $partyQuery = $db->prepare(
+            'SELECT PARTY_KEY, PARTY_ROLE, NIF_CIF
+             FROM commercial_operation_party
+             WHERE UUID_OPERATION = ? ORDER BY ID FOR UPDATE'
+        );
+        $partyQuery->execute([$uuidOperation]);
+        $partyRows = $partyQuery->fetchAll(\PDO::FETCH_ASSOC);
+        if ($partyRows === []) {
+            throw SifException::conflict('School fiscal family has no frozen parties');
+        }
+        ksort($relevantPayments, SORT_STRING);
+        ksort($receiptAllocations, SORT_STRING);
+        ksort($invoiceHeads, SORT_STRING);
+        ksort($paidByInvoice, SORT_STRING);
+        $familyIdentityHash = hash('sha256', json_encode([
+            'scope' => $scope,
+            'operation' => $operation,
+            'fiscal_graph' => $fiscalGraphRows,
+            'invoice_heads' => $invoiceHeads,
+            'historical_receipts' => $relevantPayments,
+            'receipt_allocations' => $receiptAllocations,
+            'confirmed_fund_rows' => $fundRows,
+            'withdrawn_authorizations' => $authRows,
+            'existing_source_blocks' => $blockRows,
+            'generic_payment_links' => $genericLinkRows,
+            'bank_intents' => $intentRows,
+            'frozen_parties' => $partyRows,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+
         $result = [];
         foreach ($origins as $id) {
             $item = $perEnrollment[$id];
@@ -341,6 +389,7 @@ final class GroupSchoolTakeoverLockedSnapshotReader
             'scope_locked' => true, 'full_family_reconciled' => true,
             'link_intents_locked' => true, 'pending_callback_count' => 0,
             'review_item_count' => 0, 'enrollments' => $result,
+            'family_identity_hash' => $familyIdentityHash,
             'read_only' => true, 'can_commit_takeover' => false,
             'can_issue_payment_link' => false,
         ];
