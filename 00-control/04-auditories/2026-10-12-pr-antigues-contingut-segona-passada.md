@@ -87,3 +87,53 @@ Snapshots #416 i #627 en `00-control/04-auditories/historic/PR416-snapshot-2026-
 ## Estat
 
 DOCUMENTAT i contrast de contingut: sí. Tancaments condicionats a completar preservació/correccions; verificar estat remot abans de donar-los per fets. PROVAT/VERIFICAT runtime: no en aquesta passada. DESPLEGAT: no. Treballs actuals #666/#678/#681/#687/#690 i noves #695–#700 preservats. Els pendents de les UC no es tanquen per tancar les PR duplicades.
+
+## Execució confirmada i inspecció addicional
+
+#416, #516, #627 i #656 tancades sense merge en bloc; caps revalidats abans del tancament. Snapshots #416/#627 rellegits i verificats. Sis dossiers existents de #656 conserven exactament el contingut anterior en retirar els avisos afegits; dos documents recuperats amb avisos històrics. Total acumulat de contingut inspeccionat en aquesta passada: 97 parelles de fitxers (194 lectures de font/main), més verificacions de preservació.
+
+| PR addicional | Dictamen de contingut |
+|---|---|
+| #288 | CONSERVAR: migració de serialització USOC i preflight absents de main; repo/servei/tests diferents. |
+| #290 | CONSERVAR: helper i test purs i 2 docs idèntics, però endpoint intranet absent de main; no és integració completa. |
+| #315 | CONSERVAR: les 10 rutes de la PR són absents a main; frontera d'incidències intranet encara no recuperada en aquestes rutes. |
+| #550 | CONSERVAR: test RefundInvoiceLotIsolationTest absent; repositori/runner difereixen. La semàntica de procedència per factura exigeix revisió, no inferir substitució. |
+| #637 | CONSERVAR: els 3 fitxers difereixen. Dos són codi-drive; cal promoció revisada a intranet amb proves, no desplegament de codi-drive. |
+| #645 | CONSERVAR: bootstrap de sessió, runner/tests i 2 auditories absents; repo fiscal/test diferents. No restaurar InvoiceReadRepository antic en bloc. |
+
+| PR | Fitxer | Blob font | Blob main | Comparació |
+|---|---|---|---|---|
+| #288 | sif/database/migrations/2026_10_04_000033_serialize_usoc_validation_by_inscription.sql | 7256c0bb2ba73bf6218098ba443c22c692ee5b18 | ABSENT | ABSENT |
+| #288 | sif/scripts/preflight-usoc-validation-serialization.php | 6844f2aa5c5b905e6255197603189fd696e50eec | ABSENT | ABSENT |
+| #288 | sif/src/Repository/UsocValidationDecisionRepository.php | b25f9b639c0e2c0740164ceebdf2bfbf596342d1 | 6cf1a83efbfaf70f60c43a74df998c4e07678922 | DIFERENT |
+| #288 | sif/src/Service/UsocValidationDecisionService.php | e183adca94e3e92f26251b83835a654424f5bc56 | ef2ea474a9abe28305abba1666c515eb06711456 | DIFERENT |
+| #288 | sif/tests/Integration/UsocValidationDecisionServiceTest.php | 41d6ed8fea9fb7aa45f186112e741f7872fd9e77 | 84adae5addc8d64bc51442fd7d395704cafad63a | DIFERENT |
+| #290 | 00-control/04-auditories/uc-111-idempotencia-secretaria-2026-10-09.md | 228498a4791d4fd6eba17e73e7a7c4ac11ff6cee | 228498a4791d4fd6eba17e73e7a7c4ac11ff6cee | IDÈNTIC |
+| #290 | documentacio/04-casos-us/UC-111/04-idempotencia-secretaria-candidat-2026-10-09.md | dcd72e53fe2c54dc31dfdb11164f13b2e4fa6b1d | dcd72e53fe2c54dc31dfdb11164f13b2e4fa6b1d | IDÈNTIC |
+| #290 | documentacio/04-casos-us/UC-111/README.md | a05f1a1bf4030f37ff9e29e1a8339a7e1a77c54d | bf7fa3c8632a5dc90c70a71c770a6210b523cd0d | DIFERENT |
+| #290 | intranet/NoviceValidationRequestMemo.php | f5b2717714dff8ac3aa00495dd6e4413534f3b7f | f5b2717714dff8ac3aa00495dd6e4413534f3b7f | IDÈNTIC |
+| #290 | intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php | 00846e5970377e469423efca631e50394ebf585d | ABSENT | ABSENT |
+| #290 | intranet/tests/uc111-decision-request-memo-test.php | 8c12e7c2221220f9501f000834c8fe73f1fb4df9 | 8c12e7c2221220f9501f000834c8fe73f1fb4df9 | IDÈNTIC |
+| #315 | .github/workflows/uc008-intranet-boundary.yml | e3dbfbe86682c9866be4bfc9679431b633ac712a | ABSENT | ABSENT |
+| #315 | documentacio/04-casos-us/UC-008/04-lot-intranet-frontera-entorn-2026-10-09.md | 4f4b7bda2065f6addd3bf969aaceb154687eae1b | ABSENT | ABSENT |
+| #315 | intranet/SifInternalIncidentClient.php | 8fb9b8d9e9e4084adcf0916f2e62d6877ad76ecb | ABSENT | ABSENT |
+| #315 | intranet/SifPanelLaunchToken.php | 69d9de368ee0aaa576abc360c503b7568e43c259 | ABSENT | ABSENT |
+| #315 | intranet/ajax/sif/sifIncidents.php | 87aa720f9d4b8aab102a29baacdc75cf2732d20a | ABSENT | ABSENT |
+| #315 | intranet/ajax/sif/sifPanelLaunch.php | 482a98e77402cdb9a45fc75c22410ecbc471ca26 | ABSENT | ABSENT |
+| #315 | intranet/css/sif-verifactu.css | 538e4fe27aed5a407a17c4617ecd376c452636af | ABSENT | ABSENT |
+| #315 | intranet/js/sif-verifactu.js | 17fc401500ad96c636547168d5e2f430f7127276 | ABSENT | ABSENT |
+| #315 | intranet/sif-verifactu.php | 2fd8df0bd7cf4475f52717c4db4f09fb45ee0641 | ABSENT | ABSENT |
+| #315 | intranet/tests/test-uc008-intranet-boundary.php | 4524de6db5089f4974e333017d459118d5ac248e | ABSENT | ABSENT |
+| #550 | sif/src/Repository/EnrollmentFundMovementRepository.php | 3b65316186fca648b45fc025b2df56c042155567 | b1625adb2194cff92e2fabdea074175bddf00ce3 | DIFERENT |
+| #550 | sif/tests/Integration/RefundInvoiceLotIsolationTest.php | 03499053bc6919ee30865e39e71f4206b564eaa5 | ABSENT | ABSENT |
+| #550 | sif/tests/run-uc006-tests.php | 40073844d2a43678156ae4a21b9804c3dbfcece0 | 938a234480e2f1f6cea79e83029c01360e555b97 | DIFERENT |
+| #637 | codi-drive/intranet-actual/ajax/alumnes/sendMsgValidatCurosDescomptes.php | f78cc097eb76981bae294a8d069ff73393448394 | a8ff0df3782e5e2cf53400cc48f9c044804427af | DIFERENT |
+| #637 | codi-drive/intranet-actual/js/alumnes-validar-descomptes.js | 1b74e56e8af0b6e858c0d3b9a856c9543b387d2b | dce06c04c5cb8b0ac476fc19b1ce482ef194fede | DIFERENT |
+| #637 | sif/tests/Integration/LegacyUsocDiscountValidationSecurityTest.php | 749cc6c86a1344ba3ef3be78790441d9bad2950d | 3fb39ad3437c75077a2c8cfc869b6553717dbfc6 | DIFERENT |
+| #645 | 00-control/04-auditories/uc-007-lot-6-session-bootstrap-2026-10-10.md | 6490df03e9ed7a472f96df7e96b6b00c0482795f | ABSENT | ABSENT |
+| #645 | 00-control/04-auditories/uc-007-paginacio-i-rectificatives-2026-10-09.md | 3920816b9124a2ef9a3a536833c7cbfedf611c7b | ABSENT | ABSENT |
+| #645 | intranet/inc/comprovarSessio.php | eb46b40b68933e7075e4faa90396fb220721f916 | ABSENT | ABSENT |
+| #645 | intranet/tests/run-uc007-session-bootstrap.sh | 87ceefe0bf4ac1ab8e5ba07b865ae65a05f4c5c5 | ABSENT | ABSENT |
+| #645 | intranet/tests/test-uc007-session-bootstrap.php | 1844804d5163ef0f4859ea320fd15705d497e95e | ABSENT | ABSENT |
+| #645 | sif/src/Repository/InvoiceReadRepository.php | b2a6c422fddb6eb4864be9583431a31069dd00f8 | a72035c336502f382bfe299e451342a7f583aa9b | DIFERENT |
+| #645 | sif/tests/Integration/InvoiceQueryServiceTest.php | fd75719dcde098c06936e573f8e9010d89247c85 | 19918ebd64f13bb6b61bb5ab990817b2ea5e5b3c | DIFERENT |
