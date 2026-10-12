@@ -136,9 +136,9 @@ final class ManualSharedExistingInvoicePaymentService
         callable $approved
     ): array {
         $this->assertDevelopmentOnly($db);
-        if ($db->inTransaction()) {
-            throw new \LogicException('Manual shared receipt must own its transaction');
-        }
+        // Allow the signed intranet audit gateway to own the transaction,
+        // keeping source snapshot, payment, fund lots and terminal audit atomic.
+        $ownsTransaction = !$db->inTransaction();
         $source = strtoupper(trim((string) ($receipt['source_type'] ?? '')));
         $operation = strtolower(trim((string) ($receipt['uuid_operation'] ?? '')));
         $idpag = $receipt['idpag'] ?? null;
@@ -178,7 +178,9 @@ final class ManualSharedExistingInvoicePaymentService
         // make the same receipt a second CHARGE: PaymentService also checks
         // bank/PSP aliases under its transaction and validates replay payload.
         $key = 'MANUAL_SHARED|' . hash('sha256', $type . '|' . $externalId);
-        $db->beginTransaction();
+        if ($ownsTransaction) {
+            $db->beginTransaction();
+        }
         try {
             $existingStmt = $db->prepare(
                 'SELECT UUID_PAYMENT, IMPORT, TIPUS_MOVIMENT, ESTAT, METODE,
@@ -191,7 +193,9 @@ final class ManualSharedExistingInvoicePaymentService
                 $result = $this->assertImmutableReplay(
                     $db, $existing, $type, $externalId, $amount, $idpag, $source, $operation, $target, $date
                 );
-                $db->commit();
+                if ($ownsTransaction) {
+                    $db->commit();
+                }
                 return $result;
             }
 
@@ -355,12 +359,14 @@ final class ManualSharedExistingInvoicePaymentService
                     );
                 }
             );
-            $db->commit();
+            if ($ownsTransaction) {
+                $db->commit();
+            }
             $payment['invoice_allocations'] = $plan['invoice_allocations'];
             $payment['fund_allocations'] = $fundResult;
             return $payment;
         } catch (\Throwable $error) {
-            if ($db->inTransaction()) {
+            if ($ownsTransaction && $db->inTransaction()) {
                 $db->rollBack();
             }
             throw $error;
