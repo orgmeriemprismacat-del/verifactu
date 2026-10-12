@@ -49,7 +49,13 @@ final class GiftCheckoutToken
 
     private static function signature(string $payload): string
     {
-        $secret = (string) getenv('UC017_GIFT_CHECKOUT_HMAC_SECRET');
+        // SIF's private INI loader accepts SIF_* only. WEB retains its existing
+        // UC017_* compatibility setting; both origins must share the same
+        // per-environment secret for signed browser handoff.
+        $secret = trim((string) getenv('SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET'));
+        if ($secret === '') {
+            $secret = (string) getenv('UC017_GIFT_CHECKOUT_HMAC_SECRET');
+        }
         if (strlen($secret) < 32) {
             throw new RuntimeException('UC017_GIFT_CHECKOUT_HMAC_SECRET_NOT_CONFIGURED');
         }
