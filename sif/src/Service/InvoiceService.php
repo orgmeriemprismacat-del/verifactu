@@ -512,6 +512,24 @@ final class InvoiceService
     private function withPdfJob(\PDO $db, array $result): array
     {
         $uuid = (string) $result['uuid_factura'];
+
+        // Pre-existing immutable PDFs may have been custodied before the
+        // document-job ledger existed. Do not regenerate those on replay.
+        if (($result['idempotency_reused'] ?? false) === true
+            && $this->documentJobs->findByInvoiceAndType($db, $uuid, 'PDF') === []
+        ) {
+            $ready = $db->prepare(
+                "SELECT ID FROM factura_documents
+                 WHERE UUID_FACTURA = ? AND TIPUS = 'PDF' AND ESTAT = 'READY'
+                 ORDER BY ID DESC LIMIT 1"
+            );
+            $ready->execute([$uuid]);
+            if ($ready->fetchColumn() !== false) {
+                $result['document_status'] = 'READY';
+                return $result;
+            }
+        }
+
         $job = $this->documentJobs->ensurePending(
             $db,
             $uuid,
