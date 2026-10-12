@@ -1,0 +1,22 @@
+{
+  "local_sha": "45afc35cbdf081175bd997c9a5b71bddceb3d4d9",
+  "deployed_sha": null,
+  "files": [
+    {
+      "file": "asset-comparison.json",
+      "sha256": "16925d9749dff3bc6d57ca2110972b6ea94c27ae871ff3ccb1f691c3bb444b52"
+    },
+    {
+      "file": "auditoria.json",
+      "sha256": "dc65a619df264e2b4d04caa609b2d0a8fd14cb8255b3f9af6e290593a1e5aa82"
+    },
+    {
+      "file": "http-observations.json",
+      "sha256": "6cc641e3ac57f20d85915f38bcadf702ea59604164d6eed14b7eb63081dc89a6"
+    },
+    {
+      "file": "web-dev-prisma-pay.js",
+      "sha256": "0163227e98af236a5a369622117775d1f8ef2d7e02e9f4ebb7f0766a5a88b411"
+    }
+  ]
+}

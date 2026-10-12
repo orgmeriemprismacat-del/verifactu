@@ -1,5 +1,9 @@
 # UC-006 — Registre de proves, evidències i gates d'integració
 
+> **Nota 12/10/2026:** l'avís següent recupera una revalidació històrica de #656. #655 ja consta fusionada; consultar els estats actuals abans de reutilitzar els pendents del tall antic. No acredita E2E ni desplegament.
+
+> **AVÍS DE VIGÈNCIA (11/10/2026):** Aquest document descriu una baseline històrica i conserva les troballes de la data del seu títol. Les frases «l'executor econòmic no existeix a main», «`ECONOMIC_PENDING`/acció `economic_complete` només #217», «migracions només PR» i les corresponents etiquetes `ACTUAL/FINAL` **han quedat superades** per codi present a `main@2dcee01273b6525941218bbf787ad373ee3d2eb1`. Abans de concloure sobre UC-006, llegir la [revalidació del HEAD de l'11/10](07-revalidacio-baseline-main-2026-10-11.md). Implementat a main no vol dir provat, verificat ni desplegat. L'auditoria històrica es conserva íntegra.
+
 **Tall estàtic:** `main@6912af0207c4125d2244aacb022a9bba4e628d25` · PR #217 `92c232a06dbc3f8ca504b4afbc281e79dd043251`. No convertir presència de tests en proves superades.
 
 ## 1. Evidència observada (NO és un test funcional superat)

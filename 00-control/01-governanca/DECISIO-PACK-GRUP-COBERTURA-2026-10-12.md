@@ -301,3 +301,70 @@ rebutgi el manifest abans de reservar numeració.
 
 **PHP/MySQL/CI/E2E NO EXECUTATS en aquesta sessió.
 Nova emissió automàtica PACK/GRUP i PRE/PROD continuen NO-GO.**
+
+## PR #687 — enllaç fiscal net multiproducte i cobertura per línia (12/10/2026)
+
+**Canvi de codi en DRAFT. NO es modifica la decisió fiscal aprovada ni s'activa cap worker.**
+
+- `SharedInstallmentFiscalLinkPolicy`: valida `shared_net_line_links` (línia fiscal positiva, `UUID_LINE`, `ID_INSC`, import net exacte) i exigeix que les línies negatives de descompte no tinguin un origen de cobrament; `InvoiceRepository::insertLines` grava aquests links únicament pel net verificat, mai pel brut o el total global, i només per un camí explícit d'instal·lament.
+- `SharedInstallmentNetSharePlanner`: calcula el romanent repartint-lo per la capacitat comercial neta encara sense factura amb cèntims exactes i repartiment determinista dels residus; 80 de 200 amb components nets 120+80 és 48+32. `SharedInstallmentFiscalLineBuilder::buildFromLockedCoverage` integra el planificador i produeix el manifest de línies.
+- `SharedInstallmentCommercialCoverageRepository::lockForNewInvoice`: comença per `SharedCommercialInvoiceCoverageRepository::lockCoverage` i valida novament parts, línies, vincles i descomptes fiscals històrics amb `FOR UPDATE`. Per a descomptes separats, verifica que la diferència per producte entre brut positiu i `LINKED_AMOUNT` net coincideix exactament amb el conjunt de línies fiscals negatives de la factura. No inventa repartiments històrics.
+- Els nous snapshots de línies comercials GROUP/PACK conserven origen i text de descompte per a eventuals fraccions; els antics que no disposin d'evidència suficient han de passar a revisió, sense backfill inferit.
+
+**Limitació determinant:** aquestes peces encara no són l'emissor transaccional ni estan invocades pels workers `RedsysGroupInvoiceService`/`RedsysPackInvoiceService`. Tampoc gestionen el `CHARGE` mixt, `payment_allocation`, `SharedReceiptFundPersistenceService`, factura + fons + outbox en un sol commit. PACK encara exigeix rebut igual a factura i GRUP té el guard legacy. Cal tancar la issue #679. Els tests purs s'han afegit al runner però **no s'han executat PHP/MySQL/E2E en aquesta sessió**; es comproven només els invariants estàtics. **PRE/PROD/AEAT NO-GO.**
+
+## Implementació de liquidació atòmica PACK/GRUP (12/10/2026) — DRAFT
+
+**Branca:** feat/shared-pack-group-atomic-settlement-20261012, **dependència** #687. Manté DEC-INT-PACK-GRUP-2026-10-12-01.
+
+- La nova entrada InvoiceService::settleSharedConfirmedReceipt() és un únic TransactionRunner SIF: valida notificació SIGNATURE_VALID i resposta aprovada, intent congelat, IDPAG, DS_ORDER, operació, moneda, import i terminal; resol la ruta fiscal sota locks.
+- Si cal F1 pel romanent, utilitza SharedInstallmentCommercialCoverageRepository, constructor de línies en cèntims i InvoiceRepository::createInvoiceGraph amb vincle net per matrícula. Factures ja emeses no es tornen a crear.
+- SharedReceiptFundCoverageRepository comprova sota locks el saldo per línia i el quadre dels lots històrics CHARGE confirmats amb payment_allocation; assigna un import exacte a cada línia per saldo pendent.
+- PaymentService::registerPaymentInTransaction crea UN únic CHARGE amb totes les payment_allocation, i abans del COMMIT invoca SharedReceiptFundPersistenceService::persist per escriure tots els lots i la titularitat immutable. Fallada després d'emetre => rollback de factura, numeració, registre/cua fiscal, CHARGE, assignacions i fons.
+- Replay del DS_ORDER: comprova signatura, operació congelada, pagament únic i fons/titularitat originals; retorna la identitat anterior sense reemetre ni recobrar.
+- La resolució de propietari/pagador real s'exigeix com a adapter backend independent (verifiedOwnershipResolver) amb evidència del proveïdor i titular per ID_INSC. Mai no s'infereix del receptor fiscal ni del navegador.
+
+**Tests MySQL preparats:** php sif/tests/run-shared-atomic-receipt-mysql.php prova 80+60+60, reutilització del DS_ORDER i rollback sense evidència de titular. Els tests encara NO s'han executat. Cal afegir i executar proves mixtes 30+20, dues connexions, preemeses, descomptes, refund/rectificació, PDF/QR, AEAT, outbox i E2E WEB/PAY/SIF.
+
+**Bloqueig runtime real:** el backend encara NO disposa del resolver d'evidència acreditada i RedsysGroupPaymentIntentService continua bloquejant la primera fracció, mentre RedsysPackInvoiceService conserva el guard de rebut complet. Cap worker invoca la nova entrada fins a tancar aquests bloquejos. No activar flags, PRE, PROD ni AEAT. La liquidació atòmica és codi nou, NO un E2E funcional validat.
+
+
+## Continuació #690: workers PACK/GRUP i projecció postcommit (12/10/2026)
+
+**Canvi de desenvolupament, sense activació de producció.** Els dos handlers Redsys passen per `SharedReceiptWorkerBridge` només quan `SharedReceiptRuntimePolicy::enabled()` confirma **SIF_ENV=DEV/DEVELOPMENT/TEST/TESTING** i `SIF_SHARED_RECEIPT_ATOMIC_ENABLED=1`. En PRE/PROD el selector retorna fals fins i tot si el flag està posat: es conserven íntegres els guards antics. No canviar el flag mentre hi ha intents en vol.
+
+- **GRUP:** `RedsysGroupPaymentIntentService` fa un preflight sobre el ledger SIF bloquejat abans de l'intent. Permet una primera fracció descobert i reintents del mateix `DS_ORDER` només quan SIF i saldo legacy quadren exactament; la ruta signada es torna a comprovar al callback. `RedsysGroupInvoiceService` entra a la liquidació compartida amb el receptor del snapshot contrastat amb la part fiscal SIF.
+- **PACK:** el contracte comercial del pack complet es conserva separat del cobrament actual. `RedsysPackPaymentIntentService::createSharedFractionIntent` determina el total exacte per línia, valida la cobertura SIF i crea una nova intenció per cada fracció posterior només quan la prèvia consta liquidada. Un intent pendent es reutilitza. `RedsysPaymentIntentService` permet `expected_amount` inferior al total **només** sota el flag DEV/TEST; la resta segueix exigint cobrament complet.
+- **Pagador/titular dels fons:** migració additiva `2026_10_12_000006_shared_verified_receipt_owner.sql` crea `shared_receipt_verified_owner`; `SharedReceiptVerifiedOwnerResolver` llegeix per `DS_ORDER` i sota `FOR UPDATE` totes les inscripcions afectades, amb prova obligatòria, aprovador i procedència. `PROVIDER_VERIFIED`/`ACCOUNTING_APPROVED` són **declaracions d'una verificació externa prèvia, no verificació automàtica de la xarxa Redsys**. No existeix encara el workflow autenticat que les insereixi; no copiar `PAYER` fiscal ni navegador, no fer backfill inventat. Sense les files d'evidència verificades, el callback acaba en incidència, cap F1/CHARGE nou.
+- **Després del COMMIT SIF:** `RedsysLegacySyncingProcessor` crida `SharedReceiptLegacyProjectionService`. La projecció WEB/legacy es torna a calcular per **ID_INSC i cèntims de lots confirmats** de `enrollment_fund_movement`, no per ordre de matrícula i no pren imports WEB com a font. Falta de coherència ⇒ excepció i retry de la cua; al retry `DS_ORDER` retorna el mateix `UUID_PAYMENT`. Encara falta implementar l'escriptor complet del pont `web.fact_rels` per diverses factures abans del GO.
+- **Traça antiga:** `SharedReceiptFundCoverageRepository` rebutja en la ruta nova lots fiscals anteriors sense `shared_receipt_fund_ownership` original; aquest cas s'ha de reconciliar manualment, no reconstruir titularitat a posteriori.
+
+**Proves noves escrites, no executades:** opt-in de worker amb testimoni de titularitat sintètic i replay; denegació del mode PRE/PROD, intent GRUP inicial parcial de 80 €, PACK primer intent parcial/reintent i segona fracció de 130 € després de cobrar els 80 €. Ja consten en #690 les proves 80+60+60, mixt 30+20 i rollback integral. No hi ha resultats PHP/MySQL 8 E2E ni prova de concurrència amb dues connexions. L'escaneig estàtic de PHP no substitueix `php -l`. **No s'ha executat la migració ni cap pagament real.**
+
+**NO-GO:** flag apagat per defecte, PRE/PROD fora d'abast. Cal executar totes les proves MySQL/PHP/E2E, revisar les races i l'escriptor WEB multi-factura, aprovar el workflow de certificació del titular i validar fiscalment abans del canvi de configuració.
+
+### Protecció física dels entorns (revisió de la PR #690)
+
+A més del flag `SIF_SHARED_RECEIPT_ATOMIC_ENABLED=1` i la llista
+DEV/TEST, `SharedReceiptRuntimePolicy::assertDevelopmentDatabase(PDO)`
+comprova el resultat real de `SELECT DATABASE()` i només accepta
+`sif_dev`, `sif_test` o variants de prova amb aquest prefix.
+Es crida al creador d'intents PACK/GRUP, al pont del worker i a la
+transacció d'emissió. La BD productiva `factures` no està autoritzada,
+encara que una variable `SIF_ENV` estigui equivocada. Aquest bloqueig
+és intencionat fins a proves/evidència i una aprovació separada de
+promoció a PRE/PROD. No s'ha executat cap migració sobre bases reals.
+
+
+### Reconciliació del gate GRUP #687/#690 i proves dels handlers (12/10/2026)
+
+**Correcció en branca, NO-GO d'entorns operatius.** La crida a `GroupInvoiceCommercialStager::stageAndEnrich` des de `RedsysGroupPaymentIntentService` i `RedsysGroupInvoiceService` passa l'opció de cobertura parcial exclusivament sota `SharedReceiptRuntimePolicy`. La ruta manual/legacy continua aplicant `reuseBeforePaymentInvoiceIfCovered` sense canvis. Si hi ha reclamacions d'una factura anterior, l'opt-in no les ignora: `assertSharedClaimsBelongToFiscalFamily` exigeix que cada inscripció reclamada correspongui a un `operation_line_invoice_link` materialitzat de la mateixa operació comercial, abans de delegar la liquidació a la ruta fiscal bloquejada. Una reclamació aliena exigeix conciliació i no pot generar una nova F1.
+
+**Nous tests d'integració escrits:** `RedsysPackPaymentIntentServiceTest::testSharedPackInvoiceWorkerSettlesTwoFractionsAndReplays` prova el handler PACK real amb 80+130 €, dos DS_ORDER, una F1 i un CHARGE per fracció, idempotència al retry i lots de fons. `SharedReceiptAtomicSettlementTest::testSharedGroupInvoiceWorkerRoutesMixedReceiptAndReplay` passa pel handler GRUP real amb 30 € preemesos + 20 € descoberts cobrats en un únic CHARGE de 50 €, dos `payment_allocation`, reclamacions preinvoice de la mateixa família i replay sense duplicats. Completen les proves directes 80+60+60, mixt i rollback ja disponibles; no substitueixen un E2E de la cua.
+
+**Evidència d'execució:** les Actions del commit reporten `failure` però els logs dels jobs consultats retornen `BlobNotFound`/404, de manera que no hi ha prova recuperable de l'execució de PHP o MySQL. Aquest entorn local té PHP però no `pdo_mysql` ni MySQL 8, i no s'han pogut executar els tests. **No marcar PASS ni integrar PRE/PROD** fins a `php -l`, MySQL i prova E2E dels dos workers i la projecció post-commit. Els flags de DEV/TEST no autoritzen la producció.
+
+
+### Rebase de la PR #701 sobre main nou — 2026-10-12
+
+La migració d'evidència de titularitat passa de seqüència 000006 a 000007, ja que la 000006 és ara reservada a enrollment_payment_flow_lock a main. El nom original de branca encara no s'ha desplegat ni s'ha d'executar. Les modificacions UC-021 de InvoiceService queden preservades en la candidata d'integració. **La fusió de codi no equival a validació MySQL/E2E ni a activació PRE/PROD**.

@@ -1,0 +1,318 @@
+{
+  "scope": "LOCAL_SYNTHETIC_REAL_SIF_RENDERER_PRIVATE_STORAGE",
+  "php": "8.3.6",
+  "results": [
+    {
+      "engine": "tfpdf",
+      "variant": "F1",
+      "ok": true,
+      "expected_url": "https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR?nif=G00000000&numserie=TEST-%C3%80-2026-F1-000001&fecha=12-10-2026&importe=120",
+      "url_utf8": true,
+      "number_roundtrip_utf8": true,
+      "storage_key": "tfpdf/F1.pdf",
+      "pdf_bytes": 31854,
+      "generated_sha256": "fbd0210ca120e1727fb27e0cd88125447c3be29f054b08a7b28517e1af21fd75",
+      "stored_sha256": "fbd0210ca120e1727fb27e0cd88125447c3be29f054b08a7b28517e1af21fd75",
+      "reopened_sha256": "fbd0210ca120e1727fb27e0cd88125447c3be29f054b08a7b28517e1af21fd75",
+      "wrong_url_rejected": true,
+      "readback": {
+        "ok": true,
+        "decoded_url_matches": true,
+        "page_count": 1,
+        "qr_page": 1,
+        "qr_size_mm": 34.97,
+        "expected_size_mm": 35,
+        "raster_dpi": 300,
+        "payload_hash": "a35688e83c5b19d3316be09c5ab375a1b7390e2bf635260dd1c017f0f61cdbe4",
+        "pdf_hash": "fbd0210ca120e1727fb27e0cd88125447c3be29f054b08a7b28517e1af21fd75",
+        "reader": "poppler-pdftoppm/zbarimg",
+        "measurement": "pdfimages-effective-ppi"
+      }
+    },
+    {
+      "engine": "tfpdf",
+      "variant": "R1-I",
+      "ok": true,
+      "expected_url": "https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR?nif=G00000000&numserie=TEST-%C3%80-2026-R1-I-000001&fecha=12-10-2026&importe=-40",
+      "url_utf8": true,
+      "number_roundtrip_utf8": true,
+      "storage_key": "tfpdf/R1-I.pdf",
+      "pdf_bytes": 32987,
+      "generated_sha256": "b93f8112c57f100d8ce0a71c9765b6b636c3d3206174d4c9af63419c59e382b4",
+      "stored_sha256": "b93f8112c57f100d8ce0a71c9765b6b636c3d3206174d4c9af63419c59e382b4",
+      "reopened_sha256": "b93f8112c57f100d8ce0a71c9765b6b636c3d3206174d4c9af63419c59e382b4",
+      "wrong_url_rejected": true,
+      "readback": {
+        "ok": true,
+        "decoded_url_matches": true,
+        "page_count": 1,
+        "qr_page": 1,
+        "qr_size_mm": 34.99,
+        "expected_size_mm": 35,
+        "raster_dpi": 300,
+        "payload_hash": "89a988e674a27d651aff8d92fab19a2dae0c33fcf69231d508efb453e7830d62",
+        "pdf_hash": "b93f8112c57f100d8ce0a71c9765b6b636c3d3206174d4c9af63419c59e382b4",
+        "reader": "poppler-pdftoppm/zbarimg",
+        "measurement": "pdfimages-effective-ppi"
+      }
+    },
+    {
+      "engine": "tfpdf",
+      "variant": "R1-S",
+      "ok": true,
+      "expected_url": "https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR?nif=G00000000&numserie=TEST-%C3%80-2026-R1-S-000001&fecha=12-10-2026&importe=80",
+      "url_utf8": true,
+      "number_roundtrip_utf8": true,
+      "storage_key": "tfpdf/R1-S.pdf",
+      "pdf_bytes": 32904,
+      "generated_sha256": "8e17595f2b7365bd396d77147426bdfcf968f2007339441a4e209b7b89cebb04",
+      "stored_sha256": "8e17595f2b7365bd396d77147426bdfcf968f2007339441a4e209b7b89cebb04",
+      "reopened_sha256": "8e17595f2b7365bd396d77147426bdfcf968f2007339441a4e209b7b89cebb04",
+      "wrong_url_rejected": true,
+      "readback": {
+        "ok": true,
+        "decoded_url_matches": true,
+        "page_count": 1,
+        "qr_page": 1,
+        "qr_size_mm": 34.97,
+        "expected_size_mm": 35,
+        "raster_dpi": 300,
+        "payload_hash": "8122443943ee0d800d6227d2f2e68595d20f5059248343b92414057da104d87a",
+        "pdf_hash": "8e17595f2b7365bd396d77147426bdfcf968f2007339441a4e209b7b89cebb04",
+        "reader": "poppler-pdftoppm/zbarimg",
+        "measurement": "pdfimages-effective-ppi"
+      }
+    },
+    {
+      "engine": "tfpdf",
+      "variant": "F1-MULTI",
+      "ok": true,
+      "expected_url": "https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR?nif=G00000000&numserie=TEST-%C3%80-2026-F1-MULTI-000001&fecha=12-10-2026&importe=120",
+      "url_utf8": true,
+      "number_roundtrip_utf8": true,
+      "storage_key": "tfpdf/F1-MULTI.pdf",
+      "pdf_bytes": 36465,
+      "generated_sha256": "4437bb7d3d76466e5f70130ff4f5075d4a16a26139d4df3913ced4ea1cc09bf4",
+      "stored_sha256": "4437bb7d3d76466e5f70130ff4f5075d4a16a26139d4df3913ced4ea1cc09bf4",
+      "reopened_sha256": "4437bb7d3d76466e5f70130ff4f5075d4a16a26139d4df3913ced4ea1cc09bf4",
+      "wrong_url_rejected": true,
+      "readback": {
+        "ok": true,
+        "decoded_url_matches": true,
+        "page_count": 6,
+        "qr_page": 6,
+        "qr_size_mm": 34.99,
+        "expected_size_mm": 35,
+        "raster_dpi": 300,
+        "payload_hash": "13544eaa9da5163632917e9e57a073ede0862df56e801a9bea38ed74f6505b6a",
+        "pdf_hash": "4437bb7d3d76466e5f70130ff4f5075d4a16a26139d4df3913ced4ea1cc09bf4",
+        "reader": "poppler-pdftoppm/zbarimg",
+        "measurement": "pdfimages-effective-ppi"
+      }
+    },
+    {
+      "engine": "dompdf",
+      "variant": "F1",
+      "ok": true,
+      "expected_url": "https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR?nif=G00000000&numserie=TEST-%C3%80-2026-F1-000001&fecha=12-10-2026&importe=120",
+      "url_utf8": true,
+      "number_roundtrip_utf8": true,
+      "storage_key": "dompdf/F1.pdf",
+      "pdf_bytes": 26787,
+      "generated_sha256": "d1f64704c2e4d5b9c32403cae1f90c08ce00b12f48eca29a83ab6198caf852b4",
+      "stored_sha256": "d1f64704c2e4d5b9c32403cae1f90c08ce00b12f48eca29a83ab6198caf852b4",
+      "reopened_sha256": "d1f64704c2e4d5b9c32403cae1f90c08ce00b12f48eca29a83ab6198caf852b4",
+      "wrong_url_rejected": true,
+      "readback": {
+        "ok": true,
+        "decoded_url_matches": true,
+        "page_count": 1,
+        "qr_page": 1,
+        "qr_size_mm": 34.97,
+        "expected_size_mm": 35,
+        "raster_dpi": 300,
+        "payload_hash": "a35688e83c5b19d3316be09c5ab375a1b7390e2bf635260dd1c017f0f61cdbe4",
+        "pdf_hash": "d1f64704c2e4d5b9c32403cae1f90c08ce00b12f48eca29a83ab6198caf852b4",
+        "reader": "poppler-pdftoppm/zbarimg",
+        "measurement": "pdfimages-effective-ppi"
+      }
+    },
+    {
+      "engine": "dompdf",
+      "variant": "R1-I",
+      "ok": true,
+      "expected_url": "https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR?nif=G00000000&numserie=TEST-%C3%80-2026-R1-I-000001&fecha=12-10-2026&importe=-40",
+      "url_utf8": true,
+      "number_roundtrip_utf8": true,
+      "storage_key": "dompdf/R1-I.pdf",
+      "pdf_bytes": 28523,
+      "generated_sha256": "8ad01d8a8f8d11fad6aea669b409885ab59cf23171d7ec8b709e9b9e36bdb8e9",
+      "stored_sha256": "8ad01d8a8f8d11fad6aea669b409885ab59cf23171d7ec8b709e9b9e36bdb8e9",
+      "reopened_sha256": "8ad01d8a8f8d11fad6aea669b409885ab59cf23171d7ec8b709e9b9e36bdb8e9",
+      "wrong_url_rejected": true,
+      "readback": {
+        "ok": true,
+        "decoded_url_matches": true,
+        "page_count": 1,
+        "qr_page": 1,
+        "qr_size_mm": 34.99,
+        "expected_size_mm": 35,
+        "raster_dpi": 300,
+        "payload_hash": "89a988e674a27d651aff8d92fab19a2dae0c33fcf69231d508efb453e7830d62",
+        "pdf_hash": "8ad01d8a8f8d11fad6aea669b409885ab59cf23171d7ec8b709e9b9e36bdb8e9",
+        "reader": "poppler-pdftoppm/zbarimg",
+        "measurement": "pdfimages-effective-ppi"
+      }
+    },
+    {
+      "engine": "dompdf",
+      "variant": "R1-S",
+      "ok": true,
+      "expected_url": "https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR?nif=G00000000&numserie=TEST-%C3%80-2026-R1-S-000001&fecha=12-10-2026&importe=80",
+      "url_utf8": true,
+      "number_roundtrip_utf8": true,
+      "storage_key": "dompdf/R1-S.pdf",
+      "pdf_bytes": 28356,
+      "generated_sha256": "214517a07ec2d0265125cadd83763f1c18177492ffbca71b57608abb1d2a9230",
+      "stored_sha256": "214517a07ec2d0265125cadd83763f1c18177492ffbca71b57608abb1d2a9230",
+      "reopened_sha256": "214517a07ec2d0265125cadd83763f1c18177492ffbca71b57608abb1d2a9230",
+      "wrong_url_rejected": true,
+      "readback": {
+        "ok": true,
+        "decoded_url_matches": true,
+        "page_count": 1,
+        "qr_page": 1,
+        "qr_size_mm": 34.97,
+        "expected_size_mm": 35,
+        "raster_dpi": 300,
+        "payload_hash": "8122443943ee0d800d6227d2f2e68595d20f5059248343b92414057da104d87a",
+        "pdf_hash": "214517a07ec2d0265125cadd83763f1c18177492ffbca71b57608abb1d2a9230",
+        "reader": "poppler-pdftoppm/zbarimg",
+        "measurement": "pdfimages-effective-ppi"
+      }
+    },
+    {
+      "engine": "dompdf",
+      "variant": "F1-MULTI",
+      "ok": true,
+      "expected_url": "https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR?nif=G00000000&numserie=TEST-%C3%80-2026-F1-MULTI-000001&fecha=12-10-2026&importe=120",
+      "url_utf8": true,
+      "number_roundtrip_utf8": true,
+      "storage_key": "dompdf/F1-MULTI.pdf",
+      "pdf_bytes": 34371,
+      "generated_sha256": "317425834276d1f80946cbaa88936a171c7a0c47f1838a114af9332fb4d44f63",
+      "stored_sha256": "317425834276d1f80946cbaa88936a171c7a0c47f1838a114af9332fb4d44f63",
+      "reopened_sha256": "317425834276d1f80946cbaa88936a171c7a0c47f1838a114af9332fb4d44f63",
+      "wrong_url_rejected": true,
+      "readback": {
+        "ok": true,
+        "decoded_url_matches": true,
+        "page_count": 5,
+        "qr_page": 5,
+        "qr_size_mm": 34.99,
+        "expected_size_mm": 35,
+        "raster_dpi": 300,
+        "payload_hash": "13544eaa9da5163632917e9e57a073ede0862df56e801a9bea38ed74f6505b6a",
+        "pdf_hash": "317425834276d1f80946cbaa88936a171c7a0c47f1838a114af9332fb4d44f63",
+        "reader": "poppler-pdftoppm/zbarimg",
+        "measurement": "pdfimages-effective-ppi"
+      }
+    }
+  ],
+  "date": "2026-10-12",
+  "tools": {
+    "php": "8.3.6",
+    "poppler": "24.02.0",
+    "zbarimg": "0.23.93"
+  },
+  "unit_tests": {
+    "passed": 26,
+    "failed": 0,
+    "runner": "sif/tests/run-pdf-fiscal-unit.php"
+  },
+  "hosting": {
+    "status": "NOT_VERIFIED",
+    "access": "User performs FTP upload and returns probe JSON; no hosting access by agent",
+    "evidence_date": "2026-10-12",
+    "evidence_source": "JSON returned by user after FTP deployment of probe; no direct hosting access by agent",
+    "checked_directory": "/usr/bin/",
+    "probe_result": {
+      "status": "NOT_VERIFIED",
+      "php_version": "8.4.3",
+      "sapi": "fpm-fcgi",
+      "functions": {
+        "proc_open": true,
+        "proc_close": true,
+        "stream_get_contents": true,
+        "imagecreate": true,
+        "mb_strlen": true
+      },
+      "tools": {
+        "pdfinfo": {
+          "file": false,
+          "executable": false
+        },
+        "pdftoppm": {
+          "file": false,
+          "executable": false
+        },
+        "pdfimages": {
+          "file": false,
+          "executable": false
+        },
+        "zbarimg": {
+          "file": false,
+          "executable": false
+        }
+      },
+      "note": "Presence only; does not prove successful execution or PDF QR readback. Remove temporary HTTP copy after use."
+    },
+    "conclusion": "Optical readback cannot run with the default /usr/bin paths. Other installation paths have not been checked. Local synthetic PASS does not verify a PDF produced and custodied by hosting.",
+    "next_steps": [
+      "Remove temporary HTTP probe via FTP.",
+      "User downloads the exact PDFs from private SIF custody by FTP and supplies independent SIF URL, byte size and SHA-256 metadata.",
+      "Run sif/scripts/verify-custodied-pdf-qr.php locally; no hosting provider installation or contact is required."
+    ],
+    "verification_route": "Local optical readback of unchanged downloaded custody bytes; explicitly requested by user on 2026-10-12."
+  },
+  "limitations": [
+    "Synthetic immutable snapshots; real SIF PHP renderers and filesystem custody, no invoice issuance or SQL worker invoked.",
+    "Dompdf requires the restored prep table reader included in this change.",
+    "Visual inspection and UTF-8 text extraction performed on all four variants per renderer."
+  ],
+  "source_sha256": {
+    "sif\\scripts\\verify-pdf-qr-matrix.php": "189e500d957d142db00ffa56d877c882ad0e9b1d79d83dff0dbba12d9fea76b2",
+    "sif\\src\\Service\\PdfQrReadbackVerifier.php": "b7c5837d200c509da1f5e7414b14d840611160c34edd4f8f071f4485699fcd7c",
+    "sif\\src\\Service\\VerifactuFiscalPdfRenderer.php": "fb2ba27d2d6f13e02ab0c48ebf58118f59ccbf31dbb65f4afb1152a934963659",
+    "web\\regal\\dompdf\\vendor\\dompdf\\php-font-lib\\src\\FontLib\\Table\\Type\\prep.php": "0de63095c9f765fc3afd971c03a92cf69c3a5908ef5d387755f3063f7e373533"
+  },
+  "local_download_reader_tests": {
+    "script": "sif/scripts/verify-custodied-pdf-qr.php",
+    "positive_cases": 8,
+    "negative_cases": 3,
+    "negative_checks": [
+      "SIF hash mismatch",
+      "SIF byte size mismatch",
+      "immutable URL mismatch"
+    ],
+    "execution": "local Docker; read-only repository mount; network disabled",
+    "scope": "synthetic PDFs previously generated by real SIF renderers, not downloaded hosting documents",
+    "reader_ready": true
+  },
+  "generation_without_external_tools": {
+    "php": "8.4.26",
+    "disabled_functions": "proc_open,exec,shell_exec,system,passthru,popen",
+    "cases_passed": 8,
+    "optical_verification": "NOT_VERIFIED in this isolation test; separate optical matrix already passed",
+    "tested_components": [
+      "VerifactuFiscalPdfRenderer",
+      "tFPDF",
+      "Dompdf",
+      "PrivateDocumentWriter",
+      "PrivateDocumentStore"
+    ],
+    "sql_worker": "NOT_EXECUTED in this test",
+    "hosting_execution": "PENDING",
+    "warnings": "Bundled QR library emits PHP deprecation notices; execution completed successfully."
+  }
+}

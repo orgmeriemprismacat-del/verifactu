@@ -295,6 +295,61 @@ final class RectificationSourceAeatSendGuardFakePdoTest
         Assert::same(1, count($db->queries));
     }
 
+    public function testProducerCapturesEveryOriginalAndGuardDetectsSecondMutation(): void
+    {
+        $second = '33333333-3333-4333-8333-333333333333';
+        $db = $this->db(linkedUuid: [self::F_UUID, $second]);
+        $db->extraInvoices[$second] = array_replace($this->invoice(), ['UUID_FACTURA' => $second]);
+        $db->extraRecords[$second] = array_replace($this->record(), ['UUID_FACTURA' => $second]);
+        $evidence = (new \Prisma\Sif\Service\RectificationConfirmationSourceEvidence())
+            ->capture($db, self::R_UUID);
+        Assert::same([self::F_UUID, $second], array_keys($evidence['source_fingerprints']));
+        Assert::same(false, isset($evidence['source_fingerprint']));
+        foreach ($db->queries as $query) {
+            Assert::stringContainsString('FOR UPDATE', $query);
+        }
+        $db->changeset = json_encode(['classification' => $evidence], JSON_THROW_ON_ERROR);
+        (new RectificationSourceAeatSendGuard())->assertSendable($db, self::R_UUID);
+        $db->extraRecords[$second]['PAYLOAD_JSON'] = '{"altered":true}';
+        Assert::throws(SifException::class, fn () =>
+            (new RectificationSourceAeatSendGuard())->assertSendable($db, self::R_UUID), 409);
+    }
+
+    public function testProducerEvidenceDoesNotAllowSecondOriginalRejectedAfterConfirmation(): void
+    {
+        $second = '33333333-3333-4333-8333-333333333333';
+        $db = $this->db(linkedUuid: [self::F_UUID, $second]);
+        $db->extraInvoices[$second] = array_replace($this->invoice(), ['UUID_FACTURA' => $second]);
+        $db->extraRecords[$second] = array_replace($this->record(), ['UUID_FACTURA' => $second]);
+        $evidence = (new \Prisma\Sif\Service\RectificationConfirmationSourceEvidence())
+            ->capture($db, self::R_UUID);
+        $db->changeset = json_encode(['classification' => $evidence], JSON_THROW_ON_ERROR);
+        $db->extraInvoices[$second]['ESTAT_AEAT'] = 'REJECTED';
+        $db->extraRecords[$second]['ESTAT_AEAT'] = 'REJECTED';
+        Assert::throws(SifException::class, fn () =>
+            (new RectificationSourceAeatSendGuard())->assertSendable($db, self::R_UUID), 409);
+    }
+
+    public function testProducerRetainsScalarEvidenceForSingleOriginal(): void
+    {
+        $evidence = (new \Prisma\Sif\Service\RectificationConfirmationSourceEvidence())
+            ->capture($this->db(), self::R_UUID);
+        Assert::same($evidence['source_fingerprints'][self::F_UUID], $evidence['source_fingerprint']);
+    }
+
+    public function testProducerRequiresTransactionAndValidLinks(): void
+    {
+        $producer = new \Prisma\Sif\Service\RectificationConfirmationSourceEvidence();
+        $db = $this->db();
+        $db->transactionActive = false;
+        Assert::throws(SifException::class, fn () => $producer->capture($db, self::R_UUID), 409);
+        Assert::same([], $db->queries);
+        foreach ([[], [self::F_UUID, self::F_UUID], [self::R_UUID]] as $links) {
+            Assert::throws(SifException::class, fn () =>
+                $producer->capture($this->db(linkedUuid: $links), self::R_UUID), 409);
+        }
+    }
+
     public function testRectificationUuidIsRequired(): void
     {
         Assert::throws(SifException::class, fn () =>
@@ -304,6 +359,11 @@ final class RectificationSourceAeatSendGuardFakePdoTest
 
 final class Uc005FakePdo extends PDO
 {
+    public bool $transactionActive = true;
+    public function inTransaction(): bool
+    {
+        return $this->transactionActive;
+    }
     /** @var list<string> */
     public array $queries = [];
     /** @var array<string, array> */

@@ -1,0 +1,429 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
+use Prisma\Sif\Repository\SharedReceiptFundCoverageRepository;
+
+/**
+ * Opt-in, fail-closed back-office receipt on EXISTING PACK/GRUP F1 invoices.
+ *
+ * The approval resolver MUST be an authenticated, server-side accounting
+ * source: it receives locked fiscal coverage and returns verified payer and
+ * per-line fund ownership. Browser form values must never be used as proof.
+ * This service never issues a new fiscal invoice or performs a backfill.
+ */
+final class ManualSharedExistingInvoicePaymentService
+{
+    private SharedReceiptFundCoverageRepository $coverage;
+    private EconomicPaymentDistributionPlanner $distribution;
+    private EnrollmentFundMovementRepository $funds;
+
+    public function __construct(
+        private PaymentService $payments,
+        ?SharedReceiptFundCoverageRepository $coverage = null,
+        ?EconomicPaymentDistributionPlanner $distribution = null,
+        ?EnrollmentFundMovementRepository $funds = null
+    ) {
+        $this->coverage = $coverage ?? new SharedReceiptFundCoverageRepository();
+        $this->distribution = $distribution ?? new EconomicPaymentDistributionPlanner();
+        $this->funds = $funds ?? new EnrollmentFundMovementRepository(new UuidGenerator());
+    }
+
+    /**
+     * @param array<string,mixed> $receipt Trusted bank/accounting receipt
+     * @param callable(\PDO,array,array):array $approved Server-verified distribution
+     */
+    public function register(
+        \PDO $db,
+        array $receipt,
+        callable $approved
+    ): array {
+        $this->assertDevelopmentOnly($db);
+        if ($db->inTransaction()) {
+            throw new \LogicException('Manual shared receipt must own its transaction');
+        }
+        $source = strtoupper(trim((string) ($receipt['source_type'] ?? '')));
+        $operation = strtolower(trim((string) ($receipt['uuid_operation'] ?? '')));
+        $idpag = $receipt['idpag'] ?? null;
+        $type = strtoupper(trim((string) ($receipt['external_receipt_type'] ?? '')));
+        $externalId = trim((string) ($receipt['external_receipt_id'] ?? ''));
+        $amount = $receipt['amount'] ?? null;
+        $date = trim((string) ($receipt['movement_date'] ?? ''));
+        $invoices = $receipt['invoice_uuids'] ?? null;
+
+        if (!in_array($source, ['PACK', 'GRUP'], true)
+            || !preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $operation)
+            || !is_int($idpag) || $idpag <= 0
+            || !in_array($type, ['BANK_REFERENCE', 'PROVIDER_REF'], true)
+            || $externalId === ''
+            || strlen($externalId) > ($type === 'PROVIDER_REF' ? 80 : 120)
+            || !$this->validMovementDate($date)
+            || !is_string($amount) || $this->cents($amount) <= 0
+            || !is_array($invoices) || $invoices === []
+        ) {
+            throw SifException::validation('Incomplete verified manual shared receipt');
+        }
+        $target = [];
+        foreach ($invoices as $uuid) {
+            if (!is_string($uuid)
+                || !preg_match('/^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$/D', $uuid)) {
+                throw SifException::validation('Manual shared receipt has an invalid invoice UUID');
+            }
+            $uuid = strtolower($uuid);
+            if (isset($target[$uuid])) {
+                throw SifException::conflict('Repeated invoice in manual shared receipt');
+            }
+            $target[$uuid] = true;
+        }
+        ksort($target, SORT_STRING);
+
+        // One globally stable economic identity. Changing the key must never
+        // make the same receipt a second CHARGE: PaymentService also checks
+        // bank/PSP aliases under its transaction and validates replay payload.
+        $key = 'MANUAL_SHARED|' . hash('sha256', $type . '|' . $externalId);
+        $db->beginTransaction();
+        try {
+            $existingStmt = $db->prepare(
+                'SELECT UUID_PAYMENT, IMPORT, TIPUS_MOVIMENT, ESTAT, METODE,
+                        IDPAG, PROVIDER_REF, REFERENCIA_BANCARIA
+                 FROM payment_transaction WHERE IDEMPOTENCY_KEY = ? FOR UPDATE'
+            );
+            $existingStmt->execute([$key]);
+            $existing = $existingStmt->fetch(\PDO::FETCH_ASSOC);
+            if (is_array($existing)) {
+                $result = $this->assertImmutableReplay(
+                    $db, $existing, $type, $externalId, $amount, $idpag, $source, $operation, $target
+                );
+                $db->commit();
+                return $result;
+            }
+
+            // Serialize this manual channel against UC-021 and Redsys using
+            // the same per-inscription coordination locks already in main.
+            // Discover candidate origins without locking fiscal rows first;
+            // then acquire locks in numeric order, and revalidate coverage.
+            $originStmt = $db->prepare(
+                "SELECT DISTINCT SOURCE_ID FROM fact_rels
+                 WHERE UUID_FACTURA = ? AND SOURCE_TYPE = 'INSCRIPCIO'
+                   AND RELATION_TYPE = 'ORIGIN'
+                 ORDER BY SOURCE_ID"
+            );
+            $lockRelations = [];
+            foreach (array_keys($target) as $uuid) {
+                $originStmt->execute([$uuid]);
+                foreach ($originStmt->fetchAll(\PDO::FETCH_COLUMN) as $raw) {
+                    $id = (int) $raw;
+                    if ($id <= 0) {
+                        throw SifException::conflict('Invalid shared fiscal enrollment origin');
+                    }
+                    $lockRelations[$id] = [
+                        'source_type' => 'INSCRIPCIO',
+                        'source_id' => $id,
+                        'relation_type' => 'ORIGIN',
+                    ];
+                }
+            }
+            if ($lockRelations === []) {
+                throw SifException::conflict('Manual shared receipt has no fiscal origin enrollments');
+            }
+            (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())
+                ->lockRelations($db, array_values($lockRelations));
+
+            $operationStmt = $db->prepare(
+                'SELECT SOURCE_TYPE, SOURCE_ID, PRODUCT_TYPE, CURRENCY
+                 FROM commercial_operation WHERE UUID_OPERATION = ? FOR UPDATE'
+            );
+            $operationStmt->execute([$operation]);
+            $commercial = $operationStmt->fetch(\PDO::FETCH_ASSOC);
+            $commercialSource = $source === 'GRUP' ? 'GRUP_INVOICE' : 'PACK_PAYMENT';
+            $sourceId = (string) ($commercial['SOURCE_ID'] ?? '');
+            $expectedPrefix = 'IDPAG:' . $idpag;
+            if (!is_array($commercial)
+                || (string) $commercial['SOURCE_TYPE'] !== $commercialSource
+                || (string) $commercial['PRODUCT_TYPE'] !== $source
+                || (string) $commercial['CURRENCY'] !== 'EUR'
+                || ($source === 'GRUP'
+                    ? $sourceId !== $expectedPrefix
+                    : !str_starts_with($sourceId, $expectedPrefix . '|PACK:'))) {
+                throw SifException::conflict(
+                    'Manual shared receipt operation does not match approved IDPAG and product'
+                );
+            }
+
+            $paidBefore = [];
+            $requests = [];
+            foreach (array_keys($target) as $uuid) {
+                $head = $db->prepare(
+                    'SELECT ESTAT_FACTURA, TIPUS_SERIE, TIPUS_FACTURA
+                     FROM factura WHERE UUID_FACTURA = ? FOR UPDATE'
+                );
+                $head->execute([$uuid]);
+                $invoice = $head->fetch(\PDO::FETCH_ASSOC);
+                if (!is_array($invoice)
+                    || (string) $invoice['ESTAT_FACTURA'] !== 'ISSUED'
+                    || (string) $invoice['TIPUS_SERIE'] === 'R'
+                    || (string) $invoice['TIPUS_FACTURA'] !== 'F1'
+                ) {
+                    throw SifException::conflict('Manual shared receipt requires a valid issued original invoice');
+                }
+
+                // Reject credit, refund or unconfirmed historical money; they
+                // need the complete fiscal-family/beneficiary review first.
+                $stmt = $db->prepare(
+                    'SELECT pt.ESTAT, pt.TIPUS_MOVIMENT, pa.IMPORT_ASSIGNAT
+                     FROM payment_allocation pa
+                     JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
+                     WHERE pa.UUID_FACTURA = ? ORDER BY pa.ID FOR UPDATE'
+                );
+                $stmt->execute([$uuid]);
+                $paid = 0;
+                foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+                    if ((string) $row['ESTAT'] !== 'CONFIRMED'
+                        || (string) $row['TIPUS_MOVIMENT'] !== 'CHARGE') {
+                        throw SifException::conflict('Non-standard prior receipt requires manual review');
+                    }
+                    $paid += $this->cents((string) $row['IMPORT_ASSIGNAT']);
+                }
+                $paidBefore[$uuid] = $this->money($paid);
+                $requests[] = ['uuid_factura' => $uuid, 'amount' => '0.00'];
+            }
+
+            // Net line coverage and historic ownership are read from locked
+            // SIF rows; neither invoice header nor browser supplies shares.
+            $locked = $this->coverage->lockForSettlement(
+                $db, $operation, $requests, $paidBefore
+            );
+            $frozenIds = [];
+            foreach ($locked['rows'] as $row) {
+                $frozenIds[(int) ($row['id_insc'] ?? 0)] = true;
+            }
+            ksort($frozenIds, SORT_NUMERIC);
+            ksort($lockRelations, SORT_NUMERIC);
+            if (array_keys($frozenIds) !== array_keys($lockRelations)) {
+                throw SifException::conflict('Fiscal scope changed after acquiring enrollment flow locks');
+            }
+            $verification = $approved($db, $receipt, $locked['rows']);
+            if (!is_array($verification)
+                || !is_array($verification['payer'] ?? null)
+                || !is_array($verification['attributions'] ?? null)) {
+                throw SifException::conflict('Missing authenticated accounting approval');
+            }
+            $plan = $this->distribution->plan(
+                $locked['rows'], $verification['attributions'],
+                $amount, $verification['payer']
+            );
+            $plannedInvoices = [];
+            foreach ($plan['invoice_allocations'] as $allocation) {
+                $plannedInvoices[(string) $allocation['uuid_factura']] = true;
+            }
+            ksort($plannedInvoices, SORT_STRING);
+            if ($plannedInvoices !== $target) {
+                throw SifException::conflict('Approved amounts do not match selected fiscal invoices');
+            }
+            foreach ($plan['attributions'] as $row) {
+                if (!is_int($row['id_insc'] ?? null)
+                    || (int) $row['id_insc'] <= 0
+                    || trim((string) ($row['ownership_evidence_ref'] ?? '')) === '') {
+                    throw SifException::conflict('Manual shared money needs approved enrollment ownership evidence');
+                }
+            }
+
+            $payload = [
+                'idempotency_key' => $key,
+                'movement_type' => 'CHARGE',
+                'method' => $type === 'BANK_REFERENCE' ? 'TRANSFERENCIA' : 'MANUAL',
+                'source_channel' => 'INTRANET',
+                'amount' => $amount,
+                'movement_date' => $date,
+                'idpag' => $idpag,
+                'allocations' => array_map(
+                    static fn (array $row): array => $row + ['allocation_type' => 'INVOICE_PAYMENT'],
+                    $plan['invoice_allocations']
+                ),
+            ];
+            $payload[$type === 'BANK_REFERENCE' ? 'reference' : 'provider_ref'] = $externalId;
+
+            $fundResult = null;
+            $payment = $this->payments->registerPaymentInTransaction(
+                $db, $payload,
+                function (\PDO $tx, array $_payload, array $registered) use (
+                    $plan, $source, $operation, $externalId, &$fundResult
+                ): void {
+                    $paymentUuid = (string) ($registered['uuid_payment'] ?? '');
+                    if ($paymentUuid === '') {
+                        throw SifException::conflict('Manual shared payment lacks payment UUID');
+                    }
+                    $fundResult = $this->persist(
+                        $tx, $paymentUuid, $source, $operation, $externalId, $plan
+                    );
+                }
+            );
+            $db->commit();
+            $payment['invoice_allocations'] = $plan['invoice_allocations'];
+            $payment['fund_allocations'] = $fundResult;
+            return $payment;
+        } catch (\Throwable $error) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    private function persist(
+        \PDO $db, string $paymentUuid, string $source,
+        string $operation, string $externalId, array $plan
+    ): array {
+        $results = [];
+        foreach ($plan['attributions'] as $index => $row) {
+            $idInsc = (int) $row['id_insc'];
+            $line = $this->funds->findInvoiceLineForInscription(
+                $db, (string) $row['uuid_factura'], $idInsc
+            );
+            if ((int) $line['ID'] !== (int) $row['invoice_line_id']) {
+                throw SifException::conflict('Manual fund line changed after frozen coverage');
+            }
+            $key = sprintf(
+                'FUND|SHARED|PAYMENT:%s|LINE:%d|INSC:%d',
+                strtolower($paymentUuid), (int) $line['ID'], $idInsc
+            );
+            $prior = $this->funds->findByIdempotencyKey($db, $key, true);
+            $lot = $this->funds->insertOrReuseExternalAllocation($db, [
+                'idempotency_key' => $key,
+                'order' => $index + 1,
+                'uuid_payment' => $paymentUuid,
+                'uuid_factura' => $row['uuid_factura'],
+                'invoice_line_id' => (int) $line['ID'],
+                'id_insc' => $idInsc,
+                'amount' => $row['amount'],
+                'currency' => 'EUR',
+                'uuid_operation' => $operation,
+                'correlation_id' => 'MANUAL|' . hash('sha256', $externalId),
+                'notes' => 'Verified manual shared receipt',
+            ]);
+            $ownership = [
+                $lot['uuid_movement'], $paymentUuid, $source,
+                $row['payer_type'], $row['payer_ref'],
+                $row['fund_owner_type'], $row['fund_owner_ref'],
+                $row['ownership_basis'], $row['ownership_evidence_ref'],
+            ];
+            $check = $db->prepare(
+                'SELECT UUID_MOVEMENT, UUID_PAYMENT, SOURCE_TYPE,
+                        PAYER_TYPE, PAYER_REF, FUND_OWNER_TYPE,
+                        FUND_OWNER_REF, OWNERSHIP_BASIS, EVIDENCE_REF
+                 FROM shared_receipt_fund_ownership
+                 WHERE UUID_MOVEMENT = ? FOR UPDATE'
+            );
+            $check->execute([$lot['uuid_movement']]);
+            $existing = $check->fetch(\PDO::FETCH_ASSOC);
+            if (is_array($existing)) {
+                if (array_values($existing) !== $ownership) {
+                    throw SifException::conflict('Immutable manual fund ownership changed');
+                }
+            } elseif ($prior !== null || ($lot['idempotency_reused'] ?? false)) {
+                throw SifException::conflict('Reused fund lot lacks original ownership evidence');
+            } else {
+                $insert = $db->prepare(
+                    'INSERT INTO shared_receipt_fund_ownership (
+                        UUID_MOVEMENT, UUID_PAYMENT, SOURCE_TYPE,
+                        PAYER_TYPE, PAYER_REF, FUND_OWNER_TYPE, FUND_OWNER_REF,
+                        OWNERSHIP_BASIS, EVIDENCE_REF
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                );
+                $insert->execute($ownership);
+            }
+            $results[] = $lot;
+        }
+        (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db, $paymentUuid);
+        return $results;
+    }
+
+    private function assertImmutableReplay(
+        \PDO $db, array $payment, string $type, string $reference,
+        string $amount, int $idpag, string $source, string $operation, array $target
+    ): array {
+        $uuid = (string) $payment['UUID_PAYMENT'];
+        if ((string) $payment['TIPUS_MOVIMENT'] !== 'CHARGE'
+            || (string) $payment['ESTAT'] !== 'CONFIRMED'
+            || $this->cents((string) $payment['IMPORT']) !== $this->cents($amount)
+            || (int) $payment['IDPAG'] !== $idpag
+            || (string) $payment['METODE'] !== ($type === 'BANK_REFERENCE' ? 'TRANSFERENCIA' : 'MANUAL')
+            || (string) $payment[$type === 'BANK_REFERENCE' ? 'REFERENCIA_BANCARIA' : 'PROVIDER_REF'] !== $reference
+        ) {
+            throw SifException::conflict('Manual shared receipt replay changes immutable payment identity');
+        }
+        $stmt = $db->prepare(
+            'SELECT UUID_FACTURA FROM payment_allocation WHERE UUID_PAYMENT = ?
+             ORDER BY UUID_FACTURA FOR UPDATE'
+        );
+        $stmt->execute([$uuid]);
+        $actual = [];
+        foreach ($stmt->fetchAll(\PDO::FETCH_COLUMN) as $invoice) {
+            if (isset($actual[(string) $invoice])) {
+                throw SifException::conflict('Duplicate original invoice allocation on replay');
+            }
+            $actual[(string) $invoice] = true;
+        }
+        ksort($actual, SORT_STRING);
+        if ($actual !== $target) {
+            throw SifException::conflict('Manual shared receipt replay changed invoice partition');
+        }
+        $proof = (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db, $uuid);
+        $stmt = $db->prepare(
+            "SELECT COUNT(*) FROM enrollment_fund_movement m
+             LEFT JOIN shared_receipt_fund_ownership o
+               ON o.UUID_MOVEMENT = m.UUID_MOVEMENT AND o.UUID_PAYMENT = m.UUID_PAYMENT
+             WHERE m.UUID_PAYMENT = ? AND m.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+               AND (o.UUID_MOVEMENT IS NULL
+                    OR o.SOURCE_TYPE <> ?
+                    OR m.UUID_OPERATION <> ?)"
+        );
+        $stmt->execute([$uuid, $source, $operation]);
+        if ((int) $stmt->fetchColumn() !== 0 || (int) $proof['lot_count'] === 0) {
+            throw SifException::conflict('Original shared receipt has unaudited fund ownership');
+        }
+        return ['ok' => true, 'idempotency_reused' => true, 'uuid_payment' => $uuid];
+    }
+
+    private function assertDevelopmentOnly(\PDO $db): void
+    {
+        $env = strtolower(trim((string) (getenv('SIF_ENV') ?: '')));
+        if (getenv('SIF_MANUAL_SHARED_RECEIPT_ENABLED') !== '1'
+            || !in_array($env, ['dev', 'development', 'test', 'testing'], true)) {
+            throw SifException::conflict('Manual shared settlement is not enabled outside DEV/TEST');
+        }
+        $database = (string) $db->query('SELECT DATABASE()')->fetchColumn();
+        if ($database !== 'sif_dev'
+            && preg_match('/^sif_test(?:_[a-z0-9_]+)?$/D', $database) !== 1) {
+            throw SifException::conflict('Manual shared settlement refuses non-development SIF database');
+        }
+    }
+
+    private function validMovementDate(string $date): bool
+    {
+        if (preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$/D', $date) !== 1) {
+            return false;
+        }
+        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $date);
+        return $parsed !== false && $parsed->format('Y-m-d H:i:s') === $date;
+    }
+
+    private function cents(string $amount): int
+    {
+        if (preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $amount) !== 1) {
+            throw SifException::validation('Manual shared receipt requires exact cents');
+        }
+        [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '');
+        return (int) $whole * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
+    }
+
+    private function money(int $cents): string
+    {
+        return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    }
+}

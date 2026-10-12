@@ -26,6 +26,9 @@ final class ManualPaymentService
             throw SifException::validation('SIF invoice not found for manual payment');
         }
 
+        (new SharedManualPaymentAttributionGuard())->assertGenericRouteAllowed(
+            $sifDb, (string) $invoice['UUID_FACTURA']
+        );
         return $this->registerForInvoice($invoice, $input);
     }
 
@@ -41,6 +44,9 @@ final class ManualPaymentService
             throw SifException::validation('SIF invoice not found for manual payment');
         }
 
+        (new SharedManualPaymentAttributionGuard())->assertGenericRouteAllowed(
+            $sifDb, (string) $invoice['UUID_FACTURA']
+        );
         return $this->registerForInvoice($invoice, $input);
     }
 
@@ -59,6 +65,9 @@ final class ManualPaymentService
             throw SifException::validation('SIF invoice not found for manual payment');
         }
 
+        (new SharedManualPaymentAttributionGuard())->assertGenericRouteAllowed(
+            $sifDb, (string) $invoice['UUID_FACTURA']
+        );
         return $this->registerForInvoice($invoice, $input, $sifDb);
     }
 
@@ -77,6 +86,9 @@ final class ManualPaymentService
             throw SifException::validation('SIF invoice not found for manual payment');
         }
 
+        (new SharedManualPaymentAttributionGuard())->assertGenericRouteAllowed(
+            $sifDb, (string) $invoice['UUID_FACTURA']
+        );
         return $this->registerForInvoice($invoice, $input, $sifDb);
     }
 

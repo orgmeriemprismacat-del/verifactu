@@ -1,0 +1,790 @@
+{
+  "status": "FONTS HISTÒRIQUES ARXIVADES COM A CANDIDATES; DELTES ENCARA PENDENTS, NO INTEGRATS NI DESCARTATS",
+  "decision": "DEC-PR-HYGIENE-2026-10-12-01",
+  "main_observed": "5e9fc468b47dca6f9a100621c93ff57b7a76a399",
+  "sources": [
+    {
+      "pr": 140,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/140",
+      "branch": "audit/uc-012-2026-10-03",
+      "head_sha": "76a57daf46800e2dc50f34fe91ebe51ea58fcf4e",
+      "base_sha": "b0e8ff7150c5a8b415cc109d298d82f0db1f68df",
+      "continuation_pr": 393,
+      "continuation_head": "1a30673c76bed3bdcb316fbb3a8d2e83ea020695",
+      "tracking_issue": 705,
+      "original_body": "## Objectiu\n\nAuditar exhaustivament UC-012 contra el PHP/JS real i completar els buits detectats sense commutar prematurament el llegat.\n\n## Auditoria\n\n- fitxa funcional reconciliada;\n- inventari PHP/JS real;\n- classes ACTUAL/FINAL;\n- seqüències i activitats per pàgina;\n- traçabilitat P-MOR-01..05;\n- separació DOCUMENTAT / IMPLEMENTAT / VERIFICAT / PENDENT.\n\n## Implementació SIF afegida\n\n- `debt_claim_case` i `debt_claim_event`;\n- `DebtSnapshotRepository`;\n- `DebtClaimCaseRepository`;\n- `DebtClaimCoordinator`;\n- outbox idempotent + cancel·lació en regularització;\n- correlació opcional i validada amb `UUID_PAYMENT`;\n- API interna HMAC `/api/debt-claims/manage.php`;\n- client i bridge d'intranet amb feature flag, mateix origen, CSRF, actor/rol i permís;\n- preflight/preview/process CLI no productius;\n- cobertura de proves i lint PHP/JS en CI.\n\n## Estat\n\n`AUDIT_COMPLETE / CORE_IMPLEMENTED_ON_BRANCH / CI_QUEUED / LEGACY_CUTOVER_PENDING / PREPRODUCTION_PENDING`.\n\nEl bridge nou està **desactivat per defecte** i els POST legacy continuen actius. No es fa cap conversió implícita `ID_INSC → factura`.\n\n## Bloquejos operatius\n\n- Actions/MySQL encara en cua;\n- UC-096 continua sense model SIF autoritatiu de venciment/pròrroga, així que no s'activa scheduler;\n- delivery/plantilles UC-58 pendents;\n- cutover progressiu de pantalles i evidència en `sif_test*`/preproducció pendents.",
+      "files": [
+        {
+          "path": ".github/workflows/intranet-ao-checks.yml",
+          "source_blob": "d2ef837224058b5fd3089c7748564ab62f76df3a",
+          "counterpart_blob": "bd4215a4e3c59a4541666302986ce45248930919",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": ".github/workflows/sif-checks.yml",
+          "source_blob": "75d8404b7456f8475fbab48985fe743b98e67445",
+          "counterpart_blob": "00dd52ce346f5df0b604749e382db69d6005f4b9",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": ".github/workflows/sif-tests.yml",
+          "source_blob": "4edfc39d9610070793b0f6951ca609c309752b88",
+          "counterpart_blob": "71f922acd3a5dda81f92976c8382d9a9c776243e",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": ".github/workflows/uc004-sif-checks.yml",
+          "source_blob": "9c7e8e5d55abc342b099ec245bfb747c40ccefde",
+          "counterpart_blob": "4a006a28cdecda35a6d883fdd4efefcbbb42a025",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": ".github/workflows/uc111-integration.yml",
+          "source_blob": "602d75c8d49ccedc334366a20f393305532e1cd1",
+          "counterpart_blob": "64c43d9b6ac106cb5d6edde8327958e51eea2c05",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "codi-drive/intranet-actual/Intranet.php",
+          "source_blob": "a912bd46888ec71fcdb4c332beaa3b62cef7c132",
+          "counterpart_blob": "37d9ec4394a372a7c2a77f160e6da7f0f1bf0437",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "codi-drive/intranet-actual/LegacyDebtClaimContext.php",
+          "source_blob": "9db878af3f0009a3fcedf4fc76d01bdd0e952091",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "codi-drive/intranet-actual/LegacyDebtClaimProjection.php",
+          "source_blob": "d9c43d082ce73c6539082c9bfc8aa0f73ff22499",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "codi-drive/intranet-actual/SifInternalDebtClaimClient.php",
+          "source_blob": "4fd7dac15d4fe78f08371a57f526b9884b587cbc",
+          "counterpart_blob": "cd192a0f7ca52500e7f69ca6b5b2ce5f098ff19a",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/facturacio/sifDebtClaim.php",
+          "source_blob": "87fc322c53e11f7e83db8722134f97a09fc3bd4a",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "codi-drive/intranet-actual/facturacio-control-morosos.php",
+          "source_blob": "e0b7732cd4586587577d485fd88fa5783423591c",
+          "counterpart_blob": "004b83721f79d94cc403f85deb159c35a2f7df5d",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "codi-drive/intranet-actual/facturacio-primera-reclamacio-pagament.php",
+          "source_blob": "81a5468a49482d740ca7e6686931df51337801c9",
+          "counterpart_blob": "492b24123ab4d1a6d8f6b5b9358f4b774d895bc5",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "codi-drive/intranet-actual/facturacio-reclamacio-final.php",
+          "source_blob": "ebdc62b6c6295eb97bb4326229de277f11f8de16",
+          "counterpart_blob": "ff93c25c21b90d0c3c7b750b58792c2199310b5e",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "codi-drive/intranet-actual/facturacio-recordatori-pagament-final.php",
+          "source_blob": "2557495e0ef6081394bde9c8cf141ffed33acc2d",
+          "counterpart_blob": "7d011cfb9dd4444013fb9b197b0709fe1fc1f458",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/sif-debt-claim-bridge.js",
+          "source_blob": "36cad93ea2f42827e074f5bf48f0625591b63d4a",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "documentacio/06-fitxes-funcionals/uc-012.md",
+          "source_blob": "790bf55dfe2a6b612b8e489c026cb5c6b92eac4c",
+          "counterpart_blob": "2858a937c24e948c743fe4f8385813de68d872e5",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-012-auditoria-tracabilitat-2026-10-03.md",
+          "source_blob": "25887d1057bf48fde920c646dce2adf5e91a91bc",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-012-classes-actual-final.md",
+          "source_blob": "0051c55a3f0c813055bfb7e71ac3f225d6568fc7",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-012-implementacio-sif-2026-10-03.md",
+          "source_blob": "76e1407a103b58fe5b4ff119bb424ff3f7a29efb",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-012-inventari-codi-php-js-actual-final-2026-10-03.md",
+          "source_blob": "a540cbb0bc1fcc39731e3a93dd31fae37c99b232",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-012-morositat-reclamacio.md",
+          "source_blob": "8f0ee1ebf41a6f0233a254b33f914c42a1a12a12",
+          "counterpart_blob": "5d2617a7be1be687a53b96d9ee46d64f215fc1a0",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-012-sequencies-activitats-actual-final.md",
+          "source_blob": "23818a40f1c8a53bb27d0bdb9b89bb4e2aa2cab8",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-012-tancament-auditoria-2026-10-03.md",
+          "source_blob": "5dd7eb97a2f087231953876857cd99b1d728bffa",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/config/sif.php",
+          "source_blob": "fe66d81999659d8630ee051df3f88a5159f41d2f",
+          "counterpart_blob": "50180d2eab5580965b77112c4cbf4788162a4a7a",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_03_000033_add_debt_claim_case.sql",
+          "source_blob": "82b71f133cb9b4f2bc4e86c850a295d83b6c3bd8",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/public/api/debt-claims/manage.php",
+          "source_blob": "dffbc0c4a9fa1c927f3a4380e4eceee3bd22ec2a",
+          "counterpart_blob": "bded1471defe77bfc4931c51cfd804a622efc46a",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/scripts/preflight-debt-claim.php",
+          "source_blob": "b8cee4504dc35859672593f1e840c2399d19b911",
+          "counterpart_blob": "2fcad5c467cb378a89831b77d076da0dc419211c",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/scripts/preview-debt-claim.php",
+          "source_blob": "cab172fbd726530f351f517613e1339a3033344c",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/scripts/process-debt-claim.php",
+          "source_blob": "ef96d38b814cd24a8c8e498d8b891394822d6128",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/src/Repository/DebtClaimCaseRepository.php",
+          "source_blob": "0d8e3935488d40d825117a88294bd44dff93f3ed",
+          "counterpart_blob": "5db8567baa594a9f7f7e3b0a277ca419440b00f4",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/src/Repository/DebtSnapshotRepository.php",
+          "source_blob": "e5a879d33232a753bc85c4bcbab4efdb9045d39d",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/src/Repository/NotificationOutboxRepository.php",
+          "source_blob": "477df106a51585553b8a97fa25f86c356894c55a",
+          "counterpart_blob": "40e45329e0ce462b345871d7519d4a52abc56282",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/src/Service/DebtClaimCoordinator.php",
+          "source_blob": "49d6584d768866c867252dee78471461731a251e",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/src/Service/NotificationOutboxDeliveryService.php",
+          "source_blob": "6e21a15f2c1d6095ea06961b3eb7042b72e3cc18",
+          "counterpart_blob": "4ae0aa3164eb89a8e7353073e89cc10bcc55fb2e",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/DebtClaimCoordinatorGuardsTest.php",
+          "source_blob": "09a5a8a09cdc739836ce276eac1585ac0b14cab9",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/DebtClaimCoordinatorReconciliationTest.php",
+          "source_blob": "7bcd2cd91fb13519cbfb33e948545c08d7677b44",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/DebtClaimCoordinatorSmokeTest.php",
+          "source_blob": "2d4fd23f158f3c5ad3190275423d7c8d829a7f2e",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/DebtClaimCoordinatorTest.php",
+          "source_blob": "c54ff653e4bfc132c3ef83c0112c9d3844973905",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/DebtClaimEnrollmentResolverTest.php",
+          "source_blob": "8e5a19f41d3916a970241339826a1db9cdc72e6a",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/DebtClaimInternalApiContractTest.php",
+          "source_blob": "cad0aae64037a238dbdaf2cc843e4f138d829199",
+          "counterpart_blob": "c0d5b2f9289327b1167bba9d878cbda68c413fa7",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/DebtClaimIntranetBoundaryTest.php",
+          "source_blob": "381b424b690fe57fd5697e6f2bf8ad9a8c28f25a",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/DebtClaimScriptsContractTest.php",
+          "source_blob": "ea3e17a2da283c9406387c3cf8ac8f9bca3fa784",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/NotificationOutboxDeliveryServiceTest.php",
+          "source_blob": "2e2b8f0c8550f59a72d7ce6bae0f51abdfaa4b6f",
+          "counterpart_blob": "6111a563e7663749748e0f9a43ca4c7c0d958c41",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        }
+      ]
+    },
+    {
+      "pr": 152,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/152",
+      "branch": "audit/uc-013-tancament-2026-10-04-v2",
+      "head_sha": "d8ba9f9074f1a88c26a3503b889d071191be1a0d",
+      "base_sha": "6c8137ff1652ac89a1a81ad18cf79fc4689b1757",
+      "continuation_pr": 223,
+      "continuation_head": "493f911e424b1fb9bf1a50e1233b20a59a1cfdb7",
+      "tracking_issue": 706,
+      "original_body": "## Objectiu\n\nTancar l'auditoria UC-013 contra el `main` actual amb traçabilitat completa entre fitxa funcional, PHP/JS real, UML ACTUAL/FINAL, proves, preflight i mancances.\n\n## Estat reconciliat · 04/10/2026\n\n- base: `main@6c8137ff1652ac89a1a81ad18cf79fc4689b1757`;\n- capçal: `76b5b47b4c807232cade483c3d063d66100bfbad`;\n- **1 únic commit net**;\n- **76 fitxers**;\n- **1 ahead / 0 behind** de `main`;\n- PR mergeable.\n\n## Estat funcional UC-013\n\nImplementat i traçat:\n\n- sol·licitud i validació durable USOC;\n- doble facturació alumne + entitat;\n- checkpoint `usoc_financing_case`;\n- pagaments parcials/complets separats;\n- reconciliació;\n- idempotència per payload;\n- API interna HMAC;\n- UI de finançament;\n- baixa executable per pagador;\n- canvi de curs executable amb pricing server-side, preview, `REQUESTED`, reserva/binding, handoff legacy durable, rectificatives, reemissió, compensacions i retry idempotent.\n\n## Correccions trobades durant l'auditoria\n\n### 1. Regressió del test de handoff\n\nEl capçal anterior va donar **1017 PASS / 2 FAIL** perquè dos asserts de `UsocCourseChangeLegacyHandoffServiceTest` estaven intercanviats.\n\n- origen pendent → `REQUESTED / DESTINATION_RESERVED`;\n- destí divergent → `REVIEW_REQUIRED / LEGACY_DESTINATION_MISMATCH`.\n\nS'han corregit els tests, no la semàntica fail-closed del servei.\n\n### 2. Integritat monetària exacta — `UC13-GAP-MONEY-FLOAT`\n\n- nou `Prisma\\Sif\\Domain\\DecimalAmount`;\n- imports UC-013 comparats/calculats en cèntims enters;\n- legacy store/handoff sense arrodoniment float;\n- `A_PAGAR + despeses` en cèntims;\n- >2 decimals/notació científica → fail-closed;\n- invariant exacte `import_base - discount_amount = student_amount`;\n- metadades `usoc.student_amount/entity_amount` coherents amb línies/totals/factures.\n\n### 3. Preflight multi-host — `UC13-GAP-PREFLIGHT-INTRANET-RUNTIME`\n\nNou:\n\n`codi-drive/intranet-actual/preflight-sif-usoc-runtime.php`\n\nValida al runtime intranet:\n\n- URL SIF configurada;\n- HTTPS;\n- host esperat mitjançant `SIF_INTERNAL_USOC_EXPECTED_HOST`;\n- URL path = path HMAC signat;\n- key-id i secret presents sense exposar-los;\n- rols de menú;\n- `SIF_USOC_UI_ENABLED=1`;\n- client, endpoints i JS executables.\n\n### 4. Compatibilitat cross-host — `UC13-GAP-CROSS-HOST-CONFIG`\n\nNou:\n\n`sif/scripts/compare-usoc-preflight-evidence.php`\n\nCompara JSON SIF + intranet i exigeix:\n\n- tots dos preflights `ok`;\n- mateix key-id;\n- mateix path HMAC;\n- `menu_roles ⊆ manage_roles`;\n- UI intranet habilitada.\n\nNo llegeix ni imprimeix secrets.\n\n### 5. Aïllament de preproducció — `UC13-GAP-PREPROD-ASSET-HOST`\n\n- assets UC-013 same-origin;\n- `intranet-pre` ja no ha de carregar JS UC-013 des de `intranet.prisma.cat`;\n- pantalla autònoma de finançament també same-origin;\n- contract-tests impedeixen regressió.\n\n### 6. Feature flag + menú\n\n- menú exigeix `SIF_USOC_UI_ENABLED=1` **i** rol autoritzat;\n- rols normalitzats consistentment;\n- la pantalla directa usa la mateixa semàntica del feature flag;\n- el comparador cross-host comprova que tots els rols de menú siguin rols manage del SIF.\n\n## UML/documentació\n\nActualitzats i reconciliats:\n\n- fitxa funcional;\n- UML integrat;\n- classes ACTUAL/FINAL;\n- seqüències ACTUAL/FINAL;\n- activitats ACTUAL/FINAL per pàgina/apartat;\n- contracte FINAL del canvi de curs;\n- auditoria/matriu de traçabilitat;\n- evidència QA del 04/10.\n\nS'ha eliminat una dependència documental falsa: `UsocCourseChangeExecutionService` **no** crida `CreditBalanceService`. Els excessos queden com `requires_follow_up` fins a una decisió explícita de refund o saldo.\n\n## Estat de verificació\n\n- DOCUMENTAT: complet.\n- IMPLEMENTAT: complet per l'abast executiu UC-013 definit.\n- VERIFICAT ESTÀTICAMENT: sí.\n- CI HISTÒRICA: sí.\n- CI SHA `76b5b47...`: en cua.\n- PREFLIGHT SIF REAL PREPRODUCCIÓ: pendent.\n- PREFLIGHT RUNTIME INTRANET-PRE: pendent.\n- COMPARADOR DELS DOS JSON: pendent d'evidència real.\n- E2E navegador/preproducció: pendent.\n- PRODUCCIÓ: no acreditada.\n\n## Pendents funcionals/fiscals deliberadament fail-closed\n\n- curs gratuït / alumne = 0;\n- part entitat = 0 fora del contracte actual;\n- decisió comercial 20 % públic vs 25 % històric;\n- validació fiscal EXEMPT/E1;\n- excessos per pagador: refund o `credit_balance` només amb decisió explícita.\n\n## PRs substituïts\n\n- #109 — obsolet;\n- #120 — obsolet/divergit.\n\nNo fusionar els PRs antics.\n",
+      "files": [
+        {
+          "path": ".github/workflows/sif-checks.yml",
+          "source_blob": "8674aa275d7731ad3563db501fc87b45bcfd1b30",
+          "counterpart_blob": "00dd52ce346f5df0b604749e382db69d6005f4b9",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": ".github/workflows/sif-tests.yml",
+          "source_blob": "772601cbca662a0aa556d5af08f5319981ee6695",
+          "counterpart_blob": "71f922acd3a5dda81f92976c8382d9a9c776243e",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "codi-drive/intranet-actual/Intranet.php",
+          "source_blob": "5a788cdd2d82b8383c9e9ef0f37d5b3adfe00133",
+          "counterpart_blob": "d26a00eb532d3783d34b6316e00cb0de3464c57f",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "codi-drive/intranet-actual/LegacyUsocCourseChangeDestinationMysqlStore.php",
+          "source_blob": "db7859ee6ba450a03a556c807e50d8437b3ac782",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "codi-drive/intranet-actual/LegacyUsocCourseChangeDestinationReservationService.php",
+          "source_blob": "ece15b00ebe4da8b734e446d279755dbbbe927ba",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "codi-drive/intranet-actual/LegacyUsocCourseChangeDestinationStoreInterface.php",
+          "source_blob": "bce74b1997910a8dd2688998fee29ea0c28d7b3e",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "codi-drive/intranet-actual/LegacyUsocCourseChangePricingMysqlSource.php",
+          "source_blob": "53b41d1677a86859623f4b7d2420418a07ab1ec0",
+          "counterpart_blob": "53b41d1677a86859623f4b7d2420418a07ab1ec0",
+          "status": "BYTE_IDENTICAL_TO_CONTINUATION"
+        },
+        {
+          "path": "codi-drive/intranet-actual/LegacyUsocCourseChangePricingResolver.php",
+          "source_blob": "c973af36cca30115404080a86d10cecaebd59964",
+          "counterpart_blob": "c973af36cca30115404080a86d10cecaebd59964",
+          "status": "BYTE_IDENTICAL_TO_CONTINUATION"
+        },
+        {
+          "path": "codi-drive/intranet-actual/LegacyUsocCourseChangePricingSourceInterface.php",
+          "source_blob": "5e6d0e885d6cdad7454b63351510fa201cf70144",
+          "counterpart_blob": "5e6d0e885d6cdad7454b63351510fa201cf70144",
+          "status": "BYTE_IDENTICAL_TO_CONTINUATION"
+        },
+        {
+          "path": "codi-drive/intranet-actual/SifInternalUsocClient.php",
+          "source_blob": "d1dd3a6472419a9967e95c83e16a9c23b1313993",
+          "counterpart_blob": "d1dd3a6472419a9967e95c83e16a9c23b1313993",
+          "status": "BYTE_IDENTICAL_TO_CONTINUATION"
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php",
+          "source_blob": "c49503ace95c2866fb869f90cacf8861bebd1d73",
+          "counterpart_blob": "f6ce4934a99babf551e5cfdf34e19eb637847e83",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/sifUsoc.php",
+          "source_blob": "df9d2371e07445520d09d7895d649c4799d9dd4c",
+          "counterpart_blob": "26aae613c3920c2d5db809010b821cdef0b72041",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/sifUsocCourseChangePrepare.php",
+          "source_blob": "0bdbe071b0ee9e64c060429cfc85f6986dd57953",
+          "counterpart_blob": "cb507bc63c205e2b500baeed58789dbe8632b4c4",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/sifUsocCourseChangePreview.php",
+          "source_blob": "15e64f1f62d2b6f649e1e7b15fef3c5970939195",
+          "counterpart_blob": "15e64f1f62d2b6f649e1e7b15fef3c5970939195",
+          "status": "BYTE_IDENTICAL_TO_CONTINUATION"
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/usocFinancament.php",
+          "source_blob": "b5d71c8bfbd120bd1d4106e9ca5188c8396f95f9",
+          "counterpart_blob": "a5cf948502f6d6dc0aa82924dde8b91ea1e4be41",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/mostrarSideBarMenu.php",
+          "source_blob": "dd60a377202d6b708cbfeb477cd350e2594d8dc8",
+          "counterpart_blob": "dd60a377202d6b708cbfeb477cd350e2594d8dc8",
+          "status": "BYTE_IDENTICAL_TO_CONTINUATION"
+        },
+        {
+          "path": "codi-drive/intranet-actual/alumnes-mostrar-alumne.php",
+          "source_blob": "2c3b74171de854276307345ea08279ccdcea0373",
+          "counterpart_blob": "b8d975d7a6b09d646343e88418f40f167aa69a4c",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "codi-drive/intranet-actual/alumnes-usoc-financament.php",
+          "source_blob": "7b7037fc7bc906ed5fd313550ea1933fd4a99c2f",
+          "counterpart_blob": "7b7037fc7bc906ed5fd313550ea1933fd4a99c2f",
+          "status": "BYTE_IDENTICAL_TO_CONTINUATION"
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/alumnes-canvi-curs-sif.js",
+          "source_blob": "72d0116e6635bf1665de660cd74a6c432fc6a43e",
+          "counterpart_blob": "4883b2a9e6ffe2bf6e68009ce4ee4034dc05d826",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/alumnes-mostrar-alumne-usoc.js",
+          "source_blob": "ce704d0202e01f98812eebb7593522560806e0af",
+          "counterpart_blob": "8d876977563cf94e5a7668d9afe1a1a75a2a18f2",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/alumnes-usoc-lifecycle-preview.js",
+          "source_blob": "a35cf5c9f0fc5ea7755cdc91f05ab6c8a7f50652",
+          "counterpart_blob": "a21d091989ce23eb6ff6bd97e239d77034426b10",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "codi-drive/intranet-actual/preflight-sif-usoc-runtime.php",
+          "source_blob": "807a4ced3d2a2cdb1ccc6d4085f9d6abf3e0f95c",
+          "counterpart_blob": "ae12715652eed35b33b205fc64e37ceb5ff94919",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "documentacio/06-fitxes-funcionals/uc-013.md",
+          "source_blob": "af384b99a8690736cf0002a5eb56deddea280e2d",
+          "counterpart_blob": "46f4cfa1864041e614a77a3f8418f742c4836686",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-013-activitats-pagines-actual-final.md",
+          "source_blob": "362524e853673109497c8a6d2d193dc684a92206",
+          "counterpart_blob": "3a0cf8d015245b7104e18f01a319de15bd05fd9a",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-013-auditoria-tracabilitat-2026-09-29.md",
+          "source_blob": "a41ec9eb0fc41dc8ea63e1bb7107bd997ecb9672",
+          "counterpart_blob": "d9031667bc02d07dc91b95c7dba3dab58355210b",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-013-canvi-curs-usoc-contracte-final.md",
+          "source_blob": "c76a693502d57e890c70b741ce07e1cb0edb5f70",
+          "counterpart_blob": "2ba5e3aecf1228db26c50eca0f52a33b3686636a",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-013-classes-actual-final.md",
+          "source_blob": "460c022005e9b245a5893e8068f7aab2ecab390a",
+          "counterpart_blob": "07c441b68240d34598806308b11cd2a35052bc55",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-013-orquestrar-doble-facturacio-usoc.md",
+          "source_blob": "48a677a90279e1487b53448dc8fa60c679455686",
+          "counterpart_blob": "08f26d6afe1f6c3ef04a530f34209add1b69c5e4",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-013-sequencies-actual-final.md",
+          "source_blob": "04dcc4a7fed41042ccd82cfeaa1ebc456ba0e0be",
+          "counterpart_blob": "b658d409294f2babe8c791f44eacf7a1b49b31d9",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "documentacio/09-proves-qa/uc-013-evidencia-auditoria-2026-10-04.md",
+          "source_blob": "00041ecc78f4f456bdbdd4855ccddbba84ccff7e",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/config/sif.php",
+          "source_blob": "717fda33f2fde414901d2500cfc879648df51777",
+          "counterpart_blob": "8d1437e89a6a5a59feafcc457d2aacca08cdb4e9",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_02_000033_allow_usoc_course_change_execution.sql",
+          "source_blob": "b8e1b2118d75d07ad3677ca3229cb4a7786232fa",
+          "counterpart_blob": "b8e1b2118d75d07ad3677ca3229cb4a7786232fa",
+          "status": "BYTE_IDENTICAL_TO_CONTINUATION"
+        },
+        {
+          "path": "sif/public/api/usoc/manage.php",
+          "source_blob": "bf65cd398e2f1796092a35bd5af2d525fa5a1c40",
+          "counterpart_blob": "17a180ca82b5f6ded77e186c512422ae2998aa53",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/scripts/compare-usoc-preflight-evidence.php",
+          "source_blob": "c0a2c938a70b898310918c38c37628d0f43c4f12",
+          "counterpart_blob": "765b45835c05e27626b2d3ec3b05b748a61549c9",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/scripts/preflight-usoc-course-change.php",
+          "source_blob": "4e58aea97e1078144c935e62f49b3046fdf752ea",
+          "counterpart_blob": "913e3b9f7a7b9f41ab99e4db3a33569446accfb9",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/scripts/preflight-usoc-intranet.php",
+          "source_blob": "86361cd0d72dfdd054ed3551b92241f9e5f824a1",
+          "counterpart_blob": "97452fab2bc151cf71561c35234c1f48c8493317",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/src/Domain/DecimalAmount.php",
+          "source_blob": "5d7f3fd62b07de3b638ed4b2315091d1f9d7445f",
+          "counterpart_blob": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+          "source_blob": "7045aadf25f13ea14cb7cb1f44722d0a3bc60e72",
+          "counterpart_blob": "024541b783cdcd3c1a2b6e4837bb4deaafb9c163",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/src/Repository/LegacyUsocSnapshotRepository.php",
+          "source_blob": "7d55dc43ad88549584e366122380cbe13c98bbc7",
+          "counterpart_blob": "7d55dc43ad88549584e366122380cbe13c98bbc7",
+          "status": "BYTE_IDENTICAL_TO_CONTINUATION"
+        },
+        {
+          "path": "sif/src/Repository/UsocFinancingCaseRepository.php",
+          "source_blob": "61362d81bc60be5fb3a96e49723a44711688e85c",
+          "counterpart_blob": "61362d81bc60be5fb3a96e49723a44711688e85c",
+          "status": "BYTE_IDENTICAL_TO_CONTINUATION"
+        },
+        {
+          "path": "sif/src/Repository/UsocLifecycleExecutionRepository.php",
+          "source_blob": "99e79b95ff43ae04322248d1ea4d9e35f4093024",
+          "counterpart_blob": "0ed0d3e1ccbd9915d072b0ec84e5846800e6c927",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/src/Repository/UsocStudentInvoiceLinkRepository.php",
+          "source_blob": "54bebfa2e073795bebc71e63b9716427fd226c69",
+          "counterpart_blob": "54bebfa2e073795bebc71e63b9716427fd226c69",
+          "status": "BYTE_IDENTICAL_TO_CONTINUATION"
+        },
+        {
+          "path": "sif/src/Service/InternalInvoiceIssuePayloadPolicy.php",
+          "source_blob": "6938a270902db3df8f854919dc95fe71a1d5c7d4",
+          "counterpart_blob": "1e98f899c31ea388b243d93c73d8a7a491732401",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/src/Service/InvoiceService.php",
+          "source_blob": "26cd709d960fe249d3a240e0c113259486e7c1a5",
+          "counterpart_blob": "7380e6bd2c19f8db069c27d4e66468eee61381f8",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/src/Service/LegacyUsocInvoicePayloadBuilder.php",
+          "source_blob": "20355a8e6e96fec0fe674a72ef2e3accd2987c3a",
+          "counterpart_blob": "20355a8e6e96fec0fe674a72ef2e3accd2987c3a",
+          "status": "BYTE_IDENTICAL_TO_CONTINUATION"
+        },
+        {
+          "path": "sif/src/Service/OfficialAeatInvoicePayloadPolicy.php",
+          "source_blob": "62c3a46b0c1ee757b3295af0e4272b10e9f96c16",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/src/Service/RedsysUsocInvoiceService.php",
+          "source_blob": "db7004914eef8612a65df574f374863591314623",
+          "counterpart_blob": "db7004914eef8612a65df574f374863591314623",
+          "status": "BYTE_IDENTICAL_TO_CONTINUATION"
+        },
+        {
+          "path": "sif/src/Service/UsocCaseReconciler.php",
+          "source_blob": "6ee52655f0ebe0c125429f99302c07dbe5f723a3",
+          "counterpart_blob": "6ee52655f0ebe0c125429f99302c07dbe5f723a3",
+          "status": "BYTE_IDENTICAL_TO_CONTINUATION"
+        },
+        {
+          "path": "sif/src/Service/UsocCourseChangeDestinationBindingService.php",
+          "source_blob": "6a6d842dd898110a4d02849129e7cdb85e1003d5",
+          "counterpart_blob": "6a6d842dd898110a4d02849129e7cdb85e1003d5",
+          "status": "BYTE_IDENTICAL_TO_CONTINUATION"
+        },
+        {
+          "path": "sif/src/Service/UsocCourseChangeExecutionPreparationService.php",
+          "source_blob": "86220351a8a2345b4def32367432ef292f2dd493",
+          "counterpart_blob": "b20b24068033843d3fdcb81c67b2a0770a4cf817",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/src/Service/UsocCourseChangeExecutionService.php",
+          "source_blob": "3da13a06fbfaa421220661cf3328665a1cd063fc",
+          "counterpart_blob": "ccc2038f86238b942150d71d98921080be236dec",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/src/Service/UsocCourseChangeFundPlanService.php",
+          "source_blob": "57673c76c0f126e555c410e0df5aa466ac12f0b0",
+          "counterpart_blob": "57673c76c0f126e555c410e0df5aa466ac12f0b0",
+          "status": "BYTE_IDENTICAL_TO_CONTINUATION"
+        },
+        {
+          "path": "sif/src/Service/UsocCourseChangeIdempotency.php",
+          "source_blob": "99c63abe870993a11d9461b54da22c84e1db163b",
+          "counterpart_blob": "5c81af678af9118cf5d9770ebde0af8bf8221378",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/src/Service/UsocCourseChangeInvoicePayloadBuilder.php",
+          "source_blob": "c9b0c7d260a90ecd4d8ef70aaa0cf1cfdd621cf9",
+          "counterpart_blob": "c9b0c7d260a90ecd4d8ef70aaa0cf1cfdd621cf9",
+          "status": "BYTE_IDENTICAL_TO_CONTINUATION"
+        },
+        {
+          "path": "sif/src/Service/UsocCourseChangeLegacyHandoffService.php",
+          "source_blob": "12029192464c043e401c79c5b6f809c608f35cde",
+          "counterpart_blob": "f1bc6b7a5baa1e360083ff10adb1b9e47bfac702",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/src/Service/UsocCourseChangePreviewService.php",
+          "source_blob": "35d5b67274414ea4e606ba73ab83cae7807b376b",
+          "counterpart_blob": "54acb32138ab8def6dc01804e1375367988d44ee",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/src/Service/UsocCourseChangeTargetResolver.php",
+          "source_blob": "2a8852f92a2dc7e2bd9272ed550e09e3c339ef78",
+          "counterpart_blob": "2a8852f92a2dc7e2bd9272ed550e09e3c339ef78",
+          "status": "BYTE_IDENTICAL_TO_CONTINUATION"
+        },
+        {
+          "path": "sif/src/Service/UsocEntityInvoiceService.php",
+          "source_blob": "803ffa0264042318522c215beac901788de56612",
+          "counterpart_blob": "803ffa0264042318522c215beac901788de56612",
+          "status": "BYTE_IDENTICAL_TO_CONTINUATION"
+        },
+        {
+          "path": "sif/tests/Integration/LegacyUsocCourseChangeDestinationReservationServiceTest.php",
+          "source_blob": "87aaecc8fd972135e87de33054b23d408ff8df7c",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/LegacyUsocCourseChangePricingResolverTest.php",
+          "source_blob": "232a3fd744b1359c83d932260c0cc4d51cf5580c",
+          "counterpart_blob": "18a4bc9b6b60275af908d7084073c8ede7d43616",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/LegacyUsocInvoicePayloadBuilderTest.php",
+          "source_blob": "3cb2d41c2b3da30256faac09e4311b80bb2d18f6",
+          "counterpart_blob": "3cb2d41c2b3da30256faac09e4311b80bb2d18f6",
+          "status": "BYTE_IDENTICAL_TO_CONTINUATION"
+        },
+        {
+          "path": "sif/tests/Integration/OfficialAeatInvoicePayloadPolicyTest.php",
+          "source_blob": "9c5673b5b249a5e3058fa4ad6602f94f164dba9a",
+          "counterpart_blob": null,
+          "status": "ABSENT_FROM_CONTINUATION_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/RedsysUsocInvoiceServiceTest.php",
+          "source_blob": "acd4f79fffc22e55cb6d69069d61d20df33c25f8",
+          "counterpart_blob": "08f44bfc92c1dd0a316948931e692983c3bb71e2",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/UsocCourseChangeContractTest.php",
+          "source_blob": "3ec94ce0b0901eba1a2b6510ebcaff458e2d0bc4",
+          "counterpart_blob": "e04ad1cea4e0e81addd614d7b764f83fbbf0977d",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/UsocCourseChangeDestinationBindingServiceTest.php",
+          "source_blob": "909dbf2fbe0ec6fa77c0392a125b93614ada269b",
+          "counterpart_blob": "909dbf2fbe0ec6fa77c0392a125b93614ada269b",
+          "status": "BYTE_IDENTICAL_TO_CONTINUATION"
+        },
+        {
+          "path": "sif/tests/Integration/UsocCourseChangeExecutionPreparationServiceTest.php",
+          "source_blob": "fa14c6bc4facc339347d576e0380073988399df0",
+          "counterpart_blob": "49c7b94fb15d17a9f45022917ef24d8456de9272",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/UsocCourseChangeExecutionServiceTest.php",
+          "source_blob": "c153a9725453bcb23e9e74e5891912097a40362a",
+          "counterpart_blob": "2a7e8d33f0d68775f7337511b69d3c8a6d3a4815",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/UsocCourseChangeFundPlanServiceTest.php",
+          "source_blob": "f82b04c32cab4957289b0e1ace783bc9c83d3f84",
+          "counterpart_blob": "c1741bb5e59aeae15fbd05a3a0a498b9608d75fc",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/UsocCourseChangeIdempotencyTest.php",
+          "source_blob": "0596b3e07952105bfd70761198d3744ec1239f42",
+          "counterpart_blob": "a8ef43736f29c9c515a71dcbe80a5c674ed77cf8",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/UsocCourseChangeLegacyHandoffContractTest.php",
+          "source_blob": "e7a64233900ca9edcfd03e2d7e3660e87cb06b0e",
+          "counterpart_blob": "9245f4b3b86ea0cb7ec2e1c9732f9b4104dd0987",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/UsocCourseChangeLegacyHandoffServiceTest.php",
+          "source_blob": "30dd562805256ee0a51a794c78fa499805bd3d59",
+          "counterpart_blob": "0d9c057c302bb4514935ea960229305ad8533b70",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/UsocCourseChangePreflightScriptTest.php",
+          "source_blob": "c8afacc5953ec4b9f6a5407e764969c6cb9f97bb",
+          "counterpart_blob": "667dc3b9c6b9d4feed82b4e63a242f9a63e87779",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/UsocCourseChangePreviewBoundaryTest.php",
+          "source_blob": "209cbd9da7117c0eaff78eb6c9b51a3cc7e5d4fd",
+          "counterpart_blob": "fa9fa40946ab0f1f24949b7af821eaeee40290b5",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/UsocCourseChangePreviewServiceTest.php",
+          "source_blob": "46ba487bdc1af0756cab907eee65dd39863bf003",
+          "counterpart_blob": "cd9aae7408c20e0b97b8a3ac974020a92a15a923",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/UsocCourseChangeTargetResolverTest.php",
+          "source_blob": "edcd58553bf216288fefa76c53af9dc6ca23d14b",
+          "counterpart_blob": "f6bdf904e9b98eac3da246d328ae7475724a2fab",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/UsocEntityInvoiceServiceTest.php",
+          "source_blob": "781514c67003bd789961db34060e0f68737ed839",
+          "counterpart_blob": "1ff72ab9b43f9b6d19eb12b1148e88c369fa2409",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/UsocInternalApiContractTest.php",
+          "source_blob": "ca42bcc8d8dbdc61c5ba75cc8d391a26afe0c4e0",
+          "counterpart_blob": "155402d40e4a128a214cae04e2ffe062e3890973",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/UsocIntranetMenuContractTest.php",
+          "source_blob": "095e47b85a0422faf9fd1a54a6fd1bfd22551160",
+          "counterpart_blob": "2ea8c81667ca1ed277bca59bc64fc78e33dc59d9",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/UsocIntranetPreflightScriptTest.php",
+          "source_blob": "1be69f1a09417d28898249270ac9ed27a9526b8c",
+          "counterpart_blob": "317acfbf645cc8dfba3266b346390180f577faab",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/UsocIntranetRuntimePreflightScriptTest.php",
+          "source_blob": "61f851ec0d37f786d51635210ae5556792dc0cc1",
+          "counterpart_blob": "166e173b441960041196b486039962462dceebbd",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/UsocIntranetUiContractTest.php",
+          "source_blob": "528e89db73f33b5498ffa3040e72830baf81bad4",
+          "counterpart_blob": "6ccf27b93dbb59c9b69cd8b0f27ef11f1b75a531",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Integration/UsocPreflightEvidenceCompatibilityTest.php",
+          "source_blob": "9f7675584f402e8cdc013de6a0725d4016c3bcde",
+          "counterpart_blob": "3eea459ebe15de8791cec58caad3bb8cf2223cf8",
+          "status": "DIFFERENT_PENDING_REVIEW"
+        },
+        {
+          "path": "sif/tests/Unit/DecimalAmountTest.php",
+          "source_blob": "9c330b7f016ac47fd60a2b17d866484b686ae62d",
+          "counterpart_blob": "9c330b7f016ac47fd60a2b17d866484b686ae62d",
+          "status": "BYTE_IDENTICAL_TO_CONTINUATION"
+        }
+      ]
+    }
+  ],
+  "preservation": "No branch deleted, no rebase, no force push. Git heads and every source blob remain referenced by preserved source branches. This manifest does not approve their reintroduction into runtime."
+}

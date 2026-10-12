@@ -1,0 +1,8 @@
+{
+  "url": "https://web-dev.prisma.cat/js1619773569/prisma-pay.js",
+  "remote_sha256": "0163227e98af236a5a369622117775d1f8ef2d7e02e9f4ebb7f0766a5a88b411",
+  "local_sha256": "e53ca1c3db57f27ee762df757944fc63c74cd9cbd86e8c3c342cb2acff1bbdc0",
+  "match": false,
+  "scope": "single public asset; does not identify deployed release",
+  "equal_after_line_ending_normalization": true
+}

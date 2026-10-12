@@ -75,7 +75,8 @@ final class RedsysGroupPaymentIntentService
                 $sifDb,
                 $snapshot,
                 $invoicePayload,
-                $idpag
+                $idpag,
+                (new SharedReceiptRuntimePolicy())->enabled()
             );
             $snapshot = $this->withCommercialReferences(
                 $snapshot,
@@ -111,25 +112,45 @@ final class RedsysGroupPaymentIntentService
                 );
             }
 
-            // The legacy GRUP worker only supports a FULL first invoice or
-            // follow-up collections on that fully-covered invoice. Refuse to
-            // start Redsys for a partial group invoice it cannot safely post.
-            $coverageGuard = new GroupLegacyFullInvoiceGuard();
-            if ($linkedInvoice === '') {
-                $coverageGuard->assertNewInvoiceWouldBeFullCoverage(
-                    $this->amount($totalCents),
-                    $requestedAmount
+            $sharedEnabled = (new SharedReceiptRuntimePolicy())->enabled();
+            if ($sharedEnabled) {
+                (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($sifDb);
+                // This is only a pre-Redsys guard. The callback will re-read
+                // the signed intent, fiscal family and money under its own
+                // single transaction. Never approve from the legacy balance.
+                $scope = (new \Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository())
+                    ->lockForNewInvoice($sifDb, $uuidOperation, $idpag);
+                $fiscal = $scope['fiscal'];
+                if ($this->moneyToCents($fiscal['contract_total']) !== $totalCents
+                    || $this->moneyToCents($fiscal['paid_before']) !== $paidBeforeCents) {
+                    throw SifException::conflict('Legacy and locked SIF group balances differ before Redsys');
+                }
+                (new ConfirmedReceiptInvoiceRoutingPolicy())->plan(
+                    $fiscal['contract_total'],
+                    $fiscal['paid_before'],
+                    $requestedAmount,
+                    $fiscal['issued_coverage'],
+                    $idpag,
+                    'GROUP_INTENT_PREFLIGHT:' . $idpag,
+                    'ON_RECEIPT'
                 );
             } else {
-                $coverageGuard->assertExistingInvoiceHasFullCoverage(
-                    $sifDb,
-                    $uuidOperation,
-                    $linkedInvoice,
-                    $this->amount($totalCents)
-                );
+                // Preserve the legacy full-invoice rule when the new route
+                // is disabled (always disabled in PRE/PROD).
+                $coverageGuard = new GroupLegacyFullInvoiceGuard();
+                if ($linkedInvoice === '') {
+                    $coverageGuard->assertNewInvoiceWouldBeFullCoverage(
+                        $this->amount($totalCents), $requestedAmount
+                    );
+                } else {
+                    $coverageGuard->assertExistingInvoiceHasFullCoverage(
+                        $sifDb, $uuidOperation, $linkedInvoice,
+                        $this->amount($totalCents)
+                    );
+                }
             }
 
-            if ($linkedInvoice !== '') {
+            if ($linkedInvoice !== '' && !$sharedEnabled) {
                 $sifPaidBeforeCents = $this->moneyToCents(
                     $this->paidTotalForInvoice($sifDb, $linkedInvoice)
                 );

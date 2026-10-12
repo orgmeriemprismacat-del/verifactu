@@ -9,16 +9,27 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialOperationRepository;
 use Prisma\Sif\Repository\DocumentJobRepository;
 use Prisma\Sif\Repository\CommercialCourseInvoiceCoverageRepository;
+use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
+use Prisma\Sif\Repository\InvoiceBeforePaymentRedsysGuardRepository;
+
 use Prisma\Sif\Repository\FiscalSequenceRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 use Prisma\Sif\Repository\InvoiceRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Repository\SifAuditEventRepository;
+use Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository;
+use Prisma\Sif\Repository\SharedReceiptFundCoverageRepository;
+use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
+
 
 final class InvoiceService
 {
     private bool $operationalEventsExplicitlyProvided = false;
+    private EnrollmentPaymentFlowLockRepository $paymentFlowLocks;
+    private InvoiceBeforePaymentRedsysGuardRepository $beforePaymentRedsysGuard;
+
 
     public function __construct(
         private TransactionRunner $transactions,
@@ -44,6 +55,9 @@ final class InvoiceService
         $this->auditEvents ??= new SifAuditEventRepository(new UuidGenerator());
         $this->commercialOperations ??= new CommercialOperationRepository();
         $this->fiscalYears ??= new FiscalYearResolver();
+        $this->paymentFlowLocks = new EnrollmentPaymentFlowLockRepository();
+        $this->beforePaymentRedsysGuard = new InvoiceBeforePaymentRedsysGuardRepository();
+
         $this->documentJobs ??= new DocumentJobRepository();
         $this->documentGeneratorVersion = trim((string) (
             $this->documentGeneratorVersion ?? (getenv('SIF_DOCUMENT_GENERATOR_VERSION') ?: 'uc004-fiscal-pdf-v1')
@@ -148,6 +162,423 @@ final class InvoiceService
         }
     }
 
+
+    /**
+     * ONE atomic, opt-in settlement of an authenticated PACK/GRUP Redsys
+     * receipt. This method owns the transaction and its only COMMIT.
+     *
+     * The ownership resolver MUST be a server-authoritative SIF/provider
+     * adapter. It is invoked INSIDE the locked transaction and must return:
+     *   ['payer'=>['type'=>'PERSON|ENTITY','ref'=>'...'],
+     *    'owners'=>[ID_INSC=>['type','ref','ownership_basis','evidence_ref']]]
+     * Never pass browser ownership assertions or infer a bank payer from the
+     * fiscal recipient. Until that resolver is implemented, the workers MUST
+     * leave uncovered/mixed payments in REVIEW.
+     *
+     * There is deliberately no nested issueInvoice()/registerPayment() call.
+     */
+    public function settleSharedConfirmedReceipt(
+        string $uuidOperation,
+        string $dsOrder,
+        array $trustedBilling,
+        callable $verifiedOwnershipResolver,
+        string $fiscalTiming = 'ON_RECEIPT'
+    ): array {
+        $settlementEnvironment = strtoupper(trim((string) (getenv('SIF_ENV') ?: '')));
+        if (!in_array($settlementEnvironment, ['DEV', 'DEVELOPMENT', 'TEST', 'TESTING'], true)) {
+            throw SifException::conflict(
+                'Shared PACK/GRUP atomic issuance is not authorized in this fiscal environment'
+            );
+        }
+        if ($this->payments === null || $this->paymentValidator === null
+            || !in_array($fiscalTiming, ['ON_RECEIPT', 'PREINVOICE_REQUIRED'], true)
+            || trim($uuidOperation) === '' || trim($dsOrder) === '') {
+            throw SifException::validation('Shared receipt is missing atomic fiscal dependencies');
+        }
+
+        return $this->transactions->run(function (\PDO $db) use (
+            $uuidOperation, $dsOrder, $trustedBilling,
+            $verifiedOwnershipResolver, $fiscalTiming
+        ): array {
+            (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($db);
+            // Strictly validate the Redsys signature, approved response and
+            // frozen intent EVEN during replay. Untrusted callbacks never
+            // cause fiscal or economic writes.
+            $notification = (new RedsysNotificationRepository())->findByDsOrder($db, $dsOrder, true);
+            $intent = (new RedsysPaymentIntentRepository())->findByDsOrder($db, $dsOrder, true);
+            $response = trim((string) ($notification['RESPONSE_CODE'] ?? ''));
+            if (!is_array($notification) || !is_array($intent)
+                || (string) ($notification['STATUS'] ?? '') !== 'VALIDATED'
+                || (int) ($notification['SIGNATURE_VALID'] ?? 0) !== 1
+                || !preg_match('/^[0-9]{1,4}$/D', $response)
+                || (int) $response >= 100
+                || !in_array((string) ($intent['SOURCE_TYPE'] ?? ''), ['PACK', 'GRUP'], true)
+                || (int) ($intent['IDPAG'] ?? 0) <= 0
+                || (int) ($intent['IDPAG'] ?? 0) !== (int) ($notification['IDPAG'] ?? 0)
+                || (string) ($intent['CURRENCY'] ?? '') !== 'EUR'
+                || $this->sharedCents($notification['IMPORT'] ?? null)
+                    !== $this->sharedCents($intent['EXPECTED_AMOUNT'] ?? null)) {
+                throw SifException::conflict('Shared payment lacks an approved matching signed Redsys intent');
+            }
+            $idpag = (int) $intent['IDPAG'];
+            $receiptAmount = (string) $notification['IMPORT'];
+            $currency = trim((string) ($notification['CURRENCY_CODE'] ?? ''));
+            $terminal = trim((string) ($notification['TERMINAL'] ?? ''));
+            $intentSnapshot = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true);
+            if (($currency !== '' && $currency !== '978')
+                || ($terminal !== ''
+                    && $terminal !== (string) ($intent['TERMINAL'] ?? ''))
+                || !is_array($intentSnapshot)
+                || !is_array($intentSnapshot['operation'] ?? null)
+                || !is_array($intentSnapshot['payment'] ?? null)
+                || strtolower((string) ($intentSnapshot['operation']['uuid'] ?? ''))
+                    !== strtolower(trim($uuidOperation))
+                || (int) ($intentSnapshot['payment']['idpag'] ?? 0) !== $idpag
+                || $this->sharedCents($intentSnapshot['payment']['amount'] ?? null)
+                    !== $this->sharedCents($receiptAmount)) {
+                throw SifException::conflict(
+                    'Shared Redsys replay/receipt is not bound to its signed commercial operation'
+                );
+            }
+            $existingStmt = $db->prepare(
+                'SELECT UUID_PAYMENT, IMPORT, DS_ORDER, IDPAG, PROVIDER_REF,
+                        METODE, SOURCE_CHANNEL, TIPUS_MOVIMENT, ESTAT
+                 FROM payment_transaction WHERE DS_ORDER = ? FOR UPDATE'
+            );
+            $existingStmt->execute([$dsOrder]);
+            $existing = $existingStmt->fetchAll(\PDO::FETCH_ASSOC);
+            if (count($existing) > 1) {
+                throw SifException::conflict('One DS_ORDER has multiple confirmed CHARGEs');
+            }
+            if ($existing !== []) {
+                $payment = $existing[0];
+                if ((string) $payment['METODE'] !== 'REDSYS'
+                    || (string) $payment['SOURCE_CHANNEL'] !== 'REDSYS'
+                    || (string) $payment['TIPUS_MOVIMENT'] !== 'CHARGE'
+                    || (string) $payment['ESTAT'] !== 'CONFIRMED'
+                    || (int) $payment['IDPAG'] !== $idpag
+                    || (string) $payment['PROVIDER_REF'] !== $dsOrder
+                    || $this->sharedCents($payment['IMPORT'])
+                        !== $this->sharedCents($receiptAmount)) {
+                    throw SifException::conflict('Redsys receipt replay does not match the stored CHARGE');
+                }
+                $uuidPayment = (string) $payment['UUID_PAYMENT'];
+                (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db, $uuidPayment);
+                $proof = $db->prepare(
+                    "SELECT COUNT(*) FROM enrollment_fund_movement m
+                     LEFT JOIN shared_receipt_fund_ownership o
+                        ON o.UUID_MOVEMENT = m.UUID_MOVEMENT
+                       AND o.UUID_PAYMENT = m.UUID_PAYMENT
+                     WHERE m.UUID_PAYMENT = ?
+                       AND m.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+                       AND (o.UUID_MOVEMENT IS NULL OR o.SOURCE_TYPE <> ?)"
+                );
+                $proof->execute([$uuidPayment, (string) $intent['SOURCE_TYPE']]);
+                if ((int) $proof->fetchColumn() > 0) {
+                    throw SifException::conflict('Shared receipt replay lacks immutable original fund ownership');
+                }
+                $allocations = [];
+                foreach ($this->payments->findAllocations($db, $uuidPayment) as $row) {
+                    $allocations[] = [
+                        'uuid_factura' => strtolower((string) $row['UUID_FACTURA']),
+                        'amount' => (string) $row['IMPORT_ASSIGNAT'],
+                    ];
+                }
+                $family = (new \Prisma\Sif\Repository\SharedCommercialInvoiceCoverageRepository())
+                    ->lockCoverage($db, $uuidOperation);
+                if ($family['source_type'] !== (string) $intent['SOURCE_TYPE']) {
+                    throw SifException::conflict('Replayed payment belongs to another commercial source');
+                }
+                $known = [];
+                foreach ($family['issued_coverage'] as $coveredInvoice) {
+                    $known[strtolower((string) $coveredInvoice['uuid_factura'])] = true;
+                }
+                foreach ($allocations as $allocation) {
+                    if (!isset($known[$allocation['uuid_factura']])) {
+                        throw SifException::conflict('Replayed payment has a foreign invoice allocation');
+                    }
+                }
+                $newKey = 'SIF|ISSUE|IDPAG:' . $idpag
+                    . '|RECEIPT:' . hash('sha256', $dsOrder);
+                $newInvoice = $this->invoices->findByIdempotencyKey($db, $newKey, true);
+                $newUuid = $newInvoice['UUID_FACTURA'] ?? null;
+                if ($newUuid !== null && !in_array(strtolower((string) $newUuid),
+                    array_column($allocations, 'uuid_factura'), true)) {
+                    throw SifException::conflict('Shared replay invoice is not paid by its original receipt');
+                }
+                return [
+                    'ok' => true, 'idempotency_reused' => true,
+                    'uuid_payment' => $uuidPayment,
+                    'invoice_allocations' => $allocations,
+                    'new_invoice_uuid' => $newUuid,
+                ];
+            }
+
+            $route = (new SharedSifReceiptRoutePreparationService())->prepare(
+                $db, $uuidOperation, $dsOrder, $fiscalTiming
+            );
+            if (($route['source_type'] ?? null) !== $intent['SOURCE_TYPE']
+                || (int) ($route['idpag'] ?? 0) !== $idpag) {
+                throw SifException::conflict('Frozen shared obligation differs from signed intent');
+            }
+
+            $newInvoiceUuid = null;
+            $newInvoice = null;
+            $paidBefore = [];
+            $allFiscalFamily = [];
+            foreach ($route['invoice_allocations'] as $allocation) {
+                // Filled using the LOCKED fiscal coverage, not the current
+                // partial payment plan (which may omit an already paid invoice).
+                if (!is_array($allocation)) {
+                    throw SifException::conflict('Invalid previous invoice assignment');
+                }
+            }
+            $allPrior = (new \Prisma\Sif\Repository\SharedCommercialInvoiceCoverageRepository())
+                ->lockCoverage($db, $uuidOperation);
+            foreach ($allPrior['issued_coverage'] as $coverage) {
+                $fiscalUuid = strtolower((string) $coverage['uuid_factura']);
+                $paidBefore[$fiscalUuid] = (string) $coverage['allocated_before'];
+                // Include also fully paid prior invoices: incomplete old fund
+                // lineage must not be hidden by a new receipt's narrow route.
+                $allFiscalFamily[] = ['uuid_factura' => $fiscalUuid];
+            }
+
+            if (is_string($route['new_invoice_amount'] ?? null)) {
+                // Re-read net capacities and historical discounts after
+                // signed-intent/fiscal locks; issue only the NEW remainder.
+                $frozen = (new SharedInstallmentCommercialCoverageRepository())
+                    ->lockForNewInvoice($db, $uuidOperation, $idpag);
+                if ($frozen['recipient_key'] !== $route['fiscal_recipient_key']) {
+                    throw SifException::conflict('Recipient changed during shared fiscal issuance');
+                }
+                $payerStmt = $db->prepare(
+                    "SELECT NOM_RAO, NIF_CIF FROM commercial_operation_party
+                     WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PAYER' FOR UPDATE"
+                );
+                $payerStmt->execute([$uuidOperation]);
+                $payerRows = $payerStmt->fetchAll(\PDO::FETCH_ASSOC);
+                $billingNif = strtoupper((string) preg_replace('/[\s.\-]/u', '',
+                    (string) ($trustedBilling['nif'] ?? '')));
+                if (count($payerRows) !== 1
+                    || $billingNif === ''
+                    || 'NIF:' . $billingNif !== $route['fiscal_recipient_key']
+                    || trim((string) ($trustedBilling['name'] ?? ''))
+                        !== trim((string) $payerRows[0]['NOM_RAO'])) {
+                    throw SifException::conflict('Invoice recipient is not the frozen SIF fiscal payer');
+                }
+                $built = (new SharedInstallmentFiscalLineBuilder())->buildFromLockedCoverage(
+                    $frozen['lines'],
+                    $route['new_invoice_amount'],
+                    $route['fiscal_recipient_key']
+                );
+                $relations = $this->sharedReceiptRelations(
+                    $db, $uuidOperation, $route['source_type'],
+                    $idpag, $dsOrder, $frozen['lines']
+                );
+                $payload = [
+                    'idempotency_key' => $route['invoice_idempotency_key'],
+                    'series' => 'A', 'type' => 'F1',
+                    'source_channel' => 'REDSYS',
+                    'source_type' => $route['source_type'],
+                    'created_by' => 'redsys-shared',
+                    'billing' => $trustedBilling,
+                    'totals' => $built['totals'],
+                    'lines' => $built['lines'],
+                    'shared_net_line_links' => $built['shared_net_line_links'],
+                    'relations' => $relations,
+                    'uuid_operation' => strtolower($uuidOperation),
+                ];
+                $payload = $this->validator->validate($payload);
+                (new SharedInstallmentFiscalLinkPolicy())->validate($payload);
+                $preexistingInvoice = $this->invoices->findByIdempotencyKey(
+                    $db, $payload['idempotency_key'], true
+                );
+                if ($preexistingInvoice !== null) {
+                    // A successful invoice+CHARGE transaction cannot leave
+                    // an invoice without its DS_ORDER; do not repair by
+                    // manufacturing a second payment or invoice.
+                    throw SifException::conflict('Shared receipt has preexisting unmatched fiscal invoice');
+                }
+                $payload['year'] = $this->fiscalYears->resolveNewInvoiceYear(null);
+                $seq = $this->sequences->next($db, 'A', (int) $payload['year']);
+                $chain = $this->invoices->lockChainState($db);
+                $newInvoice = $this->invoices->createInvoiceGraph(
+                    $db, $payload, $seq, $chain, true
+                );
+                $newInvoiceUuid = (string) $newInvoice['uuid_factura'];
+                $this->commercialOperations->linkOrVerifyFiscalInvoice(
+                    $db, $uuidOperation, $newInvoiceUuid
+                );
+                $paidBefore[$newInvoiceUuid] = '0.00';
+                $allFiscalFamily[] = ['uuid_factura' => $newInvoiceUuid];
+            }
+
+            $expected = $route['invoice_allocations'];
+            if ($newInvoiceUuid !== null) {
+                $expected[] = [
+                    'uuid_factura' => $newInvoiceUuid,
+                    'amount' => $route['new_invoice_amount'],
+                ];
+            }
+            if ($expected === []) {
+                throw SifException::conflict('Shared confirmed receipt has no valid invoice');
+            }
+
+            $lockedFunds = (new SharedReceiptFundCoverageRepository())->lockForSettlement(
+                $db, $uuidOperation, $allFiscalFamily, $paidBefore
+            );
+            // This callback must authenticate funding ownership against
+            // separate server/provider evidence, not the fiscal PAYER.
+            $owners = $verifiedOwnershipResolver($db, $route, $lockedFunds['rows']);
+            if (!is_array($owners) || !is_array($owners['payer'] ?? null)
+                || !is_array($owners['owners'] ?? null)) {
+                throw SifException::conflict('Verified original fund ownership is unavailable');
+            }
+            $attributions = [];
+            foreach ($expected as $allocation) {
+                $invoice = strtolower((string) $allocation['uuid_factura']);
+                $shares = (new SharedInstallmentNetSharePlanner())->plan(
+                    $lockedFunds['products_by_invoice'][$invoice],
+                    (string) $allocation['amount']
+                );
+                foreach ($lockedFunds['products_by_invoice'][$invoice] as $product) {
+                    $amount = $shares[$product['uuid_line']];
+                    if ($this->sharedCents($amount) === 0) {
+                        continue;
+                    }
+                    $idInsc = $product['id_insc'];
+                    $owner = $owners['owners'][$idInsc] ?? null;
+                    if (!is_array($owner)) {
+                        throw SifException::conflict('Missing independent money-owner evidence for inscription');
+                    }
+                    $attributions[] = [
+                        'uuid_factura' => $invoice,
+                        'invoice_line_id' => $product['invoice_line_id'],
+                        'id_insc' => $idInsc,
+                        'amount' => $amount,
+                        'owner_type' => $owner['type'] ?? null,
+                        'owner_ref' => $owner['ref'] ?? null,
+                        'ownership_basis' => $owner['ownership_basis'] ?? null,
+                        'evidence_ref' => $owner['evidence_ref'] ?? null,
+                    ];
+                }
+            }
+
+            $coordinator = new SharedReceiptDistributionCoordinator();
+            $plan = $coordinator->verifyDistribution(
+                $route, $lockedFunds['rows'], $attributions,
+                $owners['payer'], $newInvoiceUuid
+            );
+            $paymentPayload = [
+                'idempotency_key' => 'PAYMENT|REDSYS|ORDER:' . $dsOrder,
+                'movement_type' => 'CHARGE', 'method' => 'REDSYS',
+                'source_channel' => 'REDSYS',
+                'amount' => $route['receipt_amount'],
+                'movement_date' => (new ConfirmedRedsysReceiptDate())->fromNotification($notification)
+                    ?? (string) $notification['CREATED_AT'],
+                'provider_ref' => $dsOrder, 'ds_order' => $dsOrder,
+                'idpag' => $idpag,
+                'allocations' => array_map(static fn (array $a): array => [
+                    'uuid_factura' => $a['uuid_factura'],
+                    'amount' => $a['amount'],
+                    'allocation_type' => 'INVOICE_PAYMENT',
+                ], $plan['invoice_allocations']),
+            ];
+
+            $payment = (new PaymentService(
+                new TransactionRunner($db), $this->paymentValidator, $this->payments
+            ))->registerPaymentInTransaction(
+                $db, $paymentPayload,
+                static function (\PDO $tx, array $command, array $recorded) use (
+                    $route, $lockedFunds, $attributions, $owners,
+                    $newInvoiceUuid, $uuidOperation, $dsOrder
+                ): void {
+                    (new SharedReceiptFundPersistenceService())->persist(
+                        $tx, (string) $recorded['uuid_payment'], $dsOrder,
+                        $route, $lockedFunds['rows'], $attributions,
+                        $owners['payer'], $newInvoiceUuid, $uuidOperation
+                    );
+                }
+            );
+
+            $result = [
+                'ok' => true, 'idempotency_reused' => false,
+                'uuid_payment' => (string) $payment['uuid_payment'],
+                'new_invoice_uuid' => $newInvoiceUuid,
+                'invoice_allocations' => $plan['invoice_allocations'],
+            ];
+            if ($newInvoice !== null) {
+                $result['uuid_factura'] = $newInvoiceUuid;
+                $result['num_visible'] = $newInvoice['num_visible'];
+                $audit = $this->withStatusProjection($db, [
+                    'ok' => true, 'idempotency_reused' => false,
+                    'uuid_factura' => $newInvoiceUuid,
+                    'num_visible' => $newInvoice['num_visible'],
+                    'uuid_payment' => (string) $payment['uuid_payment'],
+                ]);
+                $this->appendIssueAudit($db, $payload, $audit, false);
+            }
+
+            return $result;
+        });
+    }
+
+    /**
+     * Build group/pack links exclusively from locked SIF operation and lines.
+     */
+    private function sharedReceiptRelations(
+        \PDO $db,
+        string $uuidOperation,
+        string $sourceType,
+        int $idpag,
+        string $dsOrder,
+        array $commercialLines
+    ): array {
+        $stmt = $db->prepare(
+            'SELECT SOURCE_ID FROM commercial_operation WHERE UUID_OPERATION = ? FOR UPDATE'
+        );
+        $stmt->execute([$uuidOperation]);
+        $sourceId = (string) $stmt->fetchColumn();
+        if ($sourceType === 'GRUP' && $sourceId !== 'IDPAG:' . $idpag) {
+            throw SifException::conflict('Group relation differs from immutable commercial operation');
+        }
+        if ($sourceType === 'PACK'
+            && !preg_match('/^IDPAG:' . $idpag . '\|PACK:([1-9][0-9]*)$/D', $sourceId, $m)) {
+            throw SifException::conflict('Pack relation differs from immutable commercial operation');
+        }
+        $relations = [[
+            'source_type' => $sourceType,
+            'source_id' => $sourceType === 'GRUP' ? $idpag : (int) $m[1],
+            'idpag' => $idpag, 'ds_order' => $dsOrder,
+            'visible_alumne' => $sourceType === 'GRUP' ? 0 : 1,
+        ]];
+        $seen = [];
+        foreach ($commercialLines as $row) {
+            $idInsc = (int) $row['id_insc'];
+            if ($idInsc <= 0 || isset($seen[$idInsc])) {
+                throw SifException::conflict('Duplicated invoice enrollment relation');
+            }
+            $seen[$idInsc] = true;
+            $relations[] = [
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => $idInsc,
+                'idpag' => $idpag, 'ds_order' => $dsOrder,
+                'visible_alumne' => $sourceType === 'GRUP' ? 0 : 1,
+            ];
+        }
+        return $relations;
+    }
+
+    private function sharedCents(mixed $value): int
+    {
+        if (!is_string($value)
+            || preg_match('/^(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,2})?$/D', $value) !== 1) {
+            throw SifException::validation('Shared payment must be an exact EUR decimal');
+        }
+        [$whole, $fraction] = array_pad(explode('.', $value, 2), 2, '');
+        return (int) $whole * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
+    }
+
     private function existingCourseAllocationCents(array $allocations): int
     {
         $seen = [];
@@ -176,6 +607,15 @@ final class InvoiceService
     private function createOrReuseInvoice(array $payload, ?callable $beforeCommit = null, bool $courseInstallment = false): array
     {
         return $this->transactions->run(function (\PDO $db) use ($payload, $beforeCommit, $courseInstallment): array {
+            // UC-021 and confirmed Redsys COURSE issuance must serialize on
+            // exactly the same enrollment keys before any coverage read.
+            $beforePayment = $this->requiresBeforePaymentCoverage($payload);
+            $redsysCourse = $this->isRedsysCourseInvoice($payload);
+            if ($beforePayment || $redsysCourse) {
+                $this->paymentFlowLocks->lockRelations($db, $payload['relations'] ?? []);
+            }
+
+
             $existing = $this->invoices->findByIdempotencyKey($db, $payload['idempotency_key'], true);
             if ($existing !== null) {
                 $replayPayload = $this->withOriginalInvoiceFiscalYear($payload, $existing);
@@ -183,6 +623,25 @@ final class InvoiceService
                 $this->runBeforeCommit($beforeCommit, $db, $result);
 
                 return $result;
+            }
+
+            // Keep both sides of the UC-021 / Redsys conflict check INSIDE
+            // the same transaction as the enrollment locks and fiscal write.
+            if ($beforePayment) {
+                $this->beforePaymentRedsysGuard->assertNoExistingSifInvoices(
+                    $db, $payload['relations'] ?? [], true
+                );
+                $this->beforePaymentRedsysGuard->assertNoBlockingCourseIntents(
+                    $db, $payload['relations'] ?? [], true
+                );
+            }
+            if ($redsysCourse
+                && ($this->beforePaymentCoverage ?? new InvoiceBeforePaymentCoverageRepository())
+                    ->findClaims($db, $payload['relations'] ?? [], true) !== []
+            ) {
+                throw SifException::conflict(
+                    'Redsys course invoice conflicts with existing invoice-before-payment coverage'
+                );
             }
 
             // The legacy single-invoice guard is unchanged for all existing callers.
@@ -798,6 +1257,15 @@ final class InvoiceService
             'uuid_factura' => $existing['UUID_FACTURA'],
             'num_visible' => $existing['NUM_VISIBLE'],
         ];
+    }
+
+    private function isRedsysCourseInvoice(array $payload): bool
+    {
+        return strtoupper(trim((string) ($payload['source_channel'] ?? ''))) === 'REDSYS'
+            && str_starts_with(
+                strtoupper(trim((string) ($payload['idempotency_key'] ?? ''))),
+                'REDSYS|CURS|'
+            );
     }
 
     private function requiresBeforePaymentCoverage(array $payload): bool

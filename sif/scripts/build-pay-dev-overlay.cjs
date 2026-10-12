@@ -8,33 +8,35 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
 const manifest = require('../config/pay-domain-deployment.json');
 const dependencies = require('../config/pay-web-dependencies.json');
-
+// Refuse to package a stale manifest when SIF adds runtime PHP or SQL.
+// Files under tools/ and tests/ are intentionally not published automatically.
 const declaredSifFiles = new Set(manifest.sifFiles);
-// Fail early when newly added runtime PHP code or SQL migrations were left
-// outside the FTP manifest. Do not scan tools/ or tests/ (non-deployable).
-function enumerate(directory, extensions, prefix) {
+if (declaredSifFiles.size !== manifest.sifFiles.length) {
+    throw new Error('Duplicate SIF release manifest entries');
+}
+function listRuntimeFiles(relativeRoot, extensions) {
     const found = [];
-    const walk = folder => {
-        for (const entry of fs.readdirSync(folder, {withFileTypes:true})) {
-            const full = path.join(folder, entry.name);
-            if (entry.isSymbolicLink()) throw new Error('Symlink in runtime source: ' + full);
+    const rootPath = path.join(root, 'sif', relativeRoot);
+    function walk(directory) {
+        for (const entry of fs.readdirSync(directory, {withFileTypes:true})) {
+            const full = path.join(directory, entry.name);
+            if (entry.isSymbolicLink()) throw new Error('Runtime source symlink: ' + full);
             if (entry.isDirectory()) walk(full);
-            else if (entry.isFile() && extensions.some(ext=>entry.name.endsWith(ext))) {
-                found.push(path.relative(path.join(root,'sif'),full).split(path.sep).join('/'));
+            else if (entry.isFile() && extensions.some(ext => entry.name.endsWith(ext))) {
+                found.push(path.relative(path.join(root, 'sif'), full).split(path.sep).join('/'));
             }
         }
-    };
-    walk(path.join(root,'sif',directory));
+    }
+    walk(rootPath);
     return found;
 }
-const runtimeCandidates = [
-    ...enumerate('src', ['.php']),
-    ...enumerate('public/api', ['.php']),
-    ...enumerate('database/migrations', ['.sql']),
-];
-const omittedRuntime = runtimeCandidates.filter(file=>!declaredSifFiles.has(file)).sort();
-if (omittedRuntime.length) {
-    throw new Error('FTP manifest missing SIF runtime files: ' + omittedRuntime.join(', '));
+const undeclaredRuntime = [
+    ...listRuntimeFiles('src', ['.php']),
+    ...listRuntimeFiles('public/api', ['.php']),
+    ...listRuntimeFiles('database/migrations', ['.sql']),
+].filter(file => !declaredSifFiles.has(file)).sort();
+if (undeclaredRuntime.length) {
+    throw new Error('FTP manifest missing SIF runtime: ' + undeclaredRuntime.join(', '));
 }
 
 const output = path.resolve(process.argv[2] || path.join(root,'.codex-temp/pay-dev-overlay'));

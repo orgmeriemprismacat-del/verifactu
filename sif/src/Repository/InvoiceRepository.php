@@ -8,6 +8,7 @@ use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
+use Prisma\Sif\Service\SharedInstallmentFiscalLinkPolicy;
 
 final class InvoiceRepository
 {
@@ -55,13 +56,13 @@ final class InvoiceRepository
                     (SELECT j.STATUS
                      FROM document_job j
                      WHERE j.UUID_FACTURA = f.UUID_FACTURA
-                       AND j.DOCUMENT_TYPE = 'PDF'
+                       AND j.DOCUMENT_TYPE = \'PDF\'
                      ORDER BY j.CREATED_AT DESC, j.ID DESC
                      LIMIT 1) AS PDF_JOB_STATUS,
                     (SELECT fd.ESTAT
                      FROM factura_documents fd
                      WHERE fd.UUID_FACTURA = f.UUID_FACTURA
-                       AND fd.TIPUS = 'PDF' AND fd.ESTAT = 'READY'
+                       AND fd.TIPUS = \'PDF\' AND fd.ESTAT = \'READY\'
                      ORDER BY fd.CREATED_AT DESC, fd.ID DESC
                      LIMIT 1) AS PDF_DOCUMENT_STATUS,
                     (SELECT fd.ESTAT
@@ -235,6 +236,17 @@ final class InvoiceRepository
         );
 
         $lineIdsBySource = [];
+        // Explicit NET manifest is opt-in for the new installment graph.
+        // Never silently materialize every commercial line for its gross
+        // positive fiscal total (or, worse, the whole invoice total).
+        $sharedLinks = array_key_exists('shared_net_line_links', $payload)
+            ? (new SharedInstallmentFiscalLinkPolicy())->validate($payload)
+            : null;
+        if ($sharedLinks !== null && !$courseInstallment) {
+            throw SifException::conflict(
+                'Shared partial fiscal links require an explicitly authorized installment issuer'
+            );
+        }
 
         foreach ($payload['lines'] as $index => $line) {
             $stmt->execute([
@@ -257,6 +269,21 @@ final class InvoiceRepository
             }
 
             $uuidOperationLine = trim((string) ($line['uuid_operation_line'] ?? ''));
+            if ($sharedLinks !== null) {
+                if (isset($sharedLinks[$index])) {
+                    $netAmount = $sharedLinks[$index]['net_amount'];
+                    $this->assertOperationLineMaterialization(
+                        $db, $payload, $line, $uuidOperationLine, true, $netAmount
+                    );
+                    $this->operationLineLinks->link(
+                        $db, $uuidOperationLine, $invoiceLineId, $netAmount,
+                        $this->commercialLineNetAmount($db, $uuidOperationLine)
+                    );
+                }
+                // Discount rows cannot acquire a fiscal origin or an
+                // operation link. The pure manifest policy enforces this.
+                continue;
+            }
             if ($uuidOperationLine !== '') {
                 $this->assertOperationLineMaterialization(
                     $db,
@@ -288,7 +315,8 @@ final class InvoiceRepository
         array $payload,
         array $line,
         string $uuidOperationLine,
-        bool $courseInstallment
+        bool $courseInstallment,
+        ?string $explicitNetAmount = null
     ): void {
         $uuidOperation = strtolower(trim((string) ($payload['uuid_operation'] ?? '')));
         $uuidOperationLine = strtolower(trim($uuidOperationLine));
@@ -316,9 +344,11 @@ final class InvoiceRepository
             );
         }
 
-        $fiscalLineAmount = $this->hasSeparatedDiscountRows($payload)
-            ? ($payload['totals']['total'] ?? null)
-            : ($line['total'] ?? null);
+        $fiscalLineAmount = $explicitNetAmount ?? (
+            $this->hasSeparatedDiscountRows($payload)
+                ? ($payload['totals']['total'] ?? null)
+                : ($line['total'] ?? null)
+        );
         $current = $this->exactCents($fiscalLineAmount);
         $contract = $this->exactCents($commercialLine['NET_AMOUNT']);
         if ($current <= 0 || $contract <= 0 || $current > $contract

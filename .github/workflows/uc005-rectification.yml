@@ -17,6 +17,7 @@ on:
       - "sif/src/Service/InvoiceQueryService.php"
       - "sif/src/Service/RectificationDecisionFingerprint.php"
       - "sif/src/Service/RectificationCommandService.php"
+      - "sif/src/Service/RectificationConfirmationSourceEvidence.php"
       - "sif/src/Aeat/RecordFactory.php"
       - "sif/src/Repository/RectificationRepository.php"
       - "sif/src/Repository/DocumentJobRepository.php"
@@ -135,6 +136,7 @@ jobs:
           php -l sif/src/Service/InvoiceQueryService.php
           php -l sif/src/Service/RectificationDecisionFingerprint.php
           php -l sif/src/Service/RectificationCommandService.php
+          php -l sif/src/Service/RectificationConfirmationSourceEvidence.php
           php -l sif/src/Aeat/RecordFactory.php
           php -l sif/src/Repository/SifAuditEventRepository.php
           php -l sif/src/Repository/DocumentJobRepository.php

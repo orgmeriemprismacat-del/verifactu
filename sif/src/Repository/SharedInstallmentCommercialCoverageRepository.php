@@ -1,0 +1,240 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Repository;
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\SharedReceiptCommercialParticipantPolicy;
+
+/**
+ * Transactional, SIF-only source for the NEXT shared installment.
+ *
+ * Always verifies the existing invoice graph first. Commercial coverage and
+ * the actual gross/discount rows of every old fiscal invoice are locked and
+ * reconciled independently. Never infer previous discount attribution from
+ * a payment, WEB balance, or the commercial discount percentage alone.
+ */
+final class SharedInstallmentCommercialCoverageRepository
+{
+    /**
+     * @return array{fiscal:array<string,mixed>,recipient_key:string,lines:list<array<string,mixed>>}
+     */
+    public function lockForNewInvoice(\PDO $db, string $uuidOperation, int $idpag): array
+    {
+        if (!$db->inTransaction() || $idpag <= 0) {
+            throw SifException::conflict('Installment coverage requires an active trusted SIF transaction');
+        }
+        $fiscal = (new SharedCommercialInvoiceCoverageRepository())
+            ->lockCoverage($db, $uuidOperation);
+        $uuidOperation = (string) $fiscal['uuid_operation'];
+
+        $sourceStmt = $db->prepare(
+            'SELECT SOURCE_ID FROM commercial_operation
+             WHERE UUID_OPERATION = ? FOR UPDATE'
+        );
+        $sourceStmt->execute([$uuidOperation]);
+        $sourceId = $sourceStmt->fetchColumn();
+        if (!is_string($sourceId) || $sourceId === '') {
+            throw SifException::conflict('Shared commercial operation has no frozen source');
+        }
+
+        $payerStmt = $db->prepare(
+            "SELECT PARTY_KEY, PARTY_ROLE, NIF_CIF
+             FROM commercial_operation_party
+             WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PAYER'
+             ORDER BY PARTY_KEY FOR UPDATE"
+        );
+        $payerStmt->execute([$uuidOperation]);
+        $payers = $payerStmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($payers) !== 1) {
+            throw SifException::conflict('Shared installment has ambiguous fiscal payer scope');
+        }
+
+        $lineStmt = $db->prepare(
+            'SELECT l.UUID_LINE, l.ORDRE, l.LINE_TYPE,
+                    l.PARTICIPANT_PARTY_KEY, l.SNAPSHOT_JSON,
+                    l.DESCRIPTION, l.GROSS_AMOUNT, l.DISCOUNT_AMOUNT, l.NET_AMOUNT,
+                    l.TAX_REGIME, l.EXEMPTION_OR_NON_SUBJECT_REASON,
+                    p.PARTY_KEY, p.PARTY_ROLE
+             FROM commercial_operation_line l
+             JOIN commercial_operation_party p
+               ON p.UUID_OPERATION = l.UUID_OPERATION
+              AND p.PARTY_KEY = l.PARTICIPANT_PARTY_KEY
+             WHERE l.UUID_OPERATION = ? ORDER BY l.ORDRE FOR UPDATE'
+        );
+        $lineStmt->execute([$uuidOperation]);
+        $rows = $lineStmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($rows) || $rows === [] || count($rows) > 500) {
+            throw SifException::conflict('Shared installment has no bounded commercial line snapshot');
+        }
+
+        $scope = (new SharedReceiptCommercialParticipantPolicy())->resolve(
+            $fiscal, $sourceId, $payers[0], $rows, $idpag
+        );
+        $recipientKey = $scope['recipient_key'];
+        $linksStmt = $db->prepare(
+            'SELECT l.UUID_LINE, l.LINKED_AMOUNT, l.FACTURA_LINE_ID,
+                    fl.UUID_FACTURA, fl.TOTAL AS FISCAL_GROSS,
+                    fl.DESC_IMPORT AS DIRECT_DISCOUNT
+             FROM operation_line_invoice_link l
+             JOIN commercial_operation_line col ON col.UUID_LINE = l.UUID_LINE
+             JOIN factura_linia fl ON fl.ID = l.FACTURA_LINE_ID
+             WHERE col.UUID_OPERATION = ?
+             ORDER BY l.UUID_LINE, l.FACTURA_LINE_ID FOR UPDATE'
+        );
+        $linksStmt->execute([$uuidOperation]);
+        $priorLinks = $linksStmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($priorLinks)) {
+            throw SifException::conflict('Cannot lock previous shared line materializations');
+        }
+
+        $covered = [];
+        $discounts = [];
+        $linkedFiscalIdsByInvoice = [];
+        $grossDeltaByInvoice = [];
+        foreach ($priorLinks as $link) {
+            $uuid = strtolower((string) ($link['UUID_LINE'] ?? ''));
+            $invoice = strtolower((string) ($link['UUID_FACTURA'] ?? ''));
+            $lineId = (int) ($link['FACTURA_LINE_ID'] ?? 0);
+            $net = $this->cents($link['LINKED_AMOUNT'] ?? null);
+            $grossFiscal = $this->cents($link['FISCAL_GROSS'] ?? null);
+            $directDiscount = $this->cents($link['DIRECT_DISCOUNT'] ?? null);
+            if ($uuid === '' || $invoice === '' || $lineId <= 0 || $net <= 0
+                || $grossFiscal < $net || ($grossFiscal > $net && $directDiscount > 0)
+                || isset($linkedFiscalIdsByInvoice[$invoice][$lineId])) {
+                throw SifException::conflict('Ambiguous previous shared invoice discount provenance');
+            }
+            $covered[$uuid] = ($covered[$uuid] ?? 0) + $net;
+            $discounts[$uuid] = ($discounts[$uuid] ?? 0)
+                + $directDiscount + ($grossFiscal - $net);
+            $linkedFiscalIdsByInvoice[$invoice][$lineId] = true;
+            $grossDeltaByInvoice[$invoice] = ($grossDeltaByInvoice[$invoice] ?? 0)
+                + ($grossFiscal - $net);
+        }
+
+        // All fiscal price rows for this operation must have a materialized
+        // commercial link. Negative rows must be unattributed and sum exactly
+        // to the gross-minus-net differences of this invoice.
+        foreach ($linkedFiscalIdsByInvoice as $invoice => $linkedIds) {
+            $invoiceLines = $db->prepare(
+                'SELECT ID, TOTAL, DESC_IMPORT, SOURCE_TYPE, SOURCE_ID
+                 FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ID FOR UPDATE'
+            );
+            $invoiceLines->execute([$invoice]);
+            $negativeTotal = 0;
+            $positiveIds = [];
+            foreach ($invoiceLines->fetchAll(\PDO::FETCH_ASSOC) as $line) {
+                $lineId = (int) $line['ID'];
+                $amount = $this->signedCents($line['TOTAL']);
+                if ($amount > 0) {
+                    if (!isset($linkedIds[$lineId])
+                        || (string) ($line['SOURCE_TYPE'] ?? '') !== 'INSCRIPCIO'
+                        || (int) ($line['SOURCE_ID'] ?? 0) <= 0) {
+                        throw SifException::conflict('Prior shared invoice has unlinked positive lines');
+                    }
+                    $positiveIds[$lineId] = true;
+                } elseif ($amount < 0) {
+                    if (trim((string) ($line['SOURCE_TYPE'] ?? '')) !== ''
+                        || trim((string) ($line['SOURCE_ID'] ?? '')) !== ''
+                        || $this->cents($line['DESC_IMPORT'] ?? null) !== -$amount) {
+                        throw SifException::conflict('Prior shared invoice has attributed or invalid negative discount');
+                    }
+                    $negativeTotal += -$amount;
+                } else {
+                    throw SifException::conflict('Prior shared invoice has unsupported zero fiscal row');
+                }
+            }
+            if (count($positiveIds) !== count($linkedIds)
+                || $negativeTotal !== ($grossDeltaByInvoice[$invoice] ?? 0)) {
+                throw SifException::conflict('Prior shared fiscal discounts cannot be attributed by immutable rows');
+            }
+        }
+
+        $commercial = [];
+        $totalNet = 0;
+        $totalCovered = 0;
+        $seen = [];
+        foreach ($rows as $index => $row) {
+            $uuid = strtolower((string) $row['UUID_LINE']);
+            $gross = $this->cents($row['GROSS_AMOUNT']);
+            $discount = $this->cents($row['DISCOUNT_AMOUNT']);
+            $net = $this->cents($row['NET_AMOUNT']);
+            $prev = $covered[$uuid] ?? 0;
+            $prevDiscount = $discounts[$uuid] ?? 0;
+            if (isset($seen[$uuid]) || (int) $row['ORDRE'] !== $index + 1
+                || $net <= 0 || $gross - $discount !== $net || $prev > $net
+                || $prevDiscount !== intdiv($discount * $prev, $net)
+                || (string) $row['TAX_REGIME'] !== 'EXEMPT'
+                || (string) $row['EXEMPTION_OR_NON_SUBJECT_REASON'] !== 'E1') {
+                throw SifException::conflict('Shared prior product fiscal discount does not match locked SIF evidence');
+            }
+            $seen[$uuid] = true;
+            $snapshot = json_decode((string) ($row['SNAPSHOT_JSON'] ?? ''), true);
+            $rawId = is_array($snapshot) ? ($snapshot['source_id'] ?? null) : null;
+            $idInsc = is_int($rawId) ? $rawId
+                : (is_string($rawId) && ctype_digit($rawId) ? (int) $rawId : 0);
+            if ($idInsc <= 0 || ($snapshot['source_type'] ?? null) !== 'INSCRIPCIO') {
+                throw SifException::conflict('Missing immutable commercial enrollment identity');
+            }
+            $commercial[] = [
+                'uuid_line' => $uuid,
+                'ordinal' => $index + 1,
+                'id_insc' => $idInsc,
+                'recipient_key' => $recipientKey,
+                'description' => (string) $row['DESCRIPTION'],
+                'gross_amount' => $this->money($gross),
+                'discount_amount' => $this->money($discount),
+                'net_amount' => $this->money($net),
+                'covered_before' => $this->money($prev),
+                'discount_materialized_before' => $this->money($prevDiscount),
+                'tax_regime' => (string) $row['TAX_REGIME'],
+                'exemption_reason' => (string) $row['EXEMPTION_OR_NON_SUBJECT_REASON'],
+                'discount_origin' => (string) ($snapshot['discount_origin'] ?? ''),
+                'discount_text' => (string) ($snapshot['discount_text'] ?? ''),
+            ];
+            $totalNet += $net;
+            $totalCovered += $prev;
+        }
+        if (count($seen) !== count($scope['participants'])
+            || $totalNet !== $this->cents($fiscal['contract_total'])
+            || $totalCovered !== array_sum(array_map(
+                fn (array $r): int => $this->cents($r['covered_amount']),
+                $fiscal['issued_coverage']
+            ))) {
+            throw SifException::conflict('Per-enrollment coverage differs from shared fiscal family');
+        }
+        foreach (array_keys($covered) as $uuid) {
+            if (!isset($seen[$uuid])) {
+                throw SifException::conflict('Orphan immutable fiscal line materialization');
+            }
+        }
+        return ['fiscal' => $fiscal, 'recipient_key' => $recipientKey, 'lines' => $commercial];
+    }
+
+    private function cents(mixed $value): int
+    {
+        if (!is_string($value)
+            || preg_match('/^(?:0|[1-9][0-9]{0,6})(?:\.[0-9]{1,2})?$/D', $value) !== 1) {
+            throw SifException::validation('Shared fiscal evidence requires exact safe-range cents');
+        }
+        [$whole, $fraction] = array_pad(explode('.', $value, 2), 2, '');
+        return (int) $whole * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
+    }
+
+    private function signedCents(mixed $value): int
+    {
+        if (!is_string($value)
+            || preg_match('/^-?(?:0|[1-9][0-9]{0,6})(?:\.[0-9]{1,2})?$/D', $value) !== 1) {
+            throw SifException::validation('Invalid exact signed fiscal line money');
+        }
+        $negative = str_starts_with($value, '-');
+        $amount = $this->cents($negative ? substr($value, 1) : $value);
+        return $negative ? -$amount : $amount;
+    }
+
+    private function money(int $cents): string
+    {
+        return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    }
+}

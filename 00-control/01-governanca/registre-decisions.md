@@ -1,5 +1,15 @@
 # Registre de decisions
 
+## 2026-10-12 · DEC-UC005-2026-10-12-01 · Evidència per original
+
+ACORDADA per petició explícita de la responsable: completar el mapa de fingerprints
+del productor de rectificatives múltiples i provar el bloqueig de la segona original
+rebutjada o alterada abans d’HTTP. La confirmació captura cada font vinculada amb
+dades autoritatives dins la transacció; no reutilitza el fingerprint de la primera.
+Abast tècnic UC-005/009, sense canvi de criteri fiscal. Implementació, alternativa,
+dependències i evidències: [contracte UC-005](../../documentacio/04-casos-us/UC-005/16-evidencia-confirmacio-multiples-originals-2026-10-12.md).
+Implementat i provat parcialment localment; MySQL i desplegament pendents.
+
 Aquest fitxer recull decisions importants del projecte. Cada xat nou l'ha de llegir abans de proposar canvis de criteri.
 
 ## 2026-05-19 - Crear projecte pont
@@ -1613,6 +1623,46 @@ Totes les factures noves emeses mitjançant el servei central han de persistir u
 
 **Contracte complet, alternatives i traçabilitat:** [DEC-DOC-PDF-2026-10-12-01](DECISIO-PDF-EMISSIO-TRANSVERSAL-2026-10-12.md). **No confondre una PR amb codi validat/desplegat.**
 
+## 2026-10-12 — DEC-QR-LOCAL-2026-10-12-01 — Lectura òptica local dels PDF custodiats
+
+**Estat:** ACORDADA. La responsable indica en aquest xat: «no preguntem a comvive. soluciona aqui el que no podem fer». El diagnòstic aportat per ella no troba Poppler ni zbarimg a `/usr/bin/` al hosting PHP 8.4.3.
+
+La comprovació òptica es fa localment sobre els mateixos bytes descarregats per FTP de la custòdia privada, comparant URL del snapshot, mida del QR, mida del PDF i SHA-256 registrat al SIF. L'accés FTP el fa la responsable. No regenerar el PDF ni usar el PNG original com a substitut de la lectura del PDF. Alternativa descartada: demanar instal·lacions a Comvive. No canvia la generació ni la custòdia operativa del SIF.
+
+**Traça:** `sif/scripts/verify-custodied-pdf-qr.php`, procediment a `sif/public/maintenance/README.md` i evidència `documentacio/05-proves-i-evidencies/2026-10-12-qr-pdf-sif-real.json`. Implementació local; verificació dels PDF descarregats del hosting pendent de rebre els fitxers i metadades. No acredita autenticitat de metadades aportades ni desplegament.
+
+## 2026-10-12 — DEC-PR-HYGIENE-2026-10-12-01: auditoria i consolidació de PR antigues
+
+**ACORDADA quant a l'encàrrec de Meriem:** «AUDITA LES PRS ANTIGUES ... FUSIONAR-LES O TANCAR-LES. DEIXA ... LES QUALS ESTEM TREBALLANT ARA MATEIX», continuada amb «CONTINUEM?» i «CONTINUA».
+
+Regla: preservar les candidates del treball actual; tancar redundants amb prova d'ascendència o cobertura íntegra dels deltes. Conservar branques, commits i procedència; les peces pendents es consoliden en candidates DRAFT actuals, sense declarar-les aprovades tècnicament ni funcionalment. Mai inferir substitució de títols o de la falta d'un merge directe. No restaurar serveis/config històrics en bloc. Alternatives descartades: fusionar totes les PR, tancar per antiguitat o perdre deltes de documentació/proves.
+
+Traça: [inventari i tancaments inicials](../04-auditories/2026-10-12-pr-obertes-consolidacio-segura.md), [contrast de contingut i snapshots](../04-auditories/2026-10-12-pr-antigues-contingut-segona-passada.md), [tercera passada i candidata UC-004](../04-auditories/2026-10-12-pr-antigues-tercera-passada.md). Consolidació #317/#343: 32 blobs exactes més camp de configuració additiu; verificació d'integració/runtime pendent. L'encàrrec autoritza treball de consolidació, no desplegament ni aprovació de noves regles fiscals.
+
+## 2026-10-12 — DEC-PAY-PRIVACY-2026-10-12-01
+
+**Aprovada la política, NO-GO de desplegament:** PAY només pot generar mètriques
+funcionals internes sense identificadors personals/fiscals; no GA4, GTM, Ads,
+píxels ni scripts de tercers, independentment del consentiment WEB. WEB conserva
+política diferenciada. Document canònic: `00-control/01-governanca/PAY-ANALITICA-I-PRIVACITAT-2026-10-12.md`.
+Reconciliació #666/#678: `00-control/01-governanca/PAY-PRIVACITAT-RECONCILIACIO-666-678-2026-10-12.md`.
+No validar tokens legacy/TTL, navegador, hosting, E2E Redsys ni activació amb aquesta decisió.
+
+
+### Continuació administrativa de DEC-PR-HYGIENE-2026-10-12-01 — fonts històriques #140/#152
+
+Per executar l'encàrrec de gestió de PR de Meriem, les fonts històriques divergents #140/#152 es retiren com a candidates de fusió directa després de publicar manifest de tots els seus blobs i traslladar els deltes a issues oberts #705/#706, vinculats a #393/#223. **No és un descart funcional ni una afirmació que tot el codi estigui recuperat.** La cobertura de deltes continua PENDENT. No esborrem branques o commits, no activem flags, no apliquem DDL i no aprovem criteris fiscals nous. [Auditoria i font](../04-auditories/2026-10-12-pr-antigues-cinquena-passada.md).
+
+
+### Fonts #143/#166 — mateix tractament administratiu de DEC-PR-HYGIENE-2026-10-12-01
+
+#143 es conserva com a font immutable de deltes a #708, amb candidates #288/#637/#223/#608. #166 es conserva com a snapshot ampli pendent d'extracció a #709, amb continuacions #221/#703. Tancar la PR font no aprova descart de requisits, cobertura completa, fusió ni desplegament. Manifest de source heads/rutes versionat i branques originals preservades. [Traça de la cinquena passada](../04-auditories/2026-10-12-pr-antigues-cinquena-passada.md).
+
+
+### Continuació administrativa: fonts GRUP/consulta/manual/reclamació
+
+Dins DEC-PR-HYGIENE-2026-10-12-01, les fonts #147/#210/#240/#219/#170/#174 es retiren com a candidates històriques directes amb manifests i branches preservats. Deltes pendents a #714/#715/#716/#717; #234/#645/#386/#393 i altres lots actuals enllaçats. No es declaren recuperades ni es descarten funcions. La regla de factura única de #240 ja és SUPERADA per DEC-INT-PACK-GRUP-2026-10-12-01; no s'aprova un canvi fiscal nou. Retarget #234 a main és administratiu, sense rebase o GO funcional. [Evidència i límits](../04-auditories/2026-10-12-pr-antigues-sisena-passada.md).
+
 ## 2026-10-12 — DEC-REDSYS-REVIEW-FIRST-2026-10-12-01: bloqueig del primer callback en REVIEW
 
 **ACORDADA per encàrrec explícit de Meriem:** «Un intent Redsys en REVIEW pot rebre un primer callback i activar feina automàtica. La correcció #698 continua oberta. Ha d'impedir encuar factura/cobrament automàtic per a una intenció que ja requereix revisió».
@@ -1620,3 +1670,5 @@ Totes les factures noves emeses mitjançant el servei central han de persistir u
 Primera autorització automàtica només per intenció PENDING no caducada sota lock; REVIEW preexistent conserva evidència signada i incidència idempotent, sense job/factura/CHARGE/assignacions/AEAT. Termini futur o NULL no evita el guard. Es preserva el replay d'una autorització acceptada abans, segons DEC-REDSYS-2026-10-12-01. No canvia criteris fiscals ni desbloqueja una revisió manual. Alternativa descartada: acceptar el primer callback només perquè encara no existeix notificació i no ha caducat.
 
 **Contracte i límits:** [primer callback REVIEW](../../documentacio/03-contractes-i-integracions/REDSYS-CALLBACKS-CADUCATS-2026-10-12.md#primer-callback-duna-intenció-ja-en-review--698). **Traça:** PR #698, RedsysCallbackService i RedsysCallbackTest. DOCUMENTAT/IMPLEMENTAT en branca; revisió estàtica feta; proves PHP/MySQL/sandbox NO EXECUTADES en aquesta sessió. VERIFICAT al hosting/DESPLEGAT: NO. E2E pendent separat #699; cap PASS heretat de #660.
+
+**Autorització d'integració de #698 (12/10/2026):** Meriem encarrega explícitament «FUSIONA» després de la revisió i ampliació de regressió. Es reconcilia amb main conservant el builder i el manifest actualitzats i totes les decisions posteriors. La fusió no acredita execució PHP/MySQL, sandbox ni desplegament; #699 continua pendent.
