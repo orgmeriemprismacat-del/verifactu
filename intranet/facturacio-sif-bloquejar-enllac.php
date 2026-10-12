@@ -95,7 +95,8 @@ if (!$authorized) {
 <body>
 <main id="payment-link-admin"
   data-api="/ajax/facturacio/sifBloquejarEnllacPagament.php"
-  data-csrf="<?= $csrf ?>">
+  data-csrf="<?= $csrf ?>"
+  data-link-enabled="<?= getenv('SIF_WITHDRAWAL_DEBT_LINK_ISSUANCE_ENABLED') === '1' ? '1' : '0' ?>">
 <h1>Bloquejar un enllaç antic de pagament</h1>
 <p>Només anul·la l'autorització de pagament de la inscripció original. No elimina deutes, factures ni cobraments confirmats.</p>
 <form id="payment-link-admin-form" autocomplete="off">
@@ -136,6 +137,16 @@ ordre Redsys, factura o càrrec.
 </label>
 <button id="prepare-debt" type="button" disabled>Preparar expedient (no cobrable)</button>
 <p id="debt-prepare-result" role="status" aria-live="polite"></p>
+<div id="withdrawn-link-publish-area" hidden>
+<label class="confirm">
+<input id="confirm-publication" type="checkbox">
+Confirmo que aquest pendent correspon a la factura original indicada,
+que la secretaria ha autoritzat enviar un nou enllaç al pagador
+i que l'enllaç caducarà sense reactivar-ne l'antic.
+</label>
+<button id="publish-debt-link" type="button" disabled>Publicar nou enllaç de pagament</button>
+<p id="published-debt-url" role="status" aria-live="polite"></p>
+</div>
 </section>
 <p>No utilitzis aquesta pantalla per traspassar un grup a una escola: aquesta operació ha de ser atòmica i està pendent.</p>
 </main>
