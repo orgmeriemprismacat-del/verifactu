@@ -27,6 +27,9 @@ final class PublicGenericContentPage
         header('Cache-Control: private, no-store, max-age=0');
         header('X-Robots-Tag: noindex, nofollow, noarchive');
         header('Referrer-Policy: no-referrer');
+        header('X-Content-Type-Options: nosniff');
+        header('X-Frame-Options: DENY');
+        header('Content-Language: ca');
         header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
 
         if (!in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
@@ -45,16 +48,6 @@ final class PublicGenericContentPage
             self::fail(404, 'PAGE_NOT_FOUND');
         }
 
-        // These routes need separate FAQ/FISS or embedded-app dependencies.
-        // Do not return HTTP 200 with missing business content.
-        if (in_array($path, [
-            '/preguntes-frequents',
-            '/activitats-formacio-interes-serveis-socials',
-            '/app/reglets-cuisenaire',
-        ], true)) {
-            self::fail(503, 'WEB_PAGE_DYNAMIC_DEPENDENCIES_NOT_READY');
-        }
-
         // Never enable these unfinished pages on WWW/PRE/PROD even if a flag is mis-set.
         if (getenv('SIF_ENV') !== 'development'
             || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== 'web-dev.prisma.cat'
@@ -62,10 +55,23 @@ final class PublicGenericContentPage
             self::fail(503, 'WEB_GENERIC_PAGE_NOT_READY');
         }
 
+        // The standalone embedded app has no reviewed source or sandbox.
+        if ($path === '/app/reglets-cuisenaire') {
+            self::fail(503, 'WEB_PAGE_DYNAMIC_DEPENDENCIES_NOT_READY');
+        }
+
         try {
             $record = self::fetchReadOnly($path);
             if ($record === null) self::fail(404, 'PAGE_NOT_FOUND');
             $content = self::sanitize((string) $record['html']);
+            if (in_array($path, ['/preguntes-frequents',
+                '/activitats-formacio-interes-serveis-socials'], true)) {
+                require_once __DIR__ . '/PublicGenericContentSections.php';
+                $content .= PublicGenericContentSections::read($path);
+            }
+            if (trim((string) $record['title']) === '') {
+                throw new RuntimeException('WEB_CMS_TITLE_EMPTY');
+            }
             $title = self::esc((string) $record['title']);
             $banner = '';
             $image = (string) $record['image'];
@@ -79,7 +85,9 @@ final class PublicGenericContentPage
             self::fail(503, 'WEB_GENERIC_PAGE_UNAVAILABLE');
         }
         header('Content-Type: text/html; charset=UTF-8');
-        $extraCss = $noFollow ? '/css1619773569/paginaNoFollow.min.css' : '/css1619773569/perfil.min.css';
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'HEAD') return;
+        $extraCss = $noFollow ? '/css1619773569/paginaNoFollow.min.css'
+            : '/css1619773569/perfil.min.css';
         echo '<!doctype html><html lang="ca"><head><meta charset="utf-8">' .
             '<meta name="viewport" content="width=device-width, initial-scale=1">' .
             '<meta name="robots" content="noindex,nofollow,noarchive">' .
@@ -87,10 +95,17 @@ final class PublicGenericContentPage
             '<link rel="stylesheet" href="/css1619773569/estructura.min.css">' .
             '<link rel="stylesheet" href="/css1619773569/pagina.min.css">' .
             '<link rel="stylesheet" href="' . $extraCss . '">' .
-            '<script defer src="/js1619773569/mostrarPagina.min.js"></script>' .
-            '</head><body class="index"><header></header><main id="pagina" class="prisma-container">' .
+            '</head><body class="index">' .
+            '<header><nav aria-label="Navegació principal">' .
+            '<a href="/">Inici</a> · <a href="/cursos">Cursos</a> · ' .
+            '<a href="/qui-som">Qui som</a> · ' .
+            '<a href="/preguntes-frequents">Preguntes freqüents</a></nav></header>' .
+            '<main id="pagina" class="prisma-container">' .
             '<section class="container"><h1>' . $title . '</h1>' . $banner .
-            '<div id="cntPage">' . $content . '</div></section></main><footer></footer></body></html>';
+            '<div id="cntPage">' . $content . '</div></section></main>' .
+            '<footer><p>PrisMa · <a href="/avis-legal">Avís legal</a> · ' .
+            '<a href="/politica-privacitat">Privacitat</a> · ' .
+            '<a href="/cookies">Cookies</a></p></footer></body></html>';
     }
 
     /**
@@ -128,7 +143,7 @@ final class PublicGenericContentPage
      * Conservative HTML allowlist: drop active elements and event handlers.
      * No inline styles, forms, iframe, external image requests or executable URLs.
      */
-    private static function sanitize(string $html): string
+    public static function sanitize(string $html): string
     {
         if (strlen($html) > 250000) throw new RuntimeException('WEB_CMS_CONTENT_TOO_LARGE');
         $dom = new DOMDocument('1.0', 'UTF-8');
@@ -152,7 +167,7 @@ final class PublicGenericContentPage
 
     private static function cleanNode(DOMNode $node): void
     {
-        $allowed = ['p', 'div', 'span', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li',
+        $allowed = ['p', 'div', 'span', 'section', 'details', 'summary', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li',
             'a', 'strong', 'em', 'b', 'i', 'br', 'hr', 'blockquote', 'small', 'sup', 'sub',
             'img', 'table', 'thead', 'tbody', 'tr', 'td', 'th'];
         $children = [];
