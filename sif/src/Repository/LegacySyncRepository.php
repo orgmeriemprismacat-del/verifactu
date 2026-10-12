@@ -102,23 +102,50 @@ final class LegacySyncRepository
         )->execute([$idpag]);
     }
 
-    public function syncPackFullPayment(
+    /** Lock the PACK WEB row before any SIF ledger read. */
+    public function packPaymentState(\PDO $legacyDb, int $idInsc): ?array
+    {
+        $stmt = $legacyDb->prepare(
+            "SELECT ID, IDPAG, A_PAGAR, PAGAMENT, TIPUS_INSC, `INSC CURS`
+             FROM inscripcions WHERE ID = ? AND TIPUS_INSC = 'P' FOR UPDATE"
+        );
+        $stmt->execute([$idInsc]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        return is_array($row) ? $row : null;
+    }
+
+    /**
+     * Call only after a locked WEB row and the fresh verified SIF full amount
+     * have been checked by LegacySyncService. No implicit PAGAMENT=A_PAGAR.
+     */
+    public function syncVerifiedPackTarget(
         \PDO $legacyDb,
         int $idInsc,
+        string $target,
         string $movementDate
     ): void {
-        $legacyDb->prepare(
+        $stmt = $legacyDb->prepare(
             "UPDATE inscripcions
-             SET PAGAMENT = A_PAGAR,
-                 `DATA PAG` = CASE
-                     WHEN `DATA PAG` IS NULL OR `DATA PAG` = '' THEN ?
-                     ELSE `DATA PAG`
-                 END,
-                 `INSC CURS` = CASE
-                     WHEN `INSC CURS` = 'M' THEN '1'
-                     ELSE `INSC CURS`
-                 END
-             WHERE ID = ? AND TIPUS_INSC = 'P'"
-        )->execute([$movementDate, $idInsc]);
+             SET PAGAMENT = ?,
+                 `DATA PAG` = CASE WHEN `DATA PAG` IS NULL OR `DATA PAG` = ''
+                     THEN ? ELSE `DATA PAG` END,
+                 `INSC CURS` = CASE WHEN `INSC CURS` = 'M' THEN '1' ELSE `INSC CURS` END
+             WHERE ID = ? AND TIPUS_INSC = 'P'
+               AND CAST(A_PAGAR AS DECIMAL(12,2)) = CAST(? AS DECIMAL(12,2))
+               AND CAST(PAGAMENT AS DECIMAL(12,2)) <= CAST(? AS DECIMAL(12,2))"
+        );
+        if (!$stmt->execute([$target, $movementDate, $idInsc, $target, $target])
+            || $stmt->rowCount() !== 1) {
+            throw \Prisma\Sif\Exception\SifException::conflict('PACK verified projection lost its WEB row');
+        }
     }
+
+    /** Old standalone direct full-payment update is unsafe on callback replay. */
+    public function syncPackFullPayment(\PDO $legacyDb, int $idInsc, string $movementDate): void
+    {
+        throw \Prisma\Sif\Exception\SifException::conflict(
+            'Unsafe standalone PACK legacy payment projection disabled: use verified SIF funds'
+        );
+    }
+
 }
