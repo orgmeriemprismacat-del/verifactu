@@ -160,3 +160,10 @@ Total executat per aquesta auditoria: **29 PR retirades** (12 recuperació/conso
 #227/#216/#658/#629 tancades administrativament, fonts i branches conservats. Seguiment obert #728/#729/#730/#731 i manifest verificat de 151 blobs. Les integracions #684/#701/#664/#673/#698 s'han contrastat com a MERGED, sense atribuir-los proves d'entorn. #271/#711/#719 i les altres candidates actuals preservades. [Comparacions, riscos i deltes](2026-10-12-pr-antigues-novena-passada.md).
 
 Acumulat executat per aquesta auditoria: **33 PR retirades** (12 per recuperació/consolidació, 21 arxius administratius amb feina pendent). Recompte REST directe paginat al final: **42 PR obertes**. Verificats quatre estats CLOSED/no-MERGED, mateix head, branch existent i issues oberts. No s'ha acabat tota la cua restant; cap UC es declara funcionalment tancada per l'arxiu de la seva font.
+
+
+## Desena passada completada
+
+#313/#316/#324 tancades per cobertura verificable de fonts a main. #213/#236 tancades administrativament amb deltes a #732/#733. #331/#315 continuen obertes i sense canvi de head; bodies distingeixen dependències de codi integrades de verificació operativa pendent. [Comparacions i manifest de 158 rutes](2026-10-12-pr-antigues-desena-passada.md).
+
+Acumulat executat per aquesta auditoria: **38 PR retirades** (15 per recuperació/consolidació/cobertura, 23 arxius administratius amb feina pendent). Tall directe REST paginat final: **37 PR obertes**. Els cinc tancaments són CLOSED/no-MERGED, amb head i branch originals verificats, dos issues oberts i manifest rellegit. La cua restant encara no s'ha acabat d'auditar. No confondre cobertura del codi amb suite executada, E2E AEAT, acceptació PRE o desplegament.
