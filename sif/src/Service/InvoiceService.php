@@ -653,6 +653,7 @@ final class InvoiceService
             }
 
 
+            $this->assertSchoolTakeoverBlocksNewLegacyGroupReceipt($db, $payload);
             $existing = $this->invoices->findByIdempotencyKey($db, $payload['idempotency_key'], true);
             if ($existing !== null) {
                 $replayPayload = $this->withOriginalInvoiceFiscalYear($payload, $existing);
