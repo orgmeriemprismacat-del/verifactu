@@ -94,3 +94,24 @@ habilita cap flag.**
 S'ha afegit `sif/database/diagnostics/2026_10_12_shared_checkout_atomic_readonly.sql`, només amb consultes `SELECT`, per a DEV/TEST. Identifica callbacks validats pendents de conciliació, més d'un CHARGE per DS_ORDER, cobraments que no quadren amb `payment_allocation`, lots `EXTERNAL_ALLOCATION` que no sumen el rebut, manca de `shared_receipt_fund_ownership` i múltiples pagadors operatius dins el mateix rebut. **No s'ha executat en cap BD** i un callback pendent de worker no constitueix necessàriament una incidència definitiva. Executar-lo només quan el codi, les migracions i les dades de prova hagin estat desplegats i revisats.
 
 La comprovació de PACK amb import en cèntims exactes s'ha incorporat selectivament de #782 a `LegacyPackInvoicePayloadBuilder`. El test `PackMoneyExactnessTest` està inscrit a `run-pay-domain-tests.php` però sense resultat d'execució acreditat. El model multi-receptor continua fallant tancat abans de Redsys fins a un acord fiscal i un emissor particionat autoritzat.
+
+## Revalidació de l'estat de la intenció abans del primer CHARGE
+
+Nova barrera `SharedReceiptFirstSettlementIntentGate` dins de
+`InvoiceService::settleSharedConfirmedReceipt`, després de consultar sota
+`FOR UPDATE` la intenció, la notificació i la possible transacció prèvia.
+Quan **encara no hi ha** `payment_transaction` per al `DS_ORDER`, només
+l'estat `PENDING` permet construir factura/CHARGE/assignacions/lots. Si
+l'intent s'ha revocat o marcat `REVIEW` després de rebre el callback,
+no s'emeten nous diners ni factures automàtiques. Si ja hi ha un CHARGE
+confirmat, es manté el camí de replay original amb verificació de l'import,
+assignacions i traça immutable, sense aplicar novament el guard de primer
+cobrament ni calcular un segon CHARGE.
+
+La caducitat temporal de la **primera** autorització ja es controla en
+`RedsysCallbackService`; no es rebutja retroactivament un callback legítim
+només perquè el worker arribi després de la data de venciment. La
+regressió `SharedReceiptFirstSettlementIntentGateTest` es registra al runner
+pur compartit. Cal reproduir la carrera callback VALIDATED → revocació
+→ worker amb dues sessions MySQL abans del GO. No s'ha executat aquesta
+prova E2E ni s'ha activat cap flag.
