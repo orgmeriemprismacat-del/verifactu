@@ -18,6 +18,29 @@ final class SifPaymentLinkAdminService
     {
     }
 
+    /**
+     * Read-only, original-enrollment economics including any historic
+     * rectifications/refunds. The summary is NOT a charge authorization.
+     */
+    public function viewOriginalCourseEconomics(object $authenticatedUser, int $idInsc): array
+    {
+        if ($idInsc <= 0) {
+            throw new InvalidArgumentException('Invalid original enrollment id', 422);
+        }
+        [$actorId, $roles] = SifAuthenticatedActor::fromUser($authenticatedUser);
+        $result = ($this->client ?? new SifInternalApiClient())
+            ->viewStudentEconomics($actorId, $roles, $idInsc);
+        if (($result['ok'] ?? false) !== true
+            || ($result['read_only'] ?? false) !== true
+            || (int) ($result['person']['anchor_enrollment_id'] ?? 0) !== $idInsc
+        ) {
+            throw new RuntimeException(
+                'Original course economics were not verified by SIF', 409
+            );
+        }
+        return $result;
+    }
+
     public function blockOriginalCourseLink(
         object $authenticatedUser,
         int $idInsc,
