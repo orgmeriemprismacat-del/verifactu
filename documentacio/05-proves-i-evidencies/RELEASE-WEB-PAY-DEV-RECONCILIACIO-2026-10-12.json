@@ -1,0 +1,84 @@
+{
+  "date": "2026-10-12",
+  "status": "SOURCE_RECONCILED_STATIC_ONLY_NO_GO",
+  "pr": 661,
+  "baselineMainCommit": "9b85019faa4f7f37d3b696c8911ec5189791eb9c",
+  "mergeCommit": "4239b0af5211407ab29d03867597de2768d1d1f2",
+  "decisionReconciliationCommit": "627833372537330b232e25ed06f2f50cd5a7d728",
+  "source": "GitHub Git tree and manifest comparison; no local checkout of complete repository",
+  "protectedWebSourceFiles": {
+    "checked": 14,
+    "matchingReferenceGitBlobs": 14,
+    "method": "direct Git blob SHA equality versus codi-drive/web-actual"
+  },
+  "mainFiscalRuntime": {
+    "existingMainFilesPreserved": true,
+    "exceptionsForPayReleaseAdaptations": [
+      "config/pay-domain-deployment.json",
+      "config/pay-web-dependencies.php",
+      "scripts/build-pay-dev-overlay.cjs",
+      "scripts/preflight-pay-domain.php",
+      "src/Service/PayCheckoutIncludeAudit.php",
+      "tests/Unit/PayCheckoutIncludeAuditTest.php"
+    ],
+    "mainSnapshotOnly": true
+  },
+  "web": {
+    "treePromotedFromOriginalPr": true,
+    "mainWebUnmodifiedSinceOriginalBaseline": true,
+    "webFiles": 80,
+    "webRuntimeFiles": 589,
+    "missingSources": [],
+    "duplicateDestinationsFound": false
+  },
+  "sif": {
+    "manifestSourceFiles": 699,
+    "missingReferencedSources": [],
+    "missingVersionedSqlMigrations": [],
+    "missingCurrentMainPhpServicesOrRepositories": [],
+    "newSourcesIncluded": 16
+  },
+  "package": {
+    "expectedCopiedFiles": 2037,
+    "built": false,
+    "sha256Verified": false,
+    "ftpPerformed": false,
+    "ftpOrTlsHostingVerified": false
+  },
+  "releaseGate": {
+    "readyToActivate": false,
+    "productionAuthorized": false,
+    "externalScriptsApproved": false,
+    "uc108Enabled": false
+  },
+  "tests": {
+    "previousLocalEvidence": "RELEASE-WEB-PAY-DEV-LOCAL-2026-10-12.json corresponds to pre-reconciliation source; cannot be reused as PASS for this merge",
+    "phpLint": null,
+    "javascriptSyntax": null,
+    "mysqlE2e": null,
+    "packageBuilderRequireComplete": null,
+    "browserE2e": null,
+    "webDevHosting": null,
+    "sifDevHosting": null,
+    "githubActions": {
+      "runId": 38189362394,
+      "jobId": 114618581867,
+      "conclusion": "failure",
+      "jobSteps": [],
+      "logAvailable": false,
+      "passed": false
+    }
+  },
+  "pending": [
+    "Build FTP staging directory from reconciled checkout with --require-complete",
+    "Verify SHA-256 manifest and release integrity of built bytes",
+    "Execute PHP/Node test suite and negative tamper cases",
+    "Validate physical WEB-DEV and PAY-DEV roots, PHP environment and FTPS TLS",
+    "Check sif_schema_migration ledger without replaying existing migrations",
+    "Run isolated DEV E2E WEB→PAY→SIF; Redsys sandbox, workers, PDF/QR, SMTP and AEAT TEST before cutover"
+  ],
+  "notes": [
+    "This record attests GitHub source reconciliation, not a deployable binary artifact.",
+    "Legacy fiscal services and callbacks are taken from main snapshot, never overwritten by old PR sources."
+  ]
+}
