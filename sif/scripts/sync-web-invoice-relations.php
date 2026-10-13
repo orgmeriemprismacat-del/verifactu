@@ -67,7 +67,7 @@ try {
     if (!in_array($sifEnvironment, $allowed[$sifName], true)) {
         throw new RuntimeException('SIF_ENVIRONMENT_PAIR_MISMATCH');
     }
-    $web->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+    $web->exec('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
     $outbox = new WebInvoiceRelationOutbox();
     $writer = new WebInvoiceRelationWriter();
     $counts = ['DONE' => 0, 'RETRY' => 0, 'REVIEW_REQUIRED' => 0, 'SKIPPED' => 0];
