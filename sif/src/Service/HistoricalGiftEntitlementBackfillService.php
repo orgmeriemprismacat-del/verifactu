@@ -236,10 +236,35 @@ final class HistoricalGiftEntitlementBackfillService
                 ];
             }
 
-            if (in_array($status, ['ISSUED', 'ACTIVE', 'RESERVED'], true)) {
+            // A legacy-used gift is safe to call reconciled only when the SIF
+            // entitlement is CONSUMED for that exact committed enrollment.
+            // Never consider EXPIRED/REVOKED/RESERVED or an unlinked consumption
+            // equivalent to a completed UC-018 redemption.
+            if ($status !== 'CONSUMED') {
                 return $base + [
-                    'status' => 'USED_LEGACY_WITH_OPEN_SIF_ENTITLEMENT_REVIEW',
-                    'reason' => 'Legacy gift is used but SIF entitlement remains open.',
+                    'status' => 'USED_LEGACY_WITH_NONCONSUMED_SIF_ENTITLEMENT_REVIEW',
+                    'reason' => 'Legacy gift is used but its SIF entitlement is not consumed.',
+                    'entitlement_status' => $status,
+                ];
+            }
+
+            $destinationUuid = trim((string) ($entitlement['CONSUMED_UUID_OPERATION'] ?? ''));
+            $destination = null;
+            if ($destinationUuid !== '') {
+                $destinationStatement = $sifDb->prepare(
+                    "SELECT UUID_OPERATION FROM commercial_operation
+                     WHERE UUID_OPERATION = ?
+                       AND OPERATION_TYPE = 'ENROLLMENT'
+                       AND SOURCE_TYPE = 'INSCRIPCIO'
+                       AND SOURCE_ID = ?"
+                );
+                $destinationStatement->execute([$destinationUuid, (string) $legacyUsedBy]);
+                $destination = $destinationStatement->fetchColumn();
+            }
+            if ($destination === false || $destination === null) {
+                return $base + [
+                    'status' => 'USED_LEGACY_CONSUMPTION_MISMATCH_REVIEW',
+                    'reason' => 'Legacy USAT does not match the SIF consumed enrollment.',
                     'entitlement_status' => $status,
                 ];
             }
