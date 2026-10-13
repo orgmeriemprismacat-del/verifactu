@@ -31,6 +31,15 @@ final class LegacyRedsysCallbackHandler
         } catch (Throwable $error) {
             // Never echo details or untrusted payloads in responses/logs.
             error_log('Legacy Redsys notification rejected: ' . get_class($error));
+            if (in_array($error->getMessage(), [
+                'LEGACY_REDSYS_KEY_NOT_CONFIGURED',
+                'LEGACY_REDSYS_MERCHANT_CONFIG_MISSING',
+            ], true)) {
+                // Infrastructure is broken; ask Redsys to retry, not to discard
+                // an authentic pre-cutover bank charge.
+                http_response_code(503);
+                exit('Verification temporarily unavailable');
+            }
             http_response_code(403);
             exit('Invalid notification');
         }
