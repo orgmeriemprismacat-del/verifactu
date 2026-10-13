@@ -2,6 +2,17 @@
 
 **Tall auditat:** 14/10/2026, main `f2011c08ab8af548de5116aacd4db5f96a3efb58`. **Tipus:** reconciliació tècnica i documental, **NO és una decisió funcional o fiscal nova**. **Resultat:** codi present parcialment; **NO-GO d'activació PRE/PROD** sense les acceptacions de cada fila. La comparació és estàtica sobre GitHub: no s'han executat MySQL, FTP, navegador, Redsys, AEAT ni proves E2E en aquesta revisió. Les proves locals citades als dossiers anteriors són evidència limitada d'aquelles execucions, no prova de la release actual.
 
+## Actualització tècnica P1 — 14/10/2026, després de #845
+
+**Tall nou del codi:** `main` `0242de39990a709650469792586f1164e3788272`. Aquesta secció actualitza els diagnòstics C-01/C-03 de la fotografia anterior, sense reescriure'n l'històric.
+
+- **C-01 — CORREGIT A MAIN [#845](https://github.com/orgmeriemprismacat-del/verifactu/pull/845):** les sis excepcions `xx`, `xxx`, `xxxx` a `web/PagamentGrupAutomatic.php` són ara codis numèrics. No és una prova del pagament complet.
+- **C-03 — CORREGIT EN LA FRONTERA DE CHECKOUT [#845](https://github.com/orgmeriemprismacat-del/verifactu/pull/845):** l'import `DS_MERCHANT_AMOUNT` PACK/GRUP es prepara en cèntims enters des de decimals textuals, sense `(float)` ni `number_format` en `web/pagina_efectuar_pagament_grup_automatic.php`. El lector/worker/legacy tenen els seus gates independents.
+- **C-02 — NO CONFIRMAT COM A DEFECTE:** `CoursePaymentCommercialStager` rebutja un `COURSE_PAYMENT` **ja facturat**, però una F1 emesa per UC-004 és originàriament una operació fiscal diferent. El primer cobrament legítim segueix passant pels guards de #812; l'efecte de projecció legacy endarrerida, segon rebut i replays requereix MySQL real. **No eliminar el guard per intuïció**.
+- **C-04 — DEFECTE CONFIRMAT, BLOQUEIG P1 [#847](https://github.com/orgmeriemprismacat-del/verifactu/issues/847):** `web/realitzaPagamentGrupAutomatic.php` envia un SMTP abans de llegir la notificació, calcula una signatura V1 però no la compara amb la rebuda, accepta paràmetres GET que no són signats, conté secret literal i pot escriure `factures` i `inscripcions` sense conciliació immutable de DS_ORDER. És un **bloqueig de codi**, no una prova d'entorn. Cal verificació abans d'efectes, drenatge verificat de callbacks V1, vinculació d'origen, idempotència i REVIEW recuperable. **No solucionar-lo només amb una comparació de signatura**.
+
+**Evidència d'aquesta continuació:** el helper PHP i el test pur de #845 han passat amb PHP 8.4 local i SHA del blob equivalent al repositori; comprovació estàtica del fitxer PAY i sintaxi Node del test de wiring. No consten E2E MySQL/Redsys/FTP. **No donar GO P1** per la integració de #845.
+
 ## 1. Jerarquia i decisions vigents
 
 1. **DEC-GOV-2026-10-11-01**: [protocol](../01-governanca/PROTOCOL-DECISIONS-2026-10-11.md) i [registre de decisions](../01-governanca/registre-decisions.md). Cap PR tancada, document antic o proposta substitueix una aprovació expressa.
