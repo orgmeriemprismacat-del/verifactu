@@ -1,0 +1,107 @@
+{
+  "date": "2026-10-13",
+  "decision": "DEC-PR-HYGIENE-2026-10-12-01",
+  "base_main": "9ec6b20a315cc77b954e1fe9212b1cfe3375e53d",
+  "sources": [
+    {
+      "pr": 768,
+      "head": "codex/reconciliacio-cataleg-uc-2026-10-12",
+      "sha": "abf79e18f5dd45dbaa1294ff9874366734cf66d4"
+    },
+    {
+      "pr": 773,
+      "head": "audit/main-web-pay-sif-redsys-20261012-evening",
+      "sha": "a37f71f9626226b60b0b4fe7501e7bbe91d4f4db"
+    }
+  ],
+  "exact_blobs": [
+    {
+      "path": "00-control/03-inventaris/reconciliacio-uc-2026-10-12/README.md",
+      "source": 768,
+      "sha": "1808c870918920cd16658bc975a2d58ee91b9c3c"
+    },
+    {
+      "path": "00-control/03-inventaris/reconciliacio-uc-2026-10-12/casos-fora-cataleg.md",
+      "source": 768,
+      "sha": "d8fba290a5510dff8a129ec60e0d3aa4a733ea96"
+    },
+    {
+      "path": "00-control/03-inventaris/reconciliacio-uc-2026-10-12/decisions-i-uc.md",
+      "source": 768,
+      "sha": "c2bfddf9293264bcdcd0a8962713a8ce45f81a3b"
+    },
+    {
+      "path": "00-control/03-inventaris/reconciliacio-uc-2026-10-12/matriu-142-uc.md",
+      "source": 768,
+      "sha": "ab9855fbd67d684773fe44e90e2f3a04ff5160d1"
+    },
+    {
+      "path": "00-control/03-inventaris/reconciliacio-uc-2026-10-12/pantalles-reconciliades.json",
+      "source": 768,
+      "sha": "608168cd9e66d6030aad1793fc30f776e9333100"
+    },
+    {
+      "path": "00-control/03-inventaris/reconciliacio-uc-2026-10-12/pr-additional-snapshot.json",
+      "source": 768,
+      "sha": "e1657b47cd5633ecd1bc268e78c0122feb665bce"
+    },
+    {
+      "path": "00-control/03-inventaris/reconciliacio-uc-2026-10-12/pr-current-snapshot.json",
+      "source": 768,
+      "sha": "2faf33e443333f12211ab349534d44d27e23ce63"
+    },
+    {
+      "path": "00-control/03-inventaris/reconciliacio-uc-2026-10-12/pr-snapshot.json",
+      "source": 768,
+      "sha": "187825df04cd49b1150ce63ef4319243102896c7"
+    },
+    {
+      "path": "00-control/03-inventaris/reconciliacio-uc-2026-10-12/reconciliacio.json",
+      "source": 768,
+      "sha": "5b7cd81c98e46b9d3f707e9775d3d80d923c5548"
+    },
+    {
+      "path": "00-control/03-inventaris/reconciliacio-uc-2026-10-12/validacio.json",
+      "source": 768,
+      "sha": "1a01b9a97f509e1943f50f2de61b589a7d958e39"
+    },
+    {
+      "path": "00-control/03-inventaris/reconciliacio-uc-2026-10-12/verificacio-execucio.json",
+      "source": 768,
+      "sha": "c3cc0344f43f451fc2eaa81adac6165eb81453c9"
+    },
+    {
+      "path": "scripts/audit/reconcile-uc-catalog.cjs",
+      "source": 768,
+      "sha": "8ca0f63a77ef613499612a7eadd36353cb68fce1"
+    },
+    {
+      "path": "00-control/04-auditories/2026-10-12-main-web-pay-sif-redsys-vespre.md",
+      "source": 773,
+      "sha": "1db21cbb4ae8e29ea422e69f4f1c5fe4f42d5dfc"
+    }
+  ],
+  "reconciled_readmes": [
+    {
+      "path": "00-control/README.md",
+      "base_blob": "d80024eae679f397a12ebcf9f66e17e867f95acb",
+      "policy": "preserve complete main, recover source link additively with historical-state warning"
+    },
+    {
+      "path": "documentacio/README.md",
+      "base_blob": "73c006e5ca3580ecc58edfa655f033f9bfaee7c4",
+      "policy": "preserve complete main, recover source link additively with historical-state warning"
+    }
+  ],
+  "checks": {
+    "node": "v24.19.0",
+    "syntax": "PASS",
+    "json": 7,
+    "catalogue": 142,
+    "screens": 239,
+    "conceptual": 192
+  },
+  "historical_snapshots_not_refreshed": true,
+  "runtime_tested": false,
+  "deployed": false
+}

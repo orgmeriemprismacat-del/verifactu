@@ -9,6 +9,7 @@ No és el lloc on es demostra que una funcionalitat està implementada: aquesta 
 
 ## Documents vius
 
+- [Reconciliació de les 142 UC, decisions, treball integrat i casos fora del catàleg](03-inventaris/reconciliacio-uc-2026-10-12/README.md): fotografia històrica del 12/10/2026; inventari estructural, revisió semàntica i cobertura funcional parcials. Consultar la [nota de vigència del 13/10](04-auditories/2026-10-13-consolidacio-inventari-auditoria-768-773.md) abans de reutilitzar estats de PR.
 - `estat-projecte.md`: resum viu de situació, avenços, riscos i pendents.
 - [`01-governanca/registre-decisions.md`](01-governanca/registre-decisions.md): decisions preses, alternatives i motiu.
 - [Política de preservació de `original/`](01-governanca/politica-preservacio-original-2026-10-09.md): controls preventius i límits mentre s'acaba la càrrega històrica.
