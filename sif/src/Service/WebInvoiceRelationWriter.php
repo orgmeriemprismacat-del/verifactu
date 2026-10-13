@@ -36,7 +36,9 @@ final class WebInvoiceRelationWriter
         if (!in_array($fiscalType, ['F1','F2','R1','R3','R4'], true)) {
             self::conflict('FISCAL_TYPE_OUT_OF_SCOPE');
         }
-        if ($invoice['ESTAT_FACTURA'] !== 'ISSUED'
+        // A valid original may already be RECTIFIED when the queued event runs.
+        // Fiscal status changes do not erase the original issued document.
+        if (!in_array((string) $invoice['ESTAT_FACTURA'], ['ISSUED', 'RECTIFIED'], true)
             || $invoice['ESTAT_AEAT'] === 'NO_VERIFACTU'
             || $invoice['SOURCE_CHANNEL'] === 'MIGRACIO') {
             self::conflict('DOCUMENT_NOT_CURRENT_ISSUED');
