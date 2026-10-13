@@ -202,3 +202,10 @@ Unió de les dues candidates de cobrament CURS preemès en #811 DRAFT, head f087
 #810/#811 es concentren a #812 DRAFT amb 23 blobs EXACTES, sense cap fitxer superposat ni canvi de runtime addicional. Els dos heads són pares Git del commit 65ffc539cad2c282aae96622364c3d3b414482e4, i les dues fonts es tanquen com a candidates **intermèdies**, amb branches/heads preservats. Reunió local: 39 fixtures PASS i lint de 19 PHP; 26 paths remots i ascendència verificats. [Manifest i límits](2026-10-13-pr-810-811-consolidacio-812.md).
 
 **Acumulat: 47 PR tancades** (21 recuperació/consolidació/cobertura, incloses dues intermèdies; 26 arxius amb deltes pendents). **25 PR obertes** al tall REST paginat. Aquesta passada redueix una candidata neta (+1/-2); no augmenta les funcionalitats implementades per haver reunificat la mateixa feina ni acredita MySQL/E2E/hosting. No fusió a main o desplegament.
+
+
+## Continuació 13/10/2026 — inventari UC i auditoria PAY #813
+
+#768/#773 reunides a [#813](https://github.com/orgmeriemprismacat-del/verifactu/pull/813), DRAFT,13blobs exactes i17paths totals, sense supressions. Insercions dels README preservant main i nota de vigència per separar snapshots històrics d'integracions posteriors. Fonts CLOSED/no-MERGED, heads/branches preservats i ascendència comprovada. Node:sintaxi PASS,setJSON parsejats,142IDs únics/239pantalles/192conceptuals contrastats; cap reexecució de l'auditoria completa o circuits. [Traça i manifest](2026-10-13-pr-768-773-consolidacio-813.md).
+
+**Acumulat:49 PR tancades** (23 recuperació/consolidació/cobertura, incloses dues intermèdies;26 arxius amb deltes pendents). **24 PR obertes** al tall REST final. Net d'aquesta passada:-1 (+1/-2). No fusió de la candidata a main ni desplegament; revisió semàntica i proves de negoci pendents. Treball actiu conservat.
