@@ -19,6 +19,7 @@ return [
     ],
     'post' => [
         'confirmarFacturacioAuto' => 'pagina_confirmar_facturacio_automatic.php',
+        'confirmarFacturacioTaller' => 'pagina_confirmar_facturacio_taller.php',
         'confirmarFacturacioGrup' => 'pagina_confirmar_facturacio_grup.php',
         'confirmarFacturacioPack' => 'pagina_confirmar_facturacio_pack.php',
         'confirmarFacturacioRegal' => 'pagina_confirmar_facturacio_regal.php',
