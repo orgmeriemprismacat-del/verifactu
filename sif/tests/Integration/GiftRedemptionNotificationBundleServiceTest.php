@@ -96,6 +96,47 @@ final class GiftRedemptionNotificationBundleServiceTest
         Assert::same($expectedCodes, $actualCodes);
     }
 
+    public function testFailedRedemptionEmailDoesNotDuplicateBundleOrResetFailure(): void
+    {
+        $db = TestDatabase::fresh();
+        $db->exec(
+            'CREATE TEMPORARY TABLE inscripcions (
+                ID INT PRIMARY KEY,
+                CORREU VARCHAR(255) NOT NULL
+            )'
+        );
+        $db->exec(
+            "INSERT INTO inscripcions (ID, CORREU)
+             VALUES (501, 'student@example.test')"
+        );
+
+        $service = new GiftRedemptionNotificationBundleService(
+            new NotificationOutboxRepository(new UuidGenerator())
+        );
+        $first = $service->enqueue($db, $db, 501, $this->execution());
+        $failedUuid = (string) $first['notifications'][0]['uuid_notification'];
+        $db->prepare(
+            "UPDATE notification_outbox SET STATUS='FAILED' WHERE UUID_NOTIFICATION = ?"
+        )->execute([$failedUuid]);
+
+        $retry = $service->enqueue($db, $db, 501, $this->execution());
+        Assert::same(true, $retry['idempotency_reused']);
+        Assert::same(6, $retry['count']);
+        Assert::same(
+            $failedUuid,
+            (string) $retry['notifications'][0]['uuid_notification']
+        );
+        Assert::same(6, (int) $db->query(
+            'SELECT COUNT(*) FROM notification_outbox'
+        )->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM notification_outbox WHERE STATUS='FAILED'"
+        )->fetchColumn());
+        Assert::same(5, (int) $db->query(
+            "SELECT COUNT(*) FROM notification_outbox WHERE STATUS='PENDING'"
+        )->fetchColumn());
+    }
+
     public function testCannotEnqueueBeforeConsumedAndReconciledResult(): void
     {
         $db = TestDatabase::fresh();
