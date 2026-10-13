@@ -232,3 +232,10 @@ Corregit també el workflow #814: la primera resolució perdia push i part dels 
 #645/#696 reunides a [#816](https://github.com/orgmeriemprismacat-del/verifactu/pull/816), DRAFT. 11 paths font: set exactes, bootstrap actual de main i tres reconciliats; repositori amb família A→R1→R2 i tots els altres mètodes actuals preservats. 24 fixtures PASS, lint vuit PHP; les quatre peces PDF són exactes però crash/entorn romanen BLOQUEJATS/NO EXECUTATS. Fonts CLOSED/no-MERGED, heads/branches/ascendència i 14 paths remots verificats. #715 conserva deltes històrics/funcionals. [Evidència i manifest](2026-10-13-pr-645-696-consolidacio-816.md).
 
 **Acumulat propi: 55 PR tancades** (28 recuperació/consolidació/cobertura, incloses dues intermèdies; 27 arxius amb deltes pendents). **21 PR obertes** al tall REST final. Net -1 (+1/-2), sense fusió funcional a main, activació, DDL o desplegament. Bloqueig PDF i treball actiu preservats.
+
+
+## Continuació 13/10/2026 — notificacions #817
+
+#390/#609 reunides a [#817](https://github.com/orgmeriemprismacat-del/verifactu/pull/817), DRAFT. 40 blobs exactes, set main i quatre reconciliats; 48 paths rellegits. Client shared actual preservat, handler secretaria 503, error de sintaxi SQL/PHP del guard reparat. Vuit suites/102 comprovacions locals PASS i lint 41 PHP; sense MySQL/HMAC HTTP/sync/SMTP/DDL/FTP. Fonts CLOSED/no-MERGED, heads/branches/ascendència comprovats; #311/#755 i altres pendents conservats. [Evidència i manifest](2026-10-13-pr-390-609-consolidacio-817.md).
+
+**Acumulat propi: 57 PR tancades** (30 recuperació/consolidació/cobertura, incloses dues intermèdies; 27 arxius amb deltes pendents). **20 PR obertes** al tall REST final. Net -1 (+1/-2), sense fusió funcional a main o desplegament. No correus ni DDL, ni tancament dels bloquejos d'entorn/transport.
