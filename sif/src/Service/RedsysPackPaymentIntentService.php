@@ -242,6 +242,24 @@ final class RedsysPackPaymentIntentService
             if ($this->strictCents($fiscal['contract_total']) !== $contract) {
                 throw SifException::conflict('Frozen PACK contract differs from SIF commercial obligation');
             }
+            // WEB's PAGAMENT is a projection, never the fiscal source of truth.
+            // A fraction or a successive receipt must present its original
+            // WEB balance so that incompatible migration/stale projection is
+            // denied *before* charging the card, under the same SIF locks.
+            $sifPaidCents = $this->strictCents((string) $fiscal['paid_before']);
+            $webPaid = $snapshot['legacy_paid_before'] ?? null;
+            $webPending = $snapshot['legacy_pending_amount'] ?? null;
+            $isFraction = $this->strictCents($requestedAmount) < $contract || $sifPaidCents > 0;
+            if ($isFraction && (!is_string($webPaid) || !is_string($webPending))) {
+                throw SifException::conflict('PACK fraction requires reconciled WEB/SIF balance before Redsys');
+            }
+            if ($webPaid !== null || $webPending !== null) {
+                if (!is_string($webPaid) || !is_string($webPending)
+                    || $this->strictCents($webPaid) !== $sifPaidCents
+                    || $this->strictCents($webPending) !== $contract - $sifPaidCents) {
+                    throw SifException::conflict('PACK WEB balance differs from locked SIF ledger before Redsys');
+                }
+            }
             // Never charge Redsys if the current single-recipient SIF
             // issuer cannot honor the PAY-confirmed fiscal identity.
             if (isset($snapshot['confirmed_billing'])) {
