@@ -57,6 +57,7 @@ final class PaymentLinkService
             if ($operation === null) {
                 throw SifException::notFound('Commercial operation not found for payment link');
             }
+            $this->assertSchoolTakeoverNotCommitted($db, $operation);
             $this->assertPayableOperation($operation);
 
             $operationExpiry = $operation['EXPIRES_AT'] ?? null;
@@ -146,6 +147,7 @@ final class PaymentLinkService
             if ($operation === null) {
                 throw SifException::notFound('Commercial operation for payment link not found');
             }
+            $this->assertSchoolTakeoverNotCommitted($db, $operation);
             $this->assertPayableOperation($operation);
 
             $operationExpiry = $operation['EXPIRES_AT'] ?? null;
@@ -235,6 +237,26 @@ final class PaymentLinkService
                 'idempotency_reused' => false,
             ];
         });
+    }
+
+    /**
+     * Original GRUP bearer links cannot be issued or resolved after the
+     * school assumed its outstanding balance. This also applies when the
+     * optional source-link feature flag has subsequently been disabled.
+     */
+    private function assertSchoolTakeoverNotCommitted(\PDO $db, array $operation): void
+    {
+        if ((string) ($operation['SOURCE_TYPE'] ?? '') !== 'GRUP_INVOICE') {
+            return;
+        }
+        $sourceId = (string) ($operation['SOURCE_ID'] ?? '');
+        if (preg_match('/^IDPAG:([1-9][0-9]{0,9})$/D', $sourceId, $matches) !== 1
+            || (int) $matches[1] < 1
+            || (string) (int) $matches[1] !== $matches[1]) {
+            throw SifException::conflict('Original group bearer link has inconsistent identity');
+        }
+        (new GroupSchoolPayerTakeoverGuard())
+            ->assertOriginalGroupCheckoutAllowed($db, (int) $matches[1]);
     }
 
     private function assertPayableOperation(array $operation): void
