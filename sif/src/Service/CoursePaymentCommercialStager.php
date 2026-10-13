@@ -56,6 +56,7 @@ final class CoursePaymentCommercialStager
         $edition = $year . '/' . str_pad($month, 2, '0', STR_PAD_LEFT);
         $priceSnapshot = $this->json([
             'source' => 'legacy_pending_balance',
+            'product_variant' => strtoupper(trim((string) ($context['product_variant'] ?? 'CURS'))),
             'contract_total' => $contractTotal,
             'paid_before' => $paidBefore,
             'requested_amount' => $requestedAmount,
