@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 /**
  * UC-014a: serialize same-person/same-edition legacy workshop registration.
- * This protects the legacy writer without changing the existing registration
- * transport until the WEB frontend is migrated to POST + CSRF.
+ * This protects the remaining legacy INSERT under the WEB POST + CSRF
+ * transport. The caller must supply the unmodified price string; never pass a float.
  */
 final class TallerRegistrationPreflight
 {
