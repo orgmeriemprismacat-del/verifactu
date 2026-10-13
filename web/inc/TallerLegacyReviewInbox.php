@@ -53,6 +53,7 @@ final class TallerLegacyReviewInbox
             'signature_version' => 'HMAC_SHA256_V1',
             'signed_parameters_sha256' => $payloadHash,
             'untrusted_query_idpag_claim' => $claimedIdpag,
+            'legacy_query_mismatches' => $receipt['query_mismatches'] ?? [],
             'status' => 'REVIEW_REQUIRED',
             'auto_ledger_write' => false,
         ];
