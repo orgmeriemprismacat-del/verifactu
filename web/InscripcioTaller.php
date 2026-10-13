@@ -169,6 +169,12 @@ class InscripcioTaller{
       <h1 class='mb-4'>Formulari d'inscripci&oacute</h1>
       <h2 class='pt-3 mt-0'>".$tipus.": <span class='nom-curs'>".$titol."</span></h2>
       <h2 class='pt-0 mt-0'>".$textData.": <span class='nom-curs'>".$textdata."</span></h2>";
+      // The registration fragment is rendered by WEB, never by PAY.
+      // Emit a one-use nonce bound to the WEB session for the AJAX POST.
+      require_once __DIR__ . '/inc/TallerRegistrationCsrf.php';
+      $registrationCsrf = TallerRegistrationCsrf::issue();
+      $mostrar .= "<input type='hidden' id='taller-registration-csrf' value='"
+         . htmlspecialchars($registrationCsrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'>";
       $mostrar .= $this->__mostrarDadesPersonals();
       $mostrar .= $this->__mostrarDadesCurriculars();
       $mostrar .= $this->__mostrarDadesCurs();
