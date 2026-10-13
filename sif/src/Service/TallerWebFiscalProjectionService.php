@@ -83,7 +83,7 @@ final class TallerWebFiscalProjectionService
 
         $key = 'web-sif-group-v1:' . hash('sha256', $facturaRelacionada . '|' . strtolower($uuidFactura) . '|INVOICE');
         $existing = $webDb->prepare(
-            'SELECT FACTURA_RELACIONADA, SIF_UUID_FACTURA, TIPUS_DOCUMENT
+            'SELECT FACTURA_RELACIONADA, SIF_UUID_FACTURA, TIPUS_DOCUMENT, SYNC_STATE
              FROM fact_rels WHERE IDEMPOTENCY_KEY = ? FOR UPDATE'
         );
         $existing->execute([$key]);
@@ -94,7 +94,8 @@ final class TallerWebFiscalProjectionService
                 || (string) $row['TIPUS_DOCUMENT'] !== 'INVOICE') {
                 throw SifException::conflict('TALLER WEB fact_rels idempotency changed scope');
             }
-            return ['direct_link' => 'VERIFIED', 'fact_rels' => 'ALREADY_LINKED'];
+            return ['direct_link' => 'VERIFIED', 'fact_rels' => (string) $row['SYNC_STATE'] === 'VERIFIED'
+                ? 'ALREADY_LINKED' : 'EXISTING_REVIEW_REQUIRED'];
         }
         $webDb->prepare(
             "INSERT INTO fact_rels
