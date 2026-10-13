@@ -15,8 +15,57 @@ final class UsocCancellationExecutionService
         private ManualRectificationService $rectifications,
         private ManualRefundService $refunds,
         private OperationalEventRepository $operationalEvents,
-        private EnrollmentCancellationEventRepository $cancellations
+        private EnrollmentCancellationEventRepository $cancellations,
+        private ?UsocCancellationRefundPreflightService $refundPreflight = null,
+        private ?UsocCancellationFiscalApprovalService $fiscalApprovals = null,
+        private ?UsocCancellationFiscalCommandBridge $fiscalBridge = null
     ) {
+    }
+
+    /**
+     * Read-only UC-013 correction proposal for separate human UC-074 approval.
+     * The user selects the R type; this method never infers it.
+     */
+    public function fiscalProposal(
+        \PDO $db,
+        int $idInsc,
+        int $idpag,
+        string $requestId,
+        string $actorId,
+        array $input
+    ): array {
+        $requestId = $this->requestId($requestId);
+        $actorId = trim($actorId);
+        if ($idInsc <= 0 || $idpag <= 0 || $actorId === '') {
+            throw SifException::validation('Invalid USOC fiscal proposal identity');
+        }
+        $request = $this->normalizeRequest($input, false);
+        $plan = $this->plans->plan($db, $idInsc, $idpag, 'cancellation');
+        if (($plan['requires_usoc_orchestration'] ?? false) !== true) {
+            throw SifException::conflict('USOC fiscal proposal needs an orchestrated case');
+        }
+        $this->validateRequestAgainstPlan($request, $plan);
+        $approvals = $this->fiscalApprovals ?? new UsocCancellationFiscalApprovalService();
+        $proposals = [];
+        foreach (['student', 'entity'] as $role) {
+            $decision = $request[$role];
+            $payerPlan = $this->payerPlan($plan, $role);
+            $proposals[$role] = [
+                'invoice_uuid' => $payerPlan['invoice_uuid'] ?? null,
+                'fiscal_action' => $decision['fiscal_action'],
+                'correction' => $decision['fiscal_action'] === 'RECTIFY'
+                    ? $approvals->correctionForPayer(
+                        $requestId, $actorId, $role, $decision
+                    ) : null,
+                'requires_uc74_approval' => $decision['fiscal_action'] === 'RECTIFY',
+            ];
+        }
+        return [
+            'ok' => true,
+            'read_only' => true,
+            'request_id' => $requestId,
+            'payers' => $proposals,
+        ];
     }
 
     public function execute(
@@ -64,14 +113,105 @@ final class UsocCancellationExecutionService
                     . (string) ($execution['REVIEW_REASON'] ?? 'UNKNOWN')
                 );
             }
+            if ((string) $execution['STATE'] === 'REQUESTED'
+                && !empty($execution['RESULT_JSON'])
+            ) {
+                // HTTP timeout/crash can happen after InvoiceService committed.
+                // A claimed request needs operator-side reconciliation, never
+                // speculative fiscal replay.
+                throw SifException::conflict(
+                    'USOC cancellation has an unfinished durable checkpoint; reconcile fiscal and refund effects'
+                );
+            }
         } else {
             $plan = $this->plans->plan($db, $idInsc, $idpag, 'cancellation');
             if (($plan['requires_usoc_orchestration'] ?? false) !== true) {
                 throw SifException::conflict('USOC cancellation orchestration is not required for this enrollment');
             }
 
+            // Nothing persistent yet: invalid UC-074 evidence or unfunded
+            // refunds must not create a REQUESTED row blocking a corrected
+            // attempt with a new request ID.
             $this->validateRequestAgainstPlan($request, $plan);
+        }
 
+        $this->validateRequestAgainstPlan($request, $plan);
+
+        // Both fiscal authorizations must already exist and match the exact
+        // correction inputs before any payer can commit a rectification.
+        $this->fiscalApprovals ??= new UsocCancellationFiscalApprovalService();
+        $approvedFiscal = $this->fiscalApprovals->approve(
+            $db,
+            $requestId,
+            $actorId,
+            [
+                'student' => $this->payerPlan($plan, 'student'),
+                'entity' => $this->payerPlan($plan, 'entity'),
+            ],
+            $request
+        );
+
+        // The UC-005 route has an independent feature gate and fiscal
+        // authorization; USOC manage permission alone cannot issue a R.
+        $fiscalActors = [];
+        foreach (['student', 'entity'] as $role) {
+            if (($request[$role]['fiscal_action'] ?? '') !== 'RECTIFY') {
+                continue;
+            }
+            if ($this->fiscalBridge === null) {
+                throw SifException::forbidden(
+                    'UC-005 rectification command is disabled for USOC cancellation'
+                );
+            }
+            $fiscalActors[$role] = $this->fiscalBridge->authorizedActor(
+                $actorId, $roles, $requestId, $role
+            );
+        }
+
+        // Validate both UC-005 previews BEFORE any irreversible rectification.
+        // Otherwise a malformed entity invoice can fail its preview after
+        // the student's first R has already been committed. The previews
+        // append audit evidence but never issue or modify a fiscal invoice.
+        $fiscalPreviews = [];
+        foreach (['student', 'entity'] as $role) {
+            if (!isset($fiscalActors[$role])) {
+                continue;
+            }
+            $preview = $this->fiscalBridge->preview(
+                $fiscalActors[$role],
+                (string) $this->payerPlan($plan, $role)['invoice_uuid'],
+                $approvedFiscal[$role],
+                $requestId,
+                $role
+            );
+            $fingerprint = strtolower(trim((string) ($preview['fingerprint'] ?? '')));
+            if (preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1) {
+                throw SifException::conflict(
+                    'UC-005 ' . $role . ' preview did not produce a fiscal fingerprint'
+                );
+            }
+            $fiscalPreviews[$role] = $fingerprint;
+        }
+
+        // Reconcile AND check both payer-specific source lots before the first
+        // fiscal invoice is issued. The UC-006 transactional writer still
+        // enforces same-invoice provenance at refund time (PR #545).
+        $this->refundPreflight ??= new UsocCancellationRefundPreflightService();
+        $this->refundPreflight->assertReady(
+            $db,
+            $idInsc,
+            [
+                'student' => $this->payerPlan($plan, 'student'),
+                'entity' => $this->payerPlan($plan, 'entity'),
+            ],
+            ['student' => $request['student'], 'entity' => $request['entity']],
+            $this->stableKey($requestId, 'PREFLIGHT', 'FUNDS')
+        );
+
+        if ($existing === null) {
+            // Persist the request only after BOTH independent preflights pass.
+            // The repository locks the unique USOC financing case row and
+            // rejects competing request IDs inside this transaction.
             $db->beginTransaction();
             try {
                 $this->executions->begin(
@@ -95,26 +235,104 @@ final class UsocCancellationExecutionService
             }
         }
 
-        $this->validateRequestAgainstPlan($request, $plan);
+        // Atomic compare-and-set prevents concurrent requests with the SAME
+        // request ID from both reaching irreversible fiscal side effects.
+        $db->beginTransaction();
+        try {
+            $this->executions->claimForExecution($db, $requestId);
+            $db->commit();
+        } catch (\Throwable $exception) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+
+            // Both payer side effects may already be permanently committed.
+            // A failure while writing the final operational events MUST be
+            // durable REVIEW_REQUIRED, never a free-standing REQUESTED row
+            // that looks safe to re-run or an unqualified COMPLETED result.
+            try {
+                $db->beginTransaction();
+                $this->executions->markReviewRequired(
+                    $db,
+                    $requestId,
+                    'FINAL_OPERATIONAL_COMMIT_FAILED',
+                    [
+                        'phase' => 'FINALIZATION_FAILED',
+                        'payer_progress' => $payerResults,
+                        'requires_bank_reconciliation' => $result['requires_bank_reconciliation'],
+                        'bank_settlement_verified' => false,
+                        'failed_stage' => 'OPERATIONAL_EVENTS_AND_COMPLETE',
+                    ]
+                );
+                $db->commit();
+            } catch (\Throwable $reviewFailure) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+                // The earlier payer checkpoints remain durable; do not
+                // retry any fiscal or economic side effects automatically.
+                throw SifException::conflict(
+                    'USOC finalization failed and manual inspection of durable payer checkpoints is required'
+                );
+            }
+            throw $exception;
+        }
 
         $payerResults = [];
-        foreach (['student', 'entity'] as $role) {
-            $payerPlan = $this->payerPlan($plan, $role);
-            $payerResults[$role] = $this->executePayer(
-                $db,
-                $requestId,
-                $actorId,
-                $role,
-                $payerPlan,
-                $request[$role]
-            );
+        try {
+            foreach (['student', 'entity'] as $role) {
+                $payerPlan = $this->payerPlan($plan, $role);
+                // PHP requires a real array before passing an element by
+                // reference. Keep partial progress even if executePayer throws.
+                $payerResults[$role] = [];
+                $completed = $this->executePayer(
+                    $db,
+                    $idInsc,
+                    $requestId,
+                    $actorId,
+                    $role,
+                    $payerPlan,
+                    $request[$role],
+                    $payerResults[$role],
+                    $approvedFiscal[$role] ?? null,
+                    $fiscalActors[$role] ?? null,
+                    $fiscalPreviews[$role] ?? null
+                );
+                $payerResults[$role] = array_merge($payerResults[$role], $completed);
+            }
+        } catch (\Throwable $exception) {
+            // InvoiceService commits each fiscal document in its own transaction.
+            // Never report COMPLETED (or blindly retry) if a later payer fails.
+            if (!$db->inTransaction()) {
+                $db->beginTransaction();
+                try {
+                    $this->executions->markReviewRequired(
+                        $db,
+                        $requestId,
+                        'PAYER_STEP_FAILED_' . strtoupper($role),
+                        [
+                            // Records the fiscal step even if this same payer's
+                            // subsequent refund failed before executePayer returned.
+                            'payer_progress' => $payerResults,
+                            'failed_role' => $role,
+                        ]
+                    );
+                    $db->commit();
+                } catch (\Throwable $checkpointFailure) {
+                    if ($db->inTransaction()) {
+                        $db->rollBack();
+                    }
+                    throw $checkpointFailure;
+                }
+            }
+            throw $exception;
         }
 
         $requiresFollowUp = false;
         foreach ($payerResults as $payerResult) {
             if (
                 in_array($payerResult['fiscal_action'], ['DEFER_FISCAL'], true)
-                || in_array($payerResult['economic_action'], ['DEFER_REFUND'], true)
+                || in_array($payerResult['economic_action'], ['DEFER_REFUND', 'REFUND'], true)
             ) {
                 $requiresFollowUp = true;
             }
@@ -128,6 +346,14 @@ final class UsocCancellationExecutionService
             'operation' => 'cancellation',
             'reason_code' => $request['reason_code'],
             'requires_follow_up' => $requiresFollowUp,
+            // REFUND means a confirmed SIF transaction plus ledger exit, not
+            // independent bank settlement. Never silently mark bank verified.
+            'requires_bank_reconciliation' => in_array(
+                'REFUND',
+                array_column($payerResults, 'economic_action'),
+                true
+            ),
+            'bank_settlement_verified' => false,
             'payers' => $payerResults,
             'idempotency_reused' => false,
         ];
@@ -177,33 +403,62 @@ final class UsocCancellationExecutionService
 
     private function executePayer(
         \PDO $db,
+        int $idInsc,
         string $requestId,
         string $actorId,
         string $role,
         array $plan,
-        array $decision
+        array $decision,
+        array &$progress,
+        ?array $fiscalApproval,
+        ?array $fiscalActor,
+        ?string $approvedPreviewFingerprint
     ): array {
         $invoiceUuid = trim((string) ($plan['invoice_uuid'] ?? ''));
         $rectification = null;
         $refund = null;
+        $progress = [
+            'payer_role' => $role,
+            'invoice_uuid' => $invoiceUuid === '' ? null : $invoiceUuid,
+            'fiscal_action' => $decision['fiscal_action'],
+            'economic_action' => $decision['economic_action'],
+            'uuid_rectifying_invoice' => null,
+            'uuid_refund_payment' => null,
+            'phase' => 'STARTED',
+            'uc74_decision_event_uuid' => $fiscalApproval['classification']['decision_event_uuid'] ?? null,
+            'fiscal_invoice_type' => $fiscalApproval['classification']['invoice_type'] ?? null,
+            'uc005_preview_fingerprint' => $approvedPreviewFingerprint,
+            'fiscal_policy_version' => $fiscalApproval['classification']['policy_version'] ?? null,
+        ];
 
+        // Persist intent BEFORE calls that can commit their own transactions.
+        $this->checkpoint($db, $requestId, $role, $progress);
         if ($decision['fiscal_action'] === 'RECTIFY') {
-            $rectification = $this->rectifications->issueByUuid(
-                $db,
+            if ($this->fiscalBridge === null || $fiscalApproval === null || $fiscalActor === null) {
+                throw SifException::forbidden('USOC rectification requires authorized UC-005 command');
+            }
+            $fingerprint = trim((string) $approvedPreviewFingerprint);
+            if (preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1) {
+                throw SifException::conflict('Missing prevalidated UC-005 fiscal preview fingerprint');
+            }
+            $progress['phase'] = 'FISCAL_REQUESTED';
+            $this->checkpoint($db, $requestId, $role, $progress);
+            $rectification = $this->fiscalBridge->confirm(
+                $fiscalActor,
                 $invoiceUuid,
-                [
-                    'amount' => $decision['rectification_amount'],
-                    'reason' => $decision['rectification_reason'],
-                    'mode' => $decision['rectification_mode'],
-                    'concept' => 'Baixa USOC · ' . $role,
-                    'detail' => $decision['fiscal_reason'],
-                    'created_by' => $actorId,
-                    'reference' => $this->stableKey($requestId, $role, 'RECT'),
-                ]
+                $fiscalApproval,
+                $fingerprint,
+                $requestId,
+                $role
             );
+            $progress['uuid_rectifying_invoice'] = $rectification['uuid_factura'] ?? null;
+            $progress['phase'] = 'FISCAL_COMMITTED';
+            $this->checkpoint($db, $requestId, $role, $progress);
         }
 
         if ($decision['economic_action'] === 'REFUND') {
+            $progress['phase'] = 'ECONOMIC_REQUESTED';
+            $this->checkpoint($db, $requestId, $role, $progress);
             $refund = $this->refunds->registerByUuid(
                 $db,
                 $invoiceUuid,
@@ -214,10 +469,17 @@ final class UsocCancellationExecutionService
                     'reference' => $decision['refund_reference'],
                     'bank' => $decision['refund_bank'],
                     'notes' => $decision['economic_reason'],
+                    'source_enrollment_id' => $idInsc,
+                    'correlation_id' => $this->stableKey($requestId, $role, 'REFUND'),
                 ]
             );
+            $progress['uuid_refund_payment'] = $refund['uuid_payment'] ?? null;
+            $progress['phase'] = 'ECONOMIC_COMMITTED';
+            $this->checkpoint($db, $requestId, $role, $progress);
         }
 
+        $progress['phase'] = 'COMPLETED';
+        $this->checkpoint($db, $requestId, $role, $progress);
         return [
             'payer_role' => $role,
             'invoice_uuid' => $invoiceUuid === '' ? null : $invoiceUuid,
@@ -226,9 +488,32 @@ final class UsocCancellationExecutionService
             'uuid_rectifying_invoice' => $rectification['uuid_factura'] ?? null,
             'economic_action' => $decision['economic_action'],
             'refund_amount' => $decision['refund_amount'],
+            'uc74_decision_event_uuid' => $fiscalApproval['classification']['decision_event_uuid'] ?? null,
+            'fiscal_invoice_type' => $fiscalApproval['classification']['invoice_type'] ?? null,
+            'fiscal_policy_version' => $fiscalApproval['classification']['policy_version'] ?? null,
+            'uc005_preview_fingerprint' => $progress['uc005_preview_fingerprint'],
+            'bank_settlement_verified' => false,
             'uuid_refund_payment' => $refund['uuid_payment'] ?? null,
             'max_refundable' => (string) ($plan['max_refundable'] ?? '0.00'),
         ];
+    }
+
+    private function checkpoint(
+        \PDO $db,
+        string $requestId,
+        string $role,
+        array $progress
+    ): void {
+        $db->beginTransaction();
+        try {
+            $this->executions->checkpointPayer($db, $requestId, $role, $progress);
+            $db->commit();
+        } catch (\Throwable $exception) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $exception;
+        }
     }
 
     private function persistPayerEvent(
@@ -257,7 +542,7 @@ final class UsocCancellationExecutionService
             'economic_impact' => $refunded ? 'REFUND' : 'NONE',
             'status' => (
                 $decision['fiscal_action'] === 'DEFER_FISCAL'
-                || $decision['economic_action'] === 'DEFER_REFUND'
+                || in_array($decision['economic_action'], ['DEFER_REFUND', 'REFUND'], true)
             ) ? 'COMPLETED_WITH_PENDING' : 'COMPLETED',
             'reason_code' => $request['reason_code'],
             'before_snapshot' => $plan,
@@ -291,9 +576,34 @@ final class UsocCancellationExecutionService
 
     private function validateRequestAgainstPlan(array $request, array $plan): void
     {
+        $studentInvoice = strtolower(trim((string) (
+            $this->payerPlan($plan, 'student')['invoice_uuid'] ?? ''
+        )));
+        $entityInvoice = strtolower(trim((string) (
+            $this->payerPlan($plan, 'entity')['invoice_uuid'] ?? ''
+        )));
+        if ($studentInvoice !== '' && $entityInvoice !== ''
+            && hash_equals($studentInvoice, $entityInvoice)
+        ) {
+            throw SifException::conflict(
+                'USOC two-payer cancellation cannot share a single source invoice'
+            );
+        }
+
         foreach (['student', 'entity'] as $role) {
             $payerPlan = $this->payerPlan($plan, $role);
             $decision = $request[$role];
+            // A prior R/CANCELLED invoice cannot be silently treated as an
+            // administrative no-effect cancellation. The planner explicitly
+            // assigns REVIEW_REQUIRED; the executor must enforce that veto
+            // BEFORE it creates an execution, another R or any REFUND_EXIT.
+            if (($payerPlan['invoice_action'] ?? '') === 'REVIEW_REQUIRED'
+                || ($payerPlan['economic_action'] ?? '') === 'REVIEW_REQUIRED'
+            ) {
+                throw SifException::conflict(
+                    'USOC ' . $role . ' source invoice was already rectified or cancelled; reconcile existing fiscal/economic effects'
+                );
+            }
             $invoiceUuid = trim((string) ($payerPlan['invoice_uuid'] ?? ''));
 
             if ($invoiceUuid === '') {
@@ -358,7 +668,7 @@ final class UsocCancellationExecutionService
         throw SifException::conflict('Missing USOC lifecycle plan for payer: ' . $role);
     }
 
-    private function normalizeRequest(array $input): array
+    private function normalizeRequest(array $input, bool $requireFiscalApproval = true): array
     {
         $reason = strtoupper(trim((string) ($input['reason_code'] ?? '')));
         $effectiveAt = trim((string) ($input['effective_at'] ?? ''));
@@ -390,12 +700,20 @@ final class UsocCancellationExecutionService
         return [
             'reason_code' => $reason,
             'effective_at' => $effectiveAt,
-            'student' => $this->normalizePayerDecision($input['student'] ?? null, 'student'),
-            'entity' => $this->normalizePayerDecision($input['entity'] ?? null, 'entity'),
+            'student' => $this->normalizePayerDecision(
+                $input['student'] ?? null, 'student', $requireFiscalApproval
+            ),
+            'entity' => $this->normalizePayerDecision(
+                $input['entity'] ?? null, 'entity', $requireFiscalApproval
+            ),
         ];
     }
 
-    private function normalizePayerDecision(mixed $value, string $role): array
+    private function normalizePayerDecision(
+        mixed $value,
+        string $role,
+        bool $requireFiscalApproval = true
+    ): array
     {
         if (!is_array($value)) {
             throw SifException::validation('Missing USOC cancellation decision for ' . $role);
@@ -428,8 +746,24 @@ final class UsocCancellationExecutionService
         }
 
         $rectificationReason = strtoupper(trim((string) ($value['rectification_reason'] ?? '')));
+        $uc74EventUuid = strtolower(trim((string) ($value['uc74_decision_event_uuid'] ?? '')));
+        if ($requireFiscalApproval && $fiscalAction === 'RECTIFY' && $uc74EventUuid === '') {
+            throw SifException::validation('USOC ' . $role . ' requires approved UC-074 decision event UUID');
+        }
+        if ($uc74EventUuid !== '' && preg_match(
+            '/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
+            $uc74EventUuid
+        ) !== 1) {
+            throw SifException::validation('Invalid USOC UC-074 decision event UUID');
+        }
+        if ($fiscalAction !== 'RECTIFY' && $uc74EventUuid !== '') {
+            throw SifException::validation('UC-074 event cannot authorize deferred or skipped fiscal action');
+        }
         if ($fiscalAction === 'RECTIFY' && $rectificationReason === '') {
             throw SifException::validation('Missing USOC rectification reason for ' . $role);
+        }
+        if ($fiscalAction === 'RECTIFY' && trim((string) ($value['fiscal_reason'] ?? '')) === '') {
+            throw SifException::validation('USOC ' . $role . ' rectification requires a documented fiscal cause');
         }
 
         $refundReference = trim((string) ($value['refund_reference'] ?? ''));
@@ -445,6 +779,7 @@ final class UsocCancellationExecutionService
                 : '0.00',
             'rectification_mode' => $fiscalAction === 'RECTIFY' ? $mode : null,
             'rectification_reason' => $fiscalAction === 'RECTIFY' ? $rectificationReason : null,
+            'uc74_decision_event_uuid' => $fiscalAction === 'RECTIFY' ? $uc74EventUuid : null,
             'fiscal_reason' => trim((string) ($value['fiscal_reason'] ?? '')),
             'economic_action' => $economicAction,
             'refund_amount' => $economicAction === 'REFUND'
@@ -481,18 +816,40 @@ final class UsocCancellationExecutionService
 
     private function money(mixed $value): string
     {
-        if (!is_numeric($value) || (float) $value < 0) {
-            throw SifException::validation('Invalid USOC monetary value');
-        }
-        return number_format((float) $value, 2, '.', '');
+        return $this->exactMoney($value, false);
     }
 
     private function signedMoney(mixed $value): string
     {
-        if (!is_numeric($value) || abs((float) $value) < 0.005) {
-            throw SifException::validation('Invalid USOC signed monetary value');
+        return $this->exactMoney($value, true);
+    }
+
+    /**
+     * Exact decimal(12,2) amounts. Never round a caller-supplied fiscal delta
+     * or a bank refund: "10.005" and "1e2" must fail, not be reinterpreted.
+     */
+    private function exactMoney(mixed $value, bool $signed): string
+    {
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation('USOC amount must be an exact decimal string or integer');
         }
-        return number_format((float) $value, 2, '.', '');
+        $literal = trim((string) $value);
+        $pattern = $signed
+            ? '/^-?(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D'
+            : '/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D';
+        if (preg_match($pattern, $literal) !== 1) {
+            throw SifException::validation('Invalid exact USOC amount (max 10 integer and 2 decimal digits)');
+        }
+
+        $isNegative = str_starts_with($literal, '-');
+        $unsigned = $isNegative ? substr($literal, 1) : $literal;
+        [$whole, $fraction] = array_pad(explode('.', $unsigned, 2), 2, '');
+        $normalized = $whole . '.' . str_pad($fraction, 2, '0');
+        if ($signed && $normalized === '0.00') {
+            throw SifException::validation('USOC rectification delta must be nonzero');
+        }
+
+        return ($isNegative ? '-' : '') . $normalized;
     }
 
     private function cents(string $value): int

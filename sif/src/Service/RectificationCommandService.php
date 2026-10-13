@@ -22,7 +22,8 @@ final class RectificationCommandService
         private string $sourceEnvironment,
         private ?AeatRectificationMapper $aeatMapper = null,
         private ?DocumentJobRepository $documentJobs = null,
-        private string $documentGeneratorVersion = 'invoice-documents-v1'
+        private string $documentGeneratorVersion = 'invoice-documents-v1',
+        private bool $requireSourceFingerprint = false
     ) {
         $this->sourceEnvironment = strtoupper(trim($this->sourceEnvironment));
         if ($this->sourceEnvironment === '') {
@@ -119,10 +120,65 @@ final class RectificationCommandService
                     $prepared,
                     $audit,
                     $resolved,
+                    $context,
                     &$terminal
                 ): void {
+                    // USOC two-payer cancellation is a single economic/fiscal
+                    // lifecycle. Do not create another R if some other process
+                    // has already rectified this original between the two
+                    // early previews and this locked fiscal commit. General
+                    // UC-005 flows may legitimately permit further R records.
+                    if (($context['reject_previously_rectified_original'] ?? false) === true
+                        && in_array(
+                            strtoupper(trim((string) ($lockedOriginal['ESTAT_FACTURA'] ?? ''))),
+                            ['RECTIFIED', 'CANCELLED'],
+                            true
+                        )
+                    ) {
+                        throw SifException::conflict(
+                            'USOC original invoice was rectified or cancelled by another operation before fiscal confirmation'
+                        );
+                    }
+
                     $lockedInput = $normalizedInput;
                     $lockedInput['type'] = $prepared['classification']['invoice_type'];
+
+                    // UC-074 approval and the original invoice must still refer
+                    // to the same immutable fiscal evidence INSIDE the issue transaction.
+                    $approvedSourceFingerprint = strtolower(trim((string) (
+                        $prepared['classification']['source_fingerprint'] ?? ''
+                    )));
+                    if ($this->requireSourceFingerprint || $approvedSourceFingerprint !== '') {
+                        if (preg_match('/^[a-f0-9]{64}$/D', $approvedSourceFingerprint) !== 1) {
+                            throw SifException::conflict(
+                                'UC-074 approval lacks a valid original source fingerprint'
+                            );
+                        }
+
+                        $lockedFiscalRecord = $this->invoices->findLatestFiscalRecordByUuid(
+                            $db,
+                            (string) $lockedOriginal['UUID_FACTURA'],
+                            true
+                        );
+                        if ($lockedFiscalRecord === null) {
+                            throw SifException::conflict(
+                                'Original fiscal record is unavailable at rectification commit'
+                            );
+                        }
+
+                        (new FiscalCorrectionSourceGuard())->assertUsable(
+                            $lockedOriginal,
+                            $lockedFiscalRecord
+                        );
+                        $actualSourceFingerprint = (new FiscalCorrectionSourceFingerprint())
+                            ->calculate($lockedOriginal, $lockedFiscalRecord);
+                        if (!hash_equals($approvedSourceFingerprint, $actualSourceFingerprint)) {
+                            throw SifException::conflict(
+                                'UC-074 approved original fiscal source changed before commit'
+                            );
+                        }
+                    }
+
                     $lockedOriginalAeat = $this->originalAeatSnapshot(
                         $db,
                         $lockedOriginal,

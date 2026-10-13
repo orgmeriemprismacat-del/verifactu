@@ -526,3 +526,40 @@ La UI econòmica de `/alumnes/mostrar-alumne/` reutilitza exclusivament el read 
 - `SIF_INTERNAL_API_KEY_ID` / `SIF_INTERNAL_API_SECRET`: credencial HMAC compartida.
 
 Per activar la UI en un entorn cal habilitar **tant** el read boundary com el flag de presentació. Si el read boundary està desactivat o no disponible, la UI falla tancada i no ha de reactivar l'edició d'`A_PAGAR`, `PAGAMENT`, `IDPAG` o `FACTURA_RELACIONADA` com a fallback.
+
+
+## UC-013 — autorització de baixes USOC i registres de devolució (11/10/2026)
+
+**Totes les escriptures queden desactivades per defecte.** La consulta de proposta fiscal `cancellation_fiscal_proposal` requereix `SIF_USOC_MANAGE_ROLES`, però no necessita habilitar l'execució de la baixa ni els moviments de diners.
+
+| Variable PAY/SIF | Predeterminat | Requisit |
+|---|---|---|
+| `SIF_USOC_MANAGE_ROLES` | buit | Gestió, consulta i proposta USOC |
+| `SIF_USOC_CANCELLATION_EXECUTION_ENABLED` | `0` | Ha de ser `1` per executar una baixa |
+| `SIF_USOC_CANCELLATION_WRITE_ROLES` | buit | Rol autenticat addicional per executar baixes |
+| `SIF_USOC_REFUND_REGISTRATION_ENABLED` | `0` | Ha de ser `1` quan algun pagador té `economic_action=REFUND` |
+| `SIF_USOC_REFUND_WRITE_ROLES` | buit | Rol autenticat addicional per registrar REFUND |
+| `SIF_UC005_RECTIFICATION_ENABLED` / `SIF_RECTIFICATION_WRITE_ROLES` | `0` / buit | Permís fiscal independent si `fiscal_action=RECTIFY` |
+| `SIF_UC074_CLASSIFICATION_ENABLED` / `SIF_UC074_CLASSIFICATION_WRITE_ROLES` | `0` / buit | Aprovació humana prèvia de cada classificació R |
+
+Les dues factures d'alumne i entitat es tracten separadament i cap registre `payment_transaction(REFUND)` equival a una transferència bancària confirmada. La petició USOC ha d'utilitzar imports **com a cadenes decimals exactes** (per exemple `"75.00"` i `"-25.00"`); el servei rebutja decimals de tres xifres, `float` JSON, exponents i quantitats fora de `DECIMAL(12,2)`. No convertir imports al navegador amb `float` abans d'enviar-los.
+
+Abans de marcar qualsevol flag amb `1`: validar HMAC, assignació explícita de rols, funcionalitat intranet/CSRF, migració de l'índex d'auditoria UC-074, writer de procedència UC-006 (ja present a `main`, històricament #545), proves MySQL 8 a `sif_test`, classificació AEAT TEST i evidència bancària externa. **No activar a PROD ni PRE en l'estat actual de la PR #557.**
+
+Per provar les garanties que no necessiten MySQL: `php sif/tests/run-uc013-usoc-s-mode-no-db.php` i `php sif/tests/run-uc013-permissions-no-db.php`; el runner complet `php sif/tests/run-tests.php` és destructiu i només s'executa sobre una instància local aïllada `sif_test*`. Aquests comandos s'han documentat però **no s'han executat al checkout del HEAD**.
+
+
+## UC-002/UC-006 — entrada de devolucions amb procedència (11/10/2026)
+
+- L'endpoint HMAC genèric `/api/payments/register.php` **rebutja `movement_type=REFUND`** perquè no disposa de la comprovació de titular/inscripció ni del writer `REFUND_EXIT` per a aquesta acció. No fer servir `SIF_PAYMENT_WRITE_ROLES` per autoritzar devolucions econòmiques; aquest rol cobreix la resta de registres de pagament.
+- `sif/scripts/process-manual-refund.php` i `preview-manual-refund.php` continuen reservats a entorns no productius. Exigeixen `--source-enrollment-id=ID`, import decimal literal de dos decimals com a màxim, clau idempotent vàlida i referència de retorn. El script de procés escriu `payment_transaction` i `REFUND_EXIT` amb procedència a través del servei UC-006 i la PR #545. Cap `float` al parser CLI.
+- `ManualRefundActionService` (camí auditat `LINK_REFUND`) exigeix també origen explícit; en absència registra un intent `REQUESTED` i `FAILED`, però cap pagament. El builder intern manté tipus fix `INVOICE_REFUND`, identificador enter d'inscripció i límit de clau idempotent de 120 caràcters.
+- **Pendent de disseny funcional:** una API específica de devolucions per a la intranet amb autorització econòmica diferenciada, justificació de beneficiari, conciliació de banc/PSP, idempotència i tractament separat de rectificació fiscal. No habilitar ara una entrada HTTP que salti aquestes garanties. Les factures compartides amb diverses inscripcions necessiten assignació explícita de propietari/import; no repartir automàticament el refund per la simple existència d'un `IDPAG`.
+- Encara existeix el mètode de baix nivell `ManualRefundService` amb contracte històric sense `source_enrollment_id`, utilitzat per tests legacy: **no usar-lo com a caller públic** sense passar abans pel guard auditat amb procedència. Queda pendent inventari exhaustiu de tots els seus usos abans de garantir traçabilitat universal.
+
+Els canvis són de repositori/PR; cap test PHP/MySQL o AEAT TEST s'ha executat amb PASS al checkout del HEAD i cap funció s'ha desplegat a PRE/PROD.
+
+
+### Estat de la revisió i PR candidata (11/10/2026)
+
+Els canvis de l'àrea USOC i devolucions estan reagrupats a **PR #608** (branca `sync/uc013-uc006-main-2026-10-11`) contra `main`. Les PR antigues #545 i #557 estan tancades; #608 conserva les 38 modificacions funcionals i els tests. Aquest document enumera variables futures, **no acredita** que s'hagin habilitat ni que hi hagi validació MySQL/AEAT o un deploy real. Els flags de baixa/REFUND es mantenen apagats fins a signoff.
