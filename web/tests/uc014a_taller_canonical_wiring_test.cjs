@@ -30,6 +30,21 @@ const dep = JSON.parse(read('sif/config/pay-web-dependencies.json'));
 for (const name of ['TallerCheckoutToken.php', 'inc/TallerCanonicalPaymentGate.php', 'SifRedsysTallerIntentClient.php']) {
   assert.ok(dep.includes(name), name + ' missing in PAY manifest');
 }
+const registerEndpoint = read('web/ajax/enviarInscripcioTaller.php');
+const registerForm = read('web/InscripcioTaller.php');
+const registerScript = read('web/js1619773569/mostrarInscripcioTaller.min.js');
+const registerFragment = read('web/ajax/mostrar_inscripcio_taller.php');
+assert.ok(registerEndpoint.includes('TallerRegistrationCsrf::verifyRequest'), 'registration must require session nonce');
+assert.ok(registerEndpoint.indexOf('TallerRegistrationCsrf::verifyRequest') < registerEndpoint.indexOf('connectarBD()'), 'CSRF must precede WEB effects');
+assert.ok(!registerEndpoint.includes('$_GET['), 'no PII may arrive via query GET');
+assert.ok(registerEndpoint.includes("is_string($_POST['preuTaller']"), 'strict textual quoted price');
+assert.ok(registerForm.includes('TallerRegistrationCsrf::issue()'), 'registration nonce must be in form');
+assert.ok(registerScript.includes('registration_csrf: $("#taller-registration-csrf").val()'), 'nonce must be sent by AJAX');
+assert.ok(registerScript.includes('method: "POST",'), 'registration must be POST');
+assert.ok(registerFragment.includes('no-store'), 'nonce fragment must not be cached');
+const release = JSON.parse(read('sif/config/pay-domain-deployment.json'));
+assert.ok(release.webRuntimeFiles.includes('inc/TallerRegistrationCsrf.php'), 'CSRF helper missing from WEB deploy');
+assert.ok(release.webFiles.includes('js1619773569/mostrarInscripcioTaller.min.js'), 'updated registration JS missing from WEB deploy');
 const v1 = read('web/realitzaPagamentTallerAutomatic.php');
 assert.ok(v1.includes('TallerLegacyReviewInbox'), 'V1 must stay in REVIEW custody');
 assert.ok(!v1.includes('registerPayment('), 'V1 must not auto-book ledger');
