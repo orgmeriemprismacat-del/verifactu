@@ -52,6 +52,7 @@ final class LegacyRedsysReviewInbox
             'signed_merchant_parameters' => $post['Ds_MerchantParameters'],
             'received_signature' => $post['Ds_Signature'],
             'untrusted_query_idpag_claim' => $claimedIdpag,
+            'legacy_query_mismatches' => $verified['legacy_query_mismatches'] ?? [],
             'status' => 'REVIEW_REQUIRED',
             'reconciliation_key' => 'REDSYS|' . $order,
             'auto_payment_write' => false,
