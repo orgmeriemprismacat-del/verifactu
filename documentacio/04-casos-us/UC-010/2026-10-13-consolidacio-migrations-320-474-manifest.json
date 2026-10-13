@@ -1,0 +1,580 @@
+{
+  "date": "2026-10-13",
+  "decision": "DEC-PR-HYGIENE-2026-10-12-01",
+  "base_main": "ee43814635cb7f3a6df43fab40d2796d96fd5c8d",
+  "sources": [
+    {
+      "pr": 320,
+      "head": "audit/uc-010-reconciliada-main-2026-10-09",
+      "sha": "61186bb89038bda3b48a8bd6734c92350b100292",
+      "merge_base": "7198a036ae4ff9549514ff8f02d07368797a1343"
+    },
+    {
+      "pr": 474,
+      "head": "fix/uc-011-preflight-noncanonical-origins-2026-10-10",
+      "sha": "ddd7e356e591a588ce464401b8aca7132cf40d5c",
+      "merge_base": "f611c4ae303135d476ea8257f4294a6305ae5f5e"
+    }
+  ],
+  "paths": [
+    {
+      "path": ".github/workflows/uc010-sif-checks.yml",
+      "main": "13aad6649ca890c6c4c4a40dac3af3261238279d",
+      "s320": "c3b4b70de49d64defd0a5768f14f7c626917dbae",
+      "b320": "b6dc0dffa8955fac13c5253e706d9df69d6a6d12",
+      "candidate": "d528f4e71d16b36fa5aa870f0aff8f5fc7f727bc",
+      "kind": "reconciled"
+    },
+    {
+      "path": "00-control/04-auditories/2026-10-12-pr-320-guards-runtime.md",
+      "main": null,
+      "s320": "8c00b61af9eb95e8f78accc8373340779dce1362",
+      "b320": null,
+      "candidate": "8c00b61af9eb95e8f78accc8373340779dce1362",
+      "kind": "source"
+    },
+    {
+      "path": "00-control/04-auditories/2026-10-12-pr-320-reparacio-bloqueig.md",
+      "main": null,
+      "s320": "845148dc52146b72cc2bdefe92197001027defeb",
+      "b320": null,
+      "candidate": "845148dc52146b72cc2bdefe92197001027defeb",
+      "kind": "source"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-010/03-evidencia-guard-pdo-aillat-2026-10-10.md",
+      "main": "a8b00181369e9365e7bd2b35b2c24f42d504998f",
+      "s320": "2aa7f96f786faab42bd1aef9d5f4a37d34cf33d2",
+      "b320": null,
+      "candidate": "a8b00181369e9365e7bd2b35b2c24f42d504998f",
+      "kind": "main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-010/04-preflight-migracions-readonly-2026-10-10.md",
+      "main": "0e41dd3b7d6d099815c058aaf63aa7e53b4d035a",
+      "s320": "fc42d69788217c4d72f438b049c052ef811c8ecf",
+      "b320": null,
+      "candidate": "0e41dd3b7d6d099815c058aaf63aa7e53b4d035a",
+      "kind": "main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-010/README.md",
+      "main": "5422f409577d0937f50dbfcea07b6d31358888f0",
+      "s320": "7579fc10255c50e92bbd5e1bdbdd8a31e1ffe467",
+      "b320": "c6cd1f8763255951d9efe9ac194f84ed826ff38b",
+      "candidate": "948a6cc62c0c01f8ec0ac79c3561775eec998a10",
+      "kind": "reconciled"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-010/uc-010-activitats-pagines-actual-final.md",
+      "main": "489b0c0feed926c29eae4cb684357b7382dff66b",
+      "s320": "4d6748ce606036df42311d321deeebd5a3df23d7",
+      "b320": null,
+      "candidate": "489b0c0feed926c29eae4cb684357b7382dff66b",
+      "kind": "main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-010/uc-010-auditoria-detallada-2026-10-08.md",
+      "main": "70c8d64b8136eb14b8ed8c51a9a2ed36db9645e4",
+      "s320": "6d0d1793977fe4542192787fdf1ce98b6bf412d5",
+      "b320": null,
+      "candidate": "70c8d64b8136eb14b8ed8c51a9a2ed36db9645e4",
+      "kind": "main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-010/uc-010-classes-actual-final.md",
+      "main": "0ee2050fdb99953224331cc1709ab6095ab32477",
+      "s320": "a5ae64b40b798a4b0100a86301f58dd4b2d87515",
+      "b320": null,
+      "candidate": "0ee2050fdb99953224331cc1709ab6095ab32477",
+      "kind": "main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-010/uc-010-fitxa-funcional.md",
+      "main": "4664dcece0d8d1caa3c4f5176ec131b6110de2bb",
+      "s320": "8e5149f5353f7f277aaf38d5c2177286e58b4a12",
+      "b320": null,
+      "candidate": "4664dcece0d8d1caa3c4f5176ec131b6110de2bb",
+      "kind": "main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-010/uc-010-gestionar-configuracio-versio.md",
+      "main": "4216d87ca20f7c39639e1fe2e47332ccf96ae008",
+      "s320": "7f6bdf2674c525466348e708c88afed5a20b3116",
+      "b320": null,
+      "candidate": "4216d87ca20f7c39639e1fe2e47332ccf96ae008",
+      "kind": "main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-010/uc-010-sequencies-actual-final.md",
+      "main": "f7d4c5a4c37c86a0558fe56f699c76e202d3ed16",
+      "s320": "cc4a6e72e9a68245496f6249443e5d9fcad355ca",
+      "b320": null,
+      "candidate": "f7d4c5a4c37c86a0558fe56f699c76e202d3ed16",
+      "kind": "main"
+    },
+    {
+      "path": "sif/config/README.md",
+      "main": "7e726bf8cca82d8c268a0cb3489db09b50ace4d2",
+      "s320": "693f389536647656af369fcb70766380c1f3354d",
+      "b320": "6d9a631fb65631ec8d767ab78a56292359ee9077",
+      "candidate": null,
+      "kind": "reconciled",
+      "note": "Content reconciled; final prose clarifies that MySQL concurrency tests are pending. Final blob SHA is in candidate tree."
+    },
+    {
+      "path": "sif/config/sif.php",
+      "main": "6de5ffcb9d4ebe093cc720a94cdb2c7f2be9ffba",
+      "s320": "58551b0b52ece6b97c9d1dda9253b233d6b1e636",
+      "b320": "cc739f35719b5a6e7326c0482b13d740e2d4abaa",
+      "candidate": "5390b11ab1a73fcbea195c1b8355961917ed95a1",
+      "kind": "reconciled"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_08_000001_harden_uc010_declaration_immutability.sql",
+      "main": null,
+      "s320": "77ed9700370988befcd8c1dae42076b282f8d199",
+      "b320": null,
+      "candidate": "77ed9700370988befcd8c1dae42076b282f8d199",
+      "kind": "source"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_08_000002_harden_uc010_single_activation.sql",
+      "main": null,
+      "s320": "e2b4646a80a939d783e9e4dcd99f7f5591658cc5",
+      "b320": null,
+      "candidate": "e2b4646a80a939d783e9e4dcd99f7f5591658cc5",
+      "kind": "source"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_08_000003_normalize_uc010_declaration_status.sql",
+      "main": null,
+      "s320": "f19dfe1beca597062f284f5354e3dca72bc2df3b",
+      "b320": null,
+      "candidate": "f19dfe1beca597062f284f5354e3dca72bc2df3b",
+      "kind": "source"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_08_000004_harden_uc010_state_pointer.sql",
+      "main": null,
+      "s320": "533afb64f4fb4ab0801d2f891e9704583935e167",
+      "b320": null,
+      "candidate": "533afb64f4fb4ab0801d2f891e9704583935e167",
+      "kind": "source"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_08_000005_harden_uc010_version_state_machine.sql",
+      "main": null,
+      "s320": "3146905369f378ffcd49a56db64d8bd37bd31f75",
+      "b320": null,
+      "candidate": "3146905369f378ffcd49a56db64d8bd37bd31f75",
+      "kind": "source"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_08_000006_harden_uc010_authoritative_inserts.sql",
+      "main": null,
+      "s320": "f68b01f5b056d801217f4c419c9d165cb5963714",
+      "b320": null,
+      "candidate": "f68b01f5b056d801217f4c419c9d165cb5963714",
+      "kind": "source"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_08_000007_harden_uc010_authoritative_clock.sql",
+      "main": null,
+      "s320": "ab717ec52e4a786d97022a0801a9e1c19f07d357",
+      "b320": null,
+      "candidate": "ab717ec52e4a786d97022a0801a9e1c19f07d357",
+      "kind": "source"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_08_000008_add_seed_migration_ledger.sql",
+      "main": null,
+      "s320": "a9f1c40f64fd1cfc9caa6b55583e268fcb4558fe",
+      "b320": null,
+      "candidate": "a9f1c40f64fd1cfc9caa6b55583e268fcb4558fe",
+      "kind": "source"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_08_000009_harden_uc010_state_lock_version.sql",
+      "main": null,
+      "s320": "62a9f521185a47c13b200fda08de07f1e3dd45d8",
+      "b320": null,
+      "candidate": "62a9f521185a47c13b200fda08de07f1e3dd45d8",
+      "kind": "source"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_08_000010_harden_uc010_activation_chain.sql",
+      "main": null,
+      "s320": "6d22415f4b46f93292c7b1bf1ef23c7e57884a65",
+      "b320": null,
+      "candidate": "6d22415f4b46f93292c7b1bf1ef23c7e57884a65",
+      "kind": "source"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_08_000011_normalize_uc010_legacy_active_lock.sql",
+      "main": null,
+      "s320": "47e6b127121494df3956ccd99434f79c3360c4b7",
+      "b320": null,
+      "candidate": "47e6b127121494df3956ccd99434f79c3360c4b7",
+      "kind": "source"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_08_000012_harden_uc010_activation_trace_immutability.sql",
+      "main": null,
+      "s320": "2dbd879f71877ecbbaf0f3c9618b5aa97cbcda38",
+      "b320": null,
+      "candidate": "2dbd879f71877ecbbaf0f3c9618b5aa97cbcda38",
+      "kind": "source"
+    },
+    {
+      "path": "sif/public/sif/versions/app.js",
+      "main": "66c23a4841289ddccb7c628c0d6238527a50b617",
+      "s320": "9e09bb99c9f8bf9f5b129c277ed8a10ac5327048",
+      "b320": "66c23a4841289ddccb7c628c0d6238527a50b617",
+      "candidate": "9e09bb99c9f8bf9f5b129c277ed8a10ac5327048",
+      "kind": "source"
+    },
+    {
+      "path": "sif/scripts/build-release-manifest.php",
+      "main": "c3dc6dcd3e08dd0dfae11bb2e33e9facd92b16b5",
+      "s320": "ccc04de8588f73553fd622862287b344a689c9ac",
+      "b320": "c3dc6dcd3e08dd0dfae11bb2e33e9facd92b16b5",
+      "candidate": "ccc04de8588f73553fd622862287b344a689c9ac",
+      "kind": "source"
+    },
+    {
+      "path": "sif/scripts/e2e-version-governance-preproduction.php",
+      "main": null,
+      "s320": "9a1b79b05d5c4c3bdf22159542dde8aa45aa5962",
+      "b320": null,
+      "candidate": "9a1b79b05d5c4c3bdf22159542dde8aa45aa5962",
+      "kind": "source"
+    },
+    {
+      "path": "sif/scripts/e2e-version-panel.php",
+      "main": null,
+      "s320": "5a8e028419fce508e57985d4741d9f89462b31f2",
+      "b320": null,
+      "candidate": "5a8e028419fce508e57985d4741d9f89462b31f2",
+      "kind": "source"
+    },
+    {
+      "path": "sif/scripts/preflight-uc010-migration-readiness.php",
+      "main": null,
+      "s320": "2316fd0170eeda17d4e10ca580db984f77643c61",
+      "b320": null,
+      "candidate": "2316fd0170eeda17d4e10ca580db984f77643c61",
+      "kind": "source"
+    },
+    {
+      "path": "sif/scripts/verify-version-governance-preproduction.php",
+      "main": null,
+      "s320": "bac791ab4e72a7b4589cf35528256786f33924fb",
+      "b320": null,
+      "candidate": "bac791ab4e72a7b4589cf35528256786f33924fb",
+      "kind": "source"
+    },
+    {
+      "path": "sif/src/Database/MigrationRunner.php",
+      "main": "e1485e75e7f55318acb3a53bd981bf949bac5434",
+      "s320": "6421479bc1b646df6cd89bbefa5328947d8461cc",
+      "b320": "fdb678ee862188e634e833ae2e7b6e949045c460",
+      "s474": "abe3f1556c4fb8dbd98efe520c4f583944fe0f8c",
+      "b474": "fdb678ee862188e634e833ae2e7b6e949045c460",
+      "candidate": "799dc74b1effb122eb7dee15e5d78d4875a316dc",
+      "kind": "reconciled"
+    },
+    {
+      "path": "sif/src/Database/Uc010MigrationReadinessInspector.php",
+      "main": "5809595667c8f098bdde4b0167a65e2240dfb57e",
+      "s320": "5809595667c8f098bdde4b0167a65e2240dfb57e",
+      "b320": null,
+      "candidate": "5809595667c8f098bdde4b0167a65e2240dfb57e",
+      "kind": "main"
+    },
+    {
+      "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+      "main": "3e15b1125905c841c95fe57bc4716005ab5c06af",
+      "s320": "3e15b1125905c841c95fe57bc4716005ab5c06af",
+      "b320": null,
+      "candidate": "3e15b1125905c841c95fe57bc4716005ab5c06af",
+      "kind": "main"
+    },
+    {
+      "path": "sif/src/Repository/BackupRestoreEvidenceRepository.php",
+      "main": "f5eff01170a61fcd42e0f76271c74c14b5b31ee7",
+      "s320": "83c7b6c919e509865a03bdcb3599942c79df0c3f",
+      "b320": "f5eff01170a61fcd42e0f76271c74c14b5b31ee7",
+      "candidate": "83c7b6c919e509865a03bdcb3599942c79df0c3f",
+      "kind": "source"
+    },
+    {
+      "path": "sif/src/Service/ReleaseManifestBuilder.php",
+      "main": null,
+      "s320": "f140beb931792513bc9e390a55d29907501f7362",
+      "b320": null,
+      "candidate": "f140beb931792513bc9e390a55d29907501f7362",
+      "kind": "source"
+    },
+    {
+      "path": "sif/src/Service/ReleaseManifestVerifier.php",
+      "main": "7cde82e2c9fd20f43395f07e04f8a6e066b4de1c",
+      "s320": "5bd683908fefbe2deaf306f6c2bac3d9694df82e",
+      "b320": "7cde82e2c9fd20f43395f07e04f8a6e066b4de1c",
+      "candidate": "5bd683908fefbe2deaf306f6c2bac3d9694df82e",
+      "kind": "source"
+    },
+    {
+      "path": "sif/src/Service/RuntimeVersionInspector.php",
+      "main": "5e6e60a952097486bd5707cbcc29d30bd46d2754",
+      "s320": "215f1e674b4be258fd456a17a35c5f8e61298610",
+      "b320": "5e6e60a952097486bd5707cbcc29d30bd46d2754",
+      "candidate": "215f1e674b4be258fd456a17a35c5f8e61298610",
+      "kind": "source"
+    },
+    {
+      "path": "sif/src/Service/SifVersionEvidenceVerifier.php",
+      "main": "9681ecb2d70e713d5f64989272222ff2c3fc2f34",
+      "s320": "f00b0e6c5cfb5fd91fa09afa9809499e472519d3",
+      "b320": "9681ecb2d70e713d5f64989272222ff2c3fc2f34",
+      "candidate": "f00b0e6c5cfb5fd91fa09afa9809499e472519d3",
+      "kind": "source"
+    },
+    {
+      "path": "sif/src/Service/SifVersionService.php",
+      "main": "cd7948deafc9e0509a3fa5626fd615a844324605",
+      "s320": "9343b53f753fa41925a60d71233ced9107a567a0",
+      "b320": "cd7948deafc9e0509a3fa5626fd615a844324605",
+      "candidate": "9343b53f753fa41925a60d71233ced9107a567a0",
+      "kind": "source"
+    },
+    {
+      "path": "sif/tests/Database/MigrationInfrastructureTest.php",
+      "main": "54ffa34ec53c0c40dcbff34e1e4f29a529942097",
+      "s320": "eb3452a2381abd00f8335f6381009243cd638af7",
+      "b320": "cf5b3d1acf981345b993a7f89bb54d5809864f12",
+      "candidate": "92a542132ecb76d33b00cf7d6210734157764a0c",
+      "kind": "reconciled"
+    },
+    {
+      "path": "sif/tests/Integration/SifVersionServiceTest.php",
+      "main": "81088f2aa8335207e1da61c8c6d8a364be0aed90",
+      "s320": "e65da8c4eafaf0d875f07d3a922c7a5ef73fd897",
+      "b320": "81088f2aa8335207e1da61c8c6d8a364be0aed90",
+      "candidate": "e65da8c4eafaf0d875f07d3a922c7a5ef73fd897",
+      "kind": "source"
+    },
+    {
+      "path": "sif/tests/Integration/VersionPanelUiContractTest.php",
+      "main": "8769f3ad90a60ccec8c9693fe0b69349179791df",
+      "s320": "be06a7e39959e47f177825bc3fd3e498c0e39eda",
+      "b320": "8769f3ad90a60ccec8c9693fe0b69349179791df",
+      "candidate": "be06a7e39959e47f177825bc3fd3e498c0e39eda",
+      "kind": "source"
+    },
+    {
+      "path": "sif/tests/Support/ConcurrentSifVersionActivationWorker.php",
+      "main": null,
+      "s320": "e3380375670d457f8d7cc6ff4571142ca12ba483",
+      "b320": null,
+      "candidate": "e3380375670d457f8d7cc6ff4571142ca12ba483",
+      "kind": "source"
+    },
+    {
+      "path": "sif/tests/Support/TestDatabase.php",
+      "main": "90fa0103e1fa84a1c8a4714cd11e0b4fbb330590",
+      "s320": "ed7a21f53b0c4c91cb3904f89f75683118cbfec2",
+      "b320": "90fa0103e1fa84a1c8a4714cd11e0b4fbb330590",
+      "candidate": "ed7a21f53b0c4c91cb3904f89f75683118cbfec2",
+      "kind": "source"
+    },
+    {
+      "path": "sif/tests/Unit/BackupRestoreEvidenceRepositoryTest.php",
+      "main": null,
+      "s320": "3b9798f2fa057b14a24a085cf51a5a3dfda04979",
+      "b320": null,
+      "candidate": "3b9798f2fa057b14a24a085cf51a5a3dfda04979",
+      "kind": "source"
+    },
+    {
+      "path": "sif/tests/Unit/ReleaseManifestBuilderTest.php",
+      "main": null,
+      "s320": "cd6184df326c4058a31192736007413e3230a4e8",
+      "b320": null,
+      "candidate": "cd6184df326c4058a31192736007413e3230a4e8",
+      "kind": "source"
+    },
+    {
+      "path": "sif/tests/Unit/ReleaseManifestVerifierTest.php",
+      "main": "621fefca5ef28f34c8f5dc3c5df53902e0bde65a",
+      "s320": "572bc8ce467d22ef4167d61e5117801b334905bb",
+      "b320": "621fefca5ef28f34c8f5dc3c5df53902e0bde65a",
+      "candidate": "572bc8ce467d22ef4167d61e5117801b334905bb",
+      "kind": "source"
+    },
+    {
+      "path": "sif/tests/Unit/RuntimeConfigFingerprintTest.php",
+      "main": "9e1c215d22539ba5ec08da7a00b39ecbd4b93bc2",
+      "s320": "6dbf2fc9f28bfa1014285c9c7d1791c2cd596792",
+      "b320": "9e1c215d22539ba5ec08da7a00b39ecbd4b93bc2",
+      "candidate": "6dbf2fc9f28bfa1014285c9c7d1791c2cd596792",
+      "kind": "source"
+    },
+    {
+      "path": "sif/tests/Unit/Uc010MigrationReadinessInspectorTest.php",
+      "main": "32ba586012e51aa9303fecfed18883ecf04ff5da",
+      "s320": "32ba586012e51aa9303fecfed18883ecf04ff5da",
+      "b320": null,
+      "candidate": "32ba586012e51aa9303fecfed18883ecf04ff5da",
+      "kind": "main"
+    },
+    {
+      "path": "sif/tests/Unit/Uc010MigrationSafetyGuardTest.php",
+      "main": "7c80aacb82848b4298aa55f07f658fd1099be64c",
+      "s320": "7c80aacb82848b4298aa55f07f658fd1099be64c",
+      "b320": null,
+      "candidate": "7c80aacb82848b4298aa55f07f658fd1099be64c",
+      "kind": "main"
+    },
+    {
+      "path": "sif/tests/run-migration-tpv-contract-pure.php",
+      "main": null,
+      "s320": "d6d164fe424917fd35e326c97db1958489bb2179",
+      "b320": null,
+      "s474": "d6d164fe424917fd35e326c97db1958489bb2179",
+      "b474": null,
+      "candidate": "d6d164fe424917fd35e326c97db1958489bb2179",
+      "kind": "source"
+    },
+    {
+      "path": "sif/tests/run-uc010-guard-unit.php",
+      "main": "e4423068e929eba117a32cb4e33e3b5dfd8e2120",
+      "s320": "e4423068e929eba117a32cb4e33e3b5dfd8e2120",
+      "b320": null,
+      "candidate": "e4423068e929eba117a32cb4e33e3b5dfd8e2120",
+      "kind": "main"
+    },
+    {
+      "path": "sif/tests/run-uc010-tests.php",
+      "main": "7364cc0a7da054a919487c32663094e448dfd4da",
+      "s320": "5843b0cca2794cbab147ddd396bbc1b69148af7d",
+      "b320": "7364cc0a7da054a919487c32663094e448dfd4da",
+      "candidate": "5843b0cca2794cbab147ddd396bbc1b69148af7d",
+      "kind": "source"
+    },
+    {
+      "path": "00-control/04-auditories/2026-10-12-pr-474-reparacio-bloqueig.md",
+      "main": null,
+      "s474": "f0749fb79342bbcb4bdb93e28987c5dd292f028e",
+      "b474": null,
+      "candidate": "f0749fb79342bbcb4bdb93e28987c5dd292f028e",
+      "kind": "source"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/03-unicitat-origen-legat-2026-10-09.md",
+      "main": null,
+      "s474": "abb71ec5ecfcb89c6a5c4fa015e6568271a4b378",
+      "b474": null,
+      "candidate": "abb71ec5ecfcb89c6a5c4fa015e6568271a4b378",
+      "kind": "source"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql",
+      "main": null,
+      "s474": "60f5281411f27442afe8833560b9d01886fac6db",
+      "b474": null,
+      "candidate": "60f5281411f27442afe8833560b9d01886fac6db",
+      "kind": "source"
+    },
+    {
+      "path": "sif/scripts/preflight-uc011-legacy-coverage.php",
+      "main": null,
+      "s474": "3795ef392ffdc8b464194194241d84abc6d25a25",
+      "b474": null,
+      "candidate": "3795ef392ffdc8b464194194241d84abc6d25a25",
+      "kind": "source"
+    },
+    {
+      "path": "sif/src/Repository/HistoricalInvoiceLegacyCoverageRepository.php",
+      "main": null,
+      "s474": "d3bd6c0b0a4c5cf56b4392e42ee84025c373d395",
+      "b474": null,
+      "candidate": "d3bd6c0b0a4c5cf56b4392e42ee84025c373d395",
+      "kind": "source"
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php",
+      "main": null,
+      "s474": "220bbc054336b73483418617940f4cfccf70b803",
+      "b474": null,
+      "candidate": "220bbc054336b73483418617940f4cfccf70b803",
+      "kind": "source"
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceMigrationService.php",
+      "main": "93747e496237d4f1acbb8fd2777b9d5b43141c86",
+      "s474": "e9a7c8d87b3e00212fa3740d75671955d331363c",
+      "b474": "3a30f77e19b0f675ba2eb774ae186036e3cdfc07",
+      "candidate": "8d9ded97c521cac6bae2c5a22d17795098009fe0",
+      "kind": "reconciled"
+    },
+    {
+      "path": "sif/tests/Integration/HistoricalInvoiceLegacyIdentityTest.php",
+      "main": null,
+      "s474": "527ebd7ada2bce17cf569950c25942279a9be1a6",
+      "b474": null,
+      "candidate": "527ebd7ada2bce17cf569950c25942279a9be1a6",
+      "kind": "source"
+    },
+    {
+      "path": "sif/tests/run-uc011-migration-gate-tests.php",
+      "main": null,
+      "s474": "50a36b78decf332ebdffc83b12f7661542e73bcf",
+      "b474": null,
+      "candidate": "0587b1f71d62b16d2e01113ce7d312ceb1bde909",
+      "kind": "reconciled"
+    },
+    {
+      "path": "sif/tests/run-uc011-preflight-state-tests.php",
+      "main": null,
+      "s474": "1f59a401594912eb1774d9b0ff0873314ace77d2",
+      "b474": null,
+      "candidate": "1f59a401594912eb1774d9b0ff0873314ace77d2",
+      "kind": "source"
+    },
+    {
+      "path": "sif/tests/run-uc011-sql-contract-tests.php",
+      "main": null,
+      "s474": "8ad34181b9b091a317223a5cd0d5a2ed8dffa8e1",
+      "b474": null,
+      "candidate": "8ad34181b9b091a317223a5cd0d5a2ed8dffa8e1",
+      "kind": "source"
+    },
+    {
+      "path": "sif/tests/run-uc011-tests.php",
+      "main": null,
+      "s474": "702b39fdbd47c208277e4cc313ad8200798a8ad2",
+      "b474": null,
+      "candidate": "702b39fdbd47c208277e4cc313ad8200798a8ad2",
+      "kind": "source"
+    }
+  ],
+  "new_files": [
+    "documentacio/04-casos-us/UC-010/2026-10-13-consolidacio-migrations-320-474.md",
+    "documentacio/04-casos-us/UC-010/2026-10-13-consolidacio-migrations-320-474-manifest.json",
+    "documentacio/05-proves-i-evidencies/2026-10-13-migrations-320-474-pure.log",
+    "sif/tests/run-uc010-artifact-pure.php"
+  ],
+  "checks": {
+    "php": "8.3.6",
+    "pure_cases": 88,
+    "php_lint": 43,
+    "javascript_syntax": "PASS",
+    "workflow_yaml_parse": "PASS",
+    "downloaded_source_main_base_blobs": 123,
+    "baseline_dependency_blobs": 4,
+    "mysql": false,
+    "ddl": false,
+    "deploy": false
+  }
+}

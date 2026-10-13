@@ -16,7 +16,40 @@ final class MigrationRunner
         return $files;
     }
 
+    public function seedFiles(): array
+    {
+        $files = glob($this->databaseDir . '/seeds/*.sql') ?: [];
+        sort($files, SORT_STRING);
+        return $files;
+    }
+
     public function migrate(\PDO $db): array
+    {
+        // The advisory lock is scoped to one MySQL schema, not to an
+        // application worker or deployment process.
+        $database = trim((string) $db->query('SELECT DATABASE()')->fetchColumn());
+        if ($database === '') {
+            throw new \RuntimeException('Migration requires an explicitly selected MySQL schema.');
+        }
+
+        $lockName = 'sif:schema-migrate:' . substr(hash('sha256', $database), 0, 32);
+        $acquire = $db->prepare('SELECT GET_LOCK(?, 0)');
+        $acquire->execute([$lockName]);
+        if ((int) $acquire->fetchColumn() !== 1) {
+            throw new \RuntimeException('Another migration is running on this MySQL schema.');
+        }
+
+        try {
+            return $this->migrateLocked($db);
+        } finally {
+            $release = $db->prepare('SELECT RELEASE_LOCK(?)');
+            $release->execute([$lockName]);
+            // MySQL session locks, rather than DDL transactions, serialize
+            // migration runners; they do not roll back a failed DDL file.
+        }
+    }
+
+    private function migrateLocked(\PDO $db): array
     {
         $db->exec('CREATE TABLE IF NOT EXISTS sif_schema_migration (
             MIGRATION_FILE VARCHAR(255) NOT NULL PRIMARY KEY,
@@ -32,6 +65,13 @@ final class MigrationRunner
                 throw new \RuntimeException("Applied migration {$name} is missing or has changed; create a new additive migration instead.");
             }
         }
+        $tablesBefore = $db->query(
+            'SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()'
+        )->fetchAll(\PDO::FETCH_COLUMN);
+        if (in_array('sif_seed_migration', $tablesBefore, true)) {
+            $this->validateSeedLedger($db);
+        }
+
         $record = $db->prepare('INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES (?, ?)');
         $messages = [];
         foreach ($files as $file) {
@@ -39,6 +79,24 @@ final class MigrationRunner
             if (isset($applied[$name])) {
                 $messages[] = "Skipped {$name} (already applied)";
                 continue;
+            }
+            // Reject known unsafe legacy UC-010 states before any irreversible DDL.
+            // This read-only guard cannot make MySQL multi-statement DDL atomic.
+            (new Uc010MigrationSafetyGuard())->assertBefore($db, $name);
+            // UC-011 is an exceptional backfill: a successful DDL is not
+            // evidence that the previous legacy identity relations were sound.
+            // Fail BEFORE CREATE TABLE/INSERT so a partial DDL cannot occur
+            // while known duplicates or unbound historical invoices exist.
+            if ($name === '2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql') {
+                $uc011 = (new \Prisma\Sif\Service\HistoricalInvoiceLegacyCoveragePreflight())
+                    ->inspect($db);
+                if ($uc011['ready_for_schema_migration'] !== true) {
+                    throw new \RuntimeException(
+                        'UC-011 legacy identity migration blocked by read-only preflight: '
+                        . $uc011['schema_state']
+                        . ', blocking groups: ' . $uc011['blocking_count']
+                    );
+                }
             }
             // MySQL DDL commits implicitly: never mark a partially failed file as applied.
             $db->exec((string) file_get_contents($file));
@@ -49,12 +107,61 @@ final class MigrationRunner
         return $messages;
     }
 
-    public function seed(\PDO $db): void
+    public function seed(\PDO $db, bool $force = false): void
     {
-        $files = glob($this->databaseDir . '/seeds/*.sql') ?: [];
-        sort($files, SORT_STRING);
+        $this->assertSeedLedgerAvailable($db);
+        $this->validateSeedLedger($db);
+        $applied = $db->query(
+            'SELECT SEED_FILE, SHA256 FROM sif_seed_migration'
+        )->fetchAll(\PDO::FETCH_KEY_PAIR);
+        $files = $this->seedFiles();
+
+        $record = $db->prepare(
+            'INSERT INTO sif_seed_migration (SEED_FILE, SHA256) VALUES (?, ?)'
+        );
         foreach ($files as $file) {
+            $name = basename($file);
+            if (!$force && isset($applied[$name])) {
+                continue;
+            }
+
             $db->exec((string) file_get_contents($file));
+            if (!isset($applied[$name])) {
+                $record->execute([$name, hash_file('sha256', $file)]);
+                $applied[$name] = hash_file('sha256', $file);
+            }
+        }
+    }
+
+    private function validateSeedLedger(\PDO $db): void
+    {
+        $this->assertSeedLedgerAvailable($db);
+        $applied = $db->query(
+            'SELECT SEED_FILE, SHA256 FROM sif_seed_migration'
+        )->fetchAll(\PDO::FETCH_KEY_PAIR);
+        $files = $this->seedFiles();
+
+        foreach ($applied as $name => $hash) {
+            $path = $this->databaseDir . '/seeds/' . $name;
+            if (!in_array($path, $files, true) || !hash_equals($hash, hash_file('sha256', $path))) {
+                throw new \RuntimeException(
+                    "Applied seed {$name} is missing or has changed; create a new additive seed instead."
+                );
+            }
+        }
+    }
+
+    private function assertSeedLedgerAvailable(\PDO $db): void
+    {
+        $exists = (int) $db->query(
+            "SELECT COUNT(*)
+             FROM information_schema.TABLES
+             WHERE TABLE_SCHEMA = DATABASE()
+               AND TABLE_NAME = 'sif_seed_migration'"
+        )->fetchColumn();
+
+        if ($exists !== 1) {
+            throw new \RuntimeException('Seed migration ledger is not available.');
         }
     }
 
@@ -98,6 +205,21 @@ final class MigrationRunner
             $checks['migration:' . $name] = isset($ledger[$name]) && hash_equals(hash_file('sha256', $file), $ledger[$name]);
         }
         $checks['migration_ledger_no_unknown_files'] = array_diff(array_keys($ledger), $expectedFiles) === [];
+
+        $checks['sif_seed_migration_table'] = in_array('sif_seed_migration', $tables, true);
+        $seedLedger = $checks['sif_seed_migration_table']
+            ? $db->query('SELECT SEED_FILE, SHA256 FROM sif_seed_migration')->fetchAll(\PDO::FETCH_KEY_PAIR)
+            : [];
+        $expectedSeedFiles = [];
+        foreach ($this->seedFiles() as $file) {
+            $name = basename($file);
+            $expectedSeedFiles[] = $name;
+            $checks['seed:' . $name] = isset($seedLedger[$name])
+                && hash_equals(hash_file('sha256', $file), $seedLedger[$name]);
+        }
+        $checks['seed_ledger_no_unknown_files'] =
+            array_diff(array_keys($seedLedger), $expectedSeedFiles) === [];
+
         $columns = $db->query('SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()')->fetchAll(\PDO::FETCH_GROUP | \PDO::FETCH_COLUMN);
         foreach ($this->expectedSchema() as $table => $expectedColumns) {
             $checks[$table . '_table'] = in_array($table, $tables, true);

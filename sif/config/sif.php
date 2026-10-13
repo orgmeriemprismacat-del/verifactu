@@ -359,6 +359,10 @@ return [
             getenv('SIF_VERSION_REQUIRE_BACKUP_EVIDENCE') ?: '1',
             FILTER_VALIDATE_BOOLEAN
         ),
+        'require_maker_checker' => filter_var(
+            getenv('SIF_VERSION_REQUIRE_MAKER_CHECKER') ?: '0',
+            FILTER_VALIDATE_BOOLEAN
+        ),
     ],
     'aeat' => [
         'mode' => strtolower(trim(getenv('SIF_AEAT_MODE') ?: getenv('SIF_AEAT_TRANSPORT_MODE') ?: 'disabled')),
