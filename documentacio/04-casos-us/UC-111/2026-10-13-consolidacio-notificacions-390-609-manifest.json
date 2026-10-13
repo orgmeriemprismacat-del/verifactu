@@ -1,0 +1,493 @@
+{
+  "date": "2026-10-13",
+  "decision": "DEC-PR-HYGIENE-2026-10-12-01",
+  "base_main": "b347f0a667e907682ff6e6bb22c682ea8dd66fa8",
+  "sources": [
+    {
+      "pr": 390,
+      "head": "fix/uc-111-preclaim-journal-gate-2026-10-09",
+      "sha": "ed88cd6f8c296cfd79bcb0a7556479506cc09f17",
+      "merge_base": "89e3341338cf867b220754b5c4e20081ab60bf1a"
+    },
+    {
+      "pr": 609,
+      "head": "integration/sif-intra-notifications-canonical-2026-10-11",
+      "sha": "a032f942cc0b4ec0b25f30654967387f014fe0d5",
+      "merge_base": "8a0ed4c87729c4596afc15e6d4f01d172713a91b"
+    }
+  ],
+  "paths": [
+    {
+      "path": "00-control/04-auditories/uc-111-idempotencia-secretaria-2026-10-09.md",
+      "main": "228498a4791d4fd6eba17e73e7a7c4ac11ff6cee",
+      "s390": "228498a4791d4fd6eba17e73e7a7c4ac11ff6cee",
+      "b390": null,
+      "candidate": "228498a4791d4fd6eba17e73e7a7c4ac11ff6cee",
+      "kind": "main"
+    },
+    {
+      "path": "00-control/04-auditories/uc-111-journal-durable-secretaria-2026-10-09.md",
+      "main": null,
+      "s390": "c0177a7bfaaea7eda066f2fc1169041742d37f14",
+      "b390": null,
+      "candidate": "c0177a7bfaaea7eda066f2fc1169041742d37f14",
+      "kind": "source"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-111/04-idempotencia-secretaria-candidat-2026-10-09.md",
+      "main": "dcd72e53fe2c54dc31dfdb11164f13b2e4fa6b1d",
+      "s390": "dcd72e53fe2c54dc31dfdb11164f13b2e4fa6b1d",
+      "b390": null,
+      "candidate": "dcd72e53fe2c54dc31dfdb11164f13b2e4fa6b1d",
+      "kind": "main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-111/09-journal-durable-secretaria-2026-10-09.md",
+      "main": null,
+      "s390": "376b82df65b053c853a5c2121557db33997d8434",
+      "b390": null,
+      "candidate": "376b82df65b053c853a5c2121557db33997d8434",
+      "kind": "source"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-111/10-preclaim-journal-gate-2026-10-09.md",
+      "main": null,
+      "s390": "c204a3f69d08cec1ee958d4f6e697988e5a4d1e6",
+      "b390": null,
+      "candidate": "c204a3f69d08cec1ee958d4f6e697988e5a4d1e6",
+      "kind": "source"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-111/11-evidencia-proves-pures-php-2026-10-10.md",
+      "main": null,
+      "s390": "a22f8be56e04d7d9ce363ddb577a4acf98d0f877",
+      "b390": null,
+      "candidate": "a22f8be56e04d7d9ce363ddb577a4acf98d0f877",
+      "kind": "source"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-111/README.md",
+      "main": "bf7fa3c8632a5dc90c70a71c770a6210b523cd0d",
+      "s390": "4976726be2f7fb78dc3448cc3af4f5a0323e4381",
+      "b390": "5a8031700ad726f835d6cc2203f8f5ffd8e92286",
+      "candidate": "8e2595ba5622dd705be619b56079759317226efd",
+      "kind": "reconciled"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php",
+      "main": "82cc9ad748c8bffe9ad78b451285c0404912f12e",
+      "s390": "82cc9ad748c8bffe9ad78b451285c0404912f12e",
+      "b390": null,
+      "candidate": "82cc9ad748c8bffe9ad78b451285c0404912f12e",
+      "kind": "main"
+    },
+    {
+      "path": "intranet/tests/run-uc111-secretary-handler-disabled.php",
+      "main": "052e7b685fa8b2a4fd175300ec5235365ff73753",
+      "s390": "052e7b685fa8b2a4fd175300ec5235365ff73753",
+      "b390": null,
+      "candidate": "052e7b685fa8b2a4fd175300ec5235365ff73753",
+      "kind": "main"
+    },
+    {
+      "path": "intranet/tests/uc111-decision-request-memo-test.php",
+      "main": "8c12e7c2221220f9501f000834c8fe73f1fb4df9",
+      "s390": "8c12e7c2221220f9501f000834c8fe73f1fb4df9",
+      "b390": null,
+      "candidate": "8c12e7c2221220f9501f000834c8fe73f1fb4df9",
+      "kind": "main"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_09_000038_add_novice_secretary_decision_journal.sql",
+      "main": null,
+      "s390": "10b5186f42efa0a64cbf42926c06d454a6842ccf",
+      "b390": null,
+      "candidate": "10b5186f42efa0a64cbf42926c06d454a6842ccf",
+      "kind": "source"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_10_000039_add_uc111_secretary_delivery_hashes.sql",
+      "main": null,
+      "s390": "57c90fb571605f655680cd234950c4a045a6e55d",
+      "b390": null,
+      "candidate": "57c90fb571605f655680cd234950c4a045a6e55d",
+      "kind": "source"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_10_000040_add_uc111_journal_recipient_lookup_indexes.sql",
+      "main": null,
+      "s390": "70d015afc1f757f2ade9a1469ec09f2579c5d3c6",
+      "b390": null,
+      "candidate": "70d015afc1f757f2ade9a1469ec09f2579c5d3c6",
+      "kind": "source"
+    },
+    {
+      "path": "sif/src/Repository/NoviceSecretaryDecisionJournalRepository.php",
+      "main": null,
+      "s390": "68b96c759bfafa6d76d4c88aa2dfe7956597e5b2",
+      "b390": null,
+      "candidate": "68b96c759bfafa6d76d4c88aa2dfe7956597e5b2",
+      "kind": "source"
+    },
+    {
+      "path": "sif/src/Service/NotificationOutboxDeliveryService.php",
+      "main": "3f3ea85f74809c0f764808453a5114ec29391465",
+      "s390": "99dbf76ff298bbc9f2755ce60115a6f4b1b18e48",
+      "b390": "3f3ea85f74809c0f764808453a5114ec29391465",
+      "candidate": "99dbf76ff298bbc9f2755ce60115a6f4b1b18e48",
+      "kind": "source"
+    },
+    {
+      "path": "sif/src/Service/NoviceSecretaryOutboxDeliveryGate.php",
+      "main": null,
+      "s390": "15f6698caad0c3012086b53619dea61fcfb03356",
+      "b390": null,
+      "candidate": "15f6698caad0c3012086b53619dea61fcfb03356",
+      "kind": "source"
+    },
+    {
+      "path": "sif/src/Service/NoviceSecretarySmtpRecipientGuard.php",
+      "main": null,
+      "s390": "6fde0f098d09344a02113aada0b1c96a2ecb2634",
+      "b390": null,
+      "candidate": "65212926015ce67f5b03f37cabe9fecdde4ce4c3",
+      "kind": "reconciled"
+    },
+    {
+      "path": "sif/tests/Integration/NovicePromotionSecretaryJournalRepositoryTest.php",
+      "main": null,
+      "s390": "b86ff9bc290bf0c1c82d1fcc81e47acc8b2feee4",
+      "b390": null,
+      "candidate": "b86ff9bc290bf0c1c82d1fcc81e47acc8b2feee4",
+      "kind": "source"
+    },
+    {
+      "path": "sif/tests/Integration/NovicePromotionSecretaryOutboxDeliveryGateTest.php",
+      "main": null,
+      "s390": "d4f47cae39050ca103d00dde432ec7d4d61fbb17",
+      "b390": null,
+      "candidate": "d4f47cae39050ca103d00dde432ec7d4d61fbb17",
+      "kind": "source"
+    },
+    {
+      "path": "sif/tests/Unit/NovicePromotionSecretaryJournalMigrationContractTest.php",
+      "main": null,
+      "s390": "6ccf8741821289a6ab81b8edb6aabd3bce831d9c",
+      "b390": null,
+      "candidate": "6ccf8741821289a6ab81b8edb6aabd3bce831d9c",
+      "kind": "source"
+    },
+    {
+      "path": "sif/tests/Unit/NovicePromotionSecretaryOutboxDeliveryGateUnitTest.php",
+      "main": null,
+      "s390": "5424aa8d20369bfcea378e8edab174cd34d36c5f",
+      "b390": null,
+      "candidate": "5424aa8d20369bfcea378e8edab174cd34d36c5f",
+      "kind": "source"
+    },
+    {
+      "path": "sif/tests/run-uc111-pure-tests.php",
+      "main": null,
+      "s390": "11dbc58e5e4116b944333c2c67fb8266e4c2624c",
+      "b390": null,
+      "candidate": "11dbc58e5e4116b944333c2c67fb8266e4c2624c",
+      "kind": "source"
+    },
+    {
+      "path": "documentacio/05-bases-de-dades/NOTIFICACIONS-INTRANET-I-SIF-2026-10-11.md",
+      "main": null,
+      "s609": "9a1bb1e6e44eb9518e0a2e6a1ddd2d8bc728313f",
+      "b609": null,
+      "candidate": "9a1bb1e6e44eb9518e0a2e6a1ddd2d8bc728313f",
+      "kind": "source"
+    },
+    {
+      "path": "documentacio/05-bases-de-dades/NOTIFICACIONS-SIF-SYNC-CONTRACTE-I-CUTOVER-2026-10-11.md",
+      "main": null,
+      "s609": "5971abce9bfdd0912e5ed5481321427b209f2406",
+      "b609": null,
+      "candidate": "5971abce9bfdd0912e5ed5481321427b209f2406",
+      "kind": "source"
+    },
+    {
+      "path": "intranet/IntranetErrorNotificationProducer.php",
+      "main": null,
+      "s609": "b0e0b106bc421f4f275f54cd66dbaeacbded3b8c",
+      "b609": null,
+      "candidate": "b0e0b106bc421f4f275f54cd66dbaeacbded3b8c",
+      "kind": "source"
+    },
+    {
+      "path": "intranet/NotificacionsService.php",
+      "main": null,
+      "s609": "162b12329ec70418a6d894a4e7c158e3f10e4cfe",
+      "b609": null,
+      "candidate": "162b12329ec70418a6d894a4e7c158e3f10e4cfe",
+      "kind": "source"
+    },
+    {
+      "path": "intranet/NotificationAudienceResolver.php",
+      "main": null,
+      "s609": "31a87d629cdbe6a371f851c68a0c74d282e46886",
+      "b609": null,
+      "candidate": "31a87d629cdbe6a371f851c68a0c74d282e46886",
+      "kind": "source"
+    },
+    {
+      "path": "intranet/SifIncidentNotificationBridge.php",
+      "main": null,
+      "s609": "dfee43bbc640608a46b71301d4389bfe6190c6c2",
+      "b609": null,
+      "candidate": "dfee43bbc640608a46b71301d4389bfe6190c6c2",
+      "kind": "source"
+    },
+    {
+      "path": "intranet/SifIncidentSyncApplication.php",
+      "main": null,
+      "s609": "40f3f0ad5fb09c1089dab7bd27c7ceaa9db2ac10",
+      "b609": null,
+      "candidate": "40f3f0ad5fb09c1089dab7bd27c7ceaa9db2ac10",
+      "kind": "source"
+    },
+    {
+      "path": "intranet/SifIncidentSyncRunner.php",
+      "main": null,
+      "s609": "b80d4ad18f8731e78ecd6c8f8fd80935b01fe875",
+      "b609": null,
+      "candidate": "b80d4ad18f8731e78ecd6c8f8fd80935b01fe875",
+      "kind": "source"
+    },
+    {
+      "path": "intranet/SifInternalApiClient.php",
+      "main": "391be0b38cdfbe06320fa8673e8ce96955e1b951",
+      "s609": "8369b54e986aed0e5729242c176eba9b88c053bf",
+      "b609": "6c94667ea16cafa7347476fb4d978ec16d4c108a",
+      "candidate": "180fdedf755714fcd020c2eb18ea77fe000a0786",
+      "kind": "reconciled"
+    },
+    {
+      "path": "intranet/ajax/notificacions.php",
+      "main": null,
+      "s609": "a1df0d24dd169816db346bbcd97ce22853308528",
+      "b609": null,
+      "candidate": "a1df0d24dd169816db346bbcd97ce22853308528",
+      "kind": "source"
+    },
+    {
+      "path": "intranet/ajax/syncSifNotificacions.php",
+      "main": null,
+      "s609": "0b6a050136d563a883488176a66de95eb4141ad9",
+      "b609": null,
+      "candidate": "0b6a050136d563a883488176a66de95eb4141ad9",
+      "kind": "source"
+    },
+    {
+      "path": "intranet/cli/sync-sif-notificacions.php",
+      "main": null,
+      "s609": "016f46427626b775360c6e4d1a7ac510e2cb137e",
+      "b609": null,
+      "candidate": "016f46427626b775360c6e4d1a7ac510e2cb137e",
+      "kind": "source"
+    },
+    {
+      "path": "intranet/database/diagnostics/2026_10_11_intra_dev_notificacions_postflight_readonly.sql",
+      "main": null,
+      "s609": "bfd769f962cdc9522f6a998d008c6e1899b74276",
+      "b609": null,
+      "candidate": "bfd769f962cdc9522f6a998d008c6e1899b74276",
+      "kind": "source"
+    },
+    {
+      "path": "intranet/database/diagnostics/2026_10_11_intra_dev_notificacions_preflight_readonly.sql",
+      "main": "74a4c852b6881869f52b4f8945beaba039340ef9",
+      "s609": "74a4c852b6881869f52b4f8945beaba039340ef9",
+      "b609": null,
+      "candidate": "74a4c852b6881869f52b4f8945beaba039340ef9",
+      "kind": "main"
+    },
+    {
+      "path": "intranet/database/diagnostics/2026_10_11_intra_dev_notification_audience_readonly.sql",
+      "main": "0c48ed2289a60123af4fb2e5d4ab608b9f1994f7",
+      "s609": "0c48ed2289a60123af4fb2e5d4ab608b9f1994f7",
+      "b609": null,
+      "candidate": "0c48ed2289a60123af4fb2e5d4ab608b9f1994f7",
+      "kind": "main"
+    },
+    {
+      "path": "intranet/database/migrations/2026_10_11_000003_add_notificacions_and_recipients_dev.sql",
+      "main": null,
+      "s609": "5ddcf039f2a8f30031be633350d992ffd1872062",
+      "b609": null,
+      "candidate": "5ddcf039f2a8f30031be633350d992ffd1872062",
+      "kind": "source"
+    },
+    {
+      "path": "intranet/database/schema-next/README.md",
+      "main": "f5d8c1b45fd6d57aa9e45cacca9967b3e06b9208",
+      "s609": "b64321c917efe7e81e13ca23b4c25ebfd2f74826",
+      "b609": "f5d8c1b45fd6d57aa9e45cacca9967b3e06b9208",
+      "candidate": "b64321c917efe7e81e13ca23b4c25ebfd2f74826",
+      "kind": "source"
+    },
+    {
+      "path": "intranet/js/notificacions.js",
+      "main": null,
+      "s609": "9dcb3a4f52436e451fcd0b3eeb590a36ca69e58b",
+      "b609": null,
+      "candidate": "9dcb3a4f52436e451fcd0b3eeb590a36ca69e58b",
+      "kind": "source"
+    },
+    {
+      "path": "intranet/notificacions.php",
+      "main": null,
+      "s609": "40869cd91c16edb984503674666b3aa4ee41e24b",
+      "b609": null,
+      "candidate": "40869cd91c16edb984503674666b3aa4ee41e24b",
+      "kind": "source"
+    },
+    {
+      "path": "intranet/tests/test-application-error-notification-producer.php",
+      "main": null,
+      "s609": "86a054bc2fd66854dadfb78bbdf1d7dfe6de6895",
+      "b609": null,
+      "candidate": "86a054bc2fd66854dadfb78bbdf1d7dfe6de6895",
+      "kind": "source"
+    },
+    {
+      "path": "intranet/tests/test-notificacions-service.php",
+      "main": null,
+      "s609": "b542f78073bfeda7496ac7ecf5c0b86fbfa9b7c8",
+      "b609": null,
+      "candidate": "b542f78073bfeda7496ac7ecf5c0b86fbfa9b7c8",
+      "kind": "source"
+    },
+    {
+      "path": "intranet/tests/test-notification-cursor-canonical.php",
+      "main": null,
+      "s609": "780276ebf949d74fe5ae11b1a3cfd1c28afd7a89",
+      "b609": null,
+      "candidate": "780276ebf949d74fe5ae11b1a3cfd1c28afd7a89",
+      "kind": "source"
+    },
+    {
+      "path": "intranet/tests/test-sif-incident-client-configuration.php",
+      "main": null,
+      "s609": "14bb6e18aa671c4cbf1671db9f837758e0c96d3b",
+      "b609": null,
+      "candidate": "14bb6e18aa671c4cbf1671db9f837758e0c96d3b",
+      "kind": "source"
+    },
+    {
+      "path": "intranet/tests/test-sif-incident-notification-bridge.php",
+      "main": null,
+      "s609": "f47ad2926e602ec30d8c08f1410390fd202f6f40",
+      "b609": null,
+      "candidate": "5a5473c433b60c12a7b9195325ee9efc2a964432",
+      "kind": "reconciled"
+    },
+    {
+      "path": "sif/database/diagnostics/2026_10_11_sif_dev_notification_sync_readonly.sql",
+      "main": null,
+      "s609": "a62350b7841d90d621b8a97b0b0a03b45a54197f",
+      "b609": null,
+      "candidate": "a62350b7841d90d621b8a97b0b0a03b45a54197f",
+      "kind": "source"
+    },
+    {
+      "path": "sif/public/api/incidents/manage.php",
+      "main": "7b7e9887843db74b3e8b4109a9ee07d9f3f93640",
+      "s609": "f7bb29912f3cad2cb9ca713d53b0f300df42741b",
+      "b609": "7b7e9887843db74b3e8b4109a9ee07d9f3f93640",
+      "candidate": "f7bb29912f3cad2cb9ca713d53b0f300df42741b",
+      "kind": "source"
+    },
+    {
+      "path": "sif/src/Repository/IncidentRepository.php",
+      "main": "5d552c5e38661262b9d1ceba48f81ee6e151623f",
+      "s609": "83812c081f6a68509af86a91faa70a171a2ce19f",
+      "b609": "5d552c5e38661262b9d1ceba48f81ee6e151623f",
+      "candidate": "83812c081f6a68509af86a91faa70a171a2ce19f",
+      "kind": "source"
+    },
+    {
+      "path": "sif/src/Service/IncidentLifecycleService.php",
+      "main": "cad2943830751fcc14d6907ba908dfd09f05cab9",
+      "s609": "9bcf9cc80d69498eb783e1c2af82e01535473d5e",
+      "b609": "cad2943830751fcc14d6907ba908dfd09f05cab9",
+      "candidate": "9bcf9cc80d69498eb783e1c2af82e01535473d5e",
+      "kind": "source"
+    },
+    {
+      "path": "sif/tests/Integration/IncidentNotificationSyncPageTest.php",
+      "main": null,
+      "s609": "67a5a1c48aa0df4b6de74217c9696394fdf93058",
+      "b609": null,
+      "candidate": "67a5a1c48aa0df4b6de74217c9696394fdf93058",
+      "kind": "source"
+    }
+  ],
+  "checks": {
+    "php": "8.3.6",
+    "suites": 8,
+    "total_checks": 102,
+    "php_lint": 41,
+    "node_syntax": "PASS",
+    "source_main_base_blobs": 72,
+    "main_client_preserved": "Byte-exact after removing sole inserted incidentSyncPage method",
+    "dependencies": [
+      {
+        "path": "sif/tests/bootstrap.php",
+        "sha": "09006c1a13385290e249d24cc0f7306fc6c3b98f"
+      },
+      {
+        "path": "sif/src/autoload.php",
+        "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+      },
+      {
+        "path": "sif/tests/Support/Assert.php",
+        "sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+      },
+      {
+        "path": "sif/src/Exception/SifException.php",
+        "sha": "666b776e462322f5112b52908a178e9a026cc979"
+      },
+      {
+        "path": "sif/tests/Unit/NovicePromotionSecretaryNotificationPlanTest.php",
+        "sha": "27fb137a44cf16c0fb44a4111a4132229f362e2e"
+      },
+      {
+        "path": "sif/tests/Unit/NovicePromotionSecretaryJournalPolicyTest.php",
+        "sha": "4f0a56a63b84d8d99afbba1a03968c035e50a1ab"
+      },
+      {
+        "path": "sif/src/Service/NovicePromotionSecretaryNotificationPlan.php",
+        "sha": "325f5f6eb6a24df77375857a3a6e26af12db4584"
+      },
+      {
+        "path": "sif/src/Service/NoviceSecretaryDecisionJournalPolicy.php",
+        "sha": "789cc9b60a763526ddae55f0143641467f77b1a5"
+      }
+    ],
+    "mysql": false,
+    "http": false,
+    "smtp": false,
+    "ddl": false,
+    "deploy": false
+  },
+  "pending": [
+    {
+      "issue": 311,
+      "status": "open",
+      "scope": "Legacy/SIF/SMTP order, immutable producer, recipient-resolving transport and cutover"
+    },
+    {
+      "issue": 755,
+      "status": "open",
+      "scope": "Handler reconnect to journal/gates; currently main handler remains 503"
+    },
+    {
+      "source": 609,
+      "scope": "Physical existing intra_dev/SIF schema, HMAC runtime, RBAC/cursors/retries and UPDATED_AT same-second conflict"
+    }
+  ]
+}

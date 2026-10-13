@@ -4,8 +4,8 @@
 **Fonts:** dumps d'estructura de l'11/10/2026 (`sif_dev`, `intra_dev`, `web_dev`, `gestio_dev`) i rutes del repositori `main` consultades el mateix dia. Aquest informe no acredita el desplegament real, no inspecciona files de producció i no autoritza canvis a `main` o SQL de producció.
 
 - [Mapa Mermaid de les quatre BDs](MAPA_RELACIONS_4_BD_DEV_2026-10-11.md)
-- [Inventari de taules](inventari_taules_4bd_dev.csv)
-- [Inventari de FKs i ponts lògics](inventari_relacions_4bd_dev.csv)
+- [Inventari de taules](historic/inventari_taules_4bd_dev.source597.txt)
+- [Inventari de FKs i ponts lògics](historic/inventari_relacions_4bd_dev.source597.txt)
 - [Consultes de diagnòstic READ-ONLY en DEV](diagnostics/2026_10_11_4bd_cross_db_preflight_readonly.sql)
 
 ## 1. Matriu d'evidències

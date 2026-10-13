@@ -12,6 +12,9 @@ Els CSV poden contenir identificadors personals o econòmics: no els pugeu a Git
 L'inventari de relacions de #597 queda pendent de migració perquè el contingut recuperat no s'ha pogut validar com a CSV original. No inventar ni reconstruir automàticament les dades d'aquest inventari.
 
 ---
+# Conciliació de les quatre BD DEV de PrisMa
+
+Tall d'estructures: 11/10/2026. Aquest paquet no modifica cap BD ni fa connexions de xarxa.
 
 ## Obtenció de CSV des de phpMyAdmin
 
@@ -40,3 +43,7 @@ El resultat JSON conté mètriques agregades i hashes dels fitxers font, no llis
 Les proves locals amb dades sintètiques han passat: quatre casos Python (grup multi-inscripció, estat desactualitzat/orfe, absència CSV i duplicació/grup contradictori). L'estructura dels quatre dumps s'ha validat: 187 taules, 141 FK, cap columna requerida absent. El PHP del pla WEB s'ha provat localment (cinc casos principals i tipus fiscals exclosos).
 
 **Sense verificació de les dades reals:** els dumps aportats són essencialment DDL, no CSV de dades per a la reconciliació. `factura_log` no hi consta. Les proves d'HMAC, MySQL DEV, autorització real, revocació de rol i migració històrica continuen pendents. No exposar credencials a repositoris, no fer imports ni canvis fiscals des d'aquest paquet.
+
+## Consolidació 13/10/2026 — límit vigent
+
+Les quatre proves offline són del contracte històric INCIDENT:<ID>. El feed candidat vigent és sync_page amb UUID com a origen: no qualificar-lo amb aquests comptatges sense adaptar el mapping (#819). Els dos inventaris rebuts contenen capçaleres de text processat i es conserven com a .source597.txt a historic/, no com a CSV operatius. Recuperació dels originals pendent.

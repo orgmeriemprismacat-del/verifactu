@@ -1,5 +1,15 @@
 # VERI*FACTU / SIF PrisMa
 
+**Conciliació entre servidors sense accés SSH:** [SQL de només lectura per a cada BD, 8 exportacions CSV i reconciliador Python provat localment](documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/README.md). Els 4 exports originals són DDL, no registres de negoci; no reutilitzar JOIN inter-BD si WEB, PAY i INTRANET són servidors diferents.
+
+**Implementació dels tres circuits (11/10/2026):** [notificacions SIF→INTRANET, pla de ponts WEB i custòdia `factura_log`, amb estat exacte i proves pendents](documentacio/05-bases-de-dades/IMPLEMENTACIO-TRES-CIRCUITS-DEV-2026-10-11.md). Aquest codi és **en branca** i no certifica una execució E2E ni un desplegament.
+
+**Revisió dels ponts amb PHP i diagnòstic de només lectura:** [auditoria WEB–SIF–INTRANET–GESTIÓ](documentacio/05-bases-de-dades/AUDITORIA-PONTS-PHP-4-BD-2026-10-11.md), [mapa detallat amb Mermaid](documentacio/05-bases-de-dades/MAPA_RELACIONS_4_BD_DEV_2026-10-11.md), [inventari històric de taules (text processat)](documentacio/05-bases-de-dades/historic/inventari_taules_4bd_dev.source597.txt), [inventari històric de FKs i ponts (text processat)](documentacio/05-bases-de-dades/historic/inventari_relacions_4bd_dev.source597.txt) i [SQL read-only de contrast](documentacio/05-bases-de-dades/diagnostics/2026_10_11_4bd_cross_db_preflight_readonly.sql). Encara no hi ha evidència de resultats MySQL d'aquestes consultes.
+
+**Foto física de les quatre BDs DEV, 11/10/2026:** [mapa de relacions i discrepàncies](documentacio/05-bases-de-dades/MAPA-RELACIONS-4-BD-DEV-2026-10-11.md). `sif_dev` 90 taules, `web_dev` 67, `intra_dev` 17 i `gestio_dev` 13; aquest mapa distingeix FK reals i referències entre serveis.
+
+**Catàleg complet PAY/SIF (89 taules declarades):** [diccionari funcional per taula, relacions i migracions](documentacio/05-bases-de-dades/DICCIONARI-FUNCIONAL-SIF-DEV-2026-10-11.md), complement dels annexos de columnes. Per a una `sif_dev` **buida**: [bootstrap SQL preparat, encara pendent de prova MySQL](sif/database/bootstrap/sif_dev_full_2026-10-11.sql).
+
 
 > **Bases de dades (confirmació 10/10/2026):** [Mapa de bases de dades i entorns confirmats](documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md). PAY = `sif_dev`/`sif_test`/`sif_pre`/`factures`; WEB = `web_dev`/`web_pre`/`gestio`; INTRANET = `intra_dev`/`intra_pre`/`intranet_prisma`. WEB i INTRANET **no tenen un esquema TEST independent confirmat**. Aquesta informació és de nomenclatura, no acredita el desplegament ni la configuració efectiva.
 
