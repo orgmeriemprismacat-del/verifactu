@@ -29,7 +29,8 @@ final class PrivatePaymentNotificationWorker
     public function __construct(
         private NotificationOutboxDeliveryService $delivery,
         private NotificationMailComposer $composer,
-        private ?NotificationMailTransportInterface $transport = null
+        private ?NotificationMailTransportInterface $transport = null,
+        private bool $allowLegacyGiftCutover = false
     ) {
     }
 
@@ -43,9 +44,15 @@ final class PrivatePaymentNotificationWorker
         if ($limit < 1 || $limit > 100) {
             throw new \InvalidArgumentException('Notification batch limit must be 1..100');
         }
+        $eligible = array_values(array_filter(
+            self::APPROVED_CODES,
+            fn(string $code): bool => !$sendReal
+                || $this->allowLegacyGiftCutover
+                || (!$this->hasLegacyGiftOwner($code))
+        ));
         $codes = implode(', ', array_map(
             static fn(string $code): string => "'" . $code . "'",
-            self::APPROVED_CODES
+            $eligible
         ));
         $query = $sif->query(
             "SELECT UUID_NOTIFICATION FROM notification_outbox
@@ -86,6 +93,10 @@ final class PrivatePaymentNotificationWorker
         }
         if (!in_array((string) $row['TEMPLATE_CODE'], self::APPROVED_CODES, true)) {
             return ['uuid_notification' => $uuid, 'status' => 'UNSUPPORTED_TEMPLATE_REVIEW', 'sent' => false];
+        }
+        if ($sendReal && !$this->allowLegacyGiftCutover
+            && $this->hasLegacyGiftOwner((string) $row['TEMPLATE_CODE'])) {
+            return ['uuid_notification' => $uuid, 'status' => 'LEGACY_GIFT_DELIVERY_OWNER', 'sent' => false];
         }
         $next = (string) ($row['NEXT_ATTEMPT_AT'] ?? '');
         if ($next !== '' && $next > (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))
@@ -181,5 +192,11 @@ final class PrivatePaymentNotificationWorker
             // SMTP may have accepted and DB acknowledgement failed.
             return ['uuid_notification' => $uuid, 'status' => 'ACCEPTED_UNRECORDED_REVIEW', 'sent' => true];
         }
+    }
+
+    private function hasLegacyGiftOwner(string $code): bool
+    {
+        return str_starts_with($code, 'GIFT_RESERVATION_')
+            || str_starts_with($code, 'GIFT_REDEEM_');
     }
 }
