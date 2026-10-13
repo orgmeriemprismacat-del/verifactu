@@ -1862,3 +1862,8 @@ Sis candidates #543/#541/#475/#393/#761/#767 contrastades contra main a6a4c99379
 ### Consolidació efectiva #787/#789 → #810 — 13/10/2026
 
 Continuació autoritzada de DEC-PR-HYGIENE-2026-10-12-01 per «continua unint les prs». Candidata única #810 sobre main fb8cd13e93bf3a2d5e19d0d20017eb02f1d04c20: mutex CURS del settlement més lock WEB/lectura SIF fresca i refús de BEGIN/UPDATE/COMMIT fallits; sense canviar imports, regla fiscal o crear nous cobraments. Fonts #787/#789 tancades, branches i heads preservats; sis blobs exactes i tres fitxers reconciliats. 15 proves pures PASS/0 FAIL i lint local PHP 8.3.6 amb integritat remota verificada; MySQL/dues connexions/integració/hosting pendents, #791 separat. IMPLEMENTAT/PROVAT LOCALMENT a candidata DRAFT; **NO fusionada a main ni desplegada**, NO-GO d'entorn, cap flag/DDL. [Dossier i manifest](../04-auditories/2026-10-13-pr-787-789-consolidacio-810.md).
+
+
+### Consolidació #785/#803 → #811 — 13/10/2026
+
+DEC-PR-HYGIENE-2026-10-12-01: candidata única #811, planner fiscal compartit PAY/worker de #803 més guard de factura/destinatari/UUID congelada/replay de #785. No es canvia la regla fiscal: F1 emesa es cobra, no es reemet; famílies transformades mantenen guards. Cinc blobs exactes, dos serveis reconciliats; sources tancades amb branches/heads preservats després de rellegir 11 paths i hashes locals. PHP 8.3.6: 24 fixtures sense BD PASS i lint; serveis complets, staging/retries, MySQL/HTTP/Redsys/hosting i simplificació d'elegibilitat pendents. **CODI A CANDIDATA DRAFT, no main**, no GO de circuit ni activació/desplegament. [Traça i pendents](../04-auditories/2026-10-13-pr-785-803-consolidacio-811.md).
