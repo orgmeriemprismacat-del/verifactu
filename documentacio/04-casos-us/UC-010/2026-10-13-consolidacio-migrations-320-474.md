@@ -17,7 +17,7 @@ Les dues fonts modificaven `MigrationRunner` per afegir gates diferents. Es reun
 - Config README: contracte reconciliat sobre main; concurrència real descrita com a prova preparada, no executada.
 - Runner UC-011: conserva els quatre escenaris i adapta PDO fixtures al lock/ledger comuns; usa un directori temporal amb només la migració objecte del test, més casos de lock ocupat i guards UC-010/011 junts. Cap connexió real.
 
-Dels 67 paths de les dues fonts: **46 blobs exactes, 13 paths ja coberts per main, 8 fitxers reconciliats**. El [manifest](2026-10-13-consolidacio-migrations-320-474-manifest.json) conserva els hashes de font/main/base i la classificació. Els heads originals es preserven com a pares Git del commit candidat. La reunió no altera `original/`, `codi-drive/` o la documentació històrica pendent.
+Dels 67 paths de les dues fonts: **47 blobs exactes, 13 paths ja coberts per main, 7 fitxers reconciliats**. El [manifest](2026-10-13-consolidacio-migrations-320-474-manifest.json) conserva els hashes de font/main/base i la classificació. Els heads originals es preserven com a pares Git del commit candidat. La reunió no altera `original/`, `codi-drive/` o la documentació històrica pendent.
 
 ## Proves executades aquí
 
@@ -44,3 +44,8 @@ Es preserven les **12 migracions UC-010 i la migració UC-011 com a candidats no
 Resten preflight UC-011 amb col·lacions i dades reals, unicitat física, compatibilitat de tots els productors/imports, governança de versions/declaracions, maker-checker, overlay/panell, MySQL8/historial i proves compartides. #737 conserva els deltes històrics de #222: no se'n declara absorció ni tancament. Les decisions funcionals/fiscals existents no canvien; interpretació fiscal i circuit complet continuen **PENDENT VALIDACIÓ FISCAL** quan correspongui.
 
 DOCUMENTAT: manifest/dossier/font. IMPLEMENTAT: candidata reconciliada. PROVAT: 88 casos locals sense BD i sintaxi acotada. VERIFICAT: integritat dels blobs i cobertura documentada. DESPLEGAT: no. No merge funcional a main, DDL, flags, pagaments o correus. Fonts es tanquen només després de rellegir candidata, cobertura i heads/branches; tancar-les no tanca les UC.
+
+
+## Correcció del workflow — 13/10/2026
+
+La primera resolució del workflow havia perdut el bloc push i part dels passos, malgrat passar el parseig YAML. Reparat en commit `30a30ba9859255ce1e6127cec723120e5e6c7d5f`; workflow final exactament igual al blob font #320 `c3b4b70de49d64defd0a5768f14f7c626917dbae`. Comprovats pull_request/push/workflow_dispatch, watchers de guard/dossier i set passos complets. **Recompte final: 47 blobs exactes, 13 paths main i set reconciliats; 58 paths de diff.** Proves PHP no repetides: només workflow i traça documental han canviat. Actions no executades ni DDL/desplegament.
