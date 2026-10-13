@@ -9,6 +9,7 @@ use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Service\NotificationMailComposer;
 use Prisma\Sif\Service\NotificationMailTransportInterface;
 use Prisma\Sif\Service\NotificationOutboxDeliveryService;
+use Prisma\Sif\Service\NotificationPreSendRetryService;
 use Prisma\Sif\Service\PrivatePaymentNotificationWorker;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\TestDatabase;
@@ -122,6 +123,63 @@ final class PrivatePaymentNotificationWorkerTest
         Assert::same('SIMULATED_READY', $result['status']);
         Assert::same(0, $smtp->calls);
         Assert::same('PENDING', (string) $db->query('SELECT STATUS FROM notification_outbox')->fetchColumn());
+    }
+
+    public function testOperatorCanRetryOnlyVerifiedPreSmtpFailure(): void
+    {
+        $db = $this->reservationFixture();
+        $uuid = $this->reservation($db);
+        $db->exec("UPDATE regal SET MAILC = 'changed@example.test'");
+        $smtp = $this->fakeSmtp();
+
+        $failed = $this->worker($smtp)->processOne($db, $db, $uuid, '', true);
+        Assert::same('FAILED_PRE_SEND', $failed['status']);
+        Assert::same(0, $smtp->calls);
+
+        $db->exec("UPDATE regal SET MAILC = 'buyer@example.test'");
+        $requeued = (new NotificationPreSendRetryService())
+            ->requeue($db, $uuid, 'worker.admin', 'ADDRESS_RECONCILED');
+        Assert::same('PENDING', $requeued['status']);
+        $result = $this->worker($smtp)->processOne($db, $db, $uuid, '', true);
+        Assert::same('SENT', $result['status']);
+        Assert::same(1, $smtp->calls);
+        Assert::same(2, (int) $db->query(
+            'SELECT COUNT(*) FROM notification_delivery_attempt'
+        )->fetchColumn());
+    }
+
+    public function testOperatorCannotRequeueSmtpTimeoutAsKnownFailure(): void
+    {
+        $db = $this->reservationFixture();
+        $uuid = $this->reservation($db);
+        $smtp = $this->fakeSmtp();
+        $smtp->throwAfterHandoff = true;
+        $this->worker($smtp)->processOne($db, $db, $uuid, '', true);
+
+        $rejected = false;
+        try {
+            (new NotificationPreSendRetryService())
+                ->requeue($db, $uuid, 'worker.admin', 'SMTP_TIMEOUT');
+        } catch (\RuntimeException $error) {
+            $rejected = true;
+        }
+        Assert::same(true, $rejected);
+        Assert::same(1, $smtp->calls);
+    }
+
+    public function testLegacyGiftSmtpOwnerCannotBeStolenWithoutCutover(): void
+    {
+        $db = $this->reservationFixture();
+        $uuid = $this->reservation($db);
+        $smtp = $this->fakeSmtp();
+        $worker = new PrivatePaymentNotificationWorker(
+            new NotificationOutboxDeliveryService(new UuidGenerator()),
+            new NotificationMailComposer(),
+            $smtp
+        );
+        $result = $worker->processOne($db, $db, $uuid, '', true);
+        Assert::same('LEGACY_GIFT_DELIVERY_OWNER', $result['status']);
+        Assert::same(0, $smtp->calls);
     }
 
     private function reservationFixture(): \PDO
