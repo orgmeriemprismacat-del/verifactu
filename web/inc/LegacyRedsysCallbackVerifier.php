@@ -31,7 +31,7 @@ final class LegacyRedsysCallbackVerifier
         // Strict JSON decoding and unambiguous case-insensitive Redsys names.
         $json = self::decode64($encoded);
         $payload = json_decode($json, true, 16, JSON_THROW_ON_ERROR);
-        if (!is_array($payload) || array_is_list($payload)) {
+        if (!is_array($payload) || array_key_exists(0, $payload)) {
             throw new RuntimeException('LEGACY_REDSYS_FIELDS_INVALID');
         }
         $fields = [];
@@ -103,32 +103,42 @@ final class LegacyRedsysCallbackVerifier
             throw new RuntimeException('LEGACY_REDSYS_MERCHANT_IDENTITY_MISMATCH');
         }
 
-        // Legacy GET fields are unsigned: they cannot select an enrollment or
-        // change the amount. Require coherence where historically supplied.
+        // Legacy GET fields are UNSIGNED. Even when a query parameter has
+        // been tampered with, an authentic bank receipt must not be lost.
+        // Archive signed truth and FLAG the disputed query for reconciliation;
+        // never apply its IDPAG, amount or order to a financial ledger.
+        $queryMismatches = [];
         if (isset($query['order'])
             && (!is_string($query['order']) || !hash_equals($order, $query['order']))
         ) {
-            throw new RuntimeException('LEGACY_REDSYS_QUERY_ORDER_MISMATCH');
+            $queryMismatches[] = 'QUERY_ORDER';
         }
         if (isset($query['import'])) {
-            if (!is_string($query['import'])
-                || self::decimalCents($query['import']) !== (int) $amount
-            ) {
-                throw new RuntimeException('LEGACY_REDSYS_QUERY_AMOUNT_MISMATCH');
+            try {
+                if (!is_string($query['import'])
+                    || self::decimalCents($query['import']) !== (int) $amount
+                ) {
+                    $queryMismatches[] = 'QUERY_AMOUNT';
+                }
+            } catch (Throwable $error) {
+                $queryMismatches[] = 'QUERY_AMOUNT';
             }
         }
         if (isset($query['idPag'])
             && (!is_string($query['idPag'])
                 || preg_match('/^[1-9][0-9]{0,11}$/D', $query['idPag']) !== 1)
         ) {
-            throw new RuntimeException('LEGACY_REDSYS_QUERY_IDPAG_INVALID');
+            $queryMismatches[] = 'QUERY_IDPAG';
         }
-        if ($channel === 'GROUP' && isset($query['tipusInsc']) && $query['tipusInsc'] !== 'G') {
-            throw new RuntimeException('LEGACY_REDSYS_QUERY_GROUP_INVALID');
+        if ($channel === 'GROUP' && isset($query['tipusInsc'])
+            && $query['tipusInsc'] !== 'G'
+        ) {
+            $queryMismatches[] = 'QUERY_CHANNEL';
         }
 
         return [
             'channel' => $channel,
+            'legacy_query_mismatches' => $queryMismatches,
             'ds_order' => $order,
             'amount_cents' => (int) $amount,
             'amount' => intdiv((int) $amount, 100) . '.'
