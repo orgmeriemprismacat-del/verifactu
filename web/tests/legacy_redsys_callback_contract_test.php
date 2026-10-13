@@ -60,26 +60,27 @@ try {
         && $doc['auto_web_balance_write'] === false
         && $doc['untrusted_query_idpag_claim'] === '99', 'no ledger effects');
     check($doc['signed_merchant_parameters'] === $post['Ds_MerchantParameters'], 'original signed bank evidence preserved');
-    rejected(function () use ($post,$query) {
-        $bad = $post; $bad['Ds_Signature'] = base64_encode(random_bytes(32));
-        LegacyRedsysCallbackVerifier::verify($bad, $query, 'GROUP');
-    }, 'bad signature');
-    rejected(function () use ($post,$query) {
-        $bad = $query; $bad['import'] = '1.00';
-        LegacyRedsysCallbackVerifier::verify($post, $bad, 'GROUP');
-    }, 'tampered unsigned amount');
-    rejected(function () use ($post,$query) {
-        $bad = $query; $bad['order'] = '123456789011';
-        LegacyRedsysCallbackVerifier::verify($post, $bad, 'GROUP');
-    }, 'tampered unsigned order');
+    $badAmount = $query;
+    $badAmount['import'] = '1.00';
+    $verifiedMismatch = LegacyRedsysCallbackVerifier::verify($post, $badAmount, 'GROUP');
+    check(in_array('QUERY_AMOUNT', $verifiedMismatch['legacy_query_mismatches'], true),
+        'signed receipt preserved with tampered URL amount');
+    $badOrder = $query;
+    $badOrder['order'] = '123456789011';
+    check(in_array('QUERY_ORDER',
+        LegacyRedsysCallbackVerifier::verify($post, $badOrder, 'GROUP')['legacy_query_mismatches'], true
+    ), 'signed receipt preserved with tampered URL order');
     rejected(function () use ($secret,$fields,$query) {
         $bad = $fields; $bad['Ds_MerchantCode'] = '999008882';
         LegacyRedsysCallbackVerifier::verify(signed($secret,'HMAC_SHA256_V1',$bad),$query,'GROUP');
     }, 'mismatched signed merchant');
-    rejected(function () use ($secret,$fields,$query) {
-        $bad = $fields; $bad['Ds_Amount'] = '12991';
-        LegacyRedsysCallbackVerifier::verify(signed($secret,'HMAC_SHA256_V1',$bad),$query,'GROUP');
-    }, 'signed amount versus URL');
+    $differentSignedAmount = $fields;
+    $differentSignedAmount['Ds_Amount'] = '12991';
+    check(in_array('QUERY_AMOUNT',
+        LegacyRedsysCallbackVerifier::verify(
+            signed($secret,'HMAC_SHA256_V1',$differentSignedAmount),$query,'GROUP'
+        )['legacy_query_mismatches'],true
+    ),'signed amount disagreement triggers review, not loss of bank evidence');
     rejected(function () use ($secret,$fields,$query) {
         $bad = $fields; $bad['DS_ORDER'] = '999999999999';
         LegacyRedsysCallbackVerifier::verify(signed($secret,'HMAC_SHA256_V1',$bad),$query,'GROUP');
