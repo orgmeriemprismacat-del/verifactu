@@ -45,6 +45,11 @@ assert.ok(registerFragment.includes('no-store'), 'nonce fragment must not be cac
 const release = JSON.parse(read('sif/config/pay-domain-deployment.json'));
 assert.ok(release.webRuntimeFiles.includes('inc/TallerRegistrationCsrf.php'), 'CSRF helper missing from WEB deploy');
 assert.ok(release.webFiles.includes('js1619773569/mostrarInscripcioTaller.min.js'), 'updated registration JS missing from WEB deploy');
+const workshopNewEntry = read('web/pagina_efectuar_pagament_taller_automatic.php');
+assert.ok(workshopNewEntry.includes('SIF_REDSYS_TALLER_CUTOVER_ENABLED'));
+assert.ok(workshopNewEntry.includes('SIF_REDSYS_TALLER_LEGACY_DRAIN_CONFIRMED'));
+assert.ok(workshopNewEntry.includes('pagina_efectuar_pagament_taller_sif.php'));
+assert.ok(!workshopNewEntry.includes('new RedsysAPI'), 'new orders must not fall back to legacy V1');
 const v1 = read('web/realitzaPagamentTallerAutomatic.php');
 assert.ok(v1.includes('TallerLegacyReviewInbox'), 'V1 must stay in REVIEW custody');
 assert.ok(!v1.includes('registerPayment('), 'V1 must not auto-book ledger');
