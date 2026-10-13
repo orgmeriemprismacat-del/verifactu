@@ -21,12 +21,16 @@ use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Service\NotificationMailComposer;
 use Prisma\Sif\Service\NotificationOutboxDeliveryService;
+use Prisma\Sif\Service\NotificationPreSendRetryService;
 use Prisma\Sif\Service\NotificationPhpMailerTransport;
 use Prisma\Sif\Service\PrivatePaymentNotificationWorker;
 
 $limit = 25;
 $uuid = null;
 $sendReal = false;
+$retryPreSend = null;
+$operator = '';
+$reason = '';
 foreach (array_slice($argv, 1) as $arg) {
     if ($arg === '--send-real') {
         $sendReal = true;
@@ -36,13 +40,23 @@ foreach (array_slice($argv, 1) as $arg) {
         $limit = (int) $m[1];
     } elseif (str_starts_with($arg, '--uuid=')) {
         $uuid = strtolower(substr($arg, 7));
+    } elseif (str_starts_with($arg, '--requeue-pre-send=')) {
+        $retryPreSend = strtolower(substr($arg, strlen('--requeue-pre-send=')));
+    } elseif (str_starts_with($arg, '--operator=')) {
+        $operator = substr($arg, strlen('--operator='));
+    } elseif (str_starts_with($arg, '--reason=')) {
+        $reason = substr($arg, strlen('--reason='));
     } else {
-        fwrite(STDERR, "Invalid arguments. Allowed: --limit=1..100 --uuid=UUID --dry-run --send-real\n");
+        fwrite(STDERR, "Invalid arguments. Allowed: --limit=1..100 --uuid=UUID --dry-run --send-real --requeue-pre-send=UUID --operator=ID --reason=CODE\n");
         exit(2);
     }
 }
 if ($limit < 1 || $limit > 100
-    || ($uuid !== null && preg_match('/^[0-9a-f-]{36}$/D', $uuid) !== 1)) {
+    || ($uuid !== null && preg_match('/^[0-9a-f-]{36}$/D', $uuid) !== 1)
+    || ($retryPreSend !== null && (
+        preg_match('/^[0-9a-f-]{36}$/D', $retryPreSend) !== 1
+        || $uuid !== null || $sendReal || $operator === '' || $reason === ''
+    ))) {
     fwrite(STDERR, "Invalid notification runner scope.\n");
     exit(2);
 }
@@ -57,6 +71,18 @@ try {
             && getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') !== '1') {
             throw new RuntimeException('Production notification worker disabled');
         }
+    }
+    if ($retryPreSend !== null) {
+        if (getenv('SIF_NOTIFICATION_RETRY_ENABLED') !== '1'
+            || (($config['env'] ?? 'local') === 'production'
+                && getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') !== '1')) {
+            throw new RuntimeException('Manual notification pre-SMTP retry is disabled');
+        }
+        $sif = ConnectionFactory::make($config);
+        $outcome = (new NotificationPreSendRetryService())
+            ->requeue($sif, $retryPreSend, $operator, $reason);
+        echo json_encode($outcome, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT), PHP_EOL;
+        exit(0);
     }
     $documentRoot = (string) ($config['documents']['root'] ?? '');
     $transport = $sendReal ? new NotificationPhpMailerTransport([
