@@ -1,3 +1,5 @@
+> **CONTROL DE VIGÈNCIA (14/10/2026) — estat de migració inicial `WEB.fact_rels` SUPERAT PER [Matriu canònica P1 WEB–PAY–SIF](../../00-control/05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md).** La responsable confirma migració feta de la taula WEB. Aquesta fitxa només descriu la **candidata de projecció read-only**: no acredita writer/reconciliació de les files existents, permisos individuals ni acceptació d'entorn. Conservar-la com a antecedent UC-011.
+
 # WEB ⇄ SIF: projecció del grup de factura històrica, sense mutacions
 
 **Data:** 12/10/2026 · UC-011 · Issue #561 · Branca sobre main.
