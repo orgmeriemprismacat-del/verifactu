@@ -205,6 +205,7 @@ return [
         'usoc_signed_path' => getenv('SIF_INTERNAL_USOC_SIGNED_PATH') ?: '/api/usoc/manage.php',
         'novice_promotion_signed_path' => getenv('SIF_INTERNAL_NOVICE_PROMOTION_SIGNED_PATH') ?: '/api/novice-promotion/manage.php',
         'claim_payment_signed_path' => getenv('SIF_INTERNAL_CLAIM_PAYMENT_SIGNED_PATH') ?: '/api/claim-payments/register.php',
+        'debt_claim_signed_path' => getenv('SIF_INTERNAL_DEBT_CLAIM_SIGNED_PATH') ?: '/api/debt-claims/manage.php',
         'gift_redemption_signed_path' => getenv('SIF_INTERNAL_GIFT_REDEMPTION_SIGNED_PATH') ?: '/api/gifts/redemption/redeem.php',
         'gift_redemption_notification_signed_path' => getenv('SIF_INTERNAL_GIFT_REDEMPTION_NOTIFICATION_SIGNED_PATH') ?: '/api/gifts/redemption/notifications.php',
         'gift_reservation_notification_signed_path' => getenv('SIF_INTERNAL_GIFT_RESERVATION_NOTIFICATION_SIGNED_PATH') ?: '/api/gifts/reservation/notifications.php',
@@ -277,6 +278,29 @@ return [
         'publish_roles' => array_values(array_filter(array_map(
             'trim', explode(',', getenv('SIF_DASHBOARD_PUBLISH_ROLES') ?: '')
         ))),
+    ],
+    'debt_claims' => [
+        'enabled' => filter_var(
+            getenv('SIF_DEBT_CLAIM_LIFECYCLE_ENABLED') ?: '0',
+            FILTER_VALIDATE_BOOLEAN
+        ),
+        'manage_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(
+                ',',
+                getenv('SIF_DEBT_CLAIM_MANAGE_ROLES')
+                    ?: getenv('SIF_CLAIM_PAYMENT_MANAGE_ROLES')
+                    ?: ''
+            )
+        ))),
+        'extension_guard_mode' => strtoupper(trim(
+            getenv('SIF_DEBT_CLAIM_EXTENSION_GUARD_MODE') ?: 'BLOCK'
+        )),
+        'policy_version' => getenv('SIF_DEBT_CLAIM_POLICY_VERSION')
+            ?: 'UC012-2026-10-V1',
+        'defaulter_repeat_days' => (int) (
+            getenv('SIF_DEBT_CLAIM_DEFAULTER_REPEAT_DAYS') ?: 30
+        ),
     ],
     'incidents' => [
         'read_roles' => array_values(array_filter(array_map(

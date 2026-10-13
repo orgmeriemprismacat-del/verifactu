@@ -41,6 +41,32 @@ final class ClaimPaymentInternalApiContractTest
         Assert::stringContainsString('assertUuidMatches', $api);
         Assert::stringContainsString('assertNumVisibleMatches', $api);
         Assert::stringContainsString('claim_case_id', $api);
+        Assert::stringContainsString(
+            'claimPaymentCaseReference',
+            $api
+        );
+        Assert::stringContainsString(
+            'Claim case reference does not match source inscription',
+            $api
+        );
+        Assert::stringContainsString(
+            'canonical_claim_case_uuid',
+            $api
+        );
+        Assert::stringContainsString(
+            'DebtClaimLifecycleService',
+            $api
+        );
+        // A browser-supplied field must never enable historical replay:
+        // trusted evidence is the *third argument* from the receipt result.
+        if (str_contains($api, "'verified_existing_receipt' =>")) {
+            Assert::fail('UC-012 must not place verified receipt flag inside payload');
+        }
+        Assert::stringContainsString("resolveAfterPayment(", $api);
+        Assert::stringContainsString("(\$result['idempotency_reused'] ?? null) === true", $api);
+        Assert::stringContainsString("(\$result['reconciled_existing'] ?? null) === true", $api);
+        Assert::stringContainsString('resolveExisting(', $api);
+
         Assert::stringContainsString('external_receipt_id', $api);
         Assert::stringContainsString('claimPaymentExternalReceiptId', $api);
         Assert::stringContainsString("'DS_ORDER' => 40", $api);

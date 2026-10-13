@@ -1,0 +1,1875 @@
+{
+  "base": "fde66ab009a38f00b3b4079fbe657ab885dbabcf",
+  "sources": [
+    {
+      "number": 393,
+      "head": "1a30673c76bed3bdcb316fbb3a8d2e83ea020695",
+      "branch": "fix/uc012-historic-payment-replay-2026-10-09"
+    },
+    {
+      "number": 543,
+      "head": "dbb82b4307e5077e259b3ad7c987e88fb8c19556",
+      "branch": "integration/uc002-pr215-reconciled-2026-10-10"
+    }
+  ],
+  "rows": [
+    {
+      "path": "documentacio-pendent-validacio/UC-002/INTEGRACIO-PR215-PR386-2026-10-10.md",
+      "main": null,
+      "s543": "656f0e8f3de27e4ce1944693b31f2daf098317e7",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "656f0e8f3de27e4ce1944693b31f2daf098317e7",
+      "kind": "s543",
+      "target": "documentacio-pendent-validacio/UC-002/INTEGRACIO-PR215-PR386-2026-10-10.md"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-002/uc-002-activitats-pagines-actual-final.md",
+      "main": null,
+      "s543": "5f1a16e860d59e889a0ea845a2d307f4ddc11959",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "5f1a16e860d59e889a0ea845a2d307f4ddc11959",
+      "kind": "s543",
+      "target": "documentacio-pendent-validacio/UC-002/uc-002-activitats-pagines-actual-final.md"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-002/uc-002-auditoria-tracabilitat-2026-10-03.md",
+      "main": null,
+      "s543": "2d348d3cb03baea1a14adae7fa6a21babbed1d27",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "2d348d3cb03baea1a14adae7fa6a21babbed1d27",
+      "kind": "s543",
+      "target": "documentacio-pendent-validacio/UC-002/uc-002-auditoria-tracabilitat-2026-10-03.md"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-002/uc-002-auditoria-tracabilitat-2026-10-07.md",
+      "main": null,
+      "s543": "90738d5fd931ffcb5f08b4c15d5945a6dccde222",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "90738d5fd931ffcb5f08b4c15d5945a6dccde222",
+      "kind": "s543",
+      "target": "documentacio-pendent-validacio/UC-002/uc-002-auditoria-tracabilitat-2026-10-07.md"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-002/uc-002-classes-actual-final.md",
+      "main": null,
+      "s543": "70cae4a8f791f4cfcd3c03d15d80b0f317b8e950",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "70cae4a8f791f4cfcd3c03d15d80b0f317b8e950",
+      "kind": "s543",
+      "target": "documentacio-pendent-validacio/UC-002/uc-002-classes-actual-final.md"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-002/uc-002-inventari-codi-php-js-actual-final-2026-10-03.md",
+      "main": null,
+      "s543": "8169f7ad76eecafe599664e7147025f39ebfe151",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "8169f7ad76eecafe599664e7147025f39ebfe151",
+      "kind": "s543",
+      "target": "documentacio-pendent-validacio/UC-002/uc-002-inventari-codi-php-js-actual-final-2026-10-03.md"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-002/uc-002-pagaments-sif-auditoria-refactor-2026-10-04.md",
+      "main": null,
+      "s543": "3e4b29ef21769334e42a3bb96ec40bf8c36728e3",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "3e4b29ef21769334e42a3bb96ec40bf8c36728e3",
+      "kind": "s543",
+      "target": "documentacio-pendent-validacio/UC-002/uc-002-pagaments-sif-auditoria-refactor-2026-10-04.md"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-002/uc-002-registrar-cobrament-factura.md",
+      "main": null,
+      "s543": "666cf4f47cc60e19b1b2311e7880ac60f980606c",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "666cf4f47cc60e19b1b2311e7880ac60f980606c",
+      "kind": "s543",
+      "target": "documentacio-pendent-validacio/UC-002/uc-002-registrar-cobrament-factura.md"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-002/uc-002-runbook-preproduccio.md",
+      "main": null,
+      "s543": "f2cbd944b88a25700a4a74714e2200c1399e6fe6",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "f2cbd944b88a25700a4a74714e2200c1399e6fe6",
+      "kind": "s543",
+      "target": "documentacio-pendent-validacio/UC-002/uc-002-runbook-preproduccio.md"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-002/uc-002-sequencies-actual-final.md",
+      "main": null,
+      "s543": "522027fc78cbdbc99457fd813ad8f318a8c01f5e",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "522027fc78cbdbc99457fd813ad8f318a8c01f5e",
+      "kind": "s543",
+      "target": "documentacio-pendent-validacio/UC-002/uc-002-sequencies-actual-final.md"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-002/uc-002.md",
+      "main": null,
+      "s543": "0eecfa26a05403c20c576313661df6768e4b82fb",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "0eecfa26a05403c20c576313661df6768e4b82fb",
+      "kind": "s543",
+      "target": "documentacio-pendent-validacio/UC-002/uc-002.md"
+    },
+    {
+      "path": "intranet/SifPaymentWorkspace.php",
+      "main": null,
+      "s543": "06d007416e9bbb8e924ebd4006e7bc3d97d63867",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "06d007416e9bbb8e924ebd4006e7bc3d97d63867",
+      "kind": "s543",
+      "target": "intranet/SifPaymentWorkspace.php"
+    },
+    {
+      "path": "intranet/ajax/alumnes/efectuarPagament.php",
+      "main": null,
+      "s543": "b9611b0a2f7beff9578679133a04fa3409c94f29",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "d79af654a4caccc6764b646f9cd3649641b5d4b8",
+      "kind": "reconciled",
+      "target": "intranet/ajax/alumnes/efectuarPagament.php"
+    },
+    {
+      "path": "intranet/alumnes-pagaments.php",
+      "main": null,
+      "s543": "cbd3fb866f59154e242d488b361c5ce69bc80064",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "a8d690f915b39c18cd83def7552cb2197a1d25b3",
+      "kind": "reconciled",
+      "target": "intranet/alumnes-pagaments.php"
+    },
+    {
+      "path": "intranet/js/alumnes-pagaments.js",
+      "main": null,
+      "s543": "bb2e2f49dc56b0509e295abbed99abd3ab19f414",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "bb2e2f49dc56b0509e295abbed99abd3ab19f414",
+      "kind": "s543",
+      "target": "intranet/js/alumnes-pagaments.js"
+    },
+    {
+      "path": "sif/public/api/payments/register.php",
+      "main": "62311110809ece8b2142a3944ec7177446b6f45d",
+      "s543": "e05c6ba83905ed97dc910a63a08b85949d4d9b47",
+      "s393": "62311110809ece8b2142a3944ec7177446b6f45d",
+      "b543": "62311110809ece8b2142a3944ec7177446b6f45d",
+      "b393": "62311110809ece8b2142a3944ec7177446b6f45d",
+      "changed543": true,
+      "changed393": false,
+      "candidate": "e05c6ba83905ed97dc910a63a08b85949d4d9b47",
+      "kind": "s543",
+      "target": "sif/public/api/payments/register.php"
+    },
+    {
+      "path": "sif/scripts/preflight-uc002-payment.php",
+      "main": null,
+      "s543": "4f6c5db4a80a13b7366511387801da1b2fa5216c",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "4f6c5db4a80a13b7366511387801da1b2fa5216c",
+      "kind": "s543",
+      "target": "sif/scripts/preflight-uc002-payment.php"
+    },
+    {
+      "path": "sif/scripts/verify-uc002-payment-evidence.php",
+      "main": null,
+      "s543": "cce0d5eaba78b06534c6e05058b57aa3374db6f4",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "cce0d5eaba78b06534c6e05058b57aa3374db6f4",
+      "kind": "s543",
+      "target": "sif/scripts/verify-uc002-payment-evidence.php"
+    },
+    {
+      "path": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+      "main": "0ba2f81bd1b1f941c8643411ad0f853ff3be037c",
+      "s543": "2abc022c718594d81bdb8da0db3cfadb4d0dd41a",
+      "s393": "0f8198c55fba6c43c745ae6a8be8ffb7164d8eb8",
+      "b543": "d08a008938407a5ef8de61c5e6fc427e58a09771",
+      "b393": "0f8198c55fba6c43c745ae6a8be8ffb7164d8eb8",
+      "changed543": true,
+      "changed393": false,
+      "candidate": "d8a271cca931229f8274e8d251668bd3b5029f27",
+      "kind": "reconciled",
+      "target": "sif/src/Repository/EnrollmentFundMovementRepository.php"
+    },
+    {
+      "path": "sif/src/Repository/PaymentRepository.php",
+      "main": "4071b452edd61bfe9c9f59756daf01061ef8c104",
+      "s543": "0a9e97f3f44e46986a7e075437a72c38ccbd6747",
+      "s393": "5910092a7e7c369a41c41940d7c73e3457b75fd7",
+      "b543": "e0537b776529fb21803e8bf8ad731c981f6791f2",
+      "b393": "5910092a7e7c369a41c41940d7c73e3457b75fd7",
+      "changed543": true,
+      "changed393": false,
+      "candidate": "4071b452edd61bfe9c9f59756daf01061ef8c104",
+      "kind": "main",
+      "pendingSourceDelta": true,
+      "followup": [
+        738
+      ],
+      "target": "sif/src/Repository/PaymentRepository.php"
+    },
+    {
+      "path": "sif/src/Service/InstallmentEnrollmentFundAllocationService.php",
+      "main": null,
+      "s543": "5d20a1d5c7eed24b57baa7ea89da85b0a127c940",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "5d20a1d5c7eed24b57baa7ea89da85b0a127c940",
+      "kind": "s543",
+      "target": "sif/src/Service/InstallmentEnrollmentFundAllocationService.php"
+    },
+    {
+      "path": "sif/src/Service/PaymentAuditContextFactory.php",
+      "main": "37bd0aba3d3cc655c96fa65a2b485e568159404c",
+      "s543": "37bd0aba3d3cc655c96fa65a2b485e568159404c",
+      "s393": "14dff93af909d7fb1890760f3c4d193a60f0af1c",
+      "b543": "14dff93af909d7fb1890760f3c4d193a60f0af1c",
+      "b393": "14dff93af909d7fb1890760f3c4d193a60f0af1c",
+      "changed543": true,
+      "changed393": false,
+      "candidate": "37bd0aba3d3cc655c96fa65a2b485e568159404c",
+      "kind": "main",
+      "target": "sif/src/Service/PaymentAuditContextFactory.php"
+    },
+    {
+      "path": "sif/src/Service/PaymentEnrollmentFundAllocationService.php",
+      "main": null,
+      "s543": "0caa8da6ee34a3c79be6334d55d3a6dd2bde52e5",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "dc496e7ac26a57580d45d6fc4f391b67086a9873",
+      "kind": "reconciled",
+      "target": "sif/src/Service/PaymentEnrollmentFundAllocationService.php"
+    },
+    {
+      "path": "sif/src/Service/PaymentPayloadValidator.php",
+      "main": "54eff259af58f4a6975d67d017f8f78c243ed152",
+      "s543": "b27292b18847b1bcac4a00513e8c445e14a5a573",
+      "s393": "54eff259af58f4a6975d67d017f8f78c243ed152",
+      "b543": "54eff259af58f4a6975d67d017f8f78c243ed152",
+      "b393": "54eff259af58f4a6975d67d017f8f78c243ed152",
+      "changed543": true,
+      "changed393": false,
+      "candidate": "b27292b18847b1bcac4a00513e8c445e14a5a573",
+      "kind": "s543",
+      "target": "sif/src/Service/PaymentPayloadValidator.php"
+    },
+    {
+      "path": "sif/src/Service/PaymentRegistrationReceiptGuard.php",
+      "main": "cf40a51abc8cd207f61cccd4799cc3ebdae9c036",
+      "s543": "cf40a51abc8cd207f61cccd4799cc3ebdae9c036",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "cf40a51abc8cd207f61cccd4799cc3ebdae9c036",
+      "kind": "main",
+      "target": "sif/src/Service/PaymentRegistrationReceiptGuard.php"
+    },
+    {
+      "path": "sif/src/Service/PaymentService.php",
+      "main": "7688c46987764e4b2bb23aaf5e269755c61aa20e",
+      "s543": "b06277cfea9e4862ba08dbf7c55d6868bf0f1012",
+      "s393": "5cc1bee0a6910bd9c0ba4c3a3daec10208119093",
+      "b543": "5cc1bee0a6910bd9c0ba4c3a3daec10208119093",
+      "b393": "5cc1bee0a6910bd9c0ba4c3a3daec10208119093",
+      "changed543": true,
+      "changed393": false,
+      "candidate": "7688c46987764e4b2bb23aaf5e269755c61aa20e",
+      "kind": "main",
+      "pendingSourceDelta": true,
+      "followup": [
+        738
+      ],
+      "target": "sif/src/Service/PaymentService.php"
+    },
+    {
+      "path": "sif/tests/Integration/Uc002ConcurrentPaymentIdentityTest.php",
+      "main": "830b7ee15fe10da64b9a87e38cd26856c19a3903",
+      "s543": "2999f157c12722f46c39f5369aabea011cb9bd4c",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "830b7ee15fe10da64b9a87e38cd26856c19a3903",
+      "kind": "main",
+      "pendingSourceDelta": true,
+      "followup": [
+        738
+      ],
+      "target": "sif/tests/Integration/Uc002ConcurrentPaymentIdentityTest.php"
+    },
+    {
+      "path": "sif/tests/Integration/Uc002ExternalReceiptIdentityContractTest.php",
+      "main": "020d5bd7f16bd50a224ba755ac8d30e353934926",
+      "s543": "020d5bd7f16bd50a224ba755ac8d30e353934926",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "020d5bd7f16bd50a224ba755ac8d30e353934926",
+      "kind": "main",
+      "target": "sif/tests/Integration/Uc002ExternalReceiptIdentityContractTest.php"
+    },
+    {
+      "path": "sif/tests/Integration/Uc002LedgerAtomicityTest.php",
+      "main": null,
+      "s543": "3c6a5b73923e3221be35fecb63fcfdbcbfe6be3b",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "3c6a5b73923e3221be35fecb63fcfdbcbfe6be3b",
+      "kind": "s543",
+      "target": "sif/tests/Integration/Uc002LedgerAtomicityTest.php"
+    },
+    {
+      "path": "sif/tests/Integration/Uc002NestedPaymentSavepointTest.php",
+      "main": "6e5efbd09057d1f4bfe9c64df6c6015e8e544751",
+      "s543": "18d7988be77e5ad53ce739d0e5635655a20ca504",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "6e5efbd09057d1f4bfe9c64df6c6015e8e544751",
+      "kind": "main",
+      "pendingSourceDelta": true,
+      "followup": [
+        738
+      ],
+      "target": "sif/tests/Integration/Uc002NestedPaymentSavepointTest.php"
+    },
+    {
+      "path": "sif/tests/Integration/Uc002VerifiedReceiptAliasAtomicityTest.php",
+      "main": "52a6b31cf6b9a3a9f40085cb90614688cee9510a",
+      "s543": "bc66c5fb560fb0074dcf52b55e5fdada1b9e358a",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "52a6b31cf6b9a3a9f40085cb90614688cee9510a",
+      "kind": "main",
+      "pendingSourceDelta": true,
+      "followup": [
+        738
+      ],
+      "target": "sif/tests/Integration/Uc002VerifiedReceiptAliasAtomicityTest.php"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentActionGatewayTransactionTest.php",
+      "main": null,
+      "s543": "ea6a5b3dc42de149c01d1683cc6c3443a06f97c9",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "ea6a5b3dc42de149c01d1683cc6c3443a06f97c9",
+      "kind": "s543",
+      "target": "sif/tests/Unit/PaymentActionGatewayTransactionTest.php"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentAuditFieldLimitsTest.php",
+      "main": "edc45ed83a76a782c40b1c70ba01ef56b7420dd8",
+      "s543": "edc45ed83a76a782c40b1c70ba01ef56b7420dd8",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "edc45ed83a76a782c40b1c70ba01ef56b7420dd8",
+      "kind": "main",
+      "target": "sif/tests/Unit/PaymentAuditFieldLimitsTest.php"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentDuplicateKeyClassificationTest.php",
+      "main": "c27c5c73f419617ede11b0745efbb0038ce9bcce",
+      "s543": "c27c5c73f419617ede11b0745efbb0038ce9bcce",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "c27c5c73f419617ede11b0745efbb0038ce9bcce",
+      "kind": "main",
+      "target": "sif/tests/Unit/PaymentDuplicateKeyClassificationTest.php"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentExternalReceiptClaimTransactionTest.php",
+      "main": "f7aa34945e8f2c4d45da14ac28f9d69032376b31",
+      "s543": "5c5bda80db892069335ea9e5a7abda30d78bc359",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "f7aa34945e8f2c4d45da14ac28f9d69032376b31",
+      "kind": "main",
+      "pendingSourceDelta": true,
+      "followup": [
+        738
+      ],
+      "target": "sif/tests/Unit/PaymentExternalReceiptClaimTransactionTest.php"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentExternalReceiptLookupTest.php",
+      "main": "d3f2b51397da3d9ab881a9e7d2dd4baee09ade66",
+      "s543": "469dca007009879c5ee815e2c367cbc460f00349",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "d3f2b51397da3d9ab881a9e7d2dd4baee09ade66",
+      "kind": "main",
+      "pendingSourceDelta": true,
+      "followup": [
+        738
+      ],
+      "target": "sif/tests/Unit/PaymentExternalReceiptLookupTest.php"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentReceiptIdentityTest.php",
+      "main": "1ccdbf7bc5bce54d20299086f8a0d76fd5c5e093",
+      "s543": "cf7230da5da02c04462764b3a09cfa111e9af463",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "1ccdbf7bc5bce54d20299086f8a0d76fd5c5e093",
+      "kind": "main",
+      "pendingSourceDelta": true,
+      "followup": [
+        738
+      ],
+      "target": "sif/tests/Unit/PaymentReceiptIdentityTest.php"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentRegistrationReceiptGuardTest.php",
+      "main": "2e9bb6621aebb20f00386e4e83f8bfb1d2f91bb8",
+      "s543": "2e9bb6621aebb20f00386e4e83f8bfb1d2f91bb8",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "2e9bb6621aebb20f00386e4e83f8bfb1d2f91bb8",
+      "kind": "main",
+      "target": "sif/tests/Unit/PaymentRegistrationReceiptGuardTest.php"
+    },
+    {
+      "path": "sif/tests/run-uc002-receipt-unit.php",
+      "main": "89f9e729095adb5acd47cf7166ec61673b0ee0ab",
+      "s543": "e34596915c577301576f090b61afa946d9e92b01",
+      "s393": null,
+      "b543": null,
+      "b393": null,
+      "changed543": true,
+      "changed393": false,
+      "candidate": "89f9e729095adb5acd47cf7166ec61673b0ee0ab",
+      "kind": "main",
+      "pendingSourceDelta": true,
+      "followup": [
+        738
+      ],
+      "target": "sif/tests/run-uc002-receipt-unit.php"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ClaimLegacyMutationExecutor.php",
+      "main": null,
+      "s543": null,
+      "s393": "144e8bc70c8ac5f3d8ba06c0af7849aaa7f0df38",
+      "b543": null,
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "kind": "pending-legacy",
+      "candidate": null,
+      "followup": [
+        705,
+        717
+      ],
+      "target": "codi-drive/intranet-actual/ClaimLegacyMutationExecutor.php"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ClaimLegacyMutationGuard.php",
+      "main": null,
+      "s543": null,
+      "s393": "d920247d8fbd9875307219f2551f7cf2b9bc0fa0",
+      "b543": null,
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "kind": "pending-legacy",
+      "candidate": null,
+      "followup": [
+        705,
+        717
+      ],
+      "target": "codi-drive/intranet-actual/ClaimLegacyMutationGuard.php"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ClaimLegacyMutationLifecycle.php",
+      "main": null,
+      "s543": null,
+      "s393": "7355d20d808e0830d2ade63ace352108a0e9889c",
+      "b543": null,
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "kind": "pending-legacy",
+      "candidate": null,
+      "followup": [
+        705,
+        717
+      ],
+      "target": "codi-drive/intranet-actual/ClaimLegacyMutationLifecycle.php"
+    },
+    {
+      "path": "codi-drive/intranet-actual/Intranet.php",
+      "main": "1c264f683a9030c3e9954e0dd69dd6b42aeeef17",
+      "s543": "1c264f683a9030c3e9954e0dd69dd6b42aeeef17",
+      "s393": "37d9ec4394a372a7c2a77f160e6da7f0f1bf0437",
+      "b543": "1c264f683a9030c3e9954e0dd69dd6b42aeeef17",
+      "b393": "daf685915414f923cec6becf07a20b127d52ee2f",
+      "changed543": false,
+      "changed393": true,
+      "kind": "pending-legacy",
+      "candidate": "1c264f683a9030c3e9954e0dd69dd6b42aeeef17",
+      "followup": [
+        705,
+        717
+      ],
+      "target": "codi-drive/intranet-actual/Intranet.php"
+    },
+    {
+      "path": "codi-drive/intranet-actual/SifInternalDebtClaimClient.php",
+      "main": null,
+      "s543": null,
+      "s393": "cd192a0f7ca52500e7f69ca6b5b2ce5f098ff19a",
+      "b543": null,
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "kind": "pending-legacy",
+      "candidate": null,
+      "followup": [
+        705,
+        717
+      ],
+      "target": "codi-drive/intranet-actual/SifInternalDebtClaimClient.php"
+    },
+    {
+      "path": "codi-drive/intranet-actual/Template.php",
+      "main": "381fbd3dbe87a3c1e7d4668691b756b53abb24d5",
+      "s543": "381fbd3dbe87a3c1e7d4668691b756b53abb24d5",
+      "s393": "fc0cae8666f77bb573394b4fa23636d02fca2a48",
+      "b543": "381fbd3dbe87a3c1e7d4668691b756b53abb24d5",
+      "b393": "381fbd3dbe87a3c1e7d4668691b756b53abb24d5",
+      "changed543": false,
+      "changed393": true,
+      "kind": "pending-legacy",
+      "candidate": "381fbd3dbe87a3c1e7d4668691b756b53abb24d5",
+      "followup": [
+        705,
+        717
+      ],
+      "target": "codi-drive/intranet-actual/Template.php"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/facturacio/updAlumnCertClaimPayDefaulter.php",
+      "main": "179db93d2966ead72796a609b7c2d67871daa2b7",
+      "s543": "179db93d2966ead72796a609b7c2d67871daa2b7",
+      "s393": "2390ced7ad797beb087674be918250a815a1d84e",
+      "b543": "179db93d2966ead72796a609b7c2d67871daa2b7",
+      "b393": "179db93d2966ead72796a609b7c2d67871daa2b7",
+      "changed543": false,
+      "changed393": true,
+      "kind": "pending-legacy",
+      "candidate": "179db93d2966ead72796a609b7c2d67871daa2b7",
+      "followup": [
+        705,
+        717
+      ],
+      "target": "codi-drive/intranet-actual/ajax/facturacio/updAlumnCertClaimPayDefaulter.php"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/facturacio/updAlumnNoCertClaimPayDefaulter.php",
+      "main": "0dd3f03f5831549af992984484ea484c1da49562",
+      "s543": "0dd3f03f5831549af992984484ea484c1da49562",
+      "s393": "c48db76ec17363f1a850b25a46245427bfb4eeed",
+      "b543": "0dd3f03f5831549af992984484ea484c1da49562",
+      "b393": "0dd3f03f5831549af992984484ea484c1da49562",
+      "changed543": false,
+      "changed393": true,
+      "kind": "pending-legacy",
+      "candidate": "0dd3f03f5831549af992984484ea484c1da49562",
+      "followup": [
+        705,
+        717
+      ],
+      "target": "codi-drive/intranet-actual/ajax/facturacio/updAlumnNoCertClaimPayDefaulter.php"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/facturacio/updDadesPrimeraReclamacio.php",
+      "main": "9ef43273851f188b7164a81d838ba2a205dde25b",
+      "s543": "9ef43273851f188b7164a81d838ba2a205dde25b",
+      "s393": "0c1461bf1db782024821aff5d09200042a698986",
+      "b543": "9ef43273851f188b7164a81d838ba2a205dde25b",
+      "b393": "9ef43273851f188b7164a81d838ba2a205dde25b",
+      "changed543": false,
+      "changed393": true,
+      "kind": "pending-legacy",
+      "candidate": "9ef43273851f188b7164a81d838ba2a205dde25b",
+      "followup": [
+        705,
+        717
+      ],
+      "target": "codi-drive/intranet-actual/ajax/facturacio/updDadesPrimeraReclamacio.php"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/facturacio/updDadesRecordatoriPagament.php",
+      "main": "7508aa4360c1c12685f37ca78f119f5210514641",
+      "s543": "7508aa4360c1c12685f37ca78f119f5210514641",
+      "s393": "9f5336fa44fdcfebf28e13ce7575bc506c148b31",
+      "b543": "7508aa4360c1c12685f37ca78f119f5210514641",
+      "b393": "7508aa4360c1c12685f37ca78f119f5210514641",
+      "changed543": false,
+      "changed393": true,
+      "kind": "pending-legacy",
+      "candidate": "7508aa4360c1c12685f37ca78f119f5210514641",
+      "followup": [
+        705,
+        717
+      ],
+      "target": "codi-drive/intranet-actual/ajax/facturacio/updDadesRecordatoriPagament.php"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/facturacio/updEntityClaimPayDefaulter.php",
+      "main": "2853903fa45c572cff66a5fc7fbe8b609731efe8",
+      "s543": "2853903fa45c572cff66a5fc7fbe8b609731efe8",
+      "s393": "f4e75f2d62a84c7c8680fc0a8403fc9232d6e5e6",
+      "b543": "2853903fa45c572cff66a5fc7fbe8b609731efe8",
+      "b393": "2853903fa45c572cff66a5fc7fbe8b609731efe8",
+      "changed543": false,
+      "changed393": true,
+      "kind": "pending-legacy",
+      "candidate": "2853903fa45c572cff66a5fc7fbe8b609731efe8",
+      "followup": [
+        705,
+        717
+      ],
+      "target": "codi-drive/intranet-actual/ajax/facturacio/updEntityClaimPayDefaulter.php"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/facturacio/updLastClaimPay.php",
+      "main": "9295b9b020b5642abf66491690872eae7bc42a9f",
+      "s543": "9295b9b020b5642abf66491690872eae7bc42a9f",
+      "s393": "867f1f3dd6ade1d2858f46c636efd1f4e1296387",
+      "b543": "9295b9b020b5642abf66491690872eae7bc42a9f",
+      "b393": "9295b9b020b5642abf66491690872eae7bc42a9f",
+      "changed543": false,
+      "changed393": true,
+      "kind": "pending-legacy",
+      "candidate": "9295b9b020b5642abf66491690872eae7bc42a9f",
+      "followup": [
+        705,
+        717
+      ],
+      "target": "codi-drive/intranet-actual/ajax/facturacio/updLastClaimPay.php"
+    },
+    {
+      "path": "codi-drive/intranet-actual/facturacio-control-morosos.php",
+      "main": "41ca680671335e2e5c8ed3fa1054a11d04dd63a2",
+      "s543": "41ca680671335e2e5c8ed3fa1054a11d04dd63a2",
+      "s393": "004b83721f79d94cc403f85deb159c35a2f7df5d",
+      "b543": "41ca680671335e2e5c8ed3fa1054a11d04dd63a2",
+      "b393": "41ca680671335e2e5c8ed3fa1054a11d04dd63a2",
+      "changed543": false,
+      "changed393": true,
+      "kind": "pending-legacy",
+      "candidate": "41ca680671335e2e5c8ed3fa1054a11d04dd63a2",
+      "followup": [
+        705,
+        717
+      ],
+      "target": "codi-drive/intranet-actual/facturacio-control-morosos.php"
+    },
+    {
+      "path": "codi-drive/intranet-actual/facturacio-primera-reclamacio-pagament.php",
+      "main": "3d87fad335f7b7a01e86b1fae012f21db9807af3",
+      "s543": "3d87fad335f7b7a01e86b1fae012f21db9807af3",
+      "s393": "492b24123ab4d1a6d8f6b5b9358f4b774d895bc5",
+      "b543": "3d87fad335f7b7a01e86b1fae012f21db9807af3",
+      "b393": "3d87fad335f7b7a01e86b1fae012f21db9807af3",
+      "changed543": false,
+      "changed393": true,
+      "kind": "pending-legacy",
+      "candidate": "3d87fad335f7b7a01e86b1fae012f21db9807af3",
+      "followup": [
+        705,
+        717
+      ],
+      "target": "codi-drive/intranet-actual/facturacio-primera-reclamacio-pagament.php"
+    },
+    {
+      "path": "codi-drive/intranet-actual/facturacio-reclamacio-final.php",
+      "main": "bb41a7462148551f2e43e4cfe36ca1cac8ac4cc8",
+      "s543": "bb41a7462148551f2e43e4cfe36ca1cac8ac4cc8",
+      "s393": "ff93c25c21b90d0c3c7b750b58792c2199310b5e",
+      "b543": "bb41a7462148551f2e43e4cfe36ca1cac8ac4cc8",
+      "b393": "bb41a7462148551f2e43e4cfe36ca1cac8ac4cc8",
+      "changed543": false,
+      "changed393": true,
+      "kind": "pending-legacy",
+      "candidate": "bb41a7462148551f2e43e4cfe36ca1cac8ac4cc8",
+      "followup": [
+        705,
+        717
+      ],
+      "target": "codi-drive/intranet-actual/facturacio-reclamacio-final.php"
+    },
+    {
+      "path": "codi-drive/intranet-actual/facturacio-recordatori-pagament-final.php",
+      "main": "419245d573fb5314d8b933461c7c49d1c89d0dff",
+      "s543": "419245d573fb5314d8b933461c7c49d1c89d0dff",
+      "s393": "7d011cfb9dd4444013fb9b197b0709fe1fc1f458",
+      "b543": "419245d573fb5314d8b933461c7c49d1c89d0dff",
+      "b393": "419245d573fb5314d8b933461c7c49d1c89d0dff",
+      "changed543": false,
+      "changed393": true,
+      "kind": "pending-legacy",
+      "candidate": "419245d573fb5314d8b933461c7c49d1c89d0dff",
+      "followup": [
+        705,
+        717
+      ],
+      "target": "codi-drive/intranet-actual/facturacio-recordatori-pagament-final.php"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/claim-legacy-mutation.js",
+      "main": null,
+      "s543": null,
+      "s393": "53873d24925f0188eab7f224c17580103927bcd3",
+      "b543": null,
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "kind": "pending-legacy",
+      "candidate": null,
+      "followup": [
+        705,
+        717
+      ],
+      "target": "codi-drive/intranet-actual/js/claim-legacy-mutation.js"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/facturacio-control-morosos.min.js",
+      "main": "a2dd6adbeb13b52044635064ac8183b68664e8d3",
+      "s543": "a2dd6adbeb13b52044635064ac8183b68664e8d3",
+      "s393": "36658c79a20d02404d537a0fba90d77e6de3093f",
+      "b543": "a2dd6adbeb13b52044635064ac8183b68664e8d3",
+      "b393": "a2dd6adbeb13b52044635064ac8183b68664e8d3",
+      "changed543": false,
+      "changed393": true,
+      "kind": "pending-legacy",
+      "candidate": "a2dd6adbeb13b52044635064ac8183b68664e8d3",
+      "followup": [
+        705,
+        717
+      ],
+      "target": "codi-drive/intranet-actual/js/facturacio-control-morosos.min.js"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/facturacio-primera-reclamacio-pagament.js",
+      "main": "d8d7fa471cdb58af49113a32e19010ff9eac2feb",
+      "s543": "d8d7fa471cdb58af49113a32e19010ff9eac2feb",
+      "s393": "c3505841231e2399653f6d1c6d07e02114c79a1c",
+      "b543": "d8d7fa471cdb58af49113a32e19010ff9eac2feb",
+      "b393": "d8d7fa471cdb58af49113a32e19010ff9eac2feb",
+      "changed543": false,
+      "changed393": true,
+      "kind": "pending-legacy",
+      "candidate": "d8d7fa471cdb58af49113a32e19010ff9eac2feb",
+      "followup": [
+        705,
+        717
+      ],
+      "target": "codi-drive/intranet-actual/js/facturacio-primera-reclamacio-pagament.js"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/facturacio-reclamacio-final.js",
+      "main": "89d10315038c9307ae819e0a8a138742d5cd761b",
+      "s543": "89d10315038c9307ae819e0a8a138742d5cd761b",
+      "s393": "b0430189eb41da2156a24645495a5b4509408a71",
+      "b543": "89d10315038c9307ae819e0a8a138742d5cd761b",
+      "b393": "89d10315038c9307ae819e0a8a138742d5cd761b",
+      "changed543": false,
+      "changed393": true,
+      "kind": "pending-legacy",
+      "candidate": "89d10315038c9307ae819e0a8a138742d5cd761b",
+      "followup": [
+        705,
+        717
+      ],
+      "target": "codi-drive/intranet-actual/js/facturacio-reclamacio-final.js"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/facturacio-recordatori-pagament-final.js",
+      "main": "0f9c512411e22fe9758e414a5fdb7bf40742344d",
+      "s543": "0f9c512411e22fe9758e414a5fdb7bf40742344d",
+      "s393": "bf3e287c741c3e667427024cab21388dcd2a776e",
+      "b543": "0f9c512411e22fe9758e414a5fdb7bf40742344d",
+      "b393": "0f9c512411e22fe9758e414a5fdb7bf40742344d",
+      "changed543": false,
+      "changed393": true,
+      "kind": "pending-legacy",
+      "candidate": "0f9c512411e22fe9758e414a5fdb7bf40742344d",
+      "followup": [
+        705,
+        717
+      ],
+      "target": "codi-drive/intranet-actual/js/facturacio-recordatori-pagament-final.js"
+    },
+    {
+      "path": "documentacio/03-canvis-pendents/04-fluxos-facturacio.md",
+      "main": null,
+      "s543": null,
+      "s393": "dcef7c456d4f9e443c7fcd51a64367d9b110c889",
+      "b543": null,
+      "b393": "6e4ba63c4e62a0ae9a61b40f8af33a3ee6e475cc",
+      "changed543": false,
+      "changed393": true,
+      "candidate": null,
+      "kind": "pending-historical-path",
+      "followup": [
+        705,
+        717
+      ],
+      "target": "documentacio/03-canvis-pendents/04-fluxos-facturacio.md"
+    },
+    {
+      "path": "documentacio/04-estat-final/33-casos-us-sif.md",
+      "main": null,
+      "s543": null,
+      "s393": "8b9859348c30b4d271c8a891445e125ea81a846e",
+      "b543": null,
+      "b393": "6796736085a5b7f3575c920b8ca744be5f26224f",
+      "changed543": false,
+      "changed393": true,
+      "candidate": null,
+      "kind": "pending-historical-path",
+      "followup": [
+        705,
+        717
+      ],
+      "target": "documentacio/04-estat-final/33-casos-us-sif.md"
+    },
+    {
+      "path": "documentacio/06-fitxes-funcionals/uc-012.md",
+      "main": null,
+      "s543": null,
+      "s393": "2858a937c24e948c743fe4f8385813de68d872e5",
+      "b543": null,
+      "b393": "d6d959de6c11f05d008417a12431438fecfffd5b",
+      "changed543": false,
+      "changed393": true,
+      "candidate": null,
+      "kind": "pending-historical-path",
+      "followup": [
+        705,
+        717
+      ],
+      "target": "documentacio/06-fitxes-funcionals/uc-012.md"
+    },
+    {
+      "path": "documentacio/07-uml-integrat/uc-012-activitats-morositat-reclamacio-actual-final.md",
+      "main": null,
+      "s543": null,
+      "s393": "6a7e70ae8bdddfdd51e0dff5460cd592f8450fa3",
+      "b543": null,
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "candidate": "6a7e70ae8bdddfdd51e0dff5460cd592f8450fa3",
+      "kind": "s393",
+      "target": "documentacio-pendent-validacio/UC-012/font393/uc-012-activitats-morositat-reclamacio-actual-final.md"
+    },
+    {
+      "path": "documentacio/07-uml-integrat/uc-012-auditoria-tracabilitat-2026-10-08.md",
+      "main": null,
+      "s543": null,
+      "s393": "d296da6f7abcdc7a436744b1cd7026836f5aea02",
+      "b543": null,
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "candidate": "d296da6f7abcdc7a436744b1cd7026836f5aea02",
+      "kind": "s393",
+      "target": "documentacio-pendent-validacio/UC-012/font393/uc-012-auditoria-tracabilitat-2026-10-08.md"
+    },
+    {
+      "path": "documentacio/07-uml-integrat/uc-012-matriu-proves-evidencia.md",
+      "main": null,
+      "s543": null,
+      "s393": "5330396a1cef8930079bf4128916552e67095bd7",
+      "b543": null,
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "candidate": "5330396a1cef8930079bf4128916552e67095bd7",
+      "kind": "s393",
+      "target": "documentacio-pendent-validacio/UC-012/font393/uc-012-matriu-proves-evidencia.md"
+    },
+    {
+      "path": "documentacio/07-uml-integrat/uc-012-morositat-reclamacio.md",
+      "main": null,
+      "s543": null,
+      "s393": "5d2617a7be1be687a53b96d9ee46d64f215fc1a0",
+      "b543": null,
+      "b393": "25ac156e2b62a46fc964b1d0860f3da3401aca53",
+      "changed543": false,
+      "changed393": true,
+      "candidate": null,
+      "kind": "pending-historical-path",
+      "followup": [
+        705,
+        717
+      ],
+      "target": "documentacio/07-uml-integrat/uc-012-morositat-reclamacio.md"
+    },
+    {
+      "path": "sif/config/sif.php",
+      "main": "6de5ffcb9d4ebe093cc720a94cdb2c7f2be9ffba",
+      "s543": "d7d39441d28b0eadb2cd402476b6994fd6435ac8",
+      "s393": "50180d2eab5580965b77112c4cbf4788162a4a7a",
+      "b543": "d7d39441d28b0eadb2cd402476b6994fd6435ac8",
+      "b393": "bcc507d2a29ae0e5f246fbad228011d3e4f18bc1",
+      "changed543": false,
+      "changed393": true,
+      "candidate": "5c9ca560c12bddf0497b0c69655bf237a2e42dfa",
+      "kind": "reconciled",
+      "target": "sif/config/sif.php"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_08_000001_add_debt_claim_case.sql",
+      "main": null,
+      "s543": null,
+      "s393": "31b85dbbe432f08ccbd4a0975462e11283c6b962",
+      "b543": null,
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "candidate": "31b85dbbe432f08ccbd4a0975462e11283c6b962",
+      "kind": "s393",
+      "target": "sif/database/migrations/2026_10_08_000001_add_debt_claim_case.sql"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_08_000002_add_notification_cancellation.sql",
+      "main": null,
+      "s543": null,
+      "s393": "e43c6cde0ca5571ad92dbb0d93f1b1062a3a6978",
+      "b543": null,
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "candidate": "e43c6cde0ca5571ad92dbb0d93f1b1062a3a6978",
+      "kind": "s393",
+      "target": "sif/database/migrations/2026_10_08_000002_add_notification_cancellation.sql"
+    },
+    {
+      "path": "sif/public/api/claim-payments/register.php",
+      "main": "3d42ae50809748db90e6629eac8a602bff75f355",
+      "s543": "3d42ae50809748db90e6629eac8a602bff75f355",
+      "s393": "9eb6acf18932d3ec2837d4f8e5ae6775c2706acc",
+      "b543": "3d42ae50809748db90e6629eac8a602bff75f355",
+      "b393": "3d42ae50809748db90e6629eac8a602bff75f355",
+      "changed543": false,
+      "changed393": true,
+      "candidate": "333cdf18caf958ebac647332b0adf0c53a006aec",
+      "kind": "reconciled",
+      "target": "sif/public/api/claim-payments/register.php"
+    },
+    {
+      "path": "sif/public/api/debt-claims/manage.php",
+      "main": null,
+      "s543": null,
+      "s393": "bded1471defe77bfc4931c51cfd804a622efc46a",
+      "b543": null,
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "candidate": "e5dcb133a8fb2637589ca10c7ca137ac1afec6b5",
+      "kind": "reconciled",
+      "target": "sif/public/api/debt-claims/manage.php"
+    },
+    {
+      "path": "sif/scripts/preflight-debt-claim.php",
+      "main": null,
+      "s543": null,
+      "s393": "2fcad5c467cb378a89831b77d076da0dc419211c",
+      "b543": null,
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "candidate": "2fcad5c467cb378a89831b77d076da0dc419211c",
+      "kind": "s393",
+      "target": "sif/scripts/preflight-debt-claim.php"
+    },
+    {
+      "path": "sif/src/Domain/DebtClaimPaymentReplayInvariant.php",
+      "main": "3a5954f5df7c4a54b4c2a8eb45d325f486c47546",
+      "s543": "3a5954f5df7c4a54b4c2a8eb45d325f486c47546",
+      "s393": "3a5954f5df7c4a54b4c2a8eb45d325f486c47546",
+      "b543": "3a5954f5df7c4a54b4c2a8eb45d325f486c47546",
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "candidate": "3a5954f5df7c4a54b4c2a8eb45d325f486c47546",
+      "kind": "main",
+      "target": "sif/src/Domain/DebtClaimPaymentReplayInvariant.php"
+    },
+    {
+      "path": "sif/src/Repository/DebtClaimCaseRepository.php",
+      "main": null,
+      "s543": null,
+      "s393": "5db8567baa594a9f7f7e3b0a277ca419440b00f4",
+      "b543": null,
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "candidate": "5db8567baa594a9f7f7e3b0a277ca419440b00f4",
+      "kind": "s393",
+      "target": "sif/src/Repository/DebtClaimCaseRepository.php"
+    },
+    {
+      "path": "sif/src/Service/ClaimPaymentBalanceGuard.php",
+      "main": "ec212207ca20bee54b4bb9b38d1c158b3aba8b95",
+      "s543": "ab03ae53d19822e2ed332dbc7f019f0a97a1b469",
+      "s393": "d0b03aba48ff22205dc6f205d1c1321aaee93eb2",
+      "b543": "ab03ae53d19822e2ed332dbc7f019f0a97a1b469",
+      "b393": "ab03ae53d19822e2ed332dbc7f019f0a97a1b469",
+      "changed543": false,
+      "changed393": true,
+      "candidate": "9ce93f599d01c81b05032716e0ecec99b9e98e66",
+      "kind": "reconciled",
+      "target": "sif/src/Service/ClaimPaymentBalanceGuard.php"
+    },
+    {
+      "path": "sif/src/Service/DebtClaimLifecycleService.php",
+      "main": null,
+      "s543": null,
+      "s393": "0d7807aa8d8b4fd27be88173a2589645ee41a099",
+      "b543": null,
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "candidate": "0d7807aa8d8b4fd27be88173a2589645ee41a099",
+      "kind": "s393",
+      "target": "sif/src/Service/DebtClaimLifecycleService.php"
+    },
+    {
+      "path": "sif/src/Service/DebtClaimNotificationService.php",
+      "main": null,
+      "s543": null,
+      "s393": "edc99440e4512b122be37498c5e639caa8d40c1f",
+      "b543": null,
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "candidate": "edc99440e4512b122be37498c5e639caa8d40c1f",
+      "kind": "s393",
+      "target": "sif/src/Service/DebtClaimNotificationService.php"
+    },
+    {
+      "path": "sif/src/Service/DebtClaimPolicy.php",
+      "main": "845636590b29500940a0736851d41f9d3e1d1ade",
+      "s543": null,
+      "s393": "845636590b29500940a0736851d41f9d3e1d1ade",
+      "b543": null,
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "candidate": "845636590b29500940a0736851d41f9d3e1d1ade",
+      "kind": "main",
+      "target": "sif/src/Service/DebtClaimPolicy.php"
+    },
+    {
+      "path": "sif/src/Service/NotificationOutboxDeliveryService.php",
+      "main": "3f3ea85f74809c0f764808453a5114ec29391465",
+      "s543": "3f3ea85f74809c0f764808453a5114ec29391465",
+      "s393": "4ae0aa3164eb89a8e7353073e89cc10bcc55fb2e",
+      "b543": "3f3ea85f74809c0f764808453a5114ec29391465",
+      "b393": "3f3ea85f74809c0f764808453a5114ec29391465",
+      "changed543": false,
+      "changed393": true,
+      "candidate": "4ae0aa3164eb89a8e7353073e89cc10bcc55fb2e",
+      "kind": "s393",
+      "target": "sif/src/Service/NotificationOutboxDeliveryService.php"
+    },
+    {
+      "path": "sif/tests/Contract/uc012-payment-replay-invariant-no-db.php",
+      "main": "c9500865bd17673993db4118cdc326947c0f6058",
+      "s543": "c9500865bd17673993db4118cdc326947c0f6058",
+      "s393": "c9500865bd17673993db4118cdc326947c0f6058",
+      "b543": "c9500865bd17673993db4118cdc326947c0f6058",
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "candidate": "c9500865bd17673993db4118cdc326947c0f6058",
+      "kind": "main",
+      "target": "sif/tests/Contract/uc012-payment-replay-invariant-no-db.php"
+    },
+    {
+      "path": "sif/tests/Contract/uc012-payment-replay-no-db.php",
+      "main": null,
+      "s543": null,
+      "s393": "79780e527180b211bb7e577153bc49b63025a18d",
+      "b543": null,
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "candidate": "79780e527180b211bb7e577153bc49b63025a18d",
+      "kind": "s393",
+      "target": "sif/tests/Contract/uc012-payment-replay-no-db.php"
+    },
+    {
+      "path": "sif/tests/Database/DebtClaimSchemaTest.php",
+      "main": null,
+      "s543": null,
+      "s393": "910544f9576199095fa843a5dd25b0448d29ce59",
+      "b543": null,
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "candidate": "910544f9576199095fa843a5dd25b0448d29ce59",
+      "kind": "s393",
+      "target": "sif/tests/Database/DebtClaimSchemaTest.php"
+    },
+    {
+      "path": "sif/tests/Integration/ClaimPaymentInternalApiContractTest.php",
+      "main": "c74100b7d424b5afc76fba0e294ab3dad645f7fc",
+      "s543": "c74100b7d424b5afc76fba0e294ab3dad645f7fc",
+      "s393": "3aa0b833bb2bd24dcd8f8799e4380b84e73647c6",
+      "b543": "c74100b7d424b5afc76fba0e294ab3dad645f7fc",
+      "b393": "c74100b7d424b5afc76fba0e294ab3dad645f7fc",
+      "changed543": false,
+      "changed393": true,
+      "candidate": "3aa0b833bb2bd24dcd8f8799e4380b84e73647c6",
+      "kind": "s393",
+      "target": "sif/tests/Integration/ClaimPaymentInternalApiContractTest.php"
+    },
+    {
+      "path": "sif/tests/Integration/ClaimPaymentLegacyBoundaryTest.php",
+      "main": "e8194af347cdca214e1d4797fb7bf6637c010371",
+      "s543": "e8194af347cdca214e1d4797fb7bf6637c010371",
+      "s393": "456e17d5a4a215523eb95fc0879d5fde0b3b61c5",
+      "b543": "e8194af347cdca214e1d4797fb7bf6637c010371",
+      "b393": "e8194af347cdca214e1d4797fb7bf6637c010371",
+      "changed543": false,
+      "changed393": true,
+      "candidate": "456e17d5a4a215523eb95fc0879d5fde0b3b61c5",
+      "kind": "s393",
+      "target": "sif/tests/Integration/ClaimPaymentLegacyBoundaryTest.php"
+    },
+    {
+      "path": "sif/tests/Integration/DebtClaimInternalApiContractTest.php",
+      "main": null,
+      "s543": null,
+      "s393": "c0d5b2f9289327b1167bba9d878cbda68c413fa7",
+      "b543": null,
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "candidate": "c0d5b2f9289327b1167bba9d878cbda68c413fa7",
+      "kind": "s393",
+      "target": "sif/tests/Integration/DebtClaimInternalApiContractTest.php"
+    },
+    {
+      "path": "sif/tests/Integration/DebtClaimLifecycleServiceTest.php",
+      "main": null,
+      "s543": null,
+      "s393": "ab1abb3aeb49b17717871a81ef7ae1b7a3b70f3a",
+      "b543": null,
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "candidate": "ab1abb3aeb49b17717871a81ef7ae1b7a3b70f3a",
+      "kind": "s393",
+      "target": "sif/tests/Integration/DebtClaimLifecycleServiceTest.php"
+    },
+    {
+      "path": "sif/tests/Integration/DebtClaimPreflightContractTest.php",
+      "main": null,
+      "s543": null,
+      "s393": "02223257bdbcfabe5637a76d3d5e27a2e6bd529b",
+      "b543": null,
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "candidate": "02223257bdbcfabe5637a76d3d5e27a2e6bd529b",
+      "kind": "s393",
+      "target": "sif/tests/Integration/DebtClaimPreflightContractTest.php"
+    },
+    {
+      "path": "sif/tests/Integration/NotificationOutboxDeliveryServiceTest.php",
+      "main": "aebae0c1f6280d2c73df4419e76324ceafc6577c",
+      "s543": "aebae0c1f6280d2c73df4419e76324ceafc6577c",
+      "s393": "6111a563e7663749748e0f9a43ca4c7c0d958c41",
+      "b543": "aebae0c1f6280d2c73df4419e76324ceafc6577c",
+      "b393": "aebae0c1f6280d2c73df4419e76324ceafc6577c",
+      "changed543": false,
+      "changed393": true,
+      "candidate": "6111a563e7663749748e0f9a43ca4c7c0d958c41",
+      "kind": "s393",
+      "target": "sif/tests/Integration/NotificationOutboxDeliveryServiceTest.php"
+    },
+    {
+      "path": "sif/tests/Unit/DebtClaimPolicyTest.php",
+      "main": "b3fbe36f1624d3599126728e8c2d747966af418d",
+      "s543": null,
+      "s393": "b3fbe36f1624d3599126728e8c2d747966af418d",
+      "b543": null,
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "candidate": "b3fbe36f1624d3599126728e8c2d747966af418d",
+      "kind": "main",
+      "target": "sif/tests/Unit/DebtClaimPolicyTest.php"
+    },
+    {
+      "path": "sif/tests/run-uc012-replay-invariant-no-db.sh",
+      "main": "ab617e3b76a65b32dd45bf553ac5522606c23f22",
+      "s543": "ab617e3b76a65b32dd45bf553ac5522606c23f22",
+      "s393": "ab617e3b76a65b32dd45bf553ac5522606c23f22",
+      "b543": "ab617e3b76a65b32dd45bf553ac5522606c23f22",
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "candidate": "ab617e3b76a65b32dd45bf553ac5522606c23f22",
+      "kind": "main",
+      "target": "sif/tests/run-uc012-replay-invariant-no-db.sh"
+    },
+    {
+      "path": "sif/tests/run-uc012-replay-no-db.sh",
+      "main": null,
+      "s543": null,
+      "s393": "e1272cf7a279b6a60d62c84345df753f84b7f8c0",
+      "b543": null,
+      "b393": null,
+      "changed543": false,
+      "changed393": true,
+      "candidate": "e1272cf7a279b6a60d62c84345df753f84b7f8c0",
+      "kind": "s393",
+      "target": "sif/tests/run-uc012-replay-no-db.sh"
+    }
+  ],
+  "historicalArchives": [
+    {
+      "path": "documentacio-pendent-validacio/UC-012/font393/04-fluxos-facturacio.md",
+      "sha": "dcef7c456d4f9e443c7fcd51a64367d9b110c889"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-012/font393/33-casos-us-sif.md",
+      "sha": "8b9859348c30b4d271c8a891445e125ea81a846e"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-012/font393/uc-012.md",
+      "sha": "2858a937c24e948c743fe4f8385813de68d872e5"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-012/font393/uc-012-morositat-reclamacio.md",
+      "sha": "5d2617a7be1be687a53b96d9ee46d64f215fc1a0"
+    }
+  ],
+  "pending": [
+    {
+      "path": "sif/src/Repository/PaymentRepository.php",
+      "kind": "main",
+      "followup": [
+        738
+      ],
+      "heads": {
+        "393": "5910092a7e7c369a41c41940d7c73e3457b75fd7",
+        "543": "0a9e97f3f44e46986a7e075437a72c38ccbd6747"
+      },
+      "candidate": "4071b452edd61bfe9c9f59756daf01061ef8c104"
+    },
+    {
+      "path": "sif/src/Service/PaymentService.php",
+      "kind": "main",
+      "followup": [
+        738
+      ],
+      "heads": {
+        "393": "5cc1bee0a6910bd9c0ba4c3a3daec10208119093",
+        "543": "b06277cfea9e4862ba08dbf7c55d6868bf0f1012"
+      },
+      "candidate": "7688c46987764e4b2bb23aaf5e269755c61aa20e"
+    },
+    {
+      "path": "sif/tests/Integration/Uc002ConcurrentPaymentIdentityTest.php",
+      "kind": "main",
+      "followup": [
+        738
+      ],
+      "heads": {
+        "393": null,
+        "543": "2999f157c12722f46c39f5369aabea011cb9bd4c"
+      },
+      "candidate": "830b7ee15fe10da64b9a87e38cd26856c19a3903"
+    },
+    {
+      "path": "sif/tests/Integration/Uc002NestedPaymentSavepointTest.php",
+      "kind": "main",
+      "followup": [
+        738
+      ],
+      "heads": {
+        "393": null,
+        "543": "18d7988be77e5ad53ce739d0e5635655a20ca504"
+      },
+      "candidate": "6e5efbd09057d1f4bfe9c64df6c6015e8e544751"
+    },
+    {
+      "path": "sif/tests/Integration/Uc002VerifiedReceiptAliasAtomicityTest.php",
+      "kind": "main",
+      "followup": [
+        738
+      ],
+      "heads": {
+        "393": null,
+        "543": "bc66c5fb560fb0074dcf52b55e5fdada1b9e358a"
+      },
+      "candidate": "52a6b31cf6b9a3a9f40085cb90614688cee9510a"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentExternalReceiptClaimTransactionTest.php",
+      "kind": "main",
+      "followup": [
+        738
+      ],
+      "heads": {
+        "393": null,
+        "543": "5c5bda80db892069335ea9e5a7abda30d78bc359"
+      },
+      "candidate": "f7aa34945e8f2c4d45da14ac28f9d69032376b31"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentExternalReceiptLookupTest.php",
+      "kind": "main",
+      "followup": [
+        738
+      ],
+      "heads": {
+        "393": null,
+        "543": "469dca007009879c5ee815e2c367cbc460f00349"
+      },
+      "candidate": "d3f2b51397da3d9ab881a9e7d2dd4baee09ade66"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentReceiptIdentityTest.php",
+      "kind": "main",
+      "followup": [
+        738
+      ],
+      "heads": {
+        "393": null,
+        "543": "cf7230da5da02c04462764b3a09cfa111e9af463"
+      },
+      "candidate": "1ccdbf7bc5bce54d20299086f8a0d76fd5c5e093"
+    },
+    {
+      "path": "sif/tests/run-uc002-receipt-unit.php",
+      "kind": "main",
+      "followup": [
+        738
+      ],
+      "heads": {
+        "393": null,
+        "543": "e34596915c577301576f090b61afa946d9e92b01"
+      },
+      "candidate": "89f9e729095adb5acd47cf7166ec61673b0ee0ab"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ClaimLegacyMutationExecutor.php",
+      "kind": "pending-legacy",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "144e8bc70c8ac5f3d8ba06c0af7849aaa7f0df38",
+        "543": null
+      },
+      "candidate": null
+    },
+    {
+      "path": "codi-drive/intranet-actual/ClaimLegacyMutationGuard.php",
+      "kind": "pending-legacy",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "d920247d8fbd9875307219f2551f7cf2b9bc0fa0",
+        "543": null
+      },
+      "candidate": null
+    },
+    {
+      "path": "codi-drive/intranet-actual/ClaimLegacyMutationLifecycle.php",
+      "kind": "pending-legacy",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "7355d20d808e0830d2ade63ace352108a0e9889c",
+        "543": null
+      },
+      "candidate": null
+    },
+    {
+      "path": "codi-drive/intranet-actual/Intranet.php",
+      "kind": "pending-legacy",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "37d9ec4394a372a7c2a77f160e6da7f0f1bf0437",
+        "543": "1c264f683a9030c3e9954e0dd69dd6b42aeeef17"
+      },
+      "candidate": "1c264f683a9030c3e9954e0dd69dd6b42aeeef17"
+    },
+    {
+      "path": "codi-drive/intranet-actual/SifInternalDebtClaimClient.php",
+      "kind": "pending-legacy",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "cd192a0f7ca52500e7f69ca6b5b2ce5f098ff19a",
+        "543": null
+      },
+      "candidate": null
+    },
+    {
+      "path": "codi-drive/intranet-actual/Template.php",
+      "kind": "pending-legacy",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "fc0cae8666f77bb573394b4fa23636d02fca2a48",
+        "543": "381fbd3dbe87a3c1e7d4668691b756b53abb24d5"
+      },
+      "candidate": "381fbd3dbe87a3c1e7d4668691b756b53abb24d5"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/facturacio/updAlumnCertClaimPayDefaulter.php",
+      "kind": "pending-legacy",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "2390ced7ad797beb087674be918250a815a1d84e",
+        "543": "179db93d2966ead72796a609b7c2d67871daa2b7"
+      },
+      "candidate": "179db93d2966ead72796a609b7c2d67871daa2b7"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/facturacio/updAlumnNoCertClaimPayDefaulter.php",
+      "kind": "pending-legacy",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "c48db76ec17363f1a850b25a46245427bfb4eeed",
+        "543": "0dd3f03f5831549af992984484ea484c1da49562"
+      },
+      "candidate": "0dd3f03f5831549af992984484ea484c1da49562"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/facturacio/updDadesPrimeraReclamacio.php",
+      "kind": "pending-legacy",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "0c1461bf1db782024821aff5d09200042a698986",
+        "543": "9ef43273851f188b7164a81d838ba2a205dde25b"
+      },
+      "candidate": "9ef43273851f188b7164a81d838ba2a205dde25b"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/facturacio/updDadesRecordatoriPagament.php",
+      "kind": "pending-legacy",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "9f5336fa44fdcfebf28e13ce7575bc506c148b31",
+        "543": "7508aa4360c1c12685f37ca78f119f5210514641"
+      },
+      "candidate": "7508aa4360c1c12685f37ca78f119f5210514641"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/facturacio/updEntityClaimPayDefaulter.php",
+      "kind": "pending-legacy",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "f4e75f2d62a84c7c8680fc0a8403fc9232d6e5e6",
+        "543": "2853903fa45c572cff66a5fc7fbe8b609731efe8"
+      },
+      "candidate": "2853903fa45c572cff66a5fc7fbe8b609731efe8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/facturacio/updLastClaimPay.php",
+      "kind": "pending-legacy",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "867f1f3dd6ade1d2858f46c636efd1f4e1296387",
+        "543": "9295b9b020b5642abf66491690872eae7bc42a9f"
+      },
+      "candidate": "9295b9b020b5642abf66491690872eae7bc42a9f"
+    },
+    {
+      "path": "codi-drive/intranet-actual/facturacio-control-morosos.php",
+      "kind": "pending-legacy",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "004b83721f79d94cc403f85deb159c35a2f7df5d",
+        "543": "41ca680671335e2e5c8ed3fa1054a11d04dd63a2"
+      },
+      "candidate": "41ca680671335e2e5c8ed3fa1054a11d04dd63a2"
+    },
+    {
+      "path": "codi-drive/intranet-actual/facturacio-primera-reclamacio-pagament.php",
+      "kind": "pending-legacy",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "492b24123ab4d1a6d8f6b5b9358f4b774d895bc5",
+        "543": "3d87fad335f7b7a01e86b1fae012f21db9807af3"
+      },
+      "candidate": "3d87fad335f7b7a01e86b1fae012f21db9807af3"
+    },
+    {
+      "path": "codi-drive/intranet-actual/facturacio-reclamacio-final.php",
+      "kind": "pending-legacy",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "ff93c25c21b90d0c3c7b750b58792c2199310b5e",
+        "543": "bb41a7462148551f2e43e4cfe36ca1cac8ac4cc8"
+      },
+      "candidate": "bb41a7462148551f2e43e4cfe36ca1cac8ac4cc8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/facturacio-recordatori-pagament-final.php",
+      "kind": "pending-legacy",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "7d011cfb9dd4444013fb9b197b0709fe1fc1f458",
+        "543": "419245d573fb5314d8b933461c7c49d1c89d0dff"
+      },
+      "candidate": "419245d573fb5314d8b933461c7c49d1c89d0dff"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/claim-legacy-mutation.js",
+      "kind": "pending-legacy",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "53873d24925f0188eab7f224c17580103927bcd3",
+        "543": null
+      },
+      "candidate": null
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/facturacio-control-morosos.min.js",
+      "kind": "pending-legacy",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "36658c79a20d02404d537a0fba90d77e6de3093f",
+        "543": "a2dd6adbeb13b52044635064ac8183b68664e8d3"
+      },
+      "candidate": "a2dd6adbeb13b52044635064ac8183b68664e8d3"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/facturacio-primera-reclamacio-pagament.js",
+      "kind": "pending-legacy",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "c3505841231e2399653f6d1c6d07e02114c79a1c",
+        "543": "d8d7fa471cdb58af49113a32e19010ff9eac2feb"
+      },
+      "candidate": "d8d7fa471cdb58af49113a32e19010ff9eac2feb"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/facturacio-reclamacio-final.js",
+      "kind": "pending-legacy",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "b0430189eb41da2156a24645495a5b4509408a71",
+        "543": "89d10315038c9307ae819e0a8a138742d5cd761b"
+      },
+      "candidate": "89d10315038c9307ae819e0a8a138742d5cd761b"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/facturacio-recordatori-pagament-final.js",
+      "kind": "pending-legacy",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "bf3e287c741c3e667427024cab21388dcd2a776e",
+        "543": "0f9c512411e22fe9758e414a5fdb7bf40742344d"
+      },
+      "candidate": "0f9c512411e22fe9758e414a5fdb7bf40742344d"
+    },
+    {
+      "path": "documentacio/03-canvis-pendents/04-fluxos-facturacio.md",
+      "kind": "pending-historical-path",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "dcef7c456d4f9e443c7fcd51a64367d9b110c889",
+        "543": null
+      },
+      "candidate": null
+    },
+    {
+      "path": "documentacio/04-estat-final/33-casos-us-sif.md",
+      "kind": "pending-historical-path",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "8b9859348c30b4d271c8a891445e125ea81a846e",
+        "543": null
+      },
+      "candidate": null
+    },
+    {
+      "path": "documentacio/06-fitxes-funcionals/uc-012.md",
+      "kind": "pending-historical-path",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "2858a937c24e948c743fe4f8385813de68d872e5",
+        "543": null
+      },
+      "candidate": null
+    },
+    {
+      "path": "documentacio/07-uml-integrat/uc-012-morositat-reclamacio.md",
+      "kind": "pending-historical-path",
+      "followup": [
+        705,
+        717
+      ],
+      "heads": {
+        "393": "5d2617a7be1be687a53b96d9ee46d64f215fc1a0",
+        "543": null
+      },
+      "candidate": null
+    }
+  ],
+  "checks": 102,
+  "phpLint": 64,
+  "dependencies": [
+    {
+      "path": "sif/src/autoload.php",
+      "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    {
+      "path": "sif/tests/bootstrap.php",
+      "sha": "09006c1a13385290e249d24cc0f7306fc6c3b98f"
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "sha": "7576a02193023ac92b6385964a7a40986fac3d23"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "sha": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "path": "sif/src/Database/TransactionRunner.php",
+      "sha": "a4d951e371e6f64d8301f13baa9a0d26233f93c8"
+    },
+    {
+      "path": "sif/src/Domain/DecimalAmount.php",
+      "sha": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9"
+    },
+    {
+      "path": "sif/src/Domain/StrictMoneyCents.php",
+      "sha": "672e608abc8c76f6a9976e33a1d227776bab649f"
+    },
+    {
+      "path": "sif/src/Domain/ExactSqlDecimal.php",
+      "sha": "990a19b1369c17b0690e008621532e054b234677"
+    },
+    {
+      "path": "sif/src/Contract/PayloadIdempotencyValidatorInterface.php",
+      "sha": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a"
+    },
+    {
+      "path": "sif/src/Service/PayloadIdempotencyValidator.php",
+      "sha": "6d2403e986e3e9e552bab898b6eaa24a7e13d109"
+    },
+    {
+      "path": "sif/src/Repository/PaymentActionEventWriter.php",
+      "sha": "0173ab9f799eb4ec93bf6cc089e2a6959cbff3a9"
+    },
+    {
+      "path": "sif/src/Service/PaymentActionGateway.php",
+      "sha": "1c3495d4e86a15963a8183597b8bc80c2a467987"
+    },
+    {
+      "path": "sif/src/Domain/PaymentStatusCalculator.php",
+      "sha": "2bd641d8d7e251a1f8e4bc916786293b07b1e53c"
+    },
+    {
+      "path": "sif/src/Service/PaymentOutcomeMapper.php",
+      "sha": "594f81d46970372887537512de27688b2b089d33"
+    }
+  ],
+  "fullyAbsorbed": false,
+  "followup": [
+    705,
+    717,
+    738,
+    751
+  ],
+  "status": "DRAFT_NO_GO",
+  "deployed": false
+}
