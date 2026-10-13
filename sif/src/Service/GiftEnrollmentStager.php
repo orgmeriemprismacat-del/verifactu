@@ -158,6 +158,19 @@ final class GiftEnrollmentStager
                 );
             }
 
+            // A preview or legacy enrollment is not authority to claim a
+            // time-expired gift. Reject before CLAIM/RESERVE or an operation
+            // insert, otherwise an invalid code can become stuck as RESERVED.
+            // A completed redemption may be replayed after expiry only for
+            // the same already-consumed operation.
+            if ($entitlementStatus !== 'CONSUMED'
+                && $this->entitlements->isExpired($entitlement)
+            ) {
+                throw SifException::conflict(
+                    'Gift entitlement has expired before staging.'
+                );
+            }
+
             $origin = $this->one(
                 $sifDb,
                 'SELECT UUID_OPERATION, STATUS, CURRENCY, NET_AMOUNT,
