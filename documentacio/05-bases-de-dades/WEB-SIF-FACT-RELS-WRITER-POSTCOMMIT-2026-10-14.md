@@ -35,7 +35,7 @@ Substitueix únicament la situació *sense writer executable* descrita a
    Si la transacció SIF falla, tant factura com event es fan ROLLBACK.
 2. El worker CLI pren un event amb `FOR UPDATE SKIP LOCKED`, token aleatori,
    180 segons de lease i recuperació si el worker cau.
-3. Només després del commit SIF valida estat `ISSUED`, origen i línia fiscal,
+3. Només després del commit SIF valida factura emesa (`ISSUED`, o `RECTIFIED` si la factura original ja ha estat rectificada), origen i línia fiscal,
    membres WEB amb `FOR UPDATE`, absència de reutilització de grup
    entre anys/entitats i claus idempotents. Cal aïllament
    **REPEATABLE READ** i índex WEB `idx_insc_fact_rel`.
