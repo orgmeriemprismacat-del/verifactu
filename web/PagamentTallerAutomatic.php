@@ -423,8 +423,18 @@ class PagamentTallerAutomatic {
          $mostrar .= "facilitat per la teva entitat bancària.</p>";
       }
       $mostrar .= "<div class='d-flex flex-column algin-items-center justify-content-center'>";
-      $mostrar .= "<form id='frm' name='frm' action='".PrismaPayUrls::url('/tallers/efectuarPagament/')."' method='post'>";
+      $useCanonicalTaller = getenv('SIF_REDSYS_TALLER_CUTOVER_ENABLED') === '1';
+      $target = $useCanonicalTaller ? '/confirmarFacturacioTaller/' : '/tallers/efectuarPagament/';
+      $mostrar .= "<form id='frm' name='frm' action='".PrismaPayUrls::url($target)."' method='post'>";
 
+      if ($useCanonicalTaller) {
+         // Separate signed handoff for the workshop product and enrollment.
+         // An old legacy encryption token or a browser ID alone cannot create
+         // a new SIF intent. PAY and WEB must share the private HMAC secret.
+         require_once __DIR__ . '/TallerCheckoutToken.php';
+         $token = TallerCheckoutToken::issue((int) $this->idpag, (int) $this->idInsc);
+         $mostrar .= "<input type='hidden' name='checkout_token' value='".self::tallerEscape($token)."'>";
+      }
       $mostrar .= "<input type='hidden' id='idPag' name='idPag' value='".$this->obtenirIdPag()."'>";
       $mostrar .= "<input type='hidden' id='codiCurs' name='codiCurs' value='".self::tallerEscape($this->obtenirCodi()->obtenirText())."'>";
       $mostrar .= "<input type='hidden' id='titol' name='titol' value=\"".self::tallerEscape($this->obtenirTitol()->obtenirText())."\">";
@@ -484,7 +494,17 @@ class PagamentTallerAutomatic {
             $mostrar .= "<span class='preu'>".$aPagar."</span> euros</span>.</p>";
          }
          $mostrar .= "<input type='hidden' id='import' name='import' value='".$aPagar."'>";
-         $mostrar .= "<input type='hidden' id='importPagare' name='importPagare' value='".$aPagar."'>";
+         $amountToPay = $aPagar;
+         if ($useCanonicalTaller) {
+            require_once __DIR__ . '/inc/TallerLegacyAmountGuard.php';
+            $totalCents = TallerLegacyAmountGuard::cents((string) $aPagar);
+            $paidCents = TallerLegacyAmountGuard::cents((string) $preuPagat);
+            if ($totalCents <= 0 || $paidCents < 0 || $paidCents >= $totalCents) {
+               throw new RuntimeException('TALLER_BALANCE_NOT_PAYABLE');
+            }
+            $amountToPay = TallerLegacyAmountGuard::euros($totalCents - $paidCents);
+         }
+         $mostrar .= "<input type='hidden' id='importPagare' name='importPagare' value='".self::tallerEscape($amountToPay)."'>";
          $mostrar .= "<input type='hidden' id='importPagat' name='importPagat' value='".$preuPagat."'>";
       }
 
