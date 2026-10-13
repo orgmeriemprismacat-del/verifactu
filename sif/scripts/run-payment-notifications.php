@@ -102,7 +102,8 @@ try {
     $worker = new PrivatePaymentNotificationWorker(
         new NotificationOutboxDeliveryService(new UuidGenerator()),
         new NotificationMailComposer(),
-        $transport
+        $transport,
+        getenv('SIF_NOTIFICATION_GIFT_DELIVERY_CUTOVER') === '1'
     );
     $results = $uuid === null
         ? $worker->runBatch($sif, $legacy, $documentRoot, $limit, $sendReal)
