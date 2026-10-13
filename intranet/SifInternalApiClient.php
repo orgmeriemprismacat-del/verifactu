@@ -160,6 +160,16 @@ class SifInternalApiClient
         $this->assertSecureUrl($this->invoiceIssueUrl);
     }
 
+    public function manageGroupSchoolPayer(string $actorId, array $roles, array $request): array
+    {
+        $path = trim((string) (getenv('SIF_INTERNAL_GROUP_SCHOOL_ADMIN_SIGNED_PATH')
+            ?: '/api/groups/school-payer.php'));
+        $url = trim((string) (getenv('SIF_GROUP_SCHOOL_ADMIN_API_URL')
+            ?: $this->urlWithPath($this->url, $path, $this->signedPath)));
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, $request);
+    }
+
     public function viewInvoice(string $actorId, array $roles, string $uuidFactura): array
     {
         return $this->request($actorId, $roles, [
