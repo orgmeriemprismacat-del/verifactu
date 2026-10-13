@@ -1030,4 +1030,3 @@ final class RedsysCoursePaymentIntentService
             . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
-
