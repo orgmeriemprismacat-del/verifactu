@@ -1867,3 +1867,8 @@ Continuació autoritzada de DEC-PR-HYGIENE-2026-10-12-01 per «continua unint le
 ### Consolidació #785/#803 → #811 — 13/10/2026
 
 DEC-PR-HYGIENE-2026-10-12-01: candidata única #811, planner fiscal compartit PAY/worker de #803 més guard de factura/destinatari/UUID congelada/replay de #785. No es canvia la regla fiscal: F1 emesa es cobra, no es reemet; famílies transformades mantenen guards. Cinc blobs exactes, dos serveis reconciliats; sources tancades amb branches/heads preservats després de rellegir 11 paths i hashes locals. PHP 8.3.6: 24 fixtures sense BD PASS i lint; serveis complets, staging/retries, MySQL/HTTP/Redsys/hosting i simplificació d'elegibilitat pendents. **CODI A CANDIDATA DRAFT, no main**, no GO de circuit ni activació/desplegament. [Traça i pendents](../04-auditories/2026-10-13-pr-785-803-consolidacio-811.md).
+
+
+### Candidata única CURS #810/#811 → #812 — 13/10/2026
+
+DEC-PR-HYGIENE-2026-10-12-01: dues candidates intermèdies reunides amb 23 blobs EXACTES i els dos heads com a pares de Git. #812 DRAFT incorpora cobrament sobre F1 prèvia i projecció WEB sense cap canvi nou de runtime; #810/#811 tancades amb branches/heads preservats i behind=0 verificat. 39 fixtures sense BD PASS, lint de 19 PHP i integritat de tots els paths. **No prova els serveis/SQL/MySQL/E2E junts**: staging/replay, famílies transformades, altres escriptors i hosting pendents. No main, flags, DDL, pagaments o deploy; no aprovació fiscal nova. [Traça de la reunió](../04-auditories/2026-10-13-pr-810-811-consolidacio-812.md).
