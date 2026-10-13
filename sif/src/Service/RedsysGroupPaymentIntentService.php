@@ -115,6 +115,11 @@ final class RedsysGroupPaymentIntentService
                 );
             }
 
+            // The commercial operation is locked: an original payer cannot
+            // start a new Redsys session after the school takeover commits.
+            (new GroupSchoolPayerTakeoverGuard())
+                ->assertOriginalGroupCheckoutAllowed($sifDb, $idpag);
+
             $linkedInvoice = trim((string) ($operation['UUID_FACTURA'] ?? ''));
             if ($linkedInvoice === '' && $paidBeforeCents > 0) {
                 throw SifException::conflict(
