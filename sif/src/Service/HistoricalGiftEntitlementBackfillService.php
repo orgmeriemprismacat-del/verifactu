@@ -214,6 +214,13 @@ final class HistoricalGiftEntitlementBackfillService
 
             if (!$legacyUsed) {
                 if (in_array($status, ['ISSUED', 'ACTIVE'], true)) {
+                    if ($this->entitlements->isExpired($entitlement)) {
+                        return $base + [
+                            'status' => 'EXPIRED_UNUSED_GIFT_REVIEW',
+                            'reason' => 'Gift expired by EXPIRES_AT while status remains active.',
+                            'entitlement_status' => $status,
+                        ];
+                    }
                     return $base + [
                         'status' => 'ENTITLEMENT_PRESENT',
                         'entitlement_status' => $status,
