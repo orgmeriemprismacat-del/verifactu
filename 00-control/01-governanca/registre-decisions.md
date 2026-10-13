@@ -1877,3 +1877,8 @@ DEC-PR-HYGIENE-2026-10-12-01: dues candidates intermèdies reunides amb 23 blobs
 ### Inventari UC i auditoria PAY #768/#773 → #813 — 13/10/2026
 
 DEC-PR-HYGIENE-2026-10-12-01: consolidació documental amb13blobs exactes i els dos heads com a pares Git, insercions dels README sobre main i nota separada de vigència. Fonts tancades, branches/heads conservats; #813 OPEN/DRAFT,17paths verificats sense supressions. Node v24.19.0: sintaxi PASS,setJSON parsejats i recomptes142UC/239pantalles/192conceptuals contrastats. No generador complet ni reauditoria semàntica/runtime. Snapshots datats, PASS històrics i troballes pendents preservats; integracions posteriors diferenciades de #812 encara candidata. No nova regla fiscal/funcional, deploy, DDL o activació. [Evidència i seguiment](../04-auditories/2026-10-13-pr-768-773-consolidacio-813.md).
+
+
+### Candidata única de migracions UC-010/UC-011 #320/#474 → #814 — 13/10/2026
+
+DEC-PR-HYGIENE-2026-10-12-01: guards UC010 i UC011 reconciliats en un únic MigrationRunner sobre main, conservant baseline i tipus/FKs/índexs TPV; governança/manifest/seed ledger i claim històric recuperats sense aplicar DDL. 67 paths font: 46 blobs exactes, 13 coberts per main, vuit reconciliats; 58 paths candidats rellegits. Fonts CLOSED/no-MERGED, heads com a pares Git i branches conservats; #814 OPEN/DRAFT. PHP 8.3.6: 88 casos purs PASS, lint 43 PHP, JS/YAML; no MySQL/dues connexions/HTTP/import/FTP. 13 migracions candidates no aplicades, DDL no atòmic/seed cutover/quiescència/backup/schema i #737 pendents. Cap nova regla funcional/fiscal, flag, activació o desplegament. [Traça, manifest i límits](../04-auditories/2026-10-13-pr-320-474-consolidacio-814.md).
