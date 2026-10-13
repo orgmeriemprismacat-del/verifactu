@@ -385,7 +385,7 @@ if ($validatedGroupIntent !== null) {
          $order = strval($id);
       }
 
-      $url=PrismaPayUrls::url('/realitzaPagamentGrupAutomatic.php?idPag=').$idPag."&dni=".$dniTitularPag."&order=".$order."&import=".$importPagare."&tipusInsc=".$tipusInsc;
+      $url = null; // No issuance of legacy merchant callback.
       $urlOK=PrismaPayUrls::url('/respostaOkPagamentAutomatic.php');
       $urlKO=PrismaPayUrls::url('/respostaKoPagamentAutomatic.php');
       if ($validatedPackCheckout === null) {
@@ -402,7 +402,8 @@ if ($validatedGroupIntent !== null) {
             $url = $groupCallbackUrl;
          }
          else {
-            $url=PrismaPayUrls::url('/realitzaPagamentGrupAutomatic.php?idPag=').$idPag."&dni=".$dniTitularPag."&order=".$order."&import=".$importPagare."&tipusInsc=".$tipusInsc;
+            http_response_code(503);
+            exit('El pagament de grup només està disponible pel SIF.');
          }
       }
       if ( $tipusInsc == 'P' ) {
