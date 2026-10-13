@@ -115,6 +115,40 @@ final class ManualRefundActionServiceTest
         )->fetchColumn());
     }
 
+    public function testAuditedRefundRejectsMissingSourceWithFailedAuditAndNoEconomicSideEffects(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = $this->paidEnrollmentWithFunds($db, 'REFUND-AUDIT-NO-ORIGIN');
+        $service = $this->service($db);
+
+        Assert::throws(SifException::class, fn () =>
+            $service->registerByUuid(
+                $this->audit('req-refund-no-source', 'corr-refund-no-source'),
+                $invoice['uuid_factura'],
+                [
+                    'idempotency_key' => 'REFUND|AUDIT|NO-SOURCE',
+                    'amount' => '40.00',
+                    'movement_date' => '2026-10-11 16:00:00',
+                    'reference' => 'BANK-REF-MISSING-OWNER',
+                ]
+            ), 422);
+
+        Assert::same(
+            ['REQUESTED', 'FAILED'],
+            $db->query(
+                "SELECT RESULT FROM payment_action_event
+                 WHERE ACTION = 'LINK_REFUND'
+                 ORDER BY ID"
+            )->fetchAll(\PDO::FETCH_COLUMN)
+        );
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT = 'REFUND'"
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM enrollment_fund_movement WHERE MOVEMENT_TYPE = 'REFUND_EXIT'"
+        )->fetchColumn());
+    }
+
     private function service(\PDO $db): ManualRefundActionService
     {
         $refunds = new ManualRefundService(

@@ -28,6 +28,12 @@ use Prisma\Sif\Service\ManualRectificationPayloadBuilder;
 use Prisma\Sif\Service\ManualRectificationService;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
 use Prisma\Sif\Service\RectificationCommandService;
+use Prisma\Sif\Service\FiscalCorrectionApprovalService;
+use Prisma\Sif\Service\InternalFiscalCorrectionScopeResolver;
+use Prisma\Sif\Service\FiscalCorrectionSourceGuard;
+use Prisma\Sif\Service\FiscalCorrectionSourceFingerprint;
+use Prisma\Sif\Service\FiscalRectificationTypeCompatibility;
+use Prisma\Sif\Service\RectificationDecisionFingerprint;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -47,10 +53,7 @@ if ($rawBody === false) {
 try {
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
     $rectificationConfig = $config['rectification'] ?? [];
-
-    if (($rectificationConfig['enabled'] ?? false) !== true) {
-        throw SifException::forbidden('UC-005 rectification execution is disabled');
-    }
+    $fiscalCorrectionConfig = $config['fiscal_correction'] ?? [];
 
     $db = ConnectionFactory::make($config);
 
@@ -71,14 +74,55 @@ try {
         )
     );
 
-    $actor = (new InternalRectificationScopeResolver(
-        (array) ($rectificationConfig['write_roles'] ?? [])
-    ))->resolve($actor);
-
     $payload = json_decode($rawBody, true);
     if (!is_array($payload)) {
         throw SifException::validation('Invalid JSON');
     }
+
+    $action = strtolower(trim((string) ($payload['action'] ?? '')));
+    if ($action === 'approve_classification') {
+        $fiscalConfig = (array) ($config['fiscal_correction'] ?? []);
+        if (($fiscalConfig['enabled'] ?? false) !== true) {
+            throw SifException::forbidden('UC-074 fiscal classification approval is disabled');
+        }
+        $fiscalActor = (new InternalFiscalCorrectionScopeResolver(
+            (array) ($fiscalConfig['write_roles'] ?? [])
+        ))->resolve($actor);
+        if (trim((string) ($payload['approval_request_id'] ?? '')) === '') {
+            throw SifException::validation('UC-074 approval_request_id is required');
+        }
+        foreach (['correction', 'classification', 'approval_evidence'] as $field) {
+            if (!is_array($payload[$field] ?? null)) {
+                throw SifException::validation('UC-074 requires ' . $field);
+            }
+        }
+        JsonResponse::send((new FiscalCorrectionApprovalService(
+            new ManualPaymentInvoiceRepository(),
+            new SifAuditEventRepository(new UuidGenerator()),
+            new FiscalCorrectionDecisionGuard(),
+            new FiscalRectificationTypeCompatibility(),
+            new FiscalCorrectionSourceGuard(),
+            new FiscalCorrectionSourceFingerprint(),
+            new RectificationDecisionFingerprint(),
+            (string) ($config['env'] ?? 'unknown')
+        ))->approve(
+            $db,
+            $fiscalActor,
+            trim((string) ($payload['uuid_factura'] ?? '')),
+            $payload['correction'],
+            $payload['classification'],
+            $payload['approval_evidence'],
+            trim((string) ($payload['approval_request_id'] ?? ''))
+        ));
+        return;
+    }
+
+    if (($rectificationConfig['enabled'] ?? false) !== true) {
+        throw SifException::forbidden('UC-005 rectification execution is disabled');
+    }
+    $actor = (new InternalRectificationScopeResolver(
+        (array) ($rectificationConfig['write_roles'] ?? [])
+    ))->resolve($actor);
 
     $uuidFactura = trim((string) ($payload['uuid_factura'] ?? ''));
     $correction = $payload['correction'] ?? null;
@@ -114,7 +158,11 @@ try {
 
     $classification = (new FiscalCorrectionDecisionResolver(
         new FiscalCorrectionDecisionRepository(),
-        new FiscalCorrectionDecisionGuard()
+        new FiscalCorrectionDecisionGuard(),
+        null,
+        (string) ($fiscalCorrectionConfig['policy_version'] ?? ''),
+        (string) ($config['env'] ?? ''),
+        true // Fail closed: UC-074 approval must bind to immutable fiscal source
     ))->resolve(
         $db,
         $classificationEventUuid,
@@ -151,7 +199,8 @@ try {
         (string) ($config['env'] ?? 'unknown'),
         $aeatMapper,
         new DocumentJobRepository(new UuidGenerator()),
-        (string) ($documents['generator_version'] ?? 'invoice-documents-v1')
+        (string) ($documents['generator_version'] ?? 'invoice-documents-v1'),
+        true // Revalidate approved immutable source under the original invoice lock
     );
 
     $context = [

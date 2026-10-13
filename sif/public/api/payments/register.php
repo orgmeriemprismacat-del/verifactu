@@ -74,6 +74,16 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
+    // UC-002 general payment registration has no enrollment-fund
+    // provenance writer. REFUND must use the governed UC-006 path with
+    // invoice owner, economic decision and a matching REFUND_EXIT, not this
+    // generic CHARGE/COMPENSATION registration endpoint.
+    if (strtoupper(trim((string) ($payload['movement_type'] ?? ''))) === 'REFUND') {
+        throw SifException::forbidden(
+            'Generic payment registration cannot create REFUND; use UC-006 with source-fund provenance'
+        );
+    }
+
     $roles = array_values(array_filter(array_map(
         static fn (mixed $role): string => strtoupper(trim((string) $role)),
         (array) ($actor['roles'] ?? [])

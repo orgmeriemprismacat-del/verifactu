@@ -1,0 +1,1255 @@
+{
+  "base": "96654ed1b041fae7198f56e07a310c2ee6c763ea",
+  "sources": [
+    {
+      "number": 501,
+      "head": "a2cca79b49782d47d288df00a09081ec6f7e8eca",
+      "branch": "fix/fiscal-exemption-e1-2026-10-10"
+    },
+    {
+      "number": 815,
+      "head": "569351addbc677a7e1afe5f48e435ef72aa01b0c",
+      "branch": "integration/usoc-fiscal-541-608-20261013"
+    }
+  ],
+  "rows": [
+    {
+      "path": "documentacio-pendent-validacio/00-index-i-pla/documentacio-verifactu.md",
+      "main": "b919ced0013360665ba03ecf42d8bd87c3a3346b",
+      "s501": "4481a35c9c2b296f7fb4e8a3a585da682778670d",
+      "s815": "b919ced0013360665ba03ecf42d8bd87c3a3346b",
+      "b501": "b919ced0013360665ba03ecf42d8bd87c3a3346b",
+      "b815": "b919ced0013360665ba03ecf42d8bd87c3a3346b",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "4481a35c9c2b296f7fb4e8a3a585da682778670d",
+      "kind": "s501"
+    },
+    {
+      "path": "documentacio-pendent-validacio/01-compliment-aeat/README.md",
+      "main": "231f5411880afef4da40be40bbaab12290fc9d7e",
+      "s501": "e867fc936bc361decd60f9211abb3a031b5fcf75",
+      "s815": "231f5411880afef4da40be40bbaab12290fc9d7e",
+      "b501": "231f5411880afef4da40be40bbaab12290fc9d7e",
+      "b815": "231f5411880afef4da40be40bbaab12290fc9d7e",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "e867fc936bc361decd60f9211abb3a031b5fcf75",
+      "kind": "s501"
+    },
+    {
+      "path": "documentacio-pendent-validacio/01-compliment-aeat/documentacio-sif-aeat.md",
+      "main": "a00c2a231ffe3a8ad484393812169add97efe33f",
+      "s501": "a59383c3df8607dac3cee0d8e73449f32fc037ee",
+      "s815": "a00c2a231ffe3a8ad484393812169add97efe33f",
+      "b501": "a00c2a231ffe3a8ad484393812169add97efe33f",
+      "b815": "a00c2a231ffe3a8ad484393812169add97efe33f",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "a59383c3df8607dac3cee0d8e73449f32fc037ee",
+      "kind": "s501"
+    },
+    {
+      "path": "documentacio-pendent-validacio/01-compliment-aeat/politica-fiscal-cursos-exempts-e1.md",
+      "main": null,
+      "s501": "6982465726f9b51f1b1d2062600874f8117b4009",
+      "s815": null,
+      "b501": null,
+      "b815": null,
+      "changed501": true,
+      "changed815": false,
+      "candidate": "6982465726f9b51f1b1d2062600874f8117b4009",
+      "kind": "s501"
+    },
+    {
+      "path": "documentacio-pendent-validacio/03-canvis-pendents/04-fluxos-facturacio.md",
+      "main": "6e4ba63c4e62a0ae9a61b40f8af33a3ee6e475cc",
+      "s501": "a98da44e50e9fcd4d0edf664d7fb884bab355565",
+      "s815": "6e4ba63c4e62a0ae9a61b40f8af33a3ee6e475cc",
+      "b501": "6e4ba63c4e62a0ae9a61b40f8af33a3ee6e475cc",
+      "b815": "6e4ba63c4e62a0ae9a61b40f8af33a3ee6e475cc",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "a98da44e50e9fcd4d0edf664d7fb884bab355565",
+      "kind": "s501"
+    },
+    {
+      "path": "documentacio-pendent-validacio/05-governanca-operacio/24-diccionari-camps-i-valors.md",
+      "main": "5c6f1c1ceb3331338ecc45c903092de761760795",
+      "s501": "b58940b3975dc0edffb0aade5de4560334287479",
+      "s815": "5c6f1c1ceb3331338ecc45c903092de761760795",
+      "b501": "5c6f1c1ceb3331338ecc45c903092de761760795",
+      "b815": "5c6f1c1ceb3331338ecc45c903092de761760795",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "b58940b3975dc0edffb0aade5de4560334287479",
+      "kind": "s501"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-069-confirmar-congelar-dades-fiscals.md",
+      "main": "497c14c250d9b2a25e46d5e3937ec30930a41c55",
+      "s501": "bd699c2cbbe0fe0f890238915a2caf048bf8cedf",
+      "s815": "497c14c250d9b2a25e46d5e3937ec30930a41c55",
+      "b501": "497c14c250d9b2a25e46d5e3937ec30930a41c55",
+      "b815": "497c14c250d9b2a25e46d5e3937ec30930a41c55",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "bd699c2cbbe0fe0f890238915a2caf048bf8cedf",
+      "kind": "s501"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-112-congelar-snapshot-abans-tpv.md",
+      "main": "770189c9228798ca4d9d2856b5e2a8087e888aca",
+      "s501": "f78048720332750388ff58cfdb6e89268f899b70",
+      "s815": "770189c9228798ca4d9d2856b5e2a8087e888aca",
+      "b501": "770189c9228798ca4d9d2856b5e2a8087e888aca",
+      "b815": "770189c9228798ca4d9d2856b5e2a8087e888aca",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "f78048720332750388ff58cfdb6e89268f899b70",
+      "kind": "s501"
+    },
+    {
+      "path": "sif/src/Aeat/FiscalSnapshotFactory.php",
+      "main": "e8aa13be3d2e6305a0d3a83a2daf168a0f1351bf",
+      "s501": "f90e64f824a2749591e9fe5c24ed64b27290fc85",
+      "s815": "e8aa13be3d2e6305a0d3a83a2daf168a0f1351bf",
+      "b501": "97d95941897d3aea6983a17e9f02b27382656781",
+      "b815": "e8aa13be3d2e6305a0d3a83a2daf168a0f1351bf",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "e8aa13be3d2e6305a0d3a83a2daf168a0f1351bf",
+      "kind": "main",
+      "pending501": true
+    },
+    {
+      "path": "sif/src/Repository/InvoiceRepository.php",
+      "main": "a376bde31c6cbc6075d25fbfd3fd0ece0fcf828a",
+      "s501": "bce210a7ccaea64acce59a368169e0d279e5eb21",
+      "s815": "a376bde31c6cbc6075d25fbfd3fd0ece0fcf828a",
+      "b501": "8979d8dfd4e1b231488620634d10ee557b4cf4f7",
+      "b815": "a376bde31c6cbc6075d25fbfd3fd0ece0fcf828a",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "a376bde31c6cbc6075d25fbfd3fd0ece0fcf828a",
+      "kind": "main",
+      "pending501": true
+    },
+    {
+      "path": "sif/src/Service/CommercialTaxSnapshotGuard.php",
+      "main": null,
+      "s501": "1c245f5bd3ca01473752c060672e9345daf93d32",
+      "s815": null,
+      "b501": null,
+      "b815": null,
+      "changed501": true,
+      "changed815": false,
+      "candidate": "1c245f5bd3ca01473752c060672e9345daf93d32",
+      "kind": "s501"
+    },
+    {
+      "path": "sif/src/Service/GroupInvoiceCommercialStager.php",
+      "main": "e35702677880436af0f7cb648fc9c1f6c12be381",
+      "s501": "b6421a64277949a77fdc56b1657941f52146169a",
+      "s815": "e35702677880436af0f7cb648fc9c1f6c12be381",
+      "b501": "52325e893fe5d7950b2d434cbed865c3abbe1205",
+      "b815": "e35702677880436af0f7cb648fc9c1f6c12be381",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "e35702677880436af0f7cb648fc9c1f6c12be381",
+      "kind": "main",
+      "pending501": true
+    },
+    {
+      "path": "sif/src/Service/InvoiceBeforePaymentPayloadBuilder.php",
+      "main": "fcf7e1bc0e7d574f3b9c5cd7dc9945eb3b36a2b3",
+      "s501": "bb8c6117d01f37d5caacdefe04da10c496d40527",
+      "s815": "fcf7e1bc0e7d574f3b9c5cd7dc9945eb3b36a2b3",
+      "b501": "fcf7e1bc0e7d574f3b9c5cd7dc9945eb3b36a2b3",
+      "b815": "fcf7e1bc0e7d574f3b9c5cd7dc9945eb3b36a2b3",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "fcf7e1bc0e7d574f3b9c5cd7dc9945eb3b36a2b3",
+      "kind": "main",
+      "pending501": true
+    },
+    {
+      "path": "sif/src/Service/InvoicePayloadValidator.php",
+      "main": "5d479ef1f3f91b3196929bfc97da7c1eb5bd94be",
+      "s501": "a188324c8fb4a1d0a9ea37ca230046e39dd9922e",
+      "s815": "5d479ef1f3f91b3196929bfc97da7c1eb5bd94be",
+      "b501": "859ba071b1d32778ec251367f38b1e083d04d967",
+      "b815": "5d479ef1f3f91b3196929bfc97da7c1eb5bd94be",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "5d479ef1f3f91b3196929bfc97da7c1eb5bd94be",
+      "kind": "main",
+      "pending501": true
+    },
+    {
+      "path": "sif/src/Service/InvoiceService.php",
+      "main": "c3fa418373b14752b1ad90b1e86c2776dfcd6127",
+      "s501": "fd45aaf90b245258b45f7532d7be234e8844f7a6",
+      "s815": "c3fa418373b14752b1ad90b1e86c2776dfcd6127",
+      "b501": "4aeade7dd04290d1cb8fd815e40679f7f05cb52d",
+      "b815": "c3fa418373b14752b1ad90b1e86c2776dfcd6127",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "c3fa418373b14752b1ad90b1e86c2776dfcd6127",
+      "kind": "main",
+      "pending501": true
+    },
+    {
+      "path": "sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php",
+      "main": "40b32fdee1aa6ed85ae03e5e97dadfb1ec3fe0f4",
+      "s501": "1eb819f08d43009e72cfb85cffa91283b1113d72",
+      "s815": "40b32fdee1aa6ed85ae03e5e97dadfb1ec3fe0f4",
+      "b501": "40b32fdee1aa6ed85ae03e5e97dadfb1ec3fe0f4",
+      "b815": "40b32fdee1aa6ed85ae03e5e97dadfb1ec3fe0f4",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "40b32fdee1aa6ed85ae03e5e97dadfb1ec3fe0f4",
+      "kind": "main",
+      "pending501": true
+    },
+    {
+      "path": "sif/src/Service/ManualInvoicePayloadBuilder.php",
+      "main": "f68c27c3d290d8c249c3a945d39e7f3d24a4204b",
+      "s501": "22d3e97100ff896aaf0f6b3687d3f2f6d9fe6d75",
+      "s815": "f68c27c3d290d8c249c3a945d39e7f3d24a4204b",
+      "b501": "faad458e9ca4a68e1eea6856c9de1abb0812a645",
+      "b815": "f68c27c3d290d8c249c3a945d39e7f3d24a4204b",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "f68c27c3d290d8c249c3a945d39e7f3d24a4204b",
+      "kind": "main",
+      "pending501": true
+    },
+    {
+      "path": "sif/src/Service/ManualRectificationPayloadBuilder.php",
+      "main": "c914d23d1d310454fb4a61c2e7c47fbcc0009478",
+      "s501": "8dff0b566ff6a123eb1bf56b18a4af01656647b3",
+      "s815": "c914d23d1d310454fb4a61c2e7c47fbcc0009478",
+      "b501": "7212318d39084623000919c03c46b126760718e3",
+      "b815": "c914d23d1d310454fb4a61c2e7c47fbcc0009478",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "c914d23d1d310454fb4a61c2e7c47fbcc0009478",
+      "kind": "main",
+      "pending501": true
+    },
+    {
+      "path": "sif/src/Service/PrismaStudentCourseCheckoutService.php",
+      "main": "435a51bc26d3b8bf9d77fd0d2856cf0c96cb1df3",
+      "s501": "e5828d250ead999707878dd1255520f93441d4a9",
+      "s815": "435a51bc26d3b8bf9d77fd0d2856cf0c96cb1df3",
+      "b501": "dd7cd2ccd99f49fe785c6e10a5c48977860424ef",
+      "b815": "435a51bc26d3b8bf9d77fd0d2856cf0c96cb1df3",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "435a51bc26d3b8bf9d77fd0d2856cf0c96cb1df3",
+      "kind": "main",
+      "pending501": true
+    },
+    {
+      "path": "sif/src/Service/UsocCommercialStager.php",
+      "main": "6a6eecb067402e788a30de434f099fc65214da11",
+      "s501": "aaee8325f93e74e13b7a64a31c8fb9ec9e8094ff",
+      "s815": "6a6eecb067402e788a30de434f099fc65214da11",
+      "b501": "6a6eecb067402e788a30de434f099fc65214da11",
+      "b815": "6a6eecb067402e788a30de434f099fc65214da11",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "6a6eecb067402e788a30de434f099fc65214da11",
+      "kind": "main",
+      "pending501": true
+    },
+    {
+      "path": "sif/tests/Integration/IssueInvoiceTest.php",
+      "main": "cbcfcad5a519838b9b52638a73b8288ea16ddd24",
+      "s501": "b89466213509845d9e57b404cac72c716e67d702",
+      "s815": "cbcfcad5a519838b9b52638a73b8288ea16ddd24",
+      "b501": "b009c908bda4b95be414f88a66e31b5412a7a19b",
+      "b815": "cbcfcad5a519838b9b52638a73b8288ea16ddd24",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "cbcfcad5a519838b9b52638a73b8288ea16ddd24",
+      "kind": "main",
+      "pending501": true
+    },
+    {
+      "path": "sif/tests/Integration/PrismaStudentCommercialSnapshotImmutabilityTest.php",
+      "main": "c946b632448a4c92b940d2b9583fa82700f6b426",
+      "s501": "0ff489a077bc0a6e0d5c1e6b5ea0225d241c94f5",
+      "s815": "c946b632448a4c92b940d2b9583fa82700f6b426",
+      "b501": "c946b632448a4c92b940d2b9583fa82700f6b426",
+      "b815": "c946b632448a4c92b940d2b9583fa82700f6b426",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "c946b632448a4c92b940d2b9583fa82700f6b426",
+      "kind": "main",
+      "pending501": true
+    },
+    {
+      "path": "sif/tests/Integration/PrismaStudentCourseCheckoutServiceTest.php",
+      "main": "bba314f51a0f834a1b23b2880af47f86852d14e7",
+      "s501": "fd44081f83bdb6359af1e26cbfd974312c60f599",
+      "s815": "bba314f51a0f834a1b23b2880af47f86852d14e7",
+      "b501": "bba314f51a0f834a1b23b2880af47f86852d14e7",
+      "b815": "bba314f51a0f834a1b23b2880af47f86852d14e7",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "bba314f51a0f834a1b23b2880af47f86852d14e7",
+      "kind": "main",
+      "pending501": true
+    },
+    {
+      "path": "sif/tests/Integration/RedsysCoursePaymentIntentPrismaStudentTest.php",
+      "main": "59f024c0513160f1fa994bf36c8dc58b28c1fa91",
+      "s501": "896b8f19e2e0908c9929e63f7a9d4126ca0ce367",
+      "s815": "59f024c0513160f1fa994bf36c8dc58b28c1fa91",
+      "b501": "b2bc6682bb871837c112e11023c17c3682f132f9",
+      "b815": "59f024c0513160f1fa994bf36c8dc58b28c1fa91",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "59f024c0513160f1fa994bf36c8dc58b28c1fa91",
+      "kind": "main",
+      "pending501": true
+    },
+    {
+      "path": "sif/tests/Unit/CommercialTaxSnapshotGuardTest.php",
+      "main": null,
+      "s501": "47c2d5df6bfff6ee69cf10e29704c2791e1f917b",
+      "s815": null,
+      "b501": null,
+      "b815": null,
+      "changed501": true,
+      "changed815": false,
+      "candidate": "47c2d5df6bfff6ee69cf10e29704c2791e1f917b",
+      "kind": "s501"
+    },
+    {
+      "path": "sif/tests/Unit/InvoicePayloadValidatorTest.php",
+      "main": "588d30c6fcadf75b990dc440353156efcd3ea1eb",
+      "s501": "8a5cb9094e5869d69c83f8184764e2d7a3248ba9",
+      "s815": "588d30c6fcadf75b990dc440353156efcd3ea1eb",
+      "b501": "16eed5e5c2461fba56d2bca9aac5042388776140",
+      "b815": "588d30c6fcadf75b990dc440353156efcd3ea1eb",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "588d30c6fcadf75b990dc440353156efcd3ea1eb",
+      "kind": "main",
+      "pending501": true
+    },
+    {
+      "path": "sif/tests/Unit/ManualInvoicePayloadBuilderTest.php",
+      "main": "ac415382ce882ffe2d9575fdfd190ab0bbc7b410",
+      "s501": "8200e7cc77f4b42e406d8981d525d655cd79390b",
+      "s815": "ac415382ce882ffe2d9575fdfd190ab0bbc7b410",
+      "b501": "eab00f9ef9ac54cc39013cc63637102253a6eb95",
+      "b815": "ac415382ce882ffe2d9575fdfd190ab0bbc7b410",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "ac415382ce882ffe2d9575fdfd190ab0bbc7b410",
+      "kind": "main",
+      "pending501": true
+    },
+    {
+      "path": "sif/tests/Unit/ManualRectificationPayloadBuilderTest.php",
+      "main": "3b9eee68f894f81f81520ef57661e81af866e0b0",
+      "s501": "7ce8fdb3d8d184a5f9a32cf9e01794583a24e913",
+      "s815": "3b9eee68f894f81f81520ef57661e81af866e0b0",
+      "b501": "a616b48c525de0539d5318b8ef4eead1886914fa",
+      "b815": "3b9eee68f894f81f81520ef57661e81af866e0b0",
+      "changed501": true,
+      "changed815": false,
+      "candidate": "3b9eee68f894f81f81520ef57661e81af866e0b0",
+      "kind": "main",
+      "pending501": true
+    },
+    {
+      "path": ".github/workflows/uc005-rectification.yml",
+      "main": "cc1f974b6a2e2ba7c0b0403ae53be7df9310864b",
+      "s501": "12dc3ac073086abc05b00ba03c4beb8a6604b1b5",
+      "s815": "ea0cf4cfd34fabeaeb8333dd38517edc0fd40774",
+      "b501": "12dc3ac073086abc05b00ba03c4beb8a6604b1b5",
+      "b815": "cc1f974b6a2e2ba7c0b0403ae53be7df9310864b",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "ea0cf4cfd34fabeaeb8333dd38517edc0fd40774",
+      "kind": "s815"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/06-productor-uc074-candidat-2026-10-09.md",
+      "main": null,
+      "s501": null,
+      "s815": "10b1870b64ba3a0d3e115449638a1b9bf52a41e4",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "10b1870b64ba3a0d3e115449638a1b9bf52a41e4",
+      "kind": "s815"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/13-invariant-enllac-fiscal-autorreferenciat-2026-10-10.md",
+      "main": null,
+      "s501": null,
+      "s815": "951d031aecbe07e9f1c55db4e6a49008ce6c213f",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "951d031aecbe07e9f1c55db4e6a49008ce6c213f",
+      "kind": "s815"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/2026-10-13-consolidacio-usoc-fiscal-541-608-manifest.json",
+      "main": null,
+      "s501": null,
+      "s815": "f978ff70de68eb8fa9475c7e65080b9180d5ea81",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "f978ff70de68eb8fa9475c7e65080b9180d5ea81",
+      "kind": "s815"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/2026-10-13-consolidacio-usoc-fiscal-541-608.md",
+      "main": null,
+      "s501": null,
+      "s815": "1d95ccd4217f062881669da5167de8dce5ddf10c",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "1d95ccd4217f062881669da5167de8dce5ddf10c",
+      "kind": "s815"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/README.md",
+      "main": "b78668f89fb85f33ef90ae422632f95035614188",
+      "s501": "c00f678a0668e26711f70e89eaebf9b2180fce36",
+      "s815": "7b1e82f3cfd74444d29c9055458373d1b30f7350",
+      "b501": "c00f678a0668e26711f70e89eaebf9b2180fce36",
+      "b815": "b78668f89fb85f33ef90ae422632f95035614188",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "7b1e82f3cfd74444d29c9055458373d1b30f7350",
+      "kind": "s815"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/2026-10-13-usoc-fiscal-541-608-pure.log",
+      "main": null,
+      "s501": null,
+      "s815": "b2b902214dd0a04ba9d6a16b0feeb2ec1d28448a",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "b2b902214dd0a04ba9d6a16b0feeb2ec1d28448a",
+      "kind": "s815"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/guard-r2-r5-prova-php-pur-2026-10-10.md",
+      "main": null,
+      "s501": null,
+      "s815": "0f95b6112642ff52727993319d2541cecd383c6b",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "0f95b6112642ff52727993319d2541cecd383c6b",
+      "kind": "s815"
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/uc013-usoc-refund-preflight-i-checkpoints-2026-10-11.md",
+      "main": null,
+      "s501": null,
+      "s815": "3e7cabe93fee0b51e2deb26104e3021d3d692219",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "3e7cabe93fee0b51e2deb26104e3021d3d692219",
+      "kind": "s815"
+    },
+    {
+      "path": "intranet/SifInternalApiClient.php",
+      "main": "391be0b38cdfbe06320fa8673e8ce96955e1b951",
+      "s501": "6c94667ea16cafa7347476fb4d978ec16d4c108a",
+      "s815": "b76699376baacae28b1203daa009e07ec0b580f6",
+      "b501": "6c94667ea16cafa7347476fb4d978ec16d4c108a",
+      "b815": "391be0b38cdfbe06320fa8673e8ce96955e1b951",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "b76699376baacae28b1203daa009e07ec0b580f6",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/config/README.md",
+      "main": "7e726bf8cca82d8c268a0cb3489db09b50ace4d2",
+      "s501": "bcfe690591ff9705497a66ec68aa7d03fd6a3650",
+      "s815": "f85cbe2f2b74366ce689527cfd089f7361078f5d",
+      "b501": "bcfe690591ff9705497a66ec68aa7d03fd6a3650",
+      "b815": "7e726bf8cca82d8c268a0cb3489db09b50ace4d2",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "f85cbe2f2b74366ce689527cfd089f7361078f5d",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/config/sif.php",
+      "main": "6de5ffcb9d4ebe093cc720a94cdb2c7f2be9ffba",
+      "s501": "520f1ad94354a4327d25787b54922b8dbf1a8ea1",
+      "s815": "ee0d0148a0b7c0de72a781f07ecb464ba593e3f9",
+      "b501": "520f1ad94354a4327d25787b54922b8dbf1a8ea1",
+      "b815": "6de5ffcb9d4ebe093cc720a94cdb2c7f2be9ffba",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "ee0d0148a0b7c0de72a781f07ecb464ba593e3f9",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_11_000001_index_uc074_approval_lookup.sql",
+      "main": null,
+      "s501": null,
+      "s815": "bf0e1c3c52c25ce8b5097168cebecb23b5c95d5c",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "bf0e1c3c52c25ce8b5097168cebecb23b5c95d5c",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/public/api/factures/classify-correction.php",
+      "main": null,
+      "s501": null,
+      "s815": "4cbe6479d36c63261ddfc2b5cdee63dd1d220202",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "4cbe6479d36c63261ddfc2b5cdee63dd1d220202",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/public/api/factures/rectify.php",
+      "main": "5cb7831d7e0d4b2eb98e65a5c0a233e7fd1572ae",
+      "s501": "5cb7831d7e0d4b2eb98e65a5c0a233e7fd1572ae",
+      "s815": "b1da29a85317e28891f01279e8ebe7eb61064209",
+      "b501": "5cb7831d7e0d4b2eb98e65a5c0a233e7fd1572ae",
+      "b815": "5cb7831d7e0d4b2eb98e65a5c0a233e7fd1572ae",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "b1da29a85317e28891f01279e8ebe7eb61064209",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/public/api/payments/register.php",
+      "main": "62311110809ece8b2142a3944ec7177446b6f45d",
+      "s501": "62311110809ece8b2142a3944ec7177446b6f45d",
+      "s815": "531e802e6d9b088de23e33feeaf0434f5e412510",
+      "b501": "62311110809ece8b2142a3944ec7177446b6f45d",
+      "b815": "62311110809ece8b2142a3944ec7177446b6f45d",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "531e802e6d9b088de23e33feeaf0434f5e412510",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/public/api/usoc/manage.php",
+      "main": "c7624f4ca33ce97e489e05ec9a6222cc18215e8b",
+      "s501": "c7624f4ca33ce97e489e05ec9a6222cc18215e8b",
+      "s815": "928d15b4a27e34406383692455db291822413d56",
+      "b501": "c7624f4ca33ce97e489e05ec9a6222cc18215e8b",
+      "b815": "c7624f4ca33ce97e489e05ec9a6222cc18215e8b",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "928d15b4a27e34406383692455db291822413d56",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/scripts/inspect-usoc-cancellation-recovery.php",
+      "main": null,
+      "s501": null,
+      "s815": "acfe5705651f3102ae43f6f9fdd24fda84c02d25",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "acfe5705651f3102ae43f6f9fdd24fda84c02d25",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/scripts/preview-manual-refund.php",
+      "main": "e2271562e810c88135a9524b0048df1359e462c6",
+      "s501": "e2271562e810c88135a9524b0048df1359e462c6",
+      "s815": "8170ec091b69407a196c28d43a38ab6225d95eed",
+      "b501": "e2271562e810c88135a9524b0048df1359e462c6",
+      "b815": "e2271562e810c88135a9524b0048df1359e462c6",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "8170ec091b69407a196c28d43a38ab6225d95eed",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/scripts/process-manual-refund.php",
+      "main": "c2234a7430fc8ade0966e65f9184e6dba5dc818b",
+      "s501": "c2234a7430fc8ade0966e65f9184e6dba5dc818b",
+      "s815": "02f6207498c744aaa86a4843e03d0440563d55c9",
+      "b501": "c2234a7430fc8ade0966e65f9184e6dba5dc818b",
+      "b815": "c2234a7430fc8ade0966e65f9184e6dba5dc818b",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "02f6207498c744aaa86a4843e03d0440563d55c9",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/src/Repository/FiscalCorrectionDecisionRepository.php",
+      "main": "0fd170b9010d979b7942465ccf27cd92f055e368",
+      "s501": "0fd170b9010d979b7942465ccf27cd92f055e368",
+      "s815": "13ec3287b613e59f77fb8395cf9188f855958797",
+      "b501": "0fd170b9010d979b7942465ccf27cd92f055e368",
+      "b815": "0fd170b9010d979b7942465ccf27cd92f055e368",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "13ec3287b613e59f77fb8395cf9188f855958797",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/src/Repository/UsocLifecycleExecutionRepository.php",
+      "main": "8756a78688cfa1f918120a845914ff0f6292a8e9",
+      "s501": "8756a78688cfa1f918120a845914ff0f6292a8e9",
+      "s815": "b718fbbbc22ea4d094e5c2aa9be4306b7c63134f",
+      "b501": "8756a78688cfa1f918120a845914ff0f6292a8e9",
+      "b815": "8756a78688cfa1f918120a845914ff0f6292a8e9",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "b718fbbbc22ea4d094e5c2aa9be4306b7c63134f",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionApprovalService.php",
+      "main": null,
+      "s501": null,
+      "s815": "ee7db3960aa13a9d6b327916dec8d085099967af",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "ee7db3960aa13a9d6b327916dec8d085099967af",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionClassifier.php",
+      "main": null,
+      "s501": null,
+      "s815": "361a5c17df62575ea628edc23cb969613bdddd01",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "361a5c17df62575ea628edc23cb969613bdddd01",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionDecisionResolver.php",
+      "main": "8aefb545e08f97e9ee0b82700abe2d17cd2c563d",
+      "s501": "8aefb545e08f97e9ee0b82700abe2d17cd2c563d",
+      "s815": "31256756865cbff56d00ce1c27e368308518b781",
+      "b501": "8aefb545e08f97e9ee0b82700abe2d17cd2c563d",
+      "b815": "8aefb545e08f97e9ee0b82700abe2d17cd2c563d",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "31256756865cbff56d00ce1c27e368308518b781",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/src/Service/ManualRefundActionService.php",
+      "main": "ec6ae386cb27ea37de666954e79a6feabff4bfc7",
+      "s501": "ec6ae386cb27ea37de666954e79a6feabff4bfc7",
+      "s815": "4e8d5c1c97996810a8f257576c445823ce902fde",
+      "b501": "ec6ae386cb27ea37de666954e79a6feabff4bfc7",
+      "b815": "ec6ae386cb27ea37de666954e79a6feabff4bfc7",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "4e8d5c1c97996810a8f257576c445823ce902fde",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/src/Service/ManualRefundPayloadBuilder.php",
+      "main": "0f95ae319007cf2cc82caf387311860b9b6ad01f",
+      "s501": "4f90f19a8539f50315bb366def5fe0d607576a82",
+      "s815": "746b229a54e19e8349d984f6f89d3c8972012794",
+      "b501": "4f90f19a8539f50315bb366def5fe0d607576a82",
+      "b815": "0f95ae319007cf2cc82caf387311860b9b6ad01f",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "746b229a54e19e8349d984f6f89d3c8972012794",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/src/Service/RectificationCommandService.php",
+      "main": "5c6e82e7a476a878b5bf5f9fa3d4d93e8d1be60e",
+      "s501": "7ea9493596d20006e22f3f110c0d813e6cf72094",
+      "s815": "8c0e3436c567e9cf4c304d0ac6b9dc424120a0ce",
+      "b501": "7ea9493596d20006e22f3f110c0d813e6cf72094",
+      "b815": "5c6e82e7a476a878b5bf5f9fa3d4d93e8d1be60e",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "8c0e3436c567e9cf4c304d0ac6b9dc424120a0ce",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/src/Service/UsocCancellationExecutionScopeGuard.php",
+      "main": null,
+      "s501": null,
+      "s815": "792fa85ec4a6be7ecf8e91aed21c7875fcfe3043",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "792fa85ec4a6be7ecf8e91aed21c7875fcfe3043",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/src/Service/UsocCancellationExecutionService.php",
+      "main": "e59bcd40536342f59ed4e123feb0e5e1203133a2",
+      "s501": "455a6fb96c6f151abe0ac83639af4adfb5d30246",
+      "s815": "c7c4b0438c82570960e80cc110544450218c817c",
+      "b501": "455a6fb96c6f151abe0ac83639af4adfb5d30246",
+      "b815": "e59bcd40536342f59ed4e123feb0e5e1203133a2",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "c7c4b0438c82570960e80cc110544450218c817c",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/src/Service/UsocCancellationFiscalApprovalService.php",
+      "main": null,
+      "s501": null,
+      "s815": "bf53bc41d8e7ec2c96e6fdb5bf1c54c815f1287e",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "bf53bc41d8e7ec2c96e6fdb5bf1c54c815f1287e",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/src/Service/UsocCancellationFiscalCommandBridge.php",
+      "main": null,
+      "s501": null,
+      "s815": "018291e5e39647501531ea6b61056f137ff1c9e2",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "018291e5e39647501531ea6b61056f137ff1c9e2",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/src/Service/UsocCancellationRecoveryInspector.php",
+      "main": null,
+      "s501": null,
+      "s815": "72ece3d595338ac2c19da7ed049f7eb2d7d4c1a8",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "72ece3d595338ac2c19da7ed049f7eb2d7d4c1a8",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/src/Service/UsocCancellationRefundPreflightService.php",
+      "main": null,
+      "s501": null,
+      "s815": "a4faa66f0d962a8a71c91709bb73410a0e6bc248",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "a4faa66f0d962a8a71c91709bb73410a0e6bc248",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/tests/Integration/FiscalCorrectionApprovalServiceTest.php",
+      "main": null,
+      "s501": null,
+      "s815": "d19cbf4c73b07abe42c6a0db2b978d3b1e97414e",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "d19cbf4c73b07abe42c6a0db2b978d3b1e97414e",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/tests/Integration/FiscalCorrectionClassificationHttpEndpointTest.php",
+      "main": null,
+      "s501": null,
+      "s815": "8632bafa15f6495319c0ec968c9d496b1a9ba502",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "8632bafa15f6495319c0ec968c9d496b1a9ba502",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/tests/Integration/FiscalCorrectionClassifierTest.php",
+      "main": null,
+      "s501": null,
+      "s815": "ed567bc52ae98d71c98e097f0d7ba3c49c652751",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "ed567bc52ae98d71c98e097f0d7ba3c49c652751",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/tests/Integration/FiscalCorrectionUc005EndToEndTest.php",
+      "main": null,
+      "s501": null,
+      "s815": "9b87bf7efd4b8cfc73bbee69e466e8b8dddfa34b",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "9b87bf7efd4b8cfc73bbee69e466e8b8dddfa34b",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/tests/Integration/ManualRefundActionServiceTest.php",
+      "main": "fbd1c3b00beeb7fafaaa24d143301450026f46a1",
+      "s501": "fbd1c3b00beeb7fafaaa24d143301450026f46a1",
+      "s815": "78cdc4d07195079ae148a7043e1a06282bf345f9",
+      "b501": "fbd1c3b00beeb7fafaaa24d143301450026f46a1",
+      "b815": "fbd1c3b00beeb7fafaaa24d143301450026f46a1",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "78cdc4d07195079ae148a7043e1a06282bf345f9",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/tests/Integration/ManualRefundPreproductionScriptTest.php",
+      "main": "7edf029d90dc96df7723bd190ecf5a7e15d8b6a0",
+      "s501": "7edf029d90dc96df7723bd190ecf5a7e15d8b6a0",
+      "s815": "77588597c616e8980b3492b992449e0db9b79c45",
+      "b501": "7edf029d90dc96df7723bd190ecf5a7e15d8b6a0",
+      "b815": "7edf029d90dc96df7723bd190ecf5a7e15d8b6a0",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "77588597c616e8980b3492b992449e0db9b79c45",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/tests/Integration/ManualRefundPreviewScriptTest.php",
+      "main": "4a11b8058f57612664208c36fd9b0479ab7b4615",
+      "s501": "4a11b8058f57612664208c36fd9b0479ab7b4615",
+      "s815": "2e2456a984a27a53061a781b8976cb09c5c2a316",
+      "b501": "4a11b8058f57612664208c36fd9b0479ab7b4615",
+      "b815": "4a11b8058f57612664208c36fd9b0479ab7b4615",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "2e2456a984a27a53061a781b8976cb09c5c2a316",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/tests/Integration/RectificationCommandServiceTest.php",
+      "main": "516d32483c6fb1bf2b84b148d948cf09766b4b0f",
+      "s501": "f3edb44ba2c030a675d54cc77442033a9a4a9f91",
+      "s815": "a896bbed1c533feadeed4adb6690dd9188c029a9",
+      "b501": "f3edb44ba2c030a675d54cc77442033a9a4a9f91",
+      "b815": "516d32483c6fb1bf2b84b148d948cf09766b4b0f",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "a896bbed1c533feadeed4adb6690dd9188c029a9",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/tests/Integration/RefundInvoiceLotIsolationTest.php",
+      "main": null,
+      "s501": null,
+      "s815": "03499053bc6919ee30865e39e71f4206b564eaa5",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "03499053bc6919ee30865e39e71f4206b564eaa5",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/tests/Integration/Uc002PaymentApiBoundaryTest.php",
+      "main": "96d48b256ff5510df91eff256a65ee41d91c3600",
+      "s501": "96d48b256ff5510df91eff256a65ee41d91c3600",
+      "s815": "04fa992ab980516ee0e454c4600c5b253a2d28cb",
+      "b501": "96d48b256ff5510df91eff256a65ee41d91c3600",
+      "b815": "96d48b256ff5510df91eff256a65ee41d91c3600",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "04fa992ab980516ee0e454c4600c5b253a2d28cb",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/tests/Integration/UsocCancellationExecutionServiceTest.php",
+      "main": "b8ce3fcf1d5ab7a1c857379b0e1a814070dd8490",
+      "s501": "53f20f345d39b08879d3434b3bb4a1e108064254",
+      "s815": "9f15afd6b5b98b8f35d4eb64aa1d6c030322d655",
+      "b501": "53f20f345d39b08879d3434b3bb4a1e108064254",
+      "b815": "b8ce3fcf1d5ab7a1c857379b0e1a814070dd8490",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "9f15afd6b5b98b8f35d4eb64aa1d6c030322d655",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/tests/Unit/EnrollmentCancellationFundReconciliationMoneyTest.php",
+      "main": null,
+      "s501": null,
+      "s815": "8054f614f118faa6eecd3f4cbac5205099d253a3",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "8054f614f118faa6eecd3f4cbac5205099d253a3",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/tests/Unit/FiscalCorrectionDecisionResolverFakePdoTest.php",
+      "main": null,
+      "s501": null,
+      "s815": "fdc417aeb05eea928a72f94c5af94c6e36f014ce",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "fdc417aeb05eea928a72f94c5af94c6e36f014ce",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/tests/Unit/ManualRefundPayloadBuilderTest.php",
+      "main": "61f314f0095f405028d7fba84b68677b50f9ca58",
+      "s501": "1addf84d8aae92fd285efb9565bd2d32a5359cd4",
+      "s815": "90b69788945686660d4523ee174371af1b07f37e",
+      "b501": "1addf84d8aae92fd285efb9565bd2d32a5359cd4",
+      "b815": "61f314f0095f405028d7fba84b68677b50f9ca58",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "90b69788945686660d4523ee174371af1b07f37e",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/tests/Unit/RectificationSourceAeatSendGuardFakePdoTest.php",
+      "main": "67b01a098bd028da88636c636ad02ee03eaf91c5",
+      "s501": "5d43de93a63222d10837a07d03e556bc3dabc3b4",
+      "s815": "6ba15b1fe06f7c61c3081a6fbd72762e9616da75",
+      "b501": "5d43de93a63222d10837a07d03e556bc3dabc3b4",
+      "b815": "67b01a098bd028da88636c636ad02ee03eaf91c5",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "6ba15b1fe06f7c61c3081a6fbd72762e9616da75",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/tests/Unit/UsocCancellationExecutionScopeGuardTest.php",
+      "main": null,
+      "s501": null,
+      "s815": "bf9b2827ad50b5a73d2fb76179a245b9647606ea",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "bf9b2827ad50b5a73d2fb76179a245b9647606ea",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/tests/run-uc005-resolver-fakepdo-unit.php",
+      "main": null,
+      "s501": null,
+      "s815": "04cc1f84512edaf4b22d24d3edcac5c50b54950f",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "04cc1f84512edaf4b22d24d3edcac5c50b54950f",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/tests/run-uc005-source-guard-pure.php",
+      "main": null,
+      "s501": null,
+      "s815": "1755012334c30772885ed16b7524476280a52e9a",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "1755012334c30772885ed16b7524476280a52e9a",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/tests/run-uc005-tests.php",
+      "main": "4b78067a29a6302684af02bce92c6e243459a905",
+      "s501": "a6e60eef45d6a2e79fa99e4590d7b67db053ee00",
+      "s815": "a81a412e42e10532f7134a8716ca983ad61857af",
+      "b501": "a6e60eef45d6a2e79fa99e4590d7b67db053ee00",
+      "b815": "4b78067a29a6302684af02bce92c6e243459a905",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "a81a412e42e10532f7134a8716ca983ad61857af",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/tests/run-uc006-refund-money-no-db.php",
+      "main": null,
+      "s501": null,
+      "s815": "e30efa4ce17d370c5740bb6cb7c5821f04033a29",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "e30efa4ce17d370c5740bb6cb7c5821f04033a29",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/tests/run-uc006-tests.php",
+      "main": "938a234480e2f1f6cea79e83029c01360e555b97",
+      "s501": "6e35eb9f68a200090141a165e04e2c4f9f496ec6",
+      "s815": "840801d38a222e8aeb23fde77baa92437a2fa0e3",
+      "b501": "6e35eb9f68a200090141a165e04e2c4f9f496ec6",
+      "b815": "938a234480e2f1f6cea79e83029c01360e555b97",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "840801d38a222e8aeb23fde77baa92437a2fa0e3",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/tests/run-uc013-permissions-no-db.php",
+      "main": null,
+      "s501": null,
+      "s815": "cd32e6a610d26f47441a19cf7e757e9bc21f77ae",
+      "b501": null,
+      "b815": null,
+      "changed501": false,
+      "changed815": true,
+      "candidate": "cd32e6a610d26f47441a19cf7e757e9bc21f77ae",
+      "kind": "s815"
+    },
+    {
+      "path": "sif/tests/run-uc013-usoc-s-mode-no-db.php",
+      "main": "e3be8de43bac4367f47d8fa7ca3f22a2b1bf793b",
+      "s501": null,
+      "s815": "4d978d3b744c2e97909b01e7400a2f52faed578b",
+      "b501": null,
+      "b815": "e3be8de43bac4367f47d8fa7ca3f22a2b1bf793b",
+      "changed501": false,
+      "changed815": true,
+      "candidate": "4d978d3b744c2e97909b01e7400a2f52faed578b",
+      "kind": "s815"
+    }
+  ],
+  "archives": [
+    {
+      "path": "documentacio-pendent-validacio/UC-FISCAL-E1/font501/sif/src/Aeat/FiscalSnapshotFactory.php.txt",
+      "sourcePath": "sif/src/Aeat/FiscalSnapshotFactory.php",
+      "sha": "f90e64f824a2749591e9fe5c24ed64b27290fc85"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-FISCAL-E1/font501/sif/src/Repository/InvoiceRepository.php.txt",
+      "sourcePath": "sif/src/Repository/InvoiceRepository.php",
+      "sha": "bce210a7ccaea64acce59a368169e0d279e5eb21"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-FISCAL-E1/font501/sif/src/Service/GroupInvoiceCommercialStager.php.txt",
+      "sourcePath": "sif/src/Service/GroupInvoiceCommercialStager.php",
+      "sha": "b6421a64277949a77fdc56b1657941f52146169a"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-FISCAL-E1/font501/sif/src/Service/InvoiceBeforePaymentPayloadBuilder.php.txt",
+      "sourcePath": "sif/src/Service/InvoiceBeforePaymentPayloadBuilder.php",
+      "sha": "bb8c6117d01f37d5caacdefe04da10c496d40527"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-FISCAL-E1/font501/sif/src/Service/InvoicePayloadValidator.php.txt",
+      "sourcePath": "sif/src/Service/InvoicePayloadValidator.php",
+      "sha": "a188324c8fb4a1d0a9ea37ca230046e39dd9922e"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-FISCAL-E1/font501/sif/src/Service/InvoiceService.php.txt",
+      "sourcePath": "sif/src/Service/InvoiceService.php",
+      "sha": "fd45aaf90b245258b45f7532d7be234e8844f7a6"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-FISCAL-E1/font501/sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php.txt",
+      "sourcePath": "sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php",
+      "sha": "1eb819f08d43009e72cfb85cffa91283b1113d72"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-FISCAL-E1/font501/sif/src/Service/ManualInvoicePayloadBuilder.php.txt",
+      "sourcePath": "sif/src/Service/ManualInvoicePayloadBuilder.php",
+      "sha": "22d3e97100ff896aaf0f6b3687d3f2f6d9fe6d75"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-FISCAL-E1/font501/sif/src/Service/ManualRectificationPayloadBuilder.php.txt",
+      "sourcePath": "sif/src/Service/ManualRectificationPayloadBuilder.php",
+      "sha": "8dff0b566ff6a123eb1bf56b18a4af01656647b3"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-FISCAL-E1/font501/sif/src/Service/PrismaStudentCourseCheckoutService.php.txt",
+      "sourcePath": "sif/src/Service/PrismaStudentCourseCheckoutService.php",
+      "sha": "e5828d250ead999707878dd1255520f93441d4a9"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-FISCAL-E1/font501/sif/src/Service/UsocCommercialStager.php.txt",
+      "sourcePath": "sif/src/Service/UsocCommercialStager.php",
+      "sha": "aaee8325f93e74e13b7a64a31c8fb9ec9e8094ff"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-FISCAL-E1/font501/sif/tests/Integration/IssueInvoiceTest.php.txt",
+      "sourcePath": "sif/tests/Integration/IssueInvoiceTest.php",
+      "sha": "b89466213509845d9e57b404cac72c716e67d702"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-FISCAL-E1/font501/sif/tests/Integration/PrismaStudentCommercialSnapshotImmutabilityTest.php.txt",
+      "sourcePath": "sif/tests/Integration/PrismaStudentCommercialSnapshotImmutabilityTest.php",
+      "sha": "0ff489a077bc0a6e0d5c1e6b5ea0225d241c94f5"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-FISCAL-E1/font501/sif/tests/Integration/PrismaStudentCourseCheckoutServiceTest.php.txt",
+      "sourcePath": "sif/tests/Integration/PrismaStudentCourseCheckoutServiceTest.php",
+      "sha": "fd44081f83bdb6359af1e26cbfd974312c60f599"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-FISCAL-E1/font501/sif/tests/Integration/RedsysCoursePaymentIntentPrismaStudentTest.php.txt",
+      "sourcePath": "sif/tests/Integration/RedsysCoursePaymentIntentPrismaStudentTest.php",
+      "sha": "896b8f19e2e0908c9929e63f7a9d4126ca0ce367"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-FISCAL-E1/font501/sif/tests/Unit/InvoicePayloadValidatorTest.php.txt",
+      "sourcePath": "sif/tests/Unit/InvoicePayloadValidatorTest.php",
+      "sha": "8a5cb9094e5869d69c83f8184764e2d7a3248ba9"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-FISCAL-E1/font501/sif/tests/Unit/ManualInvoicePayloadBuilderTest.php.txt",
+      "sourcePath": "sif/tests/Unit/ManualInvoicePayloadBuilderTest.php",
+      "sha": "8200e7cc77f4b42e406d8981d525d655cd79390b"
+    },
+    {
+      "path": "documentacio-pendent-validacio/UC-FISCAL-E1/font501/sif/tests/Unit/ManualRectificationPayloadBuilderTest.php.txt",
+      "sourcePath": "sif/tests/Unit/ManualRectificationPayloadBuilderTest.php",
+      "sha": "7ce8fdb3d8d184a5f9a32cf9e01794583a24e913"
+    }
+  ],
+  "dependencies": [
+    {
+      "path": "intranet/README.md",
+      "sha": "12bbe5f7e0e331f01df9b2b06a12cba2bd958a9d"
+    },
+    {
+      "path": "sif/src/Contract/PayloadIdempotencyValidatorInterface.php",
+      "sha": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a"
+    },
+    {
+      "path": "sif/src/Domain/DecimalAmount.php",
+      "sha": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "sha": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "path": "sif/src/Repository/ManualPaymentInvoiceRepository.php",
+      "sha": "d3a408682a7c84d07ba2f562c77666382f6200c1"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionDecisionGuard.php",
+      "sha": "eb0a8d4bcd903fd083ee40d2448e52e4b661eef2"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionSourceFingerprint.php",
+      "sha": "7abf37ab3b6c38e56efd99a9b579d970388dbd44"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionSourceGuard.php",
+      "sha": "24df774570dd05f78227ee933fb13df90d284450"
+    },
+    {
+      "path": "sif/src/Service/FiscalRectificationTypeCompatibility.php",
+      "sha": "10b87d318df76f9c346484c1870edd0dc2b287e6"
+    },
+    {
+      "path": "sif/src/Service/PayloadIdempotencyValidator.php",
+      "sha": "6d2403e986e3e9e552bab898b6eaa24a7e13d109"
+    },
+    {
+      "path": "sif/src/Service/PaymentPayloadValidator.php",
+      "sha": "54eff259af58f4a6975d67d017f8f78c243ed152"
+    },
+    {
+      "path": "sif/src/Service/RectificationConfirmationSourceEvidence.php",
+      "sha": "7d7c2f0a0404a32240de2d585c745c5f55650e9c"
+    },
+    {
+      "path": "sif/src/Service/RectificationDecisionFingerprint.php",
+      "sha": "566fb9422e9b2a9e4929e62bd40d0c8fdcd22448"
+    },
+    {
+      "path": "sif/src/Service/RectificationSourceAeatStatePolicy.php",
+      "sha": "c792f7105bd0529c06a4a6869a3e63bc3151c55c"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+    },
+    {
+      "path": "sif/tests/bootstrap.php",
+      "sha": "09006c1a13385290e249d24cc0f7306fc6c3b98f"
+    },
+    {
+      "path": "sif/src/Service/FiscalQueueProcessor.php",
+      "sha": "4f0e52916def2356de34888830f3bfb5fc8c9263"
+    },
+    {
+      "path": "sif/src/Service/RectificationSourceAeatSendGuard.php",
+      "sha": "c74813024619fd63d7e7b52d84396f3466a24e64"
+    },
+    {
+      "path": "sif/tests/Unit/RectificationQueuePreflightContractTest.php",
+      "sha": "042dbb9113ab4e520630947f18ab398a3ba129ab"
+    },
+    {
+      "path": "sif/src/Service/EnrollmentCancellationFundReconciliationService.php",
+      "sha": "bacd9494d958535c09d72118bff9b29d4f20d8d4"
+    },
+    {
+      "path": "sif/src/Domain/StrictMoneyCents.php",
+      "sha": "672e608abc8c76f6a9976e33a1d227776bab649f"
+    },
+    {
+      "path": "sif/src/Domain/ExactSqlDecimal.php",
+      "sha": "990a19b1369c17b0690e008621532e054b234677"
+    },
+    {
+      "path": "sif/tests/Support/Fixtures.php",
+      "sha": "eb2e2fbc4dd7ef711757222c6c3dd9b14efae925"
+    }
+  ],
+  "checks": 142,
+  "phpLint": 90,
+  "source501FullyAbsorbed": false,
+  "followup": [
+    823,
+    734,
+    739
+  ],
+  "status": "DRAFT_NO_GO_PENDING_FISCAL_VALIDATION",
+  "deployed": false
+}

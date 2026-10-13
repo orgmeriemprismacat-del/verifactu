@@ -81,3 +81,7 @@
 La PR #218 té 84 fitxers i conté modificacions a codi-drive/ i rutes documentals antigues; al primer contrast, 323 commits ahead i 193 behind de main i mergeable=false. Cal reconstruir els lots funcionals necessaris **sobre main vigent**, executar les proves i comprovar dependències UC-001/002/004/006/007/009/055/074/080. No aplicar merge per força ni desplegar.
 
 Un bloqueig no impedeix lliurar aquest paquet documental, però **UC-005 no està acceptada funcionalment ni autoritzada per producció**.
+
+## Invariant pendent d'UC-005: autoenllaç fiscal
+
+- [Control d'enllaç fiscal autorreferenciat (10/10/2026)](13-invariant-enllac-fiscal-autorreferenciat-2026-10-10.md): guard pre-AEAT i dues proves FakePDO recuperades de #499 a la branca d'integració apilada sobre #511. Aquest control no equival a l'acceptació funcional UC-005 ni autoritza el desplegament.

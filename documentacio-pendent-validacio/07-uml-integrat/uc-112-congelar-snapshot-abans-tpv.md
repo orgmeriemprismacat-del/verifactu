@@ -2,7 +2,7 @@
 
 **Objectiu canònic:** abans de crear una intenció Redsys s'ha de persistir un snapshot **versionat** de producte, edició, places, import, descompte, pagador, receptor i tractament fiscal; el callback no recalcula dades vives. La fitxa base deixa pendent **quan es bloquegen plaça i preu, quant dura el snapshot i quina divergència obre incidència**.
 
-**Codi comprovat:** `RedsysPaymentIntentService::create()` requereix un array `snapshot` no buit i serialitzable, desa `SNAPSHOT_JSON` amb `DS_ORDER`, `EXPECTED_AMOUNT`, `CURRENCY`, `TERMINAL`, `SOURCE_TYPE/ID`, `CREATED_BY` i `EXPIRES_AT`. Si es rep una altra petició amb **el mateix `DS_ORDER`**, compara import, origen, snapshot JSON canònic i altres dades i rebutja contradiccions. `RedsysCallbackService::assertMatchesIntent()` verifica **import, divisa i terminal** del callback, però **no comprova per si sol plaça, preu base, descompte ni classificació fiscal**. `commercial_operation` defineix `PRICE_SNAPSHOT_JSON`, `CAPACITY_SNAPSHOT_JSON` i `TAX_SNAPSHOT_JSON`; el writer comercial i la revisió integral del snapshot continuen pendents.
+**Codi comprovat:** `RedsysPaymentIntentService::create()` requereix un array `snapshot` no buit i serialitzable, desa `SNAPSHOT_JSON` amb `DS_ORDER`, `EXPECTED_AMOUNT`, `CURRENCY`, `TERMINAL`, `SOURCE_TYPE/ID`, `CREATED_BY` i `EXPIRES_AT`. Si es rep una altra petició amb **el mateix `DS_ORDER`**, compara import, origen, snapshot JSON canònic i altres dades i rebutja contradiccions. `RedsysCallbackService::assertMatchesIntent()` verifica **import, divisa i terminal** del callback, però **no comprova per si sol plaça, preu base, descompte ni classificació fiscal**. `commercial_operation` defineix `PRICE_SNAPSHOT_JSON`, `CAPACITY_SNAPSHOT_JSON` i `TAX_SNAPSHOT_JSON`. Els fluxos Redsys de curs, pack, regal, grup, USOC i Alumne PrisMa ja disposen de stagers que persisteixen l'operació comercial abans de crear la intenció. A més, `CommercialTaxSnapshotGuard` vincula l'emissió posterior al `TAX_SNAPSHOT_JSON` congelat abans de reservar numeració fiscal. Continuen parcials la confirmació del receptor, la reserva/capacitat i l'esquema/versionat uniforme de tots els snapshots.
 
 ## 1. Fitxa específica
 
@@ -11,19 +11,19 @@
 | Actors | Canal de venda, comprador/pagador, responsable tècnica de classificació i worker de callback. Les dades fiscals provisionals del receptor no s'han de confondre amb les definitives per emetre. |
 | Entrada congelada objectiu | `UUID_OPERATION`, producte/edició, participants, reserva/places, base/descompte/total amb regla i versió, pagador, receptor fiscal, tractament impositiu revisat, moneda, terminal i data/expiració de vigència de l'oferta. |
 | Persistència real de la intenció | `redsys_payment_intent.SNAPSHOT_JSON`, `DS_ORDER`, `EXPECTED_AMOUNT`, `CURRENCY`, `TERMINAL`, origen i venciment opcional. `RedsysPaymentIntentService` **no imposa schema complet** del JSON per producte/places/descompte/receptor/impostos. |
-| Persistència comercial definida, no executada | `commercial_operation.PRICE_SNAPSHOT_JSON`, `CAPACITY_SNAPSHOT_JSON`, `TAX_SNAPSHOT_JSON`, imports i `UUID_INTENT`. No afirmar que cada checkout escriu aquestes taules perquè existeixin les columnes. |
+| Persistència comercial executable per canals Redsys coberts | `CoursePaymentCommercialStager`, `PackPaymentCommercialStager`, `GiftPurchaseCommercialStager`, `GroupInvoiceCommercialStager`, `UsocCommercialStager` i `PrismaStudentCourseCheckoutService` persisteixen `commercial_operation`/línies amb `PRICE_SNAPSHOT_JSON` i `TAX_SNAPSHOT_JSON` abans de crear o vincular la intenció. `CAPACITY_SNAPSHOT_JSON` i la confirmació completa del receptor no tenen la mateixa cobertura en tots els canals. |
 | Idempotència de la intenció | Mateix `DS_ORDER` amb snapshot/total/origen/terminal/venciment equivalents → reús; diferència → `SifException::conflict`. **No evita** per si sola dues vendes del mateix inscrit amb dues ordres diferents (UC-107). |
 | Resposta de Redsys | `RedsysCallbackService` exigeix signatura validada, intenció existent i coincidència exacta d'import, divisa i terminal; només després desarà notificació i encuarà feina autoritzada. **No** reserva plaça ni comprova fiscalitat comercial en aquesta funció. |
 | Efecte fiscal/econòmic | Congelar snapshot i crear intenció **no** equival a facturar, cobrar o inscriure. Només el registre de la resposta real/worker ha de generar el moviment monetari i la factura que corresponguin, segons classificació aprovada. |
 
 ### 1.1. Flux objectiu amb nucli TPV existent
 
-1. El canal reuneix dades del producte/edició, titular de la plaça, quantitat, disponibilitat UC-115, receptor/pagador i règim fiscal que correspon. El servei de congelació **pendent** valida coherència de preu, descompte, impostos i dret de plaça a l'instant acceptat; no assumeix que el frontend sigui font autoritzada del total.
-2. Desa el snapshot i la seva versió/hash en l'operació comercial, amb `UUID_OPERATION` i idempotència, i vincula qualsevol `UUID_CAPACITY_RESERVATION` realment confirmat. La migració admet aquests camps, però aquesta orquestració no està acreditada al PHP.
+1. El canal reuneix dades del producte/edició, titular de la plaça, quantitat, receptor/pagador i règim fiscal que correspon. En els checkouts Redsys coberts, el servidor reconstrueix imports i classificació abans de la intenció; la comprovació uniforme de **capacitat/plaça i receptor legítim** continua sent parcial i no s'ha d'inferir del frontend.
+2. Els stagers específics de canal creen/reutilitzen `commercial_operation` i les seves línies, persisteixen preu i `TAX_SNAPSHOT_JSON`, i incorporen `UUID_OPERATION`/`UUID_LINE` al snapshot de la intenció. Per als cursos PrisMa, la classificació fiscal congelada és `EXEMPT + E1`. La reserva de plaça/versionat homogeni de tots els blocs continua sent un treball separat.
 3. Un cop hi ha una oferta comercial validada, construeix l'entrada a `RedsysPaymentIntentService::create()` amb `DS_ORDER`, `SOURCE_TYPE/ID`, `EXPECTED_AMOUNT` i `SNAPSHOT_JSON`. El servei existent **sí** valida presència/serialització del snapshot, import positiu, moneda de tres caràcters i terminal.
 4. Si es reutilitza la mateixa ordre, el servei compara snapshot canònic i la resta de dades; si són diferents, rebutja. Si s'ha modificat el preu comercial, el canal ha de decidir una **nova oferta/ordre autoritzada**, no reescriure la intenció anterior.
 5. Redsys confirma o denega; `RedsysCallbackService` comprova import/divisa/terminal de la notificació signada contra la intenció i desa resultat/worker, sense recalcular els imports de l'edició viva.
-6. El worker utilitza el snapshot congelat amb la política fiscal aprovada i el builder específic del tipus de producte. Si detecta manca de dades fiscals o plaça que no es pot confirmar, **no** ha d'inventar receptor, import o inscripció per «fer quadrar» un pagament real: incidència i reconciliació.
+6. El worker utilitza el snapshot de la intenció i el builder específic del producte. Quan el payload porta `uuid_operation`, `InvoiceService` rellegeix/ bloqueja l'operació comercial i `CommercialTaxSnapshotGuard` exigeix que règim, causa, tipus, quota i —quan consta— base coincideixin amb `TAX_SNAPSHOT_JSON` **abans de reservar numeració fiscal**. `InvoiceRepository` comprova també la fiscalitat de cada `commercial_operation_line` abans de materialitzar-la. Si manca classificació o hi ha deriva, l'emissió falla tancada.
 7. Una vegada confirmats factura i `UUID_PAYMENT`, l'import d'entrada real queda relacionat a `ID_INSC` via el ledger individual proposat, independentment dels imports de descompte que constin al snapshot.
 
 ### 1.2. Alternatives i riscos
@@ -34,11 +34,11 @@
 | Mateix `DS_ORDER` amb snapshot diferent | **Rebuig actual del PHP** a `RedsysPaymentIntentService`, no un reintent equivalent. |
 | Dos `DS_ORDER` sobre la mateixa reserva | UC-107/115 ha d'evitar cobrament/inscripció dobles; comparar ordres no substitueix clau de negoci per alumne/edició. |
 | Callback d'import/terminal/divisa diferent | `RedsysCallbackService` rebutja, sense considerar la notificació com a cobrament coincident. |
-| Callback amb import coincident però receptor/places comercialment inconsistents | **Buit:** la comprovació de callback no revisa aquests camps; el worker/classificador i reserva han de detectar-ho. |
+| Callback amb import coincident però fiscalitat/receptor/places inconsistents | El callback bancari continua sense validar aquests dominis. **Fiscalitat:** ja queda bloquejada abans d'emetre per `CommercialTaxSnapshotGuard` i per la conciliació de `commercial_operation_line`. **Receptor/places:** continuen requerint les guardes funcionals UC-069/115; no confondre un callback correcte amb aquesta validació. |
 | Snapshot vençut i cobrament confirmat | No destruir l'ingrés real ni concedir plaça fictícia; reconciliar temporalitat, dret acadèmic i eventual devolució o nova oferta. |
 | Un pagament de grup amb N inscripcions | Snapshot conté participants/quantitats explícits i un únic cobrament extern; els N imports interns no són N `CHARGE`. |
 
-**Proves pendents:** schema de snapshot per canal/producte, versió i hashes, venciment, fiscalitat incompleta, reserva caducada, dos intents diferents, callback contradictori, preu canviat abans/després i correlació de fons per inscripció. No s'han executat proves en aquesta revisió.
+**Cobertura de proves en codi:** s'han afegit proves perquè un `EXEMPT` sense causa, una deriva `E1 -> E6`, una classificació comercial incompleta o una discrepància fiscal de línia bloquegin l'emissió abans de materialitzar el registre. Continuen pendents d'evidència runtime en aquesta revisió: venciment, reserva caducada, confirmació de receptor, segon intent sobre la mateixa oferta i cobertura homogènia del schema/versionat entre canals.
 
 ### 1.3. Contingut comercial del snapshot i límit exacte del callback
 
@@ -59,6 +59,16 @@
 | SN-112-03 | Callback signat correcte per import però plaça alliberada | Conservar l'ingrés extern i obrir revisió de plaça, no donar matrícula per confirmada. |
 | SN-112-04 | Mateix `DS_ORDER` amb preu/snapshot nou | Conflicte actual del servei d'intencions; no modificar la fotografia original. |
 | SN-112-05 | Dos `DS_ORDER` amb la mateixa inscripció i versions de preu diferents | Detector funcional i decisió de vigència, no assumir deduplicació per la intenció. |
+
+### 1.5. Política fiscal acreditada per als cursos PrisMa
+
+Per als serveis de formació inclosos en l'abast fiscal acreditat de PrisMa, la classificació no és pendent: el snapshot ha de conservar explícitament `iva_regim = EXEMPT` i `exemption_reason = E1` (article 20.1.9 LIVA), amb tipus i quota interna d'IVA a zero.
+
+`E1` **no es dedueix posteriorment** perquè un builder hagi informat només `EXEMPT`. El contracte del snapshot ha de portar la causa aprovada i el mapper central és l'únic responsable de transformar-la en `OperacionExenta = E1`. En aquest `DetalleDesglose` no s'emeten `CalificacionOperacion`, `TipoImpositivo` ni `CuotaRepercutida`.
+
+La decisió fiscal està tancada. En els principals canals Redsys de formació ja s'escriu `TAX_SNAPSHOT_JSON` abans de la intenció i, quan existeix `uuid_operation`, l'emissió queda vinculada a aquest snapshot. El pendent d'UC-112 es redueix ara a completar la mateixa disciplina per qualsevol canal encara fora d'aquesta operació comercial i a unificar receptor, capacitat, vigència i schema/versionat.
+
+Vegeu [política fiscal canònica de cursos exempts E1](../01-compliment-aeat/politica-fiscal-cursos-exempts-e1.md).
 
 ## 2. UML de casos d'ús
 
@@ -110,71 +120,89 @@ flowchart LR
   a_2 --> u_5
 ```
 
-## 3. Classes — límit de la validació real i contracte pendent
+## 3. Classes — implementació actual i límits pendents
 
 ```mermaid
 classDiagram
 direction LR
-class CommercialSnapshotService {
- <<DISSENY: no implementat>>
- +freeze(command,version) snapshot
- +verifyBeforeIssue(operation) result
+class ChannelCommercialStager {
+ <<PHP existent · diversos serveis>>
+ +stage(...) operation
+ +attachIntent(...) void
 }
 class CommercialOperationRepository {
- <<DISSENY: taula SQL definida>>
- +saveSnapshot(db,operation,snapshot) result
+ <<PHP existent>>
+ +insert(db,operation) result
+ +findByUuid(db,uuid,forUpdate) row
+ +linkIntent(db,operation,intent) void
+}
+class CommercialTaxSnapshotGuard {
+ <<PHP existent>>
+ +bind(operation,payload) payload
+}
+class InvoiceService {
+ <<PHP existent>>
+ +issueInvoice(payload) result
+}
+class FiscalSnapshotFactory {
+ <<PHP existent>>
+ +freeze(payload,number,issuedAt) snapshot
 }
 class RedsysPaymentIntentService {
  <<PHP existent>>
  +create(db,input) array
 }
-class RedsysPaymentIntentRepository {
- <<PHP existent>>
- +findByDsOrder(db,dsOrder,forUpdate) array
- +insert(db,intent) array
-}
 class RedsysCallbackService {
  <<PHP existent>>
- +receiveCallback(db,payload,signatureValid) array
+ +receiveAuthorizedCallback(...) array
 }
-CommercialSnapshotService --> CommercialOperationRepository : classificació i plaça
-CommercialSnapshotService ..> RedsysPaymentIntentService : ordre i snapshot [adaptador pendent]
-RedsysPaymentIntentService --> RedsysPaymentIntentRepository : dades originals
-RedsysCallbackService --> RedsysPaymentIntentRepository : import/terminal/divisa
+ChannelCommercialStager --> CommercialOperationRepository : PRICE/TAX snapshot abans TPV
+ChannelCommercialStager --> RedsysPaymentIntentService : snapshot + UUID_OPERATION
+RedsysCallbackService --> RedsysPaymentIntentService : valida intent bancari
+InvoiceService --> CommercialOperationRepository : rellegeix/lock
+InvoiceService --> CommercialTaxSnapshotGuard : concilia fiscalitat
+InvoiceService --> FiscalSnapshotFactory : congela evidència fiscal
 ```
 
-## 4. Seqüència — snapshot immutable de venda i validació de resposta
+**Límit:** la classe abstracta `CommercialSnapshotService` dels esbossos antics no és la implementació real. La responsabilitat està distribuïda entre stagers específics de canal. Encara cal unificar schema/versionat i completar receptor/capacitat on no hi hagi una guarda equivalent.
+
+## 4. Seqüència — snapshot fiscal comercial fins al registre immutable
 
 ```mermaid
 sequenceDiagram
 autonumber
-actor A as Comprador
-participant UI as Ecommerce [pendent]
-participant S as CommercialSnapshotService [DISSENY]
+actor U as Comprador / Gestió
+participant S as Stager de canal [PHP]
 participant O as commercial_operation [SQL]
 participant Intent as RedsysPaymentIntentService [PHP]
-participant R as RedsysPaymentIntentRepository [PHP]
 participant Bank as Redsys
 participant C as RedsysCallbackService [PHP]
-A->>UI: Confirmar edició, places, receptor i preu final
-UI->>S: freeze(producte,edició,imports,descomptes,règim)
-S->>O: Guardar snapshots versionats i reserva [writer pendent]
-S-->>UI: Oferta congelada i termini
-UI->>Intent: create(DS_ORDER,EXPECTED_AMOUNT,SNAPSHOT_JSON,...)
-Intent->>R: findByDsOrder(DS_ORDER)
-alt Ordre existent amb snapshot o import diferent
- R-->>Intent: Intenció contradictòria
- Intent-->>UI: Conflicte, no reescriure l'original
-else Nova ordre o reintent equivalent
- Intent->>R: insert(...) només si no existeix
- Intent-->>UI: UUID_INTENT PENDING/reutilitzada
- UI->>Bank: Redirigir al TPV
- Bank->>C: Resposta signada per DS_ORDER
- C->>R: findByDsOrder(...,FOR UPDATE)
- C->>C: Comparar import, divisa i terminal
- C-->>UI: VALIDATED + job / ERROR o rebuig
+participant W as Worker / Invoice handler [PHP]
+participant I as InvoiceService [PHP]
+participant G as CommercialTaxSnapshotGuard [PHP]
+participant F as FiscalSnapshotFactory [PHP]
+participant R as factura_registres [SQL]
+
+U->>S: Confirmar oferta/preu/classificació
+S->>O: INSERT/REUSE PRICE_SNAPSHOT + TAX_SNAPSHOT
+S->>Intent: create(snapshot amb UUID_OPERATION/UUID_LINE)
+Intent-->>U: DS_ORDER / UUID_INTENT
+U->>Bank: Pagament
+Bank->>C: Callback signat
+C->>C: Validar import/divisa/terminal contra intent
+C-->>W: Notificació VALIDATED / job
+W->>I: issueInvoice(payload des del snapshot)
+I->>O: Lock operació comercial
+I->>G: bind(TAX_SNAPSHOT_JSON,payload)
+alt Deriva fiscal o snapshot incomplet
+ G-->>I: 409/422 abans de numerar
+else Coincidència fiscal
+ G-->>I: payload + snapshot/hash comercial
+ I->>F: freeze(payload,número,data)
+ F-->>I: fiscal_snapshot + commercial_tax evidence
+ I->>R: registre immutable + hash/cua AEAT
 end
-Note over S,C: La coincidència del callback no valida plaça/receptor/impostos del snapshot comercial.
+Note over C,G: El callback valida el banc; la guarda d'emissió valida la continuïtat fiscal. Receptor i capacitat tenen controls separats.
 ```
 
 ## 5. Traçabilitat

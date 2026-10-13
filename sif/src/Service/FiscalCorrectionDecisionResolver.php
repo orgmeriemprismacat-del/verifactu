@@ -4,15 +4,53 @@ namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\FiscalCorrectionDecisionRepository;
+use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 
 final class FiscalCorrectionDecisionResolver
 {
     public function __construct(
         private FiscalCorrectionDecisionRepository $decisions,
         private FiscalCorrectionDecisionGuard $guard,
-        private ?RectificationDecisionFingerprint $correctionFingerprints = null
+        private ?RectificationDecisionFingerprint $correctionFingerprints = null,
+        private ?string $expectedPolicyVersion = null,
+        private ?string $expectedSourceEnvironment = null,
+        private bool $requireSourceFingerprint = false,
+        private ?ManualPaymentInvoiceRepository $invoices = null,
+        private ?FiscalCorrectionSourceFingerprint $sourceFingerprints = null,
+        private ?FiscalCorrectionSourceGuard $sourceGuard = null,
+        private ?FiscalRectificationTypeCompatibility $typeCompatibility = null
     ) {
         $this->correctionFingerprints ??= new RectificationDecisionFingerprint();
+        $this->invoices ??= new ManualPaymentInvoiceRepository();
+        $this->sourceFingerprints ??= new FiscalCorrectionSourceFingerprint();
+        $this->sourceGuard ??= new FiscalCorrectionSourceGuard();
+        $this->typeCompatibility ??= new FiscalRectificationTypeCompatibility();
+        if ($this->expectedPolicyVersion !== null) {
+            $this->expectedPolicyVersion = trim($this->expectedPolicyVersion);
+            if ($this->expectedPolicyVersion === '') {
+                throw new \RuntimeException(
+                    'UC-74 expected policy version must not be empty'
+                );
+            }
+        }
+        if ($this->expectedSourceEnvironment !== null) {
+            $this->expectedSourceEnvironment = strtoupper(
+                trim($this->expectedSourceEnvironment)
+            );
+            if ($this->expectedSourceEnvironment === '') {
+                throw new \RuntimeException(
+                    'UC-74 expected source environment must not be empty'
+                );
+            }
+        }
+
+        if ($this->requireSourceFingerprint
+            && ($this->expectedPolicyVersion === null || $this->expectedSourceEnvironment === null)
+        ) {
+            throw new \RuntimeException(
+                'UC-74 strict source verification requires fiscal policy and source environment'
+            );
+        }
     }
 
     public function resolve(
@@ -49,10 +87,73 @@ final class FiscalCorrectionDecisionResolver
             throw SifException::conflict('UC-74 classification belongs to a different invoice');
         }
 
+        if ($this->expectedSourceEnvironment !== null
+            && !hash_equals(
+                $this->expectedSourceEnvironment,
+                strtoupper(trim((string) ($event['SOURCE_ENVIRONMENT'] ?? '')))
+            )
+        ) {
+            throw SifException::conflict(
+                'UC-74 classification belongs to a different SIF environment'
+            );
+        }
+
+        // Legacy audit fixtures have no immutable source evidence. They can be
+        // resolved only by callers that explicitly keep the permissive constructor
+        // default. The signed UC-005 endpoint MUST set requireSourceFingerprint=true.
+        $currentInvoice = null;
+
         $changeset = $this->decodeChangeset($event['CHANGESET_JSON'] ?? null);
         $classification = $changeset['classification'] ?? null;
         if (!is_array($classification)) {
             throw SifException::conflict('UC-74 classification event has no immutable classification payload');
+        }
+
+        $expectedSourceFingerprint = strtolower(trim((string) (
+            $changeset['source_fingerprint'] ?? ''
+        )));
+        if ($expectedSourceFingerprint === '') {
+            if ($this->requireSourceFingerprint) {
+                throw SifException::conflict(
+                    'UC-74 classification event has no immutable source fingerprint'
+                );
+            }
+        } else {
+            $currentInvoice = $this->invoices->findByUuid($db, $uuidFactura);
+            if ($currentInvoice === null) {
+                throw SifException::conflict(
+                    'UC-74 classification source invoice is no longer available'
+                );
+            }
+            if (preg_match('/^[a-f0-9]{64}$/D', $expectedSourceFingerprint) !== 1) {
+                throw SifException::conflict(
+                    'UC-74 classification event has an invalid source fingerprint'
+                );
+            }
+
+            $currentFiscalRecord = $this->invoices->findLatestFiscalRecordByUuid(
+                $db,
+                $uuidFactura
+            );
+            if ($currentFiscalRecord === null) {
+                throw SifException::conflict(
+                    'UC-74 classification source is no longer available'
+                );
+            }
+
+            $this->sourceGuard->assertUsable(
+                $currentInvoice,
+                $currentFiscalRecord
+            );
+            $actualSourceFingerprint = $this->sourceFingerprints->calculate(
+                $currentInvoice,
+                $currentFiscalRecord
+            );
+            if (!hash_equals($expectedSourceFingerprint, $actualSourceFingerprint)) {
+                throw SifException::conflict(
+                    'Original invoice changed after UC-74 fiscal approval'
+                );
+            }
         }
 
         $expectedCorrectionFingerprint = strtolower(trim((string) (
@@ -72,7 +173,53 @@ final class FiscalCorrectionDecisionResolver
         }
 
         $resolved = $this->guard->assertRectification($classification, $input);
+        if ($currentInvoice !== null) {
+            $this->typeCompatibility->assertCompatible(
+                $currentInvoice,
+                $resolved['invoice_type']
+            );
+        }
+
+        if ($this->expectedPolicyVersion !== null
+            && !hash_equals(
+                $this->expectedPolicyVersion,
+                trim((string) ($resolved['policy_version'] ?? ''))
+            )
+        ) {
+            throw SifException::conflict(
+                'UC-74 classification was approved under a stale fiscal policy version'
+            );
+        }
+
         $resolved['correction_fingerprint'] = $expectedCorrectionFingerprint;
+        if ($expectedSourceFingerprint !== '') {
+            $resolved['source_fingerprint'] = $expectedSourceFingerprint;
+        }
+
+        // Modern human UC-074 approvals also bind the immutable invoice
+        // source. A changed ALTA/hash invalidates the approval before UC-005
+        // preview/confirm; older evidence remains recognized only by legacy
+        // callers until they migrate to this stronger contract.
+        $sourceExpected = strtolower(trim((string) ($changeset['source_fingerprint'] ?? '')));
+        if ($sourceExpected !== '') {
+            if (preg_match('/^[a-f0-9]{64}$/D', $sourceExpected) !== 1) {
+                throw SifException::conflict('UC-074 source fingerprint is malformed');
+            }
+            $invoices = new \Prisma\Sif\Repository\ManualPaymentInvoiceRepository();
+            $invoice = $invoices->findByUuid($db, $uuidFactura);
+            $fiscalRecord = $invoices->findLatestFiscalRecordByUuid($db, $uuidFactura);
+            if ($invoice === null || $fiscalRecord === null) {
+                throw SifException::conflict('UC-074 source fiscal invoice is no longer available');
+            }
+            $currentSource = (new FiscalCorrectionSourceFingerprint())
+                ->calculate($invoice, $fiscalRecord);
+            if (!hash_equals($sourceExpected, $currentSource)) {
+                throw SifException::conflict(
+                    'UC-074 classification source invoice changed after fiscal approval'
+                );
+            }
+            $resolved['source_fingerprint'] = $sourceExpected;
+        }
 
         $eventReason = strtoupper(trim((string) ($event['REASON_CODE'] ?? '')));
         if ($eventReason === '' || !hash_equals($resolved['reason_code'], $eventReason)) {
