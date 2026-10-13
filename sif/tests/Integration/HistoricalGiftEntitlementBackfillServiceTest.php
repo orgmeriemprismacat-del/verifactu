@@ -104,6 +104,59 @@ final class HistoricalGiftEntitlementBackfillServiceTest
         Assert::same(1, $result['summary']['blocking_unused']);
     }
 
+    public function testUnusedActiveGiftWithPastExpiryNeedsReview(): void
+    {
+        [$db, $code] = $this->fixture(false, false);
+        $hash = hash('sha256', $code);
+        $db->prepare(
+            'INSERT INTO commercial_entitlement
+             (UUID_ENTITLEMENT, ENTITLEMENT_TYPE, CODE_HASH, HOLDER_PARTY_KEY,
+              RULE_VERSION, RULE_SNAPSHOT_JSON, FACE_VALUE, CURRENCY, STATUS,
+              ISSUED_AT, EXPIRES_AT, IDEMPOTENCY_KEY)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            '22222222-2222-4222-8222-222222222223',
+            'GIFT', $hash,
+            CommercialEntitlementRepository::unclaimedGiftHolderKey($hash),
+            'GIFT_V1', '{}', '120.00', 'EUR', 'ACTIVE',
+            '2019-01-01 00:00:00', '2020-01-01 00:00:00',
+            'GIFT|ENTITLEMENT|EXPIRED:77',
+        ]);
+
+        $result = $this->service()->inventory($db, $db);
+        Assert::same('EXPIRED_UNUSED_GIFT_REVIEW', $result['items'][0]['status']);
+        Assert::same(1, $result['summary']['blocking_unused']);
+    }
+
+    public function testUsedGiftWithoutMatchingConsumedEnrollmentRequiresReview(): void
+    {
+        [$db, $code] = $this->fixture(true, false);
+        $hash = hash('sha256', $code);
+        $db->prepare(
+            'INSERT INTO commercial_entitlement
+             (UUID_ENTITLEMENT, ENTITLEMENT_TYPE, CODE_HASH, HOLDER_PARTY_KEY,
+              RULE_VERSION, RULE_SNAPSHOT_JSON, FACE_VALUE, CURRENCY, STATUS,
+              ISSUED_AT, IDEMPOTENCY_KEY)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            '22222222-2222-4222-8222-222222222224',
+            'GIFT', $hash, 'person:used-holder', 'GIFT_V1', '{}',
+            '120.00', 'EUR', 'CONSUMED', '2026-01-01 00:00:00',
+            'GIFT|ENTITLEMENT|USED:77',
+        ]);
+
+        $result = $this->service()->inventory($db, $db);
+        Assert::same(
+            'USED_LEGACY_CONSUMPTION_MISMATCH_REVIEW',
+            $result['items'][0]['status']
+        );
+        Assert::same(1, $result['summary']['needs_review']);
+        Assert::same(0, $result['summary']['blocking_unused']);
+        Assert::throws(\Prisma\Sif\Exception\SifException::class, function () use ($db): void {
+            $this->service()->backfillOne($db, $db, 77);
+        }, 409);
+    }
+
     public function testUnpaidLegacyGiftDoesNotCreateRightOrBlockCoverage(): void
     {
         [$db] = $this->fixture(false, false);
