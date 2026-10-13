@@ -1,0 +1,956 @@
+{
+  "main": "2ffaa4fe8241ba2d5c3cebb5b1f78bc1eacaebe8",
+  "heads": {
+    "223": "749c1789aad748f538d1272572474075b14bb489",
+    "475": "572eb2fb363bcf72d7aed80b8d0fe279916b9319"
+  },
+  "roots": {
+    "original": "88256cafd8caa77869db0f1d8ff15809bf6543a0",
+    "codi": "d5260b13124f4a4f0a4deab08e89d10f38bada27"
+  },
+  "preserved_dependencies": {
+    "sif/src/Service/FiscalQueueProcessor.php": "4f0e52916def2356de34888830f3bfb5fc8c9263",
+    "sif/src/Service/InvoiceService.php": "c3fa418373b14752b1ad90b1e86c2776dfcd6127",
+    "sif/src/Service/ManualRectificationService.php": "f920994c7667b7fd1c650a4d71ba9a6f62ab080e",
+    "sif/src/Service/UsocCancellationExecutionService.php": "e59bcd40536342f59ed4e123feb0e5e1203133a2",
+    "sif/src/Service/PaymentService.php": "7688c46987764e4b2bb23aaf5e269755c61aa20e"
+  },
+  "paths": [
+    {
+      "original": "00-control/04-auditories/2026-10-12-pr-223-interruption-boundary.md",
+      "source": 223,
+      "source_blob": "05f4b15b85988009ec966b89f8bd176caaf711cb",
+      "target": "00-control/04-auditories/2026-10-12-pr-223-interruption-boundary.md",
+      "candidate_blob": "05f4b15b85988009ec966b89f8bd176caaf711cb",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "codi-drive/intranet-actual/Intranet.php",
+      "source": 223,
+      "source_blob": "d26a00eb532d3783d34b6316e00cb0de3464c57f",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/codi-drive/intranet-actual/Intranet.php.txt",
+      "candidate_blob": "d26a00eb532d3783d34b6316e00cb0de3464c57f",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "codi-drive/intranet-actual/Intranet.php",
+      "source": 475,
+      "source_blob": "c78fb9458091edfc21da278911df7014d7d6db94",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/codi-drive/intranet-actual/Intranet.php.txt",
+      "candidate_blob": "c78fb9458091edfc21da278911df7014d7d6db94",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "codi-drive/intranet-actual/LegacyUsocCourseChangePricingMysqlSource.php",
+      "source": 223,
+      "source_blob": "53b41d1677a86859623f4b7d2420418a07ab1ec0",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/codi-drive/intranet-actual/LegacyUsocCourseChangePricingMysqlSource.php.txt",
+      "candidate_blob": "53b41d1677a86859623f4b7d2420418a07ab1ec0",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "codi-drive/intranet-actual/LegacyUsocCourseChangePricingResolver.php",
+      "source": 223,
+      "source_blob": "c973af36cca30115404080a86d10cecaebd59964",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/codi-drive/intranet-actual/LegacyUsocCourseChangePricingResolver.php.txt",
+      "candidate_blob": "c973af36cca30115404080a86d10cecaebd59964",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "codi-drive/intranet-actual/LegacyUsocCourseChangePricingSourceInterface.php",
+      "source": 223,
+      "source_blob": "5e6d0e885d6cdad7454b63351510fa201cf70144",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/codi-drive/intranet-actual/LegacyUsocCourseChangePricingSourceInterface.php.txt",
+      "candidate_blob": "5e6d0e885d6cdad7454b63351510fa201cf70144",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "codi-drive/intranet-actual/SifInternalUsocClient.php",
+      "source": 223,
+      "source_blob": "d1dd3a6472419a9967e95c83e16a9c23b1313993",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/codi-drive/intranet-actual/SifInternalUsocClient.php.txt",
+      "candidate_blob": "d1dd3a6472419a9967e95c83e16a9c23b1313993",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php",
+      "source": 223,
+      "source_blob": "f6ce4934a99babf551e5cfdf34e19eb637847e83",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php.txt",
+      "candidate_blob": "f6ce4934a99babf551e5cfdf34e19eb637847e83",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php",
+      "source": 475,
+      "source_blob": "e7729f20e994ccb6ea9ec9d0a74811dec44600b1",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php.txt",
+      "candidate_blob": "e7729f20e994ccb6ea9ec9d0a74811dec44600b1",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "codi-drive/intranet-actual/ajax/alumnes/sifUsocCourseChangePrepare.php",
+      "source": 223,
+      "source_blob": "cb507bc63c205e2b500baeed58789dbe8632b4c4",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/codi-drive/intranet-actual/ajax/alumnes/sifUsocCourseChangePrepare.php.txt",
+      "candidate_blob": "cb507bc63c205e2b500baeed58789dbe8632b4c4",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "codi-drive/intranet-actual/ajax/alumnes/sifUsocCourseChangePreview.php",
+      "source": 223,
+      "source_blob": "15e64f1f62d2b6f649e1e7b15fef3c5970939195",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/codi-drive/intranet-actual/ajax/alumnes/sifUsocCourseChangePreview.php.txt",
+      "candidate_blob": "15e64f1f62d2b6f649e1e7b15fef3c5970939195",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "codi-drive/intranet-actual/ajax/mostrarSideBarMenu.php",
+      "source": 223,
+      "source_blob": "dd60a377202d6b708cbfeb477cd350e2594d8dc8",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/codi-drive/intranet-actual/ajax/mostrarSideBarMenu.php.txt",
+      "candidate_blob": "dd60a377202d6b708cbfeb477cd350e2594d8dc8",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "codi-drive/intranet-actual/alumnes-mostrar-alumne.php",
+      "source": 223,
+      "source_blob": "b8d975d7a6b09d646343e88418f40f167aa69a4c",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/codi-drive/intranet-actual/alumnes-mostrar-alumne.php.txt",
+      "candidate_blob": "b8d975d7a6b09d646343e88418f40f167aa69a4c",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "codi-drive/intranet-actual/alumnes-usoc-financament.php",
+      "source": 223,
+      "source_blob": "7b7037fc7bc906ed5fd313550ea1933fd4a99c2f",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/codi-drive/intranet-actual/alumnes-usoc-financament.php.txt",
+      "candidate_blob": "7b7037fc7bc906ed5fd313550ea1933fd4a99c2f",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "codi-drive/intranet-actual/js/alumnes-usoc-lifecycle-preview.js",
+      "source": 223,
+      "source_blob": "a21d091989ce23eb6ff6bd97e239d77034426b10",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/codi-drive/intranet-actual/js/alumnes-usoc-lifecycle-preview.js.txt",
+      "candidate_blob": "a21d091989ce23eb6ff6bd97e239d77034426b10",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "codi-drive/intranet-actual/preflight-sif-usoc-runtime.php",
+      "source": 223,
+      "source_blob": "ae12715652eed35b33b205fc64e37ceb5ff94919",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/codi-drive/intranet-actual/preflight-sif-usoc-runtime.php.txt",
+      "candidate_blob": "ae12715652eed35b33b205fc64e37ceb5ff94919",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "documentacio/06-fitxes-funcionals/uc-013.md",
+      "source": 223,
+      "source_blob": "46f4cfa1864041e614a77a3f8418f742c4836686",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/documentacio/06-fitxes-funcionals/uc-013.md",
+      "candidate_blob": "46f4cfa1864041e614a77a3f8418f742c4836686",
+      "status": "HISTORICAL_DOCUMENT_EXACT"
+    },
+    {
+      "original": "documentacio/07-uml-integrat/uc-013-activitats-pagines-actual-final.md",
+      "source": 223,
+      "source_blob": "3a0cf8d015245b7104e18f01a319de15bd05fd9a",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/documentacio/07-uml-integrat/uc-013-activitats-pagines-actual-final.md",
+      "candidate_blob": "3a0cf8d015245b7104e18f01a319de15bd05fd9a",
+      "status": "HISTORICAL_DOCUMENT_EXACT"
+    },
+    {
+      "original": "documentacio/07-uml-integrat/uc-013-auditoria-tracabilitat-2026-09-29.md",
+      "source": 223,
+      "source_blob": "d9031667bc02d07dc91b95c7dba3dab58355210b",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/documentacio/07-uml-integrat/uc-013-auditoria-tracabilitat-2026-09-29.md",
+      "candidate_blob": "d9031667bc02d07dc91b95c7dba3dab58355210b",
+      "status": "HISTORICAL_DOCUMENT_EXACT"
+    },
+    {
+      "original": "documentacio/07-uml-integrat/uc-013-canvi-curs-usoc-contracte-final.md",
+      "source": 223,
+      "source_blob": "2ba5e3aecf1228db26c50eca0f52a33b3686636a",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/documentacio/07-uml-integrat/uc-013-canvi-curs-usoc-contracte-final.md",
+      "candidate_blob": "2ba5e3aecf1228db26c50eca0f52a33b3686636a",
+      "status": "HISTORICAL_DOCUMENT_EXACT"
+    },
+    {
+      "original": "documentacio/07-uml-integrat/uc-013-classes-actual-final.md",
+      "source": 223,
+      "source_blob": "07c441b68240d34598806308b11cd2a35052bc55",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/documentacio/07-uml-integrat/uc-013-classes-actual-final.md",
+      "candidate_blob": "07c441b68240d34598806308b11cd2a35052bc55",
+      "status": "HISTORICAL_DOCUMENT_EXACT"
+    },
+    {
+      "original": "documentacio/07-uml-integrat/uc-013-sequencies-actual-final.md",
+      "source": 223,
+      "source_blob": "b658d409294f2babe8c791f44eacf7a1b49b31d9",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/documentacio/07-uml-integrat/uc-013-sequencies-actual-final.md",
+      "candidate_blob": "b658d409294f2babe8c791f44eacf7a1b49b31d9",
+      "status": "HISTORICAL_DOCUMENT_EXACT"
+    },
+    {
+      "original": "documentacio/09-proves-qa/uc-013-evidencia-auditoria-2026-10-08.md",
+      "source": 223,
+      "source_blob": "3687a5fb344e2577db399545204ef19d8aa1075b",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/documentacio/09-proves-qa/uc-013-evidencia-auditoria-2026-10-08.md",
+      "candidate_blob": "3687a5fb344e2577db399545204ef19d8aa1075b",
+      "status": "HISTORICAL_DOCUMENT_EXACT"
+    },
+    {
+      "original": "sif/config/sif.php",
+      "source": 223,
+      "source_blob": "8d1437e89a6a5a59feafcc457d2aacca08cdb4e9",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/sif/config/sif.php.txt",
+      "candidate_blob": "8d1437e89a6a5a59feafcc457d2aacca08cdb4e9",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/config/sif.php",
+      "source": 475,
+      "source_blob": "04293888a8defc97620c5617481cb44e5379d3ad",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/sif/config/sif.php.txt",
+      "candidate_blob": "04293888a8defc97620c5617481cb44e5379d3ad",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/database/migrations/2026_10_02_000033_allow_usoc_course_change_execution.sql",
+      "source": 223,
+      "source_blob": "b8e1b2118d75d07ad3677ca3229cb4a7786232fa",
+      "target": "sif/database/migrations/2026_10_02_000033_allow_usoc_course_change_execution.sql",
+      "candidate_blob": "b8e1b2118d75d07ad3677ca3229cb4a7786232fa",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/database/migrations/2026_10_08_000001_guard_active_usoc_course_change.sql",
+      "source": 223,
+      "source_blob": "dcccfc388df69955743e797940df9ee076c0ae87",
+      "target": "sif/database/migrations/2026_10_08_000001_guard_active_usoc_course_change.sql",
+      "candidate_blob": "dcccfc388df69955743e797940df9ee076c0ae87",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/public/api/usoc/manage.php",
+      "source": 223,
+      "source_blob": "17a180ca82b5f6ded77e186c512422ae2998aa53",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/sif/public/api/usoc/manage.php.txt",
+      "candidate_blob": "17a180ca82b5f6ded77e186c512422ae2998aa53",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/scripts/compare-usoc-preflight-evidence.php",
+      "source": 223,
+      "source_blob": "765b45835c05e27626b2d3ec3b05b748a61549c9",
+      "target": "sif/scripts/compare-usoc-preflight-evidence.php",
+      "candidate_blob": "765b45835c05e27626b2d3ec3b05b748a61549c9",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/scripts/preflight-usoc-course-change.php",
+      "source": 223,
+      "source_blob": "913e3b9f7a7b9f41ab99e4db3a33569446accfb9",
+      "target": "sif/scripts/preflight-usoc-course-change.php",
+      "candidate_blob": "913e3b9f7a7b9f41ab99e4db3a33569446accfb9",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/scripts/preflight-usoc-intranet.php",
+      "source": 223,
+      "source_blob": "97452fab2bc151cf71561c35234c1f48c8493317",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/sif/scripts/preflight-usoc-intranet.php.txt",
+      "candidate_blob": "97452fab2bc151cf71561c35234c1f48c8493317",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/src/Domain/DecimalAmount.php",
+      "source": 223,
+      "source_blob": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+      "target": "sif/src/Domain/DecimalAmount.php",
+      "candidate_blob": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+      "status": "MAIN_EXACT"
+    },
+    {
+      "original": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+      "source": 223,
+      "source_blob": "024541b783cdcd3c1a2b6e4837bb4deaafb9c163",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/sif/src/Repository/EnrollmentFundMovementRepository.php.txt",
+      "candidate_blob": "024541b783cdcd3c1a2b6e4837bb4deaafb9c163",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+      "source": 475,
+      "source_blob": "d08a008938407a5ef8de61c5e6fc427e58a09771",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/sif/src/Repository/EnrollmentFundMovementRepository.php.txt",
+      "candidate_blob": "d08a008938407a5ef8de61c5e6fc427e58a09771",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/src/Repository/LegacyUsocSnapshotRepository.php",
+      "source": 223,
+      "source_blob": "7d55dc43ad88549584e366122380cbe13c98bbc7",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/sif/src/Repository/LegacyUsocSnapshotRepository.php.txt",
+      "candidate_blob": "7d55dc43ad88549584e366122380cbe13c98bbc7",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/src/Repository/UsocFinancingCaseRepository.php",
+      "source": 223,
+      "source_blob": "61362d81bc60be5fb3a96e49723a44711688e85c",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/sif/src/Repository/UsocFinancingCaseRepository.php.txt",
+      "candidate_blob": "61362d81bc60be5fb3a96e49723a44711688e85c",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/src/Repository/UsocLifecycleExecutionRepository.php",
+      "source": 223,
+      "source_blob": "0ed0d3e1ccbd9915d072b0ec84e5846800e6c927",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/sif/src/Repository/UsocLifecycleExecutionRepository.php.txt",
+      "candidate_blob": "0ed0d3e1ccbd9915d072b0ec84e5846800e6c927",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/src/Repository/UsocStudentInvoiceLinkRepository.php",
+      "source": 223,
+      "source_blob": "54bebfa2e073795bebc71e63b9716427fd226c69",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/sif/src/Repository/UsocStudentInvoiceLinkRepository.php.txt",
+      "candidate_blob": "54bebfa2e073795bebc71e63b9716427fd226c69",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/src/Service/LegacyUsocInvoicePayloadBuilder.php",
+      "source": 223,
+      "source_blob": "20355a8e6e96fec0fe674a72ef2e3accd2987c3a",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/sif/src/Service/LegacyUsocInvoicePayloadBuilder.php.txt",
+      "candidate_blob": "20355a8e6e96fec0fe674a72ef2e3accd2987c3a",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/src/Service/RedsysUsocInvoiceService.php",
+      "source": 223,
+      "source_blob": "db7004914eef8612a65df574f374863591314623",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/sif/src/Service/RedsysUsocInvoiceService.php.txt",
+      "candidate_blob": "db7004914eef8612a65df574f374863591314623",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/src/Service/UsocCaseReconciler.php",
+      "source": 223,
+      "source_blob": "6ee52655f0ebe0c125429f99302c07dbe5f723a3",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/sif/src/Service/UsocCaseReconciler.php.txt",
+      "candidate_blob": "6ee52655f0ebe0c125429f99302c07dbe5f723a3",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/src/Service/UsocCourseChangeDestinationBindingService.php",
+      "source": 223,
+      "source_blob": "6a6d842dd898110a4d02849129e7cdb85e1003d5",
+      "target": "sif/src/Service/UsocCourseChangeDestinationBindingService.php",
+      "candidate_blob": "6a6d842dd898110a4d02849129e7cdb85e1003d5",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/src/Service/UsocCourseChangeExecutionPreparationService.php",
+      "source": 223,
+      "source_blob": "b20b24068033843d3fdcb81c67b2a0770a4cf817",
+      "target": "sif/src/Service/UsocCourseChangeExecutionPreparationService.php",
+      "candidate_blob": "b20b24068033843d3fdcb81c67b2a0770a4cf817",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/src/Service/UsocCourseChangeExecutionService.php",
+      "source": 223,
+      "source_blob": "f4be57bd0de2192514b9344a437077b196b9f3f5",
+      "target": "sif/src/Service/UsocCourseChangeExecutionService.php",
+      "candidate_blob": "f4be57bd0de2192514b9344a437077b196b9f3f5",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/src/Service/UsocCourseChangeFundPlanService.php",
+      "source": 223,
+      "source_blob": "57673c76c0f126e555c410e0df5aa466ac12f0b0",
+      "target": "sif/src/Service/UsocCourseChangeFundPlanService.php",
+      "candidate_blob": "57673c76c0f126e555c410e0df5aa466ac12f0b0",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/src/Service/UsocCourseChangeIdempotency.php",
+      "source": 223,
+      "source_blob": "5c81af678af9118cf5d9770ebde0af8bf8221378",
+      "target": "sif/src/Service/UsocCourseChangeIdempotency.php",
+      "candidate_blob": "5c81af678af9118cf5d9770ebde0af8bf8221378",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/src/Service/UsocCourseChangeInvoicePayloadBuilder.php",
+      "source": 223,
+      "source_blob": "c9b0c7d260a90ecd4d8ef70aaa0cf1cfdd621cf9",
+      "target": "sif/src/Service/UsocCourseChangeInvoicePayloadBuilder.php",
+      "candidate_blob": "c9b0c7d260a90ecd4d8ef70aaa0cf1cfdd621cf9",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/src/Service/UsocCourseChangeLegacyHandoffService.php",
+      "source": 223,
+      "source_blob": "f1bc6b7a5baa1e360083ff10adb1b9e47bfac702",
+      "target": "sif/src/Service/UsocCourseChangeLegacyHandoffService.php",
+      "candidate_blob": "f1bc6b7a5baa1e360083ff10adb1b9e47bfac702",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/src/Service/UsocCourseChangePreviewService.php",
+      "source": 223,
+      "source_blob": "54acb32138ab8def6dc01804e1375367988d44ee",
+      "target": "sif/src/Service/UsocCourseChangePreviewService.php",
+      "candidate_blob": "54acb32138ab8def6dc01804e1375367988d44ee",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/src/Service/UsocCourseChangeTargetResolver.php",
+      "source": 223,
+      "source_blob": "2a8852f92a2dc7e2bd9272ed550e09e3c339ef78",
+      "target": "sif/src/Service/UsocCourseChangeTargetResolver.php",
+      "candidate_blob": "2a8852f92a2dc7e2bd9272ed550e09e3c339ef78",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/src/Service/UsocEntityInvoiceService.php",
+      "source": 223,
+      "source_blob": "803ffa0264042318522c215beac901788de56612",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/sif/src/Service/UsocEntityInvoiceService.php.txt",
+      "candidate_blob": "803ffa0264042318522c215beac901788de56612",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/src/Service/UsocLifecycleGuardService.php",
+      "source": 223,
+      "source_blob": "201b37626d864c7fbc125634d66a23385a28a23e",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/sif/src/Service/UsocLifecycleGuardService.php.txt",
+      "candidate_blob": "201b37626d864c7fbc125634d66a23385a28a23e",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/src/Service/UsocLifecyclePlanService.php",
+      "source": 223,
+      "source_blob": "09795c55025ae75d64b651f292b26be155b7cec3",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/sif/src/Service/UsocLifecyclePlanService.php.txt",
+      "candidate_blob": "09795c55025ae75d64b651f292b26be155b7cec3",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/tests/Integration/LegacyPrismaStudentCourseChangeBoundaryTest.php",
+      "source": 223,
+      "source_blob": "6477736d396e1c4c1d38ba6da17dc053837254b9",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/sif/tests/Integration/LegacyPrismaStudentCourseChangeBoundaryTest.php.txt",
+      "candidate_blob": "6477736d396e1c4c1d38ba6da17dc053837254b9",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/tests/Integration/LegacyPrismaStudentCourseChangeBoundaryTest.php",
+      "source": 475,
+      "source_blob": "7ca32772049d10f55606346bd2613095ffdbf19a",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/sif/tests/Integration/LegacyPrismaStudentCourseChangeBoundaryTest.php.txt",
+      "candidate_blob": "7ca32772049d10f55606346bd2613095ffdbf19a",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/tests/Integration/LegacyUsocCourseChangePricingResolverTest.php",
+      "source": 223,
+      "source_blob": "18a4bc9b6b60275af908d7084073c8ede7d43616",
+      "target": "sif/tests/Integration/LegacyUsocCourseChangePricingResolverTest.php",
+      "candidate_blob": "18a4bc9b6b60275af908d7084073c8ede7d43616",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/tests/Integration/LegacyUsocInvoicePayloadBuilderTest.php",
+      "source": 223,
+      "source_blob": "3cb2d41c2b3da30256faac09e4311b80bb2d18f6",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/sif/tests/Integration/LegacyUsocInvoicePayloadBuilderTest.php.txt",
+      "candidate_blob": "3cb2d41c2b3da30256faac09e4311b80bb2d18f6",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/tests/Integration/UsocCourseChangeContractTest.php",
+      "source": 223,
+      "source_blob": "e04ad1cea4e0e81addd614d7b764f83fbbf0977d",
+      "target": "sif/tests/Integration/UsocCourseChangeContractTest.php",
+      "candidate_blob": "e04ad1cea4e0e81addd614d7b764f83fbbf0977d",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/tests/Integration/UsocCourseChangeDestinationBindingServiceTest.php",
+      "source": 223,
+      "source_blob": "909dbf2fbe0ec6fa77c0392a125b93614ada269b",
+      "target": "sif/tests/Integration/UsocCourseChangeDestinationBindingServiceTest.php",
+      "candidate_blob": "909dbf2fbe0ec6fa77c0392a125b93614ada269b",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/tests/Integration/UsocCourseChangeExecutionPreparationServiceTest.php",
+      "source": 223,
+      "source_blob": "49c7b94fb15d17a9f45022917ef24d8456de9272",
+      "target": "sif/tests/Integration/UsocCourseChangeExecutionPreparationServiceTest.php",
+      "candidate_blob": "49c7b94fb15d17a9f45022917ef24d8456de9272",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/tests/Integration/UsocCourseChangeExecutionServiceTest.php",
+      "source": 223,
+      "source_blob": "2a7e8d33f0d68775f7337511b69d3c8a6d3a4815",
+      "target": "sif/tests/Integration/UsocCourseChangeExecutionServiceTest.php",
+      "candidate_blob": "2a7e8d33f0d68775f7337511b69d3c8a6d3a4815",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/tests/Integration/UsocCourseChangeFundPlanServiceTest.php",
+      "source": 223,
+      "source_blob": "c1741bb5e59aeae15fbd05a3a0a498b9608d75fc",
+      "target": "sif/tests/Integration/UsocCourseChangeFundPlanServiceTest.php",
+      "candidate_blob": "c1741bb5e59aeae15fbd05a3a0a498b9608d75fc",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/tests/Integration/UsocCourseChangeIdempotencyTest.php",
+      "source": 223,
+      "source_blob": "a8ef43736f29c9c515a71dcbe80a5c674ed77cf8",
+      "target": "sif/tests/Integration/UsocCourseChangeIdempotencyTest.php",
+      "candidate_blob": "a8ef43736f29c9c515a71dcbe80a5c674ed77cf8",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/tests/Integration/UsocCourseChangeLegacyHandoffContractTest.php",
+      "source": 223,
+      "source_blob": "9245f4b3b86ea0cb7ec2e1c9732f9b4104dd0987",
+      "target": "sif/tests/Integration/UsocCourseChangeLegacyHandoffContractTest.php",
+      "candidate_blob": "9245f4b3b86ea0cb7ec2e1c9732f9b4104dd0987",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/tests/Integration/UsocCourseChangeLegacyHandoffServiceTest.php",
+      "source": 223,
+      "source_blob": "0d9c057c302bb4514935ea960229305ad8533b70",
+      "target": "sif/tests/Integration/UsocCourseChangeLegacyHandoffServiceTest.php",
+      "candidate_blob": "0d9c057c302bb4514935ea960229305ad8533b70",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/tests/Integration/UsocCourseChangePreflightScriptTest.php",
+      "source": 223,
+      "source_blob": "667dc3b9c6b9d4feed82b4e63a242f9a63e87779",
+      "target": "sif/tests/Integration/UsocCourseChangePreflightScriptTest.php",
+      "candidate_blob": "667dc3b9c6b9d4feed82b4e63a242f9a63e87779",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/tests/Integration/UsocCourseChangePreviewBoundaryTest.php",
+      "source": 223,
+      "source_blob": "fa9fa40946ab0f1f24949b7af821eaeee40290b5",
+      "target": "sif/tests/Integration/UsocCourseChangePreviewBoundaryTest.php",
+      "candidate_blob": "fa9fa40946ab0f1f24949b7af821eaeee40290b5",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/tests/Integration/UsocCourseChangePreviewServiceTest.php",
+      "source": 223,
+      "source_blob": "cd9aae7408c20e0b97b8a3ac974020a92a15a923",
+      "target": "sif/tests/Integration/UsocCourseChangePreviewServiceTest.php",
+      "candidate_blob": "cd9aae7408c20e0b97b8a3ac974020a92a15a923",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/tests/Integration/UsocCourseChangeTargetResolverTest.php",
+      "source": 223,
+      "source_blob": "f6bdf904e9b98eac3da246d328ae7475724a2fab",
+      "target": "sif/tests/Integration/UsocCourseChangeTargetResolverTest.php",
+      "candidate_blob": "f6bdf904e9b98eac3da246d328ae7475724a2fab",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/tests/Integration/UsocInternalApiContractTest.php",
+      "source": 223,
+      "source_blob": "155402d40e4a128a214cae04e2ffe062e3890973",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/sif/tests/Integration/UsocInternalApiContractTest.php.txt",
+      "candidate_blob": "155402d40e4a128a214cae04e2ffe062e3890973",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/tests/Integration/UsocIntranetMenuContractTest.php",
+      "source": 223,
+      "source_blob": "2ea8c81667ca1ed277bca59bc64fc78e33dc59d9",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/sif/tests/Integration/UsocIntranetMenuContractTest.php.txt",
+      "candidate_blob": "2ea8c81667ca1ed277bca59bc64fc78e33dc59d9",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/tests/Integration/UsocIntranetRuntimePreflightScriptTest.php",
+      "source": 223,
+      "source_blob": "166e173b441960041196b486039962462dceebbd",
+      "target": "sif/tests/Integration/UsocIntranetRuntimePreflightScriptTest.php",
+      "candidate_blob": "166e173b441960041196b486039962462dceebbd",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/tests/Integration/UsocIntranetUiContractTest.php",
+      "source": 223,
+      "source_blob": "6ccf27b93dbb59c9b69cd8b0f27ef11f1b75a531",
+      "target": "documentacio-pendent-validacio/UC-006-013/font223/sif/tests/Integration/UsocIntranetUiContractTest.php.txt",
+      "candidate_blob": "6ccf27b93dbb59c9b69cd8b0f27ef11f1b75a531",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/tests/Integration/UsocPreflightEvidenceCompatibilityTest.php",
+      "source": 223,
+      "source_blob": "3eea459ebe15de8791cec58caad3bb8cf2223cf8",
+      "target": "sif/tests/Integration/UsocPreflightEvidenceCompatibilityTest.php",
+      "candidate_blob": "3eea459ebe15de8791cec58caad3bb8cf2223cf8",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": "sif/tests/Unit/DecimalAmountTest.php",
+      "source": 223,
+      "source_blob": "9c330b7f016ac47fd60a2b17d866484b686ae62d",
+      "target": "sif/tests/Unit/DecimalAmountTest.php",
+      "candidate_blob": "9c330b7f016ac47fd60a2b17d866484b686ae62d",
+      "status": "MAIN_EXACT"
+    },
+    {
+      "original": "sif/tests/run-uc013-claim-boundary-pure.php",
+      "source": 223,
+      "source_blob": "50749012490e293e9f9cc56318e81f2c96003559",
+      "target": "sif/tests/run-uc013-claim-boundary-pure.php",
+      "candidate_blob": "50749012490e293e9f9cc56318e81f2c96003559",
+      "status": "SOURCE_EXACT_CANDIDATE"
+    },
+    {
+      "original": ".github/workflows/uc006-sif-checks.yml",
+      "source": 475,
+      "source_blob": "4fe01606dec50f74650246628258e8dd97c9d7e7",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/.github/workflows/uc006-sif-checks.yml.txt",
+      "candidate_blob": "4fe01606dec50f74650246628258e8dd97c9d7e7",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "codi-drive/intranet-actual/SifInternalApiClient.php",
+      "source": 475,
+      "source_blob": "f8a12dd56cf1852b70bf6b349fda066bc0ab6421",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/codi-drive/intranet-actual/SifInternalApiClient.php.txt",
+      "candidate_blob": "f8a12dd56cf1852b70bf6b349fda066bc0ab6421",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "codi-drive/intranet-actual/ajax/alumnes/sifCanviCursPreview.php",
+      "source": 475,
+      "source_blob": "00fffd9b116996d6e422c39e776d28e926a216fb",
+      "target": "codi-drive/intranet-actual/ajax/alumnes/sifCanviCursPreview.php",
+      "candidate_blob": "00fffd9b116996d6e422c39e776d28e926a216fb",
+      "status": "MAIN_EXACT"
+    },
+    {
+      "original": "codi-drive/intranet-actual/js/alumnes-canvi-curs-sif.js",
+      "source": 475,
+      "source_blob": "c3549ab4262395b801cc4c04f16023514c938b78",
+      "target": "codi-drive/intranet-actual/js/alumnes-canvi-curs-sif.js",
+      "candidate_blob": "c3549ab4262395b801cc4c04f16023514c938b78",
+      "status": "MAIN_EXACT"
+    },
+    {
+      "original": "documentacio/05-governanca-operacio/21-seguretat-permisos-accessos.md",
+      "source": 475,
+      "source_blob": "bef470424ce9a429def998236f1263997d322787",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/documentacio/05-governanca-operacio/21-seguretat-permisos-accessos.md",
+      "candidate_blob": "bef470424ce9a429def998236f1263997d322787",
+      "status": "HISTORICAL_DOCUMENT_EXACT"
+    },
+    {
+      "original": "documentacio/06-fitxes-funcionals/uc-006.md",
+      "source": 475,
+      "source_blob": "acd7f643a80d0b467b59bcb6e132e1630a66828d",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/documentacio/06-fitxes-funcionals/uc-006.md",
+      "candidate_blob": "acd7f643a80d0b467b59bcb6e132e1630a66828d",
+      "status": "HISTORICAL_DOCUMENT_EXACT"
+    },
+    {
+      "original": "documentacio/07-uml-integrat/uc-006-activitats-pagines-actual-final.md",
+      "source": 475,
+      "source_blob": "88c4464b0ec34febcc2575b133d192cb82743b3b",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/documentacio/07-uml-integrat/uc-006-activitats-pagines-actual-final.md",
+      "candidate_blob": "88c4464b0ec34febcc2575b133d192cb82743b3b",
+      "status": "HISTORICAL_DOCUMENT_EXACT"
+    },
+    {
+      "original": "documentacio/07-uml-integrat/uc-006-auditoria-tracabilitat-2026-10-03.md",
+      "source": 475,
+      "source_blob": "95ba8102dfb88f7577dcf712f7b0ae37fe5a6c08",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/documentacio/07-uml-integrat/uc-006-auditoria-tracabilitat-2026-10-03.md",
+      "candidate_blob": "95ba8102dfb88f7577dcf712f7b0ae37fe5a6c08",
+      "status": "HISTORICAL_DOCUMENT_EXACT"
+    },
+    {
+      "original": "documentacio/07-uml-integrat/uc-006-classes-actual-final.md",
+      "source": 475,
+      "source_blob": "2d523c3a14cb9c5c4cf7868c580e64efedd66b18",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/documentacio/07-uml-integrat/uc-006-classes-actual-final.md",
+      "candidate_blob": "2d523c3a14cb9c5c4cf7868c580e64efedd66b18",
+      "status": "HISTORICAL_DOCUMENT_EXACT"
+    },
+    {
+      "original": "documentacio/07-uml-integrat/uc-006-inventari-artefactes.md",
+      "source": 475,
+      "source_blob": "7f47e75a1d61e1c868aa060e3abf17eda55a1539",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/documentacio/07-uml-integrat/uc-006-inventari-artefactes.md",
+      "candidate_blob": "7f47e75a1d61e1c868aa060e3abf17eda55a1539",
+      "status": "HISTORICAL_DOCUMENT_EXACT"
+    },
+    {
+      "original": "documentacio/07-uml-integrat/uc-006-sequencies-actual-final.md",
+      "source": 475,
+      "source_blob": "b2055ce4959f140871ef07def3e1eaab883e8950",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/documentacio/07-uml-integrat/uc-006-sequencies-actual-final.md",
+      "candidate_blob": "b2055ce4959f140871ef07def3e1eaab883e8950",
+      "status": "HISTORICAL_DOCUMENT_EXACT"
+    },
+    {
+      "original": "documentacio/07-uml-integrat/uc-006-verificacio-test-preproduccio-2026-10-04.md",
+      "source": 475,
+      "source_blob": "f146c4035c8dbcb588bd4bd570187c7120b58421",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/documentacio/07-uml-integrat/uc-006-verificacio-test-preproduccio-2026-10-04.md",
+      "candidate_blob": "f146c4035c8dbcb588bd4bd570187c7120b58421",
+      "status": "HISTORICAL_DOCUMENT_EXACT"
+    },
+    {
+      "original": "sif/database/migrations/2026_10_04_000034_prepare_course_change_event_legacy.sql",
+      "source": 475,
+      "source_blob": "9c914b416c622ffd8bb2f4df125030ca21e931d6",
+      "target": "sif/database/migrations/2026_10_04_000034_prepare_course_change_event_legacy.sql",
+      "candidate_blob": "9c914b416c622ffd8bb2f4df125030ca21e931d6",
+      "status": "MAIN_EXACT"
+    },
+    {
+      "original": "sif/database/migrations/2026_10_08_000001_add_course_change_economic_pending.sql",
+      "source": 475,
+      "source_blob": "95877c631e7587462badc96a427352c7a1127dc2",
+      "target": "sif/database/migrations/2026_10_08_000001_add_course_change_economic_pending.sql",
+      "candidate_blob": "95877c631e7587462badc96a427352c7a1127dc2",
+      "status": "MAIN_EXACT"
+    },
+    {
+      "original": "sif/database/migrations/2026_10_08_000002_add_enrollment_fund_provenance.sql",
+      "source": 475,
+      "source_blob": "e77140646599fa8dd66b52c4b02b3ec579505035",
+      "target": "sif/database/migrations/2026_10_08_000002_add_enrollment_fund_provenance.sql",
+      "candidate_blob": "e77140646599fa8dd66b52c4b02b3ec579505035",
+      "status": "MAIN_EXACT"
+    },
+    {
+      "original": "sif/database/migrations/2026_10_08_000003_extend_course_change_fiscal_effect_evidence.sql",
+      "source": 475,
+      "source_blob": "683b237c43697fe9e5cc3e81e5c0ece42659cc0b",
+      "target": "sif/database/migrations/2026_10_08_000003_extend_course_change_fiscal_effect_evidence.sql",
+      "candidate_blob": "683b237c43697fe9e5cc3e81e5c0ece42659cc0b",
+      "status": "MAIN_EXACT"
+    },
+    {
+      "original": "sif/public/api/course-changes/manage.php",
+      "source": 475,
+      "source_blob": "6d985cde5f0e3a287eabb47893de3852a8320051",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/sif/public/api/course-changes/manage.php.txt",
+      "candidate_blob": "6d985cde5f0e3a287eabb47893de3852a8320051",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/public/api/course-changes/preview.php",
+      "source": 475,
+      "source_blob": "56ff06caef635a0f26c2858b97c16fc99685eaed",
+      "target": "sif/public/api/course-changes/preview.php",
+      "candidate_blob": "56ff06caef635a0f26c2858b97c16fc99685eaed",
+      "status": "MAIN_EXACT"
+    },
+    {
+      "original": "sif/public/api/incidents/manage.php",
+      "source": 475,
+      "source_blob": "7b7e9887843db74b3e8b4109a9ee07d9f3f93640",
+      "target": "sif/public/api/incidents/manage.php",
+      "candidate_blob": "7b7e9887843db74b3e8b4109a9ee07d9f3f93640",
+      "status": "MAIN_EXACT"
+    },
+    {
+      "original": "sif/scripts/preflight-incidents-panel.php",
+      "source": 475,
+      "source_blob": "dfd5c26af29c7f34bdd550b3ef8de63e205580ca",
+      "target": "sif/scripts/preflight-incidents-panel.php",
+      "candidate_blob": "dfd5c26af29c7f34bdd550b3ef8de63e205580ca",
+      "status": "MAIN_EXACT"
+    },
+    {
+      "original": "sif/src/Repository/CourseChangeRepository.php",
+      "source": 475,
+      "source_blob": "dc9a86b321c8192997a2f17d1909c784507b8fbb",
+      "target": "sif/src/Repository/CourseChangeRepository.php",
+      "candidate_blob": "dc9a86b321c8192997a2f17d1909c784507b8fbb",
+      "status": "MAIN_EXACT"
+    },
+    {
+      "original": "sif/src/Service/CourseChangeCommandService.php",
+      "source": 475,
+      "source_blob": "308866dcc5eb2e633d577145964e0874ba84a193",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/sif/src/Service/CourseChangeCommandService.php.txt",
+      "candidate_blob": "308866dcc5eb2e633d577145964e0874ba84a193",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/src/Service/CourseChangeEconomicExecutionService.php",
+      "source": 475,
+      "source_blob": "160123a1cc6530b6a3eada6dffb5c6758dfe54b5",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/sif/src/Service/CourseChangeEconomicExecutionService.php.txt",
+      "candidate_blob": "160123a1cc6530b6a3eada6dffb5c6758dfe54b5",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/src/Service/CourseChangeEconomicPlanner.php",
+      "source": 475,
+      "source_blob": "f8a952102398703cda74492ed2f240c2bfdabce9",
+      "target": "sif/src/Service/CourseChangeEconomicPlanner.php",
+      "candidate_blob": "f8a952102398703cda74492ed2f240c2bfdabce9",
+      "status": "MAIN_EXACT"
+    },
+    {
+      "original": "sif/src/Service/CourseChangeFundReconciliationService.php",
+      "source": 475,
+      "source_blob": "739f6bb43a774866a4b50111c47d0ae3c15414be",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/sif/src/Service/CourseChangeFundReconciliationService.php.txt",
+      "candidate_blob": "739f6bb43a774866a4b50111c47d0ae3c15414be",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/src/Service/CourseChangePreviewService.php",
+      "source": 475,
+      "source_blob": "dc152cf02c0b3d2718b699e7b8ba54a95036060e",
+      "target": "sif/src/Service/CourseChangePreviewService.php",
+      "candidate_blob": "dc152cf02c0b3d2718b699e7b8ba54a95036060e",
+      "status": "MAIN_EXACT"
+    },
+    {
+      "original": "sif/src/Service/CourseChangeTargetInvoiceBindingService.php",
+      "source": 475,
+      "source_blob": "f74f38e1802be3fa648e7f61c5ea28b466ef0fd7",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/sif/src/Service/CourseChangeTargetInvoiceBindingService.php.txt",
+      "candidate_blob": "f74f38e1802be3fa648e7f61c5ea28b466ef0fd7",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/src/Service/IncidentLifecycleService.php",
+      "source": 475,
+      "source_blob": "0874ce10571620ed51ed5bb7d0af85df6419ac0a",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/sif/src/Service/IncidentLifecycleService.php.txt",
+      "candidate_blob": "0874ce10571620ed51ed5bb7d0af85df6419ac0a",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/tests/Integration/CourseChangeCommandServiceTest.php",
+      "source": 475,
+      "source_blob": "77e8cd7d712ecea4656ad3023f0fb6f0af7c747c",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/sif/tests/Integration/CourseChangeCommandServiceTest.php.txt",
+      "candidate_blob": "77e8cd7d712ecea4656ad3023f0fb6f0af7c747c",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/tests/Integration/CourseChangeTargetInvoiceBindingServiceTest.php",
+      "source": 475,
+      "source_blob": "2bdeb094448b7f508056f194daca50a1f5e53e4c",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/sif/tests/Integration/CourseChangeTargetInvoiceBindingServiceTest.php.txt",
+      "candidate_blob": "2bdeb094448b7f508056f194daca50a1f5e53e4c",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/tests/Integration/CourseEnrollmentFundAllocationServiceTest.php",
+      "source": 475,
+      "source_blob": "f3a6b5e0cb8b2a136713410ab74374fdbed828b7",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/sif/tests/Integration/CourseEnrollmentFundAllocationServiceTest.php.txt",
+      "candidate_blob": "f3a6b5e0cb8b2a136713410ab74374fdbed828b7",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/tests/Integration/CreditBalanceServiceTest.php",
+      "source": 475,
+      "source_blob": "f5fbaaf072f00359e1539de7ca44bc3558ae4c01",
+      "target": "sif/tests/Integration/CreditBalanceServiceTest.php",
+      "candidate_blob": "f5fbaaf072f00359e1539de7ca44bc3558ae4c01",
+      "status": "MAIN_EXACT"
+    },
+    {
+      "original": "sif/tests/Integration/EnrollmentFundTransferServiceTest.php",
+      "source": 475,
+      "source_blob": "271332b1b96444d1cda1cae13f0976398e8d0b73",
+      "target": "sif/tests/Integration/EnrollmentFundTransferServiceTest.php",
+      "candidate_blob": "271332b1b96444d1cda1cae13f0976398e8d0b73",
+      "status": "MAIN_EXACT"
+    },
+    {
+      "original": "sif/tests/Integration/IncidentLifecycleTest.php",
+      "source": 475,
+      "source_blob": "a843cbbad8f361ecbf2fe9033f7e233ace248a71",
+      "target": "sif/tests/Integration/IncidentLifecycleTest.php",
+      "candidate_blob": "a843cbbad8f361ecbf2fe9033f7e233ace248a71",
+      "status": "MAIN_EXACT"
+    },
+    {
+      "original": "sif/tests/Integration/IncidentPanelPreflightScriptTest.php",
+      "source": 475,
+      "source_blob": "90865700c8c677f9ba99b4eb1fb0517f47608aaa",
+      "target": "sif/tests/Integration/IncidentPanelPreflightScriptTest.php",
+      "candidate_blob": "90865700c8c677f9ba99b4eb1fb0517f47608aaa",
+      "status": "MAIN_EXACT"
+    },
+    {
+      "original": "sif/tests/Integration/ManualRefundServiceTest.php",
+      "source": 475,
+      "source_blob": "cef5cb5c5a48c7d6f8f1b6630f938f671e0ed247",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/sif/tests/Integration/ManualRefundServiceTest.php.txt",
+      "candidate_blob": "cef5cb5c5a48c7d6f8f1b6630f938f671e0ed247",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/tests/Unit/CourseChangeEconomicPlannerTest.php",
+      "source": 475,
+      "source_blob": "14cb545a672fff2a98a3a70ae41bfbbf2784c822",
+      "target": "sif/tests/Unit/CourseChangeEconomicPlannerTest.php",
+      "candidate_blob": "14cb545a672fff2a98a3a70ae41bfbbf2784c822",
+      "status": "MAIN_EXACT"
+    },
+    {
+      "original": "sif/tests/run-uc006-tests.php",
+      "source": 475,
+      "source_blob": "aa728c89ae65c9cb549d102fbe72ec6da95e2853",
+      "target": "documentacio-pendent-validacio/UC-006-013/font475/sif/tests/run-uc006-tests.php.txt",
+      "candidate_blob": "aa728c89ae65c9cb549d102fbe72ec6da95e2853",
+      "status": "DELTA_EXACT_PENDING_RECONCILIATION"
+    },
+    {
+      "original": "sif/src/Service/CourseChangeCommandService.php",
+      "source": 475,
+      "status": "SELECTIVE_STATUS_FIELDS_ON_MAIN",
+      "target": "sif/src/Service/CourseChangeCommandService.php",
+      "candidate_blob": "8242e00d6cd571a65f29f186a047aa13b37e7923"
+    },
+    {
+      "original": "sif/tests/Integration/LegacyPrismaStudentCourseChangeBoundaryTest.php",
+      "source": "MAIN",
+      "status": "FIX_THREE_LITERAL_DOLLAR_ASSERTIONS",
+      "target": "sif/tests/Integration/LegacyPrismaStudentCourseChangeBoundaryTest.php",
+      "candidate_blob": "834a1fd4623f6f744871c7d320357ec2f04b0b90"
+    }
+  ],
+  "checks": 26,
+  "lint_php": 83,
+  "pending_issues": [
+    826,
+    706,
+    746,
+    702
+  ],
+  "runtime": "NO_GO",
+  "deployment": false
+}

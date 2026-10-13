@@ -1,0 +1,285 @@
+$ php sif/tests/run-uc013-claim-boundary-pure.php
+PASS: source identity invalid
+PASS: nested transaction refused
+PASS: busy source lock refused
+PASS: unknown lock result refused
+PASS: claim released when preparation absent
+PASS: durable interrupted marker blocks replay before fiscal services
+UC013 claim boundary: 6 PASS / 0 FAIL; PDO fixtures, no fiscal execution
+
+$ php sif/tests/run-course-change-consolidation-pure.php
+PASS: UsocCourseChangeTargetResolverTest::testResolvesStudentEntitySplitAndAssignsFeeToStudent
+PASS: UsocCourseChangeTargetResolverTest::testRejectsZeroEntityDifferenceForValidatedUsocFinancing
+PASS: UsocCourseChangeTargetResolverTest::testNormalizesCommaDecimalsWithoutUsingFloats
+PASS: UsocCourseChangeTargetResolverTest::testRejectsStudentAmountAboveStandardTarget
+PASS: UsocCourseChangeTargetResolverTest::testRejectsZeroStudentUntilFreeCoursePolicyExists
+PASS: UsocCourseChangeTargetResolverTest::testRejectsNegativeOrMalformedAmounts
+PASS: UsocCourseChangeFundPlanServiceTest::testSeparatesStudentAndEntityCompensation
+PASS: UsocCourseChangeFundPlanServiceTest::testSameAmountsAreFullyCompensatedPerPayer
+PASS: UsocCourseChangeFundPlanServiceTest::testKeepsExcessWithSamePayerForExplicitResolution
+PASS: UsocCourseChangeFundPlanServiceTest::testNoEntityInvoiceMeansNoEntityFundsAndAmountDueIfTargetHasEntityPart
+PASS: UsocCourseChangeFundPlanServiceTest::testRejectsNonCourseChangePlan
+PASS: UsocCourseChangeIdempotencyTest::testKeysAreStableCompactAndSeparatedByPayerAndEffect
+PASS: UsocCourseChangeIdempotencyTest::testRejectsUnknownRoleEffectAndMalformedRequestId
+PASS: persisted status identity COMPLETED, three SELECTs only
+PASS: persisted status identity FISCAL_PENDING, three SELECTs only
+PASS: persisted status identity ECONOMIC_PENDING, three SELECTs only
+PASS: persisted status identity ACADEMIC_PENDING, three SELECTs only
+PASS: persisted status identity COMMUNICATION_PENDING, three SELECTs only
+PASS: persisted status identity REVIEW_REQUIRED, three SELECTs only
+Course change consolidation: 20 PASS / 0 FAIL; pure plans and PDO fixtures, no effects
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/run-uc013-claim-boundary-pure.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/run-uc013-claim-boundary-pure.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/run-uc006-tests.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/run-uc006-tests.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/run-course-change-consolidation-pure.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/run-course-change-consolidation-pure.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/config/sif.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/config/sif.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/scripts/preflight-incidents-panel.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/scripts/preflight-incidents-panel.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/scripts/preflight-usoc-intranet.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/scripts/preflight-usoc-intranet.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/scripts/preflight-usoc-course-change.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/scripts/preflight-usoc-course-change.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/scripts/compare-usoc-preflight-evidence.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/scripts/compare-usoc-preflight-evidence.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/autoload.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/autoload.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Unit/DecimalAmountTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Unit/DecimalAmountTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Unit/CourseChangeEconomicPlannerTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Unit/CourseChangeEconomicPlannerTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/LegacyUsocInvoicePayloadBuilderTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/LegacyUsocInvoicePayloadBuilderTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangeContractTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangeContractTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/CreditBalanceServiceTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/CreditBalanceServiceTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/CourseChangeCommandServiceTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/CourseChangeCommandServiceTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangePreflightScriptTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangePreflightScriptTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocPreflightEvidenceCompatibilityTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocPreflightEvidenceCompatibilityTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocIntranetRuntimePreflightScriptTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocIntranetRuntimePreflightScriptTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/IncidentLifecycleTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/IncidentLifecycleTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangePreviewServiceTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangePreviewServiceTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangePreviewBoundaryTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangePreviewBoundaryTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocInternalApiContractTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocInternalApiContractTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/IncidentPanelPreflightScriptTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/IncidentPanelPreflightScriptTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangeLegacyHandoffServiceTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangeLegacyHandoffServiceTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/CourseChangeTargetInvoiceBindingServiceTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/CourseChangeTargetInvoiceBindingServiceTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/CourseEnrollmentFundAllocationServiceTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/CourseEnrollmentFundAllocationServiceTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/ManualRefundServiceTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/ManualRefundServiceTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangeLegacyHandoffContractTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangeLegacyHandoffContractTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangeDestinationBindingServiceTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangeDestinationBindingServiceTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangeExecutionServiceTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangeExecutionServiceTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangeExecutionPreparationServiceTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangeExecutionPreparationServiceTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangeTargetResolverTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangeTargetResolverTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/LegacyPrismaStudentCourseChangeBoundaryTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/LegacyPrismaStudentCourseChangeBoundaryTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangeFundPlanServiceTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangeFundPlanServiceTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocIntranetUiContractTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocIntranetUiContractTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocIntranetMenuContractTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocIntranetMenuContractTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangeIdempotencyTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/UsocCourseChangeIdempotencyTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/EnrollmentFundTransferServiceTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/EnrollmentFundTransferServiceTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/LegacyUsocCourseChangePricingResolverTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Integration/LegacyUsocCourseChangePricingResolverTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Support/Assert.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/tests/Support/Assert.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/public/api/usoc/manage.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/public/api/usoc/manage.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/public/api/course-changes/preview.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/public/api/course-changes/preview.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/public/api/course-changes/manage.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/public/api/course-changes/manage.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/public/api/incidents/manage.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/public/api/incidents/manage.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Repository/CourseChangeRepository.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Repository/CourseChangeRepository.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Repository/LegacyUsocSnapshotRepository.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Repository/LegacyUsocSnapshotRepository.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Repository/UsocLifecycleExecutionRepository.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Repository/UsocLifecycleExecutionRepository.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Repository/UsocStudentInvoiceLinkRepository.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Repository/UsocStudentInvoiceLinkRepository.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Repository/UsocFinancingCaseRepository.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Repository/UsocFinancingCaseRepository.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Repository/EnrollmentFundMovementRepository.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Repository/EnrollmentFundMovementRepository.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Domain/DecimalAmount.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Domain/DecimalAmount.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Domain/UuidGenerator.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Domain/UuidGenerator.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/CourseChangeTargetInvoiceBindingService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/CourseChangeTargetInvoiceBindingService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocCaseReconciler.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocCaseReconciler.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocCourseChangePreviewService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocCourseChangePreviewService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/CourseChangeFundReconciliationService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/CourseChangeFundReconciliationService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocCourseChangeIdempotency.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocCourseChangeIdempotency.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocCourseChangeTargetResolver.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocCourseChangeTargetResolver.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocCourseChangeDestinationBindingService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocCourseChangeDestinationBindingService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocCourseChangeFundPlanService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocCourseChangeFundPlanService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocCourseChangeExecutionPreparationService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocCourseChangeExecutionPreparationService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/CourseChangeCommandService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/CourseChangeCommandService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/RedsysUsocInvoiceService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/RedsysUsocInvoiceService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocEntityInvoiceService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocEntityInvoiceService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocLifecyclePlanService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocLifecyclePlanService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/IncidentLifecycleService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/IncidentLifecycleService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocLifecycleGuardService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocLifecycleGuardService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocCourseChangeInvoicePayloadBuilder.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocCourseChangeInvoicePayloadBuilder.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/CourseChangePreviewService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/CourseChangePreviewService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/CourseChangeEconomicExecutionService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/CourseChangeEconomicExecutionService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/LegacyUsocInvoicePayloadBuilder.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/LegacyUsocInvoicePayloadBuilder.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocCourseChangeLegacyHandoffService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocCourseChangeLegacyHandoffService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/CourseChangeEconomicPlanner.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/CourseChangeEconomicPlanner.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocCourseChangeExecutionService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Service/UsocCourseChangeExecutionService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Exception/SifException.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/sif/src/Exception/SifException.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/codi-drive/intranet-actual/SifInternalApiClient.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/codi-drive/intranet-actual/SifInternalApiClient.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/codi-drive/intranet-actual/alumnes-usoc-financament.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/codi-drive/intranet-actual/alumnes-usoc-financament.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/codi-drive/intranet-actual/alumnes-mostrar-alumne.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/codi-drive/intranet-actual/alumnes-mostrar-alumne.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/codi-drive/intranet-actual/SifInternalUsocClient.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/codi-drive/intranet-actual/SifInternalUsocClient.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/codi-drive/intranet-actual/Intranet.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/codi-drive/intranet-actual/Intranet.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/codi-drive/intranet-actual/ajax/mostrarSideBarMenu.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/codi-drive/intranet-actual/ajax/mostrarSideBarMenu.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union27/candidate/codi-drive/intranet-actual/ajax/alumnes/sifCanviCursPreview.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union27/candidate/codi-drive/intranet-actual/ajax/alumnes/sifCanviCursPreview.php
+
+$ node --check /workspace/scratch/34a5b705d5bf/pr-union27/candidate/codi-drive/intranet-actual/js/alumnes-canvi-curs-sif.js
+
+$ node --check /workspace/scratch/34a5b705d5bf/pr-union27/candidate/codi-drive/intranet-actual/js/alumnes-usoc-lifecycle-preview.js
+
+PHP 8.3.6: 26 pure checks PASS (6 claims,13 source test methods,7 status PDO fixtures); 83 PHP lint PASS; JS syntax PASS. Main preserved except three status fields and three literal-dollar assertions. 153 blobs exact. No MySQL/HTTP/AEAT/SMTP/DDL/flags/deploy.
