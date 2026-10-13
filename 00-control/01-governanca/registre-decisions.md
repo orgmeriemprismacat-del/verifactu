@@ -1872,3 +1872,8 @@ DEC-PR-HYGIENE-2026-10-12-01: candidata única #811, planner fiscal compartit PA
 ### Candidata única CURS #810/#811 → #812 — 13/10/2026
 
 DEC-PR-HYGIENE-2026-10-12-01: dues candidates intermèdies reunides amb 23 blobs EXACTES i els dos heads com a pares de Git. #812 DRAFT incorpora cobrament sobre F1 prèvia i projecció WEB sense cap canvi nou de runtime; #810/#811 tancades amb branches/heads preservats i behind=0 verificat. 39 fixtures sense BD PASS, lint de 19 PHP i integritat de tots els paths. **No prova els serveis/SQL/MySQL/E2E junts**: staging/replay, famílies transformades, altres escriptors i hosting pendents. No main, flags, DDL, pagaments o deploy; no aprovació fiscal nova. [Traça de la reunió](../04-auditories/2026-10-13-pr-810-811-consolidacio-812.md).
+
+
+### Inventari UC i auditoria PAY #768/#773 → #813 — 13/10/2026
+
+DEC-PR-HYGIENE-2026-10-12-01: consolidació documental amb13blobs exactes i els dos heads com a pares Git, insercions dels README sobre main i nota separada de vigència. Fonts tancades, branches/heads conservats; #813 OPEN/DRAFT,17paths verificats sense supressions. Node v24.19.0: sintaxi PASS,setJSON parsejats i recomptes142UC/239pantalles/192conceptuals contrastats. No generador complet ni reauditoria semàntica/runtime. Snapshots datats, PASS històrics i troballes pendents preservats; integracions posteriors diferenciades de #812 encara candidata. No nova regla fiscal/funcional, deploy, DDL o activació. [Evidència i seguiment](../04-auditories/2026-10-13-pr-768-773-consolidacio-813.md).
