@@ -780,6 +780,7 @@
     "DescompteGrup.php",
     "inc/PayBrowserAccess.php",
     "inc/PrismaPayUrls.php",
+    "inc/RedsysExactMoney.php",
     "inc/PublicWebMutationAuthorization.php",
     "js1619773569/bootstrap-4.5.0.min.js",
     "js1619773569/fontawesome-free-7.3.1.min.js",

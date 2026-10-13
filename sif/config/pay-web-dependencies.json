@@ -24,6 +24,7 @@
   "inc/PackPaymentGate.php",
   "inc/PayBrowserAccess.php",
   "inc/PrismaPayUrls.php",
+  "inc/RedsysExactMoney.php",
   "inc/PublicWebMutationAuthorization.php",
   "inc/SifPaymentIntentClient.php",
   "inc/SifRedsysGroupIntentClient.php",
