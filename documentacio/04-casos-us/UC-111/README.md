@@ -13,6 +13,9 @@
 6. [A111-03 — outbox privat postprojecció SIF (candidat inactiu, MySQL pendent)](06-notificacions-post-projeccio-candidat-2026-10-09.md).
 7. [A111-03 — lector de validació sobre BD WEB, d'acord amb la connexió del writer](07-lector-validacio-bd-web-2026-10-09.md).
 8. [A111-03 — writer transaccional llegat sense SMTP (candidat inactiu, MySQL pendent)](08-writer-validacio-sense-smtp-2026-10-09.md).
+9. [A111-03 — journal durable de decisió i checkpoints legacy/SIF/outbox (candidat NO-GO)](09-journal-durable-secretaria-2026-10-09.md).
+10. [A111-03 — gate abans del claim SMTP, vinculat al journal de decisions (candidat NO-GO)](10-preclaim-journal-gate-2026-10-09.md).
+11. [Evidència real PHP 8.4 — 10/10 proves pures PASS, MySQL i SMTP NO-GO](11-evidencia-proves-pures-php-2026-10-10.md).
 
 ## Procedència i documentació històrica preservada
 
@@ -29,3 +32,11 @@ El paquet antic és font documental per comparar, **no** font executable ni cert
 `original/` immutable; `sif/` existent i reutilitzat, sense duplicació; `codi-drive/` referència de contrast; `web/`, `intranet/` i altres canals només reben fitxers revalidats amb dependències; `ACTUAL PRODUCCIÓ` = **NO VERIFICAT** fins que es disposi de versió/hash/deployment reals.
 
 **Límit d'aquest avenç:** sense migració a producció, sense canvis executables, sense afirmar un resultat nou de tests MySQL ni traslladar endpoints insegurs.
+
+## Consolidació de fonts #290/#390 — 12/10/2026
+
+#390 conserva el handler i totes les proves/addendes de #290, així com journal i guards preclaim/SMTP. És candidata única del conjunt, **no flux validat ni desplegable**. El handler font encara fa la crida legacy abans de projectDecision; cal reconnectar-lo al writer sense SMTP i al journal durable, mantenint identitat actor/payload i replay. No activar-lo aïllat. Dependències originals, transport SMTP auditat, proves de fallada/concurrència i reconciliació amb main pendents; #311 continua oberta. El helper/prova/addenda de #290 ja tenen cobertura exacta parcial a main, però el handler no hi és.
+
+## Candidata conjunta de notificacions — 13/10/2026
+
+La unió UC111/SIF→INTRA manté el handler actual incondicionalment 503 i els guards/journal a candidata, sense SMTP ni DDL. Els estats anteriors són snapshots; consultar [dossier de consolidació](2026-10-13-consolidacio-notificacions-390-609.md).

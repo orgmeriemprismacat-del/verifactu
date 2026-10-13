@@ -44,6 +44,16 @@ final class IncidentLifecycleService
         ];
     }
 
+    /**
+     * Paginacio administrativa minimal per sincronitzacio d'avisos.
+     * Reutilitza el permís de lectura SIF; no exposa dades fiscals.
+     */
+    public function syncPage(array $actor, int $afterId = 0, int $limit = 50): array
+    {
+        $this->assertRead($actor);
+        return $this->incidents->syncPage($this->db, $afterId, $limit);
+    }
+
     public function summary(array $actor): array
     {
         $this->assertRead($actor);

@@ -103,3 +103,7 @@ Vegeu [DECISIO-FACTURA-LOG-LEGACY-I-TRACABILITAT-2026-10-11.md](DECISIO-FACTURA-
 **PASS conciliador offline:** quatre tests Python amb CSV sintètics; al GitHub es troba el programa exactament provat (`reconcile_4bd.py`), el test, quatre SQL de només lectura per servidor i els hashes del DDL, a [`diagnostics/exports_4bd_2026_10_11/`](diagnostics/exports_4bd_2026_10_11/README.md). Aquesta és la ruta recomanada quan cada BD viu en un servidor diferent. Els SQL antics amb `JOIN` inter-BD només són aplicables si les BDs estan al mateix servidor i el compte disposa de permisos sobre totes elles.
 
 **PENDENT:** no hi ha credencials d'accés a les files MySQL de DEV, ni les vuit exportacions CSV de les dades reals, ni esquema/arxiu de `factura_log`. Per tant, ni l'assignació real dels usuaris, ni la integritat de cada factura històrica, ni els reintents/evolucions del SIF estan verificats funcionalment. No tancar el punt com a E2E PASS ni fusionar com a desplegament de producció.
+
+## Continuació 13/10/2026
+
+Foto històrica de #597: notification_projection_page i el seu runner alternatiu no són el feed candidat vigent. Es conserva la classe per comparació i el runner retorna exit 2 abans de dependències/connexions. sync_page de #817 és la candidata desactivada que es preserva; mapping de claus, incidents sense UUID, diagnòstics i offline pendent a #819. Cap DDL/SMTP/sync executat.

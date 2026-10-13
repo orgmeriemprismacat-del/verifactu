@@ -1,5 +1,7 @@
 # WEB / INTRANET · Esquema nou, convivència amb legacy i transició a producció
 
+> **AVÍS D'ACTUALITZACIÓ 11/10/2026:** els quatre exports físics mostren `web_dev` amb 67 taules, `gestio_dev` amb 13 (independent de WEB), `intra_dev` amb 17 (ja conté `notificacions` i `notificacions_usuaris`) i `sif_dev` amb 90. El model WEB de 81 taules que es descriu més avall era un objectiu anterior a aquesta segregació i a l'exclusió de `model_calendaris`. [Auditoria i diagrama transversal actuals](MAPA-RELACIONS-4-BD-DEV-2026-10-11.md).
+
 **DECISIÓ POSTERIOR 11/10/2026:** `model_calendaris` s'exclou també de la INTRANET per confirmació explícita de no ús, i `motiu_canvi` **ES CONSERVA** per registrar el motiu administratiu dels canvis de curs, vinculat a `SIF_UUID_EVENT`. Disseny objectiu **15 INTRA = 11 legacy + 4 noves**, amb la resta de restriccions detallades a [auditoria actual](AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md). Les referències inferiors a 16 són informació històrica que es corregeix amb aquest canvi.
 
 
