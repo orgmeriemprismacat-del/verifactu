@@ -8,6 +8,7 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\LegacyGiftSnapshotRepository;
 use Prisma\Sif\Service\GiftPurchaseCommercialStager;
 use Prisma\Sif\Service\LegacyGiftInvoicePayloadBuilder;
+use Prisma\Sif\Service\RedsysGiftInvoiceService;
 use Prisma\Sif\Tests\Support\Assert;
 
 final class GiftSourceBoundaryTest
@@ -49,6 +50,29 @@ final class GiftSourceBoundaryTest
                 ]);
             }, 422);
         }
+    }
+
+    public function testGiftWorkerNeverRoundsRedsysOrInvoiceAmounts(): void
+    {
+        $reflect = new \ReflectionClass(RedsysGiftInvoiceService::class);
+        $service = $reflect->newInstanceWithoutConstructor();
+        $parse = $reflect->getMethod('amount');
+        $compare = $reflect->getMethod('assertMatchingAmount');
+
+        Assert::same('120.50', $parse->invoke($service, ['IMPORT' => '120.5']));
+        $compare->invoke($service, ['totals' => ['total' => '120.50']], '120.50');
+
+        foreach (['120.004', '120.000', '1e2', '120,00', '0', '-1.00', 120.005, 120.0] as $bad) {
+            Assert::throws(SifException::class, static function () use ($parse, $service, $bad): void {
+                $parse->invoke($service, ['IMPORT' => $bad]);
+            }, 422);
+            Assert::throws(SifException::class, static function () use ($compare, $service, $bad): void {
+                $compare->invoke($service, ['totals' => ['total' => $bad]], '120.00');
+            }, 422);
+        }
+        Assert::throws(SifException::class, static function () use ($compare, $service): void {
+            $compare->invoke($service, ['totals' => ['total' => '120.00']], '119.99');
+        }, 409);
     }
 
     public function testSourceRejectsNonPositiveAmounts(): void
