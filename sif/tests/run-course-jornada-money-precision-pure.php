@@ -130,7 +130,7 @@ final class CourseRevocationStubStatement extends PDOStatement {
 $oldFlag = getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED');
 try {
     putenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED=1');
-    $blockGuard = new \\Prisma\\Sif\\Service\\PaymentLinkSourceBlockGuard();
+    $blockGuard = new \Prisma\Sif\Service\PaymentLinkSourceBlockGuard();
     rejectedCourseMoney(
         fn()=> $blockGuard->assertCourseLinkUsable(new CourseRevocationStubDb(true),410,700),
         'revoked original course checkout'
