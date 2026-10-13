@@ -241,6 +241,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $preflightDb->desconectarBD();
     }
 }
+// Only server-created SIF intents may reach a Redsys submission.
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    header('Allow: POST');
+    http_response_code(405);
+    exit('Method not allowed');
+}
+if ($validatedPackCheckout === null && $validatedGroupIntent === null) {
+    http_response_code(503);
+    exit('Aquest pagament només està disponible pel circuit SIF.');
+}
+
 $checkoutDisplayDni = (string) ($_POST['dni'] ?? '');
 $checkoutDisplayName = (string) ($_POST['nom-titular'] ?? '');
 $checkoutDisplayImport = (string) ($_POST['import'] ?? '');
@@ -364,12 +375,8 @@ if ($validatedGroupIntent !== null) {
       $miObj = new RedsysAPI;
 
       // Valores de entrada
-      $fuc="11250743";
-      $terminal="1";
-      if ($validatedPackCheckout !== null || $validatedGroupIntent !== null) {
-         $fuc = $packMerchantCode;
-         $terminal = $packTerminal;
-      }
+      $fuc = $packMerchantCode;
+      $terminal = $packTerminal;
       $moneda="978";
       $trans="0";
       if ($validatedPackCheckout !== null) {
@@ -381,8 +388,8 @@ if ($validatedGroupIntent !== null) {
          $id = $order;
       }
       else {
-         $id = time();
-         $order = strval($id);
+         http_response_code(503);
+         exit('Intenció SIF obligatòria per iniciar un pagament.');
       }
 
       $url = null; // No issuance of legacy merchant callback.
@@ -416,11 +423,19 @@ if ($validatedGroupIntent !== null) {
 
       // echo $url."<br />";
 
-      $amount=$importPagare * 100;
+      // Exact cents from the confirmed SIF scope; never trust browser floats.
+      $signedMoney = $validatedPackCheckout !== null
+         ? (string) $validatedPackCheckout['payment_amount']
+         : (string) $validatedGroupIntent['amount'];
+      if (!preg_match('/^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D', $signedMoney)
+          || $signedMoney === '0.00') {
+         http_response_code(409);
+         exit('Import del pagament SIF invàlid.');
+      }
+      [$whole, $fraction] = explode('.', $signedMoney, 2);
+      $amount = (string) ((int) $whole * 100 + (int) $fraction);
 
-      $redsysPaymentUrl = ($validatedPackCheckout !== null || $validatedGroupIntent !== null)
-         ? $packPaymentUrl
-         : 'https://sis.redsys.es/sis/realizarPago';
+      $redsysPaymentUrl = $packPaymentUrl;
 
       $name='Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa';
 
