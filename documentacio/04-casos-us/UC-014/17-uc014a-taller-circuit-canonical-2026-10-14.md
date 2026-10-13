@@ -71,3 +71,10 @@ Variant de `RedsysPaymentIntent`: `SOURCE_TYPE=CURS` per reutilitzar `RedsysCour
 - Contractes de prova afegits (no executats): `web/tests/uc014a_taller_registration_csrf_test.php` i wiring estàtic. L'outbox d'alta, aforament, fiscalitat EXEMPT/E1, dades, conciliació V1 i proves E2E segueixen pendents.
 
 **F-02 no permet** aplicar un callback V1 com a cobrament nou, ni crear intencions SIF sense confirmació fiscal immutable.
+
+## Retirada de noves intencions V1 de TALLER (F-02)
+
+- `pagina_efectuar_pagament_taller_automatic.php` ha quedat com a únic pont d'entrada al `pagina_efectuar_pagament_taller_sif.php`: POST obligatori i `SIF_REDSYS_TALLER_CUTOVER_ENABLED=1` **i** `SIF_REDSYS_TALLER_LEGACY_DRAIN_CONFIRMED=1` abans d'entrar al servei. Sense aquests dos flags retorna 503; **ja no crea operacions V1 ni en sandbox**.
+- `PagamentTallerAutomatic::__mostrarPagamentTargeta()` no mostra el formulari de targeta mentre el tall no és vàlid; amb els dos flags només ofereix la confirmació fiscal PAY. Els enllaços històrics es poden consultar sense executar nous cobraments.
+- `realitzaPagamentTallerAutomatic.php` es manté intacte com a callback V1 **només per revisar** notificacions signades anteriors, preservant les garanties de #797. No es pot reintentar com a checkout nou ni convertir REVIEW en factura.
+- Test de regressió legacy actualitzat i prova dels early exits PHP afegida a `web/tests/uc014a_taller_entry_gate_test.cjs` (pendent d'execució). La retirada de V1 no és prova que la transacció V2 i l'outbox siguin complets.
