@@ -188,3 +188,10 @@ Recompte REST directe actual: **27 PR obertes**; el pas de 34 a aquest tall prov
 Les dues fonts s'han unificat a [#810](https://github.com/orgmeriemprismacat-del/verifactu/pull/810), DRAFT, head e6735d8c6619c3d7d9d254250f9c732b33568b80. Fonts tancades després de verificar 12 paths remots, sis blobs exactes, tres hashes de fitxers reconciliats provats i branches originals. 15 tests purs PASS/0 FAIL i lint PHP local; MySQL/integració/hosting pendents. No és fusió a main ni desplegament.
 
 [Traça completa](2026-10-13-pr-787-789-consolidacio-810.md). **Acumulat: 43 PR fonts retirades** (17 per recuperació/consolidació/cobertura, 26 arxius amb feina pendent). **27 PR obertes** al tall REST final: una candidata nova i dues fonts retirades en aquesta passada. Candidates del treball actual preservades; #785/#803 encara no s'han unificat ni es declaren redundants. Cap DDL/flags/secrets o canvi productiu.
+
+
+## Continuació 13/10/2026 — #785/#803 unificades a #811
+
+Unió de les dues candidates de cobrament CURS preemès en #811 DRAFT, head f0871806edb643f80b005e2aa1fd088e280bd870; fonts tancades sense merge, branches/heads preservats. Cinc blobs exactes i dos serveis reconciliats; 24 fixtures pures PASS, lint PHP i 11 paths/hashes remots verificats. Pendents de staging/retry/MySQL/E2E i guards de famílies transformades explícits. [Manifest i evidència](2026-10-13-pr-785-803-consolidacio-811.md).
+
+**Acumulat propi: 45 fonts retirades** (19 recuperació/consolidació/cobertura, 26 arxius amb feina pendent); **26 PR obertes** al tall REST paginat. #810/#811 són candidates noves, no fusions a main ni desplegaments. No DDL, flags, secrets, pagaments o activació.
