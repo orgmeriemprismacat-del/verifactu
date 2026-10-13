@@ -1,0 +1,20 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+
+const root = path.resolve(__dirname, '..');
+const page = fs.readFileSync(path.join(root, 'pagina_efectuar_pagament_grup_automatic.php'), 'utf8');
+const group = fs.readFileSync(path.join(root, 'PagamentGrupAutomatic.php'), 'utf8');
+const money = fs.readFileSync(path.join(root, 'inc/RedsysExactMoney.php'), 'utf8');
+
+assert.match(page, /require_once __DIR__ \. '\/inc\/RedsysExactMoney\.php'/);
+assert.match(page, /RedsysExactMoney::canonicalizeRequest\(/);
+assert.match(page, /RedsysExactMoney::cents\(\$importPagare\)/);
+assert.match(page, /GROUP_INTENT_CONTRACT_MISMATCH/);
+assert.match(page, /DS_MERCHANT_AMOUNT",\$amount/);
+assert.doesNotMatch(page, /\(float\)|number_format\(|\$importPagare\s*\*\s*100/);
+assert.doesNotMatch(group, /throw new Exception\('',\s*x{2,4}\);/);
+assert.match(money, /final class RedsysExactMoney/);
+console.log('PASS group/pack exact-cent checkout wiring and legacy exception codes (static; no HTTP)');
