@@ -363,7 +363,7 @@ class PagamentGrupAutomatic {
    */
    public function obtenirMesEdicio() {
       if ($this->mes==null)
-         throw new Exception('',xx);
+         throw new Exception('',2412);
       return $this->mes;
    }
 
@@ -385,7 +385,7 @@ class PagamentGrupAutomatic {
    */
    private function obtenirCorreu() {
       if ($this->email==null)
-         throw new Exception('',xxx);
+         throw new Exception('',2413);
       return $this->email;
    }
 
@@ -396,7 +396,7 @@ class PagamentGrupAutomatic {
    */
    private function obtenirDni() {
       if ($this->dni==null)
-         throw new Exception('',xx);
+         throw new Exception('',2414);
       return $this->dni;
    }
    /*
@@ -601,7 +601,7 @@ class PagamentGrupAutomatic {
         $connexio->closeStmt();
      }
      else
-        throw new Exception('',xxxx);
+        throw new Exception('',2415);
 
      if ( $stmt=$connexio->prepare( $getPreuCar ) ) {
         $stmt->bind_param("d", $idPreu);
@@ -613,7 +613,7 @@ class PagamentGrupAutomatic {
         $connexio->closeStmt();
      }
      else
-        throw new Exception('',xxxx);
+        throw new Exception('',2416);
 
       $connexio->desconectarBD();
 
@@ -640,7 +640,7 @@ class PagamentGrupAutomatic {
          $connexio->closeStmt();
       }
       else
-         throw new Exception('',xxxx);
+         throw new Exception('',2417);
 
       $connexio->desconectarBD();
       return $nomCurs;
