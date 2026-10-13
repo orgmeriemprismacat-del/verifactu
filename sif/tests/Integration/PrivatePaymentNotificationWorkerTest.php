@@ -1,0 +1,189 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Tests\Integration;
+
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\NotificationOutboxRepository;
+use Prisma\Sif\Service\NotificationMailComposer;
+use Prisma\Sif\Service\NotificationMailTransportInterface;
+use Prisma\Sif\Service\NotificationOutboxDeliveryService;
+use Prisma\Sif\Service\PrivatePaymentNotificationWorker;
+use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\TestDatabase;
+
+/**
+ * Every test runs with a FAKE SMTP adapter. No mail can leave the test process.
+ * Uses only the isolated sif_test* MySQL connection mandated by TestDatabase.
+ */
+final class PrivatePaymentNotificationWorkerTest
+{
+    public function testTwoWorkersOnlyAcceptOneSmtpHandoff(): void
+    {
+        $db = $this->reservationFixture();
+        $uuid = $this->reservation($db);
+        $smtp = $this->fakeSmtp();
+        $one = $this->worker($smtp);
+        $two = $this->worker($smtp);
+
+        $first = $one->processOne($db, $db, $uuid, '', true);
+        $second = $two->processOne($db, $db, $uuid, '', true);
+
+        Assert::same('SENT', $first['status']);
+        Assert::same('SENT', $second['status']);
+        Assert::same(1, $smtp->calls);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
+    }
+
+    public function testTimeoutIsAmbiguousAndNeverAutomaticallyResent(): void
+    {
+        $db = $this->reservationFixture();
+        $uuid = $this->reservation($db);
+        $smtp = $this->fakeSmtp();
+        $smtp->throwAfterHandoff = true;
+        $first = $this->worker($smtp)->processOne($db, $db, $uuid, '', true);
+        $second = $this->worker($smtp)->processOne($db, $db, $uuid, '', true);
+
+        Assert::same('AMBIGUOUS_REVIEW', $first['status']);
+        Assert::same('SENDING', $second['status']);
+        Assert::same(1, $smtp->calls);
+        Assert::same('SENDING', (string) $db->query('SELECT STATUS FROM notification_outbox')->fetchColumn());
+    }
+
+    public function testCrashAfterProviderAcceptanceRemainsReviewOnly(): void
+    {
+        $db = $this->reservationFixture();
+        $uuid = $this->reservation($db);
+        $smtp = $this->fakeSmtp();
+        $smtp->acceptedThenCrashed = true;
+        $first = $this->worker($smtp)->processOne($db, $db, $uuid, '', true);
+        $afterRestart = $this->worker($smtp)->processOne($db, $db, $uuid, '', true);
+
+        Assert::same('AMBIGUOUS_REVIEW', $first['status']);
+        Assert::same('SENDING', $afterRestart['status']);
+        Assert::same(1, $smtp->calls);
+        Assert::same(1, $smtp->accepted);
+    }
+
+    public function testPendingFiscalDocumentDoesNotClaimOrSend(): void
+    {
+        $db = TestDatabase::fresh();
+        $db->exec('CREATE TEMPORARY TABLE inscripcions (ID INT, IDPAG INT, CORREU VARCHAR(180))');
+        $db->exec("INSERT INTO inscripcions VALUES (25, 500, 'buyer@example.test')");
+        $uuid = $this->enqueue($db, 'PACK_RECEIPT_CONFIRMED', 'pack-wait', [
+            'idpag' => 500,
+            'inscription_ids' => [25],
+            'pack_title' => 'Pack docent',
+            'receipt_amount' => '20.00',
+            'invoice_allocations' => [[
+                'uuid_factura' => '11111111-1111-4111-8111-111111111111',
+                'num_visible' => 'A-25',
+                'amount' => '20.00',
+            ]],
+        ], 'buyer@example.test');
+        $smtp = $this->fakeSmtp();
+        $result = $this->worker($smtp)->processOne($db, $db, $uuid, '', true);
+
+        Assert::same('WAIT_DOCUMENT', $result['status']);
+        Assert::same(0, $smtp->calls);
+        Assert::same('PENDING', (string) $db->query('SELECT STATUS FROM notification_outbox')->fetchColumn());
+    }
+
+    public function testGiftPurchaseAndReservationRenderDifferentMessages(): void
+    {
+        $db = $this->reservationFixture();
+        $uuid = $this->reservation($db);
+        $repo = new NotificationOutboxRepository(new UuidGenerator());
+        $reserved = $repo->findByIdempotencyKey($db, 'TEST:reservation');
+        $composer = new NotificationMailComposer();
+        $reservation = $composer->prepare($db, $db, $reserved, '');
+        $purchase = $composer->prepare($db, $db, [
+            'TEMPLATE_CODE' => 'GIFT_PAYMENT_CONFIRMED',
+            'TEMPLATE_VERSION' => 'v1',
+            'RECIPIENT_HASH' => hash('sha256', 'buyer@example.test'),
+            'PAYLOAD_JSON' => json_encode(['gift_id' => 20, 'num_visible' => 'A-2026-001']),
+            'UUID_FACTURA' => null,
+        ], '');
+
+        Assert::same(true, $reservation['ready']);
+        Assert::same(true, $purchase['ready']);
+        Assert::same(true, $reservation['subject'] !== $purchase['subject']);
+        Assert::same(true, str_contains($reservation['text'], 'no confirma cap pagament'));
+        Assert::same(true, str_contains($purchase['text'], 'compra no equival al bescanvi'));
+    }
+
+    public function testDryRunDoesNotClaimOrSend(): void
+    {
+        $db = $this->reservationFixture();
+        $uuid = $this->reservation($db);
+        $smtp = $this->fakeSmtp();
+        $result = $this->worker($smtp)->processOne($db, $db, $uuid, '', false);
+        Assert::same('SIMULATED_READY', $result['status']);
+        Assert::same(0, $smtp->calls);
+        Assert::same('PENDING', (string) $db->query('SELECT STATUS FROM notification_outbox')->fetchColumn());
+    }
+
+    private function reservationFixture(): \PDO
+    {
+        $db = TestDatabase::fresh();
+        $db->exec('CREATE TEMPORARY TABLE regal (ID INT, MAILC VARCHAR(180))');
+        $db->exec("INSERT INTO regal VALUES (20, 'buyer@example.test')");
+        return $db;
+    }
+
+    private function reservation(\PDO $db): string
+    {
+        return $this->enqueue($db, 'GIFT_RESERVATION_BUYER_CONFIRMATION', 'reservation', [
+            'gift_id' => 20,
+            'course_title' => 'Formació docent',
+        ], 'buyer@example.test');
+    }
+
+    private function enqueue(\PDO $db, string $code, string $key, array $payload, string $email): string
+    {
+        $queued = (new NotificationOutboxRepository(new UuidGenerator()))->enqueue($db, [
+            'idempotency_key' => 'TEST:' . $key,
+            'template_code' => $code,
+            'template_version' => 'v1',
+            'recipient_type' => 'COMPRADOR',
+            'recipient_hash' => hash('sha256', $email),
+            'correlation_id' => 'TEST:' . $key,
+            'payload' => $payload,
+        ]);
+        return (string) $queued['uuid_notification'];
+    }
+
+    private function worker(NotificationMailTransportInterface $smtp): PrivatePaymentNotificationWorker
+    {
+        return new PrivatePaymentNotificationWorker(
+            new NotificationOutboxDeliveryService(new UuidGenerator()),
+            new NotificationMailComposer(),
+            $smtp
+        );
+    }
+
+    private function fakeSmtp(): NotificationMailTransportInterface
+    {
+        return new class implements NotificationMailTransportInterface {
+            public int $calls = 0;
+            public int $accepted = 0;
+            public bool $throwAfterHandoff = false;
+            public bool $acceptedThenCrashed = false;
+
+            public function send(array $message, string $messageKey): string
+            {
+                $this->calls++;
+                if ($this->acceptedThenCrashed) {
+                    $this->accepted++;
+                    throw new \RuntimeException('Simulated process failure after SMTP 250');
+                }
+                if ($this->throwAfterHandoff) {
+                    throw new \RuntimeException('Simulated SMTP timeout after handoff');
+                }
+                $this->accepted++;
+                return 'fake-accepted';
+            }
+        };
+    }
+}
