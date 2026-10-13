@@ -24,8 +24,10 @@ final class GroupSchoolTakeoverPreviewService
         }
         $sifDb->beginTransaction();
         try {
+            // Preview seals revocable links into the hash; only the commit
+            // executor can revoke them, inside the same SIF transaction.
             $locked = (new GroupSchoolTakeoverLockedSnapshotReader())->read(
-                $sifDb, $uuidOperation, $idpag
+                $sifDb, $uuidOperation, $idpag, true
             );
             $proposal = (new GroupSchoolPayerTakeoverPolicy())->prepare(
                 $locked, $trustedAdministrativeDecision
