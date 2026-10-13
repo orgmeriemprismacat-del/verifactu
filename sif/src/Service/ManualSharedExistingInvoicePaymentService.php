@@ -286,6 +286,14 @@ final class ManualSharedExistingInvoicePaymentService
                 );
             }
 
+            // An original manual GRUP receipt cannot bypass the same school
+            // debt takeover that revoked PAY/Redsys. A later school receipt
+            // requires a distinct authorized channel, not the old IDPAG.
+            if ($source === 'GRUP') {
+                (new GroupSchoolPayerTakeoverGuard())
+                    ->assertOriginalGroupCheckoutAllowed($db, $idpag);
+            }
+
             $paidBefore = [];
             $requests = [];
             $invoiceScope = $enforceGlobalOrder
