@@ -17,4 +17,8 @@ assert.match(page, /DS_MERCHANT_AMOUNT",\$amount/);
 assert.doesNotMatch(page, /\(float\)|number_format\(|\$importPagare\s*\*\s*100/);
 assert.doesNotMatch(group, /throw new Exception\('',\s*x{2,4}\);/);
 assert.match(money, /final class RedsysExactMoney/);
+const dependencies = JSON.parse(fs.readFileSync(path.join(root, '../sif/config/pay-web-dependencies.json'), 'utf8'));
+const deployment = JSON.parse(fs.readFileSync(path.join(root, '../sif/config/pay-domain-deployment.json'), 'utf8'));
+assert.ok(dependencies.includes('inc/RedsysExactMoney.php'), 'missing PAY dependency');
+assert.ok(deployment.webFiles.includes('inc/RedsysExactMoney.php'), 'missing DEV runtime file');
 console.log('PASS group/pack exact-cent checkout wiring and legacy exception codes (static; no HTTP)');
