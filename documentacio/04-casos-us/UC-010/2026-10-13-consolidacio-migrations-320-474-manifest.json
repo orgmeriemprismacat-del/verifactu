@@ -22,8 +22,8 @@
       "main": "13aad6649ca890c6c4c4a40dac3af3261238279d",
       "s320": "c3b4b70de49d64defd0a5768f14f7c626917dbae",
       "b320": "b6dc0dffa8955fac13c5253e706d9df69d6a6d12",
-      "candidate": "d528f4e71d16b36fa5aa870f0aff8f5fc7f727bc",
-      "kind": "reconciled"
+      "candidate": "c3b4b70de49d64defd0a5768f14f7c626917dbae",
+      "kind": "source"
     },
     {
       "path": "00-control/04-auditories/2026-10-12-pr-320-guards-runtime.md",
@@ -576,5 +576,22 @@
     "mysql": false,
     "ddl": false,
     "deploy": false
+  },
+  "workflow_repair": {
+    "commit": "30a30ba9859255ce1e6127cec723120e5e6c7d5f",
+    "date": "2026-10-13",
+    "reason": "Earlier conflict resolution lost trigger/job blocks; restored complete source workflow",
+    "checks": {
+      "yaml": "PASS",
+      "events": [
+        "pull_request",
+        "push",
+        "workflow_dispatch"
+      ],
+      "steps": 7,
+      "source_steps": 7,
+      "guard_watchers": "PASS",
+      "canonical_dossier_watchers": "PASS"
+    }
   }
 }
