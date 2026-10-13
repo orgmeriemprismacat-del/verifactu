@@ -415,7 +415,6 @@ if ($validatedGroupIntent !== null) {
 
       // echo $url."<br />";
 
-      $amount=$importPagare * 100;
       if ($validatedPackCheckout !== null || $validatedGroupIntent !== null) {
           // Signed PACK/GRUP receipts must never pass through float.
           $exactReceipt = $validatedPackCheckout !== null
@@ -428,6 +427,9 @@ if ($validatedGroupIntent !== null) {
           if ($amount === '0') {
               throw new RuntimeException('PAY_REDSYS_RECEIPT_NOT_POSITIVE');
           }
+      } else {
+          // The historic GRUP callback remains on its separate legacy path.
+          $amount = $importPagare * 100;
       }
 
       $redsysPaymentUrl = ($validatedPackCheckout !== null || $validatedGroupIntent !== null)
