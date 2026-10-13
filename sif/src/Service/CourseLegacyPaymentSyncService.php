@@ -13,7 +13,8 @@ final class CourseLegacyPaymentSyncService
         int $idInsc,
         string $uuidFactura,
         string $numVisible,
-        string $expectedVariant = 'CURS'
+        string $expectedVariant = 'CURS',
+        string $uuidPayment = ''
     ): array {
         if ($idpag < 1 || $idInsc < 1) {
             throw SifException::validation('Invalid legacy course sync identity');
@@ -45,7 +46,7 @@ final class CourseLegacyPaymentSyncService
 
         try {
             return $this->syncWhileLocked(
-                $sifDb, $legacyDb, $idpag, $idInsc, $uuidFactura, $numVisible, $expectedVariant
+                $sifDb, $legacyDb, $idpag, $idInsc, $uuidFactura, $numVisible, $expectedVariant, $uuidPayment
             );
         } finally {
             // Advisory locks are connection scoped, not transaction scoped.
@@ -65,7 +66,8 @@ final class CourseLegacyPaymentSyncService
         int $idInsc,
         string $uuidFactura,
         string $numVisible,
-        string $expectedVariant
+        string $expectedVariant,
+        string $uuidPayment
     ): array {
         // This is a post-COMMIT SIF -> WEB projection. A transaction opened
         // earlier on SIF could hold an old REPEATABLE READ snapshot even after
@@ -88,7 +90,7 @@ final class CourseLegacyPaymentSyncService
             // querying the authoritative SIF ledger. Reading SIF first would
             // allow an older worker to overwrite a newer projection.
             $legacy = $legacyDb->prepare(
-                'SELECT A_PAGAR, PAGAMENT, FRACCIO, `INSC CURS`, TIPUS_INSC
+                'SELECT A_PAGAR, PAGAMENT, FRACCIO, `INSC CURS`, TIPUS_INSC, FACTURA_RELACIONADA
                  FROM inscripcions WHERE ID = ? AND IDPAG = ? FOR UPDATE'
             );
             $legacy->execute([$idInsc, $idpag]);
@@ -159,6 +161,20 @@ final class CourseLegacyPaymentSyncService
                 throw SifException::conflict('Legacy course sync updated more than one inscription');
             }
 
+            $workshopProjection = null;
+            if ($expectedVariant === 'TALLER') {
+                // This is a second, idempotent WEB write in the SAME locked
+                // WEB transaction, after confirmed SIF F1 + allocation.
+                // On failure the WEB transaction rolls back and the Redsys
+                // worker retries the same original DS_ORDER.
+                $rawGroup = $row['FACTURA_RELACIONADA'] ?? null;
+                $group = $rawGroup === null || $rawGroup === '' ? null : (int) $rawGroup;
+                $workshopProjection = (new TallerWebFiscalProjectionService())->project(
+                    $sifDb, $legacyDb, $idInsc, $idpag,
+                    $uuidFactura, $uuidPayment, $group
+                );
+            }
+
             if (!$legacyDb->commit()) {
                 throw SifException::conflict('Course WEB projection could not commit WEB transaction');
             }
@@ -169,6 +185,7 @@ final class CourseLegacyPaymentSyncService
                 'confirmed_amount' => $confirmed,
                 'projected_payment' => $projected,
                 'status' => $paid ? 'PAID' : 'PARTIALLY_PAID',
+                'workshop_fiscal_projection' => $workshopProjection,
             ];
         } catch (\Throwable $error) {
             if ($legacyDb->inTransaction()) {
