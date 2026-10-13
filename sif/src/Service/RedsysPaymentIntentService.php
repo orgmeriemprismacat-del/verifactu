@@ -37,6 +37,22 @@ final class RedsysPaymentIntentService
             throw SifException::conflict('Withdrawn-course payment intent is disabled');
         }
 
+        // Defense in depth against lower-level callers bypassing the
+        // original course/group checkout endpoints. The assumption ledger
+        // remains authoritative after switching the execution flag OFF.
+        if (in_array($sourceType, ['CURS', 'USOC_ALUMNE'], true)) {
+            if ($idpag === null
+                || preg_match('/^[1-9][0-9]*$/D', $sourceId) !== 1
+                || (string) (int) $sourceId !== $sourceId) {
+                throw SifException::validation('Individual school-group intent needs an enrollment and IDPAG');
+            }
+            (new GroupSchoolPayerTakeoverGuard())
+                ->assertOriginalIndividualCheckoutAllowed($db, (int) $sourceId, $idpag);
+        } elseif ($sourceType === 'GRUP') {
+            (new GroupSchoolPayerTakeoverGuard())
+                ->assertOriginalGroupCheckoutAllowed($db, $idpag ?? 0);
+        }
+
         if ($sourceType === 'CURS') {
             $this->courseSnapshots->validate($snapshot, $idpag, $sourceId, $expectedAmount);
         } elseif ($sourceType === 'PACK') {
