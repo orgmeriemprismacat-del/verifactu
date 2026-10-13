@@ -1887,3 +1887,8 @@ DEC-PR-HYGIENE-2026-10-12-01: guards UC010 i UC011 reconciliats en un únic Migr
 ### UC074/rectificatives/USOC/REFUND #541/#608 → #815 — 13/10/2026
 
 DEC-PR-HYGIENE-2026-10-12-01: una candidata DRAFT amb resolver/rectificació comuns, procedència REFUND i checkpoints de baixa; preserva worker/guard AEAT actuals, totes les originals, PDF/auditoria/config/client. 58 paths font: 39 blobs exactes, cinc main, 14 reconciliats; 57 paths candidats rellegits. Fonts tancades i branches/heads preservats; **F3 de #541 no absorbit ni descartat**, pendent explícit a #734 OPEN ampliat; no nova regla fiscal. 95 casos purs PASS, lint 67 PHP; no MySQL/HTTP/AEAT/banc/DDL/FTP. #734/#739/#223/#475/#501 continuen. A més, corregida resolució de workflow #814 que perdia blocs: recuperat blob exacte #320, tres disparadors/set passos verificats, sense PHP/SQL/flags. [Traça i límits](../04-auditories/2026-10-13-pr-541-608-consolidacio-815.md).
+
+
+### Consulta/disponibilitat documental #645/#696 → #816 — 13/10/2026
+
+DEC-PR-HYGIENE-2026-10-12-01: unió DRAFT de famílies fiscals/consulta UC007, bootstrap i futura evidència PDF. Repositori reconciliat conserva tots els altres mètodes main (PDF/cobraments); bootstrap main exacte, no còpia de l'antic. 11 paths font: set blobs exactes, un main, tres reconciliats; 14 paths candidats rellegits. Fonts tancades amb heads/branches preservats i pares Git. 24 fixtures purs PASS, lint vuit PHP i bash syntax; no MySQL/PDFcrash/emissió/HTTP/AEAT/FTP. **Bloqueig #696 conservat**, sif_test_pdf_crash exclusiva i entorn complet encara pendents. #715 OPEN manté deltes #219/runtime i continuació #816. Cap nova decisió fiscal/funcional, flag o deploy. [Traça i límits](../04-auditories/2026-10-13-pr-645-696-consolidacio-816.md).
