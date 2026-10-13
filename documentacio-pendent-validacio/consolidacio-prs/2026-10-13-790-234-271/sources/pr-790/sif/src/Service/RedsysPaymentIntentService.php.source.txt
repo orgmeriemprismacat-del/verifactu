@@ -1,0 +1,482 @@
+<?php
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
+
+final class RedsysPaymentIntentService
+{
+    private const SOURCE_TYPES = ['CURS', 'PACK', 'GRUP', 'REGAL', 'USOC_ALUMNE', 'WITHDRAWN_COURSE_DEBT'];
+
+    public function __construct(
+        private RedsysPaymentIntentRepository $intents,
+        private UuidGenerator $uuidGenerator,
+        private ?CourseIntentSnapshotValidator $courseSnapshots = null
+    ) {
+        $this->courseSnapshots ??= new CourseIntentSnapshotValidator();
+    }
+
+    public function create(\PDO $db, array $input): array
+    {
+        $snapshot = $input['snapshot'] ?? [];
+        if (!is_array($snapshot) || $snapshot === []) {
+            throw SifException::validation('Redsys payment intent snapshot is required');
+        }
+
+        $idpag = $this->optionalPositiveInt($input['idpag'] ?? null);
+        $sourceType = $this->sourceType($input['source_type'] ?? null);
+        $sourceId = $this->sourceId($input['source_id'] ?? null);
+        $expectedAmount = $this->amount($input['expected_amount'] ?? null);
+
+        if ($sourceType === 'WITHDRAWN_COURSE_DEBT'
+            && (getenv('SIF_WITHDRAWAL_DEBT_REDSYS_SETTLEMENT_ENABLED') !== '1'
+                || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'development', 'test'], true))
+        ) {
+            throw SifException::conflict('Withdrawn-course payment intent is disabled');
+        }
+
+        if (in_array($sourceType, ['CURS', 'USOC_ALUMNE'], true)) {
+            // Lower-level callers must not bypass the immutable school
+            // takeover by omitting the higher-level checkout link guard.
+            if ($idpag === null
+                || preg_match('/^[1-9][0-9]*$/D', $sourceId) !== 1
+                || (string) (int) $sourceId !== $sourceId) {
+                throw SifException::validation('Individual Redsys intent requires original enrollment and IDPAG');
+            }
+            (new GroupSchoolPayerTakeoverGuard())
+                ->assertOriginalIndividualCheckoutAllowed($db, (int) $sourceId, $idpag);
+        }
+
+        if ($sourceType === 'GRUP') {
+            // Defense in depth for callers that bypass the canonical group
+            // checkout service. A committed school takeover permanently
+            // invalidates the original group payer authorization.
+            (new GroupSchoolPayerTakeoverGuard())
+                ->assertOriginalGroupCheckoutAllowed($db, $idpag ?? 0);
+        }
+
+        if ($sourceType === 'CURS') {
+            $this->courseSnapshots->validate($snapshot, $idpag, $sourceId, $expectedAmount);
+        } elseif ($sourceType === 'PACK') {
+            $this->validatePackSnapshot($snapshot, $idpag, $sourceId, $expectedAmount);
+        } elseif ($sourceType === 'REGAL') {
+            $this->validateGiftSnapshot($db, $snapshot, $sourceId, $expectedAmount);
+        }
+
+        $snapshotJson = json_encode(
+            $snapshot,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION
+        );
+        if ($snapshotJson === false) {
+            throw SifException::validation('Redsys payment intent snapshot is not serializable');
+        }
+
+        $intent = [
+            'uuid_intent' => $this->uuidGenerator->generate(),
+            'ds_order' => $this->dsOrder($input['ds_order'] ?? null),
+            'idpag' => $idpag,
+            'source_type' => $sourceType,
+            'source_id' => $sourceId,
+            'expected_amount' => $expectedAmount,
+            'currency' => $this->currency($input['currency'] ?? 'EUR'),
+            'terminal' => $this->terminal($input['terminal'] ?? null),
+            'snapshot_json' => $snapshotJson,
+            'status' => 'PENDING',
+            'created_by' => isset($input['created_by']) ? trim((string) $input['created_by']) : null,
+            'expires_at' => isset($input['expires_at']) ? trim((string) $input['expires_at']) : null,
+        ];
+        if ($intent['source_type'] === 'REGAL' && !ctype_digit($intent['source_id'])) {
+            throw SifException::validation('Redsys gift payment intent source ID must be numeric');
+        }
+
+        // Response contract is server-validated and intentionally excludes
+        // fiscal billing/PII or the full frozen snapshot. A web checkout may
+        // compare these fields fail-closed before creating Redsys merchant data.
+        $responseContract = [
+            'idpag' => $intent['idpag'],
+            'source_type' => $intent['source_type'],
+            'source_id' => $intent['source_id'],
+            'expected_amount' => $intent['expected_amount'],
+            'currency' => $intent['currency'],
+            'terminal' => $intent['terminal'],
+        ];
+
+        $existing = $this->intents->findByDsOrder($db, $intent['ds_order']);
+        if ($existing !== null) {
+            // A revoked/expired/REVIEW order must never be handed back as a
+            // fresh payment authorization, even if all identity fields match.
+            if ((string) ($existing['STATUS'] ?? '') !== 'PENDING') {
+                throw SifException::conflict('Redsys payment intent is not pending; reconcile before retry');
+            }
+            if (!$this->sameIntent($existing, $intent)) {
+                throw SifException::conflict('Redsys payment intent DS_ORDER already exists with different data');
+            }
+
+            return [
+                'uuid_intent' => $existing['UUID_INTENT'],
+                'ds_order' => $existing['DS_ORDER'],
+                'status' => $existing['STATUS'],
+                'idempotency_reused' => true,
+            ] + $responseContract;
+        }
+
+        try {
+            return $this->intents->insert($db, $intent) + $responseContract;
+        } catch (\PDOException $exception) {
+            // Two concurrent requests can both miss the initial SELECT.
+            // Recover only MySQL's duplicate-key result (not all SQL errors).
+            if (!$this->isDuplicateKeyViolation($exception)) {
+                throw $exception;
+            }
+
+            // A locking/current read sees the committed winner even when the
+            // caller has an older REPEATABLE READ transaction snapshot.
+            $winner = $this->intents->findByDsOrder($db, $intent['ds_order'], true);
+            if ($winner === null) {
+                // A different unique key (e.g. UUID_INTENT) failed.
+                throw $exception;
+            }
+            if ((string) ($winner['STATUS'] ?? '') !== 'PENDING') {
+                throw SifException::conflict('Redsys payment intent is not pending; reconcile before retry');
+            }
+            if (!$this->sameIntent($winner, $intent)) {
+                throw SifException::conflict('Redsys payment intent DS_ORDER already exists with different data');
+            }
+
+            return [
+                'uuid_intent' => $winner['UUID_INTENT'],
+                'ds_order' => $winner['DS_ORDER'],
+                'status' => $winner['STATUS'],
+                'idempotency_reused' => true,
+            ] + $responseContract;
+        }
+    }
+
+    private function isDuplicateKeyViolation(\PDOException $exception): bool
+    {
+        $details = $exception->errorInfo;
+        return is_array($details)
+            && (string) ($details[0] ?? '') === '23000'
+            && (int) ($details[1] ?? 0) === 1062;
+    }
+
+    private function validatePackSnapshot(
+        array $snapshot,
+        ?int $idpag,
+        string $sourceId,
+        string $expectedAmount
+    ): void {
+        if ($idpag === null) {
+            throw SifException::validation('Redsys pack payment intent requires IDPAG');
+        }
+
+        $pack = $snapshot['pack'] ?? null;
+        $items = $snapshot['items'] ?? null;
+        if (!is_array($pack) || !is_array($items) || count($items) < 2) {
+            throw SifException::validation('Redsys pack snapshot requires pack and at least two items');
+        }
+
+        $packId = $pack['ID_PACK'] ?? $pack['id_pack'] ?? $pack['id'] ?? null;
+        if (!is_numeric($packId) || (int) $packId <= 0 || (string) (int) $packId !== ltrim($sourceId, '0')) {
+            throw SifException::validation('Redsys pack snapshot source does not match pack ID');
+        }
+
+        $ordinals = [];
+        $sumCents = 0;
+        foreach ($items as $index => $item) {
+            if (!is_array($item)) {
+                throw SifException::validation('Invalid Redsys pack snapshot item ' . $index);
+            }
+
+            $ordinal = $item['ordinal'] ?? null;
+            if (!is_int($ordinal) && !(is_string($ordinal) && ctype_digit($ordinal))) {
+                throw SifException::validation('Redsys pack snapshot item ordinal is required');
+            }
+            $ordinal = (int) $ordinal;
+            if ($ordinal <= 0 || isset($ordinals[$ordinal])) {
+                throw SifException::validation('Redsys pack snapshot item ordinal must be unique and positive');
+            }
+            $ordinals[$ordinal] = true;
+
+            $inscription = $item['inscription'] ?? null;
+            $course = $item['course'] ?? null;
+            if (!is_array($inscription) || !is_array($course)) {
+                throw SifException::validation('Redsys pack snapshot item requires inscription and course');
+            }
+
+            foreach (['ID', 'ANY', 'MES', 'NOM', 'DNI'] as $field) {
+                if (!array_key_exists($field, $inscription) || $inscription[$field] === '' || $inscription[$field] === null) {
+                    throw SifException::validation('Missing Redsys pack inscription field ' . $field);
+                }
+            }
+
+            $itemIdpag = $inscription['IDPAG'] ?? $inscription['idpag'] ?? $idpag;
+            if (!is_numeric($itemIdpag) || (int) $itemIdpag !== $idpag) {
+                throw SifException::validation('Redsys pack snapshot item IDPAG mismatch');
+            }
+
+            $courseTitle = $course['NOM_CURS'] ?? $course['TITOL'] ?? $course['title'] ?? null;
+            if (!is_string($courseTitle) || trim($courseTitle) === '') {
+                throw SifException::validation('Redsys pack snapshot course title is required');
+            }
+
+            $lineTotal = $inscription['TOTAL'] ?? $inscription['total'] ?? $inscription['A_PAGAR'] ?? $inscription['a_pagar'] ?? null;
+            // The frozen commercial line must already be representable in
+            // exact cents. Reject sub-cent prices rather than round them.
+            if (!is_string($lineTotal) && !is_int($lineTotal) && !is_float($lineTotal)) {
+                throw SifException::validation('Invalid Redsys pack snapshot line total');
+            }
+            $rawTotal = trim(str_replace(',', '.', (string) $lineTotal));
+            if (preg_match('/^\\d{1,10}(?:\\.\\d{1,2})?$/D', $rawTotal) !== 1) {
+                throw SifException::validation('Invalid Redsys pack snapshot line total');
+            }
+            [$whole, $fraction] = array_pad(explode('.', $rawTotal, 2), 2, '');
+            $lineCents = (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
+            if ($lineCents > PHP_INT_MAX - $sumCents) {
+                throw SifException::validation('Redsys pack snapshot sum exceeds supported range');
+            }
+            $sumCents += $lineCents;
+        }
+
+        ksort($ordinals);
+        $expectedOrdinal = 1;
+        foreach (array_keys($ordinals) as $ordinal) {
+            if ($ordinal !== $expectedOrdinal) {
+                throw SifException::validation('Redsys pack snapshot ordinals must be contiguous from 1');
+            }
+            $expectedOrdinal++;
+        }
+
+        $sumAmount = intdiv($sumCents, 100)
+            . '.'
+            . str_pad((string) ($sumCents % 100), 2, '0', STR_PAD_LEFT);
+        if ((new SharedReceiptRuntimePolicy())->enabled()) {
+            if ($this->amount($expectedAmount) !== $expectedAmount
+                || $this->centsExact($expectedAmount) > $sumCents) {
+                throw SifException::conflict('PACK fractional receipt exceeds frozen full contract');
+            }
+        } elseif ($sumAmount !== $expectedAmount) {
+            throw SifException::conflict('Redsys pack snapshot total does not match expected amount');
+        }
+    }
+
+    private function validateGiftSnapshot(
+        \PDO $db,
+        array $snapshot,
+        string $sourceId,
+        string $expectedAmount
+    ): void {
+        $gift = $snapshot['gift'] ?? null;
+        if (!is_array($gift)) {
+            throw SifException::validation('Redsys gift snapshot requires gift');
+        }
+
+        $giftId = $gift['ID'] ?? $gift['id'] ?? null;
+        if (!is_numeric($giftId) || (int) $giftId <= 0 || (int) $giftId !== (int) $sourceId) {
+            throw SifException::validation('Redsys gift snapshot source does not match gift ID');
+        }
+
+        $giftAmount = $gift['IMPORT'] ?? $gift['import'] ?? $gift['amount'] ?? null;
+        if ($this->amount($giftAmount) !== $expectedAmount) {
+            throw SifException::conflict('Redsys gift snapshot amount does not match expected amount');
+        }
+
+        $giftCode = trim((string) ($gift['CODI'] ?? $gift['code'] ?? $gift['codi'] ?? ''));
+        if ($giftCode === '') {
+            throw SifException::validation('Redsys gift snapshot code is required');
+        }
+
+        $factRel = $gift['FACT_REL'] ?? $gift['fact_rel'] ?? null;
+        if ($factRel !== null && $factRel !== '' && is_numeric($factRel) && (int) $factRel > 0) {
+            throw SifException::conflict('Redsys gift snapshot is already invoiced');
+        }
+
+        $observations = (string) ($gift['OBSERVACIONS'] ?? $gift['observations'] ?? '');
+        if (preg_match(
+            '/(?:^|\\R)SIF\\s+\\S+\\s+PAID\\s+[0-9a-f-]{36}/i',
+            $observations
+        ) === 1) {
+            throw SifException::conflict('Redsys gift snapshot is already paid by SIF projection');
+        }
+
+        $statement = $db->prepare(
+            "SELECT COUNT(*)
+             FROM commercial_operation
+             WHERE OPERATION_TYPE = 'GIFT_PURCHASE'
+               AND SOURCE_TYPE = 'REGAL'
+               AND SOURCE_ID = ?
+               AND STATUS IN ('PAID', 'INVOICED', 'COMPLETED')"
+        );
+        $statement->execute([(string) (int) $giftId]);
+        if ((int) $statement->fetchColumn() > 0) {
+            throw SifException::conflict('Redsys gift is already paid in SIF');
+        }
+    }
+
+    private function sameIntent(array $existing, array $intent): bool
+    {
+        $existingSnapshot = json_decode((string) $existing['SNAPSHOT_JSON'], true);
+        $candidateSnapshot = json_decode($intent['snapshot_json'], true);
+        if (!is_array($existingSnapshot) || !is_array($candidateSnapshot)) {
+            return false;
+        }
+
+        // The DB collation can match distinct Redsys identifiers by case.
+        // A successful index lookup is not sufficient for idempotent replay.
+        return (string) $existing['DS_ORDER'] === $intent['ds_order']
+            && $this->nullableInt($existing['IDPAG']) === $intent['idpag']
+            && (string) $existing['SOURCE_TYPE'] === $intent['source_type']
+            && $this->nullableString($existing['SOURCE_ID']) === $intent['source_id']
+            && $this->amount($existing['EXPECTED_AMOUNT']) === $intent['expected_amount']
+            && (string) $existing['CURRENCY'] === $intent['currency']
+            && $this->nullableString($existing['TERMINAL']) === $intent['terminal']
+            && $this->canonicalJson($existingSnapshot) === $this->canonicalJson($candidateSnapshot)
+            && $this->nullableString($existing['CREATED_BY']) === $intent['created_by']
+            && $this->nullableString($existing['EXPIRES_AT']) === $intent['expires_at'];
+    }
+
+    private function canonicalJson(array $value): string
+    {
+        $json = json_encode(
+            $this->canonicalize($value),
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION
+        );
+
+        return $json === false ? '' : $json;
+    }
+
+    private function canonicalize(mixed $value): mixed
+    {
+        if (!is_array($value)) {
+            return $value;
+        }
+
+        if (array_is_list($value)) {
+            return array_map(fn (mixed $item): mixed => $this->canonicalize($item), $value);
+        }
+
+        ksort($value);
+        foreach ($value as $key => $item) {
+            $value[$key] = $this->canonicalize($item);
+        }
+
+        return $value;
+    }
+
+    private function nullableInt(mixed $value): ?int
+    {
+        return $value === null || $value === '' ? null : (int) $value;
+    }
+
+    private function nullableString(mixed $value): ?string
+    {
+        return $value === null || $value === '' ? null : (string) $value;
+    }
+
+    private function sourceType(mixed $value): string
+    {
+        $sourceType = strtoupper(trim((string) $value));
+        if (!in_array($sourceType, self::SOURCE_TYPES, true)) {
+            throw SifException::validation('Unsupported Redsys payment intent source type');
+        }
+
+        return $sourceType;
+    }
+
+    private function amount(mixed $value): string
+    {
+        $raw = trim(str_replace(',', '.', (string) $value));
+        if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw)) {
+            throw SifException::validation('Redsys payment intent amount must be positive');
+        }
+
+        [$euros, $decimals] = array_pad(explode('.', $raw, 2), 2, '');
+        $cents = (int) $euros * 100 + (int) str_pad($decimals, 2, '0');
+        if ($cents <= 0) {
+            throw SifException::validation('Redsys payment intent amount must be positive');
+        }
+
+        return intdiv($cents, 100)
+            . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    }
+
+    private function centsExact(string $amount): int
+    {
+        if (preg_match('/^(?:0|[1-9][0-9]{0,8})(?:\\.[0-9]{1,2})?$/D', $amount) !== 1) {
+            throw SifException::validation('PACK receipt must use exact EUR cents');
+        }
+        [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '');
+        return (int) $whole * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
+    }
+
+    private function dsOrder(mixed $value): string
+    {
+        $dsOrder = trim((string) $value);
+        if ($dsOrder === '') {
+            throw SifException::validation('Redsys payment intent DS_ORDER is required');
+        }
+        if (strlen($dsOrder) > 40) {
+            throw SifException::validation('Redsys payment intent DS_ORDER is too long');
+        }
+
+        return $dsOrder;
+    }
+
+    private function optionalPositiveInt(mixed $value): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $normalized = trim((string) $value);
+        if (!ctype_digit($normalized)) {
+            throw SifException::validation('Redsys payment intent IDPAG must be a positive integer');
+        }
+
+        $integer = (int) $normalized;
+        if ($integer <= 0) {
+            throw SifException::validation('Redsys payment intent IDPAG must be positive');
+        }
+
+        return $integer;
+    }
+
+    private function currency(mixed $value): string
+    {
+        $currency = strtoupper(trim((string) $value));
+        if (strlen($currency) !== 3) {
+            throw SifException::validation('Redsys payment intent currency must have three characters');
+        }
+
+        return $currency;
+    }
+
+    private function sourceId(mixed $value): string
+    {
+        $sourceId = trim((string) $value);
+        if ($sourceId === '') {
+            throw SifException::validation('Redsys payment intent source ID is required');
+        }
+        if (strlen($sourceId) > 64) {
+            throw SifException::validation('Redsys payment intent source ID is too long');
+        }
+
+        return $sourceId;
+    }
+
+    private function terminal(mixed $value): string
+    {
+        $terminal = trim((string) $value);
+        if ($terminal === '') {
+            throw SifException::validation('Redsys payment intent terminal is required');
+        }
+        if (strlen($terminal) > 20) {
+            throw SifException::validation('Redsys payment intent terminal is too long');
+        }
+
+        return $terminal;
+    }
+}

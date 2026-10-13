@@ -1,0 +1,824 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-13",
+  "kind": "INERT_SOURCE_CONSOLIDATION",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "base_main_sha": "dffdda2f7f214789988a2564f1f1f3acc1b5065b",
+  "runtime_cutover_authorized": false,
+  "source_branches_must_be_preserved": true,
+  "important": "Archive contains full historical source versions, NOT merged runtime code or feature approval.",
+  "sources": [
+    {
+      "pr": 790,
+      "description": "UC006-school-takeover",
+      "head_sha": "b7dd0b2202d0d79875d892d71189006de82da11f",
+      "source_files": 44,
+      "files": [
+        {
+          "original_path": ".github/workflows/uc006-school-takeover-preflight.yml",
+          "source_blob_sha": "224712fbd0a50223003ccc77f397c06ae69d4d5a",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/.github/workflows/uc006-school-takeover-preflight.yml.source.txt"
+        },
+        {
+          "original_path": "00-control/01-governanca/DEC-UC006-ESCOLA-ADMIN-2026-10-12.md",
+          "source_blob_sha": "7f662046b0b83b998c42a5b067a41749ed69da89",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/00-control/01-governanca/DEC-UC006-ESCOLA-ADMIN-2026-10-12.md.source.txt"
+        },
+        {
+          "original_path": "00-control/01-governanca/DEC-UC006-GRUP-ESCOLA-2026-10-12-PENDENT.md",
+          "source_blob_sha": "9a5b2ef9011a3ee7d2980c6c51b8bb8798f0b58a",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/00-control/01-governanca/DEC-UC006-GRUP-ESCOLA-2026-10-12-PENDENT.md.source.txt"
+        },
+        {
+          "original_path": "00-control/01-governanca/registre-decisions.md",
+          "source_blob_sha": "83d93b3767f7cfb3a778b8b41a82e08391d49d65",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/00-control/01-governanca/registre-decisions.md.source.txt"
+        },
+        {
+          "original_path": "documentacio/04-casos-us/UC-006/12-assumpcio-escola-atomica-dev-test-2026-10-12.md",
+          "source_blob_sha": "fc8065d3b1106bb7a4f8c5c66e9d1cf1a4a88992",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/documentacio/04-casos-us/UC-006/12-assumpcio-escola-atomica-dev-test-2026-10-12.md.source.txt"
+        },
+        {
+          "original_path": "documentacio/04-casos-us/UC-006/13-connector-administratiu-escola-work-2026-10-12.md",
+          "source_blob_sha": "e3656fe70cee4e20ed5d854ab10dd2ff5c783ec9",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/documentacio/04-casos-us/UC-006/13-connector-administratiu-escola-work-2026-10-12.md.source.txt"
+        },
+        {
+          "original_path": "documentacio/05-proves-i-evidencies/uc006-school-admin-work-2026-10-12.txt",
+          "source_blob_sha": "b7d0c4db3d3ad16a0ddeff117ed9419712bcc3ee",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/documentacio/05-proves-i-evidencies/uc006-school-admin-work-2026-10-12.txt.source.txt"
+        },
+        {
+          "original_path": "documentacio/07-operacio-i-desplegaments/UC006-ESCOLA-ADMIN-DEV-FTP-2026-10-12.md",
+          "source_blob_sha": "d1dc20f0bd23120c0290b9896c31c1fe999b07dd",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/documentacio/07-operacio-i-desplegaments/UC006-ESCOLA-ADMIN-DEV-FTP-2026-10-12.md.source.txt"
+        },
+        {
+          "original_path": "intranet/SifInternalApiClient.php",
+          "source_blob_sha": "f6f15e345afb10a76f54f3d8ada1f35ac8c58625",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/intranet/SifInternalApiClient.php.source.txt"
+        },
+        {
+          "original_path": "intranet/SifPaymentLinkAdminService.php",
+          "source_blob_sha": "138566ec18bad3a87927000d792c4259110bdfac",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/intranet/SifPaymentLinkAdminService.php.source.txt"
+        },
+        {
+          "original_path": "intranet/SifSchoolPayerAdminAccess.php",
+          "source_blob_sha": "6aec7fe375f1115d852b152a8e36dc5e192e01d4",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/intranet/SifSchoolPayerAdminAccess.php.source.txt"
+        },
+        {
+          "original_path": "intranet/ajax/facturacio/sifPagadorEscola.php",
+          "source_blob_sha": "41cfa5cfdf8e0f3d44f34a515d4617905a7f189d",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/intranet/ajax/facturacio/sifPagadorEscola.php.source.txt"
+        },
+        {
+          "original_path": "intranet/facturacio-sif-pagador-escola.php",
+          "source_blob_sha": "1966ca8b55fde492758ee1895d86b7dfd37c9c39",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/intranet/facturacio-sif-pagador-escola.php.source.txt"
+        },
+        {
+          "original_path": "intranet/js/sif-school-payer-admin.js",
+          "source_blob_sha": "7a88fb809ac8ee9d950f81161b98a5a97372abcd",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/intranet/js/sif-school-payer-admin.js.source.txt"
+        },
+        {
+          "original_path": "sif/config/group-school-admin-dev-manifest.json",
+          "source_blob_sha": "47a66ee95e1f9b572f4ee59fec2c472ebc6023ec",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/config/group-school-admin-dev-manifest.json.source.txt"
+        },
+        {
+          "original_path": "sif/config/group-school-debt-preview-dev-manifest.json",
+          "source_blob_sha": "2f29113964a1d9843ee65292eb49da9011766312",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/config/group-school-debt-preview-dev-manifest.json.source.txt"
+        },
+        {
+          "original_path": "sif/database/diagnostics/2026_10_12_group_school_assumption_postcommit_readonly.sql",
+          "source_blob_sha": "b282f6fdc7abde377a669e7f9c53d5bd6b0cbb91",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/database/diagnostics/2026_10_12_group_school_assumption_postcommit_readonly.sql.source.txt"
+        },
+        {
+          "original_path": "sif/database/migrations/2026_10_12_000015_group_school_payer_assumption.sql",
+          "source_blob_sha": "81395225526156d3b0bcdd651c356ae76f7e23e1",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/database/migrations/2026_10_12_000015_group_school_payer_assumption.sql.source.txt"
+        },
+        {
+          "original_path": "sif/database/migrations/2026_10_12_000016_group_school_administrative_evidence.sql",
+          "source_blob_sha": "d6f678a831f9c47ee8540ffcba53a08f4fc37b54",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/database/migrations/2026_10_12_000016_group_school_administrative_evidence.sql.source.txt"
+        },
+        {
+          "original_path": "sif/public/api/groups/school-debt-preview.php",
+          "source_blob_sha": "9654b72ea9194cd722baa22f867a7c960566168c",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/public/api/groups/school-debt-preview.php.source.txt"
+        },
+        {
+          "original_path": "sif/public/api/groups/school-payer.php",
+          "source_blob_sha": "30d0d66804cf1a759e7f1d5ba64cd8fc53ac1cf5",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/public/api/groups/school-payer.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/GroupSchoolAdministrativeDecision.php",
+          "source_blob_sha": "437b6f7d354f8e7b6e41fbfb17052776f78e638e",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/src/Service/GroupSchoolAdministrativeDecision.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/GroupSchoolDebtReadModel.php",
+          "source_blob_sha": "1741e09e99c44c01ff13f706bf82f5fa305087d0",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/src/Service/GroupSchoolDebtReadModel.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/GroupSchoolDebtReadService.php",
+          "source_blob_sha": "b8372740d6c2532eae1ad376f0a8543795d75277",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/src/Service/GroupSchoolDebtReadService.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/GroupSchoolPayerTakeoverCommitService.php",
+          "source_blob_sha": "0b5ea158c9bfbf1c99bdd48f24e87422ee3981c3",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/src/Service/GroupSchoolPayerTakeoverCommitService.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/GroupSchoolPayerTakeoverGuard.php",
+          "source_blob_sha": "c31c034ccd613cfd240a8b05cdd900306689e3a0",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/src/Service/GroupSchoolPayerTakeoverGuard.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/GroupSchoolTakeoverLockedSnapshotReader.php",
+          "source_blob_sha": "c4fc9246ac46f0d88fd8171d7ae121a103a47ecc",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/src/Service/GroupSchoolTakeoverLockedSnapshotReader.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/GroupSchoolTakeoverPreviewService.php",
+          "source_blob_sha": "a04601126e98497108f1327edc9daf6495e74eb8",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/src/Service/GroupSchoolTakeoverPreviewService.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/InvoiceService.php",
+          "source_blob_sha": "8f756a902e41f551e329a8de8abcfe666ee7e768",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/src/Service/InvoiceService.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/ManualSharedExistingInvoicePaymentService.php",
+          "source_blob_sha": "d6d9302021e1da6766a2bf215342858e40269b1f",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/src/Service/ManualSharedExistingInvoicePaymentService.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/PaymentLinkService.php",
+          "source_blob_sha": "7b519522bf5971b1f8c838c2fa19a2ebd5724a66",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/src/Service/PaymentLinkService.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/PaymentLinkSourceBlockGuard.php",
+          "source_blob_sha": "1d80293219fa8631597fa3774d40508bdaf82d1e",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/src/Service/PaymentLinkSourceBlockGuard.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/RedsysGroupInvoiceService.php",
+          "source_blob_sha": "196810b0ddd77da81cfdfb552fb0f6e7fefa9184",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/src/Service/RedsysGroupInvoiceService.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+          "source_blob_sha": "18d5afeb9b166a0328f4e827481c1eaf2411f2ac",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/src/Service/RedsysGroupPaymentIntentService.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/RedsysPaymentIntentService.php",
+          "source_blob_sha": "cd262444d77ab0f935a7d29e2aba08a0f25fb90a",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/src/Service/RedsysPaymentIntentService.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Unit/GroupSchoolAdministrativeDecisionTest.php",
+          "source_blob_sha": "1a5acd8301306f73b42edfca176ac2869142e428",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/tests/Unit/GroupSchoolAdministrativeDecisionTest.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Unit/GroupSchoolDebtPreviewBoundaryTest.php",
+          "source_blob_sha": "5dd72e41a041c81e7368e664d90bde82c1df0a57",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/tests/Unit/GroupSchoolDebtPreviewBoundaryTest.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Unit/GroupSchoolDebtReadModelTest.php",
+          "source_blob_sha": "808a97dc3e6682d84db209274eed1bf6ecc4085f",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/tests/Unit/GroupSchoolDebtReadModelTest.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Unit/GroupSchoolIntranetAdministrationTest.php",
+          "source_blob_sha": "be80558756b62f39c18cdc97ce05cdf609cb1435",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/tests/Unit/GroupSchoolIntranetAdministrationTest.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Unit/GroupSchoolPayerTakeoverCommitServiceTest.php",
+          "source_blob_sha": "0cb4740504d6abcaf133511969043af3c2202f91",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/tests/Unit/GroupSchoolPayerTakeoverCommitServiceTest.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Unit/GroupSchoolPayerTakeoverGuardTest.php",
+          "source_blob_sha": "7c65cb85d640e6abc418ce6d09e8c391e9f0cb31",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/tests/Unit/GroupSchoolPayerTakeoverGuardTest.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Unit/PaymentLinkSourceBlockGuardTest.php",
+          "source_blob_sha": "298577b825067cecd969d11c93ba93709760cb19",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/tests/Unit/PaymentLinkSourceBlockGuardTest.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Unit/SharedEnrollmentOrderedMixedReceiptTest.php",
+          "source_blob_sha": "76f1a9f59acd6b78b195f1b9d958569af2a4bbc2",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/tests/Unit/SharedEnrollmentOrderedMixedReceiptTest.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/run-school-payer-assumption-pure.php",
+          "source_blob_sha": "14782edaa6954c53da1df625833fffe112af101a",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-790/sif/tests/run-school-payer-assumption-pure.php.source.txt"
+        }
+      ]
+    },
+    {
+      "pr": 234,
+      "description": "UC016-group-participants",
+      "head_sha": "a9f2108884263c9696470431a50c94ba3a4e8810",
+      "source_files": 70,
+      "files": [
+        {
+          "original_path": "00-control/04-auditories/2026-10-12-pr-234-canonical-bridge.md",
+          "source_blob_sha": "841b755788b3f207c36cd03d8fedde1071d4e362",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/00-control/04-auditories/2026-10-12-pr-234-canonical-bridge.md.source.txt"
+        },
+        {
+          "original_path": "00-control/04-auditories/2026-10-12-pr-234-money-runtime.md",
+          "source_blob_sha": "b9a7966f0e9b54879a99bb01007903643efc5160",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/00-control/04-auditories/2026-10-12-pr-234-money-runtime.md.source.txt"
+        },
+        {
+          "original_path": "00-control/04-auditories/2026-10-12-pr-234-reparacio-bloqueig.md",
+          "source_blob_sha": "dcaebe57349da29d757db16d77f61959526a47cc",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/00-control/04-auditories/2026-10-12-pr-234-reparacio-bloqueig.md.source.txt"
+        },
+        {
+          "original_path": "00-control/auditoria-uc-016-2026-10-07.md",
+          "source_blob_sha": "770efe2696024b0220308a89174317c40fa5a6d1",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/00-control/auditoria-uc-016-2026-10-07.md.source.txt"
+        },
+        {
+          "original_path": "00-control/auditoria-uc-016ab-2026-10-08.md",
+          "source_blob_sha": "1bf4e34753353d46d188c71fea8f6f6cf859564b",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/00-control/auditoria-uc-016ab-2026-10-08.md.source.txt"
+        },
+        {
+          "original_path": "codi-drive/intranet-actual/SifInternalApiClient.php",
+          "source_blob_sha": "4dc6d4f279fc2cb500cd4721b4fcb51c2e9b7582",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/codi-drive/intranet-actual/SifInternalApiClient.php.source.txt"
+        },
+        {
+          "original_path": "codi-drive/intranet-actual/ajax/alumnes/sifCanviParticipantGrup.php",
+          "source_blob_sha": "0f4883152a2cd919c1f7c4bd933db940a51f9608",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/codi-drive/intranet-actual/ajax/alumnes/sifCanviParticipantGrup.php.source.txt"
+        },
+        {
+          "original_path": "codi-drive/intranet-actual/js/alumnes-baixa-sif.js",
+          "source_blob_sha": "0df2de95eeb98bf66b4c00049877aa7d8fbe60f3",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/codi-drive/intranet-actual/js/alumnes-baixa-sif.js.source.txt"
+        },
+        {
+          "original_path": "codi-drive/pay-prisma-cat-canvis-verifactu/inc/GroupPaymentGate.php",
+          "source_blob_sha": "33b19aed11903e761a2664730b4d96d621a61bb6",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/codi-drive/pay-prisma-cat-canvis-verifactu/inc/GroupPaymentGate.php.source.txt"
+        },
+        {
+          "original_path": "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php",
+          "source_blob_sha": "f45c3535734e62a2de11955cad5f945d3c3529ad",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php.source.txt"
+        },
+        {
+          "original_path": "codi-drive/web-actual/inc/GroupPaymentGate.php",
+          "source_blob_sha": "33b19aed11903e761a2664730b4d96d621a61bb6",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/codi-drive/web-actual/inc/GroupPaymentGate.php.source.txt"
+        },
+        {
+          "original_path": "codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php",
+          "source_blob_sha": "dfce21eb23dd01abc85d874076dee0458e4bc3bc",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php.source.txt"
+        },
+        {
+          "original_path": "documentacio/06-fitxes-funcionals/uc-016a.md",
+          "source_blob_sha": "28bf4de5b16e10afd051f4f3f0295a2229aa8f9c",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/documentacio/06-fitxes-funcionals/uc-016a.md.source.txt"
+        },
+        {
+          "original_path": "documentacio/06-fitxes-funcionals/uc-016b.md",
+          "source_blob_sha": "1607811f0a83a4a18706f1f8f0e1c3d0b668d4c7",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/documentacio/06-fitxes-funcionals/uc-016b.md.source.txt"
+        },
+        {
+          "original_path": "documentacio/07-uml-integrat/uc-016-activitats-pagines-actual-final.md",
+          "source_blob_sha": "c2b3b2b332a8a3c2999700b9a6932616905f78dc",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/documentacio/07-uml-integrat/uc-016-activitats-pagines-actual-final.md.source.txt"
+        },
+        {
+          "original_path": "documentacio/07-uml-integrat/uc-016-facturar-grup.md",
+          "source_blob_sha": "1f9af9ed0c65603271aa117e59b105f534a32a90",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/documentacio/07-uml-integrat/uc-016-facturar-grup.md.source.txt"
+        },
+        {
+          "original_path": "documentacio/07-uml-integrat/uc-016a-afegir-participant-grup-emes.md",
+          "source_blob_sha": "b1a24d4931e0898551db28314ae09db11247e254",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/documentacio/07-uml-integrat/uc-016a-afegir-participant-grup-emes.md.source.txt"
+        },
+        {
+          "original_path": "documentacio/07-uml-integrat/uc-016b-treure-participant-grup-emes.md",
+          "source_blob_sha": "9aa63250c7c272bd083cb77c7006ffdaeaa9ab9e",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/documentacio/07-uml-integrat/uc-016b-treure-participant-grup-emes.md.source.txt"
+        },
+        {
+          "original_path": "documentacio/07-uml-integrat/uc-091-descompte-grup-per-trams.md",
+          "source_blob_sha": "789289bad646e578421c2c0ceb710dddf6599f5b",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/documentacio/07-uml-integrat/uc-091-descompte-grup-per-trams.md.source.txt"
+        },
+        {
+          "original_path": "sif/config/sif.php",
+          "source_blob_sha": "49d0c0970411618d3639beefd465468eeccf51bb",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/config/sif.php.source.txt"
+        },
+        {
+          "original_path": "sif/database/migrations/2026_10_04_000034_add_group_participant_change_execution.sql",
+          "source_blob_sha": "413e02420d35ed03ac96972d2cf52ee40f6bfe5f",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/database/migrations/2026_10_04_000034_add_group_participant_change_execution.sql.source.txt"
+        },
+        {
+          "original_path": "sif/public/api/groups/participants.php",
+          "source_blob_sha": "3427aec42bc4b3fd2e48056db95be54f7d4b9eb1",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/public/api/groups/participants.php.source.txt"
+        },
+        {
+          "original_path": "sif/scripts/preflight-group-participant-change.php",
+          "source_blob_sha": "1d79ec3735a7e87fb41ba4808f4ebbc403d2afe8",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/scripts/preflight-group-participant-change.php.source.txt"
+        },
+        {
+          "original_path": "sif/scripts/preflight-manual-group.php",
+          "source_blob_sha": "afb9516e8d2b3c215451094bf3d6bd206519a6fa",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/scripts/preflight-manual-group.php.source.txt"
+        },
+        {
+          "original_path": "sif/scripts/preflight-redsys-group.php",
+          "source_blob_sha": "4a8aae0a49405910291caf2d11d6025bad0de8f9",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/scripts/preflight-redsys-group.php.source.txt"
+        },
+        {
+          "original_path": "sif/scripts/process-manual-group.php",
+          "source_blob_sha": "30f5d6fbcea0f44ec81b833f1d71ff75c045ac72",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/scripts/process-manual-group.php.source.txt"
+        },
+        {
+          "original_path": "sif/scripts/process-redsys-callback-queue.php",
+          "source_blob_sha": "e1f25bbd982fd5b99e092c91fbb3f4b921d18d07",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/scripts/process-redsys-callback-queue.php.source.txt"
+        },
+        {
+          "original_path": "sif/scripts/process-redsys-group.php",
+          "source_blob_sha": "12b9c9a2c98e489a069b614201b6590552aff1f1",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/scripts/process-redsys-group.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Contract/GroupParticipantAcademicGatewayInterface.php",
+          "source_blob_sha": "e111b9776aa366155e23efe17d7e1d86f45903cc",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Contract/GroupParticipantAcademicGatewayInterface.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Domain/DecimalAmount.php",
+          "source_blob_sha": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Domain/DecimalAmount.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+          "source_blob_sha": "7b5514715e8805d53965e5580ca4c9520b214707",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Repository/EnrollmentFundMovementRepository.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Repository/GroupParticipantChangeExecutionRepository.php",
+          "source_blob_sha": "b19fa88ebe5e9c54b4d5435098d0c34dfc736701",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Repository/GroupParticipantChangeExecutionRepository.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Repository/LegacyGroupSnapshotRepository.php",
+          "source_blob_sha": "8a3c59d0d0b85dc8fdb8f8c758f37e75a264a730",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Repository/LegacyGroupSnapshotRepository.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Repository/LegacySyncRepository.php",
+          "source_blob_sha": "63487d18a58cab1a03bef15e1ad7f121ad1db418",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Repository/LegacySyncRepository.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/EnrollmentCancellationExecutionService.php",
+          "source_blob_sha": "b42d63cff2cb5969d161375ba1a2b2d28af56979",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Service/EnrollmentCancellationExecutionService.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/EnrollmentCancellationSnapshotService.php",
+          "source_blob_sha": "fb62143f49ca83fcce4958e51bc3b3d993990788",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Service/EnrollmentCancellationSnapshotService.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/GroupEnrollmentFundAllocationService.php",
+          "source_blob_sha": "e8e646906b702bf5c71f83cdba538fcb517e1959",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Service/GroupEnrollmentFundAllocationService.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/GroupIntentSnapshotValidator.php",
+          "source_blob_sha": "af726e2438a2f014b4742560ae659047c65860da",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Service/GroupIntentSnapshotValidator.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/GroupParticipantAdditionCoordinator.php",
+          "source_blob_sha": "90a27504c61455de83d52755bdd23280815e6507",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Service/GroupParticipantAdditionCoordinator.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/GroupParticipantAdditionDecisionService.php",
+          "source_blob_sha": "6619345060912ab1c001f5f8bb95321237e7f6b5",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Service/GroupParticipantAdditionDecisionService.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/GroupParticipantAdditionPreviewService.php",
+          "source_blob_sha": "96426f23713d65ae8b934ad0365eabacaa23e9a3",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Service/GroupParticipantAdditionPreviewService.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/GroupParticipantChangeFingerprint.php",
+          "source_blob_sha": "4e87e3a54ac34dfb166637bbc916e3df7dba683f",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Service/GroupParticipantChangeFingerprint.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/GroupParticipantRemovalCanonicalBridge.php",
+          "source_blob_sha": "78dc83ac8ef287aea818159931302b0166106920",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Service/GroupParticipantRemovalCanonicalBridge.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/GroupParticipantRemovalCoordinator.php",
+          "source_blob_sha": "a111a25a38d0a4e0c8ca4345d6c51ed918cc4fba",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Service/GroupParticipantRemovalCoordinator.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/GroupParticipantRemovalDecisionService.php",
+          "source_blob_sha": "54e194855b6930631ba646a89265cf122dad12a3",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Service/GroupParticipantRemovalDecisionService.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/GroupParticipantRemovalPreviewService.php",
+          "source_blob_sha": "cb46766fc2eb9f7ad246d7f7a310a8c5ab0fe5a3",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Service/GroupParticipantRemovalPreviewService.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/GroupParticipantSupplementalInvoiceService.php",
+          "source_blob_sha": "acc06cfdf53126aabcb777789710cee145799633",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Service/GroupParticipantSupplementalInvoiceService.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/LegacyGroupInvoicePayloadBuilder.php",
+          "source_blob_sha": "2ed443a8f98dea5fcc0d860f4b0655f44cfaae4b",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Service/LegacyGroupInvoicePayloadBuilder.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/LegacySyncService.php",
+          "source_blob_sha": "e3551bd58b32651d57e9c2fa9741318147812e38",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Service/LegacySyncService.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/ManualGroupInvoiceService.php",
+          "source_blob_sha": "b2109ff32959e17b90a17704b7316e30a2afe275",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Service/ManualGroupInvoiceService.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/RedsysGroupInvoiceService.php",
+          "source_blob_sha": "35af7e574ece5e4aeb61bd958ea7f731a393c308",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Service/RedsysGroupInvoiceService.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/RedsysLegacySyncingProcessor.php",
+          "source_blob_sha": "2de084a3b2ad817325c6f07859b7c5efadd21711",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Service/RedsysLegacySyncingProcessor.php.source.txt"
+        },
+        {
+          "original_path": "sif/src/Service/RedsysPaymentIntentService.php",
+          "source_blob_sha": "dea88e12049b1f54f5b49408a830bbdf71e94b66",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/src/Service/RedsysPaymentIntentService.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Integration/EnrollmentCancellationPreviewServiceTest.php",
+          "source_blob_sha": "d29f96ad41d9a40f3a11c733115a842132e9dc1d",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/tests/Integration/EnrollmentCancellationPreviewServiceTest.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Integration/GroupParticipantAdditionCoordinatorTest.php",
+          "source_blob_sha": "43ba80aee3697c1602d0d84a8ad1dec4bc2afd42",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/tests/Integration/GroupParticipantAdditionCoordinatorTest.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Integration/GroupParticipantRemovalCoordinatorTest.php",
+          "source_blob_sha": "738891b025ee000fb9ca077146a99919433ddb10",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/tests/Integration/GroupParticipantRemovalCoordinatorTest.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Integration/LegacyGroupInvoicePayloadBuilderTest.php",
+          "source_blob_sha": "57589daeb18f4fe051666571aca69c8c5edef2af",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/tests/Integration/LegacyGroupInvoicePayloadBuilderTest.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Integration/ManualGroupInvoiceServiceTest.php",
+          "source_blob_sha": "223724b1b2165cd7da439ebe3c862d126f9555a0",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/tests/Integration/ManualGroupInvoiceServiceTest.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Integration/ManualGroupPreproductionScriptTest.php",
+          "source_blob_sha": "4f67b985a47e72acaf51b6eb06cdefc66e6d2479",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/tests/Integration/ManualGroupPreproductionScriptTest.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Integration/RedsysGroupInvoiceServiceTest.php",
+          "source_blob_sha": "a13f1845b38dbd8a8ee433231880e8baace5db06",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/tests/Integration/RedsysGroupInvoiceServiceTest.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Integration/RedsysGroupPreproductionScriptTest.php",
+          "source_blob_sha": "39ae4ff4d786d65185fba0fc2ffc6b354e82c145",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/tests/Integration/RedsysGroupPreproductionScriptTest.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Integration/RedsysGroupWorkerEndToEndTest.php",
+          "source_blob_sha": "3ff09b19fce0811bf32f7f0cefb6666c53c4ae7b",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/tests/Integration/RedsysGroupWorkerEndToEndTest.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Integration/RedsysPaymentIntentTest.php",
+          "source_blob_sha": "de195c9c026661f9c670485195a87a821e503ecf",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/tests/Integration/RedsysPaymentIntentTest.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Unit/GroupParticipantRemovalCanonicalBridgeTest.php",
+          "source_blob_sha": "98fb1fafca47f0f1dacaca682aabcd408af6ccf1",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/tests/Unit/GroupParticipantRemovalCanonicalBridgeTest.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Unit/GroupParticipantRemovalDecisionServiceTest.php",
+          "source_blob_sha": "bb07a85fa6d6c236372ea65bb714fe9576a1bda6",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/tests/Unit/GroupParticipantRemovalDecisionServiceTest.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Unit/GroupPaymentGateTest.php",
+          "source_blob_sha": "664bc78f8eddc28e947066a24eb7ffa3ebf0da2d",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/tests/Unit/GroupPaymentGateTest.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Unit/LegacyGroupSnapshotRepositoryTest.php",
+          "source_blob_sha": "2ff33e47232e13aa7b51fae0269ffe9aad6c0aa7",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/tests/Unit/LegacyGroupSnapshotRepositoryTest.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/run-uc016-actor-step-pure.php",
+          "source_blob_sha": "9be6a7548638f10bddc8a0db209edbd1e5f4f2ac",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/tests/run-uc016-actor-step-pure.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/run-uc016-canonical-bridge-pure.php",
+          "source_blob_sha": "530d305383e62f46720b77cc6c80ffff4074751f",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/tests/run-uc016-canonical-bridge-pure.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/run-uc016-money-pure.php",
+          "source_blob_sha": "91eb4013d0f0c396e812793b87161d6296759180",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-234/sif/tests/run-uc016-money-pure.php.source.txt"
+        }
+      ]
+    },
+    {
+      "pr": 271,
+      "description": "SEC015-gp2-browser",
+      "head_sha": "9844c88b40909f9b4ae64872cf2a97f93e8a5461",
+      "source_files": 15,
+      "files": [
+        {
+          "original_path": "codi-drive/web-actual/.htaccess",
+          "source_blob_sha": "e07fe0cac9e99546cf27bc357f6eb0fa3bb7b20c",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-271/codi-drive/web-actual/.htaccess.source.txt"
+        },
+        {
+          "original_path": "codi-drive/web-actual/DescompteGrup.php",
+          "source_blob_sha": "1f3398d967301763147f083633433f85a1e9b9bb",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-271/codi-drive/web-actual/DescompteGrup.php.source.txt"
+        },
+        {
+          "original_path": "codi-drive/web-actual/PagamentGrupAutomatic.php",
+          "source_blob_sha": "f4737bf21fc3ba949ad06c53864075d475359efa",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-271/codi-drive/web-actual/PagamentGrupAutomatic.php.source.txt"
+        },
+        {
+          "original_path": "codi-drive/web-actual/ajax/enviarInscripcioPack.php",
+          "source_blob_sha": "abbb9426417e28a793d7c7ced6157bf8c6e570c0",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-271/codi-drive/web-actual/ajax/enviarInscripcioPack.php.source.txt"
+        },
+        {
+          "original_path": "codi-drive/web-actual/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php",
+          "source_blob_sha": "0a2a8b7e66ec1cd5893e25344766e393043e9e5a",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-271/codi-drive/web-actual/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php.source.txt"
+        },
+        {
+          "original_path": "codi-drive/web-actual/ajax/mostrar_pagina_pagament_grup_automatic.php",
+          "source_blob_sha": "82c983a834e855614bdf0dfa716408a3b97b245f",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-271/codi-drive/web-actual/ajax/mostrar_pagina_pagament_grup_automatic.php.source.txt"
+        },
+        {
+          "original_path": "codi-drive/web-actual/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
+          "source_blob_sha": "8c8c280df45bff0792412b726f5989af67702968",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-271/codi-drive/web-actual/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js.source.txt"
+        },
+        {
+          "original_path": "codi-drive/web-actual/js1619773569/mostrarDescompteGrup.min.js",
+          "source_blob_sha": "b45592a9ad702f0d72c128fe28673626378e0d2d",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-271/codi-drive/web-actual/js1619773569/mostrarDescompteGrup.min.js.source.txt"
+        },
+        {
+          "original_path": "codi-drive/web-actual/js1619773569/mostrarPagamentGrupAutomatic.min.js",
+          "source_blob_sha": "8a24379a7dd50a87687c9857f76c21c6111bdf51",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-271/codi-drive/web-actual/js1619773569/mostrarPagamentGrupAutomatic.min.js.source.txt"
+        },
+        {
+          "original_path": "codi-drive/web-actual/pagina_confirmacio_descompte_grup.php",
+          "source_blob_sha": "c2d86980e94a31b743224166693da59f155d4cfb",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-271/codi-drive/web-actual/pagina_confirmacio_descompte_grup.php.source.txt"
+        },
+        {
+          "original_path": "codi-drive/web-actual/pagina_confirmacio_grup_automatic.php",
+          "source_blob_sha": "0a4b6616bfa67bdcf79d843da9d16ceafb1421ab",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-271/codi-drive/web-actual/pagina_confirmacio_grup_automatic.php.source.txt"
+        },
+        {
+          "original_path": "codi-drive/web-actual/pagina_descompte_grup.php",
+          "source_blob_sha": "a83a30f623753b9e290be539adc3799a0b69004e",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-271/codi-drive/web-actual/pagina_descompte_grup.php.source.txt"
+        },
+        {
+          "original_path": "codi-drive/web-actual/pagina_pagament_grup_automatic.php",
+          "source_blob_sha": "17c560dd7fc97a8f4db686c879b08b72d3b8adfe",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-271/codi-drive/web-actual/pagina_pagament_grup_automatic.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Integration/GroupedPaymentAccessTokenBoundaryTest.php",
+          "source_blob_sha": "278904d1269169194c7ee6b7098e692fc6243998",
+          "status": "added",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-271/sif/tests/Integration/GroupedPaymentAccessTokenBoundaryTest.php.source.txt"
+        },
+        {
+          "original_path": "sif/tests/Integration/PackPaymentPrivacyBoundaryTest.php",
+          "source_blob_sha": "71b3f1f020b2101b0292bd3099d5cfbff6f45d26",
+          "status": "modified",
+          "archive_path": "documentacio-pendent-validacio/consolidacio-prs/2026-10-13-790-234-271/sources/pr-271/sif/tests/Integration/PackPaymentPrivacyBoundaryTest.php.source.txt"
+        }
+      ]
+    }
+  ],
+  "previously_merged": [
+    763,
+    828,
+    829,
+    830,
+    831,
+    832,
+    833
+  ],
+  "unresolved_domains": [
+    "UC006 school assumption execution, fiscal, payment link and bank reconciliation",
+    "UC016A/B academic saga, journal, idempotency, fiscal provenance",
+    "SEC015 gp2 producer-consumer cutover, www to pay routing, legacy token fallback and E2E"
+  ]
+}

@@ -1,0 +1,521 @@
+<?php
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\CreditBalanceRepository;
+use Prisma\Sif\Repository\EnrollmentCancellationCaseRepository;
+use Prisma\Sif\Repository\EnrollmentCancellationEventRepository;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
+use Prisma\Sif\Repository\FiscalCorrectionDecisionRepository;
+use Prisma\Sif\Repository\InvoiceReadRepository;
+use Prisma\Sif\Repository\OperationalEventRepository;
+
+final class EnrollmentCancellationExecutionService
+{
+    public function __construct(
+        private \PDO $db,
+        private EnrollmentCancellationCaseRepository $cases,
+        private InvoiceReadRepository $invoices,
+        private EnrollmentFundMovementRepository $funds,
+        private EnrollmentCancellationDecisionValidator $validator,
+        private EnrollmentCancellationSnapshotService $snapshots,
+        private EnrollmentCancellationFundReconciliationService $fundReconciliation,
+        private ManualRefundService $refunds,
+        private CreditBalanceService $credits,
+        private FiscalCorrectionDecisionRepository $fiscalDecisions,
+        private OperationalEventRepository $operations,
+        private EnrollmentCancellationEventRepository $cancellations
+    ) {
+    }
+
+    public function execute(
+        string $requestId,
+        string $actorId,
+        array $roles,
+        array $input
+    ): array {
+        $case = $this->cases->findByRequestId($this->db, $requestId);
+        if ($case === null) {
+            throw SifException::conflict('Cancellation case not found');
+        }
+        if ((string) $case['ACTOR_ID'] !== $actorId) {
+            throw SifException::forbidden('Cancellation case belongs to another actor');
+        }
+
+        if (in_array((string) $case['STATE'], [
+            'ECONOMIC_FISCAL_APPLIED',
+            'ACADEMIC_APPLIED',
+            'COMMUNICATION_QUEUED',
+            'COMPLETED',
+        ], true)) {
+            return [
+                'ok' => true,
+                'request_id' => $requestId,
+                'state' => (string) $case['STATE'],
+                'decision' => $this->decode((string) ($case['DECISION_JSON'] ?? '{}')),
+                'result' => $this->decode((string) ($case['RESULT_JSON'] ?? '{}')),
+                'can_apply_academic' => true,
+                'idempotency_reused' => true,
+            ];
+        }
+
+        $snapshot = $this->decode((string) ($case['SNAPSHOT_JSON'] ?? ''));
+        if ($snapshot === []) {
+            throw SifException::conflict('Cancellation canonical snapshot is missing');
+        }
+
+        $liveSnapshot = $this->snapshots->resolve((int) $case['ENROLLMENT_ID']);
+        $liveHash = $this->hash($liveSnapshot);
+        if (!hash_equals((string) ($case['SNAPSHOT_HASH'] ?? ''), $liveHash)) {
+            throw SifException::conflict(
+                'Cancellation economic/fiscal state changed after preview; preview again before executing'
+            );
+        }
+
+        $decision = $this->validator->validate($snapshot, $input);
+        $invoiceCount = (int) ($snapshot['invoice_count'] ?? 0);
+
+        if ($decision['requires_review'] === true) {
+            $result = [
+                'economic' => [],
+                'fiscal' => [
+                    'status' => 'PENDING',
+                    'action' => $decision['fiscal_action'],
+                ],
+                'can_apply_academic' => false,
+            ];
+            $this->db->beginTransaction();
+            try {
+                $case = $this->cases->recordDecision(
+                    $this->db,
+                    $requestId,
+                    $decision,
+                    $result,
+                    true,
+                    $decision['fiscal_reason']
+                        ?? $decision['economic_reason']
+                        ?? 'Cancellation review required'
+                );
+                $this->db->commit();
+            } catch (\Throwable $exception) {
+                if ($this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                throw $exception;
+            }
+
+            return [
+                'ok' => true,
+                'request_id' => $requestId,
+                'state' => (string) $case['STATE'],
+                'decision' => $decision,
+                'result' => $result,
+                'can_apply_academic' => false,
+                'idempotency_reused' => false,
+            ];
+        }
+
+        if ($invoiceCount > 1
+            && in_array(
+                $decision['economic_action'],
+                ['RETURN', 'CREDIT', 'PARTIAL'],
+                true
+            )
+        ) {
+            throw SifException::conflict(
+                'Multiple enrollment invoices require manual allocation before refund or credit'
+            );
+        }
+
+        $this->assertFiscalEvidence($snapshot, $decision);
+
+        $invoice = $invoiceCount === 1
+            ? (array) ($snapshot['fiscal_roots'][0] ?? [])
+            : [];
+        $uuidFactura = trim((string) ($invoice['uuid_factura'] ?? ''));
+        $correlationId = 'CANCELLATION|' . $requestId;
+        $now = (new \DateTimeImmutable(
+            'now',
+            new \DateTimeZone('Europe/Madrid')
+        ))->format('Y-m-d H:i:s');
+
+        $fundReconciliation = null;
+        if ((float) ($snapshot['available_funds'] ?? 0) > 0
+            && (string) ($snapshot['fund_source'] ?? '')
+                === 'SIF_PAYMENT_ALLOCATION_FALLBACK'
+        ) {
+            $fundReconciliation = $this->fundReconciliation->reconcile(
+                (int) $snapshot['enrollment_id'],
+                (array) ($snapshot['fiscal_roots'] ?? []),
+                $correlationId
+            );
+            if ($this->cents($fundReconciliation['available_funds'] ?? '0.00')
+                !== $this->cents($snapshot['available_funds'] ?? '0.00')
+            ) {
+                throw SifException::conflict(
+                    'Cancellation fund reconciliation changed the canonical available amount'
+                );
+            }
+        }
+
+        $economic = [];
+        $refundPaymentUuid = null;
+        $creditUuid = null;
+
+        $this->db->beginTransaction();
+        try {
+            if ((float) $decision['return_amount'] > 0) {
+                if ($uuidFactura === '') {
+                    throw SifException::conflict(
+                        'Refund requires one SIF invoice related to the enrollment'
+                    );
+                }
+
+                $refund = $this->refunds->registerByUuid(
+                    $this->db,
+                    $uuidFactura,
+                    [
+                        'amount' => $decision['return_amount'],
+                        'movement_date' =>
+                            (string) $decision['refund_movement_date'],
+                        'method' => (string) $decision['refund_method'],
+                        'reference' =>
+                            (string) $decision['refund_reference'],
+                        'notes' =>
+                            'UC-027/072 cancellation refund confirmed externally',
+                        'source_enrollment_id' =>
+                            (int) $snapshot['enrollment_id'],
+                        'idempotency_key' =>
+                            'CANCEL|' . $requestId . '|REFUND',
+                        'correlation_id' => $correlationId,
+                    ]
+                );
+                $refundPaymentUuid = (string) (
+                    $refund['uuid_payment'] ?? ''
+                );
+                $economic['refund'] = $refund;
+            }
+
+            if ((float) $decision['credit_amount'] > 0) {
+                if ($uuidFactura === ''
+                    || trim((string) (
+                        $invoice['billing_name'] ?? ''
+                    )) === ''
+                ) {
+                    throw SifException::conflict(
+                        'Credit balance requires one billed SIF invoice snapshot'
+                    );
+                }
+
+                $credit = $this->credits->createCreditInTransaction(
+                    $this->db,
+                    [
+                        // The creditor is the canonical billing party, not
+                        // automatically the enrolled student.
+                        'holder_type' => 'BILLING_PARTY',
+                        'holder_name' =>
+                            (string) $invoice['billing_name'],
+                        'holder_nif_cif' => (string) (
+                            $invoice['billing_nif'] ?? ''
+                        ),
+                        'amount' => $decision['credit_amount'],
+                        'source_type' => 'CANCELLATION',
+                        'source_id' =>
+                            (int) $snapshot['enrollment_id'],
+                        'source_enrollment_id' =>
+                            (int) $snapshot['enrollment_id'],
+                        'uuid_factura_origen' => $uuidFactura,
+                        'idempotency_key' =>
+                            'CANCEL|' . $requestId . '|CREDIT',
+                        'correlation_id' => $correlationId,
+                    ]
+                );
+                $creditUuid = (string) (
+                    $credit['uuid_credit'] ?? ''
+                );
+                $economic['credit'] = $credit;
+            }
+
+            if ((float) $decision['compensation_amount'] > 0) {
+                $economic['compensation'] =
+                    $this->funds->insertOrReuseInternalTransfer(
+                        $this->db,
+                        [
+                            'idempotency_key' =>
+                                'CANCEL|' . $requestId . '|COMPENSATE',
+                            'order' => 1,
+                            'id_insc_origin' =>
+                                (int) $snapshot['enrollment_id'],
+                            'id_insc_destination' =>
+                                (int) $decision['target_enrollment_id'],
+                            'uuid_factura' =>
+                                $uuidFactura !== '' ? $uuidFactura : null,
+                            'amount' =>
+                                $decision['compensation_amount'],
+                            'currency' => 'EUR',
+                            'correlation_id' => $correlationId,
+                            'notes' =>
+                                'UC-027/072 cancellation compensation',
+                        ]
+                    );
+            }
+
+            if ((float) $decision['non_return_amount'] > 0) {
+                $economic['non_return'] =
+                    $this->funds->insertOrReuseNonReturnExit(
+                        $this->db,
+                        [
+                            'idempotency_key' =>
+                                'CANCEL|' . $requestId . '|NON_RETURN',
+                            'order' => 1,
+                            'id_insc_origin' =>
+                                (int) $snapshot['enrollment_id'],
+                            'uuid_factura' =>
+                                $uuidFactura !== '' ? $uuidFactura : null,
+                            'amount' =>
+                                $decision['non_return_amount'],
+                            'currency' => 'EUR',
+                            'correlation_id' => $correlationId,
+                            'notes' => (string) (
+                                $decision['economic_reason']
+                                ?? 'UC-027/072 cancellation non-return'
+                            ),
+                        ]
+                    );
+            }
+
+            $remaining = $this->funds
+                ->availableAmountForInscription(
+                    $this->db,
+                    (int) $snapshot['enrollment_id'],
+                    true
+                );
+            if ($this->cents($remaining) !== 0) {
+                throw SifException::conflict(
+                    'Cancellation economic decision did not fully resolve enrollment funds'
+                );
+            }
+
+            $result = [
+                'economic' => $economic,
+                'fund_reconciliation' => $fundReconciliation,
+                'remaining_enrollment_funds' => $remaining,
+                'fiscal' => [
+                    'status' => 'RESOLVED',
+                    'action' => $decision['fiscal_action'],
+                    'classification_event_uuid' =>
+                        $decision['classification_event_uuid'],
+                    'uuid_rectifying_invoice' =>
+                        $decision['uuid_rectifying_invoice'],
+                ],
+                'can_apply_academic' => true,
+            ];
+
+            $role = $this->firstRole($roles);
+            $operationalUuid = $this->operations->append(
+                $this->db,
+                [
+                    'operation_type' => 'ENROLLMENT_CANCELLATION',
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' =>
+                        (string) $snapshot['enrollment_id'],
+                    'uuid_factura' =>
+                        $uuidFactura !== '' ? $uuidFactura : null,
+                    'uuid_payment' =>
+                        $refundPaymentUuid !== ''
+                            ? $refundPaymentUuid
+                            : null,
+                    'fiscal_impact' =>
+                        $decision['fiscal_action'],
+                    'economic_impact' =>
+                        $decision['economic_action'],
+                    'status' => 'COMPLETED',
+                    'reason_code' =>
+                        (string) $case['REASON_CODE'],
+                    'before_snapshot' => $snapshot,
+                    'after_snapshot' => [
+                        'decision' => $decision,
+                        'result' => $result,
+                    ],
+                    'actor_type' => 'INTERNAL_USER',
+                    'actor_id' => $actorId,
+                    'actor_role' => $role,
+                    'source_channel' => 'INTRANET',
+                    'correlation_id' => $correlationId,
+                    'occurred_at' => $now,
+                ]
+            );
+
+            $this->cancellations->append(
+                $this->db,
+                [
+                    'uuid_operational_event' => $operationalUuid,
+                    'enrollment_id' =>
+                        (int) $snapshot['enrollment_id'],
+                    'cancellation_reason' => (string) (
+                        $decision['administrative_reason']
+                    ),
+                    'effective_at' => $now,
+                    'economic_decision' =>
+                        $decision['economic_action'],
+                    'return_amount' =>
+                        $decision['return_amount'],
+                    'credit_amount' =>
+                        $decision['credit_amount'],
+                    'non_return_reason' =>
+                        $decision['economic_reason'],
+                    'fiscal_decision' =>
+                        $decision['fiscal_action'],
+                    'uuid_rectifying_invoice' =>
+                        $decision['uuid_rectifying_invoice'],
+                    'uuid_refund_payment' =>
+                        $refundPaymentUuid,
+                    'uuid_credit' => $creditUuid,
+                ]
+            );
+
+            $case = $this->cases->recordDecision(
+                $this->db,
+                $requestId,
+                $decision,
+                array_merge(
+                    $result,
+                    [
+                        'uuid_operational_event' =>
+                            $operationalUuid,
+                    ]
+                ),
+                false
+            );
+
+            $this->db->commit();
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+
+        return [
+            'ok' => true,
+            'request_id' => $requestId,
+            'state' => (string) $case['STATE'],
+            'decision' => $decision,
+            'result' => $result,
+            'can_apply_academic' => true,
+            'idempotency_reused' => false,
+        ];
+    }
+
+    private function assertFiscalEvidence(array $snapshot, array $decision): void
+    {
+        $invoiceCount = (int) ($snapshot['invoice_count'] ?? 0);
+        if ($invoiceCount === 0) {
+            if ($decision['fiscal_action'] !== 'NO_FISCAL_EFFECT') {
+                throw SifException::validation(
+                    'Cancellation without issued invoice has no rectification to execute'
+                );
+            }
+            return;
+        }
+
+        if ($invoiceCount !== 1) {
+            throw SifException::conflict(
+                'Multiple issued invoices require explicit fiscal reconciliation'
+            );
+        }
+
+        $root = (array) ($snapshot['fiscal_roots'][0] ?? []);
+        $uuidOriginal = (string) ($root['uuid_factura'] ?? '');
+        if ($uuidOriginal === '') {
+            throw SifException::conflict(
+                'Cancellation fiscal root invoice could not be resolved'
+            );
+        }
+
+        if ($decision['fiscal_action'] === 'NO_FISCAL_EFFECT') {
+            $event = $this->fiscalDecisions->findApprovedByUuid(
+                $this->db,
+                (string) $decision['classification_event_uuid']
+            );
+            if ($event === null
+                || (string) ($event['ACTION'] ?? '') !== 'FISCAL_CORRECTION_CLASSIFIED'
+                || !in_array((string) ($event['RESULT'] ?? ''), ['SUCCEEDED', 'REUSED'], true)
+                || (string) ($event['RESOURCE_TYPE'] ?? '') !== 'FACTURA'
+                || (string) ($event['RESOURCE_ID'] ?? '') !== $uuidOriginal
+            ) {
+                throw SifException::conflict(
+                    'UC-74 fiscal classification evidence does not match cancellation invoice'
+                );
+            }
+            return;
+        }
+
+        if ($decision['fiscal_action'] === 'RECTIFICATION_COMPLETED') {
+            $found = false;
+            foreach ($this->invoices->findRectifications($this->db, $uuidOriginal) as $row) {
+                if ((string) ($row['UUID_FACTURA_RECTIFICADA'] ?? '') === $uuidOriginal
+                    && strtolower((string) ($row['UUID_FACTURA_RECTIFICATIVA'] ?? ''))
+                        === strtolower((string) $decision['uuid_rectifying_invoice'])
+                ) {
+                    $found = true;
+                    break;
+                }
+            }
+            if (!$found) {
+                throw SifException::conflict(
+                    'Declared rectification is not linked to the cancellation invoice'
+                );
+            }
+            return;
+        }
+
+        throw SifException::conflict(
+            'Issued invoice requires fiscal resolution before academic cancellation'
+        );
+    }
+
+    private function cents(mixed $value): int
+    {
+        $raw = str_replace(',', '.', trim((string) $value));
+        if (preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw) !== 1) {
+            throw SifException::validation(
+                'Invalid cancellation monetary value during reconciliation'
+            );
+        }
+        [$whole, $decimal] = array_pad(explode('.', $raw, 2), 2, '');
+        return ((int) $whole * 100) + (int) str_pad($decimal, 2, '0');
+    }
+
+    private function hash(array $value): string
+    {
+        return hash(
+            'sha256',
+            json_encode(
+                $value,
+                JSON_UNESCAPED_UNICODE
+                | JSON_UNESCAPED_SLASHES
+                | JSON_PRESERVE_ZERO_FRACTION
+                | JSON_THROW_ON_ERROR
+            )
+        );
+    }
+
+    private function decode(string $json): array
+    {
+        $value = json_decode($json, true);
+        return is_array($value) ? $value : [];
+    }
+
+    private function firstRole(array $roles): ?string
+    {
+        foreach ($roles as $role) {
+            $role = strtoupper(trim((string) $role));
+            if ($role !== '') {
+                return $role;
+            }
+        }
+        return null;
+    }
+}

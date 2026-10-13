@@ -1,0 +1,90 @@
+name: UC-006 school payer takeover preflight (NO-GO)
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Service/GroupSchool*"
+      - "sif/tests/Unit/GroupSchool*"
+      - "sif/tests/Unit/SharedEnrollmentOrderedMixedReceiptTest.php"
+      - "sif/tests/run-school-payer-takeover-pure.php"
+      - "sif/database/diagnostics/*group_school*"
+      - "sif/database/migrations/*group_school*"
+      - "sif/src/Service/RedsysGroup*"
+      - "sif/src/Service/InvoiceService.php"
+      - "sif/src/Service/PaymentLinkService.php"
+      - "sif/src/Service/PaymentLinkSourceBlockGuard.php"
+      - "sif/public/api/groups/**"
+      - "intranet/SifInternalApiClient.php"
+      - "intranet/SifPaymentLinkAdminService.php"
+      - "intranet/SifSchoolPayerAdminAccess.php"
+      - "intranet/facturacio-sif-pagador-escola.php"
+      - "intranet/ajax/facturacio/sifPagadorEscola.php"
+      - "intranet/js/sif-school-payer-admin.js"
+      - "sif/tests/Unit/PaymentLinkSourceBlockGuardTest.php"
+      - "sif/src/Service/RedsysPaymentIntentService.php"
+      - "sif/src/Service/ManualSharedExistingInvoicePaymentService.php"
+      - "sif/tests/run-school-payer-assumption-pure.php"
+      - ".github/workflows/uc006-school-takeover-preflight.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-and-syntax:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring, openssl, pdo, tokenizer
+          coverage: none
+      - name: Syntax lint of new backend components
+        run: |
+          php -l sif/src/Service/GroupSchoolPayerTakeoverPolicy.php
+          php -l sif/src/Service/GroupSchoolTakeoverLockedSnapshotReader.php
+          php -l sif/src/Service/GroupSchoolTakeoverPreviewService.php
+          php -l sif/src/Service/GroupSchoolDebtReadModel.php
+          php -l sif/src/Service/GroupSchoolDebtReadService.php
+          php -l sif/src/Service/GroupSchoolAdministrativeDecision.php
+          php -l sif/public/api/groups/school-payer.php
+          php -l intranet/SifSchoolPayerAdminAccess.php
+          php -l intranet/facturacio-sif-pagador-escola.php
+          php -l intranet/ajax/facturacio/sifPagadorEscola.php
+          php -l sif/tests/Unit/GroupSchoolAdministrativeDecisionTest.php
+          php -l sif/tests/Unit/GroupSchoolIntranetAdministrationTest.php
+          php -l sif/tests/Unit/SharedEnrollmentOrderedMixedReceiptTest.php
+          php -l sif/public/api/groups/school-debt-preview.php
+          php -l sif/tests/Unit/GroupSchoolDebtReadModelTest.php
+          php -l sif/tests/Unit/GroupSchoolDebtPreviewBoundaryTest.php
+          php -l intranet/SifInternalApiClient.php
+          php -l intranet/SifPaymentLinkAdminService.php
+          php -l sif/src/Service/GroupSchoolPayerTakeoverCommitService.php
+          php -l sif/src/Service/GroupSchoolPayerTakeoverGuard.php
+          php -l sif/src/Service/PaymentLinkSourceBlockGuard.php
+          php -l sif/tests/Unit/GroupSchoolPayerTakeoverGuardTest.php
+          php -l sif/tests/Unit/PaymentLinkSourceBlockGuardTest.php
+          php -l sif/src/Service/RedsysGroupInvoiceService.php
+          php -l sif/src/Service/RedsysGroupPaymentIntentService.php
+          php -l sif/src/Service/InvoiceService.php
+          php -l sif/src/Service/PaymentLinkService.php
+          php -l sif/src/Service/RedsysPaymentIntentService.php
+          php -l sif/src/Service/ManualSharedExistingInvoicePaymentService.php
+          php -l sif/tests/Unit/GroupSchoolPayerTakeoverCommitServiceTest.php
+          php -l sif/tests/run-school-payer-assumption-pure.php
+          php -l sif/tests/Unit/GroupSchoolPayerTakeoverPolicyTest.php
+          php -l sif/tests/run-school-payer-takeover-pure.php
+      - name: Execute fail-closed pure regression suite
+        run: php sif/tests/run-school-payer-takeover-pure.php
+      - name: Execute school assumption immutable decision regressions
+        run: php sif/tests/run-school-payer-assumption-pure.php
+      - name: Syntax of administrative browser adapter
+        run: node --check intranet/js/sif-school-payer-admin.js
+      - name: Confirm governance and non-deployed migration
+        run: |
+          test -f 00-control/01-governanca/DEC-UC006-GRUP-ESCOLA-2026-10-12-PENDENT.md
+          test -f documentacio/04-casos-us/UC-006/11-traspas-pagador-escola-operacio-atomica-2026-10-12.md
+          test -f documentacio/04-casos-us/UC-006/12-assumpcio-escola-atomica-dev-test-2026-10-12.md
+          test -f sif/database/migrations/2026_10_12_000015_group_school_payer_assumption.sql

@@ -1,0 +1,6 @@
+# UC-016: evidència monetària real — #234
+
+DEC-PR-HYGIENE-2026-10-12-01. Head de codi provat af22354eba5cd0fded5fbb16200c9d530589ced8.
+PHP 8.3.6 CLI sense ini: lint de DecimalAmount, GroupParticipantSupplementalInvoiceService, GroupParticipantRemovalCanonicalBridge i runner run-uc016-money-pure.php PASS. Runner 14 comprovacions PASS / exit 0, sense BD. Els quatre Git blobs locals coincideixen amb GitHub: sif/tests/run-uc016-money-pure.php=91eb4013d0f0c396e812793b87161d6296759180; sif/src/Service/GroupParticipantSupplementalInvoiceService.php=acc06cfdf53126aabcb777789710cee145799633; sif/src/Service/GroupParticipantRemovalCanonicalBridge.php=7ff0f4d06718d089e1f003ecf5ed0a4d15875434; sif/src/Domain/DecimalAmount.php=1cc97a4125df109da1f73664fc5b4e9bc3f22dd9.
+PROVAT únicament parseig exacte, rebuig floats/subcèntims/notació científica/format invàlid i format de límit monetari. No emissió fiscal, baixa/alta acadèmica, multifactura, procedència de fons ni replay complet.
+Gateway acadèmic auditat/confirm remot continuen bloquejats. No restaurar factura única històrica PACK/GRUP ni copiar serveis compartits antics. Altres deltes de #210/#147/#240 a #714. DRAFT / NO-GO; no main, cap deploy/flag/migració. Cal reconciliar els serveis amb main actual abans de fusionar.
