@@ -28,8 +28,8 @@ final class TallerRegistrationPreflight
              WHERE t.CODI_CURS = ? AND t.ESTAT = 1
                AND t.DATAI >= CURRENT_DATE
                AND i.ESTAT = 1 AND i.TIPUS_CURS = 'T'
-               AND p.DATAI <= CURRENT_TIME
-               AND (p.DATAF IS NULL OR p.DATAF >= CURRENT_TIME)
+               AND p.DATAI <= CURRENT_TIMESTAMP
+               AND (p.DATAF IS NULL OR p.DATAF >= CURRENT_TIMESTAMP)
              LIMIT 2"
         );
         if (!$stmt) throw new RuntimeException('TALLER_REGISTRATION_PRICE_QUERY_FAILED');
