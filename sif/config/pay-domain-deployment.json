@@ -1077,6 +1077,7 @@
     "inc/SifGiftReservationNotificationClient.php",
     "inc/SifPaymentIntentClient.php",
     "inc/SifRedsysGroupIntentClient.php",
+    "inc/TallerRegistrationCsrf.php",
     "inc/TallerRegistrationPreflight.php",
     "inc/WebDatabaseConfig.php",
     "index.php",
