@@ -1,4 +1,9 @@
 <?php
+// The response embeds a one-use WEB session nonce; never cache its HTML.
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+header('Content-Type: text/html; charset=utf-8');
 include("../ConnexioBBDD_PreparedStatment.php");
 include('../Text.php');
 include('../Url.php');
