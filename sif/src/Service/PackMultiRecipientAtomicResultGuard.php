@@ -1,0 +1,162 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * PURE invariant guard for a proposed multi-recipient PACK settlement.
+ *
+ * Inputs must be reread from SIF INSIDE the same open transaction after
+ * creating all new F1 and exactly one CHARGE. Never authorizes/replaces those
+ * writes itself. A broken proposed result must abort the owning transaction.
+ */
+final class PackMultiRecipientAtomicResultGuard
+{
+    public static function assertMatches(array $plan, array $newInvoices, array $payment, array $lots): void
+    {
+        $expectedAmount = self::cents($plan['receipt_amount'] ?? null);
+        $order = $plan['ds_order'] ?? null;
+        $idpag = $plan['idpag'] ?? null;
+        if ($expectedAmount <= 0 || !is_string($order)
+            || !is_int($idpag) || $idpag <= 0
+            || (int) ($plan['required_charge_count'] ?? 0) !== 1
+            || !is_array($plan['new_invoice_partitions'] ?? null)
+            || !is_array($plan['existing_invoice_allocations'] ?? null)
+            || !is_array($plan['enrollment_allocations'] ?? null)) {
+            throw SifException::validation('Invalid PACK multi-recipient fiscal partition plan');
+        }
+
+        $expectedInvoices = [];
+        $expectedNew = [];
+        foreach ($plan['existing_invoice_allocations'] as $part) {
+            if (!is_array($part)) throw SifException::validation('Invalid existing invoice partition');
+            $uuid = self::uuid($part['uuid_factura'] ?? null);
+            if (isset($expectedInvoices[$uuid])) throw SifException::conflict('Duplicate existing F1 allocation');
+            $expectedInvoices[$uuid] = self::cents($part['amount'] ?? null);
+        }
+
+        foreach ($plan['new_invoice_partitions'] as $part) {
+            if (!is_array($part)
+                || !is_string($part['invoice_idempotency_key'] ?? null)
+                || !is_string($part['recipient_key'] ?? null)
+                || isset($expectedNew[$part['invoice_idempotency_key']])) {
+                throw SifException::validation('Invalid or duplicated proposed new F1');
+            }
+            $expectedNew[$part['invoice_idempotency_key']] = $part;
+        }
+        if (count($newInvoices) !== count($expectedNew)) {
+            throw SifException::conflict('PACK did not issue exactly its required F1 partitions');
+        }
+        $recipientInvoices = [];
+        foreach ($newInvoices as $invoice) {
+            if (!is_array($invoice)) throw SifException::validation('Invalid committed F1 evidence');
+            $key = $invoice['invoice_idempotency_key'] ?? null;
+            if (!is_string($key) || !isset($expectedNew[$key])) {
+                throw SifException::conflict('Foreign or repeated invoice idempotency key');
+            }
+            $expected = $expectedNew[$key];
+            $uuid = self::uuid($invoice['uuid_factura'] ?? null);
+            if (isset($expectedInvoices[$uuid])
+                || isset($recipientInvoices[$expected['recipient_key']])
+                || ($invoice['recipient_key'] ?? null) !== $expected['recipient_key']
+                || self::cents($invoice['amount'] ?? null) !== self::cents($expected['amount'] ?? null)
+                || ($invoice['invoice_status'] ?? null) !== 'ISSUED_F1_UNRECTIFIED') {
+                throw SifException::conflict('Created F1 does not match frozen recipient partition');
+            }
+            $recipientInvoices[$expected['recipient_key']] = $uuid;
+            $expectedInvoices[$uuid] = self::cents($expected['amount']);
+            unset($expectedNew[$key]);
+        }
+        if ($expectedNew !== []) {
+            throw SifException::conflict('One or more new fiscal partitions were not issued');
+        }
+
+        if (($payment['ds_order'] ?? null) !== $order
+            || (int) ($payment['idpag'] ?? 0) !== $idpag
+            || ($payment['movement_type'] ?? null) !== 'CHARGE'
+            || ($payment['status'] ?? null) !== 'CONFIRMED'
+            || ($payment['source_channel'] ?? null) !== 'REDSYS'
+            || self::cents($payment['amount'] ?? null) !== $expectedAmount
+            || !is_array($payment['invoice_allocations'] ?? null)) {
+            throw SifException::conflict('PACK single confirmed CHARGE does not match planned receipt');
+        }
+
+        $actualInvoices = [];
+        foreach ($payment['invoice_allocations'] as $allocation) {
+            if (!is_array($allocation)) throw SifException::validation('Malformed invoice payment allocation');
+            $uuid = self::uuid($allocation['uuid_factura'] ?? null);
+            if (isset($actualInvoices[$uuid])) {
+                throw SifException::conflict('One CHARGE allocates twice to the same F1');
+            }
+            $actualInvoices[$uuid] = self::cents($allocation['amount'] ?? null);
+        }
+        if ($expectedInvoices !== $actualInvoices
+            && self::sorted($expectedInvoices) !== self::sorted($actualInvoices)) {
+            throw SifException::conflict('CHARGE allocations differ from all original fiscal partitions');
+        }
+        if (array_sum($actualInvoices) !== $expectedAmount) {
+            throw SifException::conflict('CHARGE amount does not reconcile to fiscal invoices');
+        }
+
+        $expectedLots = [];
+        foreach ($plan['enrollment_allocations'] as $lot) {
+            if (!is_array($lot) || !is_int($lot['id_insc'] ?? null)
+                || ($lot['id_insc'] ?? 0) <= 0) {
+                throw SifException::validation('Invalid planned enrollment fund lot');
+            }
+            $fiscalInvoice = $lot['invoice_uuid'] ?? null;
+            if ($fiscalInvoice === null) {
+                $fiscalInvoice = $recipientInvoices[$lot['recipient_key'] ?? ''] ?? null;
+            }
+            $uuid = self::uuid($fiscalInvoice);
+            $key = $uuid . '|' . $lot['id_insc'] . '|' . (string) ($lot['uuid_line'] ?? '');
+            if (isset($expectedLots[$key])) throw SifException::conflict('Repeated planned fund lot');
+            $expectedLots[$key] = self::cents($lot['amount'] ?? null);
+        }
+        $actualLots = [];
+        foreach ($lots as $lot) {
+            if (!is_array($lot) || !is_int($lot['id_insc'] ?? null)
+                || ($lot['id_insc'] ?? 0) <= 0
+                || ($lot['movement_type'] ?? null) !== 'EXTERNAL_ALLOCATION'
+                || ($lot['verified_source'] ?? null) !== 'SIF_IMMUTABLE_ORIGIN') {
+                throw SifException::conflict('Fund lot has no SIF-verified original ownership');
+            }
+            $uuid = self::uuid($lot['uuid_factura'] ?? null);
+            $key = $uuid . '|' . $lot['id_insc'] . '|' . (string) ($lot['uuid_line'] ?? '');
+            if (isset($actualLots[$key])) throw SifException::conflict('Duplicate persisted fund lot');
+            $actualLots[$key] = self::cents($lot['amount'] ?? null);
+        }
+        if (self::sorted($expectedLots) !== self::sorted($actualLots)
+            || array_sum($actualLots) !== $expectedAmount) {
+            throw SifException::conflict('PACK enrollment fund lots do not reconcile to single CHARGE');
+        }
+    }
+
+    private static function sorted(array $items): array
+    {
+        ksort($items, SORT_STRING);
+        return $items;
+    }
+
+    private static function uuid(mixed $value): string
+    {
+        $raw = is_string($value) ? strtolower($value) : '';
+        if (!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $raw)) {
+            throw SifException::validation('Invalid PACK fiscal invoice UUID');
+        }
+        return $raw;
+    }
+
+    private static function cents(mixed $value): int
+    {
+        if (!is_string($value)
+            || !preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $value)) {
+            throw SifException::validation('PACK receipt requires exact EUR cents');
+        }
+        [$euro, $fraction] = array_pad(explode('.', $value, 2), 2, '');
+        return (int) $euro * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
+    }
+}
