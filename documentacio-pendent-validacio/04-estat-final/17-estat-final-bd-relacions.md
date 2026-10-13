@@ -1,5 +1,9 @@
 # 17 - Estat final de BD i relacions
 
+> **Actualització empírica 11/10/2026:** [Mapa físic i lògic de les 4 BDs DEV](../../documentacio/05-bases-de-dades/MAPA-RELACIONS-4-BD-DEV-2026-10-11.md). 187 taules / 141 FKs declarades; qualsevol connexió inter-BD indicada al diagrama és lògica si no hi ha FK explícita.
+
+> **Diccionari funcional verificat contra el DDL (11/10/2026):** [89 taules PAY/SIF, finalitat, relacions i migració d'origen](../../documentacio/05-bases-de-dades/DICCIONARI-FUNCIONAL-SIF-DEV-2026-10-11.md). És un catàleg de definicions SQL, **no una evidència de desplegament ni una certificació d'ús del codi**.
+
 > Document d'estat final del model de dades. Complementa `05-model-bd-sif.md` i `13-mapa-bases-dades-i-taules.md`.
 
 ## 1. Objectiu

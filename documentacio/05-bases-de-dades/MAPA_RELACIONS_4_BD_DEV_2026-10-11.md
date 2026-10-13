@@ -344,7 +344,7 @@ flowchart LR
 
 ### Fitxers d'inventari adjunts
 
-- `inventari_taules_4bd_dev.csv`: totes les taules i les columnes detectades, amb recomptes de FK.
-- `inventari_relacions_4bd_dev.csv`: totes les FK declarades més els ponts lògics amb estat i advertiments.
+- `historic/inventari_taules_4bd_dev.source597.txt`: totes les taules i les columnes detectades, amb recomptes de FK.
+- `historic/inventari_relacions_4bd_dev.source597.txt`: totes les FK declarades més els ponts lògics amb estat i advertiments.
 
 **Límit de l'auditoria:** no s'ha comprovat l'existència de registres, validesa d'UUID, desplegament, lògica PHP, que els canvis de Git siguin a `main`, ni que les possibles relacions lògiques siguin operatives.

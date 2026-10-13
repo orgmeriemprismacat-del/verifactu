@@ -43,16 +43,60 @@ final class NotificationOutboxDeliveryService
 
         $db->beginTransaction();
         try {
+            // UC-111: journal lock FIRST, followed by outbox row lock.
+            // Lock ordering matches NoviceSecretaryDecisionJournalRepository.
+            $preflight = $this->one(
+                $db,
+                'SELECT UUID_NOTIFICATION, IDEMPOTENCY_KEY, RECIPIENT_TYPE,
+                        RECIPIENT_HASH, TEMPLATE_CODE, TEMPLATE_VERSION,
+                        CORRELATION_ID, PAYLOAD_JSON
+                 FROM notification_outbox
+                 WHERE UUID_NOTIFICATION = ?',
+                [$uuidNotification]
+            );
+            $uc111Gate = new NoviceSecretaryOutboxDeliveryGate();
+            $requiresJournal = $preflight !== null && $uc111Gate->applies($preflight);
+            // A previously journal-bound UC-111 notice cannot turn into an
+            // unguarded generic email by modifying all visible markers.
+            // This lookup is read-only and performed before outbox row locks.
+            if ($preflight !== null && !$requiresJournal
+                && $uc111Gate->hasJournalBinding($db, $uuidNotification)
+            ) {
+                throw SifException::conflict(
+                    'UC-111 journal-owned notice has lost its guarded outbox markers.'
+                );
+            }
+            if ($requiresJournal) {
+                $uc111Gate->lockReady($db, $preflight);
+            }
+
             $row = $this->one(
                 $db,
-                'SELECT UUID_NOTIFICATION, STATUS, TEMPLATE_CODE, TEMPLATE_VERSION,
-                        PAYLOAD_JSON, NEXT_ATTEMPT_AT
+                'SELECT UUID_NOTIFICATION, IDEMPOTENCY_KEY, RECIPIENT_TYPE,
+                        RECIPIENT_HASH, STATUS, TEMPLATE_CODE, TEMPLATE_VERSION,
+                        CORRELATION_ID, PAYLOAD_JSON, NEXT_ATTEMPT_AT
                  FROM notification_outbox
                  WHERE UUID_NOTIFICATION = ? FOR UPDATE',
                 [$uuidNotification]
             );
             if ($row === null) {
                 throw SifException::notFound('Notification outbox row not found');
+            }
+            // A row changed after the unlocked preflight cannot be claimed
+            // with stale journal evidence or by changing its template/key.
+            if ($requiresJournal || $uc111Gate->applies($row)) {
+                if (!$requiresJournal) {
+                    throw SifException::conflict('UC-111 delivery changed before journal preflight.');
+                }
+                foreach ([
+                    'UUID_NOTIFICATION', 'IDEMPOTENCY_KEY', 'RECIPIENT_TYPE',
+                    'RECIPIENT_HASH', 'TEMPLATE_CODE', 'TEMPLATE_VERSION',
+                    'CORRELATION_ID', 'PAYLOAD_JSON',
+                ] as $field) {
+                    if ((string) ($preflight[$field] ?? '') !== (string) ($row[$field] ?? '')) {
+                        throw SifException::conflict('UC-111 outbox mutated during delivery preflight.');
+                    }
+                }
             }
 
             $status = strtoupper((string) $row['STATUS']);

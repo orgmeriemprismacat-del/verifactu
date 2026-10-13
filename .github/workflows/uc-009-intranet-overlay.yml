@@ -1,0 +1,46 @@
+name: UC-009 intranet AEAT overlay
+
+on:
+  pull_request:
+    paths:
+      - "intranet/sif-registres-aeat.php"
+      - "intranet/SifInternalAeatClient.php"
+      - "intranet/ajax/sif/sifAeat.php"
+      - "intranet/js/sif-registres-aeat.js"
+      - "intranet/css/sif-registres-aeat.css"
+      - "intranet/SifAuthenticatedActor.php"
+      - "intranet/tests/test-uc009-panel-static.php"
+      - "intranet/tests/run-uc009-client-boundary-pure.php"
+      - ".github/workflows/uc-009-intranet-overlay.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc009-intranet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PHP 8.4 CLI
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: none
+
+      - name: Lint AEAT overlay
+        run: |
+          php -l intranet/sif-registres-aeat.php
+          php -l intranet/SifInternalAeatClient.php
+          php -l intranet/ajax/sif/sifAeat.php
+          php -l intranet/tests/test-uc009-panel-static.php
+          php -l intranet/tests/run-uc009-client-boundary-pure.php
+          node --check intranet/js/sif-registres-aeat.js
+
+      - name: Run safe source contract
+        run: php intranet/tests/test-uc009-panel-static.php
+
+      - name: Execute isolated AEAT client boundary
+        run: php intranet/tests/run-uc009-client-boundary-pure.php

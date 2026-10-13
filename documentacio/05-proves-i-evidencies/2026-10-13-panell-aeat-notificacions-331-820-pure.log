@@ -1,0 +1,251 @@
+$ php sif/tests/run-uc111-pure-tests.php
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryNotificationPlanTest::testMakesTwoDistinctDeterministicIntentsWithoutExposingAddresses
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryNotificationPlanTest::testRejectedDecisionSelectsSeparateTemplatesButSameImmutableRecipientKeys
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryNotificationPlanTest::testFailsClosedOnUncommittedDecisionInvalidOriginAndRecipients
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalPolicyTest::testStagesAreStrictAndIdempotent
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalPolicyTest::testCannotSkipPhasesOrRecoverReviewRequiredWithoutApproval
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalPolicyTest::testLegacyStatusesHaveSingleSifMeaning
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryOutboxDeliveryGateUnitTest::testDetectsCanonicalUc111NoticeKeyOrTemplate
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryOutboxDeliveryGateUnitTest::testOtherNoticesDoNotBecomeBlockedByJournalGate
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalMigrationContractTest::testJournalMigrationIsImmutableAndRecipientHashesUseAnAdditiveMigration
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalMigrationContractTest::testJournalMembershipLookupIsIndexedAdditively
+UC-111 pure gates: 10 passed, 0 failed, 10 total
+NOTE: no MySQL, HTTP, SMTP, concurrency or production behavior tested.
+
+$ php intranet/tests/run-uc111-secretary-handler-disabled.php
+PASS: GET blocked before dependencies/session
+PASS: POST blocked before dependencies/session
+PASS: PUT blocked before dependencies/session
+UC111 disabled secretary handler: 3 PASS / 0 FAIL; no DB/SMTP/SIF
+
+$ php intranet/tests/test-notificacions-service.php
+PASS: 26 non-DB notification contract assertions
+
+$ php intranet/tests/test-application-error-notification-producer.php
+PASS: 18 non-DB application error notification assertions
+
+$ php intranet/tests/test-notification-cursor-canonical.php
+PASS: signed sync page contract
+
+$ php intranet/tests/test-sif-incident-client-configuration.php
+PASS: invalid incident HMAC client settings rejected without HTTP
+
+$ php intranet/tests/test-sif-incident-notification-bridge.php
+PASS: 16 non-DB SIF incident notification bridge contract assertions
+
+$ php sif/tests/run-uc111-smtp-recipient-pure.php
+[PASS] student address normalized and frozen
+[PASS] secretary role uses frozen hash and template
+[PASS] different recipient blocked
+[PASS] journal under review blocked
+[PASS] failed delivery attempt blocked
+[PASS] changed SIF decision blocked
+[PASS] participant drift blocked
+[PASS] extra recipient payload field blocked
+[PASS] notification journal binding mismatch blocked
+[PASS] missing evidence blocked
+[PASS] ambiguous evidence blocked
+[PASS] SQL outage fails closed
+[PASS] invalid address rejected before evidence lookup
+UC111 recipient guard: 13/13 passed; no SMTP
+
+$ php intranet/tests/test-sif-incident-notification-projection.php
+PASS: projection normalization, no PII, status, redaction and validation
+
+$ php sif/tests/Unit/WebInvoiceRelationProjectionPlanTest.php
+PASS: grouped invoices, rectifications, historical gate, unrelated origins
+
+$ php intranet/tests/test-alternate-incident-sync-disabled.php
+PASS: alternate writer blocked before configuration/dependencies; no DB/HMAC
+
+$ php intranet/tests/test-uc009-panel-static.php
+UC-009 STATIC: 41 assertions passed; no runtime calls executed.
+
+$ php intranet/tests/run-uc009-client-boundary-pure.php
+PASS: DEV accepted
+PASS: external rejected
+PASS: PROD from DEV rejected
+PASS: wrong path rejected
+PASS: query rejected
+PASS: fragment rejected
+PASS: userinfo rejected
+PASS: custom port rejected
+PASS: weak key rejected
+PASS: remote HTTP rejected
+PASS: localhost default rejected
+UC009 boundary: 17 PASS / 0 FAIL; no HTTP/AEAT
+
+$ php intranet/tests/run-uc009-panel-disabled.php
+UC009 disabled entries: 8 PASS / 0 FAIL; no session, HTTP or SQL
+
+$ python -m unittest test_reconcile_4bd.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.007s
+
+OK
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/NotificacionsService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/NotificacionsService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/SifIncidentNotificationProjection.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/SifIncidentNotificationProjection.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/IntranetErrorNotificationProducer.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/IntranetErrorNotificationProducer.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/notificacions.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/notificacions.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/SifIncidentNotificationBridge.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/SifIncidentNotificationBridge.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/SifInternalApiClient.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/SifInternalApiClient.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/SifAuthenticatedActor.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/SifAuthenticatedActor.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/SifIncidentSyncApplication.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/SifIncidentSyncApplication.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/NotificationAudienceResolver.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/NotificationAudienceResolver.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/SifInternalAeatClient.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/SifInternalAeatClient.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/sif-registres-aeat.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/sif-registres-aeat.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/SifIncidentSyncRunner.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/SifIncidentSyncRunner.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/tests/test-sif-incident-notification-bridge.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/tests/test-sif-incident-notification-bridge.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/tests/test-notification-cursor-canonical.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/tests/test-notification-cursor-canonical.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/tests/test-sif-incident-notification-projection.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/tests/test-sif-incident-notification-projection.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/tests/test-uc009-panel-static.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/tests/test-uc009-panel-static.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/tests/test-application-error-notification-producer.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/tests/test-application-error-notification-producer.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/tests/test-alternate-incident-sync-disabled.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/tests/test-alternate-incident-sync-disabled.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/tests/run-uc111-secretary-handler-disabled.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/tests/run-uc111-secretary-handler-disabled.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/tests/test-notificacions-service.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/tests/test-notificacions-service.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/tests/test-sif-incident-client-configuration.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/tests/test-sif-incident-client-configuration.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/tests/run-uc009-client-boundary-pure.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/tests/run-uc009-client-boundary-pure.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/tests/run-uc009-panel-disabled.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/tests/run-uc009-panel-disabled.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/ajax/notificacions.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/ajax/notificacions.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/ajax/syncSifNotificacions.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/ajax/syncSifNotificacions.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/cli/sync-sif-notificacions.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/cli/sync-sif-notificacions.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/scripts/sync-sif-incidents.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/scripts/sync-sif-incidents.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/ajax/sif/sifAeat.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/ajax/sif/sifAeat.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/bootstrap.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/bootstrap.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/run-uc111-smtp-recipient-pure.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/run-uc111-smtp-recipient-pure.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/run-uc111-pure-tests.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/run-uc111-pure-tests.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/src/autoload.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/src/autoload.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/Unit/NovicePromotionSecretaryJournalMigrationContractTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/Unit/NovicePromotionSecretaryJournalMigrationContractTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/Unit/WebInvoiceRelationProjectionPlanTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/Unit/WebInvoiceRelationProjectionPlanTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/Unit/NovicePromotionSecretaryOutboxDeliveryGateUnitTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/Unit/NovicePromotionSecretaryOutboxDeliveryGateUnitTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/Unit/NovicePromotionSecretaryNotificationPlanTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/Unit/NovicePromotionSecretaryNotificationPlanTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/Unit/NovicePromotionSecretaryJournalPolicyTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/Unit/NovicePromotionSecretaryJournalPolicyTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/Integration/NovicePromotionSecretaryJournalRepositoryTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/Integration/NovicePromotionSecretaryJournalRepositoryTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/Integration/NovicePromotionSecretaryOutboxDeliveryGateTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/Integration/NovicePromotionSecretaryOutboxDeliveryGateTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/Integration/IncidentNotificationSyncPageTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/Integration/IncidentNotificationSyncPageTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/Support/Assert.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/tests/Support/Assert.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/public/api/incidents/manage.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/public/api/incidents/manage.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/src/Repository/IncidentRepository.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/src/Repository/IncidentRepository.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/src/Repository/NoviceSecretaryDecisionJournalRepository.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/src/Repository/NoviceSecretaryDecisionJournalRepository.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/src/Service/NoviceSecretaryOutboxDeliveryGate.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/src/Service/NoviceSecretaryOutboxDeliveryGate.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/src/Service/NotificationOutboxDeliveryService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/src/Service/NotificationOutboxDeliveryService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/src/Service/NoviceSecretarySmtpRecipientGuard.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/src/Service/NoviceSecretarySmtpRecipientGuard.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/src/Service/NoviceSecretaryDecisionJournalPolicy.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/src/Service/NoviceSecretaryDecisionJournalPolicy.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/src/Service/IncidentLifecycleService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/src/Service/IncidentLifecycleService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/src/Service/NovicePromotionSecretaryNotificationPlan.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/src/Service/NovicePromotionSecretaryNotificationPlan.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/src/Service/WebInvoiceRelationProjectionPlan.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/src/Service/WebInvoiceRelationProjectionPlan.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/src/Exception/SifException.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union26/candidate/sif/src/Exception/SifException.php
+
+$ node --check /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/js/sif-registres-aeat.js
+
+$ node --check /workspace/scratch/34a5b705d5bf/pr-union26/candidate/intranet/js/notificacions.js
+
+204 checks PASS; 53 PHP lint PASS; JS syntax/YAML parse PASS. No MySQL, HTTP, SMTP, AEAT, DDL, flags or deployment.
