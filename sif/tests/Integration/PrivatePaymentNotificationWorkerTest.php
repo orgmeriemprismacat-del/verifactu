@@ -37,6 +37,28 @@ final class PrivatePaymentNotificationWorkerTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
     }
 
+    public function testTwoIndependentMysqlConnectionsCannotClaimSameNotice(): void
+    {
+        $db1 = $this->reservationFixture();
+        $uuid = $this->reservation($db1);
+        $db2 = TestDatabase::connect();
+        $worker1Gate = new NotificationOutboxDeliveryService(new UuidGenerator());
+        $worker2Gate = new NotificationOutboxDeliveryService(new UuidGenerator());
+
+        $first = $worker1Gate->claim($db1, $uuid);
+        $second = $worker2Gate->claim($db2, $uuid);
+        Assert::same(true, $first['should_send']);
+        Assert::same(false, $second['should_send']);
+        Assert::same('AMBIGUOUS_IN_FLIGHT_REQUIRES_REVIEW', $second['reason']);
+        $worker1Gate->complete($db1, $uuid, (string) $first['uuid_delivery_attempt'], true, 'fake-smtp-250');
+        $after = $worker2Gate->claim($db2, $uuid);
+        Assert::same(false, $after['should_send']);
+        Assert::same('ALREADY_SENT', $after['reason']);
+        Assert::same(1, (int) $db2->query(
+            'SELECT COUNT(*) FROM notification_delivery_attempt'
+        )->fetchColumn());
+    }
+
     public function testTimeoutIsAmbiguousAndNeverAutomaticallyResent(): void
     {
         $db = $this->reservationFixture();
