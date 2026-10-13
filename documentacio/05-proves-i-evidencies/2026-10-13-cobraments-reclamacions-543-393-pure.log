@@ -1,0 +1,250 @@
+$ php sif/tests/run-uc002-uc012-consolidation-pure.php
+[PASS] Prisma\Sif\Tests\Unit\PaymentRegistrationReceiptGuardTest::testManualAndTransferWithoutReceiptIdentityAreRejected
+[PASS] Prisma\Sif\Tests\Unit\PaymentRegistrationReceiptGuardTest::testBankProviderAndOrderIdentityEachAuthorizeTheContract
+[PASS] Prisma\Sif\Tests\Unit\PaymentRegistrationReceiptGuardTest::testOtherMovementMethodsAreHandledByDedicatedRoutePolicy
+[PASS] Prisma\Sif\Tests\Unit\PaymentAuditFieldLimitsTest::testValidBoundaries
+[PASS] Prisma\Sif\Tests\Unit\PaymentAuditFieldLimitsTest::testInvalidOptionalFieldsAreRejected
+[PASS] Prisma\Sif\Tests\Unit\PaymentAuditFieldLimitsTest::testOptionalActorAndReasonBoundaries
+[PASS] Prisma\Sif\Tests\Unit\PaymentAuditFieldLimitsTest::testEmptyAuthenticatedRoleCanBeAuditedAsNull
+[PASS] Prisma\Sif\Tests\Unit\PaymentAuditFieldLimitsTest::testOptionalNullFieldsAreAllowed
+[PASS] Prisma\Sif\Tests\Unit\PaymentAuditFieldLimitsTest::testRequiredIdentifiersAreBounded
+[PASS] Prisma\Sif\Tests\Unit\PaymentAuditFieldLimitsTest::testAuditUsesEffectiveAuthorizedRoleInsteadOfFirstRole
+[PASS] Prisma\Sif\Tests\Unit\PaymentAuditFieldLimitsTest::testAuditRejectsEffectiveRoleNotGrantedToActor
+[PASS] Prisma\Sif\Tests\Unit\PaymentAuditFieldLimitsTest::testInvalidAuditFieldsAreValidationErrorsNotServerFailures
+[PASS] Prisma\Sif\Tests\Unit\PaymentReceiptIdentityTest::testProviderOnlyReceivesItsOwnUniqueClaim
+[PASS] Prisma\Sif\Tests\Unit\PaymentReceiptIdentityTest::testBankReceiptPreservesCanonicalAndLegacyAlias
+[PASS] Prisma\Sif\Tests\Unit\PaymentReceiptIdentityTest::testAllThreeExternalReceiptIdentifiersAreRetained
+[PASS] Prisma\Sif\Tests\Unit\PaymentReceiptIdentityTest::testProviderIdentifierCannotContradictStoredPaymentMetadata
+[PASS] Prisma\Sif\Tests\Unit\PaymentDuplicateKeyClassificationTest::testRecognizesOnlySupportedIdempotencyAndReceiptConstraints
+[PASS] Prisma\Sif\Tests\Unit\PaymentDuplicateKeyClassificationTest::testDoesNotTreatUnrelatedPrimaryCollisionsAsPaymentRetries
+[PASS] Prisma\Sif\Tests\Unit\PaymentDuplicateKeyClassificationTest::testRequiresMySqlDuplicateIntegrityError
+[PASS] Prisma\Sif\Tests\Unit\PaymentExternalReceiptLookupTest::testHistoricalBankAliasReturnsExistingPaymentWithoutWriting
+[PASS] Prisma\Sif\Tests\Unit\PaymentExternalReceiptLookupTest::testProviderReferenceFallbackUsesActualProviderColumn
+[PASS] Prisma\Sif\Tests\Unit\PaymentExternalReceiptLookupTest::testDifferentPaymentsClaimingBankAliasesAreRejected
+[PASS] Prisma\Sif\Tests\Unit\PaymentExternalReceiptLookupTest::testContradictoryProviderMetadataIsRejectedWithoutWrite
+[PASS] Prisma\Sif\Tests\Unit\PaymentExternalReceiptLookupTest::testClaimCannotHideAnotherPaymentWithSameStoredReference
+[PASS] Prisma\Sif\Tests\Unit\PaymentExternalReceiptLookupTest::testClaimCannotHideDuplicateHistoricalReferences
+[PASS] Prisma\Sif\Tests\Unit\PaymentExternalReceiptClaimTransactionTest::testRejectsClaimOutsideTransaction
+[PASS] Prisma\Sif\Tests\Unit\PaymentExternalReceiptClaimTransactionTest::testMultipleIdentifiersPersistWithOnePayment
+[PASS] Prisma\Sif\Tests\Unit\PaymentExternalReceiptClaimTransactionTest::testHistoricalBankAliasDoesNotCreateSecondClaim
+[PASS] Prisma\Sif\Tests\Unit\PaymentExternalReceiptClaimTransactionTest::testConflictAfterFirstIdentifierRollsBackEntireAliasSet
+UC-002 receipt units: 29 passed, 0 failed
+UC-012 pure replay invariants + historic receipts: 34 passed, 0 failed
+UC-012 payment replay (no DB): 19 passed, 0 failed
+[PASS] intranet/alumnes-pagaments.php GET blocked before dependencies/session
+[PASS] intranet/alumnes-pagaments.php POST blocked before dependencies/session
+[PASS] intranet/alumnes-pagaments.php PUT blocked before dependencies/session
+[PASS] intranet/ajax/alumnes/efectuarPagament.php GET blocked before dependencies/session
+[PASS] intranet/ajax/alumnes/efectuarPagament.php POST blocked before dependencies/session
+[PASS] intranet/ajax/alumnes/efectuarPagament.php PUT blocked before dependencies/session
+[PASS] sif/public/api/claim-payments/register.php GET blocked before dependencies/session
+[PASS] sif/public/api/claim-payments/register.php POST blocked before dependencies/session
+[PASS] sif/public/api/claim-payments/register.php PUT blocked before dependencies/session
+[PASS] sif/public/api/debt-claims/manage.php GET blocked before dependencies/session
+[PASS] sif/public/api/debt-claims/manage.php POST blocked before dependencies/session
+[PASS] sif/public/api/debt-claims/manage.php PUT blocked before dependencies/session
+[PASS] gateway testFailureRollsBackEconomicMutationAndPreservesAudit
+[PASS] gateway testSuccessCommitsOperationAndTerminalAudit
+[PASS] gateway testTerminalAuditFailureRollsBackOperation
+[PASS] gateway testIdempotencyReuseProducesReusedTerminalAudit
+[PASS] gateway testRequestedAuditFailurePreventsEconomicOperation
+[PASS] attribution replay matches independent row order
+[PASS] attribution replay rejects amount_cents drift
+[PASS] attribution replay rejects invoice_line_id drift
+Consolidation boundaries: 12; gateway: 5; existing suites: 3 PASS. No MySQL/HTTP/SMTP.
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/intranet/SifPaymentWorkspace.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/intranet/SifPaymentWorkspace.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/intranet/alumnes-pagaments.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/intranet/alumnes-pagaments.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/intranet/ajax/alumnes/efectuarPagament.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/intranet/ajax/alumnes/efectuarPagament.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/bootstrap.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/bootstrap.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/run-uc002-uc012-consolidation-pure.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/run-uc002-uc012-consolidation-pure.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/run-uc002-receipt-unit.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/run-uc002-receipt-unit.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/config/sif.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/config/sif.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/scripts/preflight-debt-claim.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/scripts/preflight-debt-claim.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/scripts/preflight-uc002-payment.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/scripts/preflight-uc002-payment.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/scripts/verify-uc002-payment-evidence.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/scripts/verify-uc002-payment-evidence.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/autoload.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/autoload.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Unit/PaymentReceiptIdentityTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Unit/PaymentReceiptIdentityTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Unit/PaymentExternalReceiptClaimTransactionTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Unit/PaymentExternalReceiptClaimTransactionTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Unit/PaymentActionGatewayTransactionTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Unit/PaymentActionGatewayTransactionTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Unit/PaymentDuplicateKeyClassificationTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Unit/PaymentDuplicateKeyClassificationTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Unit/PaymentExternalReceiptLookupTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Unit/PaymentExternalReceiptLookupTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Unit/PaymentAuditFieldLimitsTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Unit/PaymentAuditFieldLimitsTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Unit/PaymentRegistrationReceiptGuardTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Unit/PaymentRegistrationReceiptGuardTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Unit/DebtClaimPolicyTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Unit/DebtClaimPolicyTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Integration/Uc002VerifiedReceiptAliasAtomicityTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Integration/Uc002VerifiedReceiptAliasAtomicityTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Integration/DebtClaimPreflightContractTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Integration/DebtClaimPreflightContractTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Integration/DebtClaimInternalApiContractTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Integration/DebtClaimInternalApiContractTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Integration/ClaimPaymentInternalApiContractTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Integration/ClaimPaymentInternalApiContractTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Integration/Uc002ExternalReceiptIdentityContractTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Integration/Uc002ExternalReceiptIdentityContractTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Integration/Uc002LedgerAtomicityTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Integration/Uc002LedgerAtomicityTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Integration/NotificationOutboxDeliveryServiceTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Integration/NotificationOutboxDeliveryServiceTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Integration/DebtClaimLifecycleServiceTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Integration/DebtClaimLifecycleServiceTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Integration/Uc002NestedPaymentSavepointTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Integration/Uc002NestedPaymentSavepointTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Integration/Uc002ConcurrentPaymentIdentityTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Integration/Uc002ConcurrentPaymentIdentityTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Integration/ClaimPaymentLegacyBoundaryTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Integration/ClaimPaymentLegacyBoundaryTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Database/DebtClaimSchemaTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Database/DebtClaimSchemaTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Contract/uc012-payment-replay-invariant-no-db.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Contract/uc012-payment-replay-invariant-no-db.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Contract/uc012-payment-replay-no-db.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Contract/uc012-payment-replay-no-db.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Support/Assert.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/tests/Support/Assert.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/public/api/payments/register.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/public/api/payments/register.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/public/api/claim-payments/register.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/public/api/claim-payments/register.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/public/api/debt-claims/manage.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/public/api/debt-claims/manage.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Repository/DebtClaimCaseRepository.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Repository/DebtClaimCaseRepository.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Repository/PaymentRepository.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Repository/PaymentRepository.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Repository/EnrollmentFundMovementRepository.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Repository/EnrollmentFundMovementRepository.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Repository/PaymentActionEventWriter.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Repository/PaymentActionEventWriter.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Database/TransactionRunner.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Database/TransactionRunner.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Domain/DecimalAmount.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Domain/DecimalAmount.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Domain/UuidGenerator.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Domain/UuidGenerator.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Domain/ExactSqlDecimal.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Domain/ExactSqlDecimal.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Domain/PaymentStatusCalculator.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Domain/PaymentStatusCalculator.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Domain/DebtClaimPaymentReplayInvariant.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Domain/DebtClaimPaymentReplayInvariant.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Domain/StrictMoneyCents.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Domain/StrictMoneyCents.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Contract/PayloadIdempotencyValidatorInterface.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Contract/PayloadIdempotencyValidatorInterface.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/PaymentOutcomeMapper.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/PaymentOutcomeMapper.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/InstallmentEnrollmentFundAllocationService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/InstallmentEnrollmentFundAllocationService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/PaymentPayloadValidator.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/PaymentPayloadValidator.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/PaymentAuditContextFactory.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/PaymentAuditContextFactory.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/NotificationOutboxDeliveryService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/NotificationOutboxDeliveryService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/DebtClaimLifecycleService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/DebtClaimLifecycleService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/PayloadIdempotencyValidator.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/PayloadIdempotencyValidator.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/PaymentService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/PaymentService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/ClaimPaymentBalanceGuard.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/ClaimPaymentBalanceGuard.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/PaymentRegistrationReceiptGuard.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/PaymentRegistrationReceiptGuard.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/PaymentActionGateway.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/PaymentActionGateway.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/PaymentEnrollmentFundAllocationService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/PaymentEnrollmentFundAllocationService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/DebtClaimNotificationService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/DebtClaimNotificationService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/DebtClaimPolicy.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Service/DebtClaimPolicy.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Exception/SifException.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union23/candidate/sif/src/Exception/SifException.php
+
+$ node --check /workspace/scratch/34a5b705d5bf/pr-union23/candidate/intranet/js/alumnes-pagaments.js
+
+PHP 8.3.6: 102 local checks PASS (29 receipt identity,34 invariants,19 SELECT-only fake PDO replay,12 disabled boundaries,5 gateway transaction fixtures,3 attribution replay guards). 64 PHP lint PASS; JS syntax PASS. 100 source/base/main blobs +15 dependencies exact. No MySQL/HTTP/SMTP/DDL/hosting. Legacy21 paths and unresolved core delta remain in followup issues; no complete absorption claimed.
