@@ -109,7 +109,7 @@ final class WebInvoiceRelationWriter
             $existingStmt = $web->prepare(
                 'SELECT ID, FACTURA_RELACIONADA, SIF_UUID_FACTURA, TIPUS_DOCUMENT,
                         SYNC_STATE, IDEMPOTENCY_KEY
-                 FROM fact_rels WHERE SIF_UUID_FACTURA=? ORDER BY ID FOR UPDATE'
+                 FROM fact_rels WHERE LOWER(SIF_UUID_FACTURA)=? ORDER BY ID FOR UPDATE'
             );
             $existingStmt->execute([$uuid]);
             $existing = $existingStmt->fetchAll(PDO::FETCH_ASSOC);
