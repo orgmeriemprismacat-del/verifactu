@@ -1,0 +1,139 @@
+{
+  "date": "2026-10-13",
+  "decision": "DEC-PR-HYGIENE-2026-10-12-01",
+  "base_main": "d443e8268fcee23809d5bec4768761853d3e3474",
+  "sources": [
+    {
+      "pr": 645,
+      "head": "integration/uc007-query-and-session-reconcile-2026-10-11",
+      "sha": "b20934ea8c7383fbf99fda603e14356587f110ce",
+      "merge_base": "573a05e8ec2c0cd32007c8335553f72fa0c16d25"
+    },
+    {
+      "pr": 696,
+      "head": "test/pdf-issue-queue-crash-recovery-20261012",
+      "sha": "f32445b29fe78e9ed00c9f27840f0f6dab68f647",
+      "merge_base": "19788cd3d68b431d8d46e34910852042b3a64217"
+    }
+  ],
+  "paths": [
+    {
+      "path": "00-control/04-auditories/uc-007-lot-6-session-bootstrap-2026-10-10.md",
+      "main": null,
+      "s645": "6490df03e9ed7a472f96df7e96b6b00c0482795f",
+      "b645": null,
+      "candidate": "6490df03e9ed7a472f96df7e96b6b00c0482795f",
+      "kind": "source"
+    },
+    {
+      "path": "00-control/04-auditories/uc-007-paginacio-i-rectificatives-2026-10-09.md",
+      "main": null,
+      "s645": "3920816b9124a2ef9a3a536833c7cbfedf611c7b",
+      "b645": null,
+      "candidate": "3920816b9124a2ef9a3a536833c7cbfedf611c7b",
+      "kind": "source"
+    },
+    {
+      "path": "intranet/inc/comprovarSessio.php",
+      "main": "d5a14eb918583ba487a547574c0c5df4635c324a",
+      "s645": "eb46b40b68933e7075e4faa90396fb220721f916",
+      "b645": null,
+      "candidate": "d5a14eb918583ba487a547574c0c5df4635c324a",
+      "kind": "main"
+    },
+    {
+      "path": "intranet/tests/run-uc007-session-bootstrap.sh",
+      "main": null,
+      "s645": "87ceefe0bf4ac1ab8e5ba07b865ae65a05f4c5c5",
+      "b645": null,
+      "candidate": "87ceefe0bf4ac1ab8e5ba07b865ae65a05f4c5c5",
+      "kind": "source"
+    },
+    {
+      "path": "intranet/tests/test-uc007-session-bootstrap.php",
+      "main": null,
+      "s645": "1844804d5163ef0f4859ea320fd15705d497e95e",
+      "b645": null,
+      "candidate": "e0cf9aa054920b2c1b6ce30e7ebc071dff7525f4",
+      "kind": "reconciled"
+    },
+    {
+      "path": "sif/src/Repository/InvoiceReadRepository.php",
+      "main": "a72035c336502f382bfe299e451342a7f583aa9b",
+      "s645": "b2a6c422fddb6eb4864be9583431a31069dd00f8",
+      "b645": "1458e6ff3ca4c5b128dfc5b2a66640f962b447ce",
+      "candidate": "f6760847ad4fbcb918afe56bae35c1cf2f7c91e1",
+      "kind": "reconciled"
+    },
+    {
+      "path": "sif/tests/Integration/InvoiceQueryServiceTest.php",
+      "main": "19918ebd64f13bb6b61bb5ab990817b2ea5e5b3c",
+      "s645": "fd75719dcde098c06936e573f8e9010d89247c85",
+      "b645": "a93cd44affa5ee6943d28c62149b2edb610940db",
+      "candidate": "7268e170e17503423cb06951c71490e8a6692804",
+      "kind": "reconciled"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/2026-10-12-pdf-crash-http-ftp-test.md",
+      "main": null,
+      "s696": "d566801b52753d4b23d5167931f78717328d1567",
+      "b696": null,
+      "candidate": "d566801b52753d4b23d5167931f78717328d1567",
+      "kind": "source"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/2026-10-12-pdf-emissio-encuament-crash-recovery.md",
+      "main": null,
+      "s696": "e5fd648980f02456e50ce36ce9947b52c2a88c69",
+      "b696": null,
+      "candidate": "e5fd648980f02456e50ce36ce9947b52c2a88c69",
+      "kind": "source"
+    },
+    {
+      "path": "sif/tests/Integration/FiscalDocumentJobProcessorTest.php",
+      "main": "e18b1b6b71d42d093b987afe7e7fd460ddb25fe4",
+      "s696": "ec8d0ea15e0ac4b954b388ce66138739b4f18d08",
+      "b696": "e18b1b6b71d42d093b987afe7e7fd460ddb25fe4",
+      "candidate": "ec8d0ea15e0ac4b954b388ce66138739b4f18d08",
+      "kind": "source"
+    },
+    {
+      "path": "sif/tools/pdf-crash-http-test.php",
+      "main": null,
+      "s696": "2862803e9fe3d02c8f4e25825c78fd55ea9625ba",
+      "b696": null,
+      "candidate": "2862803e9fe3d02c8f4e25825c78fd55ea9625ba",
+      "kind": "source"
+    }
+  ],
+  "checks": {
+    "php": "8.3.6",
+    "pure_fixtures": 24,
+    "session": 16,
+    "document_read": 8,
+    "php_lint": 8,
+    "shell_syntax": "PASS",
+    "source_main_base_blobs": 18,
+    "main_method_bodies_preserved": "All except findResolvedRelations/findRectifications intended delta",
+    "baseline_dependency": {
+      "path": "intranet/Usuari.php",
+      "sha": "1b24e7839b3950be3ec9449f7a32bfa79a143e91"
+    },
+    "mysql": false,
+    "pdf_crash": false,
+    "http": false,
+    "deploy": false
+  },
+  "pending": [
+    {
+      "issue": 715,
+      "status": "open",
+      "scope": "Historical #219 deltas, UC007 endpoints/session/permissions/runtime"
+    },
+    {
+      "source": 696,
+      "status": "BLOCKED_NOT_EXECUTED",
+      "scope": "Isolated sif_test_pdf_crash, complete release/config/storage and synthetic issuance/crash/recovery only after environment is qualified"
+    }
+  ]
+}
