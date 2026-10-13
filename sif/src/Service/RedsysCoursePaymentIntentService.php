@@ -75,7 +75,20 @@ final class RedsysCoursePaymentIntentService
         }
         $confirmation = CourseBillingConfirmationPolicy::normalize($input['billing_confirmation'] ?? null);
         $idpag = $this->positiveInt($input['idpag'] ?? null, 'IDPAG');
-        $context = $this->legacySnapshots->loadCourseContextByIdpag($legacyDb, $idpag);
+        $variant = strtoupper(trim((string) ($input['product_variant'] ?? 'CURS')));
+        if (!in_array($variant, ['CURS', 'TALLER'], true)) {
+            throw SifException::validation('Unsupported UC-014 checkout variant');
+        }
+        $context = $variant === 'TALLER'
+            ? $this->legacySnapshots->loadTallerContextByIdpag($legacyDb, $idpag)
+            : $this->legacySnapshots->loadCourseContextByIdpag($legacyDb, $idpag);
+        // Immutable product classification travels through the SIF intent,
+        // the existing CURS worker and the fiscal source INSCRIPCIO.
+        if ($variant === 'TALLER' && (int) ($context['inscription']['FRACCIONAT'] ?? 0) !== 0) {
+            // Workshop fractional sales are not part of the approved web UI.
+            // A nonzero legacy flag requires an explicit business decision.
+            throw SifException::conflict('Workshop installment requires specific policy approval');
+        }
         $context['confirmed_billing'] = $confirmation['billing'];
         $context['declared_payer'] = $confirmation['payer'];
         $context['billing_confirmed_at'] = $confirmation['confirmed_at'];
@@ -95,6 +108,8 @@ final class RedsysCoursePaymentIntentService
                 $this->intentRecords->findUnnotifiedBySource($sifDb, 'CURS', $sourceId),
                 $this->intentRecords->findUnnotifiedBySource($sifDb, 'USOC_ALUMNE', $sourceId)
             );
+            // A workshop never reuses an unnotified CURS payment for a
+            // different product, even though both use SOURCE_TYPE='CURS'.
             if (count($unnotified) > 1) {
                 throw SifException::conflict('Multiple unsettled course intents require reconciliation');
             }
@@ -131,6 +146,9 @@ final class RedsysCoursePaymentIntentService
                 $storedSnapshot = json_decode((string) ($existing['SNAPSHOT_JSON'] ?? ''), true);
                 if (!is_array($storedSnapshot)) {
                     throw SifException::conflict('Pending course intent snapshot is unavailable');
+                }
+                if (strtoupper((string) ($storedSnapshot['product_variant'] ?? 'CURS')) !== $variant) {
+                    throw SifException::conflict('Existing payment intent belongs to another UC-014 variant');
                 }
                 CourseBillingConfirmationPolicy::assertSameFrozen($storedSnapshot, $confirmation);
                 // Re-confirming materially identical data must not rewrite the first frozen timestamp.
@@ -178,6 +196,10 @@ final class RedsysCoursePaymentIntentService
 
         $context = $trustedContext ?? $this->legacySnapshots->loadCourseContextByIdpag($legacyDb, $idpag);
         $inscription = $context['inscription'];
+        $variant = strtoupper(trim((string) ($context['product_variant'] ?? 'CURS')));
+        if ($variant === 'TALLER' && (int) ($inscription['TIPUS_DESC'] ?? 0) !== 0) {
+            throw SifException::conflict('Workshop discount requires explicit fiscal approval');
+        }
         // Includes direct internal callers that do not use the PAY named lock.
         // Source-level revocations must not be bypassed by a fresh DS_ORDER.
         (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
