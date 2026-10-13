@@ -140,10 +140,12 @@ final class NotificationMailComposer
                 ? (string) $record['CORREU']
                 : self::REDEMPTION_INTERNAL[$code];
             $lines = [
-                'Bescanvi del regal registrat per a la inscripció ' . $enrollmentId . '.',
-                'Referència interna: ' . (string) ($payload['uuid_entitlement'] ?? ''),
-                'No s\'ha emès un nou cobrament per aquest bescanvi.',
+                'El bescanvi del regal s\'ha registrat per a la inscripció ' . $enrollmentId . '.',
+                'Aquest bescanvi no comporta cap cobrament nou.',
             ];
+            if ($code !== 'GIFT_REDEEM_STUDENT_CONFIRMATION') {
+                $lines[] = 'Referència interna: ' . (string) ($payload['uuid_entitlement'] ?? '');
+            }
         } else {
             // UC-012 and UC-111 require their own human/recipient gates. Never
             // route unknown notices through a generic SMTP fallback.
