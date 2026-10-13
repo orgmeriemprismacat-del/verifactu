@@ -24,5 +24,5 @@ Les fonts són snapshots **complets i exactes** en arxius `.source.txt` no execu
 ## Controls
 - Cap canvi d'API pública, worker, DDL executable, flag, .htaccess actiu ni ingressos a producció en aquesta PR.
 - Fonts arxivades per bytes, **no comprovacions de funcionalitat**; no convertir PASS locals històrics en GO.
-- Després de validar el manifest i la preservació de branques originals, les tres PR fonts es podran tancar com a **substituïdes administrativament**, amb referència a la candidata única. **No** declarar-les fusionades funcionalment.
+- **Verificat el 13/10/2026:** 129/129 SHA de blob font = SHA de blob arxivat a #834; 44/70/15 paths, 132 fitxers nous, cap fitxer d'execució substituït, i els tres heads originals de les branques verificats. Les #790, #234 i #271 s'han **tancat administrativament com a substituïdes**, amb comentaris a cada PR i mantenint les branques font. **No** declarar-les fusionades funcionalment.
 - Durant el desenvolupament, extreure lots petits a noves PR sobre main, actualitzar aquí l'estat dels deltes i mantenir la candidata única oberta fins a completar el tancament.
