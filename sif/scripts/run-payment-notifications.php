@@ -53,6 +53,7 @@ foreach (array_slice($argv, 1) as $arg) {
 }
 if ($limit < 1 || $limit > 100
     || ($uuid !== null && preg_match('/^[0-9a-f-]{36}$/D', $uuid) !== 1)
+    || ($retryPreSend === null && ($operator !== '' || $reason !== ''))
     || ($retryPreSend !== null && (
         preg_match('/^[0-9a-f-]{36}$/D', $retryPreSend) !== 1
         || $uuid !== null || $sendReal || $operator === '' || $reason === ''
@@ -123,6 +124,6 @@ try {
         ], true));
     exit($blocked ? 1 : 0);
 } catch (Throwable $error) {
-    fwrite(STDERR, "Notification worker could not start safely: " . $error->getMessage() . "\n");
+    fwrite(STDERR, "Notification worker could not start safely: " . get_class($error) . "\n");
     exit(1);
 }
