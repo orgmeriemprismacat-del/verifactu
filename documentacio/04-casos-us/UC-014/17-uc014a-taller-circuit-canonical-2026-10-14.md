@@ -1,0 +1,63 @@
+# UC-014a — TALLER canònic WEB–PAY–SIF (14/10/2026)
+
+**Estat:** IMPLEMENTACIÓ EN BRANCA · NO-GO per activar venda real fins a validar requisits i proves.  
+**Referència:** #779. **Fitxa funcional històrica:** `documentacio-pendent-validacio/06-fitxes-funcionals/uc-014a.md` (conservada; aquesta especificació de connexió la complementa, no la substitueix).
+**Branca:** `feat/uc014a-taller-canonical-20261014`.
+
+## Abast aprovat i separació dels canals
+
+TALLER és una inscripció individual `web.inscripcions.TIPUS_INSC='T'`, a una edició real identificada per `(CURS, ANY, MES)`. El producte prové de `web.informacio` (`TIPUS_CURS='T'`) i `web.info_taller`; l'import aprovat es deriva de `web.preu` vigent. No es tracta com una fila inventada de `web.curs`. L'IDPAG identifica el cobrament del deute de la inscripció; no és l'origen fiscal.
+
+Variant de `RedsysPaymentIntent`: `SOURCE_TYPE=CURS` per reutilitzar `RedsysCoursePaymentIntentService`, `RedsysCourseSettlementHandler`, `RedsysCourseInvoiceService`, `PaymentService` i l'outbox existent. El snapshot de la intenció conté `product_variant=TALLER` immutable; el backend no confia en una variant escollida pel navegador. No s'exigeix un tipus TALLER nou a `fact_rels`: la relació fiscal és `INSCRIPCIO`.
+
+## Recorregut executable proposat
+
+1. **WEB inscripció** `web/ajax/enviarInscripcioTaller.php`: sota el flag, `TallerRegistrationPreflight` comprova edició activa, el preu vigent del servidor, la coincidència exacta de cèntims i duplicats de DNI/edició amb un `GET_LOCK` fins completar l'INSERT. Es continua utilitzant l'escriptura i correus legacy; encara manca substituir el transport GET per POST amb CSRF, rate limit i outbox. La creació de l'IDPAG **no** acredita cap pagament.
+2. **Accés PAY** `PagamentTallerAutomatic.php`: token HMAC breu `TallerCheckoutToken`, separat del de CURS, lligat a `IDPAG + ID_INSC`. `TallerCheckoutPostGuard` verifica token i dades contra WEB. `TallerCanonicalPaymentGate` rellegeix l'edició, `preu`, saldo i estat. L'import del navegador és una petició que ha de coincidir amb el deute autoritzat, no una font de tarifa.
+3. **Confirmació fiscal PAY** `pagina_confirmar_facturacio_taller.php`: edició del destinatari de la factura (nom/NIF/adreça/correu), separat del pagador declarat, CSRF i nonce del servidor. Aquesta confirmació NO és un rebut. `TallerBillingConfirmation` és independent de les sessions de CURS.
+4. **Intenció SIF** `/api/redsys/taller-intent.php`: autenticació de l'API interna i rol `PAYMENT_CHANNEL`, `product_variant=TALLER` imposat al servidor, context verificat una altra vegada i snapshot congelat. El servei de CURS comprova enllaços bloquejats/revocats, cobertura i saldo; crea/reusa `DS_ORDER` segons les regles canòniques i impedeix intencions duplicades o incompatibles.
+5. **Redsys** `pagina_efectuar_pagament_taller_sif.php`: només V2 i HTTPS, merchant/terminal/amount signats, `DS_ORDER` i callback SIF genèric `/api/redsys/callback.php`. El return OK/KO de navegador és únicament informatiu.
+6. **Callback i worker**: conservar la notificació signada a `redsys_notifications` i cua; worker habitual reclama el job, verifica `DS_ORDER`, signatura, terminal, moneda, import, intent immutable i no duplica `CHARGE`. Un callback tardà es concilia amb el `DS_ORDER` original encara que la sessió WEB hagi expirat; no crea una intenció nova. Si és incompatible, bloquejat o no verificable, custòdia/reconciliació amb estat explícit, mai marcat com venda.
+7. **SIF fiscal/econòmic**: una factura F1 nova **només** per la cobertura realment descoberta; si existeix F1 vàlida abans de cobrar, assignar-hi el `CHARGE`, sense segona F1. Un `CHARGE` confirmat i les seves `payment_allocation` són els fets econòmics. Els reintents de `DS_ORDER` han de retornar UUID de factura/pagament ja confirmats.
+8. **Projecció WEB després del commit SIF**: `CourseLegacyPaymentSyncService` pren mutex per inscripció i bloqueig de fila WEB, rellegeix el saldo confirmat SIF i actualitza `inscripcions.PAGAMENT`, `DATA PAG` i estat. `TallerWebFiscalProjectionService` valida F1/inscripció/CHARGE/assignació, fa l'enllaç directe WEB i, si és segur, el grup `web.fact_rels`, dins la mateixa transacció WEB. Si aquesta projecció falla, el worker conserva la recuperació/retry del rebut ja confirmat, sense nou CHARGE.
+9. **Notificació**: reusa `CoursePaymentNotificationService` i `NotificationOutboxRepository`, clau per `DS_ORDER`. El payload inclou `product_variant=TALLER`, títol real, pagament i saldo projectat; només s'encua quan hi ha UUID de F1/CHARGE i projecció WEB completada. El correu d'inscripció legacy **no** substitueix el correu de cobrament; un missatge `SENDING` ambigu es reconcilia, no es reenvia cegament.
+
+## Origen i claus del pont
+
+| Persistència | Origen clau | Significat |
+|---|---|---|
+| `sif.redsys_payment_intent` | `SOURCE_TYPE=CURS`, `SOURCE_ID=inscripcions.ID`, `IDPAG`, `DS_ORDER`, snapshot `product_variant=TALLER` | Contracte d'intenció i conciliació Redsys, **no** factura |
+| `sif.fact_rels` | `SOURCE_TYPE='INSCRIPCIO'`, `SOURCE_ID=inscripcions.ID`, `RELATION_TYPE='ORIGIN'`, `UUID_FACTURA` | Origen fiscal autoritatiu de la factura |
+| `sif.payment_transaction` i `sif.payment_allocation` | `UUID_PAYMENT`, `DS_ORDER`, `IDPAG`, `UUID_FACTURA` | Un cobrament i la seva cobertura fiscal |
+| `web.web_sif_resource_link` | `INSCRIPCIO`, `ID`, `FACTURA`, `UUID_FACTURA`, `ORIGIN` | Enllaç directe individual sense inventar un grup |
+| `web.fact_rels` | `FACTURA_RELACIONADA` de la inscripció, `SIF_UUID_FACTURA`, `TIPUS_DOCUMENT=INVOICE` | Projecció de **grup de negoci**, només si no és ambigu; no atorga accés fiscal a tots els membres |
+| `sif.notification_outbox` | `NOTIFY|COURSE_PAYMENT_CONFIRMED|ORDER:<DS_ORDER>`, payload variant TALLER | Correu econòmic idempotent després d'haver acreditat la venda |
+
+**No crear** `web.fact_rels` amb grup sintètic si `FACTURA_RELACIONADA` és NULL: retornar `NO_BUSINESS_GROUP` i mantenir el vincle directe. Si el grup té diversos participants, conservar el vincle directe i derivar el grup a revisió; no atorgar accés individual a factures d'altres participants.
+
+## Recuperació / fallades
+
+| Escenari | Resultat obligatori |
+|---|---|
+| Import de navegador diferent o més de 2 decimals | Rebuig abans d'intenció; dades server i cèntims exactes |
+| Edició cancel·lada/passada, preu canviat o inscripció amb estat incompatible | Nova intenció NO; no alterar cobrament existent |
+| Doble alta del mateix DNI/edició | Una sola inscripció; mutex WEB i revisió de constraints abans de GO |
+| Dos POST idèntics / replay Redsys V2 | Reutilitzar `DS_ORDER` / `UUID_PAYMENT`, mai dos CHARGE |
+| Callback signat tardà després de caducar el token PAY | Conciliar intent original i rebut signat; mai tornar a facturar pel navegador |
+| Callback signat d'operació V1 prèvia al tall | Preservar a REVIEW privat i conciliar contra llibre real; no autoconvertir REVIEW en PAID |
+| F1 + CHARGE SIF confirmats, WEB DB cau abans del commit | Reintentar **només** projecció WEB i després notificació; no recrear pagament ni F1 |
+| WEB actualitzat però notificació SMTP falla o queda ambigua | Outbox idempotent + revisió de `SENDING`; mai crear cobrament de nou |
+| Inscripció amb factura anterior pendent | Cobrar i assignar a la F1 existent si el contracte de cobertura valida; cap nova F1 per la part coberta |
+| `web.fact_rels` absent/esquema diferent o àmbit compartit | Fail-closed per esquema absent; àmbit compartit requereix revisió i no concedeix titularitat |
+
+## NO-GO / decisions i verificacions pendents (no simulades)
+
+- **Disponibilitat de places:** `info_taller` modela edició activa i data, però l'esquema revisat **no conté capacitat ni reserves**. El preflight verifica publicació i data, **no aforament**. Cal acord comercial explícit d'inscripció il·limitada o implementar inventari/cupo atòmic abans de dir que la disponibilitat està garantida. No inventar cap decisió aprovada.
+- **Inscripció pública:** `ajax/enviarInscripcioTaller.php` segueix usant GET i envia dades personals; migrar a POST + CSRF + limitació d'abús i outbox abans de GO. L'email existent es pot enviar sense garantia transaccional; tampoc acredita la venda.
+- **Fiscalitat:** el builder de CURS hereta `EXEMPT/E1`. Cal confirmar expressament que cada TALLER comercialitzat compleix aquesta classificació i revisar el snapshot/IVA; no s'aprova E1 per analogia.
+- **Bases de dades:** inspeccionar **esquemes desplegats**, no només les candidates `web/database/schema-candidates`: `WEB.inscripcions`, `WEB.preu` (DATAI/DATAF són TIMESTAMP), `WEB.fact_rels`, `WEB.web_sif_resource_link`, `SIF.fact_rels`, cobertura fiscal i outbox. Verificar dades reals, incloses antigues duplicades i grups buits, sense reparar-les per conjectura.
+- **Migració / drenatge V1:** auditar signatures antigues i rebuts efectivament cobrats a Redsys; conservar-ne evidència, conciliar abans de canviar els flags. REVIEW / sandbox no equivalen a assentament.
+- **Proves pendents:** validar PHP lint, tests purs i d'esquema, MySQL real, callback incorrecte/alterat/tardà/replay/concurrent, fraccions bloquejades, F1 existent, fallada post-commit, outbox, navegador WEB→PAY i reintents. Verificar PDF/QR/custòdia i autorització de descàrrega abans d'habilitar usuaris.
+- **Activació controlada:** `SIF_REDSYS_TALLER_CUTOVER_ENABLED` i `SIF_REDSYS_TALLER_LEGACY_DRAIN_CONFIRMED` per defecte OFF; secret HMAC privat `UC014A_TALLER_CHECKOUT_HMAC_SECRET` compartit WEB/PAY; API signada i ruta pública segons DEPLOY config; no publicar secrets ni activar sense evidències.
+
+**Criteri de venda completada:** callback V2 verificat + intenció immutable congruent + `CHARGE` confirmat + `payment_allocation` + factura F1 (nova només per descoberta, o existent correcta) + projecció WEB confirmada + notificació encuada. Només un conjunt coherent d'aquests fets pot donar èxit comercial. Una resposta 200, un return OK de Redsys, l'acceptació de sandbox i un registre REVIEW no el donen.
