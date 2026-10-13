@@ -1,0 +1,200 @@
+{
+  "date": "2026-10-13",
+  "decision": "DEC-PR-HYGIENE-2026-10-12-01",
+  "base": "ec1c3c966cec36e6c1362f4d4f9ec15e9e42ac92",
+  "sources": [
+    {
+      "pr": 810,
+      "head": "integration/course-web-projection-787-789-20261013",
+      "head_sha": "e6735d8c6619c3d7d9d254250f9c732b33568b80",
+      "merge_base": "fb8cd13e93bf3a2d5e19d0d20017eb02f1d04c20"
+    },
+    {
+      "pr": 811,
+      "head": "integration/course-prior-invoice-785-803-20261013",
+      "head_sha": "f0871806edb643f80b005e2aa1fd088e280bd870",
+      "merge_base": "a1f3c4efb7f7101e1b85ab73f4b37ece963fe5d2"
+    }
+  ],
+  "source_files": [
+    {
+      "pr": 810,
+      "path": "documentacio/04-casos-us/UC-020/2026-10-12-course-web-balance-concurrency.md",
+      "blob": "202b1dc9e25da3f792659dd76d7d9f176b3bff84",
+      "transfer": "EXACT"
+    },
+    {
+      "pr": 810,
+      "path": "documentacio/04-casos-us/UC-020/2026-10-13-projeccio-curs-787-789-consolidacio.md",
+      "blob": "90b24649dccb0147e2320f67dddde29e80bc6f8c",
+      "transfer": "EXACT"
+    },
+    {
+      "pr": 810,
+      "path": "documentacio/04-casos-us/UC-020/2026-10-13-projeccio-curs-787-789-manifest.json",
+      "blob": "1b7c9676d9d6d59305a66fb7e67d7d18cdb080aa",
+      "transfer": "EXACT"
+    },
+    {
+      "pr": 810,
+      "path": "documentacio/05-proves-i-evidencies/2026-10-13-course-web-projection-union.log",
+      "blob": "a47b1497b117fe22a9b4b63438d3b7351c3bda48",
+      "transfer": "EXACT"
+    },
+    {
+      "pr": 810,
+      "path": "documentacio/05-proves-i-evidencies/uc014-wps03-concurrencia-projeccio-web-2026-10-12.md",
+      "blob": "1fe6f1483a0d0fc5270790874c0ffadb1ae6a1a6",
+      "transfer": "EXACT"
+    },
+    {
+      "pr": 810,
+      "path": "sif/src/Service/CourseLegacyPaymentSyncService.php",
+      "blob": "496bb255a99dd1727abbf7968759c792eea455ba",
+      "transfer": "EXACT"
+    },
+    {
+      "pr": 810,
+      "path": "sif/tests/Integration/RedsysCourseEndToEndSimulatedTest.php",
+      "blob": "608ff897266de88ff173a6a54f72f0c534495736",
+      "transfer": "EXACT"
+    },
+    {
+      "pr": 810,
+      "path": "sif/tests/Integration/course-legacy-projection-mysql-race.php",
+      "blob": "19734a895de9c5e1b99e39e15315b9edbbd4750d",
+      "transfer": "EXACT"
+    },
+    {
+      "pr": 810,
+      "path": "sif/tests/Unit/CourseLegacyPaymentSyncServiceTest.php",
+      "blob": "a3e9af29a5cca3f840534473369a21b83a5e093a",
+      "transfer": "EXACT"
+    },
+    {
+      "pr": 810,
+      "path": "sif/tests/Unit/CourseLegacyProjectionRaceTest.php",
+      "blob": "11dd4b6685527bae79ffd3175fcf9439c1610cea",
+      "transfer": "EXACT"
+    },
+    {
+      "pr": 810,
+      "path": "sif/tests/Unit/RedsysLegacySyncingProcessorCourseTest.php",
+      "blob": "1c0f145a5501f397bf7425cff7f734ee96427843",
+      "transfer": "EXACT"
+    },
+    {
+      "pr": 810,
+      "path": "sif/tests/run-course-legacy-projection-pure.php",
+      "blob": "f5b12106d36258f6942201aed86a798833ce195b",
+      "transfer": "EXACT"
+    },
+    {
+      "pr": 811,
+      "path": "00-control/04-auditories/uc014-preissued-course-collection-781.md",
+      "blob": "8e9ff755283801691a8cf27ce6fca19287dfdeff",
+      "transfer": "EXACT"
+    },
+    {
+      "pr": 811,
+      "path": "documentacio/04-casos-us/UC-014/16-cobrament-factura-previa-curs-2026-10-12.md",
+      "blob": "d3c58ccd8128f6fa827339b6658bff5b9915fc6c",
+      "transfer": "EXACT"
+    },
+    {
+      "pr": 811,
+      "path": "documentacio/04-casos-us/UC-014/2026-10-13-course-prior-invoice-union-manifest.json",
+      "blob": "4626214db2fbe6145524c5b6e6fbc0f0ceb5b3c1",
+      "transfer": "EXACT"
+    },
+    {
+      "pr": 811,
+      "path": "documentacio/04-casos-us/UC-014/2026-10-13-course-prior-invoice-union.md",
+      "blob": "85bee309efb3066488328c02127b470ef9c6a075",
+      "transfer": "EXACT"
+    },
+    {
+      "pr": 811,
+      "path": "documentacio/05-proves-i-evidencies/2026-10-13-course-prior-invoice-union.log",
+      "blob": "98a9a1f1ce2d6d463f64b149c6fb2f9d304de7e9",
+      "transfer": "EXACT"
+    },
+    {
+      "pr": 811,
+      "path": "sif/src/Service/CourseBeforePaymentCollectionGuard.php",
+      "blob": "960e7fb56f30e10fe465ec35d7918b18a3251968",
+      "transfer": "EXACT"
+    },
+    {
+      "pr": 811,
+      "path": "sif/src/Service/CourseReceiptCoveragePlanner.php",
+      "blob": "104939782b019fc4594b40da48923092cce7adf3",
+      "transfer": "EXACT"
+    },
+    {
+      "pr": 811,
+      "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+      "blob": "3f24c6a664bf9dd91bdc9b0fd298b096f77a3df4",
+      "transfer": "EXACT"
+    },
+    {
+      "pr": 811,
+      "path": "sif/src/Service/RedsysCourseSettlementHandler.php",
+      "blob": "4e017c7c3ad8da5db3d1f7f2ae28358310894e74",
+      "transfer": "EXACT"
+    },
+    {
+      "pr": 811,
+      "path": "sif/tests/run-uc014-coverage-planner-no-db.php",
+      "blob": "29ec9054945858c41ef951d8b7623c8ca978bf65",
+      "transfer": "EXACT"
+    },
+    {
+      "pr": 811,
+      "path": "sif/tests/run-uc014-prior-invoice-no-db.php",
+      "blob": "cc257d4ea4d2445096b3408eaae39aa25a1510fa",
+      "transfer": "EXACT"
+    }
+  ],
+  "overlap": [],
+  "local_verification": {
+    "php": "8.3.6",
+    "cases": 39,
+    "suites": [
+      15,
+      16,
+      8
+    ],
+    "lint_php": 19,
+    "source_php_exact": 13,
+    "support_php_exact": 6,
+    "hashes": {
+      "sif/tests/bootstrap.php": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+      "sif/tests/run-course-legacy-projection-pure.php": "f5b12106d36258f6942201aed86a798833ce195b",
+      "sif/tests/run-uc014-prior-invoice-no-db.php": "cc257d4ea4d2445096b3408eaae39aa25a1510fa",
+      "sif/tests/run-uc014-coverage-planner-no-db.php": "29ec9054945858c41ef951d8b7623c8ca978bf65",
+      "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "sif/tests/Unit/RedsysLegacySyncingProcessorCourseTest.php": "1c0f145a5501f397bf7425cff7f734ee96427843",
+      "sif/tests/Unit/CourseLegacyPaymentSyncServiceTest.php": "a3e9af29a5cca3f840534473369a21b83a5e093a",
+      "sif/tests/Unit/CourseLegacyProjectionRaceTest.php": "11dd4b6685527bae79ffd3175fcf9439c1610cea",
+      "sif/tests/Integration/RedsysCourseEndToEndSimulatedTest.php": "608ff897266de88ff173a6a54f72f0c534495736",
+      "sif/tests/Integration/course-legacy-projection-mysql-race.php": "19734a895de9c5e1b99e39e15315b9edbbd4750d",
+      "sif/tests/Support/Assert.php": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+      "sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php": "fd530d7a0d6fbf72572cdd23ee87e4f3d96f83cd",
+      "sif/src/Service/RedsysCourseSettlementHandler.php": "4e017c7c3ad8da5db3d1f7f2ae28358310894e74",
+      "sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php": "71525c2c8c6508de45353a4d9f9cbf7589af0017",
+      "sif/src/Service/CourseReceiptCoveragePlanner.php": "104939782b019fc4594b40da48923092cce7adf3",
+      "sif/src/Service/RedsysCoursePaymentIntentService.php": "3f24c6a664bf9dd91bdc9b0fd298b096f77a3df4",
+      "sif/src/Service/CourseBeforePaymentCollectionGuard.php": "960e7fb56f30e10fe465ec35d7918b18a3251968",
+      "sif/src/Service/CourseLegacyPaymentSyncService.php": "496bb255a99dd1727abbf7968759c792eea455ba",
+      "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979"
+    }
+  },
+  "remaining": [
+    "SQL/locks with two MySQL connections",
+    "Full PAY→callback→settlement→projection E2E",
+    "Existing COURSE_PAYMENT UUID_FACTURA replay/staging",
+    "Coarse eligibility duplication and transformed families/refunds",
+    "FTP/hosting/PDF/QR/AEAT and PRE/PROD activation"
+  ]
+}

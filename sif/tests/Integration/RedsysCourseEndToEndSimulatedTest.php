@@ -331,6 +331,12 @@ final class RedsysCourseE2ELegacyPdo extends \PDO
     public string $courseStatus;
     public ?string $paymentDate = null;
     public string $observations = '';
+    private bool $active = false;
+
+    public function inTransaction(): bool { return $this->active; }
+    public function beginTransaction(): bool { $this->active = true; return true; }
+    public function commit(): bool { $this->active = false; return true; }
+    public function rollBack(): bool { $this->active = false; return true; }
 
     public function __construct(public string $contractTotal, string $courseStatus)
     {

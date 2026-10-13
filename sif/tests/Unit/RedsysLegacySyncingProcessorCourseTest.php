@@ -57,9 +57,14 @@ final class RedsysLegacySyncingProcessorInner implements RedsysJobProcessor
 final class RedsysLegacySyncingProcessorSifPdo extends \PDO
 {
     public function __construct(private string $sum) {}
+    public function inTransaction(): bool { return false; }
 
     public function prepare(string $query, array $options = []): \PDOStatement|false
     {
+        // The real CURS projection uses the settlement's advisory mutex.
+        if (str_contains($query, 'GET_LOCK') || str_contains($query, 'RELEASE_LOCK')) {
+            return new RedsysLegacySyncingProcessorSifStatement('1');
+        }
         return new RedsysLegacySyncingProcessorSifStatement($this->sum);
     }
 }
@@ -75,8 +80,13 @@ final class RedsysLegacySyncingProcessorLegacyPdo extends \PDO
 {
     public ?string $updatedPayment = null;
     private int $prepareCount = 0;
+    private bool $active = false;
 
     public function __construct(private string $contractTotal) {}
+    public function inTransaction(): bool { return $this->active; }
+    public function beginTransaction(): bool { $this->active = true; return true; }
+    public function commit(): bool { $this->active = false; return true; }
+    public function rollBack(): bool { $this->active = false; return true; }
 
     public function prepare(string $query, array $options = []): \PDOStatement|false
     {
