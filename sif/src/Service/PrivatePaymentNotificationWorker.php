@@ -153,7 +153,24 @@ final class PrivatePaymentNotificationWorker
         // Pre-flight rendering was made on a read-only snapshot; a sender or
         // legacy email could have changed between preparation and claim.
         try {
-            $latest = $this->composer->prepare($sif, $legacy, $row, $documentRoot);
+            $refresh = $sif->prepare(
+                'SELECT * FROM notification_outbox WHERE UUID_NOTIFICATION = ?'
+            );
+            $refresh->execute([$uuid]);
+            $current = $refresh->fetch(\PDO::FETCH_ASSOC);
+            if (!is_array($current)) {
+                throw new \RuntimeException('Claimed notification disappeared');
+            }
+            foreach ([
+                'IDEMPOTENCY_KEY', 'TEMPLATE_CODE', 'TEMPLATE_VERSION',
+                'RECIPIENT_TYPE', 'RECIPIENT_HASH', 'PAYLOAD_JSON',
+                'UUID_FACTURA', 'UUID_PAYMENT', 'CORRELATION_ID',
+            ] as $field) {
+                if ((string) ($row[$field] ?? '') !== (string) ($current[$field] ?? '')) {
+                    throw new \RuntimeException('Claimed notification changed before SMTP');
+                }
+            }
+            $latest = $this->composer->prepare($sif, $legacy, $current, $documentRoot);
             if ($latest['ready'] !== true
                 || $latest['to'] !== $prepared['to']
                 || $latest['subject'] !== $prepared['subject']
