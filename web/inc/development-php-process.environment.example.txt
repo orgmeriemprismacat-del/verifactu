@@ -7,3 +7,9 @@ WEB_DB_PORT=3306
 WEB_DB_NAME=web_dev
 WEB_DB_USER=<web-dev-runtime-user>
 WEB_DB_PASSWORD=<secret>
+
+# Optional PACK receipt fractions — OFF until DEV/TEST integration checks.
+# Configure on both WEB and PAY PHP processes; SIF revalidates locked ledger.
+SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED=0
+SIF_SHARED_RECEIPT_ATOMIC_ENABLED=0
+SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED=0
