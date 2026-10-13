@@ -159,7 +159,8 @@ final class PrivatePaymentNotificationWorkerTest
         return new PrivatePaymentNotificationWorker(
             new NotificationOutboxDeliveryService(new UuidGenerator()),
             new NotificationMailComposer(),
-            $smtp
+            $smtp,
+            true
         );
     }
 
