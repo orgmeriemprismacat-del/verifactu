@@ -14,6 +14,18 @@ namespace Prisma\Sif\Service;
  */
 final class PrivatePaymentNotificationWorker
 {
+    private const APPROVED_CODES = [
+        'COURSE_PAYMENT_CONFIRMED', 'PACK_PAYMENT_CONFIRMED',
+        'PACK_RECEIPT_CONFIRMED', 'GIFT_PAYMENT_CONFIRMED',
+        'GIFT_RESERVATION_BUYER_CONFIRMATION',
+        'GIFT_RESERVATION_INTERNAL_CONFIRMATION',
+        'GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY',
+        'GIFT_REDEEM_RESGUARD_PRIMARY',
+        'GIFT_REDEEM_SECRETARY_CONFIRMATION',
+        'GIFT_REDEEM_INTERNAL_DETAIL_GMAIL',
+        'GIFT_REDEEM_RESGUARD_SECONDARY',
+        'GIFT_REDEEM_STUDENT_CONFIRMATION',
+    ];
     public function __construct(
         private NotificationOutboxDeliveryService $delivery,
         private NotificationMailComposer $composer,
@@ -31,9 +43,14 @@ final class PrivatePaymentNotificationWorker
         if ($limit < 1 || $limit > 100) {
             throw new \InvalidArgumentException('Notification batch limit must be 1..100');
         }
+        $codes = implode(', ', array_map(
+            static fn(string $code): string => "'" . $code . "'",
+            self::APPROVED_CODES
+        ));
         $query = $sif->query(
             "SELECT UUID_NOTIFICATION FROM notification_outbox
              WHERE STATUS = 'PENDING'
+               AND TEMPLATE_CODE IN (" . $codes . ")
                AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT <= CURRENT_TIMESTAMP(6))
              ORDER BY ID ASC LIMIT " . $limit
         );
@@ -67,6 +84,9 @@ final class PrivatePaymentNotificationWorker
         if ((string) $row['STATUS'] !== 'PENDING') {
             return ['uuid_notification' => $uuid, 'status' => (string) $row['STATUS'], 'sent' => false];
         }
+        if (!in_array((string) $row['TEMPLATE_CODE'], self::APPROVED_CODES, true)) {
+            return ['uuid_notification' => $uuid, 'status' => 'UNSUPPORTED_TEMPLATE_REVIEW', 'sent' => false];
+        }
         $next = (string) ($row['NEXT_ATTEMPT_AT'] ?? '');
         if ($next !== '' && $next > (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))
                 ->format('Y-m-d H:i:s.u')) {
@@ -76,10 +96,29 @@ final class PrivatePaymentNotificationWorker
         try {
             $prepared = $this->composer->prepare($sif, $legacy, $row, $documentRoot);
         } catch (\Throwable $error) {
-            // No database effects; do not expose email, payload or credentials.
+            // Known PRE-SMTP preparation failure is safe to classify as FAILED;
+            // an operator can repair the source and explicitly requeue it.
+            if ($sendReal) {
+                $claim = $this->delivery->claim($sif, $uuid);
+                if ($claim['should_send'] === true) {
+                    $this->delivery->complete(
+                        $sif, $uuid, (string) $claim['uuid_delivery_attempt'],
+                        false, null, 'PRE_SEND_CONFLICT'
+                    );
+                    return ['uuid_notification' => $uuid, 'status' => 'FAILED_PRE_SEND', 'sent' => false];
+                }
+            }
             return ['uuid_notification' => $uuid, 'status' => 'REVIEW_REQUIRED', 'sent' => false];
         }
         if ($prepared['ready'] !== true) {
+            if ($sendReal && ($prepared['reason'] ?? '') === 'WAIT_DOCUMENT') {
+                $postpone = $sif->prepare(
+                    "UPDATE notification_outbox
+                     SET NEXT_ATTEMPT_AT = DATE_ADD(CURRENT_TIMESTAMP(6), INTERVAL 5 MINUTE)
+                     WHERE UUID_NOTIFICATION = ? AND STATUS = 'PENDING'"
+                );
+                $postpone->execute([$uuid]);
+            }
             return ['uuid_notification' => $uuid, 'status' => (string) $prepared['reason'], 'sent' => false];
         }
         if (!$sendReal) {
@@ -108,6 +147,8 @@ final class PrivatePaymentNotificationWorker
                 || $latest['to'] !== $prepared['to']
                 || $latest['subject'] !== $prepared['subject']
                 || $latest['text'] !== $prepared['text']
+                || hash('sha256', serialize($latest['attachments']))
+                    !== hash('sha256', serialize($prepared['attachments']))
             ) {
                 throw new \RuntimeException('Notification changed after claim');
             }
