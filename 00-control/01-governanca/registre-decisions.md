@@ -2,6 +2,8 @@
 
 > **IMPLEMENTACIÓ TÈCNICA P1 14/10/2026 — NO ÉS UNA DECISIÓ NOVA:** [traça de PACK/GRUP, pagador independent, fraccions i preflight WEB–PAY–SIF](../../documentacio/04-casos-us/UC-015/11-web-pay-sif-pack-grup-fraccions-2026-10-14.md). Es basa en DEC-FRAC i DEC-INT-PACK-GRUP ja vigents; no aprova exclusió comercial, emissor multi-receptor, activació de flags o GO fiscal. Les entrades històriques queden íntegres.
 
+> **ÍNDEX DE VIGÈNCIA TÈCNICA P1 (14/10/2026):** [Matriu canònica WEB–PAY–SIF](../05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md). Revalida main, estats PR, fitxes PACK/GRUP i migració comunicada de WEB.fact_rels. **És un inventari, no aprova cap nova exclusió comercial, decisió fiscal ni activació de flags.** Manteniu les entrades històriques següents íntegres.
+
 ## 2026-10-13 · DEC-UC001-INTEGRACIO-PR809-2026-10-13-01 · Integració autoritzada de la #809
 
 **ACORDADA per Meriem**, instrucció explícita «uneixem la 809 amb main». Autoritza la reconciliació i fusió del lot publicat de la #809. **SUPERADA PER aquesta entrada:** DEC-UC001-PUBLICACIO-MANUAL-2026-10-12-01 només per aquest lot; es preserva la traça de la preparació local anterior. No autoritza desplegament, pins, flags, importacions ni una nova interpretació fiscal.
