@@ -18,7 +18,11 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
             }
         }
         $src = rtrim((string) $config['phpmailer_src'], '/\\');
-        if (!str_starts_with($src, '/') && preg_match('/^[A-Za-z]:[\\\\\\/]/D', $src) !== 1) {
+        $windowsAbsolute = strlen($src) > 2
+            && ctype_alpha($src[0])
+            && $src[1] === ':'
+            && ($src[2] === '/' || $src[2] === chr(92));
+        if (!str_starts_with($src, '/') && !$windowsAbsolute) {
             throw new \RuntimeException('Private PHPMailer path must be absolute');
         }
         foreach (['Exception.php', 'PHPMailer.php', 'SMTP.php'] as $file) {
