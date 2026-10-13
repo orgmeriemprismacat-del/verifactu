@@ -20,6 +20,11 @@ if (!$courseCutoverEnabled && $legacyDrainConfirmed) {
     exit('Configuració de tall de pagament no vàlida.');
 }
 $useSifCourseCheckout = $courseCutoverEnabled && $legacyDrainConfirmed;
+// Do not create new legacy bank charges: the old callback only archives evidence.
+if (!$useSifCourseCheckout && !$courseCutoverEnabled && !$legacyDrainConfirmed) {
+    http_response_code(503);
+    exit('El pagament de curs només està disponible pel SIF.');
+}
 if ($courseCutoverEnabled && !$legacyDrainConfirmed) {
     http_response_code(503);
     header('Content-Type: text/plain; charset=utf-8');
