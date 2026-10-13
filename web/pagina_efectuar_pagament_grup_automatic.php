@@ -201,8 +201,20 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     $validatedGroupBilling
                 );
                 $groupOrder = trim((string) ($validatedGroupIntent['ds_order'] ?? ''));
-                if ($groupOrder === '') {
-                    throw new RuntimeException('GROUP_INTENT_ORDER_MISSING');
+                if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $groupOrder)
+                    || trim((string) ($validatedGroupIntent['uuid_intent'] ?? '')) === ''
+                    || (int) ($validatedGroupIntent['idpag'] ?? 0) !== (int) $preflightIdpag
+                    || (string) ($validatedGroupIntent['source_type'] ?? '') !== 'GRUP'
+                    || (string) ($validatedGroupIntent['source_id'] ?? '')
+                        !== 'IDPAG:' . (string) (int) $preflightIdpag
+                    || (string) ($validatedGroupIntent['expected_amount'] ?? '')
+                        !== $requestedGroupAmount
+                    || (string) ($validatedGroupIntent['amount'] ?? '')
+                        !== $requestedGroupAmount
+                    || (string) ($validatedGroupIntent['currency'] ?? '') !== 'EUR'
+                    || (string) ($validatedGroupIntent['terminal'] ?? '') !== $packTerminal
+                    || (string) ($validatedGroupIntent['status'] ?? '') !== 'PENDING') {
+                    throw new RuntimeException('GROUP_INTENT_CONTRACT_MISMATCH');
                 }
 
                 $groupCallbackUrl = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
@@ -353,9 +365,19 @@ if ($validatedGroupIntent !== null) {
             exit('Aquest pagament de grup no està disponible.');
          }
          $importAPagar = (string) $validatedGroupIntent['total_amount'];
-         $importPagare = (float) $validatedGroupIntent['amount'];
-         $importPagat = (float) $validatedGroupIntent['paid_before'];
-         $frac = ((float) $validatedGroupIntent['pending_before'] > $importPagare) ? 1 : 0;
+         $importPagare = (string) $validatedGroupIntent['amount'];
+         $importPagat = (string) $validatedGroupIntent['paid_before'];
+         $pendingParts = explode('.', (string) $validatedGroupIntent['pending_before'], 2);
+         $receiptParts = explode('.', $importPagare, 2);
+         if (count($pendingParts) !== 2 || count($receiptParts) !== 2
+             || preg_match('/^[0-9]{1,10}$/D', $pendingParts[0]) !== 1
+             || preg_match('/^[0-9]{2}$/D', $pendingParts[1]) !== 1
+             || preg_match('/^[0-9]{1,10}$/D', $receiptParts[0]) !== 1
+             || preg_match('/^[0-9]{2}$/D', $receiptParts[1]) !== 1) {
+             throw new RuntimeException('GROUP_RECEIPT_AMOUNT_NOT_EXACT');
+         }
+         $frac = ((int) $pendingParts[0] * 100 + (int) $pendingParts[1])
+             > ((int) $receiptParts[0] * 100 + (int) $receiptParts[1]) ? 1 : 0;
       }
 
       $titular=stripslashes($nomTitularPag);
