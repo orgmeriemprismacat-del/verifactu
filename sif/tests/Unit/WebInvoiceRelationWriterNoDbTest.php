@@ -232,4 +232,55 @@ bridgeCheck(count($web->links) === 1
 
 
     }
+    public function testLegacyKeysMixedCaseUuidAndPendingLinkRemainIdempotent(): void
+    {
+        [$sif, $web, $uuid] = bridgeFixture();
+        $key = hash('sha256', 'SIF|WEB|FACT_RELS|V1|700|' . $uuid);
+        $web->links[] = [
+            'ID'=>1, 'FACTURA_RELACIONADA'=>700,
+            'SIF_UUID_FACTURA'=>strtoupper($uuid),
+            'TIPUS_DOCUMENT'=>'INVOICE',
+            'SYNC_STATE'=>'PENDING',
+            'IDEMPOTENCY_KEY'=>$key,
+        ];
+        $writer = new WebInvoiceRelationWriter();
+        bridgeCheck($writer->sync($sif, $web, $uuid) === 'DONE', 'historical-format key accepted');
+        bridgeCheck(count($web->links) === 1, 'no duplicate for existing pair');
+        bridgeCheck($web->links[0]['SYNC_STATE'] === 'VERIFIED', 'only verified new document link');
+        bridgeCheck($web->links[0]['IDEMPOTENCY_KEY'] === $key, 'legacy key never changed');
+        bridgeCheck($writer->sync($sif, $web, $uuid) === 'DONE', 'idempotent legacy retry');
+        bridgeCheck(count($web->links) === 1, 'legacy retry still one row');
+    }
+
+    public function testConflictingOrReviewedExistingLinkIsNotOverwritten(): void
+    {
+        [$sif, $web, $uuid] = bridgeFixture();
+        $web->links[] = [
+            'ID'=>1, 'FACTURA_RELACIONADA'=>999,
+            'SIF_UUID_FACTURA'=>$uuid, 'TIPUS_DOCUMENT'=>'INVOICE',
+            'SYNC_STATE'=>'PENDING', 'IDEMPOTENCY_KEY'=>'old:unknown',
+        ];
+        bridgeConflict(
+            fn () => (new WebInvoiceRelationWriter())->sync($sif, $web, $uuid),
+            'EXISTING_WEB_DOCUMENT_CONFLICT'
+        );
+        bridgeCheck($web->links[0]['FACTURA_RELACIONADA'] === 999, 'group unchanged');
+        $web->links[0]['FACTURA_RELACIONADA'] = 700;
+        $web->links[0]['SYNC_STATE'] = 'REVIEW_REQUIRED';
+        bridgeConflict(
+            fn () => (new WebInvoiceRelationWriter())->sync($sif, $web, $uuid),
+            'EXISTING_LINK_REQUIRES_REVIEW'
+        );
+        bridgeCheck($web->links[0]['SYNC_STATE'] === 'REVIEW_REQUIRED', 'human review preserved');
+    }
+
+    public function testAlreadyRectifiedOriginalRetainsValidDocumentProjection(): void
+    {
+        [$sif, $web, $uuid] = bridgeFixture();
+        $sif->invoice['ESTAT_FACTURA'] = 'RECTIFIED';
+        bridgeCheck((new WebInvoiceRelationWriter())->sync($sif, $web, $uuid) === 'DONE',
+            'original can be projected after later rectification');
+        bridgeCheck(count($web->links) === 1, 'original still one WEB document link');
+    }
+
 }
