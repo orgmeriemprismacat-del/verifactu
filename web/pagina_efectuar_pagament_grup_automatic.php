@@ -173,11 +173,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $requestedGroupAmount)) {
                     throw new RuntimeException('GROUP_PAYMENT_AMOUNT_INVALID');
                 }
-                $requestedGroupAmount = number_format(
-                    (float) $requestedGroupAmount,
-                    2,
-                    '.',
-                    ''
+                [$groupEuros, $groupFraction] = array_pad(
+                    explode('.', $requestedGroupAmount, 2), 2, ''
+                );
+                $requestedGroupAmount = $groupEuros . '.' . str_pad(
+                    $groupFraction, 2, '0', STR_PAD_RIGHT
                 );
 
                 require_once __DIR__ . '/GroupCheckoutToken.php';
@@ -338,9 +338,9 @@ if ($validatedGroupIntent !== null) {
             exit('Aquest pagament de pack no està disponible.');
          }
          $importAPagar = (string) $validatedPackCheckout['total_amount'];
-         $importPagare = (float) $validatedPackCheckout['payment_amount'];
-         $importPagat = (float) $validatedPackCheckout['already_paid_amount'];
-         $frac = 0;
+         $importPagare = (string) $validatedPackCheckout['payment_amount'];
+         $importPagat = (string) $validatedPackCheckout['already_paid_amount'];
+         $frac = $validatedPackCheckout['fraccionat'] ? 1 : 0;
       }
       if ($validatedGroupIntent !== null) {
          $idPag = (int) $validatedGroupIntent['idpag'];
@@ -416,6 +416,19 @@ if ($validatedGroupIntent !== null) {
       // echo $url."<br />";
 
       $amount=$importPagare * 100;
+      if ($validatedPackCheckout !== null || $validatedGroupIntent !== null) {
+          // Signed PACK/GRUP receipts must never pass through float.
+          $exactReceipt = $validatedPackCheckout !== null
+              ? (string) $validatedPackCheckout['payment_amount']
+              : (string) $requestedGroupAmount;
+          if (!preg_match('/^(0|[1-9][0-9]{0,9})\.([0-9]{2})$/D', $exactReceipt, $parts)) {
+              throw new RuntimeException('PAY_REDSYS_RECEIPT_NOT_EXACT');
+          }
+          $amount = (string) ((int) $parts[1] * 100 + (int) $parts[2]);
+          if ($amount === '0') {
+              throw new RuntimeException('PAY_REDSYS_RECEIPT_NOT_POSITIVE');
+          }
+      }
 
       $redsysPaymentUrl = ($validatedPackCheckout !== null || $validatedGroupIntent !== null)
          ? $packPaymentUrl
@@ -464,6 +477,15 @@ if ($validatedGroupIntent !== null) {
          <div class='d-flex flex-column cnt_enviar_dades border-0 align-items-center w-100 mb-4'>
             <p><span class='font-weight-bold'>Titular de la targeta: </span><?php echo htmlspecialchars((string) $nomTitularPag, ENT_QUOTES, 'UTF-8'); ?></p>
             <p><span class='font-weight-bold'>DNI: </span><?php echo htmlspecialchars((string) $dniTitularPag, ENT_QUOTES, 'UTF-8'); ?></p>
+            <?php if ($validatedPackCheckout !== null || $validatedGroupIntent !== null): ?>
+            <p><span class='font-weight-bold'>Import d'aquest rebut: </span><?php
+                echo htmlspecialchars(
+                    $validatedPackCheckout !== null
+                        ? (string) $validatedPackCheckout['payment_amount']
+                        : (string) $requestedGroupAmount,
+                    ENT_QUOTES, 'UTF-8'
+                ); ?> euros</p>
+            <?php endif; ?>
             <?php
                if ($frac=='0') {
             ?>
