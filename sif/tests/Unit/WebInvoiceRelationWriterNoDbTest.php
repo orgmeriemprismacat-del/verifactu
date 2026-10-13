@@ -56,9 +56,9 @@ final class BridgeFakePdo extends PDO
             return array_values(array_filter($this->enrollments,
                 static fn (array $r): bool => in_array((int) $r['FACTURA_RELACIONADA'], $params, true)));
         }
-        if (str_contains($sql, 'FROM fact_rels WHERE SIF_UUID_FACTURA')) {
+        if (str_contains($sql, 'FROM fact_rels WHERE LOWER(SIF_UUID_FACTURA)')) {
             return array_values(array_filter($this->links,
-                static fn (array $r): bool => $r['SIF_UUID_FACTURA'] === $params[0]));
+                static fn (array $r): bool => strtolower($r['SIF_UUID_FACTURA']) === $params[0]));
         }
         if (str_contains($sql, 'FROM fact_rels WHERE IDEMPOTENCY_KEY IN')) {
             return array_values(array_filter($this->links,
