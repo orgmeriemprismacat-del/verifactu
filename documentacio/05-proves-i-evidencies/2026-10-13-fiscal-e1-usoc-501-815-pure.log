@@ -1,0 +1,432 @@
+$ php sif/tests/run-uc005-resolver-fakepdo-unit.php
+[PASS] testAcceptsUnchangedFiscalSourceAndActivePolicy
+[PASS] testStrictResolverRequiresExpectedPolicyVersion
+[PASS] testStrictResolverRequiresExpectedEnvironment
+[PASS] testRejectsApprovalWithoutSourceFingerprint
+[PASS] testRejectsOriginalChangedAfterApproval
+[PASS] testRejectsFiscalRecordHashChanged
+[PASS] testRejectsDifferentEnvironment
+[PASS] testRejectsStaleFiscalPolicy
+[PASS] testRejectsCorrectionPayloadMutation
+[PASS] testRejectsUnsupportedR5ForOrdinaryF1
+[PASS] testRejectsDecisionForAnotherInvoice
+[PASS] testRejectsNonApprovalAuditEvent
+[PASS] testRejectsMissingFiscalRecord
+[PASS] testRejectsMissingOriginalInvoice
+
+UC-005 UC-074 strict decision resolver: 14 passed, 0 failed
+
+$ php sif/tests/run-uc006-refund-money-no-db.php
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testBuildsRefundPayloadForExistingInvoice
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testBuildsFallbackRefundIdempotencyWithoutReference
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRegistersExternallyConfirmedRedsysRefund
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRefundAmountNeverRoundsAThirdDecimalIntoCash
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRefundExactCentIsPreserved
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRejectsRoundedOrApproximateMoneyInRefundBuilder
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testExactOneDecimalRefundDoesNotRoundOrChangeAllocation
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRejectsNonIntegralRefundSourceEnrollmentIds
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testCannotOverrideFiscalRefundAllocationType
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRefundKeyCannotExceedPaymentTransactionColumn
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testExplicitEmptyEnrollmentIdDoesNotBypassFundLedger
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRejectsInvalidRefundAmount
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationFundReconciliationMoneyTest::testConfirmedAllocationCentsStayExactWithoutFloat
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationFundReconciliationMoneyTest::testOverprecisionOrExponentCannotCreateSourceFundLots
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundPreproductionScriptTest::testScriptBuildsManualRefundPreproductionProcessor
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundPreviewScriptTest::testPreviewBuildsRefundPayloadWithoutRegisteringRefund
+[PASS] Prisma\Sif\Tests\Integration\Uc002PaymentApiBoundaryTest::testPaymentRegistrationApiIsPostOnlyAndUsesInternalAuthentication
+[PASS] Prisma\Sif\Tests\Integration\Uc002PaymentApiBoundaryTest::testGenericPaymentApiCannotBypassUc006RefundProvenance
+[PASS] Prisma\Sif\Tests\Integration\Uc002PaymentApiBoundaryTest::testPaymentRegistrationApiUsesSignedActorInsteadOfPayloadActor
+[PASS] Prisma\Sif\Tests\Integration\Uc002PaymentApiBoundaryTest::testPaymentRegistrationConfigurationIsFailClosedByDefault
+UC-006 exact refund contract: 20 passed, 0 failed
+
+$ php sif/tests/run-uc013-permissions-no-db.php
+[PASS] testExplicitCancellationRoleAllowsNoRefundExecution
+[PASS] testGenericUsocManagementRoleCannotExecuteCancellation
+[PASS] testCancellationDisabledByDefaultEvenForWriteRole
+[PASS] testRefundRequiresIndependentFlagAndRole
+[PASS] testBothSpecificRolesAllowRefundWithoutFiscalRole
+[PASS] testMissingPayerDecisionIsRejected
+[PASS] testMalformedEconomicActionFailsClosed
+UC-013 cancellation/refund authorization: 7 passed, 0 failed
+
+$ php sif/tests/run-uc013-usoc-s-mode-no-db.php
+[PASS] I student
+[PASS] I entity
+[PASS] S signed delta denied
+[PASS] S lowercase denied
+[PASS] unknown mode
+[PASS] empty mode
+[PASS] missing reason
+[PASS] one decimal exact normalization
+[PASS] overprecision fiscal delta rejected
+[PASS] fiscal scientific notation rejected
+[PASS] fiscal zero rejected
+[PASS] fiscal overflow rejected
+[PASS] fiscal floating input rejected
+[PASS] overprecision refund rejected
+[PASS] refund negative rejected
+[PASS] missing fiscal cause
+[PASS] missing UC074 approval UUID
+[PASS] invalid UC074 approval UUID
+[PASS] approval cannot authorize deferred decision
+[PASS] no fiscal effect
+[PASS] deferred
+[PASS] unknown fiscal action
+UC-013 USOC S/I request guard: 22 passed, 0 failed
+
+$ php sif/tests/run-uc005-source-guard-pure.php
+[PASS] testAcceptedOriginalCanPassTheSendGuard
+[PASS] testAcceptedWithErrorsCanPassTheSendGuard
+[PASS] testUnrelatedQueueItemDoesNotRequireUc005Confirmation
+[PASS] testUnlinkedR1CannotBypassUc005SourceEvidence
+[PASS] testUnlinkedR4CannotBypassUc005SourceEvidence
+[PASS] testUnlinkedOrdinaryF2DoesNotRequireUc005Confirmation
+[PASS] testUnlinkedF3RetainsCurrentMainOrdinaryScope
+[PASS] testUnlinkedUnknownInvoiceTypeFailsClosed
+[PASS] testUnlinkedMissingInvoiceFailsClosed
+[PASS] testSelfReferentialRectificationSourceIsBlockedBeforeAeat
+[PASS] testCaseVariantSelfReferenceIsBlocked
+[PASS] testPendingOriginalIsBlocked
+[PASS] testRejectedOriginalIsBlocked
+[PASS] testDivergentAeatStateIsBlocked
+[PASS] testNonAltaRecordIsBlocked
+[PASS] testMissingSourceInvoiceIsBlocked
+[PASS] testMissingConfirmationEvidenceIsBlocked
+[PASS] testMalformedConfirmationEvidenceIsBlocked
+[PASS] testMissingSourceFingerprintIsBlocked
+[PASS] testPostConfirmationBillingMutationIsBlocked
+[PASS] testMultipleOriginalsWithoutCompleteEvidenceFailClosed
+[PASS] testMultipleOriginalsAreAllValidatedBeforeSend
+[PASS] testMultipleAcceptedOriginalsWithIndividualEvidencePass
+[PASS] testSelfReferentialSourceIsBlockedBeforeReadingEvidence
+[PASS] testProducerCapturesEveryOriginalAndGuardDetectsSecondMutation
+[PASS] testProducerEvidenceDoesNotAllowSecondOriginalRejectedAfterConfirmation
+[PASS] testProducerRetainsScalarEvidenceForSingleOriginal
+[PASS] testProducerRequiresTransactionAndValidLinks
+[PASS] testRectificationUuidIsRequired
+[PASS] testGuardRunsBeforeSubmissionAttemptAndTransport
+[PASS] testTechnicalPreflightFailureIsNotMislabelledAsAeatRejection
+[PASS] testBlockedSourceUsesReviewHoldWithNoAttempt
+UC-005 source/queue guard: 32 passed, 0 failed
+
+$ php sif/tests/run-fiscal-e1-consolidation-pure.php
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testValidInvoicePayloadPasses
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsF3ForAllEntryChannelsAndSeries
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testMissingRequiredInvoiceFieldThrowsValidationError
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testInvalidInvoiceSeriesThrowsValidationError
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsRectificationTypeInOrdinarySeries
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsOrdinaryTypeInRectificationSeries
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testAcceptsRectificationTypeInRectificationSeries
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsOutOfScopeRectificationTypesInEveryChannel
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testPermitsInScopeR1R3R4AtThePayloadBoundaryOnly
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsMissingVatQuotaNeededByFinalPdf
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsMissingVatClassificationNeededByFinalPdf
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testInvoiceRequiresAtLeastOneLine
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testNormalizesIdempotencyKeyAndSourceChannel
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsBlankIdempotencyKey
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsIdempotencyKeyLongerThanDatabaseColumn
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsHeaderTotalThatDoesNotMatchLines
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsHeaderDiscountThatDoesNotMatchLines
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsHeaderTaxableBaseThatDoesNotMatchLines
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsBlankSourceChannel
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsHeaderImportBaseThatDoesNotMatchLines
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsHeaderVatThatDoesNotMatchLines
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsWhitespaceBillingIdentity
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testNormalizesBillingIdentityAndLineConcept
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsBlankLineConcept
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsInvalidCommercialOperationLineUuid
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsCommercialOperationLineWithoutOperationUuid
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsInvalidCommercialOperationUuid
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testNormalizesCommercialOperationUuid
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsOversizedOrNonCanonicalTraceMetadata
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testAcceptsCanonicalTraceMetadata
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsMissingExemptionAtHeaderAndLine
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsExemptNonZeroVatWithoutRounding
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testExemptionCodeValidationDoesNotInferEligibility
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsSubcentTotalsIncludingOptionalDiscount
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsSubcentLineAmountsIncludingFieldsOutsideReconciliation
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsSubcentFloatsScientificNotationAndNonCanonicalMoney
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsEvenWholeValuedFloatMoneyAtTheFiscalBoundary
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testAcceptsExactIntegerAndOneDecimalMoneyWithoutRewritingIt
+[PASS] Prisma\Sif\Tests\Unit\ManualInvoicePayloadBuilderTest::testBuildsManualInvoicePayloadFromReference
+[PASS] Prisma\Sif\Tests\Unit\ManualInvoicePayloadBuilderTest::testBuildsManualInvoicePaymentBlockWhenInvoiceIsBornPaid
+[PASS] Prisma\Sif\Tests\Unit\ManualInvoicePayloadBuilderTest::testFallbackIdempotencyUsesUserDateAndPayloadHash
+[PASS] Prisma\Sif\Tests\Unit\ManualInvoicePayloadBuilderTest::testRejectsMissingManualIssuer
+[PASS] Prisma\Sif\Tests\Unit\ManualInvoicePayloadBuilderTest::testDoesNotInventE1ForHeaderOrLine
+[PASS] Prisma\Sif\Tests\Unit\CommercialTaxSnapshotGuardTest::testBindsFrozenE1SnapshotAndHash
+[PASS] Prisma\Sif\Tests\Unit\CommercialTaxSnapshotGuardTest::testRejectsFrozenExemptSnapshotWithoutReason
+[PASS] Prisma\Sif\Tests\Unit\CommercialTaxSnapshotGuardTest::testRejectsInvoiceExemptionDifferentFromFrozenSnapshot
+[PASS] Prisma\Sif\Tests\Unit\CommercialTaxSnapshotGuardTest::testAcceptsLegacyTaxAmountAliasWithoutInventingClassification
+Fiscal main/source pure checks: 47 PASS; no MySQL/AEAT. Source E1-only caller policy remains pending.
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/intranet/SifInternalApiClient.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/intranet/SifInternalApiClient.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/bootstrap.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/bootstrap.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/run-fiscal-e1-consolidation-pure.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/run-fiscal-e1-consolidation-pure.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/run-uc013-permissions-no-db.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/run-uc013-permissions-no-db.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/run-uc005-source-guard-pure.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/run-uc005-source-guard-pure.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/run-uc005-tests.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/run-uc005-tests.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/run-uc005-resolver-fakepdo-unit.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/run-uc005-resolver-fakepdo-unit.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/run-uc013-usoc-s-mode-no-db.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/run-uc013-usoc-s-mode-no-db.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/run-uc006-refund-money-no-db.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/run-uc006-refund-money-no-db.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/run-uc006-tests.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/run-uc006-tests.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/config/sif.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/config/sif.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/scripts/inspect-usoc-cancellation-recovery.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/scripts/inspect-usoc-cancellation-recovery.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/scripts/process-manual-refund.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/scripts/process-manual-refund.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/scripts/preview-manual-refund.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/scripts/preview-manual-refund.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/autoload.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/autoload.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Unit/CommercialTaxSnapshotGuardTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Unit/CommercialTaxSnapshotGuardTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Unit/UsocCancellationExecutionScopeGuardTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Unit/UsocCancellationExecutionScopeGuardTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Unit/FiscalCorrectionDecisionResolverFakePdoTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Unit/FiscalCorrectionDecisionResolverFakePdoTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Unit/EnrollmentCancellationFundReconciliationMoneyTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Unit/EnrollmentCancellationFundReconciliationMoneyTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Unit/ManualRefundPayloadBuilderTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Unit/ManualRefundPayloadBuilderTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Unit/ManualInvoicePayloadBuilderTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Unit/ManualInvoicePayloadBuilderTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Unit/RectificationSourceAeatSendGuardFakePdoTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Unit/RectificationSourceAeatSendGuardFakePdoTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Unit/InvoicePayloadValidatorTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Unit/InvoicePayloadValidatorTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Unit/RectificationQueuePreflightContractTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Unit/RectificationQueuePreflightContractTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Unit/ManualRectificationPayloadBuilderTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Unit/ManualRectificationPayloadBuilderTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/RectificationCommandServiceTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/RectificationCommandServiceTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/FiscalCorrectionApprovalServiceTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/FiscalCorrectionApprovalServiceTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/UsocCancellationExecutionServiceTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/UsocCancellationExecutionServiceTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/FiscalCorrectionClassifierTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/FiscalCorrectionClassifierTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/RedsysCoursePaymentIntentPrismaStudentTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/RedsysCoursePaymentIntentPrismaStudentTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/ManualRefundActionServiceTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/ManualRefundActionServiceTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/IssueInvoiceTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/IssueInvoiceTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/Uc002PaymentApiBoundaryTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/Uc002PaymentApiBoundaryTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/FiscalCorrectionUc005EndToEndTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/FiscalCorrectionUc005EndToEndTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/PrismaStudentCourseCheckoutServiceTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/PrismaStudentCourseCheckoutServiceTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/RefundInvoiceLotIsolationTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/RefundInvoiceLotIsolationTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/ManualRefundPreviewScriptTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/ManualRefundPreviewScriptTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/FiscalCorrectionClassificationHttpEndpointTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/FiscalCorrectionClassificationHttpEndpointTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/PrismaStudentCommercialSnapshotImmutabilityTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/PrismaStudentCommercialSnapshotImmutabilityTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/ManualRefundPreproductionScriptTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Integration/ManualRefundPreproductionScriptTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Support/Fixtures.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Support/Fixtures.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Support/Assert.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/tests/Support/Assert.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/public/api/payments/register.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/public/api/payments/register.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/public/api/usoc/manage.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/public/api/usoc/manage.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/public/api/factures/rectify.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/public/api/factures/rectify.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/public/api/factures/classify-correction.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/public/api/factures/classify-correction.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Repository/InvoiceRepository.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Repository/InvoiceRepository.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Repository/UsocLifecycleExecutionRepository.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Repository/UsocLifecycleExecutionRepository.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Repository/FiscalCorrectionDecisionRepository.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Repository/FiscalCorrectionDecisionRepository.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Repository/ManualPaymentInvoiceRepository.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Repository/ManualPaymentInvoiceRepository.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Domain/DecimalAmount.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Domain/DecimalAmount.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Domain/ExactSqlDecimal.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Domain/ExactSqlDecimal.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Domain/StrictMoneyCents.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Domain/StrictMoneyCents.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Contract/PayloadIdempotencyValidatorInterface.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Contract/PayloadIdempotencyValidatorInterface.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/EnrollmentCancellationFundReconciliationService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/EnrollmentCancellationFundReconciliationService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/UsocCancellationRefundPreflightService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/UsocCancellationRefundPreflightService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/InvoiceService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/InvoiceService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/FiscalCorrectionSourceGuard.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/FiscalCorrectionSourceGuard.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/ManualRectificationPayloadBuilder.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/ManualRectificationPayloadBuilder.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/ManualInvoicePayloadBuilder.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/ManualInvoicePayloadBuilder.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/RectificationConfirmationSourceEvidence.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/RectificationConfirmationSourceEvidence.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/RectificationSourceAeatSendGuard.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/RectificationSourceAeatSendGuard.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/PaymentPayloadValidator.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/PaymentPayloadValidator.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/PrismaStudentCourseCheckoutService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/PrismaStudentCourseCheckoutService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/FiscalCorrectionApprovalService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/FiscalCorrectionApprovalService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/FiscalCorrectionClassifier.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/FiscalCorrectionClassifier.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/UsocCancellationExecutionScopeGuard.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/UsocCancellationExecutionScopeGuard.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/FiscalCorrectionDecisionGuard.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/FiscalCorrectionDecisionGuard.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/PayloadIdempotencyValidator.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/PayloadIdempotencyValidator.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/GroupInvoiceCommercialStager.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/GroupInvoiceCommercialStager.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/FiscalQueueProcessor.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/FiscalQueueProcessor.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/RectificationSourceAeatStatePolicy.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/RectificationSourceAeatStatePolicy.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/RectificationCommandService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/RectificationCommandService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/UsocCancellationFiscalCommandBridge.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/UsocCancellationFiscalCommandBridge.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/InvoiceBeforePaymentPayloadBuilder.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/InvoiceBeforePaymentPayloadBuilder.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/UsocCommercialStager.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/UsocCommercialStager.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/ManualRefundPayloadBuilder.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/ManualRefundPayloadBuilder.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/UsocCancellationExecutionService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/UsocCancellationExecutionService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/FiscalCorrectionDecisionResolver.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/FiscalCorrectionDecisionResolver.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/CommercialTaxSnapshotGuard.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/CommercialTaxSnapshotGuard.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/UsocCancellationRecoveryInspector.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/UsocCancellationRecoveryInspector.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/ManualRefundActionService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/ManualRefundActionService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/FiscalRectificationTypeCompatibility.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/FiscalRectificationTypeCompatibility.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/InvoicePayloadValidator.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/InvoicePayloadValidator.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/FiscalCorrectionSourceFingerprint.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/FiscalCorrectionSourceFingerprint.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/RectificationDecisionFingerprint.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/RectificationDecisionFingerprint.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/UsocCancellationFiscalApprovalService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Service/UsocCancellationFiscalApprovalService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Aeat/FiscalSnapshotFactory.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Aeat/FiscalSnapshotFactory.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Exception/SifException.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union25/candidate/sif/src/Exception/SifException.php
+
+PHP8.3.6:142 local checks PASS (95 preserved UC005/UC013/REFUND/source guards,38 main validator,5 main manual builder,4 source commercial tax snapshot guard). 90 PHP lint PASS; workflow YAML parse PASS.151 source/base/main blobs exact,24 dependencies exact.18 main paths preserved and18 source501 snapshots exact as .txt archives. No issuance,MySQL,AEAT/HTTP,SMTP,bank,DDL/hosting/deploy. E1-only caller policy and wiring pending issue823; F3 delta remains issue734.

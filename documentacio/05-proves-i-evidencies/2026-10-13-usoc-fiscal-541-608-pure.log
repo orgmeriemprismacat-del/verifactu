@@ -1,0 +1,113 @@
+$ php sif/tests/run-uc005-resolver-fakepdo-unit.php
+[PASS] testAcceptsUnchangedFiscalSourceAndActivePolicy
+[PASS] testStrictResolverRequiresExpectedPolicyVersion
+[PASS] testStrictResolverRequiresExpectedEnvironment
+[PASS] testRejectsApprovalWithoutSourceFingerprint
+[PASS] testRejectsOriginalChangedAfterApproval
+[PASS] testRejectsFiscalRecordHashChanged
+[PASS] testRejectsDifferentEnvironment
+[PASS] testRejectsStaleFiscalPolicy
+[PASS] testRejectsCorrectionPayloadMutation
+[PASS] testRejectsUnsupportedR5ForOrdinaryF1
+[PASS] testRejectsDecisionForAnotherInvoice
+[PASS] testRejectsNonApprovalAuditEvent
+[PASS] testRejectsMissingFiscalRecord
+[PASS] testRejectsMissingOriginalInvoice
+
+UC-005 UC-074 strict decision resolver: 14 passed, 0 failed
+
+$ php sif/tests/run-uc006-refund-money-no-db.php
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testBuildsRefundPayloadForExistingInvoice
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testBuildsFallbackRefundIdempotencyWithoutReference
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRegistersExternallyConfirmedRedsysRefund
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRefundAmountNeverRoundsAThirdDecimalIntoCash
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRefundExactCentIsPreserved
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRejectsRoundedOrApproximateMoneyInRefundBuilder
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testExactOneDecimalRefundDoesNotRoundOrChangeAllocation
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRejectsNonIntegralRefundSourceEnrollmentIds
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testCannotOverrideFiscalRefundAllocationType
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRefundKeyCannotExceedPaymentTransactionColumn
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testExplicitEmptyEnrollmentIdDoesNotBypassFundLedger
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRejectsInvalidRefundAmount
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationFundReconciliationMoneyTest::testConfirmedAllocationCentsStayExactWithoutFloat
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationFundReconciliationMoneyTest::testOverprecisionOrExponentCannotCreateSourceFundLots
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundPreproductionScriptTest::testScriptBuildsManualRefundPreproductionProcessor
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundPreviewScriptTest::testPreviewBuildsRefundPayloadWithoutRegisteringRefund
+[PASS] Prisma\Sif\Tests\Integration\Uc002PaymentApiBoundaryTest::testPaymentRegistrationApiIsPostOnlyAndUsesInternalAuthentication
+[PASS] Prisma\Sif\Tests\Integration\Uc002PaymentApiBoundaryTest::testGenericPaymentApiCannotBypassUc006RefundProvenance
+[PASS] Prisma\Sif\Tests\Integration\Uc002PaymentApiBoundaryTest::testPaymentRegistrationApiUsesSignedActorInsteadOfPayloadActor
+[PASS] Prisma\Sif\Tests\Integration\Uc002PaymentApiBoundaryTest::testPaymentRegistrationConfigurationIsFailClosedByDefault
+UC-006 exact refund contract: 20 passed, 0 failed
+
+$ php sif/tests/run-uc013-permissions-no-db.php
+[PASS] testExplicitCancellationRoleAllowsNoRefundExecution
+[PASS] testGenericUsocManagementRoleCannotExecuteCancellation
+[PASS] testCancellationDisabledByDefaultEvenForWriteRole
+[PASS] testRefundRequiresIndependentFlagAndRole
+[PASS] testBothSpecificRolesAllowRefundWithoutFiscalRole
+[PASS] testMissingPayerDecisionIsRejected
+[PASS] testMalformedEconomicActionFailsClosed
+UC-013 cancellation/refund authorization: 7 passed, 0 failed
+
+$ php sif/tests/run-uc013-usoc-s-mode-no-db.php
+[PASS] I student
+[PASS] I entity
+[PASS] S signed delta denied
+[PASS] S lowercase denied
+[PASS] unknown mode
+[PASS] empty mode
+[PASS] missing reason
+[PASS] one decimal exact normalization
+[PASS] overprecision fiscal delta rejected
+[PASS] fiscal scientific notation rejected
+[PASS] fiscal zero rejected
+[PASS] fiscal overflow rejected
+[PASS] fiscal floating input rejected
+[PASS] overprecision refund rejected
+[PASS] refund negative rejected
+[PASS] missing fiscal cause
+[PASS] missing UC074 approval UUID
+[PASS] invalid UC074 approval UUID
+[PASS] approval cannot authorize deferred decision
+[PASS] no fiscal effect
+[PASS] deferred
+[PASS] unknown fiscal action
+UC-013 USOC S/I request guard: 22 passed, 0 failed
+
+$ php sif/tests/run-uc005-source-guard-pure.php
+[PASS] testAcceptedOriginalCanPassTheSendGuard
+[PASS] testAcceptedWithErrorsCanPassTheSendGuard
+[PASS] testUnrelatedQueueItemDoesNotRequireUc005Confirmation
+[PASS] testUnlinkedR1CannotBypassUc005SourceEvidence
+[PASS] testUnlinkedR4CannotBypassUc005SourceEvidence
+[PASS] testUnlinkedOrdinaryF2DoesNotRequireUc005Confirmation
+[PASS] testUnlinkedF3RetainsCurrentMainOrdinaryScope
+[PASS] testUnlinkedUnknownInvoiceTypeFailsClosed
+[PASS] testUnlinkedMissingInvoiceFailsClosed
+[PASS] testSelfReferentialRectificationSourceIsBlockedBeforeAeat
+[PASS] testCaseVariantSelfReferenceIsBlocked
+[PASS] testPendingOriginalIsBlocked
+[PASS] testRejectedOriginalIsBlocked
+[PASS] testDivergentAeatStateIsBlocked
+[PASS] testNonAltaRecordIsBlocked
+[PASS] testMissingSourceInvoiceIsBlocked
+[PASS] testMissingConfirmationEvidenceIsBlocked
+[PASS] testMalformedConfirmationEvidenceIsBlocked
+[PASS] testMissingSourceFingerprintIsBlocked
+[PASS] testPostConfirmationBillingMutationIsBlocked
+[PASS] testMultipleOriginalsWithoutCompleteEvidenceFailClosed
+[PASS] testMultipleOriginalsAreAllValidatedBeforeSend
+[PASS] testMultipleAcceptedOriginalsWithIndividualEvidencePass
+[PASS] testSelfReferentialSourceIsBlockedBeforeReadingEvidence
+[PASS] testProducerCapturesEveryOriginalAndGuardDetectsSecondMutation
+[PASS] testProducerEvidenceDoesNotAllowSecondOriginalRejectedAfterConfirmation
+[PASS] testProducerRetainsScalarEvidenceForSingleOriginal
+[PASS] testProducerRequiresTransactionAndValidLinks
+[PASS] testRectificationUuidIsRequired
+[PASS] testGuardRunsBeforeSubmissionAttemptAndTransport
+[PASS] testTechnicalPreflightFailureIsNotMislabelledAsAeatRejection
+[PASS] testBlockedSourceUsesReviewHoldWithNoAttempt
+UC-005 source/queue guard: 32 passed, 0 failed
+
+PHP 8.3.6, 67 PHP lint PASS; YAML parse PASS; no merge delimiters.
+95 cases PASS / 0 FAIL; PDO fixtures/static checks. No MySQL, AEAT HTTP, DDL, bank or hosting.
