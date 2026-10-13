@@ -93,7 +93,7 @@ final class LegacyCourseSnapshotRepository
         }
 
         $inscription['IDPAG'] = $idpag;
-        unset($courses[0]['PRICE'], $courses[0]['ID_PREU']);
+        unset($courses[0]['PRICE']);
         return [
             'inscription' => $inscription,
             'course' => $courses[0],
