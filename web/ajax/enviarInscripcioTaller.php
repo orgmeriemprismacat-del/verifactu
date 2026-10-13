@@ -84,6 +84,19 @@ try {
 	$connexio = new ConnexioBBDDSTMT();
 	$connexio->connectarBD();
 
+    // UC-014a: no legacy registration may trust a browser-selected workshop
+    // price or create a second same-person/same-edition enrollment after the
+    // canonical cutover. Keep the lock through the existing INSERT path.
+    if (getenv('SIF_REDSYS_TALLER_CUTOVER_ENABLED') === '1') {
+        require_once __DIR__ . '/../inc/TallerRegistrationPreflight.php';
+        TallerRegistrationPreflight::assertEligible(
+            $connexio->connexio,
+            $textCodiTaller->obtenirText(),
+            $textDocumentacio->obtenirText(),
+            (string) $numPreuTaller->obtenirNumero()
+        );
+    }
+
 	/* ######################################################################### */
 	$cnsInfo = "SELECT TITOL FROM informacio WHERE CODI_CURS=? AND ESTAT=1";
 	if ( $stmt=$connexio->prepare($cnsInfo) ) {
