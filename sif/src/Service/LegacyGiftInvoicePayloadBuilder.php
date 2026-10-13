@@ -145,8 +145,19 @@ final class LegacyGiftInvoicePayloadBuilder
         ];
 
         $factRel = $this->optional($gift, ['FACT_REL', 'fact_rel', 'FACTURA_RELACIONADA']);
-        if ($factRel !== null && $factRel !== '') {
-            $relation['factura_relacionada'] = (int) $factRel;
+        // Purchase origin is REGAL:<gift_id>, not an enrollment which does
+        // not exist until UC-018. A legacy FACT_REL=0 is an absent marker,
+        // never a real invoice relation; preserve only a positive historic ID.
+        if ($factRel !== null && trim((string) $factRel) !== ''
+            && trim((string) $factRel) !== '0'
+        ) {
+            $raw = trim((string) $factRel);
+            if (!ctype_digit($raw) || (int) $raw <= 0
+                || (string) (int) $raw !== $raw
+            ) {
+                throw SifException::validation('Invalid pre-existing gift invoice reference');
+            }
+            $relation['factura_relacionada'] = (int) $raw;
         }
 
         return $relation;
