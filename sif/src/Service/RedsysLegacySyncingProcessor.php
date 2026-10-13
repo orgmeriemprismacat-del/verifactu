@@ -87,7 +87,8 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
                 (int) $idpagRaw,
                 (int) $idInscRaw,
                 $uuidFactura,
-                $numVisible
+                $numVisible,
+                strtoupper(trim((string) ($snapshot['product_variant'] ?? 'CURS')))
             );
             $result['legacy_sync_executed'] = true;
 
