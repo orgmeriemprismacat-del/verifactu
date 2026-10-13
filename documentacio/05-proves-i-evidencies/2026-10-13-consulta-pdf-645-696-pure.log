@@ -1,0 +1,17 @@
+$ php intranet/tests/test-uc007-session-bootstrap.php
+UC-007 session bootstrap: 16 passed, 0 failed
+
+$ php sif/tests/run-uc007-document-read-pure.php
+[PASS] A-R1-R2 retains direct relation and resolves ancestors
+[PASS] cyclic ancestry terminates without duplicate inherited relations
+[PASS] multiple originals both contribute relations
+[PASS] full fiscal family returns both generations from original
+[PASS] PDF job state remains authoritative over old custodied document
+[PASS] custodied PDF without job reports READY without enqueue
+[PASS] missing PDF and job report NOT_ENQUEUED
+[PASS] reconciliation payment read remains available
+UC-007 document read: 8/8 passed
+
+PHP 8.3.6: 8 PHP lint PASS; bash -n PASS; no merge delimiters.
+24 pure fixture checks PASS. All current main repository methods retained except two intended family-read updates.
+No MySQL, fiscal issuance, document crash tool, HTTP, FTP, AEAT or hosting executed.
