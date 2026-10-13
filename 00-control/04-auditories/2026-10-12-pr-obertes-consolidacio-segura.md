@@ -195,3 +195,10 @@ Les dues fonts s'han unificat a [#810](https://github.com/orgmeriemprismacat-del
 Unió de les dues candidates de cobrament CURS preemès en #811 DRAFT, head f0871806edb643f80b005e2aa1fd088e280bd870; fonts tancades sense merge, branches/heads preservats. Cinc blobs exactes i dos serveis reconciliats; 24 fixtures pures PASS, lint PHP i 11 paths/hashes remots verificats. Pendents de staging/retry/MySQL/E2E i guards de famílies transformades explícits. [Manifest i evidència](2026-10-13-pr-785-803-consolidacio-811.md).
 
 **Acumulat propi: 45 fonts retirades** (19 recuperació/consolidació/cobertura, 26 arxius amb feina pendent); **26 PR obertes** al tall REST paginat. #810/#811 són candidates noves, no fusions a main ni desplegaments. No DDL, flags, secrets, pagaments o activació.
+
+
+## Continuació 13/10/2026 — candidata única CURS #812
+
+#810/#811 es concentren a #812 DRAFT amb 23 blobs EXACTES, sense cap fitxer superposat ni canvi de runtime addicional. Els dos heads són pares Git del commit 65ffc539cad2c282aae96622364c3d3b414482e4, i les dues fonts es tanquen com a candidates **intermèdies**, amb branches/heads preservats. Reunió local: 39 fixtures PASS i lint de 19 PHP; 26 paths remots i ascendència verificats. [Manifest i límits](2026-10-13-pr-810-811-consolidacio-812.md).
+
+**Acumulat: 47 PR tancades** (21 recuperació/consolidació/cobertura, incloses dues intermèdies; 26 arxius amb deltes pendents). **25 PR obertes** al tall REST paginat. Aquesta passada redueix una candidata neta (+1/-2); no augmenta les funcionalitats implementades per haver reunificat la mateixa feina ni acredita MySQL/E2E/hosting. No fusió a main o desplegament.
