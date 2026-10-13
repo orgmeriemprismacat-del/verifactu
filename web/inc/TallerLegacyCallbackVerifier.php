@@ -52,20 +52,31 @@ final class TallerLegacyCallbackVerifier
             || !preg_match('/^[0-9]{4}$/D', $response)) {
             throw new RuntimeException('TALLER_REDSYS_SIGNED_FIELDS_INVALID');
         }
-        if (($query['order'] ?? null) !== $order
-            || !is_string($query['import'] ?? null)
-            || !is_string($query['idPag'] ?? null)
+        // Query-string values are never signed by Redsys. Flag discrepancies
+        // for review but do NOT lose an authentic historic bank receipt.
+        $queryMismatches = [];
+        if (($query['order'] ?? null) !== $order) {
+            $queryMismatches[] = 'TALLER_REDSYS_QUERY_ORDER_MISMATCH';
+        }
+        if (!is_string($query['idPag'] ?? null)
             || !preg_match('/^[1-9][0-9]{0,11}$/D', $query['idPag'])) {
-            throw new RuntimeException('TALLER_REDSYS_QUERY_MISMATCH');
+            $queryMismatches[] = 'TALLER_REDSYS_QUERY_IDPAG_INVALID';
         }
-        $queryCents = TallerLegacyAmountGuard::cents($query['import']);
-        if ($queryCents <= 0 || $queryCents !== (int) $signedAmount) {
-            throw new RuntimeException('TALLER_REDSYS_AMOUNT_MISMATCH');
+        try {
+            if (!is_string($query['import'] ?? null)
+                || TallerLegacyAmountGuard::cents($query['import']) !== (int) $signedAmount
+            ) {
+                $queryMismatches[] = 'TALLER_REDSYS_AMOUNT_MISMATCH';
+            }
+        } catch (Throwable $ignored) {
+            $queryMismatches[] = 'TALLER_REDSYS_AMOUNT_MISMATCH';
         }
+        $signedCents = (int) $signedAmount;
         return [
             'order' => $order,
-            'amount_cents' => $queryCents,
-            'amount_euros' => TallerLegacyAmountGuard::euros($queryCents),
+            'amount_cents' => $signedCents,
+            'amount_euros' => TallerLegacyAmountGuard::euros($signedCents),
+            'query_mismatches' => $queryMismatches,
             'response_code' => $response,
             'merchant_code' => $signedMerchantCode,
             'terminal' => $signedTerminal,
