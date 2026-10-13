@@ -113,6 +113,7 @@ final class CoursePaymentNotificationService
             'correlation_id' => 'REDSYS|' . $dsOrder,
             'payload' => [
                 'source_type' => 'CURS',
+                'product_variant' => strtoupper(trim((string) ($snapshot['product_variant'] ?? 'CURS'))),
                 'ds_order' => $dsOrder,
                 'idpag' => $idpag,
                 'inscription_id' => $idInsc,
