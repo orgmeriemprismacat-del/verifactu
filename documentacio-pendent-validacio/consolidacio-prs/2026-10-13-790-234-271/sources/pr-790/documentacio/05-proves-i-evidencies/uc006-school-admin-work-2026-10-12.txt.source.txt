@@ -1,0 +1,94 @@
+PHP 8.3.6, local reconstructed subset; PDO/tokenizer, no live PDO/MySQL connection.
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolAdministrativeDecisionTest::testActorAndEvidenceAreDerivedAtTheAuthenticatedBoundary
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolAdministrativeDecisionTest::testActorSchoolStatementAndVersionInvalidateOldEvidence
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolAdministrativeDecisionTest::testCanonicalOrderingPreservesReplay
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolAdministrativeDecisionTest::testBrowserCannotSupplyActorAmountHashOrReconciliation
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolAdministrativeDecisionTest::testAdministrativeApprovalDoesNotChangeFiscalRecipient
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolAdministrativeDecisionTest::testMissingMalformedAndOversizedDecisionsAreRejected
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolAdministrativeDecisionTest::testGroupCheckoutGuardAndInvoiceReadAreExecutableTokens
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolIntranetAdministrationTest::testTrustedSessionActorAndExistingRolesAreSentToSif
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolIntranetAdministrationTest::testMissingFinanceRoleAndPaymentChannelAreDeniedBeforeHttp
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolIntranetAdministrationTest::testProductionAndDisabledFeatureNeverCallSif
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolIntranetAdministrationTest::testForeignScopeIncompleteCommitOrPayableResponseAreRefused
+[PASS] Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::testFirstEightyGoesToEarliestEnrollmentNotProportionally
+[PASS] Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::testNextHundredTwentyConservesTwentyAndHundred
+[PASS] Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::testOneCentNumericEnrollmentOrderAndExistingCoverage
+[PASS] Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::testFiscalBuilderKeepsPreviousCommercialDiscountAndIssuedNet
+[PASS] Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::testGlobalFundGuardRejectsInvoiceOrderThatSkipsEarlierEnrollment
+[PASS] Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::testGlobalFundGuardAcceptsExactMixedAttribution
+[PASS] Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::testMixedRouteCannotPayLaterIssuedInvoiceBeforeEarlierUnbilledEnrollment
+[PASS] Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::testMixedCommercialGuardAcceptsFirstEightyThenTwentyAndHundred
+[PASS] Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::testMixedCommercialGuardRejectsIncompleteOrForeignFundOrigin
+[PASS] Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::testOverpaymentOrDuplicatedFrozenLineFailsClosed
+[PASS] Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::testThreeInstallmentsEightySixtySixtyPreserveEnrollmentOrder
+[PASS] Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::testPreissuedTwoHundredReceivesFirstEightyOnExistingCoverage
+[PASS] Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::testMixedThirtyExistingAndTwentyNewCoverageOfSameEnrollment
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverPolicyTest::testOnlyRemainingSchoolDebtIsTransferredInEnrollmentOrder
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverPolicyTest::testHistoricalPersonInvoiceNeedsFiscalReview
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverPolicyTest::testUnknownExistingInvoiceRecipientCannotAutomaticallyBeSchoolInvoice
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverPolicyTest::testPreservedFiscalRecipientIsDifferentFromNewPayer
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverPolicyTest::testDuplicateScopeAndUnreconciledLifecycleFailClosed
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverPolicyTest::testPendingCallbackAndUnlockedLinkRejectAllChanges
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverPolicyTest::testNoOutstandingAndOverFundedAreRejected
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverPolicyTest::testInvalidAuthorityOrAmountCannotPrepareTakeover
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverPolicyTest::testReplayedDecisionMustMatchEntireFrozenFamily
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverPolicyTest::testVerifiedCreditMayReduceSchoolDebtWithoutRewritingOldCharges
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverPolicyTest::testFiscalReviewChoiceNeverBecomesDirectPaymentAuthorization
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverPolicyTest::testReceiptReplacementWithSameAmountInvalidatesFamilyFingerprint
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverPolicyTest::testUntrustedOrMissingFamilyIdentityCannotBeConfirmed
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverCommitServiceTest::testCommittedReplayRequiresUnchangedAuthority
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverCommitServiceTest::testChangedSchoolActorOrDecisionVersionRefusesReplay
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverCommitServiceTest::testScopeAndFiscalModeAreFrozenOnReplay
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverCommitServiceTest::testChangedOriginalSnapshotCannotReplay
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverCommitServiceTest::testNonCommittedStatusCannotReplay
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverCommitServiceTest::testCannotCommitWhenWebLegacyCourseCheckoutIsStillAvailable
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverGuardTest::testCommittedSchoolAssumptionBlocksOriginalCourseWithRevocationFlagOff
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverGuardTest::testUnrelatedGroupWithoutAssumptionRemainsPayable
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverGuardTest::testCommittedScopeCannotBeBypassedWithForeignEnrollmentId
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverGuardTest::testInvalidOrDuplicateStoredScopeIsDenied
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverGuardTest::testMigrationAbsenceIsCompatibleOnlyWhileCommitFlagIsOff
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolPayerTakeoverGuardTest::testCommittedAssumptionRemainsEnforcedInIsolatedDevFixtureWithFlagOff
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolDebtReadModelTest::testProjectsUnpaidByEnrollmentAndKeepsHistoricalCharges
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolDebtReadModelTest::testDoesNotTreatCreditOrRefundAsOrdinaryConfirmedCharge
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolDebtReadModelTest::testReviewAndPendingCallbackCannotBeShownAsPayableDebt
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolDebtReadModelTest::testDuplicateOrWrongFiscalIdentityRefused
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolDebtReadModelTest::testRejectsMalformedOriginalGroupOperation
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolDebtReadModelTest::testPrecisionExtraAndOverfundingFailClosed
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolDebtPreviewBoundaryTest::testInternalEndpointUsesSignedFinanceOnlyPreview
+[PASS] Prisma\Sif\Tests\Unit\GroupSchoolDebtPreviewBoundaryTest::testIntranetBridgeKeepsPaymentActionsUnavailable
+[PASS] Prisma\Sif\Tests\Unit\PaymentLinkSourceBlockGuardTest::testRevokedOriginalEnrollmentPreventsNewDsOrder
+[PASS] Prisma\Sif\Tests\Unit\PaymentLinkSourceBlockGuardTest::testNonrevokedEnrollmentIsNotBlocked
+[PASS] Prisma\Sif\Tests\Unit\PaymentLinkSourceBlockGuardTest::testOffFeatureDoesNotQueryUnmigratedDatabase
+[PASS] Prisma\Sif\Tests\Unit\PaymentLinkSourceBlockGuardTest::testInvalidOriginalCourseScopeIsAlwaysRejected
+UC006 school assumption: 61 PASS / 0 FAIL
+
+Lint: 59 PHP files, exit 0.
+Node syntax: exit 0.
+Disabled CLI entrypoints: 5 PASS, HTTP/session not tested.
+MySQL initialize-insecure + init-file, 77 migration SQL sources, 199 statements: exit 0.
+Schema evidence (version, table count, administrative JSON column count): 8.0.46-0ubuntu0.24.04.3	107	1
+No concurrency, live callbacks, E2E or hosting deployment.
+
+Existing group planner: [PASS] first 80 of 200 attributed to lowest ID
+[PASS] second 120 of 200 splits 20 and 100
+[PASS] one full payment assigns 2 lines
+[PASS] input order does not affect result
+[PASS] idempotent pure replay
+[PASS] zero delta creates no new allocation plan
+[PASS] reject reverse interval
+[PASS] reject overpayment
+[PASS] reject duplicate inscription
+[PASS] reject ambiguous non exact decimals
+[PASS] reject invalid member or empty lines
+[PASS] one cent exact and stable
+[PASS] reject changed dues that cannot cover amount
+[PASS] three installments maintain target invariants
+14 PASS / 0 FAIL
+
+Existing fund integrity: [PASS] testTwoStudentsShareOnePaymentExactly
+[PASS] testOneCentShortFailsClosed
+[PASS] testDuplicatePhysicalShareFailsClosed
+[PASS] testLotAssignedToWrongEnrollmentFailsClosed
+[PASS] testInvoiceAllocationMismatchFailsClosed
+[PASS] testMultipleInvoicePaymentConservesEachInvoice
+Shared payment attribution checks: 6 pass / 0 fail

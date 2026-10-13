@@ -1,0 +1,8 @@
+# UC-016B: pont canònic corregit contra main
+
+DEC-PR-HYGIENE-2026-10-12-01; encàrrec d'arreglar per integrar.
+Font #234; només s'integra GroupParticipantRemovalCanonicalBridge amb test i runner, sense invoice writer/coordinadors/API/gateway/SQL.
+Defecte demostrat en prova contra EnrollmentCancellationDecisionValidator de main: RECTIFICATION_COMPLETED necessita UUID de classificació UC-74, no només rectificativa. Ara si manca event UC-74 queda PENDING; si hi és exigeix UUID vàlid i el conserva. NO_FISCAL_EFFECT també exigeix UUID vàlid. Cap evidència es consulta o es crea aquí: el validador i executor canònics segueixen exigint comprovació autoritativa.
+Imports passen per DecimalAmount exacte, només string/int i no negatius; float, subcèntims, coma, notació científica i null explícit rebutjats. Camps absents conserven zero per compatibilitat del contracte.
+PHP 8.3.6 + mbstring real: 3 lints PASS i 9 mètodes de test PASS / 0 FAIL / exit 0 amb el validador actual de main, sense PDO/BD/HTTP/correu. Inclou pont acceptat pel contracte canònic, evidència absent, repricing/procedència ambigua, set inputs monetaris rebutjats i UUID malformats. Lint i 14 proves monetàries anteriors també consten a la font.
+No s'habilita baixa/alta acadèmica ni refund, crèdit, rectificativa o emissió. #234 continua per suplementària/coordinadors/gateway i multifactura; no es fusiona la font completa. NO-GO d'activació/desplegament.
