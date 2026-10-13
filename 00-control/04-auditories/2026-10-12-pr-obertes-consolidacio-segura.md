@@ -216,3 +216,12 @@ Unió de les dues candidates de cobrament CURS preemès en #811 DRAFT, head f087
 #320/#474 reunides a [#814](https://github.com/orgmeriemprismacat-del/verifactu/pull/814), DRAFT. Gates de migració conjunts sobre runner actual, conservant TPV i rutatge històric/main; 46 blobs exactes, 13 paths coberts per main, vuit reconciliats, 58 paths candidats rellegits. Fonts tancades amb heads/branches conservats i ascendència verificada. 88 casos purs PASS, lint 43 PHP; MySQL real/DDL/HTTP/FTP no executats. 13 migracions no aplicades, cutover/ledger/schema/quiescència i proves de circuit pendents. [Evidència i manifest](2026-10-13-pr-320-474-consolidacio-814.md).
 
 **Acumulat propi: 51 PR tancades** (25 recuperació/consolidació/cobertura, incloses dues intermèdies; 26 arxius amb deltes pendents). **23 PR obertes** al tall REST final. Aquesta passada net -1 (+1/-2); no fusió funcional de la candidata a main ni desplegament. Treball actual preservat.
+
+
+## Continuació 13/10/2026 — UC074/USOC/REFUND #815
+
+#541/#608 concentrades a [#815](https://github.com/orgmeriemprismacat-del/verifactu/pull/815), DRAFT. 39 blobs exactes, cinc main i 14 reconciliats; 57 paths rellegits. Fonts tancades amb branques/heads preservats i pares Git. **#541 no té absorció funcional completa:** restricció F3 històrica pendent a #734 OPEN; candidata conserva main. 95 casos purs PASS, lint 67 PHP, sense MySQL/AEAT/banc/DDL/FTP. [Manifest i evidència](2026-10-13-pr-541-608-consolidacio-815.md).
+
+**Acumulat propi: 53 PR tancades** (26 recuperació/consolidació/cobertura, incloses dues intermèdies; 27 arxius amb deltes pendents). **22 PR obertes** al tall REST final. Net -1 (+1/-2); cap fusió funcional/desplegament. #223/#475/#501 i els issues pendents conservats.
+
+Corregit també el workflow #814: la primera resolució perdia push i part dels passos malgrat YAML vàlid. Workflow final exacte de #320, tres disparadors/watchers/set passos comprovats; manifest/dossier actualitzats. Final #814: 47 blobs exactes, 13 main i set reconciliats. Correcció sense tancament addicional, PHP/DDL/flag o Actions executades.
