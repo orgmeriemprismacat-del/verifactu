@@ -81,6 +81,9 @@ sameCourseMoney(false,privateCourseMethod($intent,'amountEquals','50.001','50.00
 sameCourseMoney(false,privateCourseMethod($intent,'amountEquals',50.0,'50.00'), 'intent rejects float');
 
 $builder = new LegacyCourseInvoicePayloadBuilder();
+sameCourseMoney('Curs Formació', privateCourseMethod($builder, 'concept', 'CURS', 'Formació'), 'legacy CURS concept');
+sameCourseMoney('Jornada de prova', privateCourseMethod($builder, 'concept', 'JOR2026', 'Jornada de prova'), 'legacy alphanumeric JORNADA concept');
+
 $line = privateCourseMethod($builder,'lineAmounts',[
     'discount'=>['base'=>'50.01','amount'=>'0.01']
 ], [], '50.00');
