@@ -1,81 +1,55 @@
 'use strict';
 
-// Static regression guards only. These do not certify a safe fiscal checkout.
+// Static migration regressions: new V1 order creation has been removed.
+// Historical signed V1 callbacks must remain stored for reconciliation.
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const file = path.join(__dirname, '..', 'pagina_efectuar_pagament_taller_automatic.php');
-const source = fs.readFileSync(file, 'utf8');
+const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
 
-assert.match(source, /getenv\('REDSYS_MERCHANT_CODE'\)/);
-assert.match(source, /getenv\('REDSYS_MERCHANT_KEY'\)/);
-assert.match(source, /getenv\('REDSYS_TERMINAL'\)/);
-assert.match(source, /getenv\('REDSYS_GATEWAY_URL'\)/);
-assert.match(source, /getenv\('SIF_REDSYS_EXPECTED_GATEWAY_HOST'\)/);
-assert.match(source, /sis-t\.redsys\.es:25443\/sis\/realizarPago/);
-assert.doesNotMatch(source, /\$kc\s*=\s*['"][^'"]{16,}['"]/);
-assert.doesNotMatch(source, /\$fuc\s*=\s*["']\d{8,15}["']/);
-assert.doesNotMatch(source, /<\?php\s+echo\s+\$_POST\s*\[/);
-assert.match(source, /function\s+tallerPayEscape/);
-assert.match(source, /htmlspecialchars/);
-assert.match(source, /HTTP_HOST|REQUEST_METHOD/);
-assert.match(source, /rawurlencode\(\(string\) \$dniTitularPag\)/);
-assert.match(source, /action='<\?php echo tallerPayEscape\(\$gatewayUrl\)/);
-assert.match(source, /Cache-Control: private, no-store/);
-assert.match(source, /Referrer-Policy: no-referrer/);
+const entry = read('pagina_efectuar_pagament_taller_automatic.php');
+assert.match(entry, /REQUEST_METHOD/);
+assert.match(entry, /SIF_REDSYS_TALLER_CUTOVER_ENABLED/);
+assert.match(entry, /SIF_REDSYS_TALLER_LEGACY_DRAIN_CONFIRMED/);
+assert.match(entry, /pagina_efectuar_pagament_taller_sif\.php/);
+assert.match(entry, /http_response_code\(503\)/);
+assert.doesNotMatch(entry, /createMerchantSignature|DS_MERCHANT_ORDER|new RedsysAPI/);
+assert.doesNotMatch(entry, /\$_GET\[/);
+assert.match(entry, /Cache-Control: private, no-store/);
 
-const outputFields = [
-  'titol','dni','nom-titular','nom-alumne','email',
-];
-for (const field of outputFields) {
-  assert.ok(source.includes("tallerPayEscape($_POST['" + field + "'] ?? '')"),
-      'unescaped POST output: ' + field);
-}
-
-const enrollment = fs.readFileSync(
-  path.join(__dirname, '..', 'PagamentTallerAutomatic.php'), 'utf8'
-);
+const enrollment = read('PagamentTallerAutomatic.php');
 assert.match(enrollment, /function tallerEscape/);
 assert.match(enrollment, /self::tallerEscape\(\$this->obtenirTitol\(\)->obtenirText\(\)\)/);
 assert.match(enrollment, /self::tallerEscape\(\$this->obtenirCorreu\(\)->obtenirText\(\)\)/);
+assert.match(enrollment, /SIF_REDSYS_TALLER_LEGACY_DRAIN_CONFIRMED/);
+assert.match(enrollment, /\/confirmarFacturacioTaller\//);
 
-const callback = fs.readFileSync(
-  path.join(__dirname, '..', 'realitzaPagamentTallerAutomatic.php'), 'utf8'
-);
-const amountGuard = fs.readFileSync(
-  path.join(__dirname, '..', 'inc', 'TallerLegacyAmountGuard.php'), 'utf8'
-);
-const callbackGuard = fs.readFileSync(
-  path.join(__dirname, '..', 'inc', 'TallerLegacyCallbackVerifier.php'), 'utf8'
-);
-assert.match(source, /SIF_REDSYS_TALLER_SANDBOX_ONLY/);
-assert.match(source, /TallerLegacyAmountGuard::authorize/);
-assert.match(source, /payment_cents/);
-assert.doesNotMatch(source, /floatval\(str_replace/);
-for (const field of ['course_code', 'total_amount', 'already_paid_amount']) {
-  assert.ok(source.includes("tallerPayEscape($tallerAuthorized['" + field + "'])"));
-}
+const sif = read('pagina_efectuar_pagament_taller_sif.php');
+assert.match(sif, /TallerBillingConfirmation::requireConfirmed/);
+assert.match(sif, /TallerCheckoutPostGuard::authorize/);
+assert.match(sif, /SifRedsysTallerIntentClient/);
+assert.match(sif, /HMAC_SHA512_V2/);
+
+const callback = read('realitzaPagamentTallerAutomatic.php');
+const amountGuard = read('inc/TallerLegacyAmountGuard.php');
+const callbackGuard = read('inc/TallerLegacyCallbackVerifier.php');
+const review = read('inc/TallerLegacyReviewInbox.php');
 assert.match(amountGuard, /SELECT CURS, A_PAGAR, PAGAMENT, FRACCIONAT, VALID_DESC/);
 assert.match(amountGuard, /requested > \$remaining/);
 assert.match(callbackGuard, /hash_equals/);
 assert.match(callbackGuard, /createMerchantSignatureNotif/);
 assert.match(callbackGuard, /TALLER_REDSYS_AMOUNT_MISMATCH/);
-assert.match(callback, /TallerLegacyCallbackVerifier::verify/);
+assert.match(callbackGuard, /TALLER_REDSYS_MERCHANT_IDENTITY_MISMATCH/);
 assert.match(callback, /TallerLegacyCallbackVerifier::verify/);
 assert.match(callback, /TallerLegacyReviewInbox::store/);
 assert.ok(
   callback.indexOf('TallerLegacyCallbackVerifier::verify') <
   callback.indexOf('TallerLegacyReviewInbox::store'),
-  'verify before durable custody'
+  'signature verification must precede durable custody'
 );
-assert.doesNotMatch(callback, /(?:INSERT INTO factures|UPDATE inscripcions|\\$mailMe->sendMessage|\\$mailGestio->sendMessage)/);
-assert.doesNotMatch(callback, /\\$kc\\s*=\\s*['"][^'"]{16,}['"]/);
-const review = fs.readFileSync(
-  path.join(__dirname, '..', 'inc', 'TallerLegacyReviewInbox.php'), 'utf8'
-);
+assert.doesNotMatch(callback, /INSERT INTO factures|UPDATE inscripcions|registerPayment\(/);
 assert.match(review, /REVIEW_REQUIRED/);
 assert.match(review, /SIF_TALLER_LEGACY_REVIEW_DIR/);
 assert.match(review, /auto_ledger_write/);
-assert.match(callbackGuard, /TALLER_REDSYS_MERCHANT_IDENTITY_MISMATCH/);
 
-console.log('TALLER legacy sandbox and REVIEW-only callback static guards: PASS (NO-GO for payment)');
+console.log('TALLER V1 new initiation retired; signed historical callback REVIEW-only: static PASS');
