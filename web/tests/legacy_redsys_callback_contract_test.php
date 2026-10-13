@@ -60,7 +60,27 @@ try {
         && $doc['auto_web_balance_write'] === false
         && $doc['untrusted_query_idpag_claim'] === '99', 'no ledger effects');
     check($doc['signed_merchant_parameters'] === $post['Ds_MerchantParameters'], 'original signed bank evidence preserved');
-    $badAmount = $query;
+    rejected(function () use ($post, $query) {
+        $bad = $post;
+        $bad['Ds_Signature'] = base64_encode(random_bytes(32));
+        LegacyRedsysCallbackVerifier::verify($bad, $query, 'GROUP');
+    }, 'invalid Redsys signature');
+    rejected(function () use ($post, $query) {
+        $bad = $post;
+        $bad['Ds_SignatureVersion'] = 'HMAC_SHA1';
+        LegacyRedsysCallbackVerifier::verify($bad, $query, 'GROUP');
+    }, 'unsupported signature version');
+    rejected(function () use ($secret, $fields, $query) {
+        $bad = $fields;
+        $bad['Ds_Currency'] = '840';
+        LegacyRedsysCallbackVerifier::verify(signed($secret, 'HMAC_SHA256_V1', $bad), $query, 'GROUP');
+    }, 'signed currency mismatch');
+    rejected(function () use ($secret, $fields, $query) {
+        $bad = $fields;
+        $bad['Ds_TransactionType'] = '3';
+        LegacyRedsysCallbackVerifier::verify(signed($secret, 'HMAC_SHA256_V1', $bad), $query, 'GROUP');
+    }, 'signed transaction type mismatch');
+        $badAmount = $query;
     $badAmount['import'] = '1.00';
     $verifiedMismatch = LegacyRedsysCallbackVerifier::verify($post, $badAmount, 'GROUP');
     check(in_array('QUERY_AMOUNT', $verifiedMismatch['legacy_query_mismatches'], true),
