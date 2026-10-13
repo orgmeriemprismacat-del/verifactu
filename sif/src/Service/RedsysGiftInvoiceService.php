@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialEntitlementRepository;
@@ -129,18 +130,39 @@ final class RedsysGiftInvoiceService implements RedsysIntentHandler
 
     private function amount(array $notification): string
     {
-        if (!array_key_exists('IMPORT', $notification) || !is_numeric($notification['IMPORT'])) {
-            throw SifException::validation('Invalid Redsys gift amount');
-        }
-
-        return number_format((float) $notification['IMPORT'], 2, '.', '');
+        return $this->exactPositiveMoney($notification['IMPORT'] ?? null, 'Redsys gift amount');
     }
 
     private function assertMatchingAmount(array $basePayload, string $notificationAmount): void
     {
-        $invoiceAmount = number_format((float) ($basePayload['totals']['total'] ?? 0), 2, '.', '');
+        $invoiceAmount = $this->exactPositiveMoney(
+            $basePayload['totals']['total'] ?? null,
+            'Gift invoice total'
+        );
         if ($invoiceAmount !== $notificationAmount) {
             throw SifException::conflict('Redsys gift amount does not match gift amount');
         }
+    }
+
+    /**
+     * Monetary values arrive from DECIMAL columns or immutable snapshots.
+     * Never silently round extra precision or accept already-rounded PHP floats.
+     */
+    private function exactPositiveMoney(mixed $value, string $label): string
+    {
+        try {
+            if (is_float($value)) {
+                throw new \InvalidArgumentException('Original decimal precision is unknown');
+            }
+            $cents = DecimalAmount::cents($value);
+        } catch (\InvalidArgumentException) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+
+        if ($cents <= 0) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+
+        return DecimalAmount::format($cents);
     }
 }
