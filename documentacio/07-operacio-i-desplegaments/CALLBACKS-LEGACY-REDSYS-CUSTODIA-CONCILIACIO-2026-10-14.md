@@ -6,7 +6,7 @@ Data de revisió: **2026-10-14**. Àmbit: primera prioritat WEB–PAY–SIF (GRU
 
 `web/realitzaPagamentGrupAutomatic.php` calculava la MAC de Redsys però **no la comparava** amb la signatura rebuda. Executava correus, insercions a `factures` i canvis a `inscripcions.PAGAMENT` utilitzant `idPag`, `dni`, `order` i `import` sense vincle fiscal immutable. La numeració de factura `MAX + 1` i les actualitzacions des de diverses connexions tampoc protegien concurrència o replay.
 
-CURS/REGAL ja comparaven signatures, però les entrades legacy mantenien insercions a l'esquema antic, sense ser la font fiscal central. TALLER ja disposa de `TallerLegacyCallbackVerifier` i `TallerLegacyReviewInbox` (proves i política independents).
+CURS/REGAL ja comparaven signatures, però les entrades legacy mantenien insercions a l'esquema antic, sense ser la font fiscal central. TALLER ja disposa de `TallerLegacyCallbackVerifier` i `TallerLegacyReviewInbox` (proves i política independents). En aquesta PR es corregeix també el rebuig d'un banc signat quan el GET `order`/`import` està alterat: ara es conserva l'import signat i s'anota la discrepància, sense efectes econòmics.
 
 ## Decisió tècnica aplicada
 
