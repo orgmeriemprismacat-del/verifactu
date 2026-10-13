@@ -202,6 +202,17 @@ final class ReviewedCourseReceiptSettlementTest
         Assert::same('20.00',(string)$db->query("SELECT TOTAL FROM factura WHERE UUID_FACTURA<>".$db->quote($old))->fetchColumn());
         Assert::same('50.00',(string)$db->query("SELECT IMPORT FROM payment_transaction WHERE DS_ORDER='655000000005'")->fetchColumn());
         Assert::same(2,(int)$db->query("SELECT COUNT(*) FROM course_payment_fiscal_allocation WHERE DS_ORDER='655000000005'")->fetchColumn());
+        Assert::same('30.00',(string)$db->query(
+            "SELECT IMPORT_ASSIGNAT FROM course_payment_fiscal_allocation
+             WHERE DS_ORDER='655000000005' AND UUID_FACTURA=".$db->quote($old)
+        )->fetchColumn());
+        Assert::same('20.00',(string)$db->query(
+            "SELECT IMPORT_ASSIGNAT FROM course_payment_fiscal_allocation
+             WHERE DS_ORDER='655000000005' AND UUID_FACTURA<>".$db->quote($old)
+        )->fetchColumn());
+        Assert::same(2,(int)$db->query(
+            "SELECT COUNT(*) FROM payment_allocation WHERE UUID_PAYMENT=".$db->quote($result['uuid_payment'])
+        )->fetchColumn());
         $again=$handler->issueFromIntentSnapshot($db,'655000000005',$snapshot);
         Assert::same($result['uuid_payment'],$again['uuid_payment']);
         Assert::same(2,(int)$db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
