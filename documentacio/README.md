@@ -48,20 +48,30 @@ La documentació històrica es conserva a [documentacio-pendent-validacio](../do
 
 Per cada afirmació distingim: **documentat**, **implementat**, **provat**, **evidenciat** i **desplegat**. Cap categoria implica automàticament les altres. Una prova de CI en estat failure o sense evidències no és prova superada. main no és sinònim de PROD.
 
-## Organització objectiu
+## Índex documental vigent: rutes reals i funció (14/10/2026)
 
-| Àmbit | Ruta de destinació (materialització progressiva) |
-|---|---|
-| Política documental i fonts | 00-governanca-documental/ |
-| Arquitectura, fluxos i sistemes | 01-arquitectura-i-context/ |
-| Bases de dades i migracions | 02-model-de-dades/ |
-| HTTP, callbacks i integracions | 03-contractes-i-integracions/ |
-| Fitxes, UML i traçabilitat | 04-casos-us/UC-XXX/ |
-| Proves i evidències | 05-proves-i-evidencies/ |
-| Compliment i versions AEAT | 06-compliment-aeat/ |
-| Procediments operatius i versions desplegades | 07-operacio-i-desplegaments/ |
+Aquest índex descriu **on es consulta avui** la documentació a `main`, no una proposta de reanomenament. Cal distingir documents canònics revalidats, fonts històriques, control del projecte i proves executables. La vigència és **per document i per UC**: trobar un fitxer en una carpeta no acredita que el seu contingut descrigui el HEAD actual, l'entorn desplegat o una prova superada.
 
-Les carpetes objectiu només s'han de materialitzar quan hi hagi contingut revisat i traçable, no amb fitxes inventades ni documents històrics copiats.
+| Zona real | Funció | Lectura i criteri de vigència |
+|---|---|---|
+| [`01-arquitectura-i-context/`](01-arquitectura-i-context/) | Arquitectura, separació WWW/PAY, rutes i fronteres | Contrast amb codi i entorn abans d'atribuir-ne execució real |
+| [`04-casos-us/UC-XXX/`](04-casos-us/) | Dossier consolidat de cada UC revalidada: fitxa, recorregut, UML, decisions, traçabilitat i proves quan correspongui | La presència d'un dossier no implica UC acabada, E2E superat ni desplegament |
+| [`05-bases-de-dades/`](05-bases-de-dades/) | **Ubicació real** dels mapes de BD, diccionaris, diagnòstics, plans de migració i evidències de contrast | Separar model proposat, esquema inspeccionat i migració realment executada; el DDL executable continua a `sif/database/` |
+| [`07-operacio-i-desplegaments/`](07-operacio-i-desplegaments/) | Procediments de configuració, desplegament i verificació per entorn | Un runbook no certifica que el desplegament s'hagi executat |
+| [`../00-control/`](../00-control/) | Decisions, auditories, baselines, estats, matrius i criteris d'acceptació | Consultar el registre vigent i la data/commit de cada tall |
+| [`../documentacio-pendent-validacio/06-fitxes-funcionals/`](../documentacio-pendent-validacio/06-fitxes-funcionals/) | Catàleg de fitxes funcionals històriques de les UC | Font a recuperar i contrastar; no convertir automàticament en dossier vigent |
+| [`../documentacio-pendent-validacio/07-uml-integrat/`](../documentacio-pendent-validacio/07-uml-integrat/) | Fitxes integrades i UML històrics | Els diagrames són fonts de comparació, no validació automàtica d'AS-IS ni de FINAL |
+| `../documentacio-pendent-validacio/09-evidencies/` i `../documentacio-pendent-validacio/09-proves-qa/` | Evidències i informes històrics, associats al seu tall | Preservar-ne origen, data i commit; no extrapolar resultats al HEAD |
+| [`../sif/tests/`](../sif/tests/) i `../.github/` | Proves executables i workflows | Consultar execucions i resultats concrets; no confondre codi de prova amb test superat |
+
+**Correcció de l'índex anterior:** `02-model-de-dades/` es presentava com a destinació objectiu, però la consulta real de la documentació de BD és `05-bases-de-dades/`. Igualment, `05-proves-i-evidencies/` i `06-compliment-aeat/` eren categories de l'organització objectiu, **no substituts** de les rutes operatives i històriques descrites aquí. Els documents AEAT històrics es conserven a [`documentacio-pendent-validacio/01-compliment-aeat/`](../documentacio-pendent-validacio/01-compliment-aeat/); les decisions vigents s'han de contrastar amb `00-control/` i les fonts oficials aplicables. No crear carpetes buides ni fer reanomenaments massius per fer coincidir el repositori amb l'índex antic.
+
+### Promoció selectiva per UC, sense trencar l'històric
+
+1. Prioritzar les UC necessàries per a **P1 WEB–PAY–SIF**, no promocionar indiscriminadament les 142 UC. Les fitxes i els UML de `UC-017` i `UC-018` són un exemple de **documentació dispersa/no consolidada** al tall del 14/10/2026, no d'absència documental.
+2. Per cada UC revalidada, contrastar fitxa i UML històrics amb `main`, decisions aprovades, recorreguts reals, dades i proves. Identificar commit/base, estat documental i diferències `AS-IS / TO-BE / GAP`; distingir **documentat, implementat, provat, evidenciat i desplegat**.
+3. Només quan hi hagi revalidació, consolidar o actualitzar el dossier `04-casos-us/UC-XXX/`. Enllaçar les fonts històriques i marcar **«SUPERADA PER»** quan un document canònic substitueixi una versió antiga, sense esborrar-la.
+4. Conservar els ponts de navegació entre `documentacio/`, `documentacio-pendent-validacio/`, `00-control/` i les proves; no moure fitxers ni canviar dependències per una tasca d'índex. La promoció documental no és tancament tècnic ni autorització de desplegament.
 
 ## Procediment transversal per a les UC
 
