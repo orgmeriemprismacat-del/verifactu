@@ -131,6 +131,44 @@ try {
         check(pcntl_wexitstatus($status) === 0, 'child retry');
         check(count(glob($dir . '/*.json')) === 2, 'no double publication on concurrent retry');
     }
+    // Two first deliveries of a previously unseen order race to publish the
+    // same signed bank evidence. No incomplete destination may be observed.
+    $freshFields = $fields;
+    $freshFields['Ds_Order'] = '123456789014';
+    $freshQuery = $query;
+    $freshQuery['order'] = '123456789014';
+    $freshPost = signed($secret, 'HMAC_SHA256_V1', $freshFields);
+    $freshReceipt = LegacyRedsysCallbackVerifier::verify($freshPost, $freshQuery, 'GROUP');
+    $before = count(glob($dir . '/*.json'));
+    if (function_exists('pcntl_fork')) {
+        $start = tempnam($dir, '.start-');
+        check($start !== false, 'concurrent start marker');
+        $pid = pcntl_fork();
+        if ($pid === 0) {
+            try {
+                while (!file_exists($start . '.go')) usleep(1000);
+                LegacyRedsysReviewInbox::store($freshReceipt, $freshPost, $freshQuery);
+                exit(0);
+            } catch (Throwable $e) {
+                exit(1);
+            }
+        }
+        check($pid > 0, 'fork fresh order');
+        touch($start . '.go');
+        $first = LegacyRedsysReviewInbox::store($freshReceipt, $freshPost, $freshQuery);
+        check(isset($first['stored']), 'first-time concurrent receipt returned');
+        pcntl_waitpid($pid, $status);
+        check(pcntl_wexitstatus($status) === 0, 'fresh concurrent child');
+        @unlink($start);
+        @unlink($start . '.go');
+    } else {
+        check(LegacyRedsysReviewInbox::store($freshReceipt,$freshPost,$freshQuery)['stored'], 'fresh order');
+    }
+    check(count(glob($dir . '/*.json')) === $before + 1,
+        'concurrent first-time callback published exactly one complete receipt');
+    check(LegacyRedsysReviewInbox::store($freshReceipt,$freshPost,$freshQuery)['stored'] === false,
+        'post-publication fresh replay');
+
     echo "PASS: V1/V2 signatures, identity, money, replay, evidence, expiry/revocation review, post-commit recovery\n";
 } finally {
     foreach (glob($dir . '/*') ?: [] as $file) @unlink($file);
