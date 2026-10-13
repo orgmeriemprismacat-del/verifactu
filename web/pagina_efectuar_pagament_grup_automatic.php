@@ -56,6 +56,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             }
             $preflightDb->closeStmt();
 
+            // The unsigned legacy GRUP callback is review-only. Never open
+            // a new untraceable Redsys V1 order for that legacy route.
+            if (in_array('G', $preflightTypes, true) && !$groupCutoverEnabled) {
+                $preflightDb->desconectarBD();
+                http_response_code(503);
+                exit('Els nous pagaments de grup requereixen el circuit SIF verificat.');
+            }
+
             if (in_array('P', $preflightTypes, true)) {
                 $paymentAllowed = in_array(
                     $packPaymentUrl,
@@ -313,6 +321,12 @@ if ($validatedGroupIntent !== null) {
       }
       $connexio->closeStmt();
       $connexio->desconectarBD();
+
+      // No direct fallback after an incomplete/missing SIF GRUP preflight.
+      if ($tipusInsc === 'G' && $validatedGroupIntent === null) {
+         http_response_code(503);
+         exit('Aquest pagament de grup requereix autorització SIF.');
+      }
 
       $dniTitularPag = trim((string) ($_POST['dni'] ?? ''));
       $nomTitularPag = (string) ($_POST['nom-titular'] ?? '');
