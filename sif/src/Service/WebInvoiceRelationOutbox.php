@@ -71,15 +71,32 @@ final class WebInvoiceRelationOutbox
         $seconds = $state === 'RETRY'
             ? min(3600, (2 ** min((int) $claim['attempt'], 10)) * 5)
             : 0;
-        $stmt = $sif->prepare(
-            "UPDATE web_invoice_relation_outbox
-             SET STATUS=?, LAST_CODE=?,
-                 NEXT_ATTEMPT_AT=DATE_ADD(NOW(6), INTERVAL ? SECOND),
-                 LEASE_TOKEN=NULL, LEASE_UNTIL=NULL
-             WHERE UUID_FACTURA=? AND STATUS='IN_PROGRESS'
-               AND LEASE_TOKEN=? AND LEASE_UNTIL >= NOW(6)"
-        );
-        $stmt->execute([$state, $code, $seconds, $claim['uuid'], $claim['token']]);
-        return $stmt->rowCount() === 1;
+        $sif->beginTransaction();
+        try {
+            $stmt = $sif->prepare(
+                "UPDATE web_invoice_relation_outbox
+                 SET STATUS=?, LAST_CODE=?,
+                     NEXT_ATTEMPT_AT=DATE_ADD(NOW(6), INTERVAL ? SECOND),
+                     LEASE_TOKEN=NULL, LEASE_UNTIL=NULL
+                 WHERE UUID_FACTURA=? AND STATUS='IN_PROGRESS'
+                   AND LEASE_TOKEN=? AND LEASE_UNTIL >= NOW(6)"
+            );
+            $stmt->execute([$state, $code, $seconds, $claim['uuid'], $claim['token']]);
+            if ($stmt->rowCount() !== 1) {
+                $sif->rollBack();
+                return false;
+            }
+            $event = $sif->prepare(
+                'INSERT INTO web_invoice_relation_projection_event
+                 (UUID_FACTURA, LEASE_TOKEN, ATTEMPT, RESULT_STATUS, RESULT_CODE)
+                 VALUES (?, ?, ?, ?, ?)'
+            );
+            $event->execute([$claim['uuid'], $claim['token'], $claim['attempt'], $state, $code]);
+            $sif->commit();
+            return true;
+        } catch (\Throwable $error) {
+            if ($sif->inTransaction()) $sif->rollBack();
+            throw $error;
+        }
     }
 }
