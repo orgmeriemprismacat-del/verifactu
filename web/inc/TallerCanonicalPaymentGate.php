@@ -32,8 +32,8 @@ final class TallerCanonicalPaymentGate
                AND i.`INSC CURS` IN ('0','1','M')
                AND t.ESTAT = 1 AND f.ESTAT = 1 AND f.TIPUS_CURS = 'T'
                AND t.DATAI >= CURRENT_DATE
-               AND p.DATAI <= CURRENT_TIMESTAMP
-               AND (p.DATAF IS NULL OR p.DATAF >= CURRENT_TIMESTAMP)
+               AND p.DATAI <= CURRENT_TIME
+               AND (p.DATAF IS NULL OR p.DATAF >= CURRENT_TIME)
              LIMIT 2"
         );
         if (!$stmt) {
