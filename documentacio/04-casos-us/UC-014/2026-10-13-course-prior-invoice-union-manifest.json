@@ -1,0 +1,132 @@
+{
+  "date": "2026-10-13",
+  "decision": "DEC-PR-HYGIENE-2026-10-12-01",
+  "base": "a1f3c4efb7f7101e1b85ab73f4b37ece963fe5d2",
+  "sources": [
+    {
+      "pr": 785,
+      "head": "fix/uc014-curs-collect-preissued-invoice-20261012",
+      "head_sha": "b21ea8b9e160372928325447f7498b2d9fbcf2d9",
+      "merge_base": "346f8e6f1df37594f5fb864cd827e92c1d73a332"
+    },
+    {
+      "pr": 803,
+      "head": "fix/uc014-preissued-course-collection-781-current",
+      "head_sha": "c8cb45f2f77febe0347048683da43d7cc5a11c2d",
+      "merge_base": "3cc96315db01d41489630df160d28c5b6f77e276"
+    }
+  ],
+  "original_files": [
+    {
+      "pr": 785,
+      "path": "documentacio/04-casos-us/UC-014/16-cobrament-factura-previa-curs-2026-10-12.md",
+      "blob": "d3c58ccd8128f6fa827339b6658bff5b9915fc6c"
+    },
+    {
+      "pr": 785,
+      "path": "sif/src/Service/CourseBeforePaymentCollectionGuard.php",
+      "blob": "960e7fb56f30e10fe465ec35d7918b18a3251968"
+    },
+    {
+      "pr": 785,
+      "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+      "blob": "5459ce0c28e0c4b7fd8edb8fa33a74dc8bceac1a"
+    },
+    {
+      "pr": 785,
+      "path": "sif/src/Service/RedsysCourseSettlementHandler.php",
+      "blob": "21d99fc846ec952606863f71c014c7942e45fc29"
+    },
+    {
+      "pr": 785,
+      "path": "sif/tests/run-uc014-prior-invoice-no-db.php",
+      "blob": "cc257d4ea4d2445096b3408eaae39aa25a1510fa"
+    },
+    {
+      "pr": 803,
+      "path": "00-control/04-auditories/uc014-preissued-course-collection-781.md",
+      "blob": "8e9ff755283801691a8cf27ce6fca19287dfdeff"
+    },
+    {
+      "pr": 803,
+      "path": "sif/src/Service/CourseReceiptCoveragePlanner.php",
+      "blob": "104939782b019fc4594b40da48923092cce7adf3"
+    },
+    {
+      "pr": 803,
+      "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+      "blob": "aa480c796874fba967602b189636b5b82dc01458"
+    },
+    {
+      "pr": 803,
+      "path": "sif/src/Service/RedsysCourseSettlementHandler.php",
+      "blob": "a6fb2f59456e4e37e115cca01a8868afe7244c47"
+    }
+  ],
+  "exact_targets": [
+    {
+      "path": "documentacio/04-casos-us/UC-014/16-cobrament-factura-previa-curs-2026-10-12.md",
+      "source_pr": 785,
+      "blob": "d3c58ccd8128f6fa827339b6658bff5b9915fc6c"
+    },
+    {
+      "path": "sif/src/Service/CourseBeforePaymentCollectionGuard.php",
+      "source_pr": 785,
+      "blob": "960e7fb56f30e10fe465ec35d7918b18a3251968"
+    },
+    {
+      "path": "sif/tests/run-uc014-prior-invoice-no-db.php",
+      "source_pr": 785,
+      "blob": "cc257d4ea4d2445096b3408eaae39aa25a1510fa"
+    },
+    {
+      "path": "00-control/04-auditories/uc014-preissued-course-collection-781.md",
+      "source_pr": 803,
+      "blob": "8e9ff755283801691a8cf27ce6fca19287dfdeff"
+    },
+    {
+      "path": "sif/src/Service/CourseReceiptCoveragePlanner.php",
+      "source_pr": 803,
+      "blob": "104939782b019fc4594b40da48923092cce7adf3"
+    }
+  ],
+  "reconciled_targets": [
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+      "git_blob": "3f24c6a664bf9dd91bdc9b0fd298b096f77a3df4",
+      "method": "803 intent + all 785 special scope/billing/frozen UUID/retry checks; retains 803 coarse preissued validations"
+    },
+    {
+      "path": "sif/src/Service/RedsysCourseSettlementHandler.php",
+      "git_blob": "4e017c7c3ad8da5db3d1f7f2ae28358310894e74",
+      "method": "803 shared planner delegation + 785 callback guard and frozen UUID equality"
+    }
+  ],
+  "added_test": {
+    "path": "sif/tests/run-uc014-coverage-planner-no-db.php",
+    "git_blob": "29ec9054945858c41ef951d8b7623c8ca978bf65"
+  },
+  "evidence": {
+    "php": "8.3.6",
+    "fixtures": "24 PASS (16 prior-invoice + 8 shared planner)",
+    "lint": "9 PHP, including 3 exact baseline dependencies",
+    "static_wiring": {
+      "preflightGuardBeforeStage": true,
+      "sharedPreflight": true,
+      "snapshotFrozen": true,
+      "retryComparesUuid": true,
+      "specialGuard": true,
+      "sharedWorker": true,
+      "workerRevalidates": true
+    },
+    "mysql": "NOT RUN",
+    "http_redsys": "NOT RUN"
+  },
+  "pending": [
+    "Test createForPayCheckout/createUsingTrustedContext/worker together with real SQL and locks",
+    "Validate stage/retry with existing COURSE_PAYMENT UUID_FACTURA; never reactivate settled event",
+    "Prior-invoice guard remains conservative for REFUND/reversed money; transformed fiscal families still require approved reconciliation",
+    "Deduplicate coarse eligibility SQL separately; shared fiscal routing already unified",
+    "No runtime/FTP/PRE/PROD activation"
+  ]
+}

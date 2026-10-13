@@ -151,8 +151,23 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
             throw SifException::conflict('Redsys course payment exceeds the real SIF contract balance');
         }
 
+        $collectionGuard = new CourseBeforePaymentCollectionGuard();
+        $claimedPriorInvoice = $collectionGuard->resolve(
+            $db,
+            $idInsc,
+            $contractCents,
+            $confirmedCents,
+            $amountCents,
+            is_array($snapshot['confirmed_billing'] ?? null) ? $snapshot['confirmed_billing'] : []
+        );
+        $frozenPriorInvoice = $snapshot['payment']['before_payment_invoice_uuid'] ?? null;
+        if ($frozenPriorInvoice !== null && !is_string($frozenPriorInvoice)) {
+            throw SifException::conflict('Corrupted frozen course prior-invoice UUID');
+        }
+
         $priorAdvance = $this->hasPriorAdvance($db, $idInsc);
         $plan = $this->selectReceiptPlan($db, $idInsc, $idpag, $dsOrder, $amountCents, $contractCents, $confirmedCents);
+        $collectionGuard->assertFrozenRoute($claimedPriorInvoice, $frozenPriorInvoice, $plan, $amountCents);
         $allocations = $plan['invoice_allocations'];
         $newAmount = $plan['new_invoice_amount'];
         $classification = $newAmount === null ? 'INVOICE_COLLECTION'
@@ -337,96 +352,9 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
 
     private function selectReceiptPlan(\PDO $db, int $idInsc, int $idpag, string $dsOrder, int $amountCents, int $contractCents, int $confirmedCents): array
     {
-        $stmt = $db->prepare(
-            "SELECT DISTINCT f.UUID_FACTURA, f.NUM_VISIBLE, f.TOTAL, f.TIPUS_SERIE,
-                    f.TIPUS_FACTURA, f.ESTAT_FACTURA,
-                    (SELECT MIN(fr.FISCAL_ORDER) FROM factura_registres fr
-                     WHERE fr.UUID_FACTURA = f.UUID_FACTURA) AS ISSUE_ORDER,
-                    EXISTS(SELECT 1 FROM factura_rectificacio x
-                           WHERE x.UUID_FACTURA_RECTIFICADA = f.UUID_FACTURA) AS HAS_RECTIFICATION
-             FROM factura f
-             JOIN fact_rels rel ON rel.UUID_FACTURA = f.UUID_FACTURA
-             WHERE rel.SOURCE_TYPE = 'INSCRIPCIO'
-               AND rel.SOURCE_ID = ?
-               AND rel.RELATION_TYPE = 'ORIGIN'
-             ORDER BY f.UUID_FACTURA"
+        return (new CourseReceiptCoveragePlanner())->selectReceiptPlan(
+            $db, $idInsc, $idpag, $dsOrder, $amountCents, $contractCents, $confirmedCents
         );
-        $stmt->execute([$idInsc]);
-        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-        $coverage = [];
-        $invoiceByUuid = [];
-
-        foreach ($rows as $row) {
-            if ((string) $row['TIPUS_SERIE'] !== 'A'
-                || (string) $row['TIPUS_FACTURA'] !== 'F1'
-                || (string) $row['ESTAT_FACTURA'] !== 'ISSUED'
-                || (int) $row['HAS_RECTIFICATION'] !== 0
-            ) {
-                throw SifException::conflict('Course invoice has a fiscal status requiring manual reconciliation');
-            }
-
-            // F1 for one enrolment can contain 1 positive course line and
-            // multiple negative discount rows (PR #622). It is NOT a group
-            // invoice merely because it has more than one factura_linia.
-            $lineStmt = $db->prepare(
-                'SELECT TOTAL, DESC_IMPORT, SOURCE_TYPE, SOURCE_ID
-                 FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ORDRE FOR UPDATE'
-            );
-            $lineStmt->execute([$row['UUID_FACTURA']]);
-            $lines = $lineStmt->fetchAll(\PDO::FETCH_ASSOC);
-            if ($lines === [] || count($lines) > 21) {
-                throw SifException::conflict('Missing or ambiguous course invoice lines');
-            }
-            $productCount = 0;
-            $totalLines = 0;
-            foreach ($lines as $invoiceLine) {
-                $lineAmount = $this->signedCents($invoiceLine['TOTAL']);
-                $sourceType = trim((string) ($invoiceLine['SOURCE_TYPE'] ?? ''));
-                $sourceId = trim((string) ($invoiceLine['SOURCE_ID'] ?? ''));
-                if ($sourceType === 'INSCRIPCIO' && $sourceId === (string) $idInsc) {
-                    if ($lineAmount <= 0 || ++$productCount !== 1) {
-                        throw SifException::conflict('Course invoice has multiple enrolment product lines');
-                    }
-                } else {
-                    // Discounts carry no separate commercial source and must
-                    // deduct exactly the value of their explicit adjustment.
-                    if ($lineAmount >= 0 || $sourceType !== '' || $sourceId !== ''
-                        || $this->cents($invoiceLine['DESC_IMPORT'] ?? null) !== -$lineAmount) {
-                        throw SifException::conflict('Shared invoice or non-reconciled discount line');
-                    }
-                }
-                $totalLines += $lineAmount;
-            }
-            if ($productCount !== 1 || $totalLines !== $this->cents($row['TOTAL'])) {
-                throw SifException::conflict('Course invoice lines do not match invoice net total');
-            }
-
-            $balanceStmt = $db->prepare(
-                "SELECT COALESCE(SUM(CASE
-                  WHEN pt.TIPUS_MOVIMENT IN ('CHARGE', 'COMPENSATION') THEN pa.IMPORT_ASSIGNAT
-                  WHEN pt.TIPUS_MOVIMENT = 'REFUND' THEN -pa.IMPORT_ASSIGNAT
-                  ELSE 0 END), 0)
-                 FROM payment_allocation pa
-                 JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
-                 WHERE pa.UUID_FACTURA = ? AND pt.ESTAT = 'CONFIRMED'"
-            );
-            $balanceStmt->execute([$row['UUID_FACTURA']]);
-            $paid = $this->cents($balanceStmt->fetchColumn());
-            $coverage[] = [
-                'uuid_factura' => (string) $row['UUID_FACTURA'],
-                'issue_order' => (int) $row['ISSUE_ORDER'],
-                'covered_amount' => (string) $row['TOTAL'],
-                'allocated_before' => $this->money($paid),
-            ];
-            $invoiceByUuid[(string) $row['UUID_FACTURA']] = $row;
-        }
-
-        $plan = (new ConfirmedReceiptInvoiceRoutingPolicy())->plan(
-            $this->money($contractCents), $this->money($confirmedCents),
-            $this->money($amountCents), $coverage, $idpag, $dsOrder
-        );
-        $plan['invoice_rows'] = $invoiceByUuid;
-        return $plan;
     }
 
     private function receiptForOrder(\PDO $db, string $dsOrder, int $idInsc): ?array
