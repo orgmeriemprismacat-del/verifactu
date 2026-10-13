@@ -2,6 +2,16 @@
 
 > **ÍNDEX DE VIGÈNCIA TÈCNICA P1 (14/10/2026):** [Matriu canònica WEB–PAY–SIF](../05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md). Revalida main, estats PR, fitxes PACK/GRUP i migració comunicada de WEB.fact_rels. **És un inventari, no aprova cap nova exclusió comercial, decisió fiscal ni activació de flags.** Manteniu les entrades històriques següents íntegres.
 
+## 2026-10-14 · DEC-INTRANET-CODI-COMPLET-2026-10-14-01 · Intranet completa amb VeriFactu
+
+**ACORDADA per Meriem**, instrucció explícita: «intranet ha de contenir tot el codi d'intranet pero amb els canvis de verifactu aplicats.» Data local Europe/Madrid (13/10/2026 UTC).
+
+[`intranet/` ha de contenir la intranet principal completa amb els canvis VeriFactu integrats](DEC-INTRANET-CODI-COMPLET-2026-10-14.md), inclòs el codi que es conserva sense modificacions. **SUPERADA PER aquesta decisió:** la limitació de la carpeta a «només codi desenvolupat/modificat» del README d'intranet i del protocol per UC. Es manté la revisió i traçabilitat per lot; `codi-drive/` és referència, `original/` immutable i el nucli fiscal continua a `sif/`.
+
+**Motiu i alternativa descartada:** completar l'aplicació i les dependències, en lloc de mantenir permanentment una carpeta de pegats. No equival a copiar la intranet antiga sense integrar les substitucions VeriFactu. La prioritat WEB–PAY–SIF continua vigent.
+
+**Estat:** contracte DOCUMENTAT; traspàs complet encara PENDENT. Aquesta entrada no incorpora codi executable, proves E2E, migracions ni desplegament. Traçabilitat i criteris de completitud al document enllaçat; canvis coherents a `AGENTS.md`, README general, README d'intranet i protocol per UC.
+
 ## 2026-10-13 · DEC-UC001-INTEGRACIO-PR809-2026-10-13-01 · Integració autoritzada de la #809
 
 **ACORDADA per Meriem**, instrucció explícita «uneixem la 809 amb main». Autoritza la reconciliació i fusió del lot publicat de la #809. **SUPERADA PER aquesta entrada:** DEC-UC001-PUBLICACIO-MANUAL-2026-10-12-01 només per aquest lot; es preserva la traça de la preparació local anterior. No autoritza desplegament, pins, flags, importacions ni una nova interpretació fiscal.

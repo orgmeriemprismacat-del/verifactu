@@ -19,7 +19,9 @@ de la responsable en aquesta tasca (11/10/2026).
 
 - WEB: `web/`.
 - PAY i nucli fiscal: `sif/`; conservar-ne l'estructura i les fronteres existents.
-- Intranet de gestió: `intranet/`.
+- Intranet de gestió: `intranet/` ha de contenir tot el codi de la intranet principal,
+  amb els canvis de VeriFactu integrats, inclòs el codi conservat sense canvis.
+  El traspàs actual és parcial. Vegeu [DEC-INTRANET-CODI-COMPLET-2026-10-14-01](00-control/01-governanca/DEC-INTRANET-CODI-COMPLET-2026-10-14.md).
 - Portal tutor/col·laborador: `intranet-tutor/`.
 - Portal alumne: `intranet-alumne/`.
 - `original/` és immutable; `codi-drive/` és referència de comparació. No aplicar-hi

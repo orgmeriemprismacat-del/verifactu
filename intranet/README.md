@@ -1,4 +1,6 @@
-# Adaptacions de la intranet principal
+# Intranet principal amb VeriFactu
+
+**Objectiu aprovat (14/10/2026):** aquesta carpeta ha de contenir **tot el codi de la intranet principal amb els canvis de VeriFactu integrats**, inclòs el codi que es conserva sense modificacions. [DEC-INTRANET-CODI-COMPLET-2026-10-14-01](../00-control/01-governanca/DEC-INTRANET-CODI-COMPLET-2026-10-14.md). El traspàs actual continua sent **parcial**. Les notes de lots següents són fotografies dels seus talls i no certifiquen l'aplicació completa.
 
 **UC-001, cercadors i històric (12/10/2026):** [lectors selectius WEB/GESTIO amb política FULL](../documentacio/04-casos-us/UC-001/32-cercadors-i-historic-separat-2026-10-12.md). Tres adapters POST, sense objecte Intranet serialitzat ni escriptures. 128 comprovacions HTTP/MySQL locals, 185 assertions de quatre regressions i10 lints PASS. `ConnexioGestio` exigeix configuració externa i només DEV/TEST; cap fallback cap a WEB o PROD. Resten5/42 dependències i proves del canal complet. Fixture SQL només per a test sintètic. Part del lot ja observada al commit4a828, nous deltes locals per pujada manual; no desplegat.
 
@@ -20,7 +22,7 @@
 
 **ESTAT: migració parcial; no és una aplicació completa ni un paquet autoritzat per desplegar.**
 
-Aquesta carpeta recull només codi **modificat o nou** de la intranet quan se n'ha contrastat el diferencial respecte d'`original/intranet/` i `codi-drive/intranet-actual/`. `original/` queda immutable; `codi-drive/` continua essent una còpia de comparació, i `sif/` no es trasllada ni es modifica per reorganitzar canals.
+La definició anterior «només codi modificat o nou» queda **SUPERADA PER DEC-INTRANET-CODI-COMPLET-2026-10-14-01**. El destí final inclou el codi conservat, adaptat i nou de tota la intranet principal. Cada incorporació es contrasta amb les fonts i les adaptacions existents, amb dependències i proves identificades. `original/` queda immutable; `codi-drive/` continua com a referència de comparació; el nucli fiscal roman a `sif/`. Completar la carpeta exigeix integrar els fluxos VeriFactu sense recuperar mutadors fiscals legacy substituïts.
 
 ## Primer bloc: UC-002 — retirades de dos mutadors GET
 
