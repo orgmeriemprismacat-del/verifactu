@@ -407,6 +407,12 @@ class PagamentTallerAutomatic {
             l'apartat segons la pagina de la confirmació de pagament
    */
    private function __mostrarPagamentTargeta($tipus) {
+      if (getenv('SIF_REDSYS_TALLER_CUTOVER_ENABLED') !== '1'
+         || getenv('SIF_REDSYS_TALLER_LEGACY_DRAIN_CONFIRMED') !== '1') {
+         // A payment link may still be viewed for historical/transfer purposes;
+         // it MUST NOT offer a new V1 card checkout while SIF is unavailable.
+         return "<p>El pagament amb targeta del taller no està disponible temporalment. Contacta amb secretaria.</p>";
+      }
       $aPagar = $this->obtenirPreuAPagar()->obtenirNumero();
       $preuPagat = $this->obtenirPreuPagat()->obtenirNumero();
       if ( $this->validDesc == 1 ) {
@@ -423,8 +429,8 @@ class PagamentTallerAutomatic {
          $mostrar .= "facilitat per la teva entitat bancària.</p>";
       }
       $mostrar .= "<div class='d-flex flex-column algin-items-center justify-content-center'>";
-      $useCanonicalTaller = getenv('SIF_REDSYS_TALLER_CUTOVER_ENABLED') === '1';
-      $target = $useCanonicalTaller ? '/confirmarFacturacioTaller/' : '/tallers/efectuarPagament/';
+      $useCanonicalTaller = true;
+      $target = '/confirmarFacturacioTaller/';
       $mostrar .= "<form id='frm' name='frm' action='".PrismaPayUrls::url($target)."' method='post'>";
 
       if ($useCanonicalTaller) {
