@@ -53,7 +53,7 @@ final class TestDatabase
             );
         }
 
-        $runner->seed($db);
+        $runner->seed($db, true);
         return $db;
     }
 

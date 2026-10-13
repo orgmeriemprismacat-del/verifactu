@@ -26,9 +26,14 @@ try {
 }
 
 $relativeFiles = [
+    'Unit/BackupRestoreEvidenceRepositoryTest.php',
+    'Unit/ReleaseManifestBuilderTest.php',
     'Unit/ReleaseManifestVerifierTest.php',
     'Unit/RuntimeConfigFingerprintTest.php',
+    'Unit/Uc010MigrationSafetyGuardTest.php',
+    'Unit/Uc010MigrationReadinessInspectorTest.php',
     'Unit/VersionPanelSessionTest.php',
+    'Database/MigrationInfrastructureTest.php',
     'Integration/SifVersionServiceTest.php',
     'Integration/PanelLaunchSecurityTest.php',
     'Integration/VersionPanelUiContractTest.php',

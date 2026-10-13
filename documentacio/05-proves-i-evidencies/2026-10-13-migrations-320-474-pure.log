@@ -1,0 +1,107 @@
+$ php sif/tests/run-uc010-guard-unit.php
+[PASS] testInitialTriggerGuardAllowsCleanSchema
+[PASS] testInitialTriggerGuardRejectsPartiallyAppliedDdl
+[PASS] testUniqueActivationIndexReplayIsRejected
+[PASS] testActivationDuplicatesAreRejected
+[PASS] testDeclarationLegacyStatusMismatchIsRejected
+[PASS] testDeclarationLegacyIncompleteApprovalIsRejected
+[PASS] testAlreadyUpgradedTriggerBodyIsRejected
+[PASS] testLegacyZeroLockWithJournalIsRejected
+[PASS] testLegacyZeroLockWithEmptyJournalIsAllowed
+[PASS] testPointerTriggerUpgradeRejectsAlreadyCreatedTrigger
+[PASS] testVersionStateMachineRejectsPartiallyCreatedTrigger
+[PASS] testAuthoritativeInsertGuardRequiresPreviousVersionTrigger
+[PASS] testAuthoritativeInsertGuardRejectsPartiallyCreatedTrigger
+[PASS] testAuthoritativeClockRejectsPreviouslyUpgradedBody
+[PASS] testSeedLedgerMigrationAllowsCleanSchema
+[PASS] testSeedLedgerMigrationRejectsUnrecordedExistingTable
+[PASS] testStateLockUpgradeAcceptsPreviousTriggerDefinition
+[PASS] testActivationChainRejectsUnrecordedTrigger
+[PASS] testActivationTraceRejectsUnrecordedTrigger
+[PASS] testLegacyPointerMismatchIsRejectedBeforeDataUpdate
+[PASS] testSchemaMismatchBlocksBeforeLedgerInspection
+[PASS] testMissingExpectedSchemaIsRejectedWithoutSql
+[PASS] testServerUuidMismatchBlocksBeforeLedgerInspection
+[PASS] testCleanSeedLedgerMigrationCanBeReviewed
+[PASS] testInterruptedSeedLedgerIsBlocked
+[PASS] testUnknownLedgerEntryBlocksWithoutRunningGuard
+[PASS] testLedgerHashMismatchBlocksWithoutRunningGuard
+[PASS] testAllMigrationsAppliedGivesNoPendingSql
+[PASS] testOnlyFirstPendingIsPreflighted
+UC-010 isolated migration checks: 29 passed, 0 failed
+
+$ php sif/tests/run-migration-tpv-contract-pure.php
+PASS: canonical
+PASS: type
+PASS: fk
+PASS: run-index
+PASS: item-index
+PASS: composite
+TPV migration contract: 7 PASS / 0 FAIL; PDO metadata fixtures, no MySQL
+
+$ php sif/tests/run-uc011-preflight-state-tests.php
+[PASS] schema clean and not applied
+[PASS] already applied, cannot rerun
+[PASS] hash tampering blocks
+[PASS] DDL partial, no ledger row
+[PASS] ledger row but no table
+[PASS] entire ledger missing
+[PASS] noncanonical legacy relation tokens block
+[PASS] noncanonical historical line origin blocks
+[PASS] duplicate historical relations block
+[PASS] historical invoice without a legacy source link blocks
+[PASS] orphan historical claim blocks
+UC-011 preflight decision state tests: 11/11 passed
+
+$ php sif/tests/run-uc011-sql-contract-tests.php
+[PASS] unique legacy source
+[PASS] unique target UUID
+[PASS] unique idempotency key
+[PASS] reject nonpositive source IDs
+[PASS] retain orphan invoice references
+[PASS] do not skip NULL source IDs
+[PASS] do not deduplicate silently
+[PASS] do not ignore duplicate inserts
+UC-011 SQL contract: 8/8 passed
+
+$ php sif/tests/run-uc011-migration-gate-tests.php
+[PASS] duplicate historical rows block DDL
+[PASS] historical invoice missing origin blocks DDL
+[PASS] partial DDL without ledger blocks retry
+[PASS] clean preflight permits migration execution
+[PASS] busy migration lock blocks before all DDL
+[PASS] UC010 unsafe trigger blocks its DDL after UC011 succeeds
+[PASS] UC010 and UC011 clean gates both allow DDL
+UC-011/UC-010 combined migration gate: 7/7 passed
+
+$ php sif/tests/run-uc010-artifact-pure.php
+[PASS] ReleaseManifestBuilderTest::testBuilderCreatesManifestThatVerifierAccepts
+[PASS] ReleaseManifestBuilderTest::testBuilderAndVerifierCoverRuntimeResources
+[PASS] ReleaseManifestBuilderTest::testBuilderAndVerifierCoverDatabaseSeeds
+[PASS] ReleaseManifestBuilderTest::testBuilderRequiresValidRuntimeGitRevision
+[PASS] ReleaseManifestBuilderTest::testBuilderFailsClosedWhenGovernedTreeContainsSymlink
+[PASS] ReleaseManifestBuilderTest::testBuilderRejectsManifestInsideReleaseTree
+[PASS] ReleaseManifestBuilderTest::testBuilderRejectsMissingGovernedRoot
+[PASS] ReleaseManifestVerifierTest::testManifestVerifiesBytesAndProducesStableArtifactHash
+[PASS] ReleaseManifestVerifierTest::testManifestRequiresValidGitRevision
+[PASS] ReleaseManifestVerifierTest::testManifestRejectsLocationInsideReleaseTree
+[PASS] ReleaseManifestVerifierTest::testManifestRejectsGovernedRootReplacedBySymlink
+[PASS] ReleaseManifestVerifierTest::testManifestRejectsUnexpectedFileAddedAfterBuild
+[PASS] ReleaseManifestVerifierTest::testManifestRejectsDeclaredArtifactHashMismatch
+[PASS] ReleaseManifestVerifierTest::testManifestRejectsEntryOutsideGovernedRoots
+[PASS] ReleaseManifestVerifierTest::testManifestRejectsDuplicateNormalizedPath
+[PASS] ReleaseManifestVerifierTest::testManifestRejectsTraversal
+[PASS] ReleaseManifestVerifierTest::testConfigFingerprintIsCanonicalAndChangesWithRuntimeConfig
+[PASS] ReleaseManifestVerifierTest::testManifestReportsMissingGovernedRoot
+[PASS] RuntimeConfigFingerprintTest::testSecretRotationDoesNotChangePublicFingerprint
+[PASS] RuntimeConfigFingerprintTest::testSecretPresenceChangeDoesChangeFingerprint
+[PASS] RuntimeConfigFingerprintTest::testFunctionalConfigurationChangeDoesChangeFingerprint
+[PASS] RuntimeConfigFingerprintTest::testMakerCheckerPolicyChangesFunctionalFingerprint
+[PASS] RuntimeConfigFingerprintTest::testEvidenceLocationAndActivationGateDoNotChangeFingerprint
+[PASS] BackupRestoreEvidenceRepositoryTest::testCompleteEvidenceIsAccepted
+[PASS] BackupRestoreEvidenceRepositoryTest::testAuditSummaryFreezesSensitiveEvidenceByHash
+[PASS] BackupRestoreEvidenceRepositoryTest::testIncompleteOrContradictoryEvidenceFailsClosed
+UC-010 artifact/config/evidence: 26 passed, 0 failed
+
+PHP 8.3.6: 43 files lint PASS; Node JS syntax PASS; YAML parse PASS.
+88 pure assertions/cases PASS; no real MySQL, DDL, HTTP, activation or deployment.

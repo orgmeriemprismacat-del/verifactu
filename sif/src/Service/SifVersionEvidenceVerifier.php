@@ -57,29 +57,188 @@ final class SifVersionEvidenceVerifier
         $activeCount = (int) $db->query(
             "SELECT COUNT(*) FROM sif_version WHERE STATUS = 'ACTIVE'"
         )->fetchColumn();
+        $activationCount = $this->count(
+            $db,
+            'SELECT COUNT(*) FROM sif_version_activation WHERE UUID_VERSION = ?',
+            [$uuidVersion]
+        );
 
-        $auditCount = $this->count($db,
+        $stateLockVersion = is_array($state) ? (int) ($state['LOCK_VERSION'] ?? 0) : 0;
+        $activationPreviousUuid = is_array($activation)
+            ? trim((string) ($activation['PREVIOUS_UUID_VERSION'] ?? ''))
+            : '';
+        $expectedPreviousUuid = '';
+        if ($stateLockVersion > 1) {
+            $previous = $db->query(
+                "SELECT UUID_VERSION
+                 FROM sif_version
+                 WHERE STATUS = 'SUPERSEDED'
+                 ORDER BY ACTIVATED_AT DESC, ID DESC
+                 LIMIT 1"
+            )->fetchColumn();
+            $expectedPreviousUuid = $previous === false ? '' : trim((string) $previous);
+        }
+        $previousMatchesHistory = is_array($activation)
+            && $stateLockVersion > 0
+            && (
+                ($stateLockVersion === 1 && $activationPreviousUuid === '')
+                || (
+                    $stateLockVersion > 1
+                    && $expectedPreviousUuid !== ''
+                    && hash_equals($expectedPreviousUuid, $activationPreviousUuid)
+                )
+            );
+
+        $auditCount = $this->count(
+            $db,
             "SELECT COUNT(*) FROM sif_audit_event
              WHERE ACTION = 'VERSION_ACTIVATED'
-               AND RESULT = 'SUCCESS'
                AND RESOURCE_TYPE = 'SIF_VERSION'
                AND RESOURCE_ID = ?",
             [$uuidVersion]
         );
-        $operationalCount = $this->count($db,
+        $operationalCount = $this->count(
+            $db,
             "SELECT COUNT(*) FROM operational_event
              WHERE OPERATION_TYPE = 'VERSION_ACTIVATED'
-               AND STATUS = 'RECORDED'
                AND SOURCE_TYPE = 'SIF_VERSION'
                AND SOURCE_ID = ?",
             [$uuidVersion]
         );
+
+        $auditEvent = $this->one(
+            $db,
+            "SELECT * FROM sif_audit_event
+             WHERE ACTION = 'VERSION_ACTIVATED'
+               AND RESOURCE_TYPE = 'SIF_VERSION'
+               AND RESOURCE_ID = ?
+             ORDER BY ID DESC
+             LIMIT 1",
+            [$uuidVersion]
+        );
+        $operationalEvent = $this->one(
+            $db,
+            "SELECT * FROM operational_event
+             WHERE OPERATION_TYPE = 'VERSION_ACTIVATED'
+               AND SOURCE_TYPE = 'SIF_VERSION'
+               AND SOURCE_ID = ?
+             ORDER BY ID DESC
+             LIMIT 1",
+            [$uuidVersion]
+        );
+
+        $auditMatchCount = is_array($activation)
+            ? $this->count(
+                $db,
+                "SELECT COUNT(*) FROM sif_audit_event
+                 WHERE ACTION = 'VERSION_ACTIVATED'
+                   AND RESULT = 'SUCCESS'
+                   AND RESOURCE_TYPE = 'SIF_VERSION'
+                   AND RESOURCE_ID = ?
+                   AND SOURCE_ENVIRONMENT = ?
+                   AND ACTOR_TYPE = 'USER'
+                   AND ACTOR_ID = ?
+                   AND ACTOR_ROLE = ?
+                   AND REASON_CODE = ?
+                   AND CORRELATION_ID = ?",
+                [
+                    $uuidVersion,
+                    (string) ($activation['ENVIRONMENT'] ?? ''),
+                    (string) ($activation['ACTOR_ID'] ?? ''),
+                    (string) ($activation['ACTOR_ROLE'] ?? ''),
+                    (string) ($activation['REASON_CODE'] ?? ''),
+                    (string) ($activation['CORRELATION_ID'] ?? ''),
+                ]
+            )
+            : 0;
+        $operationalMatchCount = is_array($activation)
+            ? $this->count(
+                $db,
+                "SELECT COUNT(*) FROM operational_event
+                 WHERE OPERATION_TYPE = 'VERSION_ACTIVATED'
+                   AND SOURCE_TYPE = 'SIF_VERSION'
+                   AND SOURCE_ID = ?
+                   AND FISCAL_IMPACT = 'NONE'
+                   AND ECONOMIC_IMPACT = 'NONE'
+                   AND STATUS = 'RECORDED'
+                   AND REASON_CODE = ?
+                   AND ACTOR_TYPE = 'USER'
+                   AND ACTOR_ID = ?
+                   AND ACTOR_ROLE = ?
+                   AND CORRELATION_ID = ?",
+                [
+                    $uuidVersion,
+                    (string) ($activation['REASON_CODE'] ?? ''),
+                    (string) ($activation['ACTOR_ID'] ?? ''),
+                    (string) ($activation['ACTOR_ROLE'] ?? ''),
+                    (string) ($activation['CORRELATION_ID'] ?? ''),
+                ]
+            )
+            : 0;
+
+        $temporalChainCount = is_array($activation) && is_array($declaration)
+            ? $this->count(
+                $db,
+                "SELECT COUNT(*)
+                 FROM sif_version AS v
+                 JOIN sif_version_activation AS a
+                   ON a.UUID_VERSION = v.UUID_VERSION
+                 JOIN sif_declaration AS d
+                   ON d.UUID_DECLARATION = a.UUID_DECLARATION
+                 WHERE v.UUID_VERSION = ?
+                   AND v.CREATED_AT <= d.APPROVED_AT
+                   AND d.APPROVED_AT <= v.ACTIVATED_AT
+                   AND v.ACTIVATED_AT <= a.CREATED_AT",
+                [$uuidVersion]
+            )
+            : 0;
+        $auditTemporalCount = is_array($activation)
+            ? $this->count(
+                $db,
+                "SELECT COUNT(*)
+                 FROM sif_audit_event
+                 WHERE ACTION = 'VERSION_ACTIVATED'
+                   AND RESOURCE_TYPE = 'SIF_VERSION'
+                   AND RESOURCE_ID = ?
+                   AND OCCURRED_AT >= ?",
+                [$uuidVersion, (string) ($activation['CREATED_AT'] ?? '')]
+            )
+            : 0;
+        $operationalTemporalCount = is_array($activation)
+            ? $this->count(
+                $db,
+                "SELECT COUNT(*)
+                 FROM operational_event
+                 WHERE OPERATION_TYPE = 'VERSION_ACTIVATED'
+                   AND SOURCE_TYPE = 'SIF_VERSION'
+                   AND SOURCE_ID = ?
+                   AND OCCURRED_AT >= ?",
+                [$uuidVersion, (string) ($activation['CREATED_AT'] ?? '')]
+            )
+            : 0;
 
         $snapshot = [];
         if (is_array($activation)) {
             $decoded = json_decode((string) ($activation['RUNTIME_EVIDENCE_JSON'] ?? ''), true);
             $snapshot = is_array($decoded) ? $decoded : [];
         }
+
+        $expectedBefore = $activationPreviousUuid === ''
+            ? null
+            : ['active_uuid_version' => $activationPreviousUuid];
+        $expectedAfter = is_array($activation) ? [
+            'active_uuid_version' => $uuidVersion,
+            'uuid_declaration' => $activation['UUID_DECLARATION'] ?? null,
+            'declaration_document_hash' => $snapshot['declaration']['document_hash'] ?? null,
+            'uuid_backup_evidence' => $activation['UUID_BACKUP_EVIDENCE'] ?? null,
+            'backup_evidence' => $snapshot['backup'] ?? null,
+            'runtime_git_revision' => $activation['RUNTIME_GIT_REVISION'] ?? null,
+            'runtime_artifact_hash' => $activation['RUNTIME_ARTIFACT_HASH'] ?? null,
+            'runtime_config_hash' => $activation['RUNTIME_CONFIG_HASH'] ?? null,
+            'runtime_database_version' => $activation['RUNTIME_DATABASE_VERSION'] ?? null,
+        ] : null;
+        $expectedBeforeHash = $this->snapshotHash($expectedBefore);
+        $expectedAfterHash = is_array($expectedAfter) ? $this->snapshotHash($expectedAfter) : null;
 
         $backupRequired = (bool) ($this->config['version_governance']['require_backup_evidence'] ?? true);
         $backupAcceptable = $backupUuid === ''
@@ -96,8 +255,11 @@ final class SifVersionEvidenceVerifier
                 && (string) ($state['ACTIVE_UUID_VERSION'] ?? '') === $uuidVersion,
             'single_active_version' => $activeCount === 1,
             'activation_present' => is_array($activation),
+            'single_activation_for_version' => $activationCount === 1,
             'activation_status' => is_array($activation)
                 && strtoupper((string) ($activation['STATUS'] ?? '')) === 'ACTIVATED',
+            'singleton_lock_version_positive' => $stateLockVersion > 0,
+            'activation_previous_matches_history' => $previousMatchesHistory,
             'declaration_present' => is_array($declaration),
             'declaration_approved' => is_array($declaration)
                 && strtoupper((string) ($declaration['STATUS'] ?? '')) === 'APPROVED',
@@ -120,6 +282,9 @@ final class SifVersionEvidenceVerifier
                     'approved_by' => $declaration['APPROVED_BY'] ?? null,
                     'approved_at' => $declaration['APPROVED_AT'] ?? null,
                 ]),
+            'temporal_chain_coherent' => $temporalChainCount === 1,
+            'audit_not_before_activation' => $auditTemporalCount === 1,
+            'operational_not_before_activation' => $operationalTemporalCount === 1,
             'activation_snapshot_backup_matches' => $backupUuid === ''
                 ? (($snapshot['backup'] ?? null) === null)
                 : is_array($backup)
@@ -127,7 +292,25 @@ final class SifVersionEvidenceVerifier
             'backup_evidence_required' => !$backupRequired || $backupUuid !== '',
             'backup_evidence_acceptable' => $backupAcceptable,
             'audit_activation_present' => $auditCount > 0,
+            'audit_activation_single' => $auditCount === 1,
+            'audit_activation_matches_journal' => $auditMatchCount === 1,
+            'audit_snapshot_hashes_match_activation' => is_array($auditEvent)
+                && $this->nullableSame($auditEvent['BEFORE_HASH'] ?? null, $expectedBeforeHash)
+                && $this->nullableSame($auditEvent['AFTER_HASH'] ?? null, $expectedAfterHash),
+            'audit_changeset_matches_activation' => is_array($auditEvent)
+                && $this->jsonMatches(
+                    $auditEvent['CHANGESET_JSON'] ?? null,
+                    ['before' => $expectedBefore, 'after' => $expectedAfter]
+                ),
             'operational_activation_present' => $operationalCount > 0,
+            'operational_activation_single' => $operationalCount === 1,
+            'operational_activation_matches_journal' => $operationalMatchCount === 1,
+            'operational_snapshot_hashes_match_activation' => is_array($operationalEvent)
+                && $this->nullableSame($operationalEvent['BEFORE_HASH'] ?? null, $expectedBeforeHash)
+                && $this->nullableSame($operationalEvent['AFTER_HASH'] ?? null, $expectedAfterHash),
+            'operational_snapshots_match_activation' => is_array($operationalEvent)
+                && $this->jsonMatches($operationalEvent['BEFORE_SNAPSHOT_JSON'] ?? null, $expectedBefore)
+                && $this->jsonMatches($operationalEvent['AFTER_SNAPSHOT_JSON'] ?? null, $expectedAfter),
         ];
 
         $failed = array_keys(array_filter($checks, static fn (bool $ok): bool => !$ok));
@@ -152,6 +335,7 @@ final class SifVersionEvidenceVerifier
                 'uuid_activation' => $activation['UUID_ACTIVATION'] ?? null,
                 'status' => $activation['STATUS'] ?? null,
                 'uuid_declaration' => $activation['UUID_DECLARATION'] ?? null,
+                'previous_uuid_version' => $activation['PREVIOUS_UUID_VERSION'] ?? null,
                 'uuid_backup_evidence' => $activation['UUID_BACKUP_EVIDENCE'] ?? null,
                 'created_at' => $activation['CREATED_AT'] ?? null,
             ] : null,
@@ -176,10 +360,72 @@ final class SifVersionEvidenceVerifier
             ],
             'trace' => [
                 'audit_activation_count' => $auditCount,
+                'audit_activation_match_count' => $auditMatchCount,
                 'operational_activation_count' => $operationalCount,
+                'operational_activation_match_count' => $operationalMatchCount,
+                'version_activation_count' => $activationCount,
+                'singleton_lock_version' => $stateLockVersion,
+                'expected_previous_uuid_version' => $expectedPreviousUuid === '' ? null : $expectedPreviousUuid,
+                'temporal_chain_count' => $temporalChainCount,
+                'audit_temporal_count' => $auditTemporalCount,
+                'operational_temporal_count' => $operationalTemporalCount,
             ],
             'production_authorized' => false,
         ];
+    }
+
+    private function snapshotHash(?array $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        return hash(
+            'sha256',
+            json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)
+        );
+    }
+
+    private function nullableSame(mixed $actual, ?string $expected): bool
+    {
+        $actual = $actual === null ? null : strtolower(trim((string) $actual));
+        $expected = $expected === null ? null : strtolower(trim($expected));
+        if ($actual === null || $expected === null) {
+            return $actual === $expected;
+        }
+
+        return hash_equals($expected, $actual);
+    }
+
+    private function jsonMatches(mixed $json, mixed $expected): bool
+    {
+        if ($json === null || trim((string) $json) === '') {
+            return $expected === null;
+        }
+
+        try {
+            $decoded = json_decode((string) $json, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return false;
+        }
+
+        return $this->canonicalize($decoded) === $this->canonicalize($expected);
+    }
+
+    private function canonicalize(mixed $value): mixed
+    {
+        if (!is_array($value)) {
+            return $value;
+        }
+        if (array_is_list($value)) {
+            return array_map(fn (mixed $item): mixed => $this->canonicalize($item), $value);
+        }
+
+        ksort($value, SORT_STRING);
+        foreach ($value as $key => $item) {
+            $value[$key] = $this->canonicalize($item);
+        }
+        return $value;
     }
 
     private function snapshotMatches(mixed $snapshot, array $current): bool
@@ -240,21 +486,7 @@ final class SifVersionEvidenceVerifier
 
     private function backupSummary(?array $backup): ?array
     {
-        if ($backup === null) {
-            return null;
-        }
-
-        return array_intersect_key($backup, array_fill_keys([
-            'UUID_EVIDENCE',
-            'OPERATION_TYPE',
-            'ENVIRONMENT',
-            'STATUS',
-            'INTEGRITY_RESULT',
-            'RPO_MINUTES',
-            'RTO_MINUTES',
-            'STARTED_AT',
-            'FINISHED_AT',
-        ], true));
+        return $this->backupEvidence->auditSummary($backup);
     }
 
     private function one(\PDO $db, string $sql, array $params): ?array
