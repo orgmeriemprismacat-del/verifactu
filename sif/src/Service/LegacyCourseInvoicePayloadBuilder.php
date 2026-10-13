@@ -63,6 +63,13 @@ final class LegacyCourseInvoicePayloadBuilder
             ],
         ];
 
+        if (strtoupper(trim((string) ($snapshot['product_variant'] ?? 'CURS'))) === 'TALLER') {
+            // Fiscal origin stays INSCRIPCIO(ID); the commercial label is the
+            // actual workshop, never a fictitious row in the curs table.
+            $payload['lines'][0]['concept'] = 'Taller presencial ' . $courseTitle;
+            $payload['created_by'] = 'redsys-taller-canonical';
+        }
+
         $operation = $snapshot['operation'] ?? null;
         if (is_array($operation)) {
             $uuidOperation = trim((string) ($operation['uuid'] ?? ''));
