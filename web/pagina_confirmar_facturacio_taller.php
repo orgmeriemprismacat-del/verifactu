@@ -86,7 +86,7 @@ try {
         $db = null;
         $payer = [
             'name' => (string) ($posted['nom-titular'] ?? ''),
-            'document' => (string) ($posted['dni'] ?? ''),
+            'document' => (string) ($posted['dni'] ?? $posted['nif'] ?? ''),
         ];
         $csrf = TallerBillingConfirmation::begin($approved, $checkoutToken, $payer);
         $billing = [
