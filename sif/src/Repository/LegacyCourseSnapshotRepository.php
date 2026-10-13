@@ -68,8 +68,8 @@ final class LegacyCourseSnapshotRepository
              WHERE t.CODI_CURS = ? AND t.ANY = ? AND t.MES = ?
                AND t.ESTAT = 1 AND i.ESTAT = 1 AND i.TIPUS_CURS = 'T'
                AND t.DATAI >= CURRENT_DATE
-               AND p.DATAI <= CURRENT_TIMESTAMP
-               AND (p.DATAF IS NULL OR p.DATAF >= CURRENT_TIMESTAMP)
+               AND p.DATAI <= CURRENT_TIME
+               AND (p.DATAF IS NULL OR p.DATAF >= CURRENT_TIME)
              LIMIT 2"
         );
         $stmt->execute([
