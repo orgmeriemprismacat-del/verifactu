@@ -884,7 +884,7 @@ final class RedsysCoursePaymentIntentService
         $matches = (int) ($intent['IDPAG'] ?? 0) === $idpag
             && (string) ($intent['SOURCE_TYPE'] ?? '') === 'USOC_ALUMNE'
             && (string) ($intent['SOURCE_ID'] ?? '') === (string) $inscriptionId
-            && number_format((float) ($intent['EXPECTED_AMOUNT'] ?? 0), 2, '.', '') === $amount
+            && $this->amountEquals($intent['EXPECTED_AMOUNT'] ?? null, $amount)
             && (string) ($intent['CURRENCY'] ?? '') === 'EUR'
             && (string) ($intent['TERMINAL'] ?? '') === $terminal;
 
@@ -995,10 +995,16 @@ final class RedsysCoursePaymentIntentService
 
     private function amountEquals(mixed $left, mixed $right): bool
     {
-        return is_numeric($left)
-            && is_numeric($right)
-            && number_format((float) $left, 2, '.', '')
-                === number_format((float) $right, 2, '.', '');
+        if ((!is_string($left) && !is_int($left))
+            || (!is_string($right) && !is_int($right))) {
+            return false;
+        }
+        try {
+            return $this->cents($left, 'stored intent amount')
+                === $this->cents($right, 'requested intent amount');
+        } catch (SifException $exception) {
+            return false;
+        }
     }
 
     private function positiveInt(mixed $value, string $label): int
