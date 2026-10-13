@@ -107,6 +107,48 @@ sameCourseMoney('1.50',$split[1]['amount'],'second discount slice');
 sameCourseMoney('PROMOCIO',$split[0]['origin'],'discount origin preserved');
 sameCourseMoney('AFILIACIO',$split[1]['origin'],'second origin preserved');
 
+// Source-level revocation is a hard stop BEFORE any new Redsys intent.
+// A blocked original IDPAG does not itself invalidate an already-confirmed receipt.
+final class CourseRevocationStubDb extends PDO {
+    public function __construct(private bool $blocked, private bool $broken = false) {}
+    public function prepare(string $query, array $options = []): PDOStatement|false {
+        if ($this->broken) throw new RuntimeException('Missing payment_link_source_block');
+        if (!str_contains($query, 'FROM payment_link_source_block')) {
+            throw new RuntimeException('Unexpected revocation SQL');
+        }
+        return new CourseRevocationStubStatement($this->blocked);
+    }
+}
+final class CourseRevocationStubStatement extends PDOStatement {
+    public function __construct(private bool $blocked) {}
+    public function execute(?array $params = null): bool {
+        sameCourseMoney(['410', 700], $params, 'original enrollment and IDPAG in revocation query');
+        return true;
+    }
+    public function fetchColumn(int $column = 0): mixed { return $this->blocked ? 1 : false; }
+}
+$oldFlag = getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED');
+try {
+    putenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED=1');
+    $blockGuard = new \\Prisma\\Sif\\Service\\PaymentLinkSourceBlockGuard();
+    rejectedCourseMoney(
+        fn()=> $blockGuard->assertCourseLinkUsable(new CourseRevocationStubDb(true),410,700),
+        'revoked original course checkout'
+    );
+    $blockGuard->assertCourseLinkUsable(new CourseRevocationStubDb(false),410,700);
+    ++$checks;
+    try {
+        $blockGuard->assertCourseLinkUsable(new CourseRevocationStubDb(false, true),410,700);
+        throw new RuntimeException('Revocation query failure was ignored');
+    } catch (RuntimeException $expected) {
+        if ($expected->getMessage() !== 'Missing payment_link_source_block') throw $expected;
+        ++$checks;
+    }
+} finally {
+    $oldFlag === false ? putenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED')
+        : putenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED=' . $oldFlag);
+}
+
 $mapper = new FiscalMapper();
 sameCourseMoney('50.01',privateCourseMethod($mapper,'money','50.01','test'),'AEAT exact amount');
 sameCourseMoney('999999999999.99',privateCourseMethod($mapper,'money','999999999999.99','test'),'AEAT maximum');
