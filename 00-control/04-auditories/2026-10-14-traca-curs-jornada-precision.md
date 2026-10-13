@@ -1,0 +1,45 @@
+# Traça primera prioritat: CURS / JORNADA — recepció, factura, assignacions, WEB
+
+Data: 14/10/2026. Referència: branca `fix/uc014-curs-jornada-exact-cents-20261014` sobre `main`.
+Aquest dossier distingeix codi observat, proves preparades i evidència pendent. No acredita GO d'entorns.
+
+## Contracte econòmic únic
+
+1. La inscripció identificada per `web.inscripcions.ID` / `IDPAG` i el preu/descompte validat al servidor formen el deute comercial, amb la confirmació de destinatari fiscal abans de crear l'intent.
+2. PAY envia la petició signada de CURS a `sif/public/api/redsys/course-intent.php`; `RedsysCoursePaymentIntentService` controla saldo real, bloqueig d'enllaç original, cobertura fiscal prèvia, quantia en cèntims, revisió d'intents anteriors, venciment i dades de facturació congelades.
+3. El callback signat entra per `sif/public/api/redsys/callback.php`; la validació del proveïdor, la cua i el worker precedeixen qualsevol liquidació, que es verifica contra l'intent original immutable. No utilitzar la pàgina de retorn visual com a confirmació econòmica.
+4. `RedsysCourseSettlementHandler` serialitza per inscripció i calcula el saldo des del SIF; `CourseReceiptCoveragePlanner` carrega factures emeses F1, relacions `SIF.fact_rels`, línies i `payment_allocation`; `ConfirmedReceiptInvoiceRoutingPolicy` aplica primer el rebut a cobertura emesa i no cobrada, i emet només la part sense cobertura prèvia.
+5. `PaymentService`, `InvoiceService::issueCourseInstallmentInvoice` i `CourseEnrollmentFundAllocationService` registren `payment_transaction`, `payment_allocation`, `factura`, `factura_linia`, `course_payment_fiscal_link`, `course_payment_fiscal_allocation`, i `enrollment_fund_movement`. Un `DS_ORDER` representa un únic cobrament; les assignacions han de sumar exactament el rebut.
+6. Després de COMMIT SIF, `RedsysLegacySyncingProcessor` crida `CourseLegacyPaymentSyncService` amb mutex SIF/lock WEB i consulta fresca de moviments SIF. Projecció de `web.inscripcions.PAGAMENT`, `DATA PAG`, `INSC CURS`, `OBSERVACIONS`; mai una nova font de veritat fiscal. La repetició del worker ha de reprendre la mateixa transacció.
+7. `web.fact_rels` i `sif.fact_rels` són ponts documentals diferents. `WebInvoiceRelationProjectionPlan` i `WebSifInvoiceBridgePlanner` construeixen candidats read-only (`ready_to_write=false`): no confondre'ls amb la projecció operativa del saldo WEB. La persistència del pont WEB, especialment dades migrades, requereix validació d'identitat i estat.
+
+## Variants i resultat obligatori
+
+| Variant | Saldo i cobertura | Resultat SIF esperat |
+|---|---|---|
+| Cobrament íntegre | Contracte 50,00; rebut 50,00; sense factura | Una factura de 50,00; un CHARGE de 50,00; una assignació de 50,00; WEB PAGAMENT 50,00 |
+| Fraccions successives | Contracte 50,00; rebuts 20,00 i 30,00 | Factures de 20,00 i 30,00; dos pagaments diferenciats; projecció final 50,00 |
+| Factura abans de cobrar | F1 preemesa de 100,00; rebut 20,00 | **No** duplicar F1; una assignació de 20,00 a la factura existent i saldo pendent 80,00 |
+| Rebut mixt | Contracte 100,00; F1 anterior de 50,00 amb 20,00 cobrats; nou rebut 50,00 | **30,00** a F1 anterior i factura nova de **20,00**; un únic CHARGE de 50,00; dues assignacions; cobrat total 70,00; pendent 30,00 |
+| Descomptes separats | Descompte comercial aprovat, components diferents | Cada origen manté una línia fiscal de descompte pròpia. Distribució acumulativa en cèntims exactes; no atribuir al segon rebut de nou el descompte íntegre |
+| Replay | Mateix DS_ORDER / mateix rebut immutables | Reutilitzar UUID_PAYMENT/UUID_FACTURA i assignacions; rebut diferent amb mateixa identitat: conflicte |
+| Revocació | `payment_link_source_block` per inscripció original i IDPAG | Impedir **nous** intents; no anul·lar un cobrament ja confirmat. Habilitació `SIF_PAYMENT_LINK_REVOCATION_ENABLED=1` només després de migració i verificació de configuració |
+| Cèntims | 0,01 / 0,02; precisió 3 decimals/exponent/float | Càlcul exacte; rebutjar 0,001, 1e2 i floats en fronteres monetàries retocades, sense arrodoniment silenciós |
+
+## CURS i JORNADA: abast real
+
+El constructor `LegacyCourseInvoicePayloadBuilder` comparteix facturació d'una inscripció i distingeix la descripció del producte segons el codi. La construcció fiscal i el càlcul econòmic no proven per si sols una via d'inscripció JORNADA operativa. `web/pagina_jornada.php` crida `PublicJornadesReadOnlyPage`: és una ruta informativa en DEV amb opt-in, no un formulari de compra validat. **No declarar JORNADA GO comercial** fins a connectar/validar la inscripció, confirmació fiscal, intent, retorn i projecció real. La ruta read-only no s'ha activat en aquesta branca.
+
+## Precisió i consolidacions respectades
+
+- `InvoicePayloadValidator` ja emprava `DecimalAmount` al `main`; es reutilitza i no es duplica.
+- `CourseInstallmentDiscountAllocator`, `CourseInstallmentDiscountComponentsAllocator` i `ConfirmedReceiptInvoiceRoutingPolicy` ja treballen en enters; es conserven.
+- Correcció puntual de conversions primerenques a `float` en `CoursePaymentCommercialStager`, `RedsysCoursePaymentIntentService`, `LegacyCourseInvoicePayloadBuilder` i `FiscalMapper`.
+- Es conserva la lògica de protecció de revocacions i lock en SIF, sense permetre un nou cobrament sobre una factura completa ni anul·lar pagaments confirmats.
+
+## Proves automatitzades i posteriors
+
+- No-DB: `php sif/tests/run-invoice-money-precision-no-db.php`; `php sif/tests/run-confirmed-receipt-fiscal-routing-pure.php`; `php sif/tests/run-course-jornada-money-precision-pure.php`. Workflow `sif-invoice-money-precision.yml`.
+- MySQL: `ReviewedCourseReceiptSettlementTest` inclou test mixt, concurrència, replay, recuperació després de COMMIT i devolució per errors, ara amb asserts exactes de 30,00/20,00 i dues assignacions.
+- DEV/TEST pendents: schema migrat (incloent revocacions), signatures Redsys vàlides/incorrectes, callbacks tardans, reintents i venciments, dues connexions MySQL simultànies, proves de precisió de descomptes amb factures/PDF/QR i evidència de `web.fact_rels`, no sols `web.inscripcions.PAGAMENT`.
+- Cap test PHP/MySQL real ni desplegament FTP acreditat amb aquest document sense un resultat de CI o evidència d'entorn explícita.
