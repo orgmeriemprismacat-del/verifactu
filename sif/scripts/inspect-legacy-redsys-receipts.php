@@ -133,7 +133,7 @@ try {
                 $status = 'CONFLICT_PAYMENT_AMOUNT';
             } elseif ((string) $payment['ESTAT'] !== 'CONFIRMED') {
                 $status = 'REVIEW_PAYMENT_NOT_CONFIRMED';
-            } elseif (strtoupper((string) $payment['TIPUS_MOVIMENT']) !== 'COBRAMENT') {
+            } elseif (strtoupper((string) $payment['TIPUS_MOVIMENT']) !== 'CHARGE') {
                 $status = 'CONFLICT_PAYMENT_TYPE';
             } else {
                 $allocations->execute([(string) $payment['UUID_PAYMENT']]);
