@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
+require_once __DIR__ . '/inc/RedsysExactMoney.php';
 // Validate the direct callback origin before any SIF intent can be created.
 if (trim((string) getenv('SIF_REDSYS_CALLBACK_URL')) !== '') {
     PrismaPayUrls::assertPayUrl(trim((string) getenv('SIF_REDSYS_CALLBACK_URL')));
@@ -165,20 +166,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     throw new RuntimeException('GROUP_PAYMENT_NOT_AVAILABLE');
                 }
 
-                $requestedGroupAmount = trim(str_replace(
-                    ',',
-                    '.',
+                $requestedGroupAmount = RedsysExactMoney::canonicalizeRequest(
                     (string) ($_POST['importPagare'] ?? '')
-                ));
-                if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $requestedGroupAmount)) {
+                );
+                if (RedsysExactMoney::cents($requestedGroupAmount) <= 0) {
                     throw new RuntimeException('GROUP_PAYMENT_AMOUNT_INVALID');
                 }
-                $requestedGroupAmount = number_format(
-                    (float) $requestedGroupAmount,
-                    2,
-                    '.',
-                    ''
-                );
 
                 require_once __DIR__ . '/GroupCheckoutToken.php';
                 require_once __DIR__ . '/inc/GroupBillingScopeReader.php';
@@ -200,6 +193,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     $packTerminal,
                     $validatedGroupBilling
                 );
+                if ((int) ($validatedGroupIntent['idpag'] ?? 0) !== (int) $preflightIdpag
+                    || (string) ($validatedGroupIntent['amount'] ?? '') !== $requestedGroupAmount) {
+                    throw new RuntimeException('GROUP_INTENT_CONTRACT_MISMATCH');
+                }
                 $groupOrder = trim((string) ($validatedGroupIntent['ds_order'] ?? ''));
                 if ($groupOrder === '') {
                     throw new RuntimeException('GROUP_INTENT_ORDER_MISSING');
@@ -321,9 +318,9 @@ if ($validatedGroupIntent !== null) {
       $nomTitularPag = (string) ($_POST['nom-titular'] ?? '');
       $email = (string) ($_POST['email'] ?? '');
       $importAPagar = (string) ($_POST['import'] ?? '');
-      $importPagare = (float) ($_POST['importPagare'] ?? 0);
-      $importPagat = (float) ($_POST['importPagat'] ?? 0);
-      $frac = (float) ($_POST['frac'] ?? 0);
+      $importPagare = (string) ($_POST['importPagare'] ?? '');
+      $importPagat = (string) ($_POST['importPagat'] ?? '');
+      $frac = (string) ($_POST['frac'] ?? '0');
 
       if ($validatedPackCheckout !== null) {
          $idPag = (int) $validatedPackCheckout['idpag'];
@@ -338,8 +335,8 @@ if ($validatedGroupIntent !== null) {
             exit('Aquest pagament de pack no està disponible.');
          }
          $importAPagar = (string) $validatedPackCheckout['total_amount'];
-         $importPagare = (float) $validatedPackCheckout['payment_amount'];
-         $importPagat = (float) $validatedPackCheckout['already_paid_amount'];
+         $importPagare = (string) $validatedPackCheckout['payment_amount'];
+         $importPagat = (string) $validatedPackCheckout['already_paid_amount'];
          $frac = 0;
       }
       if ($validatedGroupIntent !== null) {
@@ -353,9 +350,10 @@ if ($validatedGroupIntent !== null) {
             exit('Aquest pagament de grup no està disponible.');
          }
          $importAPagar = (string) $validatedGroupIntent['total_amount'];
-         $importPagare = (float) $validatedGroupIntent['amount'];
-         $importPagat = (float) $validatedGroupIntent['paid_before'];
-         $frac = ((float) $validatedGroupIntent['pending_before'] > $importPagare) ? 1 : 0;
+         $importPagare = (string) $validatedGroupIntent['amount'];
+         $importPagat = (string) $validatedGroupIntent['paid_before'];
+         $frac = RedsysExactMoney::cents((string) $validatedGroupIntent['pending_before'])
+            > RedsysExactMoney::cents($importPagare) ? 1 : 0;
       }
 
       $titular=stripslashes($nomTitularPag);
@@ -415,7 +413,13 @@ if ($validatedGroupIntent !== null) {
 
       // echo $url."<br />";
 
-      $amount=$importPagare * 100;
+      // The gateway accepts integer cents, never a rounded floating-point amount.
+      // Legacy POST values remain untrusted; only the SIF authorizes new receipts.
+      $importPagare = RedsysExactMoney::canonicalizeRequest((string) $importPagare);
+      $amount = RedsysExactMoney::cents($importPagare);
+      if ($amount <= 0) {
+         throw new RuntimeException('REDSYS_CHECKOUT_AMOUNT_INVALID');
+      }
 
       $redsysPaymentUrl = ($validatedPackCheckout !== null || $validatedGroupIntent !== null)
          ? $packPaymentUrl
