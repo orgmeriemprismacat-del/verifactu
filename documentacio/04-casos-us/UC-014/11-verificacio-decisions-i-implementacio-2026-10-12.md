@@ -1,3 +1,5 @@
+> **CONTROL DE VIGÈNCIA (14/10/2026) — SUPERADA PER [Matriu canònica P1 WEB–PAY–SIF](../../../00-control/05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md)** pel que fa a les afirmacions «#743 només en branca», «PACK/GRUP/REGAL pendents de pantalla» i al recompte d'integració. #743, #756, #777 i #788 consten fusionades; el text antic conserva l'evidència i els límits temporals de la seva revisió, sense atorgar GO d'entorn.
+
 # UC-014 — verificació de decisions, implementació i evidència (12/10/2026)
 
 **Objectiu de revisió:** comprovar que les dues decisions expressament aprovades relacionades amb #713 estiguin versionades, que el codi les apliqui quan correspongui i que hi hagi traçabilitat entre especificació, proves i desplegament. Aquesta nota és una **revisió estàtica del repositori**, no una validació d'entorn.

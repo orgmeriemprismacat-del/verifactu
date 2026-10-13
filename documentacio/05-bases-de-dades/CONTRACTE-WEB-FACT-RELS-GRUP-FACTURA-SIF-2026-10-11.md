@@ -1,3 +1,5 @@
+> **CONTROL DE VIGÈNCIA (14/10/2026) — ESTAT DE MIGRACIÓ SUPERAT PER [Matriu canònica P1 WEB–PAY–SIF](../../00-control/05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md).** Segons la responsable, la migració de `WEB.fact_rels` **ja s'ha efectuat**: les afirmacions de l'11/10 «DDL candidat / no executat» són històriques, no un pendent actual. **El contracte de dades grup de FACTURA_RELACIONADA ↔ UUID SIF continua vigent**. Resten comprovació de files/índexs/duplicats, procedència, projecció i conciliació amb `sif.fact_rels`; l'auditoria del 14/10 no té lectura de la BD.
+
 # Contracte actual: `web.fact_rels` = factura relacionada ↔ UUID de factura SIF
 
 Data: 11/10/2026. **Decisió de la responsable més recent, que substitueix els dissenys previs `SOURCE_ID` o `IMPORT_EFECTE_NET` a WEB.**
