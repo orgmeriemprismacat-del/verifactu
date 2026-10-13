@@ -21,3 +21,8 @@ Base estructural: `intranet_prisma` de producció (14 taules MyISAM). Proposta n
 El codi històric pot continuar usant els camps CSV de rols; **cal migració de dades i permisos validada abans de fer-los canònics**. No combinar amb [bootstrap MyISAM legacy](../bootstrap/).
 
 [Arquitectura, contracte d'actors/seguretat i fases de migració](../../../documentacio/05-bases-de-dades/ARQUITECTURA-OBJECTIU-WEB-INTRANET-2026-10-10.md).
+
+
+## Notificacions SIF → INTRANET (PR #609, pendent)
+
+L'esquema base existent s'ha de preservar. Les taules `notificacions` i `notificacions_usuaris` ja consten importades a `intra_dev`, segons l'export revisat: **no tornar a executar** `intranet/database/migrations/2026_10_11_000003_add_notificacions_and_recipients_dev.sql` sobre aquesta BD. El SQL es conserva per a instal·lacions buides/no inicialitzades i només després de preflight DDL. Confirmar postflight, rols, HMAC i proves E2E abans d'activar els flags. No confondre importació de DDL amb sincronització funcional verificada.
