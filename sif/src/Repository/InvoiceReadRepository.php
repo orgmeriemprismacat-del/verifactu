@@ -49,35 +49,47 @@ final class InvoiceReadRepository
      */
     public function findResolvedRelations(\PDO $db, string $uuidFactura): array
     {
+        $resolved = [];
+        foreach ($this->findRelations($db, $uuidFactura) as $relation) {
+            $relation['RESOLVED_FOR_UUID'] = $uuidFactura;
+            $relation['RELATION_RESOLUTION'] = 'DIRECT';
+            $resolved[] = $relation;
+        }
+
+        $ancestors = $this->rectifiedAncestorUuids($db, $uuidFactura);
+        if ($ancestors === []) {
+            return $resolved;
+        }
+
+        $placeholders = implode(',', array_fill(0, count($ancestors), '?'));
         $stmt = $db->prepare(
             "SELECT rel.ID, rel.UUID_FACTURA, rel.FACTURA_RELACIONADA, rel.SOURCE_TYPE,
                     rel.SOURCE_ID, rel.RELATION_TYPE, rel.ID_FACTURA_LINIA, rel.IDPAG,
-                    rel.DS_ORDER, rel.VISIBLE_ALUMNE, rel.CREATED_AT,
-                    ? AS RESOLVED_FOR_UUID, 'DIRECT' AS RELATION_RESOLUTION
+                    rel.DS_ORDER, rel.VISIBLE_ALUMNE, rel.CREATED_AT
              FROM fact_rels rel
-             WHERE rel.UUID_FACTURA = ?
-
-             UNION ALL
-
-             SELECT inherited.ID, inherited.UUID_FACTURA, inherited.FACTURA_RELACIONADA,
-                    inherited.SOURCE_TYPE, inherited.SOURCE_ID, inherited.RELATION_TYPE,
-                    inherited.ID_FACTURA_LINIA, inherited.IDPAG, inherited.DS_ORDER,
-                    inherited.VISIBLE_ALUMNE, inherited.CREATED_AT,
-                    ? AS RESOLVED_FOR_UUID, 'RECTIFIED_ORIGIN' AS RELATION_RESOLUTION
-             FROM factura_rectificacio rect
-             JOIN fact_rels inherited
-               ON inherited.UUID_FACTURA = rect.UUID_FACTURA_RECTIFICADA
-             WHERE rect.UUID_FACTURA_RECTIFICATIVA = ?
-               AND inherited.RELATION_TYPE <> 'RECTIFIES'
-             ORDER BY RELATION_RESOLUTION ASC, ID ASC"
+             WHERE rel.UUID_FACTURA IN (" . $placeholders . ")
+               AND rel.RELATION_TYPE <> 'RECTIFIES'
+             ORDER BY rel.ID ASC"
         );
-        $stmt->execute([$uuidFactura, $uuidFactura, $uuidFactura, $uuidFactura]);
+        $stmt->execute($ancestors);
 
-        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $relation) {
+            $relation['RESOLVED_FOR_UUID'] = $uuidFactura;
+            $relation['RELATION_RESOLUTION'] = 'RECTIFIED_ORIGIN';
+            $resolved[] = $relation;
+        }
+
+        return $resolved;
     }
 
     public function findRectifications(\PDO $db, string $uuidFactura): array
     {
+        $familyUuids = $this->expandFiscalFamilyUuids($db, [$uuidFactura]);
+        if ($familyUuids === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($familyUuids), '?'));
         $stmt = $db->prepare(
             'SELECT fr.ID, fr.UUID_FACTURA_RECTIFICATIVA, fr.UUID_FACTURA_RECTIFICADA,
                     fr.MOTIU, fr.MODE_RECTIFICACIO, fr.DETAILS, fr.CREATED_AT,
@@ -86,10 +98,11 @@ final class InvoiceReadRepository
              FROM factura_rectificacio fr
              JOIN factura rect ON rect.UUID_FACTURA = fr.UUID_FACTURA_RECTIFICATIVA
              JOIN factura orig ON orig.UUID_FACTURA = fr.UUID_FACTURA_RECTIFICADA
-             WHERE fr.UUID_FACTURA_RECTIFICATIVA = ? OR fr.UUID_FACTURA_RECTIFICADA = ?
+             WHERE fr.UUID_FACTURA_RECTIFICATIVA IN (' . $placeholders . ')
+                OR fr.UUID_FACTURA_RECTIFICADA IN (' . $placeholders . ')
              ORDER BY fr.CREATED_AT ASC, fr.ID ASC'
         );
-        $stmt->execute([$uuidFactura, $uuidFactura]);
+        $stmt->execute(array_merge($familyUuids, $familyUuids));
 
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
@@ -369,6 +382,44 @@ final class InvoiceReadRepository
         $stmt->execute([$legacyInvoiceId]);
 
         return $this->expandFiscalFamilyUuids($db, $stmt->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
+    private function rectifiedAncestorUuids(\PDO $db, string $uuidFactura): array
+    {
+        $uuidFactura = strtolower(trim($uuidFactura));
+        if ($uuidFactura === '') {
+            return [];
+        }
+
+        $known = [$uuidFactura => true];
+        $frontier = [$uuidFactura];
+        $ancestors = [];
+
+        while ($frontier !== []) {
+            $placeholders = implode(',', array_fill(0, count($frontier), '?'));
+            $stmt = $db->prepare(
+                'SELECT UUID_FACTURA_RECTIFICADA
+                 FROM factura_rectificacio
+                 WHERE UUID_FACTURA_RECTIFICATIVA IN (' . $placeholders . ')'
+            );
+            $stmt->execute($frontier);
+
+            $next = [];
+            while (($original = $stmt->fetchColumn()) !== false) {
+                $original = strtolower(trim((string) $original));
+                if ($original === '' || isset($known[$original])) {
+                    continue;
+                }
+
+                $known[$original] = true;
+                $ancestors[] = $original;
+                $next[] = $original;
+            }
+
+            $frontier = $next;
+        }
+
+        return $ancestors;
     }
 
     private function expandFiscalFamilyUuids(\PDO $db, array $seedUuids): array
