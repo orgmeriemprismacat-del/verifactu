@@ -225,3 +225,10 @@ Unió de les dues candidates de cobrament CURS preemès en #811 DRAFT, head f087
 **Acumulat propi: 53 PR tancades** (26 recuperació/consolidació/cobertura, incloses dues intermèdies; 27 arxius amb deltes pendents). **22 PR obertes** al tall REST final. Net -1 (+1/-2); cap fusió funcional/desplegament. #223/#475/#501 i els issues pendents conservats.
 
 Corregit també el workflow #814: la primera resolució perdia push i part dels passos malgrat YAML vàlid. Workflow final exacte de #320, tres disparadors/watchers/set passos comprovats; manifest/dossier actualitzats. Final #814: 47 blobs exactes, 13 main i set reconciliats. Correcció sense tancament addicional, PHP/DDL/flag o Actions executades.
+
+
+## Continuació 13/10/2026 — consulta UC007 i evidència PDF #816
+
+#645/#696 reunides a [#816](https://github.com/orgmeriemprismacat-del/verifactu/pull/816), DRAFT. 11 paths font: set exactes, bootstrap actual de main i tres reconciliats; repositori amb família A→R1→R2 i tots els altres mètodes actuals preservats. 24 fixtures PASS, lint vuit PHP; les quatre peces PDF són exactes però crash/entorn romanen BLOQUEJATS/NO EXECUTATS. Fonts CLOSED/no-MERGED, heads/branches/ascendència i 14 paths remots verificats. #715 conserva deltes històrics/funcionals. [Evidència i manifest](2026-10-13-pr-645-696-consolidacio-816.md).
+
+**Acumulat propi: 55 PR tancades** (28 recuperació/consolidació/cobertura, incloses dues intermèdies; 27 arxius amb deltes pendents). **21 PR obertes** al tall REST final. Net -1 (+1/-2), sense fusió funcional a main, activació, DDL o desplegament. Bloqueig PDF i treball actiu preservats.
