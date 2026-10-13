@@ -1,9 +1,16 @@
 <?php
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/src/autoload.php';
+namespace Prisma\Sif\Tests\Unit;
+
+require dirname(__DIR__, 2) . '/src/autoload.php';
 
 use Prisma\Sif\Service\WebInvoiceRelationWriter;
+use PDO;
+use PDOStatement;
+use PDOException;
+use RuntimeException;
+use DomainException;
 
 /** No PDO drivers or live databases required; all SQL results are fixtures. */
 final class BridgeFakePdo extends PDO
@@ -169,6 +176,10 @@ function bridgeFixture(string $type = 'F1'): array
     return [$sif, $web, $uuid];
 }
 
+final class WebInvoiceRelationWriterNoDbTest
+{
+    public function testGroupBridgeReplayOutageRectificationAndHistory(): void
+    {
 $writer = new WebInvoiceRelationWriter();
 [$sif, $web, $uuid] = bridgeFixture();
 bridgeCheck($writer->sync($sif, $web, $uuid) === 'DONE', 'new invoice written');
@@ -218,4 +229,7 @@ bridgeCheck(count($web->links) === 1
     && $web->links[0]['TIPUS_DOCUMENT'] === 'RECTIFICATIVA',
     'rectification group/document correctly linked');
 
-echo "PASS: grouped bridge, replay, outage recovery, origin conflict, historical isolation, R4\n";
+
+
+    }
+}
