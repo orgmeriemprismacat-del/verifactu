@@ -18,6 +18,35 @@ final class SifPaymentLinkAdminService
     {
     }
 
+    public function manageGroupSchoolPayer(object $authenticatedUser, array $request): array
+    {
+        [$actor, $roles] = SifAuthenticatedActor::fromUser($authenticatedUser);
+        $roles = array_values(array_unique(array_map(
+            static fn ($role): string => strtoupper(trim((string) $role)), $roles
+        )));
+        $allowed = array_filter(array_map('trim', explode(',', strtoupper((string)
+            (getenv('SIF_PAYMENT_LINK_REVOCATION_WRITE_ROLES') ?: '')))));
+        if (getenv('SIF_GROUP_SCHOOL_ADMIN_ENABLED') !== '1'
+            || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'development', 'test'], true)
+            || $allowed === [] || array_intersect($allowed, $roles) === []
+            || in_array('PAYMENT_CHANNEL', $roles, true)) {
+            throw new RuntimeException('Gestió del pagador escolar no autoritzada', 403);
+        }
+        $response = ($this->client ?? new SifInternalApiClient())
+            ->manageGroupSchoolPayer($actor, $roles, $request);
+        $result = $response['result'] ?? null;
+        if (($response['ok'] ?? null) !== true || ($response['_http_status'] ?? null) !== 200
+            || !is_array($result) || ($result['uuid_operation'] ?? null) !== ($request['uuid_operation'] ?? null)
+            || ($result['idpag'] ?? null) !== ($request['idpag'] ?? null)
+            || ($result['can_start_redsys'] ?? null) !== false) {
+            throw new RuntimeException('El SIF no ha verificat el resultat escolar', 409);
+        }
+        if (($request['action'] ?? null) === 'commit' && ($result['status'] ?? null) !== 'COMMITTED') {
+            throw new RuntimeException('Assumpció escolar no confirmada pel SIF', 409);
+        }
+        return $result;
+    }
+
     /**
      * Read-only, original-enrollment economics including any historic
      * rectifications/refunds. The summary is NOT a charge authorization.
