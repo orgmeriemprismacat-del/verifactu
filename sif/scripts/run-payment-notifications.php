@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Private CLI; never expose under DocumentRoot or invoke from a Redsys
+ * callback. A dry-run is the DEFAULT and does not claim or mutate outbox rows.
+ *
+ * php sif/scripts/run-payment-notifications.php --limit=25
+ * php sif/scripts/run-payment-notifications.php --uuid=... --send-real
+ */
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
+require dirname(__DIR__) . '/src/autoload.php';
+require dirname(__DIR__) . '/config/load-runtime-secrets.php';
+
+use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Service\NotificationMailComposer;
+use Prisma\Sif\Service\NotificationOutboxDeliveryService;
+use Prisma\Sif\Service\NotificationPhpMailerTransport;
+use Prisma\Sif\Service\PrivatePaymentNotificationWorker;
+
+$limit = 25;
+$uuid = null;
+$sendReal = false;
+foreach (array_slice($argv, 1) as $arg) {
+    if ($arg === '--send-real') {
+        $sendReal = true;
+    } elseif ($arg === '--dry-run') {
+        $sendReal = false;
+    } elseif (preg_match('/^--limit=(\d{1,3})$/D', $arg, $m)) {
+        $limit = (int) $m[1];
+    } elseif (str_starts_with($arg, '--uuid=')) {
+        $uuid = strtolower(substr($arg, 7));
+    } else {
+        fwrite(STDERR, "Invalid arguments. Allowed: --limit=1..100 --uuid=UUID --dry-run --send-real\n");
+        exit(2);
+    }
+}
+if ($limit < 1 || $limit > 100
+    || ($uuid !== null && preg_match('/^[0-9a-f-]{36}$/D', $uuid) !== 1)) {
+    fwrite(STDERR, "Invalid notification runner scope.\n");
+    exit(2);
+}
+
+try {
+    $config = require dirname(__DIR__) . '/config/sif.php';
+    if ($sendReal) {
+        if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1') {
+            throw new RuntimeException('Real notification SMTP disabled by environment');
+        }
+        if (($config['env'] ?? 'local') === 'production'
+            && getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') !== '1') {
+            throw new RuntimeException('Production notification worker disabled');
+        }
+    }
+    $documentRoot = (string) ($config['documents']['root'] ?? '');
+    $transport = $sendReal ? new NotificationPhpMailerTransport([
+        'phpmailer_src' => getenv('SIF_NOTIFICATION_PHPMAILER_SRC') ?: '',
+        'host' => getenv('SIF_NOTIFICATION_SMTP_HOST') ?: '',
+        'port' => getenv('SIF_NOTIFICATION_SMTP_PORT') ?: '587',
+        'security' => getenv('SIF_NOTIFICATION_SMTP_SECURITY') ?: 'tls',
+        'username' => getenv('SIF_NOTIFICATION_SMTP_USER') ?: '',
+        'password' => getenv('SIF_NOTIFICATION_SMTP_PASSWORD') ?: '',
+        'from_email' => getenv('SIF_NOTIFICATION_SMTP_FROM') ?: '',
+        'from_name' => getenv('SIF_NOTIFICATION_SMTP_FROM_NAME') ?: 'PrisMa',
+        'timeout_seconds' => getenv('SIF_NOTIFICATION_SMTP_TIMEOUT') ?: '20',
+    ]) : null;
+
+    $sif = ConnectionFactory::make($config);
+    $legacy = ConnectionFactory::makeLegacy($config);
+    $worker = new PrivatePaymentNotificationWorker(
+        new NotificationOutboxDeliveryService(new UuidGenerator()),
+        new NotificationMailComposer(),
+        $transport
+    );
+    $results = $uuid === null
+        ? $worker->runBatch($sif, $legacy, $documentRoot, $limit, $sendReal)
+        : [$worker->processOne($sif, $legacy, $uuid, $documentRoot, $sendReal)];
+
+    // Do not print addresses, payload, gift codes or SMTP credentials.
+    echo json_encode([
+        'ok' => true,
+        'mode' => $sendReal ? 'SMTP' : 'DRY_RUN',
+        'count' => count($results),
+        'results' => $results,
+    ], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), PHP_EOL;
+    $blocked = array_filter($results, static fn(array $entry): bool =>
+        in_array($entry['status'] ?? '', [
+            'REVIEW_REQUIRED', 'FAILED_PRE_SEND',
+            'AMBIGUOUS_REVIEW', 'ACCEPTED_UNRECORDED_REVIEW',
+        ], true));
+    exit($blocked ? 1 : 0);
+} catch (Throwable $error) {
+    fwrite(STDERR, "Notification worker could not start safely: " . $error->getMessage() . "\n");
+    exit(1);
+}
