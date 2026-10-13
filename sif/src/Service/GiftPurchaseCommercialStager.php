@@ -45,9 +45,6 @@ final class GiftPurchaseCommercialStager
         $buyerName = $this->required($gift['NOMC'] ?? null, 'gift.NOMC');
         $buyerNif = $this->required($gift['NIFC'] ?? null, 'gift.NIFC');
         $buyerEmail = trim((string) ($gift['MAILC'] ?? ''));
-        // Keep the stable party key derived from the original gift legacy identity.
-        // On replay it will hit the same row and refuse changed payer details.
-        $partyKey = 'legacy-nif-sha256:' . hash('sha256', $this->canonicalNif($buyerNif));
         if ($declaredPayer !== null) {
             if (($declaredPayer['source'] ?? null) !== 'PAY_CHECKOUT_DECLARED'
                 || !is_string($declaredPayer['name'] ?? null)
@@ -59,6 +56,10 @@ final class GiftPurchaseCommercialStager
             // The buyer's gift email is not necessarily the declared payer's email.
             $buyerEmail = '';
         }
+        // This row is PAYER, not the gift's original buyer or fiscal recipient.
+        // Compute its key AFTER applying the confirmed declared-payer identity.
+        // A retry with a different payer must conflict with the frozen row.
+        $partyKey = 'legacy-nif-sha256:' . hash('sha256', $this->canonicalNif($buyerNif));
         $operationKey = self::OPERATION_KEY_PREFIX . $giftId;
 
         $priceSnapshot = $this->json([
@@ -217,6 +218,22 @@ final class GiftPurchaseCommercialStager
         int $giftId,
         string $payerSource
     ): void {
+        // Prevent a replay with another payer from inserting a second PAYER
+        // on the same immutable commercial purchase.
+        $payerRows = $db->prepare(
+            "SELECT PARTY_KEY FROM commercial_operation_party
+             WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PAYER' FOR UPDATE"
+        );
+        $payerRows->execute([$uuidOperation]);
+        $frozenPayers = $payerRows->fetchAll(\PDO::FETCH_COLUMN);
+        if (count($frozenPayers) > 1
+            || (count($frozenPayers) === 1 && (string) $frozenPayers[0] !== $partyKey)
+        ) {
+            throw SifException::conflict(
+                'Gift purchase already has a different declared payer'
+            );
+        }
+
         $existing = $this->parties->find($db, $uuidOperation, $partyKey, 'PAYER', true);
         if ($existing !== null) {
             $storedProvenance = json_decode((string) ($existing['SNAPSHOT_JSON'] ?? ''), true);
