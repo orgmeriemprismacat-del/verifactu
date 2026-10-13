@@ -1892,3 +1892,8 @@ DEC-PR-HYGIENE-2026-10-12-01: una candidata DRAFT amb resolver/rectificació com
 ### Consulta/disponibilitat documental #645/#696 → #816 — 13/10/2026
 
 DEC-PR-HYGIENE-2026-10-12-01: unió DRAFT de famílies fiscals/consulta UC007, bootstrap i futura evidència PDF. Repositori reconciliat conserva tots els altres mètodes main (PDF/cobraments); bootstrap main exacte, no còpia de l'antic. 11 paths font: set blobs exactes, un main, tres reconciliats; 14 paths candidats rellegits. Fonts tancades amb heads/branches preservats i pares Git. 24 fixtures purs PASS, lint vuit PHP i bash syntax; no MySQL/PDFcrash/emissió/HTTP/AEAT/FTP. **Bloqueig #696 conservat**, sif_test_pdf_crash exclusiva i entorn complet encara pendents. #715 OPEN manté deltes #219/runtime i continuació #816. Cap nova decisió fiscal/funcional, flag o deploy. [Traça i límits](../04-auditories/2026-10-13-pr-645-696-consolidacio-816.md).
+
+
+### Notificacions #390/#609 → #817 — 13/10/2026
+
+DEC-PR-HYGIENE-2026-10-12-01: candidata conjunta DRAFT de sync_page SIF→INTRA i journal/preclaim/destinatari UC111, sense transport conjunt o SMTP activat. 51 paths font: 40 exactes, set main, quatre reconciliats; 48 paths remots verificats. Client main íntegre + incidentSyncPage; handler 503 preservat. Corregides cometes SQL que trencaven sintaxi PHP i fixture de privacitat, sense nova regla de negoci. Vuit suites/102 comprovacions locals PASS, lint 41 PHP; no MySQL/HMAC HTTP/sync/SMTP/DDL/FTP. Fonts tancades, branches/heads/pares Git conservats; #311/#755 OPEN amb continuació #817, esquema/RBAC/versionat mateix segon/cutover pendents. Quatre migracions no aplicades, no repetir CREATE existent. [Traça i límits](../04-auditories/2026-10-13-pr-390-609-consolidacio-817.md).
