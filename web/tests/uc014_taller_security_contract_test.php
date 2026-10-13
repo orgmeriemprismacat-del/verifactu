@@ -67,8 +67,13 @@ tallerAssert($verified['terminal'] === $terminal, 'terminal');
 tallerExpectRejected(static fn() => $verify(
     array_replace($post, ['Ds_Signature' => str_repeat('A', strlen($post['Ds_Signature']))]), $query
 ), 'bad signature');
-tallerExpectRejected(static fn() => $verify($post, array_replace($query, ['order' => '1234567891'])), 'wrong order');
-tallerExpectRejected(static fn() => $verify($post, array_replace($query, ['import' => '12.31'])), 'wrong amount');
+$queryWrongOrder = $verify($post, array_replace($query, ['order' => '1234567891']));
+tallerAssert(in_array('TALLER_REDSYS_QUERY_ORDER_MISMATCH', $queryWrongOrder['query_mismatches'], true),
+    'signed payment with tampered URL order remains reviewable');
+$queryWrongAmount = $verify($post, array_replace($query, ['import' => '12.31']));
+tallerAssert(in_array('TALLER_REDSYS_AMOUNT_MISMATCH', $queryWrongAmount['query_mismatches'], true)
+    && $queryWrongAmount['amount_cents'] === 1230,
+    'signed bank amount is authoritative even when GET amount differs');
 tallerExpectRejected(static fn() => $verify(
     array_replace($post, ['Ds_SignatureVersion' => 'HMAC_SHA512_V2']), $query
 ), 'wrong version');
@@ -119,6 +124,8 @@ try {
     tallerAssert($saved['status'] === 'REVIEW_REQUIRED', 'review-only state');
     tallerAssert($saved['auto_ledger_write'] === false, 'no automatic ledger update');
     tallerAssert($saved['untrusted_query_idpag_claim'] === '123', 'claim kept as untrusted');
+    tallerAssert($saved['legacy_query_mismatches'] === [], 'untampered signed receipt');
+    tallerAssert($queryWrongAmount['amount_euros'] === '12.30', 'no browser money used');
     tallerAssert(!str_contains($evidence, 'DO-NOT-STORE'), 'PII not archived');
     tallerAssert(!str_contains($evidence, $post['Ds_MerchantParameters']), 'raw signed payload not archived');
 
