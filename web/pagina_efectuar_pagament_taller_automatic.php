@@ -1,4 +1,10 @@
 <?php
+// UC-014a cutover: this public POST path is stable; canonical PAY owns all
+// fiscal confirmation, SIF intent, Redsys V2 and worker processing.
+if (getenv('SIF_REDSYS_TALLER_CUTOVER_ENABLED') === '1') {
+    require __DIR__ . '/pagina_efectuar_pagament_taller_sif.php';
+    return;
+}
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
 header('Cache-Control: private, no-store, max-age=0');
 header('Referrer-Policy: no-referrer');
