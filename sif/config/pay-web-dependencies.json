@@ -52,6 +52,8 @@
   "WithdrawnDebtPaySession.php",
   "inc/TallerLegacyAmountGuard.php",
   "inc/TallerLegacyCallbackVerifier.php",
+  "inc/GroupLegacyCallbackVerifier.php",
+  "inc/GroupLegacyReviewInbox.php",
   "inc/TallerLegacyReviewInbox.php",
   "PackCheckoutToken.php",
   "inc/PackBillingConfirmation.php",
