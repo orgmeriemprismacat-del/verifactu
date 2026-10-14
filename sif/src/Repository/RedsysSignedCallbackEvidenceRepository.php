@@ -134,6 +134,58 @@ final class RedsysSignedCallbackEvidenceRepository
             }
         }
     }
+    /**
+     * Called under the SAME DS_ORDER advisory lock as signed callback ingress,
+     * immediately before fiscal payment/invoice processing. Already-queued
+     * pre-migration callbacks with no journal row remain compatible.
+     */
+    public function assertWorkerMaySettle(\PDO $db, string $order): void
+    {
+        if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1) {
+            throw new \RuntimeException('REDSYS_SIGNED_EVIDENCE_ORDER_INVALID');
+        }
+        $stmt = $db->prepare(
+            'SELECT PAYLOAD_HASH, IMPORT, RESPONSE_CODE, STATUS
+             FROM redsys_signed_callback_evidence
+             WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?
+             LIMIT 3'
+        );
+        $stmt->execute([$order, $order]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if ($rows === []) {
+            // Pre-deployment queue entries may have a validated notification
+            // but no newly created evidence journal record.
+            return;
+        }
+        if (count($rows) !== 1 || (string) $rows[0]['STATUS'] !== 'CAPTURED'
+            || !ctype_digit((string) $rows[0]['RESPONSE_CODE'])
+            || (int) $rows[0]['RESPONSE_CODE'] > 99
+        ) {
+            throw \Prisma\Sif\Exception\SifException::conflict(
+                'Redsys signed evidence requires review before settlement'
+            );
+        }
+        $notification = $db->prepare(
+            'SELECT IMPORT, RESPONSE_CODE, SIGNATURE_VALID, STATUS, PAYLOAD_HASH
+             FROM redsys_notifications WHERE DS_ORDER = ?
+               AND BINARY DS_ORDER = BINARY ? LIMIT 1'
+        );
+        $notification->execute([$order, $order]);
+        $actual = $notification->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($actual)
+            || (int) $actual['SIGNATURE_VALID'] !== 1
+            || (string) $actual['STATUS'] !== 'VALIDATED'
+            || (string) $actual['IMPORT'] !== (string) $rows[0]['IMPORT']
+            || (string) $actual['RESPONSE_CODE'] !== (string) $rows[0]['RESPONSE_CODE']
+            || !is_string($actual['PAYLOAD_HASH'])
+            || !hash_equals((string) $rows[0]['PAYLOAD_HASH'], $actual['PAYLOAD_HASH'])
+        ) {
+            throw \Prisma\Sif\Exception\SifException::conflict(
+                'Redsys validated notification differs from signed custody'
+            );
+        }
+    }
+
     public function isReviewRequired(\PDO $db, string $order, string $hash): bool
     {
         $stmt = $db->prepare(
