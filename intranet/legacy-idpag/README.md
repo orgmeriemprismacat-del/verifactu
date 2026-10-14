@@ -41,3 +41,15 @@ ja modificat**.
 **Limitacions:** no s'ha comprovat que el fitxer desplegat coincideixi amb la còpia de GitHub, no s'ha executat cap migració/MySQL/SMTP i la intranet canonical `intranet/` continua parcial, sense `Intranet.php` complet. La font copiada és només el connector específic revisat, no l'aplicació sencera.
 
 **Regal:** `codi-drive/web-actual/RegalCurs.php` fa servir `regal.CODI` i un token de pagament GIFT; no reserva `inscripcions.IDPAG`. El bescanvi de regal sí que usa el comptador WEB a `web/ajax/enviarInscripcioBescanvia.php`. `web/ajax/enviarInscripcioRegal.php` inclou `../RegalCurs.php`, que no està promocionat a `web/`; això és un **gap de dependència WEB** diferent del problema d'IDPAG.
+
+
+## Continuació — aplicació directa i separació dels connectors (14/10/2026)
+
+**Aplicat directament a la branca #886, no com a patch pendent:**
+- `intranet/Intranet.php` conté la reserva `reserveIdPag()` en lloc de `MAX+1` (ja incorporada prèviament) i ara crea `LegacyConnexioWeb` a totes les 264 instanciacions d'escriptura (commit `deb39af`).
+- `intranet/IntranetProva.php` existeix ja a la branca, promocionat selectivament del blob històric `46bf0785`; retirat `buscarIdPagInsc` i el càlcul `$lastIdPag+1`, substituïts per `reserveIdPag()` i 260 instanciacions de l'escriptor amb nom diferenciat (commits `cd652b0` i `215aab5`).
+- `intranet/LegacyConnexioWeb.php` és el connector d'escriptura preparat com a classe **LegacyConnexioWeb** (commit `804bde8`), perquè `intranet/ConnexioWeb.php` és el lector UC-001 i es preserva sense canvis. Els dos poden coexistir a nivell de nom de classe; això encara no prova que totes les pantalles i scripts legacy cridin la classe correcta.
+- `intranet/legacy-idpag/ConnexioWeb.php` i els tres patches històrics es conserven **exclusivament com a antecedents de procedència**, no com a fitxers que calgui aplicar. No executar `patch` sobre `intranet/Intranet.php` o `IntranetProva.php` de la branca.
+- Contracte estàtic reproduïble: `node intranet/tests/idpag_writer_boundary_static_contract_test.cjs`. Contrastats els dos blobs complets (1,49 MB i 1,46 MB): 25 assercions de frontera conformes en simulació de lectura dels fitxers GitHub, sense PHP real.
+
+**Continua pendent abans de desplegar:** confirmar contra el codi real del hosting (SHA/procedència, includes i classe carregada), la configuració externa `parametres-connexio-web.php` i totes les dependències de la intranet legacy. No copiar la carpeta `intranet/` en bloc, no desplegar l'adaptador de lectura com a substitut del legacy i no aplicar cap migració en PROD sense tall dels escriptors i backup. Les proves PHP lint, MySQL i E2E continuen pendents.
