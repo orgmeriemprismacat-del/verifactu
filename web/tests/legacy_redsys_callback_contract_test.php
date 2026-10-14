@@ -80,7 +80,16 @@ try {
         $bad['Ds_TransactionType'] = '3';
         LegacyRedsysCallbackVerifier::verify(signed($secret, 'HMAC_SHA256_V1', $bad), $query, 'GROUP');
     }, 'signed transaction type mismatch');
-        $badAmount = $query;
+        // A pre-cutover callback might still use the old V1 key after rotation.
+    $newKey = base64_encode(random_bytes(24));
+    putenv('REDSYS_MERCHANT_KEY=' . $newKey);
+    putenv('REDSYS_LEGACY_MERCHANT_KEY=' . $secret);
+    check(LegacyRedsysCallbackVerifier::verify($post, $query, 'GROUP')['authorized'],
+        'retired V1 MAC accepted as review evidence after key rotation');
+    putenv('REDSYS_MERCHANT_KEY=' . $secret);
+    putenv('REDSYS_LEGACY_MERCHANT_KEY=');
+
+    $badAmount = $query;
     $badAmount['import'] = '1.00';
     $verifiedMismatch = LegacyRedsysCallbackVerifier::verify($post, $badAmount, 'GROUP');
     check(in_array('QUERY_AMOUNT', $verifiedMismatch['legacy_query_mismatches'], true),
