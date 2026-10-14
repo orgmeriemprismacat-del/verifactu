@@ -30,7 +30,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     }
 
     $preflightIdpag = trim((string) ($_POST['idPag'] ?? ''));
-    if ($preflightIdpag !== '' && ctype_digit($preflightIdpag) && (int) $preflightIdpag > 0) {
+    if ($preflightIdpag === '' || !ctype_digit($preflightIdpag)
+        || (int) $preflightIdpag < 1) {
+        http_response_code(409);
+        exit('Identificador de pagament no autoritzat.');
+    }
+    if ((int) $preflightIdpag > 0) {
         require_once __DIR__ . '/ConnexioBBDD_PreparedStatment.php';
 
         $preflightDb = new ConnexioBBDDSTMT();
@@ -55,6 +60,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $preflightTypes[] = (string) $preflightType;
             }
             $preflightDb->closeStmt();
+
+            // This handler is a PACK/GRUP-only payment route. Unknown/mixed
+            // enrollments cannot fall through to a synthetic legacy DS_ORDER.
+            if ($preflightTypes !== ['G'] && $preflightTypes !== ['P']) {
+                $preflightDb->desconectarBD();
+                http_response_code(409);
+                exit('Tipus de pagament no compatible amb aquest circuit.');
+            }
 
             // The unsigned legacy GRUP callback is review-only. Never open
             // a new untraceable Redsys V1 order for that legacy route.
