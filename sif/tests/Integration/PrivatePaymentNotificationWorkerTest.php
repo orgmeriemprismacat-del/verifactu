@@ -277,6 +277,35 @@ final class PrivatePaymentNotificationWorkerTest
         Assert::same(true, str_contains($purchase['text'], 'compra no equival al bescanvi'));
     }
 
+    public function testNextAttemptAtUsesMadridClockForUtcMysqlHosts(): void
+    {
+        $db = $this->reservationFixture();
+        $uuid = $this->reservation($db);
+        // Write an explicit Madrid wall clock timestamp; host SQL timezone can
+        // differ from PHP runtime, especially during daylight saving time.
+        $future = (new \DateTimeImmutable(
+            'now', new \DateTimeZone('Europe/Madrid')
+        ))->modify('+10 minutes')->format('Y-m-d H:i:s.u');
+        $stmt = $db->prepare(
+            'UPDATE notification_outbox SET NEXT_ATTEMPT_AT = ?
+             WHERE UUID_NOTIFICATION = ?'
+        );
+        $stmt->execute([$future, $uuid]);
+        $smtp = $this->fakeSmtp();
+        $worker = $this->worker($smtp);
+        Assert::same([], $worker->runBatch($db, $db, '', 25, false));
+        $notDue = $worker->processOne($db, $db, $uuid, '', false);
+        Assert::same('NOT_DUE', $notDue['status']);
+        Assert::same(0, $smtp->calls);
+        $stmt = $db->prepare(
+            'UPDATE notification_outbox SET NEXT_ATTEMPT_AT = NULL
+             WHERE UUID_NOTIFICATION = ?'
+        );
+        $stmt->execute([$uuid]);
+        $nowDue = $worker->processOne($db, $db, $uuid, '', false);
+        Assert::same('SIMULATED_READY', $nowDue['status']);
+    }
+
     public function testDryRunDoesNotClaimOrSend(): void
     {
         $db = $this->reservationFixture();
