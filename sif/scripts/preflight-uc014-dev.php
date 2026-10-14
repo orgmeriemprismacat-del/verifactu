@@ -22,7 +22,7 @@ $checks['course_intent_endpoint_present'] = is_file($root . '/public/api/redsys/
 $checks['course_callback_endpoint_present'] = is_file($root . '/public/api/redsys/callback.php');
 $checks['callback_worker_present'] = is_file($root . '/scripts/process-redsys-callback-queue.php');
 $checks['course_outbox_consumer_present'] = is_file($root . '/scripts/process-course-notification-outbox.php');
-$phpMailer = $root . '/private/checkout-release/vendor/phpmailer/src';
+$phpMailer = $root . '/vendor/phpmailer/src';
 $checks['sif_course_mailer_ftp_dependencies_present'] =
     is_file($phpMailer . '/Exception.php')
     && is_file($phpMailer . '/PHPMailer.php')

@@ -4,7 +4,7 @@
 
 Durant la revisió del manifest de `sif/scripts/build-pay-dev-overlay.cjs` es van detectar **84 fitxers de SIF runtime** (57 PHP de src, 4 endpoints i 23 migracions versionades) que el manifest no incloïa. La PR de correcció els afegeix a `sif/config/pay-domain-deployment.json`, així com les dependències UC-014 que faltaven per al paquet FTP. **Això corregeix l'inventari, no executa cap migració sobre `sif_dev` o `web_dev`.**
 
-El worker `sif/scripts/process-course-notification-outbox.php` també referenciava `../web/vendor/phpmailer/src`, una ruta vàlida en el checkout de GitHub però no en l'arrel plana PAY del hosting. Ara busca `htdocs/private/checkout-release/vendor/phpmailer/src` quan és desplegat a PAY, amb fallback al layout local del repositori. `sif/scripts/preflight-uc014-dev.php` comprova la presència dels tres fitxers PHPmailer privats i les **nou taules SIF essencials** abans de concedir els gates de proves.
+**SUPERADA PER la decisió DEC-UC014-PAY-PHPMAILER-2026-10-14-04:** el worker `sif/scripts/process-course-notification-outbox.php` ja **no** carrega PHPMailer des de WEB ni de `private/checkout-release/`. PAY manté una còpia pròpia byte a byte amb `web/vendor/phpmailer/` sota `sif/vendor/phpmailer/`, inclosa la llicència, i la publica al servidor com `htdocs/vendor/phpmailer/` (fora de `htdocs/public`). `sif/scripts/preflight-uc014-dev.php` comprova aquesta ruta del PAY i les **nou taules SIF essencials** abans dels gates de proves de notificacions.
 
 **Ordre mínim abans de la pujada:**
 1. Confirmar que es descarrega el `main` amb la correcció del manifest i del worker, no una còpia ZIP antiga. Fer backup de WEB-DEV i PAY-DEV.
@@ -20,6 +20,21 @@ El worker `sif/scripts/process-course-notification-outbox.php` també referencia
 # UC-014 — Proves sense Bash: Redsys centralitzat i correus reals redirigits (14/10/2026)
 
 **Objectiu:** fer proves des de navegador/FTP/panell de hosting, sense SSH ni Bash. **No és** un GO de diners reals ni de facturació productiva.
+
+
+### PHPMailer propi a PAY (independent de WEB)
+
+Per a PAY-DEV, el conjunt de cinc fitxers del repositori es copia tal qual:
+
+```text
+sif/vendor/phpmailer/LICENSE                 → htdocs/vendor/phpmailer/LICENSE
+sif/vendor/phpmailer/src/Exception.php      → htdocs/vendor/phpmailer/src/Exception.php
+sif/vendor/phpmailer/src/OAuthTokenProvider.php → htdocs/vendor/phpmailer/src/OAuthTokenProvider.php
+sif/vendor/phpmailer/src/PHPMailer.php      → htdocs/vendor/phpmailer/src/PHPMailer.php
+sif/vendor/phpmailer/src/SMTP.php           → htdocs/vendor/phpmailer/src/SMTP.php
+```
+
+No s'ha de copiar PHPMailer a `htdocs/public/`; el worker de notificacions de CURS fa `require_once` únicament de `htdocs/vendor/phpmailer/src`. La WEB continua disposant de la seva pròpia còpia `web/vendor/phpmailer/` per a les seves pàgines, sense canviar-ne el funcionament. Les versions són idèntiques en aquest tall i els tests en comproven la igualtat de bytes. En actualitzacions futures s'han de revisar i actualitzar conjuntament.
 
 ## Les URL de Redsys
 L'únic selector actiu de redirecció WEB/PAY és `web/inc/CourseRedsysGatewayGuard.php`, que tria per `SIF_ENV`. S'hi mantenen anotades les dues URL oficials:

@@ -52,13 +52,33 @@ for(const file of web)assert.ok(
   fs.existsSync(path.join(root, 'web', file)), 'Declared missing WEB file: ' + file
 );
 const worker=fs.readFileSync(path.join(root,'sif/scripts/process-course-notification-outbox.php'),'utf8');
-assert.ok(worker.includes("private/checkout-release/vendor/phpmailer/src"),
-  'PAY deployed course SMTP must use private checkout-release vendor');
+const phpmailer = [
+  'LICENSE',
+  'src/Exception.php',
+  'src/OAuthTokenProvider.php',
+  'src/PHPMailer.php',
+  'src/SMTP.php',
+];
+for (const part of phpmailer) {
+  const name = 'vendor/phpmailer/' + part;
+  assert.ok(count.has(name), 'PAY SIF manifest must include its own PHPMailer dependency: ' + name);
+  assert.deepEqual(
+    fs.readFileSync(path.join(root, 'sif', name)),
+    fs.readFileSync(path.join(root, 'web', name)),
+    'SIF and WEB PHPMailer copies must be byte-for-byte identical: ' + name
+  );
+}
+assert.ok(worker.includes("dirname(__DIR__) . '/vendor/phpmailer/src'"),
+  'PAY deployed course SMTP must use SIF local vendor under htdocs/vendor/phpmailer');
+assert.ok(!worker.includes('private/checkout-release/vendor/phpmailer/src')
+  && !worker.includes('/web/vendor/phpmailer/src'),
+  'SIF course worker must not depend on WEB release or source tree');
 assert.ok(worker.includes("COURSE_NOTIFICATION_PHPMAILER_NOT_DEPLOYED"),
   'Missing mailer must fail with clear code');
 const preflight=fs.readFileSync(path.join(root,'sif/scripts/preflight-uc014-dev.php'),'utf8');
-assert.ok(preflight.includes("sif_course_mailer_ftp_dependencies_present"),
-  'SIF browser preflight must verify the private PHPMailer files');
+assert.ok(preflight.includes("sif_course_mailer_ftp_dependencies_present")
+  && preflight.includes("'/vendor/phpmailer/src'"),
+  'SIF browser preflight must verify own non-public PHPMailer files');
 assert.ok(preflight.includes("foreach ($requiredSifTables as $table)"),
   'SIF gate cannot pass vacuously with zero listed tables');
 console.log('FTP UC-014 inventory PASS: '+requiredSif.length+' executable SIF PHP/SQL files listed, '+web.size+' WEB dependencies listed; no missing files.');
