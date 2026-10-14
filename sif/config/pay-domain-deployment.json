@@ -758,7 +758,8 @@
     "src/Service/SharedReceiptCheckoutPayerResolver.php",
     "src/Service/SharedCheckoutFiscalRecipientPreflightGuard.php",
     "src/Service/SharedAtomicIntentConfirmationGate.php",
-    "src/Service/SharedReceiptFirstSettlementIntentGate.php"
+    "src/Service/SharedReceiptFirstSettlementIntentGate.php",
+    "src/Service/RedsysOrderCriticalSection.php"
   ],
   "webFiles": [
     ".htaccess",
