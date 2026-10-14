@@ -10,7 +10,7 @@ namespace Prisma\Sif\Repository;
  */
 final class RedsysSignedCallbackEvidenceRepository
 {
-    /** @return array{duplicate:bool,ds_order:string,payload_hash:string} */
+    /** @return array{duplicate:bool,ds_order:string,payload_hash:string,review_required:bool} */
     public function archiveVerified(\PDO $db, array $payload): array
     {
         $order = $payload['ds_order'] ?? null;
@@ -93,7 +93,12 @@ final class RedsysSignedCallbackEvidenceRepository
                 $duplicate = true;
             }
             $db->commit();
-            return ['duplicate' => $duplicate, 'ds_order' => $order, 'payload_hash' => $hash];
+            return [
+                'duplicate' => $duplicate,
+                'ds_order' => $order,
+                'payload_hash' => $hash,
+                'review_required' => $this->isReviewRequired($db, $order, $hash),
+            ];
         } catch (\Throwable $exception) {
             if ($db->inTransaction()) {
                 $db->rollBack();
@@ -129,4 +134,18 @@ final class RedsysSignedCallbackEvidenceRepository
             }
         }
     }
+    public function isReviewRequired(\PDO $db, string $order, string $hash): bool
+    {
+        $stmt = $db->prepare(
+            'SELECT STATUS FROM redsys_signed_callback_evidence
+             WHERE DS_ORDER = ? AND PAYLOAD_HASH = ? LIMIT 1'
+        );
+        $stmt->execute([$order, $hash]);
+        $status = $stmt->fetchColumn();
+        if (!is_string($status)) {
+            throw new \RuntimeException('REDSYS_SIGNED_EVIDENCE_MISSING');
+        }
+        return $status === 'REVIEW_REQUIRED';
+    }
+
 }
