@@ -137,7 +137,7 @@ assert.match(group, /if \(\$this->groupEnrollmentCommitted\)/,
 
 // La ruta de GRUP del codi-drive era un mutador GET i ha quedat staged per revisar.
 const groupEndpoint = read('web/ajax/enviaDades_DescompteGrup.php');
-const groupFrontendPatch = read('web/legacy-grup-idempotency/mostrarDescompteGrup-post.patch');
+const groupFrontend = read('web/js1619773569/mostrarDescompteGrup.min.js');
 assert.match(groupEndpoint, /REQUEST_METHOD'\] \?\? ''\) !== 'POST'/);
 assert.match(groupEndpoint, /hash_equals\(\$expectedCsrf, \$providedCsrf\)/,
     'GRUP: token CSRF ha d\'estar vinculat a la sessio');
@@ -148,11 +148,15 @@ assert.match(groupEndpoint, /\$_SESSION\['descompteGrup'\] = serialize\(\$descom
 assert.match(groupEndpoint, /instanceof DescompteGrup/);
 assert.doesNotMatch(groupEndpoint, /\$_GET\[/,
     'GRUP: cap parametre GET pot modificar inscripcions');
-assert.match(groupFrontendPatch, /\+.*method: "POST"/);
-assert.match(groupFrontendPatch, /\+.*csrf_token:/);
-assert.match(groupFrontendPatch, /\+.*url: "\/ajax\/enviaDades_DescompteGrup.php"/);
-assert.match(groupFrontendPatch, /window.location.origin \+ "\/descompte-curs-grup\/confirmacio\/"/,
-    'GRUP: el retorn no pot enviar WEB-DEV a www de produccio');
+const groupSubmit = groupFrontend.slice(groupFrontend.indexOf('function enviarDades()'), groupFrontend.indexOf('//Mostra el modal d\'afegir alumne'));
+assert.match(groupSubmit, /method: "POST"/, 'GRUP: POST al fitxer JS executable');
+assert.match(groupSubmit, /csrf_token: \$\("#grup-inscripcio-csrf"\)\.val\(\)/, 'GRUP: CSRF real en el payload');
+assert.match(groupSubmit, /url: "\/ajax\/enviaDades_DescompteGrup.php"/, 'GRUP: endpoint mateix host');
+assert.doesNotMatch(groupSubmit, /method: "GET"/, 'GRUP: el mutador no pot seguir fent GET');
+assert.match(groupSubmit, /window.location.origin \+ "\/descompte-curs-grup\/confirmacio\/"/,
+    'GRUP: la confirmacio ha de quedar al WEB actiu');
+assert.doesNotMatch(groupFrontend, /https:\/\/www\.prisma\.cat\//,
+    'GRUP: cap peticio o asset intern pot apuntar fixament a produccio');
 assert.match(group, /id='grup-inscripcio-csrf'/,
     'GRUP: el resum ha de publicar el CSRF en el seu formulari');
 assert.match(read('intranet/legacy-idpag/Intranet-nova-idpag.patch'), /\+\s*\$idPagBD = \$conWeb->reserveIdPag\(\)/);
