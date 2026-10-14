@@ -16,7 +16,10 @@ header('Pragma: no-cache');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
-header("Content-Security-Policy: default-src 'none'; form-action https://sis.redsys.es https://sis-t.redsys.es:25443; base-uri 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'");
+// One form-action origin only: sandbox in DEV/PRE, live only in PROD.
+$redsysFormOrigin = preg_replace('~/sis/realizarPago$~', '', CourseRedsysGatewayGuard::fromEnvironment());
+header("Content-Security-Policy: default-src 'none'; form-action " . $redsysFormOrigin
+    . "; base-uri 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'");
 header('Content-Type: text/html; charset=utf-8');
 
 function giftSifEscape(mixed $data): string
