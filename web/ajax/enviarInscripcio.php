@@ -235,6 +235,13 @@ try {
 	$tipusDescompte = $approvedPrice['discount_type'];
 	$preuCar = $approvedPrice['base'];
 	$preuDescompte = $approvedPrice['net'];
+	$promotion = $approvedPrice['promotion'] ?? null;
+	if (is_array($promotion)) {
+		// Do not retain the client claimed percentage/amount in persisted notes.
+		$promocioAplicada = $promotion['kind'] === 'UNIQUE' ? $promotion['canonical'] : '';
+		$promocioATrobadaplicada = $promotion['kind'] === 'MEETING' ? $promotion['canonical'] : '';
+		$textAlumne = ' (per haver utilitzat el codi promocional ' . $promotion['code'] . ')';
+	}
 	$edicio = $textEdicio->obtenirText();
 	$titolCurs = $textTitolCurs->obtenirText();
 	$pagFrac = $textPagFrac->obtenirText();
@@ -617,6 +624,16 @@ try {
 
 	if ( $tipusCurs == 'S' ) $preuDescompte = 0;
 
+	// Claim unique promotion and persist enrollment in ONE WEB transaction.
+	// The price guard required InnoDB before IDPAG/SMTP for this variant.
+	$uniquePromotion = is_array($promotion) && $promotion['kind'] === 'UNIQUE';
+	$promoTransactionActive = false;
+	try {
+		if ($uniquePromotion) {
+			$connexio->beginTransaction();
+			$promoTransactionActive = true;
+			CourseRegistrationPromotionGuard::claimUnique($connexio->connexio, $promotion);
+		}
 	$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
 					 CORREU, DNI, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 					 TELEFON, OBSERVACIONS, COMENTARIS, FRACCIONAT, INSC_MAILING,
@@ -628,10 +645,28 @@ try {
 		$perfilsBD, $titulacionsBD, $telfBD, $carnetJove, $comentarisBD, $pagFraccBD,
 		$mailingBD, $preuDescompte, $usuariBD, $idPag, $perenne, $conegutBD,
 		$tipusDesc, $validDesc);
-	$stmt->execute();
+	if (!$stmt->execute()) {
+		throw new RuntimeException('COURSE_ENROLLMENT_INSERT_FAILED');
+	}
 	$idInserit = $connexio->lastInsertId();
+	if ($idInserit <= 0) {
+		throw new RuntimeException('COURSE_ENROLLMENT_INSERT_ID_MISSING');
+	}
 	$stmt->fetch();
 	$connexio->closeStmt();
+		if ($promoTransactionActive) {
+			$connexio->commitTransaction();
+			$promoTransactionActive = false;
+		}
+	} catch (\Throwable $enrollmentError) {
+		if ($promoTransactionActive) {
+			$connexio->rollbackTransaction();
+		}
+		error_log('UC014 ENROLLMENT_PERSISTENCE_FAILED ' . get_class($enrollmentError));
+		http_response_code(409);
+		echo "Error: no s'ha pogut completar la inscripció. Consulta secretaria abans de tornar a provar-ho.";
+		return;
+	}
 	// reserveIdPag() ja ha alliberat el lock després de persistir la reserva.
 
 	$ivlen = openssl_cipher_iv_length($cipher);
@@ -698,14 +733,7 @@ try {
 	}
 	$connexio->closeStmt();
 
-	if ( $promocioAplicada != '' ) {
-		$updPromo = "UPDATE promocions SET USED = 1 WHERE CODI_DESCOMPTE = ?";
-		$stmt=$connexio->prepare($updPromo);
-		$stmt->bind_param("s", $codiDescomptePromo);
-		$codiDescomptePromo = explode('|', $promocioAplicada)[0];
-		$stmt->execute();
-		$connexio->closeStmt();
-	}
+	// The one-use promotion is claimed with the INSERT, never updated later.
 
 	/* ######################################################################### */
 
