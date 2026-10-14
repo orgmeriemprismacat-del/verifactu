@@ -46,13 +46,6 @@ final class CourseRegistrationPriceGuard
         if ($credit !== '0' || $creditId !== '' || $creditAmount !== '') {
             throw new RuntimeException('COURSE_CREDIT_CHECKOUT_NOT_AVAILABLE');
         }
-        // Both promotional sources require their own authoritative, atomic
-        // eligibility / use-once validation. Never trust the legacy POST string.
-        if (trim((string) ($posted['promocioAplicada'] ?? '')) !== ''
-            || trim((string) ($posted['promocioATrobadaplicada'] ?? '')) !== '') {
-            throw new RuntimeException('COURSE_PROMOTION_NEEDS_SERVER_VALIDATION');
-        }
-
         if ($idPrice <= 0 || $courseCode === '' || $edition === '') {
             throw new RuntimeException('COURSE_PRICE_CONTEXT_INVALID');
         }
@@ -122,6 +115,25 @@ final class CourseRegistrationPriceGuard
             }
         }
 
+        // Promotional calculation always starts from the original course price.
+        // The browser merely presents a promotion code; percentage/value and
+        // scope come only from the WEB database. One-use claims happen later,
+        // within the same transaction as INSERT into inscripcions.
+        $promotion = null;
+        $uniqueClaim = trim((string) ($posted['promocioAplicada'] ?? ''));
+        $meetingClaim = trim((string) ($posted['promocioATrobadaplicada'] ?? ''));
+        if ($uniqueClaim !== '' || $meetingClaim !== '') {
+            if ($courseType === 'S') {
+                throw new RuntimeException('COURSE_SUBSIDIZED_PROMOTION_INVALID');
+            }
+            require_once __DIR__ . '/CourseRegistrationPromotionGuard.php';
+            $promotion = CourseRegistrationPromotionGuard::validate(
+                $db, $uniqueClaim, $meetingClaim, $baseCents,
+                $courseCode, $courseHours, $edition, $document, $type
+            );
+            $netCents = $promotion['net_cents'];
+        }
+
         // Compare the amount displayed by the browser with the frozen WEB
         // contract. A changed price requires a new explicit user confirmation.
         if (self::cents($posted['preuCar'] ?? null) !== $baseCents
@@ -133,6 +145,7 @@ final class CourseRegistrationPriceGuard
             'base' => self::amount($baseCents),
             'net' => self::amount($netCents),
             'discount_type' => $type,
+            'promotion' => $promotion,
         ];
     }
 
