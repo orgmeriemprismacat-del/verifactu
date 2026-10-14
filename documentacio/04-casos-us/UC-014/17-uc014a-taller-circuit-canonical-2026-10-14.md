@@ -97,3 +97,9 @@ No es disposa en aquesta revisió d'accés MySQL/FTP ni d'un resultat de l'inspe
 `TallerRegistrationPreflight::assertEligible()` ara retorna el nom del `GET_LOCK` conservat per la connexió WEB. `ajax/enviarInscripcioTaller.php` manté aquest lock durant el preflight de duplicats i l'`INSERT` de `inscripcions`; el deixa anar explícitament després de capturar `lastInsertId()`, abans de qualsevol correu SMTP. L'`INSERT` legacy s'executa amb l'autocommit MySQL existent; la reserva d'`IDPAG` continua amb el seu altre lock. En error abans de l'alta, el lock de sessió es descarta quan es tanca la connexió.
 
 Aquesta millora redueix esperes artificials per SMTP, però no aporta outbox: un correu fallit o un tall de connexió després de l'INSERT continua requerint recuperació fiable de la inscripció original, **mai una segona alta o un altre cobrament**. Cal provar dues altes concurrents del mateix DNI/edició i la simulació de falla SMTP en MySQL 8.
+
+## Correcció d'ordre d'enviament SMTP (F-02)
+
+El constructor real de `MailSMTPComvive` crida `PHPMailer::send()` immediatament. S'han identificat **3 construccions SMTP abans de l'INSERT** de `web.inscripcions`: còpia d'inscripcions i dues comunicacions de secretaria. Ara es fan només **després** que el SQL retorni execució correcta, que hi hagi `lastInsertId() > 0` i que s'alliberi el lock de duplicat. Els altres enviaments legacy ja eren posteriors a l'alta. Aquesta correcció no introdueix cap segon IDPAG.
+
+Continua havent-hi un risc recuperable: els enviaments continuen sent síncrons i no hi ha evidència durable de cadascuna de les notificacions d'alta abans de sortir del request. `MailSMTPComvive::enviat()` existeix però la via legacy no implementa encara una cua de reintents/idempotència per destinatari. No classificar aquesta part com a resolta ni confondre correus d'alta amb el correu econòmic de `CoursePaymentNotificationService`, que requereix F1/CHARGE confirmat.
