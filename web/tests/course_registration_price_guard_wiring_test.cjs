@@ -6,6 +6,7 @@ const root = path.join(__dirname, '..');
 const src = p => fs.readFileSync(path.join(root, p), 'utf8');
 const send = src('ajax/enviarInscripcio.php');
 const guard = src('inc/CourseRegistrationPriceGuard.php');
+const promo = src('inc/CourseRegistrationPromotionGuard.php');
 const ajax = src('js1619773569/mostrarInscripcions.min.js');
 const ui = src('InscripcioCurs.php');
 let n = 0;
@@ -19,7 +20,16 @@ check(validate >= 0 && validate < reserve && reserve < internalSmtp && internalS
 check(send.includes("$preuDescompte = $approvedPrice['net'];"), 'server price must own A_PAGAR');
 check(send.includes('bind_param("dsssssssssssdssdssddssdd"'), 'A_PAGAR must be bound as DECIMAL text');
 check(guard.includes('COURSE_CREDIT_CHECKOUT_NOT_AVAILABLE'), 'credit cannot be charged as a discount');
-check(guard.includes('COURSE_PROMOTION_NEEDS_SERVER_VALIDATION'), 'promo cannot be trusted from POST');
+check(guard.includes('CourseRegistrationPromotionGuard::validate'), 'promo must be derived from server database');
+check(promo.includes('COURSE_PROMOTION_REQUIRES_INNODB'), 'unique code requires transactional WEB tables');
+check(promo.includes('UPDATE promocions SET USED = 1 WHERE ID = ? AND CODI_DESCOMPTE = ?'), 'unique code conditional update');
+check(send.includes('CourseRegistrationPromotionGuard::claimUnique'), 'one-use promotion claimed in write transaction');
+check(send.includes('$connexio->beginTransaction();') && send.includes('$connexio->commitTransaction();')
+  && send.includes('$connexio->rollbackTransaction();'), 'atomic promotion claim and enrollment');
+check(!send.includes('UPDATE promocions SET USED = 1 WHERE CODI_DESCOMPTE = ?'), 'must remove legacy late non-atomic update');
+check(promo.includes('SUBSTRING_INDEX(CODI_DESCOMPTE'), 'meeting discount scoped to its source');
+check(promo.includes('percentageNet'), 'exact percentage');
+
 check(guard.includes('COURSE_PRICE_CHANGED_RECONFIRM'), 'client is used only for comparison');
 check(guard.includes('WEB_CARNET_JOVE_ENABLED'), 'CARNET JOVE server proof required');
 for (const field of ['checkCarnet','checkUSOC','checkDiscapacitat','checkFamNum','checkFamMono','checkVictViolencia',
