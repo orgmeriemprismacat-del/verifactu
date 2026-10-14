@@ -1406,6 +1406,9 @@ class DescompteGrup {
 	public function enviarDades($comentaris, $mailing, $tipusInsc) {
 
 		$numAlumnes = count($this->dadesGrup);
+		if ($numAlumnes < 1) {
+			throw new InvalidArgumentException('GRUP requereix almenys un participant');
+		}
 		$dataInsc = date('d')."-".date('m')."-".date('Y')." ".date('H').":".date('i');
 
 		/* ######## Càlcul del preu amb descompte segons el nombre de participants ######## */
@@ -1416,6 +1419,10 @@ class DescompteGrup {
 				$trobat = true;
 			else
 				$i++;
+		}
+
+		if (!$trobat) {
+			throw new RuntimeException('No hi ha un preu GRUP valid per als participants');
 		}
 
 		/* ############# Obtinc les dades del curs per la inscripció ############# */
@@ -2008,7 +2015,7 @@ class DescompteGrup {
 			try {
 				$connexio->rollbackTransaction();
 			} catch (Throwable $rollbackError) {
-				error_log('GRUP rollback error; manual reconciliation required');
+				error_log('GRUP rollback error; idpag=' . (int) $idPag . '; reconciliacio manual requerida');
 			}
 			throw $enrollmentError;
 		}
@@ -2147,7 +2154,7 @@ class DescompteGrup {
 			// echo "envia missatge dades de cada alumne a la cada alumnes<br />";
 		}
 		} catch (Throwable $postCommitError) {
-			error_log('GRUP: fallada auxiliar o SMTP posterior al commit; revisio de notificacions necessaria');
+			error_log('GRUP postcommit incident; idpag=' . (int) $idPag . '; tipus=' . get_class($postCommitError));
 		} finally {
 			$connexio->desconectarBD();
 		}
