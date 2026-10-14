@@ -88,6 +88,36 @@ assert.match(groupMethod.slice(commitGroup), /catch \(Throwable \$postCommitErro
 assert.match(groupMethod.slice(commitGroup), /finally \{[\s\S]*?\$connexio->desconectarBD\(\)/,
     'GRUP: tancament de la connexio post-commit absent');
 
+// Idempotencia: el journal s'escriu en el mateix COMMIT; mai no és un claim parcial.
+const groupIdempotencySql = read('web/database/migrations/2026_10_14_group_enrollment_idempotency.sql');
+assert.match(groupIdempotencySql, /PRIMARY KEY \(REQUEST_KEY\)/);
+assert.match(groupIdempotencySql, /UNIQUE KEY uq_group_enrollment_idpag \(IDPAG\)/);
+assert.match(groupIdempotencySql, /ENGINE=InnoDB/);
+assert.match(group, /private \$groupEnrollmentRequestKey;/);
+assert.match(group, /private \$groupEnrollmentCommitted = false;/);
+assert.match(group, /bin2hex\(random_bytes\(16\)\)/, 'GRUP: clau aleatoria 128 bits');
+assert.match(group, /preg_match\('\/\^\[a-f0-9\]\{32\}\$\/D'/,
+    'GRUP: cal validar la clau, no regenerar-la en cada reintent');
+assert.match(group, /private function groupEnrollmentCommittedToken\(/);
+const groupPreCheck = findGroup('$completedGroupToken = $this->groupEnrollmentCommittedToken(');
+const groupJournal = findGroup('INSERT INTO group_enrollment_attempts');
+const groupConflictCheck = findGroup('$completedAfterConflict = $this->groupEnrollmentCommittedToken(');
+assert.ok(engineCheck < groupPreCheck && groupPreCheck < reserved,
+    'GRUP: lookup abans de nou IDPAG i SMTP');
+assert.ok(beginGroup < groupJournal && groupJournal < insertResponsible,
+    'GRUP: UNIQUE request a la mateixa transaccio que responsable i alumnes');
+assert.ok(commitGroup < groupConflictCheck,
+    'GRUP: recuperar resultat despres de conflicte SQL sense nova alta');
+assert.match(groupMethod, /hash\('sha256', serialize\(array\(/,
+    'GRUP: fingerprint autentic de les dades comercials i alumnes');
+assert.match(groupMethod, /\$this->groupEnrollmentCommitted = true;/);
+assert.match(groupMethod, /hash_equals\(\(string\) \$previousHash/,
+    'GRUP: una clau no pot representar dues compres diferents');
+assert.match(groupMethod.slice(beginGroup, commitGroup), /\$requestStmt->affected_rows !== 1/,
+    'GRUP: verificacio del journal abans de crear participants');
+assert.match(group, /if \(\$this->groupEnrollmentCommitted\)/,
+    'GRUP: la següent compra legítima necessita una altra clau');
+
 assert.match(read('intranet/legacy-idpag/Intranet-nova-idpag.patch'), /\+\s*\$idPagBD = \$conWeb->reserveIdPag\(\)/);
 const directIntranet = read('intranet/Intranet.php');
 assert.ok(directIntranet.includes('$idPagBD = $conWeb->reserveIdPag();'),
