@@ -1,3 +1,5 @@
+> **CONTROL DE VIGÈNCIA (14/10/2026) — SUPERADA PER [Matriu canònica P1 WEB–PAY–SIF](../../../00-control/05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md)** quant a «no implementat fora del curs» i als estats de les PR. Ara hi ha confirmacions PACK/GRUP/REGAL a main (#756/#777/#788); continuen flags OFF i cobertura incompleta de multi-receptors, TALLER i legacy. El cos original queda intacte com a auditoria històrica del 12/10.
+
 # UC-014 / transversal PAY — aplicació de la confirmació fiscal als altres canals
 
 **Data:** 12/10/2026. **Decisió:** DEC-PAY-BILLING-CONFIRM-2026-10-12-01 (documentada a #713).  
