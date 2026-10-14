@@ -126,9 +126,16 @@ function requiredRequestId(mixed $value): string
 
 function positiveInt(mixed $value, string $message): int
 {
-    if (!is_numeric($value) || (int) $value <= 0) {
-        throw SifException::validation($message);
+    // Enrollment identities must never be rounded, truncated or saturated.
+    if (is_int($value) && $value > 0) {
+        return $value;
+    }
+    if (is_string($value) && preg_match('/^[1-9][0-9]*$/D', $value) === 1) {
+        $parsed = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($parsed !== false) {
+            return $parsed;
+        }
     }
 
-    return (int) $value;
+    throw SifException::validation($message);
 }

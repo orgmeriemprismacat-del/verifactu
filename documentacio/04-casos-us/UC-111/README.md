@@ -1,5 +1,17 @@
 # UC-111 — Validar docent novell i generar dret de descompte futur
 
+## Revalidació acotada del 14/10/2026
+
+[Auditoria de fronteres, correccions executables i proves del lot](2026-10-14-auditoria-fronteres-i-vigencia.md), sobre `main@78e6878c15b86092f80fc294c69df74a97a77d6c`.
+
+**SUPERADA PER aquesta revalidació**, únicament pel que fa a l'estat d'integració, la lectura dels apartats del 12–13/10 que presenta el handler com a absent de `main` i el journal/guards com a mera candidata: la **PR #825 es va fusionar el 13/10**, merge `8680b6e9076117ca7f89568e5208657442c6087b`. El handler integrat és **503 incondicional** i no coordina el writer amb el journal. Les issues **#311 i #755 continuen obertes**; integració de fitxers no equival a recorregut executable.
+
+**Canvis d'aquest lot, en branca fins a fusió autoritzada:** validació estricta de l'estat llegat abans de convertir-lo, IDs d'inscripció sense truncament a l'API i quarantena 503 de l'upload públic insegur. La quarantena **no implementa la pujada privada** ni acredita cap venda. Proves locals sense BD: **88 casos PASS** i set fitxers PHP modificats/nous amb lint PASS. Runners MySQL, transport, navegador i E2E: **NO EXECUTATS**.
+
+**UC-111 NO TANCADA.** Es conserva a continuació l'històric datat: no s'han revalidat totes les accions A111-01…12 ni els 48 UML, i el límit antic «sense canvis executables» descriu aquell lot, no aquest. Cap canvi de regla fiscal/comercial, merge, desplegament, migració ni activació.
+
+---
+
 **Tall de revisió:** 09/10/2026 · **`main` de partida:** `3b50a7b5bbc08c70bb552cd4af3856e1ed1c2078`.
 
 **Estat:** **AUDITORIA PARCIAL CONTRASTADA · NO APTA PER CERTIFICAR PROD NI LLIURAMENT FINAL**. La documentació vigent en aquesta carpeta és una auditoria de diferències i contractes revalidats, **no** una còpia acrítica del paquet històric.
