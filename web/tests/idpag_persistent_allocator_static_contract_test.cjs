@@ -54,6 +54,15 @@ const insertParticipant = findGroup('INSERT INTO inscripcions');
 const commitGroup = findGroup('$connexio->commitTransaction();');
 const notifyCustomer = findGroup('$correuTo = $emailPersonaContacte;');
 const returned = findGroup('return $hashIdPag;');
+assert.match(groupMethod, /if \(\$numAlumnes < 1\)/,
+    'GRUP: cal rebutjar altes sense participants');
+assert.match(groupMethod, /if \(!\$trobat\)/,
+    'GRUP: cal rebutjar trams comercials sense preu');
+assert.doesNotMatch(groupMethod.slice(0, firstRecoveryEmail),
+    /INSERT INTO (?:respGrups|inscripcions|poblacions_validar)/,
+    'GRUP: cap INSERT anterior al primer correu intern');
+assert.doesNotMatch(groupMethod.slice(beginGroup, commitGroup), /new MailSMTPComvive\(/,
+    'GRUP: no enviar correus mentre la transaccio d\'inscripcio esta oberta');
 assert.ok(engineCheck < reserved && reserved < firstRecoveryEmail,
     'GRUP: motor InnoDB i IDPAG han de validar-se abans del correu');
 assert.ok(firstRecoveryEmail < beginGroup && beginGroup < insertResponsible &&
@@ -72,6 +81,8 @@ const atomicBody = groupMethod.slice(beginGroup, commitGroup);
 assert.match(atomicBody, /\$idPag\b/, 'GRUP: assignacio IDPAG absent dins transaccio');
 assert.equal((atomicBody.match(/INSERT INTO respGrups/g) || []).length, 1);
 assert.equal((atomicBody.match(/INSERT INTO inscripcions/g) || []).length, 1);
+assert.match(groupMethod, /GRUP postcommit incident; idpag=/,
+    'GRUP: registre d\'incidencia recuperable sense dades personals');
 assert.match(groupMethod.slice(commitGroup), /catch \(Throwable \$postCommitError\)/,
     'GRUP: fallades SMTP post-commit no han de repetir la inscripcio');
 assert.match(groupMethod.slice(commitGroup), /finally \{[\s\S]*?\$connexio->desconectarBD\(\)/,
