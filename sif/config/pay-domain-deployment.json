@@ -881,7 +881,9 @@
     "pagina_tallers.php",
     "inc/TallerLegacyReviewInbox.php",
     "pagina_confirmar_facturacio_pack.php",
-    "inc/RedsysExactMoney.php"
+    "inc/RedsysExactMoney.php",
+    "inc/GroupLegacyCallbackVerifier.php",
+    "inc/GroupLegacyReviewInbox.php"
   ],
   "webRuntimeFiles": [
     "ajax/bescanviaUnCurs.php",
