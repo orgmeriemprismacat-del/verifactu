@@ -211,41 +211,162 @@ try {
 		$textAlumne = ' (per haver utilitzat el codi promocional '.explode('|', $promocioAplicada)[0].")";
 	}
 
-	// Authoritative pre-INSERT price: browser values are only compared, never
-	// persisted as the source of truth. Reserve IDPAG only after this passes.
-	require_once __DIR__ . '/../inc/CourseRegistrationPriceGuard.php';
-	try {
-		$approvedPrice = CourseRegistrationPriceGuard::validate(
-			$connexio->connexio,
-			(int) $idPreuServidor,
-			$textCodiCurs->obtenirText(),
-			(string) $hores,
-			$textEdicio->obtenirText(),
-			$textDocumentacio->obtenirText(),
-			$tipusCurs,
-			$_POST
-		);
-	} catch (\RuntimeException $priceError) {
-		error_log('UC014 COURSE_PRICE_REJECTED ' . $priceError->getMessage());
-		http_response_code(409);
-		$connexio->desconectarBD();
-		echo 'Error: el preu, el descompte o el saldo no es poden confirmar. Revisa les opcions i torna a calcular el preu abans de continuar.';
-		return;
-	}
-	$tipusDescompte = $approvedPrice['discount_type'];
-	$preuCar = $approvedPrice['base'];
-	$preuDescompte = $approvedPrice['net'];
-	$promotion = $approvedPrice['promotion'] ?? null;
-	if (is_array($promotion)) {
-		// Do not retain the client claimed percentage/amount in persisted notes.
-		$promocioAplicada = $promotion['kind'] === 'UNIQUE' ? $promotion['canonical'] : '';
-		$promocioATrobadaplicada = $promotion['kind'] === 'MEETING' ? $promotion['canonical'] : '';
-		$textAlumne = ' (per haver utilitzat el codi promocional ' . $promotion['code'] . ')';
-	}
+	// The new tariff/promotion writer is integrated but must be explicitly
+	// enabled only after the WEB database migration and MySQL smoke tests.
+	// Default OFF prevents a silent live checkout cutover.
+	$approvedPrice = null;
+	$promotion = null;
 	$edicio = $textEdicio->obtenirText();
 	$titolCurs = $textTitolCurs->obtenirText();
 	$pagFrac = $textPagFrac->obtenirText();
-
+	$creditRequested = trim((string) ($_POST['aplicarSaldo'] ?? '0'));
+	$creditSelected = trim((string) ($_POST['saldoSeleccionat'] ?? ''));
+	$creditAmount = trim((string) ($_POST['importSaldoSollicitat'] ?? ''));
+	if ($creditRequested !== '0' || $creditSelected !== '' || $creditAmount !== '') {
+		http_response_code(409);
+		$connexio->desconectarBD();
+		echo 'Error: el pagament amb saldo encara no està disponible.';
+		return;
+	}
+	if (getenv('WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED') === '1') {
+		// Authoritative pre-INSERT price: browser values are only compared, never
+		// persisted as the source of truth. Reserve IDPAG only after this passes.
+		require_once __DIR__ . '/../inc/CourseRegistrationPriceGuard.php';
+		try {
+			$approvedPrice = CourseRegistrationPriceGuard::validate(
+				$connexio->connexio,
+				(int) $idPreuServidor,
+				$textCodiCurs->obtenirText(),
+				(string) $hores,
+				$textEdicio->obtenirText(),
+				$textDocumentacio->obtenirText(),
+				$tipusCurs,
+				$_POST
+			);
+		} catch (\RuntimeException $priceError) {
+			error_log('UC014 COURSE_PRICE_REJECTED ' . $priceError->getMessage());
+			http_response_code(409);
+			$connexio->desconectarBD();
+			echo 'Error: el preu, el descompte o el saldo no es poden confirmar. Revisa les opcions i torna a calcular el preu abans de continuar.';
+			return;
+		}
+		$tipusDescompte = $approvedPrice['discount_type'];
+		$preuCar = $approvedPrice['base'];
+		$preuDescompte = $approvedPrice['net'];
+		$promotion = $approvedPrice['promotion'] ?? null;
+		if (is_array($promotion)) {
+			// Do not retain the client claimed percentage/amount in persisted notes.
+			$promocioAplicada = $promotion['kind'] === 'UNIQUE' ? $promotion['canonical'] : '';
+			$promocioATrobadaplicada = $promotion['kind'] === 'MEETING' ? $promotion['canonical'] : '';
+			$textAlumne = ' (per haver utilitzat el codi promocional ' . $promotion['code'] . ')';
+		}
+		$edicio = $textEdicio->obtenirText();
+		$titolCurs = $textTitolCurs->obtenirText();
+		$pagFrac = $textPagFrac->obtenirText();
+	} else {
+		// Preserve the previously integrated Alumne PrisMa verification
+		// until full DEV qualification of the new validator is complete.
+		$preuDescompte = $numPreuDescompte->obtenirNumero();
+		$preuCar = $numPreuCar->obtenirNumero();
+		/*
+		 * UC-020: el navegador pot proposar Alumne PrisMa, però no és autoritat.
+		 * Abans de persistir TIPUS_DESC=1/A_PAGAR, tornem a acreditar historial
+		 * i tarifa amb dades de servidor. La branca FACTURA_RELACIONADA del SQL
+		 * legacy no és executable amb "!= NULL" i, per tant, no concedeix el dret.
+		 */
+		if ($tipusDescompte == 1) {
+			// UC-020/UC-023: el fraccionament és una modalitat de cobrament;
+			// l'elegibilitat i el preu total AP es validen igualment al servidor.
+			// Cada cobrament s'ha de vincular al seu tractament fiscal al SIF.
+			if ($promocioATrobadaplicada != '' || $promocioAplicada != '') {
+				http_response_code(409);
+				$connexio->desconectarBD();
+				echo "Error: Alumne PrisMa no es pot combinar amb un codi promocional en la mateixa oferta. Recalcula el preu.";
+				return;
+			}
+			$cnsApHistoric = "SELECT ID FROM inscripcions
+				WHERE DNI=? AND (
+					(A_PAGAR>0 AND PAGAMENT>0)
+					OR (A_PAGAR=0 AND OBSERVACIONS LIKE '%CURS REGAL%')
+					OR GENERAT=1
+				)
+				AND UPPER(`INSC CURS`)!='D'
+				AND UPPER(`INSC CURS`)!='M'
+				LIMIT 1";
+			$stmtApHistoric = $connexio->prepare($cnsApHistoric);
+			$stmtApHistoric->bind_param("s", $documentacio);
+			$stmtApHistoric->execute();
+			$stmtApHistoric->store_result();
+			$apEligibleServidor = $stmtApHistoric->num_rows() > 0;
+			$connexio->closeStmt();
+			if (!$apEligibleServidor) {
+				http_response_code(409);
+				$connexio->desconectarBD();
+				echo "Error: l'oferta Alumne PrisMa ja no és vàlida. Recalcula el preu abans de continuar.";
+				return;
+			}
+			$cnsBaseServidor = "SELECT IMPORT FROM preu
+				WHERE ID=? AND DATAI<=CURRENT_TIMESTAMP
+				AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)";
+			$stmtBaseServidor = $connexio->prepare($cnsBaseServidor);
+			$stmtBaseServidor->bind_param("i", $idPreuServidor);
+			$stmtBaseServidor->execute();
+			$stmtBaseServidor->store_result();
+			if ($stmtBaseServidor->num_rows() !== 1) {
+				$connexio->closeStmt();
+				http_response_code(409);
+				$connexio->desconectarBD();
+				echo "Error: no s'ha pogut determinar una tarifa base única per a la inscripció.";
+				return;
+			}
+			$stmtBaseServidor->bind_result($preuBaseServidor);
+			$stmtBaseServidor->fetch();
+			$connexio->closeStmt();
+			$cnsApServidor = "SELECT PREU FROM descomptes
+				WHERE ID_PREU=? AND TIPUS=1
+				AND DATAI<=CURRENT_TIMESTAMP
+				AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)
+				AND (CURS='TOTS' OR CURS=? OR CURS=?)
+				AND (MES='TOTS' OR MES=?)";
+			$stmtApServidor = $connexio->prepare($cnsApServidor);
+			$stmtApServidor->bind_param("isss", $idPreuServidor, $codiCurs, $hores, $edicio);
+			$stmtApServidor->execute();
+			$stmtApServidor->store_result();
+			if ($stmtApServidor->num_rows() !== 1) {
+				$connexio->closeStmt();
+				http_response_code(409);
+				$connexio->desconectarBD();
+				echo "Error: la tarifa Alumne PrisMa és inexistent o ambigua. Contacta amb secretaria.";
+				return;
+			}
+			$stmtApServidor->bind_result($preuApServidor);
+			$stmtApServidor->fetch();
+			$connexio->closeStmt();
+			if (!is_numeric($preuBaseServidor) || !is_numeric($preuApServidor)
+				|| (float) $preuBaseServidor <= 0
+				|| (float) $preuApServidor <= 0
+				|| (float) $preuApServidor >= (float) $preuBaseServidor
+			) {
+				http_response_code(409);
+				$connexio->desconectarBD();
+				echo "Error: la tarifa Alumne PrisMa no és coherent amb la tarifa base.";
+				return;
+			}
+			$clientBaseCents = (int) round(((float) $preuCar) * 100);
+			$clientApCents = (int) round(((float) $preuDescompte) * 100);
+			$serverBaseCents = (int) round(((float) $preuBaseServidor) * 100);
+			$serverApCents = (int) round(((float) $preuApServidor) * 100);
+			if ($clientBaseCents !== $serverBaseCents || $clientApCents !== $serverApCents) {
+				http_response_code(409);
+				$connexio->desconectarBD();
+				echo "Error: el preu del curs ha canviat. Torna a calcular el preu abans de confirmar la inscripció.";
+				return;
+			}
+			$preuCar = (float) $preuBaseServidor;
+			$preuDescompte = (float) $preuApServidor;
+		}
+	}
+	
 	$idPag = $connexio->reserveIdPag();
 
 	$ivlen = openssl_cipher_iv_length($cipher);
