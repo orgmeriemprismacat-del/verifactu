@@ -1,0 +1,123 @@
+{
+  "audit": "UC-001",
+  "date": "2026-10-14",
+  "base_commit": "78e6878c15b86092f80fc294c69df74a97a77d6c",
+  "base_tree": "b67889ed369c932ac3bc1830112b423cca759050",
+  "status": "BRANCH_ONLY_UC_NOT_CLOSED",
+  "scope": "Selected main sources, pure policy execution and standalone legacy tombstones; not a full checkout, HTTP or E2E.",
+  "pr809": {
+    "merged": true,
+    "head": "c1def329324e172d8363973089ca48a7e981f46a",
+    "merge_commit": "fb8cd13e93bf3a2d5e19d0d20017eb02f1d04c20"
+  },
+  "pr_heads_observed": {
+    "809": "c1def329324e172d8363973089ca48a7e981f46a",
+    "835": "c777c30b60cd96d2d0750f12d8b59c47ff38102a",
+    "837": "38702e7f6657b93ccf4a1f5ab1c8a218c9794f5f",
+    "838": "a34ace7af463409bf9fb43616672c80bd8edb37b",
+    "839": "4fd16eec209efaa1d5ca98eabf0c143e1ed0a0c5",
+    "841": "44a1080dcbdb0238cd1023fb88e239b68007f40c",
+    "843": "8489d15f885dc17a0d3e16dc3b6da3d1369de8b0",
+    "849": "dd1675702f0ce233bc35e9dd76d607c233e62835",
+    "851": "b0416d667a2897ed71989fca63b09d49f159948f",
+    "852": "14a38ecf90262b98bfeb741b242d854d535b1302",
+    "853": "4561491dfbb224eabc99681881d6c3d1a9acd568",
+    "856": "4a4dd6c4ee3f94cad7fee22b37b9b845ad2ec581",
+    "858": "a6332e656a874ba7ebbecdda4968b66717e61e97",
+    "859": "5cec76b1c3f47d84cee51096d5b63077aa62437d",
+    "860": "4b03f62348810f32d61766b3cb5b8d235a6f3c56",
+    "861": "4f4e1a667b25cc95df469df938d6d3e3d5a1f507",
+    "862": "a876f93e44c43fbddb2c61458db3963ba12c49db"
+  },
+  "branch_read_scope": "PR metadata and changed-path ownership, not full branch execution; only #809 is recorded as merged here. #837 remains parked.",
+  "base_blobs_locally_verified": {
+    "sif/src/Service/InternalInvoiceIssuePayloadPolicy.php": "1e98f899c31ea388b243d93c73d8a7a491732401",
+    "sif/tests/Unit/InternalInvoiceIssuePayloadPolicyTest.php": "bc41148b63bfe7920ab4ac726e18b05a65ffc48b",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/tests/Support/Assert.php": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+    "intranet/ajax/alumnes/guardarDadesFactura_Factures.php": "20548601e3e226e056567daea0d6f6125ac2d7e2",
+    "intranet/ajax/alumnes/anularFactura_Factures.php": "291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6",
+    "documentacio/04-casos-us/UC-001/README.md": "28e789963e7f68aeb55f8bed0c5c2c6399c67344"
+  },
+  "changed_blobs_locally_tested_or_checked": {
+    "sif/src/Service/InternalInvoiceIssuePayloadPolicy.php": "0d3e98ecfb653e4ed8fbd3c3eef3d9e2e995947e",
+    "sif/tests/Unit/InternalInvoiceIssuePayloadPolicyTest.php": "ffe7fc70d523f348617a3557a510ce40b2ef84d3",
+    "sif/tests/run-uc001-issue-boundary.php": "f9aea36ab91bcd6fc5ae712204a6e29273a5db8a",
+    "documentacio/04-casos-us/UC-001/README.md": "36e057c79440754a2db9b1c3bbde9e8d68abcb18",
+    "documentacio/04-casos-us/UC-001/35-auditoria-consolidacio-2026-10-14.md": "9807cf29287d9c62f463d518b6d5a37ce7f4a057"
+  },
+  "php_version": "8.4.24",
+  "full_checkout": false,
+  "missing_runtime": [
+    "pdo_mysql",
+    "mbstring",
+    "MySQL server"
+  ],
+  "baseline_regression": {
+    "passed_methods": 8,
+    "failed_methods": 3,
+    "exit_code": 1,
+    "meaning": "Expected pure policy failures; no fiscal issuance executed."
+  },
+  "corrected_regression": {
+    "passed_methods": 11,
+    "failed_methods": 0,
+    "exit_code": 0,
+    "command": "php sif/tests/run-uc001-issue-boundary.php",
+    "stdout": "PASS testUsesAuthenticatedActorWithoutCreatingNativeAeatFields\nPASS testPropagatesAuthenticatedRequestContextWithoutChangingBusinessFields\nPASS testRejectsCallerSuppliedNativeAeatStructures\nPASS testRejectsRedsysInvoiceThroughGenericInternalEndpoint\nPASS testRejectsRedsysPaymentThroughGenericInternalEndpoint\nPASS testRejectsInvoiceBeforePaymentBypass\nPASS testRejectsRectificationsBeforeTheGenericIssuerCanBeCalled\nPASS testRejectsReservedRectificationSeriesWithoutAValidType\nPASS testPreservesOrdinaryBusinessFieldsWithoutAuthorizingFiscalEligibility\nPASS testRectificationRoutingDoesNotReplaceActorAuthentication\nPASS testExcludedRectificationTypesAreNotReopened\nUC-001 pure issue policy: 11 PASS, 0 FAIL; no HTTP/MySQL/E2E\n"
+  },
+  "lint": {
+    "passed_files": 8,
+    "failed_files": 0,
+    "exit_codes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "legacy_tombstones": {
+    "passed_cases": 6,
+    "failed_cases": 0,
+    "transport": "CLI; synthetic REQUEST_METHOD, not HTTP",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT"
+    ],
+    "stdout": "PASS CLI anularFactura_Factures.php GET 410 / no mutation\nPASS CLI anularFactura_Factures.php POST 410 / no mutation\nPASS CLI anularFactura_Factures.php PUT 410 / no mutation\nPASS CLI guardarDadesFactura_Factures.php GET 410 / no mutation\nPASS CLI guardarDadesFactura_Factures.php POST 410 / no mutation\nPASS CLI guardarDadesFactura_Factures.php PUT 410 / no mutation\n"
+  },
+  "readme_history_preserved_byte_for_byte": true,
+  "missing_canonical_paths_confirmed_404_at_base": [
+    "intranet/Intranet.php",
+    "intranet/js/general.js",
+    "intranet/ajax/alumnes/mostraModalConsultaInformacio_Factures.php",
+    "intranet/ajax/alumnes/mostraModalPrevFactura_Factures.php",
+    "intranet/ajax/alumnes/descarregaFactura.php"
+  ],
+  "not_executed": [
+    "full SIF test suite",
+    "MySQL transactions and concurrency",
+    "HTTP HMAC and browser",
+    "PDF/QR render and custody",
+    "SMTP",
+    "Redsys",
+    "AEAT",
+    "environment E2E"
+  ],
+  "not_performed": [
+    "merge",
+    "deployment",
+    "FTP",
+    "DB migrations",
+    "flag activation",
+    "original edits",
+    "codi-drive edits"
+  ],
+  "ci": "Not claimed by these local results; inspect the published commit separately."
+}
