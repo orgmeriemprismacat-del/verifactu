@@ -223,11 +223,24 @@ try {
 	// mandatory internal recovery SMTP (which stays before INSERT).
 	if (getenv('SIF_ENV') === 'development'
 		&& !in_array(strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE'))),
-			['mock', 'sink'], true)) {
+			['mock', 'sink', 'redirect'], true)) {
 		http_response_code(503);
 		$connexio->desconectarBD();
 		echo 'Error: el correu de proves de DEV encara no està configurat.';
 		return;
+	}
+	// Before allocating IDPAG or sending recovery mail, ensure DEV test
+	// delivery cannot fall back to a real learner/secretary address.
+	if (getenv('SIF_ENV') === 'development'
+		&& strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE'))) === 'redirect') {
+		$testInbox = trim((string) getenv('WEB_DEV_SMTP_TEST_RECIPIENT'));
+		if ($testInbox === '' || filter_var($testInbox, FILTER_VALIDATE_EMAIL) === false
+			|| strpbrk($testInbox, "\r\n") !== false) {
+			http_response_code(503);
+			$connexio->desconectarBD();
+			echo 'Error: falta configurar el destinatari del correu de proves.';
+			return;
+		}
 	}
 	$creditRequested = trim((string) ($_POST['aplicarSaldo'] ?? '0'));
 	$creditSelected = trim((string) ($_POST['saldoSeleccionat'] ?? ''));
