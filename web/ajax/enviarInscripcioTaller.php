@@ -375,41 +375,6 @@ try {
 
 	/* ######################################################################### */
 
-	$subject = "Inscripció al taller ".$titolTaller;
-
-	$nomFromHead = 'Secretaria PrisMa';
-	$correuFromHead = 'inscripcions@prisma.cat';
-	$nomReplyHead = $nomCognoms;
-	$correuReplyHead = $email;
-
-	$nomTo = 'Secretaria PrisMa';
-	$correuTo = 'inscripcions@prisma.cat';
-
-	$mailCopiaInsc = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
-										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-										$subjectMailInsc, $msgInsc);
-
-	$nomFromHead = 'Secretaria PrisMa';
-	$correuFromHead = 'secretaria@prisma.cat';
-	$nomReplyHead = $nomCognoms;
-	$correuReplyHead = $email;
-
-	$nomTo = "PrisMa Secretaria";
-	$correuTo = "resguard.secretaria@prisma.cat";
-
-	$subject2 = "Inscripció al taller ".$titolTaller." ".$dataInsc;
-
-	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-										$subject2, $missatge);
-
-	$nomTo = 'Secretaria PrisMa';
-	$correuTo = 'inscripcions@prisma.cat';
-
-	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-										$subject, $missatge);
-
 	/* ######################################################################### */
 	$nomBD = $textNom->obtenirText();
 	$cogBD = $textCog->obtenirText();
@@ -491,6 +456,45 @@ try {
         $connexio->releaseNamedLock($tallerRegistrationLock);
         $tallerRegistrationLock = null;
     }
+
+    // Send operational emails only after the WEB enrollment INSERT committed.
+    // Still legacy synchronous SMTP: an outbox and replay-safe retry are a
+    // separate NO-GO requirement, not something we silently invent here.
+	$subject = "Inscripció al taller ".$titolTaller;
+
+	$nomFromHead = 'Secretaria PrisMa';
+	$correuFromHead = 'inscripcions@prisma.cat';
+	$nomReplyHead = $nomCognoms;
+	$correuReplyHead = $email;
+
+	$nomTo = 'Secretaria PrisMa';
+	$correuTo = 'inscripcions@prisma.cat';
+
+	$mailCopiaInsc = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
+										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
+										$subjectMailInsc, $msgInsc);
+
+	$nomFromHead = 'Secretaria PrisMa';
+	$correuFromHead = 'secretaria@prisma.cat';
+	$nomReplyHead = $nomCognoms;
+	$correuReplyHead = $email;
+
+	$nomTo = "PrisMa Secretaria";
+	$correuTo = "resguard.secretaria@prisma.cat";
+
+	$subject2 = "Inscripció al taller ".$titolTaller." ".$dataInsc;
+
+	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
+										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
+										$subject2, $missatge);
+
+	$nomTo = 'Secretaria PrisMa';
+	$correuTo = 'inscripcions@prisma.cat';
+
+	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
+										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
+										$subject, $missatge);
+
 
 
 	$ivlen = openssl_cipher_iv_length($cipher);
