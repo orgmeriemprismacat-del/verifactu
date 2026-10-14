@@ -38,7 +38,11 @@ final class RedsysSignatureValidator
             $signatureVersion
         );
 
-        if (!hash_equals($this->normalizeSignature($expectedSignature), $this->normalizeSignature($receivedSignature))) {
+        // Redsys may serialize a valid MAC as standard Base64 or Base64URL.
+        // Compare decoded raw MAC bytes, never untrusted textual variants.
+        $expectedMac = $this->decodeSignatureBytes($expectedSignature, $signatureVersion);
+        $actualMac = $this->decodeSignatureBytes($receivedSignature, $signatureVersion);
+        if (!hash_equals($expectedMac, $actualMac)) {
             throw SifException::validation('Invalid Redsys signature');
         }
 
@@ -222,9 +226,25 @@ final class RedsysSignatureValidator
             . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 
-    private function normalizeSignature(string $signature): string
+    private function decodeSignatureBytes(string $signature, string $version): string
     {
-        return rtrim(str_replace(' ', '+', trim($signature)), '=');
+        $signature = str_replace(' ', '+', trim($signature));
+        if ($signature === '' || strlen($signature) > 256
+            || preg_match('~^[A-Za-z0-9+/_=-]+$~D', $signature) !== 1) {
+            throw SifException::validation('Invalid Redsys signature');
+        }
+        $standard = strtr($signature, '-_', '+/');
+        $raw = base64_decode($standard, true);
+        $length = $version === 'HMAC_SHA256_V1' ? 32 : 64;
+        if (!is_string($raw) || strlen($raw) !== $length
+            || !hash_equals(
+                rtrim(base64_encode($raw), '='),
+                rtrim($standard, '=')
+            )
+        ) {
+            throw SifException::validation('Invalid Redsys signature');
+        }
+        return $raw;
     }
 
     private function field(array $values, string $name): ?string
