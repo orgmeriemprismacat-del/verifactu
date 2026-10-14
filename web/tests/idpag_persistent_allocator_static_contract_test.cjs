@@ -115,6 +115,23 @@ assert.match(group, /hash_equals\(\(string\) \$previousHash/,
     'GRUP: una clau no pot representar dues compres diferents');
 assert.match(groupMethod.slice(beginGroup, commitGroup), /\$requestStmt->affected_rows !== 1/,
     'GRUP: verificacio del journal abans de crear participants');
+assert.match(groupIdempotencySql, /NOTIFICATION_STATUS ENUM\('PENDING', 'SMTP_ACCEPTED', 'REVIEW_REQUIRED'\)/,
+    'GRUP: estat durable de notificacio absent');
+assert.match(groupIdempotencySql, /DEFAULT 'PENDING'/,
+    'GRUP: un crash post-COMMIT ha de quedar marcat com a estat pendent');
+assert.match(group, /private function groupEnrollmentNotificationStatus\(/,
+    'GRUP: falta el writer de resultat del transport');
+assert.match(group, /private function groupRequireSmtpAccepted\(/,
+    'GRUP: la comprovacio del resultat send() es obligatoria');
+const groupPostCommit = groupMethod.slice(commitGroup);
+assert.equal((groupPostCommit.match(/groupRequireSmtpAccepted\(\$mail/g) || []).length, 5,
+    'GRUP: tots els 5 enviaments post-COMMIT han de verificar send()');
+assert.match(groupPostCommit, /groupEnrollmentNotificationStatus\(\$connexio, \$groupRequestKey, 'SMTP_ACCEPTED'\)/,
+    'GRUP: estat ACCEPTED nomes despres de tots els correus');
+assert.match(groupPostCommit, /groupEnrollmentNotificationStatus\(\$connexio, \$groupRequestKey, 'REVIEW_REQUIRED'\)/,
+    'GRUP: fallada de correu ha de requerir revisio manual');
+assert.match(groupPostCommit, /GRUP mail journal pending; idpag=/,
+    'GRUP: fallada de persistencia de l\'estat no ha de semblar una notificacio correcta');
 assert.match(group, /if \(\$this->groupEnrollmentCommitted\)/,
     'GRUP: la següent compra legítima necessita una altra clau');
 
