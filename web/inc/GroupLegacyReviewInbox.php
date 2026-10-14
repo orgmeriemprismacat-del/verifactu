@@ -28,7 +28,7 @@ final class GroupLegacyReviewInbox
         // callbacks for one DS_ORDER remain separate and demand reconciliation.
         $name = hash('sha256', 'GRUP_V1|' . $order) . '-' . $sha . '.json';
         $destination = $dir . DIRECTORY_SEPARATOR . $name;
-        $unsignedOrder = (string) ($query['order'] ?? '');
+        $unsignedOrder = is_string($query['order'] ?? null) ? $query['order'] : '';
         $claimedIdpag = $query['idPag'] ?? null;
         $claimedIdpag = is_string($claimedIdpag)
             && preg_match('/^[1-9][0-9]{0,11}$/D', $claimedIdpag)
@@ -51,7 +51,11 @@ final class GroupLegacyReviewInbox
             'redsys_signature' => $signature,
             'untrusted_query_idpag_claim' => $claimedIdpag,
             'untrusted_query_order_matches' => $unsignedOrder === $order,
-            'untrusted_query_sha256' => hash('sha256', json_encode($query, JSON_THROW_ON_ERROR)),
+            // Do not serialize raw unsigned GET (may contain PII or arrays).
+            'untrusted_query_sha256' => hash('sha256',
+                ($claimedIdpag ?? '') . '|' . (
+                    preg_match('/^[0-9]{4,12}$/D', $unsignedOrder) ? $unsignedOrder : ''
+                )),
             'status' => 'REVIEW_REQUIRED',
             'auto_ledger_write' => false,
             'settlement_authorized' => false,
