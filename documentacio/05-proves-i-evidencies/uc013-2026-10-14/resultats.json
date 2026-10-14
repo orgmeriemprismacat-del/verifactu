@@ -1,0 +1,124 @@
+{
+  "uc": "UC-013",
+  "date": "2026-10-14",
+  "scope": "Exact entity input and financing-case replay; partial audit, not E2E",
+  "baseline_commit": "78e6878c15b86092f80fc294c69df74a97a77d6c",
+  "baseline_blobs_verified": {
+    "sif/src/Service/UsocEntityInvoiceService.php": "6e3594543b6db0ada7a6350d6e4ecec1c320da68",
+    "sif/src/Repository/UsocFinancingCaseRepository.php": "851844df4cbaca6464e2fadec8e1af705f9cd931",
+    "sif/src/Domain/DecimalAmount.php": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/tests/bootstrap.php": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+    "sif/tests/Support/Assert.php": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+    "sif/tests/Unit/DecimalAmountTest.php": "9c330b7f016ac47fd60a2b17d866484b686ae62d"
+  },
+  "changed_php_blobs": {
+    "sif/src/Service/UsocEntityInvoiceService.php": "3540d3c6b6b07a946bd12ee947683355e14cd3d0",
+    "sif/src/Repository/UsocFinancingCaseRepository.php": "68704f841a76e132a80b879a5626dcc863cbd3f1",
+    "sif/tests/Unit/UsocEntityInvoiceInputBoundaryTest.php": "93e79078709de5f2c58e6265c848b02b257ab10a",
+    "sif/tests/Unit/UsocFinancingCaseExactReplayTest.php": "7bc774b5e5ae6fae25b0283ea7780434a151aa90",
+    "sif/tests/run-uc013-entity-input-no-db.php": "6ddc676b58e6a255c1d95e452ec1d4730ad8fa72"
+  },
+  "command": "php sif/tests/run-uc013-entity-input-no-db.php",
+  "runtime": {
+    "php": "8.4.24",
+    "pdo": true,
+    "pdo_mysql": false,
+    "mbstring": false,
+    "mysql_server": false,
+    "full_checkout": false
+  },
+  "before": {
+    "passed": 10,
+    "failed": 11,
+    "exit_code": 1,
+    "output": [
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testExactMoneyAcceptedWithoutRounding",
+      "[FAIL] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testSubcentAndExponentMoneyRejected: Expected exception Prisma\\Sif\\Exception\\SifException was not thrown",
+      "[FAIL] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testFloatAndNonScalarMoneyRejected: Expected exception Prisma\\Sif\\Exception\\SifException was not thrown",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testExistingPositiveShareRequirementPreserved",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testExactPositiveIdentifiersAccepted",
+      "[FAIL] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testLossyIdentifiersRejected: Expected exception Prisma\\Sif\\Exception\\SifException was not thrown",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testNonPositiveAndNonScalarIdentifiersRejected",
+      "[FAIL] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testBothMoneyInputsFailBeforeAnyRepositoryAccess: Expected exception Prisma\\Sif\\Exception\\SifException, got Error",
+      "[FAIL] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testBothIdentifiersFailBeforeAnyRepositoryAccess: Expected exception Prisma\\Sif\\Exception\\SifException, got Error",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testMissingBillingStillFailsBeforeAnyRepositoryAccess",
+      "[FAIL] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testStudentSubcentReplayRejected: Expected exception Prisma\\Sif\\Exception\\SifException was not thrown",
+      "[FAIL] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testEntitySubcentReplayRejected: Expected exception Prisma\\Sif\\Exception\\SifException was not thrown",
+      "[FAIL] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testExtraDecimalZeroAndExponentReplayRejected: Expected exception Prisma\\Sif\\Exception\\SifException was not thrown",
+      "[FAIL] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testMalformedFrozenAmountsRejected: Expected exception Prisma\\Sif\\Exception\\SifException was not thrown",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testExactEquivalentAmountsAccepted",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testStudentInvoiceIdentityStillProtected",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testSameEntityReplayPreservesPaymentReviewAndCorrelation",
+      "[FAIL] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testStudentReplayRejectsChangedAmountWithoutWrites: Expected exception Prisma\\Sif\\Exception\\SifException was not thrown",
+      "[FAIL] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testEntityReplayRejectsChangedAmountWithoutWrites: Expected exception Prisma\\Sif\\Exception\\SifException was not thrown",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\DecimalAmountTest::testParsesAndFormatsExactCentsWithoutFloatArithmetic",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\DecimalAmountTest::testRejectsMoreThanTwoDecimalsScientificNotationAndMalformedValues",
+      "10 passed, 11 failed"
+    ]
+  },
+  "after": {
+    "passed": 21,
+    "failed": 0,
+    "exit_code": 0,
+    "output": [
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testExactMoneyAcceptedWithoutRounding",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testSubcentAndExponentMoneyRejected",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testFloatAndNonScalarMoneyRejected",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testExistingPositiveShareRequirementPreserved",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testExactPositiveIdentifiersAccepted",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testLossyIdentifiersRejected",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testNonPositiveAndNonScalarIdentifiersRejected",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testBothMoneyInputsFailBeforeAnyRepositoryAccess",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testBothIdentifiersFailBeforeAnyRepositoryAccess",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testMissingBillingStillFailsBeforeAnyRepositoryAccess",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testStudentSubcentReplayRejected",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testEntitySubcentReplayRejected",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testExtraDecimalZeroAndExponentReplayRejected",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testMalformedFrozenAmountsRejected",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testExactEquivalentAmountsAccepted",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testStudentInvoiceIdentityStillProtected",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testSameEntityReplayPreservesPaymentReviewAndCorrelation",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testStudentReplayRejectsChangedAmountWithoutWrites",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testEntityReplayRejectsChangedAmountWithoutWrites",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\DecimalAmountTest::testParsesAndFormatsExactCentsWithoutFloatArithmetic",
+      "[PASS] Prisma\\Sif\\Tests\\Unit\\DecimalAmountTest::testRejectsMoreThanTwoDecimalsScientificNotationAndMalformedValues",
+      "21 passed, 0 failed"
+    ]
+  },
+  "lint": {
+    "passed": 11,
+    "failed": 0,
+    "output": [
+      "No syntax errors detected in sif/src/Repository/UsocFinancingCaseRepository.php",
+      "No syntax errors detected in sif/src/Service/UsocEntityInvoiceService.php",
+      "No syntax errors detected in sif/src/Exception/SifException.php",
+      "No syntax errors detected in sif/src/Domain/DecimalAmount.php",
+      "No syntax errors detected in sif/src/autoload.php",
+      "No syntax errors detected in sif/tests/Support/Assert.php",
+      "No syntax errors detected in sif/tests/Unit/UsocEntityInvoiceInputBoundaryTest.php",
+      "No syntax errors detected in sif/tests/Unit/UsocFinancingCaseExactReplayTest.php",
+      "No syntax errors detected in sif/tests/Unit/DecimalAmountTest.php",
+      "No syntax errors detected in sif/tests/run-uc013-entity-input-no-db.php",
+      "No syntax errors detected in sif/tests/bootstrap.php"
+    ]
+  },
+  "not_executed": [
+    "Full SIF suite",
+    "Real MySQL integration/concurrency/transactions",
+    "HTTP/HMAC/session/CSRF",
+    "Browser flow and Redsys callbacks",
+    "SMTP",
+    "PDF/QR/AEAT",
+    "Hosting/FTP",
+    "DB migration"
+  ],
+  "publication": "Branch/PR only; no merge or activation",
+  "limitations": [
+    "Reflection exercises actual service helpers and pre-repository rejection, not full invoice issuance",
+    "PDO fixtures exercise actual repository replay but do not prove MySQL locking or durability",
+    "Other USOC monetary producers and public callers remain outside the fix",
+    "No CI PASS inferred from local execution"
+  ]
+}
