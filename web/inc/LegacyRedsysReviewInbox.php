@@ -17,7 +17,7 @@ final class LegacyRedsysReviewInbox
         $channel = (string) ($verified['channel'] ?? '');
         $order = (string) ($verified['ds_order'] ?? '');
         $hash = (string) ($verified['parameters_hash'] ?? '');
-        if (!in_array($channel, ['GROUP', 'COURSE', 'GIFT'], true)
+        if (!in_array($channel, ['GROUP', 'GROUP_PACK', 'COURSE', 'GIFT'], true)
             || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
             || preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1
             || !is_string($post['Ds_MerchantParameters'] ?? null)
@@ -52,6 +52,8 @@ final class LegacyRedsysReviewInbox
             'signed_merchant_parameters' => $post['Ds_MerchantParameters'],
             'received_signature' => $post['Ds_Signature'],
             'untrusted_query_idpag_claim' => $claimedIdpag,
+            'untrusted_query_type_claim' => in_array($query['tipusInsc'] ?? null, ['G', 'P'], true)
+                ? $query['tipusInsc'] : null,
             'legacy_query_mismatches' => $verified['legacy_query_mismatches'] ?? [],
             'status' => 'REVIEW_REQUIRED',
             'reconciliation_key' => 'REDSYS|' . $order,
