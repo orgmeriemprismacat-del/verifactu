@@ -1404,7 +1404,18 @@ class DescompteGrup {
 		</div>";
 
 		$pagina = "<h2>Resum de les dades introduïdes</h2>";
-		$pagina .= $dadesCurs.$dadesContacte.$dadesGrup.$rebreMailing.$comentari.$containerSequencia;
+		// L'endpoint d'alta requereix un CSRF de la mateixa sessio que conserva l'objecte GRUP.
+		if (session_status() !== PHP_SESSION_ACTIVE) {
+			throw new RuntimeException('Sessio GRUP requerida');
+		}
+		if (!isset($_SESSION['group_enrollment_csrf']) ||
+			!is_string($_SESSION['group_enrollment_csrf']) ||
+			!preg_match('/^[a-f0-9]{64}$/D', $_SESSION['group_enrollment_csrf'])) {
+			$_SESSION['group_enrollment_csrf'] = bin2hex(random_bytes(32));
+		}
+		$csrfInput = "<input type='hidden' id='grup-inscripcio-csrf' value='" .
+			htmlspecialchars($_SESSION['group_enrollment_csrf'], ENT_QUOTES, 'UTF-8') . "'>";
+		$pagina .= $dadesCurs.$dadesContacte.$dadesGrup.$rebreMailing.$comentari.$csrfInput.$containerSequencia;
 
 		return $pagina;
 	}
