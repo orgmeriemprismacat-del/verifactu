@@ -17,6 +17,7 @@ on:
       - "sif/src/Repository/LegacyCourseSnapshotRepository.php"
       - "sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php"
       - "sif/tests/run-course-jornada-money-precision-pure.php"
+      - "sif/tests/run-course-routing-discounts-property-pure.php"
       - ".github/workflows/sif-invoice-money-precision.yml"
   push:
     branches: [main]
@@ -27,6 +28,7 @@ on:
       - "sif/tests/Unit/DecimalAmountTest.php"
       - "sif/tests/run-invoice-money-precision-no-db.php"
       - "sif/tests/run-course-jornada-money-precision-pure.php"
+      - "sif/tests/run-course-routing-discounts-property-pure.php"
       - "sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php"
       - "sif/src/Service/LegacyCourseInvoicePayloadBuilder.php"
       - "sif/src/Service/CourseInstallmentDiscountComponentsAllocator.php"
@@ -47,6 +49,7 @@ jobs:
           php -l sif/tests/Unit/InvoicePayloadValidatorTest.php
           php -l sif/tests/run-invoice-money-precision-no-db.php
           php -l sif/tests/run-course-jornada-money-precision-pure.php
+          php -l sif/tests/run-course-routing-discounts-property-pure.php
           php -l sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php
           php -l sif/src/Service/LegacyCourseInvoicePayloadBuilder.php
           php -l sif/src/Service/CourseInstallmentDiscountAllocator.php
@@ -61,3 +64,4 @@ jobs:
           php sif/tests/run-confirmed-receipt-fiscal-routing-pure.php
           php sif/tests/run-uc023-discount-installments-pure.php
           php sif/tests/run-course-jornada-money-precision-pure.php
+          php sif/tests/run-course-routing-discounts-property-pure.php
