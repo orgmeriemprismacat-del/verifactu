@@ -66,3 +66,27 @@ ORDER BY COMMITTED_AT ASC;
 - **80 assercions estàtiques conformes** executades sobre els blobs de GitHub en un entorn JS que emula `fs` i `assert`; només el tram del test anterior a la lectura completa de `intranet/Intranet.php`. No són una suite Node nativa ni validacions PHP sintàctiques, MySQL o SMTP reals.
 - Pendents P1: controlador de sessió/serialització i cicle de vida de l'intent; `php -l` de la classe en el seu checkout PHP real; concurrència MySQL amb dues connexions, crash després de COMMIT, errors al segon participant, status PENDING/REVIEW_REQUIRED, revisió del motor real i dades. El tall SQL ha d'incloure el comptador `idpag_sequence` i `group_enrollment_attempts` junts, per cada BD WEB corresponent; mai fer-ho en PROD sense backup, verificació dels escriptors i autorització.
 - Estat: **IMPLEMENTAT EN BRANCA / NO MERGE / NO DEPLOY**. No s'han enviat correus, cobraments ni migracions en aquest treball.
+
+
+## Connexió del controlador GRUP recuperat i frontera HTTP (14/10/2026)
+
+**Font real recuperada:** `codi-drive/web-actual/ajax/enviaDades_DescompteGrup.php` (blob `039101aacd103184f7315348f6f5bed4b1b5b32d`). La ruta històrica feia `session_start(); unserialize($_SESSION['descompteGrup']); ->enviarDades(...); $_SESSION['descompteGrup'] = serialize($descompteGrup)`, cosa que **confirma com es conserva l'objecte i la seva clau d'intent dins la mateixa sessió**. La crida original i el JS `mostrarDescompteGrup.min.js` són mutadors HTTP **GET**; no són acceptables com a contracte nou d'alta segura. La còpia històrica i `original/` no s'han modificat.
+
+**Nou controlador staging** `web/ajax/enviaDades_DescompteGrup.php`: POST obligatori amb `405` en GET, sessió obligatòria, CSRF random de 256 bits vinculat al resum del formulari, validació dels inputs, deserialització i validació de `DescompteGrup`, execució de `enviarDades`, guardat de l'objecte actualitzat a sessió i retorn del token d'intent. Una fallada informa d'error HTTP sense difondre SQL, SMTP ni dades personals. El resum emet el hidden `#grup-inscripcio-csrf` per a la crida POST.
+
+**Client staging** `web/legacy-grup-idempotency/mostrarDescompteGrup-post.patch`: patch selectiu contra el blob JS històric `cedfc5935f18d261baa04a50ee250df5bd845671`, que canvia només el POST d'alta, inclou CSRF i evita una confirmació `www.prisma.cat` fixa (usa l'origen WEB actiu). No s'ha promogut el bundle legacy de ~70k en bloc, ni la pàgina pública legacy; cal reconciliar les dependències i els assets reals de la WEB corresponent a cada entorn. **No desplegar el controlador aïllat sense el client que el consumeix ni la resta de dependències.**
+
+L'existència del controlador confirma el patró de serialització de la sessió en el codi **històric**, però **encara no acredita la integració del nou JS i l'endpoint al servidor** ni el tractament després de caducar la sessió. Els reintents amb sessió perduda retornen error (no es recupera per DNI, email ni últim IDPAG). El journal està vinculat a la clau de la sessió, i no es poden deduir intents aliens.
+
+**Comprovació estàtica local del codi GitHub:** 91 assercions conformes sobre 14 blobs, utilitzant un entorn JavaScript que emula el `fs` i `assert` del runner i s'atura abans del fitxer `intranet/Intranet.php` d'1,5MB. No s'ha executat `php -l` real del paquet complet ni `git apply --check` sobre una còpia del hosting, ni tests MySQL/SMTP, ni navegador E2E.
+
+### Criteris de prova específics per a la frontera GET → POST
+
+- `GET /ajax/enviaDades_DescompteGrup.php` → 405 i cap mutació.
+- POST sense sessió, sense CSRF, CSRF erroni o caducat → 403/409 i cap reserva ni correu.
+- POST vàlid amb objecte de sessió → IDPAG reservat, primer SMTP intern, transacció GRUP, journal confirmat, correus després del COMMIT; retorn original.
+- POST repetit amb la mateixa sessió i dades → mateixa resposta, cap segona alta. POST amb igual clau però dades canviades → error, sense reutilització indeguda.
+- Caiguda entre COMMIT i guardar `$_SESSION` → la clau ja era a la sessió del pas anterior i el journal pot resoldre el reintent. Provar-ho en dos processos PHP i dues connexions MySQL.
+- Confirmació/retorn només al WEB del mateix entorn; evitar ruta hardcoded de producció en DEV/PRE.
+
+**Gate:** DRAFT / NO MERGE / NO DEPLOY fins a integrar el client POST, passar lint, proves de sessió, MySQL, SMTP simulat i compatibilitat de dependències WEB.
