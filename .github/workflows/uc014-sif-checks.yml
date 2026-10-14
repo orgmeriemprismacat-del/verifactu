@@ -16,6 +16,11 @@ on:
       - "web/tests/course_dev_smtp_mock_test.php"
       - "web/tests/course_redsys_gateway_guard_test.php"
       - "web/tests/course_dev_upload_wiring_test.cjs"
+      - "web/tests/course_dev_smtp_redirect_test.php"
+      - "web/tests/uc014_redsys_all_routes_wiring_test.cjs"
+      - "web/ajax/dev-course-preflight.php"
+      - "sif/public/api/dev-course-preflight.php"
+      - "sif/scripts/process-course-notification-outbox.php"
       - "web/MailSMTPComvive.php"
       - "web/pagina_efectuar_pagament_automatic.php"
       - "web/inc/CourseRedsysGatewayGuard.php"
@@ -51,6 +56,11 @@ on:
       - "web/tests/course_dev_smtp_mock_test.php"
       - "web/tests/course_redsys_gateway_guard_test.php"
       - "web/tests/course_dev_upload_wiring_test.cjs"
+      - "web/tests/course_dev_smtp_redirect_test.php"
+      - "web/tests/uc014_redsys_all_routes_wiring_test.cjs"
+      - "web/ajax/dev-course-preflight.php"
+      - "sif/public/api/dev-course-preflight.php"
+      - "sif/scripts/process-course-notification-outbox.php"
       - "web/MailSMTPComvive.php"
       - "web/pagina_efectuar_pagament_automatic.php"
       - "web/inc/CourseRedsysGatewayGuard.php"
@@ -133,6 +143,10 @@ jobs:
           php -l web/scripts/preflight-course-dev.php
           php -l sif/scripts/preflight-uc014-dev.php
           php -l web/tests/course_dev_smtp_mock_test.php
+          php -l web/tests/course_dev_smtp_redirect_test.php
+          php -l web/ajax/dev-course-preflight.php
+          php -l sif/public/api/dev-course-preflight.php
+          php -l sif/scripts/process-course-notification-outbox.php
           php -l web/tests/course_redsys_gateway_guard_test.php
           php -l web/tests/course_registration_price_guard_test.php
           php -l web/tests/course_registration_promotion_mysql_test.php
@@ -143,6 +157,8 @@ jobs:
           php web/tests/course_registration_price_guard_test.php
           php web/tests/course_redsys_gateway_guard_test.php
           php web/tests/course_dev_smtp_mock_test.php
+          php web/tests/course_dev_smtp_redirect_test.php
+          node web/tests/uc014_redsys_all_routes_wiring_test.cjs
 
       - name: Preparar esquema disposable WEB per promocions
         run: mysql -h 127.0.0.1 -P 3306 -uroot -proot -e "CREATE DATABASE sif_legacy_test_priceguard CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
