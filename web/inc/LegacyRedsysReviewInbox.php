@@ -26,6 +26,13 @@ final class LegacyRedsysReviewInbox
         ) {
             throw new RuntimeException('LEGACY_REDSYS_RECEIPT_INVALID');
         }
+        // The verifier has authenticated this MAC. Normalize only its
+        // representation; signed MerchantParameters bytes stay untouched.
+        $rawMac = base64_decode(strtr((string) $post['Ds_Signature'], '-_', '+/'), true);
+        if (!is_string($rawMac) || !in_array(strlen($rawMac), [32, 64], true)) {
+            throw new RuntimeException('LEGACY_REDSYS_RECEIPT_MAC_INVALID');
+        }
+        $stableSignature = rtrim(strtr(base64_encode($rawMac), '+/', '-_'), '=');
         $receiptHash = hash('sha256', $channel . '|' . $order . '|' . $hash);
         $filename = $receiptHash . '.json';
         $destination = $directory . DIRECTORY_SEPARATOR . $filename;
@@ -50,7 +57,7 @@ final class LegacyRedsysReviewInbox
             'merchant_context_sha256' => $verified['merchant_context_hash'],
             // Encrypted/private evidence for authorized offline verification.
             'signed_merchant_parameters' => $post['Ds_MerchantParameters'],
-            'received_signature' => $post['Ds_Signature'],
+            'received_signature' => $stableSignature,
             'untrusted_query_idpag_claim' => $claimedIdpag,
             'untrusted_query_type_claim' => in_array($query['tipusInsc'] ?? null, ['G', 'P'], true)
                 ? $query['tipusInsc'] : null,
@@ -107,7 +114,7 @@ final class LegacyRedsysReviewInbox
                     || ($existing['ds_order'] ?? null) !== $order
                     || ($existing['signed_parameters_sha256'] ?? null) !== $hash
                     || ($existing['signed_merchant_parameters'] ?? null) !== $post['Ds_MerchantParameters']
-                    || ($existing['received_signature'] ?? null) !== $post['Ds_Signature']
+                    || ($existing['received_signature'] ?? null) !== $stableSignature
                     || ($existing['status'] ?? null) !== 'REVIEW_REQUIRED'
                 ) {
                     throw new RuntimeException('LEGACY_REDSYS_CUSTODY_CONFLICT');
