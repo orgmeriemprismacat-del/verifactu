@@ -1225,6 +1225,9 @@ class DescompteGrup {
 				$i++;
 		}
 
+		if (!$trobat || $numAlumnes < 1) {
+			throw new RuntimeException('No hi ha un preu GRUP valid per als participants');
+		}
 		$objTotalPreuDescompte =  new Numero(floatval( floatval($this->preus[$i][2]) * intval($numAlumnes) ));
 		$totalPreuDescompte = $objTotalPreuDescompte->mostrarNumeroDecimalsSense0();
 
