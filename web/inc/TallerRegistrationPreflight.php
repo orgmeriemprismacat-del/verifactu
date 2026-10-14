@@ -8,7 +8,7 @@ declare(strict_types=1);
  */
 final class TallerRegistrationPreflight
 {
-    public static function assertEligible(mysqli $db, string $code, string $document, string $quotedPrice): void
+    public static function assertEligible(mysqli $db, string $code, string $document, string $quotedPrice): string
     {
         require_once __DIR__ . '/TallerLegacyAmountGuard.php';
 
@@ -86,5 +86,6 @@ final class TallerRegistrationPreflight
         } finally {
             $stmt->close();
         }
+        return $lockKey;
     }
 }
