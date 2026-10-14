@@ -847,7 +847,12 @@
     "src/Service/UsocCourseChangeLegacyHandoffService.php",
     "src/Service/UsocCourseChangePreviewService.php",
     "src/Service/UsocCourseChangeTargetResolver.php",
-    "src/Service/WebInvoiceRelationProjectionPlan.php"
+    "src/Service/WebInvoiceRelationProjectionPlan.php",
+    "vendor/phpmailer/LICENSE",
+    "vendor/phpmailer/src/Exception.php",
+    "vendor/phpmailer/src/OAuthTokenProvider.php",
+    "vendor/phpmailer/src/PHPMailer.php",
+    "vendor/phpmailer/src/SMTP.php"
   ],
   "webFiles": [
     ".htaccess",
