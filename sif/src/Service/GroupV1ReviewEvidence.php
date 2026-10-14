@@ -86,6 +86,7 @@ final class GroupV1ReviewEvidence
         }
         return [
             'order' => (string) $signed['ds_order'],
+            'terminal' => (string) $signed['terminal'],
             'amount_cents' => self::cents((string) $signed['amount']),
             'response_code' => (string) $signed['response_code'],
             'payload_hash' => hash('sha256', $parameters),
