@@ -30,7 +30,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     }
 
     $preflightIdpag = trim((string) ($_POST['idPag'] ?? ''));
-    if ($preflightIdpag !== '' && ctype_digit($preflightIdpag) && (int) $preflightIdpag > 0) {
+    if ($preflightIdpag === '' || !ctype_digit($preflightIdpag)
+        || (int) $preflightIdpag < 1) {
+        http_response_code(409);
+        exit('Identificador de pagament no autoritzat.');
+    }
+    if ((int) $preflightIdpag > 0) {
         require_once __DIR__ . '/ConnexioBBDD_PreparedStatment.php';
 
         $preflightDb = new ConnexioBBDDSTMT();
@@ -55,6 +60,22 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $preflightTypes[] = (string) $preflightType;
             }
             $preflightDb->closeStmt();
+
+            // This handler is a PACK/GRUP-only payment route. Unknown/mixed
+            // enrollments cannot fall through to a synthetic legacy DS_ORDER.
+            if ($preflightTypes !== ['G'] && $preflightTypes !== ['P']) {
+                $preflightDb->desconectarBD();
+                http_response_code(409);
+                exit('Tipus de pagament no compatible amb aquest circuit.');
+            }
+
+            // The unsigned legacy GRUP callback is review-only. Never open
+            // a new untraceable Redsys V1 order for that legacy route.
+            if (in_array('G', $preflightTypes, true) && !$groupCutoverEnabled) {
+                $preflightDb->desconectarBD();
+                http_response_code(503);
+                exit('Els nous pagaments de grup requereixen el circuit SIF verificat.');
+            }
 
             if (in_array('P', $preflightTypes, true)) {
                 $paymentAllowed = in_array(
@@ -238,7 +259,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $preflightDb->desconectarBD();
     }
 }
-// Payment initiation is exclusively authorized by an existing SIF intent.
+// Even GET cannot create an unbound Redsys order from this legacy page.
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Allow: POST');
     http_response_code(405);
@@ -248,7 +269,6 @@ if ($validatedPackCheckout === null && $validatedGroupIntent === null) {
     http_response_code(503);
     exit('Aquest pagament només està disponible pel circuit SIF.');
 }
-
 $checkoutDisplayDni = (string) ($_POST['dni'] ?? '');
 $checkoutDisplayName = (string) ($_POST['nom-titular'] ?? '');
 $checkoutDisplayImport = (string) ($_POST['import'] ?? '');
@@ -325,6 +345,12 @@ if ($validatedGroupIntent !== null) {
       $connexio->closeStmt();
       $connexio->desconectarBD();
 
+      // No direct fallback after an incomplete/missing SIF GRUP preflight.
+      if ($tipusInsc === 'G' && $validatedGroupIntent === null) {
+         http_response_code(503);
+         exit('Aquest pagament de grup requereix autorització SIF.');
+      }
+
       $dniTitularPag = trim((string) ($_POST['dni'] ?? ''));
       $nomTitularPag = (string) ($_POST['nom-titular'] ?? '');
       $email = (string) ($_POST['email'] ?? '');
@@ -390,7 +416,7 @@ if ($validatedGroupIntent !== null) {
          exit('Intenció SIF obligatòria per iniciar un pagament.');
       }
 
-      $url = null; // Never create a new legacy merchant notification URL.
+      $url = null; // No merchant callback can use unsigned legacy URL claims.
       $urlOK=PrismaPayUrls::url('/respostaOkPagamentAutomatic.php');
       $urlKO=PrismaPayUrls::url('/respostaKoPagamentAutomatic.php');
       if ($validatedPackCheckout === null) {
