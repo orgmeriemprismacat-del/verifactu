@@ -124,6 +124,14 @@ final class RedsysGroupPaymentIntentService
 
             $sharedEnabled = (new SharedReceiptRuntimePolicy())->enabled();
             if ($sharedEnabled) {
+                $responsible = $snapshot['responsible'] ?? null;
+                $contact = is_array($responsible)
+                    ? strtolower(trim((string) ($responsible['CORREU'] ?? ''))) : '';
+                if (!filter_var($contact, FILTER_VALIDATE_EMAIL)) {
+                    throw SifException::conflict(
+                        'Atomic GRUP checkout needs a deliverable responsible contact before Redsys'
+                    );
+                }
                 // The shared atomic worker cannot derive an online payer
                 // from respGrups, invoice PAYER or legacy POST. Stop before
                 // generating a Redsys order if PAY was not confirmed.
