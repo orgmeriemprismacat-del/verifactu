@@ -1,5 +1,6 @@
 <?php
-include ('IntranetProva.php');
+require_once __DIR__ . '/IntranetProva.php';
+require_once __DIR__ . '/LegacyConnexioWeb.php';
 
 /**
 	* @class Intranet
@@ -1576,7 +1577,7 @@ class Intranet
 		}
 		$mostrar .= $this->__mostrarModalmodalObservacions();
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web['buscarDadesContacte'] ) ) {
@@ -1829,7 +1830,7 @@ class Intranet
    * @return Mostra una taula amb tota la informació necessària per la consulta diària «Bloqueig cursos»
    */
 	private function __mostrarPage_Inici_Bloqueig_Cursos($idFuncio, $idApartatFuncio) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["IniciBloqueigCurs"] ) ) {
@@ -1862,13 +1863,13 @@ class Intranet
 		$button = "";
 		$classTr = "";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
-		$conWeb3 = new ConnexioWeb();
+		$conWeb3 = new LegacyConnexioWeb();
 		$conWeb3->connectarBD();
-		$conWeb4 = new ConnexioWeb();
+		$conWeb4 = new LegacyConnexioWeb();
 		$conWeb4->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["IniciBloqueigCurs"] ) ) {
@@ -2088,11 +2089,11 @@ class Intranet
 		// si es aixi, millor rebre aula i codigtaf com a arguments
 
 		echo $id2;
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
-		$conWeb3 = new ConnexioWeb();
+		$conWeb3 = new LegacyConnexioWeb();
 		$conWeb3->connectarBD();
 
 		/* Obtenir id aula */
@@ -2171,7 +2172,7 @@ class Intranet
 	* @return Mostra una taula amb tota la informació necessària per la consulta diària «Bloqueig cursos»
 	*/
 	private function __mostrarPage_Inici_Curs_Superat($idFuncio, $idApartatFuncio) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$anyActual = 2021;
@@ -2204,7 +2205,7 @@ class Intranet
 		$table = "";
 		$button = "";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["IniciCursSuperat_vella"] ) ) {
@@ -2329,7 +2330,7 @@ class Intranet
 		echo $id2;
 		echo $this->consultesBD_Web["updDataQualificacioVella"]."<br />";
 		echo $this->consultesBD_Web["updDataQualificacio"]."<br />";
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updDataQualificacioVella"] ) ) {
@@ -2365,7 +2366,7 @@ class Intranet
 	private function __mostrarPage_Inici_Informes_Ensenyament($idFuncio, $idApartatFuncio) {
 		$anyActual = 2021;
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["IniciInformesENSE_vella"] ) ) {
@@ -2398,7 +2399,7 @@ class Intranet
 		$table = "";
 		$button = "";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		// $anyActual = date("Y");
@@ -2436,7 +2437,7 @@ class Intranet
 
 					$tramitResolucio = "";
 
-					$conWeb2 = new ConnexioWeb();
+					$conWeb2 = new LegacyConnexioWeb();
 					$conWeb2->connectarBD();
 
 					if ( $stmt2=$conWeb2->prepare( $this->consultesBD_Web["searchTramit"] ) ) {
@@ -2523,7 +2524,7 @@ class Intranet
 					$textAules = "";
 					$cntAules = 0;
 
-					$conWeb4 = new ConnexioWeb();
+					$conWeb4 = new LegacyConnexioWeb();
 					$conWeb4->connectarBD();
 
 					if ( $stmt4=$conWeb4->prepare( $this->consultesBD_Web["cnsCursosCertGtaf"] ) ) {
@@ -2607,7 +2608,7 @@ class Intranet
 	private function __mostrarPage_Inici_Informes_Fiss($idFuncio, $idApartatFuncio) {
 		$anyActual = 2021;
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["IniciInformesFISS_vella"] ) ) {
@@ -2640,7 +2641,7 @@ class Intranet
 		$table = "";
 		$button = "";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		// $anyActual = date("Y");
@@ -2678,7 +2679,7 @@ class Intranet
 
 					$tramitResolucio = "";
 
-					$conWeb2 = new ConnexioWeb();
+					$conWeb2 = new LegacyConnexioWeb();
 					$conWeb2->connectarBD();
 
 					if ( $stmt2=$conWeb2->prepare( $this->consultesBD_Web["searchTramit"] ) ) {
@@ -2914,7 +2915,7 @@ class Intranet
 		echo $id2;
 		echo $this->consultesBD_Web["updDataValoracioVella"]."<br />";
 		echo $this->consultesBD_Web["updDataValoracio"]."<br />";
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updDataValoracioVella"] ) ) {
@@ -2953,7 +2954,7 @@ class Intranet
 		echo $id2;
 		echo $this->consultesBD_Web["updDataValoracioFISSVella"]."<br />";
 		echo $this->consultesBD_Web["updDataValoracioFISS"]."<br />";
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updDataValoracioFISSVella"] ) ) {
@@ -3048,7 +3049,7 @@ class Intranet
 	private function __mostrarPage_Inici_Pujar_GTAF($idFuncio, $idApartatFuncio) {
 		// return $this->__mostrarPage_Cursos_Pujar_GTAF($nomFuncio, $descFuncio);
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["IniciPujarGTAF_vella"] ) ) {
@@ -3078,7 +3079,7 @@ class Intranet
 		$table = "";
 		$button = "";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["IniciPujarGTAF_vella"] ) ) {
@@ -3204,7 +3205,7 @@ class Intranet
 	* on CERTIFIACT és diferent de NULL, DEMANAT, PAPER i no aprovat de inscripciond separats amb un |
    */
 	public function buscarOpcionsCertificat() {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$cursos = '';
@@ -3257,7 +3258,7 @@ class Intranet
    */
 	public function actualitzaCertificatInscripcions($id, $cert) {
 		echo $id;
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updCertInscr"] ) ) {
@@ -3281,7 +3282,7 @@ class Intranet
 	* @return Mostra una taula amb tota la informació necessària per la consulta diària «Bloqueig cursos»
 	*/
 	private function __mostrarPage_Inici_Pujar_AO($idFuncio, $idApartatFuncio) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["exPujadaAO"] ) ) {
@@ -3314,7 +3315,7 @@ class Intranet
 		$button = "";
 		$exResultats = false;
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["exPujadaAO"] ) ) {
@@ -3529,7 +3530,7 @@ class Intranet
 		$incCurs = '1';
 
 		echo $this->consultesBD_Web["updPujadaAO"]."<br />";
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updPujadaAO"] ) ) {
@@ -3574,7 +3575,7 @@ class Intranet
 	* @return Mostra una taula amb tota la informació necessària per la consulta diària «Pujada Inscripcions»
 	*/
 	private function __mostrarPage_Inici_Pujada_Inscripcions($idFuncio, $idApartatFuncio) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParam"] ) ) {
@@ -3625,7 +3626,7 @@ class Intranet
 		$table = "";
 		$button = "";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParam"] ) ) {
@@ -3688,7 +3689,7 @@ class Intranet
 
 					$mesUnaAula = true;
 
-					$conWeb2 = new ConnexioWeb();
+					$conWeb2 = new LegacyConnexioWeb();
 					$conWeb2->connectarBD();
 
 					if ( $stmt2=$conWeb2->prepare( $this->consultesBD_Web["buscaAulesEdicio_vella"] ) ) {
@@ -3701,7 +3702,7 @@ class Intranet
 							while ( $stmt2->fetch() ) {
 								//Per cada aula: s'hauria de buscar la quantitat d'alumnes que hi ha
 
-								$conWeb3 = new ConnexioWeb();
+								$conWeb3 = new LegacyConnexioWeb();
 								$conWeb3->connectarBD();
 
 								if ( $stmt3=$conWeb3->prepare( $this->consultesBD_Web["nInscritsEdicio"] ) ) {
@@ -3841,7 +3842,7 @@ class Intranet
 		* @return Retorna cert si l'usari $dni ha realitzat el curs $curs, altrament false
 	*/
 	private function __buscarSiHaRealtizatCurs($curs, $usuari, $id) {
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		$alertaCursRealitzat = 0;
@@ -3870,7 +3871,7 @@ class Intranet
 		* @return Retorna cert si l'usari $dni esta inscrita en el curs $curs, altrament false
 	*/
 	private function __buscarIncripcioDuplicada($curs, $usuari, $id) {
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		$alertaCursRealitzat = 0;
@@ -3899,7 +3900,7 @@ class Intranet
 		* @return Si el curs $curs deriva d'algun curs, retorna el curs del qual deriva, altrament retorna buit o null
 	*/
 	private function __buscarSiExCursDerivat($curs) {
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		if ( $stmt2=$conWeb2->prepare( $this->consultesBD_Web["buscarCursDeriva"] ) ) {
@@ -3944,7 +3945,7 @@ class Intranet
 	* @return Mostra les dades d'inscrició de $idInsc i els registres que tenen el mateix dni que la inscripció
 	*/
 	public function modalEditaInscripcio_pujadaAlumnes( $idInscActual ) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		//Consulta BD per obtenir el NOM, COGNOMS, DNI, EMAIL, TELEFON, ADREÇA, CODI POSTAL, POBLACIÓ, PERFIL, TITULACIO de la inscripcio idInsc
@@ -4079,7 +4080,7 @@ class Intranet
 	*			Poblacio per $poblacio on la id d'inscripció és $idInsc
    */
 	public function actualitzaDadesPersonals_pujadaAlumnes( $idInsc, $nom, $cog, $email, $tel, $adreca, $cp, $poblacio) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		echo $idInsc." ".$nom." ".$cog." ".$email." ".$tel." ".$adreca." ".$cp." ".$poblacio."<br />";
@@ -4164,7 +4165,7 @@ class Intranet
 		$incCurs = '0';
 
 		echo $this->consultesBD_Web["updPujadaInsc"]."<br />";
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updPujadaInsc"] ) ) {
@@ -4321,7 +4322,7 @@ class Intranet
    * @return Mostra un text dels anys disponibles de la taula cursos on cada any esta separat del següent amb un |
    */
 	public function buscarAnysDisponibles() {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$anysCURS = [];
@@ -4395,7 +4396,7 @@ class Intranet
    * @return Mostra un text dels mesos disponibles de la taula cursos on cada any esta separat del següent amb un |
    */
 	public function buscarMesosDisponibles() {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$mesosCURS = [];
@@ -4470,7 +4471,7 @@ class Intranet
    * @return Mostra un text de les hores disponibles de la taula cursos on cada any esta separat del següent amb un |
    */
 	public function buscarHoresDisponibles() {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$horesCURS = [];
@@ -4504,7 +4505,7 @@ class Intranet
    * @return Mostra un text dels cursos disponibles de la taula cursos on cada any esta separat del següent amb un |
    */
 	public function buscarCursosDisponibles() {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$cursosCURS = [];
@@ -4579,7 +4580,7 @@ class Intranet
    * @return Mostra un text de les diferents opcions disponibles a INSC CURS d'inscripcions on cada opció esta separada del següent amb un |
    */
 	public function buscarOpcionsInscrits() {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		$cursos = '';
 
@@ -4608,7 +4609,7 @@ class Intranet
    * @return Mostra un text de les diferents opcions disponibles a FORMA PAGAMENT de factures on cada opció esta separada del següent amb un |
    */
 	public function buscarOpcionsComHaPagat() {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		$cursos = '';
 
@@ -4637,7 +4638,7 @@ class Intranet
    * @return Mostra un text de les diferents opcions disponibles a PERENNE d'inscripcions on cada opció esta separada del següent amb un |
    */
 	public function buscarOpcionsInscritsAulaOberta() {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		$cursos = '';
 
@@ -4678,7 +4679,7 @@ class Intranet
 		$vectDniProvsional = "";
 		$existeixCerca = false;
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$likeDni = "%".$dni."%";
@@ -5708,7 +5709,7 @@ class Intranet
 	public function searUserByParam( $function, $param) {
 		$dniDefinitius = '';
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$likeParam = "%".$param."%";
@@ -5754,7 +5755,7 @@ class Intranet
 
 		$vectDni = json_decode($dnies);
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		for ($i = 0; $i<count($vectDni); $i++) {
@@ -5879,7 +5880,7 @@ class Intranet
 		));
 		$resultats = [];
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		for ($i = 0; $i < count($vectDni); $i++) {
@@ -5988,7 +5989,7 @@ class Intranet
 	*			és $cercaPer.
    */
 	public function mostrarInformacioUsuari_Alumnes($dni, $cercaPer) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoInscDni"] ) ) {
 			$stmt->bind_param("s", $dni);
@@ -6105,7 +6106,7 @@ class Intranet
 	*/
 	public function guardarDadesPersonals_resultatCerca($idInsc, $nom, $cognoms,
 	$email, $dni, $adreca, $cp, $poblacio, $perfil, $titulacio, $telefon) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updInscDadesPersCerca"] ) ) {
@@ -6134,7 +6135,7 @@ class Intranet
 		$registresJornades = "";
 
 		$existeixenInscripcions = false;
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarTotsRegistres"] ) ) {
 			$stmt->bind_param("s", $dni);
@@ -6210,7 +6211,7 @@ class Intranet
 		$registresJornades = "";
 
 		$existeixenInscripcions = false;
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["bucarCursosPendents"] ) ) {
 			$stmt->bind_param("s", $dni);
@@ -6283,7 +6284,7 @@ class Intranet
 		$registresJornades = "";
 
 		$existeixenInscripcions = false;
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["bucarCursosActius"] ) ) {
 			$stmt->bind_param("s", $dni);
@@ -6356,7 +6357,7 @@ class Intranet
 		$registresJornades = "";
 
 		$existeixenInscripcions = false;
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["bucarCursosAcabats"] ) ) {
 			$stmt->bind_param("s", $dni);
@@ -6431,7 +6432,7 @@ class Intranet
 		$registresJornades = "";
 
 		$existeixenInscripcions = false;
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["bucarCursosCongelats"] ) ) {
 			$stmt->bind_param("s", $dni);
@@ -6514,7 +6515,7 @@ class Intranet
 	*/
 	private function __mostrarFilaResultatCerca($tipus, $id, $tipusI, $any, $mes, $curs, $aula,
 	$generat, $certificat, $titol, $estat, $pendent, $pagat, $idPag, $inscrit, $factura, $usuari) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		$mostrar = '';
 		if ( $inscrit == "1" )
@@ -6775,7 +6776,7 @@ class Intranet
 		Si existeix alguna coservació, es mostra els valors en una taula.
 		Si no existeix, indica que "No n'hi ha cap"
 		*/
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarObsGeneral"] ) ) {
@@ -6857,7 +6858,7 @@ class Intranet
    * @return  Mostra les observacions generals corresponent a la ultima inscripció del dni $dni
    */
 	public function afegirObservacioGeneral_resultatCerca($obs, $dni, $qui) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["insertObsGeneral"] ) ) {
 			$stmt->bind_param("sss", $dni, $obs, $qui);
@@ -6876,7 +6877,7 @@ class Intranet
    * @return  Amaga l'observacio a les observacions generals corresponent al dni $id
    */
 	public function amagarObservacioGeneral_resultatCerca($id) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updHideObsGeneral"] ) ) {
 			$stmt->bind_param("d", $id);
@@ -6922,7 +6923,7 @@ class Intranet
    * @return Mostra el contingut de la informació d'una inscripció em el modal d'inscripcio
    */
 	public function modalConsultaInformacio_resultatCerca($idInsc) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		$idmoodle = '';
 		$iduser = '';
@@ -7260,7 +7261,7 @@ class Intranet
 		if ( $apagar - $pag > 0 ) {
 			$afegirClasse = " text-danger";
 
-			$conWeb = new ConnexioWeb();
+			$conWeb = new LegacyConnexioWeb();
 			$conWeb->connectarBD();
 
 			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParam"] ) ) {
@@ -7482,7 +7483,7 @@ class Intranet
 	$titulacio, $dataInsc, $inscritCurs, $inscritAO, $inscritMailing,
 	$cert, $obsCert, $generat, $obs, $coment, $dataBaixa, $motiuBaixa, $quiBaixa) {
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $dataInsc != '' ) {
@@ -7532,7 +7533,7 @@ class Intranet
 	public function guardarDadesPagament_modalsresultatCerca($idInsc, $apagar, $pagament,
 	$datapag, $idpag, $pagobs, $fraccio, $comfraccio,
 	$factura, $datarec, $rec) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $datapag != '' ) {
@@ -7583,7 +7584,7 @@ class Intranet
 
 		$pendent = $apagar - $pagament;
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParam"] ) ) {
@@ -7714,7 +7715,7 @@ class Intranet
 	public function modalCanviCurs_resultatCerca($idInsc) {
 		$motiuCanvi = 'Canvi de curs';
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		/* Busquem la informació del canvi de curs de la inscripció  */
@@ -7931,7 +7932,7 @@ class Intranet
    * @return Mostra un text dels anys disponibles a partir de l'any actual on cada any esta separat del següent amb un |
    */
 	public function buscarAnys_modalCanviCurs($curs) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$anysCURS = [];
@@ -8008,7 +8009,7 @@ class Intranet
    * @return Mostra un text dels mesos disponibles de l'any $any i del curs $curs on cada mes esta separat del següent amb un |
    */
 	public function buscarMesos_modalCanviCurs($any, $curs) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$mesosCURS = [];
@@ -8083,7 +8084,7 @@ class Intranet
    * @return Mostra un text dels cursos disponibles de l'any $any i del mes $mes on cada curs esta separat del següent amb un |
    */
 	public function buscarCursos_modalCanviCurs($any, $mes) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$cursosCURS = [];
@@ -8160,7 +8161,7 @@ class Intranet
    * @return Mostra un text dels cursos disponibles de l'any $any i del mes $mes on cada curs esta separat del següent amb un |
    */
 	public function buscarCursosTotal_modalCanviCurs($any) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$cursosCURS = [];
@@ -8248,7 +8249,7 @@ class Intranet
 		$esExalumne = false;
 		$nouAlumne = true;
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		/* Busquem si la inscripció està marcada com a Carnet Jove */
@@ -8443,7 +8444,7 @@ class Intranet
 	* de l'any $any i del mes $mes
    */
 	public function calcularDespesesGestio_modalCanviCurs($any, $mes, $curs) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		// echo $any.$mes.$curs;
@@ -8521,7 +8522,7 @@ class Intranet
 	$cursC, $numeroCanvi, $apagarC, $pagatC, $pendentC, $despesesC, $obsCanvi,
 	$motiuCanvi, $noEnviarCoreu, $tipusDesc, $validDesc, $sifManaged = false,
 	$sifPrepareOnly = false) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		$conIntra = new ConnexioIntranet();
 		$conIntra->connectarBD();
@@ -8822,7 +8823,7 @@ class Intranet
 
 			echo "<strong style='color: #e91e63'>######  Donem de baixa la inscripció de la nostre BD ######</strong><br />";
 			/* ######## Donem de baixa la inscripció de la nostre BD ######## */
-			$conWeb = new ConnexioWeb();
+			$conWeb = new LegacyConnexioWeb();
 			$conWeb->connectarBD();
 
 			$dateNow = new DateTime("now");
@@ -9124,7 +9125,7 @@ class Intranet
 			);
 		}
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		$transactionStarted = false;
 
@@ -9291,7 +9292,7 @@ class Intranet
 			throw new Exception('Context SIF de canvi de curs no vàlid', 409);
 		}
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		try {
@@ -9423,7 +9424,7 @@ class Intranet
    * @return Mostra el contingut de donar de baixa d'una inscripció em el modal d'inscripcio
    */
 	public function modalDonarBaixa_resultatCerca( $idInsc) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		/* ############## Busquem la informacio de la inscripcio ############## */
@@ -9495,7 +9496,7 @@ class Intranet
 		$motiuBaixa,
 		$skipLegacyMutation = false
 	) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		try {
@@ -9627,7 +9628,7 @@ class Intranet
 		$sendCoreu = 0;
 		if ( $noEnviarCoreu == "false" ) $sendCoreu = 1;
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		/* ############## Busquem la informacio de la inscripcio ############## */
@@ -9921,7 +9922,7 @@ class Intranet
    * @return Donem de baixa la inscripció idInsc de la nostre BD
    */
 	private function __donarBaixaRegistreInscripcions( $idInsc, $motiuBaixa ) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$dateNow = new DateTime("now");
@@ -10077,7 +10078,7 @@ class Intranet
    * @return Mostra el contingut de consulta una factura d'una inscripció em el modal d'inscripcio
    */
 	public function modalConsultaFactura_resultatCerca($idInsc) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$facturaTrobada = false;
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarFactura"] ) ) {
@@ -10132,7 +10133,7 @@ class Intranet
 			$mostrar = "";
 		}
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoFactura"] ) ) {
@@ -10367,7 +10368,7 @@ class Intranet
 	public function modalConsultaCertificat_resultatCerca($idInsc, $tipus) {
 		// $tipus = "DIGITAL";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoCert"] ) ) {
 			$stmt->bind_param("d", $idInsc);
@@ -10473,9 +10474,9 @@ class Intranet
 			}
 		}
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		if (  $tipus == 'DIGITAL' || $tipus == 'PAPER' || $tipus == 'APROFITAMENT' || $tipus == 'INSCRIT' ) {
@@ -10897,9 +10898,9 @@ class Intranet
 
  		$pagaments = []; $nPag = 0;
 
- 		$conWeb = new ConnexioWeb();
+ 		$conWeb = new LegacyConnexioWeb();
  		$conWeb->connectarBD();
- 		$conWeb2 = new ConnexioWeb();
+ 		$conWeb2 = new LegacyConnexioWeb();
  		$conWeb2->connectarBD();
  		$conWeb3 = new ConnexioIntranet();
  		$conWeb3->connectarBD();
@@ -11325,7 +11326,7 @@ class Intranet
 	* %id. Si $tipus és 'R', mostra l'origen i el destí corresponent al regal amb id $id
 	*/
 	public function mostrarModalInfoPag($tipus, $id) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $tipus == 'I' ) {
@@ -11608,7 +11609,7 @@ class Intranet
 	public function mostrarModalConfPag($numFact) {
 		$qui = $this->usuari->getNom()->get();
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		//s'h de buscar el cif de la factura
@@ -11684,7 +11685,7 @@ class Intranet
 
 	public function efectuarPagament($idTipus, $tipus, $pagament,
 	$dataPag, $banc, $obs, $numFact, $efact) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$dataPagament = $dataPag;
@@ -11775,7 +11776,7 @@ class Intranet
 
 	private function efectuarPagamentRegal($idRegal, $anyFiscal, $tipusFact, $ordreFact,
 	$numFact, $dataActual, $dataPagament, $importPag, $entitat, $formaPagament) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		// Busquem les dades de la inscripció del regal a partir del codi del regal
@@ -11983,7 +11984,7 @@ class Intranet
 
 	private function efectuarPagamentGrupal($idPag, $obs,
 	$anyFiscal, $tipusFact, $ordreFact, $numFact, $dataActual, $dataPagament, $importPag, $entitat, $formaPagament) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$objDatePag = new Date($dataPagament);
@@ -12102,7 +12103,7 @@ class Intranet
 					fer un update del registre i posar que pagat PAGAT+AUXPAG i la factura relacionada $factura
 					auxPag -= (auxpag)
 		*/
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		$auxPagat = floatval($importPag);
@@ -12275,7 +12276,7 @@ class Intranet
 		/* ##################    Consultem les dades de   ##################
 			##################    la inscripicó del pack   ################## */
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$objDatePag = new Date($dataPagament);
@@ -12311,7 +12312,7 @@ class Intranet
 		/* ################## Consultem les edicions del pack ################## */
 		$textEdicions = "";
 
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsDadesCursPack"] ) ) {
@@ -12444,7 +12445,7 @@ class Intranet
 		}
 
 		/* ##################  Actualitzem inscripcions  #################### */
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		$auxPagat = floatval($importPag);
@@ -12729,7 +12730,7 @@ class Intranet
 	}
 	private function efectuarPagamentInscripcio($idPag, $obs,
 	$anyFiscal, $tipusFact, $ordreFact, $numFact, $dataActual, $dataPagament, $importPag, $entitat, $formaPagament) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$objDatePag = new Date($dataPagament);
@@ -13104,7 +13105,7 @@ class Intranet
 	$dataPagament, $importPag, $formaPagament) {
 		echo $numFact."<br>".$tipusFact."<br>".$obs."<br>".$dataPagament."<br>".$importPag."<br>".$formaPagament."<br />";
 		echo "---------------------------------------------------------------------------------------------<br />";
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$conIntra = new ConnexioIntranet();
@@ -13180,7 +13181,7 @@ class Intranet
 			/* ################## Consultem les edicions del pack ################## */
 			$textEdicions = "";
 
-			$conWeb2 = new ConnexioWeb();
+			$conWeb2 = new LegacyConnexioWeb();
 			$conWeb2->connectarBD();
 
 			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsDadesCursPack"] ) ) {
@@ -13306,7 +13307,7 @@ class Intranet
 					fer un update del registre i posar que pagat PAGAT+AUXPAG i la factura relacionada $factura
 					auxPag -= (auxpag)
 		*/
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		$auxPagat = floatval($importPag);
@@ -13651,7 +13652,7 @@ class Intranet
 	* @return Mostra la informació de totes les inscripcions corresponents al dni $dni
 	*/
 	public function mostrarInformacioInscripcio_generaFactura_Alumnes($dni) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoInscDniData"] ) ) {
 			$stmt->bind_param("s", $dni);
@@ -13766,7 +13767,7 @@ class Intranet
 		$dataActual = date('Y')."-".date('m')."-".date('d')." ".date('H').":".date('i').":".date('s');
 		$efact = 1;
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$tipusOrdre = 'A';
@@ -13856,7 +13857,7 @@ class Intranet
 	* ADREÇA, CONCEPTE1, CONCEPTE2, IMPORT, CURS i HORES de la factura
    */
 	public function mostraDadesFacturaElectronica_Alumnes($factura) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoFactura"] ) ) {
 			$stmt->bind_param("d", $factura);
@@ -13922,7 +13923,7 @@ class Intranet
 	* PAGAMENT, IDPAG de les inscripcions amb la factura relacionada $factura
    */
 	public function mostraInscripcionsFacturaElectronica_Alumnes($factura) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInscFactRel"] ) ) {
 			$stmt->bind_param("d", $factura);
@@ -14029,7 +14030,7 @@ class Intranet
 			$widthPantalla = "width: 100%;";
 		}
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoFactura"] ) ) {
@@ -14049,7 +14050,7 @@ class Intranet
 						color: #597bb8; font-weight:bold;'>ÉS CÒPIA</div>";
 					}
 					$dadesFacturaPrisma .= "<strong>PROFORMA</strong><br />";
-					$conWeb2 = new ConnexioWeb();
+					$conWeb2 = new LegacyConnexioWeb();
 					$conWeb2->connectarBD();
 					if ( $stmt2=$conWeb2->prepare( $this->consultesBD_Web["buscarInscFactRel"] ) ) {
 						$stmt2->bind_param("d", $factura);
@@ -14612,7 +14613,7 @@ class Intranet
 		$dniUsuaris = "";
 		$vectDniProvsional = "";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$escapeLike = static function ($value) {
@@ -14895,7 +14896,7 @@ class Intranet
 	public function mostrarTotesFacturesUsuari_Factures( $dni, $cercaPer ) {
 		$tableFactures = "";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$facturesRelacionades = [];
@@ -15209,7 +15210,7 @@ class Intranet
    * @return Mostra el contingut de la informació d'una factura amb id $id en el modal
    */
 	public function modalConsultaInformacio_Factures($id) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$facturaTrobada = false;
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoFacturaId"] ) ) {
@@ -15336,7 +15337,7 @@ class Intranet
 	public function guardarDadesFactura_Factures(
 	$id, $factura, $rao, $cif, $cp, $poblacio, $adreca,
 	$concepte1, $concepte2, $obs) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updDadesFact"] ) ) {
@@ -15360,7 +15361,7 @@ class Intranet
    * @return Mostra el contingut de l'anul·lació d'una factura amb id $id en el modal
    */
 	public function modalAnularFactura_Factures($id) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoFacturaId"] ) ) {
 			$stmt->bind_param("d", $id);
@@ -15454,7 +15455,7 @@ class Intranet
 	* a la factura $id restant-li l'import $tornar
 	*/
 	public function anularFactura( $idFact, $tornar, $dataDevol, $obsDev ) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$totOK = true;
@@ -15599,7 +15600,7 @@ class Intranet
 
 			}
 			else if ( $tipusInsc == 'P'  or $tipusInsc == 'G' ) {
-				$conWeb2 = new ConnexioWeb();
+				$conWeb2 = new LegacyConnexioWeb();
 				$conWeb2->connectarBD();
 
 				$auxRetorn = floatval($tornar);
@@ -15722,7 +15723,7 @@ class Intranet
    * @return Mostra el contingut de la previsualització d'una factura en el modal
    */
 	public function modalPrevisualitzaFactura_Factures($id) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$facturaTrobada = false;
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoFacturaId"] ) ) {
@@ -15760,7 +15761,7 @@ class Intranet
 	* @return Mostra Un botó per validardescomptes si existeix algun descompte per validar. Altrament, indica que no n'hi ha
 	*/
 	private function __mostrarPage_Inici_ValidarDescomptes($idFuncio, $idApartatFuncio) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 
@@ -15804,7 +15805,7 @@ class Intranet
 		$table = "";
 		$button = "";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsAlumnDescNoValidat"] ) ) {
 			$stmt->execute();
@@ -16066,7 +16067,7 @@ class Intranet
 		//buscar preuDescompte en el cas tipus 4 amb el id preu corresponent i k estigui actiu
 		//buscar preuCar en el cas tipus 4 amb el id preu corresponent i k estigui actiu
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoInscripcions"] ) ) {
@@ -16701,9 +16702,9 @@ class Intranet
 		$colorNum = "tipus-desc pointer lightRed";
 		$colorOSOC = "tipus-desc lightGreen";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsAlumnProfNovellNoValidat"] ) ) {
 			$stmt->execute();
@@ -16902,7 +16903,7 @@ class Intranet
 	}
 
 	public function sendMsgValidatCurosProfessorNovell($idInsc, $verificat) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		// modificar el registre de la bd per verificat.
@@ -17354,7 +17355,7 @@ class Intranet
 	public function buscarIdsCursos($idCurs, $any, $mes, $curs) {
 		$i = 0;
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $any != '' )
@@ -17424,9 +17425,9 @@ class Intranet
 
 		$vectIds = explode('|', $ids);
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 
@@ -17636,7 +17637,7 @@ class Intranet
 			<p class='titol-apartat d-flex p-0 m-0'>Dades de l'estat de la inscripció
 		</div>";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		/* Buscar ESTAT, PUBLIC, CODI_CURS, NOM_CURS, DATAI, DATAF, HORES, CODI_GTAF,
@@ -17754,7 +17755,7 @@ class Intranet
 			<i class='material-icons ml-2 editar-apartat pointer'>edit</i></p>
 		</div>";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		/* Buscar ESTAT, PUBLIC, CODI_CURS, NOM_CURS, DATAI, DATAF, HORES, CODI_GTAF,
@@ -18305,7 +18306,7 @@ class Intranet
    public function inscripcionOberta($any, $mes, $curs, $hores) {
 		$inscOberta = 1;
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParamValorOrder"] ) ) {
@@ -18382,7 +18383,7 @@ class Intranet
    public function inscripcioVisible($any, $mes, $curs, $hores) {
 		$inscVisible = 0;
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParamOrder"] ) ) {
@@ -18453,7 +18454,7 @@ class Intranet
 		// $likeIdCursSenseAula = substr($idCurs, 0, strlen($idCurs) - 1)."%";
 		$likeIdCursSenseAula = $idCursSenseAula."%";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarDadesAulaByIdCursAntic"] ) ) {
@@ -18714,7 +18715,7 @@ class Intranet
    */
 	public function modalConsultaAlumnes_resultatCerca($any, $curs, $mes, $aula) {
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInscrCursGrup"] ) ) {
@@ -18788,7 +18789,7 @@ class Intranet
 	}
 
 	public function buscarUrlPaginaWeb($codiCurs) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		/* Buscar la ID_URL a info corresponent al curs i relacionar-le amb amigable*/
@@ -18874,7 +18875,7 @@ class Intranet
 		else
 			$valFiss = null;
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		$likeIdCurs = $idCurs."%";
 
@@ -18935,7 +18936,7 @@ class Intranet
 		else
 			$dataInforme = null;
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$likeIdCurs = $idCurs.$aula;
@@ -19067,9 +19068,9 @@ class Intranet
 		    return ($a[6] < $b[6]) ? -1 : 1;
 		}
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		require_once 'ConnexioMoodle.php';
@@ -19442,7 +19443,7 @@ class Intranet
 	public function insertCurs($idCurs, $any, $mes, $codiCurs, $cursEscolar,
 	$codiGtaf, $nomCurs, $dataI, $dataF, $aula, $idAula, $idPreu, $public, $hores, $dataRes) {
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["insertCurs"] ) ) {
 			$stmt->bind_param("sdssdsssddsssd", $idCurs, $any, $mes, $codiCurs, $idAula, $nomCurs,
@@ -19493,7 +19494,7 @@ class Intranet
 	*/
 	public function inserirNumTramit($dataRes, $numTramit) {
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["insertNumTramit"] ) ) {
 			$stmt->bind_param("ssd", $dataRes, $numTramit, $estat );
@@ -19579,9 +19580,9 @@ class Intranet
 		if ($asc!=1 and $asc!=0)
 			$asc = 1;
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		$i=0;
@@ -19842,9 +19843,9 @@ class Intranet
 		$nomFromHead = $nameUserSecre;
 		$correuFromHead = $userSecre;
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		/* ########################       ANULAR CURSOS       ######################## */
@@ -20723,9 +20724,9 @@ class Intranet
  	* @return Mostra l'estructura de la pàgina '/intranet/cursos/previ-inici-cursos/avisar-inici-cursos-pendents/'.
  	*/
 	private function __mostrarPage_Cursos_PreviInici_MostrarAvisCursosPendents() {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		$cursos = [];
@@ -20940,7 +20941,7 @@ class Intranet
   * @return Substitueix $observacio per les observacions de les inscripcion on la id de la inscripció és $idInsc
   */
   public function saveObservacionsInscripcio( $idInsc, $observacio ) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoMostraInfo"] ) ) {
@@ -21078,7 +21079,7 @@ class Intranet
 	public function sendMsgAvisCursosPendents( $idInsc ) {
 		$mostrar = "";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		// Cal obtenir el nom, cognoms, any, mes, curs, correu
@@ -21237,7 +21238,7 @@ class Intranet
 		if ($asc!=1 and $asc!=0)
 			$asc = 1;
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		require_once 'ConnexioMoodle.php';
 		$connexioMdlUser = new ConnexioMoodle();
@@ -21416,7 +21417,7 @@ class Intranet
 	public function sendMsgAvisCorreuDiferentBDCampus( $idInsc ) {
 		$mostrar = "";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		// Cal obtenir el nom, cognoms, any, mes, curs, correu
@@ -21585,7 +21586,7 @@ class Intranet
 		if ($asc!=1 and $asc!=0)
 			$asc = 1;
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		require_once 'ConnexioMoodle.php';
 		$connexioMdlUser = new ConnexioMoodle();
@@ -21799,7 +21800,7 @@ class Intranet
 	public function sendMsgAvisCorreuFotoPerfil( $idInsc ) {
 		$mostrar = "";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		// Cal obtenir el nom, cognoms, any, mes, curs, correu
@@ -21901,9 +21902,9 @@ class Intranet
  	* @return Mostra l'estructura de la pàgina '/intranet/cursos/previ-inici-cursos/avisar-inici-cursos-pendents-tots/'.
  	*/
    private function __mostrarPage_Cursos_PreviInici_MostrarAvisCursosPendentsTots() {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		$cursos = [];
@@ -22044,7 +22045,7 @@ class Intranet
 
 					//Buscar el tutor i afegir una fila només pel tutor
 
-					$conWeb = new ConnexioWeb();
+					$conWeb = new LegacyConnexioWeb();
 					$conWeb->connectarBD();
 
 					// Consultar dades del tutor del curs actual
@@ -22119,7 +22120,7 @@ class Intranet
 	public function sendMsgAvisCursosPendentsTots( $idInsc, $dataMaxim, $hourDataMaxim ) {
 		// $mostrar = "";
 		//
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		// Cal obtenir el nom, cognoms, any, mes, curs, correu
@@ -22336,7 +22337,7 @@ class Intranet
   * @return S'envia un misatge d'avís informant que el curs està pendent al tutor que té com a dni $dniTutor
   */
 	public function sendMsgTutorAvisCursosPendentsTots( $dniTutor, $any, $mes, $curs, $dataMaxim, $hourDataMaxim ) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		// Cal obtenir nomTutor cogTutor correuTutorPrisma del tutor
@@ -22504,9 +22505,9 @@ class Intranet
 		if ($asc!=1 and $asc!=0)
 			$asc = 1;
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		$i=0;
@@ -22667,9 +22668,9 @@ class Intranet
 	public function mostrarModal_PreviIniciCursos_AssignarTutors($codiCurs, $idCurs, $aula, $idCuho, $any, $mes) {
 		// busquem els tutors relacionats a cada curs
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		$i=0;
@@ -22778,7 +22779,7 @@ class Intranet
 	* i el dni tutor del curs amb id $idCurs de l'aula $aula.
 	*/
 	public function updCursos_PreviIniciCursos_AssignarTutors($codiCurs, $idCurs, $aula, $idCuho, $any, $mes) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		/* Busco el dni tutor relacionat amb el id_cuho i el codicurs */
@@ -22884,9 +22885,9 @@ class Intranet
 		if ($asc!=1 and $asc!=0)
 			$asc = 1;
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		$i=0;
@@ -23082,7 +23083,7 @@ class Intranet
 	public function mostrarModal_PreviIniciCursos_PropostaTutoritzacio($codiCurs, $idCurs, $aula, $idCuho, $any, $mes) {
 		// busquem els tutors relacionats a cada curs
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$i=0;
@@ -23199,7 +23200,7 @@ class Intranet
 	* del curs $codiCurs i de l'any $any i del mes $mes de l'aula $aula
 	*/
 	public function enviarCorreus_PreviIniciCursos_PropostaTutoritzacio($codiCurs, $idCurs, $aula, $idCuho, $any, $mes) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
@@ -23334,7 +23335,7 @@ class Intranet
 	* @return Mostra una taula amb tota la informació necessària per la consulta diària «Comprovar duplicats»
 	*/
 	private function __mostrarPage_Inici_Duplicats($idFuncio, $idApartatFuncio) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		// if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsInscFaUnMes"] ) ) {
@@ -23392,8 +23393,8 @@ class Intranet
 		$table = "";
 		$button = "";
 
-		$conWeb = new ConnexioWeb();
-		$conWeb->connectarBD();		$conWeb2 = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
+		$conWeb->connectarBD();		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsInscFaUnMes"] ) ) {
@@ -23565,9 +23566,9 @@ class Intranet
 	* ordenats per $orderBy i ascendentment si $asc és 1, altrament descendentment
 	*/
 	public function mostrarTable_Alumnes_EnviarCertficat($any, $mes, $hores) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 		$apartats = '';
 		$existeixenCursos = false;
@@ -23677,9 +23678,9 @@ class Intranet
 	}
 
 	public function mostrarTable_Alumnes_EnviarCertficat_Curs($any, $mes, $curs, $aula) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 		$apartats = '';
 		$existeixenCursos = false;
@@ -23791,7 +23792,7 @@ class Intranet
 	public function sendMsgAvisCursosCertificat( $idInsc ) {
 		$mostrar = "";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 
 		$conWeb->connectarBD();
 
@@ -23916,7 +23917,7 @@ class Intranet
 		/* -------------------------  I RESPOSTES A DEBAT SIMPLE  -------------------------- */
 
 		private function __mostrarPage_Inici_Canviar_Forums_Debat_Simple($idFuncio, $idApartatFuncio) {
-			$conWeb = new ConnexioWeb();
+			$conWeb = new LegacyConnexioWeb();
 			$conWeb->connectarBD();
 			require_once 'ConnexioMoodle.php';
 			$conMdl = new ConnexioMoodle();
@@ -23968,7 +23969,7 @@ class Intranet
 	   * @return Mostra l'estructura de la pàgina '/intranet/cursos/fi-cursos/canviar-forums-debat-simple/'.
 	   */
 		private function __mostrarPage_Cursos_Fi_Cursos_Canviar_Forums_Debat_Simple() {
-			$conWeb = new ConnexioWeb();
+			$conWeb = new LegacyConnexioWeb();
 			$conWeb->connectarBD();
 
 			$anyProgramat = 2024;
@@ -24162,7 +24163,7 @@ class Intranet
 
 			$conMdl->desconectarBD();
 
-			$conWeb = new ConnexioWeb();
+			$conWeb = new LegacyConnexioWeb();
 			$conWeb->connectarBD();
 
 			//actualitzo la data del canvi de forum de la taula de cursos
@@ -24257,7 +24258,7 @@ class Intranet
 	}
 
 	public function mostrarTable_Alumnes_EnviarMsgCursSuperat($any, $mes, $hores) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		$inscripCurs = '';
 		/*
@@ -24334,7 +24335,7 @@ class Intranet
 	}
 
 	public function mostrarTable_Alumnes_Curs_EnviarMsgCursSuperat($any, $mes, $codiCurs) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		/*
@@ -24688,7 +24689,7 @@ class Intranet
 	}
 
 	public function mostrarTable_Alumnes_EnviarMsgCursSuperat_Curs_aula($any, $mes, $curs, $aula) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		$inscripCurs = '';
 		/*
@@ -24765,7 +24766,7 @@ class Intranet
 	}
 
 	public function mostrarTable_Alumnes_Curs_EnviarMsgCursSuperat_Curs_aula($any, $mes, $codiCurs, $aula) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		/*
@@ -25130,7 +25131,7 @@ class Intranet
 	}
 
 	public function marcarInscripcioCursNoSuperat($idInsc) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updCertificat"] ) ) {
@@ -25148,7 +25149,7 @@ class Intranet
 	public function sendMsgAvisAlumneCursSuperat($idInsc, $dispo) {
 		$mostrar = "";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		// Cal obtenir el nom, cognoms, any, mes, curs, correu
@@ -25351,7 +25352,7 @@ class Intranet
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $mgMail, $qui, $depart);
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updCorreuCursSuperat"] ) ) {
@@ -25368,7 +25369,7 @@ class Intranet
 	}
 
 	public function sendMsgAvisTutorCursSuperat($idInsc) {
-			$conWeb = new ConnexioWeb();
+			$conWeb = new LegacyConnexioWeb();
 			$conWeb->connectarBD();
 
 			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoMostraInfo"] ) ) {
@@ -25477,7 +25478,7 @@ class Intranet
 	}
 
 	public function mostrarTable_Alumnes_EnviarMsgCursNoSuperat($any, $mes, $hores) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		$inscripCurs = '';
 
@@ -25554,7 +25555,7 @@ class Intranet
 	}
 
 	public function mostrarTable_Alumnes_Curs_EnviarMsgCursNoSuperat($any, $mes, $codiCurs) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		/*
@@ -25923,7 +25924,7 @@ class Intranet
 	}
 
 	public function marcarInscripcioCursSuperat($idInsc) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updCertificat"] ) ) {
@@ -25939,7 +25940,7 @@ class Intranet
 	}
 
 	public function sendMsgAvisTutorCursNoSuperat($idInsc, $dispo) {
-			$conWeb = new ConnexioWeb();
+			$conWeb = new LegacyConnexioWeb();
 			$conWeb->connectarBD();
 
 			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoMostraInfo"] ) ) {
@@ -26385,7 +26386,7 @@ class Intranet
       $titolsInscr[8] = "Moodle";
       $titolsInscr[9] = "Comunicat";
 
-      $conWeb = new ConnexioWeb();
+      $conWeb = new LegacyConnexioWeb();
       $conWeb->connectarBD();
 
       if ( $hours == 'Tots' ) $cns = "cnsCoursesByYearMonth";
@@ -26741,7 +26742,7 @@ class Intranet
 		$codiCursMin = $objCodiCursMin->setMin();
 
 		// OBTENIR DATAI D'INICI, TITOL
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoCursHono"] ) ) {
 			$stmt->bind_param("ss", $idCurs, $aula);
@@ -26832,7 +26833,7 @@ class Intranet
    */
    public function viewComunicate_OberturaAules($idCurs, $aula)
 	{
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarDadesEdCursById"] ) ) {
@@ -27089,7 +27090,7 @@ class Intranet
       $titolsInscr[8] = "Moodle";
       $titolsInscr[9] = "Comunicat";
 
-      $conWeb = new ConnexioWeb();
+      $conWeb = new LegacyConnexioWeb();
       $conWeb->connectarBD();
 
       if ( $hours == 'Tots' ) $cns = "cnsCoursesByYearMonth";
@@ -27451,7 +27452,7 @@ class Intranet
 		$funcionament = "https://campus.prisma.cat/documents/funcionament/funcionament-".$codiCursMin.".html";
 
 		// OBTENIR DATAI D'INICI, TITOL
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoCursHono"] ) ) {
 			$stmt->bind_param("ss", $idCurs, $aula);
@@ -27551,7 +27552,7 @@ class Intranet
    */
    public function viewComunicate_PuntComencar($idCurs, $aula) {
       // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarDadesEdCursById"] ) ) {
@@ -27808,7 +27809,7 @@ class Intranet
 	   $titolsInscr[8] = "Moodle";
 	   $titolsInscr[9] = "Comunicat";
 
-	   $conWeb = new ConnexioWeb();
+	   $conWeb = new LegacyConnexioWeb();
 	   $conWeb->connectarBD();
 
 	   if ( $hours == 'Tots' ) $cns = "cnsCoursesByYearMonth";
@@ -28400,7 +28401,7 @@ class Intranet
       $titolsInscr[8] = "Moodle";
       $titolsInscr[9] = "Comunicat";
 
-      $conWeb = new ConnexioWeb();
+      $conWeb = new LegacyConnexioWeb();
       $conWeb->connectarBD();
 
       if ( $hours == 'Tots' ) $cns = "cnsCoursesByYearMonth";
@@ -28750,7 +28751,7 @@ class Intranet
 		$msg = $templates->getTemplate_Comunicat_AulesObertes( $cas1 );
 
 		// OBTENIR DATAI D'INICI, TITOL
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoCursHono"] ) ) {
 			$stmt->bind_param("ss", $idCurs, $aula);
@@ -28809,7 +28810,7 @@ class Intranet
    */
    public function viewComunicate_AulesObertes($idCurs, $aula)
 	{
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarDadesEdCursById"] ) ) {
@@ -29066,7 +29067,7 @@ class Intranet
       $titolsInscr[8] = "Moodle";
       $titolsInscr[9] = "Comunicat";
 
-      $conWeb = new ConnexioWeb();
+      $conWeb = new LegacyConnexioWeb();
       $conWeb->connectarBD();
 
       if ( $hours == 'Tots' ) $cns = "cnsCoursesByYearMonth";
@@ -29418,7 +29419,7 @@ class Intranet
 		$codiCursMin = $objCodiCursMin->get();
 
 		// OBTENIR DATAI D'INICI, TITOL
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoCursHono"] ) ) {
 			$stmt->bind_param("ss", $idCurs, $aula);
@@ -29485,7 +29486,7 @@ class Intranet
    */
    public function viewComunicate_Certificat($idCurs, $aula)
 	{
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarDadesEdCursById"] ) ) {
@@ -29739,7 +29740,7 @@ class Intranet
       $titolsInscr[8] = "Moodle";
       $titolsInscr[9] = "Comunicat";
 
-      $conWeb = new ConnexioWeb();
+      $conWeb = new LegacyConnexioWeb();
       $conWeb->connectarBD();
 
       if ( $hours == 'Tots' ) $cns = "cnsCoursesByYearMonth";
@@ -30093,7 +30094,7 @@ class Intranet
 		$codiCursMin = $objCodiCursMin->get();
 
 		// OBTENIR DATAI D'INICI, TITOL
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoCursHono"] ) ) {
 			$stmt->bind_param("ss", $idCurs, $aula);
@@ -30160,7 +30161,7 @@ class Intranet
    */
    public function viewComunicate_Tancament($idCurs, $aula)
 	{
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarDadesEdCursById"] ) ) {
@@ -30408,7 +30409,7 @@ class Intranet
 	   $titolsInscr[8] = "Moodle";
 	   $titolsInscr[9] = "Comunicat";
 
-	   $conWeb = new ConnexioWeb();
+	   $conWeb = new LegacyConnexioWeb();
 	   $conWeb->connectarBD();
 
 	   if ( $hours == 'Tots' ) $cns = "cnsCoursesByYearMonth";
@@ -30759,7 +30760,7 @@ class Intranet
 	   $msg = $templates->getTemplate_Comunicat_IA();
 
 		// OBTENIR DATAI D'INICI, TITOL
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoCursHono"] ) ) {
 			$stmt->bind_param("ss", $idCurs, $aula);
@@ -30961,9 +30962,9 @@ class Intranet
 		if ($asc!=1 and $asc!=0)
 			$asc = 1;
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		$i=0;
@@ -31175,7 +31176,7 @@ class Intranet
 	* @return Actualitza la confirmació del tutor a 1 del curs amb codi cursc$codiCurs a l'edició del mes $mes i de l'any $any ordenats per $oderby i en ascendent segons $asc
 	*/
 	public function updCursos_Tutors_ConfirmacioTutoritzacio( $any, $mes, $codiCurs, $aula ) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updCursosSetConf"] ) ) {
@@ -31382,7 +31383,7 @@ class Intranet
 		$passHashUser = $this->usuari->getHashPass()->get();
 
 		/* Recupero clau per encriptar */
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParam"] ) ) {
@@ -31459,7 +31460,7 @@ class Intranet
 	*/
 	public function actualitzaContrassenya_Perfil_MostrarPerfil($passNew)  {
 		/* Recupero clau per encriptar */
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParam"] ) ) {
@@ -31515,10 +31516,10 @@ class Intranet
 		//Busco l'últim any en què es van fer trobades en línia.
 		$lastYear = date("Y");
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["obtLastDateTrobada"] ) ) {
@@ -31707,10 +31708,10 @@ class Intranet
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["obtInfoTrob"] ) ) {
@@ -31822,11 +31823,11 @@ class Intranet
 	* @return Mostra un apartat que t'indica si hi ha imatges pendents per crear dels nous cursos
 	*/
 	public function __mostrarPage_Inici_Cursos_Nous_Imatges($idFuncio, $idApartatFuncio) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
-		$conWeb3 = new ConnexioWeb();
+		$conWeb3 = new LegacyConnexioWeb();
 		$conWeb3->connectarBD();
 
 		$existeix = 0;
@@ -31889,11 +31890,11 @@ class Intranet
 	* @return Mostra les urls de les imatges dels cursos nous
 	*/
 	public function __mostrarPage_WEB_CursNou_Imatges() {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
-		$conWeb3 = new ConnexioWeb();
+		$conWeb3 = new LegacyConnexioWeb();
 		$conWeb3->connectarBD();
 
 		$imatges = [];
@@ -32169,7 +32170,7 @@ class Intranet
 	public function mostrar_Dades_ComprovacioNombreAlumnes( $anyCercat, $mesCercat ) {
 		require_once 'ConnexioMoodle.php';
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$i = 0; $errorsCampus=[];
@@ -32185,7 +32186,7 @@ class Intranet
 
 						//Busquem els alumnes del curs a la BD
 
-						$conWebUser = new ConnexioWeb();
+						$conWebUser = new LegacyConnexioWeb();
 						$conWebUser->connectarBD();
 						$connexioMdlUser = new ConnexioMoodle();
 						$connexioMdlUser->connectarBD();
@@ -32287,7 +32288,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		 			$stmt->execute();
 		 			$stmt->store_result();
 		 			if ( $stmt->num_rows() > 0 ) {
-		 				$conWebUser = new ConnexioWeb();
+		 				$conWebUser = new LegacyConnexioWeb();
 		 				$conWebUser->connectarBD();
 						$connexioMdlUser = new ConnexioMoodle();
 						$connexioMdlUser->connectarBD();
@@ -32371,7 +32372,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 				$stmt->store_result();
 				$stmt->bind_result($cursCns);
 
-				$conWebUser = new ConnexioWeb();
+				$conWebUser = new LegacyConnexioWeb();
 				$conWebUser->connectarBD();
 				$connexioMdlUser = new ConnexioMoodle();
 				$connexioMdlUser->connectarBD();
@@ -32679,7 +32680,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 	}
 
 	private function mostrarTable_Dades_ComprovacioNombreAlumnes($any, $mes, $codiCurs) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		/*
@@ -32740,7 +32741,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 	* @return Mostra una taula amb tota la informació necessària per la consulta diària «Comprovar duplicats»
 	*/
 	private function __mostrarPage_Inici_Facturacio_Comprovar_Duplicats_IdPags($idFuncio, $idApartatFuncio) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsDuplicateIdPag"] ) ) {
@@ -32770,9 +32771,9 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$table = "";
 		$button = "";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsDuplicateIdPag"] ) ) {
@@ -32902,7 +32903,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 
 	/* ############################## RECLAMACIONS  ############################## */
 	public function __mostrarPage_Inici_Facturacio_Primera_Reclamacio($idFuncio, $idApartatFuncio) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$trobat = 0;
@@ -32984,7 +32985,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$titolsInscr[8] = "Observacions";
 		$titolsInscr[9] = "Reclamar";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsReclamacions"] ) ) {
 			$stmt->execute();
@@ -33260,7 +33261,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 	* ENVIEM CORREU DE RECLAMACIÓ a l'alumne i amb copia a resguard.gestio@prisma.cat
 	*/
 	public function __updateSendMsg_Facturacio_Primera_Reclamacio($idInsc) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		/* ###################   CERCO DADES DE L'USUARI   ################### */
@@ -33419,7 +33420,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 
 	/* ############################## 2A BAIXES  ############################## */
 	public function __mostrarPage_Inici_Facturacio_Baixes_Segona_Setmana($idFuncio, $idApartatFuncio) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$trobat = 0;
@@ -33520,7 +33521,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$titolsInscr[12] = "Motiu";
 		$titolsInscr[13] = "Baixa";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsRegBaixesSegonaSetnaba"] ) ) {
 			$stmt->execute();
@@ -34053,7 +34054,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 	public function saveMoneyClaim_DonarBaixa($claim, $id) {
 		$mostrar = '';
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updClaimDonarBaixa"] ) ) {
@@ -34079,7 +34080,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
    */
 	public function updateSendMsg_Facturacio_Baixes_Segona_Setmana($id, $motiuBaixa) {
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		/* ##############  Busquem la informacio de la inscripcio  ############## */
@@ -34335,9 +34336,9 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 
 	/* ############################## ULTIM REC.  ############################## */
 	public function __mostrarPage_Inici_Facturacio_Recordatori_Pagament($idFuncio, $idApartatFuncio) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		$trobat = 0;
@@ -34468,9 +34469,9 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$titolsInscr[9] = "Obs. pagament";
 		$titolsInscr[10] = "Reclamar";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 		//
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsCursosRecordarPag"] ) ) {
@@ -34812,7 +34813,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 	*			 Si el tipus d'inscripció és G o la entitat no esta buida, s'envia a la persona de contacte
 	*/
 	public function updateSendMsg_Facturacio_Recordatori_Pagament($id) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		/* ##############  Busquem la informacio de la inscripcio  ############## */
@@ -35070,9 +35071,9 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 	/* ############################## RECLAMACIÓ FINAL  ############################## */
 
 	public function __mostrarPage_Inici_Facturacio_BaixaMorosos($idFuncio, $idApartatFuncio) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		$trobat = 0;
@@ -35184,7 +35185,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 	* %id. Si $tipus és 'R', mostra l'origen i el destí corresponent al regal amb id $id
 	*/
 	public function viewModalResp($tipus, $id) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $tipus == 'I' ) {
@@ -35408,9 +35409,9 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$titolsInscr[9] = "Obs. pagament";
 		$titolsInscr[10] = "Reclamar";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new ConnexioWeb();
+		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 		//
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsCursosClaimBaixes"] ) ) {
@@ -35723,7 +35724,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 	*			 Si el tipus d'inscripció és G o la entitat no esta buida, s'envia a la persona de contacte
 	*/
 	public function updateSendMsg_LastClaimPay($id) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		echo "<p style='font-weight: bold' >#################### Actualitzem i enviem missatge de reclamació de pagament final ####################</p>";
@@ -35772,7 +35773,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 	public function updateSendMsg_LastClaimPay_noApprove($id) {
 		$msgMoros = "Baixa no aprovat i no pagat";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		echo "<p style='color: #28a79f; font-weight: bold' >#################### Busquem la informacio de la inscripcio ####################</p>";
@@ -35858,7 +35859,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 	* @return Enviem missatge  del tutor no approvat id inscripció.
 	*/
 	public function __sendMsgTutor_LastClaimPay_NoApprove($dataf, $titol, $aula, $dniTutor, $nom, $cog) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		/* ##############         Enviem missatge al tutor         ##############  */
@@ -36029,7 +36030,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 	public function updateSendMsg_LastClaimPay_approve($id) {
 		$msgMoros = "Deutor";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		/* ##############  Busquem la informacio de la inscripcio  ############## */
@@ -36126,7 +36127,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 	* @return Enviem missatge  del tutor approvat id inscripció.
 	*/
 	public function __sendMsgTutor_LastClaimPay_Approve($dataf, $titol, $aula, $dniTutor, $nom, $cog) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		/* ##############         Enviem missatge al tutor         ##############  */
@@ -36317,7 +36318,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		require_once 'Template.php';
@@ -36426,7 +36427,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		/* Marquem el camp Inscripcio com a $inscurs de la inscripcio $id,
 		   el motiu de la baixa com a $motiuBaixa, la persona qui la donat de baixa
 			i la data de baixa */
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$dateNow = new DateTime("now");
@@ -36538,7 +36539,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$titolsInscr[8] = "Obs. pagament";
 		$titolsInscr[9] = "Reclamar";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsAlumnClaimEntMoros"] ) ) {
 				$stmt->execute();
@@ -36825,7 +36826,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$titolsInscr[3] = "Nom i cognoms (responsable)";
 		$titolsInscr[4] = "Correu (responsable)";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		$conIntra = new ConnexioIntranet();
 		$conIntra->connectarBD();
@@ -36911,7 +36912,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 	* 			 i enviem un correu de reclamació a l'entitat corresponent i una copia
 	*/
 	public function updateSendMsg_EntityClaimPayDefaulter( $id ) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		echo "<p style='color: #28a79f; font-weight: bold' >#################### Busquem la informacio de la inscripcio ####################</p>";
@@ -36990,7 +36991,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$titolsInscr[8] = "Obs. pagament";
 		$titolsInscr[9] = "Reclamar";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsAlumnClaimAlumnNoCertMoros"] ) ) {
 				$stmt->execute();
@@ -37268,7 +37269,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 	* 			 i enviem un correu de reclamació a l'entitat corresponent i una copia
 	*/
 	public function updateSendMsg_AlumnNoCertClaimPayDefaulter( $id ) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		echo "<p style='color: #28a79f; font-weight: bold' >####################
 		Busquem la informacio de la inscripcio ####################</p>";
@@ -37362,7 +37363,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$titolsInscr[9] = "Obs. pagament";
 		$titolsInscr[10] = "Reclamar";
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsAlumnClaimAlumnCertMoros"] ) ) {
 				$stmt->execute();
@@ -37645,7 +37646,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 	* 			 i enviem un correu de reclamació a l'entitat corresponent i una copia
 	*/
 	public function updateSendMsg_AlumnCertClaimPayDefaulter( $id ) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		echo "<p style='color: #28a79f; font-weight: bold' >####################
 		Busquem la informacio de la inscripcio ####################</p>";
@@ -37723,7 +37724,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 	* per ara de la inscripció $id. Retornem ok si tot va bé i error si hi ha algun error.
 	*/
 	public function updCampReclamatDefaulter($id, $newReclamat, $newPagObs) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		$dateNow = new DateTime("now");
@@ -37768,7 +37769,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
 
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		require_once 'Template.php';
@@ -39201,7 +39202,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 	* és a dir, en algun registre té un M i no és ninguna entitat.
 	*/
 	public function comprovaAlumnaEsMoros( $dni ) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsExMoros"] ) ) {
@@ -39226,7 +39227,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 	*			de la pròxima edició que es realitza d'algun curs separat per |.
    */
 	public function __buscarAnyMesProximaEdicio() {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscar1ProxEd"] ) ) {
@@ -39251,7 +39252,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 	*			de la pròxima edició que es realitza d'algun curs separat per |.
    */
 	public function __buscarAnyMesEdicioNoHaFinalitzat() {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscar1EdNoFinaltizada"] ) ) {
@@ -39301,7 +39302,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
    * @return Busca un parametre a la base de dades
    */
 	private function __getParamBD( $tipus ) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
  	  if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParam"] ) ) {
@@ -39420,7 +39421,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
    * @return Busca les dades d'autentificació del correu SMTP de secretaria
    */
 	private function __getAuthSMTP( $tipus ) {
-		$conWeb = new ConnexioWeb();
+		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
  	  if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParam"] ) ) {
