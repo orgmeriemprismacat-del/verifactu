@@ -107,4 +107,12 @@ $result = Preview::classify($denied, [], [], [], []);
 assertReview(!$result['signed_bank_response_authorized']
     && in_array('SIGNED_BANK_RESPONSE_DENIED',$result['reason_codes'],true),
     'provider refused payment has no charge');
+$deniedWithCharge = Preview::classify($denied, [], [],
+    [['UUID_PAYMENT'=>'PAY-A','TIPUS_MOVIMENT'=>'CHARGE','METODE'=>'REDSYS',
+      'ESTAT'=>'CONFIRMED','IMPORT'=>'80.00']],
+    ['PAY-A'=>[['IMPORT_ASSIGNAT'=>'80.00','UUID_FACTURA'=>'F-A','ESTAT_FACTURA'=>'ISSUED']]]);
+assertReview($deniedWithCharge['result'] === 'CONFLICT'
+    && in_array('DENIED_CALLBACK_HAS_SIF_PAYMENT', $deniedWithCharge['reason_codes'],true),
+    'denied signed callback contradicts confirmed CHARGE');
+
 echo "PASS P1 historical GRUP V1 private evidence + pure SIF preview (no DB, no emails, no bank)\n";
