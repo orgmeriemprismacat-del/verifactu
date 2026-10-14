@@ -82,7 +82,9 @@ final class GroupV1SifReadOnlyPreviewService
         foreach ($intents as $row) {
             if (!in_array((string) ($row['SOURCE_TYPE'] ?? ''), ['GRUP'], true)
                 || self::moneyCents($row['EXPECTED_AMOUNT'] ?? null) !== $cents
-                || ($row['CURRENCY'] ?? null) !== 'EUR') {
+                || ($row['CURRENCY'] ?? null) !== 'EUR'
+                || !preg_match('/^[0-9]{1,3}$/D', (string) ($row['TERMINAL'] ?? ''))
+                || (int) $row['TERMINAL'] !== (int) ($signed['terminal'] ?? 0)) {
                 $reasons[] = 'SIF_INTENT_SCOPE_OR_AMOUNT_CONFLICT';
                 $conflict = true;
             }
@@ -111,6 +113,7 @@ final class GroupV1SifReadOnlyPreviewService
             if ($uuid === ''
                 || ($row['TIPUS_MOVIMENT'] ?? null) !== 'CHARGE'
                 || ($row['ESTAT'] ?? null) !== 'CONFIRMED'
+                || ($row['METODE'] ?? null) !== 'REDSYS'
                 || self::moneyCents($row['IMPORT'] ?? null) !== $cents) {
                 $reasons[] = 'SIF_PAYMENT_CONFLICT';
                 $conflict = true;
