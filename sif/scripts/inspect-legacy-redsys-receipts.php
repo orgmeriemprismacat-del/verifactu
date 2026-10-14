@@ -58,31 +58,56 @@ try {
             throw new RuntimeException('Unsafe evidence file');
         }
         $doc = json_decode((string) file_get_contents($path), true, 16, JSON_THROW_ON_ERROR);
-        if (!is_array($doc)
-            || ($doc['schema'] ?? null) !== 'PRISMA_LEGACY_REDSYS_RECEIPT/1'
-            || ($doc['status'] ?? null) !== 'REVIEW_REQUIRED'
-            || ($doc['auto_payment_write'] ?? null) !== false
-            || ($doc['auto_invoice_write'] ?? null) !== false) {
+        if (!is_array($doc) || ($doc['status'] ?? null) !== 'REVIEW_REQUIRED') {
             throw new RuntimeException('Unknown legacy receipt format');
         }
+        $schema = $doc['schema'] ?? null;
+        $historicalGroup = $schema === 'GRUP_REDSYS_V1_REVIEW/1';
+        if (!$historicalGroup && $schema !== 'PRISMA_LEGACY_REDSYS_RECEIPT/1') {
+            throw new RuntimeException('Unsupported historical signed receipt schema');
+        }
+        if ($historicalGroup) {
+            if (($doc['auto_ledger_write'] ?? null) !== false
+                || ($doc['settlement_authorized'] ?? null) !== false) {
+                throw new RuntimeException('Legacy GRUP receipt has unsafe settlement state');
+            }
+        } elseif (($doc['auto_payment_write'] ?? null) !== false
+            || ($doc['auto_invoice_write'] ?? null) !== false) {
+            throw new RuntimeException('Legacy receipt has unsafe settlement state');
+        }
         $order = (string) ($doc['ds_order'] ?? '');
-        $encoded = (string) ($doc['signed_merchant_parameters'] ?? '');
-        $signature = (string) ($doc['received_signature'] ?? '');
+        $encoded = (string) ($historicalGroup
+            ? ($doc['redsys_signed_parameters'] ?? '')
+            : ($doc['signed_merchant_parameters'] ?? ''));
+        $signature = (string) ($historicalGroup
+            ? ($doc['redsys_signature'] ?? '')
+            : ($doc['received_signature'] ?? ''));
         $version = (string) ($doc['signature_version'] ?? '');
-        $channel = (string) ($doc['channel'] ?? '');
-        if (!in_array($channel, ['GROUP','GROUP_PACK','COURSE','GIFT'], true)
+        $channel = $historicalGroup ? 'GRUP_V1' : (string) ($doc['channel'] ?? '');
+        $signedHash = hash('sha256', $encoded);
+        $expectedFilename = $historicalGroup
+            ? hash('sha256', 'GRUP_V1|' . $order) . '-' . $signedHash
+            : hash('sha256', $channel . '|' . $order . '|' . $signedHash);
+        if (!in_array($channel, ['GROUP','GROUP_PACK','COURSE','GIFT','GRUP_V1'], true)
             || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
-            || !hash_equals((string) ($doc['signed_parameters_sha256'] ?? ''),
-                hash('sha256', $encoded))
-            || !hash_equals(basename($path, '.json'), hash('sha256',
-                $channel . '|' . $order . '|' . hash('sha256', $encoded)))) {
+            || !hash_equals((string) ($doc['signed_parameters_sha256'] ?? ''), $signedHash)
+            || !hash_equals(basename($path, '.json'), $expectedFilename)) {
             throw new RuntimeException('Evidence checksum or identity mismatch');
+        }
+        $verificationKeys = $keys;
+        $verificationMerchant = $merchant;
+        if ($historicalGroup) {
+            // GRUP's historical key was present in source control. A matching
+            // MAC is NOT independent proof of actual bank settlement.
+            $oldKey = trim((string) getenv('SIF_GROUP_LEGACY_REDSYS_KEY'));
+            $verificationKeys = $oldKey === '' ? [] : [$oldKey];
+            $verificationMerchant = trim((string) getenv('SIF_GROUP_LEGACY_REDSYS_MERCHANT_CODE'));
         }
         // Reverify the original MAC, even though WEB verified on receipt.
         $authenticated = null;
-        foreach ($keys as $key) {
+        foreach ($verificationKeys as $key) {
             try {
-                $authenticated = (new RedsysSignatureValidator($key, $merchant))
+                $authenticated = (new RedsysSignatureValidator($key, $verificationMerchant))
                     ->decodeAndVerify([
                         'Ds_SignatureVersion' => $version,
                         'Ds_MerchantParameters' => $encoded,
@@ -93,7 +118,9 @@ try {
         }
         if ($authenticated === null
             || !hash_equals($order, (string) ($authenticated['ds_order'] ?? ''))
-            || !hash_equals((string) ($doc['amount'] ?? ''), (string) ($authenticated['amount'] ?? ''))
+            || ($historicalGroup
+                ? (int) ($doc['amount_cents'] ?? -1) !== (int) str_replace('.', '', (string) ($authenticated['amount'] ?? ''))
+                : !hash_equals((string) ($doc['amount'] ?? ''), (string) ($authenticated['amount'] ?? '')))
             || !hash_equals((string) ($doc['response_code'] ?? ''), (string) ($authenticated['response_code'] ?? ''))
         ) {
             $results[] = [
@@ -164,9 +191,15 @@ try {
             }
         }
 
+        $comparisonStatus = $status;
+        if ($historicalGroup) {
+            $status = 'REVIEW_BANK_CONFIRMATION_REQUIRED';
+        }
         $results[] = [
             'ds_order' => $order, 'channel' => $channel,
             'status' => $status,
+            'sif_comparison_status' => $comparisonStatus,
+            'historical_key_not_independent_bank_proof' => $historicalGroup,
             'sif_payments' => count($rows),
             'sif_notifications' => count($notifs),
             'sif_invoice_relations' => count($invoices),
