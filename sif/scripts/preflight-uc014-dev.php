@@ -12,6 +12,18 @@ if (PHP_SAPI !== 'cli' && !defined('PRISMA_DEV_PREFLIGHT_HTTP_VALIDATED')) {
 
 $root = dirname(__DIR__);
 $checks = [];
+// Resolve the host-local PRIVATE runtime-secrets.ini before inspecting env
+// variables: config/sif.php is the canonical loader for SIF, WEB and INTRANET
+// credential groups. Never expose their values in this JSON.
+$config = null;
+if (is_file($root . '/config/sif.php')) {
+    try {
+        $config = require $root . '/config/sif.php';
+    } catch (Throwable) {
+        $config = null;
+    }
+}
+$checks['database_config_loadable'] = is_array($config);
 $environment = strtolower(trim((string) getenv('SIF_ENV')));
 $checks['environment_is_dev'] = $environment === 'development';
 $checks['php_8_2_plus'] = PHP_VERSION_ID >= 80200;
@@ -33,6 +45,31 @@ $dsn = trim((string) getenv('SIF_DB_DSN'));
 $legacyDsn = trim((string) getenv('SIF_LEGACY_DB_DSN'));
 $checks['sif_dev_dsn_only'] = preg_match('/(?:^|;)dbname=sif_dev(?:;|$)/i', $dsn) === 1;
 $checks['web_dev_legacy_dsn_only'] = preg_match('/(?:^|;)dbname=web_dev(?:;|$)/i', $legacyDsn) === 1;
+
+$intranetDsn = trim((string) getenv('SIF_LEGACY_INTRANET_DB_DSN'));
+$checks['intra_dev_legacy_dsn_only'] =
+    preg_match('/(?:^|;)dbname=intra_dev(?:;|$)/i', $intranetDsn) === 1;
+
+// These are three physically separate databases. The two references to
+// web_dev (WEB runtime and SIF legacy reader) may use DIFFERENT database
+// users; never take either secret from SIF_DB_PASSWORD.
+$sifPassword = getenv('SIF_DB_PASSWORD');
+$webPassword = getenv('SIF_LEGACY_DB_PASSWORD');
+$intranetPassword = getenv('SIF_LEGACY_INTRANET_DB_PASSWORD');
+$checks['sif_dev_password_configured'] = is_string($sifPassword) && $sifPassword !== '';
+$checks['web_dev_reader_password_configured'] = is_string($webPassword) && $webPassword !== '';
+$checks['intra_dev_reader_password_configured'] = is_string($intranetPassword) && $intranetPassword !== '';
+$checks['sif_and_web_passwords_distinct'] =
+    $checks['sif_dev_password_configured']
+    && $checks['web_dev_reader_password_configured']
+    && !hash_equals($sifPassword, $webPassword);
+$checks['three_database_passwords_distinct'] =
+    $checks['sif_and_web_passwords_distinct']
+    && $checks['intra_dev_reader_password_configured']
+    && !hash_equals($sifPassword, $intranetPassword)
+    && !hash_equals($webPassword, $intranetPassword);
+unset($sifPassword, $webPassword, $intranetPassword);
+
 $checks['aeat_not_live'] = getenv('SIF_AEAT_PRODUCTION_ENABLED') !== '1'
     && in_array(strtolower(trim((string) getenv('SIF_AEAT_MODE') ?: 'disabled')),
         ['disabled', 'test', 'mock'], true);
@@ -67,7 +104,9 @@ if ($checks['environment_is_dev'] && $checks['sif_dev_dsn_only']
     && $checks['pdo_mysql_extension'] && $checks['configuration_present']) {
     try {
         require_once $root . '/src/autoload.php';
-        $config = require $root . '/config/sif.php';
+        if (!is_array($config)) {
+            throw new RuntimeException('SIF_DATABASE_CONFIGURATION_INVALID');
+        }
         $db = \Prisma\Sif\Database\ConnectionFactory::make($config);
         $checks['sif_dev_connects'] = true;
         foreach ([
@@ -91,10 +130,10 @@ if ($checks['environment_is_dev'] && $checks['sif_dev_dsn_only']
 if ($checks['environment_is_dev'] && $checks['web_dev_legacy_dsn_only']
     && $checks['pdo_mysql_extension'] && $checks['configuration_present']) {
     try {
-        if (!isset($config)) {
-            require_once $root . '/src/autoload.php';
-            $config = require $root . '/config/sif.php';
+        if (!is_array($config)) {
+            throw new RuntimeException('WEB_DATABASE_CONFIGURATION_INVALID');
         }
+        require_once $root . '/src/autoload.php';
         $legacyDb = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
         $checks['web_dev_connects'] = (string) $legacyDb->query('SELECT DATABASE()')->fetchColumn() === 'web_dev';
         $legacyDb = null;
@@ -116,6 +155,8 @@ $required = [
     'course_intent_endpoint_present', 'course_callback_endpoint_present',
     'callback_worker_present', 'course_outbox_consumer_present',
     'sif_dev_dsn_only', 'web_dev_legacy_dsn_only', 'aeat_not_live',
+    'database_config_loadable', 'sif_dev_password_configured',
+    'web_dev_reader_password_configured', 'sif_and_web_passwords_distinct',
     'sif_dev_connects', 'web_dev_connects',
 ];
 $tablesRequired = array_map(static fn ($t) => 'sif_table_' . $t, $requiredSifTables);
