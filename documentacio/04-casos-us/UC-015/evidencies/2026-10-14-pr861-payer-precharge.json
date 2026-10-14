@@ -1,0 +1,54 @@
+{
+  "date": "2026-10-14",
+  "runtime": "PHP 8.4.24 CLI",
+  "scope": "Exact-byte reconstructed subset, NOT full checkout or E2E",
+  "branch_base": "4f4e1a667b25cc95df469df938d6d3e3d5a1f507",
+  "main_reviewed": "7cb5a00398477989263df7ad8bc51eb1a85dcbe8",
+  "original_two_test_classes": "22 PASS / 0 FAIL before extension",
+  "green": "27 PASS / 0 FAIL",
+  "red": "24 PASS / 3 FAIL with exact main gate/resolver substituted; remaining dependencies and tests from candidate",
+  "matrix": {
+    "accepted_documents_per_channel": 46,
+    "rejected_values_per_channel": 18,
+    "channels": [
+      "PACK",
+      "GRUP"
+    ],
+    "golden_documents": 4
+  },
+  "command": "php sif/tests/run-shared-payer-precharge-pure.php",
+  "green_exit_code": 0,
+  "red_exit_code": 1,
+  "red_failures": [
+    "[FAIL] SharedAtomicIntentConfirmationGateTest::testAmbiguousPayerIsRejectedBeforeBankForPackAndGroup: Expected exception Prisma\\Sif\\Exception\\SifException was not thrown",
+    "[FAIL] SharedReceiptCheckoutPayerResolverTest::testPrechargeAndSettlementBothRejectUnsupportedDocumentValues: Expected exception Prisma\\Sif\\Exception\\SifException was not thrown",
+    "[FAIL] SharedReceiptCheckoutPayerResolverTest::testSharedFieldValidationDoesNotReplacePrechargeClassification: Expected exception Prisma\\Sif\\Exception\\SifException was not thrown"
+  ],
+  "lint": "11 PHP files PASS",
+  "executed_git_blobs": {
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/Service/CourseBillingConfirmationPolicy.php": "7ef1d6981e13538cda6d0d3dc17e71651f53e373",
+    "sif/src/Service/SharedAtomicIntentConfirmationGate.php": "130dc1b456b50cfce2c366a9e51fb6998327b5ba",
+    "sif/src/Service/SharedDeclaredPayerIdentityPolicy.php": "71b7911a35bf635b8b03d676f45483da67efb0fe",
+    "sif/src/Service/SharedReceiptCheckoutPayerResolver.php": "32032a61663ae165bd8463f92e7ceb379245528c",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/tests/Support/Assert.php": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+    "sif/tests/Unit/SharedAtomicIntentConfirmationGateTest.php": "b694ad153726155b18e33a3739c27e0f72bdae6b",
+    "sif/tests/Unit/SharedReceiptCheckoutPayerResolverTest.php": "f4930ea59016d43e986d0ff6ff1c0b468434bcd2",
+    "sif/tests/bootstrap.php": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+    "sif/tests/run-shared-payer-precharge-pure.php": "717063a9a8e97e4a8d2d2f4c65b1a450d2fb5ac7"
+  },
+  "red_source_git_blobs": {
+    "SharedAtomicIntentConfirmationGate.php": "1dfbe35aca714b5bcb9d9a6b1a9c857472117137",
+    "SharedReceiptCheckoutPayerResolver.php": "735273063770725d1f1b720726aedd757a023bb8"
+  },
+  "not_executed": [
+    "full shared distribution runner",
+    "MySQL transaction or 2 sessions",
+    "HTTP/Redsys/SMTP",
+    "PDF/QR/AEAT",
+    "FTP or hosting"
+  ],
+  "flags_changed": false,
+  "deployment": false
+}

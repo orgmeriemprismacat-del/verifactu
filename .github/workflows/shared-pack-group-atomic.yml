@@ -14,6 +14,8 @@ on:
       - "sif/src/Service/SharedDeclaredPayerIdentityPolicy.php"
       - "sif/src/Service/SharedAtomicIntentConfirmationGate.php"
       - "sif/tests/Unit/SharedAtomicIntentConfirmationGateTest.php"
+      - "sif/tests/Unit/SharedReceiptCheckoutPayerResolverTest.php"
+      - "sif/src/Service/CourseBillingConfirmationPolicy.php"
       - "sif/src/Service/PackSharedProjectedBalanceGuard.php"
       - "sif/tests/Unit/PackSharedProjectedBalanceGuardTest.php"
       - "web/inc/PackPaymentGate.php"
@@ -49,6 +51,8 @@ on:
       - "sif/src/Service/SharedDeclaredPayerIdentityPolicy.php"
       - "sif/src/Service/SharedAtomicIntentConfirmationGate.php"
       - "sif/tests/Unit/SharedAtomicIntentConfirmationGateTest.php"
+      - "sif/tests/Unit/SharedReceiptCheckoutPayerResolverTest.php"
+      - "sif/src/Service/CourseBillingConfirmationPolicy.php"
       - "sif/src/Service/PackSharedProjectedBalanceGuard.php"
       - "sif/tests/Unit/PackSharedProjectedBalanceGuardTest.php"
       - "web/inc/PackPaymentGate.php"
@@ -103,6 +107,8 @@ jobs:
           php web/tests/uc015_pack_fraction_checkout_test.php
           php web/tests/uc015_pack_billing_confirmation_test.php
           php web/tests/uc014_group_billing_confirmation_test.php
+      - name: Verify shared payer precharge and immutable provenance
+        run: php sif/tests/run-shared-payer-precharge-pure.php
       - name: Verify cent-exact distribution and fiscal line contracts
         run: php sif/tests/run-shared-receipt-distribution-pure.php
 
