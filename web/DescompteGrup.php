@@ -1492,7 +1492,7 @@ class DescompteGrup {
 		$groupRequestKey = $this->groupEnrollmentRequestKey;
 		$groupPayloadHash = hash('sha256', serialize(array(
 			$this->dadesContacte, $this->dadesGrup, $codiCurs, $any, $edicio,
-			$datesRealitzacio, $preuDescompte, $tipusInsc, $comentaris, $mailing
+			$datesRealitzacio, $this->preus[$i][2], $tipusInsc, $comentaris, $mailing
 		)));
 		$connexio = new ConnexioBBDDSTMT();
 		$connexio->connectarBD();
