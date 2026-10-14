@@ -621,6 +621,30 @@ final class RedsysCallbackWorkerTest
         ];
     }
 
+    public function testCallbackQueuedBeforeCancellationCannotAutoSettleLater(): void
+    {
+        foreach (['CANCELLED', 'REVIEW'] as $blockedStatus) {
+            $db = TestDatabase::fresh();
+            $this->queuedJob($db, '1234LATEBLOCK');
+            $db->prepare(
+                'UPDATE redsys_payment_intent SET STATUS = ? WHERE DS_ORDER = ?'
+            )->execute([$blockedStatus, '1234LATEBLOCK']);
+
+            $worker = $this->workerWithOutcome([
+                'ok' => true,
+                'uuid_factura' => '11111111-1111-4111-8111-111111111111',
+                'uuid_payment' => '22222222-2222-4222-8222-222222222222',
+            ]);
+            $result = $worker->runOne(
+                $db, 'worker-revoked',
+                new \DateTimeImmutable('2030-06-19 10:00:00')
+            );
+            Assert::same('INCIDENT', $result['status']);
+            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        }
+    }
+
     public function testWorkerCannotSettleOrderWithQuarantinedSignedEvidence(): void
     {
         $db = TestDatabase::fresh();
