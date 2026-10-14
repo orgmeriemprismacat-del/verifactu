@@ -151,6 +151,8 @@ assert.doesNotMatch(groupEndpoint, /\$_GET\[/,
 assert.match(groupFrontendPatch, /\+.*method: "POST"/);
 assert.match(groupFrontendPatch, /\+.*csrf_token:/);
 assert.match(groupFrontendPatch, /\+.*url: "\/ajax\/enviaDades_DescompteGrup.php"/);
+assert.match(groupFrontendPatch, /window.location.origin \+ "\/descompte-curs-grup\/confirmacio\/"/,
+    'GRUP: el retorn no pot enviar WEB-DEV a www de produccio');
 assert.match(group, /id='grup-inscripcio-csrf'/,
     'GRUP: el resum ha de publicar el CSRF en el seu formulari');
 assert.match(read('intranet/legacy-idpag/Intranet-nova-idpag.patch'), /\+\s*\$idPagBD = \$conWeb->reserveIdPag\(\)/);
