@@ -565,8 +565,15 @@ try {
 			$idInserit = (int) $candidateId;
 		}
 		else {
-			$idPag = $connexio->reserveIdPag();
-			// La reserva persistent queda confirmada i el lock alliberat per reserveIdPag().
+			// Connexió independent: la reserva s'ha de confirmar fora de la
+			// transacció de bescanvi que ja està oberta a $connexio.
+			$idPagAllocator = new ConnexioBBDDSTMT();
+			$idPagAllocator->connectarBD();
+			try {
+				$idPag = $idPagAllocator->reserveIdPag();
+			} finally {
+				$idPagAllocator->desconectarBD();
+			}
 
 			$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
 					 CORREU, DNI, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
