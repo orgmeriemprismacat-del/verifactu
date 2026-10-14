@@ -201,6 +201,37 @@ rejectedCourseMoney(
     'incorrect middle invoice discount must fail closed'
 );
 
+// Three independently approved origins: no intermediate or final receipt
+// can overallocate any component, even with cumulative rounding boundaries.
+$threeComponents = [
+    ['origin'=>'A','text'=>'Descompte A','amount'=>'0.01'],
+    ['origin'=>'B','text'=>'Descompte B','amount'=>'0.01'],
+    ['origin'=>'C','text'=>'Descompte C','amount'=>'0.02'],
+];
+$seen = ['A'=>0,'B'=>0,'C'=>0];
+for ($n = 0; $n < 5; ++$n) {
+    $before = '0.0' . $n;
+    $overall = $discountAllocator->allocate('0.09','0.04','0.05',$before,'0.01');
+    $slices = $components->allocate(
+        $threeComponents,'0.05',$before,'0.01',$overall['discount_amount'],'0.04'
+    );
+    $sumNow = 0;
+    foreach ($slices as $part) {
+        $c = (int) privateCourseMethod($intent,'cents',$part['amount'],'component');
+        $seen[$part['origin']] += $c;
+        $sumNow += $c;
+    }
+    sameCourseMoney(
+        (int) privateCourseMethod($intent,'cents',$overall['discount_amount'],'overall'),
+        $sumNow,
+        'three-component current receipt conservation ' . $n
+    );
+    foreach ([ 'A'=>1,'B'=>1,'C'=>2 ] as $origin=>$cap) {
+        sameCourseMoney(true, $seen[$origin] <= $cap, 'component cap ' . $origin . ' at ' . $n);
+    }
+}
+sameCourseMoney(['A'=>1,'B'=>1,'C'=>2],$seen,'all three approved components consumed exactly');
+
 // Exercise the complete legacy fiscal line splitter for those three
 // receipts, not only the pure distribution calculator.
 $smallSnapshot = [
