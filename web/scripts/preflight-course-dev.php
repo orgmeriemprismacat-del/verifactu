@@ -28,15 +28,20 @@ $checks['openssl_extension_available'] = extension_loaded('openssl');
 $checks['configuration_class_exists'] = is_file(dirname(__DIR__) . '/inc/WebDatabaseConfig.php');
 $checks['persistent_idpag_allocator_exists'] = is_file(dirname(__DIR__) . '/ConnexioBBDD_PreparedStatment.php');
 $checks['price_guard_exists'] = is_file(dirname(__DIR__) . '/inc/CourseRegistrationPriceGuard.php');
+$checks['dev_activation_policy_exists'] = is_file(dirname(__DIR__) . '/inc/CourseRegistrationDevActivation.php');
 $checks['promo_guard_exists'] = is_file(dirname(__DIR__) . '/inc/CourseRegistrationPromotionGuard.php');
 $checks['customer_credit_ui_exists'] = is_file(dirname(__DIR__) . '/InscripcioCurs.php');
 $checks['enrollment_endpoint_exists'] = is_file(dirname(__DIR__) . '/ajax/enviarInscripcio.php');
 $checks['price_snapshot_migration_source_exists'] = is_file(
     dirname(__DIR__) . '/database/migrations/2026_10_14_course_enrollment_pricing_snapshot.sql'
 );
+require_once dirname(__DIR__) . '/inc/CourseRegistrationDevActivation.php';
 $checks['new_pricing_flag_explicit'] = getenv('WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED') === '1';
+$checks['new_pricing_effectively_enabled'] = CourseRegistrationDevActivation::pricingFromEnvironment();
 $checks['promotion_fiscal_bridge_explicit'] = getenv('WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED') === '1';
 $checks['credit_preview_explicit'] = getenv('WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED') === '1';
+$checks['credit_preview_effectively_enabled'] = CourseRegistrationDevActivation::previewFromEnvironment();
+$checks['real_credit_spending_forbidden'] = true;
 $smtpMode = strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE')));
 $testRecipient = trim((string) getenv('WEB_DEV_SMTP_TEST_RECIPIENT'));
 $checks['smtp_dev_sink_or_mock'] = in_array($smtpMode, ['mock', 'sink'], true)
@@ -139,7 +144,7 @@ $uploadChecks = [
     'environment_is_dev', 'web_database_is_web_dev', 'php_8_2_plus',
     'mysqli_extension_available', 'openssl_extension_available',
     'configuration_class_exists', 'persistent_idpag_allocator_exists',
-    'price_guard_exists', 'promo_guard_exists', 'customer_credit_ui_exists',
+    'price_guard_exists', 'dev_activation_policy_exists', 'promo_guard_exists', 'customer_credit_ui_exists',
     'enrollment_endpoint_exists', 'aeat_not_enabled_for_production',
 ];
 $enrollmentChecks = array_merge($uploadChecks, [
