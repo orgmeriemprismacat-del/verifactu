@@ -23,7 +23,8 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         private RedsysInvoicePayloadBuilder $redsysPayloads,
         private InvoiceService $invoices,
         ?GroupInvoiceCommercialStager $commercialStager = null,
-        ?CommercialOperationRepository $commercialOperations = null
+        ?CommercialOperationRepository $commercialOperations = null,
+        private ?GroupPaymentNotificationService $groupNotifications = null
     ) {
         $this->commercialStager = $commercialStager
             ?? new GroupInvoiceCommercialStager(new UuidGenerator());
@@ -46,7 +47,8 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
             $sifDb,
             $dsOrder,
             $notification,
-            $basePayload
+            $basePayload,
+            $snapshot
         );
     }
 
@@ -64,7 +66,8 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
             $sifDb,
             $dsOrder,
             $notification,
-            $basePayload
+            $basePayload,
+            $snapshot
         );
     }
 
@@ -72,16 +75,27 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         \PDO $sifDb,
         string $dsOrder,
         array $notification,
-        array $basePayload
+        array $basePayload,
+        array $fallbackSnapshot
     ): array {
         $uuidOperation = trim((string) ($basePayload['uuid_operation'] ?? ''));
         if ($uuidOperation === '') {
             throw SifException::conflict('Group invoice payload lacks commercial operation');
         }
         if ((new SharedReceiptRuntimePolicy())->enabled()) {
+            // The original signed SIF intent is the only source of receipt scope.
+            // Never enqueue using a mutable WEB snapshot reconstructed on retry.
+            $intent = (new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())
+                ->findByDsOrder($sifDb, $dsOrder);
+            $frozen = is_array($intent)
+                ? json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true) : null;
+            if (!is_array($frozen)) {
+                throw SifException::conflict('Atomic GRUP notification lacks frozen original intent');
+            }
             return (new SharedReceiptWorkerBridge())->settle(
                 $sifDb, $this->invoices, $uuidOperation,
-                $dsOrder, (array) ($basePayload['billing'] ?? [])
+                $dsOrder, (array) ($basePayload['billing'] ?? []),
+                $this->atomicGroupNotification($dsOrder, $frozen)
             );
         }
 
@@ -146,6 +160,21 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         );
 
         return $result;
+    }
+
+    /**
+     * Outbox and fiscal allocations share a COMMIT; SMTP is postcommit only.
+     * An identical replay restores a missing notice without another CHARGE.
+     */
+    private function atomicGroupNotification(string $dsOrder, array $frozen): callable
+    {
+        if ($this->groupNotifications === null) {
+            throw SifException::conflict('Atomic GRUP receipt requires notification outbox dependency');
+        }
+        return fn (\PDO $transaction, array $settled): array =>
+            $this->groupNotifications->enqueueSharedReceipt(
+                $transaction, $dsOrder, $frozen, $settled
+            );
     }
 
     private function registerFollowUpPayment(
