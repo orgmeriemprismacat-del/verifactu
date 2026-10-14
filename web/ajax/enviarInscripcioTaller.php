@@ -438,7 +438,9 @@ try {
 			$nomBD, $cogBD, $emailBD, $documentacioBD, $adrecaBD, $codiPostalBD, $poblacioBD,
 			$perfilsBD, $titulacionsBD, $telfBD, $comentarisBD, $pagFraccBD, $mailingBD,
 			$preuTaller, $usuariBD, $idPag, $perenne, $conegutBD, $tipusInsc, $observacions);
-		$stmt->execute();
+		if (!$stmt->execute()) {
+            throw new RuntimeException('TALLER_REGISTRATION_INSERT_FAILED');
+        }
 		$connexio->closeStmt();
 		$connexio->releaseIdPag();
 	}
@@ -447,6 +449,9 @@ try {
 	}
 
 	$idInserit = $connexio->lastInsertId();
+    if ((int) $idInserit <= 0) {
+        throw new RuntimeException('TALLER_REGISTRATION_MISSING_INSERT_ID');
+    }
 
     // Autocommit makes the enrolled row visible when the INSERT succeeds.
     // The duplicate guard only needs to span check+INSERT, not SMTP/mailing;
