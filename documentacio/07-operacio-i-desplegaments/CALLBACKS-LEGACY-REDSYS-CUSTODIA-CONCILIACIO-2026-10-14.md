@@ -4,7 +4,7 @@ Data de revisió: **2026-10-14**. Àmbit: primera prioritat WEB–PAY–SIF (GRU
 
 **Ampliació SIF:** `sif/public/api/redsys/callback.php` verifica la MAC abans d'escriure a la nova taula `redsys_signed_callback_evidence` (migració `2026_10_14_000001`). Aquest registre append-only confirma el rebut abans de la transacció de negoci i conserva també ordres sense intent SIF, intents contradictoris i imports incompatibles. Només la verificació amb clau actual pot entrar al circuit d'intent canònic; una signatura V1 verificada exclusivament amb la clau retirada queda a `REVIEW_REQUIRED`, sense worker, factura ni pagament. El reintent després del commit reutilitza la prova única `DS_ORDER + SHA256(paràmetres signats)`.
 
-**GRUP/PACK històrics:** `realitzaPagamentGrupAutomatic.php` era també una ruta potencial de retorn PACK. El receptor es classifica `GROUP_PACK`, no com a titular GRUP confirmat. `tipusInsc=P/G` de GET es conserva només com a afirmació no fiable; no crea ni valida cap repartiment fiscal. El receptor correcte es determina amb evidència canònica i revisió autoritzada.
+**GRUP V1:** es conserva el receptor específic de `main` (`GroupLegacyCallbackVerifier` i `GroupLegacyReviewInbox`), amb el seu secret històric i directori privat `SIF_GROUP_LEGACY_REVIEW_DIR`. Les notificacions no autoritzen cap cobrament ni alta fiscal. PACK no s'ha d'assimilar automàticament a GRUP: inventariar els seus DS_ORDER i el receptor real, sense confiar en `GET.tipusInsc`. L'inspector SIF accepta el format privat `GRUP_REDSYS_V1_REVIEW/1` per a una comparació de només lectura, i imposa `REVIEW_BANK_CONFIRMATION_REQUIRED`: la clau històrica va aparèixer al codi i una MAC vàlida NO acredita per si sola la liquidació bancària.
 
 
 ## Defecte que substitueix aquest circuit
@@ -17,9 +17,9 @@ CURS/REGAL ja comparaven signatures, però les entrades legacy mantenien inserci
 
 - **Cap nova ordre Redsys** es pot generar per les pàgines legacy de GRUP, CURS i REGAL. Les noves compres han d'utilitzar la confirmació fiscal i els intents SIF, amb callback `/api/redsys/callback.php` del PAY corresponent.
 - Els endpoints `realitzaPagamentGrupAutomatic.php`, `realitzaPagamentAutomatic.php` i `realitzaPagamentRegalAutomatic.php` es mantenen per rebre notificacions de comandes **ja iniciades**. No retornen 410 a un POST signat pel fet d'haver-se confirmat el drenatge; una resposta 410 perdia l'evidència d'un cobrament tardà.
-- Les signatures V1 i V2 es verifiquen abans de cap efecte de negoci. Es comproven `DS_ORDER`, MAC en comparació constant, comerç, terminal, moneda, tipus de transacció, resposta i import en cèntims exactes. La clau històrica V1 es configura únicament com a secret de l'entorn (`REDSYS_LEGACY_MERCHANT_KEY`), mai al codi.
-- Si una URL antiga conté `idPag`, `order`, `import` o `tipusInsc` alterats, **la notificació bancària autèntica es conserva** amb la incidència `legacy_query_mismatches`; aquestes variables no decideixen el pagador ni l'import a comptabilitzar.
-- La custòdia és un rebut privat immutable per `canal + DS_ORDER + SHA256(paràmetres signats)`; publicació atòmica via fitxer temporal i hard link, `0600`, directori privat `0700`. Un replay idèntic confirma la mateixa evidència, no genera factura ni pagament. Diversos missatges signats diferents del mateix ordre es conserven per a revisió.
+- Els receptors CURS/REGAL admeten signatures V1 i V2; el receptor GRUP històric específic només V1. Les signatures es verifiquen abans de cap efecte de negoci. Es comproven `DS_ORDER`, MAC en comparació constant, comerç, terminal, moneda, tipus de transacció, resposta i import en cèntims exactes. La clau històrica V1 es configura únicament com a secret de l'entorn (`REDSYS_LEGACY_MERCHANT_KEY`), mai al codi.
+- Si una URL antiga conté `idPag`, `order`, `import` o `tipusInsc` alterats, **l'evidència signada es conserva** (GRUP V1: camps de consulta no fiables; CURS/REGAL: `legacy_query_mismatches`); aquestes variables no decideixen el pagador ni l'import a comptabilitzar.
+- La custòdia CURS/REGAL utilitza `canal + DS_ORDER + SHA256(paràmetres signats)`; GRUP V1 manté un nom equivalent propi del seu receptor; publicació atòmica via fitxer temporal i hard link, `0600`, directori privat `0700`. Un replay idèntic confirma la mateixa evidència, no genera factura ni pagament. Diversos missatges signats diferents del mateix ordre es conserven per a revisió.
 - La caducitat i revocació de l'enllaç **aturen nous intents i liquidacions automàtiques**; no justifiquen descartar una notificació ja signada pel banc. Un callback tardà/cancel·lat/revocat queda en **REVIEW_REQUIRED**. Tampoc s'han de reactivar les inscripcions per la sola recepció.
 - Els callbacks legacy no fan servir `WEB_DB_NAME`, `web.fact_rels`, `gestio.factures` ni cap connexió de dades. WEB separat és comercial/acadèmic; **SIF.factura, SIF.fact_rels, SIF.payment_transaction i SIF.payment_allocation són l'autoritat fiscal/econòmica**. No es crea cap registre redundant a WEB ni es torna a emetre una factura històrica.
 
@@ -29,6 +29,10 @@ Al procés PHP que serveix els callbacks antics, establir **fora de la carpeta p
 
 ```ini
 SIF_REDSYS_LEGACY_REVIEW_DIR="/ruta/absoluta/htdocs/private/legacy-redsys-receipts"
+SIF_GROUP_LEGACY_REVIEW_DIR="/ruta/absoluta/htdocs/private/group-v1-receipts"
+SIF_GROUP_LEGACY_REDSYS_KEY="<secret històric GRUP V1, segregat>"
+SIF_GROUP_LEGACY_REDSYS_MERCHANT_CODE="<comerç històric>"
+SIF_GROUP_LEGACY_REDSYS_TERMINAL="<terminal històric>"
 REDSYS_MERCHANT_KEY="<secret Redsys actual>"
 REDSYS_LEGACY_MERCHANT_KEY="<només si hi ha comandes V1 amb clau anterior>"
 REDSYS_MERCHANT_CODE="<identificador del comerç>"
