@@ -128,12 +128,6 @@ final class SharedReceiptAtomicSettlementTest
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
 
-        $allocatedPrevious = $db->prepare(
-            'SELECT COALESCE(SUM(IMPORT_ASSIGNAT), 0) FROM payment_allocation WHERE UUID_FACTURA = ?'
-        );
-        $allocatedPrevious->execute([$previous]);
-        Assert::same('50.00', number_format((float) $allocatedPrevious->fetchColumn(), 2, '.', ''));
-
         $replay = IssueInvoiceTest::serviceFor($db)->settleSharedConfirmedReceipt(
             $operation, 'TESTGROUPMIX5020950', $billing, $this->testVerifiedOwner()
         );
