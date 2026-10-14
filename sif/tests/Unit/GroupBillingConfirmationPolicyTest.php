@@ -38,6 +38,23 @@ final class GroupBillingConfirmationPolicyTest
             GroupBillingConfirmationPolicy::normalize($reverse, $this->snapshot(), 940, '80.00'), 409);
     }
 
+    public function testRejectsUnsupportedMultiRecipientBillingInsteadOfDroppingIt(): void
+    {
+        foreach (['recipients', 'group_recipients', 'fiscal_recipients',
+            'billing_by_inscription', 'recipient_by_inscription',
+            'confirmed_group_recipients'] as $field) {
+            $raw = $this->payload();
+            $raw[$field] = [
+                ['id_insc' => 701, 'recipient_key' => 'NIF:12345678Z'],
+                ['id_insc' => 702, 'recipient_key' => 'NIF:B12345678'],
+            ];
+            Assert::throws(SifException::class, fn () =>
+                GroupBillingConfirmationPolicy::normalize(
+                    $raw, $this->snapshot(), 940, '80.00'
+                ), 409);
+        }
+    }
+
     public function testAmountAndIdpagMustMatchTrustedValues(): void
     {
         Assert::throws(SifException::class, fn () =>
