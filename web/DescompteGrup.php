@@ -1959,6 +1959,13 @@ class DescompteGrup {
 			$connexio->closeStmt();
 		}
 
+		// Els registres de responsable i participants ja s'han inserit.
+		// No mantenim el bloqueig d'IDPAG durant els correus posteriors.
+		if (!empty($idPagReserved)) {
+			$connexio->releaseIdPag();
+			$idPagReserved = false;
+		}
+
 		/* ############# Envio el missatge curt que rep PrisMa ############# */
 		$nomFromHead = $nameUser;
 		$correuFromHead = $username;
@@ -2089,10 +2096,6 @@ class DescompteGrup {
 													$nomReplyHead, $correuReplyHead, $nomTo,
 													$correuTo, $subjectMailAlumne, $msgAlumneLlarg);
 			// echo "envia missatge dades de cada alumne a la cada alumnes<br />";
-		}
-		if (!empty($idPagReserved)) {
-			$connexio->releaseIdPag();
-			$idPagReserved = false;
 		}
 		$connexio->desconectarBD();
 		return $hashIdPag;
