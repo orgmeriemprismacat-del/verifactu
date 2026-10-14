@@ -55,6 +55,7 @@ final class RedsysSignatureValidatorTest
     {
         $validator = new RedsysSignatureValidator('MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3');
         $params = 'eyJEc19PcmRlciI6Ik9SREVSMTIzIiwiRHNfQW1vdW50IjoiMTIwMDAiLCJEc19SZXNwb25zZSI6IjAwMDAiLCJEc19UcmFuc2FjdGlvblR5cGUiOiIwIiwiRHNfQ3VycmVuY3kiOiI5NzgiLCJEc19UZXJtaW5hbCI6IjEiLCJEc19EYXRlIjoiMDYvMDYvMjAyNiIsIkRzX0hvdXIiOiIxMDozMCJ9';
+        $canonicalMac = null;
         foreach ([
             'KanI4nhDCZxf1ZsRKO06Wl4efSTMTfc8CVdyr-QlhLw=',
             'KanI4nhDCZxf1ZsRKO06Wl4efSTMTfc8CVdyr+QlhLw=',
@@ -66,6 +67,12 @@ final class RedsysSignatureValidatorTest
                 'Ds_Signature' => $signature,
             ]);
             Assert::same('120.00', $result['amount']);
+            $receiptMac = $result['redsys']['received_signature'];
+            if ($canonicalMac === null) {
+                $canonicalMac = $receiptMac;
+            } else {
+                Assert::same($canonicalMac, $receiptMac);
+            }
         }
         Assert::throws(SifException::class, static function () use ($validator, $params): void {
             $validator->decodeAndVerify([
