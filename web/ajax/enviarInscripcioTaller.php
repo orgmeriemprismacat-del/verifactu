@@ -106,9 +106,10 @@ try {
     // UC-014a: no legacy registration may trust a browser-selected workshop
     // price or create a second same-person/same-edition enrollment after the
     // canonical cutover. Keep the lock through the existing INSERT path.
+    $tallerRegistrationLock = null;
     if (getenv('SIF_REDSYS_TALLER_CUTOVER_ENABLED') === '1') {
         require_once __DIR__ . '/../inc/TallerRegistrationPreflight.php';
-        TallerRegistrationPreflight::assertEligible(
+        $tallerRegistrationLock = TallerRegistrationPreflight::assertEligible(
             $connexio->connexio,
             $textCodiTaller->obtenirText(),
             $textDocumentacio->obtenirText(),
@@ -481,6 +482,16 @@ try {
 	}
 
 	$idInserit = $connexio->lastInsertId();
+
+    // Autocommit makes the enrolled row visible when the INSERT succeeds.
+    // The duplicate guard only needs to span check+INSERT, not SMTP/mailing;
+    // holding a named lock through an external mail server can block other
+    // enrollments and exhaust the ten-second acquisition timeout.
+    if ($tallerRegistrationLock !== null) {
+        $connexio->releaseNamedLock($tallerRegistrationLock);
+        $tallerRegistrationLock = null;
+    }
+
 
 	$ivlen = openssl_cipher_iv_length($cipher);
 	$iv = openssl_random_pseudo_bytes($ivlen);
