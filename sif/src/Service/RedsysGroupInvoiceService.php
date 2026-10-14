@@ -47,8 +47,7 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
             $sifDb,
             $dsOrder,
             $notification,
-            $basePayload,
-            $snapshot
+            $basePayload
         );
     }
 
@@ -66,8 +65,7 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
             $sifDb,
             $dsOrder,
             $notification,
-            $basePayload,
-            $snapshot
+            $basePayload
         );
     }
 
@@ -75,8 +73,7 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         \PDO $sifDb,
         string $dsOrder,
         array $notification,
-        array $basePayload,
-        array $fallbackSnapshot
+        array $basePayload
     ): array {
         $uuidOperation = trim((string) ($basePayload['uuid_operation'] ?? ''));
         if ($uuidOperation === '') {
