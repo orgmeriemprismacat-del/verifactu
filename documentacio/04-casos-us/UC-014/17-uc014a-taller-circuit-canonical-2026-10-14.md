@@ -91,3 +91,9 @@ Variant de `RedsysPaymentIntent`: `SOURCE_TYPE=CURS` per reutilitzar `RedsysCour
 Abans d'activar el tall, executar manualment `18-taller-web-preflight-readonly-2026-10-14.sql` a cada BD **WEB** de l'entorn correcte. Començar per l'inventari de taules i columnes, aturar-se si falta cap taula o les claus no concorden. Els SELECT detecten edicions duplicades, IDPAG ambigües, inscripcions TALLER repetides, pagaments legacy excepcionals, duplicacions a `fact_rels` i vincles directes WEB inconsistents. Conservar el resultat amb data, entorn, responsable i resolució; no fer un `UPDATE VERIFIED` massiu.
 
 No es disposa en aquesta revisió d'accés MySQL/FTP ni d'un resultat de l'inspector sobre el dump ja poblat. La prova de concurrència i recuperació necessita WEB InnoDB real, worker SIF i callback Redsys TEST; els indicadors del dump històric no poden ser substituïts per exemples d'esquema.
+
+## Durada del lock d'alta (F-02)
+
+`TallerRegistrationPreflight::assertEligible()` ara retorna el nom del `GET_LOCK` conservat per la connexió WEB. `ajax/enviarInscripcioTaller.php` manté aquest lock durant el preflight de duplicats i l'`INSERT` de `inscripcions`; el deixa anar explícitament després de capturar `lastInsertId()`, abans de qualsevol correu SMTP. L'`INSERT` legacy s'executa amb l'autocommit MySQL existent; la reserva d'`IDPAG` continua amb el seu altre lock. En error abans de l'alta, el lock de sessió es descarta quan es tanca la connexió.
+
+Aquesta millora redueix esperes artificials per SMTP, però no aporta outbox: un correu fallit o un tall de connexió després de l'INSERT continua requerint recuperació fiable de la inscripció original, **mai una segona alta o un altre cobrament**. Cal provar dues altes concurrents del mateix DNI/edició i la simulació de falla SMTP en MySQL 8.
