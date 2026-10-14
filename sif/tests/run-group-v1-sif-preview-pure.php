@@ -25,7 +25,7 @@ $derived = openssl_encrypt(str_pad('123456789012', 16, "\0"), 'des-ede3-cbc',
     base64_decode($bankKey, true), OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING,
     str_repeat("\0", 8));
 assertReview(is_string($derived), 'synthetic HMAC derivation');
-$signature = base64_encode(hash_hmac('sha256', $parameters, $derived, true));
+$signature = strtr(base64_encode(hash_hmac('sha256', $parameters, $derived, true)), '+/', '-_');
 $hash = hash('sha256', $parameters);
 $record = [
     'schema' => 'GRUP_REDSYS_V1_REVIEW/1',
