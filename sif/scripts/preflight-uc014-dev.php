@@ -31,6 +31,17 @@ $checks['aeat_not_live'] = getenv('SIF_AEAT_PRODUCTION_ENABLED') !== '1'
     && in_array(strtolower(trim((string) getenv('SIF_AEAT_MODE') ?: 'disabled')),
         ['disabled', 'test', 'mock'], true);
 $checks['promo_snapshot_reader_enabled'] = getenv('SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED') === '1';
+$testInbox = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
+$checks['sif_dev_test_inbox_valid'] = $testInbox !== ''
+    && filter_var($testInbox, FILTER_VALIDATE_EMAIL) !== false
+    && strpbrk($testInbox, "\r\n") === false;
+$checks['sif_dev_mail_transport_configured'] =
+    trim((string) getenv('SIF_SMTP_HOST')) !== ''
+    && trim((string) getenv('SIF_SMTP_USERNAME')) !== ''
+    && trim((string) getenv('SIF_SMTP_PASSWORD')) !== ''
+    && filter_var(trim((string) getenv('SIF_SMTP_FROM_EMAIL')), FILTER_VALIDATE_EMAIL) !== false;
+$checks['browser_preflight_token_configured'] =
+    strlen((string) getenv('SIF_DEV_PREFLIGHT_TOKEN')) >= 32;
 
 $gateway = trim((string) getenv('REDSYS_GATEWAY_URL'));
 $checks['redsys_sandbox_only'] = $gateway === 'https://sis-t.redsys.es:25443/sis/realizarPago';
@@ -115,6 +126,10 @@ $answer = [
         'GO_INTERNAL_SIF_SMOKE_DEV' => $meets(array_merge($required, $tablesRequired)),
         'GO_REDSYS_SANDBOX_CONFIG_DEV' => $meets(array_merge($required, $tablesRequired,
             ['redsys_sandbox_only', 'gateway_expected_host', 'callback_dev_url'])),
+        'GO_SIF_COURSE_EMAIL_TEST_DEV' => $meets(array_merge(
+            $required, $tablesRequired,
+            ['sif_dev_test_inbox_valid', 'sif_dev_mail_transport_configured']
+        )),
         'GO_REAL_CREDIT_SPENDING' => false,
         'GO_PRODUCTION' => false,
     ],
