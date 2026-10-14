@@ -186,9 +186,9 @@ class ConnexioBBDDSTMT {
       }
 
       try {
-         // GREATEST cobreix noves files legacy ja persistides; el comptador no recula.
+         // El tall exigeix que tots els escriptors usin el comptador persistent.
          $sql = 'UPDATE idpag_sequence SET LAST_IDPAG = LAST_INSERT_ID(' .
-             'GREATEST(LAST_IDPAG, (SELECT COALESCE(MAX(IDPAG), 0) FROM inscripcions)) + 1) ' .
+             'LAST_IDPAG + 1) ' .
              'WHERE ID = 1';
          if (!$this->connexio->query($sql) || $this->connexio->affected_rows !== 1) {
             throw new Exception('No es pot actualitzar la reserva persistent IDPAG');
