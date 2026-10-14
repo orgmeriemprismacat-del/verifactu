@@ -1,0 +1,31 @@
+--- a/Intranet.php
++++ b/Intranet.php
+@@ -158,7 +158,6 @@
+ 											i.Grup = a.AULA INNER JOIN rel_cuho AS r ON a.ID_CUHO = r.id_cuho
+ 											INNER JOIN honoraris AS h ON r.id_hono=h.ID
+ 											WHERE i.ID = ? AND PUBLIC = 1 AND h.PERFIL = 'tutor'",
+-			"buscarIdPagInsc" 	=> "SELECT IDPAG FROM inscripcions ORDER BY IDPAG DESC LIMIT 1",
+ 			"buscarParam" 			=> "SELECT VALOR FROM params WHERE TIPUS = ?
+ 											AND DATAI <= CURRENT_TIMESTAMP AND
+ 											(DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)",
+@@ -8455,19 +8454,7 @@
+ 		$textMotiuBaixaBD = $motiuBaixa.$motiuCanvi." (Passa a ".$anyC.$cursC.$mesC."A) ".$textCanviBD;
+ 
+ 		/* ######################## Generem el nou IDPAG ######################## */
+-		if ( $idpag == 0 ) {
+-			// Busquem l'últim id pag
+-			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarIdPagInsc"] ) ) {
+-				$stmt->execute();
+-				$stmt->bind_result($lastIdPag);
+-				$stmt->fetch();
+-				$conWeb->closeStmt();
+-			}
+-			else
+-				throw new Exception('',4042);
+-
+-			$idPagBD = $lastIdPag+1;
+-		}
++			$idPagBD = $conWeb->reserveIdPag();
+ 		else {
+ 			$idPagBD = $idpag;
+ 		}
