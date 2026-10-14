@@ -1486,7 +1486,7 @@ class DescompteGrup {
 
 		// Clau per intent, serialitzable amb l'objecte de la sessio legacy.
 		if (!is_string($this->groupEnrollmentRequestKey) ||
-			!preg_match('/\\A[a-f0-9]{32}\\z/D', $this->groupEnrollmentRequestKey)) {
+			!preg_match('/^[a-f0-9]{32}$/D', $this->groupEnrollmentRequestKey)) {
 			$this->groupEnrollmentRequestKey = bin2hex(random_bytes(16));
 		}
 		$groupRequestKey = $this->groupEnrollmentRequestKey;
