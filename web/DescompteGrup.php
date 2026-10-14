@@ -1566,14 +1566,10 @@ class DescompteGrup {
 		$cpPersonaContacte = $objCpPersonaContacte->obtenirText();
 		$poblacioPersonaContacte = $objPoblacioPersonaContacte->obtenirText();
 
-      // echo "Obtinc les dades de contacte per la inscripció <br />";
-		$cnsIdPag = "SELECT IDPAG FROM inscripcions ORDER BY IDPAG DESC LIMIT 1";
-		$stmt=$connexio->prepare($cnsIdPag);
-		$stmt->execute();
-		$stmt->bind_result($idPag);
-		$stmt->fetch();
-		$connexio->closeStmt();
-		$idPag = $idPag+1;
+      // Reserva global d'IDPAG: comparteix el mateix allocator que CURS i PACK.
+      // El mateix IDPAG es reutilitza intencionadament per al responsable i tots els membres del grup.
+      $idPag = $connexio->reserveIdPag();
+      $idPagReserved = true;
 
 		$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
 						AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
@@ -2093,6 +2089,10 @@ class DescompteGrup {
 													$nomReplyHead, $correuReplyHead, $nomTo,
 													$correuTo, $subjectMailAlumne, $msgAlumneLlarg);
 			// echo "envia missatge dades de cada alumne a la cada alumnes<br />";
+		}
+		if (!empty($idPagReserved)) {
+			$connexio->releaseIdPag();
+			$idPagReserved = false;
 		}
 		$connexio->desconectarBD();
 		return $hashIdPag;
