@@ -12,7 +12,7 @@ final class RedsysOrderCriticalSection
 {
     public static function acquire(\PDO $db, string $order, int $timeout = 10): string
     {
-        if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1) {
+        if (preg_match('/^[A-Za-z0-9]{4,40}$/D', $order) !== 1) {
             throw new \RuntimeException('REDSYS_ORDER_LOCK_INVALID_ID');
         }
         $name = 'sif:redsys:order:' . substr(hash('sha256', $order), 0, 40);
