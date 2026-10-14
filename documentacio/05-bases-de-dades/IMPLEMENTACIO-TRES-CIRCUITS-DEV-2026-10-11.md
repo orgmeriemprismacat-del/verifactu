@@ -1,3 +1,7 @@
+> **CONTROL DE VIGÈNCIA — 14/10/2026:** [CORR-DADES-WEB-SIF-2026-10-14-01](ESTAT-MIGRACIO-HISTORICA-I-SYNC-WEB-SIF-2026-10-14.md). Les expressions «principalment DDL», «els quatre exports no contenen...» i els pendents de càrrega del cos descriuen els dumps disponibles l'**11/10/2026**. **SUPERADA PER aquesta correcció la seva extrapolació al dump del 13/10/2026, que ja està poblat segons Meriem.** La càrrega històrica no torna a ser un pendent inicial; la validació dels seus vincles és separada i no autoritza `VERIFIED` massiu.
+>
+> **Circuit 2, operacions noves:** el writer té un front propi a la **PR #838**, oberta/draft i no fusionada al tall consultat. `RECTIFICATION` és el valor del planificador antic conservat aquí, no el tipus canònic WEB (`RECTIFICATIVA`) ni una dada històrica demostrada. Aquesta nota no duplica ni certifica el writer. No es tanquen els circuits 1 i 3, no es declara recuperat `factura_log` ni s'anul·la la continuació de notificacions del 13/10. El cos següent es conserva íntegre com a antecedent, incloses les seves proves i limitacions datades.
+
 # Implementació dels tres circuits de conciliació — 11/10/2026
 
 **Branca:** `docs/sql-bootstrap-sif-dev-2026-10-11` / PR #597 (esborrany).  
