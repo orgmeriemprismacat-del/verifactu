@@ -137,6 +137,47 @@ final class TpvReconciliationService
         );
 
         if ($notification === null) {
+            $signed = $this->reconciliations->findSignedEvidenceByOrder(
+                $db, $row['ds_order']
+            );
+            if ($signed !== []) {
+                // This is only proof that a signed callback was received, NOT
+                // independent proof that the acquirer settled the payment.
+                // In particular, historical V1 secrets existed in legacy code.
+                $amounts = [];
+                $outcomes = [];
+                foreach ($signed as $evidence) {
+                    $amounts[(string) $evidence['IMPORT']] = true;
+                    $outcomes[(string) $evidence['RESPONSE_CODE']] = true;
+                }
+                $mismatch = count($signed) > 50
+                    || count($amounts) !== 1
+                    || count($outcomes) !== 1
+                    || !isset($amounts[$row['amount']]);
+                $alreadyRecorded = $this->reconciliations->findPaymentsByOrder(
+                    $db, $row['ds_order']
+                );
+                $differenceCode = $mismatch
+                    ? 'SIGNED_CALLBACK_CONTRADICTORY_EVIDENCE'
+                    : ($alreadyRecorded !== []
+                        ? 'SIGNED_CALLBACK_WITH_EXISTING_PAYMENT_NO_NOTIFICATION'
+                        : 'SIGNED_CALLBACK_AWAITING_BANK_CONFIRMATION');
+                return $this->item(
+                    $row,
+                    $mismatch || $alreadyRecorded !== [] ? 'CONFLICT' : 'PENDING',
+                    $differenceCode,
+                    'REVIEW_BANK_AND_LEGACY_SCOPE',
+                    [
+                        'signed_receipts' => count($signed),
+                        'distinct_signed_amounts' => count($amounts),
+                        'distinct_response_codes' => count($outcomes),
+                        'sif_payments_for_order' => count($alreadyRecorded),
+                        'requires_independent_bank_confirmation' => true,
+                        'automatic_settlement_allowed' => false,
+                    ]
+                );
+            }
+
             return $this->item(
                 $row,
                 'MISSING_SOURCE',
