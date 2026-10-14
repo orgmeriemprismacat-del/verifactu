@@ -1,6 +1,6 @@
 # IDPAG compartit amb la intranet legacy — adaptació selectiva
 
-**Estat:** implementat en branca #886, **NO MERGE / NO DEPLOY**.
+**Estat actual (14/10/2026):** fusionat a `main` des de la PR #886, merge `f6f33d3cb3c669fe910001053a8cba4ee7b20e8e`. **NO DEPLOY / NO CUTOVER** fins a validar les comprovacions de l'[issue #887](https://github.com/orgmeriemprismacat-del/verifactu/issues/887). Les referències històriques «NO MERGE» que segueixen són fotografies prèvies ja superades per l'autorització de fusió; no són instruccions per aplicar patches.
 Origen comparat: `codi-drive/intranet-actual/Intranet.php` (blob `1c264f683a9030c3e9954e0dd69dd6b42aeeef17`) i `ConnexioWeb.php` (blob `052103d697b65c2836695a35acfb3344ad756d9f`).
 `original/` i `codi-drive/` no s'han modificat.
 
