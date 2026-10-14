@@ -4,6 +4,10 @@ declare(strict_types=1);
 namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Repository\RedsysSignedCallbackEvidenceRepository;
+use Prisma\Sif\Repository\TpvReconciliationRepository;
+use Prisma\Sif\Service\TpvReconciliationService;
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\TestDatabase;
 
@@ -83,4 +87,51 @@ final class RedsysSignedCallbackEvidenceTest
         Assert::same(true, $failed);
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_signed_callback_evidence')->fetchColumn());
     }
+    public function testTpvReconciliationSeesSignedUnknownOrderWithoutPosting(): void
+    {
+        $db = TestDatabase::fresh();
+        $journal = new RedsysSignedCallbackEvidenceRepository();
+        $signed = $this->signed('OLDUNKNOWN127', '19.90', '0000');
+        $journal->archiveVerified($db, $signed);
+        $service = new TpvReconciliationService(
+            new TransactionRunner($db),
+            new TpvReconciliationRepository(new UuidGenerator())
+        );
+        $result = $service->reconcile(
+            hash('sha256', 'signed-unknown-127'), 'signed-unknown-127',
+            'finance-auditor', 'signed-review-127',
+            [['ds_order' => 'OLDUNKNOWN127', 'movement_type' => 'CHARGE',
+              'amount' => '19.90', 'source_line' => 1]]
+        );
+        Assert::same(1, (int) $result['summary']['pending']);
+        Assert::same('SIGNED_CALLBACK_AWAITING_BANK_CONFIRMATION',
+            $result['items'][0]['DIFFERENCE_CODE']);
+        Assert::same('REVIEW_BANK_AND_LEGACY_SCOPE',
+            $result['items'][0]['RESOLUTION_ACTION']);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+    }
+
+    public function testContradictorySignedOldCallbacksDemandReviewInTpvReport(): void
+    {
+        $db = TestDatabase::fresh();
+        $journal = new RedsysSignedCallbackEvidenceRepository();
+        $journal->archiveVerified($db, $this->signed('OLDUNKNOWN128', '19.90', '0000'));
+        $journal->archiveVerified($db, $this->signed('OLDUNKNOWN128', '19.90', '0101'));
+        $service = new TpvReconciliationService(
+            new TransactionRunner($db),
+            new TpvReconciliationRepository(new UuidGenerator())
+        );
+        $result = $service->reconcile(
+            hash('sha256', 'signed-conflict-128'), 'signed-conflict-128',
+            'finance-auditor', 'signed-review-128',
+            [['ds_order' => 'OLDUNKNOWN128', 'movement_type' => 'CHARGE',
+              'amount' => '19.90', 'source_line' => 1]]
+        );
+        Assert::same(1, (int) $result['summary']['conflicts']);
+        Assert::same('SIGNED_CALLBACK_CONTRADICTORY_EVIDENCE',
+            $result['items'][0]['DIFFERENCE_CODE']);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+    }
+
 }
