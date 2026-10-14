@@ -1,3 +1,5 @@
+> **VIGÈNCIA DE DADES — 14/10/2026:** [dump del 13/10 poblat, conciliació històrica i writer nou separats](documentacio/05-bases-de-dades/ESTAT-MIGRACIO-HISTORICA-I-SYNC-WEB-SIF-2026-10-14.md). Les notes següents sobre els quatre exports «DDL» són del tall de l'11/10, no l'estat del dump del 13/10 confirmat per Meriem. No reobrir la càrrega històrica com a no feta ni executar bootstrap sobre la BD existent; no marcar `WEB.fact_rels` històric `VERIFIED` en bloc. La PR #838 del writer és un front independent, obert/draft i no fusionat al tall consultat. Aquesta correcció no certifica la integritat del dump, MySQL/E2E o desplegament.
+
 # VERI*FACTU / SIF PrisMa
 
 **Conciliació entre servidors sense accés SSH:** [SQL de només lectura per a cada BD, 8 exportacions CSV i reconciliador Python provat localment](documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/README.md). Els 4 exports originals són DDL, no registres de negoci; no reutilitzar JOIN inter-BD si WEB, PAY i INTRANET són servidors diferents.
