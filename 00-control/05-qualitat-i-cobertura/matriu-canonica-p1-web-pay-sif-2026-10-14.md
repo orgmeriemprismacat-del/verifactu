@@ -22,6 +22,14 @@
 - **Condició d'entorn abans de pujada FTP:** secrets històrics en configuració privada, directori de review 0700 extern a DocumentRoot i còpies protegides. Sense custòdia l'endpoint retorna 503 i exigeix actuació operativa. No activar PRE/PROD.
 - [Procediment i acceptació](../../documentacio/03-contractes-i-integracions/GRUP-REDSYS-V1-DRENATGE-2026-10-14.md) · [Issue #847](https://github.com/orgmeriemprismacat-del/verifactu/issues/847).
 
+## Continuació P1 — contrast read-only GRUP V1 amb SIF (14/10/2026)
+
+**PR #857 — codi de consulta, NO execució econòmica.** Nou endpoint intern HMAC PAY-DEV `/api/payments/group-v1-review-preview.php` amb rol de lectura i flag OFF. El lector només accepta evidència privada `GRUP_REDSYS_V1_REVIEW/1`, torna a verificar HMAC/ordre/import/terminal/comerç i consulta `redsys_payment_intent`, `redsys_notifications`, `payment_transaction`, `payment_allocation` i `factura` en transacció READ ONLY. Detecta F1 no emesa, import incoherent, duplicats, cobrament denegat amb CHARGE i assignacions que no quadren.
+
+**No modifica cap cobrament, factura, fons ni `WEB.fact_rels`.** Encara que SIF presenti un únic CHARGE i assignacions coherents, la resposta és `REVIEW_REQUIRED`, no `VERIFIED` ni `PAID`: l'antiga clau V1 no és prova independent del banc. Manca evidència de l'adquirent i vincle fiable entre DS_ORDER, matrícula, pagador fiscal i document històric. Codi sota gates, no acreditat a MySQL/HTTP/FTP, cap activació PRE/PROD.
+
+[Contracte i passos](../../documentacio/03-contractes-i-integracions/GRUP-V1-RECONCILIACIO-SIF-READONLY-2026-10-14.md) · [#847](https://github.com/orgmeriemprismacat-del/verifactu/issues/847).
+
 ## 1. Jerarquia i decisions vigents
 
 1. **DEC-GOV-2026-10-11-01**: [protocol](../01-governanca/PROTOCOL-DECISIONS-2026-10-11.md) i [registre de decisions](../01-governanca/registre-decisions.md). Cap PR tancada, document antic o proposta substitueix una aprovació expressa.
