@@ -37,6 +37,12 @@ Les MAC Redsys es comparen com a bytes binaris amb Base64/Base64URL estrictes. L
 
 **Límit conscient:** si una resposta contradictòria arriba després d'una factura/pagament ja confirmats, no es desfà ni es duplica automàticament l'operació; es preserva el nou rebut i es deriva a revisió bancària i comptable. El bloqueig és per concurrència actual, no una prova de liquidació real de l'adquirent.
 
+## Replays equivalents i conciliació sense falsos positius
+
+Una MAC autenticada es conserva en representació Base64URL canònica, tant a SIF com als receptors legacy CURS/REGAL/GRUP V1. Els paràmetres Redsys **signats** originals no es modifiquen. Canvis de padding o representació Base64 no generen un segon rebut ni una col·lisió falsa; un hash diferent dels paràmetres signats continua generant evidència distinta.
+
+El reconciliador TPV ja no es limita a comparar l'única fila canònica `redsys_notifications` amb el cobrament. Si existeix evidència a `redsys_signed_callback_evidence`, verifica que n'hi hagi una sola i que import, resposta autoritzada, hash, estat i notificació coincideixin. Si una denegació o notificació contradictòria arriba **després** del registre original, el resultat és `CONFLICT / SIGNED_EVIDENCE_DISAGREES_WITH_CANONICAL_NOTIFICATION`, mai un nou `MATCHED` automàtic. Això no desfà cap factura ni cobrament existent: exigeix revisió de l'adquirent i conciliació financera.
+
 ## Configuració i permisos
 
 Al procés PHP que serveix els callbacks antics, establir **fora de la carpeta pública**:
