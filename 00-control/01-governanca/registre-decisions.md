@@ -1,5 +1,13 @@
 # Registre de decisions
 
+## 2026-10-14 · DEC-UC014-PAY-PHPMAILER-2026-10-14-04 · PHPMailer propi de PAY/SIF
+
+**ACORDADA explícitament per la responsable**: duplicar PHPMailer al projecte PAY en lloc de mantenir una dependència d'execució amb la còpia WEB o amb el paquet privat `checkout-release`. PAY/SIF incorpora ara una còpia completa i idèntica (`LICENSE` i quatre fonts PHP) a `sif/vendor/phpmailer/`; el desplegament PAY-DEV la col·loca a `htdocs/vendor/phpmailer/`, sempre **fora de `htdocs/public/`**. WEB conserva `web/vendor/phpmailer/` sense canvis. Els futurs canvis de versió es coordinaran perquè les còpies no divergeixin.
+
+**Motiu i alternatives:** s'evita que `sif/scripts/process-course-notification-outbox.php` falli perquè l'arrel plana del hosting PAY no disposa de `../web/vendor/` o d'un `private/checkout-release` específic. Queden **SUPERADES PER aquesta decisió** les rutes de càrrega del worker cap al vendor WEB i cap al private checkout de PAY, però no s'elimina el private checkout de cap altre circuit. El `sif/scripts/preflight-uc014-dev.php` comprova el vendor propi i el manifest FTP inclou els cinc fitxers.
+
+**Traçabilitat:** test d'igualtat exacta de les còpies i inventari `sif/tests/ftp-uc014-release-manifest.test.cjs`; test PHP de càrrega sense xarxa `sif/tests/pay-phpmailer-runtime.test.php`. **Implementat en branca** fins a la fusió. Les proves SMTP del servidor, MySQL i E2E segueixen pendents. Cap modificació de pagaments o de dades fiscals ni activació de producció.
+
 ## 2026-10-14 · DEC-UC014-REDSYS-EMAIL-WEB-2026-10-14-03 · Passarel·la per entorn i correus de prova reals sense Bash
 
 **ACORDADA funcionalment per la responsable** (14/10/2026): eliminar la divergència d'URL Redsys als circuits actius, conservar documentada la URL real, utilitzar la de proves a DEV; preferir correus SMTP realment entregats a adreces pròpies de prova i fer les verificacions sense Bash.
