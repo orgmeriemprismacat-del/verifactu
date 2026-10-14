@@ -7,6 +7,7 @@ on:
     paths:
       - "sif/**"
       - "web/inc/CourseRegistrationPriceGuard.php"
+      - "web/inc/CourseRegistrationDevActivation.php"
       - "web/inc/CourseRegistrationPromotionGuard.php"
       - "web/ajax/enviarInscripcio.php"
       - "web/InscripcioCurs.php"
@@ -17,6 +18,7 @@ on:
       - "web/tests/course_redsys_gateway_guard_test.php"
       - "web/tests/course_dev_upload_wiring_test.cjs"
       - "web/tests/course_dev_smtp_redirect_test.php"
+      - "web/tests/course_dev_activation_policy_test.php"
       - "web/tests/uc014_redsys_all_routes_wiring_test.cjs"
       - "web/ajax/dev-course-preflight.php"
       - "sif/public/api/dev-course-preflight.php"
@@ -47,6 +49,7 @@ on:
     paths:
       - "sif/**"
       - "web/inc/CourseRegistrationPriceGuard.php"
+      - "web/inc/CourseRegistrationDevActivation.php"
       - "web/inc/CourseRegistrationPromotionGuard.php"
       - "web/ajax/enviarInscripcio.php"
       - "web/InscripcioCurs.php"
@@ -57,6 +60,7 @@ on:
       - "web/tests/course_redsys_gateway_guard_test.php"
       - "web/tests/course_dev_upload_wiring_test.cjs"
       - "web/tests/course_dev_smtp_redirect_test.php"
+      - "web/tests/course_dev_activation_policy_test.php"
       - "web/tests/uc014_redsys_all_routes_wiring_test.cjs"
       - "web/ajax/dev-course-preflight.php"
       - "sif/public/api/dev-course-preflight.php"
@@ -134,6 +138,8 @@ jobs:
       - name: Lint & static pricing/promo contract (no DB)
         run: |
           php -l web/inc/CourseRegistrationPriceGuard.php
+          php -l web/inc/CourseRegistrationDevActivation.php
+          php -l web/tests/course_dev_activation_policy_test.php
           php -l web/inc/CourseRegistrationPromotionGuard.php
           php -l web/ajax/enviarInscripcio.php
           php -l web/InscripcioCurs.php
@@ -155,6 +161,7 @@ jobs:
           node web/tests/course_credit_preview_test.cjs
           node web/tests/course_dev_upload_wiring_test.cjs
           php web/tests/course_registration_price_guard_test.php
+          php web/tests/course_dev_activation_policy_test.php
           php web/tests/course_redsys_gateway_guard_test.php
           php web/tests/course_dev_smtp_mock_test.php
           php web/tests/course_dev_smtp_redirect_test.php

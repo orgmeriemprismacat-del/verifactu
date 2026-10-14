@@ -585,8 +585,8 @@ class InscripcioCurs {
         // UI demonstration only. The public WEB has no authorized balance
         // lookup or atomic SIF credit settlement yet. No real credit amount,
         // holder identifier or UUID is ever rendered into public HTML.
-        if (getenv('SIF_ENV') === 'development'
-            && getenv('WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED') === '1') {
+        require_once __DIR__ . '/inc/CourseRegistrationDevActivation.php';
+        if (CourseRegistrationDevActivation::previewFromEnvironment()) {
           $mostrar .= "<fieldset class='form-group border rounded p-3 mt-3'
                      id='credit_saldo_bloc' data-credit-preview-cents='3500'
                      data-credit-source='simulation' aria-describedby='saldo_credit_info'>

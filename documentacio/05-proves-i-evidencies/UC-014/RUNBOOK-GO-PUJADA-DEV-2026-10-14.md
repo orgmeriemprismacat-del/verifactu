@@ -1,3 +1,19 @@
+## Activació de proves WEB-DEV — 15/10/2026
+
+La responsable ha sol·licitat **activar el circuit nou per fer proves**. Des de la branca d'activació, quan el servidor és `SIF_ENV=development` i `WEB_DB_NAME=web_dev`:
+
+- El validador de preu autoritatiu UC-014 està **ON per defecte** si `WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED` no està configurat o és `1`.
+- La vista fictícia de saldo de 35,00 € està **ON per defecte** a DEV si `WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED` no està configurat o és `1`.
+- `WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED=0` desactiva immediatament el validador nou i retorna a l'alta legacy amb el control AP anterior. `WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED=0` oculta la simulació.
+- A PRE/PROD, la política anterior de preus continua requerint `WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED=1` explícit; la vista de saldo fictici **mai** apareix fora de DEV.
+- El saldo real segueix impedit al navegador i al servidor. Les promocions només es poden confirmar si existeix evidència fiscal WEB–SIF i `WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED=1`; no s'habilita automàticament. `SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED`, `SIF_REDSYS_COURSE_CUTOVER_ENABLED` i `SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED` **no s'activen**.
+
+**Sense Bash:** després de penjar el nou `main` per FTP, obre `https://web-dev.prisma.cat/ajax/dev-course-preflight.php` i introdueix el token privat de DEV. Els camps `new_pricing_effectively_enabled` i `credit_preview_effectively_enabled` han de ser `true`. Per provar l'alta normal també cal `GO_NORMAL_ENROLLMENT_SMOKE_DEV=true`; sense aquest gate no facis cap prova amb efectes.
+
+Aquesta activació és **de codi a DEV**, no un desplegament ni una configuració efectiva de Comvive des d'aquest xat. Si a Comvive encara està configurat el flag `=0`, cal canviar-lo a `=1` o retirar-lo al panell privat del servidor; si no, la configuració explícita continua guanyant.
+
+---
+
 ## Revisió del paquet FTP de `main` — 14/10/2026
 
 **No s'ha de copiar l'arrel sencera del repositori** al DocumentRoot amb FileZilla. `original/`, `codi-drive/`, `documentacio/`, `00-control/`, `.github/`, `tests/` i dumps SQL no són pàgines a publicar. La WEB i PAY tenen arbres i hosts diferents, tal com recull `AGENTS.md`.
@@ -116,7 +132,7 @@ SIF_ENV=development
 WEB_DB_NAME=web_dev
 WEB_DEV_SMTP_MODE=redirect
 WEB_DEV_SMTP_TEST_RECIPIENT=EL_TEU_CORREU_DE_PROVES
-WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED=0
+WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED=1
 WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED=0
 WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED=1
 SIF_AEAT_MODE=disabled

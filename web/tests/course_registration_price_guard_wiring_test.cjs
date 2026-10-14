@@ -44,15 +44,14 @@ for (const field of ['checkCarnet','checkUSOC','checkDiscapacitat','checkFamNum'
     'aplicarSaldo','saldoSeleccionat','importSaldoSollicitat']) {
     check(ajax.includes(field+':'), 'JS must submit ' + field);
 }
-check(ui.includes('WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED')
-   && ui.includes("getenv('SIF_ENV') === 'development'")
-   && ui.includes("data-credit-source='simulation'"), 'preview must be DEV-only and explicitly fictitious');
+check(ui.includes("CourseRegistrationDevActivation::previewFromEnvironment()")
+   && ui.includes("data-credit-source='simulation'"), 'simulated preview must use DEV-only activation policy');
 check(ajax.includes("if (this.id === 'aplicar_saldo_credit')"), 'credit checkbox cannot reset discount selection');
 check(ajax.includes("if ($('#aplicar_saldo_credit').is(':checked'))"), 'simulated saldo must block real submission');
-const nextWriter = send.slice(send.indexOf("if (getenv('WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED') === '1')"),
+const nextWriter = send.slice(send.indexOf("if (CourseRegistrationDevActivation::pricingFromEnvironment())"),
   send.indexOf("\n\t} else {\n\t\t// Preserve the previously integrated Alumne PrisMa verification"));
-check(send.includes("getenv('WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED') === '1'"),
-  'new checkout pricing gate must be opt-in');
+check(send.includes("CourseRegistrationDevActivation::pricingFromEnvironment()"),
+  'pricing enabled automatically only for WEB-DEV; explicit opt-out retained');
 check(send.includes("$cnsApHistoric") && send.includes("$tipusDescompte == 1"),
   'disabled gate preserves main Alumne PrisMa server validation');
 check(!/round\(\(\(float\)/.test(nextWriter),
