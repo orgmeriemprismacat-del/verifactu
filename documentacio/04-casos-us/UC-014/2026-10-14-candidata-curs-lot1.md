@@ -2,6 +2,18 @@
 
 **Data:** 14/10/2026. **Estat:** CANDIDATA PARCIAL, NO-GO d'activació. No és un paquet FTP ni una inscripció/pagament E2E acreditat.
 
+## Rectificació del diagnòstic d'alta — 14/10/2026
+
+**ID d'observació:** `OBS-UC014-ALTA-CORREUS-2026-10-14-01`. **Origen:** aclariment explícit de Meriem en aquest xat: «això ho fem per no perdre aquest registre. l'enviament es nomes a nosaltres. l'enviament cap a l'alumne només es fa quan ja hem registrat la inscripcio». És una correcció de la interpretació de l'auditoria, no una nova política d'enviament ni un canvi de codi.
+
+La còpia interna anterior a l'INSERT és una salvaguarda deliberada per conservar la sol·licitud si el registre a BD falla. No és una confirmació a l'alumne ni prova d'inscripció persistent, pagament o factura. **Es conserva aquesta salvaguarda; no s'ha d'eliminar ni traslladar tota després de l'INSERT per corregir un suposat defecte d'ordre.** El correu a l'alumne és posterior al registre de la inscripció.
+
+**Contrast de codi:** `web/ajax/enviarInscripcio.php`, blob `2888bf6f43e8eebab6f14116a1d4469cde46aa65`, al tall candidat `c2f839376e83a45a38f78cd4dab436033913a413`. Els destinataris dels tres enviaments previs són bústies internes (`inscripcions@prisma.cat` i `resguard.secretaria@prisma.cat`); l'adreça de l'alumne usada com a Reply-To no és el destinatari d'aquests correus. Després del bloc INSERT/execute/lastInsertId, al tram final es defineix `$correuTo = $email` i s'instancia `$mailAlumne`. `MailSMTPComvive` executa `send()` al constructor. Això acredita l'ordre i els destinataris del codi llegit, no l'èxit real de MySQL/SMTP ni el comportament davant totes les fallades.
+
+**Antecedent SUPERAT PER aquesta observació:** el diagnòstic de la versió inicial d'aquest dossier i de la PR #885 que tractava l'enviament previ com a bloqueig funcional i proposava «desar l'alta abans dels correus». La dada estàtica sobre els tres enviaments era correcta; la inferència de defecte ignorava la seva finalitat i destinataris. No és un bloqueig P1 pel sol fet de precedir l'INSERT. La versió anterior es conserva al commit `c2f839376e83a45a38f78cd4dab436033913a413`.
+
+Continua sent una comprovació pendent de recuperació, no un defecte reproduït en aquest aclariment: si la BD falla, no confirmar l'alta a l'alumne; si falla SMTP, no perdre una alta ja registrada ni duplicar-la en reintentar; distingir sol·licitud rebuda, alta persistent i cobrament confirmat. El correu postpagament de #841 és un circuit diferent. Aquest canvi modifica només documentació: cap PHP, destinatari, plantilla, ordre d'execució, BD, flag, enviament ni desplegament; cap prova nova executada.
+
 ## Encàrrec i autoritat
 
 Meriem ha demanat «comença» després de concretar la primera fita: alta WEB → confirmació PAY → Redsys → liquidació SIF → projecció WEB → document i notificació. Aquesta tasca inicia una candidata separada; no interpreta l'encàrrec com una autorització de fusionar a main, desplegar, activar flags o executar operacions amb dades reals.
@@ -51,11 +63,11 @@ El self-test `.github/scripts/test-channel-route-checks.py` de la base no arriba
 
 [Evidència completa i pins](../../05-proves-i-evidencies/2026-10-14-candidata-curs-lot1.json).
 
-## El que impedeix encara la primera inscripció completa
+## Pendents per a la primera inscripció completa
 
 ### A. Codi i integració
 
-- **Alta real WEB:** no queda validada pel test de clients. Al main fixat, `web/ajax/enviarInscripcio.php` construeix tres `MailSMTPComvive` abans de l'INSERT d'inscripcions, i el constructor executa `send()`. És una troballa estàtica del camí llegit, no un correu real enviat en aquesta tasca. Cal separar persistència de notificació i recuperar l'alta sense repetir-la si SMTP falla. La #841 és del correu postpagament, no prova la correcció d'aquests correus d'alta.
+- **Alta real WEB:** no queda validada pel test de clients. **Retirat el suposat bloqueig per correus abans de l'INSERT:** són còpies internes de recuperació, segons `OBS-UC014-ALTA-CORREUS-2026-10-14-01`; no s'han de moure o eliminar per aquest motiu. L'enviament a l'alumne està després de l'INSERT en el codi inspeccionat. Recuperació i fallades queden com a comprovació pendent a B, no com a defecte acreditat per l'ordre dels correus.
 - **Autoritat de la tarifa d'alta:** al tram llegit, la revalidació de tarifa al servidor és explícita per TIPUS_DESC=1; altres imports parteixen del POST. Cal seguir i tancar l'autoritat del preu ordinari abans de donar per acreditat el formulari. No s'afirma aquí una explotació o un càrrec real amb import alterat.
 - **#835, #838, #839 i #841:** no incorporades en aquest lot. La precisió monetària, les relacions de documents WEB, els reforços de callback/worker i el consumer SMTP s'han de consolidar sense duplicar-los. La projecció de saldo ja integrada no substitueix #838.
 - **Release:** conservar la correcció de #860 i reconciliar el generador amb el delta de retorn de #881; inspeccionar el paquet complet i dependències transitives. No usar aquesta branca parcial com a fitxer ZIP de desplegament.
@@ -64,6 +76,8 @@ El self-test `.github/scripts/test-channel-route-checks.py` de la base no arriba
 ### B. Configuració, dades i prova d'entorn
 
 WEB-DEV `web_dev` i PAY-DEV `sif_dev`, mateix entorn, configuració privada i curs/edició/tarifa de prova coherents. La migració històrica del 13/10 es preserva; no bootstrap, backfill ni VERIFIED massiu. Cap consulta/escriptura a les BDs live feta aquí.
+
+**Recuperació de l'alta:** comprovar amb fallades simulades de BD/SMTP i reintents que es preserva la còpia interna prèvia, no es confirma a l'alumne una alta no registrada i no es perd ni duplica una inscripció persistent. Comprovació no executada en aquesta rectificació; un problema que s'hi reprodueixi es classificarà separadament. No confondre aquests enviaments amb el correu de pagament de #841.
 
 Les proves MySQL destructives continuen ajornades fins a executor i BD aïllats autoritzats. No s'ha creat `sif_test`, instal·lat un executor remot ni usat un worker com a URL pública. Hosting per FTPS, navegador i phpMyAdmin, sense pressupostar SSH. Callback Redsys sandbox, worker, assignacions/factura, writer WEB, PDF/QR, SMTP de proves i AEAT s'han de verificar sobre la mateixa release abans de GO.
 
