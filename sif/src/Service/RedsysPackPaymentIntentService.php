@@ -47,6 +47,11 @@ final class RedsysPackPaymentIntentService
         }
 
         $snapshot = $input['snapshot'] ?? null;
+        // This field may only be created by a future SIF authorization step.
+        // It must never be accepted as trusted commercial data from PAY.
+        if (is_array($snapshot) && array_key_exists('confirmed_pack_recipients', $snapshot)) {
+            throw SifException::conflict('PACK per-enrolment fiscal consent cannot originate in an untrusted snapshot');
+        }
         if (!is_array($snapshot) || $snapshot === []) {
             throw SifException::validation('PACK payment intent snapshot is required');
         }
