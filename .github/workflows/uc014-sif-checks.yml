@@ -12,6 +12,7 @@ on:
       - "web/InscripcioCurs.php"
       - "web/js1619773569/mostrarInscripcions.min.js"
       - "web/tests/course_registration_*"
+      - "web/tests/course_credit_preview_test.cjs"
       - "codi-drive/web-actual/PagamentCursAutomatic.php"
       - "codi-drive/web-actual/inc/JasomNovicePaymentGate.php"
       - "codi-drive/web-actual/inc/apiRedsys.php"
@@ -38,6 +39,7 @@ on:
       - "web/InscripcioCurs.php"
       - "web/js1619773569/mostrarInscripcions.min.js"
       - "web/tests/course_registration_*"
+      - "web/tests/course_credit_preview_test.cjs"
       - "codi-drive/web-actual/PagamentCursAutomatic.php"
       - "codi-drive/web-actual/inc/JasomNovicePaymentGate.php"
       - "codi-drive/web-actual/inc/apiRedsys.php"
@@ -113,6 +115,7 @@ jobs:
           php -l web/tests/course_registration_promotion_mysql_test.php
           node --check web/js1619773569/mostrarInscripcions.min.js
           node web/tests/course_registration_price_guard_wiring_test.cjs
+          node web/tests/course_credit_preview_test.cjs
           php web/tests/course_registration_price_guard_test.php
 
       - name: Preparar esquema disposable WEB per promocions
