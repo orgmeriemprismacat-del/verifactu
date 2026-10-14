@@ -60,3 +60,19 @@ La continuació del treball implementa, **només en aquesta branca**:
 
 **Criteri abans de merge:** verificar les proves natives i MySQL; contrastar l'engine real del dump 13/10; convertir les taules legacy amb backup/cutover validat, no fent DDL automatitzat; comprovar que les factures de promo i fraccions produeixen línies fiscals exactes, inclòs rebut mixt. **El saldo i la idempotència de doble POST normal continuen NO-GO**, i la PR completa continua DRAFT. Cap canvi fiscal JASOM o promocional acumulativa queda aprovat.
 
+
+## Lot 3 — disseny de selecció de saldo al formulari (acceptat per la responsable)
+
+La responsable aprova la presentació **sense identificadors tècnics visibles**: saldo disponible, casella «Vull utilitzar el meu saldo», import total/parcial, preu original, preu després de descomptes, saldo utilitzat i pendent amb targeta.
+
+**Implementació en aquesta PR:**
+- `web/InscripcioCurs.php` substitueix els inputs tècnics per una secció Bootstrap accessible que mostra el desglossament; només es renderitza en `SIF_ENV=development` i `WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED=1`.
+- **35,00 € són ficticis i únicament de simulació local a DEV**. No provenen de `credit_balance`, del document de l'alumne ni de cap servei públic. La UI indica explícitament «Simulació DEV» i «saldo fictici». Mai inferir aquest valor com un saldo real.
+- `web/js1619773569/mostrarInscripcions.min.js` deixa seleccionar de manera interactiva 0–35 € (si se'n marca l'ús, import positiu), valida que l'import no superi el preu net i recalcula el pendent en cèntims enters després de canvis de descompte, codi promocional o edició. L'exemple acordat, net 90 €, saldo fictici 35 €, import 20 €, mostra 70 € pendents a targeta.
+- **La simulació no autoritza l'alta amb saldo**: el clic per inscriure's i la funció AJAX directa impedeixen l'enviament si la casella està marcada. Sense casella, no s'envia l'import fictici (el paràmetre queda buit). A més, `CourseRegistrationPriceGuard` continua rebutjant qualsevol POST maliciós que sol·liciti saldo.
+- La casella de saldo no passa per la branca genèrica del controlador legacy de checkboxes que desmarcava els descomptes ordinaris.
+- Les proves `web/tests/course_credit_preview_test.cjs` cobreixen import parcial, saldo íntegre, invalidesa, cèntims, submissió bloquejada i distinció DEV/PROD. S'han executat **36 comprovacions pures/estructurals** sobre el codi GitHub amb V8 i fs substituït, i compilació sintàctica JS V8 PASS. El contracte complet de PR i les proves natives de Node, MySQL, PHP i HTTP encara requereixen qualificació d'entorn.
+
+**NO implementat ni aprovat com a operació econòmica:** autenticació del titular de saldo, consulta real, caducitat, disponibilitat durant concurrència, aplicació contra factura, idempotència, recuperació de fallada i pagament mixt saldo/Redsys. Aquests són gates previs a habilitar la casella real a WEB pública. La dada de DNI/NIE, tota sola, no autoritza a mostrar ni gastar crèdits. No s'utilitza cap API administrativa de compensació a WEB.
+
+**Estat:** UI implementada i interactiva en simulació DEV (branca); saldo real no implementat, no integrat amb SIF, no desplegat, no autoritzat per producció.
