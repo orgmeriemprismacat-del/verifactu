@@ -165,7 +165,16 @@ class ConnexioBBDDSTMT {
    {
       $lockName = 'prisma_inscripcions_idpag_allocator';
       // Cal que l'avanç del comptador quedi confirmat abans del primer SMTP.
-      if (!$this->connexio->get_autocommit()) {
+      $autocommitResult = $this->connexio->query('SELECT @@autocommit AS enabled');
+      if (!$autocommitResult) {
+         throw new Exception('No es pot comprovar autocommit IDPAG');
+      }
+      try {
+         $autocommitRow = $autocommitResult->fetch_assoc();
+      } finally {
+         $autocommitResult->free();
+      }
+      if ((int) ($autocommitRow['enabled'] ?? 0) !== 1) {
          throw new Exception('Reserva IDPAG requereix autocommit actiu');
       }
       if ($this->transactionActive) {
