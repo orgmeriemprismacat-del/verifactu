@@ -52,6 +52,13 @@ try {
         DATAI DATETIME, DATAF DATETIME, TIPUS_CALC INT,
         PREU DECIMAL(10,2), PREU_FIX DECIMAL(10,2), ACUM INT
     ) ENGINE=InnoDB");
+    $db->query("CREATE TABLE course_enrollment_pricing_snapshot (
+        ID_INSC INT PRIMARY KEY, IDPAG BIGINT UNSIGNED,
+        BASE_AMOUNT DECIMAL(12,2), DISCOUNT_AMOUNT DECIMAL(12,2),
+        NET_AMOUNT DECIMAL(12,2), DISCOUNT_KIND VARCHAR(20),
+        DISCOUNT_CODE VARCHAR(25), DISCOUNT_MODE VARCHAR(16),
+        DISCOUNT_PCT INT NULL, PROMOTION_REF_ID INT NULL
+    ) ENGINE=InnoDB");
     $db->query("CREATE TABLE trobades (
         ID INT PRIMARY KEY, CODI_DESCOMPTE VARCHAR(25), CURS_DESCOMPTE VARCHAR(40),
         DATA_INICI DATETIME, ESTAT INT
@@ -100,17 +107,29 @@ try {
     CourseRegistrationPromotionGuard::claimUnique($db, $res['promotion']);
     $db->query("INSERT INTO inscripcions (DNI, A_PAGAR, PAGAMENT, GENERAT, CURS, \`INSC CURS\`, IDPAG)
                 VALUES ('12345678Z', '90.00', '0.00', 0, 'CURS', '0', 11)");
+    CourseRegistrationPromotionGuard::insertPriceSnapshot(
+        $db, $res['promotion'], (int) $db->insert_id, 11, '100.00', '90.00'
+    );
     $db->rollback();
     $status = (int) $db->query('SELECT USED FROM promocions WHERE ID = 1')->fetch_row()[0];
     $count = (int) $db->query('SELECT COUNT(*) FROM inscripcions')->fetch_row()[0];
     $assert($status === 0 && $count === 0, 'promotion and enrollment rollback together');
+    $assert((int) $db->query('SELECT COUNT(*) FROM course_enrollment_pricing_snapshot')->fetch_row()[0] === 0,
+        'price snapshot rolls back with enrollment and coupon');
     $db->begin_transaction();
     CourseRegistrationPromotionGuard::claimUnique($db, $res['promotion']);
     $db->query("INSERT INTO inscripcions (DNI, A_PAGAR, PAGAMENT, GENERAT, CURS, \`INSC CURS\`, IDPAG)
                 VALUES ('12345678Z', '90.00', '0.00', 0, 'CURS', '0', 12)");
+    CourseRegistrationPromotionGuard::insertPriceSnapshot(
+        $db, $res['promotion'], (int) $db->insert_id, 12, '100.00', '90.00'
+    );
     $db->commit();
     $assert((int) $db->query('SELECT USED FROM promocions WHERE ID=1')->fetch_row()[0] === 1,
         'used marker commits');
+    $snap = $db->query('SELECT BASE_AMOUNT, DISCOUNT_AMOUNT, NET_AMOUNT
+        FROM course_enrollment_pricing_snapshot')->fetch_assoc();
+    $assert($snap['BASE_AMOUNT'] === '100.00' && $snap['DISCOUNT_AMOUNT'] === '10.00'
+        && $snap['NET_AMOUNT'] === '90.00', 'frozen price snapshot persists');
     try {
         $db->begin_transaction();
         CourseRegistrationPromotionGuard::claimUnique($db, $res['promotion']);
@@ -135,7 +154,7 @@ try {
     }
     echo "CourseRegistrationPromotionMySQLTest: {$n} checks PASS\n";
 } finally {
-    foreach (['trobades', 'promocions', 'inscripcions', 'descomptes', 'preu'] as $table) {
+    foreach (['course_enrollment_pricing_snapshot', 'trobades', 'promocions', 'inscripcions', 'descomptes', 'preu'] as $table) {
         try { $db->query('DROP TABLE IF EXISTS ' . $table); } catch (Throwable) {}
     }
     $db->close();
