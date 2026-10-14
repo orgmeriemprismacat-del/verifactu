@@ -44,6 +44,21 @@ final class NotificationPreSendRetryService
                 || $latest['ERROR_CODE'] !== 'PRE_SEND_CONFLICT') {
                 throw new \RuntimeException('Transport outcome was not proven pre-SMTP');
             }
+            // Do not trust only the latest attempt if a prior provider
+            // acceptance or an ambiguous SMTP attempt exists in history.
+            $unsafe = $db->prepare(
+                "SELECT COUNT(*) FROM notification_delivery_attempt
+                 WHERE UUID_NOTIFICATION = ?
+                   AND (STATUS <> 'FAILED'
+                        OR ERROR_CODE <> 'PRE_SEND_CONFLICT'
+                        OR ERROR_CODE IS NULL)"
+            );
+            $unsafe->execute([$uuid]);
+            if ((int) $unsafe->fetchColumn() !== 0) {
+                throw new \RuntimeException(
+                    'Notification history has prior sending or non-pre-SMTP outcomes'
+                );
+            }
             $audit = $db->prepare(
                 "UPDATE notification_delivery_attempt
                  SET ERROR_DETAIL = CONCAT(
