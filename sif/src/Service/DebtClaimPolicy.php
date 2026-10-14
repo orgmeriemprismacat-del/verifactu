@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\StrictMoneyCents;
 use Prisma\Sif\Exception\SifException;
 
 final class DebtClaimPolicy
@@ -69,20 +70,28 @@ final class DebtClaimPolicy
             );
         }
 
-        if (array_key_exists('pending_amount', $context)
-            && $context['pending_amount'] !== null
+        // Unknown debt must never authorize a notice. This is not an invoice
+        // requirement: a trusted snapshot may describe uninvoiced debt too.
+        if (!array_key_exists('pending_amount', $context)
+            || $context['pending_amount'] === null
         ) {
-            $pendingCents = $this->moneyCents(
-                $context['pending_amount'],
-                'pending amount'
+            return $this->decision(
+                false,
+                'POLICY_CONTEXT_MISSING',
+                null
             );
-            if ($pendingCents <= 0) {
-                return $this->decision(
-                    false,
-                    'NO_OUTSTANDING_DEBT',
-                    null
-                );
-            }
+        }
+
+        $pendingCents = $this->moneyCents(
+            $context['pending_amount'],
+            'pending amount'
+        );
+        if ($pendingCents <= 0) {
+            return $this->decision(
+                false,
+                'NO_OUTSTANDING_DEBT',
+                null
+            );
         }
 
         if (in_array(
@@ -362,27 +371,21 @@ final class DebtClaimPolicy
         mixed $value,
         string $label
     ): int {
-        $normalized = str_replace(',', '.', trim((string) $value));
-        if (preg_match('/^-?\d+(?:\.\d{1,2})?$/D', $normalized) !== 1) {
+        // Do not coerce booleans, binary floats or objects into money. Reuse
+        // the bounded, exact parser already used by ClaimPaymentBalanceGuard.
+        if (!is_string($value) && !is_int($value)) {
             throw SifException::validation(
                 'Invalid debt claim ' . $label
             );
         }
 
-        $negative = str_starts_with($normalized, '-');
-        if ($negative) {
-            $normalized = substr($normalized, 1);
+        try {
+            return StrictMoneyCents::parse((string) $value);
+        } catch (SifException) {
+            throw SifException::validation(
+                'Invalid debt claim ' . $label
+            );
         }
-
-        [$whole, $decimal] = array_pad(
-            explode('.', $normalized, 2),
-            2,
-            '0'
-        );
-        $cents = ((int) $whole * 100)
-            + (int) substr(str_pad($decimal, 2, '0'), 0, 2);
-
-        return $negative ? -$cents : $cents;
     }
 
     private function contextDate(

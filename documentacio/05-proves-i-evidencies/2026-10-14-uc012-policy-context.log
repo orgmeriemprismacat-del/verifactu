@@ -1,0 +1,49 @@
+UC-012 — Policy regression — 2026-10-14
+Repository: orgmeriemprismacat-del/verifactu
+Baseline main: 78e6878c15b86092f80fc294c69df74a97a77d6c
+Runtime: PHP 8.4.24 CLI; PHP_INT_SIZE=8; PDO drivers: none.
+Local isolated source set; no config, DB, HTTP, SMTP, flags or deployment.
+Source copies verified with git hash-object against pinned GitHub blobs.
+
+BLOBS
+Baseline DebtClaimPolicy: 845636590b29500940a0736851d41f9d3e1d1ade
+Patched DebtClaimPolicy: 90689e0717b8ece34dc2b1ecb53e89414f667373
+New contract: fc1ce6c93e9c6be7080c2967dbe477e3fa08fee2
+New shell runner: 0639ebbd9ccf5774930e38cf32e9c3b6796156cb
+Unchanged StrictMoneyCents: 672e608abc8c76f6a9976e33a1d227776bab649f
+Unchanged SifException: 666b776e462322f5112b52908a178e9a026cc979
+Unchanged autoload: 90a706911186688d3f4e81cdcd3ef137dddadbd8
+Unchanged Assert: d0d2e652fd7129cc9009d9fd1091e0ef1230721f
+Unchanged DebtClaimPolicyTest: b3fbe36f1624d3599126728e8c2d747966af418d
+Unchanged offline runner: db618601f400e031d1f756e354b4e0ee00e40ece
+
+BASELINE REPRODUCTION (actual stdout excerpt)
+In an isolated temporary copy, replace only Policy by its verified baseline blob.
+php sif/tests/Contract/uc012-debt-policy-context-no-db.php
+Exit: 1
+UC-012 debt policy context: 65 passed, 32 failed
+The 32 failures include absent/null debt admitted in all four phases,
+malformed money accepted, oversized amounts causing TypeError,
+and objects causing Error instead of the expected validation exception.
+
+PATCHED RUN (actual stdout excerpt)
+bash -n sif/tests/run-uc012-policy-context-no-db.sh
+Exit: 0
+bash sif/tests/run-uc012-policy-context-no-db.sh
+Exit: 0
+No syntax errors detected in sif/src/autoload.php
+No syntax errors detected in sif/src/Domain/StrictMoneyCents.php
+No syntax errors detected in sif/src/Exception/SifException.php
+No syntax errors detected in sif/src/Service/DebtClaimPolicy.php
+No syntax errors detected in sif/tests/Support/Assert.php
+No syntax errors detected in sif/tests/Unit/DebtClaimPolicyTest.php
+No syntax errors detected in sif/tests/run-uc012-policy-offline.php
+No syntax errors detected in sif/tests/Contract/uc012-debt-policy-context-no-db.php
+UC-012 policy: 7 passed, 0 failed
+UC-012 debt policy context: 97 passed, 0 failed
+
+LIMITS
+104 passing policy cases, not 104 E2E or database scenarios.
+No service/repository suite, MySQL/locking, browser/HTTP, SMTP, PDF or AEAT executed.
+Prior #821 results are historical evidence, not new runs in this lot.
+HTTP typed-input validation and authoritative debt snapshots remain separate work.
