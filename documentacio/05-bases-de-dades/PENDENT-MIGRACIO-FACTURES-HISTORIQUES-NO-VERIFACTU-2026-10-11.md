@@ -1,3 +1,7 @@
+> **CONTROL DE VIGÈNCIA — 14/10/2026:** [CORR-DADES-WEB-SIF-2026-10-14-01](ESTAT-MIGRACIO-HISTORICA-I-SYNC-WEB-SIF-2026-10-14.md). **SUPERADA PER l'estat del dump del 13/10/2026** la lectura d'aquest títol i de «projecció buida», «cap migració executada» o «PENDENT» com a estat actual de la càrrega històrica. Meriem confirma que el dump del **13/10 ja està poblat**; no repetir-ne la migració inicial ni aplicar un bootstrap de BD buida. El títol i el cos següents es conserven íntegres com a **fotografia de l'11/10/2026**, no com a ordre actual d'importació.
+>
+> **Pendents separats:** validar integritat/cobertura de les dades carregades no equival a fer la càrrega; el writer de noves factures i rectificatives correspon al front **#838, obert/draft i no fusionat al tall consultat**. No marcar l'històric `VERIFIED` en bloc ni atribuir-li `RECTIFICATION` sense evidència. Aquesta nota no certifica MySQL/E2E, no tanca la #561 i no autoritza cap canvi de dades, fiscalitat o desplegament. Vegeu la nota enllaçada per a la classificació P1 A/B i els SHA revisats.
+
 # PENDENT — completar la migració de factures històriques (NO VERI*FACTU) i la sincronització WEB–SIF
 
 **Data:** 11/10/2026. **Seguiment:** [issue #561](https://github.com/orgmeriemprismacat-del/verifactu/issues/561). **Origen:** PR #558.  
