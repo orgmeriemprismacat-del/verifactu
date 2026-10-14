@@ -18,6 +18,7 @@ use Prisma\Sif\Repository\RedsysNotificationRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 use Prisma\Sif\Service\RedsysCallbackService;
 use Prisma\Sif\Service\RedsysSignatureValidator;
+use Prisma\Sif\Service\RedsysOrderCriticalSection;
 use Prisma\Sif\Repository\RedsysSignedCallbackEvidenceRepository;
 use Prisma\Sif\Exception\SifException;
 
@@ -58,6 +59,10 @@ try {
             ->decodeAndVerify($_POST);
         $verifiedUsingRetiredKey = true;
     }
+    // One DS_ORDER advisory lock serializes authenticated ingress with the
+    // fiscal worker, including independent journal commits.
+    $redsysOrderLock = RedsysOrderCriticalSection::acquire($db, (string) $payload['ds_order']);
+    try {
     $journal = new RedsysSignedCallbackEvidenceRepository();
     // Separate committed transaction; if canonical processing later rolls
     // back or its HTTP response is lost, the signed receipt survives.
@@ -132,6 +137,9 @@ try {
         $journal->markReview($db, $order, $hash);
     }
     JsonResponse::send($result);
+    } finally {
+        RedsysOrderCriticalSection::release($db, $redsysOrderLock);
+    }
 } catch (\Throwable $exception) {
     JsonResponse::fromThrowable($exception);
 }
