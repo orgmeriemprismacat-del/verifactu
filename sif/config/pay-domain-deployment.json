@@ -852,7 +852,8 @@
     "vendor/phpmailer/src/Exception.php",
     "vendor/phpmailer/src/OAuthTokenProvider.php",
     "vendor/phpmailer/src/PHPMailer.php",
-    "vendor/phpmailer/src/SMTP.php"
+    "vendor/phpmailer/src/SMTP.php",
+    "config/SifDatabaseCredentialBoundary.php"
   ],
   "webFiles": [
     ".htaccess",
