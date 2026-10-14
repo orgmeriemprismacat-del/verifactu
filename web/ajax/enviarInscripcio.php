@@ -626,10 +626,12 @@ try {
 
 	// Claim unique promotion and persist enrollment in ONE WEB transaction.
 	// The price guard required InnoDB before IDPAG/SMTP for this variant.
-	$uniquePromotion = is_array($promotion) && $promotion['kind'] === 'UNIQUE';
+	$hasPromotion = is_array($promotion);
 	$promoTransactionActive = false;
 	try {
-		if ($uniquePromotion) {
+		if ($hasPromotion) {
+			// Both UNIQUE and MEETING need the durable fiscal-price snapshot
+			// committed with the enrollment itself.
 			$connexio->beginTransaction();
 			$promoTransactionActive = true;
 			CourseRegistrationPromotionGuard::claimUnique($connexio->connexio, $promotion);
@@ -654,6 +656,12 @@ try {
 	}
 	$stmt->fetch();
 	$connexio->closeStmt();
+		if ($hasPromotion) {
+			CourseRegistrationPromotionGuard::insertPriceSnapshot(
+				$connexio->connexio, $promotion, (int) $idInserit, (int) $idPag,
+				$preuCar, $preuDescompte
+			);
+		}
 		if ($promoTransactionActive) {
 			$connexio->commitTransaction();
 			$promoTransactionActive = false;
