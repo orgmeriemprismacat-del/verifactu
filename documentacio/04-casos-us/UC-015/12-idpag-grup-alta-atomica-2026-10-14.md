@@ -90,3 +90,5 @@ L'existència del controlador confirma el patró de serialització de la sessió
 - Confirmació/retorn només al WEB del mateix entorn; evitar ruta hardcoded de producció en DEV/PRE.
 
 **Gate:** DRAFT / NO MERGE / NO DEPLOY fins a integrar el client POST, passar lint, proves de sessió, MySQL, SMTP simulat i compatibilitat de dependències WEB.
+
+**Comprovació addicional del JS històric:** reconstruït el delta selectiu en memòria sobre el blob `cedfc5935f18d261baa04a50ee250df5bd845671` i analitzat el JavaScript complet amb el parser JS (equivalent a `new Function` sense executar-lo): **sintaxi PASS**. No és un `git apply --check` ni una prova de navegador.
