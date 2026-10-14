@@ -80,6 +80,17 @@ sameCourseMoney(true,privateCourseMethod($intent,'amountEquals','50.00','50'), '
 sameCourseMoney(false,privateCourseMethod($intent,'amountEquals','50.001','50.00'), 'intent rejects subcent');
 sameCourseMoney(false,privateCourseMethod($intent,'amountEquals',50.0,'50.00'), 'intent rejects float');
 
+$snapshotRepository = (new ReflectionClass(\Prisma\Sif\Repository\LegacyCourseSnapshotRepository::class))
+    ->newInstanceWithoutConstructor();
+sameCourseMoney('0.01', privateCourseMethod($snapshotRepository, 'money', '0.01'), 'legacy snapshot minimum cent');
+sameCourseMoney('50.01', privateCourseMethod($snapshotRepository, 'money', '50.01'), 'legacy snapshot exact amount');
+foreach (['50.001', '5e1', '-0.01', '0.00'] as $bad) {
+    rejectedCourseMoney(fn() => privateCourseMethod($snapshotRepository, 'money', $bad), 'legacy snapshot rejects ' . $bad);
+}
+rejectedCourseMoney(fn() => privateCourseMethod($snapshotRepository, 'money', 50.01), 'legacy snapshot rejects float');
+rejectedCourseMoney(fn() => privateCourseMethod($intent, 'cents', 50.01, 'intent'), 'course intent rejects float');
+rejectedCourseMoney(fn() => privateCourseMethod($intent, 'cents', '50.001', 'intent'), 'course intent rejects subcent');
+
 $builder = new LegacyCourseInvoicePayloadBuilder();
 sameCourseMoney('Curs Formació', privateCourseMethod($builder, 'concept', 'CURS', 'Formació'), 'legacy CURS concept');
 sameCourseMoney('Jornada de prova', privateCourseMethod($builder, 'concept', 'JOR2026', 'Jornada de prova'), 'legacy alphanumeric JORNADA concept');
