@@ -79,7 +79,8 @@ try {
             20
         );
 
-        $matchStatus = (int) ($matches['_http_status'] ?? 200);
+        assertUc007InvoiceSearchResponse($matches);
+        $matchStatus = $matches['_http_status'];
         if ($matchStatus < 400 && ($matches['has_more'] ?? false) === true) {
             http_response_code(422);
             echo json_encode([
@@ -171,6 +172,7 @@ try {
                 $criteria,
                 $limit
             );
+            assertUc007InvoiceSearchResponse($response);
         }
     } else {
         http_response_code(422);
@@ -230,22 +232,26 @@ function enrollmentIdsByIdentity(string $document, string $email): array
             return [];
         }
 
-        $stmt->execute();
-        $stmt->store_result();
-        $stmt->bind_result($id);
-
-        while ($stmt->fetch()) {
-            $ids[(int) $id] = true;
-            if (count($ids) > 200) {
-                $connection->closeStmt();
-                throw new InvalidArgumentException(
-                    'Massa inscripcions coincideixen amb la identitat; afegeix un filtre més específic',
-                    422
-                );
+        try {
+            if (!$stmt->execute() || !$stmt->store_result() || !$stmt->bind_result($id)) {
+                throw new RuntimeException('Could not read enrollment identity matches', 503);
             }
-        }
 
-        $connection->closeStmt();
+            while (($fetched = $stmt->fetch()) !== null) {
+                if ($fetched !== true) {
+                    throw new RuntimeException('Incomplete enrollment identity matches', 503);
+                }
+                $ids[(int) $id] = true;
+                if (count($ids) > 200) {
+                    throw new InvalidArgumentException(
+                        'Massa inscripcions coincideixen amb la identitat; afegeix un filtre més específic',
+                        422
+                    );
+                }
+            }
+        } finally {
+            $connection->closeStmt();
+        }
     } finally {
         if (isset($connection->connexio) && $connection->connexio instanceof mysqli) {
             $connection->desconectarBD();
@@ -262,7 +268,8 @@ function mergeInvoiceSearchResponses(array $responses, int $limit): array
     $hasMore = false;
 
     foreach ($responses as $response) {
-        $responseStatus = (int) ($response['_http_status'] ?? 200);
+        assertUc007InvoiceSearchResponse($response);
+        $responseStatus = $response['_http_status'];
         if ($responseStatus >= 400) {
             return $response;
         }
@@ -310,4 +317,37 @@ function mergeInvoiceSearchResponses(array $responses, int $limit): array
         'has_more' => $hasMore,
         '_http_status' => $status,
     ];
+}
+
+/** An incomplete upstream search is an error, never evidence that SIF has no invoice. */
+function assertUc007InvoiceSearchResponse(array $response): void
+{
+    $status = $response['_http_status'] ?? null;
+    if (!is_int($status) || ($status !== 200 && ($status < 400 || $status > 599))) {
+        throw new RuntimeException('Invalid SIF invoice search status', 502);
+    }
+    // Keep upstream 4xx/5xx for the existing error mapping; never merge their results.
+    if ($status >= 400) {
+        return;
+    }
+    if (($response['ok'] ?? null) !== true
+        || !is_array($response['results'] ?? null)
+        || !array_is_list($response['results'])
+        || !is_int($response['count'] ?? null)
+        || $response['count'] !== count($response['results'])
+        || !is_bool($response['has_more'] ?? null)
+    ) {
+        throw new RuntimeException('Invalid SIF invoice search response', 502);
+    }
+    $seen = [];
+    foreach ($response['results'] as $invoice) {
+        if (!is_array($invoice)
+            || !is_string($invoice['uuid_factura'] ?? null)
+            || trim($invoice['uuid_factura']) === ''
+            || isset($seen[$invoice['uuid_factura']])
+        ) {
+            throw new RuntimeException('Invalid SIF invoice search result', 502);
+        }
+        $seen[$invoice['uuid_factura']] = true;
+    }
 }

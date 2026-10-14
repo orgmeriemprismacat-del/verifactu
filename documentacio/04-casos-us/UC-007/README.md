@@ -1,3 +1,19 @@
+# UC-007 · Auditoria i consolidació del 14/10/2026
+
+**Nou tall revisat:** `main@78e6878c15b86092f80fc294c69df74a97a77d6c`, comprovat de nou abans de publicar. **UC OBERTA / NO-GO d'activació i desplegament.**
+
+- [Auditoria del recorregut, tres correccions, procedència, dependències i límits](2026-10-14-auditoria-consolidacio-consulta-documents.md).
+- [Manifest de fitxers i SHA revisats](2026-10-14-auditoria-manifest.json).
+- [Resultats executats i reproduccions negatives](../../05-proves-i-evidencies/uc007-read-boundary-20261014/results.json).
+
+**Estat revalidat:** #822 està fusionada; les millores de família fiscal i lectura documental ja són a main. #219 està tancada sense fusió global; continua sent font de ports selectius. En aquest lot es recupera només el rebuig de documents buits i es corregeixen dues fronteres de cerca a l'adaptador canònic. Els canvis nous són de branca, no integrats ni desplegats per aquest lliurament.
+
+**Proves d'aquest tall:** 52/52 casos nous sense BD i 5/5 tests existents del resolver sobre blobs Git exactes. No equivalen a MySQL, HTTP autenticat, navegador, SMTP, AEAT ni crash PDF. El crash de #696 continua ajornat expressament.
+
+**SUPERADA PER l'auditoria del 14/10/2026:** només la fotografia d'integració i disponibilitat de consulta, paginació, família fiscal i proxies que figura als antecedents de 09–13/10. Es conserven els seus textos, SHAs i resultats datats; no s'hereten com a PASS d'aquest tall ni es revalida tot l'UML. Les restriccions operatives i els gates d'entorn no queden superats.
+
+## Antecedent conservat íntegrament (fotografia anterior)
+
 # UC-007 · Consultar factura, estat i document
 
 > **Port selectiu 11/10/2026:** aquest dossier prové de l'auditoria #301. Els resultats i SHAs que conté són històrics. La incorporació del guard de rols al `main` no equival a E2E, preproducció ni autorització de cutover. Cal verificar sempre el HEAD actual.
