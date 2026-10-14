@@ -467,7 +467,7 @@ try {
 	$aPagar = 0;
 
 	$legacyGiftTransaction = false;
-	$idPagLockHeld = false;
+	
 	try {
 		$connexio->connexio->begin_transaction();
 		$legacyGiftTransaction = true;
@@ -566,7 +566,7 @@ try {
 		}
 		else {
 			$idPag = $connexio->reserveIdPag();
-			$idPagLockHeld = true;
+			// La reserva persistent queda confirmada i el lock alliberat per reserveIdPag().
 
 			$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
 					 CORREU, DNI, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
@@ -582,8 +582,7 @@ try {
 			$stmt->execute();
 			$idInserit = (int) $connexio->lastInsertId();
 			$connexio->closeStmt();
-			$connexio->releaseIdPag();
-			$idPagLockHeld = false;
+
 		}
 
 		if ((int) $idInserit <= 0) {
@@ -594,9 +593,7 @@ try {
 		$legacyGiftTransaction = false;
 	}
 	catch(Throwable $writerException) {
-		if ($idPagLockHeld) {
-			$connexio->releaseIdPag();
-		}
+
 		if ($legacyGiftTransaction) {
 			$connexio->connexio->rollback();
 		}
