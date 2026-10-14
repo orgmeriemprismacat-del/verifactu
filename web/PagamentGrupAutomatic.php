@@ -359,7 +359,7 @@ class PagamentGrupAutomatic {
    /**
    * @brief Obtens el mes de l'edició del curs
    * @return Obtens el mes de l'edició del curs
-   * @throws Si el curs no té una edició, envia l'excepció 1509
+   * @throws Si el curs no té una edició, envia l'excepció 2412
    */
    public function obtenirMesEdicio() {
       if ($this->mes==null)
@@ -381,7 +381,7 @@ class PagamentGrupAutomatic {
    /*
    * @brief Obtens el correu de la inscripció
    * @return Obtens el correu de la inscripció
-   * @throws Si la encriptacio no té un correu, envia l'excepció 1514
+   * @throws Si la inscripció no té un correu, envia l'excepció 2413
    */
    private function obtenirCorreu() {
       if ($this->email==null)
@@ -392,7 +392,7 @@ class PagamentGrupAutomatic {
    /*
    * @brief Obtens el dni de la inscripció
    * @return Obtens el dni de la inscripció
-   * @throws Si la encriptacio no té un dni, envia l'excepció 1515
+   * @throws Si la inscripció no té un DNI, envia l'excepció 2414
    */
    private function obtenirDni() {
       if ($this->dni==null)
