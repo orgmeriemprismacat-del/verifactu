@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
+require_once __DIR__ . '/inc/CourseRedsysGatewayGuard.php';
 require_once __DIR__ . '/GiftCheckoutToken.php';
 require_once __DIR__ . '/inc/CourseBillingConfirmation.php';
 require_once __DIR__ . '/inc/GiftBillingConfirmation.php';
@@ -54,14 +55,11 @@ try {
     $merchantCode = trim((string) getenv('REDSYS_MERCHANT_CODE'));
     $merchantKey = trim((string) getenv('REDSYS_MERCHANT_KEY'));
     $terminal = trim((string) getenv('REDSYS_TERMINAL'));
-    $gateway = trim((string) getenv('REDSYS_GATEWAY_URL'));
+    $gateway = CourseRedsysGatewayGuard::fromEnvironment();
     $callback = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
     if ($merchantCode === '' || $merchantKey === ''
         || !preg_match('/^[0-9]{1,3}$/D', $terminal)
-        || !in_array($gateway, [
-            'https://sis.redsys.es/sis/realizarPago',
-            'https://sis-t.redsys.es:25443/sis/realizarPago',
-        ], true)
+        || $gateway !== CourseRedsysGatewayGuard::expected((string) getenv('SIF_ENV'))
         || $callback !== PrismaPayUrls::url('/api/redsys/callback.php')) {
         throw new RuntimeException('GIFT_REDSYS_SIF_CONFIG_INVALID');
     }
