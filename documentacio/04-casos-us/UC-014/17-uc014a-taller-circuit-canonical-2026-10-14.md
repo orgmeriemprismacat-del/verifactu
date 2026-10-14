@@ -78,3 +78,10 @@ Variant de `RedsysPaymentIntent`: `SOURCE_TYPE=CURS` per reutilitzar `RedsysCour
 - `PagamentTallerAutomatic::__mostrarPagamentTargeta()` no mostra el formulari de targeta mentre el tall no és vàlid; amb els dos flags només ofereix la confirmació fiscal PAY. Els enllaços històrics es poden consultar sense executar nous cobraments.
 - `realitzaPagamentTallerAutomatic.php` es manté intacte com a callback V1 **només per revisar** notificacions signades anteriors, preservant les garanties de #797. No es pot reintentar com a checkout nou ni convertir REVIEW en factura.
 - Test de regressió legacy actualitzat i prova dels early exits PHP afegida a `web/tests/uc014a_taller_entry_gate_test.cjs` (pendent d'execució). La retirada de V1 no és prova que la transacció V2 i l'outbox siguin complets.
+
+## Control addicional de relacions WEB/SIF — F-02
+
+- La projecció de TALLER només afirma el vincle directe `INSCRIPCIO → UUID_FACTURA` si el SIF verifica una F1 emesa i una assignació real de CHARGE confirmat. Un origen SIF compartit amb altres inscripcions/entitats impedeix marcar automàticament com a `VERIFIED` la relació WEB de grup; es retorna `SHARED_FISCAL_ORIGIN_REVIEW` i es conserva el vincle individual.
+- Abans d'inserir `web.fact_rels`, es comproven **totes** les files WEB amb el mateix `SIF_UUID_FACTURA` sota bloqueig. El mateix grup+document ja existent, encara que provingui d'una clau d'idempotència històrica, es reutilitza sense una segona fila; els estats `PENDING` o `REVIEW_REQUIRED` **no** es promocionen silenciosament.
+- Dos vincles WEB per al mateix UUID, un altre agrupador o tipus documental incompatible bloquegen la projecció i exigeixen conciliació; no impliquen tornar a emetre factura ni duplicar cobrament. Una fila sense agrupador comercial continua tenint només l'enllaç directe.
+- Aquesta comprovació és una garantia de codi estàtic, no evidència que el dump ja poblat de WEB tingui totes les claus/índexs requerits. Cal verificar les dades i l'esquema desplegat en TEST/PRE i simular un reintent després del commit SIF.
