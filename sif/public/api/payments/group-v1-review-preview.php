@@ -38,7 +38,9 @@ if (!is_string($raw) || $raw === '' || strlen($raw) > 2048) {
 }
 try {
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
+    GroupV1SifReadOnlyPreviewService::assertDevelopmentConfiguration($config);
     $sif = ConnectionFactory::make($config);
+    GroupV1SifReadOnlyPreviewService::assertDevelopmentDatabase($sif);
     $api = $config['internal_api'] ?? [];
     $actor = (new InternalApiAuthenticator(
         $sif, new InternalApiRequestRepository(),
