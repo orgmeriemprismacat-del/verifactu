@@ -1,0 +1,239 @@
+'use strict';
+
+// Runs the canonical browser script in an isolated DOM/fetch double.
+// No HTTP, SIF runtime, credentials, database, flags or migrations are used.
+// The optional source override is only for reproducing the pinned pre-fix blob.
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const sourcePath = process.env.UC010_PANEL_APP_SOURCE
+    || path.join(__dirname, '../public/sif/versions/app.js');
+const source = fs.readFileSync(sourcePath, 'utf8');
+
+const tick = () => new Promise(resolve => setImmediate(resolve));
+const response = (body, status = 200) => ({ok: status >= 200 && status < 300, status,
+    json: async () => body});
+const deferred = () => {
+    let resolve;
+    const promise = new Promise(done => { resolve = done; });
+    return {promise, resolve};
+};
+
+async function harness(options = {}) {
+    const nodes = new Map();
+    const requests = [];
+    const handlers = new Map();
+    let sequence = 0;
+    function node(id) {
+        if (!nodes.has(id)) nodes.set(id, {
+            id, dataset: {}, fields: {}, textContent: '', innerHTML: '', className: '',
+            listeners: {}, classList: {add() {}, remove() {}}, scrollIntoView() {},
+            addEventListener(type, listener) { this.listeners[type] = listener; }
+        });
+        return nodes.get(id);
+    }
+    node('version-app').dataset = {csrf: 'synthetic-csrf', canManage: options.readOnly ? '0' : '1'};
+    node('register-form').fields = {version_code: 'synthetic-version', reason_code: 'TEST'};
+    node('declaration-form').fields = {declaration_version: 'synthetic-v1', storage_key: 'test.pdf', reason_code: 'TEST'};
+    node('preflight-form').fields = {backup_evidence_uuid: ''};
+    node('activate-form').fields = {backup_evidence_uuid: '', reason_code: 'TEST'};
+    const window = {crypto: {randomUUID: () => `synthetic-operation-${++sequence}`},
+        confirm: () => true, location: {href: 'unchanged'}};
+    const context = {
+        document: {getElementById: node}, window,
+        FormData: class { constructor(form) { this.fields = {...form.fields}; }
+            get(name) { return this.fields[name] ?? null; } },
+        fetch: async (url, init) => {
+            const payload = JSON.parse(init.body);
+            requests.push({url, init, payload});
+            if (handlers.has(payload.action)) return handlers.get(payload.action)(payload);
+            switch (payload.action) {
+            case 'runtime': return response({ok: true, runtime: {manifest: {}}});
+            case 'list': return response({ok: true, versions: []});
+            case 'view': return response({ok: true, version: {UUID_VERSION: payload.uuid_version, VERSION_CODE: payload.uuid_version}, activations: []});
+            case 'preflight': return response({ok: true, preflight: {ok: true, failed: [], checks: {synthetic: true}}});
+            default: return response({ok: true, reused: false});
+            }
+        }
+    };
+    vm.runInNewContext(source, context, {filename: sourcePath});
+    await tick();
+    async function dispatch(id, type, extra = {}) {
+        const target = node(id);
+        const listener = target.listeners[type];
+        assert.equal(typeof listener, 'function', `${id}:${type} must be wired`);
+        await listener({preventDefault() {}, currentTarget: target, ...extra});
+        await tick();
+    }
+    async function select(uuid = 'synthetic-version-A') {
+        await dispatch('version-rows', 'click', {
+            target: {closest: () => ({dataset: {uuid}})}
+        });
+    }
+    return {node, requests, handlers, window, dispatch, select};
+}
+
+test('initial requests keep POST, same-origin and CSRF', async () => {
+    const h = await harness();
+    assert.deepEqual(h.requests.map(r => r.payload.action).sort(), ['list', 'runtime']);
+    for (const r of h.requests) {
+        assert.equal(r.url, './actions.php');
+        assert.equal(r.init.method, 'POST');
+        assert.equal(r.init.credentials, 'same-origin');
+        assert.equal(r.init.headers['X-CSRF-Token'], 'synthetic-csrf');
+    }
+});
+
+test('read-only actor has no mutation listeners', async () => {
+    const h = await harness({readOnly: true});
+    for (const id of ['register-form', 'declaration-form', 'activate-form']) {
+        assert.equal(h.node(id).listeners.submit, undefined);
+    }
+});
+
+for (const [name, body] of [['missing ok', {}], ['array', []], ['string', 'success'],
+    ['boolean', true], ['numeric ok', {ok: 1}], ['string ok', {ok: 'true'}], ['null', null]]) {
+    test(`ambiguous ${name} response retains operation id and permits exact retry`, async () => {
+        const h = await harness();
+        h.handlers.set('register_current', () => response(body));
+        await h.dispatch('register-form', 'submit');
+        const first = h.requests.find(r => r.payload.action === 'register_current').payload;
+        assert.equal(h.node('register-form').dataset.operationId, first.request_id);
+        assert.equal(h.node('alert').className, 'alert error');
+        assert.equal(h.requests.filter(r => r.payload.action === 'runtime').length, 1,
+            'unconfirmed mutation must not proceed to success refresh');
+        h.handlers.set('register_current', () => response({ok: true, reused: true}));
+        await h.dispatch('register-form', 'submit');
+        const attempts = h.requests.filter(r => r.payload.action === 'register_current');
+        assert.deepEqual(attempts[1].payload, first);
+        assert.equal(h.node('register-form').dataset.operationId, undefined);
+    });
+}
+
+for (const kind of ['network', 'invalid JSON', '503', 'unconfirmed 422']) {
+    test(`${kind} mutation outcome retains the same id`, async () => {
+        const h = await harness();
+        h.handlers.set('register_current', () => {
+            if (kind === 'network') throw new Error('synthetic network failure');
+            if (kind === 'invalid JSON') return {ok: true, status: 200, json: async () => {throw new Error('bad json');}};
+            return response(kind === '503' ? {ok: false, error: 'Unavailable'} : {}, kind === '503' ? 503 : 422);
+        });
+        await h.dispatch('register-form', 'submit');
+        const first = h.requests.find(r => r.payload.action === 'register_current').payload;
+        assert.equal(h.node('register-form').dataset.operationId, first.request_id);
+        assert.equal(h.node('alert').className, 'alert error');
+    });
+}
+
+test('explicit 422 rejection permits corrected input with a new id', async () => {
+    const h = await harness();
+    h.handlers.set('register_current', () => response({ok: false, error: 'Rejected'}, 422));
+    await h.dispatch('register-form', 'submit');
+    assert.equal(h.node('register-form').dataset.operationId, undefined);
+});
+
+for (const action of ['attach_declaration', 'activate']) {
+    test(`${action} does not discard its id on unconfirmed success`, async () => {
+        const h = await harness();
+        await h.select();
+        h.handlers.set(action, () => response({}));
+        const form = action === 'activate' ? 'activate-form' : 'declaration-form';
+        await h.dispatch(form, 'submit');
+        const attempt = h.requests.find(r => r.payload.action === action).payload;
+        assert.equal(h.node(form).dataset.operationId, attempt.request_id);
+        assert.equal(h.node('alert').className, 'alert error');
+    });
+}
+
+test('failed preflight clears previous GO and reports the failure without rejecting the handler', async () => {
+    const h = await harness();
+    await h.select();
+    await h.dispatch('preflight-form', 'submit');
+    assert.match(h.node('preflight-result').textContent, /^GO tècnic/);
+    const pending = deferred();
+    h.handlers.set('preflight', () => pending.promise);
+    const run = h.dispatch('preflight-form', 'submit');
+    assert.doesNotMatch(h.node('preflight-result').textContent, /^GO tècnic/);
+    pending.resolve(response({ok: false, error: 'synthetic unavailable'}, 503));
+    await assert.doesNotReject(run);
+    assert.match(h.node('preflight-result').textContent, /^NO-GO/);
+    assert.equal(h.node('alert').className, 'alert error');
+});
+
+test('string false is not a successful preflight', async () => {
+    const h = await harness();
+    await h.select();
+    h.handlers.set('preflight', () => response({ok: true, preflight: {ok: 'false', failed: []}}));
+    await assert.doesNotReject(h.dispatch('preflight-form', 'submit'));
+    assert.match(h.node('preflight-result').textContent, /^NO-GO/);
+    assert.equal(h.node('alert').className, 'alert error');
+});
+
+test('contradictory successful preflight with failures is not GO', async () => {
+    const h = await harness();
+    await h.select();
+    h.handlers.set('preflight', () => response({ok: true, preflight: {ok: true, failed: ['backup_evidence_acceptable']}}));
+    await h.dispatch('preflight-form', 'submit');
+    assert.match(h.node('preflight-result').textContent, /^NO-GO/);
+});
+
+test('preflight returned for a previous version cannot certify the newly selected version', async () => {
+    const h = await harness();
+    await h.select('version-A');
+    const pending = deferred();
+    h.handlers.set('preflight', () => pending.promise);
+    const run = h.dispatch('preflight-form', 'submit');
+    await h.select('version-B');
+    pending.resolve(response({ok: true, preflight: {ok: true, failed: []}}));
+    await run;
+    assert.equal(h.node('detail-uuid').textContent, 'version-B');
+    assert.doesNotMatch(h.node('preflight-result').textContent, /^GO tècnic/);
+});
+
+test('newest preflight wins when replies arrive out of order', async () => {
+    const h = await harness();
+    await h.select();
+    const pending = deferred();
+    h.handlers.set('preflight', () => pending.promise);
+    const old = h.dispatch('preflight-form', 'submit');
+    h.handlers.set('preflight', () => response({ok: true, preflight: {ok: false, failed: ['runtime_complete']}}));
+    await h.dispatch('preflight-form', 'submit');
+    pending.resolve(response({ok: true, preflight: {ok: true, failed: []}}));
+    await old;
+    assert.match(h.node('preflight-result').textContent, /^NO-GO: runtime_complete/);
+});
+
+test('editing backup evidence invalidates a successful preflight', async () => {
+    const h = await harness();
+    await h.select();
+    await h.dispatch('preflight-form', 'submit');
+    assert.equal(h.node('alert').className, 'alert success');
+    h.node('preflight-form').fields.backup_evidence_uuid = 'changed';
+    await h.dispatch('preflight-form', 'input');
+    assert.doesNotMatch(h.node('preflight-result').textContent, /^GO tècnic/);
+    assert.notEqual(h.node('alert').className, 'alert success');
+});
+
+test('failed logout keeps the page and reports an unconfirmed session revocation', async () => {
+    const h = await harness();
+    h.handlers.set('logout', () => response({ok: false, error: 'unavailable'}, 503));
+    await h.dispatch('logout', 'click');
+    assert.equal(h.window.location.href, 'unchanged');
+    assert.equal(h.node('alert').className, 'alert error');
+});
+
+test('confirmed logout still returns to the configured existing intranet destination', async () => {
+    const h = await harness();
+    await h.dispatch('logout', 'click');
+    assert.equal(h.window.location.href, 'https://intranet.prisma.cat/sif-verifactu.php');
+});
+
+test('confirmed declaration keeps its success message after detail refresh', async () => {
+    const h = await harness();
+    await h.select();
+    await h.dispatch('declaration-form', 'submit');
+    assert.equal(h.node('alert').className, 'alert success');
+    assert.match(h.node('alert').textContent, /Declaració verificada i vinculada/);
+});

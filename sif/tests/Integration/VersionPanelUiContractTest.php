@@ -123,7 +123,7 @@ final class VersionPanelUiContractTest
 
         Assert::stringContainsString("'uc-010-version-governance-e2e-controlled'", $script);
         Assert::stringContainsString("['test', 'preproduction']", $script);
-        Assert::stringContainsString("in_array('--execute', $args, true)", $script);
+        Assert::stringContainsString("in_array('--execute', \$args, true)", $script);
         Assert::stringContainsString('SIF_UC010_E2E_MUTATION_ENABLED', $script);
         Assert::stringContainsString('SIF_UC010_E2E_EXPECTED_DB', $script);
         Assert::stringContainsString('SIF_UC010_E2E_PRODUCTION_DB', $script);
@@ -141,17 +141,20 @@ final class VersionPanelUiContractTest
 
     public function testIntranetLaunchIsAllowlistedForVersions(): void
     {
-        $page = $this->read('../codi-drive/intranet-actual/sif-verifactu.php');
-        $js = $this->read('../codi-drive/intranet-actual/js/sif-verifactu.js');
-        $launcher = $this->read('../codi-drive/intranet-actual/ajax/sif/sifPanelLaunch.php');
+        // Canonical consumer, never the frozen codi-drive comparison snapshot.
+        $page = $this->read('../intranet/sif-verifactu.php');
+        $js = $this->read('../intranet/js/sif-verifactu.js');
+        $launcher = $this->read('../intranet/ajax/sif/sifPanelLaunch.php');
 
+        Assert::stringContainsString('SifIncidentPanelRuntimeGate::allowRequest', $page);
+        Assert::stringContainsString('SifIncidentPanelRuntimeGate::allowRequest', $launcher);
         Assert::stringContainsString('sif-open-versions', $page);
         Assert::stringContainsString("launchPanel('versions')", $js);
         Assert::stringContainsString("['incidents', 'versions']", $launcher);
         Assert::stringContainsString("SIF_PANEL_VERSIONS_URL", $launcher);
         Assert::stringContainsString("SIF_PANEL_VERSIONS_PATH", $launcher);
         Assert::stringContainsString('SIF versions panel URL is not configured', $launcher);
-        Assert::stringContainsString("pay(?:-(?:dev|test|pre))?", $this->read('../codi-drive/intranet-actual/SifPanelLaunchToken.php'));
+        Assert::stringContainsString("pay(?:-(?:dev|test|pre))?", $this->read('../intranet/SifPanelLaunchToken.php'));
     }
 
     private function read(string $relativePath): string

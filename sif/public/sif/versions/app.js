@@ -10,6 +10,7 @@
     const rows = document.getElementById('version-rows');
     const detail = document.getElementById('detail');
     let currentVersion = null;
+    let preflightRequest = 0;
 
     const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
@@ -33,10 +34,15 @@
             headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},
             body: JSON.stringify(payload)
         });
-        const json = await response.json().catch(() => ({ok: false, error: 'Resposta JSON no vàlida'}));
-        if (!response.ok || json.ok === false) {
-            const error = new Error(json.error || 'Operació SIF fallida');
-            error.status = response.status;
+        const json = await response.json().catch(() => null);
+        const isObject = json !== null && typeof json === 'object' && !Array.isArray(json);
+        if (!response.ok || !isObject || json.ok !== true) {
+            // Only an explicit SIF rejection can release a mutation id on 4xx.
+            // An ambiguous response may follow a committed mutation: keep its id.
+            const rejected = isObject && json.ok === false;
+            const error = new Error(rejected && typeof json.error === 'string'
+                ? json.error : 'Resposta SIF no confirmada');
+            error.status = rejected ? response.status : 0;
             throw error;
         }
         return json;
@@ -79,7 +85,7 @@
     }
 
     function handleMutationError(form, error) {
-        // A 4xx is a definitive rejection and can use a new operation id after
+        // An explicit SIF 4xx rejection can use a new operation id after
         // the user corrects the input. For network/5xx failures we retain the
         // id because the server may already have committed the mutation.
         if (Number(error.status || 0) >= 400 && Number(error.status || 0) < 500) {
@@ -123,7 +129,15 @@
         ).join('') : '<tr><td colspan="6" class="empty-cell">No hi ha versions registrades.</td></tr>';
     }
 
+    function invalidatePreflight() {
+        preflightRequest++;
+        hideAlert();
+        const output = document.getElementById('preflight-result');
+        if (output) output.textContent = '';
+    }
+
     async function loadDetail(uuid) {
+        invalidatePreflight();
         const response = await call({action: 'view', uuid_version: uuid});
         const v = response.version || {};
         const d = response.declaration || null;
@@ -172,6 +186,7 @@
     }
 
     async function refreshAll() {
+        invalidatePreflight();
         hideAlert();
         try {
             await Promise.all([loadRuntime(), loadList()]);
@@ -190,6 +205,7 @@
     document.getElementById('close-detail').addEventListener('click', () => {
         detail.classList.add('hidden');
         currentVersion = null;
+        invalidatePreflight();
     });
 
     if (canManage) {
@@ -226,27 +242,49 @@
             try {
                 const response = await call(payload);
                 clearOperationId(form);
-                showAlert(response.reused ? 'Declaració ja vinculada.' : 'Declaració verificada i vinculada.', 'success');
                 await loadDetail(currentVersion);
+                showAlert(response.reused ? 'Declaració ja vinculada.' : 'Declaració verificada i vinculada.', 'success');
             } catch (error) {
                 handleMutationError(form, error);
             }
         });
 
+        document.getElementById('preflight-form').addEventListener('input', () => {
+            invalidatePreflight();
+            hideAlert();
+        });
         document.getElementById('preflight-form').addEventListener('submit', async event => {
             event.preventDefault();
             if (!currentVersion) return;
+            const version = currentVersion;
+            const request = ++preflightRequest;
             const data = new FormData(event.currentTarget);
-            const response = await call({
-                action: 'preflight',
-                uuid_version: currentVersion,
-                backup_evidence_uuid: String(data.get('backup_evidence_uuid') || '').trim()
-            });
-            const p = response.preflight || {};
             const output = document.getElementById('preflight-result');
-            output.textContent = p.ok ? 'GO tècnic: totes les comprovacions són correctes.' :
-                'NO-GO: ' + (Array.isArray(p.failed) ? p.failed.join(', ') : 'gate incomplet');
-            showAlert(p.ok ? 'Preflight UC-010 superat.' : 'Preflight UC-010 no superat.', p.ok ? 'success' : 'error');
+            output.textContent = 'Comprovant el gate; resultat anterior invalidat.';
+            hideAlert();
+            try {
+                const response = await call({
+                    action: 'preflight',
+                    uuid_version: version,
+                    backup_evidence_uuid: String(data.get('backup_evidence_uuid') || '').trim()
+                });
+                // A late reply must not certify a different version or evidence.
+                if (request !== preflightRequest || version !== currentVersion) return;
+                const p = response.preflight;
+                if (!p || typeof p !== 'object' || Array.isArray(p)
+                    || typeof p.ok !== 'boolean' || !Array.isArray(p.failed)
+                    || (p.ok === true && p.failed.length !== 0)) {
+                    throw new Error('Resposta de preflight incompleta o inconsistent');
+                }
+                output.textContent = p.ok === true ? 'GO tècnic: totes les comprovacions són correctes.' :
+                    'NO-GO: ' + (p.failed.join(', ') || 'gate incomplet');
+                showAlert(p.ok === true ? 'Preflight UC-010 superat.' : 'Preflight UC-010 no superat.',
+                    p.ok === true ? 'success' : 'error');
+            } catch (error) {
+                if (request !== preflightRequest || version !== currentVersion) return;
+                output.textContent = 'NO-GO: no s’ha pogut confirmar el preflight.';
+                showAlert(error.message || 'Preflight UC-010 no disponible');
+            }
         });
 
         document.getElementById('activate-form').addEventListener('submit', async event => {
@@ -270,8 +308,12 @@
     }
 
     document.getElementById('logout').addEventListener('click', async () => {
-        try { await call({action: 'logout'}); } catch (_) {}
-        window.location.href = 'https://intranet.prisma.cat/sif-verifactu.php';
+        try {
+            await call({action: 'logout'});
+            window.location.href = 'https://intranet.prisma.cat/sif-verifactu.php';
+        } catch (error) {
+            showAlert('No s’ha confirmat el tancament de sessió. Torna-ho a provar.');
+        }
     });
 
     refreshAll();
