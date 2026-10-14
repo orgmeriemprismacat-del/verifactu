@@ -1,3 +1,22 @@
+## Revisió del paquet FTP de `main` — 14/10/2026
+
+**No s'ha de copiar l'arrel sencera del repositori** al DocumentRoot amb FileZilla. `original/`, `codi-drive/`, `documentacio/`, `00-control/`, `.github/`, `tests/` i dumps SQL no són pàgines a publicar. La WEB i PAY tenen arbres i hosts diferents, tal com recull `AGENTS.md`.
+
+Durant la revisió del manifest de `sif/scripts/build-pay-dev-overlay.cjs` es van detectar **84 fitxers de SIF runtime** (57 PHP de src, 4 endpoints i 23 migracions versionades) que el manifest no incloïa. La PR de correcció els afegeix a `sif/config/pay-domain-deployment.json`, així com les dependències UC-014 que faltaven per al paquet FTP. **Això corregeix l'inventari, no executa cap migració sobre `sif_dev` o `web_dev`.**
+
+El worker `sif/scripts/process-course-notification-outbox.php` també referenciava `../web/vendor/phpmailer/src`, una ruta vàlida en el checkout de GitHub però no en l'arrel plana PAY del hosting. Ara busca `htdocs/private/checkout-release/vendor/phpmailer/src` quan és desplegat a PAY, amb fallback al layout local del repositori. `sif/scripts/preflight-uc014-dev.php` comprova la presència dels tres fitxers PHPmailer privats i les **nou taules SIF essencials** abans de concedir els gates de proves.
+
+**Ordre mínim abans de la pujada:**
+1. Confirmar que es descarrega el `main` amb la correcció del manifest i del worker, no una còpia ZIP antiga. Fer backup de WEB-DEV i PAY-DEV.
+2. Publicar `web/` com a codi WEB del seu entorn; els dependències/fitxers del PAY privat van sota `htdocs/private/checkout-release/`. Publicar `sif/src`, `sif/config` (sense sobreescriure secrets), `sif/scripts` i `sif/public` segons l'arrel plana documentada. No crear `htdocs/public/public` ni `htdocs/sif`.
+3. NO pujar `sif/database`, `web/database` ni dumps SQL al DocumentRoot. Les migracions s'apliquen per separat via administrador BD i amb backup, mai per simple FTP.
+4. **Sense Bash:** pujar els dos diagnòstics autenticats i obtenir els JSON al navegador. Comprovar `sif_course_mailer_ftp_dependencies_present=true`, les nou `sif_table_*` i els `GO_*` pertinents. En cas de qualsevol `false` crític, no provar Redsys ni alta real.
+5. Els flags nous WEB/SIF segueixen OFF fins verificar la base, el callback, l'SMTP QA i el sandbox. Després de proves, retirar els endpoints temporals i tokens.
+
+**Evidència limitada:** inventari comparat amb l'arbre GitHub del `main` revisat sense fitxers runtime SIF declarats pendents. `php -l`, les comprovacions del release empaquetat, fitxers FTP reals i integració de servidor encara requereixen resultat del procés de desplegament; no es pot prometre absència de tots els errors d'execució només per inspecció de GitHub.
+
+---
+
 # UC-014 — Proves sense Bash: Redsys centralitzat i correus reals redirigits (14/10/2026)
 
 **Objectiu:** fer proves des de navegador/FTP/panell de hosting, sense SSH ni Bash. **No és** un GO de diners reals ni de facturació productiva.

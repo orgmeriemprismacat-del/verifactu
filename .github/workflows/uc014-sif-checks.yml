@@ -159,6 +159,8 @@ jobs:
           php web/tests/course_dev_smtp_mock_test.php
           php web/tests/course_dev_smtp_redirect_test.php
           node web/tests/uc014_redsys_all_routes_wiring_test.cjs
+          node sif/tests/ftp-uc014-release-manifest.test.cjs
+          php -l sif/scripts/process-course-notification-outbox.php
 
       - name: Preparar esquema disposable WEB per promocions
         run: mysql -h 127.0.0.1 -P 3306 -uroot -proot -e "CREATE DATABASE sif_legacy_test_priceguard CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
