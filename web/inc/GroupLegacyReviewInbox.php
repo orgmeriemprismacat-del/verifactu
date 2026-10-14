@@ -24,6 +24,15 @@ final class GroupLegacyReviewInbox
             throw new RuntimeException('GROUP_V1_REVIEW_EVIDENCE_INVALID');
         }
 
+        // A valid V1 MAC is the same bank evidence with either Base64 or
+        // Base64URL encoding. Preserve the signed parameters verbatim,
+        // canonicalize the authenticated signature for replay deduplication.
+        $macBytes = base64_decode(strtr($signature, '-_', '+/'), true);
+        if (!is_string($macBytes) || strlen($macBytes) !== 32) {
+            throw new RuntimeException('GROUP_V1_REVIEW_MAC_INVALID');
+        }
+        $signature = rtrim(strtr(base64_encode($macBytes), '+/', '-_'), '=');
+
         // An identical signed notice has a stable name; distinct signed
         // callbacks for one DS_ORDER remain separate and demand reconciliation.
         $name = hash('sha256', 'GRUP_V1|' . $order) . '-' . $sha . '.json';
