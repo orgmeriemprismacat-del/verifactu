@@ -1019,6 +1019,11 @@ final class RedsysCoursePaymentIntentService
 
     private function cents(mixed $value, string $label): int
     {
+        // Never turn a JSON float into an apparently exact monetary string:
+        // its original decimal precision may already have been lost.
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation("Invalid {$label}: exact decimal required");
+        }
         $raw = trim(str_replace(',', '.', (string) $value));
         if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw)) {
             throw SifException::validation("Invalid {$label}");
