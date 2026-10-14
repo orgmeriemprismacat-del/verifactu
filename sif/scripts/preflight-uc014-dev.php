@@ -125,4 +125,4 @@ $answer = [
     ],
 ];
 echo json_encode($answer, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
-exit($answer['gates']['GO_INTERNAL_SIF_SMOKE_DEV'] ? 0 : 1);
+exit($answer['gates']['GO_UPLOAD_SIF_CODE_DEV'] ? 0 : 1);
