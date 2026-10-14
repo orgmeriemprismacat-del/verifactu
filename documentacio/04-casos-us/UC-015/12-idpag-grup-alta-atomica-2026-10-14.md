@@ -111,7 +111,7 @@ La petició de la responsable és **aplicar els canvis al codi**, no lliurar pat
 
 ### Comprovacions executades de contingut GitHub
 
-- `web/tests/group_enrollment_channel_contract_test.cjs`: **42 assercions PASS** sobre 13 fitxers reals, emulant la lectura `fs` i `assert` de Node. Inclou presència dels 8 endpoints GRUP, POST+CSRF de participants/final, fitxer de pàgina/CSS i `.htaccess`.
+- `web/tests/group_enrollment_channel_contract_test.cjs`: **44 assercions PASS** sobre 13 fitxers reals, emulant la lectura `fs` i `assert` de Node. Inclou presència dels 8 endpoints GRUP, POST+CSRF de participants/final, fitxer de pàgina/CSS i `.htaccess`.
 - `intranet/tests/idpag_writer_boundary_static_contract_test.cjs`: **25 assercions PASS** sobre 5 fitxers, inclosos els dos blocs PHP de 1,49 i 1,46 MB recuperats pel seu SHA de GitHub. Comprova que no subsisteixin constructors de la classe de lectura en els dos fitxers legacy i que ambdós reservin IDPAG amb el connector d'escriptura.
 - `web/tests/idpag_persistent_allocator_static_contract_test.cjs`: **107 assercions PASS** de l'arbre de la PR amb el `intranet/Intranet.php` gran incorporat al contracte emulat.
 - No s'ha executat una suite Node CLI nativa, `php -l`, SQL/MySQL 8, SMTP o navegador. Els PASS anteriors són d'inspecció estructural del codi que ja és a GitHub; no s'han fet passar com a E2E.
