@@ -219,6 +219,16 @@ try {
 	$edicio = $textEdicio->obtenirText();
 	$titolCurs = $textTitolCurs->obtenirText();
 	$pagFrac = $textPagFrac->obtenirText();
+	// Must decide DEV mail isolation BEFORE reserving IDPAG and before the
+	// mandatory internal recovery SMTP (which stays before INSERT).
+	if (getenv('SIF_ENV') === 'development'
+		&& !in_array(strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE'))),
+			['mock', 'sink'], true)) {
+		http_response_code(503);
+		$connexio->desconectarBD();
+		echo 'Error: el correu de proves de DEV encara no està configurat.';
+		return;
+	}
 	$creditRequested = trim((string) ($_POST['aplicarSaldo'] ?? '0'));
 	$creditSelected = trim((string) ($_POST['saldoSeleccionat'] ?? ''));
 	$creditAmount = trim((string) ($_POST['importSaldoSollicitat'] ?? ''));
