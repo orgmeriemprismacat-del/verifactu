@@ -35,7 +35,7 @@ try {
 // Rejected credit and unverified promotions must fail BEFORE any database
 // operation, IDPAG reservation, SMTP or INSERT, even without a live server.
 if (!class_exists('mysqli')) { class mysqli {} }
-$db = new mysqli();
+$db = new class extends mysqli { public function __construct() {} };
 foreach ([
     ['aplicarSaldo' => '1', 'saldoSeleccionat' => ''],
     ['aplicarSaldo' => '0', 'saldoSeleccionat' => 'fake-uuid'],
