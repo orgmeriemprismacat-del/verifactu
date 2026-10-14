@@ -17,6 +17,20 @@ final class GroupBillingConfirmationPolicy
 {
     public static function normalize(mixed $input, array $trustedSnapshot, int $idpag, string $amount): array
     {
+        // F-01: group participants and a group responsible do not establish
+        // multiple confirmed F1 recipients. Reject unsupported fiscal maps
+        // instead of ignoring them and invoicing the one stored PAYER.
+        if (is_array($input)) {
+            foreach (['recipients', 'group_recipients', 'fiscal_recipients',
+                'billing_by_inscription', 'recipient_by_inscription',
+                'confirmed_group_recipients'] as $field) {
+                if (array_key_exists($field, $input)) {
+                    throw SifException::conflict(
+                        'GRUP multi-recipient billing requires a separate verified settlement'
+                    );
+                }
+            }
+        }
         $confirmed = CourseBillingConfirmationPolicy::normalize($input);
         $scope = is_array($input) ? ($input['group_scope'] ?? null) : null;
         if (!is_array($scope)
