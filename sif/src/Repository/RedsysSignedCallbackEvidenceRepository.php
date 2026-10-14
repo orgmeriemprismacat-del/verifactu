@@ -11,7 +11,11 @@ namespace Prisma\Sif\Repository;
 final class RedsysSignedCallbackEvidenceRepository
 {
     /** @return array{duplicate:bool,ds_order:string,payload_hash:string,review_required:bool} */
-    public function archiveVerified(\PDO $db, array $payload): array
+    public function archiveVerified(
+        \PDO $db,
+        array $payload,
+        bool $reviewRequired = false
+    ): array
     {
         $order = $payload['ds_order'] ?? null;
         $amount = $payload['amount'] ?? null;
@@ -71,8 +75,11 @@ final class RedsysSignedCallbackEvidenceRepository
                     "INSERT INTO redsys_signed_callback_evidence
                         (DS_ORDER, PAYLOAD_HASH, IMPORT, RESPONSE_CODE,
                          SIGNATURE_VERSION, SIGNED_PAYLOAD_JSON, STATUS)
-                     VALUES (?, ?, ?, ?, ?, ?, 'CAPTURED')"
-                )->execute([$order, $hash, $amount, $response, $version, $json]);
+                     VALUES (?, ?, ?, ?, ?, ?, ?)"
+                )->execute([
+                    $order, $hash, $amount, $response, $version, $json,
+                    $reviewRequired ? 'REVIEW_REQUIRED' : 'CAPTURED',
+                ]);
             } catch (\PDOException $exception) {
                 if ((int) ($exception->errorInfo[1] ?? 0) !== 1062) {
                     throw $exception;
@@ -91,6 +98,13 @@ final class RedsysSignedCallbackEvidenceRepository
                     throw new \RuntimeException('REDSYS_SIGNED_EVIDENCE_COLLISION');
                 }
                 $duplicate = true;
+            }
+            // Trust restrictions must be durable WITH the evidence, not in a
+            // later incident transaction. A crash after COMMIT must never
+            // expose a retired-key receipt to automatic settlement. Replays
+            // may escalate existing custody, but never downgrade review.
+            if ($reviewRequired && $duplicate) {
+                $this->markReview($db, $order, $hash);
             }
             $db->commit();
             return [
