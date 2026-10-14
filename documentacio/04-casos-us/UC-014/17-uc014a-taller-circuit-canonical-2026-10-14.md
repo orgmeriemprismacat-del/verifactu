@@ -85,3 +85,9 @@ Variant de `RedsysPaymentIntent`: `SOURCE_TYPE=CURS` per reutilitzar `RedsysCour
 - Abans d'inserir `web.fact_rels`, es comproven **totes** les files WEB amb el mateix `SIF_UUID_FACTURA` sota bloqueig. El mateix grup+document ja existent, encara que provingui d'una clau d'idempotència històrica, es reutilitza sense una segona fila; els estats `PENDING` o `REVIEW_REQUIRED` **no** es promocionen silenciosament.
 - Dos vincles WEB per al mateix UUID, un altre agrupador o tipus documental incompatible bloquegen la projecció i exigeixen conciliació; no impliquen tornar a emetre factura ni duplicar cobrament. Una fila sense agrupador comercial continua tenint només l'enllaç directe.
 - Aquesta comprovació és una garantia de codi estàtic, no evidència que el dump ja poblat de WEB tingui totes les claus/índexs requerits. Cal verificar les dades i l'esquema desplegat en TEST/PRE i simular un reintent després del commit SIF.
+
+## Preflight de dades històriques / TEST-PRE
+
+Abans d'activar el tall, executar manualment `18-taller-web-preflight-readonly-2026-10-14.sql` a cada BD **WEB** de l'entorn correcte. Començar per l'inventari de taules i columnes, aturar-se si falta cap taula o les claus no concorden. Els SELECT detecten edicions duplicades, IDPAG ambigües, inscripcions TALLER repetides, pagaments legacy excepcionals, duplicacions a `fact_rels` i vincles directes WEB inconsistents. Conservar el resultat amb data, entorn, responsable i resolució; no fer un `UPDATE VERIFIED` massiu.
+
+No es disposa en aquesta revisió d'accés MySQL/FTP ni d'un resultat de l'inspector sobre el dump ja poblat. La prova de concurrència i recuperació necessita WEB InnoDB real, worker SIF i callback Redsys TEST; els indicadors del dump històric no poden ser substituïts per exemples d'esquema.
