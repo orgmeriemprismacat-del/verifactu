@@ -1,8 +1,10 @@
 # UC-014 / UC-020 — Preu autoritatiu i contracte d'intenció de saldo (14/10/2026)
 
+**Tall postintegració (14/10/2026):** PR #888 fusionada a `main` en `2b1c8efc726f9d67ffa4dad222bb6dcef2ec238d`. Aquest és un **merge de codi protegit amb flags OFF**, no un GO d'inscripcions reals ni de saldo. Resultat de proves sobre fonts GitHub: 36/36 comprovacions d'integració estructural, 36/36 del formulari i parse JavaScript V8 correctes. Revisió de delimitadors PHP satisfactòria, però **no equivalent a php -l**. Actions no executava passos sobre cap runner observat. Pendents MySQL, SMTP, Redsys, PHP natiu, navegadors i DEV/PRE. L'assignador IDPAG de #886 té la seva pròpia migració i gate #887.
+
 **DEC-UC014-PREU-WEB-SALDO-2026-10-14-01, acceptació funcional:** la responsable confirma que WEB ha de recalcular el preu segons curs, edició i opcions de descompte seleccionades, i que el formulari ha d'enviar també la voluntat d'aplicar saldo. L'autoritat fiscal/econòmica continua sent SIF; **acceptar la proposta no és aprovar un consum de crèdit públic abans de la implementació i qualificació de la frontera atòmica**.
 
-## Codificat en aquesta branca, no a main
+## Integrat a `main` — funcionalitat nova desactivada per defecte
 
 - `web/inc/CourseRegistrationPriceGuard.php`: valida tarifa base activa i tarifa exacta de tipus de descompte des de `preu` i `descomptes`. Per AP/jornada consulta historial, per Carnet Jove exigeix resposta SOAP positiva, per 4–8 exigeix selecció explícita però deixa la validació documental `VALID_DESC=0`. Les promocions es validen al servidor en el Lot 2, amb dades congelades de WEB; els imports del navegador no són autoritatius. Comparació de cèntims exactes, sense `float` ni `round`.
 - `web/ajax/enviarInscripcio.php`: consulta i compara import *abans* de reservar `IDPAG`, abans del primer SMTP intern de rescat i abans de l'`INSERT`. `A_PAGAR` pren l'import aprovat pel servidor i es vincula com a DECIMAL text.
