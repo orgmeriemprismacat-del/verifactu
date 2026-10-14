@@ -13,6 +13,7 @@ if (PHP_SAPI !== 'cli' || getenv('SIF_ENV') !== 'test'
 }
 require dirname(__DIR__) . '/inc/CourseRegistrationPriceGuard.php';
 require dirname(__DIR__) . '/inc/CourseRegistrationPromotionGuard.php';
+require dirname(__DIR__, 2) . '/sif/src/autoload.php';
 $db = new mysqli(
     (string) getenv('WEB_DB_HOST'),
     (string) getenv('WEB_DB_USER'),
@@ -130,6 +131,28 @@ try {
         FROM course_enrollment_pricing_snapshot')->fetch_assoc();
     $assert($snap['BASE_AMOUNT'] === '100.00' && $snap['DISCOUNT_AMOUNT'] === '10.00'
         && $snap['NET_AMOUNT'] === '90.00', 'frozen price snapshot persists');
+    // Cross-system read: SIF must independently verify WEB source, return
+    // separate original price/discount and reject a changed legacy net.
+    $pdo = new PDO(
+        'mysql:host=' . getenv('WEB_DB_HOST') . ';port=' . (getenv('WEB_DB_PORT') ?: '3306')
+          . ';dbname=' . getenv('WEB_DB_NAME') . ';charset=utf8mb4',
+        (string) getenv('WEB_DB_USER'), (string) getenv('WEB_DB_PASSWORD'),
+        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+    );
+    $repo = new \Prisma\Sif\Repository\LegacyCourseSnapshotRepository();
+    $reader = (new ReflectionClass($repo))->getMethod('loadFrozenPromotionalDiscount');
+    $frozen = $reader->invoke($repo, $pdo, ['ID' => 1, 'A_PAGAR' => '90.00'], 12);
+    $assert($frozen['base'] === '100.00' && $frozen['amount'] === '10.00'
+        && $frozen['code'] === 'PROMO10', 'SIF reads verified frozen promo line');
+    try {
+        $reader->invoke($repo, $pdo, ['ID' => 1, 'A_PAGAR' => '89.99'], 12);
+        throw new LogicException('SIF accepted a mismatched discounted enrollment');
+    } catch (RuntimeException $e) {
+        if ($e instanceof LogicException) { throw $e; }
+        $assert($e->getCode() === 409, 'SIF refuses a changed net after WEB commit');
+    }
+    $pdo = null;
+
     try {
         $db->begin_transaction();
         CourseRegistrationPromotionGuard::claimUnique($db, $res['promotion']);
