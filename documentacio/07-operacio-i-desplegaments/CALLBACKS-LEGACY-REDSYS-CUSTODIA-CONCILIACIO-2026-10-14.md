@@ -2,6 +2,11 @@
 
 Data de revisió: **2026-10-14**. Àmbit: primera prioritat WEB–PAY–SIF (GRUP, CURS, REGAL; TALLER té custòdia V1 pròpia). **No és una autorització de desplegament.**
 
+**Ampliació SIF:** `sif/public/api/redsys/callback.php` verifica la MAC abans d'escriure a la nova taula `redsys_signed_callback_evidence` (migració `2026_10_14_000001`). Aquest registre append-only confirma el rebut abans de la transacció de negoci i conserva també ordres sense intent SIF, intents contradictoris i imports incompatibles. Només la verificació amb clau actual pot entrar al circuit d'intent canònic; una signatura V1 verificada exclusivament amb la clau retirada queda a `REVIEW_REQUIRED`, sense worker, factura ni pagament. El reintent després del commit reutilitza la prova única `DS_ORDER + SHA256(paràmetres signats)`.
+
+**GRUP/PACK històrics:** `realitzaPagamentGrupAutomatic.php` era també una ruta potencial de retorn PACK. El receptor es classifica `GROUP_PACK`, no com a titular GRUP confirmat. `tipusInsc=P/G` de GET es conserva només com a afirmació no fiable; no crea ni valida cap repartiment fiscal. El receptor correcte es determina amb evidència canònica i revisió autoritzada.
+
+
 ## Defecte que substitueix aquest circuit
 
 `web/realitzaPagamentGrupAutomatic.php` calculava la MAC de Redsys però **no la comparava** amb la signatura rebuda. Executava correus, insercions a `factures` i canvis a `inscripcions.PAGAMENT` utilitzant `idPag`, `dni`, `order` i `import` sense vincle fiscal immutable. La numeració de factura `MAX + 1` i les actualitzacions des de diverses connexions tampoc protegien concurrència o replay.
