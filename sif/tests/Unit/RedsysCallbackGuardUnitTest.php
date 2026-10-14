@@ -6,10 +6,10 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Exception\StaleRedsysJobClaimException;
 use Prisma\Sif\Repository\RedsysCallbackQueueRepository;
-use Prisma\Sif\Repository\IncidentRepository;
 use Prisma\Sif\Service\RedsysJobProcessor;
 use Prisma\Sif\Service\RedsysCallbackWorker;
 use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\RedsysGuardPdo as Uc003LostClaimPdo;
 
 /**
  * PDO type stub, deliberately not connected to any database.
@@ -61,83 +61,6 @@ final class Uc003ZeroRowPdo extends \PDO
 }
 
 /**
- * Simulates a selected queue row followed by a conditional claim UPDATE that
- * affects zero rows. It never connects to a database and cannot test locking.
- */
-final class Uc003LostClaimStatement extends \PDOStatement
-{
-    public function __construct(private Uc003LostClaimPdo $owner, private bool $isSelect)
-    {
-    }
-
-    public function execute(?array $params = null): bool
-    {
-        $this->owner->lastParams = $params ?? [];
-        return true;
-    }
-
-    public function fetch(
-        int $mode = \PDO::FETCH_DEFAULT,
-        int $cursorOrientation = \PDO::FETCH_ORI_NEXT,
-        int $cursorOffset = 0
-    ): mixed {
-        return $this->isSelect
-            ? ['ID' => 17, 'ATTEMPTS' => 0, 'STATUS' => 'QUEUED']
-            : false;
-    }
-
-    public function rowCount(): int
-    {
-        return $this->owner->updateCount;
-    }
-}
-
-final class Uc003LostClaimPdo extends \PDO
-{
-    public int $updateCount = 0;
-    public bool $open = false;
-    public bool $rolledBack = false;
-    public int $commits = 0;
-    public string $lastSql = '';
-    public array $lastParams = [];
-
-    public function __construct()
-    {
-    }
-
-    public function beginTransaction(): bool
-    {
-        $this->open = true;
-        return true;
-    }
-
-    public function inTransaction(): bool
-    {
-        return $this->open;
-    }
-
-    public function commit(): bool
-    {
-        $this->open = false;
-        ++$this->commits;
-        return true;
-    }
-
-    public function rollBack(): bool
-    {
-        $this->open = false;
-        $this->rolledBack = true;
-        return true;
-    }
-
-    public function prepare(string $query, array $options = []): \PDOStatement|false
-    {
-        $this->lastSql = $query;
-        return new Uc003LostClaimStatement($this, str_contains($query, 'SELECT q.*'));
-    }
-}
-
-/**
  * Processor spy: verifies that acquiring the queue claim precedes any
  * business/fiscal side effects. No DB or Redsys requests are performed.
  */
@@ -147,6 +70,9 @@ final class Uc003CountingProcessor implements RedsysJobProcessor
 
     public function process(\PDO $sifDb, array $job): array
     {
+        Assert::same(true, $sifDb instanceof Uc003LostClaimPdo);
+        $sifDb->assertProcessingBoundary();
+        $sifDb->events[] = 'processor';
         ++$this->calls;
         return [
             'ok' => true,
@@ -226,6 +152,11 @@ final class RedsysCallbackGuardUnitTest
             static fn () => $worker->runOneForDsOrder($unconnectedDb, str_repeat('9', 41), 'valid', $now),
             422
         );
+        foreach (['A', 'ABC', 'ORDER-1', 'ORD ER1', "ORD\0ER1", 'ORDÉR1'] as $order) {
+            Assert::throws(SifException::class,
+                static fn () => $worker->runOneForDsOrder($unconnectedDb, $order, 'valid', $now),
+                422);
+        }
     }
 
     public function testQueueRejectsMissingWorkerIdentityBeforeAcquiringClaim(): void
@@ -293,12 +224,7 @@ final class RedsysCallbackGuardUnitTest
         foreach (['general', 'targeted'] as $mode) {
             $db = new Uc003LostClaimPdo();
             $processor = new Uc003CountingProcessor();
-            $worker = new RedsysCallbackWorker(
-                new RedsysCallbackQueueRepository(new UuidGenerator()),
-                $processor,
-                new IncidentRepository(),
-                5
-            );
+            $worker = $this->workerForProcessor($processor);
 
             Assert::throws(
                 SifException::class,
@@ -321,12 +247,7 @@ final class RedsysCallbackGuardUnitTest
             $db = new Uc003LostClaimPdo();
             $db->updateCount = 1;
             $processor = new Uc003CountingProcessor();
-            $worker = new RedsysCallbackWorker(
-                new RedsysCallbackQueueRepository(new UuidGenerator()),
-                $processor,
-                new IncidentRepository(),
-                5
-            );
+            $worker = $this->workerForProcessor($processor);
 
             $result = $mode === 'general'
                 ? $worker->runOne($db, 'worker-a', $now)
@@ -336,11 +257,16 @@ final class RedsysCallbackGuardUnitTest
             Assert::same(1, $db->commits);
             Assert::same(false, $db->rolledBack);
             Assert::same(false, $db->open);
+            Assert::same(false, $db->orderLockHeld);
+            Assert::same([
+                'tx.commit', 'lock.acquire', 'guard.owner', 'guard.intent',
+                'guard.evidence', 'processor', 'queue.processed', 'lock.release',
+            ], array_slice($db->events, -8));
             Assert::stringContainsString(
                 "AND STATUS = 'PROCESSING' AND LOCKED_BY = ? AND ATTEMPTS = ?",
-                $db->lastSql
+                $db->lastQueueWriteSql
             );
-            Assert::same([17, 'worker-a', 1], array_slice($db->lastParams, -3));
+            Assert::same([17, 'worker-a', 1], array_slice($db->lastQueueWriteParams, -3));
         }
     }
 
@@ -365,6 +291,12 @@ final class RedsysCallbackGuardUnitTest
             static fn () => $queue->recoverStaleLockByDsOrder($unconnectedDb, '', $now),
             422
         );
+        foreach (['A', 'ABC', 'ORDER-1', 'ORD ER1', "ORD\0ER1", 'ORDÉR1', str_repeat('9', 41)] as $order) {
+            Assert::throws(SifException::class,
+                static fn () => $queue->claimByDsOrder($unconnectedDb, $order, 'valid', $now), 422);
+            Assert::throws(SifException::class,
+                static fn () => $queue->recoverStaleLockByDsOrder($unconnectedDb, $order, $now), 422);
+        }
     }
 
     public function testRejectedLeaseFencesAllTerminalTransitionsWithoutMysql(): void
@@ -390,6 +322,40 @@ final class RedsysCallbackGuardUnitTest
             Assert::stringContainsString('LOCKED_BY = ? AND ATTEMPTS = ?', $db->lastSql);
             Assert::same([17, 'worker-original', 3], array_slice($db->lastParams, -3));
         }
+    }
+
+    public function testSupersededClaimReleasesLockWithoutCallingProcessor(): void
+    {
+        foreach (['general', 'targeted'] as $mode) {
+            $db = new Uc003LostClaimPdo();
+            $db->updateCount = 1;
+            $db->ownsClaim = false;
+            $processor = new Uc003CountingProcessor();
+            $worker = $this->workerForProcessor($processor);
+            $now = new \DateTimeImmutable('2030-06-19 10:00:00');
+            Assert::throws(StaleRedsysJobClaimException::class,
+                static fn () => $mode === 'general'
+                    ? $worker->runOne($db, 'worker-a', $now)
+                    : $worker->runOneForDsOrder($db, 'ORDER1', 'worker-a', $now));
+            Assert::same(0, $processor->calls);
+            Assert::same(false, $db->orderLockHeld);
+            Assert::same(['tx.commit', 'lock.acquire', 'guard.owner', 'lock.release'],
+                array_slice($db->events, -4));
+            Assert::same(false, in_array('queue.processed', $db->events, true));
+        }
+    }
+
+    private function workerForProcessor(RedsysJobProcessor $processor): RedsysCallbackWorker
+    {
+        [$worker] = $this->workerGuard();
+        foreach (['queue' => new RedsysCallbackQueueRepository(new UuidGenerator()),
+            'processor' => $processor, 'maxAttempts' => 5] as $name => $value) {
+            (new \ReflectionProperty($worker, $name))->setValue($worker, $value);
+        }
+        // Pure success/lost-claim paths must never access an incident repository
+        // or turn a test-double error into a retry. Leave these dependencies
+        // uninitialized so an accidental call fails this test immediately.
+        return $worker;
     }
 
     /** @return array{0: RedsysCallbackWorker, 1: \ReflectionMethod} */

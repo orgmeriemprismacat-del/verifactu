@@ -113,7 +113,7 @@ final class RedsysCallbackQueueRepository
         \DateTimeImmutable $now
     ): ?array {
         $dsOrder = trim($dsOrder);
-        if ($dsOrder === '' || trim($workerId) === '') {
+        if (preg_match('/^[A-Za-z0-9]{4,40}$/D', $dsOrder) !== 1 || trim($workerId) === '') {
             throw SifException::validation('DS_ORDER and worker identity are required');
         }
         $timestamp = $now->format('Y-m-d H:i:s');
@@ -263,8 +263,8 @@ final class RedsysCallbackQueueRepository
         \DateTimeImmutable $now
     ): int {
         $dsOrder = trim($dsOrder);
-        if ($dsOrder === '') {
-            throw SifException::validation('DS_ORDER is required');
+        if (preg_match('/^[A-Za-z0-9]{4,40}$/D', $dsOrder) !== 1) {
+            throw SifException::validation('Valid DS_ORDER is required');
         }
         // The UPDATE must commit before releasing the session-level lock.
         if ($db->inTransaction()) {

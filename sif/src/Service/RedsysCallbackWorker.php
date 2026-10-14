@@ -39,7 +39,9 @@ final class RedsysCallbackWorker
         \DateTimeImmutable $now
     ): ?array {
         // Validate before recovery: a malformed targeted request must be read-only.
-        if (trim($workerId) === '' || trim($dsOrder) === '' || strlen(trim($dsOrder)) > 40) {
+        if (trim($workerId) === ''
+            || preg_match('/^[A-Za-z0-9]{4,40}$/D', trim($dsOrder)) !== 1
+        ) {
             throw SifException::validation('Valid DS_ORDER and Redsys worker identity are required');
         }
         $this->queue->recoverStaleLockByDsOrder($db, $dsOrder, $now);

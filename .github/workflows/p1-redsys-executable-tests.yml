@@ -31,7 +31,7 @@ jobs:
           echo "Event: ${GITHUB_EVENT_NAME}"
           echo "Commit: ${GITHUB_SHA}"
           echo "Runner: ${RUNNER_OS}"
-          printf '## Runner allocation\nRunner started for \`%s\`. No database or secrets accessed.\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          printf '## Runner allocation\nRunner started for `%s`. No database or secrets accessed.\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
 
   redsys-pure:
     name: 02 PHP/Node Redsys without MySQL
@@ -40,45 +40,96 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
+        id: checkout
         with:
           persist-credentials: false
       - name: Set up PHP 8.4 with OpenSSL
+        id: php
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
           extensions: openssl, mbstring
           coverage: none
       - uses: actions/setup-node@v4
+        id: node
         with:
           node-version: '22'
       - name: PHP syntax of signed ingress and critical-section code
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.php.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
-          php -l sif/public/api/redsys/callback.php
-          php -l sif/src/Service/RedsysSignatureValidator.php
-          php -l sif/src/Service/RedsysOrderCriticalSection.php
-          php -l sif/src/Service/RedsysCallbackWorker.php
-          php -l sif/src/Repository/RedsysSignedCallbackEvidenceRepository.php
-          php -l sif/src/Service/TpvReconciliationService.php
-          php -l web/inc/LegacyRedsysCallbackVerifier.php
-          php -l web/inc/LegacyRedsysReviewInbox.php
-          php -l web/inc/GroupLegacyCallbackVerifier.php
-          php -l web/inc/GroupLegacyReviewInbox.php
-      - name: Redsys independent signature, replay and custody tests
+          mkdir -p reports/redsys-pure
+          git rev-parse HEAD > reports/redsys-pure/tested-commit.txt
+          status=0
+          for file in \
+            sif/public/api/redsys/callback.php \
+            sif/src/Service/RedsysSignatureValidator.php \
+            sif/src/Service/RedsysOrderCriticalSection.php \
+            sif/src/Service/RedsysCallbackWorker.php \
+            sif/src/Repository/RedsysCallbackQueueRepository.php \
+            sif/src/Repository/RedsysSignedCallbackEvidenceRepository.php \
+            sif/src/Service/TpvReconciliationService.php \
+            sif/tests/Support/RedsysGuardPdo.php \
+            sif/tests/Unit/RedsysCallbackGuardUnitTest.php \
+            sif/tests/run-uc003-guard-unit.php \
+            sif/tests/run-redsys-ingress-concurrency-offline-tests.php \
+            web/inc/LegacyRedsysCallbackVerifier.php \
+            web/inc/LegacyRedsysReviewInbox.php \
+            web/inc/GroupLegacyCallbackVerifier.php \
+            web/inc/GroupLegacyReviewInbox.php; do
+            if php -l "$file" 2>&1 | tee -a reports/redsys-pure/lint.log; then :; else status=1; fi
+          done
+          exit "$status"
+      - name: All pure PHP Redsys suites (including ingress recovery)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.php.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
-          php web/tests/legacy_redsys_callback_contract_test.php
-          php web/tests/p1_group_v1_review_test.php
-          php web/tests/uc014_taller_security_contract_test.php
-      - name: Redsys PHP pure worker and JS wiring tests
+          mkdir -p reports/redsys-pure
+          status=0
+          for suite in \
+            web/tests/legacy_redsys_callback_contract_test.php \
+            web/tests/p1_group_v1_review_test.php \
+            web/tests/uc014_taller_security_contract_test.php \
+            sif/tests/run-uc003-guard-unit.php \
+            sif/tests/run-redsys-ingress-concurrency-offline-tests.php; do
+            log="reports/redsys-pure/$(basename "$suite").log"
+            if php "$suite" 2>&1 | tee "$log"; then
+              printf 'PASS\t%s\n' "$suite" >> reports/redsys-pure/results.tsv
+            else
+              printf 'FAIL\t%s\n' "$suite" >> reports/redsys-pure/results.tsv
+              status=1
+            fi
+          done
+          exit "$status"
+      - name: JS wiring even after a PHP test failure
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.node.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
-          php sif/tests/run-uc003-guard-unit.php
-          node web/tests/p1_legacy_redsys_signed_gateway_contract_test.cjs
-          node web/tests/p1_group_v1_wiring_test.cjs
+          mkdir -p reports/redsys-pure
+          status=0
+          for suite in \
+            web/tests/p1_legacy_redsys_signed_gateway_contract_test.cjs \
+            web/tests/p1_group_v1_wiring_test.cjs; do
+            log="reports/redsys-pure/$(basename "$suite").log"
+            if node "$suite" 2>&1 | tee "$log"; then
+              printf 'PASS\t%s\n' "$suite" >> reports/redsys-pure/results.tsv
+            else
+              printf 'FAIL\t%s\n' "$suite" >> reports/redsys-pure/results.tsv
+              status=1
+            fi
+          done
+          exit "$status"
+      - name: Preserve pure test evidence
+        if: ${{ always() && steps.checkout.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: redsys-pure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/redsys-pure/
+          if-no-files-found: warn
+          retention-days: 7
 
   redsys-mysql:
     name: 03 Redsys integration with disposable MySQL 8.4
@@ -116,12 +167,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          php -r '$db = new PDO(getenv("SIF_DB_DSN"), getenv("SIF_DB_USER"), getenv("SIF_DB_PASSWORD")); if ($db->query("SELECT DATABASE()")->fetchColumn() !== "sif_test_redsys") { exit(2); } echo "Connected to disposable sif_test_redsys only\n";'
+          mkdir -p reports/redsys-mysql
+          git rev-parse HEAD > reports/redsys-mysql/tested-commit.txt
+          php -r '$db = new PDO(getenv("SIF_DB_DSN"), getenv("SIF_DB_USER"), getenv("SIF_DB_PASSWORD")); if ($db->query("SELECT DATABASE()")->fetchColumn() !== "sif_test_redsys") { exit(2); } echo "Connected to disposable sif_test_redsys only\n";' 2>&1 | tee reports/redsys-mysql/preflight.log
       - name: Run migration-backed Redsys integration suite
         shell: bash
         run: |
           set -euo pipefail
-          php sif/tests/run-redsys-callback-review-tests.php
+          php sif/tests/run-redsys-callback-review-tests.php 2>&1 | tee reports/redsys-mysql/integration.log
+      - name: Preserve MySQL test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: redsys-mysql-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/redsys-mysql/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Explain test isolation
         if: always()
         shell: bash
