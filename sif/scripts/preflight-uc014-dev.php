@@ -5,7 +5,7 @@ declare(strict_types=1);
  * UC-014 DEV PAY/SIF gate. Read-only, CLI-only, safe for existing sif_dev.
  * php sif/scripts/preflight-uc014-dev.php
  */
-if (PHP_SAPI !== 'cli') {
+if (PHP_SAPI !== 'cli' && !defined('PRISMA_DEV_PREFLIGHT_HTTP_VALIDATED')) {
     http_response_code(404);
     exit(2);
 }
