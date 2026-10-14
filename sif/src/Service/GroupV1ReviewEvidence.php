@@ -81,6 +81,11 @@ final class GroupV1ReviewEvidence
             || (int) $signed['terminal'] !== (int) $terminal
             || ($signed['ds_order'] ?? null) !== ($record['ds_order'] ?? null)
             || ($signed['response_code'] ?? null) !== ($record['response_code'] ?? null)
+            || ($signed['merchant_code'] ?? null) !== ($record['merchant_code'] ?? null)
+            || (int) ($signed['terminal'] ?? 0) !== (int) ($record['terminal'] ?? -1)
+            || ($record['currency'] ?? null) !== '978'
+            || ($record['provider_authorized'] ?? null)
+                !== ((int) $signed['response_code'] <= 99)
             || self::cents((string) ($signed['amount'] ?? '')) !== ($record['amount_cents'] ?? null)) {
             throw new \RuntimeException('GROUP_V1_RECEIPT_REVERIFICATION_MISMATCH');
         }
