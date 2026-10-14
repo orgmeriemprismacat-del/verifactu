@@ -1,5 +1,23 @@
 # UC-015 — Comprar pack
 
+## Revalidació del 14/10/2026 — consolidació parcial
+
+[Auditoria nova, correcció del guard d'entorn i evidència executable](12-auditoria-consolidacio-guard-entorn-2026-10-14.md).
+Tall de codi: `main@78e6878c15b86092f80fc294c69df74a97a77d6c`.
+La #840 ja consta fusionada; #861, #856, #839, #838 i #841 continuen en branca al tall consultat.
+No presentar les fraccions PACK com a funcionalitat globalment absent ni donar per integrats aquests altres fronts.
+
+El lot corregeix `web/inc/PackPaymentGate.php` perquè els tres flags no habilitin fraccions fora de DEV/TEST.
+Proves locals del guard: **108 comprovacions PASS**, lint **2/2 PASS**, regressió reproduïda contra el codi anterior.
+No equival a HTTP real, MySQL, Redsys, SMTP, PDF/QR o AEAT ni a una autorització d'activació.
+El canvi està en la branca que conté aquesta revalidació; la UC continua **parcial / NO-GO de desplegament**.
+
+**SUPERADA PER** [aquesta revalidació](12-auditoria-consolidacio-guard-entorn-2026-10-14.md), només pel que fa als estats i rutes que s'hi han contrastat, la lectura dels pendents de 09–10/10 com si fossin una fotografia de `main` actual.
+La regla general de factura única o de cobrament sempre íntegre queda subordinada a DEC-FRAC-2026-10-11-01..06 i DEC-INT-PACK-GRUP-2026-10-12-01.
+Això no modifica la política d'alta pública, no acredita multireceptor i no revalida en bloc els UML antics.
+
+## Històric del tall 09–10/10/2026 — conservat, no estat actual
+
 > **Nota d'integració 10/10/2026:** document recuperat de la PR #392. L'estat i els SHA de codi descriuen el tall de revisió indicat, no una revalidació del desplegament ni dels canvis funcionals posteriors a `main`. No s'han executat proves MySQL/Redsys.\n\n> **Actualització 10/10/2026:** [PR #340 worker UC-003](https://github.com/orgmeriemprismacat-del/verifactu/pull/340) i [PR #413 consumidor/verificador UC-015](https://github.com/orgmeriemprismacat-del/verifactu/pull/413) substitueixen #216 com a candidates prioritàries de la ruta `DS_ORDER → queue → worker`. **No fusionar fins validar MySQL i preproducció.**
 
 

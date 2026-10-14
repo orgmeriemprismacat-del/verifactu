@@ -256,7 +256,11 @@ final class PackPaymentGate
         // fraction. WEB's paid projection is NOT the fiscal ledger: SIF must
         // compare it against its locked coverage before opening Redsys.
         // Defaults remain legacy full-charge only, including historical debt.
-        $fractionalCheckout = (getenv('SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED') === '1')
+        // Match SIF's runtime environment allowlist, without importing SIF
+        // services into WEB. Flags alone must not open this path in PRE/PROD.
+        $environment = strtoupper(trim((string) (getenv('SIF_ENV') ?: '')));
+        $fractionalCheckout = in_array($environment, ['TEST', 'TESTING', 'DEV', 'DEVELOPMENT'], true)
+            && (getenv('SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED') === '1')
             && (getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED') === '1')
             && (getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') === '1');
         if ($paidCents !== 0 && !$fractionalCheckout) {

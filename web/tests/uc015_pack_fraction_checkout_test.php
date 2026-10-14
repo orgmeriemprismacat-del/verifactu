@@ -3,9 +3,10 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/inc/PackPaymentGate.php';
 
-$original = [];
-foreach (['SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED', 'SIF_SHARED_RECEIPT_ATOMIC_ENABLED',
-    'SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED'] as $flag) {
+$flags = ['SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED', 'SIF_SHARED_RECEIPT_ATOMIC_ENABLED',
+    'SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED'];
+$original = ['SIF_ENV' => getenv('SIF_ENV')];
+foreach ($flags as $flag) {
     $original[$flag] = getenv($flag);
     putenv($flag . '=0');
 }
@@ -45,6 +46,7 @@ function packFractionRow(int $id, int $ordinal, string $base, string $discount,
     ];
 }
 try {
+    putenv('SIF_ENV=development');
     // A distinct discount line exists commercially: 60 - 10 = 50.
     $rows = [
         packFractionRow(701, 1, '60.00', '10.00', '16.67', '50.00', '20.00'),
@@ -52,7 +54,7 @@ try {
     ];
     packFractionReject($rows, '50.00', 'PACK_PARTIAL_REQUIRES_RECONCILIATION');
     packFractionCheck(true, 'legacy mode blocks historical partial purchases');
-    foreach (array_keys($original) as $flag) putenv($flag . '=1');
+    foreach ($flags as $flag) putenv($flag . '=1');
     $checkout = PackPaymentGate::authorizeRows($rows,
         ['dni' => '12345678Z', 'importPagare' => '50.00'], 940);
     packFractionCheck($checkout['total_amount'] === '80.00', 'gross-minus-discount contract');
@@ -82,6 +84,66 @@ try {
     putenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED=0');
     packFractionReject($rows, '50.00', 'PACK_PARTIAL_REQUIRES_RECONCILIATION');
     packFractionCheck(true, 'confirmation flag required together with atomic gate');
+    // Environment names intentionally match SIF SharedReceiptRuntimePolicy.
+    // These are pure WEB gate checks, not activation of a hosted process.
+    $unpaid = $rows;
+    foreach ($unpaid as &$row) $row['PAGAMENT'] = '0.00';
+    unset($row);
+    foreach ($flags as $flag) putenv($flag . '=1');
+    foreach (['development', 'DEV', 'test', 'TESTING', ' development ', ' TeSt '] as $environment) {
+        putenv('SIF_ENV=' . $environment);
+        $later = PackPaymentGate::authorizeRows($rows,
+            ['dni' => '12345678Z', 'importPagare' => '50.00'], 940);
+        packFractionCheck($later['payment_amount'] === '50.00'
+            && $later['snapshot']['legacy_paid_before'] === '20.00',
+            'supported environment preserves subsequent fraction: ' . $environment);
+        $first = PackPaymentGate::authorizeRows($unpaid,
+            ['dni' => '12345678Z', 'importPagare' => '50.00'], 940);
+        packFractionCheck($first['payment_amount'] === '50.00'
+            && $first['snapshot']['legacy_pending_amount'] === '80.00',
+            'supported environment preserves first fraction: ' . $environment);
+        $full = PackPaymentGate::authorizeRows($unpaid,
+            ['dni' => '12345678Z', 'importPagare' => '80.00'], 940);
+        packFractionCheck($full['payment_amount'] === '80.00',
+            'full receipt is preserved: ' . $environment);
+    }
+    foreach ([false, '', 'production', 'PROD', 'preproduction', 'PRE', 'staging', 'unknown'] as $environment) {
+        putenv($environment === false ? 'SIF_ENV' : 'SIF_ENV=' . $environment);
+        packFractionReject($rows, '50.00', 'PACK_PARTIAL_REQUIRES_RECONCILIATION');
+        packFractionCheck(true, 'unsupported/unset environment denies subsequent fraction');
+        packFractionReject($unpaid, '50.00', 'PACK_PAYMENT_NOT_AVAILABLE');
+        packFractionCheck(true, 'unsupported/unset environment denies first fraction');
+        $full = PackPaymentGate::authorizeRows($unpaid,
+            ['dni' => '12345678Z', 'importPagare' => '80.00'], 940);
+        packFractionCheck($full['payment_amount'] === '80.00'
+            && !array_key_exists('legacy_paid_before', $full['snapshot'])
+            && !array_key_exists('legacy_pending_amount', $full['snapshot']),
+            'legacy full receipt stays unchanged without fractional opt-in');
+    }
+    putenv('SIF_ENV=development');
+    // All seven incomplete flag combinations must fail closed independently.
+    for ($mask = 0; $mask < 7; ++$mask) {
+        foreach ($flags as $bit => $flag) putenv($flag . '=' . (($mask >> $bit) & 1));
+        packFractionReject($rows, '50.00', 'PACK_PARTIAL_REQUIRES_RECONCILIATION');
+        packFractionCheck(true, 'incomplete flags deny subsequent fraction: ' . $mask);
+        packFractionReject($unpaid, '50.00', 'PACK_PAYMENT_NOT_AVAILABLE');
+        packFractionCheck(true, 'incomplete flags deny first fraction: ' . $mask);
+        $full = PackPaymentGate::authorizeRows($unpaid,
+            ['dni' => '12345678Z', 'importPagare' => '80.00'], 940);
+        packFractionCheck($full['payment_amount'] === '80.00'
+            && !array_key_exists('legacy_paid_before', $full['snapshot']),
+            'incomplete flags preserve legacy full receipt: ' . $mask);
+    }
+    foreach ($flags as $disabledFlag) {
+        foreach (['true', 'yes', 'on', '2', false] as $value) {
+            foreach ($flags as $flag) putenv($flag . '=1');
+            putenv($value === false ? $disabledFlag : $disabledFlag . '=' . $value);
+            packFractionReject($rows, '50.00', 'PACK_PARTIAL_REQUIRES_RECONCILIATION');
+            packFractionCheck(true, 'each opt-in requires literal 1, not a truthy or unset value');
+            packFractionReject($unpaid, '50.00', 'PACK_PAYMENT_NOT_AVAILABLE');
+            packFractionCheck(true, 'first fraction also requires each literal opt-in');
+        }
+    }
     echo "UC015 PACK fractional checkout: {$checks} checks PASS\n";
 } finally {
     foreach ($original as $key => $value) {
