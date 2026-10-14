@@ -182,6 +182,7 @@ final class RedsysSignatureValidator
             'redsys' => [
                 'signature_version' => $signatureVersion,
                 'merchant_parameters' => $merchantParameters,
+                'received_signature' => $this->field($request, 'Ds_Signature'),
                 'decoded' => $decoded,
             ],
         ];
