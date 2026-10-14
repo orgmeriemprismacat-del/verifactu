@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/uc063-offline-idempotency.yml"
       - "sif/src/Service/RedsysPaymentIntentService.php"
+      - "sif/src/Service/RedsysCallbackService.php"
       - "sif/src/Service/RedsysPackPaymentIntentService.php"
       - "sif/src/Service/CourseIntentSnapshotValidator.php"
       - "sif/src/Repository/RedsysPaymentIntentRepository.php"
@@ -13,6 +14,7 @@ on:
       - "sif/src/autoload.php"
       - "sif/tests/Support/Assert.php"
       - "sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php"
+      - "sif/tests/Unit/RedsysCallbackIntentIdentityUnitTest.php"
       - "sif/tests/Integration/RedsysPaymentIntentTest.php"
       - "sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php"
       - "sif/tests/run-uc063-offline.php"
@@ -49,17 +51,19 @@ jobs:
             sif/src/Repository/RedsysPaymentIntentRepository.php \
             sif/src/Service/CourseIntentSnapshotValidator.php \
             sif/src/Service/RedsysPaymentIntentService.php \
+            sif/src/Service/RedsysCallbackService.php \
             sif/src/Service/RedsysPackPaymentIntentService.php \
             sif/src/autoload.php \
             sif/tests/Support/Assert.php \
             sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php \
+            sif/tests/Unit/RedsysCallbackIntentIdentityUnitTest.php \
             sif/tests/Integration/RedsysPaymentIntentTest.php \
             sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php \
             sif/tests/run-uc063-offline.php \
             sif/tests/run-uc063-mysql-races.php; do
             php -l "$file"
           done
-      - name: Execute 11 driver-free UC-063 tests
+      - name: Execute UC-063 driver-free intent and callback identity tests
         shell: bash
         run: |
           set -euo pipefail
