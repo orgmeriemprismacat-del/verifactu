@@ -59,5 +59,7 @@
   "inc/PackBillingConfirmation.php",
   "inc/PackBillingScope.php",
   "pagina_confirmar_facturacio_pack.php",
-  "inc/RedsysExactMoney.php"
+  "inc/RedsysExactMoney.php",
+  "inc/GroupLegacyCallbackVerifier.php",
+  "inc/GroupLegacyReviewInbox.php"
 ]
