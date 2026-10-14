@@ -1,0 +1,131 @@
+name: P1 Redsys executable verification
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/p1-redsys-executable-tests.yml'
+      - 'sif/**'
+      - 'web/inc/LegacyRedsys*'
+      - 'web/inc/GroupLegacy*'
+      - 'web/inc/TallerLegacy*'
+      - 'web/realitzaPagament*'
+      - 'web/tests/*redsys*'
+      - 'web/tests/p1_group_v1*'
+      - 'web/tests/uc014_taller_security_contract_test.php'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runner-smoke:
+    name: 01 Runner allocation (no DB)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Confirm GitHub runner started
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "RUNNER_STARTED=true"
+          echo "Event: ${GITHUB_EVENT_NAME}"
+          echo "Commit: ${GITHUB_SHA}"
+          echo "Runner: ${RUNNER_OS}"
+          printf '## Runner allocation\nRunner started for \`%s\`. No database or secrets accessed.\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+  redsys-pure:
+    name: 02 PHP/Node Redsys without MySQL
+    needs: runner-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up PHP 8.4 with OpenSSL
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: openssl, mbstring
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: PHP syntax of signed ingress and critical-section code
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -l sif/public/api/redsys/callback.php
+          php -l sif/src/Service/RedsysSignatureValidator.php
+          php -l sif/src/Service/RedsysOrderCriticalSection.php
+          php -l sif/src/Service/RedsysCallbackWorker.php
+          php -l sif/src/Repository/RedsysSignedCallbackEvidenceRepository.php
+          php -l sif/src/Service/TpvReconciliationService.php
+          php -l web/inc/LegacyRedsysCallbackVerifier.php
+          php -l web/inc/LegacyRedsysReviewInbox.php
+          php -l web/inc/GroupLegacyCallbackVerifier.php
+          php -l web/inc/GroupLegacyReviewInbox.php
+      - name: Redsys independent signature, replay and custody tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          php web/tests/legacy_redsys_callback_contract_test.php
+          php web/tests/p1_group_v1_review_test.php
+          php web/tests/uc014_taller_security_contract_test.php
+      - name: Redsys PHP pure worker and JS wiring tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          php sif/tests/run-uc003-guard-unit.php
+          node web/tests/p1_legacy_redsys_signed_gateway_contract_test.cjs
+          node web/tests/p1_group_v1_wiring_test.cjs
+
+  redsys-mysql:
+    name: 03 Redsys integration with disposable MySQL 8.4
+    needs: runner-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: test-only
+          MYSQL_DATABASE: sif_test_redsys
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -ptest-only --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=18
+    env:
+      SIF_ENV: test
+      SIF_DB_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=sif_test_redsys;charset=utf8mb4'
+      SIF_DB_USER: root
+      SIF_DB_PASSWORD: test-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, mysqli, openssl, mbstring, dom, curl
+          coverage: none
+      - name: Verify isolated MySQL test database
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -r '$db = new PDO(getenv("SIF_DB_DSN"), getenv("SIF_DB_USER"), getenv("SIF_DB_PASSWORD")); if ($db->query("SELECT DATABASE()")->fetchColumn() !== "sif_test_redsys") { exit(2); } echo "Connected to disposable sif_test_redsys only\n";'
+      - name: Run migration-backed Redsys integration suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          php sif/tests/run-redsys-callback-review-tests.php
+      - name: Explain test isolation
+        if: always()
+        shell: bash
+        run: |
+          echo '## MySQL integration' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Disposable MySQL 8.4 service; only sif_test_redsys.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'No DEV/PRE/PROD data, no Redsys or AEAT requests, no production secrets.' >> "$GITHUB_STEP_SUMMARY"
