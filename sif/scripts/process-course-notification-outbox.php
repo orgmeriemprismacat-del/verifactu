@@ -1,0 +1,276 @@
+<?php
+
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/src/autoload.php';
+
+use PHPMailer\PHPMailer\PHPMailer;
+use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\NotificationOutboxDeliveryService;
+
+if (PHP_SAPI !== 'cli') {
+    fwrite(STDERR, "This script can only run from CLI.\n");
+    exit(1);
+}
+
+$root = dirname(__DIR__, 2);
+require $root . '/web/vendor/phpmailer/src/Exception.php';
+require $root . '/web/vendor/phpmailer/src/PHPMailer.php';
+require $root . '/web/vendor/phpmailer/src/SMTP.php';
+
+$config = require dirname(__DIR__) . '/config/sif.php';
+
+$uuidRequested = trim((string) ($argv[1] ?? ''));
+$limit = 1;
+if ($uuidRequested !== '' && !preg_match('/^[a-f0-9-]{36}$/iD', $uuidRequested)) {
+    fwrite(STDERR, "Invalid notification UUID.\n");
+    exit(1);
+}
+
+try {
+    $sifDb = ConnectionFactory::make($config);
+    $legacyDb = ConnectionFactory::makeLegacy($config);
+    $delivery = new NotificationOutboxDeliveryService(new UuidGenerator());
+
+    $uuid = $uuidRequested !== ''
+        ? $uuidRequested
+        : nextCourseNotification($sifDb);
+
+    if ($uuid === '') {
+        echo json_encode(['ok' => true, 'status' => 'IDLE'], JSON_UNESCAPED_SLASHES), PHP_EOL;
+        exit(0);
+    }
+
+    $row = loadCourseNotification($sifDb, $uuid);
+    $payload = json_decode((string) $row['PAYLOAD_JSON'], true);
+    if (!is_array($payload)) {
+        throw SifException::conflict('Course notification payload is invalid');
+    }
+
+    $recipient = resolveRecipient($legacyDb, $payload, (string) $row['RECIPIENT_HASH']);
+
+    $claim = $delivery->claim($sifDb, $uuid, 'SMTP');
+    if (($claim['should_send'] ?? false) !== true) {
+        echo json_encode([
+            'ok' => true,
+            'status' => (string) ($claim['status'] ?? 'UNKNOWN'),
+            'reason' => (string) ($claim['reason'] ?? ''),
+            'uuid_notification' => $uuid,
+        ], JSON_UNESCAPED_SLASHES), PHP_EOL;
+        exit(0);
+    }
+
+    $mail = buildMailer();
+    $mail->addAddress($recipient['email'], $recipient['name']);
+    $mail->Subject = 'Pagament confirmat · ' . (string) $payload['course_title'];
+    $mail->isHTML(true);
+    $mail->Body = renderCoursePaymentHtml($payload, $recipient['name']);
+    $mail->AltBody = renderCoursePaymentText($payload, $recipient['name']);
+
+    try {
+        $accepted = $mail->send();
+    } catch (\Throwable $smtpFailure) {
+        // Deliberately keep SENDING: after a transport exception we cannot
+        // prove whether the provider accepted the message. Automatic resend
+        // could duplicate an already accepted email.
+        error_log('COURSE_NOTIFICATION_SMTP_AMBIGUOUS ' . get_class($smtpFailure));
+        echo json_encode([
+            'ok' => false,
+            'status' => 'SENDING',
+            'reason' => 'SMTP_OUTCOME_AMBIGUOUS_REQUIRES_REVIEW',
+            'uuid_notification' => $uuid,
+        ], JSON_UNESCAPED_SLASHES), PHP_EOL;
+        exit(2);
+    }
+
+    if ($accepted !== true) {
+        $completed = $delivery->complete(
+            $sifDb,
+            $uuid,
+            (string) $claim['uuid_delivery_attempt'],
+            false,
+            null,
+            'SMTP_SEND_FAILED'
+        );
+        echo json_encode(['ok' => false] + $completed, JSON_UNESCAPED_SLASHES), PHP_EOL;
+        exit(1);
+    }
+
+    $providerRef = trim((string) $mail->getLastMessageID());
+    $completed = $delivery->complete(
+        $sifDb,
+        $uuid,
+        (string) $claim['uuid_delivery_attempt'],
+        true,
+        $providerRef !== '' ? $providerRef : null
+    );
+
+    echo json_encode([
+        'ok' => true,
+        'uuid_notification' => $uuid,
+        'status' => (string) $completed['status'],
+        'template_code' => 'COURSE_PAYMENT_CONFIRMED',
+    ], JSON_UNESCAPED_SLASHES), PHP_EOL;
+    exit(0);
+} catch (\Throwable $error) {
+    error_log('COURSE_NOTIFICATION_WORKER_FAILED ' . get_class($error));
+    echo json_encode([
+        'ok' => false,
+        'status' => 'ERROR',
+        'error_code' => 'COURSE_NOTIFICATION_WORKER_FAILED',
+    ], JSON_UNESCAPED_SLASHES), PHP_EOL;
+    exit(1);
+}
+
+function nextCourseNotification(\PDO $db): string
+{
+    $stmt = $db->query(
+        "SELECT UUID_NOTIFICATION
+         FROM notification_outbox
+         WHERE STATUS = 'PENDING'
+           AND TEMPLATE_CODE = 'COURSE_PAYMENT_CONFIRMED'
+           AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT <= CURRENT_TIMESTAMP(6))
+         ORDER BY CREATED_AT, ID
+         LIMIT 1"
+    );
+    $value = $stmt === false ? false : $stmt->fetchColumn();
+
+    return is_string($value) ? trim($value) : '';
+}
+
+function loadCourseNotification(\PDO $db, string $uuid): array
+{
+    $stmt = $db->prepare(
+        "SELECT UUID_NOTIFICATION, TEMPLATE_CODE, TEMPLATE_VERSION,
+                RECIPIENT_TYPE, RECIPIENT_HASH, PAYLOAD_JSON,
+                UUID_FACTURA, UUID_PAYMENT, STATUS
+         FROM notification_outbox
+         WHERE UUID_NOTIFICATION = ?"
+    );
+    $stmt->execute([$uuid]);
+    $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+    if (!is_array($row)
+        || (string) $row['TEMPLATE_CODE'] !== 'COURSE_PAYMENT_CONFIRMED'
+        || (string) $row['RECIPIENT_TYPE'] !== 'ALUMNE'
+        || trim((string) ($row['UUID_FACTURA'] ?? '')) === ''
+        || trim((string) ($row['UUID_PAYMENT'] ?? '')) === ''
+    ) {
+        throw SifException::conflict('Notification is not an executable course payment message');
+    }
+
+    return $row;
+}
+
+function resolveRecipient(\PDO $legacyDb, array $payload, string $expectedHash): array
+{
+    $idInsc = $payload['inscription_id'] ?? null;
+    $idpag = $payload['idpag'] ?? null;
+    if (!is_int($idInsc) || $idInsc < 1 || !is_int($idpag) || $idpag < 1) {
+        throw SifException::validation('Course notification lacks canonical recipient identity');
+    }
+
+    $stmt = $legacyDb->prepare(
+        'SELECT NOM, COGNOMS, CORREU
+         FROM inscripcions
+         WHERE ID = ? AND IDPAG = ?
+         LIMIT 2'
+    );
+    $stmt->execute([$idInsc, $idpag]);
+    $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    if (count($rows) !== 1) {
+        throw SifException::conflict('Course notification recipient is missing or ambiguous');
+    }
+
+    $email = strtolower(trim((string) ($rows[0]['CORREU'] ?? '')));
+    $name = trim((string) ($rows[0]['NOM'] ?? '') . ' ' . (string) ($rows[0]['COGNOMS'] ?? ''));
+    if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false
+        || !hash_equals(strtolower(trim($expectedHash)), hash('sha256', $email))
+    ) {
+        throw SifException::conflict('Course notification recipient hash mismatch');
+    }
+
+    return ['email' => $email, 'name' => $name !== '' ? $name : 'Alumne/a'];
+}
+
+function buildMailer(): PHPMailer
+{
+    $host = trim((string) getenv('SIF_SMTP_HOST'));
+    $port = (int) (getenv('SIF_SMTP_PORT') ?: 587);
+    $username = trim((string) getenv('SIF_SMTP_USERNAME'));
+    $password = (string) getenv('SIF_SMTP_PASSWORD');
+    $fromEmail = trim((string) getenv('SIF_SMTP_FROM_EMAIL'));
+    $fromName = trim((string) (getenv('SIF_SMTP_FROM_NAME') ?: 'Secretaria PrisMa'));
+
+    if ($host === '' || $port < 1 || $port > 65535 || $username === ''
+        || $password === '' || filter_var($fromEmail, FILTER_VALIDATE_EMAIL) === false
+    ) {
+        throw new RuntimeException('SIF_SMTP_NOT_CONFIGURED');
+    }
+
+    $mail = new PHPMailer(true);
+    $mail->CharSet = 'UTF-8';
+    $mail->isSMTP();
+    $mail->Host = $host;
+    $mail->Port = $port;
+    $mail->SMTPAuth = true;
+    $mail->Username = $username;
+    $mail->Password = $password;
+    $mail->SMTPSecure = trim((string) (getenv('SIF_SMTP_ENCRYPTION') ?: 'tls'));
+    $mail->Timeout = 15;
+    $mail->setFrom($fromEmail, $fromName);
+    $mail->addReplyTo(
+        trim((string) (getenv('SIF_SMTP_REPLY_TO') ?: $fromEmail)),
+        $fromName
+    );
+
+    return $mail;
+}
+
+function renderCoursePaymentHtml(array $payload, string $recipientName): string
+{
+    $name = e($recipientName);
+    $course = e((string) ($payload['course_title'] ?? ''));
+    $amount = e((string) ($payload['payment_amount'] ?? ''));
+    $visible = e((string) ($payload['num_visible'] ?? ''));
+    $status = strtoupper(trim((string) ($payload['payment_status'] ?? '')));
+    $remaining = e((string) ($payload['remaining_after'] ?? '0.00'));
+
+    if ($course === '' || $amount === '' || $visible === ''
+        || !in_array($status, ['PAID', 'PARTIALLY_PAID'], true)
+    ) {
+        throw SifException::validation('Course payment notification payload is incomplete');
+    }
+
+    $balance = $status === 'PAID'
+        ? '<p>El curs consta com a pagat íntegrament.</p>'
+        : '<p>Import pendent després d’aquest cobrament: <strong>' . $remaining . ' €</strong>.</p>';
+
+    return '<p>Hola ' . $name . ',</p>'
+        . '<p>Hem registrat correctament el pagament de <strong>' . $amount
+        . ' €</strong> corresponent al curs <strong>' . $course . '</strong>.</p>'
+        . '<p>Factura associada: <strong>' . $visible . '</strong>.</p>'
+        . $balance
+        . '<p>Atentament,<br>Secretaria PrisMa</p>';
+}
+
+function renderCoursePaymentText(array $payload, string $recipientName): string
+{
+    $status = strtoupper(trim((string) ($payload['payment_status'] ?? '')));
+    $tail = $status === 'PAID'
+        ? 'El curs consta com a pagat íntegrament.'
+        : 'Import pendent: ' . (string) ($payload['remaining_after'] ?? '0.00') . ' €.';
+
+    return 'Hola ' . $recipientName . ",\n\n"
+        . 'Hem registrat correctament el pagament de '
+        . (string) ($payload['payment_amount'] ?? '') . ' € del curs '
+        . (string) ($payload['course_title'] ?? '') . ".\n"
+        . 'Factura associada: ' . (string) ($payload['num_visible'] ?? '') . ".\n"
+        . $tail . "\n\nSecretaria PrisMa";
+}
+
+function e(string $value): string
+{
+    return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
