@@ -51,6 +51,9 @@ Els scripts CLI subjacents continuen existint, però **no has de tenir accés a 
 
 **Data:** 14/10/2026. **Abast:** WEB-DEV (`web-dev.prisma.cat`, `web_dev`) + PAY-DEV (`pay-dev.prisma.cat`, `sif_dev`). NO autoritza canviar `web_pre`, `gestio`, `web` PROD ni `factures` PROD. El GO d'aquest runbook és **per carregar el codi de prova**; els passos HTTP de cobrament només s'autoritzen després de superar els gates. No s'han executat probes sobre el hosting des d'aquest repositori.
 
+
+> **Sense Bash:** els exemples de `php -l` i PHP CLI de la secció històrica següent són opcionals per a qui tingui terminal o un executor PHP administrat. Per a aquest hosting, fes servir **les dues pàgines web de diagnòstic tokenitzades** de l'apartat inicial. Cal configurar les variables privades del hosting i pujar els dos endpoints amb FTP. Els diagnòstics no fan pagaments ni envien correus; la prova real d'una alta amb correu es fa des del formulari WEB-DEV.
+
 ## 0. Preparació i reversibilitat
 
 - Validar dominis exactes, `SIF_ENV=development` als dos hosts, `WEB_DB_NAME=web_dev`, `SIF_DB_DSN` a `sif_dev` i `SIF_LEGACY_DB_DSN` a `web_dev`. **No reutilitzar secrets de producció**.
@@ -77,7 +80,8 @@ Els scripts CLI subjacents continuen existint, però **no has de tenir accés a 
 ```dotenv
 SIF_ENV=development
 WEB_DB_NAME=web_dev
-WEB_DEV_SMTP_MODE=mock
+WEB_DEV_SMTP_MODE=redirect
+WEB_DEV_SMTP_TEST_RECIPIENT=EL_TEU_CORREU_DE_PROVES
 WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED=0
 WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED=0
 WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED=1
@@ -100,7 +104,8 @@ SIF_REDSYS_COURSE_CUTOVER_ENABLED=0
 SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=0
 ```
 
-Les credencials de BD, claus HMAC i Redsys **van en configuració privada del hosting**; no posar-les en fitxers públics ni compartir-les en evidències. `WEB_DEV_SMTP_MODE=mock` fa que les crides internes/posteriors existeixin en el mateix ordre, però no envia cap missatge real ni afirma lliurament. Opcionalment `sink` redirigeix **només** a `127.0.0.1:1025` per capturar correus amb un servei local. No canviar a SMTP PrisMa en DEV.
+Les credencials de BD, claus HMAC i Redsys **van en configuració privada del hosting**; no posar-les en fitxers públics ni compartir-les en evidències. `WEB_DEV_SMTP_MODE=redirect
+WEB_DEV_SMTP_TEST_RECIPIENT=EL_TEU_CORREU_DE_PROVES` fa que les crides internes/posteriors existeixin en el mateix ordre, però no envia cap missatge real ni afirma lliurament. Opcionalment `sink` redirigeix **només** a `127.0.0.1:1025` per capturar correus amb un servei local. No canviar a SMTP PrisMa en DEV.
 
 ## 3. Comprovacions sense efectes (GO gradual)
 
@@ -151,6 +156,7 @@ Si falta `idpag_sequence`, fer backup i avaluar la migració ja integrada `web/d
 
 ## 5. Rollback
 
-Apagar els flags WEB/SIF que s'hagin activat, deixar `WEB_DEV_SMTP_MODE=mock` i Redsys al sandbox, restaurar les còpies prèvies dels fitxers afectats i comprovar que `web_dev` i `sif_dev` es mantenen íntegres. Les migracions additives poden deixar instal·lades, però no eliminar taules amb instantànies ja referenciades per factures ni retallar el comptador d'`IDPAG`. Cap pas d'aquest runbook toca PRE o PROD.
+Apagar els flags WEB/SIF que s'hagin activat, deixar `WEB_DEV_SMTP_MODE=redirect
+WEB_DEV_SMTP_TEST_RECIPIENT=EL_TEU_CORREU_DE_PROVES` i Redsys al sandbox, restaurar les còpies prèvies dels fitxers afectats i comprovar que `web_dev` i `sif_dev` es mantenen íntegres. Les migracions additives poden deixar instal·lades, però no eliminar taules amb instantànies ja referenciades per factures ni retallar el comptador d'`IDPAG`. Cap pas d'aquest runbook toca PRE o PROD.
 
 **Estat al GitHub:** preparat per a proves per fases; **l'execució dels preflights sobre el hosting i els resultats HTTP/SMTP/Redsys encara s'han de registrar.** Només les respostes del servidor poden establir un GO de funcionament, no la mera fusió d'una PR.
