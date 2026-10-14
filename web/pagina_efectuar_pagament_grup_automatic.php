@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
+require_once __DIR__ . '/inc/CourseRedsysGatewayGuard.php';
 require_once __DIR__ . '/inc/RedsysExactMoney.php';
 // Validate the direct callback origin before any SIF intent can be created.
 if (trim((string) getenv('SIF_REDSYS_CALLBACK_URL')) !== '') {
@@ -17,7 +18,7 @@ $groupCallbackUrl = null;
 $redsysMerchantKey = trim((string) getenv('SIF_REDSYS_MERCHANT_KEY'));
 $packMerchantCode = trim((string) getenv('REDSYS_MERCHANT_CODE'));
 $packTerminal = trim((string) (getenv('REDSYS_TERMINAL') ?: '1'));
-$packPaymentUrl = trim((string) (getenv('SIF_REDSYS_PAYMENT_URL') ?: ''));
+$packPaymentUrl = CourseRedsysGatewayGuard::fromEnvironment();
 $groupCutoverEnabled = filter_var(
     getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0',
     FILTER_VALIDATE_BOOLEAN
@@ -78,14 +79,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             }
 
             if (in_array('P', $preflightTypes, true)) {
-                $paymentAllowed = in_array(
-                    $packPaymentUrl,
-                    [
-                        'https://sis.redsys.es/sis/realizarPago',
-                        'https://sis-t.redsys.es:25443/sis/realizarPago',
-                    ],
-                    true
-                );
+                $paymentAllowed = $packPaymentUrl === CourseRedsysGatewayGuard::expected((string) getenv('SIF_ENV'));
                 if ($packMerchantCode === '' || $packTerminal === '' || !$paymentAllowed) {
                     throw new RuntimeException('REDSYS_PACK_CONFIGURATION_NOT_AVAILABLE');
                 }
@@ -172,14 +166,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             }
 
             if ($groupCutoverEnabled && in_array('G', $preflightTypes, true)) {
-                $paymentAllowed = in_array(
-                    $packPaymentUrl,
-                    [
-                        'https://sis.redsys.es/sis/realizarPago',
-                        'https://sis-t.redsys.es:25443/sis/realizarPago',
-                    ],
-                    true
-                );
+                $paymentAllowed = $packPaymentUrl === CourseRedsysGatewayGuard::expected((string) getenv('SIF_ENV'));
                 if ($packMerchantCode === '' || $packTerminal === '' || !$paymentAllowed) {
                     throw new RuntimeException('REDSYS_GROUP_CONFIGURATION_NOT_AVAILABLE');
                 }
@@ -461,7 +448,7 @@ if ($validatedGroupIntent !== null) {
 
       $redsysPaymentUrl = ($validatedPackCheckout !== null || $validatedGroupIntent !== null)
          ? $packPaymentUrl
-         : 'https://sis.redsys.es/sis/realizarPago';
+         : $packPaymentUrl;
 
       $name='Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa';
 
