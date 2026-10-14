@@ -86,6 +86,65 @@ final class SharedReceiptAtomicSettlementTest
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
     }
 
+    public function testMixedFiftyIssuedTwentyPaidThenFiftyReceiptAllocatesThirtyPlusTwenty(): void
+    {
+        $db = TestDatabase::fresh();
+        [$operation, $billing] = $this->stageGroup($db);
+        $previous = $this->issueTestPreinvoice($db, $operation, $billing, '50.00');
+
+        // Exact accepted mixed case: an F1 of 50 EUR already has 20 EUR
+        // collected. A new 50 EUR receipt must allocate only the remaining
+        // 30 EUR to that immutable F1 and create 20 EUR of new fiscal coverage.
+        RegisterPaymentTest::paymentServiceFor($db)->registerPayment([
+            'idempotency_key' => 'REDSYS|GROUP|PREVIOUS-20',
+            'movement_type' => 'CHARGE',
+            'method' => 'REDSYS',
+            'source_channel' => 'REDSYS',
+            'amount' => '20.00',
+            'movement_date' => '2026-10-08 10:00:00',
+            'provider_ref' => 'PREVIOUS20',
+            'ds_order' => 'PREVIOUS20',
+            'idpag' => 950,
+            'allocations' => [[
+                'uuid_factura' => $previous,
+                'amount' => '20.00',
+                'allocation_type' => 'INVOICE_PAYMENT',
+            ]],
+        ]);
+
+        $this->signedReceipt($db, $operation, 'TESTGROUPMIX5020950', '50.00', 0);
+        $result = IssueInvoiceTest::serviceFor($db)->settleSharedConfirmedReceipt(
+            $operation, 'TESTGROUPMIX5020950', $billing, $this->testVerifiedOwner()
+        );
+
+        Assert::same(true, $result['ok']);
+        Assert::same(false, $result['idempotency_reused']);
+        Assert::same(2, count($result['invoice_allocations']));
+        Assert::same($previous, $result['invoice_allocations'][0]['uuid_factura']);
+        Assert::same('30.00', $result['invoice_allocations'][0]['amount']);
+        Assert::same('20.00', $result['invoice_allocations'][1]['amount']);
+        Assert::notSame($previous, $result['new_invoice_uuid']);
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+
+        $allocatedPrevious = $db->prepare(
+            'SELECT COALESCE(SUM(IMPORT_ASSIGNAT), 0) FROM payment_allocation WHERE UUID_FACTURA = ?'
+        );
+        $allocatedPrevious->execute([$previous]);
+        Assert::same('50.00', number_format((float) $allocatedPrevious->fetchColumn(), 2, '.', ''));
+
+        $replay = IssueInvoiceTest::serviceFor($db)->settleSharedConfirmedReceipt(
+            $operation, 'TESTGROUPMIX5020950', $billing, $this->testVerifiedOwner()
+        );
+        Assert::same(true, $replay['idempotency_reused']);
+        Assert::same($result['uuid_payment'], $replay['uuid_payment']);
+        Assert::same($result['new_invoice_uuid'], $replay['new_invoice_uuid']);
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+    }
+
     /**
      * The real GRUP invoice handler must use the atomic connector for a
      * receipt covering an unpaid preinvoice and a new fiscal remainder.
