@@ -61,4 +61,6 @@ check(send.indexOf("$creditRequested !== '0'") < reserve,
   'credit fail-closed remains active before IDPAG even while new pricing gate is OFF');
 check(sifRead.includes("getenv('SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED') === '1'"),
   'PAY/SIF snapshot reader must be opt-in independently of WEB');
+check(send.includes("getenv('WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED') !== '1'"),
+  'WEB must not activate a promotion unless SIF fiscal bridge was confirmed');
 console.log('Course registration price wiring: ' + n + ' checks PASS (static; not MySQL/E2E)');
