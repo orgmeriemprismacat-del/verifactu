@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Database\TransactionRunner;
-use Prisma\Sif\Domain\{UuidGenerator, HashCalculator, PaymentStatusCalculator};
+use Prisma\Sif\Domain\{UuidGenerator, HashCalculator, PaymentStatusCalculator, DecimalAmount};
 use Prisma\Sif\Repository\{CommercialCourseInvoiceCoverageRepository, CommercialOperationRepository,
     FiscalSequenceRepository, InvoiceRepository, PaymentRepository, RedsysNotificationRepository,
     RedsysPaymentIntentRepository, RedsysCallbackQueueRepository, IncidentRepository,
@@ -89,7 +89,7 @@ final class ReviewedCourseReceiptSettlementTest
 
     private function authorize(\PDO $db,string $order,string $amount): void
     {
-        $parameters=base64_encode(json_encode(['Ds_Order'=>$order,'Ds_Amount'=>(string)((int)round((float)$amount*100)),
+        $parameters=base64_encode(json_encode(['Ds_Order'=>$order,'Ds_Amount'=>(string)DecimalAmount::cents($amount),
             'Ds_Response'=>'0000','Ds_Currency'=>'978','Ds_Terminal'=>'1','Ds_MerchantCode'=>'999008881',
             'Ds_TransactionType'=>'0','Ds_Date'=>'10%2F10%2F2026','Ds_Hour'=>'14%3A30']));
         $key='test-key-655-1234';
@@ -212,6 +212,18 @@ final class ReviewedCourseReceiptSettlementTest
         )->fetchColumn());
         Assert::same(2,(int)$db->query(
             "SELECT COUNT(*) FROM payment_allocation WHERE UUID_PAYMENT=".$db->quote($result['uuid_payment'])
+        )->fetchColumn());
+        Assert::same('30.00',(string)$db->query(
+            "SELECT IMPORT_ASSIGNAT FROM payment_allocation
+             WHERE UUID_PAYMENT=".$db->quote($result['uuid_payment'])." AND UUID_FACTURA=".$db->quote($old)
+        )->fetchColumn());
+        Assert::same('20.00',(string)$db->query(
+            "SELECT IMPORT_ASSIGNAT FROM payment_allocation
+             WHERE UUID_PAYMENT=".$db->quote($result['uuid_payment'])." AND UUID_FACTURA<>".$db->quote($old)
+        )->fetchColumn());
+        Assert::same('50.00',(string)$db->query(
+            "SELECT SUM(IMPORT_ASSIGNAT) FROM payment_allocation
+             WHERE UUID_PAYMENT=".$db->quote($result['uuid_payment'])
         )->fetchColumn());
         $again=$handler->issueFromIntentSnapshot($db,'655000000005',$snapshot);
         Assert::same($result['uuid_payment'],$again['uuid_payment']);
