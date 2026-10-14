@@ -6,6 +6,27 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
+
+// The operator guide is part of the deliverable, not an unchecked late copy.
+// Validate before creating output, and copy the SAME bytes that were checked.
+const releaseGuideSource = 'documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md';
+const releaseGuidePath = path.join(root, releaseGuideSource);
+const releaseGuideStat = fs.lstatSync(releaseGuidePath);
+if (!releaseGuideStat.isFile() || releaseGuideStat.isSymbolicLink()
+    || !fs.realpathSync(releaseGuidePath).startsWith(fs.realpathSync(root) + path.sep)) {
+    throw new Error('Release guide must be a regular file inside the repository');
+}
+const releaseGuideBytes = fs.readFileSync(releaseGuidePath);
+const releaseGuideText = new TextDecoder('utf-8', {fatal:true}).decode(releaseGuideBytes);
+if (!releaseGuideText.trim()) throw new Error('Release guide is empty');
+const conflictMarker = /^(?:\uFEFF)?[ \t]*(?:<{7,}(?:[ \t].*)?|\|{7,}(?:[ \t].*)?|={7,}[ \t]*|>{7,}(?:[ \t].*)?)\r?$/m;
+const conflict = conflictMarker.exec(releaseGuideText);
+if (conflict) {
+    const line = releaseGuideText.slice(0, conflict.index).split('\n').length;
+    throw new Error('Unresolved merge marker in release guide: ' + releaseGuideSource + ':' + line);
+}
+const releaseGuide = {source:releaseGuideSource, destination:'LLEGIU-ABANS-DE-PUJAR.md',
+    sha256:crypto.createHash('sha256').update(releaseGuideBytes).digest('hex')};
 const manifest = require('../config/pay-domain-deployment.json');
 const dependencies = require('../config/pay-web-dependencies.json');
 // Refuse to package a stale manifest when SIF adds runtime PHP or SQL.
@@ -100,11 +121,22 @@ if (process.argv.includes('--require-complete')) {
         try { dependencyReport = JSON.parse(result.stdout); }
         catch { dependencyReport = {code_dependencies_complete:false,error:'INVALID_DEPENDENCY_INSPECTION_RESULT'}; }
     }
+    // A successful JSON claim never overrides a failed/killed inspector process.
+    if (result.error || result.status !== 0) {
+        dependencyReport = {...dependencyReport, code_dependencies_complete:false,
+            inspector_execution_failed:true, inspector_exit_code:result.status,
+            inspector_signal:result.signal || null};
+    }
     fs.writeFileSync(path.join(output,'dependency-report.json'),JSON.stringify(dependencyReport,null,2)+'\n');
     const core = spawnSync(process.env.PHP_BINARY || 'php',
         [path.join(output,'pay-dev/htdocs/scripts/inspect-sif-code-release.php'),path.join(output,'pay-dev/htdocs')],
         {encoding:'utf8',windowsHide:true});
     try { coreReport = core.error ? null : JSON.parse(core.stdout); } catch { coreReport = null; }
+    if (core.error || core.status !== 0) {
+        coreReport = {...coreReport, code_dependencies_complete:false,
+            inspector_execution_failed:true, inspector_exit_code:core.status,
+            inspector_signal:core.signal || null};
+    }
     fs.writeFileSync(path.join(output,'sif-code-report.json'),JSON.stringify(coreReport,null,2)+'\n');
 }
 fs.writeFileSync(path.join(output,'manifest.json'),JSON.stringify({
@@ -113,10 +145,11 @@ fs.writeFileSync(path.join(output,'manifest.json'),JSON.stringify({
     sourceWorkingTreeModified,
     kind:manifest.kind || 'overlay_requires_existing_reviewed_release',readyToActivate:false,
     dependencyInventoryScope:'minimum_files_only_not_transitive_or_server_validation',
-    codeDependenciesComplete:dependencyReport?.code_dependencies_complete === true && coreReport?.code_dependencies_complete === true,
-    missingRuntimeDependencies,files
+    codeDependenciesComplete:missingRuntimeDependencies.length === 0
+        && dependencyReport?.code_dependencies_complete === true && coreReport?.code_dependencies_complete === true,
+    missingRuntimeDependencies,files,releaseGuide
 },null,2)+'\n');
-fs.copyFileSync(path.join(root,'documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md'),path.join(output,'LLEGIU-ABANS-DE-PUJAR.md'));
+fs.writeFileSync(path.join(output,releaseGuide.destination),releaseGuideBytes);
 console.log(JSON.stringify({output,files:files.length,readyToActivate:false,containsSecrets:false,
     missingRuntimeDependencies}));
 if (process.argv.includes('--require-complete') && (missingRuntimeDependencies.length !== 0

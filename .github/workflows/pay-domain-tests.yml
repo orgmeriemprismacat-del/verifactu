@@ -8,6 +8,7 @@ on:
       - "sif/config/pay-domain*.json"
       - "sif/scripts/preflight-pay-domain.php"
       - "sif/scripts/build-pay-dev-overlay.cjs"
+      - "documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md"
       - "sif/src/Http/PayWebRouter.php"
       - "sif/src/Service/RedsysGroupInvoiceService.php"
       - "sif/tests/**"
@@ -43,6 +44,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Check release guide and inspector failure handling offline
+        run: node web/tests/pay_domain_release_safety_test.cjs
       - run: php sif/tests/run-pay-domain-tests.php --mysql
       - run: node web/tests/pay_domain_frontend_test.cjs
       - run: node web/tests/pay_browser_privacy_contract_test.cjs

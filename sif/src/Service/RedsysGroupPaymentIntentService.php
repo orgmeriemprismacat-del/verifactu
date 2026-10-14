@@ -408,11 +408,19 @@ final class RedsysGroupPaymentIntentService
             }
         }
 
+        // Reused intents expose the same contract as newly created ones,
+        // so PAY can reject tampered or stale Redsys terms before redirect.
         return [
             'uuid_intent' => (string) $intent['UUID_INTENT'],
             'ds_order' => (string) $intent['DS_ORDER'],
             'status' => (string) $intent['STATUS'],
             'idempotency_reused' => true,
+            'idpag' => $idpag,
+            'source_type' => 'GRUP',
+            'source_id' => $eventSourceId,
+            'expected_amount' => $amount,
+            'currency' => 'EUR',
+            'terminal' => $terminal,
         ];
     }
 

@@ -627,6 +627,7 @@
     "src/Service/NovicePromotionTransferredDestinationCancellationReviewService.php",
     "src/Service/NoviceSecretaryDecisionJournalPolicy.php",
     "src/Service/PackEnrollmentFundAllocationService.php",
+    "src/Service/PackSharedProjectedBalanceGuard.php",
     "src/Service/PackPaymentCommercialStager.php",
     "src/Service/PackPaymentNotificationService.php",
     "src/Service/PanelLaunchAuthenticator.php",

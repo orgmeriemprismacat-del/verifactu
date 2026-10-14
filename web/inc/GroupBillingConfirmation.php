@@ -13,32 +13,32 @@ final class GroupBillingConfirmation
     public static function begin(array $scope, string $token, array $payer): string
     {
         self::assertToken($scope, $token);
-        $name = trim((string) ($payer['name'] ?? ''));
-        $document = strtoupper(trim((string) ($payer['document'] ?? '')));
-        if (strlen($name) < 2 || strlen($name) > 150
-            || preg_match('/[\x00-\x1f\x7f<>]/', $name)
-            || !preg_match('/^[A-Z0-9.\- ]{5,30}$/D', $document)) {
-            throw new RuntimeException('GROUP_DECLARED_PAYER_INVALID');
-        }
+        $validatedPayer = self::normalizePayer($payer);
         self::openSession();
         $csrf = bin2hex(random_bytes(32));
         $_SESSION[self::SESSION_KEY] = [
             'key' => self::identity($scope, $token),
             'csrf' => $csrf,
             'expires_at' => GroupCheckoutToken::verify($token)['expires_at'],
-            'payer' => [
-                'name' => $name, 'document' => $document,
-                'source' => 'PAY_CHECKOUT_DECLARED',
-            ],
+            'payer' => $validatedPayer,
         ];
         session_write_close();
         return $csrf;
     }
 
-    public static function confirm(array $scope, string $token, string $csrf, array $billing): array
+    public static function confirm(
+        array $scope,
+        string $token,
+        string $csrf,
+        array $billing,
+        ?array $declaredPayer = null
+    ): array
     {
         self::assertToken($scope, $token);
         $fiscal = CourseBillingConfirmation::normalize($billing);
+        // A payer distinct from the fiscal recipient is declared explicitly
+        // on the CSRF-protected confirmation screen, not inferred from NIF.
+        $checkedPayer = $declaredPayer === null ? null : self::normalizePayer($declaredPayer);
         self::openSession();
         $session = $_SESSION[self::SESSION_KEY] ?? null;
         if (!self::entryMatches($session, $scope, $token)
@@ -50,13 +50,16 @@ final class GroupBillingConfirmation
         $nonce = bin2hex(random_bytes(32));
         $_SESSION[self::SESSION_KEY]['confirmed'] = [
             'billing' => $fiscal,
-            'payer' => $session['payer'],
+            'payer' => $checkedPayer ?? $session['payer'],
             'group_scope' => $scope['group_scope'],
             'confirmed_at' => gmdate('Y-m-d\TH:i:s\Z'),
             'nonce_hash' => hash('sha256', $nonce),
         ];
         session_write_close();
-        return ['nonce' => $nonce, 'billing' => $fiscal];
+        return [
+            'nonce' => $nonce, 'billing' => $fiscal,
+            'payer' => $checkedPayer ?? $session['payer'],
+        ];
     }
 
     public static function requireConfirmed(array $scope, string $token, string $nonce): array
@@ -80,6 +83,21 @@ final class GroupBillingConfirmation
             'payer' => $confirmed['payer'],
             'confirmed_at' => $confirmed['confirmed_at'],
             'group_scope' => $confirmed['group_scope'],
+        ];
+    }
+
+    private static function normalizePayer(array $payer): array
+    {
+        $name = trim((string) ($payer['name'] ?? ''));
+        $document = strtoupper(trim((string) ($payer['document'] ?? '')));
+        if (strlen($name) < 2 || strlen($name) > 150
+            || preg_match('/[\x00-\x1f\x7f<>]/', $name)
+            || !preg_match('/^[A-Z0-9.\- ]{5,30}$/D', $document)) {
+            throw new RuntimeException('GROUP_DECLARED_PAYER_INVALID');
+        }
+        return [
+            'name' => $name, 'document' => $document,
+            'source' => 'PAY_CHECKOUT_DECLARED',
         ];
     }
 
