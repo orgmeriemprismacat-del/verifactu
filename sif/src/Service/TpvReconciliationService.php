@@ -146,14 +146,21 @@ final class TpvReconciliationService
                 // In particular, historical V1 secrets existed in legacy code.
                 $amounts = [];
                 $outcomes = [];
+                $deniedReceipts = 0;
                 foreach ($signed as $evidence) {
                     $amounts[(string) $evidence['IMPORT']] = true;
-                    $outcomes[(string) $evidence['RESPONSE_CODE']] = true;
+                    $response = (string) $evidence['RESPONSE_CODE'];
+                    $outcomes[$response] = true;
+                    if (!ctype_digit($response) || (int) $response > 99) {
+                        $deniedReceipts++;
+                    }
                 }
                 $mismatch = count($signed) > 50
                     || count($amounts) !== 1
                     || count($outcomes) !== 1
-                    || !isset($amounts[$row['amount']]);
+                    || !isset($amounts[$row['amount']])
+                    || $deniedReceipts > 0
+                    || $row['movement_type'] !== 'CHARGE';
                 $alreadyRecorded = $this->reconciliations->findPaymentsByOrder(
                     $db, $row['ds_order']
                 );
@@ -171,6 +178,7 @@ final class TpvReconciliationService
                         'signed_receipts' => count($signed),
                         'distinct_signed_amounts' => count($amounts),
                         'distinct_response_codes' => count($outcomes),
+                        'denied_signed_receipts' => $deniedReceipts,
                         'sif_payments_for_order' => count($alreadyRecorded),
                         'requires_independent_bank_confirmation' => true,
                         'automatic_settlement_allowed' => false,
