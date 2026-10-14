@@ -111,7 +111,7 @@ assert.ok(commitGroup < groupConflictCheck,
 assert.match(groupMethod, /hash\('sha256', serialize\(array\(/,
     'GRUP: fingerprint autentic de les dades comercials i alumnes');
 assert.match(groupMethod, /\$this->groupEnrollmentCommitted = true;/);
-assert.match(groupMethod, /hash_equals\(\(string\) \$previousHash/,
+assert.match(group, /hash_equals\(\(string\) \$previousHash/,
     'GRUP: una clau no pot representar dues compres diferents');
 assert.match(groupMethod.slice(beginGroup, commitGroup), /\$requestStmt->affected_rows !== 1/,
     'GRUP: verificacio del journal abans de crear participants');
