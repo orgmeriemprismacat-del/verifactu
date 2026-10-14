@@ -153,12 +153,26 @@ class ConnexioBBDDSTMT {
    }
 
    /*
-   * @brief Reserva de manera serialitzada el següent IDPAG de les inscripcions.
-   * @return Retorna el següent IDPAG mantenint un named lock fins a releaseIdPag().
+   * Reserva persistent d'IDPAG per operació, independent dels INSERT posteriors.
+   * Requereix la migració web/database/migrations/2026_10_14_idpag_sequence.sql.
+   * No s'ha de cridar dins d'una transacció oberta.
    */
    function reserveIdPag($timeoutSeconds = 10)
    {
       $lockName = 'prisma_inscripcions_idpag_allocator';
+      // Cal que l'avanç del comptador quedi confirmat abans del primer SMTP.
+      if (!$this->connexio->get_autocommit()) {
+         throw new Exception('Reserva IDPAG requereix autocommit actiu');
+      }
+      $transaction = $this->connexio->query('SELECT @@in_transaction AS active_transaction');
+      if (!$transaction) {
+         throw new Exception('No es pot verificar la transacció IDPAG');
+      }
+      $row = $transaction->fetch_assoc();
+      $transaction->free();
+      if ((int) $row['active_transaction'] !== 0) {
+         throw new Exception('No es pot reservar IDPAG dins una transacció');
+      }
 
       $stmt = $this->connexio->prepare('SELECT GET_LOCK(?, ?)');
       if (!$stmt) {
@@ -169,38 +183,42 @@ class ConnexioBBDDSTMT {
       $stmt->bind_result($locked);
       $stmt->fetch();
       $stmt->close();
-
       if ((int) $locked !== 1) {
          throw new Exception('No s\'ha pogut reservar IDPAG');
       }
 
-      $stmt = $this->connexio->prepare('SELECT COALESCE(MAX(IDPAG), 0) + 1 FROM inscripcions');
-      if (!$stmt) {
+      try {
+         // GREATEST cobreix noves files legacy ja persistides; el comptador no recula.
+         $sql = 'UPDATE idpag_sequence SET LAST_IDPAG = LAST_INSERT_ID(' .
+             'GREATEST(LAST_IDPAG, (SELECT COALESCE(MAX(IDPAG), 0) FROM inscripcions)) + 1) ' .
+             'WHERE ID = 1';
+         if (!$this->connexio->query($sql) || $this->connexio->affected_rows !== 1) {
+            throw new Exception('No es pot actualitzar la reserva persistent IDPAG');
+         }
+         $result = $this->connexio->query('SELECT LAST_INSERT_ID() AS idpag');
+         if (!$result) {
+            throw new Exception('No es pot llegir IDPAG reservat');
+         }
+         $record = $result->fetch_assoc();
+         $result->free();
+         $idPag = $record['idpag'];
+         if (!is_numeric($idPag) || (int) $idPag <= 0) {
+            throw new Exception('IDPAG reservat no vàlid');
+         }
+         return (int) $idPag;
+      } finally {
          $this->releaseIdPag();
-         throw new Exception('No es pot calcular el següent IDPAG');
       }
-      $stmt->execute();
-      $stmt->bind_result($idPag);
-      $stmt->fetch();
-      $stmt->close();
-
-      if (!is_numeric($idPag) || (int) $idPag <= 0) {
-         $this->releaseIdPag();
-         throw new Exception('IDPAG reservat no vàlid');
-      }
-
-      return (int) $idPag;
    }
 
    /*
-   * @brief Allibera el named lock compartit per a l'allocator IDPAG.
+   * Allibera el named lock compartit per a l'allocator IDPAG.
    */
    function releaseIdPag()
    {
       if (!isset($this->connexio) || !$this->connexio) {
          return;
       }
-
       $lockName = 'prisma_inscripcions_idpag_allocator';
       $stmt = $this->connexio->prepare('SELECT RELEASE_LOCK(?)');
       if (!$stmt) {
