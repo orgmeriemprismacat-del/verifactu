@@ -156,4 +156,37 @@ final class RedsysSignedCallbackEvidenceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
     }
 
+    public function testLaterSignedDenialPreventsFalseMatchedCanonicalTpvReport(): void
+    {
+        $db = TestDatabase::fresh();
+        $journal = new RedsysSignedCallbackEvidenceRepository();
+        $ok = $this->signed('1234OLD130', '19.90', '0000');
+        $declined = $this->signed('1234OLD130', '19.90', '0101');
+        $journal->archiveVerified($db, $ok);
+        $journal->archiveVerified($db, $declined);
+        $db->prepare(
+            "INSERT INTO redsys_notifications
+             (DS_ORDER, IDPAG, IMPORT, RESPONSE_CODE, STATUS,
+              SIGNATURE_VALID, SIGNATURE_VERSION, PAYLOAD_HASH)
+             VALUES (?, NULL, ?, '0000', 'VALIDATED', 1, ?, ?)"
+        )->execute([
+            '1234OLD130', '19.90', 'HMAC_SHA256_V1', $ok['payload_hash'],
+        ]);
+        $service = new TpvReconciliationService(
+            new TransactionRunner($db),
+            new TpvReconciliationRepository(new UuidGenerator())
+        );
+        $result = $service->reconcile(
+            hash('sha256', 'canonical-disagreement-130'), 'canonical-disagreement-130',
+            'finance-auditor', 'signed-review-130',
+            [['ds_order' => '1234OLD130', 'movement_type' => 'CHARGE',
+              'amount' => '19.90', 'source_line' => 1]]
+        );
+        Assert::same(1, (int) $result['summary']['conflicts']);
+        Assert::same('SIGNED_EVIDENCE_DISAGREES_WITH_CANONICAL_NOTIFICATION',
+            $result['items'][0]['DIFFERENCE_CODE']);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+    }
+
 }
