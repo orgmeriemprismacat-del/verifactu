@@ -59,6 +59,88 @@ final class PrivatePaymentNotificationWorkerTest
         )->fetchColumn());
     }
 
+    public function testTwoSimultaneousCliWorkersClaimOneInnoDbRow(): void
+    {
+        if (!function_exists('proc_open')) {
+            throw new \RuntimeException('proc_open is required for concurrent notification contract');
+        }
+        $db = $this->reservationFixture();
+        $uuid = $this->reservation($db);
+        $barrier = sys_get_temp_dir() . '/sif-notify-concurrency-' . bin2hex(random_bytes(8));
+        if (!mkdir($barrier, 0700)) {
+            throw new \RuntimeException('Cannot create concurrency barrier');
+        }
+        $workers = [];
+        try {
+            foreach (['A', 'B'] as $name) {
+                $pipes = [];
+                $process = proc_open(
+                    [
+                        PHP_BINARY,
+                        dirname(__DIR__) . '/Support/ConcurrentNotificationClaimWorker.php',
+                        $barrier,
+                        $uuid,
+                        $name,
+                    ],
+                    [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+                    $pipes
+                );
+                if (!is_resource($process)) {
+                    throw new \RuntimeException('Cannot start concurrent notification worker');
+                }
+                fclose($pipes[0]);
+                $workers[] = ['process' => $process, 'pipes' => $pipes];
+            }
+            $deadline = microtime(true) + 15;
+            while (!(is_file($barrier . '/ready-A') && is_file($barrier . '/ready-B'))) {
+                if (microtime(true) > $deadline) {
+                    throw new \RuntimeException('Concurrent notification test readiness timed out');
+                }
+                usleep(10000);
+            }
+            touch($barrier . '/go');
+            $results = [];
+            foreach ($workers as $worker) {
+                $stdout = stream_get_contents($worker['pipes'][1]);
+                $stderr = stream_get_contents($worker['pipes'][2]);
+                fclose($worker['pipes'][1]);
+                fclose($worker['pipes'][2]);
+                if (proc_close($worker['process']) !== 0) {
+                    throw new \RuntimeException('Concurrent claim child failed: ' . $stderr);
+                }
+                $result = json_decode((string) $stdout, true);
+                if (!is_array($result)) {
+                    throw new \RuntimeException('Concurrent claim child returned no JSON');
+                }
+                $results[] = $result;
+            }
+            $workers = [];
+            $claims = array_filter($results, static fn(array $row): bool =>
+                ($row['should_send'] ?? false) === true
+            );
+            Assert::same(1, count($claims));
+            Assert::same(1, (int) $db->query(
+                'SELECT COUNT(*) FROM notification_delivery_attempt'
+            )->fetchColumn());
+        } finally {
+            foreach ($workers as $worker) {
+                foreach ($worker['pipes'] as $pipe) {
+                    if (is_resource($pipe)) {
+                        fclose($pipe);
+                    }
+                }
+                if (is_resource($worker['process'])) {
+                    proc_terminate($worker['process']);
+                    proc_close($worker['process']);
+                }
+            }
+            foreach (['ready-A', 'ready-B', 'go'] as $file) {
+                @unlink($barrier . '/' . $file);
+            }
+            @rmdir($barrier);
+        }
+    }
+
     public function testTimeoutIsAmbiguousAndNeverAutomaticallyResent(): void
     {
         $db = $this->reservationFixture();
