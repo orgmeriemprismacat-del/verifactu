@@ -1,0 +1,21 @@
+# IDPAG compartit amb la intranet legacy — adaptació selectiva
+
+**Estat:** implementat en branca #886, **NO MERGE / NO DEPLOY**.
+Origen comparat: `codi-drive/intranet-actual/Intranet.php` (blob `1c264f683a9030c3e9954e0dd69dd6b42aeeef17`) i `ConnexioWeb.php` (blob `052103d697b65c2836695a35acfb3344ad756d9f`).
+`original/` i `codi-drive/` no s'han modificat.
+
+## Què es lliura
+- `ConnexioWeb.php`: adaptació selectiva del connector legacy **d'escriptura**; usa exactament la mateixa taula WEB `idpag_sequence` i named lock que `web/ConnexioBBDD_PreparedStatment.php`. La reserva persisteix abans d'enviar SMTP i el bloqueig queda alliberat en un `finally`.
+- `Intranet-actual-idpag.patch`: elimina de l'`Intranet.php` actual el SELECT antic (no utilitzat), la variable de lock i l'alliberament tardà. Manté la crida `$conWeb->reserveIdPag()` del canvi de curs, i conserva `$idpag` quan s'ha de reutilitzar.
+- `codi-drive/intranet-nova-canvis-verifactu/Intranet.php` és **una altra versió de referència**: encara fa `$lastIdPag+1` (línia 8469). **NO** fer servir aquesta versió com a fitxer desplegable ni aplicar-hi el patch de la versió `intranet-actual` sense reauditar-la.
+
+## Integració controlada (no executada)
+1. Fer còpia de seguretat i validar la versió real del servidor. No copiar la carpeta `intranet/` sencera (té un `ConnexioWeb.php` de **lectura** que NO substitueix aquest connector legacy).
+2. En un **checkout/còpia temporal de la intranet legacy completa**, aplicar `patch -p1 --dry-run < Intranet-actual-idpag.patch` des de la carpeta on es troba `Intranet.php`; només després de revisar diferències, aplicar-lo.
+3. Substituir **només** el `ConnexioWeb.php` legacy ubicat al costat de `Intranet.php` pel fitxer preparat aquí; conservar al servidor `parametres-connexio-web.php`, credencials i resta de dependències reals. Aquest connector mai no s'ha de substituir per `intranet/ConnexioWeb.php` (adaptador de lectura UC-001).
+4. Aplicar la migració **a la mateixa BD WEB** de l'entorn després d'aturar tots els escriptors d'IDPAG, revisar màxims històrics d'`inscripcions` i `respGrups`, i verificar-los abans del reinici. No crear cap comptador independent a `intra_dev`.
+5. Fer el cutover WEB+INTRANET conjunt i provar dues sessions de reserva concurrent i canvis de curs: nova ID només si `$idpag == 0`, reutilització explícita de l'ID quan és no-zero, revertir inscripció sense reutilitzar el número, errors de BD i SMTP. No remetre confirmacions a alumnes fins el punt funcional establert.
+
+**Limitacions:** no s'ha comprovat que el fitxer desplegat coincideixi amb la còpia de GitHub, no s'ha executat cap migració/MySQL/SMTP i la intranet canonical `intranet/` continua parcial, sense `Intranet.php` complet. La font copiada és només el connector específic revisat, no l'aplicació sencera.
+
+**Regal:** `codi-drive/web-actual/RegalCurs.php` fa servir `regal.CODI` i un token de pagament GIFT; no reserva `inscripcions.IDPAG`. El bescanvi de regal sí que usa el comptador WEB a `web/ajax/enviarInscripcioBescanvia.php`. `web/ajax/enviarInscripcioRegal.php` inclou `../RegalCurs.php`, que no està promocionat a `web/`; això és un **gap de dependència WEB** diferent del problema d'IDPAG.
