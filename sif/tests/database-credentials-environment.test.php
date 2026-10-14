@@ -94,4 +94,4 @@ mustDeny($bad, 'SIF_DB_CREDENTIAL_CONFIGURATION_INCOMPLETE_LEGACY_DB', 'no parti
 mustDeny(['env' => 'unknown'], 'SIF_DB_ENVIRONMENT_UNKNOWN', 'unknown env cannot bypass policy');
 mustAllow(['env' => 'test'], 'isolated TEST fixture allowed');
 mustAllow(['env' => 'local'], 'local fixture allowed');
-echo "SIF credential boundary: 18 cases PASS (no DB access)\n";
+echo "SIF credential boundary: 19 cases PASS (no DB access)\n";
