@@ -41,7 +41,7 @@ final class RedsysSignedCallbackEvidenceTest
     {
         $db = TestDatabase::fresh();
         $journal = new RedsysSignedCallbackEvidenceRepository();
-        $signed = $this->signed('OLDUNKNOWN123', '80.00', '0000');
+        $signed = $this->signed('1234OLD123', '80.00', '0000');
         $first = $journal->archiveVerified($db, $signed);
         Assert::same(false, $first['duplicate']);
         Assert::same(false, $first['review_required']);
@@ -63,8 +63,8 @@ final class RedsysSignedCallbackEvidenceTest
     {
         $db = TestDatabase::fresh();
         $journal = new RedsysSignedCallbackEvidenceRepository();
-        $ok = $this->signed('OLDUNKNOWN124', '19.90', '0000');
-        $declined = $this->signed('OLDUNKNOWN124', '19.90', '0101');
+        $ok = $this->signed('1234OLD124', '19.90', '0000');
+        $declined = $this->signed('1234OLD124', '19.90', '0101');
         $journal->archiveVerified($db, $ok);
         $journal->archiveVerified($db, $declined);
         $journal->archiveVerified($db, $ok);
@@ -76,7 +76,7 @@ final class RedsysSignedCallbackEvidenceTest
     public function testTamperedSignedPayloadHashFailsBeforeCustody(): void
     {
         $db = TestDatabase::fresh();
-        $payload = $this->signed('OLDUNKNOWN125', '9.99', '0000');
+        $payload = $this->signed('1234OLD125', '9.99', '0000');
         $payload['payload_hash'] = str_repeat('0', 64);
         $failed = false;
         try {
@@ -91,7 +91,7 @@ final class RedsysSignedCallbackEvidenceTest
     {
         $db = TestDatabase::fresh();
         $journal = new RedsysSignedCallbackEvidenceRepository();
-        $signed = $this->signed('OLDUNKNOWN127', '19.90', '0000');
+        $signed = $this->signed('1234OLD127', '19.90', '0000');
         $journal->archiveVerified($db, $signed);
         $service = new TpvReconciliationService(
             new TransactionRunner($db),
@@ -100,7 +100,7 @@ final class RedsysSignedCallbackEvidenceTest
         $result = $service->reconcile(
             hash('sha256', 'signed-unknown-127'), 'signed-unknown-127',
             'finance-auditor', 'signed-review-127',
-            [['ds_order' => 'OLDUNKNOWN127', 'movement_type' => 'CHARGE',
+            [['ds_order' => '1234OLD127', 'movement_type' => 'CHARGE',
               'amount' => '19.90', 'source_line' => 1]]
         );
         Assert::same(1, (int) $result['summary']['pending']);
@@ -116,8 +116,8 @@ final class RedsysSignedCallbackEvidenceTest
     {
         $db = TestDatabase::fresh();
         $journal = new RedsysSignedCallbackEvidenceRepository();
-        $journal->archiveVerified($db, $this->signed('OLDUNKNOWN128', '19.90', '0000'));
-        $journal->archiveVerified($db, $this->signed('OLDUNKNOWN128', '19.90', '0101'));
+        $journal->archiveVerified($db, $this->signed('1234OLD128', '19.90', '0000'));
+        $journal->archiveVerified($db, $this->signed('1234OLD128', '19.90', '0101'));
         $service = new TpvReconciliationService(
             new TransactionRunner($db),
             new TpvReconciliationRepository(new UuidGenerator())
@@ -125,7 +125,7 @@ final class RedsysSignedCallbackEvidenceTest
         $result = $service->reconcile(
             hash('sha256', 'signed-conflict-128'), 'signed-conflict-128',
             'finance-auditor', 'signed-review-128',
-            [['ds_order' => 'OLDUNKNOWN128', 'movement_type' => 'CHARGE',
+            [['ds_order' => '1234OLD128', 'movement_type' => 'CHARGE',
               'amount' => '19.90', 'source_line' => 1]]
         );
         Assert::same(1, (int) $result['summary']['conflicts']);
@@ -138,7 +138,7 @@ final class RedsysSignedCallbackEvidenceTest
     {
         $db = TestDatabase::fresh();
         (new RedsysSignedCallbackEvidenceRepository())->archiveVerified(
-            $db, $this->signed('OLDUNKNOWN129', '19.90', '0101')
+            $db, $this->signed('1234OLD129', '19.90', '0101')
         );
         $service = new TpvReconciliationService(
             new TransactionRunner($db),
@@ -147,7 +147,7 @@ final class RedsysSignedCallbackEvidenceTest
         $result = $service->reconcile(
             hash('sha256', 'signed-denied-129'), 'signed-denied-129',
             'finance-auditor', 'signed-review-129',
-            [['ds_order' => 'OLDUNKNOWN129', 'movement_type' => 'CHARGE',
+            [['ds_order' => '1234OLD129', 'movement_type' => 'CHARGE',
               'amount' => '19.90', 'source_line' => 1]]
         );
         Assert::same(1, (int) $result['summary']['conflicts']);
