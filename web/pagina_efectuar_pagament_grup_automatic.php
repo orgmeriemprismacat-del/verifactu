@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
+require_once __DIR__ . '/inc/RedsysExactMoney.php';
 // Validate the direct callback origin before any SIF intent can be created.
 if (trim((string) getenv('SIF_REDSYS_CALLBACK_URL')) !== '') {
     PrismaPayUrls::assertPayUrl(trim((string) getenv('SIF_REDSYS_CALLBACK_URL')));
@@ -29,7 +30,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     }
 
     $preflightIdpag = trim((string) ($_POST['idPag'] ?? ''));
-    if ($preflightIdpag !== '' && ctype_digit($preflightIdpag) && (int) $preflightIdpag > 0) {
+    if ($preflightIdpag === '' || !ctype_digit($preflightIdpag)
+        || (int) $preflightIdpag < 1) {
+        http_response_code(409);
+        exit('Identificador de pagament no autoritzat.');
+    }
+    if ((int) $preflightIdpag > 0) {
         require_once __DIR__ . '/ConnexioBBDD_PreparedStatment.php';
 
         $preflightDb = new ConnexioBBDDSTMT();
@@ -54,6 +60,22 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $preflightTypes[] = (string) $preflightType;
             }
             $preflightDb->closeStmt();
+
+            // This handler is a PACK/GRUP-only payment route. Unknown/mixed
+            // enrollments cannot fall through to a synthetic legacy DS_ORDER.
+            if ($preflightTypes !== ['G'] && $preflightTypes !== ['P']) {
+                $preflightDb->desconectarBD();
+                http_response_code(409);
+                exit('Tipus de pagament no compatible amb aquest circuit.');
+            }
+
+            // The unsigned legacy GRUP callback is review-only. Never open
+            // a new untraceable Redsys V1 order for that legacy route.
+            if (in_array('G', $preflightTypes, true) && !$groupCutoverEnabled) {
+                $preflightDb->desconectarBD();
+                http_response_code(503);
+                exit('Els nous pagaments de grup requereixen el circuit SIF verificat.');
+            }
 
             if (in_array('P', $preflightTypes, true)) {
                 $paymentAllowed = in_array(
@@ -165,20 +187,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     throw new RuntimeException('GROUP_PAYMENT_NOT_AVAILABLE');
                 }
 
-                $requestedGroupAmount = trim(str_replace(
-                    ',',
-                    '.',
+                $requestedGroupAmount = RedsysExactMoney::canonicalizeRequest(
                     (string) ($_POST['importPagare'] ?? '')
-                ));
-                if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $requestedGroupAmount)) {
+                );
+                if (RedsysExactMoney::cents($requestedGroupAmount) <= 0) {
                     throw new RuntimeException('GROUP_PAYMENT_AMOUNT_INVALID');
                 }
-                [$groupEuros, $groupFraction] = array_pad(
-                    explode('.', $requestedGroupAmount, 2), 2, ''
-                );
-                $requestedGroupAmount = $groupEuros . '.' . str_pad(
-                    $groupFraction, 2, '0', STR_PAD_RIGHT
-                );
 
                 require_once __DIR__ . '/GroupCheckoutToken.php';
                 require_once __DIR__ . '/inc/GroupBillingScopeReader.php';
@@ -201,16 +215,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     $validatedGroupBilling
                 );
                 $groupOrder = trim((string) ($validatedGroupIntent['ds_order'] ?? ''));
+                // Validate the immutable SIF contract before preparing Redsys.
                 if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $groupOrder)
                     || trim((string) ($validatedGroupIntent['uuid_intent'] ?? '')) === ''
                     || (int) ($validatedGroupIntent['idpag'] ?? 0) !== (int) $preflightIdpag
                     || (string) ($validatedGroupIntent['source_type'] ?? '') !== 'GRUP'
                     || (string) ($validatedGroupIntent['source_id'] ?? '')
                         !== 'IDPAG:' . (string) (int) $preflightIdpag
-                    || (string) ($validatedGroupIntent['expected_amount'] ?? '')
-                        !== $requestedGroupAmount
-                    || (string) ($validatedGroupIntent['amount'] ?? '')
-                        !== $requestedGroupAmount
+                    || (string) ($validatedGroupIntent['expected_amount'] ?? '') !== $requestedGroupAmount
+                    || (string) ($validatedGroupIntent['amount'] ?? '') !== $requestedGroupAmount
                     || (string) ($validatedGroupIntent['currency'] ?? '') !== 'EUR'
                     || (string) ($validatedGroupIntent['terminal'] ?? '') !== $packTerminal
                     || (string) ($validatedGroupIntent['status'] ?? '') !== 'PENDING') {
@@ -260,8 +273,10 @@ $checkoutDisplayPaid = (string) ($_POST['importPagat'] ?? '');
 $checkoutDisplayEmail = (string) ($_POST['email'] ?? '');
 
 if ($validatedPackCheckout !== null) {
-    $checkoutDisplayDni = (string) ($validatedPackCheckout['snapshot']['billing']['nif'] ?? '');
-    $checkoutDisplayName = (string) ($validatedPackCheckout['snapshot']['billing']['name'] ?? '');
+    $checkoutDisplayDni = (string) ($packBillingConfirmation['payer']['document']
+        ?? $validatedPackCheckout['snapshot']['billing']['nif'] ?? '');
+    $checkoutDisplayName = (string) ($packBillingConfirmation['payer']['name']
+        ?? $validatedPackCheckout['snapshot']['billing']['name'] ?? '');
     $checkoutDisplayImport = (string) $validatedPackCheckout['total_amount'];
     $checkoutDisplayPaid = (string) $validatedPackCheckout['already_paid_amount'];
     $checkoutDisplayEmail = (string) ($validatedPackCheckout['snapshot']['billing']['email'] ?? '');
@@ -329,21 +344,29 @@ if ($validatedGroupIntent !== null) {
       $connexio->closeStmt();
       $connexio->desconectarBD();
 
+      // No direct fallback after an incomplete/missing SIF GRUP preflight.
+      if ($tipusInsc === 'G' && $validatedGroupIntent === null) {
+         http_response_code(503);
+         exit('Aquest pagament de grup requereix autorització SIF.');
+      }
+
       $dniTitularPag = trim((string) ($_POST['dni'] ?? ''));
       $nomTitularPag = (string) ($_POST['nom-titular'] ?? '');
       $email = (string) ($_POST['email'] ?? '');
       $importAPagar = (string) ($_POST['import'] ?? '');
-      $importPagare = (float) ($_POST['importPagare'] ?? 0);
-      $importPagat = (float) ($_POST['importPagat'] ?? 0);
-      $frac = (float) ($_POST['frac'] ?? 0);
+      $importPagare = (string) ($_POST['importPagare'] ?? '');
+      $importPagat = (string) ($_POST['importPagat'] ?? '');
+      $frac = (string) ($_POST['frac'] ?? '0');
 
       if ($validatedPackCheckout !== null) {
          $idPag = (int) $validatedPackCheckout['idpag'];
          $tipusInsc = 'P';
          $cursPag = 'P' . (string) $validatedPackCheckout['pack_id'];
          $titolPag = (string) $validatedPackCheckout['pack_title'];
-         $dniTitularPag = trim((string) ($validatedPackCheckout['snapshot']['billing']['nif'] ?? ''));
-         $nomTitularPag = (string) ($validatedPackCheckout['snapshot']['billing']['name'] ?? '');
+         $dniTitularPag = trim((string) ($packBillingConfirmation['payer']['document']
+             ?? $validatedPackCheckout['snapshot']['billing']['nif'] ?? ''));
+         $nomTitularPag = (string) ($packBillingConfirmation['payer']['name']
+             ?? $validatedPackCheckout['snapshot']['billing']['name'] ?? '');
          $email = (string) ($validatedPackCheckout['snapshot']['billing']['email'] ?? '');
          if ($dniTitularPag === '' || trim($nomTitularPag) === '' || trim($email) === '') {
             http_response_code(409);
@@ -367,17 +390,8 @@ if ($validatedGroupIntent !== null) {
          $importAPagar = (string) $validatedGroupIntent['total_amount'];
          $importPagare = (string) $validatedGroupIntent['amount'];
          $importPagat = (string) $validatedGroupIntent['paid_before'];
-         $pendingParts = explode('.', (string) $validatedGroupIntent['pending_before'], 2);
-         $receiptParts = explode('.', $importPagare, 2);
-         if (count($pendingParts) !== 2 || count($receiptParts) !== 2
-             || preg_match('/^[0-9]{1,10}$/D', $pendingParts[0]) !== 1
-             || preg_match('/^[0-9]{2}$/D', $pendingParts[1]) !== 1
-             || preg_match('/^[0-9]{1,10}$/D', $receiptParts[0]) !== 1
-             || preg_match('/^[0-9]{2}$/D', $receiptParts[1]) !== 1) {
-             throw new RuntimeException('GROUP_RECEIPT_AMOUNT_NOT_EXACT');
-         }
-         $frac = ((int) $pendingParts[0] * 100 + (int) $pendingParts[1])
-             > ((int) $receiptParts[0] * 100 + (int) $receiptParts[1]) ? 1 : 0;
+         $frac = RedsysExactMoney::cents((string) $validatedGroupIntent['pending_before'])
+            > RedsysExactMoney::cents($importPagare) ? 1 : 0;
       }
 
       $titular=stripslashes($nomTitularPag);
@@ -437,21 +451,12 @@ if ($validatedGroupIntent !== null) {
 
       // echo $url."<br />";
 
-      if ($validatedPackCheckout !== null || $validatedGroupIntent !== null) {
-          // Signed PACK/GRUP receipts must never pass through float.
-          $exactReceipt = $validatedPackCheckout !== null
-              ? (string) $validatedPackCheckout['payment_amount']
-              : (string) $requestedGroupAmount;
-          if (!preg_match('/^(0|[1-9][0-9]{0,9})\.([0-9]{2})$/D', $exactReceipt, $parts)) {
-              throw new RuntimeException('PAY_REDSYS_RECEIPT_NOT_EXACT');
-          }
-          $amount = (string) ((int) $parts[1] * 100 + (int) $parts[2]);
-          if ($amount === '0') {
-              throw new RuntimeException('PAY_REDSYS_RECEIPT_NOT_POSITIVE');
-          }
-      } else {
-          // The historic GRUP callback remains on its separate legacy path.
-          $amount = $importPagare * 100;
+      // The gateway accepts integer cents, never a rounded floating-point amount.
+      // Legacy POST values remain untrusted; only the SIF authorizes new receipts.
+      $importPagare = RedsysExactMoney::canonicalizeRequest((string) $importPagare);
+      $amount = RedsysExactMoney::cents($importPagare);
+      if ($amount <= 0) {
+         throw new RuntimeException('REDSYS_CHECKOUT_AMOUNT_INVALID');
       }
 
       $redsysPaymentUrl = ($validatedPackCheckout !== null || $validatedGroupIntent !== null)
@@ -502,21 +507,12 @@ if ($validatedGroupIntent !== null) {
             <p><span class='font-weight-bold'>Titular de la targeta: </span><?php echo htmlspecialchars((string) $nomTitularPag, ENT_QUOTES, 'UTF-8'); ?></p>
             <p><span class='font-weight-bold'>DNI: </span><?php echo htmlspecialchars((string) $dniTitularPag, ENT_QUOTES, 'UTF-8'); ?></p>
             <?php if ($validatedPackCheckout !== null || $validatedGroupIntent !== null): ?>
-            <p><span class='font-weight-bold'>Import d'aquest rebut: </span><?php
-                echo htmlspecialchars(
-                    $validatedPackCheckout !== null
-                        ? (string) $validatedPackCheckout['payment_amount']
-                        : (string) $requestedGroupAmount,
-                    ENT_QUOTES, 'UTF-8'
-                ); ?> euros</p>
+               <p><span class='font-weight-bold'>Import d'aquest rebut: </span><?php
+                  echo htmlspecialchars((string) $importPagare, ENT_QUOTES, 'UTF-8'); ?> euros</p>
+            <?php elseif ($frac == '0'): ?>
+               <p><span class='font-weight-bold'>Import a pagar: </span><?php
+                  echo htmlspecialchars((string) $importAPagar, ENT_QUOTES, 'UTF-8'); ?> euros</p>
             <?php endif; ?>
-            <?php
-               if ($frac=='0') {
-            ?>
-               <p><span class='font-weight-bold'>Import a pagar: </span><?php echo htmlspecialchars((string) $importAPagar, ENT_QUOTES, 'UTF-8'); ?> euros</p>
-            <?php
-               }
-            ?>
          </div>
          <form id='frm' name='frm' action='<?php echo htmlspecialchars($redsysPaymentUrl, ENT_QUOTES, 'UTF-8'); ?>' method='post'>
    		   <input type="hidden" name="producto" value="<?php echo htmlspecialchars((string) $producto, ENT_QUOTES, 'UTF-8'); ?>"/>
