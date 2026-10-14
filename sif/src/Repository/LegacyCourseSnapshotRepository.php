@@ -42,9 +42,14 @@ final class LegacyCourseSnapshotRepository
         }
 
         $context = ['inscription' => $inscription, 'course' => $course];
-        $discount = $this->loadFrozenPromotionalDiscount($legacyDb, $inscription, $idpag);
-        if ($discount !== null) {
-            $context['discount'] = $discount;
+        // Off by default on PAY/SIF to preserve current courses until WEB
+        // migration, dual-host configuration and fiscal regression tests pass.
+        // Enabling the WEB writer alone is not permission to issue invoices.
+        if (getenv('SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED') === '1') {
+            $discount = $this->loadFrozenPromotionalDiscount($legacyDb, $inscription, $idpag);
+            if ($discount !== null) {
+                $context['discount'] = $discount;
+            }
         }
         return $context;
     }
