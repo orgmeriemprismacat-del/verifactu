@@ -1569,7 +1569,7 @@ class DescompteGrup {
       // Reserva global d'IDPAG: comparteix el mateix allocator que CURS i PACK.
       // El mateix IDPAG es reutilitza intencionadament per al responsable i tots els membres del grup.
       $idPag = $connexio->reserveIdPag();
-      $idPagReserved = true;
+      // El comptador ja s'ha confirmat i el lock ja s'ha alliberat a reserveIdPag().
 
 		$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
 						AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
@@ -1957,13 +1957,6 @@ class DescompteGrup {
 				$stmt->fetch();
 			}
 			$connexio->closeStmt();
-		}
-
-		// Els registres de responsable i participants ja s'han inserit.
-		// No mantenim el bloqueig d'IDPAG durant els correus posteriors.
-		if (!empty($idPagReserved)) {
-			$connexio->releaseIdPag();
-			$idPagReserved = false;
 		}
 
 		/* ############# Envio el missatge curt que rep PrisMa ############# */
