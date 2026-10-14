@@ -54,13 +54,17 @@ final class PrivatePaymentNotificationWorker
             static fn(string $code): string => "'" . $code . "'",
             $eligible
         ));
-        $query = $sif->query(
+        // NotificationOutboxDeliveryService claims using Europe/Madrid.
+        // Compare and postpone in the SAME clock domain; MySQL may run UTC.
+        $nowMadrid = $this->nowMadrid();
+        $query = $sif->prepare(
             "SELECT UUID_NOTIFICATION FROM notification_outbox
              WHERE STATUS = 'PENDING'
                AND TEMPLATE_CODE IN (" . $codes . ")
-               AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT <= CURRENT_TIMESTAMP(6))
+               AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT <= ?)
              ORDER BY ID ASC LIMIT " . $limit
         );
+        $query->execute([$nowMadrid]);
         $results = [];
         foreach ($query->fetchAll(\PDO::FETCH_COLUMN) as $uuid) {
             $results[] = $this->processOne(
@@ -99,8 +103,7 @@ final class PrivatePaymentNotificationWorker
             return ['uuid_notification' => $uuid, 'status' => 'LEGACY_GIFT_DELIVERY_OWNER', 'sent' => false];
         }
         $next = (string) ($row['NEXT_ATTEMPT_AT'] ?? '');
-        if ($next !== '' && $next > (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))
-                ->format('Y-m-d H:i:s.u')) {
+        if ($next !== '' && $next > $this->nowMadrid()) {
             return ['uuid_notification' => $uuid, 'status' => 'NOT_DUE', 'sent' => false];
         }
 
@@ -125,10 +128,13 @@ final class PrivatePaymentNotificationWorker
             if ($sendReal && ($prepared['reason'] ?? '') === 'WAIT_DOCUMENT') {
                 $postpone = $sif->prepare(
                     "UPDATE notification_outbox
-                     SET NEXT_ATTEMPT_AT = DATE_ADD(CURRENT_TIMESTAMP(6), INTERVAL 5 MINUTE)
+                     SET NEXT_ATTEMPT_AT = ?
                      WHERE UUID_NOTIFICATION = ? AND STATUS = 'PENDING'"
                 );
-                $postpone->execute([$uuid]);
+                $nextAttempt = (new \DateTimeImmutable(
+                    'now', new \DateTimeZone('Europe/Madrid')
+                ))->modify('+5 minutes')->format('Y-m-d H:i:s.u');
+                $postpone->execute([$nextAttempt, $uuid]);
             }
             return ['uuid_notification' => $uuid, 'status' => (string) $prepared['reason'], 'sent' => false];
         }
@@ -209,6 +215,12 @@ final class PrivatePaymentNotificationWorker
             // SMTP may have accepted and DB acknowledgement failed.
             return ['uuid_notification' => $uuid, 'status' => 'ACCEPTED_UNRECORDED_REVIEW', 'sent' => true];
         }
+    }
+
+    private function nowMadrid(): string
+    {
+        return (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))
+            ->format('Y-m-d H:i:s.u');
     }
 
     private function hasLegacyGiftOwner(string $code): bool
