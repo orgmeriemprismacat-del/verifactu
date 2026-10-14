@@ -53,10 +53,20 @@ assert.match(sif, /LEGACY_SIGNING_KEY/);
 assert.match(sif, /UNKNOWN_SIF_INTENT/);
 assert.match(sif, /SIGNED_INTENT_MISMATCH/);
 assert.match(sif, /SIGNED_OUTCOME_CONFLICT/);
+const worker = src('sif/src/Service/RedsysCallbackWorker.php');
+const orderLock = src('sif/src/Service/RedsysOrderCriticalSection.php');
+assert.match(worker, /RedsysOrderCriticalSection::acquire/);
+assert.match(worker, /assertWorkerMaySettle/);
+assert.match(worker, /RedsysOrderCriticalSection::release/);
+assert.match(sif, /RedsysOrderCriticalSection::acquire/);
+assert.match(sif, /RedsysOrderCriticalSection::release/);
+assert.match(orderLock, /GET_LOCK/);
+assert.match(orderLock, /RELEASE_LOCK/);
 const repo = src('sif/src/Repository/RedsysSignedCallbackEvidenceRepository.php');
 assert.match(repo,/INSERT INTO redsys_signed_callback_evidence/);
 assert.match(repo,/SELECT SIGNED_PAYLOAD_JSON/);
 assert.match(repo,/REVIEW_REQUIRED/);
+assert.match(repo, /assertWorkerMaySettle/);
 assert.doesNotMatch(repo, /INSERT INTO (?:factura|payment_transaction|payment_allocation)/i);
 assert.match(src('sif/database/migrations/2026_10_14_000001_add_redsys_signed_callback_evidence.sql'),
   /UNIQUE KEY uq_redsys_signed_evidence_order_hash \(DS_ORDER, PAYLOAD_HASH\)/);
@@ -75,6 +85,7 @@ for (const name of ['inc/GroupLegacyCallbackVerifier.php', 'inc/GroupLegacyRevie
   assert.ok(deploy.webFiles.includes(name));
   assert.ok(deps.includes(name));
 }
+assert.ok(deploy.sifFiles.includes('src/Service/RedsysOrderCriticalSection.php'));
 assert.ok(deploy.webFiles.includes('inc/RedsysExactMoney.php'));
 assert.ok(deps.includes('inc/RedsysExactMoney.php'));
 const checkout = src('web/pagina_efectuar_pagament_grup_automatic.php');
