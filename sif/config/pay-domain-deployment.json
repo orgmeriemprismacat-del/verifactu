@@ -760,7 +760,10 @@
     "src/Service/SharedReceiptCheckoutPayerResolver.php",
     "src/Service/SharedCheckoutFiscalRecipientPreflightGuard.php",
     "src/Service/SharedAtomicIntentConfirmationGate.php",
-    "src/Service/SharedReceiptFirstSettlementIntentGate.php"
+    "src/Service/SharedReceiptFirstSettlementIntentGate.php",
+    "scripts/process-course-notification-outbox.php",
+    "scripts/preflight-uc014-dev.php",
+    "public/api/dev-course-preflight.php"
   ],
   "webFiles": [
     ".htaccess",
@@ -1514,7 +1517,12 @@
     "inc/PublicWorkshopsListPage.php",
     "PackCheckoutToken.php",
     "inc/PackBillingConfirmation.php",
-    "inc/PackBillingScope.php"
+    "inc/PackBillingScope.php",
+    "ajax/dev-course-preflight.php",
+    "inc/CourseRegistrationPriceGuard.php",
+    "inc/CourseRegistrationPromotionGuard.php",
+    "inc/CourseRedsysGatewayGuard.php",
+    "scripts/preflight-course-dev.php"
   ],
   "kind": "complete_dev_code_release_requires_server_configuration",
   "webScope": "course_catalog_enrollment_and_existing_pay_routes"
