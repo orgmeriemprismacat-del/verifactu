@@ -24,14 +24,21 @@ class MailSMTPComvive {
       // Development is isolated from PrisMa's real SMTP transport by default.
       // Mock mode intentionally does not deliver; sink mode uses loopback only.
       $devMode = '';
+      $devRecipient = '';
       if (getenv('SIF_ENV') === 'development') {
          $devMode = strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE')));
          if ($devMode === 'mock') {
             $this->devMocked = true;
             return;
          }
-         if ($devMode !== 'sink') {
-            throw new RuntimeException('WEB_DEV_SMTP_MODE_MUST_BE_MOCK_OR_LOCAL_SINK');
+         if ($devMode === 'redirect') {
+            $devRecipient = trim((string) getenv('WEB_DEV_SMTP_TEST_RECIPIENT'));
+            if ($devRecipient === '' || filter_var($devRecipient, FILTER_VALIDATE_EMAIL) === false
+                || strpbrk($devRecipient, "\r\n") !== false) {
+                throw new RuntimeException('WEB_DEV_SMTP_TEST_RECIPIENT_REQUIRED');
+            }
+         } elseif ($devMode !== 'sink') {
+            throw new RuntimeException('WEB_DEV_SMTP_MODE_MUST_BE_MOCK_SINK_OR_REDIRECT');
          }
       }
 
@@ -85,10 +92,21 @@ class MailSMTPComvive {
       $this->mailer->Username = $username;
    	$this->mailer->Password = $password;
       $this->mailer->setFrom($correuFrom, $nomFrom);
-      $this->mailer->addReplyTo($correuReply, $nomReply);
-      $this->mailer->addAddress($correuTo, $nomTo);
-      $this->mailer->Subject = $subject;
-      $missatges = $missatge.$this->firma->obtenirText();
+      if ($devMode === 'redirect') {
+         // The original recipient never becomes an SMTP RCPT TO in DEV.
+         // Reply-To must not target the original learner either.
+         $this->mailer->addReplyTo($devRecipient, 'Proves PrisMa');
+         $this->mailer->addAddress($devRecipient, 'Proves PrisMa');
+         $this->mailer->Subject = '[DEV · ' . $subject . ']';
+         $destinacioOriginal = htmlspecialchars((string) $correuTo, ENT_QUOTES, 'UTF-8');
+         $missatges = '<p><strong>Prova DEV · destinatari original previst:</strong> '
+            . $destinacioOriginal . '</p>' . $missatge . $this->firma->obtenirText();
+      } else {
+         $this->mailer->addReplyTo($correuReply, $nomReply);
+         $this->mailer->addAddress($correuTo, $nomTo);
+         $this->mailer->Subject = $subject;
+         $missatges = $missatge.$this->firma->obtenirText();
+      }
       $this->mailer->msgHTML($missatges);
       $this->enviat = $this->mailer->send();
    }
