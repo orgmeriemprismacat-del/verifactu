@@ -42,6 +42,10 @@ assert.ok(registrationPreflight.includes('return $lockKey;'), 'registration guar
 assert.ok(registerEndpoint.includes('$connexio->releaseNamedLock($tallerRegistrationLock)'), 'release named lock after INSERT');
 assert.ok(registerEndpoint.indexOf('$connexio->releaseNamedLock($tallerRegistrationLock)') > registerEndpoint.indexOf('$idInserit = $connexio->lastInsertId()'), 'cannot release duplicate lock before INSERT completes');
 assert.ok(registerEndpoint.indexOf('$connexio->releaseNamedLock($tallerRegistrationLock)') < registerEndpoint.indexOf('new MailSMTPComvive'), 'do not hold duplicate lock across SMTP');
+assert.ok(registerEndpoint.includes("TALLER_REGISTRATION_INSERT_FAILED"), 'failed SQL INSERT must not send email');
+assert.ok(registerEndpoint.includes("TALLER_REGISTRATION_MISSING_INSERT_ID"), 'missing enrollment ID must stop emails');
+assert.ok(registerEndpoint.indexOf('new MailSMTPComvive') > registerEndpoint.indexOf('$idInserit = $connexio->lastInsertId()'), 'no SMTP before committed WEB enrollment');
+
 const registerForm = read('web/InscripcioTaller.php');
 const registerScript = read('web/js1619773569/mostrarInscripcioTaller.min.js');
 const registerFragment = read('web/ajax/mostrar_inscripcio_taller.php');
