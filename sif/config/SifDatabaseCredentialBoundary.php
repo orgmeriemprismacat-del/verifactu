@@ -35,10 +35,12 @@ final class SifDatabaseCredentialBoundary
     public static function assertSafe(array $config): void
     {
         $environment = strtolower(trim((string) ($config['env'] ?? '')));
-        if (!isset(self::DATABASES[$environment])) {
-            // local and test can use fully isolated disposable fixture DBs.
-            // They are not permitted to inherit DEV/PRE/PROD by this policy.
+        if (in_array($environment, ['local', 'test'], true)) {
+            // local/test preserve disposable nonproduction test fixtures.
             return;
+        }
+        if (!isset(self::DATABASES[$environment])) {
+            throw new RuntimeException('SIF_DB_ENVIRONMENT_UNKNOWN');
         }
 
         $seenPasswords = [];
