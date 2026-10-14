@@ -160,6 +160,8 @@ jobs:
           php web/tests/course_dev_smtp_redirect_test.php
           node web/tests/uc014_redsys_all_routes_wiring_test.cjs
           node sif/tests/ftp-uc014-release-manifest.test.cjs
+          php -l sif/tests/pay-phpmailer-runtime.test.php
+          php sif/tests/pay-phpmailer-runtime.test.php
           php -l sif/scripts/process-course-notification-outbox.php
 
       - name: Preparar esquema disposable WEB per promocions
