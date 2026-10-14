@@ -1,0 +1,192 @@
+'use strict';
+
+// Executes the unmodified production script in a small DOM/HTTP test double.
+// No browser, database, network, fiscal write or external dependency is used.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const {webcrypto} = require('node:crypto');
+const sourcePath = process.argv[2] || path.join(__dirname, '../public/sif/incidencies/app.js');
+const source = fs.readFileSync(sourcePath, 'utf8');
+const mutations = new Set(['assign', 'evidence', 'resolve', 'dismiss', 'reopen']);
+const tick = () => new Promise(resolve => setImmediate(resolve));
+
+async function fixture(options = {}) {
+    class Element {
+        constructor(id) {
+            this.id = id;
+            this.dataset = {};
+            this.value = '';
+            this.textContent = '';
+            this.innerHTML = '';
+            this.className = '';
+            this.handlers = {};
+            this.fields = {};
+            this.resets = 0;
+            this.classList = {add() {}, remove() {}};
+        }
+        addEventListener(type, fn) { this.handlers[type] = fn; }
+        scrollIntoView() {}
+        reset() { this.resets++; this.fields = {}; }
+        dispatch(type, extra = {}) {
+            const event = {currentTarget: this, preventDefault() {}, ...extra};
+            const result = this.handlers[type]?.(event);
+            // Real DOM currentTarget is only available during synchronous dispatch.
+            event.currentTarget = null;
+            return result;
+        }
+    }
+    const elements = new Map();
+    const el = id => {
+        if (!elements.has(id)) elements.set(id, new Element(id));
+        return elements.get(id);
+    };
+    el('incident-app').dataset = {csrf: 'synthetic-csrf', canManage: options.readOnly ? '0' : '1',
+        intranetBase: 'https://intranet-pre.prisma.cat'};
+    const calls = [];
+    let mutationCompleted = false;
+    const document = {
+        getElementById: el,
+        createElement: () => {
+            const div = new Element('escape');
+            Object.defineProperty(div, 'innerHTML', {get: () => String(div.textContent)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;')});
+            return div;
+        },
+        querySelector: selector => el(selector)
+    };
+    const crypto = options.noCrypto ? undefined : webcrypto;
+    const context = {
+        document, window: {crypto, location: {href: ''}}, crypto,
+        Uint8Array, Error, console,
+        FormData: class {
+            constructor(form) { assert.ok(form, 'FormData needs a live form'); this.data = {...form.fields}; }
+            get(key) { return this.data[key] ?? null; }
+        },
+        fetch: async (url, init) => {
+            const body = JSON.parse(init.body);
+            calls.push({url, ...init, payload: body});
+            assert.equal(url, './actions.php');
+            assert.equal(init.method, 'POST');
+            assert.equal(init.credentials, 'same-origin');
+            assert.equal(init.headers['X-CSRF-Token'], 'synthetic-csrf');
+            const response = (json, status = 200) => ({ok: status >= 200 && status < 300, status, json: async () => json});
+            if (mutations.has(body.action)) {
+                if (options.networkError) throw new Error('Network unavailable');
+                if (options.invalidJson) return {ok: true, status: 200, json: async () => { throw new Error('JSON'); }};
+                if (options.status) return response({ok: false, error: 'Synthetic denial'}, options.status);
+                if (Object.hasOwn(options, 'mutationResponse')) return response(options.mutationResponse);
+                mutationCompleted = true;
+                return response({ok: true, incident_id: body.incident_id, uuid_action: 'synthetic-action'});
+            }
+            if (mutationCompleted && options.refreshError) return response({ok: false, error: 'Read unavailable'}, 503);
+            if (body.action === 'summary') return response({ok: true, summary: {open_total: 1}});
+            if (body.action === 'list') return response({ok: true, incidents: []});
+            if (body.action === 'view') return response({ok: true, incident: {ID: 7, ESTAT: 'OPEN', SEVERITY: 'MEDIUM',
+                UUID_FACTURA: '11111111-1111-4111-8111-111111111111', RESOURCE_TYPE: 'FISCAL_QUEUE', RESOURCE_ID: '9'}, actions: []});
+            return response({ok: true});
+        }
+    };
+    vm.runInNewContext(source, context, {filename: sourcePath});
+    await tick();
+    if (!options.noSelection) {
+        el('incident-rows').dispatch('click', {target: {closest: () => ({dataset: {id: '7'}})}});
+        await tick();
+    }
+    const submit = async action => {
+        const form = el(({assign: 'assign', evidence: 'evidence', resolve: 'close', dismiss: 'close', reopen: 'reopen'})[action] + '-form');
+        form.fields = {assignee_id: 'synthetic-manager', severity: 'HIGH', reason_code: 'SYNTHETIC',
+            details: 'Synthetic details', evidence_ref: options.missingEvidence ? '' : 'synthetic-ref',
+            close_action: action, closure_criteria: 'Verified', resolution_notes: 'Synthetic notes'};
+        await form.dispatch('submit');
+        await tick();
+        return form;
+    };
+    return {el, calls, submit, mutationCalls: () => calls.filter(call => mutations.has(call.payload.action))};
+}
+
+const tests = [];
+const test = (name, fn) => tests.push([name, fn]);
+for (const action of mutations) {
+    for (const status of [403, 409, 422, 500]) {
+        test(`${action}: HTTP ${status} is visible, inputs retained, no retry`, async () => {
+            const f = await fixture({status});
+            const form = await f.submit(action);
+            assert.equal(f.el('alert').className, 'alert error');
+            assert.equal(f.el('alert').textContent, 'Synthetic denial');
+            assert.equal(form.resets, 0);
+            assert.equal(form.fields.evidence_ref, 'synthetic-ref');
+            assert.equal(f.mutationCalls().length, 1);
+        });
+    }
+    test(`${action}: success stays visible after refresh`, async () => {
+        const f = await fixture();
+        const form = await f.submit(action);
+        assert.equal(f.el('alert').className, 'alert success');
+        assert.match(f.el('alert').textContent, /registrada|tancat|reoberta/);
+        assert.equal(form.resets, action === 'evidence' ? 1 : 0);
+        assert.equal(f.mutationCalls().length, 1);
+        assert.match(f.mutationCalls()[0].payload.idempotency_key, /^PANEL\|[A-Z]+\|7\|[0-9a-f-]{36}$/);
+    });
+    test(`${action}: committed mutation and failed refresh are distinguished`, async () => {
+        const f = await fixture({refreshError: true});
+        await f.submit(action);
+        assert.equal(f.el('alert').className, 'alert error');
+        assert.match(f.el('alert').textContent, /registrada.*actualitzar/i);
+        assert.equal(f.mutationCalls().length, 1);
+    });
+}
+for (const [name, options] of [
+    ['network', {networkError: true}], ['invalid JSON', {invalidJson: true}],
+    ['missing ok', {mutationResponse: {}}], ['null', {mutationResponse: null}],
+    ['array', {mutationResponse: []}], ['string ok', {mutationResponse: {ok: 'true'}}]
+]) {
+    test(`evidence: ${name} cannot be reported as success or reset inputs`, async () => {
+        const f = await fixture(options);
+        const form = await f.submit('evidence');
+        assert.equal(f.el('alert').className, 'alert error');
+        assert.ok(f.el('alert').textContent);
+        assert.equal(form.resets, 0);
+        assert.equal(f.mutationCalls().length, 1);
+    });
+}
+test('no selection means no mutation', async () => {
+    const f = await fixture({noSelection: true});
+    await f.submit('assign');
+    assert.equal(f.mutationCalls().length, 0);
+});
+test('resolve requires evidence before HTTP', async () => {
+    const f = await fixture({missingEvidence: true});
+    await f.submit('resolve');
+    assert.match(f.el('alert').textContent, /exigeix evidència/);
+    assert.equal(f.mutationCalls().length, 0);
+});
+test('read-only actor has no mutation handlers', async () => {
+    const f = await fixture({readOnly: true});
+    for (const id of ['assign', 'evidence', 'close', 'reopen']) assert.equal(f.el(id + '-form').handlers.submit, undefined);
+    assert.equal(f.mutationCalls().length, 0);
+});
+test('missing secure random generator is visible before sending', async () => {
+    const f = await fixture({noCrypto: true});
+    await f.submit('assign');
+    assert.match(f.el('alert').textContent, /criptogràfic segur/);
+    assert.equal(f.mutationCalls().length, 0);
+});
+test('repair links retain the configured intranet environment', async () => {
+    const f = await fixture();
+    assert.match(f.el('repair-links').innerHTML, /https:\/\/intranet-pre\.prisma\.cat\/alumnes-factura\.php/);
+    assert.match(f.el('repair-links').innerHTML, /https:\/\/intranet-pre\.prisma\.cat\/sif-registres-aeat\.php/);
+    assert.doesNotMatch(f.el('repair-links').innerHTML, /https:\/\/intranet\.prisma\.cat/);
+});
+
+(async () => {
+    let failed = 0;
+    for (const [name, run] of tests) {
+        try { await run(); console.log(`PASS ${name}`); }
+        catch (error) { failed++; console.error(`FAIL ${name}: ${error.message}`); }
+    }
+    console.log(`${tests.length - failed} PASS / ${failed} FAIL / ${tests.length} tests; Node ${process.version}; DOM/HTTP doubles only`);
+    process.exitCode = failed ? 1 : 0;
+})().catch(error => { console.error(error); process.exitCode = 1; });
