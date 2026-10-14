@@ -24,3 +24,6 @@
 +			},
 +			dataType: "html"
 +		});
+@@ -1220,1 +1221,1 @@
+-				var urlConf = "https://www.prisma.cat/descompte-curs-grup/confirmacio/";
++				var urlConf = window.location.origin + "/descompte-curs-grup/confirmacio/";
