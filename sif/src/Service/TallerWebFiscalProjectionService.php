@@ -63,6 +63,20 @@ final class TallerWebFiscalProjectionService
                 ON DUPLICATE KEY UPDATE SIF_RESOURCE_UUID = SIF_RESOURCE_UUID";
         $webDb->prepare($sql)->execute([(string) $idInsc, $uuidFactura]);
 
+        // One SIF origin from this enrollment is necessary for the direct link,
+        // but it does not establish exclusive ownership of a WEB business group.
+        // If other origin rows share the F1, stop at the individual link.
+        $sharedFiscal = $sifDb->prepare(
+            "SELECT SOURCE_TYPE, SOURCE_ID FROM fact_rels
+             WHERE UUID_FACTURA = ? AND RELATION_TYPE = 'ORIGIN'
+               AND NOT (SOURCE_TYPE = 'INSCRIPCIO' AND SOURCE_ID = ?)
+             LIMIT 1"
+        );
+        $sharedFiscal->execute([$uuidFactura, $idInsc]);
+        if ($sharedFiscal->fetch(\\PDO::FETCH_ASSOC) !== false) {
+            return ['direct_link' => 'VERIFIED', 'fact_rels' => 'SHARED_FISCAL_ORIGIN_REVIEW'];
+        }
+
         if ($facturaRelacionada === null) {
             return ['direct_link' => 'VERIFIED', 'fact_rels' => 'NO_BUSINESS_GROUP'];
         }
@@ -79,6 +93,29 @@ final class TallerWebFiscalProjectionService
             // A shared group is NOT proof that the other people own this
             // workshop invoice: retain only the direct enrollment link.
             return ['direct_link' => 'VERIFIED', 'fact_rels' => 'SHARED_GROUP_REVIEW'];
+        }
+
+        // The history may already contain this (group, UUID) pair under an
+        // older idempotency key. A new key alone is NOT evidence that the
+        // economic invoice should appear twice in WEB.
+        $sameInvoice = $webDb->prepare(
+            'SELECT FACTURA_RELACIONADA, TIPUS_DOCUMENT, SYNC_STATE
+             FROM fact_rels WHERE LOWER(SIF_UUID_FACTURA) = ? FOR UPDATE'
+        );
+        $sameInvoice->execute([strtolower($uuidFactura)]);
+        $priorRows = $sameInvoice->fetchAll(\\PDO::FETCH_ASSOC);
+        if (count($priorRows) > 1) {
+            throw SifException::conflict('TALLER invoice has multiple WEB business links requiring review');
+        }
+        if (count($priorRows) === 1) {
+            $prior = $priorRows[0];
+            if ((int) $prior['FACTURA_RELACIONADA'] !== $facturaRelacionada
+                || (string) $prior['TIPUS_DOCUMENT'] !== 'INVOICE') {
+                throw SifException::conflict('TALLER invoice is linked to another WEB group/document');
+            }
+            return ['direct_link' => 'VERIFIED', 'fact_rels' =>
+                (string) $prior['SYNC_STATE'] === 'VERIFIED'
+                    ? 'ALREADY_LINKED' : 'EXISTING_REVIEW_REQUIRED'];
         }
 
         $key = 'web-sif-group-v1:' . hash('sha256', $facturaRelacionada . '|' . strtolower($uuidFactura) . '|INVOICE');
