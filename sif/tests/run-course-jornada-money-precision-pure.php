@@ -163,6 +163,74 @@ try {
         : putenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED=' . $oldFlag);
 }
 
+// Cumulative discounts must conserve EACH commercial origin across all
+// installments, even when an intermediate one-cent receipt gets no discount.
+$discountAllocator = new \Prisma\Sif\Service\CourseInstallmentDiscountAllocator();
+$components = new CourseInstallmentDiscountComponentsAllocator();
+$smallComponents = [
+    ['origin'=>'AFILIACIO', 'text'=>'Descompte afiliació', 'amount'=>'0.01'],
+    ['origin'=>'CODI_PROMO', 'text'=>'Codi promocional', 'amount'=>'0.01'],
+];
+$invoiceDiscounts = [];
+$parts = [];
+foreach ([
+    ['0.00', '0.01'],
+    ['0.01', '0.01'],
+    ['0.02', '0.01'],
+] as [$before, $receipt]) {
+    $slice = $discountAllocator->allocate('0.05','0.02','0.03',$before,$receipt);
+    $invoiceDiscounts[] = $slice['discount_amount'];
+    $parts[] = $components->allocate(
+        $smallComponents,'0.03',$before,$receipt,$slice['discount_amount'],'0.02'
+    );
+}
+sameCourseMoney(['0.01','0.00','0.01'],$invoiceDiscounts,'zero-discount middle receipt is legitimate');
+sameCourseMoney(1,count($parts[0]),'first cent assigns first discount only');
+sameCourseMoney('AFILIACIO',$parts[0][0]['origin'],'first component source');
+sameCourseMoney([],$parts[1],'no component rows on zero-discount installment');
+sameCourseMoney(1,count($parts[2]),'last cent assigns remaining discount');
+sameCourseMoney('CODI_PROMO',$parts[2][0]['origin'],'second component source');
+sameCourseMoney('0.01',$parts[2][0]['amount'],'second component capped');
+sameCourseMoney(
+    $parts[2],
+    $components->allocate($smallComponents,'0.03','0.02','0.01','0.01','0.02'),
+    'component replay is deterministic'
+);
+rejectedCourseMoney(
+    fn()=>$components->allocate($smallComponents,'0.03','0.01','0.01','0.01','0.02'),
+    'incorrect middle invoice discount must fail closed'
+);
+
+// Exercise the complete legacy fiscal line splitter for those three
+// receipts, not only the pure distribution calculator.
+$smallSnapshot = [
+    'inscription'=>[
+        'ID'=>990,'IDPAG'=>991,'ANY'=>2026,'MES'=>'10','CURS'=>'JOR2026',
+        'NOM'=>'Alumna','COGNOMS'=>'Jornada','DNI'=>'00000000T',
+        'A_PAGAR'=>'0.03','FRACCIONAT'=>1,
+    ],
+    'course'=>['NOM_CURS'=>'Jornada de prova','DATAI'=>'2026-10-14'],
+    'discount'=>[
+        'origin'=>'CONTRACT_SNAPSHOT', 'amount'=>'0.02','base'=>'0.05',
+        'components'=>$smallComponents,
+    ],
+    'payment'=>['amount'=>'0.01','contract_total'=>'0.03','paid_before'=>'0.00','idpag'=>991],
+];
+$smallBuilder = new LegacyCourseInvoicePayloadBuilder();
+$firstSmall = $smallBuilder->build($smallSnapshot);
+sameCourseMoney(2,count($firstSmall['lines']),'first cent builds a product and one discount');
+sameCourseMoney('0.01',$firstSmall['totals']['total'],'first cent fiscal net');
+$smallSnapshot['payment']['paid_before'] = '0.01';
+$middleSmall = $smallBuilder->build($smallSnapshot);
+sameCourseMoney(1,count($middleSmall['lines']),'zero-discount receipt has one product line');
+sameCourseMoney('0.00',$middleSmall['totals']['discount'],'no duplicated discount in middle');
+$smallSnapshot['payment']['paid_before'] = '0.02';
+$lastSmall = $smallBuilder->build($smallSnapshot);
+sameCourseMoney(2,count($lastSmall['lines']),'last cent builds last discount');
+sameCourseMoney('CODI_PROMO',$lastSmall['lines'][1]['discount_origin'],'last origin preserved');
+sameCourseMoney('0.02',$lastSmall['totals']['import_base'],'last cent gross amount');
+sameCourseMoney('0.01',$lastSmall['totals']['discount'],'last cent discount');
+
 $mapper = new FiscalMapper();
 sameCourseMoney('50.01',privateCourseMethod($mapper,'money','50.01','test'),'AEAT exact amount');
 sameCourseMoney('999999999999.99',privateCourseMethod($mapper,'money','999999999999.99','test'),'AEAT maximum');
