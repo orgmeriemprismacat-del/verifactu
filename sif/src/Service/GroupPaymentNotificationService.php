@@ -75,22 +75,11 @@ final class GroupPaymentNotificationService
         array $payment,
         array $invoiceRows
     ): array {
-        $idpag = $snapshot['payment']['idpag'] ?? null;
-        $responsible = $snapshot['responsible'] ?? null;
-        $email = is_array($responsible)
-            ? strtolower(trim((string) ($responsible['CORREU'] ?? ''))) : '';
-        if (!ctype_digit((string) $idpag) || (int) $idpag <= 0
-            || !filter_var($email, FILTER_VALIDATE_EMAIL)
-            || trim($dsOrder) === '') {
-            throw SifException::validation('GRUP receipt notification has no verified source or responsible');
-        }
-
+        $email = self::assertFrozenSourceReady($snapshot);
+        $idpag = (int) $snapshot['payment']['idpag'];
         $inscriptionIds = GroupBillingConfirmationPolicy::idsFromSnapshot($snapshot);
-        $frozenScope = $snapshot['confirmed_group_scope'] ?? null;
-        if (!is_array($frozenScope)
-            || ($frozenScope['idpag'] ?? null) !== (int) $idpag
-            || ($frozenScope['inscription_ids'] ?? null) !== $inscriptionIds) {
-            throw SifException::conflict('GRUP receipt notification differs from frozen participant scope');
+        if (trim($dsOrder) === '') {
+            throw SifException::validation('GRUP receipt notification requires DS_ORDER');
         }
 
         $uuidPayment = strtolower(trim((string) ($settled['uuid_payment'] ?? '')));
@@ -158,6 +147,30 @@ final class GroupPaymentNotificationService
                 'recipient_resolution' => 'LEGACY_RESP_GRUPS_IDPAG_EMAIL_HASH',
             ],
         ];
+    }
+
+    /**
+     * Called at intent creation BEFORE opening Redsys, as well as during
+     * settlement. A mandatory notification contact cannot fail only after
+     * the bank has confirmed a charge.
+     */
+    public static function assertFrozenSourceReady(array $snapshot): string
+    {
+        $idpag = $snapshot['payment']['idpag'] ?? null;
+        $responsible = $snapshot['responsible'] ?? null;
+        $email = is_array($responsible)
+            ? strtolower(trim((string) ($responsible['CORREU'] ?? ''))) : '';
+        if (!ctype_digit((string) $idpag) || (int) $idpag <= 0
+            || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw SifException::validation('GRUP confirmed receipt lacks a valid responsible email');
+        }
+        $ids = GroupBillingConfirmationPolicy::idsFromSnapshot($snapshot);
+        $scope = $snapshot['confirmed_group_scope'] ?? null;
+        if (!is_array($scope) || ($scope['idpag'] ?? null) !== (int) $idpag
+            || ($scope['inscription_ids'] ?? null) !== $ids) {
+            throw SifException::conflict('GRUP receipt contact scope differs from frozen confirmation');
+        }
+        return $email;
     }
 
     private static function cents(string $amount): int
