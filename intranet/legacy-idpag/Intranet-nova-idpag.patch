@@ -8,11 +8,11 @@
  			"buscarParam" 			=> "SELECT VALOR FROM params WHERE TIPUS = ?
  											AND DATAI <= CURRENT_TIMESTAMP AND
  											(DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)",
-@@ -8455,19 +8454,7 @@
+@@ -8455,19 +8454,9 @@
  		$textMotiuBaixaBD = $motiuBaixa.$motiuCanvi." (Passa a ".$anyC.$cursC.$mesC."A) ".$textCanviBD;
  
  		/* ######################## Generem el nou IDPAG ######################## */
--		if ( $idpag == 0 ) {
+ 		if ( $idpag == 0 ) {
 -			// Busquem l'últim id pag
 -			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarIdPagInsc"] ) ) {
 -				$stmt->execute();
@@ -24,8 +24,8 @@
 -				throw new Exception('',4042);
 -
 -			$idPagBD = $lastIdPag+1;
--		}
 +			$idPagBD = $conWeb->reserveIdPag();
+ 		}
  		else {
  			$idPagBD = $idpag;
  		}
