@@ -17,7 +17,7 @@ assert.match(endpoint, /GroupLegacyReviewInbox::store\(\$verified/);
 assert.match(endpoint, /SIF_GROUP_LEGACY_REDSYS_KEY/);
 assert.match(endpoint, /http_response_code\(503\)/);
 assert.doesNotMatch(endpoint, /INSERT INTO|UPDATE inscripcions|INSERT\s+INTO\s+factures|sendMessage\(|MailSMTP|\$\w+\s*=\s*\$_GET\[/i);
-assert.doesNotMatch(endpoint, /sq7HjrUO/);
+assert.doesNotMatch(endpoint, /\$kc\s*=\s*['\"][A-Za-z0-9+/=]{20,}/);
 assert.match(verifier, /hash_equals\(\$expectedMac, \$actualMac\)/);
 assert.match(verifier, /Ds_TransactionType/);
 assert.match(inbox, /'REVIEW_REQUIRED'/);
