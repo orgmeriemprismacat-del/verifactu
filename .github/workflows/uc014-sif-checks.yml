@@ -6,6 +6,12 @@ on:
       - main
     paths:
       - "sif/**"
+      - "web/inc/CourseRegistrationPriceGuard.php"
+      - "web/inc/CourseRegistrationPromotionGuard.php"
+      - "web/ajax/enviarInscripcio.php"
+      - "web/InscripcioCurs.php"
+      - "web/js1619773569/mostrarInscripcions.min.js"
+      - "web/tests/course_registration_*"
       - "codi-drive/web-actual/PagamentCursAutomatic.php"
       - "codi-drive/web-actual/inc/JasomNovicePaymentGate.php"
       - "codi-drive/web-actual/inc/apiRedsys.php"
@@ -26,6 +32,12 @@ on:
       - main
     paths:
       - "sif/**"
+      - "web/inc/CourseRegistrationPriceGuard.php"
+      - "web/inc/CourseRegistrationPromotionGuard.php"
+      - "web/ajax/enviarInscripcio.php"
+      - "web/InscripcioCurs.php"
+      - "web/js1619773569/mostrarInscripcions.min.js"
+      - "web/tests/course_registration_*"
       - "codi-drive/web-actual/PagamentCursAutomatic.php"
       - "codi-drive/web-actual/inc/JasomNovicePaymentGate.php"
       - "codi-drive/web-actual/inc/apiRedsys.php"
@@ -83,13 +95,38 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: pdo_mysql, openssl, mbstring
+          extensions: pdo_mysql, mysqli, openssl, mbstring
           coverage: none
 
       - name: Preparar BD legacy de proves
         run: |
           mysql -h 127.0.0.1 -P 3306 -uroot -proot \
             -e "CREATE DATABASE IF NOT EXISTS sif_legacy_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+
+      - name: Lint & static pricing/promo contract (no DB)
+        run: |
+          php -l web/inc/CourseRegistrationPriceGuard.php
+          php -l web/inc/CourseRegistrationPromotionGuard.php
+          php -l web/ajax/enviarInscripcio.php
+          php -l web/InscripcioCurs.php
+          php -l web/tests/course_registration_price_guard_test.php
+          php -l web/tests/course_registration_promotion_mysql_test.php
+          node --check web/js1619773569/mostrarInscripcions.min.js
+          node web/tests/course_registration_price_guard_wiring_test.cjs
+          php web/tests/course_registration_price_guard_test.php
+
+      - name: Preparar esquema disposable WEB per promocions
+        run: mysql -h 127.0.0.1 -P 3306 -uroot -proot -e "CREATE DATABASE sif_legacy_test_priceguard CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+
+      - name: Prova MySQL 8 promocio UNIQUE transaccional i rollback
+        env:
+          WEB_DB_HOST: 127.0.0.1
+          WEB_DB_PORT: "3306"
+          WEB_DB_NAME: sif_legacy_test_priceguard
+          WEB_DB_USER: root
+          WEB_DB_PASSWORD: root
+          COURSE_PRICEGUARD_DESTRUCTIVE_TEST: "1"
+        run: php web/tests/course_registration_promotion_mysql_test.php
 
       - name: Sintaxi runner UC-014
         run: php -l sif/tests/run-uc014-tests.php
