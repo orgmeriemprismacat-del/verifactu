@@ -30,6 +30,12 @@ Aquest dossier distingeix codi observat, proves preparades i evidència pendent.
 
 El constructor `LegacyCourseInvoicePayloadBuilder` comparteix facturació d'una inscripció i distingeix la descripció del producte segons el codi. La construcció fiscal i el càlcul econòmic no proven per si sols una via d'inscripció JORNADA operativa. `web/pagina_jornada.php` crida `PublicJornadesReadOnlyPage`: és una ruta informativa en DEV amb opt-in, no un formulari de compra validat. **No declarar JORNADA GO comercial** fins a connectar/validar la inscripció, confirmació fiscal, intent, retorn i projecció real. La ruta read-only no s'ha activat en aquesta branca.
 
+## Coordinació amb les PR en curs i criteris de promoció
+
+- [PR #838](https://github.com/orgmeriemprismacat-del/verifactu/pull/838) implementa un candidat a **writer durable de WEB.fact_rels** amb outbox i revalidació. És una PR diferent en esborrany, **no integrada a main** en aquest tall. Aquest dossier no presenta el seu codi com desplegat ni com a substitut de la prova de `web.fact_rels`. El contracte de tipus document ha de ser exactament `INVOICE` / `RECTIFICATIVA` (CHECK del candidat de `web_dev`); `RECTIFICATION` no és un valor admès. La PR present corregeix també el pla read-only i en prepara una regressió; abans de fusionar les PR, deduplicar les modificacions coincidents.
+- [PR #839](https://github.com/orgmeriemprismacat-del/verifactu/pull/839) tracta la custòdia dels callbacks Redsys **legacy**, separada de la liquidació nova UC-014. Continua en esborrany; verificar retorns antics i signatura sense substituir el callback canònic del SIF.
+- Verificació repetida de GitHub Actions de #835 (14/10): `SIF fiscal amount precision (no DB)` ha tornat a indicar `failure` amb **cap step** i sense runner assignat en la resposta API. No s'ha arribat a executar PHP. No inferir un error de test ni GO.
+
 ## Precisió i consolidacions respectades
 
 - `InvoicePayloadValidator` ja emprava `DecimalAmount` al `main`; es reutilitza i no es duplica.
@@ -39,7 +45,7 @@ El constructor `LegacyCourseInvoicePayloadBuilder` comparteix facturació d'una 
 
 ## Proves automatitzades i posteriors
 
-- No-DB: `php sif/tests/run-invoice-money-precision-no-db.php`; `php sif/tests/run-confirmed-receipt-fiscal-routing-pure.php`; `php sif/tests/run-course-jornada-money-precision-pure.php`. Workflow `sif-invoice-money-precision.yml`.
+- No-DB: `php sif/tests/run-invoice-money-precision-no-db.php`; `php sif/tests/run-confirmed-receipt-fiscal-routing-pure.php`; `php sif/tests/run-course-jornada-money-precision-pure.php`; `php sif/tests/run-web-sif-projection-pure.php`. Workflow `sif-invoice-money-precision.yml`.
 - MySQL: `ReviewedCourseReceiptSettlementTest` inclou test mixt, concurrència, replay, recuperació després de COMMIT i devolució per errors, ara amb asserts exactes de 30,00/20,00 i dues assignacions.
 - DEV/TEST pendents: schema migrat (incloent revocacions), signatures Redsys vàlides/incorrectes, callbacks tardans, reintents i venciments, dues connexions MySQL simultànies, proves de precisió de descomptes amb factures/PDF/QR i evidència de `web.fact_rels`, no sols `web.inscripcions.PAGAMENT`.
 - Cap test PHP/MySQL real ni desplegament FTP acreditat amb aquest document sense un resultat de CI o evidència d'entorn explícita.
