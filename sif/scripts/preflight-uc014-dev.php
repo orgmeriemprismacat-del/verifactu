@@ -106,6 +106,7 @@ $checks['callback_dev_url'] = is_array($callbackParts)
 
 $checks['sif_dev_connects'] = false;
 $checks['web_dev_connects'] = false;
+$checks['intra_dev_connects'] = false;
 $tables = [];
 if ($checks['environment_is_dev'] && $checks['sif_dev_dsn_only']
     && $checks['pdo_mysql_extension'] && $checks['configuration_present']) {
@@ -148,6 +149,23 @@ if ($checks['environment_is_dev'] && $checks['web_dev_legacy_dsn_only']
         $checks['web_dev_connects'] = false;
     }
 }
+// Optional non-mutating connectivity for the third DEV database.
+// This never blocks a CURS-only WEB/SIF smoke, but is required before
+// declaring an intranet-dependent test ready.
+if ($checks['environment_is_dev'] && $checks['intra_dev_legacy_dsn_only']
+    && $checks['pdo_mysql_extension'] && is_array($config)
+    && $checks['intra_dev_reader_password_configured']) {
+    try {
+        require_once $root . '/src/autoload.php';
+        $intranetDb = \Prisma\Sif\Database\ConnectionFactory::makeLegacyIntranet($config);
+        $checks['intra_dev_connects'] =
+            (string) $intranetDb->query('SELECT DATABASE()')->fetchColumn() === 'intra_dev';
+        $intranetDb = null;
+    } catch (Throwable) {
+        $checks['intra_dev_connects'] = false;
+    }
+}
+
 $requiredSifTables = [
     'factura', 'factura_linia', 'payment_transaction', 'payment_allocation',
     'redsys_callback_queue', 'redsys_notifications', 'fiscal_chain_state',
@@ -191,6 +209,11 @@ $answer = [
             ['sif_dev_test_inbox_valid', 'sif_dev_mail_transport_configured',
              'sif_course_mailer_ftp_dependencies_present']
         )),
+        'GO_INTRANET_DB_READ_DEV' => $meets([
+            'environment_is_dev', 'database_config_loadable',
+            'intra_dev_legacy_dsn_only', 'intra_dev_reader_password_configured',
+            'three_database_passwords_distinct', 'intra_dev_connects',
+        ]),
         'GO_REAL_CREDIT_SPENDING' => false,
         'GO_PRODUCTION' => false,
     ],
