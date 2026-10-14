@@ -149,7 +149,7 @@ final class RedsysCallbackService
 
         $amountCents = $this->decimalCents($payload['amount'], 'Invalid Redsys amount');
 
-        $responseCode = trim((string) $payload['response_code']);
+        $responseCode = trim((string) ($payload['response_code'] ?? ''));
         if ($responseCode === '' || !ctype_digit($responseCode) || strlen($responseCode) > 4) {
             throw SifException::validation('Invalid Redsys response code');
         }
