@@ -14,7 +14,7 @@ final class LegacyRedsysCallbackVerifier
     /** @return array<string, mixed> */
     public static function verify(array $post, array $query, string $channel): array
     {
-        if (!in_array($channel, ['GROUP', 'COURSE', 'GIFT'], true)) {
+        if (!in_array($channel, ['GROUP', 'GROUP_PACK', 'COURSE', 'GIFT'], true)) {
             throw new RuntimeException('LEGACY_REDSYS_CHANNEL_INVALID');
         }
         $version = $post['Ds_SignatureVersion'] ?? null;
@@ -136,8 +136,8 @@ final class LegacyRedsysCallbackVerifier
         ) {
             $queryMismatches[] = 'QUERY_IDPAG';
         }
-        if ($channel === 'GROUP' && isset($query['tipusInsc'])
-            && $query['tipusInsc'] !== 'G'
+        if ($channel === 'GROUP_PACK' && isset($query['tipusInsc'])
+            && !in_array($query['tipusInsc'], ['G', 'P'], true)
         ) {
             $queryMismatches[] = 'QUERY_CHANNEL';
         }
