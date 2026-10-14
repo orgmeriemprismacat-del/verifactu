@@ -15,10 +15,21 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
-$root = dirname(__DIR__, 2);
-require $root . '/web/vendor/phpmailer/src/Exception.php';
-require $root . '/web/vendor/phpmailer/src/PHPMailer.php';
-require $root . '/web/vendor/phpmailer/src/SMTP.php';
+// The repository has sibling web/ and sif/ directories, but PAY-DEV is
+// deployed as a FLAT htdocs root. Its WEB runtime dependencies are copied
+// to private/checkout-release/, not to an external ../web directory.
+$payRoot = dirname(__DIR__);
+$deployedMailerDir = $payRoot . '/private/checkout-release/vendor/phpmailer/src';
+$sourceMailerDir = dirname(__DIR__, 2) . '/web/vendor/phpmailer/src';
+$mailerDir = is_file($deployedMailerDir . '/PHPMailer.php')
+    ? $deployedMailerDir
+    : $sourceMailerDir;
+foreach (['Exception.php', 'PHPMailer.php', 'SMTP.php'] as $sourceFile) {
+    if (!is_file($mailerDir . '/' . $sourceFile)) {
+        throw new RuntimeException('COURSE_NOTIFICATION_PHPMAILER_NOT_DEPLOYED');
+    }
+    require_once $mailerDir . '/' . $sourceFile;
+}
 
 $config = require dirname(__DIR__) . '/config/sif.php';
 
