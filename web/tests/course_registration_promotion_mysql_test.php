@@ -45,7 +45,7 @@ try {
         ID INT PRIMARY KEY AUTO_INCREMENT, DNI VARCHAR(30),
         A_PAGAR DECIMAL(10,2), PAGAMENT DECIMAL(10,2),
         OBSERVACIONS TEXT, GENERAT INT, CURS VARCHAR(30),
-        \`INSC CURS\` VARCHAR(1), IDPAG INT
+        `INSC CURS` VARCHAR(1), IDPAG INT
     ) ENGINE=InnoDB");
     $db->query("CREATE TABLE promocions (
         ID INT PRIMARY KEY, CODI_DESCOMPTE VARCHAR(25), DNI VARCHAR(30) NULL,
@@ -106,7 +106,7 @@ try {
     }
     $db->begin_transaction();
     CourseRegistrationPromotionGuard::claimUnique($db, $res['promotion']);
-    $db->query("INSERT INTO inscripcions (DNI, A_PAGAR, PAGAMENT, GENERAT, CURS, \`INSC CURS\`, IDPAG)
+    $db->query("INSERT INTO inscripcions (DNI, A_PAGAR, PAGAMENT, GENERAT, CURS, `INSC CURS`, IDPAG)
                 VALUES ('12345678Z', '90.00', '0.00', 0, 'CURS', '0', 11)");
     CourseRegistrationPromotionGuard::insertPriceSnapshot(
         $db, $res['promotion'], (int) $db->insert_id, 11, '100.00', '90.00'
@@ -119,7 +119,7 @@ try {
         'price snapshot rolls back with enrollment and coupon');
     $db->begin_transaction();
     CourseRegistrationPromotionGuard::claimUnique($db, $res['promotion']);
-    $db->query("INSERT INTO inscripcions (DNI, A_PAGAR, PAGAMENT, GENERAT, CURS, \`INSC CURS\`, IDPAG)
+    $db->query("INSERT INTO inscripcions (DNI, A_PAGAR, PAGAMENT, GENERAT, CURS, `INSC CURS`, IDPAG)
                 VALUES ('12345678Z', '90.00', '0.00', 0, 'CURS', '0', 12)");
     CourseRegistrationPromotionGuard::insertPriceSnapshot(
         $db, $res['promotion'], (int) $db->insert_id, 12, '100.00', '90.00'
