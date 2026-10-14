@@ -113,7 +113,9 @@ final class CourseInstallmentDiscountComponentsAllocator
         foreach ($amounts as $index => $full) {
             $current = $index === $lastIndex
                 ? $remaining
-                : $math->prorateCents($full, $remaining, $available);
+                : (($full === 0 || $remaining === 0)
+                    ? 0
+                    : $math->prorateCents($full, $remaining, $available));
             if ($current < 0 || $current > $full || $current > $remaining) {
                 throw SifException::conflict('Invalid cumulative course component cap');
             }
