@@ -141,7 +141,7 @@ final class RedsysSignedCallbackEvidenceRepository
      */
     public function assertWorkerMaySettle(\PDO $db, string $order): void
     {
-        if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1) {
+        if (preg_match('/^[A-Za-z0-9]{4,40}$/D', $order) !== 1) {
             throw new \RuntimeException('REDSYS_SIGNED_EVIDENCE_ORDER_INVALID');
         }
         $stmt = $db->prepare(
