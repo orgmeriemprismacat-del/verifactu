@@ -13,6 +13,15 @@
 
 **Evidència d'aquesta continuació:** el helper PHP i el test pur de #845 han passat amb PHP 8.4 local i SHA del blob equivalent al repositori; comprovació estàtica del fitxer PAY i sintaxi Node del test de wiring. No consten E2E MySQL/Redsys/FTP. **No donar GO P1** per la integració de #845.
 
+## Continuació P1 — GRUP V1 signat amb custòdia (14/10/2026)
+
+**Correcció de codi proposada a la PR d'aquesta continuació, NO equival a GO:**
+- `web/realitzaPagamentGrupAutomatic.php` passa de l'antic callback amb GET, clau literal i escriptures fiscals a **verificació V1** + custòdia privada append-only `REVIEW_REQUIRED`. Cap `INSERT`, `UPDATE`, SMTP, F1 ni CHARGE en recepció. La notificació vàlida tardana **no rep 410** pel fet del cutover; el replay idèntic reutilitza evidència.
+- `web/pagina_efectuar_pagament_grup_automatic.php`: es bloquegen nous cobraments **GRUP legacy** quan el SIF no és actiu i validat; el bloqueig és de seguretat operativa, **no una exclusió comercial aprovada**. PACK no adopta el bloqueig de GRUP.
+- **Defecte C-04 mitigat al receptor**, però **F/M/P persisteixen**: la verificació signada no acredita `GET.idPag`, titular real, document/factura històrica ni conciliació bancària; falta executor autoritzat per resoldre REVIEW i el resultat de proves MySQL/Redsys/FTP. Com que la clau antiga estava en codi versionat, no assumir autenticitat final sense contrast bancari.
+- **Condició d'entorn abans de pujada FTP:** secrets històrics en configuració privada, directori de review 0700 extern a DocumentRoot i còpies protegides. Sense custòdia l'endpoint retorna 503 i exigeix actuació operativa. No activar PRE/PROD.
+- [Procediment i acceptació](../../documentacio/03-contractes-i-integracions/GRUP-REDSYS-V1-DRENATGE-2026-10-14.md) · [Issue #847](https://github.com/orgmeriemprismacat-del/verifactu/issues/847).
+
 ## 1. Jerarquia i decisions vigents
 
 1. **DEC-GOV-2026-10-11-01**: [protocol](../01-governanca/PROTOCOL-DECISIONS-2026-10-11.md) i [registre de decisions](../01-governanca/registre-decisions.md). Cap PR tancada, document antic o proposta substitueix una aprovació expressa.
