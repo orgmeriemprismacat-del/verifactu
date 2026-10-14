@@ -35,6 +35,8 @@ $record = [
     'signature_version' => 'HMAC_SHA256_V1',
     'ds_order' => '123456789012',
     'amount_cents' => 8000, 'response_code' => '0000',
+    'merchant_code' => '123456789', 'terminal' => '001', 'currency' => '978',
+    'provider_authorized' => true,
     'redsys_signed_parameters' => $parameters,
     'redsys_signature' => $signature,
     'signed_parameters_sha256' => $hash,
