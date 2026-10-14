@@ -1,5 +1,19 @@
 # Registre de decisions
 
+## 2026-10-14 · DEC-UC014-REDSYS-EMAIL-WEB-2026-10-14-03 · Passarel·la per entorn i correus de prova reals sense Bash
+
+**ACORDADA funcionalment per la responsable** (14/10/2026): eliminar la divergència d'URL Redsys als circuits actius, conservar documentada la URL real, utilitzar la de proves a DEV; preferir correus SMTP realment entregats a adreces pròpies de prova i fer les verificacions sense Bash.
+
+**Regla implementada:** a WEB/PAY el selector de redirecció és `CourseRedsysGatewayGuard::fromEnvironment()`: només `sis-t.redsys.es:25443` en DEV/TEST/PRE, i `sis.redsys.es` en PROD. Les variables de configuració anteriors han de ser coherents amb l'entorn o el checkout falla tancat; s'elimina el fallback de PACK/GRUP cap a la URL real. El SIF conserva autoritat econòmica/fiscal dels circuits que tenen un cutover verificat; la política de **redirecció externa** compartida no implica que totes les rutes legacy ja siguin canals SIF executables.
+
+**SMTP DEV:** `WEB_DEV_SMTP_MODE=redirect` fa entregues reals només a `WEB_DEV_SMTP_TEST_RECIPIENT`, amb plantilla íntegra, assumpte DEV i referència al destinatari original; mai s'adreça al correu de l'alumne ni s'hi deixa el Reply-To. `mock` i `sink` continuen disponibles. El worker de notificació de CURS del SIF exigeix `SIF_DEV_SMTP_TEST_RECIPIENT` **abans de reclamar** un enviament i només l'entrega al destinatari de proves. Altres plantilles/workers no s'han declarat coberts. No tocar credencials privades al repositori.
+
+**Sense terminal:** endpoints temporals i autenticats amb token privat per POST a `web-dev.prisma.cat/ajax/dev-course-preflight.php` i `pay-dev.prisma.cat/api/dev-course-preflight.php`, amb comprovacions únicament de lectura i restricció a `SIF_ENV=development` / host exacte. S'han de retirar en acabar.
+
+**SUPERADA PARCIALMENT:** l'opció exclusivament `mock`/`sink` del desplegament DEV documentada a DEC-UC014-GO-CODI-DEV-2026-10-14-02, **no** la separació entre GO de pujada DEV i NO-GO de diners reals, que continua intacta.
+
+**Estat:** DOCUMENTAT i IMPLEMENTAT en branca de consolidació; proves estructurals sense PHP/MySQL real, hosting i Redsys sandbox encara pendents. **No és** un GO de cobrament real, ni de saldo econòmic, ni de producció. Runbook: [GO DEV sense Bash](../../documentacio/05-proves-i-evidencies/UC-014/RUNBOOK-GO-PUJADA-DEV-2026-10-14.md).
+
 ## 2026-10-14 · DEC-UC014-GO-CODI-DEV-2026-10-14-02 · Publicació de codi a DEV per a proves controlades
 
 **Acceptada la necessitat funcional de l'equip:** disposar d'un GO de **pujada de codi a WEB-DEV/PAY-DEV** per poder executar proves sobre el hosting; NO és un GO de producció ni de pagament real. **Regla:** la publicació de codi és admissible amb entorns correctes, còpies de seguretat i flags econòmics sense activar, confirmats pels preflights CLI de lectura només. Les proves de dada/IDPAG, promocions i sandbox tenen gates separats que s'han de superar en el servidor. Un resultat de GitHub Actions sense passos executats no és una prova funcional.
