@@ -66,7 +66,8 @@ try {
     $journal = new RedsysSignedCallbackEvidenceRepository();
     // Separate committed transaction; if canonical processing later rolls
     // back or its HTTP response is lost, the signed receipt survives.
-    $evidence = $journal->archiveVerified($db, $payload);
+    // Retired-key trust restrictions belong to the FIRST durable commit.
+    $evidence = $journal->archiveVerified($db, $payload, $verifiedUsingRetiredKey);
     $order = (string) $evidence['ds_order'];
     $hash = (string) $evidence['payload_hash'];
 
@@ -104,6 +105,12 @@ try {
         ]);
     };
 
+    // Retry incident creation even when the first committed receipt already
+    // requires review. Incident storage failure cannot undo the quarantine.
+    if ($verifiedUsingRetiredKey) {
+        $quarantineSigned('LEGACY_SIGNING_KEY');
+        return;
+    }
     if ($evidence['review_required']) {
         // No automatic reprocessing after a review decision, even if a
         // subsequent intent appears with the same legacy DS_ORDER.
@@ -111,10 +118,6 @@ try {
             'ok' => true, 'ds_order' => $order, 'duplicate' => true,
             'status' => 'REVIEW', 'queue_status' => null,
         ]);
-        return;
-    }
-    if ($verifiedUsingRetiredKey) {
-        $quarantineSigned('LEGACY_SIGNING_KEY');
         return;
     }
 
