@@ -9,6 +9,8 @@ const guard = src('inc/CourseRegistrationPriceGuard.php');
 const promo = src('inc/CourseRegistrationPromotionGuard.php');
 const ajax = src('js1619773569/mostrarInscripcions.min.js');
 const ui = src('InscripcioCurs.php');
+const sifRead = fs.readFileSync(path.join(root, '..', 'sif/src/Repository/LegacyCourseSnapshotRepository.php'), 'utf8');
+
 let n = 0;
 function check(condition, message) { assert.ok(condition, message); ++n; }
 const validate = send.indexOf('CourseRegistrationPriceGuard::validate(');
@@ -29,6 +31,12 @@ check(send.includes('$connexio->beginTransaction();') && send.includes('$connexi
 check(!send.includes('UPDATE promocions SET USED = 1 WHERE CODI_DESCOMPTE = ?'), 'must remove legacy late non-atomic update');
 check(promo.includes('SUBSTRING_INDEX(CODI_DESCOMPTE'), 'meeting discount scoped to its source');
 check(promo.includes('percentageNet'), 'exact percentage');
+check(send.includes('CourseRegistrationPromotionGuard::insertPriceSnapshot'), 'WEB writes frozen fiscal snapshot in same transaction');
+check(promo.includes('course_enrollment_pricing_snapshot'), 'WEB promotion guard requires pricing snapshot');
+check(sifRead.includes('loadFrozenPromotionalDiscount'), 'SIF loads source-frozen promotional discount');
+check(sifRead.includes('Course promotional price snapshot does not match WEB enrollment'),
+  'SIF rejects altered source price');
+
 
 check(guard.includes('COURSE_PRICE_CHANGED_RECONFIRM'), 'client is used only for comparison');
 check(guard.includes('WEB_CARNET_JOVE_ENABLED'), 'CARNET JOVE server proof required');
