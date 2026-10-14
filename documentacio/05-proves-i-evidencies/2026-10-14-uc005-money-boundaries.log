@@ -1,0 +1,120 @@
+UC-005 exact monetary boundaries / 2026-10-14
+BASELINE 78e6878c15b86092f80fc294c69df74a97a77d6c
+PHP 8.4.24; selective snapshot, 8 exact source Git blobs; NOT a full checkout.
+No DB/HTTP/SMTP/AEAT/flags. mbstring and pdo_mysql unavailable; no shim.
+COMMAND: php sif/tests/run-uc005-money-boundaries-no-db.php /path/to/baseline
+BASELINE: exit 1; PASS 24; FAIL 39; NO EXECUTAT 2 blocks.
+FAIL breakdown: 25 monetary values accepted instead of 422; 14 CLI checks fail before-config contract in fixture with no config.
+COMMAND: php sif/tests/run-uc005-money-boundaries-no-db.php
+PATCHED: exit 0; PASS 92; FAIL 0; NO EXECUTAT 1 block (full proxy normalizers: mbstring missing).
+PASS php -l intranet/ajax/alumnes/sifRectificarFactura.php
+PASS php -l sif/src/Service/ManualRectificationPayloadBuilder.php
+PASS php -l sif/scripts/preview-manual-rectification.php
+PASS php -l sif/scripts/process-manual-rectification.php
+PASS php -l sif/tests/run-uc005-money-boundaries-no-db.php
+PASS local YAML parse; JSON manifest and result files parse.
+Existing full UC005 suite NOT RUN. Other existing pure suites NOT RUN. No MySQL driver is not an explanation for omitted pure suites.
+CLI tests: exact script copies, invalid arguments only, no config directory; expected JSON code 422 and empty stderr.
+CI is not certified by this local log. Query checks for the published head.
+
+TESTED CODE BLOBS:
+e8831b84f7ecbd35b5ca271656e1af2eb103a61f  intranet/ajax/alumnes/sifRectificarFactura.php
+be6d2461e852d95cff82833e55516db175528881  sif/src/Service/ManualRectificationPayloadBuilder.php
+7e701e2b685a5b94c9a446ade0aa6f8b6b41b0f4  sif/scripts/preview-manual-rectification.php
+e0495acea2d6164662605e5da1eacf57698b9aa4  sif/scripts/process-manual-rectification.php
+847842216870c6303cc6208c556ef177ae459843  sif/tests/run-uc005-money-boundaries-no-db.php
+
+PATCHED TEST RESULTS:
+PASS builder exact -40
+PASS builder exact -40.0
+PASS builder exact -40.00
+PASS builder exact 0.29
+PASS builder exact 0.58
+PASS builder exact 1.13
+PASS builder exact -0.01
+PASS builder exact 19.99
+PASS builder exact 9999999999.99
+PASS builder exact -9999999999.99
+PASS builder rejects amount case 0
+PASS builder rejects amount case 1
+PASS builder rejects amount case 2
+PASS builder rejects amount case 3
+PASS builder rejects amount case 4
+PASS builder rejects amount case 5
+PASS builder rejects amount case 6
+PASS builder rejects amount case 7
+PASS builder rejects amount case 8
+PASS builder rejects amount case 9
+PASS builder rejects amount case 10
+PASS builder rejects amount case 11
+PASS builder rejects amount case 12
+PASS builder rejects amount case 13
+PASS integer amount and import alias
+PASS equivalent exact amounts keep idempotency key
+PASS builder fiscal import_base rejects subcent
+PASS builder fiscal import_base rejects trailing-zero
+PASS builder fiscal import_base rejects float
+PASS builder fiscal import_base rejects scientific
+PASS builder fiscal taxable_base rejects subcent
+PASS builder fiscal taxable_base rejects trailing-zero
+PASS builder fiscal taxable_base rejects float
+PASS builder fiscal taxable_base rejects scientific
+PASS builder fiscal iva_import rejects subcent
+PASS builder fiscal iva_import rejects trailing-zero
+PASS builder fiscal iva_import rejects float
+PASS builder fiscal iva_import rejects scientific
+PASS builder fiscal total rejects subcent
+PASS builder fiscal total rejects trailing-zero
+PASS builder fiscal total rejects float
+PASS builder fiscal total rejects scientific
+PASS percentage contract unchanged (not money)
+PASS reject zero without epsilon rounding
+PASS immutable-source monetary column rejects subcent
+PASS substitution keeps original exact amount
+PASS native AEAT input stays forbidden
+PASS billing mutation remains forbidden for differences
+PASS proxy GET remains 405 without dependencies
+PASS proxy exact parser parity -40
+PASS proxy exact parser parity -40.0
+PASS proxy exact parser parity -40.00
+PASS proxy exact parser parity 0.29
+PASS proxy exact parser parity 0.58
+PASS proxy exact parser parity 1.13
+PASS proxy exact parser parity -0.01
+PASS proxy exact parser parity 19.99
+PASS proxy exact parser parity 9999999999.99
+PASS proxy exact parser parity -9999999999.99
+PASS proxy exact parser parity 0
+PASS proxy exact parser parity -40
+PASS proxy exact parser parity 0
+PASS proxy exact parser parity -0.00
+PASS proxy exact parser parity 000012.30
+PASS proxy rejects amount case 0
+PASS proxy rejects amount case 1
+PASS proxy rejects amount case 2
+PASS proxy rejects amount case 3
+PASS proxy rejects amount case 4
+PASS proxy rejects amount case 5
+PASS proxy rejects amount case 6
+PASS proxy rejects amount case 7
+PASS proxy rejects amount case 8
+PASS proxy rejects amount case 9
+PASS proxy rejects amount case 10
+PASS proxy rejects amount case 11
+PASS proxy rejects amount case 12
+PASS proxy rejects amount case 13
+NO EXECUTAT full proxy normalizers need mbstring; no substitute used
+PASS CLI preview rejects before config -40.001
+PASS CLI preview rejects before config -40.000
+PASS CLI preview rejects before config -4e1
+PASS CLI preview rejects before config -40,00
+PASS CLI preview rejects before config +40.00
+PASS CLI preview rejects before config 10000000000.00
+PASS CLI preview rejects before config -0.00
+PASS CLI process rejects before config -40.001
+PASS CLI process rejects before config -40.000
+PASS CLI process rejects before config -4e1
+PASS CLI process rejects before config -40,00
+PASS CLI process rejects before config +40.00
+PASS CLI process rejects before config 10000000000.00
+PASS CLI process rejects before config -0.00

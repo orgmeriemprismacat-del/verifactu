@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
 final class ManualRectificationPayloadBuilder
@@ -475,7 +476,7 @@ final class ManualRectificationPayloadBuilder
                 'discount' => '0.00',
                 'taxable_base' => $this->money($this->required($explicit, ['taxable_base'], 'rectification fiscal taxable_base')),
                 'iva_regim' => strtoupper($this->requiredString($explicit, ['iva_regim'], 'rectification IVA regime')),
-                'iva_pct' => $this->money($this->required($explicit, ['iva_pct'], 'rectification IVA percentage')),
+                'iva_pct' => $this->percentage($this->required($explicit, ['iva_pct'], 'rectification IVA percentage')),
                 'iva_import' => $this->money($this->required($explicit, ['iva_import'], 'rectification IVA amount')),
                 'total' => $this->money($this->required($explicit, ['total'], 'rectification fiscal total')),
             ];
@@ -486,7 +487,7 @@ final class ManualRectificationPayloadBuilder
             }
 
             $this->assertFiscalConsistency($totals);
-            if (abs((float) $totals['total']) < 0.005) {
+            if ($this->toCents($totals['total']) === 0) {
                 throw SifException::validation('Invalid rectification amount');
             }
 
@@ -500,7 +501,7 @@ final class ManualRectificationPayloadBuilder
 
         $amount = $this->amount($this->required($input, ['amount', 'import'], 'rectification amount'));
         $ivaRegim = strtoupper(trim((string) ($invoice['IVA_REGIM'] ?? 'EXEMPT')));
-        $ivaPct = $this->money($invoice['IVA_PCT'] ?? '0.00');
+        $ivaPct = $this->percentage($invoice['IVA_PCT'] ?? '0.00');
         $ivaImport = $this->money($invoice['IVA_IMPORT'] ?? '0.00');
 
         if ($ivaRegim !== 'EXEMPT' || $ivaPct !== '0.00' || $ivaImport !== '0.00') {
@@ -585,39 +586,53 @@ final class ManualRectificationPayloadBuilder
     private function amount(mixed $value): string
     {
         $amount = $this->money($value, 'rectification amount');
-        if (abs((float) $amount) < 0.005) {
+        if ($this->toCents($amount) === 0) {
             throw SifException::validation('Invalid rectification amount');
         }
 
         return $amount;
     }
 
+    // DEC-SIF-2026-10-12: validate the original value BEFORE formatting.
+    // DecimalAmount also serves non-fiscal callers and accepts floats, so the
+    // invoice boundary must explicitly reject them instead of laundering them.
     private function money(mixed $value, string $label = 'rectification monetary value'): string
     {
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid ' . $label);
+        if (!is_int($value) && !is_string($value)) {
+            throw SifException::validation('Invalid ' . $label . ': exact decimal string or integer required');
         }
 
-        return number_format((float) $value, 2, '.', '');
+        try {
+            return DecimalAmount::normalize($value);
+        } catch (\InvalidArgumentException) {
+            throw SifException::validation('Invalid ' . $label . ': at most two decimal places required');
+        }
     }
 
     private function moneyOrNull(mixed $value): ?string
     {
-        return is_numeric($value) ? number_format((float) $value, 2, '.', '') : null;
+        return $value === null || $value === '' ? null : $this->money($value);
     }
 
     private function toCents(mixed $value): int
     {
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid rectification monetary value');
-        }
-
-        return (int) round((float) $value * 100, 0, PHP_ROUND_HALF_UP);
+        return DecimalAmount::cents($this->money($value));
     }
 
     private function fromCents(int $value): string
     {
-        return number_format($value / 100, 2, '.', '');
+        return DecimalAmount::format($value);
+    }
+
+    // Percentages are not monetary inputs. Preserve the existing percentage
+    // contract; this patch does not apply the monetary decimal limit to rates.
+    private function percentage(mixed $value): string
+    {
+        if (!is_numeric($value)) {
+            throw SifException::validation('Invalid rectification IVA percentage');
+        }
+
+        return number_format((float) $value, 2, '.', '');
     }
 
     private function requiredString(array $data, array $keys, string $label): string

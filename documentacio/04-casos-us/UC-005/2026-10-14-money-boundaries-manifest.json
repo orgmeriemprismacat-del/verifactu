@@ -1,0 +1,34 @@
+{
+  "baseline_commit": "78e6878c15b86092f80fc294c69df74a97a77d6c",
+  "scope": "selective verified blobs; not a full checkout",
+  "baseline_blobs": {
+    "intranet/ajax/alumnes/sifRectificarFactura.php": "f285aecfa988a923f3a0dfb441368cd737e3ae43",
+    "sif/scripts/preview-manual-rectification.php": "6841956b67b504d320c0d1c79500e3863152230a",
+    "sif/scripts/process-manual-rectification.php": "30fb8a26ead5a6d51aba48d81da39596437ea952",
+    "sif/src/Domain/DecimalAmount.php": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/Service/FiscalYearResolver.php": "74970ea0cb520aefefc75c4e6d9ccca82ad98172",
+    "sif/src/Service/ManualRectificationPayloadBuilder.php": "c914d23d1d310454fb4a61c2e7c47fbcc0009478",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+  },
+  "changed_code_blobs": {
+    "intranet/ajax/alumnes/sifRectificarFactura.php": "e8831b84f7ecbd35b5ca271656e1af2eb103a61f",
+    "sif/src/Service/ManualRectificationPayloadBuilder.php": "be6d2461e852d95cff82833e55516db175528881",
+    "sif/scripts/preview-manual-rectification.php": "7e701e2b685a5b94c9a446ade0aa6f8b6b41b0f4",
+    "sif/scripts/process-manual-rectification.php": "e0495acea2d6164662605e5da1eacf57698b9aa4",
+    "sif/tests/run-uc005-money-boundaries-no-db.php": "847842216870c6303cc6208c556ef177ae459843"
+  },
+  "historical_readme_blob": "7b1e82f3cfd74444d29c9055458373d1b30f7350",
+  "test_results": {
+    "baseline": {
+      "PASS": 24,
+      "FAIL": 39,
+      "NO EXECUTAT": 2
+    },
+    "patched": {
+      "PASS": 92,
+      "NO EXECUTAT": 1
+    }
+  },
+  "remote_publication": "verify returned tree/commit blobs against this manifest"
+}
