@@ -32,7 +32,7 @@ El constructor `LegacyCourseInvoicePayloadBuilder` comparteix facturació d'una 
 
 ## Coordinació amb les PR en curs i criteris de promoció
 
-- [PR #838](https://github.com/orgmeriemprismacat-del/verifactu/pull/838) implementa un candidat a **writer durable de WEB.fact_rels** amb outbox i revalidació. És una PR diferent en esborrany, **no integrada a main** en aquest tall. Aquest dossier no presenta el seu codi com desplegat ni com a substitut de la prova de `web.fact_rels`. El contracte de tipus document ha de ser exactament `INVOICE` / `RECTIFICATIVA` (CHECK del candidat de `web_dev`); `RECTIFICATION` no és un valor admès. La PR present corregeix també el pla read-only i en prepara una regressió; abans de fusionar les PR, deduplicar les modificacions coincidents.
+- [PR #838](https://github.com/orgmeriemprismacat-del/verifactu/pull/838) implementa un candidat a **writer durable de WEB.fact_rels** amb outbox i revalidació. És una PR diferent en esborrany, **no integrada a main** en aquest tall. Aquest dossier no presenta el seu codi com desplegat ni com a substitut de la prova de `web.fact_rels`. El contracte de tipus document ha de ser exactament `INVOICE` / `RECTIFICATIVA` (CHECK del candidat de `web_dev`); `RECTIFICATION` no és un valor admès. **La correcció de `WebInvoiceRelationProjectionPlan`, el seu test i el runner del pont s'han retirat d'aquesta PR per evitar duplicar #838; el defecte continuarà a `main` fins que s'integri una correcció.**
 - [PR #839](https://github.com/orgmeriemprismacat-del/verifactu/pull/839) tracta la custòdia dels callbacks Redsys **legacy**, separada de la liquidació nova UC-014. Continua en esborrany; verificar retorns antics i signatura sense substituir el callback canònic del SIF.
 - Verificació repetida de GitHub Actions de #835 (14/10): `SIF fiscal amount precision (no DB)` ha tornat a indicar `failure` amb **cap step** i sense runner assignat en la resposta API. No s'ha arribat a executar PHP. No inferir un error de test ni GO.
 
@@ -53,7 +53,11 @@ Afegits tests sense BD de les tres factures d'**un cèntim**, càlcul, separaci�
 
 ## Proves automatitzades i posteriors
 
-- No-DB: `php sif/tests/run-invoice-money-precision-no-db.php`; `php sif/tests/run-confirmed-receipt-fiscal-routing-pure.php`; `php sif/tests/run-uc023-discount-installments-pure.php`; `php sif/tests/run-course-jornada-money-precision-pure.php`; `php sif/tests/run-web-sif-projection-pure.php`. Workflow `sif-invoice-money-precision.yml`.
+- No-DB: `php sif/tests/run-invoice-money-precision-no-db.php`; `php sif/tests/run-confirmed-receipt-fiscal-routing-pure.php`; `php sif/tests/run-uc023-discount-installments-pure.php`; `php sif/tests/run-course-jornada-money-precision-pure.php`. Workflow `sif-invoice-money-precision.yml`.
 - MySQL: `ReviewedCourseReceiptSettlementTest` inclou test mixt, concurrència, replay, recuperació després de COMMIT i devolució per errors, ara amb asserts exactes de 30,00/20,00 i dues assignacions.
 - DEV/TEST pendents: schema migrat (incloent revocacions), signatures Redsys vàlides/incorrectes, callbacks tardans, reintents i venciments, dues connexions MySQL simultànies, proves de precisió de descomptes amb factures/PDF/QR i evidència de `web.fact_rels`, no sols `web.inscripcions.PAGAMENT`.
 - Cap test PHP/MySQL real ni desplegament FTP acreditat amb aquest document sense un resultat de CI o evidència d'entorn explícita.
+
+## Evidència addicional de càlcul aïllat (14/10 matí)
+
+S'ha executat amb PHP CLI **8.4.24** una reproducció aïllada, transcrita de la fórmula de prorrateig/repartiment de la PR, **no** un checkout ni els fitxers PHP extrets directament de GitHub. Resultat: **230.910 estats/assertions PASS** sobre mostres deterministes, contractes petits exhaustius i 10.000 configuracions pseudoaleatòries amb valors més grans; invariants de no-negativitat, monotonia, caps i suma exacta. Això és evidència de l'algoritme reproduït, **no** de l'execució del runner versionat, BD ni E2E. El workflow de GitHub Actions continua sense passos ni runner atribuït i el resultat de CI no acredita funcionalitat.
