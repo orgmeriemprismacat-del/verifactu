@@ -55,6 +55,18 @@ final class GroupBillingConfirmationPolicyTest
         }
     }
 
+    public function testRejectsNestedMultiRecipientScope(): void
+    {
+        $raw = $this->payload();
+        $raw['group_scope']['recipients'] = [
+            ['id_insc' => 701, 'recipient_key' => 'NIF:12345678Z'],
+        ];
+        Assert::throws(SifException::class, fn () =>
+            GroupBillingConfirmationPolicy::normalize(
+                $raw, $this->snapshot(), 940, '80.00'
+            ), 409);
+    }
+
     public function testAmountAndIdpagMustMatchTrustedValues(): void
     {
         Assert::throws(SifException::class, fn () =>
