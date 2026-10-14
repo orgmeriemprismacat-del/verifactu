@@ -104,8 +104,7 @@ SIF_REDSYS_COURSE_CUTOVER_ENABLED=0
 SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=0
 ```
 
-Les credencials de BD, claus HMAC i Redsys **van en configuració privada del hosting**; no posar-les en fitxers públics ni compartir-les en evidències. `WEB_DEV_SMTP_MODE=redirect
-WEB_DEV_SMTP_TEST_RECIPIENT=EL_TEU_CORREU_DE_PROVES` fa que les crides internes/posteriors existeixin en el mateix ordre, però no envia cap missatge real ni afirma lliurament. Opcionalment `sink` redirigeix **només** a `127.0.0.1:1025` per capturar correus amb un servei local. No canviar a SMTP PrisMa en DEV.
+Les credencials de BD, claus HMAC i Redsys **van en configuració privada del hosting**; no posar-les en fitxers públics ni compartir-les en evidències. `WEB_DEV_SMTP_MODE=redirect` fa que les crides internes/posteriors s'executin en el mateix ordre **i enviïn missatges reals només a la bústia de proves configurada**. Els enviaments només consten com a lliurats si el servidor SMTP els accepta. Opcionalment `sink` redirigeix **només** a `127.0.0.1:1025` per capturar correus amb un servei local. En mode `redirect` es manté l'SMTP configurat però es reescriu l'únic destinatari amb l'adreça de proves; mai s'envia a l'alumne.
 
 ## 3. Comprovacions sense efectes (GO gradual)
 
@@ -149,14 +148,13 @@ Si falta `idpag_sequence`, fer backup i avaluar la migració ja integrada `web/d
 ## 4. Proves funcionals, ordre recomanat
 
 1. **WEB formulari DEV**: obrir alta normal, canviar edició, descomptes i codi; confirmar que el preu visible es recalcula. Activar la vista de saldo fictici de 35 €, provar 0 €, 20 €, 35 €, 35,01 €, imports excessius i canvis de preu. La casella de simulació marcada ha de bloquejar l'alta real; desmarcada no envia l'import fictici.
-2. **Alta normal sense Redsys:** després del preflight verd, activar **només** `WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED=1` a WEB-DEV, amb `WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED=0`. Fer una inscripció de dades sintètiques sense descompte promocional; comprovar `inscripcions.IDPAG` únic per operació, `A_PAGAR` coherent i que el mock SMTP no hagi enviat cap correu.
+2. **Alta normal sense Redsys:** després del preflight verd, activar **només** `WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED=1` a WEB-DEV, amb `WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED=0`. Fer una inscripció de dades sintètiques sense descompte promocional; comprovar `inscripcions.IDPAG` únic per operació, `A_PAGAR` coherent i que els correus hagin arribat **només a l'adreça de proves**, mai al destinatari original.
 3. **Preu manipulat i reintents:** provar un POST amb preu inferior i observar HTTP 409 **abans** de reservar nou IDPAG. Doble POST i timeout són encara escenaris de regressió **no certificats**: no assumir que l'alta és idempotent. Reconciliar manualment abans de reintentar qualsevol prova amb efecte.
 4. **Promoció única:** només després de validar InnoDB, migracions, snapshot i lector SIF, provar un codi i dos intents de consum; assegurar `USED` i alta/snapshot atòmics. No activar ACUM=1, ni un codi amb ús real preexistent.
 5. **Pagament i factura:** només després del preflight SIF, configuració Redsys test i prova controlada de callback, worker i sortida SMTP. Fer primer intents amb sandbox i no utilitzar targetes reals. El preflight SIF curs anterior `preflight-redsys-course.php` estava limitat a TEST/PRE; no interpretar la seva negativa a DEV com una fallada de pagament sense adaptar la política d'entorn.
 
 ## 5. Rollback
 
-Apagar els flags WEB/SIF que s'hagin activat, deixar `WEB_DEV_SMTP_MODE=redirect
-WEB_DEV_SMTP_TEST_RECIPIENT=EL_TEU_CORREU_DE_PROVES` i Redsys al sandbox, restaurar les còpies prèvies dels fitxers afectats i comprovar que `web_dev` i `sif_dev` es mantenen íntegres. Les migracions additives poden deixar instal·lades, però no eliminar taules amb instantànies ja referenciades per factures ni retallar el comptador d'`IDPAG`. Cap pas d'aquest runbook toca PRE o PROD.
+Apagar els flags WEB/SIF que s'hagin activat, mantenir `WEB_DEV_SMTP_MODE=redirect` amb `WEB_DEV_SMTP_TEST_RECIPIENT` configurat de forma privada i Redsys al sandbox, restaurar les còpies prèvies dels fitxers afectats i comprovar que `web_dev` i `sif_dev` es mantenen íntegres. Les migracions additives poden deixar instal·lades, però no eliminar taules amb instantànies ja referenciades per factures ni retallar el comptador d'`IDPAG`. Cap pas d'aquest runbook toca PRE o PROD.
 
 **Estat al GitHub:** preparat per a proves per fases; **l'execució dels preflights sobre el hosting i els resultats HTTP/SMTP/Redsys encara s'han de registrar.** Només les respostes del servidor poden establir un GO de funcionament, no la mera fusió d'una PR.
