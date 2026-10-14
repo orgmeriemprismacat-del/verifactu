@@ -4,9 +4,29 @@
 Origen comparat: `codi-drive/intranet-actual/Intranet.php` (blob `1c264f683a9030c3e9954e0dd69dd6b42aeeef17`) i `ConnexioWeb.php` (blob `052103d697b65c2836695a35acfb3344ad756d9f`).
 `original/` i `codi-drive/` no s'han modificat.
 
+## Aplicació directa al fitxer intranet/Intranet.php
+
+A petició expressa de la responsable, la branca també inclou ara **`intranet/Intranet.php`**,
+generat selectivament a partir de `codi-drive/intranet-actual/Intranet.php`
+(blob `1c264f683a9030c3e9954e0dd69dd6b42aeeef17`). S'han aplicat
+només els tres canvis d'IDPAG que documenta `Intranet-actual-idpag.patch`:
+retirar la consulta antiga sense usos, deixar `reserveIdPag()` quan `$idpag == 0`
+i eliminar l'alliberament tardà. Quan l'IDPAG ja està assignat es reutilitza.
+
+**Aquesta promoció d'un fitxer de 1,5 MB NO equival a promoure tota la intranet.**
+L'aplicació desplegable encara necessita els seus includes reals, permisos,
+`IntranetProva.php` i la classe d'escriptura `ConnexioWeb`.
+`intranet/ConnexioWeb.php` és un adaptador de lectura UC-001 incompatible amb
+`Intranet.php` legacy. Cal reconciliar la dependència i validar el circuit sencer
+abans de qualsevol deploy; no copiar el directori `intranet/` en bloc.
+
+Els patches es conserven com a traça i per comparar la versió de producció,
+que no s'ha verificat; **no tornar a aplicar el patch sobre `intranet/Intranet.php`
+ja modificat**.
+
 ## Què es lliura
 - `ConnexioWeb.php`: adaptació selectiva del connector legacy **d'escriptura**; usa exactament la mateixa taula WEB `idpag_sequence` i named lock que `web/ConnexioBBDD_PreparedStatment.php`. La reserva persisteix abans d'enviar SMTP i el bloqueig queda alliberat en un `finally`.
-- `Intranet-actual-idpag.patch`: elimina de l'`Intranet.php` actual el SELECT antic (no utilitzat), la variable de lock i l'alliberament tardà. Manté la crida `$conWeb->reserveIdPag()` del canvi de curs, i conserva `$idpag` quan s'ha de reutilitzar.
+- `Intranet-actual-idpag.patch`: còpia del diferencial aplicat a `intranet/Intranet.php`; elimina de l'`Intranet.php` actual el SELECT antic (no utilitzat), la variable de lock i l'alliberament tardà. Manté la crida `$conWeb->reserveIdPag()` del canvi de curs, i conserva `$idpag` quan s'ha de reutilitzar.
 - `Intranet-nova-idpag.patch`: patch **alternatiu** per la còpia històrica `codi-drive/intranet-nova-canvis-verifactu/Intranet.php` (blob `85ba427e683281a9649163cf1dc225be7ae098bb`), que encara feia `$lastIdPag+1` (línia 8469).
 - `Intranet-original-idpag.patch`: tercer patch **alternatiu** per `original/intranet/Intranet.php` (blob `80ad7ade3df319607e3ce2bcf5a12d9326b4db13`), amb el càlcul antic a la línia 8650. No modificar `original/`; ús exclusivament sobre una còpia de treball que representi la versió real del servidor.
 - **No aplicar mai més d'un patch** a un mateix `Intranet.php` ni promocionar versions històriques sense revisar la resta de funcionalitats.
