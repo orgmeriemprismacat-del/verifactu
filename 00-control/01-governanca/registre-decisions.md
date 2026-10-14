@@ -1,5 +1,15 @@
 # Registre de decisions
 
+## 2026-10-14 · DEC-UC014-GO-CODI-DEV-2026-10-14-02 · Publicació de codi a DEV per a proves controlades
+
+**Acceptada la necessitat funcional de l'equip:** disposar d'un GO de **pujada de codi a WEB-DEV/PAY-DEV** per poder executar proves sobre el hosting; NO és un GO de producció ni de pagament real. **Regla:** la publicació de codi és admissible amb entorns correctes, còpies de seguretat i flags econòmics sense activar, confirmats pels preflights CLI de lectura només. Les proves de dada/IDPAG, promocions i sandbox tenen gates separats que s'han de superar en el servidor. Un resultat de GitHub Actions sense passos executats no és una prova funcional.
+
+**Proteccions implementades en la PR de qualificació DEV:** només URLs oficials Redsys de sandbox `https://sis-t.redsys.es:25443/sis/realizarPago` en development/test/preproduction i URL live només en production. DEV SMTP exigeix `WEB_DEV_SMTP_MODE=mock` (cap correu enviat) o `sink` (captura a `127.0.0.1:1025`), bloquejant l'alta abans d'IDPAG si manca configuració. Els correus de recuperació intern continuen invocats abans de l'`INSERT`. S'afegeixen preflights WEB/SIF i runbook.
+
+**Evidències i estat:** prova nativa local PHP 8.4 del validador Redsys (7 casos, aïllats), tests estructurals JS en V8; preflights reals sobre Comvive, MySQL WEB/SIF, SMTP sink, Redsys i E2E **pendents**. DOCUMENTAT i IMPLEMENTAT en branca de qualificació, no desplegat. Els gates `GO_REAL_CREDIT_SPENDING` i `GO_PRODUCTION` retornen sempre `false`. **No supera** les decisions de fiscalitat, fraccionament ni saldo de les UC originals.
+
+**Pla:** [Runbook de pujada DEV UC-014](../../documentacio/05-proves-i-evidencies/UC-014/RUNBOOK-GO-PUJADA-DEV-2026-10-14.md).
+
 ## 2026-10-14 · DEC-UC014-PREU-WEB-SALDO-2026-10-14-01 · Preu autoritatiu a l'alta i saldo separat
 
 **ACORDADA funcionalment per la responsable** («ok fem», després d'especificar recalcular preu i opcions de descompte/saldo a la inscripció). La WEB recalcula la tarifa al servidor per curs, edició, opció de descompte i elegibilitat; els imports del POST són únicament valors a contrastar. Les opcions de saldo s'envien com a voluntat de l'alumne però **no** són una reducció del preu contractual i no autoritzen consum fiscal/econòmic del crèdit sense procés SIF atòmic.
