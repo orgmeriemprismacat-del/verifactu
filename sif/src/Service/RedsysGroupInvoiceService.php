@@ -23,7 +23,8 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         private RedsysInvoicePayloadBuilder $redsysPayloads,
         private InvoiceService $invoices,
         ?GroupInvoiceCommercialStager $commercialStager = null,
-        ?CommercialOperationRepository $commercialOperations = null
+        ?CommercialOperationRepository $commercialOperations = null,
+        private ?GroupPaymentNotificationService $groupNotifications = null
     ) {
         $this->commercialStager = $commercialStager
             ?? new GroupInvoiceCommercialStager(new UuidGenerator());
@@ -79,9 +80,21 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
             throw SifException::conflict('Group invoice payload lacks commercial operation');
         }
         if ((new SharedReceiptRuntimePolicy())->enabled()) {
+            if ($this->groupNotifications === null) {
+                throw SifException::conflict('Atomic GRUP receipt requires notification outbox dependency');
+            }
+            $intent = (new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())
+                ->findByDsOrder($sifDb, $dsOrder);
+            $frozen = is_array($intent)
+                ? json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true) : null;
+            if (!is_array($frozen)) {
+                throw SifException::conflict('Atomic GRUP notification needs frozen SIF intent');
+            }
             return (new SharedReceiptWorkerBridge())->settle(
                 $sifDb, $this->invoices, $uuidOperation,
-                $dsOrder, (array) ($basePayload['billing'] ?? [])
+                $dsOrder, (array) ($basePayload['billing'] ?? []),
+                fn (\PDO $tx, array $settled): array =>
+                    $this->groupNotifications->enqueueSharedReceipt($tx, $dsOrder, $frozen, $settled)
             );
         }
 
