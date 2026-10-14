@@ -134,4 +134,26 @@ final class RedsysSignedCallbackEvidenceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
     }
 
+    public function testDeniedSignedReceiptCannotLookLikePendingCharge(): void
+    {
+        $db = TestDatabase::fresh();
+        (new RedsysSignedCallbackEvidenceRepository())->archiveVerified(
+            $db, $this->signed('OLDUNKNOWN129', '19.90', '0101')
+        );
+        $service = new TpvReconciliationService(
+            new TransactionRunner($db),
+            new TpvReconciliationRepository(new UuidGenerator())
+        );
+        $result = $service->reconcile(
+            hash('sha256', 'signed-denied-129'), 'signed-denied-129',
+            'finance-auditor', 'signed-review-129',
+            [['ds_order' => 'OLDUNKNOWN129', 'movement_type' => 'CHARGE',
+              'amount' => '19.90', 'source_line' => 1]]
+        );
+        Assert::same(1, (int) $result['summary']['conflicts']);
+        Assert::same('SIGNED_CALLBACK_CONTRADICTORY_EVIDENCE',
+            $result['items'][0]['DIFFERENCE_CODE']);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+    }
+
 }
