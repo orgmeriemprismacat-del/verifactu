@@ -45,6 +45,9 @@ for (const field of ['checkCarnet','checkUSOC','checkDiscapacitat','checkFamNum'
     check(ajax.includes(field+':'), 'JS must submit ' + field);
 }
 check(ui.includes('WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED')
-   && ui.includes("id='aplicar_saldo_credit' disabled"), 'credit control must be disabled and DEV-only');
+   && ui.includes("getenv('SIF_ENV') === 'development'")
+   && ui.includes("data-credit-source='simulation'"), 'preview must be DEV-only and explicitly fictitious');
+check(ajax.includes("if (this.id === 'aplicar_saldo_credit')"), 'credit checkbox cannot reset discount selection');
+check(ajax.includes("if ($('#aplicar_saldo_credit').is(':checked'))"), 'simulated saldo must block real submission');
 check(!/round\(\(\(float\)/.test(send), 'no premature round(float) of enrollment contract price');
 console.log('Course registration price wiring: ' + n + ' checks PASS (static; not MySQL/E2E)');
