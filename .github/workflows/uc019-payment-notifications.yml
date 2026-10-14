@@ -7,6 +7,7 @@ on:
       - 'sif/src/Service/PrivatePaymentNotificationWorker.php'
       - 'sif/scripts/run-payment-notifications.php'
       - 'sif/tests/Integration/*Notification*Test.php'
+      - 'sif/tests/Support/ConcurrentNotificationClaimWorker.php'
       - 'sif/tests/run-payment-notification-tests.php'
       - '.github/workflows/uc019-payment-notifications.yml'
   workflow_dispatch:
@@ -55,6 +56,7 @@ jobs:
         run: |
           php -l sif/scripts/run-payment-notifications.php
           php -l sif/tests/run-payment-notification-tests.php
+          php -l sif/tests/Support/ConcurrentNotificationClaimWorker.php
           for file in sif/src/Service/Notification*.php sif/src/Service/PrivatePaymentNotificationWorker.php sif/tests/Integration/*Notification*Test.php; do
             php -l "$file"
           done
