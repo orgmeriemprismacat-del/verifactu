@@ -1442,6 +1442,30 @@ class DescompteGrup {
 
 		$connexio = new ConnexioBBDDSTMT();
 		$connexio->connectarBD();
+		// El rollback de GRUP nomes es fiable amb taules transaccionals.
+		// Rebutgem el legacy MyISAM abans de reservar IDPAG o enviar cap correu.
+		$engineResult = $connexio->connexio->query(
+			"SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES " .
+			"WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN " .
+			"('respGrups', 'inscripcions', 'poblacions_validar')"
+		);
+		if (!$engineResult) {
+			throw new RuntimeException('No es poden validar els motors de les taules GRUP');
+		}
+		$engines = array();
+		try {
+			while ($engineRow = $engineResult->fetch_assoc()) {
+				$engines[$engineRow['TABLE_NAME']] = $engineRow['ENGINE'];
+			}
+		} finally {
+			$engineResult->free();
+		}
+		foreach (array('respGrups', 'inscripcions', 'poblacions_validar') as $tableName) {
+			if (!isset($engines[$tableName]) || strcasecmp($engines[$tableName], 'InnoDB') !== 0) {
+				throw new RuntimeException('GRUP requereix taules InnoDB abans de registrar');
+			}
+		}
+
       // echo "Obtinc les dades del curs per la inscripció";
 
 		/* ######################################################################### */
@@ -1591,16 +1615,7 @@ class DescompteGrup {
 
 		$urlIdPag = PrismaPayUrls::url('/pagaments/').$hashIdPag;
 
-		$insertBD = "INSERT INTO respGrups (NOM, COGNOMS, DNI, TELEFON, CORREU,
-						 ADRECA, CODI_POSTAL, POBLACIO, IDPAG)
-						 VALUES (?,?,?,?,?,?,?,?,?)";
-	   $stmt=$connexio->prepare($insertBD);
- 		$stmt->bind_param("sssdssssd", $nomPersonaContacte, $cogPersonaContacte,
-		$dniPersonaContacte, $telefonPersonaContacte, $emailPersonaContacte,
-		$adrecaPersonaContacte, $cpPersonaContacte, $poblacioPersonaContacte, $idPag);
- 		$stmt->execute();
- 		$stmt->fetch();
- 		$connexio->closeStmt();
+		// El responsable es guardara atomicament amb els alumnes DESPRES del correu intern.
 
 		/* ############# Preparo la part del missatge de dades de contacte ############# */
       if ($mailing=='Registred') $constMailing = 'Ja està subscrit';
@@ -1859,6 +1874,25 @@ class DescompteGrup {
 			// echo "envia missatge llarg de cada alumne a inscripcions@prisma.cat<br />";
 		}
 
+		// El primer SMTP intern i les copies internes ja han estat preparats/enviats.
+		// Responsable i tots els participants han de persistir en UNA transaccio.
+		$connexio->beginTransaction();
+		try {
+			$insertRespGrup = "INSERT INTO respGrups (NOM, COGNOMS, DNI, TELEFON, CORREU,
+						 ADRECA, CODI_POSTAL, POBLACIO, IDPAG)
+						 VALUES (?,?,?,?,?,?,?,?,?)";
+			$stmt = $connexio->prepare($insertRespGrup);
+			if (!$stmt) {
+				throw new RuntimeException('No es pot preparar el responsable GRUP');
+			}
+			$stmt->bind_param("sssdssssd", $nomPersonaContacte, $cogPersonaContacte,
+				$dniPersonaContacte, $telefonPersonaContacte, $emailPersonaContacte,
+				$adrecaPersonaContacte, $cpPersonaContacte, $poblacioPersonaContacte, $idPag);
+			if (!$stmt->execute() || $stmt->affected_rows !== 1) {
+				throw new RuntimeException('No es pot registrar el responsable GRUP');
+			}
+			$connexio->closeStmt();
+
 		/* #############  Inserim les dades de l'alumne a la BD   ############# */
 		$pagFraccAlumne = 0;
 		$mailingAlumne = 'X';
@@ -1934,13 +1968,18 @@ class DescompteGrup {
 			$tipusInsc = 'G';
 
 			$stmt=$connexio->prepare($insertBD);
+			if (!$stmt) {
+				throw new RuntimeException('No es pot preparar la inscripcio GRUP');
+			}
 			$stmt->bind_param("dsssssssssssdssdsdddsssss", $any, $edicio, $codiCurs,
 			$nomAlumne, $cogAlumne, $emailAlumne, $dniAlumne, $adrecaAlumne, $cpAlumne,
 			$poblacioAlumne, $perfilAlumne, $titulacioAlumne, $telefonAlumne, $obsAlumne,
 			$comentarisAlumne, $pagFraccAlumne, $mailingAlumne, $preuDescompte, $usuariAlumne,
 			$idPag, $perenne, $conegut, $reclamatAlumne, $obsPagAlumne, $tipusInsc);
 
-			$stmt->execute();
+			if (!$stmt->execute() || $stmt->affected_rows !== 1) {
+				throw new RuntimeException('No es pot registrar un participant GRUP');
+			}
 			$stmt->fetch();
 			$connexio->closeStmt();
 
@@ -1952,13 +1991,30 @@ class DescompteGrup {
 				$connexio->closeStmt();
 
 				$stmt=$connexio->prepare($insertPoblacions);
+				if (!$stmt) {
+					throw new RuntimeException('No es pot preparar la poblacio GRUP');
+				}
 				$stmt->bind_param("ds", $cpAlumne, $poblacioAlumne);
-				$stmt->execute();
+				if (!$stmt->execute()) {
+					throw new RuntimeException('No es pot registrar la poblacio GRUP');
+				}
 				$stmt->fetch();
 			}
 			$connexio->closeStmt();
 		}
 
+			$connexio->commitTransaction();
+		} catch (Throwable $enrollmentError) {
+			try {
+				$connexio->rollbackTransaction();
+			} catch (Throwable $rollbackError) {
+				error_log('GRUP rollback error; manual reconciliation required');
+			}
+			throw $enrollmentError;
+		}
+
+		// Despres del COMMIT, les notificacions no han de fer repetir la inscripcio.
+		try {
 		/* ############# Envio el missatge curt que rep PrisMa ############# */
 		$nomFromHead = $nameUser;
 		$correuFromHead = $username;
@@ -2090,7 +2146,11 @@ class DescompteGrup {
 													$correuTo, $subjectMailAlumne, $msgAlumneLlarg);
 			// echo "envia missatge dades de cada alumne a la cada alumnes<br />";
 		}
-		$connexio->desconectarBD();
+		} catch (Throwable $postCommitError) {
+			error_log('GRUP: fallada auxiliar o SMTP posterior al commit; revisio de notificacions necessaria');
+		} finally {
+			$connexio->desconectarBD();
+		}
 		return $hashIdPag;
 	}
 
