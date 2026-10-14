@@ -76,6 +76,9 @@ done
 # The SIF checkout candidate remains in codi-drive; lint it as a separate source.
 lint_sources codi-drive/pay-prisma-cat-canvis-verifactu php php
 
+echo "== C-01 legacy group/pack payment getter regressions (no database) =="
+php web/tests/pagament_grup_automatic_error_codes_test.php
+
 echo "== Unit/contract checks for staged intranet =="
 for runner in "${runners[@]:0:6}"; do
   bash "$runner"
