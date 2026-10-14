@@ -27,6 +27,8 @@ assert.match(inbox, /@link\(\$temp, \$destination\)/);
 assert.doesNotMatch(inbox, /INSERT|UPDATE\s+inscripcions|sendMessage/);
 assert.match(page, /in_array\('G', \$preflightTypes, true\) && !\$groupCutoverEnabled/);
 assert.match(page, /\$tipusInsc === 'G' && \$validatedGroupIntent === null/);
+assert.match(page, /\$preflightTypes !== \['G'\] && \$preflightTypes !== \['P'\]/);
+assert.match(page, /\$preflightIdpag === '' \|\| !ctype_digit/);
 for(const file of ['inc/GroupLegacyCallbackVerifier.php', 'inc/GroupLegacyReviewInbox.php']) {
     assert.ok(dependencies.includes(file), 'Missing PAY dependency: ' + file);
     assert.ok(deploy.webFiles.includes(file), 'Missing release runtime file: ' + file);
