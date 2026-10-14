@@ -58,7 +58,9 @@ try {
         throw SifException::forbidden('Historical finance review role required');
     }
     $request = json_decode($raw, true, 8, JSON_THROW_ON_ERROR);
-    if (!is_array($request) || array_keys($request) !== ['ds_order', 'payload_sha256']
+    if (!is_array($request) || count($request) !== 2
+        || !array_key_exists('ds_order', $request)
+        || !array_key_exists('payload_sha256', $request)
         || !is_string($request['ds_order'])
         || !is_string($request['payload_sha256'])) {
         throw SifException::validation('Invalid review reference');
