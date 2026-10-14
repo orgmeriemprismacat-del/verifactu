@@ -11,9 +11,9 @@ require_once dirname(__DIR__) . '/PagamentGrupAutomatic.php';
 
 $subject = (new ReflectionClass(PagamentGrupAutomatic::class))->newInstanceWithoutConstructor();
 $cases = [
-    ['method' => 'obtenirMesEdicio', 'property' => 'mes', 'code' => 1509],
-    ['method' => 'obtenirCorreu', 'property' => 'email', 'code' => 1514],
-    ['method' => 'obtenirDni', 'property' => 'dni', 'code' => 1515],
+    ['method' => 'obtenirMesEdicio', 'property' => 'mes', 'code' => 2412],
+    ['method' => 'obtenirCorreu', 'property' => 'email', 'code' => 2413],
+    ['method' => 'obtenirDni', 'property' => 'dni', 'code' => 2414],
 ];
 
 foreach ($cases as $case) {
