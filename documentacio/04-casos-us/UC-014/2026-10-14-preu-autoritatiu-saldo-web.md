@@ -36,3 +36,27 @@ Afegides les fonts:
 **Estat:** DOCUMENTAT: en branca. IMPLEMENTAT: parcial en branca. PROVAT: només inspecció estructural de fitxers sobre GitHub; execució directa dels tests pendent. VERIFICAT: no. FUSIONAT: no. DESPLEGAT: no. **NO-GO** per merge i activació fins tancar les variants promocionals i el contracte de saldo.
 
 Alternatives descartades: preu rebut del POST com a font de veritat; tractar el saldo com a descompte silenciós; fer servir l'API administrativa de compensació des de WEB; presentar una casella de saldo operativa abans de la persistència econòmica.
+
+## Lot 2 — codis promocionals + instantània fiscal WEB→SIF (14/10)
+
+La continuació del treball implementa, **només en aquesta branca**:
+
+- `web/inc/CourseRegistrationPromotionGuard.php` — comprova el codi real a `promocions` o `trobades`, la vigència, DNI si està vinculat, curs/hores, edició, estat `USED`, tipologia de càlcul (percentatge, import, preu fix), `ACUM=0`, i calcula el net en cèntims. No utilitza ni el percentatge ni l'import que afirma el navegador. El cas `ACUM=1` continua prohibit perquè el legacy declara explícitament no programada l'acumulació.
+- El codi `promocions` d'ús únic només es pot consumir si `inscripcions`, `promocions` i `course_enrollment_pricing_snapshot` existeixen com a **InnoDB**. El marcador `USED=1`, l'`INSERT` i la instantània fiscal es confirmen/recuperen dins la **mateixa transacció**. La marca tardana no transaccional s'ha retirat. Una segona petició amb codi gastat és rebutjada.
+- Els codis `trobades` no consumeixen cap crèdit ni `USED` però també exigeixen `inscripcions` i instantània InnoDB per preservar preu i línies fiscals. Corregits a `obtenirCodisPromo.php` el filtre `CURRENT_TIMESTAMP` i el delimitador de múltiples codis.
+- El preu promocional queda congelat a `web.course_enrollment_pricing_snapshot` (migració additiva `2026_10_14_course_enrollment_pricing_snapshot.sql`). Només hi ha registre si es confirma una inscripció promocional; no hi ha backfill de l'històric.
+- `sif/src/Repository/LegacyCourseSnapshotRepository.php` comprova que `IDPAG`, `NET_AMOUNT` i `A_PAGAR` coincideixin; passa `discount` desglossat al snapshot signat de la intenció, que el constructor fiscal utilitza per representar preu inicial i descompte de forma diferenciada. Si hi ha discrepància, falla abans d'emetre.
+- `mostrarInscripcions.min.js` fa l'arrodoniment de percentatge promocional al mateix cèntim que el servidor i envia únicament la selecció. El saldo continua deshabilitat; cap crèdit `credit_balance` es consumeix en aquest lot.
+
+### Preflight i proves incorporats
+
+- `web/database/preflight/2026_10_14_course_promotion_atomicity.sql`: **només SELECT**, mostra motors d'emmagatzematge, codis duplicats i situacions no suportades sense exposar el DNI ni els codis.
+- `web/tests/course_registration_promotion_mysql_test.php`: runner destructiu **només** amb `SIF_ENV=test`, `WEB_DB_NAME=sif_legacy_test_priceguard*`, `COURSE_PRICEGUARD_DESTRUCTIVE_TEST=1` i esquema inicial buit. Prova preu normal, descompte, promoció única, trobada, alteració del POST, rollback, consum únic, MyISAM rebutjat i lectura fiscal SIF de l'instantània.
+- `.github/workflows/uc014-sif-checks.yml`: sintaxi PHP, JavaScript, contractes i MySQL 8 aïllat, amb schema temporal de test.
+
+### Evidència real d'aquesta revisió
+
+**29/29 comprovacions estructurals PASS** del contracte CJS versionat, executat sobre blobs GitHub exactes amb `fs` emulat dins V8; **parse de JS PASS** al mateix intèrpret. Això no és execució directa nativa de Node, PHP ni MySQL. **No s'han executat** els tests PHP, `php -l`, MySQL, Redsys ni HTTP complet per manca d'un checkout d'arxius local i de runner GitHub Actions operatiu. El codi de proves està versionat però no té `PASS` d'entorn.
+
+**Criteri abans de merge:** verificar les proves natives i MySQL; contrastar l'engine real del dump 13/10; convertir les taules legacy amb backup/cutover validat, no fent DDL automatitzat; comprovar que les factures de promo i fraccions produeixen línies fiscals exactes, inclòs rebut mixt. **El saldo i la idempotència de doble POST normal continuen NO-GO**, i la PR completa continua DRAFT. Cap canvi fiscal JASOM o promocional acumulativa queda aprovat.
+
