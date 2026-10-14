@@ -13,6 +13,8 @@ const secrets = load('sif/config/load-runtime-secrets.php');
 const web = load('web/inc/WebDatabaseConfig.php');
 const preflight = load('sif/scripts/preflight-uc014-dev.php');
 const webPreflight = load('web/scripts/preflight-course-dev.php');
+const policy = load('sif/config/SifDatabaseCredentialBoundary.php');
+const manifest = JSON.parse(load('sif/config/pay-domain-deployment.json'));
 let n=0;
 const check=(yes,msg)=>{assert.ok(yes,msg);n++};
 
@@ -63,4 +65,25 @@ for(const key of ['sif_dev_password_configured','web_dev_reader_password_configu
 check(!preflight.includes("'password' => $sifPassword") &&
   !preflight.includes("'password' => $webPassword"), 'PAY never prints DB passwords in JSON');
 check(webPreflight.includes('web_dev_password_configured'), 'WEB preflight reports DB credential presence');
+check(config.includes("SifDatabaseCredentialBoundary::assertSafe($configuration)"),
+    'Every SIF runtime config is verified against the intended physical databases');
+check(config.includes("$allowLocalFixtureFallback ? 'mysql:host=127.0.0.1;dbname=sif_test")
+    && config.includes("['local', 'test']"),
+    'sif_test fallback is restricted to test and local, never DEV PRE PROD');
+for (const db of ['sif_dev','sif_pre','factures','web_dev','web_pre','gestio','intra_dev','intra_pre','intranet_prisma']) {
+    check(policy.includes("'"+db+"'"), 'DB policy pins correct environment for '+db);
+}
+check(policy.includes("SIF_DB_PASSWORD_REUSED_ACROSS_DATABASES"),
+    'SIF cannot reuse one password across different physical DBs');
+check(policy.includes("SIF_TEST_DATABASE_TARGET_NOT_ISOLATED"),
+    'TEST may not target DEV PRE or PROD databases');
+check(policy.includes("SIF_DB_ENVIRONMENT_UNKNOWN"),
+    'Unknown SIF_ENV must fail closed');
+check(preflight.includes("'configuration_error_code' => $configurationErrorCode"),
+    'DEV browser preflight returns sanitized reason for invalid DB connection');
+check(preflight.includes("GO_INTRANET_DB_READ_DEV")
+    && preflight.includes("ConnectionFactory::makeLegacyIntranet"),
+    'Intranet DEV connection can be checked independently without writes');
+check(manifest.sifFiles.includes('config/SifDatabaseCredentialBoundary.php'),
+    'FTP release must ship the DB credentials policy');
 console.log('Per-DB/per-environment credential isolation: '+n+' checks PASS (no secrets, no MySQL)');
