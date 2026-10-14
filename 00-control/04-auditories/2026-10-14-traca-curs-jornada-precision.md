@@ -28,7 +28,7 @@ Aquest dossier distingeix codi observat, proves preparades i evidència pendent.
 
 ## CURS i JORNADA: abast real
 
-El constructor `LegacyCourseInvoicePayloadBuilder` comparteix facturació d'una inscripció i distingeix la descripció del producte segons el codi. La construcció fiscal i el càlcul econòmic no proven per si sols una via d'inscripció JORNADA operativa. `web/pagina_jornada.php` crida `PublicJornadesReadOnlyPage`: és una ruta informativa en DEV amb opt-in, no un formulari de compra validat. **No declarar JORNADA GO comercial** fins a connectar/validar la inscripció, confirmació fiscal, intent, retorn i projecció real. La ruta read-only no s'ha activat en aquesta branca.
+El constructor `LegacyCourseInvoicePayloadBuilder` comparteix facturació d'una inscripció i distingeix la descripció del producte segons el codi. La construcció fiscal i el càlcul econòmic no proven per si sols una via d'inscripció JORNADA operativa. En particular, el constructor públic `web/InscripcioCurs.php` exclou codis `JOR` i codis amb `0` en diverses consultes de selecció d'edicions, mentre que `web/ajax/enviarInscripcio.php` conté una via d'inscripció genèrica amb resolució autoritativa de `informacio.TIPUS_CURS`. Aquesta coexistència **no demostra** que la ruta JORNADA actual arribi al mateix `IDPAG` i a la liquidació SIF; cal una prova funcional amb un registre JORNADA real. `web/pagina_jornada.php` crida `PublicJornadesReadOnlyPage`: és una ruta informativa en DEV amb opt-in, no un formulari de compra validat. **No declarar JORNADA GO comercial** fins a connectar/validar la inscripció, confirmació fiscal, intent, retorn i projecció real. La ruta read-only no s'ha activat en aquesta branca.
 
 ## Coordinació amb les PR en curs i criteris de promoció
 
