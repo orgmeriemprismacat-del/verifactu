@@ -1,0 +1,131 @@
+<?php
+declare(strict_types=1);
+/**
+ * Destructive INTEGRATION test in a dedicated disposable schema only.
+ * WEB_DB_NAME must begin "sif_legacy_test_priceguard" and the schema must
+ * contain NO tables before this runner starts. Never run against WEB_DEV.
+ */
+if (PHP_SAPI !== 'cli' || getenv('SIF_ENV') !== 'test'
+    || getenv('COURSE_PRICEGUARD_DESTRUCTIVE_TEST') !== '1'
+    || !preg_match('/^sif_legacy_test_priceguard(?:_[a-z0-9_]+)?$/D', (string) getenv('WEB_DB_NAME'))) {
+    fwrite(STDERR, "REFUSED: isolated test environment required.\n");
+    exit(2);
+}
+require dirname(__DIR__) . '/inc/CourseRegistrationPriceGuard.php';
+require dirname(__DIR__) . '/inc/CourseRegistrationPromotionGuard.php';
+$db = new mysqli(
+    (string) getenv('WEB_DB_HOST'),
+    (string) getenv('WEB_DB_USER'),
+    (string) getenv('WEB_DB_PASSWORD'),
+    (string) getenv('WEB_DB_NAME'),
+    (int) (getenv('WEB_DB_PORT') ?: 3306)
+);
+$db->set_charset('utf8mb4');
+$rows = $db->query('SHOW TABLES');
+if ($rows->num_rows !== 0) {
+    throw new RuntimeException('REFUSED: test schema is not empty');
+}
+$n = 0;
+$assert = static function (bool $ok, string $label) use (&$n): void {
+    if (!$ok) {
+        throw new RuntimeException('FAILED: ' . $label);
+    }
+    $n++;
+};
+try {
+    $db->query("CREATE TABLE preu (
+        ID INT PRIMARY KEY, IMPORT DECIMAL(10,2), DATAI DATETIME, DATAF DATETIME NULL
+    ) ENGINE=InnoDB");
+    $db->query("CREATE TABLE descomptes (
+        ID INT PRIMARY KEY, ID_PREU INT, TIPUS INT, PREU DECIMAL(10,2),
+        CURS VARCHAR(20), MES VARCHAR(10), DATAI DATETIME, DATAF DATETIME NULL
+    ) ENGINE=InnoDB");
+    $db->query("CREATE TABLE inscripcions (
+        ID INT PRIMARY KEY AUTO_INCREMENT, DNI VARCHAR(30),
+        A_PAGAR DECIMAL(10,2), PAGAMENT DECIMAL(10,2),
+        OBSERVACIONS TEXT, GENERAT INT, CURS VARCHAR(30),
+        \`INSC CURS\` VARCHAR(1), IDPAG INT
+    ) ENGINE=InnoDB");
+    $db->query("CREATE TABLE promocions (
+        ID INT PRIMARY KEY, CODI_DESCOMPTE VARCHAR(25), DNI VARCHAR(30) NULL,
+        MES VARCHAR(10), CURS VARCHAR(30), PERCENTATGE INT, USED INT,
+        DATAI DATETIME, DATAF DATETIME, TIPUS_CALC INT,
+        PREU DECIMAL(10,2), PREU_FIX DECIMAL(10,2), ACUM INT
+    ) ENGINE=InnoDB");
+    $db->query("CREATE TABLE trobades (
+        ID INT PRIMARY KEY, CODI_DESCOMPTE VARCHAR(25), CURS_DESCOMPTE VARCHAR(40),
+        DATA_INICI DATETIME, ESTAT INT
+    ) ENGINE=InnoDB");
+    $db->query("INSERT INTO preu VALUES (1, '100.00', NOW() - INTERVAL 1 DAY, NULL)");
+    $db->query("INSERT INTO descomptes VALUES (1, 1, 5, '90.00', 'CURS', '10', NOW() - INTERVAL 1 DAY, NULL)");
+    $db->query("INSERT INTO promocions VALUES
+        (1, 'PROMO10', NULL, '10', 'CURS', 10, 0, NOW() - INTERVAL 1 DAY,
+         NOW() + INTERVAL 1 DAY, 0, '0.00', '0.00', 0)");
+    $db->query("INSERT INTO trobades VALUES
+        (1, 'TROB|7', 'CURS|20|10', NOW() - INTERVAL 1 DAY, 1)");
+    $makePost = static fn(string $net, int $type = 0, string $promo = '', string $trob = ''): array => [
+        'tipusDescompte' => (string) $type,
+        'preuCar' => '100.00', 'preuDescompte' => $net,
+        'promocioAplicada' => $promo, 'promocioATrobadaplicada' => $trob,
+        'aplicarSaldo' => '0',
+    ];
+    $res = CourseRegistrationPriceGuard::validate(
+        $db, 1, 'CURS', '30', '10', '12345678Z', 'N', $makePost('100.00')
+    );
+    $assert($res['net'] === '100.00' && $res['promotion'] === null, 'ordinary 100');
+    $res = CourseRegistrationPriceGuard::validate(
+        $db, 1, 'CURS', '30', '10', '12345678Z', 'N', $makePost('90.00', 5, '', '')
+        + ['checkDiscapacitat' => '1']
+    );
+    $assert($res['net'] === '90.00' && $res['discount_type'] === 5, 'discount 5');
+    $res = CourseRegistrationPriceGuard::validate(
+        $db, 1, 'CURS', '30', '10', '12345678Z', 'N', $makePost('90.00', 0, 'PROMO10|99|0')
+    );
+    $assert($res['net'] === '90.00' && $res['promotion']['id'] === 1, 'ignore tampered percentage');
+    $resMeeting = CourseRegistrationPriceGuard::validate(
+        $db, 1, 'CURS', '30', '10', '12345678Z', 'N', $makePost('80.00', 0, '', 'TROB|99|10')
+    );
+    $assert($resMeeting['net'] === '80.00' && $resMeeting['promotion']['kind'] === 'MEETING',
+        'meeting code exact scope');
+    try {
+        CourseRegistrationPriceGuard::validate(
+            $db, 1, 'CURS', '30', '10', '12345678Z', 'N', $makePost('0.01', 0, 'PROMO10|99|0')
+        );
+        throw new LogicException('Accepted altered price');
+    } catch (RuntimeException $e) {
+        if ($e instanceof LogicException) { throw $e; }
+        $assert($e->getMessage() === 'COURSE_PRICE_CHANGED_RECONFIRM', 'altered amount rejected');
+    }
+    $db->begin_transaction();
+    CourseRegistrationPromotionGuard::claimUnique($db, $res['promotion']);
+    $db->query("INSERT INTO inscripcions (DNI, A_PAGAR, PAGAMENT, GENERAT, CURS, \`INSC CURS\`, IDPAG)
+                VALUES ('12345678Z', '90.00', '0.00', 0, 'CURS', '0', 11)");
+    $db->rollback();
+    $status = (int) $db->query('SELECT USED FROM promocions WHERE ID = 1')->fetch_row()[0];
+    $count = (int) $db->query('SELECT COUNT(*) FROM inscripcions')->fetch_row()[0];
+    $assert($status === 0 && $count === 0, 'promotion and enrollment rollback together');
+    $db->begin_transaction();
+    CourseRegistrationPromotionGuard::claimUnique($db, $res['promotion']);
+    $db->query("INSERT INTO inscripcions (DNI, A_PAGAR, PAGAMENT, GENERAT, CURS, \`INSC CURS\`, IDPAG)
+                VALUES ('12345678Z', '90.00', '0.00', 0, 'CURS', '0', 12)");
+    $db->commit();
+    $assert((int) $db->query('SELECT USED FROM promocions WHERE ID=1')->fetch_row()[0] === 1,
+        'used marker commits');
+    try {
+        $db->begin_transaction();
+        CourseRegistrationPromotionGuard::claimUnique($db, $res['promotion']);
+        throw new LogicException('Reused unique promotion');
+    } catch (RuntimeException $e) {
+        $db->rollback();
+        if ($e instanceof LogicException) { throw $e; }
+        $assert($e->getMessage() === 'COURSE_PROMOTION_ALREADY_CLAIMED', 'unique promotion replay rejected');
+    }
+    // A MyISAM table MUST block this path before spending a code. Keep
+    // InnoDB schema intact: test only the engine-check SQL via separate DB.
+    echo "CourseRegistrationPromotionMySQLTest: {$n} checks PASS\n";
+} finally {
+    foreach (['trobades', 'promocions', 'inscripcions', 'descomptes', 'preu'] as $table) {
+        try { $db->query('DROP TABLE IF EXISTS ' . $table); } catch (Throwable) {}
+    }
+    $db->close();
+}
