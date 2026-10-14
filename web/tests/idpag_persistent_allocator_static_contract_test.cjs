@@ -34,6 +34,49 @@ for (const file of callers) {
     assert.doesNotMatch(source, /->releaseIdPag\(/, file + ': obsolete release after allocator returned');
 }
 assert.match(read('web/ajax/enviarInscripcioBescanvia.php'), /\$idPagAllocator->reserveIdPag\(/);
+// GRUP: pre-INSERT SMTP de recuperacio, alta atomica i resposta post-commit.
+const group = read('web/DescompteGrup.php');
+const groupStart = group.indexOf('public function enviarDades($comentaris, $mailing, $tipusInsc) {');
+const groupEnd = group.indexOf('private function __prepararMsgLlargAlumne(', groupStart);
+assert.ok(groupStart !== -1 && groupEnd > groupStart, 'GRUP: no es localitza el metode d\'alta');
+const groupMethod = group.slice(groupStart, groupEnd);
+const findGroup = (needle) => {
+    const offset = groupMethod.indexOf(needle);
+    assert.ok(offset >= 0, 'GRUP: absent ' + needle);
+    return offset;
+};
+const engineCheck = findGroup('information_schema.TABLES');
+const reserved = findGroup('$idPag = $connexio->reserveIdPag();');
+const firstRecoveryEmail = findGroup('$mailInscripcions = new MailSMTPComvive(');
+const beginGroup = findGroup('$connexio->beginTransaction();');
+const insertResponsible = findGroup('INSERT INTO respGrups');
+const insertParticipant = findGroup('INSERT INTO inscripcions');
+const commitGroup = findGroup('$connexio->commitTransaction();');
+const notifyCustomer = findGroup('$correuTo = $emailPersonaContacte;');
+const returned = findGroup('return $hashIdPag;');
+assert.ok(engineCheck < reserved && reserved < firstRecoveryEmail,
+    'GRUP: motor InnoDB i IDPAG han de validar-se abans del correu');
+assert.ok(firstRecoveryEmail < beginGroup && beginGroup < insertResponsible &&
+    insertResponsible < insertParticipant && insertParticipant < commitGroup &&
+    commitGroup < notifyCustomer && notifyCustomer < returned,
+    'GRUP: ordre del SMTP de recuperacio, transaccio i notificacions incorrecte');
+assert.match(groupMethod, /'respGrups', 'inscripcions', 'poblacions_validar'/,
+    'GRUP: verificar totes les taules escrites abans del commit');
+assert.match(groupMethod, /\$connexio->rollbackTransaction\(\)/,
+    'GRUP: rollback explicit absent');
+assert.match(groupMethod, /catch \(Throwable \$enrollmentError\)/,
+    'GRUP: falta recuperar errors de persistencia');
+assert.match(groupMethod, /\$stmt->affected_rows !== 1/,
+    'GRUP: comprovar insercions SQL sense dependre de mysqli strict');
+const atomicBody = groupMethod.slice(beginGroup, commitGroup);
+assert.match(atomicBody, /\$idPag\b/, 'GRUP: assignacio IDPAG absent dins transaccio');
+assert.equal((atomicBody.match(/INSERT INTO respGrups/g) || []).length, 1);
+assert.equal((atomicBody.match(/INSERT INTO inscripcions/g) || []).length, 1);
+assert.match(groupMethod.slice(commitGroup), /catch \(Throwable \$postCommitError\)/,
+    'GRUP: fallades SMTP post-commit no han de repetir la inscripcio');
+assert.match(groupMethod.slice(commitGroup), /finally \{[\s\S]*?\$connexio->desconectarBD\(\)/,
+    'GRUP: tancament de la connexio post-commit absent');
+
 assert.match(read('intranet/legacy-idpag/Intranet-nova-idpag.patch'), /\+\s*\$idPagBD = \$conWeb->reserveIdPag\(\)/);
 const directIntranet = read('intranet/Intranet.php');
 assert.ok(directIntranet.includes('$idPagBD = $conWeb->reserveIdPag();'),
