@@ -186,7 +186,14 @@ final class RedsysSignatureValidator
             'redsys' => [
                 'signature_version' => $signatureVersion,
                 'merchant_parameters' => $merchantParameters,
-                'received_signature' => $this->field($request, 'Ds_Signature'),
+                // A replay with the same MAC in standard Base64 or Base64URL
+                // must produce the same immutable evidence snapshot.
+                'received_signature' => rtrim(strtr(base64_encode(
+                    $this->decodeSignatureBytes(
+                        (string) $this->field($request, 'Ds_Signature'),
+                        $signatureVersion
+                    )
+                ), '+/', '-_'), '='),
                 'decoded' => $decoded,
             ],
         ];
