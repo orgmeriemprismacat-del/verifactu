@@ -340,6 +340,34 @@ final class PrivatePaymentNotificationWorkerTest
         )->fetchColumn());
     }
 
+    public function testManualRetryRejectsAnyPriorAcceptedOrAmbiguousAttempt(): void
+    {
+        $db = $this->reservationFixture();
+        $uuid = $this->reservation($db);
+        $db->exec("UPDATE regal SET MAILC = 'changed@example.test'");
+        $smtp = $this->fakeSmtp();
+        $failed = $this->worker($smtp)->processOne($db, $db, $uuid, '', true);
+        Assert::same('FAILED_PRE_SEND', $failed['status']);
+        $attempt = (new UuidGenerator())->generate();
+        $stmt = $db->prepare(
+            "INSERT INTO notification_delivery_attempt
+             (UUID_DELIVERY_ATTEMPT, UUID_NOTIFICATION, ATTEMPT_NO, CHANNEL,
+              STATUS, STARTED_AT)
+             VALUES (?, ?, 2, 'SMTP', 'SENT', CURRENT_TIMESTAMP(6))"
+        );
+        $stmt->execute([$attempt, $uuid]);
+
+        $rejected = false;
+        try {
+            (new NotificationPreSendRetryService())
+                ->requeue($db, $uuid, 'worker.admin', 'ADDRESS_RECONCILED');
+        } catch (\RuntimeException $error) {
+            $rejected = true;
+        }
+        Assert::same(true, $rejected);
+        Assert::same(0, $smtp->calls);
+    }
+
     public function testOperatorCannotRequeueSmtpTimeoutAsKnownFailure(): void
     {
         $db = $this->reservationFixture();
