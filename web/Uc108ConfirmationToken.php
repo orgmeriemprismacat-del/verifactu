@@ -7,7 +7,8 @@ class Uc108ConfirmationToken {
 
 	public static function issue($id, $urlTastet, $key, $issuedAt = null) {
 		$id = intval($id);
-		if ($id <= 0 || $key === '')
+		if ($id <= 0 || !is_string($key) || $key === ''
+			|| !is_string($urlTastet) || $urlTastet === '')
 			throw new InvalidArgumentException('Invalid UC-108 token input');
 
 		if ($issuedAt === null)
@@ -33,7 +34,9 @@ class Uc108ConfirmationToken {
 	}
 
 	public static function verify($token, $urlTastet, $key) {
-		if (strpos($token, self::PREFIX) !== 0)
+		if (!is_string($token) || !is_string($key) || $key === ''
+			|| !is_string($urlTastet) || $urlTastet === ''
+			|| strpos($token, self::PREFIX) !== 0)
 			return null;
 
 		$raw = self::base64UrlDecode(substr($token, strlen(self::PREFIX)));
@@ -62,11 +65,10 @@ class Uc108ConfirmationToken {
 		if (!is_array($payload) || !isset($payload['id']) || intval($payload['id']) <= 0)
 			return null;
 
-		$urlToken = isset($payload['url']) ? (string)$payload['url'] : '';
-		if ($urlToken !== '') {
-			if ($urlTastet === '' || !hash_equals($urlToken, (string)$urlTastet))
-				return null;
-		}
+		// A v2 receipt is bound to one route, never a universal confirmation token.
+		$urlToken = $payload['url'] ?? null;
+		if (!is_string($urlToken) || $urlToken === '' || !hash_equals($urlToken, $urlTastet))
+			return null;
 
 		$payload['id'] = intval($payload['id']);
 		$payload['iat'] = isset($payload['iat']) ? intval($payload['iat']) : null;
@@ -74,6 +76,9 @@ class Uc108ConfirmationToken {
 	}
 
 	public static function verifyLegacy($token, $key) {
+		if (!is_string($token) || !is_string($key) || $key === '')
+			return null;
+
 		$raw = base64_decode($token, true);
 		if ($raw === false)
 			return null;
@@ -85,11 +90,11 @@ class Uc108ConfirmationToken {
 		$iv = substr($raw, 0, $ivLength);
 		$hmac = substr($raw, $ivLength, self::HMAC_LENGTH);
 		$ciphertext = substr($raw, $ivLength + self::HMAC_LENGTH);
-		$calcMac = hash_hmac('sha256', $ciphertext, $key, true);
 		$ivMac = hash_hmac('sha256', $iv.$ciphertext, $key, true);
 
-		// Preserve both legacy formats already accepted by the confirmation endpoint.
-		if (!hash_equals($hmac, $calcMac) && !hash_equals($hmac, $ivMac))
+		// Ciphertext-only MACs do not authenticate the ID: the IV is malleable.
+		// Keep only the existing IV-authenticated legacy format; no unsafe fallback.
+		if (!hash_equals($hmac, $ivMac))
 			return null;
 
 		$id = openssl_decrypt($ciphertext, self::CIPHER, $key, OPENSSL_RAW_DATA, $iv);
