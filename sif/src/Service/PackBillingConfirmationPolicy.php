@@ -15,6 +15,20 @@ final class PackBillingConfirmationPolicy
 {
     public static function normalize(mixed $raw, array $trustedSnapshot, int $idpag, int $packId, string $amount): array
     {
+        // F-01: the single-recipient settlement must not silently discard a
+        // fiscal-recipient map submitted by PAY. A true multi-recipient
+        // confirmation needs its own SIF-verified immutable scope and worker.
+        if (is_array($raw)) {
+            foreach (['recipients', 'pack_recipients', 'fiscal_recipients',
+                'billing_by_inscription', 'recipient_by_inscription',
+                'confirmed_pack_recipients'] as $field) {
+                if (array_key_exists($field, $raw)) {
+                    throw SifException::conflict(
+                        'PACK multi-recipient billing is not enabled for this fiscal confirmation'
+                    );
+                }
+            }
+        }
         $confirmation = CourseBillingConfirmationPolicy::normalize($raw);
         if (!is_array($raw) || !is_array($raw['pack_scope'] ?? null)) {
             throw SifException::validation('PACK fiscal confirmation is required');
