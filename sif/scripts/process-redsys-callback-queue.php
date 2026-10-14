@@ -160,7 +160,18 @@ try {
                 new EnrollmentFundMovementRepository(new UuidGenerator())
             )
         ),
-        new RedsysGroupInvoiceService($notifications, new LegacyGroupSnapshotRepository(), new LegacyGroupInvoicePayloadBuilder(), $redsysPayloads, $invoiceService),
+        new RedsysGroupInvoiceService(
+            $notifications,
+            new LegacyGroupSnapshotRepository(),
+            new LegacyGroupInvoicePayloadBuilder(),
+            $redsysPayloads,
+            $invoiceService,
+            null,
+            null,
+            new \Prisma\Sif\Service\GroupPaymentNotificationService(
+                new NotificationOutboxRepository(new UuidGenerator())
+            )
+        ),
         new RedsysGiftInvoiceService(
             $notifications,
             new LegacyGiftSnapshotRepository(),
