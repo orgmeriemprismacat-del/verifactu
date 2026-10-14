@@ -49,5 +49,16 @@ check(ui.includes('WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED')
    && ui.includes("data-credit-source='simulation'"), 'preview must be DEV-only and explicitly fictitious');
 check(ajax.includes("if (this.id === 'aplicar_saldo_credit')"), 'credit checkbox cannot reset discount selection');
 check(ajax.includes("if ($('#aplicar_saldo_credit').is(':checked'))"), 'simulated saldo must block real submission');
-check(!/round\(\(\(float\)/.test(send), 'no premature round(float) of enrollment contract price');
+const nextWriter = send.slice(send.indexOf("if (getenv('WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED') === '1')"),
+  send.indexOf("\n\t} else {\n\t\t// Preserve the previously integrated Alumne PrisMa verification"));
+check(send.includes("getenv('WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED') === '1'"),
+  'new checkout pricing gate must be opt-in');
+check(send.includes("$cnsApHistoric") && send.includes("$tipusDescompte == 1"),
+  'disabled gate preserves main Alumne PrisMa server validation');
+check(!/round\(\(\(float\)/.test(nextWriter),
+  'new writer must use exact decimals; legacy AP float conversion remains only while cutover is OFF');
+check(send.indexOf("$creditRequested !== '0'") < reserve,
+  'credit fail-closed remains active before IDPAG even while new pricing gate is OFF');
+check(sifRead.includes("getenv('SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED') === '1'"),
+  'PAY/SIF snapshot reader must be opt-in independently of WEB');
 console.log('Course registration price wiring: ' + n + ' checks PASS (static; not MySQL/E2E)');
