@@ -32,7 +32,7 @@ assert.match(handler, /http_response_code\(403\)/);
 assert.match(handler, /http_response_code\(200\)/);
 const verifier = src('web/inc/LegacyRedsysCallbackVerifier.php');
 for (const key of ['hash_equals', 'HMAC_SHA256_V1','HMAC_SHA512_V2',
-  'REDSYS_LEGACY_MERCHANT_KEY','Ds_Order','legacy_query_mismatches']) {
+  'REDSYS_LEGACY_MERCHANT_KEY','ds_order','legacy_query_mismatches']) {
   assert.ok(verifier.includes(key), 'legacy validation missing ' + key);
 }
 assert.doesNotMatch(verifier, /sq7HjrUOBfKmC576/);
