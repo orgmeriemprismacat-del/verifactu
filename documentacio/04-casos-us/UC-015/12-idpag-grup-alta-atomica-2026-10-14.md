@@ -74,11 +74,11 @@ ORDER BY COMMITTED_AT ASC;
 
 **Nou controlador staging** `web/ajax/enviaDades_DescompteGrup.php`: POST obligatori amb `405` en GET, sessió obligatòria, CSRF random de 256 bits vinculat al resum del formulari, validació dels inputs, deserialització i validació de `DescompteGrup`, execució de `enviarDades`, guardat de l'objecte actualitzat a sessió i retorn del token d'intent. Una fallada informa d'error HTTP sense difondre SQL, SMTP ni dades personals. El resum emet el hidden `#grup-inscripcio-csrf` per a la crida POST.
 
-**Client staging** `web/legacy-grup-idempotency/mostrarDescompteGrup-post.patch`: patch selectiu contra el blob JS històric `cedfc5935f18d261baa04a50ee250df5bd845671`, que canvia només el POST d'alta, inclou CSRF i evita una confirmació `www.prisma.cat` fixa (usa l'origen WEB actiu). No s'ha promogut el bundle legacy de ~70k en bloc, ni la pàgina pública legacy; cal reconciliar les dependències i els assets reals de la WEB corresponent a cada entorn. **No desplegar el controlador aïllat sense el client que el consumeix ni la resta de dependències.**
+**Client executable corregit DIRECTAMENT** `web/js1619773569/mostrarDescompteGrup.min.js`: fitxer WEB versionat a partir del blob JS històric `cedfc5935f18d261baa04a50ee250df5bd845671` (commit `7f022eb`). Aplica POST+CSRF al formulari, el retorn al mateix origen i transforma totes les 27 referències restants a `https://www.prisma.cat/` en rutes relatives WEB del mateix entorn. Ja no és un patch per aplicar manualment. `original/` i `codi-drive/` continuen intactes. La pàgina pública legacy `pagina_descompte_grup.php` i diversos AJAX/assets encara no han estat promocionats ni provats: **la presència del JS i controlador no autoritza desplegament de la WEB parcial**.
 
 L'existència del controlador confirma el patró de serialització de la sessió en el codi **històric**, però **encara no acredita la integració del nou JS i l'endpoint al servidor** ni el tractament després de caducar la sessió. Els reintents amb sessió perduda retornen error (no es recupera per DNI, email ni últim IDPAG). El journal està vinculat a la clau de la sessió, i no es poden deduir intents aliens.
 
-**Comprovació estàtica local del codi GitHub:** 91 assercions conformes sobre 14 blobs, utilitzant un entorn JavaScript que emula el `fs` i `assert` del runner i s'atura abans del fitxer `intranet/Intranet.php` d'1,5MB. No s'ha executat `php -l` real del paquet complet ni `git apply --check` sobre una còpia del hosting, ni tests MySQL/SMTP, ni navegador E2E.
+**Comprovació estàtica local del codi GitHub:** 91 assercions conformes sobre 14 blobs, utilitzant un entorn JavaScript que emula el `fs` i `assert` del runner i s'atura abans del fitxer `intranet/Intranet.php` d'1,5MB. No s'ha executat `php -l` real del paquet complet ni validació de dependències al hosting, ni tests MySQL/SMTP, ni navegador E2E.
 
 ### Criteris de prova específics per a la frontera GET → POST
 
@@ -92,3 +92,8 @@ L'existència del controlador confirma el patró de serialització de la sessió
 **Gate:** DRAFT / NO MERGE / NO DEPLOY fins a integrar el client POST, passar lint, proves de sessió, MySQL, SMTP simulat i compatibilitat de dependències WEB.
 
 **Comprovació addicional del JS històric:** reconstruït el delta selectiu en memòria sobre el blob `cedfc5935f18d261baa04a50ee250df5bd845671` i analitzat el JavaScript complet amb el parser JS (equivalent a `new Function` sense executar-lo): **sintaxi PASS**. No és un `git apply --check` ni una prova de navegador.
+
+
+### Aplicació directa del JS (14/10/2026)
+
+S'ha abandonat el fitxer `.patch` provisional perquè l'única transformació necessària ja està incorporada al fitxer real de `web/js1619773569/mostrarDescompteGrup.min.js`, sense modificar els originals ni `codi-drive/`. Els tests de contracte comproven ara **aquest fitxer executable**, no un diferencial textual. El directori `web/` encara no conté la pàgina completa ni els endpoints històrics requerits per tot el GRUP; no confondre aplicació directa del JS amb E2E acabat.
