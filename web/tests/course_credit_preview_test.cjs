@@ -55,10 +55,8 @@ check(calc(100, 90, 0, true, '0.01').reason, 'amount',
     'no available credit -> invalid selection');
 check(calc('foo', 90, 3500, false, '').valid, false, 'invalid base fails closed');
 check(calc(50, 51, 3500, false, '').valid, false, 'net above original fails closed');
-check(php.includes("getenv('SIF_ENV') === 'development'"), true,
-    'preview never appears outside development environment');
-check(php.includes("getenv('WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED') === '1'"), true,
-    'preview additionally requires explicit config gate');
+check(php.includes('CourseRegistrationDevActivation::previewFromEnvironment()'), true,
+    'preview follows DEV-only policy and honors explicit OFF rollback');
 check(php.includes("data-credit-source='simulation'"), true, 'balance is labelled simulated');
 check(php.includes("data-credit-preview-cents='3500'"), true,
     '35 EUR is a synthetic demo amount only');
