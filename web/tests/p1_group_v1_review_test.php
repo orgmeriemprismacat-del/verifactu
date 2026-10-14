@@ -63,6 +63,13 @@ try {
     $duplicate = GroupLegacyReviewInbox::store($verified,
         ['idPag' => '1', 'order' => $verified['order']], $post);
     expect($duplicate['stored'] === false, 'signed replay deduplicated');
+    $alternativeEncoding = $post;
+    $alternativeEncoding['Ds_Signature'] = rtrim((string) $post['Ds_Signature'], '=');
+    $alternativeVerified = GroupLegacyCallbackVerifier::verify(
+        $alternativeEncoding, $key, '123456789', '1'
+    );
+    expect(GroupLegacyReviewInbox::store($alternativeVerified, $tamperedQuery, $alternativeEncoding)['stored'] === false,
+        'same signed MAC with equivalent encoding remains one immutable receipt');
     $arrayQueryReplay = GroupLegacyReviewInbox::store($verified,
         ['idPag' => ['malformed'], 'order' => ['malformed'], 'dni' => ['untrusted']], $post);
     expect($arrayQueryReplay['stored'] === false, 'unsigned array query cannot block signed replay');
