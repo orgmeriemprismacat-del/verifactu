@@ -61,6 +61,13 @@ final class RedsysCallbackWorker
             $dsOrder = (string) ($job['DS_ORDER'] ?? '');
             $orderLock = RedsysOrderCriticalSection::acquire($db, $dsOrder);
             try {
+                // A worker can lose its lease while paused before GET_LOCK.
+                // Fencing only markProcessed is too late: verify ownership
+                // before invoking any invoice/payment/projection processor.
+                $this->queue->assertClaimOwned(
+                    $db, (int) $job['ID'],
+                    (string) $job['LOCKED_BY'], (int) $job['ATTEMPTS']
+                );
                 // The callback path holds this same session-level lock while
                 // committing bank evidence. No contradictory receipt can
                 // slip between the worker's preflight and invoice settlement.
