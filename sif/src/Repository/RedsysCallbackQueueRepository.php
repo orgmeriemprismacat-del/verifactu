@@ -5,6 +5,7 @@ namespace Prisma\Sif\Repository;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Exception\StaleRedsysJobClaimException;
+use Prisma\Sif\Service\RedsysOrderCriticalSection;
 
 final class RedsysCallbackQueueRepository
 {
@@ -157,6 +158,31 @@ final class RedsysCallbackQueueRepository
         }
     }
 
+    /** Re-check after acquiring the DS_ORDER lock, BEFORE any business effect. */
+    public function assertClaimOwned(
+        \PDO $db,
+        int $id,
+        string $workerId,
+        int $attempts
+    ): void {
+        if ($id <= 0 || trim($workerId) === '' || $attempts <= 0) {
+            throw new StaleRedsysJobClaimException('Invalid Redsys callback claim');
+        }
+        // Current read. The caller keeps the shared order lock until the
+        // processor and terminal queue transition complete; the reaper uses
+        // that same lock and cannot steal a live claim during settlement.
+        $stmt = $db->prepare(
+            "SELECT 1 FROM redsys_callback_queue
+             WHERE ID = ? AND STATUS = 'PROCESSING'
+               AND LOCKED_BY = ? AND BINARY LOCKED_BY = BINARY ?
+               AND ATTEMPTS = ? LIMIT 1 FOR UPDATE"
+        );
+        $stmt->execute([$id, $workerId, $workerId, $attempts]);
+        if ((int) $stmt->fetchColumn() !== 1) {
+            throw new StaleRedsysJobClaimException('Redsys callback job is not owned by this claim');
+        }
+    }
+
     public function markProcessed(\PDO $db, int $id, array $result, \DateTimeImmutable $now, string $workerId, int $attempts): void
     {
         // Defense in depth: callers other than the worker cannot persist a false success.
@@ -240,36 +266,60 @@ final class RedsysCallbackQueueRepository
         if ($dsOrder === '') {
             throw SifException::validation('DS_ORDER is required');
         }
-        $stmt = $db->prepare(
-            "UPDATE redsys_callback_queue q
-             JOIN redsys_notifications n ON n.ID = q.NOTIFICATION_ID
-             SET q.STATUS = 'RETRY', q.AVAILABLE_AT = ?, q.LOCKED_AT = NULL,
-                 q.LOCKED_BY = NULL, q.LAST_ERROR = 'Recovered stale processing lock'
-             WHERE n.DS_ORDER = ? AND BINARY n.DS_ORDER = BINARY ?
-               AND q.STATUS = 'PROCESSING' AND q.LOCKED_AT < ?"
-        );
-        $stmt->execute([
-            $now->format('Y-m-d H:i:s'),
-            $dsOrder,
-            $dsOrder,
-            $now->modify('-15 minutes')->format('Y-m-d H:i:s'),
-        ]);
-        return $stmt->rowCount();
+        // The UPDATE must commit before releasing the session-level lock.
+        if ($db->inTransaction()) {
+            throw new \RuntimeException('REDSYS_RECOVERY_REQUIRES_AUTOCOMMIT');
+        }
+        try {
+            $lock = RedsysOrderCriticalSection::acquire($db, $dsOrder, 0);
+        } catch (\RuntimeException $exception) {
+            if ($exception->getMessage() === 'REDSYS_ORDER_LOCK_UNAVAILABLE') {
+                // A live callback/worker owns this order, even if its queue
+                // timestamp is older than the lease. Do not reclaim it.
+                return 0;
+            }
+            throw $exception;
+        }
+        try {
+            $stmt = $db->prepare(
+                "UPDATE redsys_callback_queue q
+                 JOIN redsys_notifications n ON n.ID = q.NOTIFICATION_ID
+                 SET q.STATUS = 'RETRY', q.AVAILABLE_AT = ?, q.LOCKED_AT = NULL,
+                     q.LOCKED_BY = NULL, q.LAST_ERROR = 'Recovered stale processing lock'
+                 WHERE n.DS_ORDER = ? AND BINARY n.DS_ORDER = BINARY ?
+                   AND q.STATUS = 'PROCESSING' AND q.LOCKED_AT < ?"
+            );
+            $stmt->execute([
+                $now->format('Y-m-d H:i:s'),
+                $dsOrder,
+                $dsOrder,
+                $now->modify('-15 minutes')->format('Y-m-d H:i:s'),
+            ]);
+            return $stmt->rowCount();
+        } finally {
+            RedsysOrderCriticalSection::release($db, $lock);
+        }
     }
 
     public function recoverStaleLocks(\PDO $db, \DateTimeImmutable $now): int
     {
+        if ($db->inTransaction()) {
+            throw new \RuntimeException('REDSYS_RECOVERY_REQUIRES_AUTOCOMMIT');
+        }
+        // Candidate discovery does not acquire row locks. Each current-state
+        // UPDATE is serialized with that order's callback and fiscal worker.
         $stmt = $db->prepare(
-            "UPDATE redsys_callback_queue
-             SET STATUS = 'RETRY', AVAILABLE_AT = ?, LOCKED_AT = NULL, LOCKED_BY = NULL,
-                 LAST_ERROR = 'Recovered stale processing lock'
-             WHERE STATUS = 'PROCESSING' AND LOCKED_AT < ?"
+            "SELECT DISTINCT n.DS_ORDER
+             FROM redsys_callback_queue q
+             JOIN redsys_notifications n ON n.ID = q.NOTIFICATION_ID
+             WHERE q.STATUS = 'PROCESSING' AND q.LOCKED_AT < ?"
         );
-        $stmt->execute([
-            $now->format('Y-m-d H:i:s'),
-            $now->modify('-15 minutes')->format('Y-m-d H:i:s'),
-        ]);
-
-        return $stmt->rowCount();
+        $stmt->execute([$now->modify('-15 minutes')->format('Y-m-d H:i:s')]);
+        $orders = $stmt->fetchAll(\PDO::FETCH_COLUMN);
+        $recovered = 0;
+        foreach ($orders as $order) {
+            $recovered += $this->recoverStaleLockByDsOrder($db, (string) $order, $now);
+        }
+        return $recovered;
     }
 }
