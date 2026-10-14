@@ -83,6 +83,10 @@ echo "== P1 GRUP V1 signed evidence and SIF preview, read-only contracts =="
 php sif/tests/run-group-v1-sif-preview-pure.php
 node sif/tests/group-v1-sif-preview-wiring-test.cjs
 
+echo "== WEB/PAY real-template routes and safe read recovery (no DB/SMTP/Redsys) =="
+node web/tests/web_pay_route_recovery_runtime_test.cjs
+node web/tests/web_pay_route_recovery_frontend_test.cjs
+
 echo "== Unit/contract checks for staged intranet =="
 for runner in "${runners[@]:0:6}"; do
   bash "$runner"

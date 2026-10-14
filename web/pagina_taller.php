@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/inc/PrismaPayUrls.php'; ?>
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
 <head><script src="/js1619773569/prisma-pay.js?ver=2"></script>
@@ -96,7 +97,7 @@
    <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/info.min.css?ver=8.5' />
 
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/mostrarTaller.min.js?ver=9.0"></script>
-   <script defer src="<?= PrismaPayUrls::webBase() ?>/js1619773569/mostrarTallerPostLoad.min.js?ver=9.0"></script>
+   <script defer src="<?= PrismaPayUrls::webBase() ?>/js1619773569/mostrarTallerPostLoad.min.js?ver=routes-20261014"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/obrirTancar.min.js?ver=1.0"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
    <script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>

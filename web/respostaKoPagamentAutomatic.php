@@ -16,7 +16,7 @@ header('X-Content-Type-Options: nosniff');
 <meta charset="utf-8">
    <meta http-equiv="X-UA-Compatible" content="IE=edge">
    <meta name="viewport" content="width=device-width, initial-scale=1">
-   <?php include("./inc/buscarMetaTags.php");flush();?>
+   <title>Estat del pagament · PrisMa</title>
    <style>.url-no-mostrar{display:none}</style>
 		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/estructura.min.css?ver=5.0' />
    <script src="/js1619773569/jquery-3.5.1.min.js"></script>
@@ -34,10 +34,9 @@ header('X-Content-Type-Options: nosniff');
          <div class='col-md-12'>
             <div class='page-error-content text-center'>
                <img src='" . PrismaPayUrls::webBase() . "/img/error-pagament.png' alt='Error en el pagament amb targeta'/>
-               <h1>Pagament denegat</h1>
-               <p class='mb-4'>Hi ha hagut un error a l'hora de fer el pagament.
-               Consulta la safata d'entrada o el correu brossa (<em>spam</em>)
-               per comprovar si has rebut més informació del pagament.</p>
+               <h1>Pagament pendent de verificació</h1>
+               <p class='mb-4'>No podem confirmar l'estat definitiu del cobrament des d'aquesta pàgina. No repeteixis el pagament fins que el sistema o secretaria n'hagi comprovat el resultat.</p>
+               <p><a href='" . PrismaPayUrls::webUrl('/contacte') . "'>Contacta amb secretaria</a></p>
             </div>
          </div>
       </div>
@@ -48,7 +47,7 @@ header('X-Content-Type-Options: nosniff');
    ?>
 	<footer class="prisma-footer"></footer>
    <script async>
-      var headerCSS;
+      var headerCSS = '';
       if(/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
          headerCSS += "<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/header.min.css?ver=5.0' />";
       }
