@@ -1,0 +1,128 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * UC-014 DEV PAY/SIF gate. Read-only, CLI-only, safe for existing sif_dev.
+ * php sif/scripts/preflight-uc014-dev.php
+ */
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit(2);
+}
+
+$root = dirname(__DIR__);
+$checks = [];
+$environment = strtolower(trim((string) getenv('SIF_ENV')));
+$checks['environment_is_dev'] = $environment === 'development';
+$checks['php_8_2_plus'] = PHP_VERSION_ID >= 80200;
+$checks['pdo_mysql_extension'] = in_array('mysql', PDO::getAvailableDrivers(), true);
+$checks['configuration_present'] = is_file($root . '/config/sif.php');
+$checks['source_repository_present'] = is_file($root . '/src/Repository/LegacyCourseSnapshotRepository.php');
+$checks['course_intent_endpoint_present'] = is_file($root . '/public/api/redsys/course-intent.php');
+$checks['course_callback_endpoint_present'] = is_file($root . '/public/api/redsys/callback.php');
+$checks['callback_worker_present'] = is_file($root . '/scripts/process-redsys-callback-queue.php');
+$checks['course_outbox_consumer_present'] = is_file($root . '/scripts/process-course-notification-outbox.php');
+
+$dsn = trim((string) getenv('SIF_DB_DSN'));
+$legacyDsn = trim((string) getenv('SIF_LEGACY_DB_DSN'));
+$checks['sif_dev_dsn_only'] = preg_match('/(?:^|;)dbname=sif_dev(?:;|$)/i', $dsn) === 1;
+$checks['web_dev_legacy_dsn_only'] = preg_match('/(?:^|;)dbname=web_dev(?:;|$)/i', $legacyDsn) === 1;
+$checks['aeat_not_live'] = getenv('SIF_AEAT_PRODUCTION_ENABLED') !== '1'
+    && in_array(strtolower(trim((string) getenv('SIF_AEAT_MODE') ?: 'disabled')),
+        ['disabled', 'test', 'mock'], true);
+$checks['promo_snapshot_reader_enabled'] = getenv('SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED') === '1';
+
+$gateway = trim((string) getenv('REDSYS_GATEWAY_URL'));
+$checks['redsys_sandbox_only'] = $gateway === 'https://sis-t.redsys.es:25443/sis/realizarPago';
+$checks['gateway_expected_host'] = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST'))) === 'sis-t.redsys.es';
+
+$callbackUrl = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
+$callbackParts = parse_url($callbackUrl);
+$checks['callback_dev_url'] = is_array($callbackParts)
+    && ($callbackParts['scheme'] ?? '') === 'https'
+    && ($callbackParts['host'] ?? '') === 'pay-dev.prisma.cat'
+    && ($callbackParts['path'] ?? '') === '/api/redsys/callback.php';
+
+$checks['sif_dev_connects'] = false;
+$checks['web_dev_connects'] = false;
+$tables = [];
+if ($checks['environment_is_dev'] && $checks['sif_dev_dsn_only']
+    && $checks['pdo_mysql_extension'] && $checks['configuration_present']) {
+    try {
+        require_once $root . '/src/autoload.php';
+        $config = require $root . '/config/sif.php';
+        $db = \Prisma\Sif\Database\ConnectionFactory::make($config);
+        $checks['sif_dev_connects'] = true;
+        foreach ([
+            'factura', 'factura_linia', 'payment_transaction',
+            'payment_allocation', 'redsys_callback_queue',
+            'redsys_notifications', 'fiscal_chain_state',
+            'notification_outbox', 'fact_rels',
+        ] as $table) {
+            $query = $db->prepare(
+                'SELECT ENGINE FROM information_schema.TABLES
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?'
+            );
+            $query->execute([$table]);
+            $tables[$table] = strtoupper((string) ($query->fetchColumn() ?: ''));
+        }
+        $db = null;
+    } catch (Throwable) {
+        $checks['sif_dev_connects'] = false;
+    }
+}
+if ($checks['environment_is_dev'] && $checks['web_dev_legacy_dsn_only']
+    && $checks['pdo_mysql_extension'] && $checks['configuration_present']) {
+    try {
+        if (!isset($config)) {
+            require_once $root . '/src/autoload.php';
+            $config = require $root . '/config/sif.php';
+        }
+        $legacyDb = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+        $checks['web_dev_connects'] = (string) $legacyDb->query('SELECT DATABASE()')->fetchColumn() === 'web_dev';
+        $legacyDb = null;
+    } catch (Throwable) {
+        $checks['web_dev_connects'] = false;
+    }
+}
+foreach ($tables as $name => $engine) {
+    $checks['sif_table_' . $name] = $engine === 'INNODB';
+}
+$required = [
+    'environment_is_dev', 'php_8_2_plus', 'pdo_mysql_extension',
+    'configuration_present', 'source_repository_present',
+    'course_intent_endpoint_present', 'course_callback_endpoint_present',
+    'callback_worker_present', 'course_outbox_consumer_present',
+    'sif_dev_dsn_only', 'web_dev_legacy_dsn_only', 'aeat_not_live',
+    'sif_dev_connects', 'web_dev_connects',
+];
+$tablesRequired = array_map(static fn ($t) => 'sif_table_' . $t, array_keys($tables));
+$meets = static function (array $names) use ($checks): bool {
+    foreach ($names as $name) {
+        if (($checks[$name] ?? false) !== true) return false;
+    }
+    return true;
+};
+$answer = [
+    'scope' => 'UC014_PAY_DEV_READ_ONLY',
+    'environment' => $environment,
+    'checks' => $checks,
+    'gates' => [
+        'GO_UPLOAD_SIF_CODE_DEV' => $meets([
+            'environment_is_dev', 'php_8_2_plus', 'configuration_present',
+            'aeat_not_live', 'source_repository_present',
+        ]),
+        'GO_INTERNAL_SIF_SMOKE_DEV' => $meets(array_merge($required, $tablesRequired)),
+        'GO_REDSYS_SANDBOX_CONFIG_DEV' => $meets(array_merge($required, $tablesRequired,
+            ['redsys_sandbox_only', 'gateway_expected_host', 'callback_dev_url'])),
+        'GO_REAL_CREDIT_SPENDING' => false,
+        'GO_PRODUCTION' => false,
+    ],
+    'notes' => [
+        'Never enable production AEAT for DEV.',
+        'PAY sandbox readiness is configuration only, not a successful card/callback settlement.',
+        'Credit compensation needs a separate verified atomic flow; this script never authorizes it.',
+    ],
+];
+echo json_encode($answer, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
+exit($answer['gates']['GO_INTERNAL_SIF_SMOKE_DEV'] ? 0 : 1);
