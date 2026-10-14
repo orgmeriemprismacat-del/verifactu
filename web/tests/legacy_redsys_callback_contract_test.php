@@ -57,6 +57,11 @@ try {
     $stored = LegacyRedsysReviewInbox::store($receipt, $post, $query);
     check($stored['stored'] === true, 'first receipt persisted');
     check(LegacyRedsysReviewInbox::store($receipt, $post, $query)['stored'] === false, 'exact replay');
+    $equivalentMac = $post;
+    $equivalentMac['Ds_Signature'] = rtrim((string) $post['Ds_Signature'], '=');
+    $equivalentVerified = LegacyRedsysCallbackVerifier::verify($equivalentMac, $query, 'GROUP');
+    check(LegacyRedsysReviewInbox::store($equivalentVerified, $equivalentMac, $query)['stored'] === false,
+        'same signed MAC with different Base64 padding is one receipt');
     $files = glob($dir . '/*.json');
     check(count($files) === 1, 'only one replay receipt');
     $doc = json_decode((string) file_get_contents($files[0]), true, 16, JSON_THROW_ON_ERROR);
