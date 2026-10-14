@@ -37,16 +37,23 @@ $checks['price_snapshot_migration_source_exists'] = is_file(
 $checks['new_pricing_flag_explicit'] = getenv('WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED') === '1';
 $checks['promotion_fiscal_bridge_explicit'] = getenv('WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED') === '1';
 $checks['credit_preview_explicit'] = getenv('WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED') === '1';
-$checks['smtp_dev_sink_or_mock'] = in_array(
-    strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE'))), ['mock', 'sink'], true
-);
+$smtpMode = strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE')));
+$testRecipient = trim((string) getenv('WEB_DEV_SMTP_TEST_RECIPIENT'));
+$checks['smtp_dev_sink_or_mock'] = in_array($smtpMode, ['mock', 'sink'], true)
+    || ($smtpMode === 'redirect' && filter_var($testRecipient, FILTER_VALIDATE_EMAIL) !== false
+        && strpbrk($testRecipient, "\r\n") === false);
+$checks['smtp_dev_redirect_test_inbox'] = $smtpMode === 'redirect'
+    && filter_var($testRecipient, FILTER_VALIDATE_EMAIL) !== false;
+$checks['browser_preflight_token_configured'] =
+    strlen((string) getenv('WEB_DEV_PREFLIGHT_TOKEN')) >= 32;
 $checks['smtp_isolation_code_present'] = is_file(dirname(__DIR__) . '/MailSMTPComvive.php');
 $checks['aeat_not_enabled_for_production'] = getenv('SIF_AEAT_PRODUCTION_ENABLED') !== '1'
     && !in_array(strtolower(trim((string) getenv('SIF_AEAT_MODE'))), ['production', 'prod'], true);
 
 $gateway = (string) getenv('REDSYS_GATEWAY_URL');
 $gatewayHost = strtolower((string) parse_url($gateway, PHP_URL_HOST));
-$checks['redsys_sandbox_host_configured'] = $gatewayHost === 'sis-t.redsys.es';
+$checks['redsys_sandbox_host_configured'] = $gateway === 'https://sis-t.redsys.es:25443/sis/realizarPago'
+    || ($gateway === '' && strtolower(trim((string) getenv('SIF_ENV'))) === 'development');
 
 $apiUrl = (string) getenv('SIF_INTERNAL_API_BASE_URL');
 $apiHost = strtolower((string) parse_url($apiUrl, PHP_URL_HOST));
