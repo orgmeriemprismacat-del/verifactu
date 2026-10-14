@@ -35,3 +35,34 @@ L'ordre del primer correu **no es modifica** en el sentit comercial pactat: és 
 - Les dades històriques del dump del 13/10 ja es consideren poblades; aquesta revisió tracta **noves inscripcions**, no l'històric fiscal.
 
 **Estat:** IMPLEMENTAT EN BRANCA / PROVES ESTÀTIQUES PARCIALS / SENSE VALIDACIÓ D'ENTORN / NO DESPLEGAT.
+
+
+## Ampliació 14/10/2026 — idempotència de l'intent i notificacions
+
+### Journal transaccional de l'alta
+
+- Migració preparada (**NO EXECUTADA**) a `web/database/migrations/2026_10_14_group_enrollment_idempotency.sql`: `group_enrollment_attempts` en InnoDB amb clau `REQUEST_KEY` de 128 bits, `PAYLOAD_SHA256`, `IDPAG` únic, `RETURN_TOKEN` i data de `COMMIT`. La fila es grava en la mateixa transacció que `respGrups` i els participants. Sense `COMMIT`, no queda una alta falsa al journal.
+- `DescompteGrup` conserva una clau opaca a l'objecte i la renova quan comença una compra nova després d'una compra confirmada. El controlador/endpoint de formulari **encara s'ha d'auditar per comprovar que serialitza i recupera el mateix objecte/clau entre POST i reintents**, inclosos dos workers i pèrdua de resposta; sense això, no hi ha idempotència E2E demostrada.
+- Abans de reservar un IDPAG es consulta la clau. Si existeix una alta confirmada amb el mateix SHA256 de les dades de curs, participants, pagador i opcions, es retorna el mateix token de pagament sense nous INSERT ni SMTP. Una clau amb dades diferents falla. Dos intents simultanis amb la mateixa clau es reconcilien amb `PRIMARY KEY (REQUEST_KEY)`, inserit dins la transacció: la segona petició que perd la cursa fa `ROLLBACK`, consulta el resultat confirmat i no duplica el grup. Pot haver-hi més d'un **correu intern pre-INSERT** en una cursa concurrent, però cap segon COMMIT amb la mateixa clau.
+- No s'ha creat un `UNIQUE(IDPAG)` a `inscripcions`; els membres d'un GRUP legítim comparteixen número, mentre que el journal requereix un IDPAG per compra confirmada.
+
+### Estat durable del correu d'alta — no confondre amb el rebut del cobrament
+
+- La fila confirmada inclou `NOTIFICATION_STATUS`: `PENDING` inicial (crash/desconeixement), `SMTP_ACCEPTED` si **cadascun dels cinc `MailSMTPComvive::enviat()` post-COMMIT** retorna `true`, o `REVIEW_REQUIRED` si hi ha una fallada detectada. S'actualitza `NOTIFICATION_CHECKED_AT` amb el resultat del transport. `SMTP_ACCEPTED` **no significa entregat a la bústia**.
+- Una excepció o `send()=false` post-COMMIT no desfà els alumnes ni genera una altra alta. Si falla també el registre de l'estat, `PENDING` continua sent evidència durable per revisar manualment. **No hi ha reintent SMTP automàtic ni garantia d'exactly-once email**: en una caiguda entre SMTP i actualització, la recepció és indeterminada. Cal conciliar abans de reenviar, per evitar duplicats.
+- Els correus interns previs al COMMIT continuen sent la via de rescat funcional acordada; la seva acceptació real en SMTP i la política de fallada queden pendents de prova i validació. El flux PAY/SIF i la outbox del rebut GRUP #882 no s'han alterat.
+
+### Consulta operativa (només lectura, a executar per l'operador quan hi hagi migració)
+
+```sql
+SELECT IDPAG, NOTIFICATION_STATUS, COMMITTED_AT, NOTIFICATION_CHECKED_AT
+FROM group_enrollment_attempts
+WHERE NOTIFICATION_STATUS IN ('PENDING', 'REVIEW_REQUIRED')
+ORDER BY COMMITTED_AT ASC;
+```
+
+### Evidència i bloquejos que resten
+
+- **80 assercions estàtiques conformes** executades sobre els blobs de GitHub en un entorn JS que emula `fs` i `assert`; només el tram del test anterior a la lectura completa de `intranet/Intranet.php`. No són una suite Node nativa ni validacions PHP sintàctiques, MySQL o SMTP reals.
+- Pendents P1: controlador de sessió/serialització i cicle de vida de l'intent; `php -l` de la classe en el seu checkout PHP real; concurrència MySQL amb dues connexions, crash després de COMMIT, errors al segon participant, status PENDING/REVIEW_REQUIRED, revisió del motor real i dades. El tall SQL ha d'incloure el comptador `idpag_sequence` i `group_enrollment_attempts` junts, per cada BD WEB corresponent; mai fer-ho en PROD sense backup, verificació dels escriptors i autorització.
+- Estat: **IMPLEMENTAT EN BRANCA / NO MERGE / NO DEPLOY**. No s'han enviat correus, cobraments ni migracions en aquest treball.
