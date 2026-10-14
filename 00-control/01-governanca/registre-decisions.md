@@ -10,6 +10,9 @@
 
 **Seguretat / estat:** mai pujar claus reals a GitHub, ni enganxar-les al xat, ni publicar `runtime-secrets.ini` a `public/`. Tests estàtics sense secrets i proves reals al hosting encara pendents; la correcció no canvia una contrasenya existent al servidor ni connecta automàticament per FTP. Veure `sif/config/ENVIRONMENTS.md` i [runbook WEB/PAY DEV](../../documentacio/05-proves-i-evidencies/UC-014/RUNBOOK-GO-PUJADA-DEV-2026-10-14.md).
 
+
+**Enduriment posterior (15/10/2026, mateixa decisió):** `sif/config/SifDatabaseCredentialBoundary.php` valida el nom físic de la BD corresponent a DEV/PRE/PROD i prohibeix reutilitzar una mateixa contrasenya entre les connexions SIF/WEB/INTRA configurades; `config/sif.php` deixa de reutilitzar `sif_test` per omissió fora de `local`/`test`. TEST no pot apuntar a bases físiques dels altres entorns. El diagnòstic temporal PAY-DEV mostra només codis d'error segurs i prova opcionalment `intra_dev` amb un `SELECT DATABASE()`. S'ha ampliat el manifest de PAY i els tests estàtics/natius; l'activació dels canvis al hosting continua condicionada al FTP. **No cal enviar ni publicar contrasenyes**.
+
 ## 2026-10-15 · DEC-UC014-ACTIVACIO-DEV-2026-10-15-01 · Proves actives per defecte a WEB-DEV
 
 **Aprovació de la responsable:** «activa'l» després de confirmar que les PR de WEB/PAY/SIF estan integrades i disponibles per proves. La decisió es concreta en activar **el nou validador de preu de CURS i la simulació visible de saldo a WEB-DEV**, no en habilitar saldo real, Redsys de producció ni factures reals.
