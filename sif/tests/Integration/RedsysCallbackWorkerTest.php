@@ -621,6 +621,58 @@ final class RedsysCallbackWorkerTest
         ];
     }
 
+    public function testWorkerCannotSettleOrderWithQuarantinedSignedEvidence(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->queuedJob($db, '1234QUARANT1');
+        $db->prepare(
+            "INSERT INTO redsys_signed_callback_evidence
+             (DS_ORDER, PAYLOAD_HASH, IMPORT, RESPONSE_CODE, SIGNATURE_VERSION,
+              SIGNED_PAYLOAD_JSON, STATUS)
+             VALUES (?, ?, ?, ?, ?, ?, 'REVIEW_REQUIRED')"
+        )->execute([
+            '1234QUARANT1', str_repeat('a', 64), '80.00', '0000',
+            'HMAC_SHA256_V1', '{"test":"quarantined"}',
+        ]);
+
+        $worker = $this->workerWithOutcome([
+            'ok' => true,
+            'uuid_factura' => '11111111-1111-4111-8111-111111111111',
+            'uuid_payment' => '22222222-2222-4222-8222-222222222222',
+        ]);
+        $result = $worker->runOne(
+            $db, 'worker-evidence',
+            new \DateTimeImmutable('2030-06-19 10:00:00')
+        );
+        Assert::same('INCIDENT', $result['status']);
+        Assert::same('INCIDENT', $db->query(
+            "SELECT STATUS FROM redsys_callback_queue LIMIT 1"
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+    }
+
+    public function testRedSysOrderLockSerializesAcrossIndependentConnections(): void
+    {
+        $db1 = TestDatabase::fresh();
+        $db2 = TestDatabase::connect();
+        $order = '1234LOCKCASE';
+        $lock = \Prisma\Sif\Service\RedsysOrderCriticalSection::acquire($db1, $order, 0);
+        try {
+            $denied = false;
+            try {
+                \Prisma\Sif\Service\RedsysOrderCriticalSection::acquire($db2, $order, 0);
+            } catch (\RuntimeException $exception) {
+                $denied = $exception->getMessage() === 'REDSYS_ORDER_LOCK_UNAVAILABLE';
+            }
+            Assert::same(true, $denied);
+        } finally {
+            \Prisma\Sif\Service\RedsysOrderCriticalSection::release($db1, $lock);
+        }
+        $second = \Prisma\Sif\Service\RedsysOrderCriticalSection::acquire($db2, $order, 0);
+        \Prisma\Sif\Service\RedsysOrderCriticalSection::release($db2, $second);
+    }
+
     private function queuedJob(\PDO $db, string $dsOrder): array
     {
         $intent = (new RedsysPaymentIntentService(
