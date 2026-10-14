@@ -38,8 +38,26 @@ try {
         new RedsysCallbackQueueRepository(new UuidGenerator()),
         new IncidentRepository()
     );
-    // MAC verified before ANY persistent evidence or economic action.
-    $payload = $validator->decodeAndVerify($_POST);
+    // The retired V1 key is only for OLD signed receipts: never let a
+    // callback authenticated by it enter the modern fiscal worker.
+    $verifiedUsingRetiredKey = false;
+    try {
+        $payload = $validator->decodeAndVerify($_POST);
+    } catch (SifException $signatureFailure) {
+        $legacyKey = trim((string) (getenv('SIF_REDSYS_LEGACY_MERCHANT_KEY')
+            ?: getenv('REDSYS_LEGACY_MERCHANT_KEY') ?: ''));
+        if ($signatureFailure->getMessage() !== 'Invalid Redsys signature'
+            || ($_POST['Ds_SignatureVersion'] ?? null) !== 'HMAC_SHA256_V1'
+            || $legacyKey === ''
+        ) {
+            throw $signatureFailure;
+        }
+        // This verifies the MAC and merchant identity anew using only the
+        // specifically configured retired V1 key.
+        $payload = (new RedsysSignatureValidator($legacyKey, $merchantCode))
+            ->decodeAndVerify($_POST);
+        $verifiedUsingRetiredKey = true;
+    }
     $journal = new RedsysSignedCallbackEvidenceRepository();
     // Separate committed transaction; if canonical processing later rolls
     // back or its HTTP response is lost, the signed receipt survives.
@@ -47,31 +65,9 @@ try {
     $order = (string) $evidence['ds_order'];
     $hash = (string) $evidence['payload_hash'];
 
-    if ($evidence['review_required']) {
-        // An unknown/contradictory/expired payment already quarantined may not
-        // later be converted into automatic settlement by a replay or new intent.
-        JsonResponse::send([
-            'ok' => true, 'ds_order' => $order, 'duplicate' => true,
-            'status' => 'REVIEW', 'queue_status' => null,
-        ]);
-        return;
-    }
-
-    try {
-        $result = $service->receiveCallback($db, $payload, true);
-    } catch (SifException $exception) {
-        $message = $exception->getMessage();
-        // Signed but not attributable to an existing immutable SIF intent, or
-        // contradictory to existing evidence. Never invent an IDPAG/invoice.
-        $quarantine = [
-            'Unknown Redsys payment intent' => 'UNKNOWN_SIF_INTENT',
-            'Redsys callback does not match payment intent' => 'SIGNED_INTENT_MISMATCH',
-            'Contradictory Redsys callback for existing DS_ORDER' => 'SIGNED_OUTCOME_CONFLICT',
-        ];
-        if (!isset($quarantine[$message])) {
-            throw $exception;
-        }
-        $reason = $quarantine[$message];
+    $quarantineSigned = static function (string $reason) use (
+        $db, $journal, $order, $hash, $evidence
+    ): void {
         $db->beginTransaction();
         try {
             $journal->markReview($db, $order, $hash);
@@ -92,21 +88,44 @@ try {
             ]);
             $db->commit();
         } catch (\Throwable $failure) {
-            if ($db->inTransaction()) {
-                $db->rollBack();
-            }
-            // The signed evidence remains committed; do not claim 200 if the
-            // review state and incident cannot be durably committed.
+            if ($db->inTransaction()) $db->rollBack();
             throw $failure;
         }
-
         JsonResponse::send([
             'ok' => true,
             'duplicate' => (bool) $evidence['duplicate'],
-            'ds_order' => $order,
-            'status' => 'REVIEW',
+            'ds_order' => $order, 'status' => 'REVIEW',
             'queue_status' => null,
         ]);
+    };
+
+    if ($evidence['review_required']) {
+        // No automatic reprocessing after a review decision, even if a
+        // subsequent intent appears with the same legacy DS_ORDER.
+        JsonResponse::send([
+            'ok' => true, 'ds_order' => $order, 'duplicate' => true,
+            'status' => 'REVIEW', 'queue_status' => null,
+        ]);
+        return;
+    }
+    if ($verifiedUsingRetiredKey) {
+        $quarantineSigned('LEGACY_SIGNING_KEY');
+        return;
+    }
+
+    try {
+        $result = $service->receiveCallback($db, $payload, true);
+    } catch (SifException $exception) {
+        $quarantine = [
+            'Unknown Redsys payment intent' => 'UNKNOWN_SIF_INTENT',
+            'Redsys callback does not match payment intent' => 'SIGNED_INTENT_MISMATCH',
+            'Contradictory Redsys callback for existing DS_ORDER' => 'SIGNED_OUTCOME_CONFLICT',
+        ];
+        $message = $exception->getMessage();
+        if (!isset($quarantine[$message])) {
+            throw $exception;
+        }
+        $quarantineSigned($quarantine[$message]);
         return;
     }
     if (($result['status'] ?? null) === 'REVIEW') {
