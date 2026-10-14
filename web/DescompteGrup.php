@@ -20,6 +20,8 @@ class DescompteGrup {
 	private $dates; /** String Les dates de l'edició que es vol inscriure */
 	private $edicio; /** Array Llistat de dos posicions on la primera posicio indica l'any i la segona posicio el mes de l'edició escollida  */
 	private $conegut; /** String Com has conegut a PrisMa */
+	private $groupEnrollmentRequestKey;
+	private $groupEnrollmentCommitted = false;
 
 	/*********************************** FUNCIONS CONSTRUCTORS ***********************************/
 
@@ -34,6 +36,7 @@ class DescompteGrup {
 		$this->dates = null;
 		$this->conegut = null;
 		$this->edicio = [];
+		$this->groupEnrollmentRequestKey = bin2hex(random_bytes(16));
 	}
 
 	/*********************************** FUNCIONS CONSULTAR ATRIBUTS ***********************************/
@@ -456,6 +459,11 @@ class DescompteGrup {
 	* té la classe marcat.
    */
    public function mostraFormulariInscripcionsGrup($codi, $tipusInsc) {
+		// Una altra compra, després d'una alta confirmada, obté una clau nova.
+		if ($this->groupEnrollmentCommitted) {
+			$this->groupEnrollmentRequestKey = bin2hex(random_bytes(16));
+			$this->groupEnrollmentCommitted = false;
+		}
 		require_once 'ConnexioBBDD_PreparedStatment.php';
       $connexio = new ConnexioBBDDSTMT();
       $connexio->connectarBD();
@@ -1403,6 +1411,35 @@ class DescompteGrup {
 	* @return S'envia un email a la persona de contacte. Per cada registre de les
 	* dades del grup, s'insereix a la bd l'alumne i s'envia un email a cada alumne
 	*/
+	/**
+	 * Només les altes confirmades són visibles (journal + inscripcions al mateix COMMIT).
+	 * No es pot reutilitzar una clau per a participants/dades comercials diferents.
+	 */
+	private function groupEnrollmentCommittedToken($connexio, $requestKey, $payloadHash) {
+		$stmt = $connexio->prepare(
+			"SELECT PAYLOAD_SHA256, RETURN_TOKEN FROM group_enrollment_attempts WHERE REQUEST_KEY = ?"
+		);
+		if (!$stmt) {
+			throw new RuntimeException('No es pot consultar la idempotencia GRUP');
+		}
+		try {
+			$stmt->bind_param('s', $requestKey);
+			if (!$stmt->execute()) {
+				throw new RuntimeException('Error en consulta idempotencia GRUP');
+			}
+			$stmt->bind_result($previousHash, $previousToken);
+			if (!$stmt->fetch()) {
+				return null;
+			}
+			if (!hash_equals((string) $previousHash, (string) $payloadHash)) {
+				throw new RuntimeException('Clau GRUP reutilitzada amb dades diferents');
+			}
+			return (string) $previousToken;
+		} finally {
+			$stmt->close();
+		}
+	}
+
 	public function enviarDades($comentaris, $mailing, $tipusInsc) {
 
 		$numAlumnes = count($this->dadesGrup);
@@ -1447,6 +1484,16 @@ class DescompteGrup {
 		$datesRealitzacio = $textDates->obtenirText();
 		$conegut = $textConegut->obtenirText();
 
+		// Clau per intent, serialitzable amb l'objecte de la sessio legacy.
+		if (!is_string($this->groupEnrollmentRequestKey) ||
+			!preg_match('/\\A[a-f0-9]{32}\\z/D', $this->groupEnrollmentRequestKey)) {
+			$this->groupEnrollmentRequestKey = bin2hex(random_bytes(16));
+		}
+		$groupRequestKey = $this->groupEnrollmentRequestKey;
+		$groupPayloadHash = hash('sha256', serialize(array(
+			$this->dadesContacte, $this->dadesGrup, $codiCurs, $any, $edicio,
+			$datesRealitzacio, $preuDescompte, $tipusInsc, $comentaris, $mailing
+		)));
 		$connexio = new ConnexioBBDDSTMT();
 		$connexio->connectarBD();
 		// El rollback de GRUP nomes es fiable amb taules transaccionals.
@@ -1454,7 +1501,7 @@ class DescompteGrup {
 		$engineResult = $connexio->connexio->query(
 			"SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES " .
 			"WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN " .
-			"('respGrups', 'inscripcions', 'poblacions_validar')"
+			"('respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts')"
 		);
 		if (!$engineResult) {
 			throw new RuntimeException('No es poden validar els motors de les taules GRUP');
@@ -1467,13 +1514,22 @@ class DescompteGrup {
 		} finally {
 			$engineResult->free();
 		}
-		foreach (array('respGrups', 'inscripcions', 'poblacions_validar') as $tableName) {
+		foreach (array('respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts') as $tableName) {
 			if (!isset($engines[$tableName]) || strcasecmp($engines[$tableName], 'InnoDB') !== 0) {
 				throw new RuntimeException('GRUP requereix taules InnoDB abans de registrar');
 			}
 		}
 
-      // echo "Obtinc les dades del curs per la inscripció";
+      // Si el COMMIT anterior es va efectuar, retorna el token sense nou IDPAG ni SMTP.
+		$completedGroupToken = $this->groupEnrollmentCommittedToken(
+			$connexio, $groupRequestKey, $groupPayloadHash
+		);
+		if ($completedGroupToken !== null) {
+			$this->groupEnrollmentCommitted = true;
+			$connexio->desconectarBD();
+			return $completedGroupToken;
+		}
+		// echo "Obtinc les dades del curs per la inscripció";
 
 		/* ######################################################################### */
 
@@ -1885,6 +1941,21 @@ class DescompteGrup {
 		// Responsable i tots els participants han de persistir en UNA transaccio.
 		$connexio->beginTransaction();
 		try {
+			// UNIQUE REQUEST_KEY i alta transaccional: no hi ha duplicacio amb reintents.
+			$requestStmt = $connexio->prepare(
+				"INSERT INTO group_enrollment_attempts (REQUEST_KEY, PAYLOAD_SHA256, IDPAG, RETURN_TOKEN) VALUES (?, ?, ?, ?)"
+			);
+			if (!$requestStmt) {
+				throw new RuntimeException('No es pot preparar el journal GRUP');
+			}
+			try {
+				$requestStmt->bind_param('ssis', $groupRequestKey, $groupPayloadHash, $idPag, $hashIdPag);
+				if (!$requestStmt->execute() || $requestStmt->affected_rows !== 1) {
+					throw new RuntimeException('No es pot confirmar el journal GRUP');
+				}
+			} finally {
+				$requestStmt->close();
+			}
 			$insertRespGrup = "INSERT INTO respGrups (NOM, COGNOMS, DNI, TELEFON, CORREU,
 						 ADRECA, CODI_POSTAL, POBLACIO, IDPAG)
 						 VALUES (?,?,?,?,?,?,?,?,?)";
@@ -2011,11 +2082,21 @@ class DescompteGrup {
 		}
 
 			$connexio->commitTransaction();
+			$this->groupEnrollmentCommitted = true;
 		} catch (Throwable $enrollmentError) {
 			try {
 				$connexio->rollbackTransaction();
 			} catch (Throwable $rollbackError) {
 				error_log('GRUP rollback error; idpag=' . (int) $idPag . '; reconciliacio manual requerida');
+			}
+			// Pot ser un altre worker que acaba de confirmar aquesta mateixa clau.
+			$completedAfterConflict = $this->groupEnrollmentCommittedToken(
+				$connexio, $groupRequestKey, $groupPayloadHash
+			);
+			if ($completedAfterConflict !== null) {
+				$this->groupEnrollmentCommitted = true;
+				$connexio->desconectarBD();
+				return $completedAfterConflict;
 			}
 			throw $enrollmentError;
 		}
