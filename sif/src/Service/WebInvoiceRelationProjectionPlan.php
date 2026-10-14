@@ -25,7 +25,7 @@ final class WebInvoiceRelationProjectionPlan
         if (!in_array($invoiceType, ['F1', 'F2', 'R1', 'R3', 'R4'], true)) {
             throw new \DomainException('Unsupported fiscal invoice type for WEB projection');
         }
-        $documentType = $invoiceType[0] === 'R' ? 'RECTIFICATIVA' : 'INVOICE';
+        $documentType = $invoiceType[0] === 'R' ? 'RECTIFICATION' : 'INVOICE';
 
         $invoiceStatus = strtoupper(trim((string) ($invoice['ESTAT_FACTURA'] ?? '')));
         $aeatStatus = strtoupper(trim((string) ($invoice['ESTAT_AEAT'] ?? '')));
