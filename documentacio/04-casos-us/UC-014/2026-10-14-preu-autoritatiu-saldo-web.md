@@ -86,3 +86,8 @@ Després de revisar la compatibilitat s'ha afegit el flag WEB `WEB_COURSE_AUTHOR
 La integració a `main` no significa verificació funcional. Abans d'activar els flags s'han d'executar les proves nadiues PHP/Node/MySQL, verificar la migració de la taula nova i els motors InnoDB, provar Redsys amb callbacks, comprovació fiscal i notificacions, i resoldre la idempotència de l'alta. Les proves realitzades de moment són JS/V8 i comprovacions estructurals: GitHub Actions no ha assignat runner ni executat passos. Falten `php -l` i un E2E real. Cap desplegament queda autoritzat.
 
 **Risc conegut:** amb el flag desactivat, la inscripció ordinària utilitza la ruta anterior i no rep encara la nova defensa de preu, excepte la validació AP que ja existia. L'activació és un canvi operatiu separat.
+
+
+## Lot 5 — via de desplegament segura per provar en hosting (14/10)
+
+La responsable distingeix un **GO de pujada del codi a DEV** d'un **GO de cobraments i factures reals**. La qualificació separada s'explica a [Runbook GO pujada DEV](../../05-proves-i-evidencies/UC-014/RUNBOOK-GO-PUJADA-DEV-2026-10-14.md) i a DEC-UC014-GO-CODI-DEV-2026-10-14-02. Es publiquen preflights WEB/PAY sense escriptures, tests PHP natius i aïllament de correu de DEV. El codi de Redsys admet l'endpoint **oficial de prova amb port 25443** únicament fora de producció. Cap prova sobre hosting s'ha validat encara en aquesta revisió; els passos a DEV acreditaran o rebutjaran cada gate independentment. `main` no és sinònim de desplegament, ni es tornen certes les proves E2E per haver fet merge.
