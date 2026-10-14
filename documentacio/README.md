@@ -37,6 +37,19 @@ Implementació local a `web/` i `sif/`; validació al hosting i desplegament pen
 
 La documentació històrica es conserva a [documentacio-pendent-validacio](../documentacio-pendent-validacio/README.md), que és la ruta acordada i ja existent a `main`. No fer un segon reanomenament; cal revisar-ne les referències, els enllaços i els workflows abans de retirar cap compatibilitat. No copiar ni reclassificar en bloc les fitxes antigues.
 
+## Consolidació documental P1 · correcció del 14/10/2026
+
+**Criteri confirmat per la responsable:** UC-017 i UC-018 ja tenien fitxes i UML al directori històric quan no tenien dossier propi a `04-casos-us/`. Classificar-ho com a **documentació existent, dispersa/no consolidada**, no com a documentació absent. La interpretació «sense dossier = sense documentació» queda **SUPERADA PER aquest inventari i els punts d'entrada següents**, sense derogar ni esborrar el contingut històric.
+
+| UC i variant P1 | Punt d'entrada revisat | Estat d'aquest increment |
+|---|---|---|
+| UC-017 · R01 Comprar REGAL | [Dossier inicial i fonts històriques](04-casos-us/UC-017/README.md) | Consolidació parcial; recorregut i pendents referenciats a la matriu P1 |
+| UC-018 · R02 Bescanviar REGAL | [Dossier inicial, fonts i CI datat](04-casos-us/UC-018/README.md) | Consolidació parcial; preserva el tancament CI del 07/10 sense atribuir-lo al HEAD actual |
+
+**Priorització:** consolidar les UC que intervenen en les variants P1 i les dependències necessàries per operar-les, corregir-les o recuperar-les. El catàleg de 142 UC és un inventari, **no un lot de promoció obligatòria ni 142 bloquejos de P1**. La resta conserva l'històric i la seva traçabilitat; una dependència que es demostri necessària s'incorpora al recorregut afectat. No s'aprova cap exclusió comercial per omissió documental.
+
+**Estats independents:** mantenir la consolidació documental separada de C (defecte), F (funcionalitat absent/desconnectada), D (decisió), M (dades) i P (proves posteriors). No convertir una font només localitzada en UML revalidat, una plantilla en prova passada ni un CI antic en evidència del codi actual. Es pot avançar la consolidació amb proves pendents explícites: **tancament documental i GO operatiu no són el mateix**.
+
 ## Quatre perspectives obligatòries
 
 | Perspectiva | Evidència exigida |
