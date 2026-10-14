@@ -111,7 +111,7 @@ class ConnexioWeb {
       $this->idpagLockHeld = true;
       try {
          $sql = 'UPDATE idpag_sequence SET LAST_IDPAG = LAST_INSERT_ID(' .
-            'GREATEST(LAST_IDPAG, (SELECT COALESCE(MAX(IDPAG), 0) FROM inscripcions)) + 1) ' .
+            'LAST_IDPAG + 1) ' .
             'WHERE ID = 1';
          if (!$this->connexio->query($sql) || $this->connexio->affected_rows !== 1) {
             throw new Exception('Falta idpag_sequence o no s\'ha pogut reservar IDPAG');
