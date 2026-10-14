@@ -8,7 +8,7 @@ Nova revisió del recorregut, no adopció automàtica de conclusions anteriors. 
 
 **SUPERADA PER aquesta revalidació**, només quant a estat d'integració i semàntica `E_FACT`, la fotografia dels dossiers [00](00-auditoria-contrastada-2026-10-09.md), [01](01-fitxa-i-tracabilitat-2026-10-09.md), [02](02-uml-actual-final-2026-10-09.md) i [03](03-unicitat-origen-legat-2026-10-09.md). Es preserven íntegres com a antecedents datats: les expressions «només #338/#474», «només #222» i els diagrames basats en `E_FACT` no es poden reutilitzar com a fotografia de main. Això **no** supera els requisits pendents de #222 ni declara verificades les proves antigues.
 
-Governança consultada: [AGENTS](../../../../AGENTS.md), [protocol DEC-GOV-2026-10-11-01](../../../../00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md), [registre de decisions](../../../../00-control/01-governanca/registre-decisions.md), README del repositori/SIF/documentació/proves, matriu d'entorns i plantilla de PR. La correcció aplica límits i flags ja existents al builder; **no aprova una nova regla fiscal, un gate productiu ni cap activació**.
+Governança consultada: [AGENTS](../../../AGENTS.md), [protocol DEC-GOV-2026-10-11-01](../../../00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md), [registre de decisions](../../../00-control/01-governanca/registre-decisions.md), README del repositori/SIF/documentació/proves, matriu d'entorns i plantilla de PR. La correcció aplica límits i flags ja existents al builder; **no aprova una nova regla fiscal, un gate productiu ni cap activació**.
 
 ## 1. Integrat, en branca i pendent
 
@@ -23,7 +23,7 @@ Governança consultada: [AGENTS](../../../../AGENTS.md), [protocol DEC-GOV-2026-
 
 L'[issue #737](https://github.com/orgmeriemprismacat-del/verifactu/issues/737) és una **issue, no una PR**: conserva la reconciliació de gates, custòdia i evidència material. El seu inventari de paths del 12/10 és històric, no un recompte nou d'absències. No es recuperen en bloc la #222 ni els seus DDL.
 
-La [matriu P1](../../../../00-control/05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md) recull que la migració inicial de `WEB.fact_rels` **ja s'ha efectuat segons la responsable**. No es reobre com a tasca de crear/migrar la taula. Contrast de dades, sincronització nova i aplicació de la migració específica de claims SIF són comprovacions diferents; cap d'aquestes dades s'ha llegit al hosting en aquest lot.
+La [matriu P1](../../../00-control/05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md) recull que la migració inicial de `WEB.fact_rels` **ja s'ha efectuat segons la responsable**. No es reobre com a tasca de crear/migrar la taula. Contrast de dades, sincronització nova i aplicació de la migració específica de claims SIF són comprovacions diferents; cap d'aquestes dades s'ha llegit al hosting en aquest lot.
 
 ## 2. Recorregut real comprovat per lectura de codi
 

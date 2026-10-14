@@ -141,9 +141,9 @@
       "bytes": 6641
     },
     "documentacio/04-casos-us/UC-011/README.md": {
-      "git_blob_sha1": "e90b3ba008ccfa75e727c75fa82e931a146da207",
-      "sha256": "73a3d8faa5c1d35b4cb1774d38a054143a165aec344d01660decfd756c2ac473",
-      "bytes": 17737
+      "git_blob_sha1": "848083f7cab62f42436cfe9ca65732cbfb76fab7",
+      "sha256": "da319d44438079012b38bb579e2b579f7b0eea7188e77a4007aefb99fa58dfe6",
+      "bytes": 17725
     },
     "documentacio/04-casos-us/UC-011/proves-2026-10-14.log": {
       "git_blob_sha1": "99b0759544b755d0bc612e527a751fdbbfdaecb4",
@@ -190,5 +190,12 @@
     "Historical #222 code not fully reaudited; issue #737 remains open",
     "No database rows or private document bytes read",
     "Workflow unchanged; runner invoked explicitly"
-  ]
+  ],
+  "later_main_check": {
+    "sha": "7cb5a00398477989263df7ad8bc51eb1a85dcbe8",
+    "additional_commits": 1,
+    "changed_paths": 8,
+    "overlap_with_candidate_paths": false,
+    "scope": "GRUP V1 independent; filename comparison only; not a new full audit"
+  }
 }
