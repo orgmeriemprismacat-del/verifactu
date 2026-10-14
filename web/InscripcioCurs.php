@@ -582,6 +582,19 @@ class InscripcioCurs {
         $mostrar .= $checkCarnetUSOC;
         $mostrar .= $checkCarnetFile;
         $mostrar .= $cntCodiProm;
+        // Preview-only credit intent controls. A PUBLIC credit checkout needs
+        // an atomic SIF reservation/settlement protocol first (not the
+        // INTRANET compensation endpoint). Never expose an enabled input.
+        if (getenv('SIF_ENV') === 'development'
+            && getenv('WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED') === '1') {
+          $mostrar .= "<fieldset class='form-group border p-3' aria-describedby='saldo_credit_info'>
+             <legend class='h6'>Saldo disponible</legend>
+             <p id='saldo_credit_info'>L'aplicació automàtica de saldo està pendent de validació amb el SIF. No es descomptarà del preu ni es carregarà cap saldo ara.</p>
+             <label><input type='checkbox' id='aplicar_saldo_credit' disabled> Vull aplicar saldo a aquesta inscripció (pròximament)</label>
+             <input type='text' id='saldo_credit_uuid' class='form-control' disabled placeholder='Saldo seleccionat'>
+             <input type='text' id='import_saldo_credit' class='form-control' disabled placeholder='Import de saldo'>
+           </fieldset>";
+        }
       }
       if ( $this->cursEsSubvencionat() ) {
         $mostrar .= "<div>
