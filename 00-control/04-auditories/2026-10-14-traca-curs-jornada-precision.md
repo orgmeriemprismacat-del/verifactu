@@ -61,3 +61,21 @@ Afegits tests sense BD de les tres factures d'**un cèntim**, càlcul, separaci�
 ## Evidència addicional de càlcul aïllat (14/10 matí)
 
 S'ha executat amb PHP CLI **8.4.24** una reproducció aïllada, transcrita de la fórmula de prorrateig/repartiment de la PR, **no** un checkout ni els fitxers PHP extrets directament de GitHub. Resultat: **230.910 estats/assertions PASS** sobre mostres deterministes, contractes petits exhaustius i 10.000 configuracions pseudoaleatòries amb valors més grans; invariants de no-negativitat, monotonia, caps i suma exacta. Això és evidència de l'algoritme reproduït, **no** de l'execució del runner versionat, BD ni E2E. El workflow de GitHub Actions continua sense passos ni runner atribuït i el resultat de CI no acredita funcionalitat.
+
+## Evidència local de PHP sobre blobs GitHub exactes (14/10, migdia)
+
+S'han recuperat els fitxers de la branca #835, copiat a un directori efímer per a proves i contrastat `git hash-object` amb els SHA dels blobs que retorna GitHub. PHP CLI 8.4.24 ha confirmat sintaxi i execució real d'aquests **tres serveis exactes**, sense modificar-los:
+
+| Fitxer | SHA blob verificat |
+|---|---|
+| `CourseInstallmentDiscountAllocator.php` | `791bdbe1203f91f936bdd4d32107c9bce83124ba` |
+| `CourseInstallmentDiscountComponentsAllocator.php` | `b8edb7b2066f0a43315401e05b542e035fe571a7` |
+| `ConfirmedReceiptInvoiceRoutingPolicy.php` | `71525c2c8c6508de45353a4d9f9cbf7589af0017` |
+
+Resultats **executats sobre aquests fitxers exactes**, amb un harness independent:
+
+- **309.916** transicions de fracció `CourseInstallmentDiscountAllocator` + `CourseInstallmentDiscountComponentsAllocator`: PASS; 10.000 escenaris aleatoris reproduïbles amb assignació d'import per component, saldo acumulat, límits i conciliació final.
+- **40.019** assertions sobre `ConfirmedReceiptInvoiceRoutingPolicy`: PASS; 20.000 rebuts aleatoris amb comprovació d'identitat monetària `assignacions a factures emeses + nova cobertura = rebut`, saldo pendent i escenari 30 € a F1 prèvia / 20 € de factura nova.
+- Aquestes proves **sí executen les classes versionades** i n'acrediten el comportament de càlcul pur. Els dos runners auxiliars locals no són un checkout complet, i **no proven** l'estat de la BD, la serialització ni que s'hagin emès factures a MySQL.
+- Incorporat `sif/tests/run-course-routing-discounts-property-pure.php` al repositori i al workflow perquè la propietat es pugui reproduir a CI (5.000 rebuts i 2.000 contractes de descomptes). Aquest nou runner queda **PENDENT D'EXECUCIÓ CI** fins a recuperar GitHub Actions.
+
