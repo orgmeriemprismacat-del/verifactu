@@ -36,14 +36,14 @@ for (const file of callers) {
 assert.match(read('web/ajax/enviarInscripcioBescanvia.php'), /\$idPagAllocator->reserveIdPag\(/);
 assert.match(read('intranet/legacy-idpag/Intranet-nova-idpag.patch'), /\+\s*\$idPagBD = \$conWeb->reserveIdPag\(\)/);
 const directIntranet = read('intranet/Intranet.php');
-assert.match(directIntranet, /\\$idPagBD = \\$conWeb->reserveIdPag\\(\\)/,
+assert.ok(directIntranet.includes('$idPagBD = $conWeb->reserveIdPag();'),
     'Direct intranet: persistent allocator call absent');
-assert.match(directIntranet, /if \\( \\$idpag == 0 \\)/,
+assert.ok(directIntranet.includes('if ( $idpag == 0 )'),
     'Direct intranet: existing IDPAG must be preserved');
-assert.doesNotMatch(directIntranet, /buscarIdPagInsc|lastIdPag|idPagLockReserved|->releaseIdPag\\(/,
-    'Direct intranet: legacy MAX/lock lifetime remains');
-assert.doesNotMatch(web, /->get_autocommit\\(/, 'mysqli does not expose get_autocommit()');
-assert.match(web, /SELECT @@autocommit AS enabled/, 'autocommit guard missing');
-
+for (const old of ['buscarIdPagInsc', 'lastIdPag', 'idPagLockReserved', '->releaseIdPag(']) {
+    assert.ok(!directIntranet.includes(old), 'Direct intranet: old allocator reference ' + old);
+}
+assert.ok(!web.includes('->get_autocommit('), 'mysqli has no get_autocommit()');
+assert.ok(web.includes('SELECT @@autocommit AS enabled'), 'autocommit guard missing');
 
 console.log('IDPAG contracte estatic: WEB, intranet directa, SQL i 6 callers OK. No es prova MySQL ni SMTP.');
