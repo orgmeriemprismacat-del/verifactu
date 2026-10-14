@@ -83,12 +83,18 @@ final class LegacyRedsysCallbackVerifier
                 continue;
             }
             $configured = true;
-            // RedsysAPI computes its MAC over the ORIGINAL signed encoded bytes.
-            $api = new RedsysAPI();
-            $expected = $api->createMerchantSignatureNotifForVersion($key, $encoded, $version);
-            $computed = self::decode64($expected);
-            $matched = (strlen($computed) === $expectedLength
-                && hash_equals($computed, $providedMac)) || $matched;
+            // A retired key may have a different format than the active key:
+            // one invalid candidate must not discard a bank notification
+            // authenticated with the other configured key.
+            try {
+                $api = new RedsysAPI();
+                $expected = $api->createMerchantSignatureNotifForVersion($key, $encoded, $version);
+                $computed = self::decode64($expected);
+                $matched = (strlen($computed) === $expectedLength
+                    && hash_equals($computed, $providedMac)) || $matched;
+            } catch (Throwable $invalidCandidateKey) {
+                continue;
+            }
         }
         if (!$configured) {
             throw new RuntimeException('LEGACY_REDSYS_KEY_NOT_CONFIGURED');
