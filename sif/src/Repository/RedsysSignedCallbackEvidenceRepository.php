@@ -144,6 +144,28 @@ final class RedsysSignedCallbackEvidenceRepository
         if (preg_match('/^[A-Za-z0-9]{4,40}$/D', $order) !== 1) {
             throw new \RuntimeException('REDSYS_SIGNED_EVIDENCE_ORDER_INVALID');
         }
+        // A payment link may be revoked AFTER an otherwise valid Redsys
+        // callback was queued but BEFORE the worker settled it. The signed
+        // bank receipt stays in custody; the payment needs human review.
+        $intent = $db->prepare(
+            'SELECT i.STATUS, r.UUID_INTENT AS REVOKED_INTENT
+             FROM redsys_payment_intent i
+             LEFT JOIN redsys_payment_intent_revocation r
+               ON r.UUID_INTENT = i.UUID_INTENT
+             WHERE i.DS_ORDER = ? AND BINARY i.DS_ORDER = BINARY ?
+             LIMIT 1'
+        );
+        $intent->execute([$order, $order]);
+        $intentState = $intent->fetch(\PDO::FETCH_ASSOC);
+        if (is_array($intentState)
+            && (in_array(strtoupper((string) $intentState['STATUS']),
+                    ['CANCELLED', 'REVIEW'], true)
+                || $intentState['REVOKED_INTENT'] !== null)
+        ) {
+            throw \Prisma\Sif\Exception\SifException::conflict(
+                'Revoked or review Redsys intent cannot be auto-settled'
+            );
+        }
         $stmt = $db->prepare(
             'SELECT PAYLOAD_HASH, IMPORT, RESPONSE_CODE, STATUS
              FROM redsys_signed_callback_evidence
