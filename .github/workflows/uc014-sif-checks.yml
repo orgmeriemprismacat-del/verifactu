@@ -8,6 +8,12 @@ on:
       - "sif/**"
       - "web/inc/CourseRegistrationPriceGuard.php"
       - "web/inc/CourseRegistrationDevActivation.php"
+      - "web/inc/WebDatabaseConfig.php"
+      - "web/inc/development-php-process.environment.example.txt"
+      - "web/scripts/preflight-course-dev.php"
+      - "sif/scripts/preflight-uc014-dev.php"
+      - "sif/config/environments/*.runtime-secrets.example.ini"
+      - "sif/tests/database-credential-isolation.test.cjs"
       - "web/inc/CourseRegistrationPromotionGuard.php"
       - "web/ajax/enviarInscripcio.php"
       - "web/InscripcioCurs.php"
@@ -50,6 +56,12 @@ on:
       - "sif/**"
       - "web/inc/CourseRegistrationPriceGuard.php"
       - "web/inc/CourseRegistrationDevActivation.php"
+      - "web/inc/WebDatabaseConfig.php"
+      - "web/inc/development-php-process.environment.example.txt"
+      - "web/scripts/preflight-course-dev.php"
+      - "sif/scripts/preflight-uc014-dev.php"
+      - "sif/config/environments/*.runtime-secrets.example.ini"
+      - "sif/tests/database-credential-isolation.test.cjs"
       - "web/inc/CourseRegistrationPromotionGuard.php"
       - "web/ajax/enviarInscripcio.php"
       - "web/InscripcioCurs.php"
@@ -167,6 +179,7 @@ jobs:
           php web/tests/course_dev_smtp_redirect_test.php
           node web/tests/uc014_redsys_all_routes_wiring_test.cjs
           node sif/tests/ftp-uc014-release-manifest.test.cjs
+          node sif/tests/database-credential-isolation.test.cjs
           php -l sif/tests/pay-phpmailer-runtime.test.php
           php sif/tests/pay-phpmailer-runtime.test.php
           php -l sif/scripts/process-course-notification-outbox.php
