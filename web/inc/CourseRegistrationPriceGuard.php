@@ -1,0 +1,223 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * UC-014 / UC-020: validate the ordinary course enrollment price against WEB
+ * tables before IDPAG is reserved, any recovery SMTP is sent or any INSERT.
+ * The browser amount is a stale-price detector, never the price authority.
+ */
+final class CourseRegistrationPriceGuard
+{
+    public static function cents(mixed $amount): int
+    {
+        if (!is_string($amount) && !is_int($amount)) {
+            throw new RuntimeException('COURSE_PRICE_INVALID_MONEY');
+        }
+        $amount = trim((string) $amount);
+        if (!preg_match('/^(0|[1-9][0-9]{0,8})(?:\.([0-9]{1,2}))?$/D', $amount, $m)) {
+            throw new RuntimeException('COURSE_PRICE_INVALID_MONEY');
+        }
+        return ((int) $m[1] * 100) + (int) str_pad($m[2] ?? '0', 2, '0');
+    }
+
+    public static function amount(int $cents): string
+    {
+        if ($cents < 0) {
+            throw new RuntimeException('COURSE_PRICE_NEGATIVE');
+        }
+        return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    }
+
+    /** @return array{base:string,net:string,discount_type:int} */
+    public static function validate(
+        mysqli $db,
+        int $idPrice,
+        string $courseCode,
+        string $courseHours,
+        string $edition,
+        string $document,
+        string $courseType,
+        array $posted
+    ): array {
+        // No amount supplied by the browser is allowed to become a fiscal credit.
+        $credit = (string) ($posted['aplicarSaldo'] ?? '0');
+        $creditId = trim((string) ($posted['saldoSeleccionat'] ?? ''));
+        $creditAmount = trim((string) ($posted['importSaldoSollicitat'] ?? ''));
+        if ($credit !== '0' || $creditId !== '' || $creditAmount !== '') {
+            throw new RuntimeException('COURSE_CREDIT_CHECKOUT_NOT_AVAILABLE');
+        }
+        // Both promotional sources require their own authoritative, atomic
+        // eligibility / use-once validation. Never trust the legacy POST string.
+        if (trim((string) ($posted['promocioAplicada'] ?? '')) !== ''
+            || trim((string) ($posted['promocioATrobadaplicada'] ?? '')) !== '') {
+            throw new RuntimeException('COURSE_PROMOTION_NEEDS_SERVER_VALIDATION');
+        }
+
+        if ($idPrice <= 0 || $courseCode === '' || $edition === '') {
+            throw new RuntimeException('COURSE_PRICE_CONTEXT_INVALID');
+        }
+
+        $stmt = $db->prepare('SELECT IMPORT FROM preu WHERE ID = ? AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)');
+        if (!$stmt) {
+            throw new RuntimeException('COURSE_BASE_PRICE_QUERY_FAILED');
+        }
+        try {
+            $stmt->bind_param('i', $idPrice);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows !== 1) {
+                throw new RuntimeException('COURSE_BASE_PRICE_NOT_UNIQUE');
+            }
+            $stmt->bind_result($baseValue);
+            $stmt->fetch();
+        } finally {
+            $stmt->close();
+        }
+        $baseCents = self::cents((string) $baseValue);
+        if ($baseCents <= 0) {
+            throw new RuntimeException('COURSE_BASE_PRICE_INVALID');
+        }
+
+        $discountTypeRaw = $posted['tipusDescompte'] ?? null;
+        if ((!is_string($discountTypeRaw) && !is_int($discountTypeRaw))
+            || !preg_match('/^(0|[1-9][0-9]{0,2})$/D', (string) $discountTypeRaw)) {
+            throw new RuntimeException('COURSE_DISCOUNT_TYPE_INVALID');
+        }
+        $type = (int) $discountTypeRaw;
+        $netCents = $courseType === 'S' ? 0 : $baseCents;
+        if ($courseType === 'S' && $type !== 0) {
+            throw new RuntimeException('COURSE_SUBSIDIZED_DISCOUNT_INVALID');
+        }
+
+        if ($courseType !== 'S' && $type !== 0) {
+            if (!in_array($type, [1, 2, 3, 4, 5, 6, 7, 8, 15], true)
+                && ($type < 11 || $type > 99)) {
+                throw new RuntimeException('COURSE_DISCOUNT_UNSUPPORTED');
+            }
+            self::assertEntitlement($db, $type, $courseCode, $document, $posted);
+
+            $stmt = $db->prepare("SELECT PREU FROM descomptes
+                WHERE ID_PREU = ? AND TIPUS = ?
+                AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)
+                AND (CURS = 'TOTS' OR CURS = ? OR CURS = ?)
+                AND (MES = 'TOTS' OR MES = ?)");
+            if (!$stmt) {
+                throw new RuntimeException('COURSE_DISCOUNT_QUERY_FAILED');
+            }
+            try {
+                $stmt->bind_param('iisss', $idPrice, $type, $courseCode, $courseHours, $edition);
+                $stmt->execute();
+                $stmt->store_result();
+                if ($stmt->num_rows !== 1) {
+                    throw new RuntimeException('COURSE_DISCOUNT_NOT_UNIQUE');
+                }
+                $stmt->bind_result($discountValue);
+                $stmt->fetch();
+            } finally {
+                $stmt->close();
+            }
+            $netCents = self::cents((string) $discountValue);
+            if ($netCents > $baseCents) {
+                throw new RuntimeException('COURSE_DISCOUNT_PRICE_INVALID');
+            }
+        }
+
+        // Compare the amount displayed by the browser with the frozen WEB
+        // contract. A changed price requires a new explicit user confirmation.
+        if (self::cents($posted['preuCar'] ?? null) !== $baseCents
+            || self::cents($posted['preuDescompte'] ?? null) !== $netCents) {
+            throw new RuntimeException('COURSE_PRICE_CHANGED_RECONFIRM');
+        }
+
+        return [
+            'base' => self::amount($baseCents),
+            'net' => self::amount($netCents),
+            'discount_type' => $type,
+        ];
+    }
+
+    private static function assertEntitlement(
+        mysqli $db,
+        int $type,
+        string $courseCode,
+        string $document,
+        array $posted
+    ): void {
+        $flags = [
+            2 => 'checkCarnet', 4 => 'checkUSOC',
+            5 => 'checkDiscapacitat', 6 => 'checkFamNum',
+            7 => 'checkFamMono', 8 => 'checkVictViolencia',
+        ];
+        if (isset($flags[$type]) && (string) ($posted[$flags[$type]] ?? '0') !== '1') {
+            throw new RuntimeException('COURSE_DISCOUNT_OPTION_NOT_SELECTED');
+        }
+        if ($type === 15) {
+            foreach (['checkUSOC', 'checkDiscapacitat', 'checkFamNum', 'checkFamMono', 'checkVictViolencia'] as $flag) {
+                if ((string) ($posted[$flag] ?? '0') === '1') {
+                    throw new RuntimeException('COURSE_DISCOUNT_COMBINATION_INVALID');
+                }
+            }
+        }
+        if ($type === 1 || $type === 3) {
+            if ($document === '') {
+                throw new RuntimeException('COURSE_DISCOUNT_DOCUMENT_REQUIRED');
+            }
+            if ($type === 1) {
+                $sql = "SELECT ID FROM inscripcions WHERE DNI = ?
+                    AND ((A_PAGAR > 0 AND PAGAMENT > 0)
+                    OR (A_PAGAR = 0 AND OBSERVACIONS LIKE '%CURS REGAL%') OR GENERAT = 1)
+                    AND UPPER(\`INSC CURS\`) != 'D'
+                    AND UPPER(\`INSC CURS\`) != 'M' LIMIT 1";
+            } else {
+                $sql = "SELECT ID FROM inscripcions WHERE CURS LIKE ? AND DNI = ?
+                    AND ((A_PAGAR > 0 AND PAGAMENT > 0)
+                    OR (A_PAGAR = 0 AND OBSERVACIONS LIKE '%CURS REGAL%'))
+                    AND UPPER(\`INSC CURS\`) != 'D' LIMIT 1";
+            }
+            $stmt = $db->prepare($sql);
+            if (!$stmt) {
+                throw new RuntimeException('COURSE_DISCOUNT_HISTORY_QUERY_FAILED');
+            }
+            try {
+                if ($type === 1) {
+                    $stmt->bind_param('s', $document);
+                } else {
+                    $pattern = $courseCode . '%0%';
+                    $stmt->bind_param('ss', $pattern, $document);
+                }
+                $stmt->execute();
+                $stmt->store_result();
+                if ($stmt->num_rows < 1) {
+                    throw new RuntimeException('COURSE_DISCOUNT_NOT_ELIGIBLE');
+                }
+            } finally {
+                $stmt->close();
+            }
+        }
+        if ($type === 2) {
+            // The optional Carnet Jove SOAP check is required before granting
+            // its lower price. No unchecked screenshot or browser flag suffices.
+            if (!filter_var(getenv('WEB_CARNET_JOVE_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+                throw new RuntimeException('COURSE_CARNET_JOVE_NOT_VERIFIED');
+            }
+            $url = trim((string) getenv('WEB_CARNET_JOVE_WSDL'));
+            $user = trim((string) getenv('WEB_CARNET_JOVE_USER'));
+            $password = getenv('WEB_CARNET_JOVE_PASSWORD');
+            if (!class_exists('SoapClient') || !str_starts_with($url, 'https://')
+                || $user === '' || !is_string($password) || $password === '') {
+                throw new RuntimeException('COURSE_CARNET_JOVE_NOT_CONFIGURED');
+            }
+            $client = new SoapClient($url, ['exceptions' => true, 'connection_timeout' => 10, 'cache_wsdl' => WSDL_CACHE_NONE]);
+            $response = $client->__soapCall('usuariExistent', [[
+                'login' => $user, 'password' => $password, 'numeroDocument' => $document,
+            ]]);
+            $found = is_object($response) ? ($response->return ?? null)
+                : (is_array($response) ? ($response['return'] ?? null) : null);
+            if ($found !== true && $found !== 'true') {
+                throw new RuntimeException('COURSE_CARNET_JOVE_NOT_ELIGIBLE');
+            }
+        }
+        // Types 4..8 still require academic verification (VALID_DESC=0)
+        // before PAY can charge. A checkbox is not documentary proof.
+    }
+}
