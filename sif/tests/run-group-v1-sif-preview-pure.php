@@ -21,7 +21,7 @@ $payload = json_encode([
     'Ds_TransactionType' => '0',
 ], JSON_THROW_ON_ERROR);
 $parameters = base64_encode($payload);
-$derived = openssl_encrypt('123456789012', 'des-ede3-cbc',
+$derived = openssl_encrypt(str_pad('123456789012', 16, "\0"), 'des-ede3-cbc',
     base64_decode($bankKey, true), OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING,
     str_repeat("\0", 8));
 assertReview(is_string($derived), 'synthetic HMAC derivation');
