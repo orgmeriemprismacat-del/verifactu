@@ -22,6 +22,12 @@ $checks['course_intent_endpoint_present'] = is_file($root . '/public/api/redsys/
 $checks['course_callback_endpoint_present'] = is_file($root . '/public/api/redsys/callback.php');
 $checks['callback_worker_present'] = is_file($root . '/scripts/process-redsys-callback-queue.php');
 $checks['course_outbox_consumer_present'] = is_file($root . '/scripts/process-course-notification-outbox.php');
+$phpMailer = $root . '/private/checkout-release/vendor/phpmailer/src';
+$checks['sif_course_mailer_ftp_dependencies_present'] =
+    is_file($phpMailer . '/Exception.php')
+    && is_file($phpMailer . '/PHPMailer.php')
+    && is_file($phpMailer . '/SMTP.php');
+
 
 $dsn = trim((string) getenv('SIF_DB_DSN'));
 $legacyDsn = trim((string) getenv('SIF_LEGACY_DB_DSN'));
@@ -96,8 +102,13 @@ if ($checks['environment_is_dev'] && $checks['web_dev_legacy_dsn_only']
         $checks['web_dev_connects'] = false;
     }
 }
-foreach ($tables as $name => $engine) {
-    $checks['sif_table_' . $name] = $engine === 'INNODB';
+$requiredSifTables = [
+    'factura', 'factura_linia', 'payment_transaction', 'payment_allocation',
+    'redsys_callback_queue', 'redsys_notifications', 'fiscal_chain_state',
+    'notification_outbox', 'fact_rels',
+];
+foreach ($requiredSifTables as $table) {
+    $checks['sif_table_' . $table] = ($tables[$table] ?? '') === 'INNODB';
 }
 $required = [
     'environment_is_dev', 'php_8_2_plus', 'pdo_mysql_extension',
@@ -107,7 +118,7 @@ $required = [
     'sif_dev_dsn_only', 'web_dev_legacy_dsn_only', 'aeat_not_live',
     'sif_dev_connects', 'web_dev_connects',
 ];
-$tablesRequired = array_map(static fn ($t) => 'sif_table_' . $t, array_keys($tables));
+$tablesRequired = array_map(static fn ($t) => 'sif_table_' . $t, $requiredSifTables);
 $meets = static function (array $names) use ($checks): bool {
     foreach ($names as $name) {
         if (($checks[$name] ?? false) !== true) return false;
@@ -128,7 +139,8 @@ $answer = [
             ['redsys_sandbox_only', 'gateway_expected_host', 'callback_dev_url'])),
         'GO_SIF_COURSE_EMAIL_TEST_DEV' => $meets(array_merge(
             $required, $tablesRequired,
-            ['sif_dev_test_inbox_valid', 'sif_dev_mail_transport_configured']
+            ['sif_dev_test_inbox_valid', 'sif_dev_mail_transport_configured',
+             'sif_course_mailer_ftp_dependencies_present']
         )),
         'GO_REAL_CREDIT_SPENDING' => false,
         'GO_PRODUCTION' => false,
