@@ -1,0 +1,80 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Fail-closed selection of the actual physical MySQL database for each SIF
+ * connection in non-test environments.
+ *
+ * Three different databases mean three independent credentials. The WEB
+ * application's own WEB_DB_PASSWORD is a separate PHP-process configuration:
+ * it is not read or inherited by this policy.
+ */
+final class SifDatabaseCredentialBoundary
+{
+    private const DATABASES = [
+        'development' => [
+            'db' => ['sif_dev'],
+            'legacy_db' => ['web_dev'],
+            'legacy_intranet_db' => ['intra_dev'],
+        ],
+        'preproduction' => [
+            'db' => ['sif_pre'],
+            'legacy_db' => ['web_pre'],
+            'legacy_intranet_db' => ['intra_pre'],
+        ],
+        'production' => [
+            'db' => ['factures'],
+            // WEB production may transition from gestio to web only via
+            // the separately approved data cutover.
+            'legacy_db' => ['gestio', 'web'],
+            'legacy_intranet_db' => ['intranet_prisma'],
+        ],
+    ];
+
+    /** @param array<string,mixed> $config */
+    public static function assertSafe(array $config): void
+    {
+        $environment = strtolower(trim((string) ($config['env'] ?? '')));
+        if (!isset(self::DATABASES[$environment])) {
+            // local and test can use fully isolated disposable fixture DBs.
+            // They are not permitted to inherit DEV/PRE/PROD by this policy.
+            return;
+        }
+
+        $seenPasswords = [];
+        foreach (self::DATABASES[$environment] as $role => $allowedDatabases) {
+            $connection = $config[$role] ?? [];
+            if (!is_array($connection)) {
+                throw new RuntimeException('SIF_DB_CREDENTIAL_CONFIGURATION_INVALID_' . strtoupper($role));
+            }
+            $dsn = trim((string) ($connection['dsn'] ?? ''));
+            $user = trim((string) ($connection['user'] ?? ''));
+            $password = $connection['password'] ?? null;
+            $required = $role === 'db';
+            $partiallyConfigured = $dsn !== '' || $user !== ''
+                || (is_string($password) && $password !== '');
+            if (!$required && !$partiallyConfigured) {
+                // WEB/INTRA readers are optional for SIF-only commands.
+                continue;
+            }
+
+            if ($dsn === '' || $user === '' || !is_string($password)
+                || $password === '' || !str_starts_with(strtolower($dsn), 'mysql:')) {
+                throw new RuntimeException('SIF_DB_CREDENTIAL_CONFIGURATION_INCOMPLETE_' . strtoupper($role));
+            }
+            $matches = [];
+            preg_match_all('/(?:^|;)\s*dbname\s*=\s*([^;]+)(?=;|$)/i', substr($dsn, 6), $matches);
+            if (count($matches[1] ?? []) !== 1
+                || !in_array(trim((string) $matches[1][0]), $allowedDatabases, true)) {
+                throw new RuntimeException('SIF_DB_WRONG_ENVIRONMENT_' . strtoupper($role));
+            }
+            // Never print, hash, return or include a password in any error.
+            foreach ($seenPasswords as $earlier) {
+                if (hash_equals($earlier, $password)) {
+                    throw new RuntimeException('SIF_DB_PASSWORD_REUSED_ACROSS_DATABASES');
+                }
+            }
+            $seenPasswords[] = $password;
+        }
+    }
+}
