@@ -97,3 +97,30 @@ L'existència del controlador confirma el patró de serialització de la sessió
 ### Aplicació directa del JS (14/10/2026)
 
 S'ha abandonat el fitxer `.patch` provisional perquè l'única transformació necessària ja està incorporada al fitxer real de `web/js1619773569/mostrarDescompteGrup.min.js`, sense modificar els originals ni `codi-drive/`. Els tests de contracte comproven ara **aquest fitxer executable**, no un diferencial textual. El directori `web/` encara no conté la pàgina completa ni els endpoints històrics requerits per tot el GRUP; no confondre aplicació directa del JS amb E2E acabat.
+
+
+## Aplicació efectiva de les dependències WEB i INTRANET (14/10/2026)
+
+La petició de la responsable és **aplicar els canvis al codi**, no lliurar patches per aplicar. En aquesta continuació s'han incorporat directament a la PR #886:
+
+- `web/pagina_descompte_grup.php` i `web/css1619773569/descompte-grup.min.css`, derivats selectivament del WEB històric. La pàgina referencia el JS de la branca amb versió `idpag886-1` i rutes pròpies de l'entorn, no un CSS ni JS de producció.
+- `web/ajax/mostrar_pagina_descompte_grup.php`, `mostrar_formulari_inscripcions_grup.php`, `mostrar_formulari_dades_contacte.php`, `mostra_dades_curs_i_grup.php`, `afegirAlumne_desompteGrup.php`, `mostrar_resum_dades_descompte_grup.php` i `mosrar_cursos_descompte_grup.php`: fitxers PHP reals, amb conservació de l'objecte de sessió. Els endpoints de lectura mantenen GET; la mutació d'afegir participant usa **POST + CSRF** emès a la pàgina del grup, igual que la confirmació final. Les còpies `original/` i `codi-drive/` no s'han modificat.
+- `web/js1619773569/mostrarDescompteGrup.min.js`: mutació d'afegir participant convertida de GET a POST+CSRF directament (`d0bdf35`), sumada a l'enviament final POST+CSRF ja aplicat. Les URLs de WEB són relatives al host actual.
+- `web/.htaccess`: el bloqueig de `pagina_descompte_grup.php` es limita ara a peticions **directes** comprovades amb `THE_REQUEST`. El rewrite intern de `/descompte-curs-grup` a la pàgina ja no és bloquejat per la regla anterior, mentre que la ruta física pública continua protegida (`a50adcf`).
+- `intranet/IntranetProva.php` s'ha promocionat amb el seu únic càlcul de nou IDPAG corregit i les seves dependències internes de connexió d'escriptura diferenciades, sense tocar l'original. `intranet/Intranet.php` i `IntranetProva.php` creen ara `LegacyConnexioWeb` (264 i 260 instanciacions, respectivament). `intranet/LegacyConnexioWeb.php` és el connector d'escriptura; `intranet/ConnexioWeb.php` de lectura UC-001 queda íntegre. **No reemplaçar ni barrejar els connectors**. Els tres patches històrics a `intranet/legacy-idpag/` són només evidència d'alternatives, no pendents d'aplicació.
+
+### Comprovacions executades de contingut GitHub
+
+- `web/tests/group_enrollment_channel_contract_test.cjs`: **42 assercions PASS** sobre 13 fitxers reals, emulant la lectura `fs` i `assert` de Node. Inclou presència dels 8 endpoints GRUP, POST+CSRF de participants/final, fitxer de pàgina/CSS i `.htaccess`.
+- `intranet/tests/idpag_writer_boundary_static_contract_test.cjs`: **25 assercions PASS** sobre 5 fitxers, inclosos els dos blocs PHP de 1,49 i 1,46 MB recuperats pel seu SHA de GitHub. Comprova que no subsisteixin constructors de la classe de lectura en els dos fitxers legacy i que ambdós reservin IDPAG amb el connector d'escriptura.
+- `web/tests/idpag_persistent_allocator_static_contract_test.cjs`: **107 assercions PASS** de l'arbre de la PR amb el `intranet/Intranet.php` gran incorporat al contracte emulat.
+- No s'ha executat una suite Node CLI nativa, `php -l`, SQL/MySQL 8, SMTP o navegador. Els PASS anteriors són d'inspecció estructural del codi que ja és a GitHub; no s'han fet passar com a E2E.
+
+### Gating no resolt amb aquesta aplicació directa
+
+1. Validar que el hosting té les dependències i la configuració externa real d'INTRANET (`parametres-connexio-web.php`), i contrastar les seves versions amb els blobs revisats. La carpeta INTRANET continua parcial i conté adaptadors UC-001 no desplegables en bloc.
+2. Aplicar les migracions WEB **només quan el tall d'escriptors estigui autoritzat**, després de verificar màxims IDPAG de totes les fonts i els motors InnoDB, amb còpia de seguretat.
+3. Executar PHP lint, tests Node natius, prova de dues connexions MySQL, rollback en alta GRUP, SMTP simulat i recorregut HTTP navegador incloent caducitat i repetits. No atribuir aquests resultats als workflows GitHub Actions actualment sense registres recuperables.
+4. Coordinar amb els fronts de PAY/SIF abans d'activar el pagament. La #886 no substitueix el callback, la liquidació ni l'outbox de rebut GRUP de la #882.
+
+**Estat:** codificació de les dependències indicades incorporada en branca; **NO MERGE / NO DEPLOY** fins a les comprovacions d'entorn, i no declarar el circuit executable en producció per l'existència dels fitxers.
