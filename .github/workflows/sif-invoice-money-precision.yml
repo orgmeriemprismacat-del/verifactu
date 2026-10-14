@@ -18,10 +18,6 @@ on:
       - "sif/src/Service/LegacyCourseInvoicePayloadBuilder.php"
       - "sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php"
       - "sif/tests/run-course-jornada-money-precision-pure.php"
-      - "sif/src/Service/WebInvoiceRelationProjectionPlan.php"
-      - "sif/tests/Unit/WebInvoiceRelationProjectionPlanTest.php"
-      - "sif/tests/Unit/WebSifInvoiceBridgePlannerTest.php"
-      - "sif/tests/run-web-sif-projection-pure.php"
       - ".github/workflows/sif-invoice-money-precision.yml"
   push:
     branches: [main]
@@ -37,6 +33,10 @@ on:
       - "sif/src/Service/RedsysCoursePaymentIntentService.php"
       - "sif/src/Service/CoursePaymentCommercialStager.php"
       - "sif/src/Aeat/FiscalMapper.php"
+      - "sif/src/Service/WebInvoiceRelationProjectionPlan.php"
+      - "sif/tests/Unit/WebInvoiceRelationProjectionPlanTest.php"
+      - "sif/tests/Unit/WebSifInvoiceBridgePlannerTest.php"
+      - "sif/tests/run-web-sif-projection-pure.php"
 
 jobs:
   invoice-money-precision:
