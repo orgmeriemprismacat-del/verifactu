@@ -854,6 +854,8 @@
     "Uc108ConfirmationToken.php",
     "inc/TallerLegacyAmountGuard.php",
     "inc/TallerLegacyCallbackVerifier.php",
+    "inc/GroupLegacyCallbackVerifier.php",
+    "inc/GroupLegacyReviewInbox.php",
     "pagina_nofollow.php",
     "pagina.php",
     "pagina_contacte.php",
