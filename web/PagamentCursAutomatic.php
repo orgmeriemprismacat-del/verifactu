@@ -495,8 +495,25 @@ class PagamentCursAutomatic {
             $valueInputPayPayed = $preuPagat;
          }
          else {
+            // L'import enviat al checkout ha de ser sempre el saldo pendent,
+            // també si aquesta inscripció no està marcada com a fraccionada
+            // però ja té un cobrament parcial previ. Treballem en cèntims
+            // exactes per no introduir arrodoniments float abans del SIF.
+            $toCents = static function ($value): int {
+               $raw = trim(str_replace(',', '.', (string) $value));
+               if (!preg_match('/^\\d{1,10}(?:\\.\\d{1,2})?$/D', $raw)) {
+                  throw new RuntimeException('INVALID_COURSE_PAYMENT_MONEY');
+               }
+               [$euros, $decimals] = array_pad(explode('.', $raw, 2), 2, '');
+               return ((int) $euros * 100) + (int) str_pad($decimals, 2, '0');
+            };
+            $pendingCents = $toCents($aPagar) - $toCents($preuPagat);
+            if ($pendingCents <= 0) {
+               throw new RuntimeException('COURSE_PAYMENT_ALREADY_SETTLED');
+            }
             $valueInputPayOrig = $aPagar;
-            $valueInputPayFalta = $aPagar;
+            $valueInputPayFalta = intdiv($pendingCents, 100) . '.' .
+               str_pad((string) ($pendingCents % 100), 2, '0', STR_PAD_LEFT);
             $valueInputPayPayed = $preuPagat;
          }
 
