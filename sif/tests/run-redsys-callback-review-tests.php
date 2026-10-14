@@ -24,6 +24,7 @@ try {
 $classes = [
     Prisma\Sif\Tests\Integration\RedsysCallbackTest::class,
     Prisma\Sif\Tests\Integration\RedsysSignedCallbackEvidenceTest::class,
+    Prisma\Sif\Tests\Integration\RedsysIngressRecoveryTest::class,
     Prisma\Sif\Tests\Integration\RedsysPaymentIntentTest::class,
     Prisma\Sif\Tests\Integration\RedsysCallbackWorkerTest::class,
 ];
