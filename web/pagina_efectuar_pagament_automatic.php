@@ -29,13 +29,17 @@ if ($courseCutoverEnabled && !$legacyDrainConfirmed) {
 // Validate transaction destinations before accessing the enrollment or creating an intent.
 $gatewayUrl = trim((string) getenv('REDSYS_GATEWAY_URL'));
 $expectedGatewayHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST')));
-$gatewayParts = parse_url($gatewayUrl);
-if (!is_array($gatewayParts) || ($gatewayParts['scheme'] ?? '') !== 'https'
-    || ($useSifCourseCheckout && $expectedGatewayHost === '')
-    || ($expectedGatewayHost !== '' && strtolower((string) ($gatewayParts['host'] ?? '')) !== $expectedGatewayHost)
-    || isset($gatewayParts['user']) || isset($gatewayParts['pass']) || isset($gatewayParts['port'])
-    || isset($gatewayParts['fragment'])
-) {
+// Redsys' official test endpoint uses port 25443. Allow it only for DEV,
+// TEST and PRE; production is bound to the canonical live endpoint.
+require_once __DIR__ . '/inc/CourseRedsysGatewayGuard.php';
+try {
+    CourseRedsysGatewayGuard::assertTrusted(
+        $gatewayUrl,
+        strtolower(trim((string) getenv('SIF_ENV'))),
+        $expectedGatewayHost
+    );
+} catch (RuntimeException $gatewayException) {
+    error_log('UC014 REDSYS_GATEWAY_REJECTED ' . $gatewayException->getMessage());
     http_response_code(503);
     exit('La passarel·la de pagament no està disponible.');
 }
