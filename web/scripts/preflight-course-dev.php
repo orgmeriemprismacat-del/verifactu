@@ -10,7 +10,7 @@ declare(strict_types=1);
  * CLI-only; refuses PRE/PROD, even when called after copying to the wrong host.
  * Prints booleans and counts only, never credentials, names, DNI or coupon codes.
  */
-if (PHP_SAPI !== 'cli') {
+if (PHP_SAPI !== 'cli' && !defined('PRISMA_DEV_PREFLIGHT_HTTP_VALIDATED')) {
     http_response_code(404);
     exit(2);
 }
