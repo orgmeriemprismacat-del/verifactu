@@ -16,6 +16,7 @@ on:
       - "sif/src/Service/CoursePaymentCommercialStager.php"
       - "sif/src/Service/RedsysCoursePaymentIntentService.php"
       - "sif/src/Service/LegacyCourseInvoicePayloadBuilder.php"
+      - "sif/src/Repository/LegacyCourseSnapshotRepository.php"
       - "sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php"
       - "sif/tests/run-course-jornada-money-precision-pure.php"
       - ".github/workflows/sif-invoice-money-precision.yml"
@@ -30,6 +31,7 @@ on:
       - "sif/tests/run-course-jornada-money-precision-pure.php"
       - "sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php"
       - "sif/src/Service/LegacyCourseInvoicePayloadBuilder.php"
+      - "sif/src/Repository/LegacyCourseSnapshotRepository.php"
       - "sif/src/Service/RedsysCoursePaymentIntentService.php"
       - "sif/src/Service/CoursePaymentCommercialStager.php"
       - "sif/src/Aeat/FiscalMapper.php"
@@ -51,6 +53,7 @@ jobs:
           php -l sif/tests/run-course-jornada-money-precision-pure.php
           php -l sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php
           php -l sif/src/Service/LegacyCourseInvoicePayloadBuilder.php
+          php -l sif/src/Repository/LegacyCourseSnapshotRepository.php
           php -l sif/src/Service/RedsysCoursePaymentIntentService.php
           php -l sif/src/Service/CoursePaymentCommercialStager.php
           php -l sif/src/Aeat/FiscalMapper.php
