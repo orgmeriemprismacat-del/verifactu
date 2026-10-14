@@ -159,7 +159,7 @@ class ConnexioBBDDSTMT {
    /*
    * Reserva persistent d'IDPAG per operació, independent dels INSERT posteriors.
    * Requereix la migració web/database/migrations/2026_10_14_idpag_sequence.sql.
-   * No s'ha de cridar dins d'una transacció oberta.
+   * Reserva amb connexio dedicada: no depen de transaccions de negoci obertes.
    */
    function reserveIdPag($timeoutSeconds = 10)
    {
