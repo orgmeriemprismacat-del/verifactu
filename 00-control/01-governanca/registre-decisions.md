@@ -1,5 +1,18 @@
 # Registre de decisions
 
+## 2026-10-14 · DEC-IDPAG-RESERVA-PERSISTENT-2026-10-14-01 · IDPAG compartit WEB/INTRANET
+
+**ACORDADA per la responsable** en la revisió d'inscripció del 14/10/2026 («fem-ho», després de validar la reserva persistent). **Abast:** assignació de nou IDPAG de NORMAL, PACK, GRUP, AFILIAT, TALLER, BES CANVIA i canvis de curs des d'INTRANET, quan realment creen un nou identificador.
+
+**Regla:** el valor numèric IDPAG s'obté exclusivament d'un comptador persistent `idpag_sequence` de la **BD WEB** compartida; el bloqueig MySQL només protegeix l'increment i s'allibera abans del primer SMTP intern de recuperació de dades, que necessita IDPAG i continua precedint els INSERT de la inscripció. Números reservats es consideren consumits fins i tot amb error d'SMTP/INSERT; PACK i GRUP continuen compartint un únic IDPAG entre les inscripcions de **la mateixa compra**, sense `UNIQUE(IDPAG)` en `inscripcions`. Si el procés ja té un IDPAG preexistent per una operació autoritzada de reutilització, no se'n genera un altre.
+
+**SUPERADA PER aquesta decisió:** la regla tècnica antiga de mantenir `GET_LOCK` fins després dels INSERT i fer `MAX(IDPAG)+1` sobre `inscripcions` com a generador d'un IDPAG nou. Les còpies històriques es preserven sense reescriptura.
+
+**Alternatives descartades:** imposar `UNIQUE(IDPAG)` a `inscripcions`, mantenir el lock durant SMTP/inscripcions, i duplicar el comptador dins `intra_dev`. **Limitacions:** migració de comptador i cutover coordinat per a tots els escriptors històrics; no desplegar fins haver comprovat màxims d'`inscripcions` i `respGrups`, concurrència i recuperació. Regal comprat (`regal.CODI`) és un identificador diferent del registre de bescanvi (`inscripcions.IDPAG`).
+
+**Traça:** [PR #886](https://github.com/orgmeriemprismacat-del/verifactu/pull/886), `web/database/migrations/2026_10_14_idpag_sequence.sql`, `web/ConnexioBBDD_PreparedStatment.php`, `intranet/legacy-idpag/`. Estat: DOCUMENTAT I IMPLEMENTAT EN BRANCA; PROVES MYSQL/SMTP: PENDENTS; MAIN: NO INTEGRAT; DESPLEGAT: NO.
+
+
 > **IMPLEMENTACIÓ TÈCNICA P1 14/10/2026 — NO ÉS UNA DECISIÓ NOVA:** [traça de PACK/GRUP, pagador independent, fraccions i preflight WEB–PAY–SIF](../../documentacio/04-casos-us/UC-015/11-web-pay-sif-pack-grup-fraccions-2026-10-14.md). Es basa en DEC-FRAC i DEC-INT-PACK-GRUP ja vigents; no aprova exclusió comercial, emissor multi-receptor, activació de flags o GO fiscal. Les entrades històriques queden íntegres.
 
 > **ÍNDEX DE VIGÈNCIA TÈCNICA P1 (14/10/2026):** [Matriu canònica WEB–PAY–SIF](../05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md). Revalida main, estats PR, fitxes PACK/GRUP i migració comunicada de WEB.fact_rels. **És un inventari, no aprova cap nova exclusió comercial, decisió fiscal ni activació de flags.** Manteniu les entrades històriques següents íntegres.
