@@ -124,3 +124,18 @@ La petició de la responsable és **aplicar els canvis al codi**, no lliurar pat
 4. Coordinar amb els fronts de PAY/SIF abans d'activar el pagament. La #886 no substitueix el callback, la liquidació ni l'outbox de rebut GRUP de la #882.
 
 **Estat:** codificació de les dependències indicades incorporada en branca; **NO MERGE / NO DEPLOY** fins a les comprovacions d'entorn, i no declarar el circuit executable en producció per l'existència dels fitxers.
+
+
+## Verificació prèvia a la fusió de #886 (14/10/2026)
+
+Tall de comparació previ: `main=e909d4bb83afbd8ec5c21041008a4fcda135cbb0`, branca de la #886 amb `behind=0`, `ahead=84`, `mergeable=true` al tall consultat; la SHA del head pot canviar amb aquest commit documental.
+
+Proves avaluades sobre blobs GitHub de la branca (mòduls Node `fs`/`assert` emulats en JavaScript, NO un procés Node CLI natiu sobre checkout):
+- `web/tests/idpag_persistent_allocator_static_contract_test.cjs`: **107/107 PASS**.
+- `web/tests/group_enrollment_channel_contract_test.cjs`: **44/44 PASS**.
+- `intranet/tests/idpag_writer_boundary_static_contract_test.cjs`: **25/25 PASS** (inclosos els dos blobs PHP grans).
+- Parser JavaScript de `web/js1619773569/mostrarDescompteGrup.min.js`: sintaxi PASS; sense navegador.
+
+**Proves i configuracions diferides:** [issue #887](https://github.com/orgmeriemprismacat-del/verifactu/issues/887). Inclou PHP lint, Node CLI natiu, MySQL 8 amb 2 workers, rollback, SMTP simulat, HTTP/replay, hosting INTRANET, migracions WEB per entorn, CI i release WEB–PAY–SIF. Cap migració, correu real, pagament, flag o deploy executat.
+
+**Autorització funcional de la responsable (14/10/2026):** fusionar el codi de la branca a `main`, mantenint les proves que requereixen entorn com a tasques obertes. No autoritza activació o desplegament a producció.
