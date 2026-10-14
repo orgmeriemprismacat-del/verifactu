@@ -9,6 +9,11 @@ CREATE TABLE IF NOT EXISTS group_enrollment_attempts (
   IDPAG BIGINT UNSIGNED NOT NULL,
   RETURN_TOKEN VARCHAR(512) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   COMMITTED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  -- PENDING = crash possible després del COMMIT; mai reenviar cegament.
+  -- SMTP_ACCEPTED = tots els send() han retornat true (no confirma recepcio).
+  -- REVIEW_REQUIRED = hi ha hagut error/error de transport parcial.
+  NOTIFICATION_STATUS ENUM('PENDING', 'SMTP_ACCEPTED', 'REVIEW_REQUIRED') NOT NULL DEFAULT 'PENDING',
+  NOTIFICATION_CHECKED_AT DATETIME(6) NULL,
   PRIMARY KEY (REQUEST_KEY),
   UNIQUE KEY uq_group_enrollment_idpag (IDPAG)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
