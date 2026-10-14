@@ -27,6 +27,27 @@ de la responsable en aquesta tasca (11/10/2026).
 - Promocionar només fitxers revisats, amb les dependències i proves identificades.
   Una carpeta de canal parcial no és una aplicació autònoma desplegable.
 
+## Aclariment de les carpetes finals (14/10/2026)
+
+Les carpetes canòniques han de reunir el **codi del canal més totes les
+dependències revisades necessàries**, també quan una dependència no necessita
+canvis funcionals. No són, com a objectiu final, només un conjunt de pegats.
+PAY és el canal allotjat a `sif/`, no una nova carpeta `pay/`.
+
+**SUPERADA PER aquest aclariment:** la interpretació restrictiva dels README
+antics segons la qual només s'hi admet codi «modificat o nou». Es conserva
+l'històric i continua vigent la promoció selectiva: no copiar `codi-drive/` en
+bloc, no sobreescriure millores de `main` ni reconstruir o duplicar `sif/`.
+`codi-drive/` conserva procedència i comparació, mai dependències operatives
+ocultes; una còpia privada generada per a PAY no és una segona font canònica.
+
+Abans de promocionar, registrar origen, destí, dependències, estat, acció,
+prioritat i evidència. Reutilitzar l'inventari i els inspectors existents;
+un manifest de transferència no substitueix l'auditoria de les dependències.
+La completitud del codi i la validació d'entorn/desplegament són estats separats.
+
+[Auditoria inicial i matriu de consolidació, amb límits i evidències](00-control/05-qualitat-i-cobertura/auditoria-carpetes-finals-2026-10-14.md).
+
 ## Documentació i eines
 
 - Arquitectura a `documentacio/01-arquitectura-i-context/`; procediments de
