@@ -135,6 +135,24 @@ assert.match(groupPostCommit, /GRUP mail journal pending; idpag=/,
 assert.match(group, /if \(\$this->groupEnrollmentCommitted\)/,
     'GRUP: la següent compra legítima necessita una altra clau');
 
+// La ruta de GRUP del codi-drive era un mutador GET i ha quedat staged per revisar.
+const groupEndpoint = read('web/ajax/enviaDades_DescompteGrup.php');
+const groupFrontendPatch = read('web/legacy-grup-idempotency/mostrarDescompteGrup-post.patch');
+assert.match(groupEndpoint, /REQUEST_METHOD'\] \?\? ''\) !== 'POST'/);
+assert.match(groupEndpoint, /hash_equals\(\$expectedCsrf, \$providedCsrf\)/,
+    'GRUP: token CSRF ha d\'estar vinculat a la sessio');
+assert.match(groupEndpoint, /unserialize\(\$_SESSION\['descompteGrup'\]/,
+    'GRUP: cal preservar objecte+nonce de sessio');
+assert.match(groupEndpoint, /\$_SESSION\['descompteGrup'\] = serialize\(\$descompteGrup\)/,
+    'GRUP: sessio desada despres de la resposta');
+assert.match(groupEndpoint, /instanceof DescompteGrup/);
+assert.doesNotMatch(groupEndpoint, /\$_GET\[/,
+    'GRUP: cap parametre GET pot modificar inscripcions');
+assert.match(groupFrontendPatch, /\+.*method: "POST"/);
+assert.match(groupFrontendPatch, /\+.*csrf_token:/);
+assert.match(groupFrontendPatch, /\+.*url: "\/ajax\/enviaDades_DescompteGrup.php"/);
+assert.match(group, /id='grup-inscripcio-csrf'/,
+    'GRUP: el resum ha de publicar el CSRF en el seu formulari');
 assert.match(read('intranet/legacy-idpag/Intranet-nova-idpag.patch'), /\+\s*\$idPagBD = \$conWeb->reserveIdPag\(\)/);
 const directIntranet = read('intranet/Intranet.php');
 assert.ok(directIntranet.includes('$idPagBD = $conWeb->reserveIdPag();'),
