@@ -17,7 +17,7 @@ const insert = send.indexOf('INSERT INTO inscripcions');
 check(validate >= 0 && validate < reserve && reserve < internalSmtp && internalSmtp < insert,
     'must validate price before short IDPAG reservation, first internal SMTP and INSERT');
 check(send.includes("$preuDescompte = $approvedPrice['net'];"), 'server price must own A_PAGAR');
-check(send.includes('bind_param("dsssssssssssdssdsdsdssdd"'), 'A_PAGAR must be bound as DECIMAL text');
+check(send.includes('bind_param("dsssssssssssdssdssddssdd"'), 'A_PAGAR must be bound as DECIMAL text');
 check(guard.includes('COURSE_CREDIT_CHECKOUT_NOT_AVAILABLE'), 'credit cannot be charged as a discount');
 check(guard.includes('COURSE_PROMOTION_NEEDS_SERVER_VALIDATION'), 'promo cannot be trusted from POST');
 check(guard.includes('COURSE_PRICE_CHANGED_RECONFIRM'), 'client is used only for comparison');
