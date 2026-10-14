@@ -42,6 +42,12 @@ final class GroupBillingConfirmationPolicy
             throw SifException::conflict('Group billing confirmation has mismatched IDPAG or amount');
         }
 
+        // No hidden recipient table inside group_scope: the active worker
+        // accepts only a single confirmed F1 recipient. Ignore nothing.
+        if (array_diff(array_keys($scope), ['idpag', 'amount', 'inscription_ids']) !== []) {
+            throw SifException::conflict('Unsupported GRUP fiscal recipient fields inside group scope');
+        }
+
         $actual = self::idsFromSnapshot($trustedSnapshot);
         $claimed = $scope['inscription_ids'];
         if (count($claimed) !== count($actual)) {
