@@ -9,6 +9,7 @@ class ConnexioBBDDSTMT {
    public $nomUsuari; /**< string Nom del usuari autoritzat a entrar a la BD  */
    public $numRows;
    public $port;
+   private $transactionActive = false;
    public $password; /**< string Contrasenyaa de l'usuari */
 
    public $connexio; /**< string La connexio a la base de dades. Ex: $connexio = mysqli_connect('localhost',$usuari,$pw,$bbdd);  */
@@ -82,6 +83,7 @@ class ConnexioBBDDSTMT {
       if (!$this->connexio->begin_transaction()) {
          throw new Exception('No es pot iniciar la transacció');
       }
+      $this->transactionActive = true;
    }
 
    /*
@@ -92,6 +94,7 @@ class ConnexioBBDDSTMT {
       if (!$this->connexio->commit()) {
          throw new Exception('No es pot confirmar la transacció');
       }
+      $this->transactionActive = false;
    }
 
    /*
@@ -101,6 +104,7 @@ class ConnexioBBDDSTMT {
    {
       if (isset($this->connexio) && $this->connexio) {
          $this->connexio->rollback();
+         $this->transactionActive = false;
       }
    }
 
@@ -164,14 +168,8 @@ class ConnexioBBDDSTMT {
       if (!$this->connexio->get_autocommit()) {
          throw new Exception('Reserva IDPAG requereix autocommit actiu');
       }
-      $transaction = $this->connexio->query('SELECT @@in_transaction AS active_transaction');
-      if (!$transaction) {
-         throw new Exception('No es pot verificar la transacció IDPAG');
-      }
-      $row = $transaction->fetch_assoc();
-      $transaction->free();
-      if ((int) $row['active_transaction'] !== 0) {
-         throw new Exception('No es pot reservar IDPAG dins una transacció');
+      if ($this->transactionActive) {
+         throw new Exception('No es pot reservar IDPAG dins una transacció gestionada');
       }
 
       $stmt = $this->connexio->prepare('SELECT GET_LOCK(?, ?)');
