@@ -1,5 +1,11 @@
 # Pla controlat de reorganització del repositori — 2026-10-08
 
+## Avís de vigència — 14/10/2026
+
+**Aquest és el pla i l'inventari datats del 08/10/2026, conservats com a evidència històrica; no és una ordre de migració pendent ni un mapa actualitzat de `main`.** En particular, el nom **`documentacio-sense-actualitzar/`** que apareix en les decisions, la matriu i les fases era una **proposta inicial superada**. La ruta **acordada i ja existent** per als documents històrics és [`documentacio-pendent-validacio/`](../../documentacio-pendent-validacio/README.md); la documentació revisada es consolida selectivament a [`documentacio/`](../../documentacio/README.md). **No executar un nou reanomenament massiu ni interpretar la proposta antiga com a decisió vigent.**
+
+Els recomptes, destins candidats, riscos i fases que segueixen corresponen al tall original. Per a cada dossier o UC cal contrastar el codi i les decisions vigents, promoure només contingut revalidat i conservar els ponts d'enllaç i l'històric. La resta del text es manté sense reescriure per preservar la traça de la planificació del 08/10.
+
 **Estat:** proposta auditable; cap trasllat executable autoritzat.
 **Font:** arbre recursiu de `main` consultat el 2026-10-08 (7.848 entrades, 7.570 fitxers, 278 directoris; resposta no truncada).
 **Principi:** `main` no equival a producció. El desplegament exigeix identificació independent de commit, entorn i evidència.
