@@ -46,3 +46,12 @@ Quatre valors de referència d'evidència obtinguts executant el resolver anteri
 Actions del head anterior: run `38535050820`, dos jobs amb `failure`, `steps=[]`, `runner_id=0`. No s'ha acreditat la causa ni s'ha ordenat cap reexecució manual en aquesta represa. No presentar les proves locals com a CI verda.
 
 Pendents separats: suite compartida completa, MySQL 8 amb dues connexions, HTTP i Redsys TEST, fraccions successives i mixt 30+20 en transacció, revocació/concurrència, outbox, projecció WEB, documents i AEAT. No es toca la migració històrica ja feta ni els fronts de callbacks, writer, SMTP o guard d'entorn de PACK. Multireceptor fiscal continua sense GO; no es confon amb particulars→escola ni amb canvis posteriors de participants. **NO-GO d'activació PRE/PROD i dels casos fiscals pendents de validació.**
+
+
+## Continuació transaccional preparada — cas mixt exacte i gate GRUP ampliat
+
+Després de la validació pura anterior s'ha revisat el gate MySQL existent. El test històric `testMixedThirtyPreviouslyIssuedPlusTwentyNewUsesOneCharge` **no reproduïa el cas acordat complet**: partia d'una F1 prèvia de 30 EUR sense cobrament anterior. Per evitar una falsa equivalència s'ha afegit `testMixedFiftyIssuedTwentyPaidThenFiftyReceiptAllocatesThirtyPlusTwenty`, que prepara una F1 de 50 EUR, registra 20 EUR ja cobrats, rep un nou cobrament de 50 EUR i exigeix 30 EUR d'assignació a la F1 existent + 20 EUR de nova cobertura, un sol CHARGE nou i replay idempotent.
+
+El runner `sif/tests/run-shared-atomic-receipt-mysql.php` ja executa tota `SharedReceiptAtomicSettlementTest`, per tant el cas nou entra automàticament. A més, s'ha ampliat la selecció de `RedsysGroupPaymentIntentServiceTest` per incloure reús d'intent, conflicte d'import, bloqueig després de callback validat, factura prèvia, cobertura bloquejada i reconciliació de projecció pagada.
+
+**Estat:** TESTS ESCRITS I PUBLICATS, **NO EXECUTATS EN MySQL en aquesta represa**. GitHub Actions continua sense evidència executable útil: els runs anteriors del workflow compartit acaben amb `steps=[]` i `runner_id=0`. No es declara PASS transaccional ni E2E fins disposar d'una execució real sobre MySQL 8.4 / `sif_test` o equivalent. No s'ha reexecutat Actions manualment per no generar execucions sense diagnòstic mentre el problema de runner segueix sense causa acreditada.
