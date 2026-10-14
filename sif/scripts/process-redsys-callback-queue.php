@@ -59,6 +59,46 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
+$limit = 25;
+$workerId = '';
+$dsOrder = '';
+$targetedRequested = false;
+$argumentsValid = true;
+$seenOptions = [];
+// Fail closed before configuration/DB access: a misspelled target or an
+// unsupported --dry-run must never fall through to the general queue.
+foreach (array_slice($argv, 1) as $argument) {
+    $option = explode('=', $argument, 2)[0];
+    if (isset($seenOptions[$option])) {
+        $argumentsValid = false;
+        break;
+    }
+    $seenOptions[$option] = true;
+    if (str_starts_with($argument, '--limit=')) {
+        $rawLimit = substr($argument, strlen('--limit='));
+        if (preg_match('/^(?:[1-9][0-9]?|100)$/D', $rawLimit) !== 1) {
+            $argumentsValid = false;
+            break;
+        }
+        $limit = (int) $rawLimit;
+    } elseif (str_starts_with($argument, '--worker-id=')) {
+        $workerId = trim(substr($argument, strlen('--worker-id=')));
+    } elseif (str_starts_with($argument, '--ds-order=')) {
+        $targetedRequested = true;
+        $dsOrder = trim(substr($argument, strlen('--ds-order=')));
+    } else {
+        $argumentsValid = false;
+        break;
+    }
+}
+
+if (!$argumentsValid || $limit < 1 || $limit > 100 || $workerId === ''
+    || ($targetedRequested && ($dsOrder === '' || strlen($dsOrder) > 40))
+) {
+    fwrite(STDERR, "Usage: php sif/scripts/process-redsys-callback-queue.php --limit=25 --worker-id=pay-prisma-1 [--ds-order=ORDER]\n");
+    exit(1);
+}
+
 $baseDir = dirname(__DIR__);
 $config = require $baseDir . '/config/sif.php';
 $allowProduction = filter_var(
@@ -70,28 +110,6 @@ if (($config['env'] ?? 'local') === 'production' && !$allowProduction) {
         STDERR,
         "Refusing Redsys callback queue processing with SIF_ENV=production unless SIF_REDSYS_WORKER_ALLOW_PRODUCTION=1.\n"
     );
-    exit(1);
-}
-
-$limit = 25;
-$workerId = '';
-$dsOrder = '';
-$targetedRequested = false;
-foreach (array_slice($argv, 1) as $argument) {
-    if (str_starts_with($argument, '--limit=')) {
-        $limit = (int) substr($argument, strlen('--limit='));
-    } elseif (str_starts_with($argument, '--worker-id=')) {
-        $workerId = trim(substr($argument, strlen('--worker-id=')));
-    } elseif (str_starts_with($argument, '--ds-order=')) {
-        $targetedRequested = true;
-        $dsOrder = trim(substr($argument, strlen('--ds-order=')));
-    }
-}
-
-if ($limit < 1 || $limit > 100 || $workerId === ''
-    || ($targetedRequested && ($dsOrder === '' || strlen($dsOrder) > 40))
-) {
-    fwrite(STDERR, "Usage: php sif/scripts/process-redsys-callback-queue.php --limit=25 --worker-id=pay-prisma-1 [--ds-order=ORDER]\n");
     exit(1);
 }
 
