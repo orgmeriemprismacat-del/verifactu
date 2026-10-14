@@ -1,5 +1,15 @@
 # Registre de decisions
 
+## 2026-10-15 · DEC-UC014-ACTIVACIO-DEV-2026-10-15-01 · Proves actives per defecte a WEB-DEV
+
+**Aprovació de la responsable:** «activa'l» després de confirmar que les PR de WEB/PAY/SIF estan integrades i disponibles per proves. La decisió es concreta en activar **el nou validador de preu de CURS i la simulació visible de saldo a WEB-DEV**, no en habilitar saldo real, Redsys de producció ni factures reals.
+
+**Regla implementada:** `CourseRegistrationDevActivation` habilita per defecte el preu autoritatiu quan `SIF_ENV=development` i `WEB_DB_NAME=web_dev`; flag `WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED=0` revoca el nou circuit immediatament. Fora de DEV es manté el requeriment preexistent de `=1` explícit. La **simulació fictícia de saldo** és visible per defecte només a DEV i es pot ocultar amb `WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED=0`. La selecció de saldo fictici impedeix completar l'alta; el servidor rebutja el saldo econòmic real.
+
+**No activat:** confirmació fiscal de promocions `WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED`, lectura de snapshots promocionals SIF `SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED`, tall Redsys SIF, transport AEAT real, consum de `credit_balance` i desplegament físic FTP. Les promocions no autoritzades fiscalment fallen tancades.
+
+**Evidència i condicions:** comprovacions estructurals JS/V8 i tests PHP versionats a la branca; no hi ha prova de pagament, SMTP o MySQL al hosting. Abans d'intents d'alta amb efectes, el diagnòstic WEB tokenitzat ha d'indicar `GO_NORMAL_ENROLLMENT_SMOKE_DEV=true`, i han d'estar correctes `IDPAG`, SMTP redirigit i entorns. La nova política entra en vigor realment **després de publicar el main a WEB-DEV**; no es pot modificar la configuració privada del hosting mitjançant GitHub. Referència: [runbook UC-014 DEV](../../documentacio/05-proves-i-evidencies/UC-014/RUNBOOK-GO-PUJADA-DEV-2026-10-14.md).
+
 ## 2026-10-14 · DEC-UC014-PAY-PHPMAILER-2026-10-14-04 · PHPMailer propi de PAY/SIF
 
 **ACORDADA explícitament per la responsable**: duplicar PHPMailer al projecte PAY en lloc de mantenir una dependència d'execució amb la còpia WEB o amb el paquet privat `checkout-release`. PAY/SIF incorpora ara una còpia completa i idèntica (`LICENSE` i quatre fonts PHP) a `sif/vendor/phpmailer/`; el desplegament PAY-DEV la col·loca a `htdocs/vendor/phpmailer/`, sempre **fora de `htdocs/public/`**. WEB conserva `web/vendor/phpmailer/` sense canvis. Els futurs canvis de versió es coordinaran perquè les còpies no divergeixin.
