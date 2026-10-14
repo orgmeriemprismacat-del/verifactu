@@ -39,6 +39,7 @@ final class CourseRegistrationPromotionGuard
     private static function fromMeeting(
         mysqli $db, string $code, int $baseCents, string $courseCode, string $edition
     ): array {
+        self::assertTransactionalTables($db, false);
         $stmt = $db->prepare("SELECT ID, CODI_DESCOMPTE, CURS_DESCOMPTE, DATA_INICI
             FROM trobades WHERE ESTAT = 1 AND SUBSTRING_INDEX(CODI_DESCOMPTE, '|', 1) = ?");
         if (!$stmt) {
@@ -84,6 +85,8 @@ final class CourseRegistrationPromotionGuard
         }
         return [
             'kind' => 'MEETING',
+            'mode' => 'PERCENT',
+            'pct' => $percent,
             'net_cents' => self::percentageNet($baseCents, $percent),
             'code' => $code,
             'canonical' => $code . '|' . $percent . '|' . $edition,
@@ -157,6 +160,8 @@ final class CourseRegistrationPromotionGuard
         }
         return [
             'kind' => 'UNIQUE',
+            'mode' => $calc === 0 ? 'PERCENT' : ($calc === 1 ? 'AMOUNT' : 'FIXED'),
+            'pct' => $calc === 0 ? $pct : null,
             'net_cents' => $net,
             'code' => $code,
             'canonical' => $code . '|' . $display . '|' . $calc,
@@ -184,11 +189,15 @@ final class CourseRegistrationPromotionGuard
         return $baseCents - $discount;
     }
 
-    public static function assertTransactionalTables(mysqli $db): void
+    public static function assertTransactionalTables(mysqli $db, bool $unique = true): void
     {
+        $expected = $unique
+            ? ['inscripcions', 'promocions', 'course_enrollment_pricing_snapshot']
+            : ['inscripcions', 'course_enrollment_pricing_snapshot'];
         $stmt = $db->prepare(
             "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES
-              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('inscripcions', 'promocions')"
+              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN
+              ('inscripcions', 'promocions', 'course_enrollment_pricing_snapshot')"
         );
         if (!$stmt) {
             throw new RuntimeException('COURSE_PROMOTION_ENGINE_READ_FAILED');
@@ -203,8 +212,53 @@ final class CourseRegistrationPromotionGuard
         } finally {
             $stmt->close();
         }
-        if (count($tables) !== 2 || $tables['inscripcions'] !== 'INNODB' || $tables['promocions'] !== 'INNODB') {
-            throw new RuntimeException('COURSE_PROMOTION_REQUIRES_INNODB');
+        foreach ($expected as $table) {
+            if (!isset($tables[$table]) || $tables[$table] !== 'INNODB') {
+                throw new RuntimeException('COURSE_PROMOTION_REQUIRES_INNODB');
+            }
+        }
+    }
+
+    /**
+     * Freeze WEB tariff and discount origin in the SAME transaction as the
+     * enrollment and the optional unique-code claim. SIF must read this
+     * snapshot by ID_INSC and verify matching IDPAG/A_PAGAR before issuance.
+     */
+    public static function insertPriceSnapshot(
+        mysqli $db, array $promotion, int $idInsc, int $idpag,
+        string $baseAmount, string $netAmount
+    ): void {
+        self::assertTransactionalTables($db, ($promotion['kind'] ?? null) === 'UNIQUE');
+        $base = CourseRegistrationPriceGuard::cents($baseAmount);
+        $net = CourseRegistrationPriceGuard::cents($netAmount);
+        $expected = (int) ($promotion['net_cents'] ?? -1);
+        if ($idInsc <= 0 || $idpag <= 0 || $base <= $net
+            || $net !== $expected || !in_array($promotion['kind'] ?? '', ['UNIQUE', 'MEETING'], true)) {
+            throw new RuntimeException('COURSE_PRICING_SNAPSHOT_INVALID');
+        }
+        $discount = CourseRegistrationPriceGuard::amount($base - $net);
+        $kind = (string) $promotion['kind'];
+        $code = (string) $promotion['code'];
+        $mode = (string) $promotion['mode'];
+        $pct = $promotion['pct'] ?? null;
+        $promoId = $promotion['id'] ?? null;
+        $stmt = $db->prepare(
+            'INSERT INTO course_enrollment_pricing_snapshot
+             (ID_INSC, IDPAG, BASE_AMOUNT, DISCOUNT_AMOUNT, NET_AMOUNT,
+              DISCOUNT_KIND, DISCOUNT_CODE, DISCOUNT_MODE, DISCOUNT_PCT, PROMOTION_REF_ID)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+        if (!$stmt) {
+            throw new RuntimeException('COURSE_PRICING_SNAPSHOT_PREPARE_FAILED');
+        }
+        try {
+            $stmt->bind_param('iissssssii', $idInsc, $idpag, $baseAmount, $discount,
+                $netAmount, $kind, $code, $mode, $pct, $promoId);
+            if (!$stmt->execute() || $stmt->affected_rows !== 1) {
+                throw new RuntimeException('COURSE_PRICING_SNAPSHOT_INSERT_FAILED');
+            }
+        } finally {
+            $stmt->close();
         }
     }
 
