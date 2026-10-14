@@ -1,5 +1,13 @@
 # Registre de decisions
 
+## 2026-10-14 · DEC-UC014-PREU-WEB-SALDO-2026-10-14-01 · Preu autoritatiu a l'alta i saldo separat
+
+**ACORDADA funcionalment per la responsable** («ok fem», després d'especificar recalcular preu i opcions de descompte/saldo a la inscripció). La WEB recalcula la tarifa al servidor per curs, edició, opció de descompte i elegibilitat; els imports del POST són únicament valors a contrastar. Les opcions de saldo s'envien com a voluntat de l'alumne però **no** són una reducció del preu contractual i no autoritzen consum fiscal/econòmic del crèdit sense procés SIF atòmic.
+
+**Estat de lliurament:** implementació *parcial en branca* per a la inscripció normal, sense merge, sense desplegament i sense proves MySQL/HTTP/Redsys. La UI aprovada de selecció total/parcial és interactiva **només en simulació DEV, amb 35 € ficticis expressament indicats**; la confirmació real queda bloquejada en frontend i el POST amb saldo sol·licitat retorna 409 en servidor. Els codis promocionals s'han implementat en branca amb preu fiscal congelat, però requereixen migració InnoDB i proves; les acumulacions no validades continuen rebutjades. **PENDENT DECISIÓ / VALIDACIÓ FISCAL:** titular, elegibilitat, combinacions promocionals, reserva i compensació de crèdit a factura, tractament JASOM i operació atòmica de cobrament.
+
+**Alternatives descartades:** preu del navegador com a autoritat, restar crèdit de `A_PAGAR` com si fos un descompte, fer servir `/api/credits/apply.php` des del frontend, o prometre GO a partir de tests offline. **No supera:** DEC-FRAC-2026-10-11-01/03 i DEC-IDPAG-RESERVA-PERSISTENT-2026-10-14-01, que continuen vigents. Dossier i pendents: [UC-014 — preu i saldo](../../documentacio/04-casos-us/UC-014/2026-10-14-preu-autoritatiu-saldo-web.md).
+
 ## 2026-10-14 · DEC-IDPAG-RESERVA-PERSISTENT-2026-10-14-01 · IDPAG compartit WEB/INTRANET
 
 **ACORDADA per la responsable** en la revisió d'inscripció del 14/10/2026 («fem-ho», després de validar la reserva persistent). **Abast:** assignació de nou IDPAG de NORMAL, PACK, GRUP, AFILIAT, TALLER, BES CANVIA i canvis de curs des d'INTRANET, quan realment creen un nou identificador.
