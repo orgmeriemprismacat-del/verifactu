@@ -120,8 +120,19 @@ try {
         if ($e instanceof LogicException) { throw $e; }
         $assert($e->getMessage() === 'COURSE_PROMOTION_ALREADY_CLAIMED', 'unique promotion replay rejected');
     }
-    // A MyISAM table MUST block this path before spending a code. Keep
-    // InnoDB schema intact: test only the engine-check SQL via separate DB.
+    // The historic WEB dump used MyISAM. A one-use promo must fail closed
+    // before any mail/IDPAG/INSERT when the real schema is still non-atomic.
+    $db->query('ALTER TABLE promocions ENGINE=MyISAM');
+    try {
+        CourseRegistrationPromotionGuard::validate(
+            $db, 'PROMO10|10|0', '', 10000, 'CURS', '30', '10', '12345678Z', 0
+        );
+        throw new LogicException('Accepted a MyISAM one-use promotion');
+    } catch (RuntimeException $e) {
+        if ($e instanceof LogicException) { throw $e; }
+        $assert($e->getMessage() === 'COURSE_PROMOTION_REQUIRES_INNODB',
+            'MyISAM promotion rejected before claiming or writing');
+    }
     echo "CourseRegistrationPromotionMySQLTest: {$n} checks PASS\n";
 } finally {
     foreach (['trobades', 'promocions', 'inscripcions', 'descomptes', 'preu'] as $table) {
