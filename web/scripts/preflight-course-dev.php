@@ -37,6 +37,10 @@ $checks['price_snapshot_migration_source_exists'] = is_file(
 $checks['new_pricing_flag_explicit'] = getenv('WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED') === '1';
 $checks['promotion_fiscal_bridge_explicit'] = getenv('WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED') === '1';
 $checks['credit_preview_explicit'] = getenv('WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED') === '1';
+$checks['smtp_dev_sink_or_mock'] = in_array(
+    strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE'))), ['mock', 'sink'], true
+);
+$checks['smtp_isolation_code_present'] = is_file(dirname(__DIR__) . '/MailSMTPComvive.php');
 $checks['aeat_not_enabled_for_production'] = getenv('SIF_AEAT_PRODUCTION_ENABLED') !== '1'
     && !in_array(strtolower(trim((string) getenv('SIF_AEAT_MODE'))), ['production', 'prod'], true);
 
@@ -135,7 +139,8 @@ $enrollmentChecks = array_merge($uploadChecks, [
     'web_dev_database_connects', 'table_inscripcions', 'table_curs',
     'table_preu', 'table_descomptes', 'table_idpag_sequence',
     'idpag_sequence_innodb', 'idpag_counter_initialized',
-    'idpag_counter_not_behind_legacy',
+    'idpag_counter_not_behind_legacy', 'smtp_dev_sink_or_mock',
+    'smtp_isolation_code_present',
 ]);
 $allTrue = static function (array $required) use ($checks): bool {
     foreach ($required as $name) {
