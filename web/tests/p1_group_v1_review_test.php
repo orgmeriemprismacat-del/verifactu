@@ -63,6 +63,9 @@ try {
     $duplicate = GroupLegacyReviewInbox::store($verified,
         ['idPag' => '1', 'order' => $verified['order']], $post);
     expect($duplicate['stored'] === false, 'signed replay deduplicated');
+    $arrayQueryReplay = GroupLegacyReviewInbox::store($verified,
+        ['idPag' => ['malformed'], 'order' => ['malformed'], 'dni' => ['untrusted']], $post);
+    expect($arrayQueryReplay['stored'] === false, 'unsigned array query cannot block signed replay');
     $files = glob($dir . '/*.json');
     expect(is_array($files) && count($files) === 1, 'one file per identical signed notice');
     $saved = json_decode((string) file_get_contents($files[0]), true);
