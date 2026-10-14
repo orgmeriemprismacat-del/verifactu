@@ -37,6 +37,11 @@ for (const name of ['TallerCheckoutToken.php', 'inc/TallerCanonicalPaymentGate.p
   assert.ok(dep.includes(name), name + ' missing in PAY manifest');
 }
 const registerEndpoint = read('web/ajax/enviarInscripcioTaller.php');
+const registrationPreflight = read('web/inc/TallerRegistrationPreflight.php');
+assert.ok(registrationPreflight.includes('return $lockKey;'), 'registration guard must expose held lock');
+assert.ok(registerEndpoint.includes('$connexio->releaseNamedLock($tallerRegistrationLock)'), 'release named lock after INSERT');
+assert.ok(registerEndpoint.indexOf('$connexio->releaseNamedLock($tallerRegistrationLock)') > registerEndpoint.indexOf('$idInserit = $connexio->lastInsertId()'), 'cannot release duplicate lock before INSERT completes');
+assert.ok(registerEndpoint.indexOf('$connexio->releaseNamedLock($tallerRegistrationLock)') < registerEndpoint.indexOf('new MailSMTPComvive'), 'do not hold duplicate lock across SMTP');
 const registerForm = read('web/InscripcioTaller.php');
 const registerScript = read('web/js1619773569/mostrarInscripcioTaller.min.js');
 const registerFragment = read('web/ajax/mostrar_inscripcio_taller.php');
