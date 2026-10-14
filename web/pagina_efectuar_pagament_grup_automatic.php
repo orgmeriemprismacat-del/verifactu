@@ -214,13 +214,20 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     $packTerminal,
                     $validatedGroupBilling
                 );
-                if ((int) ($validatedGroupIntent['idpag'] ?? 0) !== (int) $preflightIdpag
-                    || (string) ($validatedGroupIntent['amount'] ?? '') !== $requestedGroupAmount) {
-                    throw new RuntimeException('GROUP_INTENT_CONTRACT_MISMATCH');
-                }
                 $groupOrder = trim((string) ($validatedGroupIntent['ds_order'] ?? ''));
-                if ($groupOrder === '') {
-                    throw new RuntimeException('GROUP_INTENT_ORDER_MISSING');
+                // Validate the immutable SIF contract before preparing Redsys.
+                if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $groupOrder)
+                    || trim((string) ($validatedGroupIntent['uuid_intent'] ?? '')) === ''
+                    || (int) ($validatedGroupIntent['idpag'] ?? 0) !== (int) $preflightIdpag
+                    || (string) ($validatedGroupIntent['source_type'] ?? '') !== 'GRUP'
+                    || (string) ($validatedGroupIntent['source_id'] ?? '')
+                        !== 'IDPAG:' . (string) (int) $preflightIdpag
+                    || (string) ($validatedGroupIntent['expected_amount'] ?? '') !== $requestedGroupAmount
+                    || (string) ($validatedGroupIntent['amount'] ?? '') !== $requestedGroupAmount
+                    || (string) ($validatedGroupIntent['currency'] ?? '') !== 'EUR'
+                    || (string) ($validatedGroupIntent['terminal'] ?? '') !== $packTerminal
+                    || (string) ($validatedGroupIntent['status'] ?? '') !== 'PENDING') {
+                    throw new RuntimeException('GROUP_INTENT_CONTRACT_MISMATCH');
                 }
 
                 $groupCallbackUrl = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
@@ -266,8 +273,10 @@ $checkoutDisplayPaid = (string) ($_POST['importPagat'] ?? '');
 $checkoutDisplayEmail = (string) ($_POST['email'] ?? '');
 
 if ($validatedPackCheckout !== null) {
-    $checkoutDisplayDni = (string) ($validatedPackCheckout['snapshot']['billing']['nif'] ?? '');
-    $checkoutDisplayName = (string) ($validatedPackCheckout['snapshot']['billing']['name'] ?? '');
+    $checkoutDisplayDni = (string) ($packBillingConfirmation['payer']['document']
+        ?? $validatedPackCheckout['snapshot']['billing']['nif'] ?? '');
+    $checkoutDisplayName = (string) ($packBillingConfirmation['payer']['name']
+        ?? $validatedPackCheckout['snapshot']['billing']['name'] ?? '');
     $checkoutDisplayImport = (string) $validatedPackCheckout['total_amount'];
     $checkoutDisplayPaid = (string) $validatedPackCheckout['already_paid_amount'];
     $checkoutDisplayEmail = (string) ($validatedPackCheckout['snapshot']['billing']['email'] ?? '');
@@ -354,8 +363,10 @@ if ($validatedGroupIntent !== null) {
          $tipusInsc = 'P';
          $cursPag = 'P' . (string) $validatedPackCheckout['pack_id'];
          $titolPag = (string) $validatedPackCheckout['pack_title'];
-         $dniTitularPag = trim((string) ($validatedPackCheckout['snapshot']['billing']['nif'] ?? ''));
-         $nomTitularPag = (string) ($validatedPackCheckout['snapshot']['billing']['name'] ?? '');
+         $dniTitularPag = trim((string) ($packBillingConfirmation['payer']['document']
+             ?? $validatedPackCheckout['snapshot']['billing']['nif'] ?? ''));
+         $nomTitularPag = (string) ($packBillingConfirmation['payer']['name']
+             ?? $validatedPackCheckout['snapshot']['billing']['name'] ?? '');
          $email = (string) ($validatedPackCheckout['snapshot']['billing']['email'] ?? '');
          if ($dniTitularPag === '' || trim($nomTitularPag) === '' || trim($email) === '') {
             http_response_code(409);
@@ -364,7 +375,7 @@ if ($validatedGroupIntent !== null) {
          $importAPagar = (string) $validatedPackCheckout['total_amount'];
          $importPagare = (string) $validatedPackCheckout['payment_amount'];
          $importPagat = (string) $validatedPackCheckout['already_paid_amount'];
-         $frac = 0;
+         $frac = $validatedPackCheckout['fraccionat'] ? 1 : 0;
       }
       if ($validatedGroupIntent !== null) {
          $idPag = (int) $validatedGroupIntent['idpag'];
@@ -495,13 +506,13 @@ if ($validatedGroupIntent !== null) {
          <div class='d-flex flex-column cnt_enviar_dades border-0 align-items-center w-100 mb-4'>
             <p><span class='font-weight-bold'>Titular de la targeta: </span><?php echo htmlspecialchars((string) $nomTitularPag, ENT_QUOTES, 'UTF-8'); ?></p>
             <p><span class='font-weight-bold'>DNI: </span><?php echo htmlspecialchars((string) $dniTitularPag, ENT_QUOTES, 'UTF-8'); ?></p>
-            <?php
-               if ($frac=='0') {
-            ?>
-               <p><span class='font-weight-bold'>Import a pagar: </span><?php echo htmlspecialchars((string) $importAPagar, ENT_QUOTES, 'UTF-8'); ?> euros</p>
-            <?php
-               }
-            ?>
+            <?php if ($validatedPackCheckout !== null || $validatedGroupIntent !== null): ?>
+               <p><span class='font-weight-bold'>Import d'aquest rebut: </span><?php
+                  echo htmlspecialchars((string) $importPagare, ENT_QUOTES, 'UTF-8'); ?> euros</p>
+            <?php elseif ($frac == '0'): ?>
+               <p><span class='font-weight-bold'>Import a pagar: </span><?php
+                  echo htmlspecialchars((string) $importAPagar, ENT_QUOTES, 'UTF-8'); ?> euros</p>
+            <?php endif; ?>
          </div>
          <form id='frm' name='frm' action='<?php echo htmlspecialchars($redsysPaymentUrl, ENT_QUOTES, 'UTF-8'); ?>' method='post'>
    		   <input type="hidden" name="producto" value="<?php echo htmlspecialchars((string) $producto, ENT_QUOTES, 'UTF-8'); ?>"/>

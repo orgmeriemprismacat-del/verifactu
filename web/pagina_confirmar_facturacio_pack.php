@@ -67,15 +67,21 @@ try {
             $input[$field] = $_POST['billing_' . $field];
         }
         $result = PackBillingConfirmation::confirm(
-            $verifiedScope, $token, (string) ($_POST['billing_csrf'] ?? ''), $input
+            $verifiedScope, $token, (string) ($_POST['billing_csrf'] ?? ''), $input,
+            [
+                'name' => (string) ($_POST['payer_name'] ?? ''),
+                'document' => (string) ($_POST['payer_document'] ?? ''),
+            ]
         );
         $billing = $result['billing'];
+        $payer = $result['payer'];
         $nonce = $result['nonce'];
     } else {
-        $csrf = PackBillingConfirmation::begin($verifiedScope, $token, [
-            'name' => (string) ($_POST['nom-titular'] ?? ''),
+        $payer = [
+            'name' => trim((string) ($_POST['nom-titular'] ?? '')) ?: (string) $verifiedScope['billing']['name'],
             'document' => $sourceDni,
-        ]);
+        ];
+        $csrf = PackBillingConfirmation::begin($verifiedScope, $token, $payer);
         $billing = $verifiedScope['billing'];
     }
 } catch (Throwable $error) {
@@ -101,6 +107,9 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
 <p><?= count($verifiedScope['pack_scope']['inscription_ids']) ?> inscripcions · Import a pagar ara: <strong><?= packBillingEscape($amount) ?> €</strong>.</p>
 <p>Revisa les dades de la factura del PACK. Si les inscripcions exigeixen destinataris fiscals diferents, aquest checkout es bloqueja i cal conciliació administrativa. El destinatari fiscal no és necessàriament la persona que paga. Aquesta confirmació no genera factura ni efectua un cobrament.</p>
 <?php if ($confirmed): ?>
+<h2>Pagador declarat d'aquest rebut</h2>
+<p><strong><?= packBillingEscape($payer['name']) ?></strong> — <?= packBillingEscape($payer['document']) ?></p>
+<p>És una declaració al checkout, no una comprovació del titular de la targeta.</p>
 <h2>Dades fiscals confirmades</h2>
 <p><strong><?= packBillingEscape($billing['name']) ?></strong> — <?= packBillingEscape($billing['nif']) ?></p>
 <p><?= packBillingEscape($billing['address']) ?>, <?= packBillingEscape($billing['cp']) ?> <?= packBillingEscape($billing['city']) ?> (<?= packBillingEscape($billing['country']) ?>)</p>
@@ -121,6 +130,13 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
 <input type="hidden" name="importPagare" value="<?= packBillingEscape($amount) ?>">
 <input type="hidden" name="billing_csrf" value="<?= packBillingEscape($csrf) ?>">
 <input type="hidden" name="confirmar_facturacio_pack" value="1">
+<h2>Persona o entitat que declara efectuar el pagament</h2>
+<p>Pot ser diferent del destinatari fiscal. Aquestes dades queden vinculades només a aquest rebut.</p>
+<label for="payer-name">Nom i cognoms o raó social del pagador declarat</label>
+<input id="payer-name" type="text" name="payer_name" required maxlength="150" value="<?= packBillingEscape($payer['name']) ?>">
+<label for="payer-document">NIF/CIF o document del pagador declarat</label>
+<input id="payer-document" type="text" name="payer_document" required maxlength="30" value="<?= packBillingEscape($payer['document']) ?>">
+<h2>Destinatari fiscal de la factura</h2>
 <?php
 $labels = [
     'name' => 'Nom i cognoms o raó social', 'nif' => 'NIF/CIF',
