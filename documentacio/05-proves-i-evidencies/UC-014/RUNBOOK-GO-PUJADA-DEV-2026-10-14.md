@@ -1,3 +1,18 @@
+## Diagnòstic ampliat de credencials i entorns (15/10/2026)
+
+Després de la nova correcció, `sif/config/sif.php` rebutja a **DEV, PRE i PROD** qualsevol connexió fiscal sense les credencials completes o amb el nom de BD d'un altre entorn; l'antic fallback `sif_test` queda només per a `test` o `local`. Per als lectors WEB/INTRA que estiguin configurats, també verifica el nom de BD i que cada base física utilitzi una contrasenya pròpia.
+
+Al navegador, després de publicar el `main` nou i usar el token de `https://pay-dev.prisma.cat/api/dev-course-preflight.php`, revisa:
+
+- `database_config_loadable` i `configuration_error_code`: si no carrega, el codi és segur i no conté contrasenyes;
+- `sif_dev_connects`, `web_dev_connects` i `sif_and_web_passwords_distinct` per a l'alta de CURS;
+- `intra_dev_connects`, `three_database_passwords_distinct` i `GO_INTRANET_DB_READ_DEV` per a proves que necessitin la connexió INTRA, sense bloquejar CURS si INTRA està pendent;
+- `GO_INTERNAL_SIF_SMOKE_DEV` per confirmar que WEB i SIF estan preparats per a proves internes de només lectura.
+
+Cap prova pot suplantar una BD absent amb les credencials d'una altra. **No posis contrasenyes al navegador, al repositori ni al xat.** Els secrets només van al fitxer privat de l'host PAY/WEB corresponent.
+
+---
+
 ## Confirmació de contrasenyes diferents per BD (15/10/2026)
 
 **Cada BD té una contrasenya pròpia**, i cada host carrega la seva configuració privada. No existeix cap contrasenya universal de DEV/PRE/PROD.
