@@ -211,9 +211,10 @@ try {
 		$textAlumne = ' (per haver utilitzat el codi promocional '.explode('|', $promocioAplicada)[0].")";
 	}
 
-	// The new tariff/promotion writer is integrated but must be explicitly
-	// enabled only after the WEB database migration and MySQL smoke tests.
-	// Default OFF prevents a silent live checkout cutover.
+	// WEB-DEV on web_dev uses the authoritative price check for test enrollments
+	// by default. Set WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED=0 for rollback.
+	// PRE/PROD remain explicit opt-in; no credit or promotional fiscal cutover
+	// is granted by this flag.
 	$approvedPrice = null;
 	$promotion = null;
 	$edicio = $textEdicio->obtenirText();
@@ -251,7 +252,8 @@ try {
 		echo 'Error: el pagament amb saldo encara no està disponible.';
 		return;
 	}
-	if (getenv('WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED') === '1') {
+	require_once __DIR__ . '/../inc/CourseRegistrationDevActivation.php';
+	if (CourseRegistrationDevActivation::pricingFromEnvironment()) {
 		// Authoritative pre-INSERT price: browser values are only compared, never
 		// persisted as the source of truth. Reserve IDPAG only after this passes.
 		require_once __DIR__ . '/../inc/CourseRegistrationPriceGuard.php';
