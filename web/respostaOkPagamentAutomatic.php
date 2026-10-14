@@ -32,7 +32,7 @@ header('X-Content-Type-Options: nosniff');
    $mostrar = "<div id='contingut' class='prisma-container container separacio-peu' role='main'>
       <div class='container' id='notfound'>
          <div class='col-md-12'>
-            <div class='page-error-content text-center'>
+            <div id='pay-course-return-status' class='page-error-content text-center' aria-live='polite'>
                <h1>Pagament pendent de confirmació</h1>
                <p class='mb-4'>El retorn del TPV no confirma per si sol que el cobrament s'hagi registrat. No repeteixis el pagament mentre no tinguis la confirmació del sistema o de secretaria.</p>
                <p><a href='" . PrismaPayUrls::webUrl('/contacte') . "'>Contacta amb secretaria</a></p>
@@ -60,5 +60,6 @@ header('X-Content-Type-Options: nosniff');
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/obrirTancar.min.js?ver=1.0"></script>
    <script async src="/js1619773569/bootstrap-4.5.0.min.js?ver=1.0"></script>
    <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/mostrarRespostaOkPagamentAutomatic.min.css?ver=1.0"/>
+   <script defer src="/js1619773569/pay-course-return.js?ver=1"></script>
 </body>
 </html>

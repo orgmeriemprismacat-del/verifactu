@@ -46,6 +46,23 @@ final class PayBrowserPrivacy
     /** Returns true only after emitting a terminal response/redirect. */
     public static function exchange(array $route, string $uri, string $method): bool
     {
+        // Only a non-authorizing public selector survives on canonical CURS returns.
+        if (in_array($route['file'] ?? '', ['respostaOkPagamentAutomatic.php', 'respostaKoPagamentAutomatic.php'], true)
+            && in_array($method, ['GET', 'HEAD', 'POST'], true)) {
+            $clean = '/' . $route['file'];
+            $query = (string) (parse_url($uri, PHP_URL_QUERY) ?? '');
+            $selectors = [];
+            foreach (explode('&', $query) as $part) {
+                if (str_starts_with($part, 'view=')) $selectors[] = substr($part, 5);
+            }
+            $allowed = count($selectors) === 1 && preg_match('/^[a-f0-9]{32}$/D', $selectors[0]) === 1
+                ? 'view=' . $selectors[0] : '';
+            if (($method === 'POST' && $allowed !== '') || $query !== $allowed) {
+                header('Location: ' . $clean . ($allowed === '' ? '' : '?' . $allowed), true, 303);
+                return true; // Ignore all bank POST fields; refresh becomes a GET.
+            }
+            return false;
+        }
         if (isset($route['file']) && str_starts_with($route['file'], 'resposta')
             && in_array($method, ['GET', 'HEAD'], true) && str_contains($uri, '?')) {
             header('Location: ' . explode('?', $uri, 2)[0], true, 303);
