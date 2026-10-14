@@ -137,6 +137,21 @@ Les connexions a cada servidor real continuen pendents de verificació després
 del desplegament FTP.
 
 
+## Frontera d'entorn estricta per a les credencials (15/10/2026)
+
+La política `sif/config/SifDatabaseCredentialBoundary.php` s'executa quan es llegeix `sif/config/sif.php`. **DEV, PRE i PROD ja no poden heretar el DSN `sif_test` ni l'usuari de proves per omissió.** Aquests entorns exigeixen el DSN, l'usuari i la contrasenya fiscal de la seva BD real; quan els lectors WEB/INTRA s'utilitzen, també exigeixen els seus propis tres camps.
+
+- SIF: DEV `sif_dev`; PRE `sif_pre`; PROD `factures`.
+- Lector WEB: DEV `web_dev`; PRE `web_pre`; PROD `gestio`, i `web` només quan es produeixi el tall de dades aprovat.
+- Lector INTRANET: DEV `intra_dev`; PRE `intra_pre`; PROD `intranet_prisma`.
+- TEST preserva fixtures aïllats i rebutja noms físics de DEV/PRE/PROD; `local` es manté per a l'entorn de desenvolupament local i les proves de codi.
+
+La política rebutja una mateixa contrasenya utilitzada per a dues **BD físiques diferents** en la configuració SIF. No compara la contrasenya de `WEB_DB_PASSWORD` del procés PHP WEB amb la de `SIF_LEGACY_DB_PASSWORD`: totes dues poden apuntar a `web_dev` mitjançant usuaris diferents, i no s'han de reutilitzar ni derivar automàticament.
+
+Si s'incompleix alguna regla, el SIF falla **abans d'obrir PDO** amb un codi genèric de frontera. A DEV, la pàgina de diagnòstic autenticada exposa `configuration_error_code` només si és un codi d'error conegut i sense dades personals ni secrets, així com `GO_INTRANET_DB_READ_DEV` per a la lectura opcional de `intra_dev`. Per a la prova exclusiva de CURS WEB/SIF no cal fer dependència de l'INTRA completa. No es modifiquen automàticament les contrasenyes del hosting.
+
+**Compatibilitat:** els accessos legacy de `intranet/LegacyConnexioWeb.php` continuen requerint el seu fitxer privat `parametres-connexio-web.php` del servidor, que no es guarda al repositori; no s'ha de substituir pel password fiscal SIF. Aquest canal no es declara validat a PRE/PROD per la mera existència de la classe.
+
 ## Usuaris MySQL
 
 Separar, quan el hosting ho permeti:
