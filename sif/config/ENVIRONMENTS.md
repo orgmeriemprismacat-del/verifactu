@@ -108,6 +108,35 @@ Plantilles de referència:
 
 Cada entorn ha de tenir claus HMAC, sessions, paths, logs i credencials pròpies.
 
+**Credencials MySQL: separació obligatòria per base de dades i entorn.** Els noms de
+variable es repeteixen a les plantilles DEV/TEST/PRE/PROD perquè cada host carrega
+**el seu propi fitxer privat**, no perquè comparteixi la contrasenya. No copiar
+ni inferir `WEB_DB_PASSWORD` de `SIF_DB_PASSWORD`; cadascun prové de la
+credencial del seu usuari de MySQL i base de dades.
+
+| Entorn | SIF: `SIF_DB_*` | WEB llegida per SIF: `SIF_LEGACY_DB_*` | INTRANET llegida per SIF: `SIF_LEGACY_INTRANET_DB_*` |
+| --- | --- | --- | --- |
+| DEV | `sif_dev` | `web_dev` | `intra_dev` |
+| TEST | `sif_test` | fixtures WEB TEST independents | fixtures INTRA TEST independents |
+| PRE | `sif_pre` | `web_pre` | `intra_pre` |
+| PROD | `factures` | `gestio` (fins al tall autoritzat a `web`) | `intranet_prisma` |
+
+A WEB es configura **per separat** `WEB_DB_HOST`, `WEB_DB_NAME`,
+`WEB_DB_USER` i `WEB_DB_PASSWORD` al procés PHP de cada host WEB.
+PAY pot connectar a la mateixa BD WEB amb un usuari propi de lectura
+(`SIF_LEGACY_DB_USER/PASSWORD`), que no cal que sigui el de WEB. En canvi,
+la BD fiscal `sif_dev` no reutilitza la contrasenya de `web_dev`.
+La intranet legacy que consumeix un fitxer privat `parametres-connexio-web.php`
+requereix també credencials específiques de la seva destinació; no copiar-hi
+la contrasenya del SIF. No s'han incorporat contrasenyes reals al repositori.
+
+Els preflights HTTP tokenitzats de WEB i PAY poden indicar si aquestes
+configuracions són presents i, a PAY-DEV, si les contrasenyes per a les bases
+físiques SIF i WEB són diferents; **mai no n'imprimeixen els valors**.
+Les connexions a cada servidor real continuen pendents de verificació després
+del desplegament FTP.
+
+
 ## Usuaris MySQL
 
 Separar, quan el hosting ho permeti:

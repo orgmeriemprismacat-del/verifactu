@@ -22,6 +22,9 @@ $environment = strtolower(trim((string) getenv('SIF_ENV')));
 $dbName = trim((string) getenv('WEB_DB_NAME'));
 $checks['environment_is_dev'] = $environment === 'development';
 $checks['web_database_is_web_dev'] = $dbName === 'web_dev';
+$webDbPassword = getenv('WEB_DB_PASSWORD');
+$checks['web_dev_password_configured'] = is_string($webDbPassword) && $webDbPassword !== '';
+unset($webDbPassword);
 $checks['php_8_2_plus'] = PHP_VERSION_ID >= 80200;
 $checks['mysqli_extension_available'] = extension_loaded('mysqli');
 $checks['openssl_extension_available'] = extension_loaded('openssl');
@@ -148,7 +151,7 @@ $uploadChecks = [
     'enrollment_endpoint_exists', 'aeat_not_enabled_for_production',
 ];
 $enrollmentChecks = array_merge($uploadChecks, [
-    'web_dev_database_connects', 'table_inscripcions', 'table_curs',
+    'web_dev_database_connects', 'web_dev_password_configured', 'table_inscripcions', 'table_curs',
     'table_preu', 'table_descomptes', 'table_idpag_sequence',
     'idpag_sequence_innodb', 'idpag_counter_initialized',
     'idpag_counter_not_behind_legacy', 'smtp_dev_sink_or_mock',

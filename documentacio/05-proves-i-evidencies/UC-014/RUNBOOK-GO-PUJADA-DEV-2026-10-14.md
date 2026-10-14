@@ -1,3 +1,34 @@
+## Confirmació de contrasenyes diferents per BD (15/10/2026)
+
+**Cada BD té una contrasenya pròpia**, i cada host carrega la seva configuració privada. No existeix cap contrasenya universal de DEV/PRE/PROD.
+
+En el panell privat de **WEB-DEV**: `WEB_DB_NAME=web_dev` es connecta amb `WEB_DB_USER` i `WEB_DB_PASSWORD` de **web_dev**.
+
+En el fitxer **PAY-DEV** `htdocs/private/config/runtime-secrets.ini` hi ha **tres jocs independents**:
+
+```ini
+; SIF fiscal, BD sif_dev
+SIF_DB_DSN="mysql:host=<host-sif>;dbname=sif_dev;charset=utf8mb4"
+SIF_DB_USER="<usuari-sif-dev>"
+SIF_DB_PASSWORD="<contrasenya-exclusiva-sif_dev>"
+
+; Lectura WEB, BD web_dev (pot tenir un usuari de lectura propi)
+SIF_LEGACY_DB_DSN="mysql:host=<host-web>;dbname=web_dev;charset=utf8mb4"
+SIF_LEGACY_DB_USER="<usuari-lector-web-dev>"
+SIF_LEGACY_DB_PASSWORD="<contrasenya-exclusiva-web_dev-reader>"
+
+; Lectura Intranet, BD intra_dev
+SIF_LEGACY_INTRANET_DB_DSN="mysql:host=<host-intra>;dbname=intra_dev;charset=utf8mb4"
+SIF_LEGACY_INTRANET_DB_USER="<usuari-lector-intra-dev>"
+SIF_LEGACY_INTRANET_DB_PASSWORD="<contrasenya-exclusiva-intra_dev-reader>"
+```
+
+A PRE i PROD s'emplenen **altres fitxers privats**, amb les credencials corresponents a `sif_pre/web_pre/intra_pre` i `factures/gestio/intranet_prisma` respectivament. Els marcadors són només orientatius: no copiar literalment contrasenyes ni revelar-les al xat, GitHub o al navegador.
+
+El diagnòstic WEB informa `web_dev_password_configured`. El PAY carrega el seu fitxer privat abans de consultar les variables i informa `sif_dev_password_configured`, `web_dev_reader_password_configured`, `intra_dev_reader_password_configured`, `sif_and_web_passwords_distinct`, `three_database_passwords_distinct` i el resultat de connectivitat, **sense exposar secrets**. Per a la prova CURS es requereix SIF i WEB correctes; la connexió intranet és informativa i s'ha de validar abans de provar funcionalitats d'intranet. No assumir `GO` si falla qualsevol connexió requerida.
+
+---
+
 ## Activació de proves WEB-DEV — 15/10/2026
 
 La responsable ha sol·licitat **activar el circuit nou per fer proves**. Des de la branca d'activació, quan el servidor és `SIF_ENV=development` i `WEB_DB_NAME=web_dev`:

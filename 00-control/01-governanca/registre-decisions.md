@@ -1,5 +1,15 @@
 # Registre de decisions
 
+## 2026-10-15 · DEC-BD-CREDENCIALS-2026-10-15-01 · Credencials diferents per cada base de dades i entorn
+
+**Confirmació expressa de la responsable:** cadascuna de les bases de dades té una contrasenya diferent; la configuració mai no ha de presumir que DEV, PRE i PROD comparteixen contrasenya, ni que WEB, SIF i intranet comparteixen usuari/contrasenya. La reutilització del marcador genèric `<secret>` de les plantilles era ambigua i queda **SUPERADA PER** aquesta separació explícita.
+
+**Vigent:** a cada host i entorn es configura un fitxer privat amb claus pròpies de MySQL. PAY/SIF distingeix `SIF_DB_USER/PASSWORD` (BD fiscal), `SIF_LEGACY_DB_USER/PASSWORD` (lector WEB) i `SIF_LEGACY_INTRANET_DB_USER/PASSWORD` (lector INTRA). WEB principal manté `WEB_DB_USER/PASSWORD` a part. Les credencials del lector PAY de `web_dev` poden ser d'un usuari diferent de l'aplicació WEB encara que accedeixin a la mateixa BD. Els mateixos noms de variables a quatre entorns signifiquen **quatre configuracions privades independents**, no contrasenyes comunes.
+
+**Correcció integrada en branca:** plantilles DEV/TEST/PRE/PROD i WEB amb placeholders per base de dades diferenciats; diagnòstic PAY carregant `config/sif.php` (i el seu `runtime-secrets.ini` privat) **abans** de comprovar les variables; checks de presència i separació de credencials que exposen exclusivament booleans. El gate de proves CURS necessita les credencials SIF i WEB correctament diferenciades i connexions verificades; intranet és check informatiu per al test de CURS i es valida quan s'operin les seves UC.
+
+**Seguretat / estat:** mai pujar claus reals a GitHub, ni enganxar-les al xat, ni publicar `runtime-secrets.ini` a `public/`. Tests estàtics sense secrets i proves reals al hosting encara pendents; la correcció no canvia una contrasenya existent al servidor ni connecta automàticament per FTP. Veure `sif/config/ENVIRONMENTS.md` i [runbook WEB/PAY DEV](../../documentacio/05-proves-i-evidencies/UC-014/RUNBOOK-GO-PUJADA-DEV-2026-10-14.md).
+
 ## 2026-10-15 · DEC-UC014-ACTIVACIO-DEV-2026-10-15-01 · Proves actives per defecte a WEB-DEV
 
 **Aprovació de la responsable:** «activa'l» després de confirmar que les PR de WEB/PAY/SIF estan integrades i disponibles per proves. La decisió es concreta en activar **el nou validador de preu de CURS i la simulació visible de saldo a WEB-DEV**, no en habilitar saldo real, Redsys de producció ni factures reals.
