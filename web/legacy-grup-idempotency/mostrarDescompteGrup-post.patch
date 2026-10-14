@@ -1,0 +1,26 @@
+--- a/mostrarDescompteGrup.min.js
++++ b/mostrarDescompteGrup.min.js
+@@ -1204,11 +1204,12 @@
+-		var requestDades = $.ajax({
+-			async: !0,
+-			url: "https://www.prisma.cat/ajax/enviaDades_DescompteGrup.php",
+-			method: "GET",
+-			data: {
+-				comentaris: comentaris,
+-				mailing: mailing,
+-				tipusInsc: tipusInsc
+-			},
+-			dataType: "html"
+-		});
++		var requestDades = $.ajax({
++			async: !0,
++			url: "/ajax/enviaDades_DescompteGrup.php",
++			method: "POST",
++			data: {
++				csrf_token: $("#grup-inscripcio-csrf").val(),
++				comentaris: comentaris,
++				mailing: mailing,
++				tipusInsc: tipusInsc
++			},
++			dataType: "html"
++		});
