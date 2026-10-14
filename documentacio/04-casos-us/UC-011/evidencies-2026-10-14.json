@@ -1,0 +1,194 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-14",
+  "main_commit": "78e6878c15b86092f80fc294c69df74a97a77d6c",
+  "main_tree": "b67889ed369c932ac3bc1830112b423cca759050",
+  "source_files": [
+    {
+      "path": "sif/src/Service/HistoricalInvoicePayloadBuilder.php",
+      "git_blob_sha1": "6b1bd0c34ee777359ee535f1e4ccf4bbf349a085",
+      "read_scope": "full"
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceMigrationService.php",
+      "git_blob_sha1": "8d9ded97c521cac6bae2c5a22d17795098009fe0",
+      "read_scope": "full"
+    },
+    {
+      "path": "sif/src/Repository/HistoricalInvoiceMigrationRepository.php",
+      "git_blob_sha1": "4574e30f86b6e7d62256d9fe0a1df2502b340951",
+      "read_scope": "full"
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceMigrationPreflight.php",
+      "git_blob_sha1": "f80c82fe43e58da3990c5c9effad48803c6d729d",
+      "read_scope": "full"
+    },
+    {
+      "path": "sif/src/Repository/HistoricalInvoiceLegacyCoverageRepository.php",
+      "git_blob_sha1": "d3bd6c0b0a4c5cf56b4392e42ee84025c373d395",
+      "read_scope": "full"
+    },
+    {
+      "path": "sif/src/Database/TransactionRunner.php",
+      "git_blob_sha1": "a4d951e371e6f64d8301f13baa9a0d26233f93c8",
+      "read_scope": "full"
+    },
+    {
+      "path": "sif/scripts/preview-historical-invoice-migration.php",
+      "git_blob_sha1": "73d81937fa2bc42e69bcb0158a9a3fc9fecb87fa",
+      "read_scope": "full"
+    },
+    {
+      "path": "sif/scripts/process-historical-invoice-migration.php",
+      "git_blob_sha1": "6b3f9285f2058152ee1b17c8d63eca98060d0ffc",
+      "read_scope": "full"
+    },
+    {
+      "path": "sif/scripts/inventory-historical-invoices.php",
+      "git_blob_sha1": "883c7c779db9638b4852d0db9576715afed1cc2e",
+      "read_scope": "full"
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceInventoryService.php",
+      "git_blob_sha1": "ffd2a4a8d402b196d7cc3b38827dbae753a6ff6c",
+      "read_scope": [
+        1,
+        405
+      ]
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceDocumentCustodyService.php",
+      "git_blob_sha1": "bdb3191756150679592c23111bd81b90d55d3957",
+      "read_scope": [
+        1,
+        235
+      ]
+    },
+    {
+      "path": "sif/src/Database/ConnectionFactory.php",
+      "git_blob_sha1": "f7ba182d4c415e9c87003dfe827b7408bb02c971",
+      "read_scope": "full"
+    },
+    {
+      "path": "sif/src/Service/WebSifInvoiceBridgeReadService.php",
+      "git_blob_sha1": "d53c9ae561dc5de8dc3631be8f298dbd00e61594",
+      "read_scope": "full"
+    },
+    {
+      "path": "sif/scripts/preview-web-sif-invoice-projection-uc011.php",
+      "git_blob_sha1": "ad108ef2347ddb14ae2284ef92e5c4265c17ca11",
+      "read_scope": "full"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql",
+      "git_blob_sha1": "60f5281411f27442afe8833560b9d01886fac6db",
+      "read_scope": "full"
+    },
+    {
+      "path": "intranet/ajax/alumnes/guardarDadesFactura_Factures.php",
+      "git_blob_sha1": "20548601e3e226e056567daea0d6f6125ac2d7e2",
+      "read_scope": "full"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/alumnes/guardarDadesFactura_Factures.php",
+      "git_blob_sha1": "9c460c5f50cc575f85dbb93b0a492a7ce01bf812",
+      "read_scope": "full"
+    },
+    {
+      "path": "original/intranet/ajax/alumnes/guardarDadesFactura_Factures.php",
+      "git_blob_sha1": "bf502220098c3f5151bc28c80b36c27ec0dc77b2",
+      "read_scope": "full"
+    },
+    {
+      "path": "sif/tests/Unit/HistoricalInvoicePayloadBuilderTest.php",
+      "git_blob_sha1": "19ddc1fb15afda9a284e78541df57cd76b1df03d",
+      "read_scope": [
+        1,
+        425
+      ]
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "git_blob_sha1": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "read_scope": "full"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "git_blob_sha1": "666b776e462322f5112b52908a178e9a026cc979",
+      "read_scope": "full"
+    },
+    {
+      "path": "sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php",
+      "git_blob_sha1": "fd530d7a0d6fbf72572cdd23ee87e4f3d96f83cd",
+      "read_scope": "full"
+    }
+  ],
+  "local_exact_source_blobs_verified": {
+    "sif/src/Service/HistoricalInvoicePayloadBuilder.php": "6b1bd0c34ee777359ee535f1e4ccf4bbf349a085",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979"
+  },
+  "candidate_files": {
+    "sif/src/Service/HistoricalInvoicePayloadBuilder.php": {
+      "git_blob_sha1": "5c86872754bacf136906f47ee55b2888fd84ddc2",
+      "sha256": "0e5aea5c9def40f9b8bea3030b09a775c66bb55bd81de54be90a62087fcf3250",
+      "bytes": 26122
+    },
+    "sif/tests/run-uc011-payload-boundaries.php": {
+      "git_blob_sha1": "5375d1805e3cda3c2e7ca4ccef9f74914cc2abe6",
+      "sha256": "6c2c25f4ad3b923088c3366e46e4b32b5a472f649d466496b7525bcd403b0cbc",
+      "bytes": 6641
+    },
+    "documentacio/04-casos-us/UC-011/README.md": {
+      "git_blob_sha1": "e90b3ba008ccfa75e727c75fa82e931a146da207",
+      "sha256": "73a3d8faa5c1d35b4cb1774d38a054143a165aec344d01660decfd756c2ac473",
+      "bytes": 17737
+    },
+    "documentacio/04-casos-us/UC-011/proves-2026-10-14.log": {
+      "git_blob_sha1": "99b0759544b755d0bc612e527a751fdbbfdaecb4",
+      "sha256": "b48a4e7873197b57507fa5527f6d8fe82a45d3caabf70e6717d3980c93ac366e",
+      "bytes": 5749
+    }
+  },
+  "execution": {
+    "php": "8.4.24",
+    "php_int_size": 8,
+    "mbstring": false,
+    "pdo_mysql": false,
+    "polyfill_used": false,
+    "baseline_helpers": {
+      "passed": 24,
+      "failed": 8,
+      "exit": 1
+    },
+    "candidate_helpers": {
+      "passed": 32,
+      "failed": 0,
+      "exit": 0
+    },
+    "candidate_default": {
+      "helpers_passed": 32,
+      "public_cases_not_executed": 22,
+      "exit": 2,
+      "reason": "ext-mbstring missing"
+    },
+    "lint_files": 4,
+    "lint_result": "PASS",
+    "preserved_method_bodies": 26,
+    "database_http_ftp_aeat_ci": "NO EXECUTAT"
+  },
+  "authorization": {
+    "merge": false,
+    "deploy": false,
+    "ftp": false,
+    "ddl_backfill_import": false,
+    "flags_activated": false
+  },
+  "limits": [
+    "Not a full repository clone or whole-UC test run",
+    "Historical #222 code not fully reaudited; issue #737 remains open",
+    "No database rows or private document bytes read",
+    "Workflow unchanged; runner invoked explicitly"
+  ]
+}

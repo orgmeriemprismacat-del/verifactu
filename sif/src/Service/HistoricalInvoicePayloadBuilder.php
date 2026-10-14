@@ -112,11 +112,10 @@ final class HistoricalInvoicePayloadBuilder
             throw SifException::validation('Invalid historical invoice visible number');
         }
 
-        $year = (int) $matches[2];
-        $numSeq = (int) $matches[3];
-        if ($year <= 0 || $numSeq <= 0) {
-            throw SifException::validation('Invalid historical invoice year or sequence');
-        }
+        // Inferred components must obey the same persistence limits as
+        // explicitly supplied year/num_seq. Never truncate an oversized number.
+        $year = $this->positiveInteger($matches[2], 'historical invoice year', 9999);
+        $numSeq = $this->positiveInteger($matches[3], 'historical invoice sequence', 2147483647);
 
         return [
             'series' => $matches[1],
@@ -466,10 +465,12 @@ final class HistoricalInvoicePayloadBuilder
                         $relationType = 'HISTORIC_LINK';
                     }
                 }
-                $visible = $this->optionalInt($relation, ['visible_alumne']) ?? 0;
-                if (!in_array($visible, [0, 1], true)) {
-                    throw SifException::validation("Invalid historical invoice relation {$index} visibility");
-                }
+                $visible = $this->optionalFlag(
+                    $relation,
+                    ['visible_alumne'],
+                    0,
+                    "historical invoice relation {$index} visibility"
+                );
 
                 $relations[$index]['source_type'] = $sourceType;
                 $relations[$index]['relation_type'] = $relationType;
@@ -490,7 +491,12 @@ final class HistoricalInvoicePayloadBuilder
             'source_id' => $this->optionalPositiveInt($input, ['legacy_id', 'source_id', 'id_factura_web']),
             'relation_type' => 'HISTORIC_LINK',
             'factura_relacionada' => $this->optionalPositiveInt($input, ['factura_relacionada']),
-            'visible_alumne' => $this->optionalInt($input, ['visible_alumne']) ?? 0,
+            'visible_alumne' => $this->optionalFlag(
+                $input,
+                ['visible_alumne'],
+                0,
+                'historical invoice relation visibility'
+            ),
         ]];
     }
 
@@ -586,7 +592,15 @@ final class HistoricalInvoicePayloadBuilder
         if (is_int($value)) {
             $integer = $value;
         } elseif (is_string($value) && preg_match('/^\d+$/D', $value) === 1) {
-            $integer = (int) $value;
+            // Check the decimal string before casting, also on 32-bit PHP.
+            $digits = ltrim($value, '0');
+            $limit = (string) $max;
+            if ($digits === '' || strlen($digits) > strlen($limit)
+                || (strlen($digits) === strlen($limit) && strcmp($digits, $limit) > 0)
+            ) {
+                throw SifException::validation("Invalid {$label}");
+            }
+            $integer = (int) $digits;
         } else {
             throw SifException::validation("Invalid {$label}");
         }
@@ -606,20 +620,6 @@ final class HistoricalInvoicePayloadBuilder
         }
 
         return $this->positiveInteger($value, 'historical relation value', 2147483647);
-    }
-
-    private function optionalInt(array $data, array $keys): ?int
-    {
-        $value = $this->optional($data, $keys);
-        if ($value === null || $value === '') {
-            return null;
-        }
-
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid historical relation value');
-        }
-
-        return (int) $value;
     }
 
     private function optional(array $data, array $keys): mixed

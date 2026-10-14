@@ -1,0 +1,139 @@
+# UC-011 — Importar factura històrica sense reemetre-la
+
+## Revalidació i consolidació del 14/10/2026
+
+**Tall de codi:** `main@78e6878c15b86092f80fc294c69df74a97a77d6c`, arbre `b67889ed369c932ac3bc1830112b423cca759050`. Reconsultat abans de publicar: mateix SHA. **Aquest lot és candidat en branca; no és integració ni desplegament. UC-011 continua parcial.**
+
+Nova revisió del recorregut, no adopció automàtica de conclusions anteriors. Abast: preview/importació històrica CLI, identitat i cobertura, inventari, custòdia i límits de consum/projecció. No s'auditen íntegrament les UC-004/007/010, el writer de factures noves ni tots els canals.
+
+**SUPERADA PER aquesta revalidació**, només quant a estat d'integració i semàntica `E_FACT`, la fotografia dels dossiers [00](00-auditoria-contrastada-2026-10-09.md), [01](01-fitxa-i-tracabilitat-2026-10-09.md), [02](02-uml-actual-final-2026-10-09.md) i [03](03-unicitat-origen-legat-2026-10-09.md). Es preserven íntegres com a antecedents datats: les expressions «només #338/#474», «només #222» i els diagrames basats en `E_FACT` no es poden reutilitzar com a fotografia de main. Això **no** supera els requisits pendents de #222 ni declara verificades les proves antigues.
+
+Governança consultada: [AGENTS](../../../../AGENTS.md), [protocol DEC-GOV-2026-10-11-01](../../../../00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md), [registre de decisions](../../../../00-control/01-governanca/registre-decisions.md), README del repositori/SIF/documentació/proves, matriu d'entorns i plantilla de PR. La correcció aplica límits i flags ja existents al builder; **no aprova una nova regla fiscal, un gate productiu ni cap activació**.
+
+## 1. Integrat, en branca i pendent
+
+| Peça | SHA fixat | Estat comprovat |
+| --- | --- | --- |
+| main revisat | `78e6878c15b86092f80fc294c69df74a97a77d6c` | Font del lot; no equival a producció |
+| #799, separació E_FACT | head `70a38470ee0b5e6b237d531f0a4ca718bff5e165`; merge `a5d9332123a7b86369359914d7ae937bb6062676` | MERGED; regla contrastada al builder, servei, repositori i inventari actuals |
+| #814, continuació #320/#474 | head `ffd2332efa8e74f5f5f0a3882fcbed6568e40c63`; merge `7008736953a67f96e3ed4699f65ad21dc483f954` | MERGED; claim històric i SQL a main. No acredita DDL aplicat |
+| #805, preview grup WEB ↔ UUID | head `cee76834e03804e08dc236d8bd3ae332aff8bc5f`; merge `b75e511244867d28aa50946940aede4e6a68ad04` | MERGED; lector/CLI SELECT-only contrastats, no writer |
+| #838, writer de factures noves/rectificatives | head `a34ace7af463409bf9fb43616672c80bd8edb37b` | OPEN/DRAFT, no integrada; fitxers de la PR inventariats; no se'n crea alternativa |
+| #222, font arxivada referida per issue #737 | `25dc437a2fd91dfa2630fb18ac0480fd6db48154` | Font preservada segons #737; no s'ha reauditat íntegrament el contingut de la branca |
+
+L'[issue #737](https://github.com/orgmeriemprismacat-del/verifactu/issues/737) és una **issue, no una PR**: conserva la reconciliació de gates, custòdia i evidència material. El seu inventari de paths del 12/10 és històric, no un recompte nou d'absències. No es recuperen en bloc la #222 ni els seus DDL.
+
+La [matriu P1](../../../../00-control/05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md) recull que la migració inicial de `WEB.fact_rels` **ja s'ha efectuat segons la responsable**. No es reobre com a tasca de crear/migrar la taula. Contrast de dades, sincronització nova i aplicació de la migració específica de claims SIF són comprovacions diferents; cap d'aquestes dades s'ha llegit al hosting en aquest lot.
+
+## 2. Recorregut real comprovat per lectura de codi
+
+```text
+JSON local de factura ja emesa
+  → scripts/preview-historical-invoice-migration.php
+      → HistoricalInvoicePayloadBuilder::build [sense BD; no és preflight d'importació]
+  → scripts/process-historical-invoice-migration.php
+      → config + ConnectionFactory::make
+      → HistoricalInvoiceMigrationService::importHistoricalInvoice
+          → builder + assertLegacySourceBinding [abans de transacció]
+          → TransactionRunner
+              → HistoricalInvoiceMigrationPreflight::assertSafe
+              → HistoricalInvoiceMigrationRepository::importHistoricalInvoice
+              → reconcileLegacyIdentity
+              → reconcileBeforePaymentCoverage [només quan emesa_abans_cobrament = 1]
+              → appendAudit
+          → COMMIT → UUID + idempotency_reused + correlation_id
+```
+
+Els dos CLI de preview/process rebutgen `prod/production`. El veto és a l'entrada CLI: **no** s'ha acreditat un gate productiu fort dins del servei, ni un nou endpoint HTTP d'importació autoritzat. `preview` valida forma/coherència del builder, però no executa l'assert d'origen del servei ni els locks de BD. Un `dry_run.ok` no autoritza importar.
+
+El builder conserva número visible, sèrie/any/seqüència, dates, dades fiscals i relacions; fixa `HISTORICAL`, `NO_VERIFACTU`, `MIGRACIO`. El servei exigeix àlies d'origen consistents i exactament una relació `HISTORIC_WEB_FACTURES/HISTORIC_LINK`. El preflight bloqueja números ocupats per altra clau/emissor i números per davant del checkpoint; sense checkpoint per any actual/futur exigeix decisió de coexistència.
+
+La persistència llegida escriu `factura`, `factura_linia`, `fact_rels`, metadada opcional `factura_documents`, `historical_invoice_legacy_coverage`, eventualment `invoice_before_payment_coverage`, i `operational_event`/`sif_audit_event`. La mateixa transacció comprèn importació, claims i auditoria. `fiscal_sequence` es consulta amb lock, **no s'incrementa** en aquest recorregut. No s'hi criden emissió de registre AEAT, cua fiscal, cadena nova, CHARGE ni assignacions de pagaments.
+
+**E_FACT:** electrònica; amb valor 1 el builder exigeix `emesa_abans_cobrament` explícit. El repositori persisteix ambdós camps separats; l'inventari compara E_FACT amb E_FACT. Només el segon camp activa la cobertura d'orígens INSCRIPCIO/ORIGIN; cobertura incompleta, origen aliè o UUID/clau divergents no es reparen silenciosament.
+
+### Errors, reintents i recuperació
+
+| Punt | Comportament llegit | Recuperació/límit |
+| --- | --- | --- |
+| JSON o camps invàlids | Error CLI; validació de domini 422 | Corregir l'entrada i tornar a validar; els codis de domini no són una ruta HTTP |
+| Número/origen ocupat | 409; excepcions d'unicitat de claims traduïdes a conflicte | Conciliar identitat, no generar una altra clau per esquivar el conflicte |
+| Mateixa clau i material igual | Reutilitza UUID; reconcilia claims i torna a auditar | Replay controlat; no és una nova emissió |
+| Mateixa clau i hash divergent | El validador d'idempotència rebutja | Investigar diferència; no actualitzar factura importada |
+| Error dins la transacció | `TransactionRunner` fa rollback si continua oberta i propaga | No hi ha worker/retry automàtic UC-011 acreditat; confirmar estat abans de reintent |
+| DDL/ledger parcial | No es tracta com a rollback d'una importació ordinària | Govern de migracions UC-010/#814; diagnòstic, còpia i autorització separats |
+
+El hash material del repositori inclou capçalera, receptor, línies, descomptes, relacions ordenades, `DS_ORDER`, visibilitat i metadada de document. Conserva normalització monetària via float/`number_format`; aquest lot **no** canvia fingerprints històrics ni certifica exactitud monetària de tots els imports. Reconciliació material i compatibilitat de replays continuen vinculades a #737.
+
+### Inventari, documents, consumidors i notificacions
+
+`inventory-historical-invoices.php` injecta `ConnectionFactory::makeLegacy(config['legacy_db'])` i la connexió SIF a `HistoricalInvoiceInventoryService`. La font física és la taula `factures` del DSN llegat configurat: el nom històric `HISTORIC_WEB_FACTURES` **no prova** que es llegeixi la nova BD WEB. Cal comprovar la font GESTIO/històrica correcta i permisos SELECT-only; no s'han llegit credencials reals.
+
+L'inventari detecta absència, ambigüitat, divergència de camps de capçalera/origen i evidència documental; amb `PrivateDocumentStore`, contrasta bytes/hash. **`fully_reconciled` no és prova material completa**: el càlcul es basa en comptadors, i l'assessment llegit no compara íntegrament línies/descomptes contra la font. No s'utilitza per donar GO ni per declarar conciliat un lot buit. Cas de prova pendent #737: mateix número/data/NIF/total però línia o descompte alterats ha d'impedir la certificació material.
+
+`HistoricalInvoiceDocumentCustodyService::custody` és un camí separat: PDF/XML original, arrel privada, verificació de format/hash/mida, lock de factura `HISTORICAL/NO_VERIFACTU`, ref basada en UUID/hash, relectura verificada, metadada i auditoria. Rebutja bytes diferents o duplicats ambigus; intenta retirar storage creat quan falla la transacció. La recuperació davant caigudes, concurrència i commit ambigu entre BD i fitxer **no s'ha executat**. Importar una metadada de document no equival a custodiar-ne els bytes. No s'ha generat un nou PDF/QR fiscal.
+
+`preview-web-sif-invoice-projection-uc011.php` → `WebSifInvoiceBridgeReadService::preview`: exigeix DEV i parella real `sif_dev/web_dev`, factura històrica, procedència i matrícules explícites; llegeix tots els membres dels grups i crida el planner. És consulta, no backfill; no hi ha snapshot atòmic entre servidors. Una sortida de revisió o exit 0 no és autorització d'escriptura, cobrament o descàrrega. El planner és un path compartit amb #838 i queda intacte.
+
+La consulta/descàrrega intranet pertany a UC-007 i la cobertura futura de cobrament comparteix contracte amb UC-004: no se'n certifica l'E2E aquí. No s'ha identificat un enviament SMTP ni una notificació automàtica al client en el camí d'importació llegit; hi ha auditoria tècnica. No es crea un outbox comercial només per completar una llista.
+
+## 3. Consolidació i procedència per fitxer del lot
+
+Tots els paths següents es refereixen al SHA main fixat; els hashes i els límits de lectura estan recollits a l'[evidència](evidencies-2026-10-14.json). La taula delimita l'inventari revisat, no declara comparats tots els fitxers del repositori.
+
+| Fitxer o grup amb tractament explícit | Classificació | Actuació |
+| --- | --- | --- |
+| `sif/src/Service/HistoricalInvoicePayloadBuilder.php` | **ADAPTAT** sobre codi canònic actual | Dos defectes corregits sense substituir el builder per una còpia antiga |
+| `sif/scripts/preview-historical-invoice-migration.php`; `process-historical-invoice-migration.php` | **JA CONSOLIDATS** | Entrades llegides; consumidor del builder corregit; sense activar-les |
+| `HistoricalInvoiceMigrationService.php`; `HistoricalInvoiceMigrationRepository.php`; `HistoricalInvoiceMigrationPreflight.php`; `HistoricalInvoiceLegacyCoverageRepository.php`; `TransactionRunner.php` | **JA CONSOLIDATS** a `sif/src/Service`, `Repository` i `Database` | Identitat, persistència i transacció contrastades; es preserven |
+| `2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql` | **JA CONSOLIDAT com a font SQL** | UNIQUE origen/UUID/clau i FK llegits; aplicació d'entorn NO VERIFICADA; no s'executa |
+| `inventory-historical-invoices.php`; `HistoricalInvoiceInventoryService.php`; `ConnectionFactory.php` | **JA CONSOLIDATS, amb límits materials pendents** | No es converteix l'inventari en un gate d'aprovació |
+| `HistoricalInvoiceDocumentCustodyService.php` | **JA CONSOLIDAT, revisió parcial** | Llegit `custody` i validació de factura; helpers/storage/runtime no qualificats completament |
+| CLI i `WebSifInvoiceBridgeReadService.php` de #805 | **JA CONSOLIDATS** | Es manté la consulta sense writer alternatiu |
+| `intranet/ajax/alumnes/guardarDadesFactura_Factures.php` | **SUBSTITUÏT respecte del llegat** | Canònic: JSON 410, `LEGACY_INVOICE_MUTATION_RETIRED`, sense DB/session/write |
+| `codi-drive/intranet-actual/ajax/alumnes/guardarDadesFactura_Factures.php` | **SUBSTITUÏT; NO PROMOCIONAR** | Variant POST amb sessió/guard però encara muta dades fiscals llegades; no recuperar-la |
+| `original/intranet/ajax/alumnes/guardarDadesFactura_Factures.php` | **SUBSTITUÏT; referència immutable** | Variant GET antiga; llegida per procedència, intacta |
+| Deltes materials/gates de la font #222 no reconciliats | **PENDENT DE DETERMINAR** path a path, #737 | No afirmar que tots siguin absents ni copiar les 62 rutes de l'inventari antic |
+
+No s'ha confirmat un fitxer executable de `codi-drive` pendent de promoció necessari per a aquests dos defectes. Les dependències transitives d'UI, permisos, document store i resta de canals no es declaren completament qualificades per aquesta mostra. `original/` i `codi-drive/` no es modifiquen.
+
+## 4. Correccions del lot i prova associada
+
+**C-UC011-01 — seqüència inferida fora de rang.** `parseVisibleNumber` feia cast i comprovava només que fos positiva: sense `num_seq` explícit, acceptava `A2024/2147483648` i una seqüència de 24 nous. Ara passa pel mateix límit de persistència 2147483647 que els àlies explícits. `positiveInteger` compara la cadena decimal abans del cast, preserva zeros inicials i rebutja desbordaments; la comprovació local s'ha fet en PHP de 64 bits, no en un runtime de 32 bits.
+
+**C-UC011-02 — visibilitat amb conversió permissiva.** El camí abreujat admetia 2/-1; el cast transformava fraccions/notació científica en un enter. El camí explícit també feia cast abans de comprovar 0/1. Tots dos fan servir `optionalFlag` estricte, amb default privat 0; 0/1 i booleans vàlids es normalitzen segons el helper existent. Es retira `optionalInt`, ja sense consumidors. No s'ha demostrat una filtració real de documents: és correcció del contracte d'entrada.
+
+Es conserven byte a byte **26 mètodes**, incloent `build`, `toCents`, tipus fiscals, E_FACT, dates, document i normalització de l'origen. Només canvien `parseVisibleNumber`, `relations`, `positiveInteger`, i es retira el helper no usat. No es canvia la política d'emissió F3/R2/R5/F2 ni es reinterpreten com a funcionalitats absents els tipus històrics.
+
+## 5. Evidència executada en aquesta auditoria
+
+PHP CLI **8.4.24**, 64 bits. Sense `ext-mbstring` ni `pdo_mysql`; **cap polyfill**. Les còpies locals de builder/autoload/excepció s'han contrastat amb el hash de blob Git abans de reproduir. Logs sense dades reals: [execució](proves-2026-10-14.log) i [manifest](evidencies-2026-10-14.json).
+
+| Comprovació | Resultat |
+| --- | --- |
+| Baseline main, mateix runner `--helpers-only` | **24 PASS / 8 FAIL**, exit 1: dos números fora de rang i sis visibilitats malformades acceptades |
+| Builder corregit, `--helpers-only` | **32 PASS / 0 FAIL**, exit 0; parsers reals per Reflection, no importació completa |
+| Runner complet sense `mbstring` | 32 helpers PASS; **22 casos públics `build()` NO EXECUTATS**, exit 2 explícit |
+| `php -l` sobre builder, runner, autoload i SifException exactes | **4/4 PASS** |
+| Comparació dels cossos dels mètodes | **PASS**: 26 intactes; tres modificats i un helper retirat |
+| Suites UC-011/004/007/010, transaccions MySQL, concurrència, DDL/ledger | **NO EXECUTAT** |
+| CLI d'importació/preview amb configuració real, HTTP/UI, originals privats, FTP, AEAT, CI | **NO EXECUTAT** en aquesta evidència local |
+
+```sh
+# Només parsers; no obre BD ni carrega configuració operativa.
+php sif/tests/run-uc011-payload-boundaries.php --helpers-only
+# 54 casos en total quan ext-mbstring està disponible; exit 2 si falta.
+php sif/tests/run-uc011-payload-boundaries.php
+```
+
+El runner és explícit, no s'ha afegit a un workflow compartit que altres PR modifiquen. Els PASS antics de #814 o altres dossiers **no** són resultats reexecutats d'aquest tall. La suite general `sif/tests/run-tests.php` és destructiva sobre la BD de prova segons el README; no s'ha invocat.
+
+## 6. Pendents separats i criteri de lliurament
+
+**Codi/decisions — #737:** reconciliació selectiva de gate productiu, identitat d'emissor, autorització de lot/actor/release, evidència material, originals i replays. Cal contrastar el hash actual i els defaults fiscals històrics, no reescriure'ls sense compatibilitat/decisió. La comprovació estàtica de capçalera no tanca aquest front.
+
+**Dependència sense implementació competidora — #838:** `sif/src/Service/WebSifInvoiceBridgePlanner.php` i `sif/src/Repository/InvoiceRepository.php`, outbox/writer i workflow pertanyen a la PR oberta. Es preserven; no s'hi afegeix un writer UC-011 paral·lel. Prova pendent de coordinació: factura nova/rectificativa, vincle grup↔document i replay mantenen la mateixa UUID després d'error WEB, sense tornar a emetre. L'històric no es considera sincronitzat pel fet d'existir aquesta branca.
+
+**Dades/configuració/entorn posteriors, amb autorització:** confirmar DSN històric i parelles d'entorn; extensions PHP; esquema/índexs/ledger de claims; permisos SELECT-only d'inventari/bridge; arrel privada fora de DocumentRoot, bytes i hashes; coexistència de sèries, lot i duplicats. A MySQL aïllat: import/replay exacte, divergència→rollback, mateix origen amb dues claus, dues connexions, claims incomplets i absència d'escriptures fiscals/pagaments. Després, UI/consulta UC-007 i cobrament cobert UC-004, custòdia/recuperació i acceptació de preproducció.
+
+Es respecta l'ajornament de les proves MySQL/E2E/FTP recollit a #799/#805; no s'ha activat cap flag per executar-les. No s'ha fet merge, desplegament, FTP, DDL/backfill ni importació de factures. **DOCUMENTAT i IMPLEMENTAT en candidata; PROVAT parcialment offline; DESPLEGAT: NO; UC-011 no acabada.**
