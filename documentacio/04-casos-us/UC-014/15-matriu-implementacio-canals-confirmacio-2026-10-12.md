@@ -1,3 +1,5 @@
+> **CONTROL DE VIGÈNCIA (14/10/2026) — SUPERADA PER [Matriu canònica P1 WEB–PAY–SIF](../../../00-control/05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md) quant a estats de PR i cobertura de pantalles.** #743 (CURS), #756 (GRUP), #777 (REGAL) i #788 (PACK/GRUP) estan fusionades a main; PACK i REGAL tenen pantalla de confirmació però els flags i els fluxos particulars segueixen NO-GO. Conservar tot el text següent com a foto datada del 12/10 i no com a acceptació E2E.
+
 # UC-014 — Matriu de confirmació fiscal per canal
 
 Data: 12/10/2026. Decisió aprovada: DEC-PAY-BILLING-CONFIRM-2026-10-12-01 (registre main i #713).

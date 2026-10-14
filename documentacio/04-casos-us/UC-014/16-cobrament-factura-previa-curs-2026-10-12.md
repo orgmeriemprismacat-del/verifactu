@@ -1,3 +1,5 @@
+> **CONTROL DE VIGÈNCIA (14/10/2026) — estat d'integració de candidata SUPERAT PER [PR #812](https://github.com/orgmeriemprismacat-del/verifactu/pull/812) i [Matriu canònica P1 WEB–PAY–SIF](../../../00-control/05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md).** El circuit CURS F1 preemesa/planner/projecció s'ha fusionat a main. Es conserven els requisits d'immutabilitat i els límits de la prova anterior; MySQL, E2E i possible conflicte de staging encara han de ser contrastats.
+
 # UC-014 / UC-004 — Cobrar per PAY una factura CURS emesa abans del cobrament
 
 Data: 12/10/2026. Tipus: correcció d'implementació d'una decisió **ja aprovada**, no una nova política fiscal.
