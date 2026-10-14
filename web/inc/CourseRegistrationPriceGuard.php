@@ -166,13 +166,13 @@ final class CourseRegistrationPriceGuard
                 $sql = "SELECT ID FROM inscripcions WHERE DNI = ?
                     AND ((A_PAGAR > 0 AND PAGAMENT > 0)
                     OR (A_PAGAR = 0 AND OBSERVACIONS LIKE '%CURS REGAL%') OR GENERAT = 1)
-                    AND UPPER(\`INSC CURS\`) != 'D'
-                    AND UPPER(\`INSC CURS\`) != 'M' LIMIT 1";
+                    AND UPPER(`INSC CURS`) != 'D'
+                    AND UPPER(`INSC CURS`) != 'M' LIMIT 1";
             } else {
                 $sql = "SELECT ID FROM inscripcions WHERE CURS LIKE ? AND DNI = ?
                     AND ((A_PAGAR > 0 AND PAGAMENT > 0)
                     OR (A_PAGAR = 0 AND OBSERVACIONS LIKE '%CURS REGAL%'))
-                    AND UPPER(\`INSC CURS\`) != 'D' LIMIT 1";
+                    AND UPPER(`INSC CURS`) != 'D' LIMIT 1";
             }
             $stmt = $db->prepare($sql);
             if (!$stmt) {
