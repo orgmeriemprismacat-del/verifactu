@@ -75,7 +75,7 @@ final class TpvReconciliationRepository
     ): ?array {
         $stmt = $db->prepare(
             'SELECT ID, DS_ORDER, IDPAG, IMPORT, RESPONSE_CODE, STATUS,
-                    SIGNATURE_VALID, CREATED_AT, UPDATED_AT
+                    SIGNATURE_VALID, SIGNATURE_VERSION, PAYLOAD_HASH, CREATED_AT, UPDATED_AT
              FROM redsys_notifications
              WHERE DS_ORDER = ?
              LIMIT 1'
