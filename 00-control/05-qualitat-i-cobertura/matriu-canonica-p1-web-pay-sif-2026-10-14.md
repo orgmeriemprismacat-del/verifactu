@@ -1,5 +1,7 @@
 # Matriu canònica de primera prioritat — WEB → PAY → SIF
 
+> **ACTUALITZACIÓ DE PRIORITAT (14/10/2026, decisió posterior):** UC-014a · **TALLER APARCAT**, no és bloqueig de lliurament P1 actiu ni autoritza cap merge de la [PR #842](https://github.com/orgmeriemprismacat-del/verifactu/pull/842). La fila T01 que apareix més avall és una fotografia tècnica dels riscos per a una futura represa, no una ordre d'implementar ara. Continuen vigents els controls de seguretat i conciliació dels callbacks V1 històrics. Vegeu [registre de casos aparcats](../02-planificacio/registre-casos-aparcats-i-descartats.md). Aquesta decisió **no** aparca UC-014b/JORNADA ni cap altre cas sense acord explícit.
+
 **Tall auditat:** 14/10/2026, main `f2011c08ab8af548de5116aacd4db5f96a3efb58`. **Tipus:** reconciliació tècnica i documental, **NO és una decisió funcional o fiscal nova**. **Resultat:** codi present parcialment; **NO-GO d'activació PRE/PROD** sense les acceptacions de cada fila. La comparació és estàtica sobre GitHub: no s'han executat MySQL, FTP, navegador, Redsys, AEAT ni proves E2E en aquesta revisió. Les proves locals citades als dossiers anteriors són evidència limitada d'aquelles execucions, no prova de la release actual.
 
 ## Actualització tècnica P1 — 14/10/2026, després de #845
