@@ -1440,6 +1440,37 @@ class DescompteGrup {
 		}
 	}
 
+	/**
+	 * Registre durable per a revisio manual: mai no implica reintent SMTP automatic.
+	 */
+	private function groupEnrollmentNotificationStatus($connexio, $requestKey, $status) {
+		if ($status !== 'SMTP_ACCEPTED' && $status !== 'REVIEW_REQUIRED') {
+			throw new InvalidArgumentException('Estat de notificacio GRUP invalid');
+		}
+		$stmt = $connexio->prepare(
+			"UPDATE group_enrollment_attempts " .
+			"SET NOTIFICATION_STATUS = ?, NOTIFICATION_CHECKED_AT = CURRENT_TIMESTAMP(6) " .
+			"WHERE REQUEST_KEY = ?"
+		);
+		if (!$stmt) {
+			throw new RuntimeException('No es pot preparar estat notificacio GRUP');
+		}
+		try {
+			$stmt->bind_param('ss', $status, $requestKey);
+			if (!$stmt->execute() || $stmt->affected_rows !== 1) {
+				throw new RuntimeException('No es pot persistir estat notificacio GRUP');
+			}
+		} finally {
+			$stmt->close();
+		}
+	}
+
+	private function groupRequireSmtpAccepted($mail) {
+		if (!($mail instanceof MailSMTPComvive) || $mail->enviat() !== true) {
+			throw new RuntimeException('SMTP GRUP no acceptat; revisio manual necessaria');
+		}
+	}
+
 	public function enviarDades($comentaris, $mailing, $tipusInsc) {
 
 		$numAlumnes = count($this->dadesGrup);
@@ -2116,6 +2147,7 @@ class DescompteGrup {
 		$mailCopia = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subjectMailPersContInsc, $msgPersonaContactCurt);
+		$this->groupRequireSmtpAccepted($mailCopia);
 		// echo "envia missatge curt amb les dades de la persona de contacte i les dades de l'alumne a inscripcions.prisma@gmail.com<br />";
 
 		if ($mailing=='Registred') $mailingBD = 'X';
@@ -2183,6 +2215,7 @@ class DescompteGrup {
 		$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo,
 												$correuTo, $subjectMailPersCont2, $msgPersonaContactLlarg);
+		$this->groupRequireSmtpAccepted($mailPersCont);
 
 		$nomTo = $nomCogPersonaContacte;
 		$correuTo = $emailPersonaContacte;
@@ -2190,6 +2223,7 @@ class DescompteGrup {
 		$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo,
 												$correuTo, $subjectMailPersCont, $msgPersonaContactLlarg);
+		$this->groupRequireSmtpAccepted($mailPersCont);
 
 		// echo "envia missatge dades de contacte a la persona de contacte<br />";
 
@@ -2225,6 +2259,7 @@ class DescompteGrup {
 			$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 													$nomReplyHead, $correuReplyHead, $nomTo,
 													$correuTo, $subjectMailAlumne2, $msgAlumneLlarg);
+		$this->groupRequireSmtpAccepted($mailPersCont);
 
 			$nomTo = $nom." ".$cog;
 			$correuTo = $email;
@@ -2232,9 +2267,17 @@ class DescompteGrup {
 			$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 													$nomReplyHead, $correuReplyHead, $nomTo,
 													$correuTo, $subjectMailAlumne, $msgAlumneLlarg);
+		$this->groupRequireSmtpAccepted($mailPersCont);
 			// echo "envia missatge dades de cada alumne a la cada alumnes<br />";
 		}
+				$this->groupEnrollmentNotificationStatus($connexio, $groupRequestKey, 'SMTP_ACCEPTED');
 		} catch (Throwable $postCommitError) {
+			try {
+				$this->groupEnrollmentNotificationStatus($connexio, $groupRequestKey, 'REVIEW_REQUIRED');
+			} catch (Throwable $statusError) {
+				// PENDING al journal = estat indeterminat; no reenviar en automatic.
+				error_log('GRUP mail journal pending; idpag=' . (int) $idPag);
+			}
 			error_log('GRUP postcommit incident; idpag=' . (int) $idPag . '; tipus=' . get_class($postCommitError));
 		} finally {
 			$connexio->desconectarBD();
