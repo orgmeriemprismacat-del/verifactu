@@ -760,6 +760,7 @@
     "src/Service/SharedReceiptCheckoutPayerResolver.php",
     "src/Service/SharedCheckoutFiscalRecipientPreflightGuard.php",
     "src/Service/SharedAtomicIntentConfirmationGate.php",
+    "src/Service/SharedDeclaredPayerIdentityPolicy.php",
     "src/Service/SharedReceiptFirstSettlementIntentGate.php"
   ],
   "webFiles": [
