@@ -254,6 +254,15 @@ try {
 		$preuCar = $approvedPrice['base'];
 		$preuDescompte = $approvedPrice['net'];
 		$promotion = $approvedPrice['promotion'] ?? null;
+		// WEB and SIF live on different hosts. A price snapshot must not
+		// turn into an unitemized fiscal receipt if SIF is not yet qualified.
+		if (is_array($promotion)
+			&& getenv('WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED') !== '1') {
+			http_response_code(409);
+			$connexio->desconectarBD();
+			echo 'Error: la confirmació fiscal de la promoció encara no està disponible.';
+			return;
+		}
 		if (is_array($promotion)) {
 			// Do not retain the client claimed percentage/amount in persisted notes.
 			$promocioAplicada = $promotion['kind'] === 'UNIQUE' ? $promotion['canonical'] : '';
