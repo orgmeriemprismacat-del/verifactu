@@ -6,6 +6,7 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Exception\StaleRedsysJobClaimException;
 use Prisma\Sif\Repository\IncidentRepository;
 use Prisma\Sif\Repository\RedsysCallbackQueueRepository;
+use Prisma\Sif\Repository\RedsysSignedCallbackEvidenceRepository;
 
 final class RedsysCallbackWorker
 {
@@ -57,15 +58,24 @@ final class RedsysCallbackWorker
         }
 
         try {
-            $result = $this->processor->process($db, $job);
-            // UC-003: a callback must not complete without fiscal invoice and payment.
-            $this->assertCompletedResult($result);
-            $this->queue->markProcessed(
-                $db, (int) $job['ID'], $result, $now,
-                (string) $job['LOCKED_BY'], (int) $job['ATTEMPTS']
-            );
-
-            return $result;
+            $dsOrder = (string) ($job['DS_ORDER'] ?? '');
+            $orderLock = RedsysOrderCriticalSection::acquire($db, $dsOrder);
+            try {
+                // The callback path holds this same session-level lock while
+                // committing bank evidence. No contradictory receipt can
+                // slip between the worker's preflight and invoice settlement.
+                (new RedsysSignedCallbackEvidenceRepository())
+                    ->assertWorkerMaySettle($db, $dsOrder);
+                $result = $this->processor->process($db, $job);
+                $this->assertCompletedResult($result);
+                $this->queue->markProcessed(
+                    $db, (int) $job['ID'], $result, $now,
+                    (string) $job['LOCKED_BY'], (int) $job['ATTEMPTS']
+                );
+                return $result;
+            } finally {
+                RedsysOrderCriticalSection::release($db, $orderLock);
+            }
         } catch (\Throwable $exception) {
             if ($exception instanceof StaleRedsysJobClaimException) {
                 // Another worker now owns this claim; leave its state untouched.
