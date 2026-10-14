@@ -180,6 +180,10 @@ jobs:
           node web/tests/uc014_redsys_all_routes_wiring_test.cjs
           node sif/tests/ftp-uc014-release-manifest.test.cjs
           node sif/tests/database-credential-isolation.test.cjs
+          php -l sif/config/SifDatabaseCredentialBoundary.php
+          php -l sif/config/sif.php
+          php -l sif/tests/database-credentials-environment.test.php
+          php sif/tests/database-credentials-environment.test.php
           php -l sif/tests/pay-phpmailer-runtime.test.php
           php sif/tests/pay-phpmailer-runtime.test.php
           php -l sif/scripts/process-course-notification-outbox.php
