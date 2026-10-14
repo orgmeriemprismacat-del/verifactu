@@ -1,0 +1,202 @@
+{
+  "date": "2026-10-14",
+  "main_reviewed": "78e6878c15b86092f80fc294c69df74a97a77d6c",
+  "materialization": "Selected complete source blobs, Git blob hashes verified. Not a full checkout.",
+  "php": "8.4.24",
+  "pdo_drivers": [],
+  "baseline_blobs": {
+    "sif/src/Service/LegacyGroupInvoicePayloadBuilder.php": "16c453f0616c9617a439f1cf487f6a1b0259f8f2",
+    "sif/src/Service/FiscalYearResolver.php": "74970ea0cb520aefefc75c4e6d9ccca82ad98172",
+    "sif/src/Domain/DecimalAmount.php": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979"
+  },
+  "tested_builder_blob": "22727831112120f49338ba61912cb7c153b2a315",
+  "runner_blob": "7f2c665c6aabb026ff9b5c78a403877aa23e50d5",
+  "command": "php sif/tests/run-uc016-group-payload-money-no-db.php",
+  "before": {
+    "scope": "UC016_GROUP_PAYLOAD_PURE_ONLY",
+    "php": "8.4.24",
+    "passed": 152,
+    "failed": 29,
+    "failures": [
+      {
+        "test": "reject A_PAGAR/third-decimal",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject A_PAGAR/zero-third-decimal",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject A_PAGAR/scientific",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject A_PAGAR/float",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject A_PAGAR/infinite",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject A_PAGAR/not-a-number",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject A_PAGAR/over-limit",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject IMPORT_BASE/third-decimal",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject IMPORT_BASE/zero-third-decimal",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject IMPORT_BASE/scientific",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject IMPORT_BASE/float",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject IMPORT_BASE/infinite",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject IMPORT_BASE/not-a-number",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject IMPORT_BASE/over-limit",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject DESC_IMPORT/third-decimal",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject DESC_IMPORT/zero-third-decimal",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject DESC_IMPORT/scientific",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject DESC_IMPORT/float",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject DESC_IMPORT/infinite",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject DESC_IMPORT/not-a-number",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject DESC_IMPORT/over-limit",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject alias/TOTAL",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject alias/total",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject alias/a_pagar",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject alias/BASE",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject alias/PREU_BASE",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject alias/discount_amount",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "reject alias/DESCOMPTE",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      },
+      {
+        "test": "aggregate exceeding parser limit fails 422",
+        "error": "Invalid source money was accepted/normalized before fiscal validation"
+      }
+    ],
+    "database": "NOT_RUN",
+    "http_redsys_smtp_aeat": "NOT_RUN"
+  },
+  "after": {
+    "scope": "UC016_GROUP_PAYLOAD_PURE_ONLY",
+    "php": "8.4.24",
+    "passed": 181,
+    "failed": 0,
+    "failures": [],
+    "database": "NOT_RUN",
+    "http_redsys_smtp_aeat": "NOT_RUN"
+  },
+  "lint": {
+    "result": "PASS",
+    "files": [
+      "sif/src/Service/LegacyGroupInvoicePayloadBuilder.php",
+      "sif/src/Service/FiscalYearResolver.php",
+      "sif/src/Domain/DecimalAmount.php",
+      "sif/src/Exception/SifException.php",
+      "sif/tests/run-uc016-group-payload-money-no-db.php"
+    ],
+    "count": 5
+  },
+  "owned_worker_expression": {
+    "scope": "ISOLATED_WORKER_AMOUNT_EXPRESSION_NOT_WORKER_EXECUTION",
+    "results": [
+      {
+        "input": "10.005",
+        "input_type": "string",
+        "accepted_by_is_numeric": true,
+        "normalized": "10.01"
+      },
+      {
+        "input": "10.000",
+        "input_type": "string",
+        "accepted_by_is_numeric": true,
+        "normalized": "10.00"
+      },
+      {
+        "input": "1e2",
+        "input_type": "string",
+        "accepted_by_is_numeric": true,
+        "normalized": "100.00"
+      },
+      {
+        "input": 10,
+        "input_type": "float",
+        "accepted_by_is_numeric": true,
+        "normalized": "10.00"
+      }
+    ]
+  },
+  "not_run": [
+    "full SIF suite",
+    "MySQL and migrations",
+    "HTTP/browser",
+    "Redsys",
+    "SMTP",
+    "PDF/QR",
+    "AEAT",
+    "deployment",
+    "CI for candidate commit"
+  ]
+}
