@@ -7,6 +7,7 @@ namespace Prisma\Sif\Repository;
 use PDO;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\PackMultiRecipientReceiptPartitionPlanner;
+use Prisma\Sif\Service\PackMultiRecipientFrozenRecipientGuard;
 use Prisma\Sif\Service\SharedReceiptRuntimePolicy;
 
 /**
@@ -341,6 +342,12 @@ final class PackMultiRecipientLockedCoverageRepository
                 $buckets[] = self::bucket($row, $uuidLine, $remaining, null, null);
             }
         }
+
+        // F-01: no SIF party/staging row is fiscal consent by itself. Verify
+        // each immutable beneficiary against the frozen SIF-confirmed PAY
+        // recipient map while intent, fiscal coverage and operation are locked.
+        // The older PACK PAYER-only intent has no such map and stays NO-GO.
+        PackMultiRecipientFrozenRecipientGuard::assertMatches($frozen, $commercial, $idpag);
 
         // This pure planner rejects a single-recipient scope and refuses to
         // skip an earlier enrollment merely because the invoice is not issued.
