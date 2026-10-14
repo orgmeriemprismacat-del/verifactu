@@ -1,6 +1,58 @@
+# UC-014 — Proves sense Bash: Redsys centralitzat i correus reals redirigits (14/10/2026)
+
+**Objectiu:** fer proves des de navegador/FTP/panell de hosting, sense SSH ni Bash. **No és** un GO de diners reals ni de facturació productiva.
+
+## Les URL de Redsys
+L'únic selector actiu de redirecció WEB/PAY és `web/inc/CourseRedsysGatewayGuard.php`, que tria per `SIF_ENV`. S'hi mantenen anotades les dues URL oficials:
+- **Proves DEV/TEST/PRE**: `https://sis-t.redsys.es:25443/sis/realizarPago`
+- **Producció (preservada al codi, no habilitada a DEV)**: `https://sis.redsys.es/sis/realizarPago`
+
+El selector comprova també els valors opcionals `REDSYS_GATEWAY_URL` i `SIF_REDSYS_PAYMENT_URL` si són configurats i els rebutja si no coincideixen amb l'entorn. Ja no hi ha fallback silenciós de PACK/GRUP al gateway productiu; CURS, PACK/GRUP, REGAL legacy, REGAL SIF i TALLER utilitzen el selector comú. **Això unifica la URL de redirecció; el SIF segueix sent l'autoritat de l'intent, l'import, DS_ORDER, callback, pagament, document i conciliació quan cada circuit té el seu cutover SIF habilitat i verificat. No vol dir que els cinc circuits estiguin tots migrats al SIF:** TALLER encara és un circuit legacy de sandbox.
+
+## Correus reals, només a la bústia de proves
+A `web-dev.prisma.cat`:
+```dotenv
+SIF_ENV=development
+WEB_DEV_SMTP_MODE=redirect
+WEB_DEV_SMTP_TEST_RECIPIENT=EL_TEU_CORREU_DE_PROVES
+```
+A `pay-dev.prisma.cat`, per als correus de confirmació de pagament de CURS del worker SIF:
+```dotenv
+SIF_ENV=development
+SIF_DEV_SMTP_TEST_RECIPIENT=EL_TEU_CORREU_DE_PROVES
+```
+El correu de proves l'has de configurar tu amb una adreça vàlida sota configuració **privada** del hosting (no al GitHub). El mode `redirect` envia amb l'SMTP existent, canvia **només la destinació** a la bústia de proves, prefixa l'assumpte amb `DEV` i afegeix el destinatari original al cos per a comprovació. No envia cap còpia ni reply-to a l'alumne; en DEV l'absència d'una adreça de prova falla abans de reservar IDPAG. **No provar amb dades personals reals d'alumnes**. El primer correu intern segueix abans de l'INSERT; l'alumne només després. Una fallada SMTP no justifica repetir cobraments.
+
+## Sense terminal: dues pàgines de diagnòstic autenticades
+Afegeix al panell de variables privades un token aleatori llarg (almenys 32 caràcters) per a cada host, amb valors diferents:
+```dotenv
+WEB_DEV_PREFLIGHT_TOKEN=UN_TOKEN_ALEATORI_LLARG
+SIF_DEV_PREFLIGHT_TOKEN=UN_ALTRE_TOKEN_ALEATORI_LLARG
+```
+Puja les pàgines de diagnòstic amb FTP i visita:
+- **WEB:** `https://web-dev.prisma.cat/ajax/dev-course-preflight.php`
+- **PAY/SIF:** `https://pay-dev.prisma.cat/api/dev-course-preflight.php`
+
+La pàgina només mostra un formulari que accepta el token per **POST**, no per URL; és només de lectura. Mostra el resultat JSON de les comprovacions de BD, motors, configuració i gates. No exposa contrasenyes ni claus. Cal retirar aquests **dos endpoints temporals** del DocumentRoot un cop finalitzades les proves. Tenen restricció estricta a `SIF_ENV=development` i al host DEV corresponent.
+
+Els scripts CLI subjacents continuen existint, però **no has de tenir accés a Bash per utilitzar aquests dos diagnòstics**.
+
+## Què significa GO?
+- **GO-PUJADA-DEV:** es pot copiar el codi als hosts DEV després de còpia dels fitxers i comprovació de l'entorn. Encara no és un resultat verificat d'execució en el teu hosting.
+- **GO-INSCRIPCIÓ-DEV:** només si el diagnòstic WEB indica `GO_NORMAL_ENROLLMENT_SMOKE_DEV=true`; prova amb registre sintètic, correus de proves i comprovació de persistència d'IDPAG.
+- **GO-PAGAMENT-TEST:** requereix validació addicional de Redsys sandbox, callback/worker, SIF i facturació; el gate `GO_REDSYS_SANDBOX_CONFIGURATION_ONLY` no és una garantia de cobrament E2E.
+- **NO-GO** de saldo real i producció mentre no hi hagi validació fiscal/econòmica i proves.
+
+**Nota:** una prova de correu de pagament SIF exigeix que el worker estigui executant-se al PAY de proves (cron o servei del panell d'hosting); el formulari de diagnòstic no l'executa ni marca una notificació com a enviada.
+
+---
+
 # UC-014 — GO de publicació **a DEV per fer proves**, separat de producció
 
 **Data:** 14/10/2026. **Abast:** WEB-DEV (`web-dev.prisma.cat`, `web_dev`) + PAY-DEV (`pay-dev.prisma.cat`, `sif_dev`). NO autoritza canviar `web_pre`, `gestio`, `web` PROD ni `factures` PROD. El GO d'aquest runbook és **per carregar el codi de prova**; els passos HTTP de cobrament només s'autoritzen després de superar els gates. No s'han executat probes sobre el hosting des d'aquest repositori.
+
+
+> **Sense Bash:** els exemples de `php -l` i PHP CLI de la secció històrica següent són opcionals per a qui tingui terminal o un executor PHP administrat. Per a aquest hosting, fes servir **les dues pàgines web de diagnòstic tokenitzades** de l'apartat inicial. Cal configurar les variables privades del hosting i pujar els dos endpoints amb FTP. Els diagnòstics no fan pagaments ni envien correus; la prova real d'una alta amb correu es fa des del formulari WEB-DEV.
 
 ## 0. Preparació i reversibilitat
 
@@ -28,7 +80,8 @@
 ```dotenv
 SIF_ENV=development
 WEB_DB_NAME=web_dev
-WEB_DEV_SMTP_MODE=mock
+WEB_DEV_SMTP_MODE=redirect
+WEB_DEV_SMTP_TEST_RECIPIENT=EL_TEU_CORREU_DE_PROVES
 WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED=0
 WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED=0
 WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED=1
@@ -51,7 +104,8 @@ SIF_REDSYS_COURSE_CUTOVER_ENABLED=0
 SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=0
 ```
 
-Les credencials de BD, claus HMAC i Redsys **van en configuració privada del hosting**; no posar-les en fitxers públics ni compartir-les en evidències. `WEB_DEV_SMTP_MODE=mock` fa que les crides internes/posteriors existeixin en el mateix ordre, però no envia cap missatge real ni afirma lliurament. Opcionalment `sink` redirigeix **només** a `127.0.0.1:1025` per capturar correus amb un servei local. No canviar a SMTP PrisMa en DEV.
+Les credencials de BD, claus HMAC i Redsys **van en configuració privada del hosting**; no posar-les en fitxers públics ni compartir-les en evidències. `WEB_DEV_SMTP_MODE=redirect
+WEB_DEV_SMTP_TEST_RECIPIENT=EL_TEU_CORREU_DE_PROVES` fa que les crides internes/posteriors existeixin en el mateix ordre, però no envia cap missatge real ni afirma lliurament. Opcionalment `sink` redirigeix **només** a `127.0.0.1:1025` per capturar correus amb un servei local. No canviar a SMTP PrisMa en DEV.
 
 ## 3. Comprovacions sense efectes (GO gradual)
 
@@ -102,6 +156,7 @@ Si falta `idpag_sequence`, fer backup i avaluar la migració ja integrada `web/d
 
 ## 5. Rollback
 
-Apagar els flags WEB/SIF que s'hagin activat, deixar `WEB_DEV_SMTP_MODE=mock` i Redsys al sandbox, restaurar les còpies prèvies dels fitxers afectats i comprovar que `web_dev` i `sif_dev` es mantenen íntegres. Les migracions additives poden deixar instal·lades, però no eliminar taules amb instantànies ja referenciades per factures ni retallar el comptador d'`IDPAG`. Cap pas d'aquest runbook toca PRE o PROD.
+Apagar els flags WEB/SIF que s'hagin activat, deixar `WEB_DEV_SMTP_MODE=redirect
+WEB_DEV_SMTP_TEST_RECIPIENT=EL_TEU_CORREU_DE_PROVES` i Redsys al sandbox, restaurar les còpies prèvies dels fitxers afectats i comprovar que `web_dev` i `sif_dev` es mantenen íntegres. Les migracions additives poden deixar instal·lades, però no eliminar taules amb instantànies ja referenciades per factures ni retallar el comptador d'`IDPAG`. Cap pas d'aquest runbook toca PRE o PROD.
 
 **Estat al GitHub:** preparat per a proves per fases; **l'execució dels preflights sobre el hosting i els resultats HTTP/SMTP/Redsys encara s'han de registrar.** Només les respostes del servidor poden establir un GO de funcionament, no la mera fusió d'una PR.

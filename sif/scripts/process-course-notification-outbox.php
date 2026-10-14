@@ -51,6 +51,17 @@ try {
 
     $recipient = resolveRecipient($legacyDb, $payload, (string) $row['RECIPIENT_HASH']);
 
+    // Prevalidate DEV delivery BEFORE claiming the outbox row; otherwise
+    // a bad test address can leave an item stuck in ambiguous SENDING state.
+    $devRecipient = null;
+    if (getenv('SIF_ENV') === 'development') {
+        $devRecipient = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
+        if ($devRecipient === '' || filter_var($devRecipient, FILTER_VALIDATE_EMAIL) === false
+            || strpbrk($devRecipient, "\r\n") !== false) {
+            throw new RuntimeException('SIF_DEV_SMTP_TEST_RECIPIENT_REQUIRED');
+        }
+    }
+
     $claim = $delivery->claim($sifDb, $uuid, 'SMTP');
     if (($claim['should_send'] ?? false) !== true) {
         echo json_encode([
@@ -63,11 +74,24 @@ try {
     }
 
     $mail = buildMailer();
-    $mail->addAddress($recipient['email'], $recipient['name']);
-    $mail->Subject = 'Pagament confirmat · ' . (string) $payload['course_title'];
-    $mail->isHTML(true);
-    $mail->Body = renderCoursePaymentHtml($payload, $recipient['name']);
-    $mail->AltBody = renderCoursePaymentText($payload, $recipient['name']);
+    if ($devRecipient !== null) {
+        // Never send a course payment notification to the student in DEV;
+        // the QA inbox receives the actual rendered template.
+        $mail->addAddress($devRecipient, 'Proves PrisMa');
+        $mail->Subject = '[DEV] Pagament confirmat · ' . (string) $payload['course_title'];
+        $original = htmlspecialchars($recipient['email'], ENT_QUOTES, 'UTF-8');
+        $mail->isHTML(true);
+        $mail->Body = '<p><strong>Simulació DEV · destinatari original previst:</strong> '
+            . $original . '</p>' . renderCoursePaymentHtml($payload, $recipient['name']);
+        $mail->AltBody = 'DEV · destinatari original previst: '
+            . $recipient['email'] . "\n" . renderCoursePaymentText($payload, $recipient['name']);
+    } else {
+        $mail->addAddress($recipient['email'], $recipient['name']);
+        $mail->Subject = 'Pagament confirmat · ' . (string) $payload['course_title'];
+        $mail->isHTML(true);
+        $mail->Body = renderCoursePaymentHtml($payload, $recipient['name']);
+        $mail->AltBody = renderCoursePaymentText($payload, $recipient['name']);
+    }
 
     try {
         $accepted = $mail->send();
