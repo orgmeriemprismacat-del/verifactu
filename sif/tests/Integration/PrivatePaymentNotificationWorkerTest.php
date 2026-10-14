@@ -113,6 +113,65 @@ final class PrivatePaymentNotificationWorkerTest
         Assert::same('PENDING', (string) $db->query('SELECT STATUS FROM notification_outbox')->fetchColumn());
     }
 
+    public function testDocumentReadyAfterPendingReleasesOnceAndChecksSha256(): void
+    {
+        $db = TestDatabase::fresh();
+        $db->exec('CREATE TEMPORARY TABLE inscripcions (ID INT, IDPAG INT, CORREU VARCHAR(180))');
+        $db->exec("INSERT INTO inscripcions VALUES (25, 500, 'buyer@example.test')");
+        $db->exec(
+            'CREATE TEMPORARY TABLE factura_documents (
+                ID INT AUTO_INCREMENT PRIMARY KEY,
+                UUID_FACTURA CHAR(36),
+                TIPUS VARCHAR(20),
+                PATH_FITXER VARCHAR(255),
+                HASH_FITXER CHAR(64),
+                ESTAT VARCHAR(20)
+            )'
+        );
+        $invoiceUuid = '11111111-1111-4111-8111-111111111111';
+        $uuid = $this->enqueue($db, 'PACK_RECEIPT_CONFIRMED', 'pack-doc-ready', [
+            'idpag' => 500,
+            'inscription_ids' => [25],
+            'pack_title' => 'Pack docent',
+            'receipt_amount' => '20.00',
+            'invoice_allocations' => [[
+                'uuid_factura' => $invoiceUuid,
+                'num_visible' => 'A-25',
+                'amount' => '20.00',
+            ]],
+        ], 'buyer@example.test');
+
+        $directory = sys_get_temp_dir() . '/sif-notification-test-' . bin2hex(random_bytes(8));
+        if (!mkdir($directory, 0700)) {
+            throw new \RuntimeException('Could not create fake PDF directory');
+        }
+        $filename = 'factura-test.pdf';
+        $bytes = "%PDF-1.4\nFISCAL TEST ONLY\n%%EOF\n";
+        try {
+            $smtp = $this->fakeSmtp();
+            $worker = $this->worker($smtp);
+            $pending = $worker->processOne($db, $db, $uuid, $directory, false);
+            Assert::same('WAIT_DOCUMENT', $pending['status']);
+            Assert::same(0, $smtp->calls);
+
+            file_put_contents($directory . '/' . $filename, $bytes);
+            $insert = $db->prepare(
+                'INSERT INTO factura_documents
+                   (UUID_FACTURA, TIPUS, PATH_FITXER, HASH_FITXER, ESTAT)
+                 VALUES (?, ?, ?, ?, ?)'
+            );
+            $insert->execute([$invoiceUuid, 'PDF', $filename, hash('sha256', $bytes), 'READY']);
+            $success = $worker->processOne($db, $db, $uuid, $directory, true);
+            $duplicate = $worker->processOne($db, $db, $uuid, $directory, true);
+            Assert::same('SENT', $success['status']);
+            Assert::same('SENT', $duplicate['status']);
+            Assert::same(1, $smtp->calls);
+        } finally {
+            @unlink($directory . '/' . $filename);
+            @rmdir($directory);
+        }
+    }
+
     public function testGiftPurchaseAndReservationRenderDifferentMessages(): void
     {
         $db = $this->reservationFixture();
