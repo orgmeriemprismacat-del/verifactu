@@ -43,6 +43,15 @@ assert.ok(directIntranet.includes('if ( $idpag == 0 )'),
 for (const old of ['buscarIdPagInsc', 'lastIdPag', 'idPagLockReserved', '->releaseIdPag(']) {
     assert.ok(!directIntranet.includes(old), 'Direct intranet: old allocator reference ' + old);
 }
+// Una transaccio iniciada amb START TRANSACTION pot coexistir amb @@autocommit=1.
+// El comptador no pot dependre de la connexio d'inscripcio.
+const reserveMethod = web.slice(web.indexOf('function reserveIdPag('), web.indexOf('function releaseIdPag('));
+assert.match(reserveMethod, /\\$db = new mysqli\\(\\$this->servidor/, 'WEB: allocator must use a dedicated connection');
+assert.match(reserveMethod, /\\$db->query\\('SELECT @@autocommit AS enabled'\\)/, 'WEB: dedicated connection autocommit check');
+assert.match(reserveMethod, /if \\(\\$lockHeld\\)/, 'WEB: lock release should be conditional');
+assert.match(reserveMethod, /\\$db->close\\(\\)/, 'WEB: dedicated connection must close');
+assert.doesNotMatch(reserveMethod, /\\$this->connexio->(?:query|prepare|commit|rollback)\\(/, 'WEB: allocator must not use business connection');
+assert.doesNotMatch(reserveMethod, /\\$this->releaseIdPag\\(\\)/, 'WEB: do not release a lock on the business connection');
 assert.ok(!web.includes('->get_autocommit('), 'mysqli has no get_autocommit()');
 assert.ok(web.includes('SELECT @@autocommit AS enabled'), 'autocommit guard missing');
 
