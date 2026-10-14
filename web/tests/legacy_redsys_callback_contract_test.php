@@ -48,6 +48,12 @@ try {
     $post = signed($secret, 'HMAC_SHA256_V1', $fields);
     $receipt = LegacyRedsysCallbackVerifier::verify($post, $query, 'GROUP');
     check($receipt['authorized'] && $receipt['amount'] === '129.90', 'V1 verified amount');
+    $packQuery = $query;
+    $packQuery['tipusInsc'] = 'P';
+    $packReceipt = LegacyRedsysCallbackVerifier::verify($post, $packQuery, 'GROUP_PACK');
+    check($packReceipt['channel'] === 'GROUP_PACK'
+        && $packReceipt['legacy_query_mismatches'] === [], 'legacy PACK receipt kept under shared route');
+
     $stored = LegacyRedsysReviewInbox::store($receipt, $post, $query);
     check($stored['stored'] === true, 'first receipt persisted');
     check(LegacyRedsysReviewInbox::store($receipt, $post, $query)['stored'] === false, 'exact replay');
