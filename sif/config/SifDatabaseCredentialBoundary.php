@@ -35,8 +35,30 @@ final class SifDatabaseCredentialBoundary
     public static function assertSafe(array $config): void
     {
         $environment = strtolower(trim((string) ($config['env'] ?? '')));
-        if (in_array($environment, ['local', 'test'], true)) {
-            // local/test preserve disposable nonproduction test fixtures.
+        if ($environment === 'local') {
+            return;
+        }
+        if ($environment === 'test') {
+            // TEST has a dedicated SIF DB and separate throwaway WEB/INTRA
+            // fixtures. Never point automated tests at a DEV/PRE/PROD DB.
+            $forbidden = [
+                'sif_dev', 'sif_pre', 'factures',
+                'web_dev', 'web_pre', 'gestio', 'web',
+                'intra_dev', 'intra_pre', 'intranet_prisma',
+                'gestio_dev',
+            ];
+            foreach (['db', 'legacy_db', 'legacy_intranet_db'] as $role) {
+                $dsn = (string) ($config[$role]['dsn'] ?? '');
+                if (preg_match('/^mysql:/i', $dsn) !== 1) {
+                    continue;
+                }
+                preg_match_all('/(?:^|;)\\s*dbname\\s*=\\s*([^;]+)(?=;|$)/i', substr($dsn, 6), $matches);
+                foreach (($matches[1] ?? []) as $databaseName) {
+                    if (in_array(trim((string) $databaseName), $forbidden, true)) {
+                        throw new RuntimeException('SIF_TEST_DATABASE_TARGET_NOT_ISOLATED');
+                    }
+                }
+            }
             return;
         }
         if (!isset(self::DATABASES[$environment])) {
