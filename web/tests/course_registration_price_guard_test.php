@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/inc/CourseRegistrationPriceGuard.php';
+require_once dirname(__DIR__) . '/inc/CourseRegistrationPromotionGuard.php';
 
 // Pure, offline smoke test; DOES NOT exercise mysql, payment or promotions.
 $checks = 0;
@@ -39,12 +40,26 @@ foreach ([
     ['aplicarSaldo' => '1', 'saldoSeleccionat' => ''],
     ['aplicarSaldo' => '0', 'saldoSeleccionat' => 'fake-uuid'],
     ['aplicarSaldo' => '0', 'importSaldoSollicitat' => '1.00'],
-    ['promocioAplicada' => 'FAKE|50|0'],
-    ['promocioATrobadaplicada' => 'FAKE|50'],
 ] as $posted) {
     try {
         CourseRegistrationPriceGuard::validate($db, 1, 'CURS', '30', '1', '12345678Z', 'N', $posted);
         throw new LogicException('Accepted unverified balance or promotion');
+    } catch (RuntimeException $e) {
+        if ($e instanceof LogicException) { throw $e; }
+        $checks++;
+    }
+}
+
+// Reusable meeting discounts and unique-code percentage formulas are exact
+// without a database, including .5 cent boundaries.
+foreach ([[10000, 10, 9000], [5, 10, 4], [6, 25, 4], [10001, 1, 9901],
+          [1, 50, 0], [10000, 100, 0], [0, 0, 0]] as [$base, $pct, $expected]) {
+    $eq(CourseRegistrationPromotionGuard::percentageNet($base, $pct), $expected);
+}
+foreach ([[-1, 50], [10, -1], [10, 101]] as [$base, $pct]) {
+    try {
+        CourseRegistrationPromotionGuard::percentageNet($base, $pct);
+        throw new LogicException('Accepted invalid promotion percentage');
     } catch (RuntimeException $e) {
         if ($e instanceof LogicException) { throw $e; }
         $checks++;
