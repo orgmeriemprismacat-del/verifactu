@@ -70,7 +70,7 @@ try {
         $signature = (string) ($doc['received_signature'] ?? '');
         $version = (string) ($doc['signature_version'] ?? '');
         $channel = (string) ($doc['channel'] ?? '');
-        if (!in_array($channel, ['GROUP','COURSE','GIFT'], true)
+        if (!in_array($channel, ['GROUP','GROUP_PACK','COURSE','GIFT'], true)
             || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
             || !hash_equals((string) ($doc['signed_parameters_sha256'] ?? ''),
                 hash('sha256', $encoded))
