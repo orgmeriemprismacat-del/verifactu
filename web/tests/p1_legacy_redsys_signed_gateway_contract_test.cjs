@@ -8,7 +8,6 @@ const root = path.resolve(__dirname, '../..');
 const src = p => fs.readFileSync(path.join(root, p), 'utf8');
 
 const routes = {
-  GROUP_PACK: 'web/realitzaPagamentGrupAutomatic.php',
   COURSE: 'web/realitzaPagamentAutomatic.php',
   GIFT: 'web/realitzaPagamentRegalAutomatic.php',
 };
@@ -20,6 +19,11 @@ for (const [channel, file] of Object.entries(routes)) {
     assert.doesNotMatch(body, pattern, file + ': unsafe legacy mutation');
   }
 }
+const groupEndpoint = src('web/realitzaPagamentGrupAutomatic.php');
+assert.ok(groupEndpoint.indexOf('GroupLegacyCallbackVerifier::verify') <
+          groupEndpoint.indexOf('GroupLegacyReviewInbox::store'),
+          'upstream GRUP V1 verify before private custody');
+assert.doesNotMatch(groupEndpoint, /(?:INSERT INTO factures|UPDATE inscripcions|sendMessage\()/);
 const handler = src('web/inc/LegacyRedsysCallbackHandler.php');
 assert.ok(handler.indexOf('LegacyRedsysCallbackVerifier::verify') <
           handler.indexOf('LegacyRedsysReviewInbox::store'), 'verify before custody');
@@ -66,6 +70,10 @@ for (const name of ['inc/LegacyRedsysCallbackHandler.php',
 for (const name of ['src/Repository/RedsysSignedCallbackEvidenceRepository.php',
  'database/migrations/2026_10_14_000001_add_redsys_signed_callback_evidence.sql']) {
   assert.ok(deploy.sifFiles.includes(name));
+}
+for (const name of ['inc/GroupLegacyCallbackVerifier.php', 'inc/GroupLegacyReviewInbox.php']) {
+  assert.ok(deploy.webFiles.includes(name));
+  assert.ok(deps.includes(name));
 }
 assert.ok(deploy.webFiles.includes('inc/RedsysExactMoney.php'));
 assert.ok(deps.includes('inc/RedsysExactMoney.php'));
