@@ -715,7 +715,7 @@ try {
 	$idInserit = $connexio->lastInsertId();
 	$stmt->fetch();
 	$connexio->closeStmt();
-	$connexio->releaseIdPag();
+	// reserveIdPag() ja ha alliberat el lock després de persistir la reserva.
 
 	$ivlen = openssl_cipher_iv_length($cipher);
 	$iv = openssl_random_pseudo_bytes($ivlen);
