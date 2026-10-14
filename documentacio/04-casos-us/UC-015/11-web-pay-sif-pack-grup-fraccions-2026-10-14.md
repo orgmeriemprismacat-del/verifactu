@@ -1,6 +1,6 @@
 # UC-015/UC-016 — Connexió WEB–PAY–SIF PACK/GRUP: rebut, fraccions i cobertura
 
-**Data:** 14/10/2026. **Estat:** codi complementari preparat en branca `fix/pack-group-web-pay-sif-fractions-20261014`; no integrat a main fins al merge. **NO-GO d'activació, PRE i PROD.** Proves PHP/CI, MySQL8 real (dues connexions), Redsys, callback, PDF/QR/AEAT, FTP i E2E no acreditades per aquesta branca. **PENDENT VALIDACIÓ FISCAL** dels casos especials.
+**Data:** 14/10/2026. **Estat actual:** PR #840 **fusionada a `main`**, commit `71f59823da93e67aecc7dbb545696747d937f0e9`; la referència a branca descriu la preparació històrica. **NO-GO d'activació, PRE i PROD.** Proves PHP/CI, MySQL8 real (dues connexions), Redsys, callback, PDF/QR/AEAT, FTP i E2E no acreditades per aquesta branca. **PENDENT VALIDACIÓ FISCAL** dels casos especials.
 
 **Decisions ja aprovades, sense cap reinterpretació comercial nova:** [DEC-FRAC-2026-10-11-01..06](../../../00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md), [DEC-INT-PACK-GRUP-2026-10-12-01](../../../00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md), [pagador declarat PAY atòmic #788](../../../00-control/01-governanca/IMPLEMENTACIO-PAGADOR-PAY-ATOMICA-PACK-GRUP-2026-10-12.md), [matriu canònica P1](../../../00-control/05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md). La regla general de factura única històrica #240 ha quedat **SUPERADA PER DEC-INT-PACK-GRUP-2026-10-12-01**. Cap exclusió comercial de fraccionament queda aprovada pel fet de fallar tancat.
 
@@ -46,3 +46,14 @@
 | PDF/QR/AEAT i custòdia privada | efectes només de F1 realment emeses, integritat i traça | Pendent validació fiscal i d'entorn |
 
 **Regla GO/NO-GO:** mera fusió de codi sota flags OFF no és desplegament, validació fiscal ni autorització per activar el circuit. Per GO cal integració PHP, MySQL8 amb dues connexions, sandbox Redsys, HTTP callback, comprovacions de BD WEB/SIF, outbox/projecció i PDF/QR/AEAT, a banda de revisar i aprovar els casos fiscals especials.
+
+
+## Revalidació posterior a la integració #840 — 14/10/2026
+
+**Estat de les proves:** 9 workflows del commit de fusió #840 reporten `failure` a GitHub Actions, inclosos els de PACK/GRUP i MySQL, però els jobs consultats no publiquen `steps` útils; aquest estat **no acredita execució de casos, ni PASS ni diagnòstic de defecte concret**. S'ha sol·licitat una reexecució del workflow compartit. Sense accés verificat a BD DEV/TEST o a Redsys sandbox, **no s'han executat MySQL 8 amb dues connexions ni callbacks HTTP/E2E en aquest increment**.
+
+**Defecte de codi verificat, abans de Redsys:** el `SharedAtomicIntentConfirmationGate` acceptava un `declared_payer.document` simplement no buit encara que el `SharedReceiptCheckoutPayerResolver` rebutgés més tard la seva classificació (formats estrangers/ambigus). Això podia permetre un cobrament signat sense settlement automàtic, exigint conciliació manual **després** de cobrar. Solució preparada en la branca `fix/p1-shared-payer-precharge-guard-20261014`: `SharedDeclaredPayerIdentityPolicy` unifica l'algoritme d'identitat entre creació d'intent i liquidació, preservant `DOC-SHA256` original i fallant amb conflicte **abans** d'obrir Redsys en un intent nou PACK o GRUP atòmic. No reescriu cap intent antic, CHARGE, factura, token, pagador declarat ni procedència; un tercer pagador amb document admès continua diferenciat del destinatari fiscal.
+
+**Proves noves:** `SharedAtomicIntentConfirmationGateTest` cobreix document ambigu per PACK i GRUP, entitat pagadora admissible i ref hash immutable. El runner compartit ja inclou aquesta classe; CI i manifest de release inclouen el helper. S'ha executat localment una **reproducció aïllada** de la política (PHP lint i 7/7 casos PASS), que **no és una execució del runner SIF**; la validació real segueix pendent d'evidència.
+
+**Criteri de continuïtat:** no habilitar `SIF_SHARED_RECEIPT_ATOMIC_ENABLED`, `SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED` ni cutovers de GRUP/PACK fins a proves de cobertura fiscal (incloent 30+20, F1 prèvia, tres fraccions), concurrència, revocació, replay, callback V1/V2, outbox, WEB.fact_rels i AEAT. PACK/GRUP multireceptor continua NO-GO sense executor fiscal multi-F1 real. El canvi de titularitat posterior cap a escola i els canvis de participants són circuits separats.
