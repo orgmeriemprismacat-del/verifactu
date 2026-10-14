@@ -51,6 +51,31 @@ final class RedsysSignatureValidatorTest
         Assert::same('120.00', $payload['amount']);
     }
 
+    public function testSignedV1Base64AndBase64UrlFormsRepresentSameMac(): void
+    {
+        $validator = new RedsysSignatureValidator('MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3');
+        $params = 'eyJEc19PcmRlciI6Ik9SREVSMTIzIiwiRHNfQW1vdW50IjoiMTIwMDAiLCJEc19SZXNwb25zZSI6IjAwMDAiLCJEc19UcmFuc2FjdGlvblR5cGUiOiIwIiwiRHNfQ3VycmVuY3kiOiI5NzgiLCJEc19UZXJtaW5hbCI6IjEiLCJEc19EYXRlIjoiMDYvMDYvMjAyNiIsIkRzX0hvdXIiOiIxMDozMCJ9';
+        foreach ([
+            'KanI4nhDCZxf1ZsRKO06Wl4efSTMTfc8CVdyr-QlhLw=',
+            'KanI4nhDCZxf1ZsRKO06Wl4efSTMTfc8CVdyr+QlhLw=',
+            'KanI4nhDCZxf1ZsRKO06Wl4efSTMTfc8CVdyr-QlhLw',
+        ] as $signature) {
+            $result = $validator->decodeAndVerify([
+                'Ds_SignatureVersion' => 'HMAC_SHA256_V1',
+                'Ds_MerchantParameters' => $params,
+                'Ds_Signature' => $signature,
+            ]);
+            Assert::same('120.00', $result['amount']);
+        }
+        Assert::throws(SifException::class, static function () use ($validator, $params): void {
+            $validator->decodeAndVerify([
+                'Ds_SignatureVersion' => 'HMAC_SHA256_V1',
+                'Ds_MerchantParameters' => $params,
+                'Ds_Signature' => 'KanI4nhDCZxf1ZsRKO06Wl4efSTMTfc8CVdyr-QlhLw!',
+            ]);
+        }, 422);
+    }
+
     public function testInvalidSha512V2SignatureIsRejected(): void
     {
         $validator = new RedsysSignatureValidator(
