@@ -45,7 +45,10 @@ final class NotificationManualAcceptanceReconciliationService
             }
 
             $stmt = $db->prepare(
-                'SELECT STATUS, CHANNEL, STARTED_AT FROM notification_delivery_attempt
+                'SELECT STATUS, CHANNEL, STARTED_AT,
+                        (STARTED_AT <= DATE_SUB(CURRENT_TIMESTAMP(6), INTERVAL 120 SECOND))
+                           AS STALE_FOR_REVIEW
+                 FROM notification_delivery_attempt
                  WHERE UUID_DELIVERY_ATTEMPT = ? AND UUID_NOTIFICATION = ? FOR UPDATE'
             );
             $stmt->execute([$uuidAttempt, $uuidNotification]);
@@ -59,8 +62,7 @@ final class NotificationManualAcceptanceReconciliationService
 
             // Do not allow marking in-flight sends as confirmed; the explicit
             // manual check is a recovery path, not a racing second worker.
-            $time = new \DateTimeImmutable((string) $attempt['STARTED_AT']);
-            if ($time > (new \DateTimeImmutable())->modify('-120 seconds')) {
+            if ((int) $attempt['STALE_FOR_REVIEW'] !== 1) {
                 throw new \RuntimeException('SMTP handoff is too recent for recovery');
             }
 
