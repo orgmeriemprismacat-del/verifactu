@@ -23,6 +23,12 @@ for (const [file, fragments] of gates) {
   const text = read(file);
   for (const part of fragments) assert.ok(text.includes(part), file + ': ' + part);
 }
+const projection = read('sif/src/Service/TallerWebFiscalProjectionService.php');
+assert.ok(projection.includes('SHARED_FISCAL_ORIGIN_REVIEW'), 'shared SIF invoice must not verify WEB group');
+assert.ok(projection.includes('LOWER(SIF_UUID_FACTURA) = ? FOR UPDATE'), 'legacy WEB pair check missing');
+assert.ok(projection.includes('multiple WEB business links requiring review'), 'duplicated group invoice requires review');
+assert.ok(projection.includes('EXISTING_REVIEW_REQUIRED'), 'preexisting unverified row may not be silently promoted');
+
 const routes = read('sif/config/pay-web-routes.php');
 assert.ok(routes.includes("'confirmarFacturacioTaller'"));
 assert.ok(routes.includes("'tallers/efectuarPagament'"));
