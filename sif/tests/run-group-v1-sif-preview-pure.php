@@ -77,9 +77,9 @@ assertReview($base['result'] === 'PENDING_RECONCILIATION'
     && in_array('NO_TRUSTED_SIF_ORDER_ENROLLMENT_BINDING', $base['reason_codes'], true),
     'unknown historical order never authorizes emission');
 $matched = Preview::classify($signed,
-    [['SOURCE_TYPE'=>'GRUP','EXPECTED_AMOUNT'=>'80.00','CURRENCY'=>'EUR','STATUS'=>'PENDING']],
+    [['SOURCE_TYPE'=>'GRUP','EXPECTED_AMOUNT'=>'80.00','CURRENCY'=>'EUR','TERMINAL'=>'1','STATUS'=>'PENDING']],
     [['SIGNATURE_VALID'=>1,'IMPORT'=>'80.00','RESPONSE_CODE'=>'0000']],
-    [['UUID_PAYMENT'=>'PAY-A','TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','IMPORT'=>'80.00']],
+    [['UUID_PAYMENT'=>'PAY-A','TIPUS_MOVIMENT'=>'CHARGE','METODE'=>'REDSYS','ESTAT'=>'CONFIRMED','IMPORT'=>'80.00']],
     ['PAY-A'=>[
         ['IMPORT_ASSIGNAT'=>'60.00','UUID_FACTURA'=>'F-A','ESTAT_FACTURA'=>'ISSUED'],
         ['IMPORT_ASSIGNAT'=>'20.00','UUID_FACTURA'=>'F-B','ESTAT_FACTURA'=>'ISSUED'],
@@ -90,13 +90,13 @@ assertReview($matched['result'] === 'PENDING_RECONCILIATION'
     && in_array('EXISTING_SIF_CHARGE_REQUIRES_BANK_CROSSCHECK', $matched['reason_codes'],true)
     && !$matched['may_create_payment'], 'existing exact ledger still review, not second CHARGE');
 $conflict = Preview::classify($signed, [], [],
-    [['UUID_PAYMENT'=>'PAY-A','TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','IMPORT'=>'80.00'],
-     ['UUID_PAYMENT'=>'PAY-B','TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','IMPORT'=>'80.00']],
+    [['UUID_PAYMENT'=>'PAY-A','TIPUS_MOVIMENT'=>'CHARGE','METODE'=>'REDSYS','ESTAT'=>'CONFIRMED','IMPORT'=>'80.00'],
+     ['UUID_PAYMENT'=>'PAY-B','TIPUS_MOVIMENT'=>'CHARGE','METODE'=>'REDSYS','ESTAT'=>'CONFIRMED','IMPORT'=>'80.00']],
     ['PAY-A'=>[], 'PAY-B'=>[]]);
 assertReview($conflict['result'] === 'CONFLICT' && !$conflict['ready_for_write'],
     'two SIF CHARGE duplicates blocked');
 $missing = Preview::classify($signed, [], [],
-    [['UUID_PAYMENT'=>'PAY-A','TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','IMPORT'=>'80.00']],
+    [['UUID_PAYMENT'=>'PAY-A','TIPUS_MOVIMENT'=>'CHARGE','METODE'=>'REDSYS','ESTAT'=>'CONFIRMED','IMPORT'=>'80.00']],
     ['PAY-A'=>[['IMPORT_ASSIGNAT'=>'79.99','UUID_FACTURA'=>'F-A','ESTAT_FACTURA'=>'ISSUED']]]);
 assertReview(in_array('SIF_ALLOCATION_SUM_CONFLICT', $missing['reason_codes'], true),
     'one cent mismatch');
