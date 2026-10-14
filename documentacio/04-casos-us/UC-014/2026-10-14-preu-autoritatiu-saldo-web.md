@@ -76,3 +76,11 @@ La responsable aprova la presentació **sense identificadors tècnics visibles**
 **NO implementat ni aprovat com a operació econòmica:** autenticació del titular de saldo, consulta real, caducitat, disponibilitat durant concurrència, aplicació contra factura, idempotència, recuperació de fallada i pagament mixt saldo/Redsys. Aquests són gates previs a habilitar la casella real a WEB pública. La dada de DNI/NIE, tota sola, no autoritza a mostrar ni gastar crèdits. No s'utilitza cap API administrativa de compensació a WEB.
 
 **Estat:** UI implementada i interactiva en simulació DEV (branca); saldo real no implementat, no integrat amb SIF, no desplegat, no autoritzat per producció.
+
+## Lot 4 — integració del codi sense activar el cobrament nou
+
+Després de revisar la compatibilitat s'ha afegit el flag WEB `WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED=1`, **desactivat per defecte**, i el flag PAY/SIF `SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED=1`, també desactivat per defecte. El primer habilita la revalidació i promocions del servidor; el segon habilita la lectura fiscal del snapshot. Els hosts WEB i SIF han de coordinar-los. Sense aquests flags, continua el checkout legacy i la seva validació AP; el saldo real segueix bloquejat amb HTTP 409 en tots els casos.
+
+La integració a `main` no significa verificació funcional. Abans d'activar els flags s'han d'executar les proves nadiues PHP/Node/MySQL, verificar la migració de la taula nova i els motors InnoDB, provar Redsys amb callbacks, comprovació fiscal i notificacions, i resoldre la idempotència de l'alta. Les proves realitzades de moment són JS/V8 i comprovacions estructurals: GitHub Actions no ha assignat runner ni executat passos. Falten `php -l` i un E2E real. Cap desplegament queda autoritzat.
+
+**Risc conegut:** amb el flag desactivat, la inscripció ordinària utilitza la ruta anterior i no rep encara la nova defensa de preu, excepte la validació AP que ja existia. L'activació és un canvi operatiu separat.
