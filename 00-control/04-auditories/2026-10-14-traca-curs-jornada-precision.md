@@ -40,12 +40,20 @@ El constructor `LegacyCourseInvoicePayloadBuilder` comparteix facturació d'una 
 
 - `InvoicePayloadValidator` ja emprava `DecimalAmount` al `main`; es reutilitza i no es duplica.
 - `CourseInstallmentDiscountAllocator`, `CourseInstallmentDiscountComponentsAllocator` i `ConfirmedReceiptInvoiceRoutingPolicy` ja treballen en enters; es conserven.
-- Correcció puntual de conversions primerenques a `float` en `CoursePaymentCommercialStager`, `RedsysCoursePaymentIntentService`, `LegacyCourseInvoicePayloadBuilder` i `FiscalMapper`.
+- Correcció puntual de conversions primerenques a `float` en `CoursePaymentCommercialStager`, `RedsysCoursePaymentIntentService`, `LegacyCourseInvoicePayloadBuilder`, `LegacyCourseSnapshotRepository` i `FiscalMapper`. Distribució acumulada monotònica de descomptes separats a `CourseInstallmentDiscountComponentsAllocator` i reutilització de prorrateig enter de `CourseInstallmentDiscountAllocator`.
 - Es conserva la lògica de protecció de revocacions i lock en SIF, sense permetre un nou cobrament sobre una factura completa ni anul·lar pagaments confirmats.
+
+## Troballa de cèntims amb descomptes acumulats
+
+**Defecte de codi reproduïble per anàlisi del repartidor (corregit en aquesta PR, prova PHP pendent):** amb contracte brut **0,05 EUR**, descompte aprovat **0,02 EUR** (dos components independents de 0,01 EUR) i net **0,03 EUR**, tres rebuts successius de **0,01 EUR** tenen descomptes fiscals de **0,01 / 0,00 / 0,01 EUR**. El repartidor anterior rebutjava la segona fracció perquè exigia descompte positiu a cada rebut; a més, el residu de l'últim component podia superar-ne el total al llarg de rebuts molt petits. Cap pagament legítim s'ha de repetir per aquest motiu.
+
+La correcció usa els **totals acumulats** del descompte comercial aprovat a dos punts (`paid_before` i `paid_after`) i reparteix proporcionalment cada pressupost acumulat entre components en ordre fix, amb arrodoniment enter half-up i límit per component. La diferència és la quota fiscal d'aquell rebut. Invariants: components individualment no negatius, monotonia per component, conservació del descompte de cada rebut i totals aprovats en el cobrament final. Per a un rebut amb descompte fiscal zero no crea línies negatives. **No es decideix cap descompte nou al callback:** es distribueix el snapshot prèviament aprovat.
+
+Afegits tests sense BD de les tres factures d'**un cèntim**, càlcul, separació de línies, replays deterministes i rebuig de quantia fiscal desconcordant. El test anterior d'UC-023 amb **150,00 brut / 60,00 descompte / 90,00 net** i rebuts **50,00+40,00** també entra al workflow de regressió. Pendent execució efectiva de PHP i MySQL.
 
 ## Proves automatitzades i posteriors
 
-- No-DB: `php sif/tests/run-invoice-money-precision-no-db.php`; `php sif/tests/run-confirmed-receipt-fiscal-routing-pure.php`; `php sif/tests/run-course-jornada-money-precision-pure.php`; `php sif/tests/run-web-sif-projection-pure.php`. Workflow `sif-invoice-money-precision.yml`.
+- No-DB: `php sif/tests/run-invoice-money-precision-no-db.php`; `php sif/tests/run-confirmed-receipt-fiscal-routing-pure.php`; `php sif/tests/run-uc023-discount-installments-pure.php`; `php sif/tests/run-course-jornada-money-precision-pure.php`; `php sif/tests/run-web-sif-projection-pure.php`. Workflow `sif-invoice-money-precision.yml`.
 - MySQL: `ReviewedCourseReceiptSettlementTest` inclou test mixt, concurrència, replay, recuperació després de COMMIT i devolució per errors, ara amb asserts exactes de 30,00/20,00 i dues assignacions.
 - DEV/TEST pendents: schema migrat (incloent revocacions), signatures Redsys vàlides/incorrectes, callbacks tardans, reintents i venciments, dues connexions MySQL simultànies, proves de precisió de descomptes amb factures/PDF/QR i evidència de `web.fact_rels`, no sols `web.inscripcions.PAGAMENT`.
 - Cap test PHP/MySQL real ni desplegament FTP acreditat amb aquest document sense un resultat de CI o evidència d'entorn explícita.
