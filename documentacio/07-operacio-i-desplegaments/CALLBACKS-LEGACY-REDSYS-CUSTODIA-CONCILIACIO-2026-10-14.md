@@ -27,6 +27,16 @@ CURS/REGAL ja comparaven signatures, però les entrades legacy mantenien inserci
 
 El servei `TpvReconciliationService` ara consulta la taula `redsys_signed_callback_evidence` si manca `redsys_notifications` per al mateix `DS_ORDER`. Si només hi ha rebuts signats compatibles, genera un item `PENDING / SIGNED_CALLBACK_AWAITING_BANK_CONFIRMATION` i l'acció `REVIEW_BANK_AND_LEGACY_SCOPE`. Si hi ha respostes/imports contradictoris o un cobrament SIF existent sense notificació canònica, genera `CONFLICT`. **No converteix mai la signatura en un assentament, factura o assignació.** La comprovació independent de l'adquirent, l'atribució del pagador i les factures històriques continuen sent passos administratius necessaris.
 
+## Barrera definitiva abans de liquidar: concurrència i revocació
+
+El receptor SIF i `RedsysCallbackWorker` comparteixen `RedsysOrderCriticalSection` (MySQL `GET_LOCK/RELEASE_LOCK`) pel mateix `DS_ORDER`. Això impedeix que l'ingrés d'una segona evidència signada s'intercali entre la comprovació del worker i els seus efectes econòmics. Amb el lock pres, `assertWorkerMaySettle` exigeix **una sola** evidència signada compatible amb la notificació validada: import, resposta i hash exacte, sense estat `REVIEW_REQUIRED`. Si apareixen dues respostes o hashes per un ordre, el worker no factura ni registra un nou pagament: obre incidència. Les ordres de cua anteriors a la migració (sense filera al nou journal) conserven compatibilitat i han de validar-se igualment amb `redsys_notifications`.
+
+Si un intent ja és `CANCELLED`, `REVIEW` o té una fila a `redsys_payment_intent_revocation`, el worker no pot liquidar encara que el callback hagués quedat en cua. La font `PaymentLinkSourceBlockService` ja rebutja la cancel·lació quan existeix una notificació/charge; aquest guard és una segona capa per estats discrepants. **Caducitat:** es valida en la recepció inicial del callback canònic; no cal anul·lar una autorització bancària legítima només perquè el worker s'executi després de l'expiració temporal de l'intent. Tot rebut signat tardà es conserva per conciliació.
+
+Les MAC Redsys es comparen com a bytes binaris amb Base64/Base64URL estrictes. La representació textual o l'absència de padding no canvia l'autenticitat del mateix MAC.
+
+**Límit conscient:** si una resposta contradictòria arriba després d'una factura/pagament ja confirmats, no es desfà ni es duplica automàticament l'operació; es preserva el nou rebut i es deriva a revisió bancària i comptable. El bloqueig és per concurrència actual, no una prova de liquidació real de l'adquirent.
+
 ## Configuració i permisos
 
 Al procés PHP que serveix els callbacks antics, establir **fora de la carpeta pública**:
