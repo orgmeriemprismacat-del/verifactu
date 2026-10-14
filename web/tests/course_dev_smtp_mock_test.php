@@ -23,6 +23,6 @@ try {
     throw new LogicException('Missing DEV SMTP isolation was not rejected');
 } catch (RuntimeException $e) {
     if ($e instanceof LogicException) throw $e;
-    if ($e->getMessage() !== 'WEB_DEV_SMTP_MODE_MUST_BE_MOCK_OR_LOCAL_SINK') throw $e;
+    if ($e->getMessage() !== 'WEB_DEV_SMTP_MODE_MUST_BE_MOCK_SINK_OR_REDIRECT') throw $e;
 }
 echo "DEV SMTP: mock prevents delivery; unconfigured SMTP fails closed (2 PASS)\n";
