@@ -73,7 +73,13 @@ final class GroupV1SifReadOnlyPreviewService
             'LEGACY_WEB_INVOICE_AND_RELATIONS_NOT_VERIFIED',
         ];
         $conflict = false;
-        if ((int) $code > 99) $reasons[] = 'SIGNED_BANK_RESPONSE_DENIED';
+        if ((int) $code > 99) {
+            $reasons[] = 'SIGNED_BANK_RESPONSE_DENIED';
+            if ($payments) {
+                $reasons[] = 'DENIED_CALLBACK_HAS_SIF_PAYMENT';
+                $conflict = true;
+            }
+        }
         if (!$intents) $reasons[] = 'NO_TRUSTED_SIF_ORDER_ENROLLMENT_BINDING';
         if (count($intents) > 1) {
             $reasons[] = 'MULTIPLE_SIF_INTENTS';
