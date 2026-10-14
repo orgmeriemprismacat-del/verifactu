@@ -208,6 +208,56 @@ final class TpvReconciliationService
             );
         }
 
+        // A previously reconciled SIF payment cannot hide a later signed
+        // denial or an incompatible callback for the same DS_ORDER.
+        // Compare the entire immutable evidence set before returning MATCHED.
+        $signedEvidence = $this->reconciliations->findSignedEvidenceByOrder(
+            $db, $row['ds_order']
+        );
+        if ($signedEvidence !== []) {
+            $evidenceConflict = count($signedEvidence) !== 1;
+            foreach ($signedEvidence as $signedRow) {
+                $responseCode = (string) ($signedRow['RESPONSE_CODE'] ?? '');
+                $signedHash = (string) ($signedRow['PAYLOAD_HASH'] ?? '');
+                $canonicalHash = (string) ($notification['PAYLOAD_HASH'] ?? '');
+                if ((string) ($signedRow['STATUS'] ?? '') !== 'CAPTURED'
+                    || !ctype_digit($responseCode) || (int) $responseCode > 99
+                    || $responseCode !== (string) $notification['RESPONSE_CODE']
+                    || !$this->sameMoney((string) $signedRow['IMPORT'],
+                                         (string) $notification['IMPORT'])
+                    || $signedHash === '' || $canonicalHash === ''
+                    || !hash_equals($signedHash, $canonicalHash)
+                ) {
+                    $evidenceConflict = true;
+                }
+            }
+            if ($evidenceConflict) {
+                return $this->item(
+                    $row,
+                    'CONFLICT',
+                    'SIGNED_EVIDENCE_DISAGREES_WITH_CANONICAL_NOTIFICATION',
+                    'REVIEW_BANK_AND_LEGACY_SCOPE',
+                    [
+                        'signed_receipts' => count($signedEvidence),
+                        'notification_status' => $notification['STATUS'],
+                        'automatic_settlement_allowed' => false,
+                        'requires_independent_bank_confirmation' => true,
+                    ]
+                );
+            }
+        }
+        if ($row['movement_type'] === 'CHARGE'
+            && strtoupper((string) ($notification['STATUS'] ?? '')) !== 'VALIDATED'
+        ) {
+            return $this->item(
+                $row,
+                'CONFLICT',
+                'REDSYS_NOTIFICATION_NOT_VALIDATED',
+                'REVIEW_REDSYS_NOTIFICATION',
+                ['notification_status' => $notification['STATUS'] ?? null]
+            );
+        }
+
         if (!$this->sameMoney((string) $notification['IMPORT'], $row['amount'])) {
             return $this->item(
                 $row,
