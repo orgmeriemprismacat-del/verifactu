@@ -20,6 +20,7 @@ require dirname(__DIR__) . '/config/load-runtime-secrets.php';
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Service\NotificationMailComposer;
+use Prisma\Sif\Service\NotificationManualAcceptanceReconciliationService;
 use Prisma\Sif\Service\NotificationOutboxDeliveryService;
 use Prisma\Sif\Service\NotificationPreSendRetryService;
 use Prisma\Sif\Service\NotificationPhpMailerTransport;
@@ -31,6 +32,10 @@ $sendReal = false;
 $retryPreSend = null;
 $operator = '';
 $reason = '';
+$reconcileAccepted = null;
+$attempt = '';
+$providerRef = '';
+$evidenceRef = '';
 foreach (array_slice($argv, 1) as $arg) {
     if ($arg === '--send-real') {
         $sendReal = true;
@@ -42,6 +47,14 @@ foreach (array_slice($argv, 1) as $arg) {
         $uuid = strtolower(substr($arg, 7));
     } elseif (str_starts_with($arg, '--requeue-pre-send=')) {
         $retryPreSend = strtolower(substr($arg, strlen('--requeue-pre-send=')));
+    } elseif (str_starts_with($arg, '--reconcile-accepted=')) {
+        $reconcileAccepted = strtolower(substr($arg, strlen('--reconcile-accepted=')));
+    } elseif (str_starts_with($arg, '--attempt=')) {
+        $attempt = strtolower(substr($arg, strlen('--attempt=')));
+    } elseif (str_starts_with($arg, '--provider-ref=')) {
+        $providerRef = substr($arg, strlen('--provider-ref='));
+    } elseif (str_starts_with($arg, '--evidence-ref=')) {
+        $evidenceRef = substr($arg, strlen('--evidence-ref='));
     } elseif (str_starts_with($arg, '--operator=')) {
         $operator = substr($arg, strlen('--operator='));
     } elseif (str_starts_with($arg, '--reason=')) {
@@ -53,10 +66,19 @@ foreach (array_slice($argv, 1) as $arg) {
 }
 if ($limit < 1 || $limit > 100
     || ($uuid !== null && preg_match('/^[0-9a-f-]{36}$/D', $uuid) !== 1)
-    || ($retryPreSend === null && ($operator !== '' || $reason !== ''))
+    || ($retryPreSend === null && $reconcileAccepted === null
+        && ($operator !== '' || $reason !== '' || $attempt !== ''
+            || $providerRef !== '' || $evidenceRef !== ''))
     || ($retryPreSend !== null && (
         preg_match('/^[0-9a-f-]{36}$/D', $retryPreSend) !== 1
-        || $uuid !== null || $sendReal || $operator === '' || $reason === ''
+        || $reconcileAccepted !== null || $uuid !== null || $sendReal
+        || $operator === '' || $reason === '' 
+        || $attempt !== '' || $providerRef !== '' || $evidenceRef !== ''
+    ))
+    || ($reconcileAccepted !== null && (
+        preg_match('/^[0-9a-f-]{36}$/D', $reconcileAccepted) !== 1
+        || $retryPreSend !== null || $uuid !== null || $sendReal || $operator === ''
+        || $reason !== '' || $attempt === '' || $providerRef === '' || $evidenceRef === ''
     ))) {
     fwrite(STDERR, "Invalid notification runner scope.\n");
     exit(2);
@@ -82,6 +104,19 @@ try {
         $sif = ConnectionFactory::make($config);
         $outcome = (new NotificationPreSendRetryService())
             ->requeue($sif, $retryPreSend, $operator, $reason);
+        echo json_encode($outcome, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT), PHP_EOL;
+        exit(0);
+    }
+
+    if ($reconcileAccepted !== null) {
+        if (getenv('SIF_NOTIFICATION_RECONCILE_ENABLED') !== '1'
+            || (($config['env'] ?? 'local') === 'production'
+                && getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') !== '1')) {
+            throw new RuntimeException('Manual SMTP evidence reconciliation is disabled');
+        }
+        $sif = ConnectionFactory::make($config);
+        $outcome = (new NotificationManualAcceptanceReconciliationService())
+            ->markAccepted($sif, $reconcileAccepted, $attempt, $operator, $providerRef, $evidenceRef);
         echo json_encode($outcome, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT), PHP_EOL;
         exit(0);
     }
