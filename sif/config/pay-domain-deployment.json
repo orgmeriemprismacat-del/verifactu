@@ -759,7 +759,10 @@
     "src/Service/SharedCheckoutFiscalRecipientPreflightGuard.php",
     "src/Service/SharedAtomicIntentConfirmationGate.php",
     "src/Service/SharedReceiptFirstSettlementIntentGate.php",
-    "src/Service/RedsysOrderCriticalSection.php"
+    "src/Service/RedsysOrderCriticalSection.php",
+    "public/api/payments/group-v1-review-preview.php",
+    "src/Service/GroupV1ReviewEvidence.php",
+    "src/Service/GroupV1SifReadOnlyPreviewService.php"
   ],
   "webFiles": [
     ".htaccess",
