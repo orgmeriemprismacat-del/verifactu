@@ -23,6 +23,10 @@ CURS/REGAL ja comparaven signatures, però les entrades legacy mantenien inserci
 - La caducitat i revocació de l'enllaç **aturen nous intents i liquidacions automàtiques**; no justifiquen descartar una notificació ja signada pel banc. Un callback tardà/cancel·lat/revocat queda en **REVIEW_REQUIRED**. Tampoc s'han de reactivar les inscripcions per la sola recepció.
 - Els callbacks legacy no fan servir `WEB_DB_NAME`, `web.fact_rels`, `gestio.factures` ni cap connexió de dades. WEB separat és comercial/acadèmic; **SIF.factura, SIF.fact_rels, SIF.payment_transaction i SIF.payment_allocation són l'autoritat fiscal/econòmica**. No es crea cap registre redundant a WEB ni es torna a emetre una factura històrica.
 
+## Conciliació TPV de rebuts signats sense intent
+
+El servei `TpvReconciliationService` ara consulta la taula `redsys_signed_callback_evidence` si manca `redsys_notifications` per al mateix `DS_ORDER`. Si només hi ha rebuts signats compatibles, genera un item `PENDING / SIGNED_CALLBACK_AWAITING_BANK_CONFIRMATION` i l'acció `REVIEW_BANK_AND_LEGACY_SCOPE`. Si hi ha respostes/imports contradictoris o un cobrament SIF existent sense notificació canònica, genera `CONFLICT`. **No converteix mai la signatura en un assentament, factura o assignació.** La comprovació independent de l'adquirent, l'atribució del pagador i les factures històriques continuen sent passos administratius necessaris.
+
 ## Configuració i permisos
 
 Al procés PHP que serveix els callbacks antics, establir **fora de la carpeta pública**:
