@@ -15,6 +15,7 @@ on:
       - "web/tests/course_credit_preview_test.cjs"
       - "web/tests/course_dev_smtp_mock_test.php"
       - "web/tests/course_redsys_gateway_guard_test.php"
+      - "web/tests/course_dev_upload_wiring_test.cjs"
       - "web/MailSMTPComvive.php"
       - "web/pagina_efectuar_pagament_automatic.php"
       - "web/inc/CourseRedsysGatewayGuard.php"
@@ -49,6 +50,7 @@ on:
       - "web/tests/course_credit_preview_test.cjs"
       - "web/tests/course_dev_smtp_mock_test.php"
       - "web/tests/course_redsys_gateway_guard_test.php"
+      - "web/tests/course_dev_upload_wiring_test.cjs"
       - "web/MailSMTPComvive.php"
       - "web/pagina_efectuar_pagament_automatic.php"
       - "web/inc/CourseRedsysGatewayGuard.php"
@@ -137,6 +139,7 @@ jobs:
           node --check web/js1619773569/mostrarInscripcions.min.js
           node web/tests/course_registration_price_guard_wiring_test.cjs
           node web/tests/course_credit_preview_test.cjs
+          node web/tests/course_dev_upload_wiring_test.cjs
           php web/tests/course_registration_price_guard_test.php
           php web/tests/course_redsys_gateway_guard_test.php
           php web/tests/course_dev_smtp_mock_test.php
