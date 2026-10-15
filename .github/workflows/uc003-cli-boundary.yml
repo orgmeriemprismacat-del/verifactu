@@ -4,6 +4,8 @@ on:
     paths:
       - 'sif/scripts/process-redsys-callback-queue.php'
       - 'sif/tests/run-uc003-cli-boundary.php'
+      - 'sif/src/Service/RedsysWorkerResultClassifier.php'
+      - 'sif/tests/run-uc003-result-classifier.php'
       - '.github/workflows/uc003-cli-boundary.yml'
   workflow_dispatch:
 permissions:
@@ -18,5 +20,9 @@ jobs:
         run: |
           php -l sif/scripts/process-redsys-callback-queue.php
           php -l sif/tests/run-uc003-cli-boundary.php
+          php -l sif/src/Service/RedsysWorkerResultClassifier.php
+          php -l sif/tests/run-uc003-result-classifier.php
       - name: Isolated CLI regression (no database or secrets)
         run: php sif/tests/run-uc003-cli-boundary.php
+      - name: Terminal result classification (no database)
+        run: php sif/tests/run-uc003-result-classifier.php
