@@ -1,0 +1,297 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * UC-014: only server-sourced promotional values can change A_PAGAR.
+ * Distinguishes reusable trobades codes from unique promocions.
+ * No trusted browser percentage, monetary amount, USED flag or expiry.
+ */
+final class CourseRegistrationPromotionGuard
+{
+    /** @return array{kind:string,net_cents:int,code:string,canonical:string,id:int|null} */
+    public static function validate(
+        mysqli $db,
+        string $uniqueClaim,
+        string $meetingClaim,
+        int $baseCents,
+        string $courseCode,
+        string $hours,
+        string $edition,
+        string $document,
+        int $regularDiscountType
+    ): array {
+        if ($regularDiscountType !== 0 || ($uniqueClaim !== '' && $meetingClaim !== '')) {
+            throw new RuntimeException('COURSE_PROMOTION_COMBINATION_NOT_APPROVED');
+        }
+        $claimed = trim($uniqueClaim !== '' ? $uniqueClaim : $meetingClaim);
+        $pieces = explode('|', $claimed);
+        $code = trim($pieces[0] ?? '');
+        if (!preg_match('/^[A-Za-z0-9_-]{1,25}$/D', $code)) {
+            throw new RuntimeException('COURSE_PROMOTION_INVALID_CODE');
+        }
+        if ($meetingClaim !== '') {
+            return self::fromMeeting($db, $code, $baseCents, $courseCode, $edition);
+        }
+        return self::fromUnique($db, $code, $baseCents, $courseCode, $hours, $edition, $document);
+    }
+
+    /** @return array{kind:string,net_cents:int,code:string,canonical:string,id:int|null} */
+    private static function fromMeeting(
+        mysqli $db, string $code, int $baseCents, string $courseCode, string $edition
+    ): array {
+        self::assertTransactionalTables($db, false);
+        $stmt = $db->prepare("SELECT ID, CODI_DESCOMPTE, CURS_DESCOMPTE, DATA_INICI
+            FROM trobades WHERE ESTAT = 1 AND SUBSTRING_INDEX(CODI_DESCOMPTE, '|', 1) = ?");
+        if (!$stmt) {
+            throw new RuntimeException('COURSE_MEETING_PROMOTION_READ_FAILED');
+        }
+        try {
+            $stmt->bind_param('s', $code);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows !== 1) {
+                throw new RuntimeException('COURSE_MEETING_PROMOTION_NOT_UNIQUE');
+            }
+            $stmt->bind_result($id, $rawCode, $scope, $starts);
+            $stmt->fetch();
+        } finally {
+            $stmt->close();
+        }
+        $codeParts = explode('|', (string) $rawCode);
+        $scopeParts = explode('|', (string) $scope);
+        if (count($codeParts) !== 2 || count($scopeParts) !== 3
+            || !hash_equals($code, $codeParts[0])
+            || !preg_match('/^[1-9][0-9]{0,3}$/D', $codeParts[1])
+            || !preg_match('/^(0|[1-9][0-9]{0,2})$/D', $scopeParts[1])
+            || $scopeParts[2] !== $edition || $scopeParts[0] !== $courseCode) {
+            throw new RuntimeException('COURSE_MEETING_PROMOTION_SCOPE_INVALID');
+        }
+        // The original preview gives meeting codes a specific CURS and MES,
+        // and expires them at 23:59:59 on the final inclusive calendar day.
+        $days = (int) $codeParts[1];
+        $percent = (int) $scopeParts[1];
+        if ($percent < 1 || $percent > 100) {
+            throw new RuntimeException('COURSE_MEETING_PROMOTION_PERCENT_INVALID');
+        }
+        $tz = new DateTimeZone('Europe/Madrid');
+        $start = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', (string) $starts, $tz);
+        if (!$start || $start->format('Y-m-d H:i:s') !== (string) $starts) {
+            throw new RuntimeException('COURSE_MEETING_PROMOTION_DATE_INVALID');
+        }
+        $now = new DateTimeImmutable('now', $tz);
+        $expiry = $start->modify('+' . $days . ' days')->setTime(23, 59, 59);
+        if ($start > $now || $expiry < $now) {
+            throw new RuntimeException('COURSE_MEETING_PROMOTION_EXPIRED');
+        }
+        return [
+            'kind' => 'MEETING',
+            'mode' => 'PERCENT',
+            'pct' => $percent,
+            'net_cents' => self::percentageNet($baseCents, $percent),
+            'code' => $code,
+            'canonical' => $code . '|' . $percent . '|' . $edition,
+            'id' => (int) $id,
+        ];
+    }
+
+    /** @return array{kind:string,net_cents:int,code:string,canonical:string,id:int|null} */
+    private static function fromUnique(
+        mysqli $db, string $code, int $baseCents, string $courseCode,
+        string $hours, string $edition, string $document
+    ): array {
+        self::assertTransactionalTables($db);
+        $stmt = $db->prepare(
+            'SELECT ID, DNI, MES, CURS, PERCENTATGE, USED, DATAI, DATAF, TIPUS_CALC, PREU, PREU_FIX, ACUM
+             FROM promocions WHERE CODI_DESCOMPTE = ?'
+        );
+        if (!$stmt) {
+            throw new RuntimeException('COURSE_UNIQUE_PROMOTION_READ_FAILED');
+        }
+        try {
+            $stmt->bind_param('s', $code);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows !== 1) {
+                throw new RuntimeException('COURSE_UNIQUE_PROMOTION_NOT_UNIQUE');
+            }
+            $stmt->bind_result($id, $holder, $month, $course, $percentage, $used, $from, $to, $mode, $amount, $fixed, $accum);
+            $stmt->fetch();
+        } finally {
+            $stmt->close();
+        }
+        if ((int) $used !== 0 || (int) $accum !== 0) {
+            // ACUM=1 is documented as NOT implemented in the original schema.
+            throw new RuntimeException('COURSE_UNIQUE_PROMOTION_UNAVAILABLE');
+        }
+        $now = new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid'));
+        $fromDate = self::date($from);
+        $toDate = self::date($to);
+        if ($fromDate > $now || $toDate < $now) {
+            throw new RuntimeException('COURSE_UNIQUE_PROMOTION_EXPIRED');
+        }
+        if (((string) $holder !== '' && strcasecmp(trim((string) $holder), $document) !== 0)
+            || (!in_array((string) $month, ['TOTS', $edition], true))
+            || (!in_array((string) $course, ['TOTS', $courseCode, $hours], true))) {
+            throw new RuntimeException('COURSE_UNIQUE_PROMOTION_SCOPE_INVALID');
+        }
+        $calc = (int) $mode;
+        if ($calc === 0) {
+            $pct = (int) $percentage;
+            if ($pct < 1 || $pct > 100) {
+                throw new RuntimeException('COURSE_UNIQUE_PROMOTION_PERCENT_INVALID');
+            }
+            $net = self::percentageNet($baseCents, $pct);
+            $display = (string) $pct;
+        } elseif ($calc === 1) {
+            $discount = CourseRegistrationPriceGuard::cents((string) $amount);
+            if ($discount <= 0 || $discount > $baseCents) {
+                throw new RuntimeException('COURSE_UNIQUE_PROMOTION_AMOUNT_INVALID');
+            }
+            $net = $baseCents - $discount;
+            $display = CourseRegistrationPriceGuard::amount($discount);
+        } elseif ($calc === 2) {
+            $net = CourseRegistrationPriceGuard::cents((string) $fixed);
+            if ($net >= $baseCents) {
+                throw new RuntimeException('COURSE_UNIQUE_PROMOTION_FIXED_INVALID');
+            }
+            $display = CourseRegistrationPriceGuard::amount($net);
+        } else {
+            throw new RuntimeException('COURSE_UNIQUE_PROMOTION_CALC_INVALID');
+        }
+        return [
+            'kind' => 'UNIQUE',
+            'mode' => $calc === 0 ? 'PERCENT' : ($calc === 1 ? 'AMOUNT' : 'FIXED'),
+            'pct' => $calc === 0 ? $pct : null,
+            'net_cents' => $net,
+            'code' => $code,
+            'canonical' => $code . '|' . $display . '|' . $calc,
+            'id' => (int) $id,
+        ];
+    }
+
+    private static function date(mixed $raw): DateTimeImmutable
+    {
+        $tz = new DateTimeZone('Europe/Madrid');
+        $result = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', (string) $raw, $tz);
+        if (!$result || $result->format('Y-m-d H:i:s') !== (string) $raw) {
+            throw new RuntimeException('COURSE_UNIQUE_PROMOTION_DATE_INVALID');
+        }
+        return $result;
+    }
+
+    public static function percentageNet(int $baseCents, int $percent): int
+    {
+        if ($baseCents < 0 || $percent < 0 || $percent > 100) {
+            throw new RuntimeException('COURSE_PROMOTION_PERCENT_INVALID');
+        }
+        // Rounded half up exactly once, no floats.
+        $discount = intdiv($baseCents * $percent + 50, 100);
+        return $baseCents - $discount;
+    }
+
+    public static function assertTransactionalTables(mysqli $db, bool $unique = true): void
+    {
+        $expected = $unique
+            ? ['inscripcions', 'promocions', 'course_enrollment_pricing_snapshot']
+            : ['inscripcions', 'course_enrollment_pricing_snapshot'];
+        $stmt = $db->prepare(
+            "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES
+              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN
+              ('inscripcions', 'promocions', 'course_enrollment_pricing_snapshot')"
+        );
+        if (!$stmt) {
+            throw new RuntimeException('COURSE_PROMOTION_ENGINE_READ_FAILED');
+        }
+        try {
+            $stmt->execute();
+            $stmt->bind_result($name, $engine);
+            $tables = [];
+            while ($stmt->fetch()) {
+                $tables[(string) $name] = strtoupper((string) $engine);
+            }
+        } finally {
+            $stmt->close();
+        }
+        foreach ($expected as $table) {
+            if (!isset($tables[$table]) || $tables[$table] !== 'INNODB') {
+                throw new RuntimeException('COURSE_PROMOTION_REQUIRES_INNODB');
+            }
+        }
+    }
+
+    /**
+     * Freeze WEB tariff and discount origin in the SAME transaction as the
+     * enrollment and the optional unique-code claim. SIF must read this
+     * snapshot by ID_INSC and verify matching IDPAG/A_PAGAR before issuance.
+     */
+    public static function insertPriceSnapshot(
+        mysqli $db, array $promotion, int $idInsc, int $idpag,
+        string $baseAmount, string $netAmount
+    ): void {
+        self::assertTransactionalTables($db, ($promotion['kind'] ?? null) === 'UNIQUE');
+        $base = CourseRegistrationPriceGuard::cents($baseAmount);
+        $net = CourseRegistrationPriceGuard::cents($netAmount);
+        $expected = (int) ($promotion['net_cents'] ?? -1);
+        if ($idInsc <= 0 || $idpag <= 0 || $base <= $net
+            || $net !== $expected || !in_array($promotion['kind'] ?? '', ['UNIQUE', 'MEETING'], true)) {
+            throw new RuntimeException('COURSE_PRICING_SNAPSHOT_INVALID');
+        }
+        $discount = CourseRegistrationPriceGuard::amount($base - $net);
+        $kind = (string) $promotion['kind'];
+        $code = (string) $promotion['code'];
+        $mode = (string) $promotion['mode'];
+        $pct = $promotion['pct'] ?? null;
+        $promoId = $promotion['id'] ?? null;
+        $stmt = $db->prepare(
+            'INSERT INTO course_enrollment_pricing_snapshot
+             (ID_INSC, IDPAG, BASE_AMOUNT, DISCOUNT_AMOUNT, NET_AMOUNT,
+              DISCOUNT_KIND, DISCOUNT_CODE, DISCOUNT_MODE, DISCOUNT_PCT, PROMOTION_REF_ID)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+        if (!$stmt) {
+            throw new RuntimeException('COURSE_PRICING_SNAPSHOT_PREPARE_FAILED');
+        }
+        try {
+            $stmt->bind_param('iissssssii', $idInsc, $idpag, $baseAmount, $discount,
+                $netAmount, $kind, $code, $mode, $pct, $promoId);
+            if (!$stmt->execute() || $stmt->affected_rows !== 1) {
+                throw new RuntimeException('COURSE_PRICING_SNAPSHOT_INSERT_FAILED');
+            }
+        } finally {
+            $stmt->close();
+        }
+    }
+
+    /**
+     * Call inside the very same WEB InnoDB transaction as the INSERT.
+     * A competing request must lose the conditional update and roll back.
+     */
+    public static function claimUnique(mysqli $db, array $promotion): void
+    {
+        if (($promotion['kind'] ?? '') !== 'UNIQUE') {
+            return;
+        }
+        self::assertTransactionalTables($db);
+        $id = (int) ($promotion['id'] ?? 0);
+        $code = (string) ($promotion['code'] ?? '');
+        if ($id <= 0 || $code === '') {
+            throw new RuntimeException('COURSE_PROMOTION_CLAIM_INVALID');
+        }
+        $stmt = $db->prepare(
+            'UPDATE promocions SET USED = 1 WHERE ID = ? AND CODI_DESCOMPTE = ?
+              AND USED = 0 AND ACUM = 0 AND DATAI <= CURRENT_TIMESTAMP AND DATAF >= CURRENT_TIMESTAMP'
+        );
+        if (!$stmt) {
+            throw new RuntimeException('COURSE_PROMOTION_CLAIM_PREPARE_FAILED');
+        }
+        try {
+            $stmt->bind_param('is', $id, $code);
+            $stmt->execute();
+            if ($stmt->affected_rows !== 1) {
+                throw new RuntimeException('COURSE_PROMOTION_ALREADY_CLAIMED');
+            }
+        } finally {
+            $stmt->close();
+        }
+    }
+}

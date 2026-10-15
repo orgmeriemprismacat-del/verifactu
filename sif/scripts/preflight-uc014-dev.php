@@ -1,0 +1,227 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * UC-014 DEV PAY/SIF gate. Read-only, CLI-only, safe for existing sif_dev.
+ * php sif/scripts/preflight-uc014-dev.php
+ */
+if (PHP_SAPI !== 'cli' && !defined('PRISMA_DEV_PREFLIGHT_HTTP_VALIDATED')) {
+    http_response_code(404);
+    exit(2);
+}
+
+$root = dirname(__DIR__);
+$checks = [];
+// Resolve the host-local PRIVATE runtime-secrets.ini before inspecting env
+// variables: config/sif.php is the canonical loader for SIF, WEB and INTRANET
+// credential groups. Never expose their values in this JSON.
+$config = null;
+$configurationErrorCode = null;
+if (is_file($root . '/config/sif.php')) {
+    try {
+        $config = require $root . '/config/sif.php';
+    } catch (Throwable $exception) {
+        $config = null;
+        // Expose ONLY our known fixed error codes, never paths/DSNs/secrets.
+        $message = $exception->getMessage();
+        $configurationErrorCode = preg_match(
+            '/^SIF_DB_(?:ENVIRONMENT_UNKNOWN|WRONG_ENVIRONMENT_[A-Z_]+|CREDENTIAL_CONFIGURATION_(?:INVALID|INCOMPLETE)_[A-Z_]+|PASSWORD_REUSED_ACROSS_DATABASES)$/D',
+            $message
+        ) === 1 ? $message : 'SIF_DATABASE_CONFIG_LOAD_FAILED';
+    }
+}
+$checks['database_config_loadable'] = is_array($config);
+$environment = strtolower(trim((string) getenv('SIF_ENV')));
+$checks['environment_is_dev'] = $environment === 'development';
+$checks['php_8_2_plus'] = PHP_VERSION_ID >= 80200;
+$checks['pdo_mysql_extension'] = in_array('mysql', PDO::getAvailableDrivers(), true);
+$checks['configuration_present'] = is_file($root . '/config/sif.php');
+$checks['source_repository_present'] = is_file($root . '/src/Repository/LegacyCourseSnapshotRepository.php');
+$checks['course_intent_endpoint_present'] = is_file($root . '/public/api/redsys/course-intent.php');
+$checks['course_callback_endpoint_present'] = is_file($root . '/public/api/redsys/callback.php');
+$checks['callback_worker_present'] = is_file($root . '/scripts/process-redsys-callback-queue.php');
+$checks['course_outbox_consumer_present'] = is_file($root . '/scripts/process-course-notification-outbox.php');
+$phpMailer = $root . '/vendor/phpmailer/src';
+$checks['sif_course_mailer_ftp_dependencies_present'] =
+    is_file($phpMailer . '/Exception.php')
+    && is_file($phpMailer . '/PHPMailer.php')
+    && is_file($phpMailer . '/SMTP.php');
+
+
+$dsn = trim((string) getenv('SIF_DB_DSN'));
+$legacyDsn = trim((string) getenv('SIF_LEGACY_DB_DSN'));
+$checks['sif_dev_dsn_only'] = preg_match('/(?:^|;)dbname=sif_dev(?:;|$)/i', $dsn) === 1;
+$checks['web_dev_legacy_dsn_only'] = preg_match('/(?:^|;)dbname=web_dev(?:;|$)/i', $legacyDsn) === 1;
+
+$intranetDsn = trim((string) getenv('SIF_LEGACY_INTRANET_DB_DSN'));
+$checks['intra_dev_legacy_dsn_only'] =
+    preg_match('/(?:^|;)dbname=intra_dev(?:;|$)/i', $intranetDsn) === 1;
+
+// These are three physically separate databases. The two references to
+// web_dev (WEB runtime and SIF legacy reader) may use DIFFERENT database
+// users; never take either secret from SIF_DB_PASSWORD.
+$sifPassword = getenv('SIF_DB_PASSWORD');
+$webPassword = getenv('SIF_LEGACY_DB_PASSWORD');
+$intranetPassword = getenv('SIF_LEGACY_INTRANET_DB_PASSWORD');
+$checks['sif_dev_password_configured'] = is_string($sifPassword) && $sifPassword !== '';
+$checks['web_dev_reader_password_configured'] = is_string($webPassword) && $webPassword !== '';
+$checks['intra_dev_reader_password_configured'] = is_string($intranetPassword) && $intranetPassword !== '';
+$checks['sif_and_web_passwords_distinct'] =
+    $checks['sif_dev_password_configured']
+    && $checks['web_dev_reader_password_configured']
+    && !hash_equals($sifPassword, $webPassword);
+$checks['three_database_passwords_distinct'] =
+    $checks['sif_and_web_passwords_distinct']
+    && $checks['intra_dev_reader_password_configured']
+    && !hash_equals($sifPassword, $intranetPassword)
+    && !hash_equals($webPassword, $intranetPassword);
+unset($sifPassword, $webPassword, $intranetPassword);
+
+$checks['aeat_not_live'] = getenv('SIF_AEAT_PRODUCTION_ENABLED') !== '1'
+    && in_array(strtolower(trim((string) getenv('SIF_AEAT_MODE') ?: 'disabled')),
+        ['disabled', 'test', 'mock'], true);
+$checks['promo_snapshot_reader_enabled'] = getenv('SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED') === '1';
+$testInbox = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
+$checks['sif_dev_test_inbox_valid'] = $testInbox !== ''
+    && filter_var($testInbox, FILTER_VALIDATE_EMAIL) !== false
+    && strpbrk($testInbox, "\r\n") === false;
+$checks['sif_dev_mail_transport_configured'] =
+    trim((string) getenv('SIF_SMTP_HOST')) !== ''
+    && trim((string) getenv('SIF_SMTP_USERNAME')) !== ''
+    && trim((string) getenv('SIF_SMTP_PASSWORD')) !== ''
+    && filter_var(trim((string) getenv('SIF_SMTP_FROM_EMAIL')), FILTER_VALIDATE_EMAIL) !== false;
+$checks['browser_preflight_token_configured'] =
+    strlen((string) getenv('SIF_DEV_PREFLIGHT_TOKEN')) >= 32;
+
+$gateway = trim((string) getenv('REDSYS_GATEWAY_URL'));
+$checks['redsys_sandbox_only'] = $gateway === 'https://sis-t.redsys.es:25443/sis/realizarPago';
+$checks['gateway_expected_host'] = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST'))) === 'sis-t.redsys.es';
+
+$callbackUrl = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
+$callbackParts = parse_url($callbackUrl);
+$checks['callback_dev_url'] = is_array($callbackParts)
+    && ($callbackParts['scheme'] ?? '') === 'https'
+    && ($callbackParts['host'] ?? '') === 'pay-dev.prisma.cat'
+    && ($callbackParts['path'] ?? '') === '/api/redsys/callback.php';
+
+$checks['sif_dev_connects'] = false;
+$checks['web_dev_connects'] = false;
+$checks['intra_dev_connects'] = false;
+$tables = [];
+if ($checks['environment_is_dev'] && $checks['sif_dev_dsn_only']
+    && $checks['pdo_mysql_extension'] && $checks['configuration_present']) {
+    try {
+        require_once $root . '/src/autoload.php';
+        if (!is_array($config)) {
+            throw new RuntimeException('SIF_DATABASE_CONFIGURATION_INVALID');
+        }
+        $db = \Prisma\Sif\Database\ConnectionFactory::make($config);
+        $checks['sif_dev_connects'] = true;
+        foreach ([
+            'factura', 'factura_linia', 'payment_transaction',
+            'payment_allocation', 'redsys_callback_queue',
+            'redsys_notifications', 'fiscal_chain_state',
+            'notification_outbox', 'fact_rels',
+        ] as $table) {
+            $query = $db->prepare(
+                'SELECT ENGINE FROM information_schema.TABLES
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?'
+            );
+            $query->execute([$table]);
+            $tables[$table] = strtoupper((string) ($query->fetchColumn() ?: ''));
+        }
+        $db = null;
+    } catch (Throwable) {
+        $checks['sif_dev_connects'] = false;
+    }
+}
+if ($checks['environment_is_dev'] && $checks['web_dev_legacy_dsn_only']
+    && $checks['pdo_mysql_extension'] && $checks['configuration_present']) {
+    try {
+        if (!is_array($config)) {
+            throw new RuntimeException('WEB_DATABASE_CONFIGURATION_INVALID');
+        }
+        require_once $root . '/src/autoload.php';
+        $legacyDb = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+        $checks['web_dev_connects'] = (string) $legacyDb->query('SELECT DATABASE()')->fetchColumn() === 'web_dev';
+        $legacyDb = null;
+    } catch (Throwable) {
+        $checks['web_dev_connects'] = false;
+    }
+}
+// Optional non-mutating connectivity for the third DEV database.
+// This never blocks a CURS-only WEB/SIF smoke, but is required before
+// declaring an intranet-dependent test ready.
+if ($checks['environment_is_dev'] && $checks['intra_dev_legacy_dsn_only']
+    && $checks['pdo_mysql_extension'] && is_array($config)
+    && $checks['intra_dev_reader_password_configured']) {
+    try {
+        require_once $root . '/src/autoload.php';
+        $intranetDb = \Prisma\Sif\Database\ConnectionFactory::makeLegacyIntranet($config);
+        $checks['intra_dev_connects'] =
+            (string) $intranetDb->query('SELECT DATABASE()')->fetchColumn() === 'intra_dev';
+        $intranetDb = null;
+    } catch (Throwable) {
+        $checks['intra_dev_connects'] = false;
+    }
+}
+
+$requiredSifTables = [
+    'factura', 'factura_linia', 'payment_transaction', 'payment_allocation',
+    'redsys_callback_queue', 'redsys_notifications', 'fiscal_chain_state',
+    'notification_outbox', 'fact_rels',
+];
+foreach ($requiredSifTables as $table) {
+    $checks['sif_table_' . $table] = ($tables[$table] ?? '') === 'INNODB';
+}
+$required = [
+    'environment_is_dev', 'php_8_2_plus', 'pdo_mysql_extension',
+    'configuration_present', 'source_repository_present',
+    'course_intent_endpoint_present', 'course_callback_endpoint_present',
+    'callback_worker_present', 'course_outbox_consumer_present',
+    'sif_dev_dsn_only', 'web_dev_legacy_dsn_only', 'aeat_not_live',
+    'database_config_loadable', 'sif_dev_password_configured',
+    'web_dev_reader_password_configured', 'sif_and_web_passwords_distinct',
+    'sif_dev_connects', 'web_dev_connects',
+];
+$tablesRequired = array_map(static fn ($t) => 'sif_table_' . $t, $requiredSifTables);
+$meets = static function (array $names) use ($checks): bool {
+    foreach ($names as $name) {
+        if (($checks[$name] ?? false) !== true) return false;
+    }
+    return true;
+};
+$answer = [
+    'scope' => 'UC014_PAY_DEV_READ_ONLY',
+    'environment' => $environment,
+    'checks' => $checks,
+    'configuration_error_code' => $configurationErrorCode,
+    'gates' => [
+        'GO_UPLOAD_SIF_CODE_DEV' => $meets([
+            'environment_is_dev', 'php_8_2_plus', 'configuration_present',
+            'aeat_not_live', 'source_repository_present',
+        ]),
+        'GO_INTERNAL_SIF_SMOKE_DEV' => $meets(array_merge($required, $tablesRequired)),
+        'GO_REDSYS_SANDBOX_CONFIG_DEV' => $meets(array_merge($required, $tablesRequired,
+            ['redsys_sandbox_only', 'gateway_expected_host', 'callback_dev_url'])),
+        'GO_SIF_COURSE_EMAIL_TEST_DEV' => $meets(array_merge(
+            $required, $tablesRequired,
+            ['sif_dev_test_inbox_valid', 'sif_dev_mail_transport_configured',
+             'sif_course_mailer_ftp_dependencies_present']
+        )),
+        'GO_INTRANET_DB_READ_DEV' => $meets([
+            'environment_is_dev', 'database_config_loadable',
+            'intra_dev_legacy_dsn_only', 'intra_dev_reader_password_configured',
+            'three_database_passwords_distinct', 'intra_dev_connects',
+        ]),
+        'GO_REAL_CREDIT_SPENDING' => false,
+        'GO_PRODUCTION' => false,
+    ],
+    'notes' => [
+        'Never enable production AEAT for DEV.',
+        'PAY sandbox readiness is configuration only, not a successful card/callback settlement.',
+        'Credit compensation needs a separate verified atomic flow; this script never authorizes it.',
+    ],
+];
+echo json_encode($answer, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
+exit($answer['gates']['GO_UPLOAD_SIF_CODE_DEV'] ? 0 : 1);
