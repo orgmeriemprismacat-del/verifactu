@@ -146,9 +146,13 @@ final class RedsysIngressRecoveryTest
         (new RedsysSignedCallbackEvidenceRepository())->archiveVerified($db, $receipt);
         $db->prepare(
             'INSERT INTO redsys_payment_intent_revocation
-                (UUID_INTENT, REASON, REVOKED_BY, REVOKED_AT)
-             VALUES (?, ?, ?, NOW(6))'
-        )->execute([$intent['uuid_intent'], 'TEST_REVOKED', 'integration-test']);
+                (UUID_INTENT, DS_ORDER, IDPAG, SOURCE_TYPE, SOURCE_ID,
+                 REASON_CODE, ACTOR_ID, REVOKED_AT)
+             VALUES (?, ?, ?, ?, ?, ?, ?, NOW(6))'
+        )->execute([
+            $intent['uuid_intent'], $order, 700, 'GRUP', '700',
+            'ADMIN_INVALIDATION', 'integration-test',
+        ]);
 
         $processor = new class implements RedsysJobProcessor {
             public int $calls = 0;
