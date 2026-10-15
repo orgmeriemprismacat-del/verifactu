@@ -36,7 +36,7 @@
 - 401/403 signatura/rol; 422 identificadors, data, mètode o import; 409 factura multi-origen, referència intercanal contradictòria, rebut no CONFIRMED, IDPAG incorrecte, saldo insuficient o baseline legacy divergent.
 - Replay bancari idèntic: mateix moviment i UUID; comprovació d'assignació sense crear CHARGE. Replay amb pagaments posteriors: validar snapshot històric UC-012, sense recalcular el hash des del saldo actual.
 - SIF persistit + lifecycle/outbox o legacy fallit: marcar conciliació, no tornar a cobrar; distingir audit `SYNC_LEGACY` REQUESTED/FAILED/SUCCEEDED i reconstruir estat amb consulta segura.
-- L'escriptura a `inscripcions.`INSC CURS` de 'M' a '1' en cobrar el total és **un acoblament acadèmic observat** que requereix decisió/validació funcional específica. No s'ha canviat en aquesta PR, ni la conclusió que pagar sempre s'ha de traduir automàticament en canvi acadèmic.
+- L'escriptura del camp `INSC CURS` d'`inscripcions` de 'M' a '1' en cobrar el total és **un acoblament acadèmic observat** que requereix decisió/validació funcional específica. No s'ha canviat en aquesta PR, ni la conclusió que pagar sempre s'ha de traduir automàticament en canvi acadèmic.
 - Validar concorrència entre dos POST, rèplica Redsys/transferència, dades multiinscripció, pagament parcial i devolucions/canvis de curs. No donar GO pels tests d'inspecció de strings.
 
 ## 3. Contrast selectiu ORIGINAL / codi-drive / main
