@@ -1,85 +1,85 @@
 # UC-112 · Congelar oferta, places i fiscalitat abans del TPV — auditoria canònica parcial
 
-**Tall:** 2026-10-15 · **main** \`6f72def5b5b638e0582733a174190da7717bd9c6\`  
+**Tall:** 2026-10-15 · **main** `6f72def5b5b638e0582733a174190da7717bd9c6`  
 **Estat:** PARCIAL / NO-GO. Aquest dossier no acredita cap merge, desplegament, migració, activació de flags ni cobrament real.  
 **Abast:** preparació comercial abans de Redsys, persistència de snapshot, intenció, callback i consum del snapshot necessari per a la factura. Els assentaments i fluxos específics de cada UC relacionada només es revisen com a dependències.
 
 ## Fonts, vigència i governança
 
-- \`AGENTS.md\` blob \`c30d3d58bd74c7b2ffb4e474b734f8ab41eab9c3\`; \`00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md\`; \`registre-decisions.md\`. Les decisions de branques no es tracten com a integrades.
-- Fitxa històrica: [uc-112.md](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-112.md), blob \`fa43118ff3429f44b6570987e99a317a7210298f\` (\`STRUCTURED_DRAFT_NEEDS_CASE_REVIEW\`, \`NOT_COMPLETE\`).
-- Dossier UML històric: [uc-112-congelar-snapshot-abans-tpv.md](../../../documentacio-pendent-validacio/07-uml-integrat/uc-112-congelar-snapshot-abans-tpv.md), blob \`f78048720332750388ff58cfdb6e89268f899b70\`.
-- Política fiscal E1 de cursos PrisMa: [política acreditada](../../../documentacio-pendent-validacio/01-compliment-aeat/politica-fiscal-cursos-exempts-e1.md), blob \`6982465726f9b51f1b1d2062600874f8117b4009\`. Conservar \`EXEMPT + E1\` explicitats en els snapshots de serveis coberts; cap fallback fiscal nou.
-- **SUPERADA PER aquesta revalidació parcial**, a la baseline indicada, la frase històrica segons la qual *el callback no tracta la caducitat*: actualment \`RedsysCallbackService\` sí que classifica la primera autorització tardana \`REVIEW\`, obre incidència i no encola el job.
-- **SUPERADA PER aquesta revalidació parcial** la frase històrica segons la qual el creador genèric només valida un JSON no buit: en \`CURS\`, \`PACK\` i \`REGAL\` també delega en validacions especialitzades. **No** té validació homogènia de reserves/capacitat, receptor i versió en totes les variants.
+- `AGENTS.md` blob `c30d3d58bd74c7b2ffb4e474b734f8ab41eab9c3`; `00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md`; `registre-decisions.md`. Les decisions de branques no es tracten com a integrades.
+- Fitxa històrica: [uc-112.md](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-112.md), blob `fa43118ff3429f44b6570987e99a317a7210298f` (`STRUCTURED_DRAFT_NEEDS_CASE_REVIEW`, `NOT_COMPLETE`).
+- Dossier UML històric: [uc-112-congelar-snapshot-abans-tpv.md](../../../documentacio-pendent-validacio/07-uml-integrat/uc-112-congelar-snapshot-abans-tpv.md), blob `f78048720332750388ff58cfdb6e89268f899b70`.
+- Política fiscal E1 de cursos PrisMa: [política acreditada](../../../documentacio-pendent-validacio/01-compliment-aeat/politica-fiscal-cursos-exempts-e1.md), blob `6982465726f9b51f1b1d2062600874f8117b4009`. Conservar `EXEMPT + E1` explicitats en els snapshots de serveis coberts; cap fallback fiscal nou.
+- **SUPERADA PER aquesta revalidació parcial**, a la baseline indicada, la frase històrica segons la qual *el callback no tracta la caducitat*: actualment `RedsysCallbackService` sí que classifica la primera autorització tardana `REVIEW`, obre incidència i no encola el job.
+- **SUPERADA PER aquesta revalidació parcial** la frase històrica segons la qual el creador genèric només valida un JSON no buit: en `CURS`, `PACK` i `REGAL` també delega en validacions especialitzades. **No** té validació homogènia de reserves/capacitat, receptor i versió en totes les variants.
 - L'històric continua preservat, sense copiar-lo en bloc ni elevar propostes a decisions aprovades.
 
 ## Recorregut que existeix en main
 
-1. **WEB / PAY:** els formularis i scripts de canal recullen producte/edició/participants i confirmació, amb helpers WEB↔PAY. Superfícies representatives: \`web/ajax/enviarInscripcio.php\`, \`web/SifRedsysCourseIntentClient.php\`, \`web/pagina_efectuar_pagament_automatic.php\`. La revisió no acredita paritat completa de totes les pantalles o del desplegament.
-2. **API d'entrada SIF:** \`sif/public/api/redsys/intents/create.php\`, \`course-intent.php\`, \`gift-intent.php\`, \`group-intent.php\` i els adaptadors de canal. Les autoritzacions HMAC, drets de pagador/receptor i disponibilitat són precondicions diferenciades; una dada enviada pel navegador no és una dada fiscal aprovada.
-3. **Preparació comercial:** \`CoursePaymentCommercialStager\`, \`PackPaymentCommercialStager\`, \`GiftPurchaseCommercialStager\`, \`GroupInvoiceCommercialStager\`, \`UsocCommercialStager\` i \`PrismaStudentCourseCheckoutService\` tenen cobertura especialitzada. Escriuen/reutilitzen \`commercial_operation\`, \`commercial_operation_line\` i parts amb preu i classificació fiscal; no demostra reserva de plaça universal. En diversos stagers \`CAPACITY_SNAPSHOT_JSON = null\` i \`EXPIRES_AT = null\` a l'operació comercial.
-4. **Intenció:** \`RedsysPaymentIntentService::create\` serialitza \`SNAPSHOT_JSON\` a \`redsys_payment_intent\` amb \`DS_ORDER\`, import, divisa, terminal, origen i \`EXPIRES_AT\`; compara el mateix \`DS_ORDER\` amb snapshot i metadades canòniques. \`CURS\` / \`PACK\` / \`REGAL\` tenen validacions específiques. \`GRUP\` té un productor amb origen comercial compost i fraccionament: **no** es pot aplicar directament el validador de grup d'import total a una fracció sense adaptar el contracte.
-5. **Redsys / entrada:** \`sif/public/api/redsys/callback.php\` → \`RedsysCallbackService\`. La signatura es valida a la frontera de recepció; la comparació de la intenció en main és import/divisa/terminal. Una primera autorització d'intenció no \`PENDING\` o vençuda es guarda com \`REVIEW\`, s'obre \`REDSYS_CALLBACK_LATE_AUTHORIZED\` i **no** s'encua com a validada. El check d'identitat exacta \`DS_ORDER\` està en la PR oberta #875, no a main en aquest tall.
-6. **Consum i fiscalitat:** \`redsys_notifications\` / \`redsys_callback_queue\` → \`RedsysCallbackWorker\` / processadors específics → \`InvoiceService\` / \`InvoiceRepository\`, segons el circuit. \`CommercialTaxSnapshotGuard\` exigeix concordança del \`TAX_SNAPSHOT_JSON\` comercial amb les línies i totals fiscals de l'emissió, abans de numerar. La facturació emesa segueix la via fiscal SIF; un callback bancari vàlid no aprova plaça, receptor o inscripció per si sol.
-7. **Resultat:** només després dels estats fiscals/econòmics que pertoquen es desencadenen assignacions, projecció al llegat, documents i notificacions dels serveis específics; no inferir correus/PDF/QR ni drets acadèmics de la creació de la intenció. Requereix comprovació E2E de \`payment_transaction\`, \`payment_allocation\`, \`factura\`, \`factura_linia\`, \`factura_registres\`, custòdia documental i outbox del canal.
+1. **WEB / PAY:** els formularis i scripts de canal recullen producte/edició/participants i confirmació, amb helpers WEB↔PAY. Superfícies representatives: `web/ajax/enviarInscripcio.php`, `web/SifRedsysCourseIntentClient.php`, `web/pagina_efectuar_pagament_automatic.php`. La revisió no acredita paritat completa de totes les pantalles o del desplegament.
+2. **API d'entrada SIF:** `sif/public/api/redsys/intents/create.php`, `course-intent.php`, `gift-intent.php`, `group-intent.php` i els adaptadors de canal. Les autoritzacions HMAC, drets de pagador/receptor i disponibilitat són precondicions diferenciades; una dada enviada pel navegador no és una dada fiscal aprovada.
+3. **Preparació comercial:** `CoursePaymentCommercialStager`, `PackPaymentCommercialStager`, `GiftPurchaseCommercialStager`, `GroupInvoiceCommercialStager`, `UsocCommercialStager` i `PrismaStudentCourseCheckoutService` tenen cobertura especialitzada. Escriuen/reutilitzen `commercial_operation`, `commercial_operation_line` i parts amb preu i classificació fiscal; no demostra reserva de plaça universal. En diversos stagers `CAPACITY_SNAPSHOT_JSON = null` i `EXPIRES_AT = null` a l'operació comercial.
+4. **Intenció:** `RedsysPaymentIntentService::create` serialitza `SNAPSHOT_JSON` a `redsys_payment_intent` amb `DS_ORDER`, import, divisa, terminal, origen i `EXPIRES_AT`; compara el mateix `DS_ORDER` amb snapshot i metadades canòniques. `CURS` / `PACK` / `REGAL` tenen validacions específiques. `GRUP` té un productor amb origen comercial compost i fraccionament: **no** es pot aplicar directament el validador de grup d'import total a una fracció sense adaptar el contracte.
+5. **Redsys / entrada:** `sif/public/api/redsys/callback.php` → `RedsysCallbackService`. La signatura es valida a la frontera de recepció; la comparació de la intenció en main és import/divisa/terminal. Una primera autorització d'intenció no `PENDING` o vençuda es guarda com `REVIEW`, s'obre `REDSYS_CALLBACK_LATE_AUTHORIZED` i **no** s'encua com a validada. El check d'identitat exacta `DS_ORDER` està en la PR oberta #875, no a main en aquest tall.
+6. **Consum i fiscalitat:** `redsys_notifications` / `redsys_callback_queue` → `RedsysCallbackWorker` / processadors específics → `InvoiceService` / `InvoiceRepository`, segons el circuit. `CommercialTaxSnapshotGuard` exigeix concordança del `TAX_SNAPSHOT_JSON` comercial amb les línies i totals fiscals de l'emissió, abans de numerar. La facturació emesa segueix la via fiscal SIF; un callback bancari vàlid no aprova plaça, receptor o inscripció per si sol.
+7. **Resultat:** només després dels estats fiscals/econòmics que pertoquen es desencadenen assignacions, projecció al llegat, documents i notificacions dels serveis específics; no inferir correus/PDF/QR ni drets acadèmics de la creació de la intenció. Requereix comprovació E2E de `payment_transaction`, `payment_allocation`, `factura`, `factura_linia`, `factura_registres`, custòdia documental i outbox del canal.
 
 ## Errors, reintents i recuperació
 
 | Escenari | Estat comprovat / límit |
 | --- | --- |
-| \`snapshot\` absent/buit | \`422\` en creador genèric; els validadors especialitzats imposen condicions addicionals |
-| Mateix \`DS_ORDER\`, contingut/terminal/import divergent | \`409\` abans de retornar una intenció equivalent |
-| Col·lisió SQL de clau duplicada | Només MySQL \`23000/1062\`: relectura \`FOR UPDATE\`, comprovació del vencedor; altres errors es propaguen |
-| Estat d'intenció \`REVIEW\` o no \`PENDING\` | \`409\` per reutilització, sense tornar a obrir el pagament |
-| **\`PENDING\` amb \`EXPIRES_AT\` passat o malformat en l'API genèrica** | **DEFECTE A MAIN / DEPENDÈNCIA #852**: la coincidència de camps permet tornar els termes d'una ordre vençuda, sense comprovació de vigència en el \`create\` genèric. La guarda de \`createForPayCheckout\` de CURS no és cobertura universal. No hi ha prova de càrrec real produït. |
-| Primera autorització real després del venciment | Callback actual: \`REVIEW\` + incidència + no encolar; conservar l'evidència bancària |
+| `snapshot` absent/buit | `422` en creador genèric; els validadors especialitzats imposen condicions addicionals |
+| Mateix `DS_ORDER`, contingut/terminal/import divergent | `409` abans de retornar una intenció equivalent |
+| Col·lisió SQL de clau duplicada | Només MySQL `23000/1062`: relectura `FOR UPDATE`, comprovació del vencedor; altres errors es propaguen |
+| Estat d'intenció `REVIEW` o no `PENDING` | `409` per reutilització, sense tornar a obrir el pagament |
+| **`PENDING` amb `EXPIRES_AT` passat o malformat en l'API genèrica** | **DEFECTE A MAIN / DEPENDÈNCIA #852**: la coincidència de camps permet tornar els termes d'una ordre vençuda, sense comprovació de vigència en el `create` genèric. La guarda de `createForPayCheckout` de CURS no és cobertura universal. No hi ha prova de càrrec real produït. |
+| Primera autorització real després del venciment | Callback actual: `REVIEW` + incidència + no encolar; conservar l'evidència bancària |
 | Callback contradictori i/o duplicat | Denegació / incidència quan pertoqui; replay no reenfila automàticament un job absent |
 | Plaça alliberada, receptor no confirmat, nova ordre diferent | Dependències UC-106/107/115 i contractes específics; preservar cobrament extern real i derivar a reconciliació, mai reescriure factura emesa |
-| Error després de commit / worker fallit | Revisar journal/cua i recuperació idempotent del processador; no repetir \`CHARGE\`, factura ni correu per recompte superficial |
+| Error després de commit / worker fallit | Revisar journal/cua i recuperació idempotent del processador; no repetir `CHARGE`, factura ni correu per recompte superficial |
 
 ## Matriu de fitxers i procedència
 
 | Fitxer (blob al tall main) | Classificació | Contrast i límit |
 | --- | --- | --- |
-| \`sif/src/Service/RedsysPaymentIntentService.php\` (\`a6cb0f4e8da1d1064336a1a7f35ee93e0f1983dd\`) | **Ja consolidat parcialment; correcció pendent via #852** | Implementació SIF pròpia sense homòleg llegat 1:1. El gap de vigència està reproduït documentalment a #875; **no editar aquest fitxer des d'UC-112 mentre #852 el tingui en una PR oberta**. |
-| \`sif/src/Service/RedsysCallbackService.php\` (\`16705b43a1a1bb77999e1ac601057953b753d56f\`) | **Ja consolidat parcialment; #875 en branca** | \`REVIEW\` per primer callback caducat ja a main; comparació exacta de \`DS_ORDER\` només a #875. |
-| \`sif/src/Service/CoursePaymentCommercialStager.php\` (\`6a19b027e3e8c8adbd2a1078d35841676b1fae91\`) | **Ja consolidat parcialment** | \`PRICE_SNAPSHOT_JSON\`, \`TAX_SNAPSHOT_JSON EXEMPT/E1\`, però \`CAPACITY_SNAPSHOT_JSON = null\`. |
-| \`sif/src/Service/PackPaymentCommercialStager.php\` (\`9c372e6fd9a32cb8b8af12e8aeecef90b5502518\`) | **Ja consolidat parcialment** | Preus/descomptes per línia; capacitat no universal; consentiment multireceptor a #856 (no a main). |
-| \`sif/src/Service/GiftPurchaseCommercialStager.php\` (\`e3220fb94ea6e0c728b2c1113760864e3c34b340\`) | **Ja consolidat parcialment** | Oferta de regal i fiscalitat E1, capacitat nul·la; estat complet de dret REGAL necessita la UC específica. |
-| \`sif/src/Service/GroupInvoiceCommercialStager.php\` (\`e35702677880436af0f7cb648fc9c1f6c12be381\`) | **Ja consolidat parcialment** | Límit entre factura prèvia i fracció de rebut, sense tractar GRUP ordinari com a assumpció escolar. |
-| \`sif/src/Service/UsocCommercialStager.php\` (\`6a6eecb067402e788a30de434f099fc65214da11\`) | **Ja consolidat parcialment** | Pendent de reconciliar variants USOC amb decisions/codi de #900; no replicar-los. |
-| \`sif/src/Service/CommercialTaxSnapshotGuard.php\` (\`1c245f5bd3ca01473752c060672e9345daf93d32\`) | **Ja consolidat** | Guarda fiscal pre-numeració; no és guarda de places o de receptor. |
-| \`web/realitzaPagamentAutomatic.php\` (\`25dec43354acb7d369650c93e8800129b2ee87d4\`) | **Adaptat; codi llegat de callback substituït al tall SIF** | \`codi-drive/web-actual/realitzaPagamentAutomatic.php\` blob \`ac648c72925675afa451a1c80a940a9ce0329171\`; \`original/web/realitzaPagamentAutomatic.php\` blob \`16400aaf2cd450391629a27af55cbbd1011a5bed\`. Les mutacions de factura/pagament del codi original **no** es recuperen. |
-| \`web/ajax/enviarInscripcio.php\` (\`e07c92e348e414e16296e76194e1a8450722facd\`) | **Adaptat parcialment** | \`codi-drive/web-actual/ajax/enviarInscripcio.php\` blob \`8bbb14c764ca4e576ef5da61812e7a3775a5c970\`; existeixen canvis WEB/PAY. Altres fronts #900 afecten aquest fitxer, no promocionar automàticament l'origen. |
+| `sif/src/Service/RedsysPaymentIntentService.php` (`a6cb0f4e8da1d1064336a1a7f35ee93e0f1983dd`) | **Ja consolidat parcialment; correcció pendent via #852** | Implementació SIF pròpia sense homòleg llegat 1:1. El gap de vigència està reproduït documentalment a #875; **no editar aquest fitxer des d'UC-112 mentre #852 el tingui en una PR oberta**. |
+| `sif/src/Service/RedsysCallbackService.php` (`16705b43a1a1bb77999e1ac601057953b753d56f`) | **Ja consolidat parcialment; #875 en branca** | `REVIEW` per primer callback caducat ja a main; comparació exacta de `DS_ORDER` només a #875. |
+| `sif/src/Service/CoursePaymentCommercialStager.php` (`6a19b027e3e8c8adbd2a1078d35841676b1fae91`) | **Ja consolidat parcialment** | `PRICE_SNAPSHOT_JSON`, `TAX_SNAPSHOT_JSON EXEMPT/E1`, però `CAPACITY_SNAPSHOT_JSON = null`. |
+| `sif/src/Service/PackPaymentCommercialStager.php` (`9c372e6fd9a32cb8b8af12e8aeecef90b5502518`) | **Ja consolidat parcialment** | Preus/descomptes per línia; capacitat no universal; consentiment multireceptor a #856 (no a main). |
+| `sif/src/Service/GiftPurchaseCommercialStager.php` (`e3220fb94ea6e0c728b2c1113760864e3c34b340`) | **Ja consolidat parcialment** | Oferta de regal i fiscalitat E1, capacitat nul·la; estat complet de dret REGAL necessita la UC específica. |
+| `sif/src/Service/GroupInvoiceCommercialStager.php` (`e35702677880436af0f7cb648fc9c1f6c12be381`) | **Ja consolidat parcialment** | Límit entre factura prèvia i fracció de rebut, sense tractar GRUP ordinari com a assumpció escolar. |
+| `sif/src/Service/UsocCommercialStager.php` (`6a6eecb067402e788a30de434f099fc65214da11`) | **Ja consolidat parcialment** | Pendent de reconciliar variants USOC amb decisions/codi de #900; no replicar-los. |
+| `sif/src/Service/CommercialTaxSnapshotGuard.php` (`1c245f5bd3ca01473752c060672e9345daf93d32`) | **Ja consolidat** | Guarda fiscal pre-numeració; no és guarda de places o de receptor. |
+| `web/realitzaPagamentAutomatic.php` (`25dec43354acb7d369650c93e8800129b2ee87d4`) | **Adaptat; codi llegat de callback substituït al tall SIF** | `codi-drive/web-actual/realitzaPagamentAutomatic.php` blob `ac648c72925675afa451a1c80a940a9ce0329171`; `original/web/realitzaPagamentAutomatic.php` blob `16400aaf2cd450391629a27af55cbbd1011a5bed`. Les mutacions de factura/pagament del codi original **no** es recuperen. |
+| `web/ajax/enviarInscripcio.php` (`e07c92e348e414e16296e76194e1a8450722facd`) | **Adaptat parcialment** | `codi-drive/web-actual/ajax/enviarInscripcio.php` blob `8bbb14c764ca4e576ef5da61812e7a3775a5c970`; existeixen canvis WEB/PAY. Altres fronts #900 afecten aquest fitxer, no promocionar automàticament l'origen. |
 | Reserva real, regla de vigència versionada homogènia i receptor per participant | **Pendent de determinar / decisió** | No inferir completesa a partir de stagers o d'un camp de taula. Fonts UC-106/107/115 i F-01 multireceptor. |
 
-**Diferent de \`codi-drive/\` o \`original/\` no implica defecte.** Són fonts de procedència, no destinacions de canvis. No s'ha escrit a cap de les dues.
+**Diferent de `codi-drive/` o `original/` no implica defecte.** Són fonts de procedència, no destinacions de canvis. No s'ha escrit a cap de les dues.
 
 ## Separació main / branca / absent
 
-- **main:** persistència de l'operació i intencions, validació d'import/descompte de canals coberts, callback signat, primer callback caducat a \`REVIEW\`, worker i fiscalitat \`TAX_SNAPSHOT_JSON\` fail-closed.
-- **Branques obertes, no integrades:** #852 (també modifica \`RedsysPaymentIntentService.php\`; owner del fitxer), #875 (correlació exacta del callback + reproduïdor roig de caducitat), #885/#874 (WEB/CURS PAY), #856 (receptor fiscal PACK), #899 (pagador compartit PACK/GRUP) i #900 (USOC). No s'han promocionat ni duplicat.
+- **main:** persistència de l'operació i intencions, validació d'import/descompte de canals coberts, callback signat, primer callback caducat a `REVIEW`, worker i fiscalitat `TAX_SNAPSHOT_JSON` fail-closed.
+- **Branques obertes, no integrades:** #852 (també modifica `RedsysPaymentIntentService.php`; owner del fitxer), #875 (correlació exacta del callback + reproduïdor roig de caducitat), #885/#874 (WEB/CURS PAY), #856 (receptor fiscal PACK), #899 (pagador compartit PACK/GRUP) i #900 (USOC). No s'han promocionat ni duplicat.
 - **Parcial/pendent:** control homogeni de places/capacitat, bloc de receptor definitiu per participant i política aprovada de TTL i acceptació/reoferta. No declarar una funcionalitat «absent de tot el projecte» sense revalidar les UC dependents.
 
 ## Correcció no competidora i proves
 
-El defecte de \`RedsysPaymentIntentService.php\` es va contrastar amb el codi actual i el diagnòstic de #875. **Després de comprovar que #852 ja edita el mateix fitxer, es va retirar de la branca UC-112 l'intent inicial de corregir-lo**; l'arbre publicat de la branca no canvia cap servei compartit. La solució definitiva s'ha de reconciliar dins de #852 o per la coordinació explícita del seu owner, amb comparació després de merge contra \`main\`.
+El defecte de `RedsysPaymentIntentService.php` es va contrastar amb el codi actual i el diagnòstic de #875. **Després de comprovar que #852 ja edita el mateix fitxer, es va retirar de la branca UC-112 l'intent inicial de corregir-lo**; l'arbre publicat de la branca no canvia cap servei compartit. La solució definitiva s'ha de reconciliar dins de #852 o per la coordinació explícita del seu owner, amb comparació després de merge contra `main`.
 
 Es conserven com a **proves de regressió pendents de quedar verdes**, sense canviar codi fiscal ni crear una via alternativa:
-- \`sif/tests/Unit/Uc112RedsysIntentExpiryTest.php\`: reús vençut/malformat, nova ordre vençuda, carrera \`23000/1062\`, \`NULL\` històric, ordre futura, divergència de snapshot i \`REVIEW\`.
-- \`php sif/tests/run-uc112-intent-expiry-offline.php\`: executable independent, simulació PDO. **Esperat: algunes proves FAIL a main**, fins que el front propietari integri la guarda. No qualificar un resultat vermell com a PASS.
-- #875: \`sif/tests/run-uc063-expiry-probe.php\`, diagnòstic preexistent de la mateixa frontera, pendent de revalidar quan es conciliï #852.
+- `sif/tests/Unit/Uc112RedsysIntentExpiryTest.php`: reús vençut/malformat, nova ordre vençuda, carrera `23000/1062`, `NULL` històric, ordre futura, divergència de snapshot i `REVIEW`.
+- `php sif/tests/run-uc112-intent-expiry-offline.php`: executable independent, simulació PDO. **Esperat: algunes proves FAIL a main**, fins que el front propietari integri la guarda. No qualificar un resultat vermell com a PASS.
+- #875: `sif/tests/run-uc063-expiry-probe.php`, diagnòstic preexistent de la mateixa frontera, pendent de revalidar quan es conciliï #852.
 
 **Proves i evidència en aquest tall:** lectura estàtica de fitxers i blobs = revisió feta; execució de la suite PHP d'UC-112 i CI = NO EXECUTAT al moment d'aquest document; MySQL multi-sessió, Redsys signat, PRE/DEV, outbox i E2E = NO EXECUTAT. PHP CLI disponible a l'entorn de treball, sense controladors PDO de MySQL/SQLite; les proves driver-free no substitueixen aquests entorns.
 
 ## Decisions, dependències i gates
 
 1. **PENDENT DE DECISIÓ (UC112-DEC-001):** moment exacte de reserva de plaça i preu; venciment/renovació; si una ordre vençuda i posteriorment cobrada exigeix incidència, disponibilitat, devolució o nova acceptació. No es crea política automàtica.
-2. **DEPENDÈNCIA CODE OWNER #852:** evitar retornar un \`PENDING\` caducat via API genèrica, tant en primera lectura com en \`INSERT\` duplicat. Exigir també format UTC i venciment vàlid a noves ordres sense inventar caducitat obligatòria per \`NULL\` històrics.
-3. **DEPENDÈNCIA #875:** comparar exactament \`DS_ORDER\` a callback; conservar journal i reintents, no duplicar el patch.
+2. **DEPENDÈNCIA CODE OWNER #852:** evitar retornar un `PENDING` caducat via API genèrica, tant en primera lectura com en `INSERT` duplicat. Exigir també format UTC i venciment vàlid a noves ordres sense inventar caducitat obligatòria per `NULL` històrics.
+3. **DEPENDÈNCIA #875:** comparar exactament `DS_ORDER` a callback; conservar journal i reintents, no duplicar el patch.
 4. **DEPENDÈNCIES FUNCIONALS:** UC-063 intenció, UC-003/051/052 callback-cua, UC-106/107/115 reserva i deduplicació, UC-014 curs, UC-015 PACK, UC-016 GRUP, UC-017 REGAL, UC-019/023 USOC, UC-001 factura.
-5. **Config i dades posteriors:** comprovar \`SIF_ENV\`, dominis WEB/PAY, cutovers només amb autorització, esquema real \`redsys_payment_intent\`, \`commercial_operation\`/línies/parts, \`redsys_notifications\`, \`redsys_callback_queue\`, timezones UTC, locks i claus úniques. Comparar el \`SNAPSHOT_JSON\` de cada productor amb el que consumeix el seu worker.
-6. **Proves d'entorn per autoritzar:** PHP pur verd després de la correcció coordinada, MySQL 8 amb doble transacció, retorn Redsys signat i tardà/duplicat/KO, canvi de preu o plaça després de generar \`DS_ORDER\`, multicurs/variants, receptor i fiscalitat E1, reintents després de fallada, outbox i documentació fiscal. Cap GO implícit.
+5. **Config i dades posteriors:** comprovar `SIF_ENV`, dominis WEB/PAY, cutovers només amb autorització, esquema real `redsys_payment_intent`, `commercial_operation`/línies/parts, `redsys_notifications`, `redsys_callback_queue`, timezones UTC, locks i claus úniques. Comparar el `SNAPSHOT_JSON` de cada productor amb el que consumeix el seu worker.
+6. **Proves d'entorn per autoritzar:** PHP pur verd després de la correcció coordinada, MySQL 8 amb doble transacció, retorn Redsys signat i tardà/duplicat/KO, canvi de preu o plaça després de generar `DS_ORDER`, multicurs/variants, receptor i fiscalitat E1, reintents després de fallada, outbox i documentació fiscal. Cap GO implícit.
 
 **Tancament d'aquest lot:** dossier i regressions preparats a la branca UC-112; correcció de vigència **bloquejada per solapament de fitxer amb #852**; UC-112 **NO ACABADA**.
