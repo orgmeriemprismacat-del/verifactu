@@ -92,7 +92,7 @@ foreach (array_slice($argv, 1) as $argument) {
 }
 
 if (!$argumentsValid || $limit < 1 || $limit > 100 || $workerId === ''
-    || ($targetedRequested && ($dsOrder === '' || strlen($dsOrder) > 40))
+    || ($targetedRequested && preg_match('/^[A-Za-z0-9]{4,40}$/D', $dsOrder) !== 1)
 ) {
     fwrite(STDERR, "Usage: php sif/scripts/process-redsys-callback-queue.php --limit=25 --worker-id=pay-prisma-1 [--ds-order=ORDER]\n");
     exit(1);
