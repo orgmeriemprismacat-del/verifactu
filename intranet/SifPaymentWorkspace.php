@@ -22,6 +22,13 @@ final class SifPaymentWorkspace
             if (!is_array($payment)) {
                 continue;
             }
+            // The invoice query includes PENDING and FAILED rows for chronology.
+            // Only CONFIRMED movements affect the effective balance; all rows
+            // remain in 'payments' for read-only inspection and reconciliation.
+            $status = $payment['ESTAT'] ?? null;
+            if (!is_string($status) || strtoupper(trim($status)) !== 'CONFIRMED') {
+                continue;
+            }
             $amount = self::cents((string) ($payment['IMPORT_ASSIGNAT'] ?? '0'));
             $type = strtoupper(trim((string) ($payment['TIPUS_MOVIMENT'] ?? '')));
             if (in_array($type, ['CHARGE', 'COMPENSATION'], true)) {
