@@ -65,7 +65,7 @@ $checks = [
         && !preg_match('/\\b(?:INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\s+(?:factura|payment_transaction|payment_allocation|factura_registres|fiscal_queue)\\b/i', $sources['service']),
     'atomic_open_and_rollback' => $has('incident', [
         'function openDetailedWithJournal(', '$db->beginTransaction()',
-        "$db->commit()", '$db->rollBack()', "if (!(\$result['reused'] ?? false))",
+        '$db->commit()', '$db->rollBack()', "if (!(\$result['reused'] ?? false))",
         "'action_type' => 'OPEN'",
     ]),
     'append_only_journal' => $has('journal', ['function append(', 'INSERT INTO sif_incident_action'])
