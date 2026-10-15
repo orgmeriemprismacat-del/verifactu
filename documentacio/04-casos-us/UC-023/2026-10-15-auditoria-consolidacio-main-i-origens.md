@@ -1,0 +1,52 @@
+# UC-023 — Auditoria i consolidació selectiva del registre de fraccions (15/10/2026)
+
+**Perímetre:** UC-023 «Registrar fracció», i només les interfícies de facturació, cobraments, atribució i lifecycle que en determinen el comportament. **Tall verificat:** `main@6f72def5b5b638e0582733a174190da7717bd9c6`; branca `audit/uc023-id-insc-exact-20261015`. **Estat:** implementació parcial a main, correcció proposada en branca, **NO-GO de cutover/E2E/PRE/PROD**. No s'han fet merge, desplegament, migracions, FTP ni canvis de flags.
+
+## Governança, regla i fonts
+
+Llegits `AGENTS.md`, `README.md`, `sif/README.md`, `documentacio/README.md`, `00-control/01-governanca/registre-decisions.md`, `PROTOCOL-DECISIONS-2026-10-11.md` i `DECISIONS-FRACCIONAMENT-2026-10-11.md`. Revalidada la fitxa històrica `documentacio-pendent-validacio/06-fitxes-funcionals/uc-023.md`, no promocionada literalment. La fitxa defineix l'actor operador, traces d'acció i l'obligació de no declarar complet un procés perquè existeixi un servei.
+
+**Regla vigent:** DEC-FRAC-2026-10-11-01..06. Una fracció confirmada només es pot atribuir a cobertura fiscal existent i vigent amb saldo verificat; la part sense cobertura es factura quan pertoqui, amb classificació legal independent. Factura anterior emesa íntegrament: cobraments posteriors sobre la mateixa factura sense nova F1. Una inscripció pot tenir múltiples factures/fraccions. El curs no causa per si mateix ni cobrament ni factura; descomptes i titularitat s'atribueixen sense duplicar cèntims, i el canvi/baixa/rectificativa/devolució no es presumeix liquidat. La regla històrica binària «qualsevol factura existent prohibeix noves fraccions» i la universalització de «factura única per compra» queden **SUPERADES PER DEC-FRAC-2026-10-11-01** i, per PACK/GRUP, `DEC-INT-PACK-GRUP-2026-10-12-01`. No es reinterpreta la regla com a autorització de cobrar sense cobertura fiscal.
+
+## Recorregut efectivament traçat
+
+1. **Entrada intranet:** `intranet/js/alumnes-pagaments.js` prepara POST JSON, CSRF, identificació de factura i opció `is_installment`. Però `intranet/alumnes-pagaments.php` i `intranet/ajax/alumnes/efectuarPagament.php` retornen **503 i `return` incondicionals** al tall; la resta del codi staged no és executable. Això és un bloqueig de cutover, no prova de manca del SIF. No el retirar en aquesta PR sense validar sessió, permisos, recursos, connexions, endpoints i release complet.
+2. **Transport preparat no executable des d'aquesta pantalla:** el codi posterior al `return` empraria `SifPaymentWorkspace::decide/buildPaymentPayload` i `SifInternalApiClient::registerPayment` (HMAC intern). La ruta principal de la pantalla staged és `registerPayment`; la disponibilitat real de l'API específica UC-023 no acredita que la pantalla la consumeixi.
+3. **API específica SIF:** `POST /api/payments/installment.php`, `action=register`, HMAC/identitat interna (`InternalApiAuthenticator`), rols (`InternalInstallmentPaymentGateway`). L'actor autenticat substitueix el nom rebut del navegador. Registra `REQUESTED` i resultat/error mitjançant `InstallmentPaymentAuditTrail` i `payment_action_event`, `operational_event`, `sif_audit_event`.
+4. **Pagament manual sobre factura existent:** `ManualInstallmentPaymentService` consulta factura per UUID/número, rebutja ruta genèrica per PACK/GRUP compartit amb `SharedManualPaymentAttributionGuard`, prepara `CHARGE / INTRANET / INSTALLMENT_PAYMENT` amb `ManualInstallmentPaymentPayloadBuilder`; `PaymentService` aplica idempotència, valida payload, persisteix `payment_transaction` i `payment_allocation` mitjançant `PaymentRepository`, que comprova saldo, estat fiscal i relació amb inscripció sota `FOR UPDATE`. El terminal positiu de l'auditoria va dins la transacció mitjançant callback; no afirmar que tots els fallits siguin persistits si fallés la pròpia auditoria.
+5. **Cobertura i vies compartides:** `ConfirmedReceiptInvoiceRoutingPolicy` i `InstallmentInvoiceCoveragePlanner` són polítiques pures, **no executors**. Redsys requereix intenció i callback validats; PACK/GRUP amb factura ja emesa exigeix executor compartit verificat, titularitat acreditada i lots per matrícula. El circuit compartit opt-in a SIF ha estat incorporat per PR específiques, però segueix amb gates i E2E pendents, sense habilitar-lo en aquest lot.
+6. **Documents i notificacions:** emetre una F1 nova depèn de l'orquestració fiscal corresponent, no de la via genèrica `registerPayment`. PDF/QR/cadena/AEAT només per factura efectivament emesa, seguint workers documentals/AEAT independents. Els productors d'outbox PACK/GRUP i la projecció WEB posterior a commit són dependències separades; no hi ha cap prova que el cobrament d'UC-023 des de la pantalla bloquejada produeixi un correu, PDF o sincronització real.
+
+**Errors i recuperació:** mètode no POST 405, JSON/invocació invàlids 422, manca d'HMAC/rol 401/403, inscripció/import no vàlids 422, cobertura o font compartida/rectificada/reconciliació inconsistent 409; si la pantalla roman en consolidació, 503 abans de qualsevol crida SIF. Reintent amb mateixa clau i payload materialment idèntic retorna el resultat existent; reutilització conflictiva de clau/referència o doble imputació queda bloquejada. Fallada durant persistència transaccional: rollback; caiguda postcommit requereix consulta/replay del resultat immutable, no repetir emissió. Validació MySQL real de concurrència/rollback/replay pendent.
+
+## Matriu de procedència i promoció
+
+| Fitxer/perímetre | Estat del tall | Tractament |
+| --- | --- | --- |
+| `sif/src/Service/ManualInstallmentPaymentPayloadBuilder.php` | **ADAPTAT en aquesta branca**; main blob `450bda0c309f06539ea61ea8d6ef951c5353a0f4` | Impedeix truncar `id_insc` decimal, exponencial, float o desbordat abans de derivar idempotència. No canvia identitat de fraccions vàlides. |
+| `sif/tests/Unit/ManualInstallmentPaymentPayloadBuilderTest.php` | **ADAPTAT en aquesta branca**; main blob `48bd14235bf01ad069ffc9d6dc3a1e5c3288e516` | Afegeix tests d'entrades ambigües, overflow i compatibilitat string decimal canònic. |
+| `sif/public/api/payments/installment.php`, `InternalInstallmentPaymentGateway`, `ManualInstallmentPaymentService`, `PaymentService` | **JA CONSOLIDATS a main** com a codi; execució del circuit sencer no acreditada | Preservar HMAC, rols, idempotència i auditoria, sense segon endpoint. |
+| `intranet/SifPaymentWorkspace.php` | **JA CONSOLIDAT**; blob `06d007416e9bbb8e924ebd4006e7bc3d97d63867` idèntic a `codi-drive/intranet-actual/SifPaymentWorkspace.php` | No copiar de nou. |
+| `intranet/SifInternalApiClient.php` | **ADAPTAT** respecte `codi-drive/intranet-actual/SifInternalApiClient.php` | Inclou dependències i rutes actuals; diferència textual no implica defecte. |
+| `intranet/js/alumnes-pagaments.js` | **ADAPTAT** respecte `codi-drive/intranet-actual/js/alumnes-pagaments.js` | Rutes relatives/CSRF moderns; no restaurar URL fixa PROD. |
+| `intranet/alumnes-pagaments.php` i `intranet/ajax/alumnes/efectuarPagament.php` | **PENDENT DE PROMOCIÓ FUNCIONAL/RELEASE**, amb 503 defensiu a main | No eliminar guard per copiar versions codi-drive sense comprovació de dependències/autorització. |
+| `codi-drive/intranet-actual/SifInternalInstallmentClient.php` | **PENDENT DE DETERMINAR** si cal adaptador específic | No existeix al canal canònic; el client genèric ja suporta pagaments signats. Revisar consumidor abans de promocionar, no duplicar APIs. |
+| `original/intranet/ajax/alumnes/efectuarPagament.php` | **SUBSTITUÏT**, històric | GET i mutació legacy; no recuperar vies fiscals anteriors ni les seves escriptures. |
+| Dossier històric UC-023 i els nou dossiers datats de `documentacio/04-casos-us/UC-023/` | **HISTÒRIC PRESERVAT / REVALIDACIÓ SELECTIVA** | Aquesta nota és el tall nou, sense aprovar retroactivament les conclusions de PR antigues. |
+
+## Solapaments, PR i estat real
+
+- **Integrat en main (històric de PR fusionades):** #154, #664, #665, #670, #673, #675, #681, #695, #701, #704, #707, #711, #719, #742, #754, #757, #788 i #840. La fusió no acredita PHP/MySQL/FTP/AEAT/E2E.
+- **Arxivades/superades, NO fusionades:** #622, #631, #667, #687, #690 i #861 (darrer **SUPERAT PER #899**). Preservar la procedència; no recuperar branques antigues en bloc.
+- **Fronts oberts separats al tall:** #835 (cobrament mixt CURS/JORNADA), #868 (checkout fraccionat PACK), #882 (outbox GRUP), #899 (identitat pagador precharge); #702 segueix els deutes E2E d'atribució econòmica i lifecycle. No modificar els seus fitxers ni implementar executor en competència.
+- **No implementat/completament acreditat:** habilitació segura de tota la pantalla INTRANET, cobrament posterior a baixa/canvi/compensació/devolució amb família fiscal activa reconciliada, i alguns casos PACK multi-receptor. Un 409 protector és comportament deliberat, no motiu per treure'l.
+
+## Defecte acotat i proves
+
+**Reproduït en PHP 8.4 local aïllat sobre la funció anterior de `requiredInt`:** l'antic `is_numeric` més cast transforma `'7.8'` en matrícula 7, `'1e2'` en 100 i pot saturar cadenes enteres enormes; això altera la relació factura/inscripció i la clau de fracció. La correcció segueix el contracte existent de `PaymentPayloadValidator::positiveInteger`: int positiu o string decimal canònic dins `PHP_INT_MAX`; cap cast amb pèrdua.
+
+**Static/revisió de codi:** el canvi només afecta el parser `id_insc` i les regressions; no modifica constructor de CHARGE, assignacions, flags ni DDL. **Proves PHP del repositori i CI:** NO EXECUTADES per falta d'un checkout executiu de la branca en el runner actual; no declarar PASS de tests només perquè hi ha mètodes nous. **Proves d'entorn diferides:** MySQL 8 en `sif_test*` (dos processos, 0,01/0,02, descomptes, saldo i locks), intent/replay, doble webhook Redsys i `DS_ORDER`, família fiscal transformada, outbox després del commit, sincronització WEB, PDF/QR, AEAT, PRE i permisos/intranet HTTP.
+
+## Gate d'acceptació i resultat
+
+La PR és **candidata de codi/documentació**, no un GO de l'UC. Abans d'integrar: executar `php -l` dels PHP tocats, mètodes de `ManualInstallmentPaymentPayloadBuilderTest`, suites de `ManualInstallmentPaymentServiceTest` i `InternalInstallmentPaymentGatewayTest`; revisar PR concurrents. Per activar UC-023: recuperar de manera autoritzada el canal intranet complet, validar la configuració de rutes HMAC i rols, MySQL de dues sessions, cobrament manual/replay/rollback amb dades sintètiques, cobertura fiscal i confirmació d'outbox i projecció. **DESPLEGAT: no.**
