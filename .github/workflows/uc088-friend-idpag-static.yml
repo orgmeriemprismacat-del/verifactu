@@ -1,0 +1,24 @@
+name: UC-088 friend IDPAG source contract
+
+on:
+  pull_request:
+    paths:
+      - "web/DescompteAmic.php"
+      - "web/ConnexioBBDD_PreparedStatment.php"
+      - "web/tests/uc088_friend_idpag_contract_test.cjs"
+      - "documentacio/04-casos-us/UC-088/01-reserva-idpag-descompte-amic-2026-10-16.md"
+      - ".github/workflows/uc088-friend-idpag-static.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc088-web-friend-idpag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP syntax
+        run: php -l web/DescompteAmic.php
+      - name: WEB two-inscription IDPAG reservation source contract
+        run: node web/tests/uc088_friend_idpag_contract_test.cjs
