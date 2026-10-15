@@ -58,7 +58,11 @@ final class CoursePaymentNotificationService
         $uuidFactura = trim((string) ($invoiceResult['uuid_factura'] ?? ''));
         $uuidPayment = trim((string) ($invoiceResult['uuid_payment'] ?? ''));
         $numVisible = trim((string) ($invoiceResult['num_visible'] ?? ''));
-        if ($uuidFactura === '' || $uuidPayment === '' || $numVisible === '') {
+        // The notification may only refer to actual SIF identifiers, never
+        // free-form callback/browser values that merely look nonempty.
+        $uuidPattern = '/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di';
+        if (!preg_match($uuidPattern, $uuidFactura)
+            || !preg_match($uuidPattern, $uuidPayment) || $numVisible === '') {
             throw SifException::conflict('Course notification lacks persisted invoice/payment identity');
         }
 
