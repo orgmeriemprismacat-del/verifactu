@@ -7,7 +7,7 @@
 ## Què canvia (només A111-03 i proves relacionades)
 
 1. El POST autentica actor/sessió, origen, CSRF, rol i `requestId` abans d'enviar el preclaim signat al SIF.
-2. El SIF autentica HMAC/rol, comprova que hi ha exactament una operació JASOM staged, i registra `REQUESTED` al journal durador **abans de mutar WEB**. Un preclaim fallit impedeix el writer.
+2. El SIF autentica HMAC/rol, comprova que hi ha exactament una operació JASOM staged, **contrasta abans d'escriure que `inscripcions.DNI` equival a `commercial_operation_party.NIF_CIF` i que `VALIDAT` és 0 o la mateixa decisió**; després registra `REQUESTED` al journal durador **abans de mutar WEB**. Un preclaim fallit impedeix el writer.
 3. `LegacyNoviceDecisionWriter` fa el CAS de `VALIDAT=0` sota lock i sense SMTP. No accepta valors corruptes per cast de PHP. El lector també rebutja els valors bruts no canònics.
 4. El segon POST signat al SIF **requereix** el preclaim existent. Observa `LEGACY_COMMITTED`, projecta al SIF, valida `SIF_PROJECTED`, encola els **dos** avisos d'acord amb els emails privats de WEB/configuració i confirma `OUTBOX_QUEUED`.
 5. No es considera èxit del handler fins que el SIF retorna l'últim checkpoint i la decisió coherent. El JS reutilitza el mateix `requestId` després d'un resultat HTTP incert, en lloc de crear-ne un de nou.

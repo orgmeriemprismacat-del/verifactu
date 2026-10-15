@@ -95,6 +95,35 @@ try {
     );
 
     if ($action === 'begin_decision') {
+        // Prevent a WEB commit for an unrelated or ambiguously mapped SIF
+        // participant. This is a preflight, not a cross-DB atomic transaction.
+        $legacyPreflight = $legacyDb->prepare(
+            "SELECT i.DNI, r.VALIDAT
+             FROM inscripcions i JOIN recent_titulat r ON r.ID_INSC = i.ID
+             WHERE i.ID = ? AND i.CURS = 'JASOM' LIMIT 2"
+        );
+        $legacyPreflight->execute([$idInsc]);
+        $legacyRows = $legacyPreflight->fetchAll(PDO::FETCH_ASSOC);
+        $partyPreflight = $db->prepare(
+            "SELECT NIF_CIF FROM commercial_operation_party
+             WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PARTICIPANT' LIMIT 2"
+        );
+        $partyPreflight->execute([(string) $operations[0]]);
+        $participants = $partyPreflight->fetchAll(PDO::FETCH_ASSOC);
+        $legacyId = count($legacyRows) === 1
+            ? strtoupper((string) preg_replace('/[\s.\-]+/u', '', trim((string) $legacyRows[0]['DNI'])))
+            : '';
+        $sifId = count($participants) === 1
+            ? strtoupper((string) preg_replace('/[\s.\-]+/u', '', trim((string) $participants[0]['NIF_CIF'])))
+            : '';
+        if ($legacyId === '' || $sifId === '' || $legacyId !== $sifId
+            || !in_array($legacyRows[0]['VALIDAT'], [0, 1, 2, '0', '1', '2'], true)
+            || (int) $legacyRows[0]['VALIDAT'] !== 0
+                && (int) $legacyRows[0]['VALIDAT'] !== $desiredValidat
+        ) {
+            throw SifException::conflict('JASOM preclaim identity or current decision is inconsistent.');
+        }
+
         // Durable request goes before any WEB mutation.
         $preclaim = $journal->begin(
             $db, $requestId, (string) $operations[0], $idInsc,
