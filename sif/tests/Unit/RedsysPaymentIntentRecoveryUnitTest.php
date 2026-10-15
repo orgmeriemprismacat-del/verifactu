@@ -255,6 +255,81 @@ final class RedsysPaymentIntentRecoveryUnitTest
         Assert::same(1, $db->lockingReads);
     }
 
+    public function testExpiredPendingInitialReadRequiresReconciliation(): void
+    {
+        $db = $this->raceDb();
+        $db->initialVisible = true;
+        $db->winner['EXPIRES_AT'] = '2000-01-01 00:00:00';
+        $input = $this->input();
+        $input['expires_at'] = '2000-01-01 00:00:00';
+
+        $error = Assert::throws(SifException::class, function () use ($db, $input): void {
+            $this->service()->create($db, $input);
+        }, 409);
+        Assert::same('Redsys payment intent expired and requires reconciliation before retry', $error->getMessage());
+        Assert::same(0, $db->insertsAttempted);
+    }
+
+    public function testExpiredRaceWinnerRejectsEvenWhenNewCandidateIsFresh(): void
+    {
+        $db = $this->raceDb();
+        $db->winner['EXPIRES_AT'] = '2000-01-01 00:00:00';
+        $input = $this->input();
+        $input['expires_at'] = '2099-01-01 00:00:00';
+
+        $error = Assert::throws(SifException::class, function () use ($db, $input): void {
+            $this->service()->create($db, $input);
+        }, 409);
+        Assert::same('Redsys payment intent expired and requires reconciliation before retry', $error->getMessage());
+        Assert::same(1, $db->insertsAttempted);
+        Assert::same(1, $db->lockingReads);
+    }
+
+    public function testNewIntentWithPastDeadlineRejectedBeforeInsert(): void
+    {
+        $db = $this->raceDb();
+        $db->winner = null;
+        $db->failInsert = false;
+        $input = $this->input();
+        $input['expires_at'] = '2000-01-01 00:00:00';
+
+        Assert::throws(SifException::class, function () use ($db, $input): void {
+            $this->service()->create($db, $input);
+        }, 422);
+        Assert::same(0, $db->insertsAttempted);
+    }
+
+    public function testMalformedDeadlineRejectedBeforeInsert(): void
+    {
+        foreach (['2099-02-31 00:00:00', '2099-01-01T00:00:00Z', 'not-a-date'] as $raw) {
+            $db = $this->raceDb();
+            $db->winner = null;
+            $db->failInsert = false;
+            $input = $this->input();
+            $input['expires_at'] = $raw;
+            Assert::throws(SifException::class, function () use ($db, $input): void {
+                $this->service()->create($db, $input);
+            }, 422);
+            Assert::same(0, $db->insertsAttempted);
+        }
+    }
+
+    public function testFutureDeadlineMayBeReusedOnBothReadPaths(): void
+    {
+        foreach ([true, false] as $firstRead) {
+            $db = $this->raceDb();
+            $db->initialVisible = $firstRead;
+            $db->winner['EXPIRES_AT'] = '2099-01-01 00:00:00';
+            $input = $this->input();
+            $input['expires_at'] = '2099-01-01 00:00:00';
+            $result = $this->service()->create($db, $input);
+            Assert::same('PENDING', $result['status']);
+            Assert::same(true, $result['idempotency_reused']);
+            Assert::same($firstRead ? 0 : 1, $db->insertsAttempted);
+            Assert::same($firstRead ? 0 : 1, $db->lockingReads);
+        }
+    }
+
     private function assertIdentityConflict(Uc063RacePdo $db): void
     {
         $error = Assert::throws(SifException::class, function () use ($db): void {
