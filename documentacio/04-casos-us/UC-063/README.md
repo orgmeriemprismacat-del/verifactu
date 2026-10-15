@@ -1,5 +1,13 @@
 # UC-063 — Crear intenció Redsys des de l'ecommerce
 
+**Reconciliació 15/10/2026 · VALIDACIÓ PARCIAL / NO-GO.** [14 · Reconciliació de main, caducitat genèrica i pendents](14-reconciliacio-main-i-caducitat-2026-10-15.md). Base revisada `main@e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7` amb #904 ja fusionada.
+
+A la **PR #875 actualitzada**, però encara no integrada: el callback compara el `DS_ORDER` exacte; el servei genèric rebutja intents caducats (409 en reús, 422 en alta nova amb termini invàlid); unitàries i workflow inclouen regressions. S'ha preservat la recuperació de cursa ja integrada per #652 i el journal/worker de #898/#901. **Proves natives de la nova versió, concurrència MySQL 8, sandbox Redsys i E2E encara no acreditades.** Sense merge final, flags, migració, FTP ni desplegament.
+
+**Antecedent del 14/10, només històric:** el diagnòstic de caducitat fallava abans del nou fix; no utilitzar aquesta afirmació antiga per classificar el head actual. Les evidències 25 PASS / 12 lint del dossier 13 són del commit original i no de les modificacions posteriors.
+
+---
+
 **Reauditoria 14/10/2026 · VALIDACIÓ PARCIAL.** Base examinada: `main@78e6878c15b86092f80fc294c69df74a97a77d6c`. La UC no es declara acabada, ni desplegada.
 
 ## Lectura vigent
