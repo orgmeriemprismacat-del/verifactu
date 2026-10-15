@@ -3,14 +3,16 @@ declare(strict_types=1);
 
 // Offline cURL-double; run with "php -n" to avoid the real cURL extension.
 // No HTTP request, live credential, database or disk PDF is used.
-if (PHP_SAPI !== 'cli' || extension_loaded('curl')) {
-    fwrite(STDERR, "Run this test with php -n (without ext/curl)\n"); exit(2);
+if (PHP_SAPI !== 'cli' || extension_loaded('curl') || function_exists('curl_init') || ini_get('allow_url_fopen') !== '0') {
+    fwrite(STDERR, "Run with php -n -d allow_url_fopen=0 (no live HTTP/cURL)\n"); exit(2);
 }
 foreach (['CURLOPT_POST','CURLOPT_HTTPHEADER','CURLOPT_POSTFIELDS','CURLOPT_RETURNTRANSFER',
           'CURLOPT_WRITEFUNCTION','CURLOPT_TIMEOUT','CURLOPT_FOLLOWLOCATION',
           'CURLOPT_HEADERFUNCTION','CURLINFO_HTTP_CODE'] as $i => $name) {
     define($name, 20100 + $i);
 }
+// Declare the fake functions only after the guard: php -l also works on curl-enabled PHP.
+if (!function_exists('curl_init')) {
 function curl_init(string $url): object { return (object) ['url'=>$url, 'options'=>[]]; }
 function curl_setopt_array(object $handle, array $options): bool {
     $handle->options = $options;
@@ -29,6 +31,7 @@ function curl_exec(object $handle): bool {
 function curl_getinfo(object $handle, int $type): int { return 200; }
 function curl_error(object $handle): string { return 'write callback abort'; }
 function curl_close(object $handle): void {}
+}
 
 require dirname(__DIR__) . '/SifInternalDocumentClient.php';
 $path = '/api/documents/download.php';
