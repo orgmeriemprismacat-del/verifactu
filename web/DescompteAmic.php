@@ -50,7 +50,6 @@ class DescompteAmic {
          "getPreuCar"		   => "SELECT IMPORT FROM preu WHERE ID = ?
          								 AND DATAI <= CURRENT_TIMESTAMP AND
          								(DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)",
-         "getLastIdPag"		   => "SELECT IDPAG FROM inscripcions ORDER BY IDPAG DESC LIMIT 1",
          "insertBD"		   => "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
        					 CORREU, DNI, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
        					 TELEFON, OBSERVACIONS, COMENTARIS, FRACCIONAT, INSC_MAILING,
@@ -200,22 +199,10 @@ class DescompteAmic {
    private function __getNewIdPag() {
      require_once 'ConnexioBBDD_PreparedStatment.php';
      $connexio = new ConnexioBBDDSTMT();
-     $connexio->connectarBD();
 
-     if ( $stmt=$connexio->prepare( $this->cnsBD["getLastIdPag"] ) ) {
-        $stmt->execute();
-        $stmt->bind_result($idPag);
-        $stmt->fetch();
-        $connexio->closeStmt();
-     }
-     else
-        throw new Exception('',xxxx);
-
-     $connexio->desconectarBD();
-
-     $idPag = $idPag + 1;
-
-     return $idPag;
+     // Una reserva durable per compra compartida, abans dels correus i INSERT.
+     // reserveIdPag() confirma el comptador amb una connexio independent.
+     return $connexio->reserveIdPag();
    }
 
    /*
