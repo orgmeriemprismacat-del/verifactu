@@ -1,0 +1,23 @@
+# UC-078 — Generar i custodiar PDF, QR i XML
+
+**Tall auditat:** `main@6f72def5b5b638e0582733a174190da7717bd9c6`, 15/10/2026.  
+**Estat:** PARCIAL; PDF integrat al codi SIF, sense qualificació d'entorn ni tancament de PDF/QR/XML.  
+**Branca d'aquesta revisió:** `audit/uc078-private-custody-boundary-20261015`. No és una release.
+
+## Contracte vigent i abast
+
+1. La nova emissió del SIF encua el PDF amb la factura en la mateixa transacció, sense generar-lo dins del commit fiscal (**DEC-DOC-PDF-2026-10-12-01**).
+2. El document es genera a partir de l'ALTA fiscal congelada, es publica en custòdia privada sense sobreescriptura i s'enllaça a `factura_documents` amb SHA-256. Una caiguda entre publicació i commit documental recupera **els bytes originals**, no renderitza una versió nova (**DEC-DOC-RETRY-2026-10-12-01**).
+3. Una prova de QR PNG no acredita que sigui llegible al PDF final: cal descodificació òptica independent dels bytes del PDF custodis, amb payload exacte i mida 30–40 mm (**DEC-DOC-2026-10-12-01**).
+4. `document_job` admet `PDF`, `QR`, `XML`, però la implementació operativa del worker revisada és **només PDF**. L'XML SOAP de l'AEAT no es pot considerar per aquest fet un XML de factura independent ni un document custodit.
+5. `codi-drive/` i `original/` són fonts de contrast, no autoritats de desplegament. No reobrir escriptures fiscals llegades, ni canviar les rutes privades sense inventari físic.
+
+**Fonts obligatòries:** [decisions](../../../00-control/01-governanca/registre-decisions.md), [outbox PDF](../../../00-control/01-governanca/DECISIO-PDF-EMISSIO-TRANSVERSAL-2026-10-12.md), [recuperació immutable](../../../00-control/01-governanca/DECISIO-RECUPERACIO-PDF-IMMUTABLE-2026-10-12.md), [QR final](../../../00-control/01-governanca/DEC-PDF-QR-FINAL-2026-10-12.md).
+
+## Auditoria de recorregut, matriu de fitxers i proves
+
+[01 — Auditoria i consolidació del 15/10/2026](01-auditoria-consolidacio-2026-10-15.md).
+
+La fitxa [UC-078 històrica](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-078.md) continua conservada com a `STRUCTURED_DRAFT_NEEDS_CASE_REVIEW`: **no s'ha promocionat com a prova de completitud**. Les referències antigues que suggerissin un worker únic multiformat o un èxit de QR a partir del PNG queden **SUPERADES PER** les tres decisions anteriors en el seu abast respectiu. La resta de punts de la fitxa només es revaliden amb codi, proves i dades reals.
+
+**Tancament UC-078: NO.** Aquest dossier acredita un tall estàtic i una correcció selectiva, no un PDF desplegat, un job XML/QR executat, l'evidència òptica ni autorització per activar PRE/PROD.
