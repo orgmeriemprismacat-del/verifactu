@@ -1,0 +1,70 @@
+# UC-116 — Custòdia i revisió de justificants sensibles de descompte
+
+**Reauditoria i consolidació EXECUTABLE PARCIAL (16/10/2026).** Tall immutable: `main@c4ffb482c3baba643a6feefdf2d1e86829249e4e` (arbre `99c28bd2f479822cf7900de99cdf446b4e2bfa4b`). Aquest dossier descriu un **candidat en branca**, no pas codi integrat a main, configuració de hosting o versió desplegada. **UC-116 NO ACABADA · NO-GO funcional/activació**.
+
+- **Històric preservat**: [fitxa 2.2](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-116.md), [UML històric](../../../documentacio-pendent-validacio/07-uml-integrat/uc-116-custodiar-evidencies-descompte.md) i activitats per pàgina. Els diagrames antics no passen automàticament a «vigents».
+- **Auditoria paral·lela precedent**: [PR #941](https://github.com/orgmeriemprismacat-del/verifactu/pull/941), només `2026-10-16-revalidacio-main-custodia.md`, basada en `main@e786a4ce`, **oberta i no integrada**. Aquesta branca **no modifica** aquell fitxer, ni la PR, ni `original/` ni `codi-drive/`.
+- **Governança**: `AGENTS.md@c30d3d58`, [registre](../../../00-control/01-governanca/registre-decisions.md) i [protocol](../../../00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md) contrastats. La fitxa històrica diu DEC116-01…05 acordades el setembre, però en el registre canònic de main **no s'han localitzat entrades amb `UC-116`/`DEC116`**. Cal recuperar/verificar la font d'aprovació i versionar la seva traça al registre abans del canvi funcional integral. No es crea una decisió nova per deducció.
+
+## Límit funcional i dependències
+
+**P01 — informació WEB**: `web/pagina_descomptes.php` / `web/PaginaDescomptes.php` (consultar nomenclatura real), `ajax/mostrar_pagina_descomptes.php`; informació, no verificació de dret.
+
+**P02 — inscripció curs normal**: `web/pagina_inscripcions.php`, `web/ajax/mostrar_inscripcio.php`, `web/InscripcioCurs.php`, `web/js1619773569/mostrarInscripcions.min.js`, `web/ajax/calcularPreu.php`, `web/ajax/enviarInscripcio.php`. Històricament TIPUS_DESC 5/6/7/8 exigien `#carnet`, l'alta anava abans de l'upload i el JS acceptava el callback HTTP fins i tot si l'upload retornava `0`. TIPUS 0/1/2/3 no exigeixen el fitxer per aquesta ruta; 4/USOC és validació externa i altra dependència. El justificant de titulació recent (`enviarImatgeSocRecentTitulat.php`) és **UC-111**, no barrejar-lo amb UC-116.
+
+**P03 — revisió INTRANET**: `intranet/ajax/mostrarMain.php`, `intranet/js/alumnes-validar-descomptes.js`, `intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php`; la pàgina específica `intranet/alumnes-validar-descomptes.php` no s'ha trobat en el canal canònic, sí a `codi-drive/intranet-actual/`. El handler de decisió existent retorna **503/UNAVAILABLE abans d'includes, sessió, SQL o SMTP**. El codi inassolible posterior no és funcionalitat operativa. Diferenciar poder veure cua, poder llegir bytes i poder decidir. La distribució de permisos Secretaria/Gestió/Facturació roman pendent de contracte verificat. No restituir mutadors GET legacy.
+
+**Persistència SIF**: `sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql` defineix `discount_validation`; `...000005_add_operation_lifecycle_tables.sql` defineix `discount_evidence` (storage ref, SHA-256, MIME, mida, `DELETE_AFTER`, `DELETED_AT`, prova de supressió). La presència de DDL **no** demostra migració aplicada, servei consumidor, aïllament privat, ni baixes efectives. `sif/src/Aeat/EvidenceStore.php` és per evidències AEAT, **no** és storage autoritzat per a dades sensibles de descomptes.
+
+## Procedència i classificació contrastada
+
+Els SHA següents són **blob Git** de `main@c4ffb482` i de les còpies històriques a aquest mateix tall, no versions productives comprovades.
+
+| Fitxer / família | main (blob) | codi-drive / original | Classificació i acció |
+|---|---|---|---|
+| `web/ajax/enviarImatgeCarnetInscripcio.php` | `b1c2be26` | codi-drive **idèntic** `b1c2be26`; original `48c6962d` (diferència d'adreça de correu) | **Adaptat en aquesta branca**: retorn 503 sense tocar bytes/BD/SMTP; cap còpia legacy a promocionar |
+| `web/js1619773569/mostrarInscripcions.min.js` | `62beec20` | codi-drive `b425a4bf`; original `73368bf3` | **Adaptat selectivament**: conserva l'evolució de preus/inscripció de main, però no crea alta per justificants 5–8 ni envia fitxer inexistent |
+| `web/ajax/enviarInscripcio.php` | `e07c92e3` | codi-drive `8bbb14c7`; original `2c730d91` | **Parcialment consolidat a main; NO EDITAT** per solapaments #900/#890. Requereix gate servidor abans d'INSERT independent de JS |
+| `intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php` | `453bae55` | codi-drive `a8ff0df3`; original `69258e60` | **Substituït/bloquejat** a main; el codi sota 503 no és accessible |
+| `intranet/js/alumnes-validar-descomptes.js` | `42e4823e` | codi-drive `dce06c04` | **Pendent de determinar/integrar**, fronts #906/#915: no modificar en paral·lel |
+| `intranet/alumnes-validar-descomptes.php` | absent al canal canònic consultat | codi-drive `7921d955` | **Pendent de promoció revisada** amb dependències, permisos i servei segur; NO copiar en bloc |
+| `discount_validation` / `discount_evidence` | DDL en main: `00519e69` / `4a7c29a2` | no és substitut del servei | **Ja definits** al model; consumidors i instal·lació física pendents |
+| `sif/src/Aeat/EvidenceStore.php` | `7bf6e3f7` | domini AEAT | **Ja consolidat per una altra finalitat**; no reutilitzar sense contracte diferent |
+
+**Diferència d'origen ≠ error.** Les adaptacions de `enviarInscripcio.php`, del JS i del wrapper intranet preserven controls posteriors. No copiar versions antigues ni secrets. La comparació completa de tot `Intranet.php` i la cadena d'includes de lectura P03 encara requereix una passada específica; no afirmar E2E.
+
+## Correcció executable d'aquest lot (fail-closed sense canviar política de preus)
+
+1. `web/ajax/enviarImatgeCarnetInscripcio.php`: substitució mínima per un **503 JSON estable**, amb `no-store` i sense llegir POST, nom de fitxer, auth de DB, bytes, SMTP ni construir URL pública. Retira aquesta via vulnerable del codi candidat; **no crea el nou servei**.
+2. `web/js1619773569/mostrarInscripcions.min.js`: per tipus de descompte 5–8 o controls socials seleccionats mostra indisponibilitat **abans de l'alta**, sense generar una inscripció fictíciament «amb prova». Per les variants que no requereixen justificants, **no invoca** l'upload antic amb un `file=undefined`; conserva la branca diferenciada de titulació recent sense declarar-la validada.
+3. `web/ajax/carnets/.htaccess`: regla de denegació de lectura HTTP directa per a Apache 2.4 i compatibilitat anterior, **subjecta a AllowOverride/configuració real**. No resol el contingut antic ja distribuït, backups, publicació de codi-drive ni l'històric Git.
+
+**Recuperació**: peticions directes a l'upload → 503 sense efectes; intent de compra amb tipus 5–8 a la UI → avís abans d'alta, derivació manual a Secretaria; descomptes sense evidència → no fan upload buit. No reintentar automàticament cap càrrega sensible per HTTP fins tenir registre vinculant `ID_INSC/UUID_VALIDATION`, custòdia privada i autorització al servidor. La decisió INTRANET roman 503. No afirmar que un POST forjat a `enviarInscripcio.php` queda bloquejat per aquest canvi: aquest gate s'ha de coordinar amb el front propietari.
+
+## Tractament pendent per tancar la UC
+
+- Confirmar i registrar canònicament les decisions històriques: Secretaria revisa **manualment**; descompte pendent **sense cobrament**; denegació **conserva inscripció**; oferta de tarifa Alumne PrisMa o ordinària segons elegibilitat revalidada; tres mesos de retenció **a partir de resolució manual**, no de pujada. Registrar `SUPERADA PER` si una política antiga queda substituïda.
+- Definir contracte d'identitat/permís de pujada, descàrrega, decisió i supressió; categories i document mínim necessari; aprovar matriu efectiva de rols; l'ID rebut al navegador no autoritza una lectura.
+- Implementar al SIF servei WEB→PAY autenticat, `UUID_VALIDATION`, persistència de bytes privats fora del DocumentRoot, hash de contingut real, metadades i versió, reintent idempotent sense creuar identitats, lectura efímera autenticada, revisió manual, outbox de missatgeria sense adjunts sensibles, i worker de supressió amb prova física.
+- Revalidar frontera fiscal: validació de dret ≠ pagament ni factura; cap canvi directe de factura emesa, ni recàlcul des del client. Conciliar errors de xarxa/DB, documents orfes, bytes absents/hash diferent, decisions divergents i pagament preexistent.
+- La fitxa històrica advertia de possibles **documents personals** al directori `codi-drive/web-actual/ajax/carnets/`: s'ha confirmat l'existència de fitxers, **sense obrir-los ni reproduir-ne noms/continguts**. Requereix revisió restringida d'accessos i distribucions, fora d'aquest canvi. Mai fer reescriptura destructiva de Git o esborrat sense ordre específica.
+
+## Solapaments i blocs amb propietari
+
+- [#941](https://github.com/orgmeriemprismacat-del/verifactu/pull/941): documentació preexistent, no duplicar ni donar-la per fusionada.
+- [#900](https://github.com/orgmeriemprismacat-del/verifactu/pull/900) i [#890](https://github.com/orgmeriemprismacat-del/verifactu/pull/890): `web/ajax/enviarInscripcio.php`, no crear una correcció competidora. **Defecte restant:** un POST directe pot proposar tipus documental sense prova vinculada. **Prova pendent a la PR propietària:** assert que TIPUS 5–8 sense validació custodiada reben 409/422 **abans** d'INSERT, IDPAG, correu, intenció de cobrament o efecte fiscal.
+- [#906](https://github.com/orgmeriemprismacat-del/verifactu/pull/906) i [#915](https://github.com/orgmeriemprismacat-del/verifactu/pull/915): JS intranet de revisió, **no editar** en aquesta branca; la lectura de bytes i la decisió segueixen sense GO.
+
+## Proves i evidències (no confondre nivells)
+
+| Control | Estat del lot i límits |
+|---|---|
+| Relectura estàtica main/codi-drive/original dels fitxers indicats | **PASS** per paths i SHA enumerats, no per tot el repositori |
+| PHP lint del nou handler i la prova | **PASS** en còpia exacta del codi preparada localment, PHP 8.4.24 |
+| `php web/tests/uc116_legacy_upload_closed_test.php` | **16/16 PASS en arxius locals preparats**, GET i POST 503, no reflex de PII, no escriptura legacy al handler i fitxer de denegació; cal verificar igualtat de blob/execució sobre HEAD publicat |
+| Comprovacions de reemplaçament JS | **PASS de revisió estàtica del text modificat** (guard i absència de crida antiga); **Node/browser NO EXECUTAT** |
+| Apache/HTTP GET de fitxers antics, permisos i `AllowOverride` | **NO EXECUTAT**; no afirmar protecció en hosting |
+| MYSQL, session/roles, WEB–PAY–INTRANET, reintents, SMTP, retenció | **NO EXECUTAT**; cap BD ni entorn real manipulat |
+| E2E de descompte acceptat, denegat i pagament bloquejat | **NO EXECUTAT**, UC-116 encara no funcional |
+
+**Configuració i dades posteriors, NO executades:** verificar en DEV/PRE que `ajax/carnets/*` retorna 403, que la ruta d'upload respon 503, que les inscripcions sense prova continuen funcionant, que no s'insereixen noves sol·licituds 5–8 per rutes alternatives, i inventariar privadament fitxers que podrien continuar accessibles en còpies/desplegaments. Migracions, flags, FTP i deploy requereixen autorització separada.
