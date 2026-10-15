@@ -14,3 +14,27 @@ La reconciliació parteix del main actual i aplica només el delta funcional/doc
 Els documents de proves del 14/10 són evidència dels SHA que indiquen i no es presenten com una reexecució sobre aquest head.
 
 IMPLEMENTAT en branca de reconciliació. La CI automàtica no s'ha disparat en la comprovació inicial. No activa flags, no importa dades i no autoritza desplegament.
+
+## Revisió incremental del 15/10 — configuració Redsys abans del checkout
+
+Sobre el head reconciliat s'ha trobat un error de recuperació: el `require_once`
+ja precedia `CourseRedsysGatewayGuard::fromEnvironment()`, però aquesta crida
+continuava fora del `try/catch`. Una configuració `SIF_ENV` o URL Redsys
+incompatible podia llançar una excepció no capturada abans d'obrir la BD.
+
+- Commit `d92236917b003fc88d05cba285d2a4307bcfc4ef`: trasllada la lectura de
+  configuració dins el `try`, elimina el `require_once` duplicat i conserva
+  la validació exacta de destinació. Un error retorna el missatge neutre i 503,
+  sense obrir BD ni crear cap intent.
+- Commit `dc3b819bc3240ba2e1984f56442f5b5725c79b2e`: amplia
+  `web/tests/web_pay_route_recovery_runtime_test.cjs` amb dos escenaris de
+  l'entrada PHP real: entorn desconegut i URL de PRODUCCIÓ configurada a DEV.
+  Les proves s'han *afegit*, no s'han executat encara sobre aquest head.
+
+No es canvien callbacks, worker, flags, imports, factures ni la PR #874 del client.
+El retorn CURS continua només en aquesta PR draft; els altres canals no obtenen
+un retorn autoritatiu automàtic gràcies a aquesta correcció.
+
+**Evidència nova:** modificació i publicació GitHub confirmades per commit;
+cap PASS local, PHP/Node, CI, hosting, Redsys, MySQL o navegador atribuïble
+a aquests dos commits fins a executar-los.
