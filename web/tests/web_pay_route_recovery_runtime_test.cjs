@@ -14,6 +14,7 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'web-pay-route-recovery-'));
 let server;
 let renders = 0;
 let httpCases = 0;
+let gatewayConfigurationCases = 0;
 const copy = name => {
     const destination = path.join(temp, name);
     fs.mkdirSync(path.dirname(destination), {recursive: true});
@@ -61,6 +62,25 @@ function request(port, uri, method = 'GET', body = '', origin = 'https://pay-dev
 (async () => {
     try {
         copy('inc/PrismaPayUrls.php');
+        copy('inc/CourseRedsysGatewayGuard.php');
+        copy('pagina_efectuar_pagament_automatic.php');
+        // Exercise the real entrypoint without a DB or bank connection.
+        for (const [environment, gateway] of [
+            ['unknown', ''],
+            ['development', 'https://sis.redsys.es/sis/realizarPago']
+        ]) {
+            const result = spawnSync(php, ['-n', '-d', 'display_errors=1',
+                '-r', "require 'pagina_efectuar_pagament_automatic.php';"], {
+                cwd: temp, encoding: 'utf8',
+                env: {...process.env, SIF_ENV: environment, REDSYS_GATEWAY_URL: gateway,
+                    SIF_REDSYS_PAYMENT_URL: '', SIF_REDSYS_EXPECTED_GATEWAY_HOST: ''}
+            });
+            assert.ifError(result.error);
+            assert.equal(result.status, 0, 'gateway error should be handled');
+            assert.match(result.stdout, /La passarel·la de pagament no està disponible\./);
+            assert.doesNotMatch(result.stdout, /Fatal error|Warning:|Notice:/);
+            gatewayConfigurationCases++;
+        }
         const pages = ['index.php', 'pagina_cursos.php', 'pagina_packs.php',
             'pagina_curs.php', 'pagina_pack.php', 'pagina_taller.php'];
         const environments = [['development', 'web-dev.prisma.cat'],
@@ -159,6 +179,7 @@ function request(port, uri, method = 'GET', body = '', origin = 'https://pay-dev
         assert.doesNotMatch(reload.body, /PREVIOUS/);
         httpCases++;
         console.log(JSON.stringify({ok: true, php_template_renders: renders, pack_http_cases: httpCases,
+            gateway_configuration_cases: gatewayConfigurationCases,
             database: false, redsys: false, smtp: false, hosting: false}));
     } finally {
         if (server && server.exitCode === null) {
