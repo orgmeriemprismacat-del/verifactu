@@ -52,6 +52,17 @@ final class CoursePaymentNotificationContractTest
         }
     }
 
+    public function testMissingOrMalformedFiscalIdentifiersFailBeforeOutbox(): void
+    {
+        foreach (['', 'garbage', '11111111-1111-1111-1111', [], 123, null] as $bad) {
+            foreach (['uuid_factura', 'uuid_payment'] as $key) {
+                [$snapshot, $invoice, $legacy] = $this->fixture();
+                $invoice[$key] = $bad;
+                $this->assertFailsBeforeSql('1234Course01', $snapshot, $invoice, $legacy);
+            }
+        }
+    }
+
     public function testCanonicalInternalContractProceedsToExistingRepository(): void
     {
         [$snapshot, $invoice, $legacy] = $this->fixture();
