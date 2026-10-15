@@ -94,3 +94,12 @@ Es conserven com a **proves de regressió pendents de quedar verdes**, sense can
 **Tests UC-112 ajustats en aquesta PR:** els asserts del missatge de reús caducat es corresponen ara amb el text real de #875 (`expired and requires reconciliation`), mantenint els codis 409/422 i la resta d'invariants. Això és una **adaptació del test**, no una prova PASS ni una certificació de la correcció. Cal executar `php sif/tests/run-uc112-intent-expiry-offline.php` després de reconciliar branques, i contrastar amb el runner UC-063 de #875 i els consumidors de #852.
 
 **Estat de comprovacions de la revalidació:** lectura de main i patches #852/#875 = PASS estàtic; publicació del test ajustat = FET; PHP lint/unitàries, MySQL, Redsys, E2E DEV/PRE, documents i notificacions = NO EXECUTAT. La branca UC-112 continua sense merge i la UC resta PARCIAL/NO-GO. Les dues darreres incorporacions de main encara necessiten reconciliació abans de merge.
+
+
+## Nova revalidació de main · 16/10/2026 01:52 Europe/Madrid
+
+**main verificat:** `ec5b776ce2a7c9146a2577744c2adc0c705aa092`. **SUPERADA PER aquest apartat** la nota anterior que descrivia la correcció #875 exclusivament en branca: la PR #875 ha estat **fusionada a main**, commit `46439fa7fc3927cc236812608a6ee2fd4a27fe32`. El servei de producció al repositori `sif/src/Service/RedsysPaymentIntentService.php` té ara blob `4093537bfbc757ba503a2fcd16ba0f6ec28ec658` i incorpora `assertUnexpiredExistingIntent`, `assertValidNewExpiry` i validació de timestamp UTC. Això tanca el **gap de codi específic de caducitat a main**, no les proves ni el desplegament.
+
+**UC-112 #935:** les 9 proves preparades i el dossier són encara aportacions d'aquesta branca; la comparació amb main retornava **ahead 6 / behind 8** abans d'aquest annex. No confondre manca de merge de #935 amb manca d'integració de la correcció #875. La PR #852 comparteix el servei Redsys amb un guard escolar addicional: verificar que la futura integració de #852 no substitueixi el blob correctiu de main. L'assert d'error de UC-112 ja s'ha ajustat al missatge de #875.
+
+**Proves:** inspecció de blob i presència dels mètodes = PASS estàtic. Execució de PHP (runner UC-112), suites MySQL/CI i E2E = NO EXECUTAT en aquesta revalidació. **NO-GO global** fins a decisions de capacitat/receptor (UC-106/107/115), proves i verificació d'entorn. No s'ha fet merge, desplegament ni activació.
