@@ -102,11 +102,31 @@ final class ManualInstallmentPaymentPayloadBuilder
     private function requiredInt(array $data, array $keys, string $label): int
     {
         $value = $this->required($data, $keys, $label);
-        if (!is_numeric($value) || (int) $value <= 0) {
+        if (is_int($value)) {
+            if ($value > 0) {
+                return $value;
+            }
+
             throw SifException::validation("Invalid {$label}");
         }
 
-        return (int) $value;
+        if (!is_string($value)) {
+            throw SifException::validation("Invalid {$label}");
+        }
+
+        $raw = trim($value);
+        if (preg_match('/^[1-9][0-9]*$/D', $raw) !== 1) {
+            throw SifException::validation("Invalid {$label}");
+        }
+
+        $max = (string) PHP_INT_MAX;
+        if (strlen($raw) > strlen($max)
+            || (strlen($raw) === strlen($max) && strcmp($raw, $max) > 0)
+        ) {
+            throw SifException::validation("Invalid {$label}");
+        }
+
+        return (int) $raw;
     }
 
     private function requiredString(array $data, array $keys, string $label): string
