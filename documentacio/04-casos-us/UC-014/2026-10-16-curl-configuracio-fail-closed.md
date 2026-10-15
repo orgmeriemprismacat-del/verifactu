@@ -33,3 +33,13 @@ Després de l'auditoria inicial, `main` ha incorporat les PR #949, #835, #838, #
 #949 (preflight/comprovació de visualització), #835 (precisió fiscal), #838 (outbox WEB), #875 (DS_ORDER i caducitat) i #909 (SMTP abans de claim) ja no són funcions absents ni PR pendents de promoció. El defecte específic de `curl_setopt_array` continua corregit **únicament en aquesta PR** mentre no es fusioni. Els flags de #838 romanen apagats i la seva migració continua sense execució acreditada.
 
 Les suites PHP/Node i la verificació d'entorn segueixen **NO EXECUTADES PER AJORNAMENT EXPRESSAMENT DEMANAT**. No confondre revisió de blobs, comparació d'arbres o verificació de mergeabilitat amb una prova funcional. Cap FTP, BD, Redsys, AEAT, SMTP ni activació real.
+
+## Enduriment del checkout posterior a la intenció (16/10, mateix lot)
+
+La inspecció del consumidor `web/pagina_efectuar_pagament_automatic.php` ha detectat un segon defecte: la comparació de `$sifCourseIntent['billing']` amb la confirmació fiscal privada es feia **després** de `PayCourseReturnContext::remember()` i un cop iniciat el render HTML; una discrepància podia provocar un error no gestionat després de crear el selector de retorn, sense pàgina de recuperació coherent. A més, un camp `billing` explícit amb tipus no-array quedava ignorat.
+
+La comprovació s'ha mogut al `try/catch` que crea la intenció, **abans** de crear/desar el selector de retorn o començar l'HTML. Quan SIF inclou el camp `billing`, se'n valida el tipus i la igualtat exacta dels vuit camps amb la versió fiscal confirmada. Si no coincideix, el controlador falla tancat amb el 503 genèric ja previst, sense generar el formulari Redsys. Per al CURS ordinari, SIF pot no retornar `billing`: l'absència segueix admesa, ja que la confirmació fiscal de l'intent i el snapshot SIF es mantenen obligatoris.
+
+Fitxers addicionals adaptats en aquesta PR: `web/pagina_efectuar_pagament_automatic.php` i `web/tests/uc014_billing_checkout_wiring_test.cjs`. La regressió de wiring exigeix la seqüència `client->create` → control del `billing` eventual → `PayCourseReturnContext::remember` → signatura del formulari. Ni els handlers de cobrament, ni els workers fiscals, ni el retorn autenticat es modifiquen.
+
+**Verificació:** revisió estàtica de l'ordre i de la ruta de recuperació; proves de regressió, PHP lint, MySQL/HTTP/Redsys i entorns **NO EXECUTADES** per ajornament exprés. No és autorització de merge ni de desplegament.
