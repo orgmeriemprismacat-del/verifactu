@@ -51,7 +51,25 @@ try {
     PackBillingConfirmation::begin($scope, $token, $payer);
     packReject(fn () => PackBillingConfirmation::requireConfirmed($scope, $token, $result['nonce']));
     packCheck(true, 'second confirmation replaces first nonce');
-    echo "UC015 PACK billing confirmation: {$count}/7 checks PASS\n";
+    $csrfEdited = PackBillingConfirmation::begin($scope, $token, $payer);
+    packReject(fn () => PackBillingConfirmation::confirm(
+        $scope, $token, $csrfEdited, $billing,
+        ['name' => 'A', 'document' => 'invalid!']
+    ));
+    packCheck(true, 'invalid independently declared payer rejected');
+    $edited = PackBillingConfirmation::confirm(
+        $scope, $token, $csrfEdited, $billing,
+        ['name' => 'Escola Pagadora', 'document' => 'B12345678']
+    );
+    $editedConfirmed = PackBillingConfirmation::requireConfirmed($scope, $token, $edited['nonce']);
+    packCheck($editedConfirmed['payer']['document'] === 'B12345678'
+        && $editedConfirmed['payer']['source'] === 'PAY_CHECKOUT_DECLARED',
+        'payer editor stored only under valid CSRF');
+    packCheck($editedConfirmed['billing']['nif'] === 'B12345678'
+        && $editedConfirmed['billing']['name'] === 'Empresa Facturable'
+        && $editedConfirmed['payer']['name'] === 'Escola Pagadora',
+        'declared payer remains independent of fiscal billing');
+    echo "UC015 PACK billing confirmation: {$count}/10 checks PASS\n";
 } finally {
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     if ($previous === false) putenv('SIF_UC015_PACK_CHECKOUT_HMAC_SECRET');
