@@ -43,3 +43,8 @@ La detecció d'un receptor diferent, la partició de bases/IVA, la selecció d'e
 - **Bloquejos:** altres escriptors `last+1`, migració encara no verificada, idempotència/atomicitat comercial, classificació fiscal heterogènia/multireceptor, E2E i notificació. La UC-088 global segueix **NO COMPLETADA**.
 
 **Evidència executada (revisió de fonts via connector GitHub, no runner Node):** 8/8 comprovacions estructurals PASS sobre `web/DescompteAmic.php` blob `c2024f1c4ba4343b96e9060e98420ea7b3714b01` i connector blob `42776e8d4d7967203fdb254c3fdbac3ec254749d`; l'antiga branca main tenia `last IDPAG + 1` i la nova no. **NO EXECUTAT:** runner Node natiu, lint PHP del fitxer complet, MySQL, SMTP, Redsys, AEAT i entorns fins a evidència pròpia. Sense merge/deploy.
+
+
+### Evidència CI inicial de la branca
+
+PR [#948](https://github.com/orgmeriemprismacat-del/verifactu/pull/948), workflow `UC-088 friend IDPAG source contract`, run **38820050205**, job **116714157784**: `status=completed`, `conclusion=failure`, `runner_id=0`, `runner_name=""`, `steps=[]` (15/10/2026 22:52:47–22:52:49 UTC). **FAIL d'infraestructura / NO EXECUTAT de PHP lint ni del test Node**: no hi ha evidència de fallada funcional ni de PASS natiu. El control estructural 8/8 anterior sí que s'ha executat sobre els blobs via connector, amb abast separat. Qualsevol intent posterior de CI s'ha d'avaluar amb el seu propi SHA i jobs abans de promoure l'estat.
