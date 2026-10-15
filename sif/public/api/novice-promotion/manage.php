@@ -7,8 +7,10 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
+use Prisma\Sif\Repository\NoviceSecretaryDecisionJournalRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\NovicePromotionSecretaryDecisionProjector;
+use Prisma\Sif\Service\NoviceSecretaryDecisionJournalPolicy;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -58,7 +60,7 @@ try {
         throw SifException::validation('Unknown novice promotion action');
     }
 
-    requiredRequestId($payload['request_id'] ?? null);
+    $requestId = requiredRequestId($payload['request_id'] ?? null);
     $idInsc = positiveInt($payload['id_insc'] ?? null, 'Invalid novice enrollment ID');
 
     $stmt = $db->prepare(
@@ -78,17 +80,53 @@ try {
     }
 
     $legacyDb = ConnectionFactory::makeLegacy($config);
+    $actorId = trim((string) ($actor['actor_id'] ?? ''));
+
+    $legacyDecision = $legacyDb->prepare(
+        "SELECT r.VALIDAT
+         FROM recent_titulat r
+         JOIN inscripcions i ON i.ID = r.ID_INSC
+         WHERE r.ID_INSC = ? AND i.CURS = 'JASOM'"
+    );
+    $legacyDecision->execute([$idInsc]);
+    $legacyRows = $legacyDecision->fetchAll(PDO::FETCH_COLUMN);
+    if (count($legacyRows) !== 1 || !in_array((int) $legacyRows[0], [1, 2], true)) {
+        throw SifException::conflict('Legacy JASOM secretary decision is not final.');
+    }
+
+    $journal = new NoviceSecretaryDecisionJournalRepository(
+        new UuidGenerator(),
+        new NoviceSecretaryDecisionJournalPolicy()
+    );
+    $journal->begin(
+        $db,
+        $requestId,
+        (string) $operations[0],
+        $idInsc,
+        (int) $legacyRows[0],
+        $actorId
+    );
+    $journal->confirmLegacy($db, $legacyDb, $requestId, $actorId);
+
     $decision = (new NovicePromotionSecretaryDecisionProjector(new UuidGenerator()))
         ->projectDecision(
             $db,
             $legacyDb,
             (string) $operations[0],
-            (string) ($actor['actor_id'] ?? '')
+            $actorId
         );
+
+    $journalState = $journal->confirmProjection(
+        $db,
+        $legacyDb,
+        $requestId,
+        $actorId
+    );
 
     JsonResponse::send([
         'ok' => true,
         'decision' => $decision,
+        'journal' => $journalState,
     ]);
 } catch (Throwable $exception) {
     JsonResponse::fromThrowable($exception);
