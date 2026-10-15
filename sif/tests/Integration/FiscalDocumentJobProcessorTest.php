@@ -1192,6 +1192,13 @@ final class FiscalDocumentJobProcessorTest
                 ]],
             ])
         );
+        // Emission now creates its own PDF outbox job. These fixtures isolate
+        // the worker's type filter, so retain only the explicit typed test job.
+        // Otherwise XML/QR fixtures also inject unrelated pending PDF work.
+        $db->prepare(
+            "DELETE FROM document_job
+             WHERE UUID_FACTURA = ? AND DOCUMENT_TYPE = 'PDF' AND STATUS = 'PENDING'"
+        )->execute([$invoice['uuid_factura']]);
         $queued = (new TransactionRunner($db))->run(
             fn (\PDO $connection): array => (new DocumentJobRepository())->ensurePending(
                 $connection,
