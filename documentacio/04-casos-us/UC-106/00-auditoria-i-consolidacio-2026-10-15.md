@@ -1,0 +1,102 @@
+# UC-106 — Auditoria i consolidació de reserva/inscripció abans de pagar
+
+**Data:** 2026-10-15. **Tall immutable de `main`:** `6f72def5b5b638e0582733a174190da7717bd9c6`. **Abast:** UC-106 i les fronteres necessàries amb UC-107 (duplicats), UC-115 (capacitat), UC-112 (snapshot), UC-014/063 (TPV), UC-004 (factura emesa abans de cobrar) i UC-108 només quan comparteix el problema de concurrència. **Estat:** PARCIAL / NO-GO per a la promesa de plaça reservada; aquest dossier **no és una autorització per activar res**.
+
+## 1. Regla aplicable i vigència
+
+La reserva acadèmica/comercial abans de pagar no és un `CHARGE`, una factura ni un registre AEAT. Cal distingir **inscripció WEB**, **assignació durable d'`IDPAG`**, **oferta/operació comercial SIF**, **retenció real de capacitat** i **intenció Redsys**. Cap de les primeres quatre no es dedueix de la cinquena, ni a la inversa. Una factura prèvia explícitament sol·licitada és el recorregut UC-004, diferent d'UC-106.
+
+Font funcional històrica: [fitxa UC-106](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-106.md) (blob `2dab8b760c234b59376f16e364656ad1ffa047bd`) i [UML UC-106](../../../documentacio-pendent-validacio/07-uml-integrat/uc-106-crear-reserva-abans-pagament.md) (blob `8c5e29912f62a1e66eefbd4bb61e6aa248d2fa1e`). La seva **regla de separació continua aplicant**, però els enunciats tècnics «no hi ha writer de commercial_operation» o «només existeix la intenció» són **SUPERATS, només quant a l'estat d'implementació, PER aquesta revalidació**: avui sí hi ha writers d'operació comercial en altres recorreguts; no hi ha acreditació d'una retenció real UC-106.
+
+Governança: [AGENTS.md](../../../AGENTS.md), [registre de decisions](../../../00-control/01-governanca/registre-decisions.md), [protocol de decisions](../../../00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md). `DEC-IDPAG-RESERVA-PERSISTENT-2026-10-14-01` aprova consumir de forma persistent un número `IDPAG` abans del primer SMTP/INSERT; **no aprova reservar una plaça**. `DEC-FRAC-2026-10-11-01/02/03` impedeixen inferir diners, factura i descompte repetit a partir d'una matrícula. **PENDENT DE DECISIÓ**, sense ID fictici d'aprovació: durada de reserva, instant de consum de places, aforament per edició, expiració, alliberament/reobertura, overbooking/llista d'espera, actor autoritzat, tractament de cobrament tardà i reconciliació WEB–SIF. Sense aquestes regles, no introduir cap writer `capacity_reservation` ni alliberament automàtic.
+
+## 2. Fonts i SHA de codi inspeccionats
+
+| Peça al tall `main` | Blob SHA | Fet comprovat en revisió estàtica |
+| --- | --- | --- |
+| `web/ajax/enviarInscripcio.php` | `e07c92e348e414e16296e76194e1a8450722facd` | POST WEB: preu, `reserveIdPag()`, SMTP de recuperació pre-INSERT, INSERT `inscripcions`, correus posteriors; no writer de `capacity_reservation` |
+| `web/ajax/inscripcioDuplicada.php` | `b023109f45ee7306273371e72f4312716e768fbd` | Consulta de possible duplicat, no `UNIQUE` ni reserva transaccional |
+| `web/ConnexioBBDD_PreparedStatment.php` | `42776e8d4d7967203fdb254c3fdbac3ec254749d` | Reserva de **número** `IDPAG`, no de plaça |
+| `web/MailSMTPComvive.php` | `a94b99f3219e5c91923721722d3acc64a2125c33` | Constructor que pot executar `send()`: frontera externa abans de l'INSERT |
+| `web/Uc108AtomicEnrollment.php` | `37bb090c854dd3427bda6579e513a9531dae5b83` | Helper de lock/TX no connectat a aquesta alta CURS; no prova capacitat UC-106 |
+| `web/ajax/enviarInscripcioPack.php` | `c01bf78c3c6fbf4e6fe3609220ab888b60bce050` | `IDPAG` compartit d'una compra amb múltiples inscripcions, no equival a una plaça |
+| `sif/src/Service/CommercialOfferService.php` | `b863e5f4380e5a0b8537b9e29c1822e619d7e389` | Writer real de `commercial_operation`/`discount_validation`/`operational_event` idempotent; no reté plaça |
+| `sif/src/Repository/CommercialOperationRepository.php` | `7899f61db1eac5074719925edbf2002a4990b0c1` | Inserció, bloqueig, vinculació d'intenció i estats comercials |
+| `sif/src/Service/CoursePaymentCommercialStager.php` | `6a19b027e3e8c8adbd2a1078d35841676b1fae91` | Staging de **pagament** després d'una `inscripcions.ID` real; `capacity_snapshot_json=null` i `expires_at=null` en la creació revisada |
+| `sif/src/Service/RedsysPaymentIntentService.php` | `a6cb0f4e8da1d1064336a1a7f35ee93e0f1983dd` | `DS_ORDER`, import/snapshot, idempotència i estat de la intenció TPV, no reserva acadèmica |
+| `sif/src/Service/RedsysCoursePaymentIntentService.php` | `3f24c6a664bf9dd91bdc9b0fd298b096f77a3df4` | Valida context WEB per `IDPAG`, bloqueja origen i crea intenció amb TTL propi |
+| `sif/public/api/redsys/course-intent.php` | `2628916530eb4f653702f71daacb7bb95e9dd9d0` | API de curs signada cap a la intenció TPV |
+| `sif/public/api/redsys/callback.php` | `15bf0259ffab16f13c4c5ee31626a3db17a25e14` | Ingrés de callback i journal; no prova plaça confirmada |
+| `sif/src/Service/RedsysCourseSettlementHandler.php` | `4e017c7c3ad8da5db3d1f7f2ae28358310894e74` | Liquidació de cobrament i cobertura fiscal de curs, fora de l'alta de reserva |
+| `sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql` | veure el fitxer versionat | Declara `capacity_reservation`, `LOCK_VERSION`, `EXPIRES_AT`, estats i índex de recurs; **DDL ≠ capacitat reservada** |
+| `sif/tests/Integration/CommercialOfferServiceTest.php` | base del canvi de regressió | Proves MySQL de creació/replay/conflicte comercial; no acrediten reserva UC-106 ni E2E WEB/PAY |
+
+Les lectures corresponen a codi de GitHub per SHA, **no** a una inspecció del DocumentRoot, la BD del hosting ni un rastre de peticions real.
+
+## 3. Traça de recorregut comprovat i límits
+
+1. **Entrada i previsualització WEB:** `web/InscripcioCurs.php` renderitza formulari i modal de duplicat; `web/ajax/inscripcioDuplicada.php` consulta `inscripcions` per persona, curs, any i edició. És un avís no exclusiu: no hi ha prova aquí que dos POST simultanis siguin serialitzats per persona/edició. UC-107 governa el bloqueig definitiu.
+2. **Alta WEB actual:** `POST web/ajax/enviarInscripcio.php` valida parts de preu al servidor (variants subjectes a flags i decisions UC-014), demana `reserveIdPag()` a la WEB i construeix enllaç `PrismaPayUrls::url('/pagament/')`. El lock persistent d'IDPAG s'allibera abans del primer SMTP segons la decisió vigent. El número pot quedar consumit encara que falli l'alta: no reutilitzar-lo fent `MAX(IDPAG)+1`.
+3. **Efectes i persistència WEB:** construeix correus per secretaria/recuperació abans de l'INSERT (constructor `MailSMTPComvive` envia correu); posteriorment insereix una fila `inscripcions` i obté `ID`. El camí de promocions seleccionades usa transacció amb claim + snapshot; no convertir aquest guard parcial en transacció general de reserva. Altres correus i projeccions auxiliars succeeixen després de la inserció. La fila d'alta **no duu `UUID_CAPACITY_RESERVATION` ni acredita aforament**.
+4. **Inici del pagament com a procés separat:** PAY/SIF `/api/redsys/course-intent.php` autentica la petició interna i delega a `RedsysCoursePaymentIntentService::createForPayCheckout`. Resol curs/inscripció des de BD legacy, immobilitza la informació de cobrament, stageja `commercial_operation` per l'esdeveniment de pagament i crea/reutilitza `redsys_payment_intent`; el TTL d'aquesta intenció, encara que sigui de 1.800 s per defecte de configuració, **no és cap termini acadèmic de plaça**.
+5. **Pagament confirmat:** `/api/redsys/callback.php` valida la notificació i conserva evidència durable perquè el worker/handler corresponent decideixi cobrament i, quan pertoqui, emissió o imputació contra factura anterior. El handler de CURS exigeix correspondència amb la intenció; els documents fiscals, cua/QR/AEAT i notificacions de pagament són dependències posteriors, **no sortides produïdes per UC-106 en crear l'alta**. Per a PACK/GRUP no pressuposar cardinalitat 1:1 entre `IDPAG`, persona, factura o pagament.
+
+**Absent/no acreditat en les rutes i serveis inspeccionats:** una entrada pública o interna que accepti `reserve(operation,resource,quantity,expiry)`, un writer de `capacity_reservation` connectat al POST, comprovació atòmica d'aforament per edició, confirmació/alliberament de plaça, scheduler d'expiracions, compensació WEB–SIF, saga de recuperació i avís d'expiració d'UC-106. Els serveis comercials integrats **no substitueixen** això.
+
+### Errors i recuperació (estat real, no disseny confós amb implementació)
+
+| Tall d'error | Efecte/recuperació que es pot afirmar |
+| --- | --- |
+| POST invàlid, preu canviat, modal duplicat | Diversos errors fan fallar tancat el POST o mostren avís; el modal separat no és lock de concurrència. No hi ha prova E2E d'absència universal de duplicats |
+| `IDPAG` reservat i SMTP pre-INSERT fallit | Pot existir número consumit o comunicació externa sense inscripció; la política IDPAG **no retrocedeix** el comptador. Cal cercar per correlació abans de reintentar |
+| INSERT o commit WEB fallit | El handler informa d'error; la transacció només cobreix explícitament el subconjunt de promocions. No generar cegament una segona inscripció |
+| Alta WEB existent però intent PAY/SIF fallit | Conservar `ID_INSC`/`IDPAG` i revisar intenció segons `DS_ORDER`; no hi ha reserva de plaça o transacció WEB–SIF implícita |
+| Reintent amb `DS_ORDER` diferent/mateixa clau canviada | El servei d'intencions aplica controls propis; **no** prova idempotència acadèmica de creació d'alta |
+| Pagament tardà i plaça hipotèticament vençuda | No hi ha policy executada de l'aforament: preservar evidència del cobrament i derivar a incidència/reconciliació, sense crear plaça fictícia ni `REFUND` automàtic |
+
+**Notificacions:** els SMTP del POST són comportament WEB històric/actual revisat; un `notification_outbox` de cobrament o de regal no és el productor d'avís de caducitat UC-106. **Documents:** només la factura fiscal posterior, si escau, té PDF/QR i custòdia SIF; una sol·licitud o `IDPAG` no és document fiscal. **Permisos:** el formulari públic no acredita per si mateix l'autorització d'un futur endpoint SIF de reserva; cal contracte HMAC/actor/rol o la frontera acordada, no fer-lo servir sense disseny.
+
+## 4. Contrast amb `codi-drive` i `original`
+
+| Fitxer funcional | SHA canònic / contrast | Classificació i acció |
+| --- | --- | --- |
+| `web/ajax/enviarInscripcio.php` | main `e07c92e` / codi-drive `8bbb14c` / original `2c730d9` | **ADAPTAT**; conservar guard de preu, SMTP DEV, `IDPAG` persistent i snapshot de promocions. NO restaurar el POST antic ni crear writer de plaça sense política |
+| `web/ajax/inscripcioDuplicada.php` | main i codi-drive `b023109` / original `1fc459f` | **JA CONSOLIDAT** literal respecte codi-drive; pendent contracte definitiu de UC-107 sota concurrència, no copiar original |
+| `web/ConnexioBBDD_PreparedStatment.php` | main `42776e8` / codi-drive `bd0b05e` / original `ba083de` | **ADAPTAT**; respectar `DEC-IDPAG-RESERVA-PERSISTENT`, no recuperar `MAX+1` |
+| `web/MailSMTPComvive.php` | main `a94b99f`, comparació completa d'origen no efectuada | **PENDENT DE DETERMINAR** en aquesta revisió quant a equivalència exacta; el constructor que envia s'ha inspeccionat |
+| `sif/src/Service/CommercialOfferService.php` i `CoursePaymentCommercialStager.php` | main `b863e5f` / `6a19b02` | **JA CONSOLIDAT** com a writers comercials específics, **NO** com a UC-106 completa; substitueixen qualsevol inferència «només intenció» del text antic |
+| `capacity_reservation` i executor acadèmic coordinat | DDL main, sense writer UC-106 acreditat | **PENDENT DE PROMOCIÓ/IMPLEMENTACIÓ**, bloquejat per decisió; no importar SQL/PHP antic no validat |
+| Fitxa/UML històrics UC-106 | `2dab8b7` / `8c5e299` | **SUBSTITUÏTS NOMÉS COM A FOTO D'IMPLEMENTACIÓ** per aquest dossier; es preserven com a fonts de regles i antecedents. Cap promoció documental en bloc |
+
+«Diferent d'origen» no vol dir incorrecte: les adaptacions actuals han resolt necessitats posteriors. `codi-drive` i `original` són **només lectura**, no s'han editat.
+
+## 5. Proves i matriu d'acceptació
+
+**Revisió estàtica realitzada:** lectura de les rutes/serveis/DDL i fitxes per SHA, comparació de contingut dels tres fitxers WEB anteriors; PASS per a la separació conceptual constatada. Això **no** equival a execució PHP/HTTP/MySQL.
+
+**Regressió afegida en aquesta branca:** `sif/tests/Integration/CommercialOfferServiceTest.php::testCommercialOfferAloneHasNoCapacityReservationPaymentOrInvoice`. Sobre la BD MySQL de prova aïllada, ha de provar que crear una oferta deixa `capacity_reservation`, `payment_transaction` i `factura` buides; no pretén provar `UC-106.reserve()` ni reserva/expiració. **Execució i resultat: NO EXECUTAT en aquesta auditoria**, pendent CI/MySQL de la PR.
+
+| ID | Escenari d'acceptació UC-106 | Estat al tall |
+| --- | --- | --- |
+| RE-106-01 | Alta WEB reintentada després de fallada de PAY sense segon ID_INSC | NO EXECUTAT; cal concurrència i recuperació |
+| RE-106-02 | Intenció SIF disponible però reserva/alta no confirmada | NO EXECUTAT; cal incidència i reconciliació |
+| RE-106-03 | PACK/GRUP multiinscripció, places per participant, un IDPAG de compra | NO EXECUTAT; depèn de UC-015/016/115 |
+| RE-106-04 | Empresa amb factura preemesa i posterior TPV, no segona factura | NO EXECUTAT; UC-004/014 + cobertura fiscal |
+| RE-106-05 | Callback després de caducar la reserva de plaça | NO EXECUTAT; no hi ha política/executor UC-115 |
+| RE-106-06 | Dos POST concurrents mateixa persona/curs/edició | NO EXECUTAT; propietat UC-107; no confiar en AJAX |
+| RE-106-07 | Expiració/alliberament/reobertura autoritzats i recuperables | BLOQUEJAT: decisió funcional i writer pendents |
+
+Les proves d'entorn requereixen DDL físic verificat de WEB/SIF, aïllament de SMTP DEV, dades sintètiques, dues connexions MySQL, PAY-DEV/Redsys sandbox, observació de outbox/worker i documents, errors de xarxa programats, i comprovació dels locks/fact_rels. Prohibits aquí: imports/migracions, accions FTP, flags, merge i desplegament.
+
+## 6. Dependències i titularitat dels canvis
+
+- **Integrades a main, no qualificació UC-106:** [#886](https://github.com/orgmeriemprismacat-del/verifactu/pull/886) (IDPAG persistent) i [#888](https://github.com/orgmeriemprismacat-del/verifactu/pull/888) (preu i descomptes), amb els seus gates d'entorn pendents.
+- **En branca, no integrar ni duplicar:** [#869](https://github.com/orgmeriemprismacat-del/verifactu/pull/869) i [#910](https://github.com/orgmeriemprismacat-del/verifactu/pull/910) són fronts UC-108 sobre confirmació/POST de tastets; no els presentar com a solució de matrícula ordinària. La resta de fixes de pagament/correus tenen propietaris UC-014/019.
+- **Defectes a traslladar als fronts propietaris, no implementació competidora:** manca de guard transaccional universal de duplicat al POST CURS (`web/ajax/enviarInscripcio.php`; prova RE-106-06; UC-107); comportament d'incertesa SMTP pre-INSERT/INSERT (`web/ajax/enviarInscripcio.php`; RE-106-01; WEB/UC-014); cap writer de places/TTL (`capacity_reservation`; RE-106-05/07; UC-115).
+- **Requeriment de decisió abans d'implementar:** com distingir sol·licitud d'inscripció, reserva de dret acadèmic i plaça efectivament bloquejada; policy per abandonament, limitacions d'aforament i cobrament tardà. No aprovar per deducció de la fitxa històrica.
+
+## 7. Lliurament i límits
+
+**DOCUMENTAT:** revalidació traçable en aquest dossier i el README UC-106. **IMPLEMENTAT A MAIN:** alta WEB, numeració IDPAG i staging/intent en processos diferenciats. **IMPLEMENTAT EN AQUESTA BRANCA:** regressió de separació sense alterar codi productiu. **UC-106 completa:** NO. **PROVAT EN ENTORN:** NO. **DESPLEGAT:** NO acreditat. Estat fins a decisions, connectivitat real i evidència: **NO-GO**.
+
+Cap canvi a `original/`, `codi-drive/`, claus o secrets, emissió fiscal legacy, migracions, entorns, flags, deploy o merge.
