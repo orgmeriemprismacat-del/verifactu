@@ -1,0 +1,58 @@
+# UC-058 — Gestionar l'outbox de notificacions
+
+**Data:** 15/10/2026. **Main revisat:** d2ce24affc851bea13b449323e6aaa77aab842ba (tree 617343fe7f43ab89467941340d197a924d02fd7b).
+**Estat:** implementació parcial a main, una correcció en aquesta branca i altres transports en PR; **no verificat ni desplegat**. Aquesta fitxa no autoritza merge, enviament ni cutover.
+
+## Fonts, governança i antecedents
+
+Consultats AGENTS.md, el registre de decisions i el protocol DEC-GOV-2026-10-11-01, el README general i el de SIF, ENVIRONMENTS.md, els serveis de main, i les PR #841, #902, #882 i #817. La fitxa històrica documentacio-pendent-validacio/06-fitxes-funcionals/uc-058.md (blob fd190dfb5fb0fef7edbb65b70a729db25792e5fb) es conserva. El diagnòstic històric «[DISSENY] / NOT_COMPLETE» **queda SUPERAT PER aquesta revalidació només pel que fa a les peces acreditades a main**: no equival a tancament global. Cap política funcional o fiscal nova ha estat aprovada en aquest lot.
+
+La UC governa notificacions persistents i intents SMTP, sense executar noves factures, pagaments ni canvis a AEAT. Un missatge pendent no demostra cobrament confirmat ni lliurament efectiu. El productor s'ha de sincronitzar amb el resultat real de l'operació que notifica, preferiblement dins la mateixa transacció SIF quan és possible.
+
+## Recorregut real a main (estàtic)
+
+1. **Entrades / productors:** CoursePaymentNotificationService, PackPaymentNotificationService, GiftPaymentNotificationService, GiftReservationNotificationService i GiftRedemptionNotificationBundleService produeixen missatges tipificats. La classe sola no acredita la connexió de totes les rutes comercials ni el lliurament.
+2. **Persistència:** NotificationOutboxRepository::enqueue exigeix clau idempotent, codi i versió de plantilla, hash de destinatari, payload JSON i correlació; només reutilitza una clau quan el contingut concorda. Taules notification_outbox i notification_delivery_attempt, dins la BD SIF.
+3. **Claim i recuperació:** NotificationOutboxDeliveryService::claim utilitza transacció, bloqueig de fila, intent i estat SENDING; consulta el journal UC-111 quan és aplicable. SENT, SENDING ambigu, FAILED, CANCELLED i PENDING no vençut no es tornen a enviar. complete confirma SENT després d'acceptació acreditada; FAILED no admet retry automàtic.
+4. **Consumpció CURS:** sif/scripts/process-course-notification-outbox.php és CLI privat. Selecciona exclusivament COURSE_PAYMENT_CONFIRMED, rellegeix ID/IDPAG a inscripcions, verifica SHA-256 del correu contra RECIPIENT_HASH, usa PHPMailer privat de sif/vendor/phpmailer/src i configuració SIF_SMTP_*. En development exigeix SIF_DEV_SMTP_TEST_RECIPIENT, i envia a la bústia de prova. No equival a evidència de correu real o PDF annex.
+5. **Errors:** validació o configuració fallida abans de claim ha de preservar PENDING. Timeout o excepció després d'iniciar SMTP, o caiguda posterior a acceptació, són SENDING amb resultat ambigu i requereixen conciliació humana amb evidència externa; no reenviar automàticament.
+6. **Altres canals:** #902 prepara només PACK i compra REGAL. La reserva i el bescanvi REGAL mantenen responsabilitat WEB/API signada fins a cutover específic; no activar consumidors duplicats. GRUP (#882), USOC, TALLER, UC-111 i la safata de notificacions INTRANET no queden certificats aquí.
+
+## Defecte i correcció selectiva (aquesta branca)
+
+En el main revisat, el worker CURS reclamava PENDING → SENDING abans de buildMailer i del renderitzat HTML/text. Credencials SMTP absents o plantilla invàlida deixaven SENDING tot i que no s'havia cridat PHPMailer::send. **Correcció:** preparar el transport i el missatge complet abans de claim; el send real es manté després del claim. No s'ha modificat cap servei fiscal, callback, import, schema, flag ni lliurament WEB.
+
+**Límit conscient:** una consulta de missatge ja SENT amb configuració SMTP incompleta pot fallar en el preflight abans de consultar claim. La BD preserva idempotència, però abans de donar el cas per complet cal provar si convé una ruta d'estat de només lectura que no exigeixi SMTP. No ocultar aquesta diferència.
+
+Test nou de contracte estàtic sense BD ni xarxa: sif/tests/Contract/uc058-course-preclaim-pure.php. Comprova l'ordre guard DEV → preparació SMTP → HTML/text → claim → send i un sol send. Comanda prevista: php sif/tests/Contract/uc058-course-preclaim-pure.php. No substitueix proves de concurrència, de PHPMailer ni d'excepcions en execució.
+
+## Matriu de fitxers i procedència
+
+| Fitxer o família | Estat |
+|---|---|
+| sif/src/Repository/NotificationOutboxRepository.php (blob 40e45329...) | **JA CONSOLIDAT** a main; no duplicar la persistència |
+| sif/src/Service/NotificationOutboxDeliveryService.php (blob 635a8767...) | **JA CONSOLIDAT** a main; preservar lock, UC-111 i SENDING ambigu |
+| sif/tests/Integration/NotificationOutboxDeliveryServiceTest.php (blob 6111a563...) | **JA CONSOLIDAT**; prova definida per at-most-once, SENT idempotent, FAILED i CANCELLED; no reexecutada en MySQL |
+| sif/scripts/process-course-notification-outbox.php (main blob f34edf04...) | **ADAPTAT EN BRANCA**; no a main |
+| sif/tests/Contract/uc058-course-preclaim-pure.php | **NOU EN BRANCA** |
+| sif/scripts/run-payment-notifications.php, NotificationMailComposer.php, NotificationPhpMailerTransport.php, NotificationPreSendRetryService.php, NotificationManualAcceptanceReconciliationService.php, tests i manifest | **PENDENT PROMOCIÓ / PROPIETAT #902**, no copiar en aquest lot |
+| GiftReservationNotificationService.php i GiftRedemptionNotificationBundleService.php | **PRODUCTORS CONSOLIDATS**; transport WEB no acreditat per l'existència de l'outbox |
+| codi-drive/web-actual/MailSMTPComvive.php (8fd9d1f6...), codi-drive/intranet-actual/MailSMTPComvive.php (d21b85ae...) | **SUBSTITUÏTS COM A PATRÓ SIF**; send() dins constructor, no promocionar |
+| original/web/MailSMTPComvive.php (012059c0...), original/intranet/MailSMTPComvive.php (7caeb11c...) | **HISTÒRIC** amb send() al constructor: immutable |
+| web/MailSMTPComvive.php (a94b99f3...) | **CANAL WEB**, conserva send() al constructor: fora del lot, no retirar abans d'auditar consumidors |
+
+## Dependències que no es dupliquen
+
+- PR #841: **tancada sense merge**, font de consumidor SMTP. Contraposició 15/10: duplicaria CURS, divergència de configuració SMTP, sink DEV i manifest FTP.
+- PR #902: **oberta / draft**, consumidor suplementari PACK i compra REGAL, reconciliacions, tests i manifest; cap dels seus paths s'edita en aquesta branca.
+- PR #882: **oberta / draft**, productor GRUP en un altre front; no és un consumidor SMTP verificat.
+- PR #817: font històrica tancada sense merge; journal/guards UC-111, no demostració d'enviament.
+- Issue #793: CI amb jobs steps=[] equival a **NO EXECUTAT**, no a PASS ni a regressió per asserció.
+
+## Proves i acceptació pendent
+
+**Revisió estàtica:** rutes i codi de main, fitxa històrica, comparativa original/codi-drive i solapaments #902; inspecció del nou ordre.
+**Prova local de sintaxi:** el nou PHP de contracte ha superat php -l en una còpia de treball.
+**NO EXECUTAT contra checkout complet:** test de contracte en el repositori complet, php -l del worker remot, proves MySQL amb pdo_mysql, concurrència, captura SMTP, E2E Redsys→outbox→document→correu, paritat REGAL, HOSTING/FTP i prova efectiva de configuració. No s'ha enviat cap missatge real.
+
+**Gates futurs:** test de fallada preclaim conservant PENDING; dos workers simultanis sense doble enviament; timeout i crash post-acceptació sense retry; SENT ja persistent amb credencial absent; hash i destinatari/sink DEV; proves de PDF READY/SHA i de paritat per template; confirmar propietat única del transport, dades SIF/WEB TEST aïllades i autorització expressa per qualsevol cutover. Separar codi integrat, test executat, evidència de preproducció i desplegament.

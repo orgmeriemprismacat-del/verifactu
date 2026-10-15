@@ -68,17 +68,8 @@ try {
         }
     }
 
-    $claim = $delivery->claim($sifDb, $uuid, 'SMTP');
-    if (($claim['should_send'] ?? false) !== true) {
-        echo json_encode([
-            'ok' => true,
-            'status' => (string) ($claim['status'] ?? 'UNKNOWN'),
-            'reason' => (string) ($claim['reason'] ?? ''),
-            'uuid_notification' => $uuid,
-        ], JSON_UNESCAPED_SLASHES), PHP_EOL;
-        exit(0);
-    }
-
+    // UC-058: prepare SMTP and render the complete message before claiming.
+    // A deterministic configuration/template failure must leave PENDING intact.
     $mail = buildMailer();
     if ($devRecipient !== null) {
         // Never send a course payment notification to the student in DEV;
@@ -97,6 +88,18 @@ try {
         $mail->isHTML(true);
         $mail->Body = renderCoursePaymentHtml($payload, $recipient['name']);
         $mail->AltBody = renderCoursePaymentText($payload, $recipient['name']);
+    }
+
+
+    $claim = $delivery->claim($sifDb, $uuid, 'SMTP');
+    if (($claim['should_send'] ?? false) !== true) {
+        echo json_encode([
+            'ok' => true,
+            'status' => (string) ($claim['status'] ?? 'UNKNOWN'),
+            'reason' => (string) ($claim['reason'] ?? ''),
+            'uuid_notification' => $uuid,
+        ], JSON_UNESCAPED_SLASHES), PHP_EOL;
+        exit(0);
     }
 
     try {

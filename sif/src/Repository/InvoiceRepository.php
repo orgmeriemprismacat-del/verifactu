@@ -166,6 +166,13 @@ final class InvoiceRepository
         $this->updateChainState($db, $fiscalOrder, $hash);
         $this->insertFiscalQueue($db, $uuid, $payload['idempotency_key'], $jsonPayload);
         $this->insertRelations($db, $payload, $uuid, $lineIdsBySource);
+        // Same SIF transaction as invoice, lines and fiscal_queue. WEB is
+        // deliberately NOT contacted during issuance: a WEB outage must never
+        // cause a second invoice. Explicit deployment switch requires the
+        // additive outbox migration to be present before activation.
+        if (getenv('SIF_WEB_FACT_RELS_OUTBOX_ENABLED') === '1') {
+            (new \Prisma\Sif\Service\WebInvoiceRelationOutbox())->enqueue($db, $uuid);
+        }
 
         return [
             'uuid_factura' => $uuid,

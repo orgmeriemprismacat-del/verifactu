@@ -90,6 +90,7 @@ final class RedsysPaymentIntentService
             if ((string) ($existing['STATUS'] ?? '') !== 'PENDING') {
                 throw SifException::conflict('Redsys payment intent is not pending; reconcile before retry');
             }
+            $this->assertUnexpiredExistingIntent($existing);
             if (!$this->sameIntent($existing, $intent)) {
                 throw SifException::conflict('Redsys payment intent DS_ORDER already exists with different data');
             }
@@ -101,6 +102,10 @@ final class RedsysPaymentIntentService
                 'idempotency_reused' => true,
             ] + $responseContract;
         }
+
+        // Do not persist a new bank authorization whose supplied deadline has
+        // already passed; null/empty is retained for explicit legacy callers.
+        $this->assertValidNewExpiry($intent['expires_at']);
 
         try {
             return $this->intents->insert($db, $intent) + $responseContract;
@@ -121,6 +126,7 @@ final class RedsysPaymentIntentService
             if ((string) ($winner['STATUS'] ?? '') !== 'PENDING') {
                 throw SifException::conflict('Redsys payment intent is not pending; reconcile before retry');
             }
+            $this->assertUnexpiredExistingIntent($winner);
             if (!$this->sameIntent($winner, $intent)) {
                 throw SifException::conflict('Redsys payment intent DS_ORDER already exists with different data');
             }
@@ -132,6 +138,42 @@ final class RedsysPaymentIntentService
                 'idempotency_reused' => true,
             ] + $responseContract;
         }
+    }
+
+    /** An unchanged PENDING status does not extend an expired bank intent. */
+    private function assertUnexpiredExistingIntent(array $existing): void
+    {
+        $raw = trim((string) ($existing['EXPIRES_AT'] ?? ''));
+        if ($raw === '') {
+            // Historical NULL deadlines remain valid for compatibility.
+            return;
+        }
+        if (!$this->futureUtcExpiry($raw)) {
+            throw SifException::conflict(
+                'Redsys payment intent expired and requires reconciliation before retry'
+            );
+        }
+    }
+
+    private function assertValidNewExpiry(?string $raw): void
+    {
+        if ($raw === null || $raw === '') {
+            return; // Historical callers that do not establish a TTL.
+        }
+        if (!$this->futureUtcExpiry($raw)) {
+            throw SifException::validation(
+                'Redsys payment intent expiry must be a future UTC timestamp'
+            );
+        }
+    }
+
+    private function futureUtcExpiry(string $raw): bool
+    {
+        $utc = new \DateTimeZone('UTC');
+        $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $raw, $utc);
+        return $expiry instanceof \DateTimeImmutable
+            && $expiry->format('Y-m-d H:i:s') === $raw
+            && $expiry > new \DateTimeImmutable('now', $utc);
     }
 
     private function isDuplicateKeyViolation(\PDOException $exception): bool
