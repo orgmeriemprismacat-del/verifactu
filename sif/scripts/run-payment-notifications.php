@@ -101,7 +101,7 @@ try {
     }
     if ($retryPreSend !== null) {
         if (getenv('SIF_NOTIFICATION_RETRY_ENABLED') !== '1'
-            || (($config['env'] ?? 'local') === 'production'
+            || (in_array((string) ($config['env'] ?? 'local'), ['preproduction', 'production'], true)
                 && getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') !== '1')) {
             throw new RuntimeException('Manual notification pre-SMTP retry is disabled');
         }
@@ -114,7 +114,7 @@ try {
 
     if ($reconcileAccepted !== null) {
         if (getenv('SIF_NOTIFICATION_RECONCILE_ENABLED') !== '1'
-            || (($config['env'] ?? 'local') === 'production'
+            || (in_array((string) ($config['env'] ?? 'local'), ['preproduction', 'production'], true)
                 && getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') !== '1')) {
             throw new RuntimeException('Manual SMTP evidence reconciliation is disabled');
         }
