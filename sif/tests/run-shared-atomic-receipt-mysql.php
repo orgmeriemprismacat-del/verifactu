@@ -22,7 +22,13 @@ $cases = [
         'testAtomicPackOutboxIdempotencyConflictRollsBackFiscalAndEconomicWrites',
     ]],
     [RedsysGroupPaymentIntentServiceTest::class, [
+        'testRetrySameGroupPaymentStateReusesCanonicalIntent',
         'testDevOptInFirstGroupFractionUsesSifBalanceAndReusesPendingOrder',
+        'testDifferentAmountCannotReuseSamePendingGroupState',
+        'testValidatedCallbackBlocksRetryUntilLegacyPaidStateAdvances',
+        'testBeforePaymentGroupInvoiceIsReusedForFirstRedsysCharge',
+        'testSignedGroupPreinvoiceUsesLockedSifCoverageBeforePayment',
+        'testLinkedBeforePaymentInvoiceRequiresLegacyAndSifPaidProjectionToMatch',
     ]],
 ];
 
