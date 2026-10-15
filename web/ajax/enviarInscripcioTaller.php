@@ -442,7 +442,7 @@ try {
 			$preuTaller, $usuariBD, $idPag, $perenne, $conegutBD, $tipusInsc, $observacions);
 		$stmt->execute();
 		$connexio->closeStmt();
-		$connexio->releaseIdPag();
+	// El lock IDPAG ja s'ha alliberat dins reserveIdPag().
 	}
 	else {
 		throw new Exception('',2915);

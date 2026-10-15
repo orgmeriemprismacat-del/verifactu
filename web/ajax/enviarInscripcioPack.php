@@ -472,7 +472,7 @@ try {
 
 	/* ######################################################################### */
 	$idPag = $connexio->reserveIdPag();
-	$idPagReserved = true;
+	// La reserva és persistent i el lock queda alliberat dins reserveIdPag().
 
 	$ivlen = openssl_cipher_iv_length($cipher);
 	$iv = openssl_random_pseudo_bytes($ivlen);
@@ -756,8 +756,6 @@ try {
 		$connexio->commitTransaction();
 		$packTransactionStarted = false;
 		$packEnrollmentCommitted = true;
-		$connexio->releaseIdPag();
-		$idPagReserved = false;
 		$connexio->releaseNamedLock($packRequestLockName);
 		$packRequestLockReserved = false;
 	}
@@ -891,9 +889,6 @@ catch(Exception $e) {
 finally {
 	if ($packTransactionStarted && isset($connexio)) {
 		$connexio->rollbackTransaction();
-	}
-	if ($idPagReserved && isset($connexio)) {
-		$connexio->releaseIdPag();
 	}
 	if ($packRequestLockReserved && isset($connexio)) {
 		$connexio->releaseNamedLock($packRequestLockName);

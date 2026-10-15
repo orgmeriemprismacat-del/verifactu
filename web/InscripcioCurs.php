@@ -582,6 +582,60 @@ class InscripcioCurs {
         $mostrar .= $checkCarnetUSOC;
         $mostrar .= $checkCarnetFile;
         $mostrar .= $cntCodiProm;
+        // UI demonstration only. The public WEB has no authorized balance
+        // lookup or atomic SIF credit settlement yet. No real credit amount,
+        // holder identifier or UUID is ever rendered into public HTML.
+        require_once __DIR__ . '/inc/CourseRegistrationDevActivation.php';
+        if (CourseRegistrationDevActivation::previewFromEnvironment()) {
+          $mostrar .= "<fieldset class='form-group border rounded p-3 mt-3'
+                     id='credit_saldo_bloc' data-credit-preview-cents='3500'
+                     data-credit-source='simulation' aria-describedby='saldo_credit_info'>
+             <legend class='h6 px-2 w-auto'>Utilitzar el meu saldo
+                <span class='badge badge-secondary'>Simulació DEV</span></legend>
+             <div class='d-flex justify-content-between align-items-center mb-3'>
+               <span>Saldo disponible d'exemple</span>
+               <strong id='credit_saldo_disponible'>35,00 € ficticis</strong>
+             </div>
+             <div class='form-check mb-3'>
+               <input class='form-check-input' type='checkbox' id='aplicar_saldo_credit'>
+               <label class='form-check-label' for='aplicar_saldo_credit'>Vull utilitzar el meu saldo</label>
+             </div>
+             <div id='credit_saldo_import_container' class='form-group d-none'>
+               <label for='import_saldo_credit'>Quantitat que vull utilitzar</label>
+               <div class='input-group'>
+                 <input type='number' class='form-control' id='import_saldo_credit'
+                        min='0.01' max='35.00' step='0.01' inputmode='decimal'
+                        value='20.00' aria-describedby='credit_saldo_ajuda'>
+                 <div class='input-group-append'><span class='input-group-text'>€</span></div>
+               </div>
+               <small id='credit_saldo_ajuda' class='form-text text-muted'>
+                 Pots simular l'ús total o parcial del saldo. No es consumirà cap crèdit.
+               </small>
+               <div class='text-danger small' id='credit_saldo_error' role='alert'></div>
+             </div>
+             <div id='credit_saldo_resum' class='border-top pt-3' aria-live='polite'>
+               <div class='d-flex justify-content-between mb-2'>
+                 <span>Preu original del curs</span><span id='credit_preu_original'>—</span>
+               </div>
+               <div class='d-flex justify-content-between mb-2'>
+                 <span>Preu després dels descomptes</span><strong id='credit_preu_total'>—</strong>
+               </div>
+               <div class='d-flex justify-content-between mb-2'>
+                 <span>Saldo d'exemple aplicat</span><span id='credit_import_aplicat'>0,00 €</span>
+               </div>
+               <div class='d-flex justify-content-between border-top pt-2'>
+                 <strong>Pendent amb targeta (simulació)</strong>
+                 <strong id='credit_pendent_targeta'>—</strong>
+               </div>
+             </div>
+             <input type='hidden' id='saldo_credit_uuid' value=''>
+             <p class='small text-muted mt-3 mb-0' id='saldo_credit_info'>
+               Exemple fictici només per revisar el formulari a DEV.
+               No consulta el saldo real ni autoritza pagaments o compensacions.
+               Per inscriure't, desmarca aquesta simulació: el saldo encara no es pot aplicar.
+             </p>
+           </fieldset>";
+        }
       }
       if ( $this->cursEsSubvencionat() ) {
         $mostrar .= "<div>

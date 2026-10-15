@@ -1,3 +1,5 @@
+> **Vigència de proves i guards, 14/10/2026 — SUPERADA PER [validació executable](GRUP-V1-VALIDACIO-EXECUTABLE-2026-10-14.md)** la descripció inicial d'aquest lliurament quant a comprovacions locals pendents i abast dels guards de consulta. Prova original PASS, 24 comprovacions noves PASS, DSN/BD física validats, IDPAG contrastat i assignacions òrfenes visibles. MySQL/HTTP/Redsys/FTP i resolució econòmica continuen pendents. El cos històric següent es conserva íntegre.
+
 # P1 — Consulta segura de rebuts Redsys GRUP V1 contra el SIF
 
 **Data:** 14/10/2026 · Evolució de [#847](https://github.com/orgmeriemprismacat-del/verifactu/issues/847) · Després de la [PR #854](https://github.com/orgmeriemprismacat-del/verifactu/pull/854). **NO-GO d'activació i conciliació de diners.**

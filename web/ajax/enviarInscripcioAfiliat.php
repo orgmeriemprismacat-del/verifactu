@@ -532,7 +532,7 @@ try {
 	$idInserit = $connexio->lastInsertId();
 	$stmt->fetch();
 	$connexio->closeStmt();
-	$connexio->releaseIdPag();
+	// El lock IDPAG ja s'ha alliberat dins reserveIdPag().
 
 	$ivlen = openssl_cipher_iv_length($cipher);
 	$iv = openssl_random_pseudo_bytes($ivlen);

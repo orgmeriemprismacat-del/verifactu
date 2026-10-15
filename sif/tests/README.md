@@ -190,3 +190,22 @@ Els resultats queden a `sif/var/evidence/consolidated-*.json`
 només quan s'executa la suite, el resultat dels tests de CURS, PACK, GRUP,
 REGAL i USOC. Ni una validació estàtica ni una suite local satisfactòria
 equivalen a preproducció validada o autorització de desplegament.
+
+## Emissió → cua → worker → PDF READY: matriu local real
+
+`php sif/tests/run-pdf-worker-e2e.php /ruta/privada/nova`
+
+Requereix una BD MySQL local exclusiva `sif_test_pdf_qr_<dígits>` amb
+`SIF_ENV=test` i les variables de connexió de tests. **Reinicialitza les
+dades d'aquesta BD a cada cas**; no utilitzar una BD compartida. El directori
+de sortida ha de ser nou, amb el pare existent, i fora de `public/`.
+
+Emet dades sintètiques mitjançant els serveis reals: F1, R1-I, R1-S i F1
+de 100 línies, amb tFPDF i Dompdf. Comprova el job creat durant l'emissió,
+`COMPLETED`, document `READY`, hash generat/BD/rellegit i absència de treball
+nou o factures noves en repetir el worker. Conserva `e2e-results.json`,
+PDFs i `manifest.json`; aquest últim es passa localment a
+`sif/scripts/verify-custodied-pdf-qr.php` per a lectura òptica independent.
+El runner de generació no declara PASS òptic pel seu compte. No accedeix
+al hosting ni envia dades a AEAT. Evidència inicial completa:
+`documentacio/05-proves-i-evidencies/2026-10-14-pdf-worker-sql-e2e.json`.

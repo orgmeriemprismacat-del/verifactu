@@ -58,5 +58,9 @@
   "PackCheckoutToken.php",
   "inc/PackBillingConfirmation.php",
   "inc/PackBillingScope.php",
-  "pagina_confirmar_facturacio_pack.php"
+  "pagina_confirmar_facturacio_pack.php",
+  "inc/PayCourseReturnContext.php",
+  "inc/PayCourseStatusClient.php",
+  "ajax/consultar_estat_pagament_curs.php",
+  "js1619773569/pay-course-return.js"
 ]
