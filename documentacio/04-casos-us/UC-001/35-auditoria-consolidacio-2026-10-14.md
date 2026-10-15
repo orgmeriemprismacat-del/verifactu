@@ -124,3 +124,12 @@ Per reproduir el defecte anterior, en una còpia aïllada executar el mateix tes
 Proves exigides: resposta perduda després de commit amb reintent idèntic, payload diferent amb mateixa clau, pagament preexistent desaparegut, doble sessió/seqüència/canvi d'any, PDF pendent i caiguda entre publicació i registre, error WEB postcommit, SMTP acceptat amb resposta perduda, control d'accés i errors recuperables. Els scripts operatius/migracions/flags no s'han executat ni activat.
 
 **Conclusió:** defecte acotat corregit i reproduït abans/després; dossier i índex reconciliats. Implementació de la correcció només en branca fins a fusió autoritzada. Qualificació completa i desplegament UC-001 NO ACREDITATS.
+
+
+## Addenda 16/10/2026 — Reconciliació de la mateixa PR #879 amb main
+
+**Nou tall de codi:** `main@e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7`. Branca #879 reconciliada mitjançant commit amb ambdós pares: `b2b1d36d32eced5956ffbd68f1e7e8b8b614bee0`. Comparació `main...#879`: **0 darrere, 2 commits per davant, exactament 6 paths del lot original**. La política modificada continua al blob `0d3e98ecfb653e4ed8fbd3c3eef3d9e2e995947e`, i les regressions al blob `ffe7fc70d523f348617a3557a510ce40b2ef84d3`; cap fitxer de SIF compartit amb #838 ni cap via rectificativa legítima substituïda.
+
+**Abast de la verificació:** aquesta reconciliació **acredita només l'arbre i la no-pèrdua del delta**; no s'han reexecutat els 11 tests PHP sobre el nou HEAD, ni MySQL/HTTP/AEAT/E2E. Els PASS originals de 14/10 continuen com a evidència històrica del mateix blob, no CI o E2E actual. Comparat amb #936 (5 paths independents, client documental), #838 (13 paths independents, outbox WEB) i #876 (lectura UC-007 en branca); no s'ha creat cap implementació competidora.
+
+**Pendents:** executar `php sif/tests/run-uc001-issue-boundary.php` en checkout complet; verificar `issue.php` signat, frontera `rectify.php`, classificació fiscal dels callers, MySQL/concurrència i TEST/PRE. La pantalla intranet encara manca de quatre peces requerides: `js/general.js`, `mostraModalConsultaInformacio_Factures.php`, `mostraModalPrevFactura_Factures.php` i `descarregaFactura.php`. `Intranet.php` JA està a main (#886); no comptar-la com a absent. Cap merge a main, FTP, flags, migració ni desplegament.
