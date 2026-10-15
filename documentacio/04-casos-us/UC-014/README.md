@@ -1,6 +1,9 @@
 # UC-014 — compra i cobrament de CURS: estat revalidat
 
-> **Actualització 15/10/2026, CANDIDATA EN BRANCA (no `main`):** consolidació sobre `main@d2ce24affc851bea13b449323e6aaa77aab842ba` de la reconciliació WEB/PAY #904 (`445a4073a47dfe117b71e51eeed69b8e5697f4f5`) i del client estricte PAY→SIF #874 (`574c6c11839bfd9e91da0140596a3ab7dbf7833e`), amb prova creuada d'intenció i retorn #885. Consulteu [`2026-10-15-consolidacio-904-874.md`](./2026-10-15-consolidacio-904-874.md). Cap desplegament, flag ni E2E acreditat. Es conserva el text històric de revalidació següent.
+> **ESTAT ACTUAL — 15/10/2026, `main@1cb000ca7ad280925fe8afdd026760b13161458c`:** la PR [#913](https://github.com/orgmeriemprismacat-del/verifactu/pull/913) està **FUSIONADA** (retorn WEB/PAY segur, client PAY→SIF estricte i proves de contracte). **No equival a compra E2E funcional ni desplegament.** Les proves natives/CI de l'últim SHA, MySQL, Redsys sandbox, retorn al navegador i emails reals NO estan acreditats. Cal distingir flags/cutover i migracions del codi versionat. **Dictamen: UC-014 parcial, NO-GO PRE/PROD.** Vegeu [auditoria postmerge](2026-10-15-auditoria-postmerge-compra-curs.md). La nota candidata anterior queda SUPERADA PER aquesta actualització; el cos del dossier conserva el seu tall històric.
+
+
+> **Nota històrica SUPERADA PER l'estat actual anterior — 15/10/2026, candidata en branca al tall:** consolidació sobre `main@d2ce24affc851bea13b449323e6aaa77aab842ba` de la reconciliació WEB/PAY #904 (`445a4073a47dfe117b71e51eeed69b8e5697f4f5`) i del client estricte PAY→SIF #874 (`574c6c11839bfd9e91da0140596a3ab7dbf7833e`), amb prova creuada d'intenció i retorn #885. Consulteu [`2026-10-15-consolidacio-904-874.md`](./2026-10-15-consolidacio-904-874.md). Cap desplegament, flag ni E2E acreditat. Es conserva el text històric de revalidació següent.
 
 **Tall de codi: 14/10/2026, `main` `78e6878c15b86092f80fc294c69df74a97a77d6c`.**
 **Estat: implementació integrada parcialment verificada; UC oberta, NO-GO d'activació/desplegament.**
