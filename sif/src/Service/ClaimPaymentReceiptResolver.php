@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\StrictMoneyCents;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\ClaimPaymentExternalReceiptRepository;
 
@@ -91,14 +92,11 @@ final class ClaimPaymentReceiptResolver
         ];
     }
 
-    private function money(string $amount): string
+    private function money(string $amount): int
     {
-        $normalized = str_replace(',', '.', trim($amount));
-        if (!is_numeric($normalized)) {
-            throw SifException::validation('Invalid external receipt amount');
-        }
-
-        return number_format((float) $normalized, 2, '.', '');
+        // Compare real cents; a subcent or imprecise value cannot authorize
+        // reuse of an existing external receipt.
+        return StrictMoneyCents::parse($amount);
     }
 
     public function assertMayCreateNew(string $type): void
