@@ -59,14 +59,21 @@ final class StudentBalanceSummaryService
                 'available_amount' => $this->money($available),
                 'status' => $status,
                 'review_after' => $credit['REVIEW_AFTER'] === null ? null : (string) $credit['REVIEW_AFTER'],
-                'refundable' => $status === 'ACTIVE' && $available > 0,
+                // Refundability depends on the credit source and the approved
+                // withdrawal/refund policy; do not infer it from ACTIVE alone.
+                'refundability' => 'SOURCE_POLICY',
             ];
         }
 
         $promotion = $this->novice->byIdentity($db, $identity);
         $promotionalAvailable = 0;
         foreach ((array) ($promotion['rights'] ?? []) as $right) {
-            $promotionalAvailable += $this->cents((string) ($right['available_amount'] ?? '0.00'));
+            $displayStatus = strtoupper(trim((string) ($right['display_status'] ?? '')));
+            if (!in_array($displayStatus, ['CANCELLED', 'EXPIRED'], true)) {
+                $promotionalAvailable += $this->cents(
+                    (string) ($right['available_amount'] ?? '0.00')
+                );
+            }
         }
 
         return [
