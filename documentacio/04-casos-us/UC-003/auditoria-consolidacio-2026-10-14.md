@@ -153,3 +153,15 @@ Estats de PR segons la consulta, no permisos d'integració ni proves dels seus c
 **B — Configuració/dades/proves posteriors:** parelles WEB–PAY del mateix entorn, claus i signatures/rotació privades, flags de tall coherents però **sense activar-los aquí**, permisos CLI/BD, ledger i esquema real només sota autorització, dades ja migrades contrastades sense repetir bootstrap. MySQL amb dues connexions, callback signat/KO/duplicat/tardà, caiguda postcommit, cancel·lació, PDF/QR i custòdia verificats, SMTP controlat i acceptació AEAT quan pertoqui. No interpretar les notes antigues sobre dumps buits com a migració actual pendent. TALLER aparcat segons matriu P1 i REGAL segons #837 no es reactiven en aquest lot.
 
 **DOCUMENTAT:** nou dossier i vigència de l'índex UC. **IMPLEMENTAT:** delta CLI i runner en la branca del lliurament. **PROVAT:** 32 comprovacions aïllades i lint indicats, més preservació de bytes. **VERIFICAT:** només perímetre estàtic/executable declarat. **DESPLEGAT:** no. **UC-003: PARCIAL, sense GO d'activació.**
+
+## 10. Continuació — classificació terminal del CLI
+
+S'ha detectat que el CLI comptava qualsevol resultat que no fos literalment `RETRY` o `INCIDENT` com a `processed`. Això era massa permissiu: un resultat ambigu o incomplet podia inflar el comptador encara que el worker canònic ja protegeixi `markProcessed`.
+
+Correcció acotada: nou `RedsysWorkerResultClassifier`. Es conserva el contracte real del worker, on un èxit normal pot no portar `status=PROCESSED`; per tant l'èxit es reconeix per `ok===true` més `uuid_factura` i `uuid_payment` no buits. `RETRY` i `INCIDENT` exigeixen `ok===false`. Estats desconeguts, minúscules, UUID absents o resultats ambigus fallen tancat i el CLI surt amb error en lloc de comptar-los com a processats.
+
+Prova pura executada amb PHP 8.4.24: `php sif/tests/run-uc003-result-classifier.php` → **12 PASS / 0 FAIL**, exit 0. `php -l` del classificador i del runner: **2/2 PASS**. No usa PDO ni BD. El workflow UC003 s'ha ampliat per lintar i executar aquesta regressió; l'execució remota continua subjecta al problema de runners sense passos.
+
+També s'ha corregit un comentari runtime obsolet que deia que l'emissor parcial «viu a #622»: #622/#631 van quedar substituïdes i la integració selectiva es va consolidar via #655. És una correcció de vigència documental dins del codi, no un canvi d'emissor ni de política.
+
+**Límit:** no s'ha modificat `RedsysCallbackWorker`, `RedsysCallbackQueueRepository`, callbacks ni settlement; #839 continua sent l'únic front del preflight addicional abans d'efectes. MySQL, dos workers, callback real i recuperació postcommit continuen NO EXECUTATS en aquest increment.
