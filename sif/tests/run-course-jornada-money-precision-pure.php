@@ -91,6 +91,63 @@ rejectedCourseMoney(fn() => privateCourseMethod($snapshotRepository, 'money', 50
 rejectedCourseMoney(fn() => privateCourseMethod($intent, 'cents', 50.01, 'intent'), 'course intent rejects float');
 rejectedCourseMoney(fn() => privateCourseMethod($intent, 'cents', '50.001', 'intent'), 'course intent rejects subcent');
 
+// Regression against main: WEB promotional snapshot is frozen before SIF
+// issues. Precision fixes must preserve its opt-in loading and fail closed.
+final class CoursePromotionSnapshotSpyPdo extends PDO {
+    public function __construct(private bool $tampered = false) {}
+    public function prepare(string $query, array $options = []): PDOStatement|false {
+        if (str_contains($query, 'FROM inscripcions')) {
+            return new CoursePromotionSnapshotSpyStatement([
+                'ID'=>410, 'ANY'=>2026, 'MES'=>'10', 'CURS'=>'CURS',
+                'A_PAGAR'=>'90.00', 'IDPAG'=>700,
+            ]);
+        }
+        if (str_contains($query, 'FROM curs')) {
+            return new CoursePromotionSnapshotSpyStatement([
+                'NOM_CURS'=>'Formació promocional', 'HORES'=>'20',
+            ]);
+        }
+        if (str_contains($query, 'FROM course_enrollment_pricing_snapshot')) {
+            return new CoursePromotionSnapshotSpyStatement([
+                'IDPAG'=>700, 'BASE_AMOUNT'=>'100.00',
+                'DISCOUNT_AMOUNT'=>'10.00',
+                'NET_AMOUNT'=>$this->tampered ? '89.99' : '90.00',
+                'DISCOUNT_KIND'=>'UNIQUE', 'DISCOUNT_CODE'=>'PROMO10',
+                'DISCOUNT_MODE'=>'AMOUNT', 'DISCOUNT_PCT'=>null,
+                'PROMOTION_REF_ID'=>null,
+            ]);
+        }
+        throw new RuntimeException('Unexpected course promotional snapshot SQL');
+    }
+}
+final class CoursePromotionSnapshotSpyStatement extends PDOStatement {
+    public function __construct(private array $row) {}
+    public function execute(?array $params = null): bool { return true; }
+    public function fetch(
+        int $mode = PDO::FETCH_DEFAULT,
+        int $cursorOrientation = PDO::FETCH_ORI_NEXT,
+        int $cursorOffset = 0
+    ): mixed { return $this->row; }
+}
+$oldPromoFlag = getenv('SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED');
+try {
+    putenv('SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED=1');
+    $promotional = (new \Prisma\Sif\Repository\LegacyCourseSnapshotRepository())
+        ->loadByIdpag(new CoursePromotionSnapshotSpyPdo(), 700, '50.00');
+    sameCourseMoney('50.00', $promotional['payment']['amount'], 'receipt remains separate from frozen price');
+    sameCourseMoney('100.00', $promotional['discount']['base'], 'main frozen promotional gross preserved');
+    sameCourseMoney('10.00', $promotional['discount']['amount'], 'main frozen promotional discount preserved');
+    sameCourseMoney('CODI_PROMO', $promotional['discount']['origin'], 'main approved promotion origin');
+    rejectedCourseMoney(
+        fn()=>(new \Prisma\Sif\Repository\LegacyCourseSnapshotRepository())
+            ->loadByIdpag(new CoursePromotionSnapshotSpyPdo(true), 700, '50.00'),
+        'tampered WEB promotional net must not pass into SIF'
+    );
+} finally {
+    $oldPromoFlag === false ? putenv('SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED')
+        : putenv('SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED=' . $oldPromoFlag);
+}
+
 $builder = new LegacyCourseInvoicePayloadBuilder();
 sameCourseMoney('Curs Formació', privateCourseMethod($builder, 'concept', 'CURS', 'Formació'), 'legacy CURS concept');
 sameCourseMoney('Jornada de prova', privateCourseMethod($builder, 'concept', 'JOR2026', 'Jornada de prova'), 'legacy alphanumeric JORNADA concept');
