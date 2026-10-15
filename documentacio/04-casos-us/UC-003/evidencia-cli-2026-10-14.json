@@ -89,5 +89,18 @@
     "first_result": "failure with steps=null",
     "rerun_result": "failure with steps=null",
     "classification": "NO EXECUTAT; runner did not start any step"
+  },
+  "final_candidate_cli_git_blob": "a0f2101ac95b373853a44537ad1767923b3b91b1",
+  "final_ds_order_contract": "^[A-Za-z0-9]{4,40}$, aligned with main RedsysCallbackWorker before config/DB",
+  "final_cli_test_delta": {
+    "added_invalid": [
+      "3-char DS_ORDER",
+      "DS_ORDER with hyphen",
+      "DS_ORDER with internal whitespace"
+    ],
+    "added_valid": [
+      "4-char alphanumeric DS_ORDER"
+    ],
+    "execution": "NO EXECUTAT on final blob; CI attempts had steps=null"
   }
 }
