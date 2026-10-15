@@ -763,6 +763,7 @@
     "src/Service/SharedReceiptCheckoutPayerResolver.php",
     "src/Service/SharedCheckoutFiscalRecipientPreflightGuard.php",
     "src/Service/SharedAtomicIntentConfirmationGate.php",
+    "src/Service/SharedDeclaredPayerIdentityPolicy.php",
     "src/Service/SharedReceiptFirstSettlementIntentGate.php",
     "scripts/process-course-notification-outbox.php",
     "scripts/preflight-uc014-dev.php",
