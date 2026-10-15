@@ -24,7 +24,11 @@ Si la configuració del TPV falla abans de persistir, HTTP 503 amb missatge gen�
 | `web/tests/uc014_billing_checkout_wiring_test.cjs` | **Adaptat**; contractes de preflight previ a la intenció i formats de visualització. |
 | `web/SifRedsysCourseIntentClient.php` | **Ja consolidat** a main via #913; correcció acotada de cURL en PR #947, **no integrada**. |
 | `sif/src/Service/RedsysCoursePaymentIntentService.php` | **Ja canònic; no modificat**, amb precisió monetària de #835 pendent de reconciliació. |
-| `original/`, `codi-drive/` | Fonts històriques de comparació; **sense promoció ni modificació** en aquest lot. La diferència amb l'origen no és un defecte. |
+| `codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_automatic.php` | Comparat; blob `a3a5620864a31368edae63c0cd378f57c8ea87aa`. Manté etiqueta antiga de total i el cast a float; **substituït selectivament** pel canònic. |
+| `codi-drive/web-actual/pagina_efectuar_pagament_automatic.php` | Comparat; blob `9b291ea049abafcb4764ed295bb214669ff202b4`. Sense client SIF i amb el mateix error de presentació; **font històrica, no promocionar**. |
+| `original/web/pagina_efectuar_pagament_automatic.php` | Comparat; blob `8f3487a2ecd45ba5852d6b84c693a486262fbbd0`. No té client SIF; l'etiqueta de total també hi apareix; **històric preservat**. |
+
+La modificació de presentació aplica als dos modes com a correcció de l'etiqueta del saldo, però **no** canvia la creació/URL del callback ni la lògica del cobrament legacy. L'avaluació de credencials prèvia a SIF només s'activa en `1/1`. Cap fitxer històric es modifica ni cap dependència antiga es restaura.
 
 Treballs paral·lels **sense duplicació**: #835 precisió/descomptes/assignació, #838 writer `web.fact_rels`, #875 correlació `DS_ORDER`, #909 preflight notificació/SMTP, #947 fail-closed cURL; #812/#898/#901/#904/#913 ja integrats segons estat consultat. El saldo històric poblat del dump 13/10 no prova la sincronització futura de noves relacions WEB–SIF.
 
