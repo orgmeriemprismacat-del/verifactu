@@ -1,0 +1,64 @@
+<?php
+/** UC-015: only POST+CSRF may mutate the in-session GRUP participants. */
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    header('Allow: POST');
+    http_response_code(405);
+    echo 'Error: metode no permes';
+    exit;
+}
+header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
+header('Content-Type: text/plain; charset=utf-8');
+if (session_status() !== PHP_SESSION_ACTIVE && !session_start()) {
+    http_response_code(503);
+    echo 'Error: sessio no disponible';
+    exit;
+}
+$providedCsrf = $_POST['csrf_token'] ?? null;
+$expectedCsrf = $_SESSION['group_enrollment_csrf'] ?? null;
+if (!is_string($providedCsrf) || !is_string($expectedCsrf) ||
+    !preg_match('/^[a-f0-9]{64}$/D', $expectedCsrf) ||
+    !hash_equals($expectedCsrf, $providedCsrf)) {
+    http_response_code(403);
+    echo 'Error: sessio del formulari no autoritzada';
+    exit;
+}
+if (!isset($_SESSION['descompteGrup']) || !is_string($_SESSION['descompteGrup'])) {
+    http_response_code(409);
+    echo 'Error: sessio de compra caducada';
+    exit;
+}
+require_once __DIR__ . '/../ConnexioBBDD_PreparedStatment.php';
+require_once __DIR__ . '/../Text.php';
+require_once __DIR__ . '/../Url.php';
+require_once __DIR__ . '/../Numero.php';
+require_once __DIR__ . '/../DescompteGrup.php';
+require_once __DIR__ . '/../inc/buscarPaginaStmt.php';
+require_once __DIR__ . '/../inc/missatgesError.php';
+try {
+    $fields = ['nom', 'cog', 'dni', 'tel', 'email', 'adreca', 'cp',
+        'poble', 'perfil', 'titulacio', 'comentaris'];
+    $values = [];
+    foreach ($fields as $field) {
+        $value = $_POST[$field] ?? null;
+        if (!is_string($value)) {
+            http_response_code(422);
+            echo 'Error: dades del participant incompletes';
+            exit;
+        }
+        $values[] = $value;
+    }
+    $group = unserialize($_SESSION['descompteGrup'], ['allowed_classes' => true]);
+    if (!($group instanceof DescompteGrup)) {
+        http_response_code(409);
+        echo 'Error: sessio de compra no valida';
+        exit;
+    }
+    $group->afegirDadesAlumne(...$values);
+    $_SESSION['descompteGrup'] = serialize($group);
+    echo 'OK';
+} catch (Throwable $error) {
+    error_log('UC-015 participant staging error; type=' . get_class($error));
+    http_response_code(503);
+    echo 'Error: no s\'ha pogut incorporar el participant';
+}

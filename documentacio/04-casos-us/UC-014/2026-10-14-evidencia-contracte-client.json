@@ -1,0 +1,94 @@
+{
+  "schema": "UC014_OFFLINE_CONTRACT_AUDIT/1",
+  "base_commit": "78e6878c15b86092f80fc294c69df74a97a77d6c",
+  "execution_utc": "2026-10-14T09:29:39.013878+00:00",
+  "runtime": "PHP 8.4.24 CLI -n",
+  "scope": "Selective local source copies verified by Git blob SHA; not a full checkout, CI or E2E run.",
+  "transport": "Fake cURL functions only; no HTTP, DB, Redsys, SMTP or AEAT.",
+  "tested_changes": {
+    "web/SifRedsysCourseIntentClient.php": "a73b5e5c2c778aee88b9a0b6a3530b37da96c0af",
+    "web/tests/uc014_course_intent_client_contract_test.php": "d02f0eaae0e736acb644d7bb90b75430f7729ade"
+  },
+  "unchanged_sources_verified": {
+    ".codex-temp/client-main.php": "f994115f1ce14dd0022532f39d6050fe11d8182a",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/Service/CourseBillingConfirmationPolicy.php": "7ef1d6981e13538cda6d0d3dc17e71651f53e373",
+    "sif/tests/Support/Assert.php": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+    "sif/tests/Unit/CourseBillingConfirmationPolicyTest.php": "d56f24b7721a4b9c7939e08d32dee5fb3bc76b5e",
+    "sif/tests/run-course-billing-confirmation-pure.php": "0691d2741c042de028c7efffeca704095a8f92b5"
+  },
+  "local_only_harness": {
+    "path": ".codex-temp/run-uc014-billing-policy-pure.php",
+    "purpose": "Invoke five existing canonical unit test methods without the DB bootstrap; not a new published runner.",
+    "source": "<?php\n\ndeclare(strict_types=1);\n\n// Reuse the canonical unit tests without the MySQL/TRUNCATE bootstrap of\n// run-uc014-tests.php. No HTTP, session, database or external transport.\nif (PHP_SAPI !== 'cli') { http_response_code(404); exit; }\nrequire dirname(__DIR__) . '/sif/src/Exception/SifException.php';\nrequire dirname(__DIR__) . '/sif/src/Service/CourseBillingConfirmationPolicy.php';\nrequire dirname(__DIR__) . '/sif/tests/Support/Assert.php';\nrequire dirname(__DIR__) . '/sif/tests/Unit/CourseBillingConfirmationPolicyTest.php';\n\n$instance = new Prisma\\Sif\\Tests\\Unit\\CourseBillingConfirmationPolicyTest();\n$passed = 0;\n$failed = 0;\nforeach (get_class_methods($instance) as $method) {\n    if (!str_starts_with($method, 'test')) { continue; }\n    try {\n        $instance->$method();\n        echo \"PASS {$method}\\n\";\n        $passed++;\n    } catch (Throwable $exception) {\n        echo \"FAIL {$method}: \" . $exception->getMessage() . \"\\n\";\n        $failed++;\n    }\n}\necho \"RESULT {$passed} PASS / {$failed} FAIL; canonical billing policy tests, no DB\\n\";\nexit($failed === 0 && $passed > 0 ? 0 : 1);\n"
+  },
+  "runs": [
+    {
+      "name": "client-main-before",
+      "command": "php -n web/tests/uc014_course_intent_client_contract_test.php",
+      "exit_code": 1,
+      "result": "RESULT 47 PASS / 29 FAIL / 76 total; offline fake cURL, no HTTP or DB",
+      "stdout_sha256": "a4a5dd25196bc56a71e05fc5bfbd5b8fd71a5d50a15a01d251c54837f91472bc",
+      "output": "PASS canonical integer identity and signed request\nPASS canonical string identity\nPASS exact amount 0.01\nPASS exact amount 9999999999.99\nPASS existing input comma normalization preserved\nPASS terminal spelling preserved\nPASS maximum integer identity without float conversion\nFAIL reject response idpag case 0: LogicException: Invalid contract was accepted\nFAIL reject response idpag case 1: LogicException: Invalid contract was accepted\nFAIL reject response idpag case 2: LogicException: Invalid contract was accepted\nFAIL reject response idpag case 3: LogicException: Invalid contract was accepted\nFAIL reject response idpag case 4: LogicException: Invalid contract was accepted\nFAIL reject response idpag case 5: LogicException: Invalid contract was accepted\nFAIL reject response idpag case 6: LogicException: Invalid contract was accepted\nPASS reject response idpag case 7\nPASS reject response idpag case 8\nPASS reject response idpag case 9\nPASS reject response idpag case 10\nPASS reject missing response idpag\nFAIL reject response amount case 0: LogicException: Invalid contract was accepted\nFAIL reject response amount case 1: LogicException: Invalid contract was accepted\nPASS reject response amount case 2\nPASS reject response amount case 3\nPASS reject response amount case 4\nPASS reject response amount case 5\nPASS reject response amount case 6\nFAIL reject response amount case 7: ErrorException: Array to string conversion\nPASS reject missing response amount\nFAIL reject response ds_order case 0: LogicException: Invalid contract was accepted\nFAIL reject response ds_order case 1: LogicException: Invalid contract was accepted\nPASS reject response ds_order case 2\nPASS reject response ds_order case 3\nPASS reject response ds_order case 4\nFAIL reject response ds_order case 5: ErrorException: Array to string conversion\nPASS reject missing response ds_order\nFAIL reject response terminal case 0: LogicException: Invalid contract was accepted\nFAIL reject response terminal case 1: LogicException: Invalid contract was accepted\nPASS reject response terminal case 2\nPASS reject response terminal case 3\nFAIL reject response terminal case 4: ErrorException: Array to string conversion\nPASS reject missing response terminal\nFAIL reject response currency case 0: LogicException: Invalid contract was accepted\nFAIL reject response currency case 1: LogicException: Invalid contract was accepted\nFAIL reject response currency case 2: LogicException: Invalid contract was accepted\nFAIL reject response currency case 3: LogicException: Invalid contract was accepted\nFAIL reject response currency case 4: LogicException: Invalid contract was accepted\nFAIL reject missing response currency: LogicException: Invalid contract was accepted\nPASS reject input amount 0.00\nFAIL reject input amount 00.00: LogicException: Invalid contract was accepted\nFAIL reject input amount 012.34: LogicException: Invalid contract was accepted\nPASS reject input amount -1.00\nPASS reject input amount 0.001\nPASS reject input amount 10000000000.00\nFAIL reject input terminal \"\": LogicException: Invalid contract was accepted\nFAIL reject input terminal \" 1 \": LogicException: Unexpected transport access\nFAIL reject input terminal \"1.0\": LogicException: Invalid contract was accepted\nFAIL reject input terminal \"1234\": LogicException: Invalid contract was accepted\nPASS reject input zero identity before transport\nPASS reject API origin http://pay-test.example.invalid\nPASS reject API origin https://different.example.invalid\nPASS reject API origin https://user@pay-test.example.invalid\nPASS reject API origin https://pay-test.example.invalid:443\nPASS reject API origin https://pay-test.example.invalid/nested\nPASS reject API origin https://pay-test.example.invalid?x=1\nPASS reject API origin https://pay-test.example.invalid#fragment\nPASS reject missing configuration SIF_INTERNAL_API_KEY_ID\nPASS reject missing configuration SIF_INTERNAL_API_SECRET\nPASS reject missing configuration SIF_REDSYS_EXPECTED_PAY_HOST\nPASS reject transport/envelope 0\nPASS reject transport/envelope 1\nPASS reject transport/envelope 2\nPASS reject transport/envelope 3\nFAIL reject transport/envelope 4: ErrorException: Array to string conversion\nPASS reject transport/envelope 5\nPASS reject transport/envelope 6\nPASS reject transport/envelope 7\nRESULT 47 PASS / 29 FAIL / 76 total; offline fake cURL, no HTTP or DB\n",
+      "client_blob_sha": "f994115f1ce14dd0022532f39d6050fe11d8182a"
+    },
+    {
+      "name": "client-after",
+      "command": "php -n web/tests/uc014_course_intent_client_contract_test.php",
+      "exit_code": 0,
+      "result": "RESULT 76 PASS / 0 FAIL / 76 total; offline fake cURL, no HTTP or DB",
+      "stdout_sha256": "9f02e33368c466574952f3079b6021f577995f2f515d57adfe6b263d620816e2",
+      "output": "PASS canonical integer identity and signed request\nPASS canonical string identity\nPASS exact amount 0.01\nPASS exact amount 9999999999.99\nPASS existing input comma normalization preserved\nPASS terminal spelling preserved\nPASS maximum integer identity without float conversion\nPASS reject response idpag case 0\nPASS reject response idpag case 1\nPASS reject response idpag case 2\nPASS reject response idpag case 3\nPASS reject response idpag case 4\nPASS reject response idpag case 5\nPASS reject response idpag case 6\nPASS reject response idpag case 7\nPASS reject response idpag case 8\nPASS reject response idpag case 9\nPASS reject response idpag case 10\nPASS reject missing response idpag\nPASS reject response amount case 0\nPASS reject response amount case 1\nPASS reject response amount case 2\nPASS reject response amount case 3\nPASS reject response amount case 4\nPASS reject response amount case 5\nPASS reject response amount case 6\nPASS reject response amount case 7\nPASS reject missing response amount\nPASS reject response ds_order case 0\nPASS reject response ds_order case 1\nPASS reject response ds_order case 2\nPASS reject response ds_order case 3\nPASS reject response ds_order case 4\nPASS reject response ds_order case 5\nPASS reject missing response ds_order\nPASS reject response terminal case 0\nPASS reject response terminal case 1\nPASS reject response terminal case 2\nPASS reject response terminal case 3\nPASS reject response terminal case 4\nPASS reject missing response terminal\nPASS reject response currency case 0\nPASS reject response currency case 1\nPASS reject response currency case 2\nPASS reject response currency case 3\nPASS reject response currency case 4\nPASS reject missing response currency\nPASS reject input amount 0.00\nPASS reject input amount 00.00\nPASS reject input amount 012.34\nPASS reject input amount -1.00\nPASS reject input amount 0.001\nPASS reject input amount 10000000000.00\nPASS reject input terminal \"\"\nPASS reject input terminal \" 1 \"\nPASS reject input terminal \"1.0\"\nPASS reject input terminal \"1234\"\nPASS reject input zero identity before transport\nPASS reject API origin http://pay-test.example.invalid\nPASS reject API origin https://different.example.invalid\nPASS reject API origin https://user@pay-test.example.invalid\nPASS reject API origin https://pay-test.example.invalid:443\nPASS reject API origin https://pay-test.example.invalid/nested\nPASS reject API origin https://pay-test.example.invalid?x=1\nPASS reject API origin https://pay-test.example.invalid#fragment\nPASS reject missing configuration SIF_INTERNAL_API_KEY_ID\nPASS reject missing configuration SIF_INTERNAL_API_SECRET\nPASS reject missing configuration SIF_REDSYS_EXPECTED_PAY_HOST\nPASS reject transport/envelope 0\nPASS reject transport/envelope 1\nPASS reject transport/envelope 2\nPASS reject transport/envelope 3\nPASS reject transport/envelope 4\nPASS reject transport/envelope 5\nPASS reject transport/envelope 6\nPASS reject transport/envelope 7\nRESULT 76 PASS / 0 FAIL / 76 total; offline fake cURL, no HTTP or DB\n",
+      "client_blob_sha": "a73b5e5c2c778aee88b9a0b6a3530b37da96c0af"
+    },
+    {
+      "name": "billing-policy-existing",
+      "command": "php -n sif/tests/run-course-billing-confirmation-pure.php",
+      "exit_code": 0,
+      "result": "UC014 SIF billing policy: 9/9 PASS",
+      "stdout_sha256": "4000cc9a26bc8116446ac6d19092332c9ce0a8d8f3c5938de59b2e082f1c4f2f",
+      "output": "UC014 SIF billing policy: 9/9 PASS\n",
+      "client_blob_sha": "a73b5e5c2c778aee88b9a0b6a3530b37da96c0af"
+    },
+    {
+      "name": "billing-policy",
+      "command": "php -n .codex-temp/run-uc014-billing-policy-pure.php",
+      "exit_code": 0,
+      "result": "RESULT 5 PASS / 0 FAIL; canonical billing policy tests, no DB",
+      "stdout_sha256": "87b2e17ad214a6148aaa374e5e059faf3d9d40716d3257778df755dc916eeaa2",
+      "output": "PASS testRecipientIsSeparateFromDeclaredPayer\nPASS testMissingAndMalformedPayloadsFailClosed\nPASS testExpiredConfirmationIsRejected\nPASS testChangedFiscalRecipientRequiresManualReconciliationOfPendingIntent\nPASS testChangedPayerAlsoConflictsOnReplay\nRESULT 5 PASS / 0 FAIL; canonical billing policy tests, no DB\n",
+      "client_blob_sha": "a73b5e5c2c778aee88b9a0b6a3530b37da96c0af"
+    },
+    {
+      "name": "lint-client",
+      "command": "php -n -l web/SifRedsysCourseIntentClient.php",
+      "exit_code": 0,
+      "result": "No syntax errors detected in web/SifRedsysCourseIntentClient.php",
+      "stdout_sha256": "3c95266e78f3d08b19855f1a240c84873e34efe73201554b1cda7bbcbfc93590",
+      "output": "No syntax errors detected in web/SifRedsysCourseIntentClient.php\n",
+      "client_blob_sha": "a73b5e5c2c778aee88b9a0b6a3530b37da96c0af"
+    },
+    {
+      "name": "lint-contract-test",
+      "command": "php -n -l web/tests/uc014_course_intent_client_contract_test.php",
+      "exit_code": 0,
+      "result": "No syntax errors detected in web/tests/uc014_course_intent_client_contract_test.php",
+      "stdout_sha256": "3ae0a847e7c17fdf7c4c909bcb5eb4a35f1ab2a6a55e4e04e6e95ed4780cc9df",
+      "output": "No syntax errors detected in web/tests/uc014_course_intent_client_contract_test.php\n",
+      "client_blob_sha": "a73b5e5c2c778aee88b9a0b6a3530b37da96c0af"
+    }
+  ],
+  "not_executed": [
+    "Full UC-014 suite calling TestDatabase::fresh()",
+    "MySQL/concurrency",
+    "Live cURL/TLS request",
+    "Branch of test guard with cURL extension loaded",
+    "Redsys sandbox and browser return",
+    "PDF/QR and AEAT",
+    "SMTP delivery",
+    "Remote GitHub Actions verification",
+    "Deployment, migrations, flags"
+  ],
+  "interpretation": "Baseline has 29 failing test cases, not 29 independent defects. 76 client cases, 9 existing runner checks and 5 existing unit methods overlap in policy coverage; they do not certify the whole UC."
+}

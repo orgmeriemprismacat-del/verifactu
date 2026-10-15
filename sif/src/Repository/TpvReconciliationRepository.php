@@ -75,7 +75,7 @@ final class TpvReconciliationRepository
     ): ?array {
         $stmt = $db->prepare(
             'SELECT ID, DS_ORDER, IDPAG, IMPORT, RESPONSE_CODE, STATUS,
-                    SIGNATURE_VALID, CREATED_AT, UPDATED_AT
+                    SIGNATURE_VALID, SIGNATURE_VERSION, PAYLOAD_HASH, CREATED_AT, UPDATED_AT
              FROM redsys_notifications
              WHERE DS_ORDER = ?
              LIMIT 1'
@@ -84,6 +84,24 @@ final class TpvReconciliationRepository
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         return is_array($row) ? $row : null;
+    }
+
+    /**
+     * Signed ingress evidence is NOT a confirmed payment. May be an old V1
+     * order or a contradicting Redsys notification. Never join it directly
+     * into invoice settlement, only expose it for authorized file review.
+     */
+    public function findSignedEvidenceByOrder(\PDO $db, string $dsOrder): array
+    {
+        $stmt = $db->prepare(
+            'SELECT PAYLOAD_HASH, IMPORT, RESPONSE_CODE, SIGNATURE_VERSION, STATUS
+             FROM redsys_signed_callback_evidence
+             WHERE DS_ORDER = ?
+             ORDER BY ID ASC LIMIT 51'
+        );
+        $stmt->execute([$dsOrder]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        return is_array($rows) ? $rows : [];
     }
 
     public function findPaymentsByOrder(\PDO $db, string $dsOrder): array

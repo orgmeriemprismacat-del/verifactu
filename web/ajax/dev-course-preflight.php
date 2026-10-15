@@ -1,0 +1,56 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Temporary DEV-only read-only dashboard; no shell, no writes.
+ * A strong private token is supplied via HTTP POST, never a query string.
+ * Delete the published endpoint after acceptance testing.
+ */
+header('Cache-Control: no-store, private, max-age=0');
+header('Pragma: no-cache');
+header('X-Robots-Tag: noindex, nofollow, noarchive');
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header("Content-Security-Policy: default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; style-src 'unsafe-inline'");
+$host = strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? '')));
+if (($pos = strpos($host, ':')) !== false) $host = substr($host, 0, $pos);
+if (getenv('SIF_ENV') !== 'development' || $host !== 'web-dev.prisma.cat') {
+    http_response_code(404);
+    exit('Not found');
+}
+$expected = getenv('WEB_DEV_PREFLIGHT_TOKEN');
+if (!is_string($expected) || strlen($expected) < 32) {
+    http_response_code(503);
+    exit('DEV PREFLIGHT TOKEN NOT CONFIGURED');
+}
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
+    header('Content-Type: text/html; charset=utf-8');
+    echo '<!doctype html><html lang="ca"><head><meta charset="utf-8"><title>PrisMa · preflight DEV</title></head>'
+        . '<body style="font:16px system-ui;max-width:46rem;margin:3rem auto;padding:1rem">'
+        . '<h1>Comprovació DEV — WEB</h1>'
+        . '<p>Només lectura. No envia correus, no crea cobraments ni factures i no modifica cap taula.</p>'
+        . '<form method="post" autocomplete="off">'
+        . '<label>Token temporal de preflight (configuració privada): '
+        . '<input type="password" name="token" minlength="32" required autocomplete="off"></label>'
+        . '<button type="submit">Executar comprovacions</button></form>'
+        . '<p>El token no ha d\'anar mai a la URL ni al repositori; retira aquest endpoint en acabar.</p>'
+        . '</body></html>';
+    exit;
+}
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    header('Allow: GET, POST');
+    http_response_code(405);
+    exit;
+}
+$provided = $_POST['token'] ?? null;
+if (!is_string($provided) || strlen($provided) > 256
+    || !hash_equals($expected, $provided)) {
+    http_response_code(403);
+    header('Content-Type: application/json; charset=utf-8');
+    echo '{"ok":false,"error":"UNAUTHORIZED"}';
+    exit;
+}
+unset($expected, $provided, $_POST['token']);
+header('Content-Type: application/json; charset=utf-8');
+define('PRISMA_DEV_PREFLIGHT_HTTP_VALIDATED', true);
+require dirname(__DIR__) . '/scripts/preflight-course-dev.php';

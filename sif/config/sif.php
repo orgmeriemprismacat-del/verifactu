@@ -2,6 +2,12 @@
 
 require_once __DIR__ . '/load-runtime-secrets.php';
 
+// TEST/local fixtures remain supported. Deployed DEV/PRE/PROD never fall
+// back to credentials intended for sif_test.
+$sifEnvironment = strtolower(trim((string) (getenv('SIF_ENV') ?: 'local')));
+$allowLocalFixtureFallback = in_array($sifEnvironment, ['local', 'test'], true);
+
+
 $resolveRuntimePath = static function (string $path): string {
     $path = trim($path);
     if ($path === '') {
@@ -42,11 +48,12 @@ $resolveRuntimePath = static function (string $path): string {
     return $prefix . implode(DIRECTORY_SEPARATOR, $segments);
 };
 
-return [
+$configuration = [
     'env' => getenv('SIF_ENV') ?: 'local',
     'db' => [
-        'dsn' => getenv('SIF_DB_DSN') ?: 'mysql:host=127.0.0.1;dbname=sif_test;charset=utf8mb4',
-        'user' => getenv('SIF_DB_USER') ?: 'sif_test',
+        'dsn' => getenv('SIF_DB_DSN')
+            ?: ($allowLocalFixtureFallback ? 'mysql:host=127.0.0.1;dbname=sif_test;charset=utf8mb4' : ''),
+        'user' => getenv('SIF_DB_USER') ?: ($allowLocalFixtureFallback ? 'sif_test' : ''),
         'password' => getenv('SIF_DB_PASSWORD') ?: '',
     ],
     'legacy_db' => [
@@ -466,3 +473,9 @@ return [
         ))),
     ],
 ];
+
+// Check exact database name and independent credentials before any PDO
+// connection is opened; error codes never contain secret values.
+require_once __DIR__ . '/SifDatabaseCredentialBoundary.php';
+SifDatabaseCredentialBoundary::assertSafe($configuration);
+return $configuration;

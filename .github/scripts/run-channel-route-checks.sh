@@ -82,6 +82,12 @@ php web/tests/pagament_grup_automatic_error_codes_test.php
 echo "== P1 GRUP V1 signed evidence and SIF preview, read-only contracts =="
 php sif/tests/run-group-v1-sif-preview-pure.php
 node sif/tests/group-v1-sif-preview-wiring-test.cjs
+php sif/tests/run-redsys-ingress-concurrency-offline-tests.php
+
+echo "== WEB/PAY route recovery and CURS return status (no external Redsys/SMTP) =="
+node web/tests/web_pay_route_recovery_runtime_test.cjs
+node web/tests/web_pay_route_recovery_frontend_test.cjs
+bash web/tests/run-pay-course-return.sh
 
 echo "== Unit/contract checks for staged intranet =="
 for runner in "${runners[@]:0:6}"; do
