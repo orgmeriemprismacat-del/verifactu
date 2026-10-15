@@ -6,7 +6,8 @@ final class SifRedsysCourseIntentClient
     public function create(int $idPag, string $requestedAmount, string $terminal, array $billingConfirmation): array
     {
         $requestedAmount = trim(str_replace(',', '.', $requestedAmount));
-        if ($idPag < 1 || !preg_match('/^\\d{1,10}\\.\\d{2}$/D', $requestedAmount) || $requestedAmount === '0.00') {
+        if ($idPag < 1 || !$this->isPositiveAmount($requestedAmount)
+            || !preg_match('/^[0-9]{1,3}$/D', $terminal)) {
             throw new RuntimeException('Invalid Redsys course intent input');
         }
 
@@ -97,7 +98,8 @@ final class SifRedsysCourseIntentClient
 
         $response = json_decode($raw, true);
         if ($status < 200 || $status >= 300 || !is_array($response) || ($response['ok'] ?? false) !== true) {
-            $message = is_array($response) ? (string) ($response['error'] ?? 'Unknown SIF error') : 'Invalid SIF response';
+            $message = is_array($response) && is_string($response['error'] ?? null)
+                ? $response['error'] : 'Invalid SIF response';
             throw new RuntimeException('SIF course intent rejected: ' . $message);
         }
 
@@ -106,21 +108,32 @@ final class SifRedsysCourseIntentClient
             throw new RuntimeException('SIF course intent response is incomplete');
         }
 
-        $responseAmount = trim((string) ($intent['amount'] ?? ''));
-        $dsOrder = trim((string) ($intent['ds_order'] ?? ''));
+        // Validate the raw wire values, not coerced copies: the caller uses
+        // this same intent to construct the signed Redsys form. In particular,
+        // 12.9 is not IDPAG 12 and EUR must match the form's currency 978.
+        $responseAmount = $intent['amount'] ?? null;
+        $dsOrder = $intent['ds_order'] ?? null;
         $responseIdpag = $intent['idpag'] ?? null;
-        $responseTerminal = trim((string) ($intent['terminal'] ?? ''));
-        if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder)
-            || !preg_match('/^\\d{1,10}\\.\\d{2}$/D', $responseAmount)
-            || $responseAmount === '0.00'
+        $responseTerminal = $intent['terminal'] ?? null;
+        if (!is_string($dsOrder) || !preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder)
+            || !$this->isPositiveAmount($responseAmount)
             || !hash_equals($requestedAmount, $responseAmount)
-            || !is_numeric($responseIdpag) || (int) $responseIdpag !== $idPag
-            || !hash_equals($terminal, $responseTerminal)
+            || (!is_int($responseIdpag) && !is_string($responseIdpag))
+            || !hash_equals((string) $idPag, (string) $responseIdpag)
+            || !is_string($responseTerminal) || !hash_equals($terminal, $responseTerminal)
+            || ($intent['currency'] ?? null) !== 'EUR'
         ) {
             throw new RuntimeException('SIF course intent identity or amount mismatch');
         }
 
         return $intent;
+    }
+
+    private function isPositiveAmount(mixed $amount): bool
+    {
+        return is_string($amount)
+            && preg_match('/^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D', $amount) === 1
+            && $amount !== '0.00';
     }
 
     private function uuidV4(): string
