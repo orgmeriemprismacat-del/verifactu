@@ -78,3 +78,16 @@ Per executar després en entorn de proves **aïllat**: revisar `sif/tests/README
 - **Fiscal:** revisar l'elegibilitat del registre concret i les classificacions post-rebuig sota les decisions vigents; no reobrir F3/R2/R5 com a omissions de codi.
 
 **Conclusió tècnica:** el worker i el ledger estan integrats al `main` revisat, el front intranet no està activat, i la visibilitat de conflictes d'integritat queda corregida **només a la branca de consolidació**. Perquè UC-077 sigui VERIFICADA encara manquen prova PHP/MySQL, evidència de transport AEAT TEST i les decisions/validacions operatives descrites. No hi ha GO PRE/PROD ni desplegament.
+
+
+## 7. Evidència CI de publicació de la PR #922
+
+**Primer HEAD de la PR:** `3462989cdd0dc656125c0fa564910a52a79dd6b1`, base `main@6f72def5b5b638e0582733a174190da7717bd9c6`. Els workflows de GitHub Actions llançats automàticament al PR consten `completed/failure`; entre d'altres:
+
+| Workflow | Run ID | Job ID | Resultat comprovat |
+| --- | --- | --- | --- |
+| `UC-009 AEAT audit` | `38810215688` | `116681266474` | **FAIL d'Actions**, `steps=[]`; cap prova AEAT acreditada |
+| `SIF checks` | `38810215748` | `116681266557` | **FAIL d'Actions**, `steps=[]`; cap lint ni execució funcional acreditada |
+| `SIF PHP MySQL tests` | `38810215809` | `116681266726` | **FAIL d'Actions**, `steps=[]`; cap execució PHP/MySQL acreditada |
+
+Hi ha altres workflows transversals en `failure` per aquest SHA. Amb `steps=[]` no s'atribueix el FAIL a una asserció del codi UC-077 ni es declara PASS de cap prova: **estat funcional NO EXECUTAT / infraestructura CI FAIL no diagnosticada**. La pròxima verificació s'ha de fer en un runner real amb passos visibles i resultats lligats al nou SHA; no reutilitzar el dels commits anteriors.
