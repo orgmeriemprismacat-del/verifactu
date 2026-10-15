@@ -11,7 +11,8 @@ El productor d'outbox de pagament CURS confiava en `is_numeric` + `(int)` per va
 1. `DS_ORDER` ha de seguir el mateix patró canònic de Redsys `[0-9]{4}[A-Za-z0-9]{0,8}` que el client PAY i el SIF.
 2. `IDPAG` i `ID_INSC` admeten només `int` positiu o `string` decimal positiu canònic que representi exactament un enter PHP; rebutgen notació científica, fraccions, zeros inicials, `bool`, arrays i overflow.
 3. Les identitats conservades al snapshot utilitzen la **mateixa validació estricta** abans de comparar-les amb l'estat projectat de WEB, sense coercció a enter.
-4. Imports de l'outbox admeten només `string` decimal / `int` exacte, mantenint la normalització de coma/espais de l'entrada històrica. Rebutgen `float` perquè l'origen textual precís ja es podria haver perdut.
+4. `UUID_FACTURA` i `UUID_PAYMENT` han de tenir format UUID verificable; un valor simplement no buit no és prova d'una identitat fiscal/econòmica vàlida.
+5. Imports de l'outbox admeten només `string` decimal / `int` exacte, mantenint la normalització de coma/espais de l'entrada històrica. Rebutgen `float` perquè l'origen textual precís ja es podria haver perdut.
 
 No s'introdueixen nous pagaments, factures, assignacions, plantilles, destinataris, credencials ni canvis de BD. El productor continua després del COMMIT fiscal i de la projecció WEB, amb idempotència `NOTIFY|COURSE_PAYMENT_CONFIRMED|ORDER:<DS_ORDER>`. Un conflicte de dades manté el resultat no notificat perquè el worker pugui recuperar/reconciliar sense repetir el cobrament.
 
