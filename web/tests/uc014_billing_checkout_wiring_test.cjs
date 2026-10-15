@@ -36,6 +36,15 @@ assert.ok(guard > 0 && createIntent > guard && merchantParams > createIntent,
     'billing guard must run before SIF intent and merchant parameter generation');
 assert.match(payment, /SIF_AUTHORISED_BILLING_MISMATCH/);
 
+const billingGuard = payment.indexOf('SIF_AUTHORISED_BILLING_MISMATCH');
+const returnContext = payment.indexOf('PayCourseReturnContext::remember');
+assert.ok(billingGuard > createIntent && returnContext > billingGuard
+    && merchantParams > returnContext,
+    'SIF-confirmed recipient must be checked before storing the return context or rendering');
+assert.match(payment, /array_key_exists\('billing', \$sifCourseIntent\)/,
+    'an explicit malformed SIF billing field must fail closed while ordinary CURS can omit it');
+
+
 // UC-014 checkout must fail before any SIF intent if the merchant cannot sign
 // Redsys parameters. A failed preflight must not strand a pending DS_ORDER.
 const merchantPreflight = payment.indexOf("if (trim((string) getenv('REDSYS_MERCHANT_CODE')) === ''");
