@@ -40,6 +40,7 @@ use Prisma\Sif\Service\PackEnrollmentFundAllocationService;
 use Prisma\Sif\Service\PackPaymentNotificationService;
 use Prisma\Sif\Service\RedsysCallbackDispatcher;
 use Prisma\Sif\Service\RedsysCallbackWorker;
+use Prisma\Sif\Service\RedsysWorkerResultClassifier;
 use Prisma\Sif\Service\RedsysCourseInvoiceService;
 use Prisma\Sif\Service\PaymentService;
 use Prisma\Sif\Service\RedsysCourseSettlementHandler;
@@ -117,11 +118,9 @@ try {
     $db = ConnectionFactory::make($config);
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $notifications = new RedsysNotificationRepository();
-    // The explicit partial F1 issuer lives in PR #622. This worker branch
-    // remains usable for complete legacy receipts before the shared merge,
-    // but fails CLOSED for partial receipts until the issuer/coverage module
-    // exists and is migrated. PHP accepts trailing positional arguments when
-    // reading this draft branch's older InvoiceService constructor.
+    // Fraccionament i cobertura mixta ja es van consolidar selectivament a main
+    // via #655. Aquest wiring conserva el servei canònic actual; no restaurar
+    // constructors ni emissors de les branques històriques #622/#631.
     $courseCoverage = new CommercialCourseInvoiceCoverageRepository();
     $invoiceService = new InvoiceService(
         new TransactionRunner($db),
@@ -230,6 +229,7 @@ try {
         new IncidentRepository(),
         5
     );
+    $resultClassifier = new RedsysWorkerResultClassifier();
     $counts = ['claimed' => 0, 'processed' => 0, 'retried' => 0, 'incidents' => 0, 'jasom_not_staged' => 0];
 
     for ($index = 0; $index < $limit; $index++) {
@@ -247,10 +247,10 @@ try {
         if (($result['novice_promotion_sync'] ?? null) === 'NOT_STAGED') {
             $counts['jasom_not_staged']++;
         }
-        $status = (string) ($result['status'] ?? 'PROCESSED');
-        if ($status === 'RETRY') {
+        $terminal = $resultClassifier->classify($result);
+        if ($terminal === 'RETRY') {
             $counts['retried']++;
-        } elseif ($status === 'INCIDENT') {
+        } elseif ($terminal === 'INCIDENT') {
             $counts['incidents']++;
         } else {
             $counts['processed']++;
