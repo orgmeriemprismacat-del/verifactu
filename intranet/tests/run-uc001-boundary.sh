@@ -46,3 +46,8 @@ php intranet/tests/test-uc001-invoice-page-actor-mode.php
 php intranet/tests/test-uc001-invoice-page-mock-runtime.php
 bash intranet/tests/run-uc001-invoice-page-disabled.sh
 bash intranet/tests/run-uc001-legacy-tombstones.sh
+# UC-001 document read boundary; the second runner uses a fake cURL and no network.
+php -l intranet/tests/test-uc001-document-targets.php
+php -l intranet/tests/test-uc001-document-curl-budget.php
+php intranet/tests/test-uc001-document-targets.php
+php -n intranet/tests/test-uc001-document-curl-budget.php
