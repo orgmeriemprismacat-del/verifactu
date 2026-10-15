@@ -1,0 +1,87 @@
+{
+  "uc": "UC-019",
+  "date": "2026-10-15",
+  "main_sha": "d2ce24affc851bea13b449323e6aaa77aab842ba",
+  "branch": "audit/uc019-validacio-reintent-idempotent-20261015",
+  "scope": "validation/affiliation USOC retry UI plus existing memo PHP pure",
+  "kind": "offline byte-verified tests, not MySQL or HTTP",
+  "runtime": {
+    "node": "22.16.0",
+    "php": "8.4.24"
+  },
+  "files": [
+    {
+      "path": "intranet/js/alumnes-validar-descomptes.js",
+      "blob_sha": "8e80c5166f57e43585294d3c661bebab24f0fcf4",
+      "branch_change": true
+    },
+    {
+      "path": "intranet/tests/uc019-request-id-retry.test.cjs",
+      "blob_sha": "64d1d3080c08d9e546ab80359471169311b18379",
+      "branch_change": true
+    },
+    {
+      "path": "intranet/DiscountValidationRequestMemo.php",
+      "blob_sha": "ad541f299599a8ed395f9f008650d482dee339cc",
+      "branch_change": false
+    },
+    {
+      "path": "intranet/tests/run-uc020-validation-memo-pure.php",
+      "blob_sha": "3947f426e4ec3c39cc5101083fd12e20f67648e0",
+      "branch_change": false
+    }
+  ],
+  "executed": [
+    {
+      "command": "node --check intranet/js/alumnes-validar-descomptes.js",
+      "status": "PASS"
+    },
+    {
+      "command": "node --check intranet/tests/uc019-request-id-retry.test.cjs",
+      "status": "PASS"
+    },
+    {
+      "command": "node intranet/tests/uc019-request-id-retry.test.cjs",
+      "status": "PASS",
+      "cases": 6,
+      "passed": 6,
+      "failed": 0,
+      "topics": [
+        "retry after timeout same requestId",
+        "double-click guard",
+        "opposite decision blocked after uncertainty",
+        "success clears requestId",
+        "422 client error allows corrected attempt",
+        "409 retains requestId"
+      ]
+    },
+    {
+      "command": "php -l intranet/DiscountValidationRequestMemo.php",
+      "status": "PASS"
+    },
+    {
+      "command": "php -l intranet/tests/run-uc020-validation-memo-pure.php",
+      "status": "PASS"
+    },
+    {
+      "command": "php intranet/tests/run-uc020-validation-memo-pure.php",
+      "status": "PASS",
+      "cases": 17,
+      "passed": 17,
+      "failed": 0
+    }
+  ],
+  "not_executed": [
+    "sif/tests/run-uc019-serialization-policy-pure.php",
+    "sif/tests/run-uc019-financing-hash-offline.php",
+    "sif/tests/run-uc019-intent-snapshot-offline.php",
+    "SIF/INTRANET full suite or GitHub Actions",
+    "MySQL 8 real schema and racing processes",
+    "HTTP/HMAC/role/CSRF/E2E",
+    "SMTP, WEB/PAY, Redsys, PDF/AEAT",
+    "hosting preproduction and production"
+  ],
+  "safety": "No real network or database, no FTP, merge, flag changes, migrations, real emails, or deployment.",
+  "provenance": "Bytes assembled from GitHub fetch_file/create_file/update_file responses, verified with git hash-object. Tests ran using the 4 exact SHA-matching files in a local partial directory, not a full checkout.",
+  "conclusion": "VALIDATION OFFLINE PASS; UC NOT COMPLETE; NO-GO cutover"
+}
