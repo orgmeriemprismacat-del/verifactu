@@ -80,5 +80,14 @@
     "worker_blob": "3758593ff86ec2f136b22ac6612fe9a832befc94",
     "queue_blob": "c5fcbe6c8b15fb655657b7e10940fb39a41be920",
     "status": "IMPLEMENTAT a main; MySQL/CI reexecution in this audit not accredited"
+  },
+  "rebased_ci": {
+    "workflow": "UC003 CLI boundary",
+    "run_id": 38677831442,
+    "first_job_id": 116235366641,
+    "rerun_job_id": 116235579803,
+    "first_result": "failure with steps=null",
+    "rerun_result": "failure with steps=null",
+    "classification": "NO EXECUTAT; runner did not start any step"
   }
 }
