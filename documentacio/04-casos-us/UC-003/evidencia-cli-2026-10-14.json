@@ -72,5 +72,13 @@
   "current_main_cli_git_blob": "87878f719dfe513c759116a49456341a4d13c9f1",
   "notes": [
     "#898 concurrency/ingress guards are integrated at current_main_revalidated; this evidence file still describes the exact no-DB CLI/classifier executions from the same candidate blobs."
-  ]
+  ],
+  "rebased_candidate_cli_git_blob": "c2646ef0fff01cf9c6f93659dc9de1a335b129da",
+  "rebase_execution_status": "NO EXECUTAT after rebase; prior 32/32 execution applies to the same parser contract on blob 2955c918..., not automatically to c2646ef0...",
+  "current_main_integrated_worker": {
+    "commit": "d3a7f647770f2b9995502af99eb3f537f4d0399d",
+    "worker_blob": "3758593ff86ec2f136b22ac6612fe9a832befc94",
+    "queue_blob": "c5fcbe6c8b15fb655657b7e10940fb39a41be920",
+    "status": "IMPLEMENTAT a main; MySQL/CI reexecution in this audit not accredited"
+  }
 }
