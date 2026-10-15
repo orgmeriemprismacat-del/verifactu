@@ -22,6 +22,7 @@ $checks = [
     'redsys_payment_intent' => false,
     'redsys_notifications' => false,
     'redsys_callback_queue' => false,
+    'redsys_signed_callback_evidence' => false,
     'notification_outbox' => false,
     'normalized_notification_columns' => false,
 ];
@@ -30,7 +31,7 @@ $errors = [];
 try {
     $db = ConnectionFactory::make($config);
     $checks['database_connectivity'] = true;
-    foreach (['redsys_payment_intent', 'redsys_notifications', 'redsys_callback_queue', 'notification_outbox'] as $table) {
+    foreach (['redsys_payment_intent', 'redsys_notifications', 'redsys_callback_queue', 'redsys_signed_callback_evidence', 'notification_outbox'] as $table) {
         $stmt = $db->query('SHOW TABLES LIKE ' . $db->quote($table));
         $checks[$table] = $stmt !== false && $stmt->fetchColumn() !== false;
     }

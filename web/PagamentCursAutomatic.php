@@ -257,6 +257,27 @@ class PagamentCursAutomatic {
       return $this->idInsc;
    }
 
+
+   /** Converteix imports monetaris legacy a cèntims exactes sense float. */
+   private function moneyCents($value) {
+      $raw = trim(str_replace(',', '.', (string) $value));
+      if (!preg_match('/^\\d{1,10}(?:\\.\\d{1,2})?$/D', $raw)) {
+         throw new RuntimeException('INVALID_COURSE_PAYMENT_MONEY');
+      }
+      [$euros, $decimals] = array_pad(explode('.', $raw, 2), 2, '');
+      return ((int) $euros * 100) + (int) str_pad($decimals, 2, '0');
+   }
+
+   /** Formata cèntims exactes com a decimal canònic de dos decimals. */
+   private function moneyAmount($cents) {
+      $cents = (int) $cents;
+      if ($cents < 0) {
+         throw new RuntimeException('INVALID_COURSE_PAYMENT_MONEY');
+      }
+      return intdiv($cents, 100) . '.' .
+         str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+   }
+
    /*********************************** FUNCIONS MODIFICAR ATRIBUTS ***********************************/
 
    /*
@@ -268,9 +289,12 @@ class PagamentCursAutomatic {
       $titol = $this->obtenirTitol()->obtenirText();
       $dates = $this->__mostrarDatesEdicio();
       $durada = $this->obtenirHores()->obtenirNumero();
-      $preuAPagar = floatval($this->obtenirPreuAPagar()->obtenirNumero());
-      $preuPagat = floatval($this->obtenirPreuPagat()->obtenirNumero());
-      $faltaPagar = $preuAPagar - $preuPagat;
+      $preuAPagarCents = $this->moneyCents($this->obtenirPreuAPagar()->obtenirNumero());
+      $preuPagatCents = $this->moneyCents($this->obtenirPreuPagat()->obtenirNumero());
+      $faltaPagarCents = $preuAPagarCents - $preuPagatCents;
+      $preuAPagar = $this->moneyAmount($preuAPagarCents);
+      $preuPagat = $this->moneyAmount($preuPagatCents);
+      $faltaPagar = $this->moneyAmount(max(0, $faltaPagarCents));
 
       $recentTitulat = 0;
       if  ( $this->obtenirCodi()->obtenirText() == 'JASOM' ) {
@@ -291,7 +315,7 @@ class PagamentCursAutomatic {
 
       $titolPage = "Pagament d'inscripci&oacute";
 
-      if ($faltaPagar>0) {
+      if ($faltaPagarCents > 0) {
          if ( $this->obtenirCodi()->obtenirText() == 'JASOM' ) {
             if ( $recentTitulat == 1 )
                $vistaPag .= $this->__mostrarPagamentTargeta(1);
@@ -332,9 +356,12 @@ class PagamentCursAutomatic {
       $titol = $this->obtenirTitol()->obtenirText();
       $dates = $this->__mostrarDatesEdicio();
       $durada = $this->obtenirHores()->obtenirNumero();
-      $preuAPagar = floatval($this->obtenirPreuAPagar()->obtenirNumero());
-      $preuPagat = floatval($this->obtenirPreuPagat()->obtenirNumero());
-      $faltaPagar = $preuAPagar - $preuPagat;
+      $preuAPagarCents = $this->moneyCents($this->obtenirPreuAPagar()->obtenirNumero());
+      $preuPagatCents = $this->moneyCents($this->obtenirPreuPagat()->obtenirNumero());
+      $faltaPagarCents = $preuAPagarCents - $preuPagatCents;
+      $preuAPagar = $this->moneyAmount($preuAPagarCents);
+      $preuPagat = $this->moneyAmount($preuPagatCents);
+      $faltaPagar = $this->moneyAmount(max(0, $faltaPagarCents));
 
       $titolPagina = "Confirmació de la inscripció";
       $rebutConfirmacio = "el missatge de confirmació de la inscripció";
@@ -353,7 +380,7 @@ class PagamentCursAutomatic {
          $connexio->desconectarBD();
       }
 
-      $mostrarImport = ( $this->validDesc == 1 && $faltaPagar > 0 ) || ( $this->obtenirCodi()->obtenirText() == 'JASOM' && $recentTitulat == 0 );
+      $mostrarImport = ( $this->validDesc == 1 && $faltaPagarCents > 0 ) || ( $this->obtenirCodi()->obtenirText() == 'JASOM' && $recentTitulat == 0 );
 
       require_once 'Template.php';
       $templates = new Template();
@@ -362,7 +389,7 @@ class PagamentCursAutomatic {
    	$names_function   = array($this->obtenirCorreu()->obtenirText(), $preuAPagar, $titolPagina, $rebutConfirmacio);
    	$mostrar = str_replace($names_template, $names_function, $msg);
 
-      if ( $faltaPagar > 0 &&
+      if ( $faltaPagarCents > 0 &&
          ( ( $this->obtenirCodi()->obtenirText() == 'JASOM' && $recentTitulat == 0 ) ||
             ( $this->obtenirCodi()->obtenirText() != 'JASOM') )
       )
@@ -378,7 +405,7 @@ class PagamentCursAutomatic {
           $mostrar .= $this->__mostrarPagamentTransferencia(2);
         }
       }
-      else if ( $this->validDesc == 1 && $faltaPagar > 0 ) {
+      else if ( $this->validDesc == 1 && $faltaPagarCents > 0 ) {
         $mostrar .= $this->__mostrarPagamentTransferencia(2);
       }
 
@@ -495,8 +522,16 @@ class PagamentCursAutomatic {
             $valueInputPayPayed = $preuPagat;
          }
          else {
+            // L'import enviat al checkout ha de ser sempre el saldo pendent,
+            // també si aquesta inscripció no està marcada com a fraccionada
+            // però ja té un cobrament parcial previ. Treballem en cèntims
+            // exactes per no introduir arrodoniments float abans del SIF.
+            $pendingCents = $this->moneyCents($aPagar) - $this->moneyCents($preuPagat);
+            if ($pendingCents <= 0) {
+               throw new RuntimeException('COURSE_PAYMENT_ALREADY_SETTLED');
+            }
             $valueInputPayOrig = $aPagar;
-            $valueInputPayFalta = $aPagar;
+            $valueInputPayFalta = $this->moneyAmount($pendingCents);
             $valueInputPayPayed = $preuPagat;
          }
 

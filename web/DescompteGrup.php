@@ -20,6 +20,8 @@ class DescompteGrup {
 	private $dates; /** String Les dates de l'edició que es vol inscriure */
 	private $edicio; /** Array Llistat de dos posicions on la primera posicio indica l'any i la segona posicio el mes de l'edició escollida  */
 	private $conegut; /** String Com has conegut a PrisMa */
+	private $groupEnrollmentRequestKey;
+	private $groupEnrollmentCommitted = false;
 
 	/*********************************** FUNCIONS CONSTRUCTORS ***********************************/
 
@@ -34,6 +36,7 @@ class DescompteGrup {
 		$this->dates = null;
 		$this->conegut = null;
 		$this->edicio = [];
+		$this->groupEnrollmentRequestKey = bin2hex(random_bytes(16));
 	}
 
 	/*********************************** FUNCIONS CONSULTAR ATRIBUTS ***********************************/
@@ -456,6 +459,11 @@ class DescompteGrup {
 	* té la classe marcat.
    */
    public function mostraFormulariInscripcionsGrup($codi, $tipusInsc) {
+		// Una altra compra, després d'una alta confirmada, obté una clau nova.
+		if ($this->groupEnrollmentCommitted) {
+			$this->groupEnrollmentRequestKey = bin2hex(random_bytes(16));
+			$this->groupEnrollmentCommitted = false;
+		}
 		require_once 'ConnexioBBDD_PreparedStatment.php';
       $connexio = new ConnexioBBDDSTMT();
       $connexio->connectarBD();
@@ -1217,6 +1225,9 @@ class DescompteGrup {
 				$i++;
 		}
 
+		if (!$trobat || $numAlumnes < 1) {
+			throw new RuntimeException('No hi ha un preu GRUP valid per als participants');
+		}
 		$objTotalPreuDescompte =  new Numero(floatval( floatval($this->preus[$i][2]) * intval($numAlumnes) ));
 		$totalPreuDescompte = $objTotalPreuDescompte->mostrarNumeroDecimalsSense0();
 
@@ -1393,7 +1404,18 @@ class DescompteGrup {
 		</div>";
 
 		$pagina = "<h2>Resum de les dades introduïdes</h2>";
-		$pagina .= $dadesCurs.$dadesContacte.$dadesGrup.$rebreMailing.$comentari.$containerSequencia;
+		// L'endpoint d'alta requereix un CSRF de la mateixa sessio que conserva l'objecte GRUP.
+		if (session_status() !== PHP_SESSION_ACTIVE) {
+			throw new RuntimeException('Sessio GRUP requerida');
+		}
+		if (!isset($_SESSION['group_enrollment_csrf']) ||
+			!is_string($_SESSION['group_enrollment_csrf']) ||
+			!preg_match('/^[a-f0-9]{64}$/D', $_SESSION['group_enrollment_csrf'])) {
+			$_SESSION['group_enrollment_csrf'] = bin2hex(random_bytes(32));
+		}
+		$csrfInput = "<input type='hidden' id='grup-inscripcio-csrf' value='" .
+			htmlspecialchars($_SESSION['group_enrollment_csrf'], ENT_QUOTES, 'UTF-8') . "'>";
+		$pagina .= $dadesCurs.$dadesContacte.$dadesGrup.$rebreMailing.$comentari.$csrfInput.$containerSequencia;
 
 		return $pagina;
 	}
@@ -1403,9 +1425,72 @@ class DescompteGrup {
 	* @return S'envia un email a la persona de contacte. Per cada registre de les
 	* dades del grup, s'insereix a la bd l'alumne i s'envia un email a cada alumne
 	*/
+	/**
+	 * Només les altes confirmades són visibles (journal + inscripcions al mateix COMMIT).
+	 * No es pot reutilitzar una clau per a participants/dades comercials diferents.
+	 */
+	private function groupEnrollmentCommittedToken($connexio, $requestKey, $payloadHash) {
+		$stmt = $connexio->prepare(
+			"SELECT PAYLOAD_SHA256, RETURN_TOKEN FROM group_enrollment_attempts WHERE REQUEST_KEY = ?"
+		);
+		if (!$stmt) {
+			throw new RuntimeException('No es pot consultar la idempotencia GRUP');
+		}
+		try {
+			$stmt->bind_param('s', $requestKey);
+			if (!$stmt->execute()) {
+				throw new RuntimeException('Error en consulta idempotencia GRUP');
+			}
+			$stmt->bind_result($previousHash, $previousToken);
+			if (!$stmt->fetch()) {
+				return null;
+			}
+			if (!hash_equals((string) $previousHash, (string) $payloadHash)) {
+				throw new RuntimeException('Clau GRUP reutilitzada amb dades diferents');
+			}
+			return (string) $previousToken;
+		} finally {
+			$stmt->close();
+		}
+	}
+
+	/**
+	 * Registre durable per a revisio manual: mai no implica reintent SMTP automatic.
+	 */
+	private function groupEnrollmentNotificationStatus($connexio, $requestKey, $status) {
+		if ($status !== 'SMTP_ACCEPTED' && $status !== 'REVIEW_REQUIRED') {
+			throw new InvalidArgumentException('Estat de notificacio GRUP invalid');
+		}
+		$stmt = $connexio->prepare(
+			"UPDATE group_enrollment_attempts " .
+			"SET NOTIFICATION_STATUS = ?, NOTIFICATION_CHECKED_AT = CURRENT_TIMESTAMP(6) " .
+			"WHERE REQUEST_KEY = ?"
+		);
+		if (!$stmt) {
+			throw new RuntimeException('No es pot preparar estat notificacio GRUP');
+		}
+		try {
+			$stmt->bind_param('ss', $status, $requestKey);
+			if (!$stmt->execute() || $stmt->affected_rows !== 1) {
+				throw new RuntimeException('No es pot persistir estat notificacio GRUP');
+			}
+		} finally {
+			$stmt->close();
+		}
+	}
+
+	private function groupRequireSmtpAccepted($mail) {
+		if (!($mail instanceof MailSMTPComvive) || $mail->enviat() !== true) {
+			throw new RuntimeException('SMTP GRUP no acceptat; revisio manual necessaria');
+		}
+	}
+
 	public function enviarDades($comentaris, $mailing, $tipusInsc) {
 
 		$numAlumnes = count($this->dadesGrup);
+		if ($numAlumnes < 1) {
+			throw new InvalidArgumentException('GRUP requereix almenys un participant');
+		}
 		$dataInsc = date('d')."-".date('m')."-".date('Y')." ".date('H').":".date('i');
 
 		/* ######## Càlcul del preu amb descompte segons el nombre de participants ######## */
@@ -1416,6 +1501,10 @@ class DescompteGrup {
 				$trobat = true;
 			else
 				$i++;
+		}
+
+		if (!$trobat) {
+			throw new RuntimeException('No hi ha un preu GRUP valid per als participants');
 		}
 
 		/* ############# Obtinc les dades del curs per la inscripció ############# */
@@ -1440,9 +1529,52 @@ class DescompteGrup {
 		$datesRealitzacio = $textDates->obtenirText();
 		$conegut = $textConegut->obtenirText();
 
+		// Clau per intent, serialitzable amb l'objecte de la sessio legacy.
+		if (!is_string($this->groupEnrollmentRequestKey) ||
+			!preg_match('/^[a-f0-9]{32}$/D', $this->groupEnrollmentRequestKey)) {
+			$this->groupEnrollmentRequestKey = bin2hex(random_bytes(16));
+		}
+		$groupRequestKey = $this->groupEnrollmentRequestKey;
+		$groupPayloadHash = hash('sha256', serialize(array(
+			$this->dadesContacte, $this->dadesGrup, $codiCurs, $any, $edicio,
+			$datesRealitzacio, $this->preus[$i][2], $tipusInsc, $comentaris, $mailing
+		)));
 		$connexio = new ConnexioBBDDSTMT();
 		$connexio->connectarBD();
-      // echo "Obtinc les dades del curs per la inscripció";
+		// El rollback de GRUP nomes es fiable amb taules transaccionals.
+		// Rebutgem el legacy MyISAM abans de reservar IDPAG o enviar cap correu.
+		$engineResult = $connexio->connexio->query(
+			"SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES " .
+			"WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN " .
+			"('respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts')"
+		);
+		if (!$engineResult) {
+			throw new RuntimeException('No es poden validar els motors de les taules GRUP');
+		}
+		$engines = array();
+		try {
+			while ($engineRow = $engineResult->fetch_assoc()) {
+				$engines[$engineRow['TABLE_NAME']] = $engineRow['ENGINE'];
+			}
+		} finally {
+			$engineResult->free();
+		}
+		foreach (array('respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts') as $tableName) {
+			if (!isset($engines[$tableName]) || strcasecmp($engines[$tableName], 'InnoDB') !== 0) {
+				throw new RuntimeException('GRUP requereix taules InnoDB abans de registrar');
+			}
+		}
+
+      // Si el COMMIT anterior es va efectuar, retorna el token sense nou IDPAG ni SMTP.
+		$completedGroupToken = $this->groupEnrollmentCommittedToken(
+			$connexio, $groupRequestKey, $groupPayloadHash
+		);
+		if ($completedGroupToken !== null) {
+			$this->groupEnrollmentCommitted = true;
+			$connexio->desconectarBD();
+			return $completedGroupToken;
+		}
+		// echo "Obtinc les dades del curs per la inscripció";
 
 		/* ######################################################################### */
 
@@ -1566,14 +1698,10 @@ class DescompteGrup {
 		$cpPersonaContacte = $objCpPersonaContacte->obtenirText();
 		$poblacioPersonaContacte = $objPoblacioPersonaContacte->obtenirText();
 
-      // echo "Obtinc les dades de contacte per la inscripció <br />";
-		$cnsIdPag = "SELECT IDPAG FROM inscripcions ORDER BY IDPAG DESC LIMIT 1";
-		$stmt=$connexio->prepare($cnsIdPag);
-		$stmt->execute();
-		$stmt->bind_result($idPag);
-		$stmt->fetch();
-		$connexio->closeStmt();
-		$idPag = $idPag+1;
+      // Reserva global d'IDPAG: comparteix el mateix allocator que CURS i PACK.
+      // El mateix IDPAG es reutilitza intencionadament per al responsable i tots els membres del grup.
+      $idPag = $connexio->reserveIdPag();
+      // El comptador ja s'ha confirmat i el lock ja s'ha alliberat a reserveIdPag().
 
 		$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
 						AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
@@ -1595,16 +1723,7 @@ class DescompteGrup {
 
 		$urlIdPag = PrismaPayUrls::url('/pagaments/').$hashIdPag;
 
-		$insertBD = "INSERT INTO respGrups (NOM, COGNOMS, DNI, TELEFON, CORREU,
-						 ADRECA, CODI_POSTAL, POBLACIO, IDPAG)
-						 VALUES (?,?,?,?,?,?,?,?,?)";
-	   $stmt=$connexio->prepare($insertBD);
- 		$stmt->bind_param("sssdssssd", $nomPersonaContacte, $cogPersonaContacte,
-		$dniPersonaContacte, $telefonPersonaContacte, $emailPersonaContacte,
-		$adrecaPersonaContacte, $cpPersonaContacte, $poblacioPersonaContacte, $idPag);
- 		$stmt->execute();
- 		$stmt->fetch();
- 		$connexio->closeStmt();
+		// El responsable es guardara atomicament amb els alumnes DESPRES del correu intern.
 
 		/* ############# Preparo la part del missatge de dades de contacte ############# */
       if ($mailing=='Registred') $constMailing = 'Ja està subscrit';
@@ -1863,6 +1982,40 @@ class DescompteGrup {
 			// echo "envia missatge llarg de cada alumne a inscripcions@prisma.cat<br />";
 		}
 
+		// El primer SMTP intern i les copies internes ja han estat preparats/enviats.
+		// Responsable i tots els participants han de persistir en UNA transaccio.
+		$connexio->beginTransaction();
+		try {
+			// UNIQUE REQUEST_KEY i alta transaccional: no hi ha duplicacio amb reintents.
+			$requestStmt = $connexio->prepare(
+				"INSERT INTO group_enrollment_attempts (REQUEST_KEY, PAYLOAD_SHA256, IDPAG, RETURN_TOKEN) VALUES (?, ?, ?, ?)"
+			);
+			if (!$requestStmt) {
+				throw new RuntimeException('No es pot preparar el journal GRUP');
+			}
+			try {
+				$requestStmt->bind_param('ssis', $groupRequestKey, $groupPayloadHash, $idPag, $hashIdPag);
+				if (!$requestStmt->execute() || $requestStmt->affected_rows !== 1) {
+					throw new RuntimeException('No es pot confirmar el journal GRUP');
+				}
+			} finally {
+				$requestStmt->close();
+			}
+			$insertRespGrup = "INSERT INTO respGrups (NOM, COGNOMS, DNI, TELEFON, CORREU,
+						 ADRECA, CODI_POSTAL, POBLACIO, IDPAG)
+						 VALUES (?,?,?,?,?,?,?,?,?)";
+			$stmt = $connexio->prepare($insertRespGrup);
+			if (!$stmt) {
+				throw new RuntimeException('No es pot preparar el responsable GRUP');
+			}
+			$stmt->bind_param("sssdssssd", $nomPersonaContacte, $cogPersonaContacte,
+				$dniPersonaContacte, $telefonPersonaContacte, $emailPersonaContacte,
+				$adrecaPersonaContacte, $cpPersonaContacte, $poblacioPersonaContacte, $idPag);
+			if (!$stmt->execute() || $stmt->affected_rows !== 1) {
+				throw new RuntimeException('No es pot registrar el responsable GRUP');
+			}
+			$connexio->closeStmt();
+
 		/* #############  Inserim les dades de l'alumne a la BD   ############# */
 		$pagFraccAlumne = 0;
 		$mailingAlumne = 'X';
@@ -1938,13 +2091,18 @@ class DescompteGrup {
 			$tipusInsc = 'G';
 
 			$stmt=$connexio->prepare($insertBD);
+			if (!$stmt) {
+				throw new RuntimeException('No es pot preparar la inscripcio GRUP');
+			}
 			$stmt->bind_param("dsssssssssssdssdsdddsssss", $any, $edicio, $codiCurs,
 			$nomAlumne, $cogAlumne, $emailAlumne, $dniAlumne, $adrecaAlumne, $cpAlumne,
 			$poblacioAlumne, $perfilAlumne, $titulacioAlumne, $telefonAlumne, $obsAlumne,
 			$comentarisAlumne, $pagFraccAlumne, $mailingAlumne, $preuDescompte, $usuariAlumne,
 			$idPag, $perenne, $conegut, $reclamatAlumne, $obsPagAlumne, $tipusInsc);
 
-			$stmt->execute();
+			if (!$stmt->execute() || $stmt->affected_rows !== 1) {
+				throw new RuntimeException('No es pot registrar un participant GRUP');
+			}
 			$stmt->fetch();
 			$connexio->closeStmt();
 
@@ -1956,13 +2114,40 @@ class DescompteGrup {
 				$connexio->closeStmt();
 
 				$stmt=$connexio->prepare($insertPoblacions);
+				if (!$stmt) {
+					throw new RuntimeException('No es pot preparar la poblacio GRUP');
+				}
 				$stmt->bind_param("ds", $cpAlumne, $poblacioAlumne);
-				$stmt->execute();
+				if (!$stmt->execute()) {
+					throw new RuntimeException('No es pot registrar la poblacio GRUP');
+				}
 				$stmt->fetch();
 			}
 			$connexio->closeStmt();
 		}
 
+			$connexio->commitTransaction();
+			$this->groupEnrollmentCommitted = true;
+		} catch (Throwable $enrollmentError) {
+			try {
+				$connexio->rollbackTransaction();
+			} catch (Throwable $rollbackError) {
+				error_log('GRUP rollback error; idpag=' . (int) $idPag . '; reconciliacio manual requerida');
+			}
+			// Pot ser un altre worker que acaba de confirmar aquesta mateixa clau.
+			$completedAfterConflict = $this->groupEnrollmentCommittedToken(
+				$connexio, $groupRequestKey, $groupPayloadHash
+			);
+			if ($completedAfterConflict !== null) {
+				$this->groupEnrollmentCommitted = true;
+				$connexio->desconectarBD();
+				return $completedAfterConflict;
+			}
+			throw $enrollmentError;
+		}
+
+		// Despres del COMMIT, les notificacions no han de fer repetir la inscripcio.
+		try {
 		/* ############# Envio el missatge curt que rep PrisMa ############# */
 		$nomFromHead = $nameUser;
 		$correuFromHead = $username;
@@ -1976,6 +2161,7 @@ class DescompteGrup {
 		$mailCopia = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subjectMailPersContInsc, $msgPersonaContactCurt);
+		$this->groupRequireSmtpAccepted($mailCopia);
 		// echo "envia missatge curt amb les dades de la persona de contacte i les dades de l'alumne a inscripcions.prisma@gmail.com<br />";
 
 		if ($mailing=='Registred') $mailingBD = 'X';
@@ -2043,6 +2229,7 @@ class DescompteGrup {
 		$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo,
 												$correuTo, $subjectMailPersCont2, $msgPersonaContactLlarg);
+		$this->groupRequireSmtpAccepted($mailPersCont);
 
 		$nomTo = $nomCogPersonaContacte;
 		$correuTo = $emailPersonaContacte;
@@ -2050,6 +2237,7 @@ class DescompteGrup {
 		$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo,
 												$correuTo, $subjectMailPersCont, $msgPersonaContactLlarg);
+		$this->groupRequireSmtpAccepted($mailPersCont);
 
 		// echo "envia missatge dades de contacte a la persona de contacte<br />";
 
@@ -2085,6 +2273,7 @@ class DescompteGrup {
 			$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 													$nomReplyHead, $correuReplyHead, $nomTo,
 													$correuTo, $subjectMailAlumne2, $msgAlumneLlarg);
+		$this->groupRequireSmtpAccepted($mailPersCont);
 
 			$nomTo = $nom." ".$cog;
 			$correuTo = $email;
@@ -2092,9 +2281,21 @@ class DescompteGrup {
 			$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 													$nomReplyHead, $correuReplyHead, $nomTo,
 													$correuTo, $subjectMailAlumne, $msgAlumneLlarg);
+		$this->groupRequireSmtpAccepted($mailPersCont);
 			// echo "envia missatge dades de cada alumne a la cada alumnes<br />";
 		}
-		$connexio->desconectarBD();
+				$this->groupEnrollmentNotificationStatus($connexio, $groupRequestKey, 'SMTP_ACCEPTED');
+		} catch (Throwable $postCommitError) {
+			try {
+				$this->groupEnrollmentNotificationStatus($connexio, $groupRequestKey, 'REVIEW_REQUIRED');
+			} catch (Throwable $statusError) {
+				// PENDING al journal = estat indeterminat; no reenviar en automatic.
+				error_log('GRUP mail journal pending; idpag=' . (int) $idPag);
+			}
+			error_log('GRUP postcommit incident; idpag=' . (int) $idPag . '; tipus=' . get_class($postCommitError));
+		} finally {
+			$connexio->desconectarBD();
+		}
 		return $hashIdPag;
 	}
 

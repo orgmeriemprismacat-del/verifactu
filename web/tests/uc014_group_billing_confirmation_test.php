@@ -68,7 +68,24 @@ try {
     GroupBillingConfirmation::begin($scope, $token, $payer);
     gcReject(fn () => GroupBillingConfirmation::requireConfirmed($scope, $token, $result['nonce']));
     gcAssert(true, 'new confirmation invalidates old nonce');
-    echo "Group billing contract: {$passed}/8 PASS\n";
+    $csrfEdited = GroupBillingConfirmation::begin($scope, $token, $payer);
+    gcReject(fn () => GroupBillingConfirmation::confirm(
+        $scope, $token, $csrfEdited, $billing,
+        ['name' => 'A', 'document' => 'bad!']
+    ));
+    gcAssert(true, 'invalid independently declared payer rejected');
+    $edited = GroupBillingConfirmation::confirm(
+        $scope, $token, $csrfEdited, $billing,
+        ['name' => 'Escola Pagadora', 'document' => 'B12345678']
+    );
+    $editedConfirmed = GroupBillingConfirmation::requireConfirmed($scope, $token, $edited['nonce']);
+    gcAssert($editedConfirmed['payer']['document'] === 'B12345678'
+        && $editedConfirmed['payer']['source'] === 'PAY_CHECKOUT_DECLARED',
+        'group payer editor accepted under CSRF');
+    gcAssert($editedConfirmed['billing']['name'] === 'Destinatari Factura'
+        && $editedConfirmed['payer']['name'] === 'Escola Pagadora',
+        'group fiscal recipient remains different from payer');
+    echo "Group billing contract: {$passed}/11 PASS\n";
 } finally {
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     if ($prior === false) putenv('SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET');

@@ -24,6 +24,7 @@
   "inc/PackPaymentGate.php",
   "inc/PayBrowserAccess.php",
   "inc/PrismaPayUrls.php",
+  "inc/RedsysExactMoney.php",
   "inc/PublicWebMutationAuthorization.php",
   "inc/SifPaymentIntentClient.php",
   "inc/SifRedsysGroupIntentClient.php",
@@ -51,9 +52,15 @@
   "WithdrawnDebtPaySession.php",
   "inc/TallerLegacyAmountGuard.php",
   "inc/TallerLegacyCallbackVerifier.php",
+  "inc/GroupLegacyCallbackVerifier.php",
+  "inc/GroupLegacyReviewInbox.php",
   "inc/TallerLegacyReviewInbox.php",
   "PackCheckoutToken.php",
   "inc/PackBillingConfirmation.php",
   "inc/PackBillingScope.php",
-  "pagina_confirmar_facturacio_pack.php"
+  "pagina_confirmar_facturacio_pack.php",
+  "inc/PayCourseReturnContext.php",
+  "inc/PayCourseStatusClient.php",
+  "ajax/consultar_estat_pagament_curs.php",
+  "js1619773569/pay-course-return.js"
 ]

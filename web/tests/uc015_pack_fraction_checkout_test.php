@@ -1,0 +1,91 @@
+<?php
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/inc/PackPaymentGate.php';
+
+$original = [];
+foreach (['SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED', 'SIF_SHARED_RECEIPT_ATOMIC_ENABLED',
+    'SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED'] as $flag) {
+    $original[$flag] = getenv($flag);
+    putenv($flag . '=0');
+}
+$checks = 0;
+function packFractionCheck(bool $ok, string $reason): void {
+    global $checks;
+    if (!$ok) throw new RuntimeException($reason);
+    ++$checks;
+}
+function packFractionReject(array $rows, string $amount, string $expected = ''): void {
+    try {
+        PackPaymentGate::authorizeRows($rows,
+            ['dni' => '12345678Z', 'importPagare' => $amount], 940);
+    } catch (RuntimeException $error) {
+        if ($expected !== '' && $error->getMessage() !== $expected) {
+            throw new RuntimeException('Unexpected PACK rejection: ' . $error->getMessage());
+        }
+        return;
+    }
+    throw new RuntimeException('Expected PACK checkout rejection');
+}
+function packFractionRow(int $id, int $ordinal, string $base, string $discount,
+    string $percent, string $total, string $paid): array {
+    return [
+        'ID' => $id, 'IDPAG' => 940, 'ANY' => 2026,
+        'MES' => '10', 'CURS' => 'C' . $ordinal,
+        'NOM' => 'Receptor', 'COGNOMS' => 'Fiscal', 'DNI' => '12345678Z',
+        'CORREU' => 'fiscal@example.org', 'ADRECA' => 'Carrer 1',
+        'Codi_Postal' => '17001', 'Poblacio' => 'Girona',
+        'A_PAGAR' => $total, 'PAGAMENT' => $paid, 'FRACCIONAT' => 1,
+        'OBSERVACIONS' => implode(' ', [
+            'PACK|21', 'PACK_ORDINAL|' . $ordinal,
+            'PACK_BASE|' . $base, 'PACK_DISCOUNT|' . $discount,
+            'PACK_DISCOUNT_PCT|' . $percent, 'PACK_TOTAL|' . $total,
+        ]),
+        'NOM_CURS' => 'Curs ' . $ordinal,
+    ];
+}
+try {
+    // A distinct discount line exists commercially: 60 - 10 = 50.
+    $rows = [
+        packFractionRow(701, 1, '60.00', '10.00', '16.67', '50.00', '20.00'),
+        packFractionRow(702, 2, '30.00', '0.00', '0.00', '30.00', '0.00'),
+    ];
+    packFractionReject($rows, '50.00', 'PACK_PARTIAL_REQUIRES_RECONCILIATION');
+    packFractionCheck(true, 'legacy mode blocks historical partial purchases');
+    foreach (array_keys($original) as $flag) putenv($flag . '=1');
+    $checkout = PackPaymentGate::authorizeRows($rows,
+        ['dni' => '12345678Z', 'importPagare' => '50.00'], 940);
+    packFractionCheck($checkout['total_amount'] === '80.00', 'gross-minus-discount contract');
+    packFractionCheck($checkout['already_paid_amount'] === '20.00', 'WEB paid projection');
+    packFractionCheck($checkout['pending_amount'] === '60.00', 'pending balance');
+    packFractionCheck($checkout['payment_amount'] === '50.00', 'current receipt not whole contract');
+    packFractionCheck($checkout['fraccionat'] === true, 'installment is explicit');
+    packFractionCheck($checkout['snapshot']['legacy_paid_before'] === '20.00', 'frozen WEB parity snapshot');
+    packFractionCheck($checkout['snapshot']['legacy_pending_amount'] === '60.00', 'frozen pending snapshot');
+    packFractionCheck($checkout['snapshot']['items'][0]['inscription']['DESC_IMPORT'] === '10.00',
+        'discount not silently reapplied to current receipt');
+    packFractionReject($rows, '60.01', 'PACK_PAYMENT_NOT_AVAILABLE');
+    packFractionCheck(true, 'overpayment denied');
+    packFractionReject($rows, '50.001', 'PACK_PAYMENT_NOT_AVAILABLE');
+    packFractionCheck(true, 'subcent denied');
+    packFractionReject($rows, '0.00', 'PACK_PAYMENT_NOT_AVAILABLE');
+    packFractionCheck(true, 'zero receipt denied');
+    $different = $rows;
+    $different[1]['DNI'] = 'B12345678';
+    packFractionReject($different, '50.00', 'PACK_PAYMENT_NOT_AVAILABLE');
+    packFractionCheck(true, 'multiple recipients cannot be treated as one invoice');
+    $wrongOrder = $rows;
+    $wrongOrder[1]['OBSERVACIONS'] = str_replace('PACK_ORDINAL|2', 'PACK_ORDINAL|1',
+        $wrongOrder[1]['OBSERVACIONS']);
+    packFractionReject($wrongOrder, '50.00', 'PACK_PAYMENT_NOT_AVAILABLE');
+    packFractionCheck(true, 'duplicate inscription ordinal denied');
+    putenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED=0');
+    packFractionReject($rows, '50.00', 'PACK_PARTIAL_REQUIRES_RECONCILIATION');
+    packFractionCheck(true, 'confirmation flag required together with atomic gate');
+    echo "UC015 PACK fractional checkout: {$checks} checks PASS\n";
+} finally {
+    foreach ($original as $key => $value) {
+        if ($value === false) putenv($key);
+        else putenv($key . '=' . $value);
+    }
+}
