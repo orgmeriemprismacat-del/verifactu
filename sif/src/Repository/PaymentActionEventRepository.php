@@ -141,6 +141,14 @@ final class PaymentActionEventRepository implements PaymentActionEventWriter
             }
         }
 
+        // The writer is also used directly by read models and workers; do not
+        // rely on one HTTP context factory to enforce database column limits.
+        foreach (['request_id' => 120, 'correlation_id' => 120] as $field => $limit) {
+            if (mb_strlen(trim($event[$field]), 'UTF-8') > $limit) {
+                throw SifException::validation('Payment audit field exceeds storage limit: ' . $field);
+            }
+        }
+
         $action = $this->controlledValue($event, 'action', self::ACTIONS);
         $result = $this->controlledValue($event, 'result', self::RESULTS);
         $sourceEnvironment = $this->controlledValue($event, 'source_environment', self::SOURCE_ENVIRONMENTS);
@@ -195,7 +203,16 @@ final class PaymentActionEventRepository implements PaymentActionEventWriter
         if (!is_string($value) || trim($value) === '') {
             throw SifException::validation('Invalid payment audit field: ' . $field);
         }
-        return trim($value);
+        $value = trim($value);
+        $limit = match ($field) {
+            'uuid_payment' => 36,
+            'actor_role', 'reason_code', 'error_code' => 80,
+            default => 120,
+        };
+        if (mb_strlen($value, 'UTF-8') > $limit) {
+            throw SifException::validation('Payment audit field exceeds storage limit: ' . $field);
+        }
+        return $value;
     }
 
     private function nullableHash(array $event, string $field): ?string
