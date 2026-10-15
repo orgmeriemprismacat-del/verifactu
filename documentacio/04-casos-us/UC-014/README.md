@@ -1,5 +1,7 @@
 # UC-014 — compra i cobrament de CURS: estat revalidat
 
+> **CANVI PROPOSAT · 16/10/2026 · [#949](https://github.com/orgmeriemprismacat-del/verifactu/pull/949), encara NO integrat a main:** preflight de credencials TPV abans de la intenció SIF i correcció de l'import visible (saldo actual, no preu total) sense floats. [Dossier i procedència](2026-10-16-preflight-tpv-i-import-visible.md). La nota sobre el càlcul visual antic queda **SUPERADA PER #949 únicament un cop fusionada**; el codi vigent de main és el del tall inferior. Proves expressament ajornades; UC-014 encara oberta/NO-GO.
+
 > **ESTAT ACTUAL — 15/10/2026, `main@1cb000ca7ad280925fe8afdd026760b13161458c`:** la PR [#913](https://github.com/orgmeriemprismacat-del/verifactu/pull/913) està **FUSIONADA** (retorn WEB/PAY segur, client PAY→SIF estricte i proves de contracte). **No equival a compra E2E funcional ni desplegament.** Les proves natives/CI de l'últim SHA, MySQL, Redsys sandbox, retorn al navegador i emails reals NO estan acreditats. Cal distingir flags/cutover i migracions del codi versionat. **Dictamen: UC-014 parcial, NO-GO PRE/PROD.** Vegeu [auditoria postmerge](2026-10-15-auditoria-postmerge-compra-curs.md). La nota candidata anterior queda SUPERADA PER aquesta actualització; el cos del dossier conserva el seu tall històric.
 
 
