@@ -404,6 +404,8 @@ $configuration = [
         // the runtime secret store/environment, never in Git.
         'wrapping_key_hex' => getenv('SIF_NOVICE_PROMO_WRAP_KEY_HEX') ?: '',
         'key_version' => getenv('SIF_NOVICE_PROMO_KEY_VERSION') ?: 'v1',
+        // Trusted server-side recipient; no default and no SMTP in HTTP.
+        'secretary_notification_email' => getenv('SIF_NOVICE_SECRETARY_NOTIFICATION_EMAIL') ?: '',
         'manage_roles' => array_values(array_filter(array_map(
             'trim',
             explode(',', getenv('SIF_NOVICE_PROMOTION_MANAGE_ROLES') ?: '')

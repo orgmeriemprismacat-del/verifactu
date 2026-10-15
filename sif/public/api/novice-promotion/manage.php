@@ -7,9 +7,14 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
+use Prisma\Sif\Repository\NotificationOutboxRepository;
+use Prisma\Sif\Repository\NoviceSecretaryDecisionJournalRepository;
 use Prisma\Sif\Repository\NoviceSecretaryDecisionJournalRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\NovicePromotionSecretaryDecisionProjector;
+use Prisma\Sif\Service\NovicePromotionSecretaryNotificationPlan;
+use Prisma\Sif\Service\NovicePromotionSecretaryNotificationService;
+use Prisma\Sif\Service\NoviceSecretaryDecisionJournalPolicy;
 use Prisma\Sif\Service\NoviceSecretaryDecisionJournalPolicy;
 
 header('Cache-Control: private, no-store, max-age=0');
@@ -56,12 +61,15 @@ try {
     );
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
-    if ($action !== 'project_decision') {
+    if (!in_array($action, ['begin_decision', 'project_decision'], true)) {
         throw SifException::validation('Unknown novice promotion action');
     }
 
     $requestId = requiredRequestId($payload['request_id'] ?? null);
     $idInsc = positiveInt($payload['id_insc'] ?? null, 'Invalid novice enrollment ID');
+    $desiredValidat = $action === 'begin_decision'
+        ? requiredNoviceDecision($payload['desired_validat'] ?? null)
+        : null;
 
     $stmt = $db->prepare(
         "SELECT UUID_OPERATION
@@ -81,52 +89,62 @@ try {
 
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $actorId = trim((string) ($actor['actor_id'] ?? ''));
+    $journal = new NoviceSecretaryDecisionJournalRepository(
+        new UuidGenerator(),
+        new NoviceSecretaryDecisionJournalPolicy()
+    );
 
+    if ($action === 'begin_decision') {
+        // Durable request goes before any WEB mutation.
+        $preclaim = $journal->begin(
+            $db, $requestId, (string) $operations[0], $idInsc,
+            $desiredValidat, $actorId
+        );
+        JsonResponse::send(['ok' => true, 'journal' => $preclaim]);
+        return;
+    }
+
+    // Completion requires an existing actor-bound preclaim; it must not
+    // retroactively create one after the WEB commit.
     $legacyDecision = $legacyDb->prepare(
-        "SELECT r.VALIDAT
-         FROM recent_titulat r
+        "SELECT r.VALIDAT FROM recent_titulat r
          JOIN inscripcions i ON i.ID = r.ID_INSC
          WHERE r.ID_INSC = ? AND i.CURS = 'JASOM'"
     );
     $legacyDecision->execute([$idInsc]);
     $legacyRows = $legacyDecision->fetchAll(PDO::FETCH_COLUMN);
-    if (count($legacyRows) !== 1 || !in_array((int) $legacyRows[0], [1, 2], true)) {
+    if (count($legacyRows) !== 1
+        || !in_array($legacyRows[0], [1, 2, '1', '2'], true)
+    ) {
         throw SifException::conflict('Legacy JASOM secretary decision is not final.');
     }
 
-    $journal = new NoviceSecretaryDecisionJournalRepository(
-        new UuidGenerator(),
-        new NoviceSecretaryDecisionJournalPolicy()
-    );
-    $journal->begin(
-        $db,
-        $requestId,
-        (string) $operations[0],
-        $idInsc,
-        (int) $legacyRows[0],
-        $actorId
-    );
     $journal->confirmLegacy($db, $legacyDb, $requestId, $actorId);
-
     $decision = (new NovicePromotionSecretaryDecisionProjector(new UuidGenerator()))
         ->projectDecision(
-            $db,
-            $legacyDb,
-            (string) $operations[0],
-            $actorId
+            $db, $legacyDb, (string) $operations[0], $actorId
         );
+    $journal->confirmProjection($db, $legacyDb, $requestId, $actorId);
 
-    $journalState = $journal->confirmProjection(
-        $db,
-        $legacyDb,
-        $requestId,
-        $actorId
+    $secretaryEmail = (string) (($config['novice_promotion'] ?? [])['secretary_notification_email'] ?? '');
+    if (filter_var($secretaryEmail, FILTER_VALIDATE_EMAIL) === false) {
+        throw SifException::conflict('UC111 secretary notification recipient is not configured.');
+    }
+
+    (new NovicePromotionSecretaryNotificationService(
+        new NotificationOutboxRepository(new UuidGenerator()),
+        new NovicePromotionSecretaryNotificationPlan(),
+        $secretaryEmail
+    ))->enqueueConfirmedDecision($db, $legacyDb, (string) $operations[0]);
+    $journalState = $journal->confirmOutbox(
+        $db, $legacyDb, $requestId, $actorId, $secretaryEmail
     );
 
     JsonResponse::send([
         'ok' => true,
         'decision' => $decision,
         'journal' => $journalState,
+        'notification_outbox_queued' => true,
     ]);
 } catch (Throwable $exception) {
     JsonResponse::fromThrowable($exception);
@@ -164,9 +182,22 @@ function requiredRequestId(mixed $value): string
 
 function positiveInt(mixed $value, string $message): int
 {
-    if (!is_numeric($value) || (int) $value <= 0) {
-        throw SifException::validation($message);
+    if (is_int($value) && $value > 0) {
+        return $value;
     }
+    if (is_string($value) && preg_match('/^[1-9][0-9]*$/D', $value) === 1) {
+        $parsed = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($parsed !== false) {
+            return $parsed;
+        }
+    }
+    throw SifException::validation($message);
+}
 
+function requiredNoviceDecision(mixed $value): int
+{
+    if (!in_array($value, [1, 2, '1', '2'], true)) {
+        throw SifException::validation('Invalid desired JASOM secretary decision');
+    }
     return (int) $value;
 }

@@ -17,6 +17,22 @@ final class SifInternalNovicePromotionClient
         $this->client = new SifInternalUsocClient($url, $signedPath);
     }
 
+    /** Durably bind the decision to the authenticated actor before WEB writes. */
+    public function beginDecision(
+        string $actorId,
+        array $roles,
+        string $requestId,
+        int $idInsc,
+        int $desiredValidat
+    ): array {
+        return $this->client->request($actorId, $roles, [
+            'action' => 'begin_decision',
+            'request_id' => trim($requestId),
+            'id_insc' => $idInsc,
+            'desired_validat' => $desiredValidat,
+        ]);
+    }
+
     public function projectDecision(
         string $actorId,
         array $roles,

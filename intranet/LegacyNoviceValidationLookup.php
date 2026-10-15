@@ -62,11 +62,10 @@ final class LegacyNoviceValidationLookup
                 $stmt->bind_result($status);
                 $stmt->fetch();
 
-                $status = (int) $status;
-                if (!in_array($status, [0, 1, 2], true)) {
+                if (!in_array($status, [0, 1, 2, '0', '1', '2'], true)) {
                     throw new RuntimeException('Invalid novice validation status');
                 }
-                return $status;
+                return (int) $status;
             } finally {
                 $stmt->close();
             }

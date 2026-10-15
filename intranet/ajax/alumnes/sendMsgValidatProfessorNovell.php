@@ -6,6 +6,7 @@ include ('../../ConnexioIntranet.php');
 include ('../../ConnexioWeb.php');
 include ('../../LegacyConnexioWeb.php');
 include ('../../LegacyNoviceDecisionWriter.php');
+include ('../../NoviceSecretaryCutoverGuard.php');
 include ('../../ConnexioMoodle.php');
 include ('../../ConnexioMoodleAntic.php');
 include ('../../Text.php');
@@ -100,13 +101,26 @@ try {
 		http_response_code(409);
 		throw $exception;
 	}
-	if ($cachedResponse !== null) {
-		echo $cachedResponse;
-		return;
-	}
+	// A session memo detects request mismatches but never replaces a live
+	// SIF checkpoint or turns an ambiguous prior result into success.
 	$desiredLegacyStatus = $verificat === 1 ? 1 : 2;
 
 	$currentLegacyStatus = (new LegacyNoviceValidationLookup())->status($idInsc);
+	if ($currentLegacyStatus !== 0 && $currentLegacyStatus !== $desiredLegacyStatus) {
+		http_response_code(409);
+		throw new DomainException('JASOM decision already finalized differently.', 409);
+	}
+
+	// Two-phase cutover: commit the durable SIF REQUESTED entry before
+	// updating the authoritative WEB recent_titulat row.
+	$noviceClient = new SifInternalNovicePromotionClient();
+	$preclaim = $noviceClient->beginDecision(
+		$actorId, $actorRoles, $requestId, $idInsc, $desiredLegacyStatus
+	);
+	NoviceSecretaryCutoverGuard::requirePreclaim(
+		$preclaim, $requestId, $currentLegacyStatus, $desiredLegacyStatus
+	);
+
 	if ($currentLegacyStatus === 0) {
 		$web = new LegacyConnexioWeb();
 		$web->connectarBD();
@@ -125,32 +139,18 @@ try {
 		throw new Exception('Error: la decisió de docent novell entra en conflicte amb l’estat legacy existent.');
 	}
 
-	$sifResponse = (new SifInternalNovicePromotionClient())->projectDecision(
+	$sifResponse = $noviceClient->projectDecision(
 		$actorId,
 		$actorRoles,
 		$requestId,
 		$idInsc
 	);
 
-	$sifStatus = (int) ($sifResponse['_http_status'] ?? 0);
-	$sifDecision = $sifResponse['decision'] ?? null;
-	if (
-		$sifStatus < 200
-		|| $sifStatus >= 300
-		|| ($sifResponse['ok'] ?? false) !== true
-		|| !is_array($sifDecision)
-	) {
-		http_response_code(409);
-		throw new Exception(
-			'Error: la decisió legacy s’ha aplicat però la projecció UC-111 al SIF ha quedat pendent de reconciliació.'
-		);
-	}
-
-	$expectedDecision = $verificat === 1 ? 'VALIDATED' : 'REJECTED';
-	if ((string) ($sifDecision['decision'] ?? '') !== $expectedDecision) {
-		http_response_code(409);
-		throw new Exception('Error: la decisió projectada al SIF no coincideix amb la decisió legacy.');
-	}
+	// Success only after SIF projection AND both outbox messages were
+	// committed and validated against their recipients.
+	NoviceSecretaryCutoverGuard::requireCompleted(
+		$sifResponse, $requestId, $desiredLegacyStatus
+	);
 
 	NoviceValidationRequestMemo::rememberSuccess(
 		$_SESSION['validar_docent_novell_requests'],
