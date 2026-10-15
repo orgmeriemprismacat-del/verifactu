@@ -14,3 +14,9 @@ web/regal/dompdf/vendor/** -text
 web/vendor/phpmailer/** -text
 # Keep verbatim legacy/template whitespace during selective promotion.
 web/** whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab,cr-at-eol
+# UC documentation keeps custody snapshots byte-for-byte, including CRLF.
+documentacio/04-casos-us/**/README-abans-format-v1-2026-10-16.md -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+# Editable diagram sources and exports are hashed together on Windows/Linux.
+documentacio/04-casos-us/**/uml/*.mmd text eol=lf
+documentacio/04-casos-us/**/uml/*.svg text eol=lf
+documentacio/00-governanca-documental/mermaid-config.json text eol=lf

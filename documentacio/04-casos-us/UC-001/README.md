@@ -1,72 +1,90 @@
 # UC-001 · Emetre o reutilitzar factura
 
-**Última represa (12/10/2026):** [cercadors i històric WEB/GESTIO separat](32-cercadors-i-historic-separat-2026-10-12.md), [manifest de fitxers i evidències](33-manifest-cercadors-i-historic-2026-10-12.json). **128 comprovacions de canal, 185 assertions de quatre regressions i 10 lints PASS locals.** Part del lot observada al commit remot `4a828e2`; delta final i fixture encara locals, sense publicació per Codex. Resten5/42 dependències directes; detall/PDF, entorn, fiscalitat i producció pendents. Nou export històric localitzat amb procedència pendent de confirmar. **UC-001 NO TANCADA.** Reserva pròpia alliberada; nou abast de codi pendent de recuperar el xat cloud actiu amb abast no llegible. Les notes següents són fotografies històriques.
+## Identificació i estat
 
-**Estat vigent després de resoldre concurrència (12/10/2026):** [formulari restringit i precisió reconciliada](30-continuacio-formulari-i-precisio-2026-10-12.md), [manifest i proves](31-manifest-formulari-precisio-2026-10-12.json). Concurrència descartada amb llistat/read/wait, sense interpretar «No ho sé» com aprovació. Nou delta local: 126 tests SIF, 63 canal, 349 assertions i 9 CLI PASS; 8/39 prerequisits encara absents. **UC-001 NO TANCADA; cap commit/push/PR nou ni deploy.** Els estats següents conserven fotografies anteriors.
+Format documental: **UC v1** · Perfil: `index-v1` · Revisió de portada: **2026-10-16**.
 
-**Represa de context posterior (12/10/2026):** [dependències transitives i bloqueig de concurrència](28-recuperacio-context-i-dependencies-transitives-2026-10-12.md), [refs/blobs/evidència estàtica](29-inventari-context-transitiu-2026-10-12.json). El lot anterior ja consta al commit `332de31c7` de la branca remota, encara fora de main; en aquesta passada només es recupera context, sense canvis de codi ni nova publicació. Main ha avançat fins a `b74071358`; preservar deltes compartits i revalidar abans de qualsevol integració. UC-001 continua oberta.
+Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.
 
-**Continuació local 12/10/2026 (vigent):** [canal, sessió i cobertura per fitxer/acció](24-canal-sessio-i-dependencies-2026-10-12.md), [fiscalitat i cerca de traça productiva](25-fiscalitat-i-traça-produccio-2026-10-12.md), [UML del canal](26-uml-canal-actual-final-2026-10-12.md) i [manifest](27-manifest-canal-local-2026-10-12.json). #770 ja fusionada; aquest nou lot queda **local, sense commit/push**, per revisió i pujada manual. 10/38 dependències de pantalla absents; canal MySQL/HTTP 48/48 PASS i SIF 121/121 PASS. **UC-001 NO TANCADA; producció i desplegament no acreditats.** Les afirmacions següents són fotografies anteriors.
+**DOCUMENTAT / IMPLEMENTAT / PROVAT / VERIFICAT / DESPLEGAT:** consultar les evidències del tall indicat a cada document. La conformitat de format no certifica exactitud funcional, proves o producció.
 
-**Represa individual 12/10/2026:** [fitxa i matriu per acció](20-represa-cobertura-i-fitxa-2026-10-12.md), [UML de quatre perspectives](21-uml-quatre-perspectives-2026-10-12.md), [proves i pendents](22-proves-evidencies-i-pendents-2026-10-12.md), [manifest de fonts i dependències](23-manifest-fonts-i-dependencies-2026-10-12.json). **UC-001 NO TANCADA:** 91 tests SIF locals PASS, inclòs HTTP loopback signat; 324 assertions intranet i 9 camins CLI PASS. Falten 23/33 dependències de pàgina, sessió real i proves de canal/entorn. Producció PENDENT; cap desplegament acreditat. Les seccions següents conserven les fotografies dels lots anteriors.
+[Norma i plantilla comunes](../../00-governanca-documental/format-dossiers-uc-v1.md) · [Manifest del dossier](dossier.json).
 
-**Reconciliació canònica:** 09/10/2026; base inspeccionada `main@3951b6a0d2e4513b7b65e92f855929c87371e8f8`.
+## Fitxa funcional
 
-- [00 — Fitxa funcional i quatre estats](00-fitxa-i-estat-2026-10-09.md)
-- [01 — Inventari codi, originals i matriu d'accions](01-inventari-i-tracabilitat-2026-10-09.md)
-- [02 — UML ACTUAL codi desenvolupat / FINAL](02-uml-actual-desenvolupat-i-final.md)
-- [03 — Proves, evidències, riscos, CI i gates](03-proves-evidencies-i-gates-2026-10-09.md)
-- [04 — Primer lot executable: autorització de factura llegada](04-lot-autoritzacio-intranet-2026-10-09.md)
-- [05 — Segon lot: frontera compartida actor / client / guard SIF](05-frontera-compartida-intranet-sif-2026-10-09.md)
-- [06 — Tercer lot: consumidors AJAX, accions, riscos i gate de cutover](06-consumidors-ajax-i-gate-cutover-2026-10-09.md)
-- [07 — Quart lot: helper CSRF de sessió preparatori, UML i gates](07-csrf-preparacio-i-integracio-2026-10-09.md)
-- [08 — Cinquè lot: writers profunds, concurrència G-003 i nou gate estàtic](08-writers-concurrencia-i-gate-2026-10-09.md)
-- [09 — Sisè lot: flag del guard SIF fail-closed i regressions](09-guard-configuracio-fail-closed-2026-10-09.md)
-- [10 — Setè lot: coherència del contracte count/has_more del guard SIF](10-g013-contracte-resposta-sif-2026-10-09.md)
-- [11 — Vuitè lot: retirada preparada dels dos endpoints llegats (HTTP 410)](11-tall-endpoints-legacy-http410-2026-10-09.md)
-- [12 — Novè lot: consumidors JS, tres bloquejos i gate estàtic NO-GO](12-consumidors-js-gate-no-go-2026-10-09.md)
-- [13 — Desè lot: JS staged sense anul·lació llegada i gate de diff exacte](13-js-staging-sense-anullacio-legacy-2026-10-10.md)
-- [14 — Onzè lot: pàgina staged amb preflight 503 i validació UC-005/007](14-pagina-cutover-fail-closed-2026-10-10.md)
-- [15 — Dotzè lot: consulta UC-007 només lector, UC-005 segregada i pàgina GET-only](15-rol-lector-vs-editor-i-get-only-2026-10-10.md)
-- [16 — Tretzè lot: flags UC-007/UC-005 independents, preflight 25/27 fitxers](16-flags-uc007-uc005-independent-2026-10-10.md)
-- [17 — Catorzè lot: recursos JS/CSS i AJAX d'inicialització al preflight 33/35](17-gate-assets-navegador-2026-10-10.md)
-- [18 — Quinzè lot: aprovació explícita SHA del bootstrap de sessió i context de lectura](18-pins-sessio-context-read-2026-10-10.md)
-- [19 — Setzè lot: inventari SHA dels 33 prerequisits, sense duplicar codi](19-inventari-33-dependencies-2026-10-10.md)
+[Obrir document](00-fitxa-i-estat-2026-10-09.md) — **REFERENCIA_NO_REVALIDADA**. Referència localitzada per nom; revisar vigència, abast i integritat abans de reutilitzar-la.
 
-**Estat:** documentació nova contrastada parcialment amb el core, **implementació core localitzada**, proves dels helpers **36/36 locals** (client SIF simulat), suite SIF/MySQL i E2E **NO EXECUTADES** en el head, desplegament **NO VERIFICAT**, **NO-GO de producció**. Les figures marcades ACTUAL són del desenvolupament a `main`, no d'una fotografia acreditada del servidor desplegat.
+## UML
 
-**Històric:** [fitxa anterior](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-001.md) i [revalidació 07/10](../../../documentacio-pendent-validacio/07-uml-integrat/uc-001-revalidacio-2026-10-07.md). No modificar ni esborrar el passat.
+| Peça | Document | Estat i cobertura |
+| --- | --- | --- |
+| Casos d'ús | [Obrir document](02-uml-actual-desenvolupat-i-final.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Classes | [Obrir document](02-uml-actual-desenvolupat-i-final.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Seqüència | [Obrir document](02-uml-actual-desenvolupat-i-final.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Activitats | [Obrir document](02-uml-actual-desenvolupat-i-final.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Estats | [Obrir document](02-uml-actual-desenvolupat-i-final.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Components | [Obrir document](02-uml-actual-desenvolupat-i-final.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
 
-**No duplicar SIF:** `sif/` conserva implementació; `original/` immutable; `codi-drive/` provinença; cap promoció cega als quatre portals.
+## Traçabilitat, proves i evidències
 
-**Avanç posterior:** `intranet/LegacyInvoiceMutationAuthorization.php` s'ha incorporat com a helper endurit no consumit per les rutes actuals de `intranet/`, amb test CLI local 13/13. Els dos endpoints AJAX i dependències continuen a `codi-drive/`, no migrats; aquesta prova **no** verifica cap flux HTTP ni resol el bloqueig CI general.
+- [01-inventari-i-tracabilitat-2026-10-09](01-inventari-i-tracabilitat-2026-10-09.md): Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot.
+- [03-proves-evidencies-i-gates-2026-10-09](03-proves-evidencies-i-gates-2026-10-09.md): Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot.
+- [22-proves-evidencies-i-pendents-2026-10-12](22-proves-evidencies-i-pendents-2026-10-12.md): Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot.
 
-**Segon lot (09/10):** les classes compartides `SifAuthenticatedActor`, `SifInternalApiClient` i `SifLegacyInvoiceMutationGuard` han estat preparades a `intranet/` (les dues primeres bit a bit; el guard amb comprovació `ok=true`). Proves locals del guard amb client simulat: 23/23; en total 36/36 amb primer lot. **NO** equival a desplegar ni a traslladar els AJAX; client SIF real i end-to-end encara no verificats.
+Antecedents enllaçats, **sense promoció ni revalidació del contingut històric**:
 
-**Tercer lot (09/10):** inventariats els consumidors de la pantalla de factures i de la fitxa alumne, les rutes AJAX i les diferències GET/POST. S'han identificat els bloquejos de token CSRF de sessió, concurrència/TOCTOU i acoblament entre lectura i guard de mutació. **No es mouen endpoints ni JS; només queda documentat el gate amb els tests pendents.**
+- [Fitxa funcional històrica](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-001.md) — NO_REVALIDAT.
+- [uc-001-activitats-superficies-actual-final](../../../documentacio-pendent-validacio/07-uml-integrat/uc-001-activitats-superficies-actual-final.md) — NO_REVALIDAT.
+- [uc-001-auditoria-tracabilitat-2026-10-02](../../../documentacio-pendent-validacio/07-uml-integrat/uc-001-auditoria-tracabilitat-2026-10-02.md) — NO_REVALIDAT.
+- [uc-001-classes-actual-final](../../../documentacio-pendent-validacio/07-uml-integrat/uc-001-classes-actual-final.md) — NO_REVALIDAT.
+- [uc-001-emetre-o-reutilitzar-factura](../../../documentacio-pendent-validacio/07-uml-integrat/uc-001-emetre-o-reutilitzar-factura.md) — NO_REVALIDAT.
+- [uc-001-f107-any-fiscal-2026-10-08](../../../documentacio-pendent-validacio/07-uml-integrat/uc-001-f107-any-fiscal-2026-10-08.md) — NO_REVALIDAT.
+- [uc-001-f114-commercial-coverage-2026-10-08](../../../documentacio-pendent-validacio/07-uml-integrat/uc-001-f114-commercial-coverage-2026-10-08.md) — NO_REVALIDAT.
+- [uc-001-f115-legacy-cutover-preflight-2026-10-08](../../../documentacio-pendent-validacio/07-uml-integrat/uc-001-f115-legacy-cutover-preflight-2026-10-08.md) — NO_REVALIDAT.
+- [uc-001-f116-verificador-preproduccio-2026-10-08](../../../documentacio-pendent-validacio/07-uml-integrat/uc-001-f116-verificador-preproduccio-2026-10-08.md) — NO_REVALIDAT.
+- [uc-001-inventari-codi-php-js-actual-final-2026-10-02](../../../documentacio-pendent-validacio/07-uml-integrat/uc-001-inventari-codi-php-js-actual-final-2026-10-02.md) — NO_REVALIDAT.
+- [uc-001-revalidacio-2026-10-03](../../../documentacio-pendent-validacio/07-uml-integrat/uc-001-revalidacio-2026-10-03.md) — NO_REVALIDAT.
+- [uc-001-revalidacio-2026-10-04](../../../documentacio-pendent-validacio/07-uml-integrat/uc-001-revalidacio-2026-10-04.md) — NO_REVALIDAT.
+- [uc-001-revalidacio-2026-10-07](../../../documentacio-pendent-validacio/07-uml-integrat/uc-001-revalidacio-2026-10-07.md) — NO_REVALIDAT.
+- [uc-001-sequencies-actual-final](../../../documentacio-pendent-validacio/07-uml-integrat/uc-001-sequencies-actual-final.md) — NO_REVALIDAT.
 
-**Quart lot (09/10):** preparat `IntranetMutationCsrf` sense cap endpoint consumidor, amb prova CLI local específica **17/17**, hash Git contrastat i runner ampliat. És una peça de seguretat **inerta** fins a la integració de pàgina/JS/POST. **No** tanca G-001/G-002 end-to-end ni G-003 (TOCTOU), CI ni desplegament.
+## Pendents i criteri de tancament
 
-**Lot 5 (09/10):** inspeccionat `codi-drive/intranet-actual/Intranet.php` íntegre, `ConnexioWeb.php` i els dos AJAX. Set bloquejos estàtics confirmats i riscos nous de doble rectificativa/refund (G-010/011). Eina diagnòstica fail-closed a `intranet/tests/` i **15/15 proves locals de fixtures**; els writers/endpoint/JS reals **no han estat modificats ni executats**. Cap prova MySQL, CI, HTTP ni deploy.
+Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.
 
-**Lot 6 (09/10):** el guard SIF invocat ja no retorna silenciosament amb `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=0`/absent/invàlida: 503 als tres mutadors. Suite existent actualitzada: **28/28 PASS** local amb client stub, SHA exactes contrastats. Component desenvolupat **encara sense endpoints integrats**; G-003/G-010/G-011, HTTP, MySQL i producció continuen NO-GO.
+Les peces PENDENT o REFERENCIA_NO_REVALIDADA requereixen revisió de contingut. El control automàtic exigeix un pendent explícit; no el dona per resolt.
 
-**Lot 7 (09/10):** G-013: el guard SIF ja exigeix `count` enter coherent amb `results` i `has_more` booleà obligatori; respostes incompletes/contradictòries donen 503. Suite de casos de resposta ampliada (10 negatius/positius nous), encara sense execució PHP/MySQL/HTTP del HEAD. No hi ha AJAX ni JS migrats; G-003/G-010/G-011 oberts i producció NO VERIFICADA.
+## Documents conservats
 
-**Lot 8 (09/10):** ja consta `original/intranet/Intranet.php` al repositori: es comparen per fi els writers profunds originals (línies 14811 i 14931) amb el desenvolupament. Preparats dos tombstones independents en `intranet/ajax/alumnes/`, HTTP 410 per GET/POST/PUT, sense BD/SIF/invocació d'escriptura; test PHP CLI local 6/6, sintaxi i SHA blobs contrastats. **NO DESPLEGAR sols**: faltaria adaptar UI/JS i flux de rectificació SIF, validar MySQL/HTTP/PREPROD i acceptació conjunta UC-001/005/007. Ni una PR 410 no tanca G-003 ni acredita producció.
+[Portada anterior conservada íntegra](README-abans-format-v1-2026-10-16.md) · SHA-256 `4778d176461a5c364ae253220e5802b2441ed6199c7c8f02b9faf9b725b1281c`. La nova portada substitueix només la navegació; les decisions, els estats i els límits del contingut anterior no queden derogats.
 
-**Lot 9 (09/10):** contrastat original / desenvolupat de `alumnes-factura.js` i consumidor de fitxa alumne. Tres residus de cancel·lació a `codi-drive/intranet-actual/js/alumnes-factura.js` (línies 1029, 1053, 1067). Nou gate read-only i unit tests **22/22 locals**, hashes Git contrastats, JSON/exit 2 si bloquejos o 3 si pendent E2E; mai 0. **No** s'ha migrat JS, no s'ha executat el CLI real sobre checkout complet ni hi ha navegador/MySQL/PREPROD: NO-GO.
-
-**Lot 10 (10/10):** nova versió a `intranet/js/alumnes-factura.js` preparada a partir de `codi-drive/` amb el bloc de cancel·lació llegada de 100 línies suprimit i la resta byte-idèntica, preservant UC-005 i UC-007. Auditor de diff estricte sobre SHA de procedència, fixtures **25/25 PASS locals PHP 8.4.24**. Encara no s'ha promogut la pàgina ni validat JS complet amb Node, E2E, MySQL o PREPROD. **NO-GO de deploy i cutover**.
-
-**Lot 11 (10/10):** `intranet/alumnes-factura.php` candidata (503 de fàbrica), helper `Uc001InvoicePageCutoverGate.php` amb 3 flags, manifest JS aprovat, 26 fitxers/3 SHA fixats; si totes les dependències són completes fa lectura autenticada UC-007 i exigeix rol UC-005 abans de generar CSRF. Smoke local GET/POST/PUT **3/3 PASS** amb PHP 8.4.24, SHA local=GitHub del PHP i helper, sense HTML ni dades de sessió en estat bloquejat. Unit tests addicionals escrits per executar amb el checkout complet; no s'han executat E2E. **El canal continua NO-GO per a PREPROD i PROD.**
-
-**Lot 12 (10/10):** corregit l'accés a la pàgina per a rols amb consulta UC-007 sense edició UC-005; ara reben HTML read-only, `enabled=false`, CSRF buit, i es revalida el dret de lectura després del refresc de rols. Només GET quan la porta estàtica passa; la pàgina segueix 503 per defecte. `Uc001InvoicePageActorMode.php` i prova **21/21 PASS PHP local amb SHA Git idèntic**, més test amb mocks de pàgina real **escrit però pendent d'execució**. Gate passa de 26 a 27 dependències. Encara NO-GO de desplegament.
-
-**Lot 13 (10/10):** corregit l'acoblament global dels flags: UC-001+UC-007 són prerequisits per consultar, UC-005=0/absent/buit passa a ser mode lectura sense carregar `SifRectificationAccess` ni generar CSRF; UC-005=1 activa requisits addicionals. Valors ambigus no passen el preflight. Gate 25 fitxers només lectura i 27 quan rectificació activa, 3 SHA fixats; proves de fixtures i runtime mock ampliades. **Main/producció encara no acreditats, no desplegar.**
-
-**Lot 14 (10/10):** el gate del lot 13 ometia 8 recursos consumits realment per la pàgina i el JS (`ajax/mostrarMain.php`, `js/general.js` i 6 CSS locals). Ara són obligatoris: **33 fitxers per consulta UC-007 / 35 amb UC-005**; inspecció de l'arbre: **9/33 presents, 24 absents**. Test d'inventari i no-vacuitat **35/35 PASS PHP local**, gate i test amb SHA Git exactes (JS de prova per al marcador mostrarMain, marcador contrastat amb el JS real de GitHub). No s'ha executat el runner complet ni E2E; **NO-GO de deploy**.
-
-**Lot 15 (10/10):** dues aprovacions de SHA Git blob explícites per `inc/comprovarSessio.php` i `LegacyInvoiceReadContext.php`, sense valors automàtics procedents de les PR draft UC-007 #409/#417. Fitxers absents, pins incorrectes i deriva posterior mantenen el **NO-GO**; el recompte 33/35 no canvia. Test local de fixtures **28/28 PASS PHP 8.4.24** amb SHA idèntic al publicat; execució completa de l'altre test i de MySQL/HTTP/PREPROD pendents. Els hashes no són una auditoria de seguretat. 
-
-**Lot 16 (10/10):** inventari automàtic contrastat dels 33 prerequisits de la pàgina: **9 presents a `intranet/`, 10 dependències històriques idèntiques, 10 deltes respecte d'`original/` i 4 components nous només a `codi-drive/`**. Decisions per SHA complet al [manifest de procedència](../../../00-control/03-inventaris/uc001-dependencies-sha-2026-10-10.json). Els 10 recursos sense canvis no es dupliquen en aquesta reorganització; cal verificar la distribució base a cada entorn. `SifInternalApiClient.php` a `intranet/` ja ha avançat respecte de la còpia de contrast: **no sobreescriure**. Cap prova de producció, **NO-GO**.
+- [00-fitxa-i-estat-2026-10-09](00-fitxa-i-estat-2026-10-09.md)
+- [01-inventari-i-tracabilitat-2026-10-09](01-inventari-i-tracabilitat-2026-10-09.md)
+- [02-uml-actual-desenvolupat-i-final](02-uml-actual-desenvolupat-i-final.md)
+- [03-proves-evidencies-i-gates-2026-10-09](03-proves-evidencies-i-gates-2026-10-09.md)
+- [04-lot-autoritzacio-intranet-2026-10-09](04-lot-autoritzacio-intranet-2026-10-09.md)
+- [05-frontera-compartida-intranet-sif-2026-10-09](05-frontera-compartida-intranet-sif-2026-10-09.md)
+- [06-consumidors-ajax-i-gate-cutover-2026-10-09](06-consumidors-ajax-i-gate-cutover-2026-10-09.md)
+- [07-csrf-preparacio-i-integracio-2026-10-09](07-csrf-preparacio-i-integracio-2026-10-09.md)
+- [08-writers-concurrencia-i-gate-2026-10-09](08-writers-concurrencia-i-gate-2026-10-09.md)
+- [09-guard-configuracio-fail-closed-2026-10-09](09-guard-configuracio-fail-closed-2026-10-09.md)
+- [10-g013-contracte-resposta-sif-2026-10-09](10-g013-contracte-resposta-sif-2026-10-09.md)
+- [11-tall-endpoints-legacy-http410-2026-10-09](11-tall-endpoints-legacy-http410-2026-10-09.md)
+- [12-consumidors-js-gate-no-go-2026-10-09](12-consumidors-js-gate-no-go-2026-10-09.md)
+- [13-js-staging-sense-anullacio-legacy-2026-10-10](13-js-staging-sense-anullacio-legacy-2026-10-10.md)
+- [14-pagina-cutover-fail-closed-2026-10-10](14-pagina-cutover-fail-closed-2026-10-10.md)
+- [15-rol-lector-vs-editor-i-get-only-2026-10-10](15-rol-lector-vs-editor-i-get-only-2026-10-10.md)
+- [16-flags-uc007-uc005-independent-2026-10-10](16-flags-uc007-uc005-independent-2026-10-10.md)
+- [17-gate-assets-navegador-2026-10-10](17-gate-assets-navegador-2026-10-10.md)
+- [18-pins-sessio-context-read-2026-10-10](18-pins-sessio-context-read-2026-10-10.md)
+- [19-inventari-33-dependencies-2026-10-10](19-inventari-33-dependencies-2026-10-10.md)
+- [20-represa-cobertura-i-fitxa-2026-10-12](20-represa-cobertura-i-fitxa-2026-10-12.md)
+- [21-uml-quatre-perspectives-2026-10-12](21-uml-quatre-perspectives-2026-10-12.md)
+- [22-proves-evidencies-i-pendents-2026-10-12](22-proves-evidencies-i-pendents-2026-10-12.md)
+- [24-canal-sessio-i-dependencies-2026-10-12](24-canal-sessio-i-dependencies-2026-10-12.md)
+- [25-fiscalitat-i-traça-produccio-2026-10-12](25-fiscalitat-i-traça-produccio-2026-10-12.md)
+- [26-uml-canal-actual-final-2026-10-12](26-uml-canal-actual-final-2026-10-12.md)
+- [28-recuperacio-context-i-dependencies-transitives-2026-10-12](28-recuperacio-context-i-dependencies-transitives-2026-10-12.md)
+- [30-continuacio-formulari-i-precisio-2026-10-12](30-continuacio-formulari-i-precisio-2026-10-12.md)
+- [32-cercadors-i-historic-separat-2026-10-12](32-cercadors-i-historic-separat-2026-10-12.md)
+- [34-reconciliacio-pr809-main-2026-10-13](34-reconciliacio-pr809-main-2026-10-13.md)

@@ -1,0 +1,18 @@
+stateDiagram-v2
+  state "Original pendent de revisar" as A
+  state "Proposta disponible" as B
+  state "Discrepància pendent" as C
+  state "Proposta rebutjada" as D
+  state "Domicili acceptat" as E
+  state "Propagació parcial" as F
+  state "Destins autoritzats completats" as G
+  [*] --> A
+  A --> B: font i regla del país disponibles
+  A --> C: discrepància o font indisponible
+  C --> B: revisió resolta
+  B --> D: decisió de rebuig
+  B --> E: decisió d'acceptació
+  E --> F: algun destí pendent
+  E --> G: propagació completada
+  F --> G: reintent del destí pendent
+  note right of E: Disseny, no enums acreditats de address_validation_case

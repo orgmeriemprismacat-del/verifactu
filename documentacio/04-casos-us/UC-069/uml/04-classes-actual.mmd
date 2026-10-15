@@ -1,0 +1,20 @@
+classDiagram
+  class CourseBillingConfirmation {
+    +begin()
+    +confirm()
+    +requireConfirmed()
+    +normalize()
+  }
+  class CourseBillingConfirmationPolicy {
+    +normalize()
+    +assertSameFrozen()
+  }
+  class RedsysCoursePaymentIntentService {
+    +createForPayCheckout()
+  }
+  class LegacyCourseInvoicePayloadBuilder {
+    +build()
+  }
+  RedsysCoursePaymentIntentService --> CourseBillingConfirmationPolicy
+  CourseBillingConfirmation ..> RedsysCoursePaymentIntentService : via client API PAY
+  LegacyCourseInvoicePayloadBuilder ..> RedsysCoursePaymentIntentService : llegeix snapshot persistit

@@ -1,0 +1,19 @@
+flowchart LR
+  U["Persona amb checkout vàlid"]
+  subgraph PAY["PAY · codi desenvolupat CURS"]
+    R(["Revisar destinatari fiscal"])
+    C(["Confirmar dades amb CSRF"])
+    N(["Validar nonce i vigència"])
+    P(["Continuar a efectuar pagament"])
+  end
+  subgraph SIF["SIF · intenció CURS"]
+    V(["Revalidar confirmació"])
+    F(["Conservar o comparar snapshot"])
+  end
+  U --- R
+  U --- C
+  U --- P
+  P -. "«include»" .-> N
+  C -. "«include»" .-> R
+  V -. "«include»" .-> F
+  P --> V

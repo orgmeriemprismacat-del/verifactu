@@ -1,0 +1,127 @@
+{
+  "format_version": 1,
+  "uc": "UC-012",
+  "title": "Gestionar el cicle de morositat i reclamació",
+  "navigation_date": "2026-10-16",
+  "profile": "index-v1",
+  "scope_note": "Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.",
+  "artifacts": {
+    "fitxa": {
+      "path": "README-abans-format-v1-2026-10-16.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "La portada anterior conté el context del cas; adequació a fitxa completa pendent de revisió."
+    },
+    "casos_us": {
+      "path": "01-uml-i-tracabilitat.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "classes": {
+      "path": "01-uml-i-tracabilitat.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "sequencia": {
+      "path": "01-uml-i-tracabilitat.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "activitats": {
+      "path": "01-uml-i-tracabilitat.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "estats": {
+      "path": "01-uml-i-tracabilitat.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "components": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    }
+  },
+  "gallery": null,
+  "viewer": null,
+  "render_manifest": null,
+  "evidence": [
+    {
+      "path": "01-uml-i-tracabilitat.md",
+      "label": "01-uml-i-tracabilitat",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "02-proves-evidencies-i-merge-gates.md",
+      "label": "02-proves-evidencies-i-merge-gates",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "07-auditoria-batch-ajax-i-guard-2026-10-10.md",
+      "label": "07-auditoria-batch-ajax-i-guard-2026-10-10",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    }
+  ],
+  "pending_note": "Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.",
+  "previous_readme": {
+    "path": "README-abans-format-v1-2026-10-16.md",
+    "sha256": "5b942d77ff7440f95addcbc81bdda3a3e0005606249111e1422ec7135d332028"
+  },
+  "documents": [
+    {
+      "path": "00-inventari-estats-i-bloquejos.md",
+      "label": "00-inventari-estats-i-bloquejos"
+    },
+    {
+      "path": "01-uml-i-tracabilitat.md",
+      "label": "01-uml-i-tracabilitat"
+    },
+    {
+      "path": "02-proves-evidencies-i-merge-gates.md",
+      "label": "02-proves-evidencies-i-merge-gates"
+    },
+    {
+      "path": "03-lot-guard-seguretat-2026-10-09.md",
+      "label": "03-lot-guard-seguretat-2026-10-09"
+    },
+    {
+      "path": "04-replay-cobrament-i-factures-compartides.md",
+      "label": "04-replay-cobrament-i-factures-compartides"
+    },
+    {
+      "path": "05-reintent-rebut-historic-verificat-2026-10-09.md",
+      "label": "05-reintent-rebut-historic-verificat-2026-10-09"
+    },
+    {
+      "path": "06-replay-applied-i-context-confiable-2026-10-10.md",
+      "label": "06-replay-applied-i-context-confiable-2026-10-10"
+    },
+    {
+      "path": "07-auditoria-batch-ajax-i-guard-2026-10-10.md",
+      "label": "07-auditoria-batch-ajax-i-guard-2026-10-10"
+    },
+    {
+      "path": "08-tracker-resultats-ajax-2026-10-10.md",
+      "label": "08-tracker-resultats-ajax-2026-10-10"
+    },
+    {
+      "path": "09-contracte-http-json-i-classificador-2026-10-10.md",
+      "label": "09-contracte-http-json-i-classificador-2026-10-10"
+    }
+  ],
+  "catalogue_id": "UC-012",
+  "historical_sources": [
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-012.md",
+      "label": "Fitxa funcional històrica",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "406dd4ce7ea44a500eca3cb7c27b3ff83df17cb7fee3305d380cf7332b586193"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-012-morositat-reclamacio.md",
+      "label": "uc-012-morositat-reclamacio",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "c37992afe3279046c38abe294c8e65fc83ea461d0927d424da8b02b80e566080"
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "date": "2026-10-16",
+  "decision": "DEC-DOC-UC-PREPARACIO-CATALEG-2026-10-16-02",
+  "branch": "codex/docs-uc-069-087-128",
+  "base_commit": "e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7",
+  "scope": {
+    "canonical_ids": 142,
+    "numeric": 129,
+    "variants": 13,
+    "existing_individual_dossiers_preserved": 26,
+    "new_scaffolds_created": 116,
+    "shared_dossiers": [
+      "UC-015-016"
+    ],
+    "total_uc_directories": 143,
+    "canonical_profiles": {
+      "index-v1": 23,
+      "scaffold-v1": 116,
+      "rendered-v1": 3
+    }
+  },
+  "checks": [
+    {
+      "command": "python .github/scripts/prepare-uc-dossiers.py",
+      "exit_code": 0,
+      "stdout": "Canonical: 142 IDs (129 numeric, 13 variants); existing individual: 142; new scaffolds: 0; shared: 1.\n{\"planned_new\": 0}",
+      "result": "PASS",
+      "files_changed": 0
+    },
+    {
+      "command": "python .github/scripts/prepare-uc-dossiers.py --write",
+      "exit_code": 0,
+      "stdout": "Canonical: 142 IDs (129 numeric, 13 variants); existing individual: 142; new scaffolds: 0; shared: 1.\n{\"created\": 0, \"canonical_dossiers\": 142, \"shared_dossiers\": 1, \"profiles\": {\"index-v1\": 23, \"scaffold-v1\": 116, \"rendered-v1\": 3}}",
+      "result": "PASS",
+      "files_changed": 0
+    },
+    {
+      "command": "python .github/scripts/check-uc-documentation.py",
+      "exit_code": 0,
+      "stdout": "PASS: 143 UC dossiers follow format v1; content/runtime completeness is not certified.",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "command": "python .github/scripts/test-uc-documentation.py",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_catalogue_covers_all_cases_and_preserves_variant_ids (__main__.DocumentationGuardTest.test_catalogue_covers_all_cases_and_preserves_variant_ids) ... ok\ntest_catalogue_duplicates_are_rejected (__main__.DocumentationGuardTest.test_catalogue_duplicates_are_rejected) ... ok\ntest_catalogue_identity_cannot_be_substituted (__main__.DocumentationGuardTest.test_catalogue_identity_cannot_be_substituted) ... ok\ntest_catalogue_missing_dossier_is_rejected (__main__.DocumentationGuardTest.test_catalogue_missing_dossier_is_rejected) ... ok\ntest_catalogue_source_change_requires_reconciliation (__main__.DocumentationGuardTest.test_catalogue_source_change_requires_reconciliation) ... ok\ntest_common_style_drift_requires_explicit_regeneration (__main__.DocumentationGuardTest.test_common_style_drift_requires_explicit_regeneration) ... ok\ntest_explicit_gaps_are_valid_but_do_not_claim_completion (__main__.DocumentationGuardTest.test_explicit_gaps_are_valid_but_do_not_claim_completion) ... ok\ntest_external_paths_are_rejected_without_network (__main__.DocumentationGuardTest.test_external_paths_are_rejected_without_network) ... ok\ntest_historical_prefix_does_not_absorb_child_variant (__main__.DocumentationGuardTest.test_historical_prefix_does_not_absorb_child_variant) ... ok\ntest_invalid_svg_xml_is_rejected (__main__.DocumentationGuardTest.test_invalid_svg_xml_is_rejected) ... ok\ntest_localhost_dependency_is_rejected (__main__.DocumentationGuardTest.test_localhost_dependency_is_rejected) ... ok\ntest_missing_final_or_duplicate_view_is_rejected (__main__.DocumentationGuardTest.test_missing_final_or_duplicate_view_is_rejected) ... ok\ntest_missing_link_target_is_rejected (__main__.DocumentationGuardTest.test_missing_link_target_is_rejected) ... ok\ntest_missing_uml_type_slot_is_rejected (__main__.DocumentationGuardTest.test_missing_uml_type_slot_is_rejected) ... ok\ntest_new_uc_without_manifest_is_not_silently_exempted (__main__.DocumentationGuardTest.test_new_uc_without_manifest_is_not_silently_exempted) ... ok\ntest_nonportable_or_active_svg_is_rejected_even_with_valid_hash (__main__.DocumentationGuardTest.test_nonportable_or_active_svg_is_rejected_even_with_valid_hash) ... ok\ntest_paths_cannot_escape_dossier (__main__.DocumentationGuardTest.test_paths_cannot_escape_dossier) ... ok\ntest_pending_and_not_applicable_need_a_reason (__main__.DocumentationGuardTest.test_pending_and_not_applicable_need_a_reason) ... ok\ntest_previous_readme_custody_is_checked (__main__.DocumentationGuardTest.test_previous_readme_custody_is_checked) ... ok\ntest_readme_drift_is_rejected (__main__.DocumentationGuardTest.test_readme_drift_is_rejected) ... ok\ntest_referenced_status_needs_a_document (__main__.DocumentationGuardTest.test_referenced_status_needs_a_document) ... ok\ntest_rendered_profile_accepts_complete_static_assets (__main__.DocumentationGuardTest.test_rendered_profile_accepts_complete_static_assets) ... ok\ntest_rendered_profile_requires_common_card_sections (__main__.DocumentationGuardTest.test_rendered_profile_requires_common_card_sections) ... ok\ntest_scaffold_cannot_claim_a_reviewed_artifact (__main__.DocumentationGuardTest.test_scaffold_cannot_claim_a_reviewed_artifact) ... ok\ntest_scaffold_keeps_explicit_pending_views_and_historical_sources (__main__.DocumentationGuardTest.test_scaffold_keeps_explicit_pending_views_and_historical_sources) ... ok\ntest_scaffold_must_keep_developed_and_final_distinct (__main__.DocumentationGuardTest.test_scaffold_must_keep_developed_and_final_distinct) ... ok\ntest_shared_dossier_does_not_increase_canonical_case_count (__main__.DocumentationGuardTest.test_shared_dossier_does_not_increase_canonical_case_count) ... ok\ntest_source_change_requires_new_render_evidence (__main__.DocumentationGuardTest.test_source_change_requires_new_render_evidence) ... ok\ntest_svg_is_linked_from_its_type_document (__main__.DocumentationGuardTest.test_svg_is_linked_from_its_type_document) ... ok\ntest_uc_identity_must_match_folder (__main__.DocumentationGuardTest.test_uc_identity_must_match_folder) ... ok\n\n----------------------------------------------------------------------\nRan 30 tests in 1.030s\n\nOK",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "exit_code": 0
+    }
+  ],
+  "guard_tests": 30,
+  "link_check": {
+    "result": "PASS",
+    "markdown_documents": 1187,
+    "local_link_targets": 9111
+  },
+  "integrity": {
+    "result": "PASS",
+    "historical_files_unchanged": 822,
+    "dossier_files_checked_for_idempotence": 1782,
+    "preview_files_changed": 0,
+    "repeated_preparation_files_changed": 0
+  },
+  "github": {
+    "publication": "LOCAL, sense commit/push/PR/merge",
+    "workflow_prepared": ".github/workflows/uc-documentation-format.yml",
+    "remote_ci": "NO EXECUTADA",
+    "required_check_rules": "NO CONFIGURADES EN AQUEST LOT"
+  },
+  "limits": [
+    "No revalidació semàntica de les fitxes històriques",
+    "Nous dossiers amb estat PENDENT; cap nou diagrama inventat",
+    "Cap canvi a codi de negoci, BD, flags o entorns",
+    "No execució de proves funcionals HTTP/MySQL/Redsys/AEAT",
+    "Candidats sense ID no incorporats al recompte canònic"
+  ],
+  "workflow_yaml": {
+    "result": "PASS",
+    "parser": "yaml 2.9.1",
+    "scope": "Unique keys, read-only permissions and triggers for preparer, canonical sources and historical references."
+  }
+}

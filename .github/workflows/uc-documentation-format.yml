@@ -1,0 +1,47 @@
+name: UC documentation format
+
+on:
+  pull_request:
+    paths:
+      - 'documentacio/04-casos-us/**'
+      - 'documentacio/00-governanca-documental/**'
+      - '.github/scripts/check-uc-documentation.py'
+      - '.github/scripts/prepare-uc-dossiers.py'
+      - '.github/scripts/test-uc-documentation.py'
+      - '.github/workflows/uc-documentation-format.yml'
+      - '.gitattributes'
+      - '00-control/03-inventaris/reconciliacio-uc-2026-10-12/reconciliacio.json'
+      - 'documentacio-pendent-validacio/04-estat-final/33-casos-us-sif.md'
+      - 'documentacio-pendent-validacio/06-fitxes-funcionals/**'
+      - 'documentacio-pendent-validacio/07-uml-integrat/**'
+  push:
+    branches: [main]
+    paths:
+      - 'documentacio/04-casos-us/**'
+      - 'documentacio/00-governanca-documental/**'
+      - '.github/scripts/check-uc-documentation.py'
+      - '.github/scripts/prepare-uc-dossiers.py'
+      - '.github/scripts/test-uc-documentation.py'
+      - '.github/workflows/uc-documentation-format.yml'
+      - '.gitattributes'
+      - '00-control/03-inventaris/reconciliacio-uc-2026-10-12/reconciliacio.json'
+      - 'documentacio-pendent-validacio/04-estat-final/33-casos-us-sif.md'
+      - 'documentacio-pendent-validacio/06-fitxes-funcionals/**'
+      - 'documentacio-pendent-validacio/07-uml-integrat/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc-documentation-format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test format guard failure cases in temporary fixtures
+        run: python3 .github/scripts/test-uc-documentation.py
+      - name: Check all materialized UC dossiers and rendered assets
+        run: python3 .github/scripts/check-uc-documentation.py

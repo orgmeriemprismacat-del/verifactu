@@ -1,0 +1,9 @@
+flowchart TD
+  A[Revisió: receptor i domicili] --> B{UC087 i UC128 resolts?}
+  B -->|No| C[Resolució de dades segons política aprovada]
+  C --> A
+  B -->|Sí| D[Acceptació: proposta vigent i actor habilitat]
+  D --> E[Conservar versió confirmada]
+  E --> F{Canvi amb ordre en vol?}
+  F -->|Sí| G[Reconciliar, preservar snapshot anterior]
+  F -->|No| H[Continuar pel circuit autoritzat]

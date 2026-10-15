@@ -1,0 +1,14 @@
+stateDiagram-v2
+  state "Sense confirmació de sessió" as A
+  state "Sessió iniciada amb CSRF" as B
+  state "Dades confirmades i nonce" as C
+  state "Continuació autoritzada" as D
+  state "Petició rebutjada" as E
+  [*] --> A
+  A --> B: begin amb context i token vàlids
+  B --> C: confirm amb dades i CSRF vàlids
+  C --> D: requireConfirmed amb nonce i context vigents
+  B --> E: confirm invàlida o sessió caducada
+  C --> E: nonce incorrecte o context caducat
+  D --> [*]
+  note right of B: Estats descriptius del codi, no enums de BD

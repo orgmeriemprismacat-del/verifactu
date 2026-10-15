@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "uc": "UC-015-016",
+  "title": "PACK/GRUP · Cobrament mixt i ordre d'inscripció (continuació de codi)",
+  "navigation_date": "2026-10-16",
+  "profile": "index-v1",
+  "scope_note": "Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.",
+  "artifacts": {
+    "fitxa": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una fitxa funcional específica en els noms dels documents del dossier."
+    },
+    "casos_us": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    },
+    "classes": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    },
+    "sequencia": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    },
+    "activitats": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    },
+    "estats": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    },
+    "components": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    }
+  },
+  "gallery": null,
+  "viewer": null,
+  "render_manifest": null,
+  "evidence": [],
+  "pending_note": "Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.",
+  "previous_readme": null,
+  "documents": [
+    {
+      "path": "2026-10-12-ordered-mixed-receipt-sif.md",
+      "label": "2026-10-12-ordered-mixed-receipt-sif"
+    }
+  ]
+}

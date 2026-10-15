@@ -1,0 +1,178 @@
+{
+  "format_version": 1,
+  "uc": "UC-004",
+  "title": "Emetre factura abans de cobrar",
+  "navigation_date": "2026-10-16",
+  "profile": "index-v1",
+  "scope_note": "Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.",
+  "artifacts": {
+    "fitxa": {
+      "path": "00-fitxa-i-inventari.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència localitzada per nom; revisar vigència, abast i integritat abans de reutilitzar-la."
+    },
+    "casos_us": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-004-cas-us-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+    },
+    "classes": {
+      "path": "01-uml-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "sequencia": {
+      "path": "01-uml-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "activitats": {
+      "path": "01-uml-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "estats": {
+      "path": "01-uml-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "components": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    }
+  },
+  "gallery": null,
+  "viewer": null,
+  "render_manifest": null,
+  "evidence": [
+    {
+      "path": "02-tracabilitat-i-gates.md",
+      "label": "02-tracabilitat-i-gates",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "03-p06-backend-proves-i-bloquejos.md",
+      "label": "03-p06-backend-proves-i-bloquejos",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "05-p06-intranet-integracio-i-proves.md",
+      "label": "05-p06-intranet-integracio-i-proves",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    }
+  ],
+  "pending_note": "Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.",
+  "previous_readme": {
+    "path": "README-abans-format-v1-2026-10-16.md",
+    "sha256": "fa68c379c9ec68ace8cd400cb9eb688c5bba1e394d849b9fceff6821dfa054f8"
+  },
+  "documents": [
+    {
+      "path": "00-fitxa-i-inventari.md",
+      "label": "00-fitxa-i-inventari"
+    },
+    {
+      "path": "01-uml-actual-final.md",
+      "label": "01-uml-actual-final"
+    },
+    {
+      "path": "02-tracabilitat-i-gates.md",
+      "label": "02-tracabilitat-i-gates"
+    },
+    {
+      "path": "03-p06-backend-proves-i-bloquejos.md",
+      "label": "03-p06-backend-proves-i-bloquejos"
+    },
+    {
+      "path": "04-p06-intranet-js-diferencial.md",
+      "label": "04-p06-intranet-js-diferencial"
+    },
+    {
+      "path": "05-p06-intranet-integracio-i-proves.md",
+      "label": "05-p06-intranet-integracio-i-proves"
+    },
+    {
+      "path": "06-p06-diagrames-cerca-i-document-fiscal.md",
+      "label": "06-p06-diagrames-cerca-i-document-fiscal"
+    },
+    {
+      "path": "07-validacio-entrada-signada-2026-10-10.md",
+      "label": "07-validacio-entrada-signada-2026-10-10"
+    },
+    {
+      "path": "08-p06-validacio-tipus-pdf-2026-10-10.md",
+      "label": "08-p06-validacio-tipus-pdf-2026-10-10"
+    },
+    {
+      "path": "09-p06-contracte-resposta-status-2026-10-10.md",
+      "label": "09-p06-contracte-resposta-status-2026-10-10"
+    },
+    {
+      "path": "11-p06-consolidacio-317-343-2026-10-12.md",
+      "label": "11-p06-consolidacio-317-343-2026-10-12"
+    },
+    {
+      "path": "2026-10-13-consolidacio-factures-consulta-documents-703-816.md",
+      "label": "2026-10-13-consolidacio-factures-consulta-documents-703-816"
+    }
+  ],
+  "catalogue_id": "UC-004",
+  "historical_sources": [
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-004.md",
+      "label": "Fitxa funcional històrica",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "54501fc1b200b2cd15b9c8498e175e72e73781a97905e435efde350bcbe1dfd0"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-004-activitats-actual-final.md",
+      "label": "uc-004-activitats-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "cdb4d577e7938eee6ca03389ed7f676cc58ec2e68d87cbbfaca323ab8cda46ce"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-004-auditoria-tracabilitat-mancances.md",
+      "label": "uc-004-auditoria-tracabilitat-mancances",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "3cae77b204f65ee3057ac5c72b7b342a711d538f10370cfbe61b9075c9ca224a"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-004-cas-us-actual-final.md",
+      "label": "uc-004-cas-us-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "34941488016ebd509328b01275ed70a07015ec3ad92347287b770a0a608019ea"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-004-classes-actual-final.md",
+      "label": "uc-004-classes-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "3f7a8b19835ac932bb1f76ea2362d5b9d652ec1eb9924899019d4a348cb4263a"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-004-emetre-factura-abans-cobrar.md",
+      "label": "uc-004-emetre-factura-abans-cobrar",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "a1e33b569cc6e3146291dd96eab29875f37692a2eb8555c422b3b34d31c06706"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-004-inventari-artefactes.md",
+      "label": "uc-004-inventari-artefactes",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "37eb49224d11b66e1f3d8dc71fb2c9988520ab06a28fc3151574780fc571d38b"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-004-sequencies-actual-final.md",
+      "label": "uc-004-sequencies-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "2334adff7af358e546a9890019c8fe2567aefed3249d6412e315f231281de3c5"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-004-tancament-auditoria-2026-10-03.md",
+      "label": "uc-004-tancament-auditoria-2026-10-03",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "2debac4b2f8b969f2b8ab8a5d5708227074444ecb34fdef75beaf9d1585447aa"
+    }
+  ]
+}

@@ -1,0 +1,180 @@
+{
+  "format_version": 1,
+  "uc": "UC-020",
+  "title": "Paquet candidat de revalidació",
+  "navigation_date": "2026-10-16",
+  "profile": "index-v1",
+  "scope_note": "Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.",
+  "artifacts": {
+    "fitxa": {
+      "path": "README-abans-format-v1-2026-10-16.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "La portada anterior conté el context del cas; adequació a fitxa completa pendent de revisió."
+    },
+    "casos_us": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-020-aplicar-alumne-prisma.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+    },
+    "classes": {
+      "path": "uc-020-classes-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "sequencia": {
+      "path": "uc-020-sequencies-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "activitats": {
+      "path": "uc-020-activitats-pagines-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "estats": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-020-aplicar-alumne-prisma.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+    },
+    "components": {
+      "path": "uc-020-classes-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    }
+  },
+  "gallery": null,
+  "viewer": null,
+  "render_manifest": null,
+  "evidence": [
+    {
+      "path": "uc-020-auditoria-tracabilitat-2026-09-29.md",
+      "label": "uc-020-auditoria-tracabilitat-2026-09-29",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "uc-020-matriu-proves-ap-01-84.md",
+      "label": "uc-020-matriu-proves-ap-01-84",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    }
+  ],
+  "pending_note": "Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.",
+  "previous_readme": {
+    "path": "README-abans-format-v1-2026-10-16.md",
+    "sha256": "6965009617274247936459dd2511bf4e7882256bf050f18505c69fa117fe0e57"
+  },
+  "documents": [
+    {
+      "path": "2026-10-12-course-web-balance-concurrency.md",
+      "label": "2026-10-12-course-web-balance-concurrency"
+    },
+    {
+      "path": "2026-10-13-projeccio-curs-787-789-consolidacio.md",
+      "label": "2026-10-13-projeccio-curs-787-789-consolidacio"
+    },
+    {
+      "path": "uc-020-activitats-pagines-actual-final.md",
+      "label": "uc-020-activitats-pagines-actual-final"
+    },
+    {
+      "path": "uc-020-aplicar-alumne-prisma.md",
+      "label": "uc-020-aplicar-alumne-prisma"
+    },
+    {
+      "path": "uc-020-auditoria-tracabilitat-2026-09-29.md",
+      "label": "uc-020-auditoria-tracabilitat-2026-09-29"
+    },
+    {
+      "path": "uc-020-classes-actual-final.md",
+      "label": "uc-020-classes-actual-final"
+    },
+    {
+      "path": "uc-020-matriu-proves-ap-01-84.md",
+      "label": "uc-020-matriu-proves-ap-01-84"
+    },
+    {
+      "path": "uc-020-sequencies-actual-final.md",
+      "label": "uc-020-sequencies-actual-final"
+    },
+    {
+      "path": "uc-020.md",
+      "label": "uc-020"
+    }
+  ],
+  "catalogue_id": "UC-020",
+  "historical_sources": [
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-020.md",
+      "label": "Fitxa funcional històrica",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "21a8f9f3ea216795da9f862fa1f57df53b8a50c024187435d2924ef62437927b"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-020-activitats-pagines-actual-final.md",
+      "label": "uc-020-activitats-pagines-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "b8a30be450d6c496633900aaefe02e9d434867e24536911816ad5709d8c87cc9"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-020-aplicar-alumne-prisma.md",
+      "label": "uc-020-aplicar-alumne-prisma",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "794a81f94b947b5ee8230c533042a86309f783fd4364a5ed759610d28dce0c76"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-020-auditoria-tracabilitat-2026-09-29.md",
+      "label": "uc-020-auditoria-tracabilitat-2026-09-29",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "679a62a950a26d7244c012536a24079a8280e887e8eaa7341c9ae3acc7b13f73"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-020-classes-actual-final.md",
+      "label": "uc-020-classes-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "146347d0a87ba47b4c9019a1eab21875ff6957fdffd781502fb59447501eae09"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-020-evidencia-ci-2026-10-03.md",
+      "label": "uc-020-evidencia-ci-2026-10-03",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "2f4d7330eb77873e1cdafde93dc9830b453e812c9fe4602427438f850f429ed2"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-020-inventari-codi-php-js-actual-final-2026-10-04.md",
+      "label": "uc-020-inventari-codi-php-js-actual-final-2026-10-04",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "992b395f2913d9eb24d2a847fc8e5789e3ac5696c6b4fb98d6c2309d1c7f5f06"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-020-inventari-runtime-pay-prisma-2026-10-04.md",
+      "label": "uc-020-inventari-runtime-pay-prisma-2026-10-04",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "cbb5b6c09ae216c0415875f11c590aa41d4dc5fbdc2e06bd385b5b8801cacade"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-020-matriu-proves-ap-01-84.md",
+      "label": "uc-020-matriu-proves-ap-01-84",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "50cd2b456a31129dbb50951f93e10a3a7c506ad146c613e2d6c1de791a9a39dd"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-020-revalidacio-2026-10-04.md",
+      "label": "uc-020-revalidacio-2026-10-04",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "878b0b99f3929a4e179f1fda26f4b3ea00ab8f02f6b26085f7aee3cfea2c7518"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-020-sequencies-actual-final.md",
+      "label": "uc-020-sequencies-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "98e86f79423d02aebf579b0de42c02b70fe914b727736c85d87f183202f5efbc"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-020-tancament-auditoria-2026-10-02.md",
+      "label": "uc-020-tancament-auditoria-2026-10-02",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "cdf2ea4b65c2ebddde02f6bfe8974d3790d781bc637fb97831f197aa571c5684"
+    }
+  ]
+}

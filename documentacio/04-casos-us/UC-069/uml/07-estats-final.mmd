@@ -1,0 +1,14 @@
+stateDiagram-v2
+  state "Proposta en revisió" as A
+  state "Discrepància pendent" as B
+  state "Dades aptes segons política" as C
+  state "Versió acceptada" as D
+  state "Reconciliació d'intenció" as E
+  [*] --> A
+  A --> B: UC087 o UC128 sense resoldre
+  B --> A: aclariment validat
+  A --> C: dades compatibles
+  C --> D: acceptació autoritzada
+  D --> E: canvi material amb ordre en vol
+  E --> A: nova proposta quan pertoqui
+  note right of D: Disseny conceptual, no implementació universal acreditada

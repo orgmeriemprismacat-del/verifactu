@@ -1,0 +1,18 @@
+classDiagram
+  class CourseBillingConfirmationPolicy {
+    +normalize()
+  }
+  class InvoicePayloadValidator {
+    +validate()
+  }
+  class FiscalMapper {
+    +map()
+    -billing()
+    -nif()
+  }
+  class InvoiceService {
+    +issueInvoice()
+  }
+  InvoiceService --> InvoicePayloadValidator
+  FiscalMapper ..> InvoicePayloadValidator : controla altres restriccions
+  CourseBillingConfirmationPolicy ..> FiscalMapper : compatibilitat incompleta

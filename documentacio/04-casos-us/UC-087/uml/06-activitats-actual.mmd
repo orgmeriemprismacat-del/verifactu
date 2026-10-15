@@ -1,0 +1,10 @@
+flowchart TD
+  A[Formulari CURS: document i país] --> B{Format local admès?}
+  B -->|No| X[Error de confirmació]
+  B -->|Sí| C[Confirmació i snapshot de la intenció]
+  C -. fase posterior .-> D[Payload d'emissió]
+  D --> E[Validador genèric]
+  E --> F[Mapper: contracte propi de NIF]
+  F --> G{Compatible?}
+  G -->|No| H[Error: format inicial no garantia aptitud fiscal]
+  G -->|Sí| I[Representació NIF del destinatari quan aplica]

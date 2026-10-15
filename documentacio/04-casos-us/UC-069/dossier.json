@@ -1,0 +1,114 @@
+{
+  "format_version": 1,
+  "uc": "UC-069",
+  "title": "Confirmar i congelar dades fiscals",
+  "navigation_date": "2026-10-16",
+  "profile": "rendered-v1",
+  "scope_note": "Dossier documental parcial UC-069/087/128, base de codi `e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7`. Validació del receptor estranger i coherència postal pendents segons la fitxa; producció no verificada.",
+  "artifacts": {
+    "fitxa": {
+      "path": "00-fitxa-funcional.md",
+      "status": "REVISAT_PARCIAL",
+      "note": "Fitxa contrastada en el lot UC-069/087/128; conserva els pendents funcionals i fiscals."
+    },
+    "casos_us": {
+      "path": "03-casos-us.md",
+      "status": "REVISAT_PARCIAL",
+      "note": "DESENVOLUPAT i FINAL renderitzats; producció no verificada i objectius pendents explícits."
+    },
+    "classes": {
+      "path": "04-classes.md",
+      "status": "REVISAT_PARCIAL",
+      "note": "DESENVOLUPAT i FINAL renderitzats; producció no verificada i objectius pendents explícits."
+    },
+    "sequencia": {
+      "path": "05-sequencia.md",
+      "status": "REVISAT_PARCIAL",
+      "note": "DESENVOLUPAT i FINAL renderitzats; producció no verificada i objectius pendents explícits."
+    },
+    "activitats": {
+      "path": "06-activitats.md",
+      "status": "REVISAT_PARCIAL",
+      "note": "DESENVOLUPAT i FINAL renderitzats; producció no verificada i objectius pendents explícits."
+    },
+    "estats": {
+      "path": "07-estats.md",
+      "status": "REVISAT_PARCIAL",
+      "note": "DESENVOLUPAT i FINAL renderitzats; producció no verificada i objectius pendents explícits."
+    },
+    "components": {
+      "path": "08-components.md",
+      "status": "REVISAT_PARCIAL",
+      "note": "DESENVOLUPAT i FINAL renderitzats; producció no verificada i objectius pendents explícits."
+    }
+  },
+  "gallery": "01-uml.md",
+  "viewer": "index.html",
+  "render_manifest": "09-evidencia-render.json",
+  "evidence": [
+    {
+      "path": "02-fonts-i-evidencia.json",
+      "label": "Fonts i prova de policy",
+      "note": "Fonts i prova del tall original; no és una prova E2E de la UC."
+    },
+    {
+      "path": "09-evidencia-render.json",
+      "label": "Manifest de renderització",
+      "note": "Fonts/imatges amb hash i verificació de visualització; no acredita execució del negoci."
+    }
+  ],
+  "pending_note": "Conservar els pendents de la fitxa, les dependències entre UC i la separació de confirmació, emissió i cobrament. La renderització dels dotze diagrames no tanca la UC ni autoritza desplegament.",
+  "previous_readme": {
+    "path": "README-abans-format-v1-2026-10-16.md",
+    "sha256": "eda7830939f75ad5f939823da10b3ea7db8fc9fff1ba1389fdf13afdc5aab585"
+  },
+  "documents": [
+    {
+      "path": "00-fitxa-funcional.md",
+      "label": "00-fitxa-funcional"
+    },
+    {
+      "path": "01-uml.md",
+      "label": "01-uml"
+    },
+    {
+      "path": "03-casos-us.md",
+      "label": "03-casos-us"
+    },
+    {
+      "path": "04-classes.md",
+      "label": "04-classes"
+    },
+    {
+      "path": "05-sequencia.md",
+      "label": "05-sequencia"
+    },
+    {
+      "path": "06-activitats.md",
+      "label": "06-activitats"
+    },
+    {
+      "path": "07-estats.md",
+      "label": "07-estats"
+    },
+    {
+      "path": "08-components.md",
+      "label": "08-components"
+    }
+  ],
+  "catalogue_id": "UC-069",
+  "historical_sources": [
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-069.md",
+      "label": "Fitxa funcional històrica",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "c9892ce66f049ab32cd0f970ab3240d90fc433cd72cf26fd688377e14933349a"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-069-confirmar-congelar-dades-fiscals.md",
+      "label": "uc-069-confirmar-congelar-dades-fiscals",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "be0bbf3e1881a3c950ca80f8a57a8938f8f4eb5e73bd9b87561a77848a7e7f17"
+    }
+  ]
+}

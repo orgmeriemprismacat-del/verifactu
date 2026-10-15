@@ -1,0 +1,149 @@
+{
+  "format_version": 1,
+  "uc": "UC-011",
+  "title": "Auditoria contrastada i decisió d'integració (09/10/2026)",
+  "navigation_date": "2026-10-16",
+  "profile": "index-v1",
+  "scope_note": "Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.",
+  "artifacts": {
+    "fitxa": {
+      "path": "01-fitxa-i-tracabilitat-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència localitzada per nom; revisar vigència, abast i integritat abans de reutilitzar-la."
+    },
+    "casos_us": {
+      "path": "02-uml-actual-final-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "classes": {
+      "path": "02-uml-actual-final-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "sequencia": {
+      "path": "02-uml-actual-final-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "activitats": {
+      "path": "02-uml-actual-final-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "estats": {
+      "path": "02-uml-actual-final-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "components": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    }
+  },
+  "gallery": null,
+  "viewer": null,
+  "render_manifest": null,
+  "evidence": [
+    {
+      "path": "00-auditoria-contrastada-2026-10-09.md",
+      "label": "00-auditoria-contrastada-2026-10-09",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "01-fitxa-i-tracabilitat-2026-10-09.md",
+      "label": "01-fitxa-i-tracabilitat-2026-10-09",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    }
+  ],
+  "pending_note": "Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.",
+  "previous_readme": null,
+  "documents": [
+    {
+      "path": "00-auditoria-contrastada-2026-10-09.md",
+      "label": "00-auditoria-contrastada-2026-10-09"
+    },
+    {
+      "path": "01-fitxa-i-tracabilitat-2026-10-09.md",
+      "label": "01-fitxa-i-tracabilitat-2026-10-09"
+    },
+    {
+      "path": "02-uml-actual-final-2026-10-09.md",
+      "label": "02-uml-actual-final-2026-10-09"
+    },
+    {
+      "path": "03-unicitat-origen-legat-2026-10-09.md",
+      "label": "03-unicitat-origen-legat-2026-10-09"
+    }
+  ],
+  "catalogue_id": "UC-011",
+  "historical_sources": [
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-011.md",
+      "label": "Fitxa funcional històrica",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "7d252d73c8e0553c211bfc0304b94373718879451ba2c3f31267960676aa71f1"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-011-activitats-actual-final.md",
+      "label": "uc-011-activitats-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "e4be4fe9a8f5de342540b6cff2b769f94aabebd46d960b87bf7ff30c1b76d6c4"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-011-classes-actual-final.md",
+      "label": "uc-011-classes-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "6adab113a8e085d89e8d8343ab06dcd4827dde11a20ae758f05f89cc5a5a4912"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-011-custodia-documents-originals.md",
+      "label": "uc-011-custodia-documents-originals",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "a5324cf7b633de4ad008c756d5472743b1829285d58d698b1caf9075a821c02d"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-011-governanca-preflight-auditoria.md",
+      "label": "uc-011-governanca-preflight-auditoria",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "c2dc49bbbd8ef8a8a2d3509282a322f80b6c7a0765b0622950dbad5b9eaa3d59"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-011-importar-factura-historica.md",
+      "label": "uc-011-importar-factura-historica",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "2f8085f5b6f99d481d61c0e2e7278c5b7daa8e2e71bd7197100211a9c56b010c"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-011-inventari-reconciliacio-documents.md",
+      "label": "uc-011-inventari-reconciliacio-documents",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "d54733b8abb327d44e47819e2a88328893b393206766429bcb2a29d9c76ec3e5"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-011-politica-fiscal-historica-i-multiemissor.md",
+      "label": "uc-011-politica-fiscal-historica-i-multiemissor",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "6c8d487219242cd5dca61ffc1304f2ddc7048f556a2b6fcd3d2c86a476ea5653"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-011-preflight-migracio-controlada.md",
+      "label": "uc-011-preflight-migracio-controlada",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "e6840523671a1a84471719afe274675425d49c4f1edb7287eefe8c97fe8bfdbb"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-011-sequencies-actual-final.md",
+      "label": "uc-011-sequencies-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "c786ee9fafbfc7154cd64df09b90c2fd2794472f0e98a7080bfa6ad4828b2116"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-011-tracabilitat-implementacio.md",
+      "label": "uc-011-tracabilitat-implementacio",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "ad9aad0259fd88bf427475d0e1b5d700e4524488df35d40595648c992ffb7693"
+    }
+  ]
+}

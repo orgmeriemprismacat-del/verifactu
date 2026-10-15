@@ -1,0 +1,15 @@
+sequenceDiagram
+  actor U as Titular o representant
+  participant R as Resolució del receptor
+  participant V as Validació país i document
+  participant C as Confirmació UC069
+  U->>R: Dades del destinatari real
+  R->>V: Identificador, tipus, país i evidència requerida
+  alt Falta política o dades
+    V-->>R: Pendent de resolució
+    R-->>U: Demanar aclariment amb accés restringit
+  else Compatible amb política aprovada i mapper
+    V-->>C: Dades validades i versió
+    C-->>U: Proposta per confirmar
+  end
+  Note over R,C: Nou contracte universal i integració pendents

@@ -1,0 +1,191 @@
+{
+  "format_version": 1,
+  "uc": "UC-108",
+  "title": "Tastet gratuït — dossier d'auditoria vigent",
+  "navigation_date": "2026-10-16",
+  "profile": "index-v1",
+  "scope_note": "Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.",
+  "artifacts": {
+    "fitxa": {
+      "path": "00-auditoria-i-fitxa-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència localitzada per nom; revisar vigència, abast i integritat abans de reutilitzar-la."
+    },
+    "casos_us": {
+      "path": "13-prova-integrada-cinc-classes-2026-10-10.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "classes": {
+      "path": "01-uml-actual-final-reconciliats.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "sequencia": {
+      "path": "01-uml-actual-final-reconciliats.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "activitats": {
+      "path": "01-uml-actual-final-reconciliats.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "estats": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    },
+    "components": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    }
+  },
+  "gallery": null,
+  "viewer": null,
+  "render_manifest": null,
+  "evidence": [
+    {
+      "path": "00-auditoria-i-fitxa-2026-10-09.md",
+      "label": "00-auditoria-i-fitxa-2026-10-09",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "02-matriu-tracabilitat-i-acceptacio.md",
+      "label": "02-matriu-tracabilitat-i-acceptacio",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "06-frontera-transaccional-i-proves-2026-10-09.md",
+      "label": "06-frontera-transaccional-i-proves-2026-10-09",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    }
+  ],
+  "pending_note": "Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.",
+  "previous_readme": {
+    "path": "README-abans-format-v1-2026-10-16.md",
+    "sha256": "e0b0f435969c439784cf1dbb9f6b4990985ef34f05627346a6ea511b4539c77e"
+  },
+  "documents": [
+    {
+      "path": "00-auditoria-i-fitxa-2026-10-09.md",
+      "label": "00-auditoria-i-fitxa-2026-10-09"
+    },
+    {
+      "path": "01-uml-actual-final-reconciliats.md",
+      "label": "01-uml-actual-final-reconciliats"
+    },
+    {
+      "path": "02-matriu-tracabilitat-i-acceptacio.md",
+      "label": "02-matriu-tracabilitat-i-acceptacio"
+    },
+    {
+      "path": "03-validacio-contracte-post-2026-10-09.md",
+      "label": "03-validacio-contracte-post-2026-10-09"
+    },
+    {
+      "path": "04-transport-frontend-post-i-token-2026-10-09.md",
+      "label": "04-transport-frontend-post-i-token-2026-10-09"
+    },
+    {
+      "path": "05-frontera-backend-post-2026-10-09.md",
+      "label": "05-frontera-backend-post-2026-10-09"
+    },
+    {
+      "path": "06-frontera-transaccional-i-proves-2026-10-09.md",
+      "label": "06-frontera-transaccional-i-proves-2026-10-09"
+    },
+    {
+      "path": "07-contracte-ruta-real-post-2026-10-09.md",
+      "label": "07-contracte-ruta-real-post-2026-10-09"
+    },
+    {
+      "path": "08-inventari-esquema-legacy-readonly-2026-10-09.md",
+      "label": "08-inventari-esquema-legacy-readonly-2026-10-09"
+    },
+    {
+      "path": "09-read-model-consultes-i-idempotencia-2026-10-09.md",
+      "label": "09-read-model-consultes-i-idempotencia-2026-10-09"
+    },
+    {
+      "path": "10-revalidacio-transaccional-doble-lectura-2026-10-09.md",
+      "label": "10-revalidacio-transaccional-doble-lectura-2026-10-09"
+    },
+    {
+      "path": "11-classificacio-outcome-commit-rollback-release-2026-10-10.md",
+      "label": "11-classificacio-outcome-commit-rollback-release-2026-10-10"
+    },
+    {
+      "path": "12-sessio-mysql-estricta-i-prova-dos-clients-2026-10-10.md",
+      "label": "12-sessio-mysql-estricta-i-prova-dos-clients-2026-10-10"
+    },
+    {
+      "path": "13-prova-integrada-cinc-classes-2026-10-10.md",
+      "label": "13-prova-integrada-cinc-classes-2026-10-10"
+    },
+    {
+      "path": "14-corregir-fals-positiu-prova-get-lock-2026-10-10.md",
+      "label": "14-corregir-fals-positiu-prova-get-lock-2026-10-10"
+    },
+    {
+      "path": "15-prova-lectura-real-controlada-sense-alta-2026-10-10.md",
+      "label": "15-prova-lectura-real-controlada-sense-alta-2026-10-10"
+    },
+    {
+      "path": "16-indexos-uniques-global-vs-estat-nullabilitat-2026-10-10.md",
+      "label": "16-indexos-uniques-global-vs-estat-nullabilitat-2026-10-10"
+    }
+  ],
+  "catalogue_id": "UC-108",
+  "historical_sources": [
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-108.md",
+      "label": "Fitxa funcional històrica",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "23da12c00f63c9e1718e74d0185655b5cc953fed54f15f0f754d0b2daf06f985"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-108-activitats-pagines-tastets-actual-final.md",
+      "label": "uc-108-activitats-pagines-tastets-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "a61d1b76698969b03648ce4ca33aa8fae796f8a3750fd5b9623be1a46a413d66"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-108-auditoria-tracabilitat-2026-09-29.md",
+      "label": "uc-108-auditoria-tracabilitat-2026-09-29",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "ec50588f27621bf5e9d85e0de6babe647fd5dbb9f2aa3ef090a608e496bb96fa"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-108-classes-actual-final.md",
+      "label": "uc-108-classes-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "3cbc1d916bcf7f9fbc9f0e1309013ec085811e105826d778106ff1601e7045e5"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-108-implementacio-hardening-2026-09-29.md",
+      "label": "uc-108-implementacio-hardening-2026-09-29",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "5dc3587f0d688cdfcbfc1444c95c4e18c71851d9f607c087f0faf476371f0508"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-108-sequencies-actual-final.md",
+      "label": "uc-108-sequencies-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "3db57b83713c618b3cb9d1b949f80dcd6e031c8df7788b78fe40391eddcd4dfd"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-108-tastet-repte-gratuit.md",
+      "label": "uc-108-tastet-repte-gratuit",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "860cd5ab7b2aab5415c3a4edaf711da4cdf559458f6d513fa8bb99a214c13bba"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-108-vistes-grafiques-activitats-pagines.md",
+      "label": "uc-108-vistes-grafiques-activitats-pagines",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "4fa8c34abf18338e6a3f53b1783d3fd940d62c76326e40fcf93cd6596737edd7"
+    }
+  ]
+}

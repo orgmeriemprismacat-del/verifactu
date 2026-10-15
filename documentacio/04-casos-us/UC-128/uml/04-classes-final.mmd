@@ -1,0 +1,10 @@
+classDiagram
+  class DomiciliOriginal
+  class FontPostalVersionada
+  class PropostaNormalitzada
+  class DecisioRevisio
+  class PropagacioPerDesti
+  DomiciliOriginal --> PropostaNormalitzada
+  FontPostalVersionada --> PropostaNormalitzada
+  PropostaNormalitzada --> DecisioRevisio
+  DecisioRevisio --> PropagacioPerDesti : només si acceptada

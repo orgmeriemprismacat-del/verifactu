@@ -1,0 +1,150 @@
+{
+  "format_version": 1,
+  "uc": "UC-023",
+  "title": "UC-020/023/014 — Auditoria i correccions de preintegració (11/10/2026)",
+  "navigation_date": "2026-10-16",
+  "profile": "index-v1",
+  "scope_note": "Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.",
+  "artifacts": {
+    "fitxa": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-023.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "La fitxa funcional ja existeix; pendent de revalidar-ne la vigència i el contingut, no de crear-la."
+    },
+    "casos_us": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-023-registrar-fraccio.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+    },
+    "classes": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-023-classes-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+    },
+    "sequencia": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-023-sequencies-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+    },
+    "activitats": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-023-activitats-pagines-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+    },
+    "estats": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    },
+    "components": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    }
+  },
+  "gallery": null,
+  "viewer": null,
+  "render_manifest": null,
+  "evidence": [
+    {
+      "path": "2026-10-11-auditoria-preintegracio-pr622-pr631.md",
+      "label": "2026-10-11-auditoria-preintegracio-pr622-pr631",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "2026-10-11-fraccionament-transversal-auditoria-i-integracio.md",
+      "label": "2026-10-11-fraccionament-transversal-auditoria-i-integracio",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    }
+  ],
+  "pending_note": "Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.",
+  "previous_readme": null,
+  "documents": [
+    {
+      "path": "2026-10-11-auditoria-preintegracio-pr622-pr631.md",
+      "label": "2026-10-11-auditoria-preintegracio-pr622-pr631"
+    },
+    {
+      "path": "2026-10-11-decisio-transversal-cobertura-fiscal-fraccions.md",
+      "label": "2026-10-11-decisio-transversal-cobertura-fiscal-fraccions"
+    },
+    {
+      "path": "2026-10-11-descomptes-linies-i-financament-usoc.md",
+      "label": "2026-10-11-descomptes-linies-i-financament-usoc"
+    },
+    {
+      "path": "2026-10-11-fraccionament-transversal-auditoria-i-integracio.md",
+      "label": "2026-10-11-fraccionament-transversal-auditoria-i-integracio"
+    },
+    {
+      "path": "2026-10-11-integracio-revisada-pr622-pr628-pr631.md",
+      "label": "2026-10-11-integracio-revisada-pr622-pr628-pr631"
+    },
+    {
+      "path": "2026-10-12-atribucio-cobraments-compartits.md",
+      "label": "2026-10-12-atribucio-cobraments-compartits"
+    },
+    {
+      "path": "2026-10-12-criteri-integracio-pr664-ci-indisponible.md",
+      "label": "2026-10-12-criteri-integracio-pr664-ci-indisponible"
+    },
+    {
+      "path": "2026-10-12-revalidacio-main-664-665.md",
+      "label": "2026-10-12-revalidacio-main-664-665"
+    },
+    {
+      "path": "2026-10-12-ruta-signada-participants-sif.md",
+      "label": "2026-10-12-ruta-signada-participants-sif"
+    }
+  ],
+  "catalogue_id": "UC-023",
+  "historical_sources": [
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-023.md",
+      "label": "Fitxa funcional històrica",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "96efb08c5a2c2807c7c94b4bd24a201d376bba16989496ceba2a0cd3ea826b35"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-023-activitats-pagines-actual-final.md",
+      "label": "uc-023-activitats-pagines-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "3eafdf811c916f6900f530b5806a9f46fce9add39f9b8000b7edbe63dbb37a2d"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-023-auditoria-tracabilitat-2026-10-03.md",
+      "label": "uc-023-auditoria-tracabilitat-2026-10-03",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "60d82a0dc3e4b7e32ebdb98aae308bc2b6490ff8f778f32523a99cdc9d1338d3"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-023-classes-actual-final.md",
+      "label": "uc-023-classes-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "90a4912c22dac8b78f9c7e89d07c640b2c5639826ac84fd101317379dd282033"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-023-registrar-fraccio.md",
+      "label": "uc-023-registrar-fraccio",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "03eff2a26ba3df814f4ee3c65114b23ae5a5c261b04d77e7c56b585393ac1ca0"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-023-runbook-preproduccio.md",
+      "label": "uc-023-runbook-preproduccio",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "13c87c23f1ae326d266d896b1abde2be45efeaa7cbbbcd7c9f67b2d79cf7ed42"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-023-sequencies-actual-final.md",
+      "label": "uc-023-sequencies-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "d5eca4eb6428739a1a96d906cd7830eca76712cf691d103d60453641d639dc43"
+    }
+  ]
+}

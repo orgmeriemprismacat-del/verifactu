@@ -1,0 +1,19 @@
+flowchart TB
+  subgraph CH["Canal habilitat"]
+    UI["Revisió i acceptació"]
+    A["Autenticació i abast"]
+    UI --> A
+  end
+  subgraph TARGET["Objectiu integrat · peces pendents"]
+    V["UC087 política país/document"]
+    P["UC128 font postal versionada"]
+    C["UC069 confirmació de versió vigent"]
+    T[("Traça i versions persistides")]
+    A --> V
+    A --> P
+    V --> C
+    P --> C
+    C --> T
+  end
+  T -. "consum posterior" .-> E["Emissió SIF segons circuit"]
+  T -. "només destins autoritzats" .-> G["Propagació a perfils vigents"]

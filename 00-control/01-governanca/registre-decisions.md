@@ -1,5 +1,35 @@
 # Registre de decisions
 
+## 2026-10-16 · DEC-DOC-UC-REFERENCIES-2026-10-16-03 · Indexar les fitxes i UML existents
+
+**Correcció tècnica a partir de l'aclariment de la responsable:** «el uml integrat esta en altrs carpetes al igual que les fitxes funcionals». Aplica l'objectiu ja autoritzat de preparar el catàleg i homogeneïtzar la consulta, reconeixent que el contingut documental ja existeix en altres ubicacions.
+
+**Regla aplicada:** els enllaços principals dels índexs nous obren directament la fitxa i els documents UML existents. PENDENT DE REVALIDACIÓ no significa INEXISTENT. Les peces no localitzades requereixen cerca manual abans de declarar una absència. Els documents originals no es mouen, copien ni reaproven per indexar-los.
+
+**SUPERADA PER aquesta correcció**, només la creació de fitxes i sis documents UML buits de DEC-DOC-UC-PREPARACIO-CATALEG-2026-10-16-02. Els 116 dossiers passen a `reference-v1`; es retiren les 812 plantilles pròpies comprovades byte a byte contra el generador anterior. Es conserven índex, manifest, galeria de referències i pla de revisió. Fitxes/UML existents i els tres dossiers contrastats UC-069/087/128 es preserven.
+
+**Traça i límits:** [estat de preparació corregit](../../documentacio/00-governanca-documental/preparacio-cataleg-uc-2026-10-16.md) i [comprovació de la correcció](../../documentacio/00-governanca-documental/verificacio-referencies-existents-2026-10-16.json). No s'ha revalidat semànticament tot el catàleg ni alterat codi funcional, dades, decisions fiscals o desplegament. Canvis locals, sense publicació remota en aquest pas.
+
+## 2026-10-16 · DEC-DOC-UC-PREPARACIO-CATALEG-2026-10-16-02 · Preparar l'estructura de tots els casos
+
+**ACORDADA per instrucció expressa de la responsable en aquest xat:** «pots començar preparant el terreny de tots els casos mentre veiem que fem amb els altres casos». Autoritza preparació documental homogènia del catàleg, sense decidir el tractament funcional dels casos pendents ni reprendre automàticament variants aparcades.
+
+**Aplicació:** 142 IDs canònics (129 numèrics i 13 variants), 116 estructures noves, 26 dossiers individuals conservats i un dossier compartit separat. Portada/manifest, fitxa de setze apartats, índex i sis documents UML amb DESENVOLUPAT/FINAL pendents, traçabilitat i antecedents enllaçats. No es fabriquen diagrames, codi, permisos o proves per omplir l'estructura; l'històric roman pendent de revalidar a la seva ubicació.
+
+**Alternatives descartades:** limitar-se a les 27 carpetes materialitzades, copiar massivament l'històric com a documentació validada o inventar IDs per als candidats sense formalitzar. **SUPERADA PER aquesta entrada** només la cobertura estructural de 27 carpetes de DEC-DOC-UC-FORMAT-2026-10-16-01; aquella norma de format i els seus límits continuen vigents.
+
+**Traçabilitat:** [preparació del catàleg](../../documentacio/00-governanca-documental/preparacio-cataleg-uc-2026-10-16.md), [catàleg verificable](../../documentacio/04-casos-us/cataleg.json) i [evidència](../../documentacio/00-governanca-documental/verificacio-preparacio-cataleg-2026-10-16.json). DOCUMENTAT/IMPLEMENTAT documentalment en branca local `codex/docs-uc-069-087-128`; PROVAT només el guard, la integritat i la preparació. Estat funcional de cada UC segons el seu dossier. Sense commit, push, PR, merge, canvi de BD, activació o desplegament en aquest pas.
+
+## 2026-10-16 · DEC-DOC-UC-FORMAT-2026-10-16-01 · Format comú dels dossiers UC a GitHub
+
+**Criteri ACORDAT per la responsable** en aquest xat: «recorda que va en el github» i «hauriem de garantir que tots segueixin el mateix estil», després de revisar el visor UC-069/087/128. L'aprovació correspon a homogeneïtzar presentació i consulta; l'estructura tècnica v1 és l'aplicació documental d'aquesta instrucció, sense canvi funcional o fiscal.
+
+**Regla:** Markdown i enllaços relatius com a entrada canònica; portada/manifest amb els mateixos apartats; fitxa funcional i sis tipus UML amb DESENVOLUPAT/FINAL o pendent/NO_APLICA justificats; fonts editables i imatges estàtiques portables quan es renderitzen. HTML és complementari, sense dependència de localhost. Preservar documentació i portades prèvies, diferenciant conformitat de format de revalidació de contingut.
+
+**Abast i alternativa:** 27 carpetes de dossier materialitzades, inclosa UC-015-016 compartida; no equival al catàleg complet de 142 IDs. UC-069/087/128 tenen exportacions verificables; la resta rep índex comú amb referències no revalidades o pendents. Es descarten mantenir només visors locals, presentar peces absents com a completes o reescriure criteris antics per ajustar-ne l'estil.
+
+**Traça:** [norma i plantilles](../../documentacio/00-governanca-documental/format-dossiers-uc-v1.md), [inventari de dossiers](../../documentacio/04-casos-us/README.md), manifests `dossier.json`, script `.github/scripts/check-uc-documentation.py` i workflow `uc-documentation-format.yml`. DOCUMENTAT/IMPLEMENTAT localment en `codex/docs-uc-069-087-128`; proves de format i casos negatius es conserven al [registre de verificació](../../documentacio/00-governanca-documental/verificacio-format-uc-2026-10-16.json). Sense push, PR, merge ni desplegament en aquest lot. CI remota i obligatorietat del check a les regles de GitHub encara no comprovades/configurades. No substitueix DEC-GOV-2026-10-11-01 ni el protocol d'auditoria UC del 09/10.
+
 ## 2026-10-15 · DEC-BD-CREDENCIALS-2026-10-15-01 · Credencials diferents per cada base de dades i entorn
 
 **Confirmació expressa de la responsable:** cadascuna de les bases de dades té una contrasenya diferent; la configuració mai no ha de presumir que DEV, PRE i PROD comparteixen contrasenya, ni que WEB, SIF i intranet comparteixen usuari/contrasenya. La reutilització del marcador genèric `<secret>` de les plantilles era ambigua i queda **SUPERADA PER** aquesta separació explícita.

@@ -1,0 +1,13 @@
+stateDiagram-v2
+  state "Dades introduïdes" as A
+  state "Format de confirmació admès" as B
+  state "Snapshot de la intenció" as C
+  state "Comprovació fiscal posterior" as D
+  state "Petició rebutjada" as X
+  [*] --> A
+  A --> B: normalize accepta format
+  A --> X: format invàlid
+  B --> C: circuit d'intenció autoritzat
+  C --> D: fase d'emissió posterior
+  D --> X: identificador incompatible amb mapper
+  note right of B: Admissió de format no equival a identitat validada

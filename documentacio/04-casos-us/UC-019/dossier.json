@@ -1,0 +1,82 @@
+{
+  "format_version": 1,
+  "uc": "UC-019",
+  "title": "Consolidació UC-019/020 — fonts #637 i #759",
+  "navigation_date": "2026-10-16",
+  "profile": "index-v1",
+  "scope_note": "Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.",
+  "artifacts": {
+    "fitxa": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-019.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "La fitxa funcional ja existeix; pendent de revalidar-ne la vigència i el contingut, no de crear-la."
+    },
+    "casos_us": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-019-validar-afiliacio-usoc.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+    },
+    "classes": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-019-validar-afiliacio-usoc.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+    },
+    "sequencia": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-019-validar-afiliacio-usoc.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+    },
+    "activitats": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    },
+    "estats": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    },
+    "components": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    }
+  },
+  "gallery": null,
+  "viewer": null,
+  "render_manifest": null,
+  "evidence": [],
+  "pending_note": "Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.",
+  "previous_readme": null,
+  "documents": [
+    {
+      "path": "2026-10-13-consolidacio-validacio-usoc-637-759.md",
+      "label": "2026-10-13-consolidacio-validacio-usoc-637-759"
+    }
+  ],
+  "catalogue_id": "UC-019",
+  "historical_sources": [
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-019.md",
+      "label": "Fitxa funcional històrica",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "e132c9e504ae3571ef820bb89a1e4c133bd6aa0866000417df780f7e1bc6eaed"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-019-f120-usoc-commercial-staging-2026-10-08.md",
+      "label": "uc-019-f120-usoc-commercial-staging-2026-10-08",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "527f1b3ae403bcc26a7f16ebbf4f05c8657fd81a9165865b9c592b04ec18b554"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-019-validar-afiliacio-usoc.md",
+      "label": "uc-019-validar-afiliacio-usoc",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "a55defdc134fc35449a450277ccff29e2ef154b0cc9fddf7fcd80a7ff05834db"
+    }
+  ]
+}

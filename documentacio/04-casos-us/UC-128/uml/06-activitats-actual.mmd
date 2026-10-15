@@ -1,0 +1,8 @@
+flowchart TD
+  A[Suggeriments ORIGINAL: CP] --> B[Consultar poblacions]
+  B --> C[Retornar llista HTML]
+  D[PAY desenvolupat: formulari de domicili] --> E{Camps i format vàlids?}
+  E -->|No| F[Error]
+  E -->|Sí| G[Confirmar dades i snapshot]
+  G --> H[Emissió posterior conserva domicili]
+  H --> I[No implica coherència postal comprovada]

@@ -1,57 +1,87 @@
-# UC-014 — compra i cobrament de CURS: estat revalidat
+# UC-014 · compra i cobrament de CURS: estat revalidat
 
-> **ESTAT ACTUAL — 15/10/2026, `main@1cb000ca7ad280925fe8afdd026760b13161458c`:** la PR [#913](https://github.com/orgmeriemprismacat-del/verifactu/pull/913) està **FUSIONADA** (retorn WEB/PAY segur, client PAY→SIF estricte i proves de contracte). **No equival a compra E2E funcional ni desplegament.** Les proves natives/CI de l'últim SHA, MySQL, Redsys sandbox, retorn al navegador i emails reals NO estan acreditats. Cal distingir flags/cutover i migracions del codi versionat. **Dictamen: UC-014 parcial, NO-GO PRE/PROD.** Vegeu [auditoria postmerge](2026-10-15-auditoria-postmerge-compra-curs.md). La nota candidata anterior queda SUPERADA PER aquesta actualització; el cos del dossier conserva el seu tall històric.
+## Identificació i estat
 
+Format documental: **UC v1** · Perfil: `index-v1` · Revisió de portada: **2026-10-16**.
 
-> **Nota històrica SUPERADA PER l'estat actual anterior — 15/10/2026, candidata en branca al tall:** consolidació sobre `main@d2ce24affc851bea13b449323e6aaa77aab842ba` de la reconciliació WEB/PAY #904 (`445a4073a47dfe117b71e51eeed69b8e5697f4f5`) i del client estricte PAY→SIF #874 (`574c6c11839bfd9e91da0140596a3ab7dbf7833e`), amb prova creuada d'intenció i retorn #885. Consulteu [`2026-10-15-consolidacio-904-874.md`](./2026-10-15-consolidacio-904-874.md). Cap desplegament, flag ni E2E acreditat. Es conserva el text històric de revalidació següent.
+Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.
 
-**Tall de codi: 14/10/2026, `main` `78e6878c15b86092f80fc294c69df74a97a77d6c`.**
-**Estat: implementació integrada parcialment verificada; UC oberta, NO-GO d'activació/desplegament.**
+**DOCUMENTAT / IMPLEMENTAT / PROVAT / VERIFICAT / DESPLEGAT:** consultar les evidències del tall indicat a cada document. La conformitat de format no certifica exactitud funcional, proves o producció.
 
-Aquesta fitxa cobreix el cobrament d'una inscripció ordinària de CURS ja autoritzada: pagament complet, fraccions, cobrament d'una factura prèvia i rebut mixt. No acredita l'alta inicial d'UC-001 ni les variants USOC, Alumne PrisMa, JASOM, GRUP, PACK, REGAL o TALLER. UC-014a/#779 continua ajornada; no es reobre aquí.
+[Norma i plantilla comunes](../../00-governanca-documental/format-dossiers-uc-v1.md) · [Manifest del dossier](dossier.json).
 
-## Fonts vigents i antecedents
+## Fitxa funcional
 
-L'[auditoria del 14/10](2026-10-14-auditoria-consolidacio-client-pay.md) conté els SHA, el recorregut inspeccionat, la comparació amb `codi-drive`/`original`, les dependències i les proves executades. L'[evidència local](2026-10-14-evidencia-contracte-client.json) lliga ordres, resultats, sortides i hashes als fitxers provats.
+[Obrir document](README-abans-format-v1-2026-10-16.md) — **REFERENCIA_NO_REVALIDADA**. La portada anterior conté el context del cas; adequació a fitxa completa pendent de revisió.
 
-**Estat tècnic de la fitxa anterior: SUPERADA PER aquesta fitxa i l'auditoria del 14/10.** El [README històric del tall del 09/10](README-historic-tall-2026-10-09.md) es conserva byte a byte, amb blob `3c1dbcbb649015c27859349c083877447f5cb4b2`. No fer servir aquell inventari d'absències per descriure el `main` actual. Les valoracions temporals de branca dels documents datats de sota són antecedents; les seves regles aprovades i verificacions pendents no queden derogades per aquesta actualització.
+## UML
 
-- [Contracte de checkout PAY–SIF](08-checkout-canonical-pay-sif-2026-10-12.md): `DEC-UC014-PAY-INTENT-2026-10-12`.
-- [Confirmació fiscal prèvia](09-confirmacio-facturacio-2026-10-12.md): `DEC-PAY-BILLING-CONFIRM-2026-10-12-01`.
-- [Fraccionament vigent](../../../00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md): un cobrament no implica necessàriament una factura nova ni una factura única.
-- [Procediment E2E ajornat](09-verificacio-e2e-checkout-pay-2026-10-12.md): manté els límits d'autorització, FTPS/navegador/phpMyAdmin i la separació de les proves destructives.
+| Peça | Document | Estat i cobertura |
+| --- | --- | --- |
+| Casos d'ús | [Obrir document](02-uml-actual-final.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Classes | [Obrir document](02-uml-actual-final.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Seqüència | [Obrir document](02-uml-actual-final.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Activitats | [Obrir document](02-uml-actual-final.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Estats | [Obrir document](02-uml-actual-final.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Components | **PENDENT** | **PENDENT** · No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària. |
 
-## Recorregut canònic
+## Traçabilitat, proves i evidències
 
-`PagamentCursAutomatic` → POST PAY `/confirmarFacturacioAuto/` → guard del token i autorització a BD → sessió/CSRF/confirmació fiscal i pagador separat → POST `/efectPagAuto/` → client intern HMAC → `/api/redsys/course-intent.php` → intenció immutable i ordre Redsys → callback signat → cua → worker CLI → liquidació SIF → projecció de saldo WEB → productor d'outbox.
+- [03-tracabilitat-proves-i-decisions](03-tracabilitat-proves-i-decisions.md): Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot.
+- [10-auditoria-confirmacio-facturacio-altres-canals-2026-10-12](10-auditoria-confirmacio-facturacio-altres-canals-2026-10-12.md): Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot.
+- [2026-10-14-auditoria-consolidacio-client-pay](2026-10-14-auditoria-consolidacio-client-pay.md): Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot.
+- [2026-10-15-auditoria-postmerge-compra-curs](2026-10-15-auditoria-postmerge-compra-curs.md): Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot.
 
-El worker de `main` està connectat amb `RedsysCourseSettlementHandler`, `RedsysCourseInvoiceService`, `PaymentService`, `CourseLegacyPaymentSyncService` i `CoursePaymentNotificationService`. La PR #812 està **fusionada**: el guard de factura prèvia i la projecció de saldo no són funcionalitat absent. Es cobra la cobertura existent i només s'emet pel descobert, segons el planificador compartit. El reintent posterior al commit reutilitza el rebut original; un error de projecció o correu no autoritza un segon cobrament.
+Antecedents enllaçats, **sense promoció ni revalidació del contingut històric**:
 
-El retorn HTML OK no confirma econòmicament el pagament: la pàgina i el seu JS inspeccionats mostren un estat pendent, sense consulta d'estat SIF. No restaurar `order`/`idPag` en query des de `codi-drive`. El servei d'estat intern existeix, però això no acredita un retorn visual connectat.
+- [Fitxa funcional històrica](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-014.md) — NO_REVALIDAT.
+- [uc-014-activitats-pagines-redsys-actual-final](../../../documentacio-pendent-validacio/07-uml-integrat/uc-014-activitats-pagines-redsys-actual-final.md) — NO_REVALIDAT.
+- [uc-014-auditoria-tracabilitat-2026-09-29](../../../documentacio-pendent-validacio/07-uml-integrat/uc-014-auditoria-tracabilitat-2026-09-29.md) — NO_REVALIDAT.
+- [uc-014-auditoria-tracabilitat-2026-10-02](../../../documentacio-pendent-validacio/07-uml-integrat/uc-014-auditoria-tracabilitat-2026-10-02.md) — NO_REVALIDAT.
+- [uc-014-classes-actual-final](../../../documentacio-pendent-validacio/07-uml-integrat/uc-014-classes-actual-final.md) — NO_REVALIDAT.
+- [uc-014-comprar-curs-redsys](../../../documentacio-pendent-validacio/07-uml-integrat/uc-014-comprar-curs-redsys.md) — NO_REVALIDAT.
+- [uc-014-config-preproduccio-pay-pre-2026-10-04](../../../documentacio-pendent-validacio/07-uml-integrat/uc-014-config-preproduccio-pay-pre-2026-10-04.md) — NO_REVALIDAT.
+- [uc-014-f116-course-commercial-staging-2026-10-08](../../../documentacio-pendent-validacio/07-uml-integrat/uc-014-f116-course-commercial-staging-2026-10-08.md) — NO_REVALIDAT.
+- [uc-014-inventari-codi-php-js-actual-final-2026-10-02](../../../documentacio-pendent-validacio/07-uml-integrat/uc-014-inventari-codi-php-js-actual-final-2026-10-02.md) — NO_REVALIDAT.
+- [uc-014-pla-tall-final-redsys-sif](../../../documentacio-pendent-validacio/07-uml-integrat/uc-014-pla-tall-final-redsys-sif.md) — NO_REVALIDAT.
+- [uc-014-plantilla-evidencia-preproduccio](../../../documentacio-pendent-validacio/07-uml-integrat/uc-014-plantilla-evidencia-preproduccio.md) — NO_REVALIDAT.
+- [uc-014-reconciliacio-ci-main-2026-10-04](../../../documentacio-pendent-validacio/07-uml-integrat/uc-014-reconciliacio-ci-main-2026-10-04.md) — NO_REVALIDAT.
+- [uc-014-sequencies-actual-final](../../../documentacio-pendent-validacio/07-uml-integrat/uc-014-sequencies-actual-final.md) — NO_REVALIDAT.
+- [uc-014-tancament-auditoria-2026-10-02](../../../documentacio-pendent-validacio/07-uml-integrat/uc-014-tancament-auditoria-2026-10-02.md) — NO_REVALIDAT.
 
-## Estat per capa
+## Pendents i criteri de tancament
 
-| Capa | Estat al tall |
-| --- | --- |
-| Token, confirmació fiscal, intenció SIF i liquidació CURS | Integrats; recorregut inspeccionat estàticament, E2E no executat aquí |
-| Client `SifRedsysCourseIntentClient.php` | Correcció acotada en aquesta branca: identitat, import, terminal, ordre i moneda de resposta sense conversions permissives; 76/76 casos offline |
-| Projecció `inscripcions.PAGAMENT` | Integrada; no confondre-la amb el writer de documents WEB |
-| Precisió monetària i repartiment de descomptes | Front #835, encara en branca al tall |
-| Writer durable de `web.fact_rels` | Front #838, encara en branca al tall |
-| Custòdia de callbacks antics i guards d'evidència signada | Front #839, encara en branca al tall |
-| Productor `notification_outbox` CURS | Integrat; el destinatari actual es resol des del correu de la inscripció |
-| Consumer SMTP privat / adjunt PDF verificat | Front #841, encara en branca; enviar un correu no s'ha provat aquí |
-| PDF/QR, AEAT, MySQL real, cron i navegador | NO EXECUTAT en aquesta auditoria; cap GO implícit |
+Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.
 
-## Regressió disponible sense BD
+Les peces PENDENT o REFERENCIA_NO_REVALIDADA requereixen revisió de contingut. El control automàtic exigeix un pendent explícit; no el dona per resolt.
 
-En un executor local/CI aïllat, **no al hosting com a URL pública**:
+## Documents conservats
 
-```text
-php -n web/tests/uc014_course_intent_client_contract_test.php
-php -n sif/tests/run-course-billing-confirmation-pure.php
-```
+[Portada anterior conservada íntegra](README-abans-format-v1-2026-10-16.md) · SHA-256 `23c279d922ade8c2eefccb07502d9f19ff426974313641aa4f792ae958abf935`. La nova portada substitueix només la navegació; les decisions, els estats i els límits del contingut anterior no queden derogats.
 
-Resultats d'aquesta tasca: **76/76** casos del client i **9/9** comprovacions del runner existent. També s'han invocat les **5/5** proves unitàries existents de `CourseBillingConfirmationPolicyTest` amb un harness local sense bootstrap de BD. Són bateries amb cobertura parcialment coincident, no una prova E2E de 90 escenaris diferents. El test nou contra el client original produeix **47 PASS / 29 FAIL**; contra la correcció, **76 PASS / 0 FAIL**. No s'han publicat runners duplicats.
-
-La suite `sif/tests/run-uc014-tests.php` crida `TestDatabase::fresh()` i continua **NO EXECUTADA** aquí. Requereix executor i BD de proves aïllats amb autorització. No s'han fet merge, FTP, desplegament, migracions, canvis de flags, peticions a Redsys/AEAT ni enviaments SMTP.
+- [02-uml-actual-final](02-uml-actual-final.md)
+- [03-tracabilitat-proves-i-decisions](03-tracabilitat-proves-i-decisions.md)
+- [04-contracte-worker-redsys-i-gates-2026-10-10](04-contracte-worker-redsys-i-gates-2026-10-10.md)
+- [05-delta-procedencia-original-worker-2026-10-10](05-delta-procedencia-original-worker-2026-10-10.md)
+- [05-ordres-successives-saldo-sif-2026-10-11](05-ordres-successives-saldo-sif-2026-10-11.md)
+- [06-checkout-token-web-isolat-2026-10-10](06-checkout-token-web-isolat-2026-10-10.md)
+- [07-post-boundary-guard-2026-10-10](07-post-boundary-guard-2026-10-10.md)
+- [08-checkout-canonical-pay-sif-2026-10-12](08-checkout-canonical-pay-sif-2026-10-12.md)
+- [09-confirmacio-facturacio-2026-10-12](09-confirmacio-facturacio-2026-10-12.md)
+- [09-verificacio-e2e-checkout-pay-2026-10-12](09-verificacio-e2e-checkout-pay-2026-10-12.md)
+- [10-auditoria-confirmacio-facturacio-altres-canals-2026-10-12](10-auditoria-confirmacio-facturacio-altres-canals-2026-10-12.md)
+- [11-verificacio-decisions-i-implementacio-2026-10-12](11-verificacio-decisions-i-implementacio-2026-10-12.md)
+- [12-taller-redsys-legacy-seguretat-2026-10-12](12-taller-redsys-legacy-seguretat-2026-10-12.md)
+- [13-confirmacio-facturacio-grup-2026-10-12](13-confirmacio-facturacio-grup-2026-10-12.md)
+- [14-confirmacio-facturacio-regal-2026-10-12](14-confirmacio-facturacio-regal-2026-10-12.md)
+- [15-matriu-implementacio-canals-confirmacio-2026-10-12](15-matriu-implementacio-canals-confirmacio-2026-10-12.md)
+- [16-cobrament-factura-previa-curs-2026-10-12](16-cobrament-factura-previa-curs-2026-10-12.md)
+- [16-taller-v1-callback-review-only-2026-10-12](16-taller-v1-callback-review-only-2026-10-12.md)
+- [17-rotacio-redsys-taller-i-drenatge-2026-10-12](17-rotacio-redsys-taller-i-drenatge-2026-10-12.md)
+- [2026-10-13-course-circuit-810-811](2026-10-13-course-circuit-810-811.md)
+- [2026-10-13-course-prior-invoice-union](2026-10-13-course-prior-invoice-union.md)
+- [2026-10-14-auditoria-consolidacio-client-pay](2026-10-14-auditoria-consolidacio-client-pay.md)
+- [2026-10-14-preu-autoritatiu-saldo-web](2026-10-14-preu-autoritatiu-saldo-web.md)
+- [2026-10-15-auditoria-postmerge-compra-curs](2026-10-15-auditoria-postmerge-compra-curs.md)
+- [2026-10-15-consolidacio-904-874](2026-10-15-consolidacio-904-874.md)
+- [README-historic-tall-2026-10-09](README-historic-tall-2026-10-09.md)

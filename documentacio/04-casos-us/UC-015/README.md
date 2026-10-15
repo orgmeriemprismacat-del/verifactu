@@ -1,32 +1,66 @@
-# UC-015 — Comprar pack
+# UC-015 · Comprar pack
 
-> **Nota d'integració 10/10/2026:** document recuperat de la PR #392. L'estat i els SHA de codi descriuen el tall de revisió indicat, no una revalidació del desplegament ni dels canvis funcionals posteriors a `main`. No s'han executat proves MySQL/Redsys.\n\n> **Actualització 10/10/2026:** [PR #340 worker UC-003](https://github.com/orgmeriemprismacat-del/verifactu/pull/340) i [PR #413 consumidor/verificador UC-015](https://github.com/orgmeriemprismacat-del/verifactu/pull/413) substitueixen #216 com a candidates prioritàries de la ruta `DS_ORDER → queue → worker`. **No fusionar fins validar MySQL i preproducció.**
+## Identificació i estat
 
+Format documental: **UC v1** · Perfil: `index-v1` · Revisió de portada: **2026-10-16**.
 
-**Estat a 09/10/2026:** auditoria documental i estàtica **parcialment contrastada** sobre `main@a3f576f8cd0b`. **ACTUAL PRODUCCIÓ NO VERIFICADA**; codi a `main` ≠ desplegament. Cap autorització de cutover ni de desplegament.
+Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.
 
-## Documents d'aquest tall
+**DOCUMENTAT / IMPLEMENTAT / PROVAT / VERIFICAT / DESPLEGAT:** consultar les evidències del tall indicat a cada document. La conformitat de format no certifica exactitud funcional, proves o producció.
 
-1. [00 · Auditoria de represa](00-auditoria-represa-2026-10-09.md) — fonts, SHA, quatre estats, PR i decisions de fitxers.
-2. [01 · Fitxa i traçabilitat](01-fitxa-tracabilitat-2026-10-09.md) — actors, pàgines PK-A01..PK-A10, A04b/A04c, dades, errors, proves i dependències.
-3. [02 · UML ACTUAL desenvolupat / FINAL](02-uml-pagines-actual-final-2026-10-09.md) — 12 diagrames/fluxos per pàgina i acció; **sense render ni E2E verificat**.
+[Norma i plantilla comunes](../../00-governanca-documental/format-dossiers-uc-v1.md) · [Manifest del dossier](dossier.json).
 
-Els originals de fitxa v1.18 i els UML previs segueixen **preservats** a `documentacio-pendent-validacio/06-fitxes-funcionals/uc-015.md` i `documentacio-pendent-validacio/07-uml-integrat/`; no els actualitzar ni considerar automàticament vigents.
+## Fitxa funcional
 
-## Enllaços de coordinació
+[Obrir document](01-fitxa-tracabilitat-2026-10-09.md) — **REFERENCIA_NO_REVALIDADA**. Referència localitzada per nom; revisar vigència, abast i integritat abans de reutilitzar-la.
 
-- [#392 — PR documental original (conservada per traçabilitat)](https://github.com/orgmeriemprismacat-del/verifactu/pull/392)
-- [#216 — tokens/pagaments i worker dirigit DS_ORDER (draft gran i divergent)](https://github.com/orgmeriemprismacat-del/verifactu/pull/216)
-- [#271 — integració navegador gp2 PACK/GRUP (draft; cutover pendent)](https://github.com/orgmeriemprismacat-del/verifactu/pull/271)
-- [#246 — staging comercial PACK integrat](https://github.com/orgmeriemprismacat-del/verifactu/pull/246)
-- [#264 / #265 / #266 / #269 — hardening ja integrat](https://github.com/orgmeriemprismacat-del/verifactu/pull/269)
+## UML
 
-## Accions independents pendents
+| Peça | Document | Estat i cobertura |
+| --- | --- | --- |
+| Casos d'ús | [Obrir document](02-uml-pagines-actual-final-2026-10-09.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Classes | [Obrir document](02-uml-pagines-actual-final-2026-10-09.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Seqüència | [Obrir document](02-uml-pagines-actual-final-2026-10-09.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Activitats | [Obrir document](02-uml-pagines-actual-final-2026-10-09.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Estats | [Obrir document](02-uml-pagines-actual-final-2026-10-09.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Components | [Obrir document](02-uml-pagines-actual-final-2026-10-09.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
 
-- Extreure sense divergència les funcionalitats no integrades de #216 **sense modificar a cegues** els workers Redsys compartits amb UC-003, UC-006 i UC-063.
-- Resoldre amb negoci la política de TTL, fallback i reemissió per als enllaços històrics abans de posar #271 en producció.
-- Executar PHP lint, tests selectius UC015 i MySQL en `sif_test*`, concurrència, Redsys E2E, evidència de cua→worker→factura/pagament/ledger/outbox→sync, notificació SMTP (UC-058).
-- Revisar bit a bit paritat de desplegament `codi-drive/web-actual` i `pay-prisma-cat-canvis-verifactu` abans de trasllats justificats a `web/`.
-- Consultar `main` recent i les PR actives **just abans** de qualsevol canvi o merge.
+## Traçabilitat, proves i evidències
 
-**NO-GO PRODUCCIÓ.** Els documents poden passar una revisió documental independent; la UC funcional continua sense certificació de producció.
+- [00-auditoria-represa-2026-10-09](00-auditoria-represa-2026-10-09.md): Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot.
+- [01-fitxa-tracabilitat-2026-10-09](01-fitxa-tracabilitat-2026-10-09.md): Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot.
+
+Antecedents enllaçats, **sense promoció ni revalidació del contingut històric**:
+
+- [Fitxa funcional històrica](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-015.md) — NO_REVALIDAT.
+- [uc-015-activitats-pagines-pack-actual-final](../../../documentacio-pendent-validacio/07-uml-integrat/uc-015-activitats-pagines-pack-actual-final.md) — NO_REVALIDAT.
+- [uc-015-auditoria-tracabilitat-2026-09-29](../../../documentacio-pendent-validacio/07-uml-integrat/uc-015-auditoria-tracabilitat-2026-09-29.md) — NO_REVALIDAT.
+- [uc-015-auditoria-tracabilitat-2026-10-02](../../../documentacio-pendent-validacio/07-uml-integrat/uc-015-auditoria-tracabilitat-2026-10-02.md) — NO_REVALIDAT.
+- [uc-015-classes-actual-final](../../../documentacio-pendent-validacio/07-uml-integrat/uc-015-classes-actual-final.md) — NO_REVALIDAT.
+- [uc-015-comprar-pack](../../../documentacio-pendent-validacio/07-uml-integrat/uc-015-comprar-pack.md) — NO_REVALIDAT.
+- [uc-015-f117-pack-commercial-staging-2026-10-08](../../../documentacio-pendent-validacio/07-uml-integrat/uc-015-f117-pack-commercial-staging-2026-10-08.md) — NO_REVALIDAT.
+- [uc-015-inventari-codi-php-js-actual-final-2026-10-04](../../../documentacio-pendent-validacio/07-uml-integrat/uc-015-inventari-codi-php-js-actual-final-2026-10-04.md) — NO_REVALIDAT.
+- [uc-015-plantilla-evidencia-preproduccio](../../../documentacio-pendent-validacio/07-uml-integrat/uc-015-plantilla-evidencia-preproduccio.md) — NO_REVALIDAT.
+- [uc-015-reconciliacio-main-2026-10-04](../../../documentacio-pendent-validacio/07-uml-integrat/uc-015-reconciliacio-main-2026-10-04.md) — NO_REVALIDAT.
+- [uc-015-revalidacio-postmerge-2026-10-03](../../../documentacio-pendent-validacio/07-uml-integrat/uc-015-revalidacio-postmerge-2026-10-03.md) — NO_REVALIDAT.
+- [uc-015-sequencies-actual-final](../../../documentacio-pendent-validacio/07-uml-integrat/uc-015-sequencies-actual-final.md) — NO_REVALIDAT.
+
+## Pendents i criteri de tancament
+
+Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.
+
+Les peces PENDENT o REFERENCIA_NO_REVALIDADA requereixen revisió de contingut. El control automàtic exigeix un pendent explícit; no el dona per resolt.
+
+## Documents conservats
+
+[Portada anterior conservada íntegra](README-abans-format-v1-2026-10-16.md) · SHA-256 `a893a7e640bd81b60c51733c82df021fe8261a431da1def7e89450c4f0e47808`. La nova portada substitueix només la navegació; les decisions, els estats i els límits del contingut anterior no queden derogats.
+
+- [00-auditoria-represa-2026-10-09](00-auditoria-represa-2026-10-09.md)
+- [01-fitxa-tracabilitat-2026-10-09](01-fitxa-tracabilitat-2026-10-09.md)
+- [02-uml-pagines-actual-final-2026-10-09](02-uml-pagines-actual-final-2026-10-09.md)
+- [04-revalidacio-ci-i-compatibilitat-2026-10-10](04-revalidacio-ci-i-compatibilitat-2026-10-10.md)
+- [10-confirmacio-facturacio-pack-2026-10-12](10-confirmacio-facturacio-pack-2026-10-12.md)
+- [11-planificacio-rebut-multi-factura-2026-10-12](11-planificacio-rebut-multi-factura-2026-10-12.md)
+- [11-web-pay-sif-pack-grup-fraccions-2026-10-14](11-web-pay-sif-pack-grup-fraccions-2026-10-14.md)
+- [12-idpag-grup-alta-atomica-2026-10-14](12-idpag-grup-alta-atomica-2026-10-14.md)
+- [2026-10-12-legacy-web-projection-concurrency](2026-10-12-legacy-web-projection-concurrency.md)

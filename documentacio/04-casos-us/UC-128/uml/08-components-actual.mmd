@@ -1,0 +1,22 @@
+flowchart TB
+  subgraph P["PAY · desenvolupat CURS"]
+    UI["Pantalla confirmar facturació"]
+    S["CourseBillingConfirmation i sessió"]
+    C["Client intern PAY → SIF"]
+    UI --> S
+    S --> C
+  end
+  subgraph F["SIF · desenvolupat"]
+    API["API i policy de confirmació"]
+    I["Servei d'intenció i snapshot"]
+    E["Builder i validador d'emissió"]
+    M["FiscalMapper"]
+    R["InvoiceRepository"]
+    API --> I
+    I -. "dades congelades per fase posterior" .-> E
+    E -. "contracte fiscal diferent" .-> M
+    E -. "via servei d'emissió" .-> R
+  end
+  C --> API
+  DB[("Esquemes de perfil i validació postal")]
+  DB -. "writer no localitzat en sif/src" .-> I

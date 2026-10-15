@@ -29,6 +29,9 @@ de la responsable en aquesta tasca (11/10/2026).
 
 ## Documentació i eines
 
+- Els dossiers UC de `documentacio/04-casos-us/` segueixen el [format comú v1](documentacio/00-governanca-documental/format-dossiers-uc-v1.md). Mantenir `dossier.json` i generar la portada comuna amb `python .github/scripts/check-uc-documentation.py --write-index`; després executar el mateix script sense opcions. Les UC noves han de tenir fitxa, sis tipus UML o pendents/NO_APLICA motivats, i navegació relativa compatible amb GitHub. No confondre conformitat de format amb revalidació de contingut ni desplegament. Preservar els README substituïts i els documents anteriors.
+- El [catàleg verificable](documentacio/04-casos-us/cataleg.json) distingeix 142 IDs i el dossier compartit UC-015-016. Els índexs `reference-v1` obren les fitxes i UML ja existents a les seves carpetes; no crear plantilles duplicades ni marcar una peça com a absent perquè encara no s'ha revalidat. El preparador `.github/scripts/prepare-uc-dossiers.py` mostra el pla per defecte i només escriu amb `--write`, sense substituir fitxes/UML existents. No afegir IDs per candidats no aprovats ni confondre variants amb el cas pare. L'existència documental no acredita implementació, vigència ni desplegament.
+
 - Arquitectura a `documentacio/01-arquitectura-i-context/`; procediments de
   desplegament a `documentacio/07-operacio-i-desplegaments/`; proves i evidències
   a `documentacio/05-proves-i-evidencies/`; dossiers UC a `documentacio/04-casos-us/`.

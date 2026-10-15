@@ -1,0 +1,19 @@
+sequenceDiagram
+  actor U as Persona habilitada
+  participant C as Confirmació per operació
+  participant R as Validació receptor UC087
+  participant A as Validació postal UC128
+  participant V as Versió i traça
+  participant I as Emissió SIF
+  U->>C: Revisar proposta autoritativa
+  C->>R: Comprovar receptor i representació
+  C->>A: Comprovar domicili segons política
+  alt Incomplet o discrepant
+    C-->>U: Pendent de resolució, no declarar apte
+  else Validat
+    U->>C: Acceptar proposta vigent
+    C->>V: Conservar versió, dades, actor i correlació
+    Note over C,V: Integració durable completa pendent
+    I->>V: Consumir confirmació compatible
+    Note over I: Emissió és una acció posterior separada
+  end

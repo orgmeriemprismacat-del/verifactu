@@ -1,0 +1,19 @@
+sequenceDiagram
+  actor U as Persona
+  participant L as Suggeriments ORIGINAL WEB
+  participant D as Taula poblacions ORIGINAL
+  participant C as Confirmació CURS desenvolupada
+  participant S as Policy SIF
+  participant I as Persistència factura posterior
+  U->>L: Consultar CP
+  L->>D: SELECT POBLE WHERE CP=?
+  D-->>L: Noms de població
+  L-->>U: Llista HTML
+  Note over L,C: Circuits diferents, no connexió certificada entre ells
+  U->>C: Introduir i confirmar domicili
+  C->>C: Trim, longituds i format
+  C->>S: Confirmació del checkout
+  S->>S: Revalidar format i conservar en intenció
+  Note over S,I: Emissió posterior separada
+  I->>I: Fixar BILLING_* des del payload
+  Note over C,I: No s'acredita comprovació CP-població-país

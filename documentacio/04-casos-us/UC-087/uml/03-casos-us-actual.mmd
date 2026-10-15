@@ -1,0 +1,16 @@
+flowchart TB
+  U["Persona amb checkout CURS"]
+  subgraph PAY["PAY · desenvolupat"]
+    C(["Introduir document, país i nom"])
+    F(["Comprovar format de confirmació"])
+  end
+  subgraph SIF["SIF · controls diferents"]
+    P(["Revalidar format de confirmació"])
+    E(["Validar camps del payload fiscal"])
+    M(["Representar destinatari amb NIF"])
+  end
+  U --- C
+  C -. "«include»" .-> F
+  F --> P
+  E -. "fase d'emissió diferent" .-> M
+  P -. "compatibilitat no garantida" .-> E

@@ -1,0 +1,15 @@
+flowchart LR
+  U["Persona"]
+  subgraph O["ORIGINAL WEB · sense acreditar PROD"]
+    S(["Consultar poblacions per CP"])
+  end
+  subgraph PAY["PAY i SIF · desenvolupat CURS"]
+    I(["Revisar camps del domicili"])
+    F(["Comprovar format i longitud"])
+    C(["Confirmar dades del checkout"])
+  end
+  U --- S
+  U --- I
+  I -. "«include»" .-> F
+  U --- C
+  C -. "«include»" .-> F

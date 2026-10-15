@@ -1,0 +1,128 @@
+{
+  "format_version": 1,
+  "uc": "UC-013",
+  "title": "Reconciliació real de repositori, 09/10/2026",
+  "navigation_date": "2026-10-16",
+  "profile": "index-v1",
+  "scope_note": "Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.",
+  "artifacts": {
+    "fitxa": {
+      "path": "01-fitxa-funcional-tracabilitat.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència localitzada per nom; revisar vigència, abast i integritat abans de reutilitzar-la."
+    },
+    "casos_us": {
+      "path": "02-uml-repositori-actual-final-candidat.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "classes": {
+      "path": "02-uml-repositori-actual-final-candidat.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "sequencia": {
+      "path": "02-uml-repositori-actual-final-candidat.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "activitats": {
+      "path": "02-uml-repositori-actual-final-candidat.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "estats": {
+      "path": "02-uml-repositori-actual-final-candidat.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "components": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    }
+  },
+  "gallery": null,
+  "viewer": null,
+  "render_manifest": null,
+  "evidence": [
+    {
+      "path": "00-auditoria-reconciliada-2026-10-09.md",
+      "label": "00-auditoria-reconciliada-2026-10-09",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "01-fitxa-funcional-tracabilitat.md",
+      "label": "01-fitxa-funcional-tracabilitat",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "03-proves-evidencies-gates.md",
+      "label": "03-proves-evidencies-gates",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    }
+  ],
+  "pending_note": "Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.",
+  "previous_readme": null,
+  "documents": [
+    {
+      "path": "00-auditoria-reconciliada-2026-10-09.md",
+      "label": "00-auditoria-reconciliada-2026-10-09"
+    },
+    {
+      "path": "01-fitxa-funcional-tracabilitat.md",
+      "label": "01-fitxa-funcional-tracabilitat"
+    },
+    {
+      "path": "02-uml-repositori-actual-final-candidat.md",
+      "label": "02-uml-repositori-actual-final-candidat"
+    },
+    {
+      "path": "03-proves-evidencies-gates.md",
+      "label": "03-proves-evidencies-gates"
+    },
+    {
+      "path": "04-inventari-sql-fronteres-i-migracions-2026-10-10.md",
+      "label": "04-inventari-sql-fronteres-i-migracions-2026-10-10"
+    },
+    {
+      "path": "04-p1-import-alumne-sense-factura-entitat-2026-10-10.md",
+      "label": "04-p1-import-alumne-sense-factura-entitat-2026-10-10"
+    },
+    {
+      "path": "05-p1-retry-factura-entitat-estat-cobrament-2026-10-10.md",
+      "label": "05-p1-retry-factura-entitat-estat-cobrament-2026-10-10"
+    },
+    {
+      "path": "2026-10-13-consolidacio-canvi-curs-223-475.md",
+      "label": "2026-10-13-consolidacio-canvi-curs-223-475"
+    }
+  ],
+  "catalogue_id": "UC-013",
+  "historical_sources": [
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-013.md",
+      "label": "Fitxa funcional històrica",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "ba398d2df50078e5a598ab720dee5fa4732882396a7fd42acfde0aefac0f38be"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-013-activitats-pagines-actual-final.md",
+      "label": "uc-013-activitats-pagines-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "c38a0cbb0f501d3e70fda739957b97c0924b6b9ac08a07e5a070d612ca7fd353"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-013-auditoria-tracabilitat-2026-09-29.md",
+      "label": "uc-013-auditoria-tracabilitat-2026-09-29",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "f0137f5bf1d18bb9d93322e26bdfdc28aa7a21df623816dd223105ea007d98b9"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-013-orquestrar-doble-facturacio-usoc.md",
+      "label": "uc-013-orquestrar-doble-facturacio-usoc",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "6b1f4030f0dbee8cf4c16f49cce40e27716b0081426df80d04799d18136dd521"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+stateDiagram-v2
+  state "Domicili introduït" as A
+  state "Format admès" as B
+  state "Confirmació de checkout" as C
+  state "Error de format" as X
+  [*] --> A
+  A --> B: longituds i caràcters admesos
+  A --> X: control local rebutja dades
+  B --> C: acceptació i sessió vàlides
+  note right of B: No és l'estat d'una validació geogràfica

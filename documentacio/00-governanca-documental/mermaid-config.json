@@ -1,0 +1,19 @@
+{
+  "startOnLoad": false,
+  "securityLevel": "strict",
+  "htmlLabels": false,
+  "theme": "base",
+  "themeVariables": {
+    "fontFamily": "Arial, sans-serif",
+    "fontSize": "16px",
+    "primaryColor": "#e8f0ff",
+    "primaryTextColor": "#10233f",
+    "primaryBorderColor": "#526f9a",
+    "lineColor": "#526f9a",
+    "secondaryColor": "#f1f5fa",
+    "tertiaryColor": "#fff7e6"
+  },
+  "flowchart": { "useMaxWidth": false },
+  "sequence": { "useMaxWidth": false },
+  "class": { "useMaxWidth": false }
+}

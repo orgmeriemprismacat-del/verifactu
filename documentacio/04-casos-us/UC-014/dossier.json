@@ -1,0 +1,268 @@
+{
+  "format_version": 1,
+  "uc": "UC-014",
+  "title": "compra i cobrament de CURS: estat revalidat",
+  "navigation_date": "2026-10-16",
+  "profile": "index-v1",
+  "scope_note": "Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.",
+  "artifacts": {
+    "fitxa": {
+      "path": "README-abans-format-v1-2026-10-16.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "La portada anterior conté el context del cas; adequació a fitxa completa pendent de revisió."
+    },
+    "casos_us": {
+      "path": "02-uml-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "classes": {
+      "path": "02-uml-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "sequencia": {
+      "path": "02-uml-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "activitats": {
+      "path": "02-uml-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "estats": {
+      "path": "02-uml-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "components": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    }
+  },
+  "gallery": null,
+  "viewer": null,
+  "render_manifest": null,
+  "evidence": [
+    {
+      "path": "03-tracabilitat-proves-i-decisions.md",
+      "label": "03-tracabilitat-proves-i-decisions",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "10-auditoria-confirmacio-facturacio-altres-canals-2026-10-12.md",
+      "label": "10-auditoria-confirmacio-facturacio-altres-canals-2026-10-12",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "2026-10-14-auditoria-consolidacio-client-pay.md",
+      "label": "2026-10-14-auditoria-consolidacio-client-pay",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "2026-10-15-auditoria-postmerge-compra-curs.md",
+      "label": "2026-10-15-auditoria-postmerge-compra-curs",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    }
+  ],
+  "pending_note": "Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.",
+  "previous_readme": {
+    "path": "README-abans-format-v1-2026-10-16.md",
+    "sha256": "23c279d922ade8c2eefccb07502d9f19ff426974313641aa4f792ae958abf935"
+  },
+  "documents": [
+    {
+      "path": "02-uml-actual-final.md",
+      "label": "02-uml-actual-final"
+    },
+    {
+      "path": "03-tracabilitat-proves-i-decisions.md",
+      "label": "03-tracabilitat-proves-i-decisions"
+    },
+    {
+      "path": "04-contracte-worker-redsys-i-gates-2026-10-10.md",
+      "label": "04-contracte-worker-redsys-i-gates-2026-10-10"
+    },
+    {
+      "path": "05-delta-procedencia-original-worker-2026-10-10.md",
+      "label": "05-delta-procedencia-original-worker-2026-10-10"
+    },
+    {
+      "path": "05-ordres-successives-saldo-sif-2026-10-11.md",
+      "label": "05-ordres-successives-saldo-sif-2026-10-11"
+    },
+    {
+      "path": "06-checkout-token-web-isolat-2026-10-10.md",
+      "label": "06-checkout-token-web-isolat-2026-10-10"
+    },
+    {
+      "path": "07-post-boundary-guard-2026-10-10.md",
+      "label": "07-post-boundary-guard-2026-10-10"
+    },
+    {
+      "path": "08-checkout-canonical-pay-sif-2026-10-12.md",
+      "label": "08-checkout-canonical-pay-sif-2026-10-12"
+    },
+    {
+      "path": "09-confirmacio-facturacio-2026-10-12.md",
+      "label": "09-confirmacio-facturacio-2026-10-12"
+    },
+    {
+      "path": "09-verificacio-e2e-checkout-pay-2026-10-12.md",
+      "label": "09-verificacio-e2e-checkout-pay-2026-10-12"
+    },
+    {
+      "path": "10-auditoria-confirmacio-facturacio-altres-canals-2026-10-12.md",
+      "label": "10-auditoria-confirmacio-facturacio-altres-canals-2026-10-12"
+    },
+    {
+      "path": "11-verificacio-decisions-i-implementacio-2026-10-12.md",
+      "label": "11-verificacio-decisions-i-implementacio-2026-10-12"
+    },
+    {
+      "path": "12-taller-redsys-legacy-seguretat-2026-10-12.md",
+      "label": "12-taller-redsys-legacy-seguretat-2026-10-12"
+    },
+    {
+      "path": "13-confirmacio-facturacio-grup-2026-10-12.md",
+      "label": "13-confirmacio-facturacio-grup-2026-10-12"
+    },
+    {
+      "path": "14-confirmacio-facturacio-regal-2026-10-12.md",
+      "label": "14-confirmacio-facturacio-regal-2026-10-12"
+    },
+    {
+      "path": "15-matriu-implementacio-canals-confirmacio-2026-10-12.md",
+      "label": "15-matriu-implementacio-canals-confirmacio-2026-10-12"
+    },
+    {
+      "path": "16-cobrament-factura-previa-curs-2026-10-12.md",
+      "label": "16-cobrament-factura-previa-curs-2026-10-12"
+    },
+    {
+      "path": "16-taller-v1-callback-review-only-2026-10-12.md",
+      "label": "16-taller-v1-callback-review-only-2026-10-12"
+    },
+    {
+      "path": "17-rotacio-redsys-taller-i-drenatge-2026-10-12.md",
+      "label": "17-rotacio-redsys-taller-i-drenatge-2026-10-12"
+    },
+    {
+      "path": "2026-10-13-course-circuit-810-811.md",
+      "label": "2026-10-13-course-circuit-810-811"
+    },
+    {
+      "path": "2026-10-13-course-prior-invoice-union.md",
+      "label": "2026-10-13-course-prior-invoice-union"
+    },
+    {
+      "path": "2026-10-14-auditoria-consolidacio-client-pay.md",
+      "label": "2026-10-14-auditoria-consolidacio-client-pay"
+    },
+    {
+      "path": "2026-10-14-preu-autoritatiu-saldo-web.md",
+      "label": "2026-10-14-preu-autoritatiu-saldo-web"
+    },
+    {
+      "path": "2026-10-15-auditoria-postmerge-compra-curs.md",
+      "label": "2026-10-15-auditoria-postmerge-compra-curs"
+    },
+    {
+      "path": "2026-10-15-consolidacio-904-874.md",
+      "label": "2026-10-15-consolidacio-904-874"
+    },
+    {
+      "path": "README-historic-tall-2026-10-09.md",
+      "label": "README-historic-tall-2026-10-09"
+    }
+  ],
+  "catalogue_id": "UC-014",
+  "historical_sources": [
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-014.md",
+      "label": "Fitxa funcional històrica",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "e401754d7876bf0c51b9862b9b93e0cc2608483755fe3f0abd793dc7ddb00b36"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-014-activitats-pagines-redsys-actual-final.md",
+      "label": "uc-014-activitats-pagines-redsys-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "8f74021cdac921d82983e749e84c639969ecf44b26e5cee4d18f7efadd3063aa"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-014-auditoria-tracabilitat-2026-09-29.md",
+      "label": "uc-014-auditoria-tracabilitat-2026-09-29",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "87d21601bde2c633522bf7d2b5d07405bc0d233e77384be1921f0dfd621e410c"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-014-auditoria-tracabilitat-2026-10-02.md",
+      "label": "uc-014-auditoria-tracabilitat-2026-10-02",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "fcfd1508d8268d61a5faf6d59beb5224678cc8b82abf55b8f915ed401543acc1"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-014-classes-actual-final.md",
+      "label": "uc-014-classes-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "bea40b318b930f3ffa9c995467e7a1de1b604e2ac3eb03690909b09cf1cece23"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-014-comprar-curs-redsys.md",
+      "label": "uc-014-comprar-curs-redsys",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "a91774c0c38b8deb7e9336bd0ad1062da4867aab4f8e7c6a4ec6ed2512802478"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-014-config-preproduccio-pay-pre-2026-10-04.md",
+      "label": "uc-014-config-preproduccio-pay-pre-2026-10-04",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "e6c706ae3fec22231eb16a813ae72570f83e48373d637c38f4c8e72d5b1e7c30"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-014-f116-course-commercial-staging-2026-10-08.md",
+      "label": "uc-014-f116-course-commercial-staging-2026-10-08",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "989c9ff124d3d1e1414555c7324e8def3fa6a45ff63a552d9f56c3750a9ac26a"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-014-inventari-codi-php-js-actual-final-2026-10-02.md",
+      "label": "uc-014-inventari-codi-php-js-actual-final-2026-10-02",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "a3e423fe853f67c6863de4120625f929b590e9b2fccfc605a2aef27d19dbb17b"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-014-pla-tall-final-redsys-sif.md",
+      "label": "uc-014-pla-tall-final-redsys-sif",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "54ea234aa76f39485ca3498abe7f60bfc27a7d3209207191811cd3fdf1aa99b3"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-014-plantilla-evidencia-preproduccio.md",
+      "label": "uc-014-plantilla-evidencia-preproduccio",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "a3c63e1790ca1f0cd8b83295f4036f61d5218dc631ca3d38d24f7deeac794e6d"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-014-reconciliacio-ci-main-2026-10-04.md",
+      "label": "uc-014-reconciliacio-ci-main-2026-10-04",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "60f6a5f2bd651361fc83170afa0ea7f66c0ae59f3920872def26f2266a446e94"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-014-sequencies-actual-final.md",
+      "label": "uc-014-sequencies-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "3b8018c1d7a8a24be7f4375ad0b90c155b424bdc32b71efca75ef6a0a2114cbb"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-014-tancament-auditoria-2026-10-02.md",
+      "label": "uc-014-tancament-auditoria-2026-10-02",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "7a85f68170b28993e74adc2c9385428f2d07e5104616c603b08426794bf6307a"
+    }
+  ]
+}

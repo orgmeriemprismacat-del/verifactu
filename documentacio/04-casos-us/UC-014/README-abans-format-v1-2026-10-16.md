@@ -1,0 +1,57 @@
+# UC-014 — compra i cobrament de CURS: estat revalidat
+
+> **ESTAT ACTUAL — 15/10/2026, `main@1cb000ca7ad280925fe8afdd026760b13161458c`:** la PR [#913](https://github.com/orgmeriemprismacat-del/verifactu/pull/913) està **FUSIONADA** (retorn WEB/PAY segur, client PAY→SIF estricte i proves de contracte). **No equival a compra E2E funcional ni desplegament.** Les proves natives/CI de l'últim SHA, MySQL, Redsys sandbox, retorn al navegador i emails reals NO estan acreditats. Cal distingir flags/cutover i migracions del codi versionat. **Dictamen: UC-014 parcial, NO-GO PRE/PROD.** Vegeu [auditoria postmerge](2026-10-15-auditoria-postmerge-compra-curs.md). La nota candidata anterior queda SUPERADA PER aquesta actualització; el cos del dossier conserva el seu tall històric.
+
+
+> **Nota històrica SUPERADA PER l'estat actual anterior — 15/10/2026, candidata en branca al tall:** consolidació sobre `main@d2ce24affc851bea13b449323e6aaa77aab842ba` de la reconciliació WEB/PAY #904 (`445a4073a47dfe117b71e51eeed69b8e5697f4f5`) i del client estricte PAY→SIF #874 (`574c6c11839bfd9e91da0140596a3ab7dbf7833e`), amb prova creuada d'intenció i retorn #885. Consulteu [`2026-10-15-consolidacio-904-874.md`](./2026-10-15-consolidacio-904-874.md). Cap desplegament, flag ni E2E acreditat. Es conserva el text històric de revalidació següent.
+
+**Tall de codi: 14/10/2026, `main` `78e6878c15b86092f80fc294c69df74a97a77d6c`.**
+**Estat: implementació integrada parcialment verificada; UC oberta, NO-GO d'activació/desplegament.**
+
+Aquesta fitxa cobreix el cobrament d'una inscripció ordinària de CURS ja autoritzada: pagament complet, fraccions, cobrament d'una factura prèvia i rebut mixt. No acredita l'alta inicial d'UC-001 ni les variants USOC, Alumne PrisMa, JASOM, GRUP, PACK, REGAL o TALLER. UC-014a/#779 continua ajornada; no es reobre aquí.
+
+## Fonts vigents i antecedents
+
+L'[auditoria del 14/10](2026-10-14-auditoria-consolidacio-client-pay.md) conté els SHA, el recorregut inspeccionat, la comparació amb `codi-drive`/`original`, les dependències i les proves executades. L'[evidència local](2026-10-14-evidencia-contracte-client.json) lliga ordres, resultats, sortides i hashes als fitxers provats.
+
+**Estat tècnic de la fitxa anterior: SUPERADA PER aquesta fitxa i l'auditoria del 14/10.** El [README històric del tall del 09/10](README-historic-tall-2026-10-09.md) es conserva byte a byte, amb blob `3c1dbcbb649015c27859349c083877447f5cb4b2`. No fer servir aquell inventari d'absències per descriure el `main` actual. Les valoracions temporals de branca dels documents datats de sota són antecedents; les seves regles aprovades i verificacions pendents no queden derogades per aquesta actualització.
+
+- [Contracte de checkout PAY–SIF](08-checkout-canonical-pay-sif-2026-10-12.md): `DEC-UC014-PAY-INTENT-2026-10-12`.
+- [Confirmació fiscal prèvia](09-confirmacio-facturacio-2026-10-12.md): `DEC-PAY-BILLING-CONFIRM-2026-10-12-01`.
+- [Fraccionament vigent](../../../00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md): un cobrament no implica necessàriament una factura nova ni una factura única.
+- [Procediment E2E ajornat](09-verificacio-e2e-checkout-pay-2026-10-12.md): manté els límits d'autorització, FTPS/navegador/phpMyAdmin i la separació de les proves destructives.
+
+## Recorregut canònic
+
+`PagamentCursAutomatic` → POST PAY `/confirmarFacturacioAuto/` → guard del token i autorització a BD → sessió/CSRF/confirmació fiscal i pagador separat → POST `/efectPagAuto/` → client intern HMAC → `/api/redsys/course-intent.php` → intenció immutable i ordre Redsys → callback signat → cua → worker CLI → liquidació SIF → projecció de saldo WEB → productor d'outbox.
+
+El worker de `main` està connectat amb `RedsysCourseSettlementHandler`, `RedsysCourseInvoiceService`, `PaymentService`, `CourseLegacyPaymentSyncService` i `CoursePaymentNotificationService`. La PR #812 està **fusionada**: el guard de factura prèvia i la projecció de saldo no són funcionalitat absent. Es cobra la cobertura existent i només s'emet pel descobert, segons el planificador compartit. El reintent posterior al commit reutilitza el rebut original; un error de projecció o correu no autoritza un segon cobrament.
+
+El retorn HTML OK no confirma econòmicament el pagament: la pàgina i el seu JS inspeccionats mostren un estat pendent, sense consulta d'estat SIF. No restaurar `order`/`idPag` en query des de `codi-drive`. El servei d'estat intern existeix, però això no acredita un retorn visual connectat.
+
+## Estat per capa
+
+| Capa | Estat al tall |
+| --- | --- |
+| Token, confirmació fiscal, intenció SIF i liquidació CURS | Integrats; recorregut inspeccionat estàticament, E2E no executat aquí |
+| Client `SifRedsysCourseIntentClient.php` | Correcció acotada en aquesta branca: identitat, import, terminal, ordre i moneda de resposta sense conversions permissives; 76/76 casos offline |
+| Projecció `inscripcions.PAGAMENT` | Integrada; no confondre-la amb el writer de documents WEB |
+| Precisió monetària i repartiment de descomptes | Front #835, encara en branca al tall |
+| Writer durable de `web.fact_rels` | Front #838, encara en branca al tall |
+| Custòdia de callbacks antics i guards d'evidència signada | Front #839, encara en branca al tall |
+| Productor `notification_outbox` CURS | Integrat; el destinatari actual es resol des del correu de la inscripció |
+| Consumer SMTP privat / adjunt PDF verificat | Front #841, encara en branca; enviar un correu no s'ha provat aquí |
+| PDF/QR, AEAT, MySQL real, cron i navegador | NO EXECUTAT en aquesta auditoria; cap GO implícit |
+
+## Regressió disponible sense BD
+
+En un executor local/CI aïllat, **no al hosting com a URL pública**:
+
+```text
+php -n web/tests/uc014_course_intent_client_contract_test.php
+php -n sif/tests/run-course-billing-confirmation-pure.php
+```
+
+Resultats d'aquesta tasca: **76/76** casos del client i **9/9** comprovacions del runner existent. També s'han invocat les **5/5** proves unitàries existents de `CourseBillingConfirmationPolicyTest` amb un harness local sense bootstrap de BD. Són bateries amb cobertura parcialment coincident, no una prova E2E de 90 escenaris diferents. El test nou contra el client original produeix **47 PASS / 29 FAIL**; contra la correcció, **76 PASS / 0 FAIL**. No s'han publicat runners duplicats.
+
+La suite `sif/tests/run-uc014-tests.php` crida `TestDatabase::fresh()` i continua **NO EXECUTADA** aquí. Requereix executor i BD de proves aïllats amb autorització. No s'han fet merge, FTP, desplegament, migracions, canvis de flags, peticions a Redsys/AEAT ni enviaments SMTP.

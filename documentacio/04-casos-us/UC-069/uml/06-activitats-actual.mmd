@@ -1,0 +1,11 @@
+flowchart TD
+  A[Revisió: POST i token] --> B{Context vigent?}
+  B -->|No| X[Error]
+  B -->|Sí| C[Formulari: dades i CSRF]
+  C --> D{Format i sessió vàlids?}
+  D -->|No| X
+  D -->|Sí| E[Acceptació: nonce i dades en sessió]
+  E --> F[Continuació: requireConfirmed]
+  F --> G{Nonce i context vigents?}
+  G -->|No| X
+  G -->|Sí| H[SIF: policy i snapshot intenció]

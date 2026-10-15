@@ -1,0 +1,468 @@
+{
+  "uc": "UC-087",
+  "review_date": "2026-10-15",
+  "timezone": "Europe/Madrid",
+  "baseline_commit": "e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7",
+  "branch": "codex/docs-uc-069-087-128",
+  "scope": "Revisió documental local; sense canvi executable, regla fiscal nova, BD, push, PR, merge o deploy.",
+  "sources": [
+    {
+      "path": "AGENTS.md",
+      "baseline_git_blob": "c30d3d58bd74c7b2ffb4e474b734f8ab41eab9c3",
+      "sha256_working_file": "dac31776e59308e94747187de3cbe8263a3d85183e5563d979309a16ee04a124",
+      "line_count": 57,
+      "review": "Lectura acotada a trams i cerca de símbols; hash complet no implica auditoria completa.",
+      "anchors": []
+    },
+    {
+      "path": "documentacio/README.md",
+      "baseline_git_blob": "032f0d2803c38df4ff654711e84844e1d227e8ff",
+      "sha256_working_file": "924707db37b41188c89f91e9d96541685f50aff98611f86faa2f8f709a51f00a",
+      "line_count": 97,
+      "review": "Lectura acotada a trams i cerca de símbols; hash complet no implica auditoria completa.",
+      "anchors": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "baseline_git_blob": "088fe59cccbf3d1bdc1db92927956c9ff2f41dad",
+      "sha256_working_file": "872f9f5a6b22bf99fd2f982b1b697c1bf05a55a9a4a2e1513b5291df056ece1e",
+      "line_count": 2009,
+      "review": "Lectura acotada a trams i cerca de símbols; hash complet no implica auditoria completa.",
+      "anchors": [
+        {
+          "line": 1858,
+          "text": "## 2026-10-12 — DEC-PAY-BILLING-CONFIRM-2026-10-12-01: confirmar facturació abans de pagar"
+        },
+        {
+          "line": 1897,
+          "text": "**Decisions aplicables:** DEC-MANUAL-SHARED-ORDER-2026-10-12-01, DEC-FUNDS-OWNER-PACK-GRUP-2026-10-12-01, DEC-PAY-BILLING-CONFIRM-2026-10-12-01, DEC-FRAC-2026-10-11-01 i 05. Mantindre: ordre numèric d'inscripció pel pendent; pagador del canal real (rebut de transferència vs checkout); cap aprovador extra per rebut; un CHARGE amb assignacions/lots, reintents immutables; cap repartiment ni propietat dictats pel navegador; diferenciar pantalla de confirmació del rebut manual a intranet i pàgina de confirmació de facturació PAY abans de Redsys. Les famílies transformades continuen protegides."
+        }
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+      "baseline_git_blob": "cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da",
+      "sha256_working_file": "5d73a1a01b52c9675263a7326ab615ab97b87ab65be93a36b38936d5fc26e38e",
+      "line_count": 53,
+      "review": "Lectura acotada a trams i cerca de símbols; hash complet no implica auditoria completa.",
+      "anchors": []
+    },
+    {
+      "path": "00-control/01-governanca/PROCEDIMENT-PACK-GRUP-TITULARITAT-FONS-2026-10-12.md",
+      "baseline_git_blob": "3b1f4a961d78d9ab4e69dad5b7d74040f4122c31",
+      "sha256_working_file": "aa2553d7ca3e6697a629a83fc97f0cd0251170236b5ca1968d18ea439b7a996c",
+      "line_count": 76,
+      "review": "Lectura acotada a trams i cerca de símbols; hash complet no implica auditoria completa.",
+      "anchors": [
+        {
+          "line": 38,
+          "text": "**ID vinculat:** DEC-PAY-BILLING-CONFIRM-2026-10-12-01. **ACORDADA per instrucció expressa de Meriem.**"
+        }
+      ]
+    },
+    {
+      "path": "00-control/04-auditories/protocol-auditoria-i-reorganitzacio-per-uc-2026-10-09.md",
+      "baseline_git_blob": "d422f4451899f2fd87490119f0c938936082a723",
+      "sha256_working_file": "d56e497273e562885642cce471c34e53ca211a84df77b55c98538b020ca0b3f2",
+      "line_count": 104,
+      "review": "Lectura acotada a trams i cerca de símbols; hash complet no implica auditoria completa.",
+      "anchors": []
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_automatic.php",
+      "baseline_git_blob": "f248ae58e171fab390a0a95b5d57df315571276b",
+      "sha256_working_file": "304c0316d6a2775e2198c642586606f457548f2826084fc99afa6f9017a03474",
+      "line_count": 181,
+      "review": "Lectura acotada a trams i cerca de símbols; hash complet no implica auditoria completa.",
+      "anchors": []
+    },
+    {
+      "path": "web/pagina_efectuar_pagament_automatic.php",
+      "baseline_git_blob": "ddd5a80e4c5ea1b73bb70e6ee5549d7bf776f2f2",
+      "sha256_working_file": "0bea3ea18d8aedc090fa62d5f7401234fa6a45fb428c0372278d774b7b25cf57",
+      "line_count": 374,
+      "review": "Lectura acotada a trams i cerca de símbols; hash complet no implica auditoria completa.",
+      "anchors": []
+    },
+    {
+      "path": "web/inc/CourseBillingConfirmation.php",
+      "baseline_git_blob": "2ad824d326163c186003d239e42b505adcf55007",
+      "sha256_working_file": "4c875758425a3ced10975984391209364712c23c1a365b23ba99ef10bc0bed06",
+      "line_count": 161,
+      "review": "Lectura acotada a trams i cerca de símbols; hash complet no implica auditoria completa.",
+      "anchors": [
+        {
+          "line": 15,
+          "text": "public static function begin(array $approved, string $checkoutToken, array $payer): string"
+        },
+        {
+          "line": 33,
+          "text": "public static function confirm(array $approved, string $checkoutToken, string $csrf, array $billing): array"
+        },
+        {
+          "line": 60,
+          "text": "public static function requireConfirmed(array $approved, string $checkoutToken, string $nonce): array"
+        },
+        {
+          "line": 88,
+          "text": "public static function normalize(array $input): array"
+        },
+        {
+          "line": 125,
+          "text": "return ['name' => $name, 'document' => $document, 'source' => 'PAY_CHECKOUT_DECLARED'];"
+        }
+      ]
+    },
+    {
+      "path": "sif/src/Service/CourseBillingConfirmationPolicy.php",
+      "baseline_git_blob": "7ef1d6981e13538cda6d0d3dc17e71651f53e373",
+      "sha256_working_file": "2d46e6642fe1f6e305a9790cddaa48cfd4e3ce3038dc762fca57f22cd7c12a13",
+      "line_count": 96,
+      "review": "Lectura acotada a trams i cerca de símbols; hash complet no implica auditoria completa.",
+      "anchors": [
+        {
+          "line": 15,
+          "text": "public static function normalize(mixed $input): array"
+        },
+        {
+          "line": 51,
+          "text": "|| (string) ($payer['source'] ?? '') !== 'PAY_CHECKOUT_DECLARED') {"
+        },
+        {
+          "line": 78,
+          "text": "'source' => 'PAY_CHECKOUT_DECLARED',"
+        },
+        {
+          "line": 84,
+          "text": "public static function assertSameFrozen(array $storedSnapshot, array $confirmation): void"
+        },
+        {
+          "line": 87,
+          "text": "$stored = $storedSnapshot['confirmed_billing'] ?? null;"
+        }
+      ]
+    },
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+      "baseline_git_blob": "3f24c6a664bf9dd91bdc9b0fd298b096f77a3df4",
+      "sha256_working_file": "61d01f5b43af77831597c64395aada7c4dc55b9c102b46395f406ecc0ca9dc11",
+      "line_count": 1032,
+      "review": "Lectura acotada a trams i cerca de símbols; hash complet no implica auditoria completa.",
+      "anchors": [
+        {
+          "line": 64,
+          "text": "public function createForPayCheckout("
+        },
+        {
+          "line": 79,
+          "text": "$context['confirmed_billing'] = $confirmation['billing'];"
+        },
+        {
+          "line": 81,
+          "text": "$context['billing_confirmed_at'] = $confirmation['confirmed_at'];"
+        },
+        {
+          "line": 137,
+          "text": "$context['billing_confirmed_at'] = (string) ($storedSnapshot['billing_confirmed_at'] ?? '');"
+        },
+        {
+          "line": 138,
+          "text": "if ($context['billing_confirmed_at'] === '') {"
+        },
+        {
+          "line": 286,
+          "text": "'confirmed_billing' => $context['confirmed_billing'] ?? null,"
+        },
+        {
+          "line": 288,
+          "text": "'billing_confirmed_at' => $context['billing_confirmed_at'] ?? null,"
+        },
+        {
+          "line": 334,
+          "text": "is_array($context['confirmed_billing'] ?? null) ? $context['confirmed_billing'] : []"
+        }
+      ]
+    },
+    {
+      "path": "sif/src/Service/LegacyCourseInvoicePayloadBuilder.php",
+      "baseline_git_blob": "10860401d8b69f34e3bdc526838ac576e79b6f3c",
+      "sha256_working_file": "6f738bf58b735a86e3dd4ebb6dca458efc44e4108f71984942b9c591d19c9614",
+      "line_count": 536,
+      "review": "Lectura acotada a trams i cerca de símbols; hash complet no implica auditoria completa.",
+      "anchors": [
+        {
+          "line": 16,
+          "text": "public function build(array $snapshot): array"
+        },
+        {
+          "line": 45,
+          "text": "'billing' => isset($snapshot['confirmed_billing'])"
+        },
+        {
+          "line": 46,
+          "text": "? $this->confirmedBilling($snapshot['confirmed_billing'])"
+        },
+        {
+          "line": 109,
+          "text": "private function confirmedBilling(mixed $billing): array"
+        },
+        {
+          "line": 125,
+          "text": "private function billing(array $inscription): array"
+        }
+      ]
+    },
+    {
+      "path": "sif/src/Service/InvoicePayloadValidator.php",
+      "baseline_git_blob": "5d479ef1f3f91b3196929bfc97da7c1eb5bd94be",
+      "sha256_working_file": "85ec57d7c5053054354443354176a8258e56c9bcd13336f1565f14cf59239f40",
+      "line_count": 319,
+      "review": "Lectura acotada a trams i cerca de símbols; hash complet no implica auditoria completa.",
+      "anchors": [
+        {
+          "line": 10,
+          "text": "public function validate(array $payload): array"
+        }
+      ]
+    },
+    {
+      "path": "sif/src/Repository/InvoiceRepository.php",
+      "baseline_git_blob": "a376bde31c6cbc6075d25fbfd3fd0ece0fcf828a",
+      "sha256_working_file": "89d780da8f5d205be3996571c3f257e0aa6de9187649eb94181849c072da47f1",
+      "line_count": 584,
+      "review": "Lectura acotada a trams i cerca de símbols; hash complet no implica auditoria completa.",
+      "anchors": [
+        {
+          "line": 179,
+          "text": "private function insertInvoice(\\PDO $db, array $payload, string $uuid, int $year, int $seq, string $numVisible,"
+        },
+        {
+          "line": 187,
+          "text": "BILLING_CP, BILLING_POBLACIO, BILLING_PROVINCIA, BILLING_PAIS, BILLING_EMAIL,"
+        }
+      ]
+    },
+    {
+      "path": "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql",
+      "baseline_git_blob": "7853919c63bbe39d712ffb715c89f1283badbdd9",
+      "sha256_working_file": "5e6cd5b8a52904f6fb919f0d25e74aefde6286c3a878a41d4b3cec8768785cc9",
+      "line_count": 477,
+      "review": "Lectura acotada a trams i cerca de símbols; hash complet no implica auditoria completa.",
+      "anchors": [
+        {
+          "line": 94,
+          "text": "CREATE TABLE IF NOT EXISTS billing_profile_history ("
+        }
+      ]
+    },
+    {
+      "path": "sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql",
+      "baseline_git_blob": "59ed46f7ea4a015acc21e6e077a47096afb9c9f3",
+      "sha256_working_file": "2f32aa1975a048da1e64e5e4164b13b6f3ab5d87adf9b22c2cc681dce9910d25",
+      "line_count": 197,
+      "review": "Lectura acotada a trams i cerca de símbols; hash complet no implica auditoria completa.",
+      "anchors": [
+        {
+          "line": 145,
+          "text": "CREATE TABLE IF NOT EXISTS address_validation_case ("
+        }
+      ]
+    },
+    {
+      "path": "sif/tests/run-course-billing-confirmation-pure.php",
+      "baseline_git_blob": "0691d2741c042de028c7efffeca704095a8f92b5",
+      "sha256_working_file": "71081f9b5f1e05a5f02fd8f6cff34a2637c845d07bd37fb6877a08084a9cf717",
+      "line_count": 68,
+      "review": "Lectura acotada a trams i cerca de símbols; hash complet no implica auditoria completa.",
+      "anchors": [
+        {
+          "line": 15,
+          "text": "$payer = ['name' => 'Persona pagadora', 'document' => '12345678Z', 'source' => 'PAY_CHECKOUT_DECLARED'];"
+        },
+        {
+          "line": 54,
+          "text": "'confirmed_billing' => $billing, 'declared_payer' => $payer,"
+        },
+        {
+          "line": 58,
+          "text": "'confirmed_billing' => array_replace($billing, ['email' => 'another@example.org']),"
+        },
+        {
+          "line": 63,
+          "text": "'confirmed_billing' => $billing,"
+        }
+      ]
+    },
+    {
+      "path": "sif/tests/Unit/CourseBillingConfirmationPolicyTest.php",
+      "baseline_git_blob": "d56f24b7721a4b9c7939e08d32dee5fb3bc76b5e",
+      "sha256_working_file": "41f444b557f9e5a04bb72638e0025514dd252ba75896e914ec42c5cc5f0d4ef9",
+      "line_count": 86,
+      "review": "Lectura acotada a trams i cerca de símbols; hash complet no implica auditoria completa.",
+      "anchors": [
+        {
+          "line": 18,
+          "text": "Assert::same('PAY_CHECKOUT_DECLARED', $confirmed['payer']['source']);"
+        },
+        {
+          "line": 20,
+          "text": "'confirmed_billing' => $confirmed['billing'],"
+        },
+        {
+          "line": 49,
+          "text": "'confirmed_billing' => $current['billing'],"
+        },
+        {
+          "line": 61,
+          "text": "'confirmed_billing' => $current['billing'],"
+        },
+        {
+          "line": 81,
+          "text": "'source' => 'PAY_CHECKOUT_DECLARED',"
+        }
+      ]
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-087.md",
+      "baseline_git_blob": "dfad87e353e3d399e1d238cbb88c736f3441d921",
+      "sha256_working_file": "43d4c3ce96da8cba922528ff0d9e9b0ba8c3a61caec8b0af552b3b830d5bb73d",
+      "line_count": 115,
+      "review": "Lectura acotada a trams i cerca de símbols; hash complet no implica auditoria completa.",
+      "anchors": []
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-087-validar-receptor-estranger-dades-incompletes.md",
+      "baseline_git_blob": "b39308740b3fcaf423392663ca4de32e73f4ff83",
+      "sha256_working_file": "6463fd938027b534581bbb17e798913629f0a1078878df8797efd13bd4d8f6e5",
+      "line_count": 150,
+      "review": "Lectura acotada a trams i cerca de símbols; hash complet no implica auditoria completa.",
+      "anchors": [
+        {
+          "line": 7,
+          "text": "`InvoicePayloadValidator::validate()` requereix `billing.name` i `billing.nif` no buits. **No discrimina país, tipus de document ni estructura d'identificació**, ni exigeix CP, adreça o ciutat; `InvoiceRepository::insertInvoice()` desa `BILLING_PAIS` i fa servir `ES` per defecte si falta. `LegacyCourseInvoicePayloadBuilder::billing()` llegeix `DNI`, adreça, CP, població i `Pais` de la inscripció, també amb `ES` per defecte. Un identificador estranger acceptat com a text no acredita classificació/validesa fiscal."
+        },
+        {
+          "line": 112,
+          "text": "<<PHP existent: persisteix BILLING_PAIS>>"
+        }
+      ]
+    },
+    {
+      "path": "original/intranet/alumnes-genera-entitat.php",
+      "baseline_git_blob": "b41274e471cc8532b3d0bcee196081502578490e",
+      "sha256_working_file": "0a7c5e9d1845154b02af83ba9af58f3965ef057937e3189a32c62e780b99b9cd",
+      "line_count": 50,
+      "review": "Lectura acotada a trams i cerca de símbols; hash complet no implica auditoria completa.",
+      "anchors": []
+    },
+    {
+      "path": "original/intranet/js/alumnes-genera-entitat.js",
+      "baseline_git_blob": "9111ac169572038e08284e391e45c46d3dfa4f86",
+      "sha256_working_file": "26842ab6399854a3a010b0aacfb0db7e0ad32f505b6cc706e51ff41c609d680c",
+      "line_count": 213,
+      "review": "Lectura acotada a trams i cerca de símbols; hash complet no implica auditoria completa.",
+      "anchors": []
+    },
+    {
+      "path": "sif/src/Aeat/FiscalMapper.php",
+      "baseline_git_blob": "9eeb87a74590af24df8d2ff5b486a3977e57cae1",
+      "sha256_working_file": "614242f976d61870010a07f14c75acb448e75d56d8dd9eaaaef72631aaee67ff",
+      "line_count": 517,
+      "review": "Lectura acotada a trams i cerca de símbols; hash complet no implica auditoria completa.",
+      "anchors": [
+        {
+          "line": 18,
+          "text": "public function map(array $snapshot): array"
+        },
+        {
+          "line": 68,
+          "text": "$fields['Destinatarios'] = ["
+        },
+        {
+          "line": 353,
+          "text": "private function billing(array $billing): array"
+        },
+        {
+          "line": 511,
+          "text": "private function nif(string $value, string $label): void"
+        }
+      ]
+    }
+  ],
+  "test": {
+    "command_from_repo_root": ".\\.codex-temp\\release-deps-runtime\\php\\php.exe -n sif/tests/run-course-billing-confirmation-pure.php",
+    "runtime": "PHP 8.4.26 CLI -n / Windows",
+    "exit_code": 0,
+    "stdout": "UC014 SIF billing policy: 9/9 PASS",
+    "stderr": "",
+    "scope": "Policy CURS pura, sense HTTP, sessió real, BD ni certificació postal/documental estrangera."
+  },
+  "github_review": {
+    "queries": [
+      "UC-069",
+      "UC-087",
+      "UC-128",
+      "DEC-PAY-BILLING-CONFIRM-2026-10-12-01"
+    ],
+    "related_prs": [
+      501,
+      782,
+      874,
+      885,
+      913
+    ],
+    "limitation": "Search retorna state=null; get_pr_info #823 retorna 404. No s'acrediten estats remots ni exhaustivitat; #128 correspon a UC-015 i es descarta com a coincidència."
+  },
+  "not_executed": [
+    "HTTP/navegador i sessió real",
+    "MySQL/concurrència",
+    "Redsys/SMTP/AEAT/XSD",
+    "validació identitat o postal",
+    "hosting/producció"
+  ],
+  "documentation_checks_previous_layout": {
+    "result": "PASS",
+    "files_checked": 10,
+    "local_links_checked": 51,
+    "source_records_checked": 69,
+    "checks": [
+      "UTF-8/JSON parse",
+      "local link targets",
+      "balanced code fences",
+      "no trailing whitespace",
+      "source SHA-256 and exact line anchors"
+    ],
+    "limitation": "No Mermaid renderer or browser execution; no legal/fiscal validation."
+  },
+  "documentation_revision": {
+    "date": "2026-10-16",
+    "scope": "Fitxa funcional pròpia, documents UML per tipus, 12 SVG i 12 fonts Mermaid, galeria i visor HTML.",
+    "render_manifest": "09-evidencia-render.json",
+    "prior_readme_preserved_as": "00-fitxa-funcional.md",
+    "test": "La prova de policy del 15/10 no es reexecuta: només canvis documentals i de renderització."
+  },
+  "post_review_documentation_changes": {
+    "date": "2026-10-16",
+    "files": [
+      {
+        "path": "AGENTS.md",
+        "reviewed_snapshot_sha256": "dac31776e59308e94747187de3cbe8263a3d85183e5563d979309a16ee04a124",
+        "current_sha256": "0df75e9d71502dfc09a3f72c25b5870b1135fbd5022d051f38c3e39d94801f29",
+        "note": "Canvi documental posterior al tall de lectura original. Es preserva el hash revisat; no es revalida el contingut nou en aquella prova."
+      },
+      {
+        "path": "documentacio/README.md",
+        "reviewed_snapshot_sha256": "924707db37b41188c89f91e9d96541685f50aff98611f86faa2f8f709a51f00a",
+        "current_sha256": "31f0a77c12ba5c6c8f7e5a14129b8886aebdacbc9fa57f9cdbb57a72b98763c0",
+        "note": "Canvi documental posterior al tall de lectura original. Es preserva el hash revisat; no es revalida el contingut nou en aquella prova."
+      },
+      {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "reviewed_snapshot_sha256": "872f9f5a6b22bf99fd2f982b1b697c1bf05a55a9a4a2e1513b5291df056ece1e",
+        "current_sha256": "af78727b368a055665c5d791734ce5d395f4032934880fef9d6445f47082aeee",
+        "note": "Canvi documental posterior al tall de lectura original. Es preserva el hash revisat; no es revalida el contingut nou en aquella prova."
+      }
+    ],
+    "common_format_manifest": "dossier.json"
+  }
+}

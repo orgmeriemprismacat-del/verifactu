@@ -1,0 +1,101 @@
+{
+  "format_version": 1,
+  "uc": "UC-027",
+  "title": "/ UC-072 — Frontera de baixa econòmica i decisió fiscal",
+  "navigation_date": "2026-10-16",
+  "profile": "index-v1",
+  "scope_note": "Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.",
+  "artifacts": {
+    "fitxa": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-027.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "La fitxa funcional ja existeix; pendent de revalidar-ne la vigència i el contingut, no de crear-la."
+    },
+    "casos_us": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-027-donar-de-baixa.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+    },
+    "classes": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-027-donar-de-baixa.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+    },
+    "sequencia": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-027-donar-de-baixa.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+    },
+    "activitats": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-027-donar-de-baixa.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+    },
+    "estats": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    },
+    "components": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    }
+  },
+  "gallery": null,
+  "viewer": null,
+  "render_manifest": null,
+  "evidence": [
+    {
+      "path": "00-evidencia-fiscal-baixa-2026-10-10.md",
+      "label": "00-evidencia-fiscal-baixa-2026-10-10",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    }
+  ],
+  "pending_note": "Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.",
+  "previous_readme": null,
+  "documents": [
+    {
+      "path": "00-evidencia-fiscal-baixa-2026-10-10.md",
+      "label": "00-evidencia-fiscal-baixa-2026-10-10"
+    },
+    {
+      "path": "01-guards-fiscals-candidat-main-no-activats-2026-10-11.md",
+      "label": "01-guards-fiscals-candidat-main-no-activats-2026-10-11"
+    },
+    {
+      "path": "02-bloqueig-no-fiscal-effect-executor-2026-10-11.md",
+      "label": "02-bloqueig-no-fiscal-effect-executor-2026-10-11"
+    },
+    {
+      "path": "03-validacio-rectificativa-completada-candidat-main-2026-10-11.md",
+      "label": "03-validacio-rectificativa-completada-candidat-main-2026-10-11"
+    }
+  ],
+  "catalogue_id": "UC-027",
+  "historical_sources": [
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-027.md",
+      "label": "Fitxa funcional històrica",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "50f1c139705b90e1c7908ec85417c7afb8f0d69475756109d08ed7c3f1378559"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-027-072-auditoria-redisseny-baixa-sif-2026-10-04.md",
+      "label": "uc-027-072-auditoria-redisseny-baixa-sif-2026-10-04",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "6dfc655bbd87d3bcdaea4ff23f42e2b8e111d0674173c495c76aeef02cac9160"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-027-donar-de-baixa.md",
+      "label": "uc-027-donar-de-baixa",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "d0d019bb7af81a127ff814e266bab5e8c0c05cc47ad11545d364f601ab601f9b"
+    }
+  ]
+}

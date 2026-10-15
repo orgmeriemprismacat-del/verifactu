@@ -1,0 +1,28 @@
+sequenceDiagram
+  actor U as Persona
+  participant F as Confirmar facturació PAY
+  participant C as CourseBillingConfirmation
+  participant E as Efectuar pagament PAY
+  participant S as SIF createForPayCheckout
+  participant P as CourseBillingConfirmationPolicy
+  U->>F: POST context de checkout
+  F->>C: begin(context, token, payer)
+  C-->>F: CSRF i sessió amb caducitat
+  U->>F: POST dades i CSRF
+  F->>C: confirm(context, token, csrf, billing)
+  C-->>F: nonce i dades guardades en sessió
+  U->>E: Continuar amb nonce
+  E->>C: requireConfirmed(context, token, nonce)
+  alt Confirmació absent, alterada o caducada
+    C-->>E: Error i continuació rebutjada
+  else Confirmació vigent
+    C-->>E: billing, payer, confirmed_at
+    E->>S: API autenticada amb billing_confirmation
+    S->>P: normalize, assertSameFrozen si replay
+    alt Canvi de receptor o pagador en replay
+      P-->>S: Conflicte
+    else Compatible
+      S->>S: Crear/reutilitzar intenció amb snapshot
+    end
+  end
+  Note over E,S: Confirmar no és factura ni CHARGE

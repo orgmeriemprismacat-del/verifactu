@@ -1,0 +1,10 @@
+classDiagram
+  class Receptor
+  class IdentificacioDocumental
+  class PoliticaPaisDocument
+  class ResultatValidacio
+  class RepresentacioFiscal
+  Receptor --> IdentificacioDocumental
+  PoliticaPaisDocument --> ResultatValidacio
+  IdentificacioDocumental --> PoliticaPaisDocument
+  ResultatValidacio --> RepresentacioFiscal : compatible abans d'emetre

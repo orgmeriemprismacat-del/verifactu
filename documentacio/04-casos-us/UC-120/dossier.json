@@ -1,0 +1,139 @@
+{
+  "format_version": 1,
+  "uc": "UC-120",
+  "catalogue_id": "UC-120",
+  "title": "Tramitar una sol·licitud de canvi de dades personals i la seva propagació",
+  "profile": "reference-v1",
+  "navigation_date": "2026-10-16",
+  "scope_note": "**DOCUMENTACIÓ EXISTENT INDEXADA · VIGÈNCIA PENDENT DE REVALIDAR.** Els enllaços principals obren la fitxa i els UML de les seves carpetes originals. Aquest dossier només agrupa referències i feina pendent; no substitueix el material existent ni n’aprova el contingut.",
+  "artifacts": {
+    "fitxa": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-120.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "La fitxa funcional ja existeix; pendent de revalidar-ne la vigència i el contingut, no de crear-la."
+    },
+    "casos_us": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-120-canvi-dades-personals-propagacio.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+    },
+    "classes": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-120-canvi-dades-personals-propagacio.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+    },
+    "sequencia": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-120-canvi-dades-personals-propagacio.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+    },
+    "activitats": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-120-activitats-dades-personals-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+    },
+    "estats": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "Peça específica no localitzada per nom/notació en els antecedents indexats; cal comprovar-la manualment."
+    },
+    "components": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "Peça específica no localitzada per nom/notació en els antecedents indexats; cal comprovar-la manualment."
+    }
+  },
+  "gallery": "01-uml.md",
+  "viewer": null,
+  "render_manifest": null,
+  "evidence": [
+    {
+      "path": "02-tracabilitat-i-pendents.md",
+      "label": "Pla de revisió i referències",
+      "note": "Índex de documents existents i feina pendent; sense nova prova funcional."
+    }
+  ],
+  "pending_note": "Revalidar la documentació existent amb les decisions, PR, codi i proves vigents. Només completar o crear allò que es confirmi que manca després de llegir els documents. No confondre existència documental amb vigència, implementació o desplegament.",
+  "previous_readme": null,
+  "documents": [
+    {
+      "path": "01-uml.md",
+      "label": "Índex de UML existents"
+    },
+    {
+      "path": "02-tracabilitat-i-pendents.md",
+      "label": "Pla de revisió i referències"
+    }
+  ],
+  "historical_sources": [
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-120.md",
+      "label": "Fitxa funcional històrica",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "5747ff7b57d32e1779615d73c829c298a6784e2e4e4dc9fa3923ca84b3f5fc6e"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-120-activitats-dades-personals-actual-final.md",
+      "label": "uc-120-activitats-dades-personals-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "b2b473079c7470c50c9d8c336ca0a033cc062ec430997186c413982eff638683"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-120-canvi-dades-personals-propagacio.md",
+      "label": "uc-120-canvi-dades-personals-propagacio",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "e040dec7faff1048663e5a155bd59b29ed97fdf352ece5688468092b4aa0972a"
+    }
+  ],
+  "preparation": {
+    "date": "2026-10-16",
+    "status": "REFERENCIES_INDEXADES_PENDENTS_REVISIO",
+    "tasks": [
+      {
+        "id": "P01",
+        "task": "Llegir i revalidar antecedents, abast i variants.",
+        "status": "PENDENT"
+      },
+      {
+        "id": "P02",
+        "task": "Recuperar decisions i PR vigents, amb dependències i font d’aprovació.",
+        "status": "PENDENT"
+      },
+      {
+        "id": "P03",
+        "task": "Inventariar pàgines, apartats, actors i permisos efectius.",
+        "status": "PENDENT"
+      },
+      {
+        "id": "P04",
+        "task": "Contrastar codi, mètodes, dades, transaccions i integracions per commit.",
+        "status": "PENDENT"
+      },
+      {
+        "id": "P05",
+        "task": "Completar fitxa i matriu de traçabilitat amb fonts concretes.",
+        "status": "PENDENT"
+      },
+      {
+        "id": "P06",
+        "task": "Revisar UML DESENVOLUPAT i FINAL per acció; justificar NO_APLICA si pertoqui.",
+        "status": "PENDENT"
+      },
+      {
+        "id": "P07",
+        "task": "Executar proves pertinents i vincular-ne evidències i límits.",
+        "status": "PENDENT"
+      },
+      {
+        "id": "P08",
+        "task": "Revisar diferències, decisions pendents i criteri de tancament separat del desplegament.",
+        "status": "PENDENT"
+      }
+    ]
+  }
+}

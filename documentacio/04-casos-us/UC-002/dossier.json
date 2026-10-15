@@ -1,0 +1,180 @@
+{
+  "format_version": 1,
+  "uc": "UC-002",
+  "title": "Auditoria de la frontera de pagaments (baseline parcial)",
+  "navigation_date": "2026-10-16",
+  "profile": "index-v1",
+  "scope_note": "Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.",
+  "artifacts": {
+    "fitxa": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-002.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "La fitxa funcional ja existeix; pendent de revalidar-ne la vigència i el contingut, no de crear-la."
+    },
+    "casos_us": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-002-registrar-cobrament-factura.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+    },
+    "classes": {
+      "path": "02-contraste-semantic-modal-i-uml-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "sequencia": {
+      "path": "02-contraste-semantic-modal-i-uml-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "activitats": {
+      "path": "02-contraste-semantic-modal-i-uml-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "estats": {
+      "path": "02-contraste-semantic-modal-i-uml-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "components": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    }
+  },
+  "gallery": null,
+  "viewer": null,
+  "render_manifest": null,
+  "evidence": [
+    {
+      "path": "00-auditoria-baseline-cobrament-2026-10-09.md",
+      "label": "00-auditoria-baseline-cobrament-2026-10-09",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    }
+  ],
+  "pending_note": "Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.",
+  "previous_readme": null,
+  "documents": [
+    {
+      "path": "00-auditoria-baseline-cobrament-2026-10-09.md",
+      "label": "00-auditoria-baseline-cobrament-2026-10-09"
+    },
+    {
+      "path": "01-consumidors-get-pagaments-2026-10-09.md",
+      "label": "01-consumidors-get-pagaments-2026-10-09"
+    },
+    {
+      "path": "02-contraste-semantic-modal-i-uml-2026-10-09.md",
+      "label": "02-contraste-semantic-modal-i-uml-2026-10-09"
+    },
+    {
+      "path": "03-sql-legacy-notificacions-2026-10-09.md",
+      "label": "03-sql-legacy-notificacions-2026-10-09"
+    },
+    {
+      "path": "04-gate-estatic-cutover-modal-2026-10-09.md",
+      "label": "04-gate-estatic-cutover-modal-2026-10-09"
+    },
+    {
+      "path": "05-compatibilitat-pr215-uc024-2026-10-09.md",
+      "label": "05-compatibilitat-pr215-uc024-2026-10-09"
+    },
+    {
+      "path": "05-reconciliacio-contracte-api-compartida-2026-10-09.md",
+      "label": "05-reconciliacio-contracte-api-compartida-2026-10-09"
+    },
+    {
+      "path": "06-matriu-consumidors-api-i-regressions-2026-10-09.md",
+      "label": "06-matriu-consumidors-api-i-regressions-2026-10-09"
+    },
+    {
+      "path": "07-mapper-resultats-isolat-2026-10-09.md",
+      "label": "07-mapper-resultats-isolat-2026-10-09"
+    },
+    {
+      "path": "08-regressio-ids-rebut-external-2026-10-09.md",
+      "label": "08-regressio-ids-rebut-external-2026-10-09"
+    },
+    {
+      "path": "09-index-rebuts-i-atomicitat-2026-10-10.md",
+      "label": "09-index-rebuts-i-atomicitat-2026-10-10"
+    },
+    {
+      "path": "2026-10-11-reconciliacio-pr-antigues-uc001-uc002-uc014.md",
+      "label": "2026-10-11-reconciliacio-pr-antigues-uc001-uc002-uc014"
+    },
+    {
+      "path": "2026-10-12-reconciliacio-rebuts-savepoints-pr657.md",
+      "label": "2026-10-12-reconciliacio-rebuts-savepoints-pr657"
+    },
+    {
+      "path": "2026-10-13-consolidacio-cobraments-reclamacions-543-393.md",
+      "label": "2026-10-13-consolidacio-cobraments-reclamacions-543-393"
+    }
+  ],
+  "catalogue_id": "UC-002",
+  "historical_sources": [
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-002.md",
+      "label": "Fitxa funcional històrica",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "ba37e0518fafe0ad78e233415ef60d48c7d9cb97aa3d897051bb06201f0b8e69"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-002-activitats-pagines-actual-final.md",
+      "label": "uc-002-activitats-pagines-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "0ca494c0a17f00133857a989daf8710646f06eb4597491d8c338e815fbfd43c8"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-002-auditoria-tracabilitat-2026-10-03.md",
+      "label": "uc-002-auditoria-tracabilitat-2026-10-03",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "2df310bf053e59268e73561ebc73062a31aa287b159461244714cc56e4ed6e6a"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-002-auditoria-tracabilitat-2026-10-04.md",
+      "label": "uc-002-auditoria-tracabilitat-2026-10-04",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "7c16e672600c2fbc3a11b3b2b150a7918e2f26f9cd51ac3eb081578f56714366"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-002-classes-actual-final.md",
+      "label": "uc-002-classes-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "519c8d395800cf8537498786c602019b9227bb71d7d5d9b75b6c086b32b7f5e9"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-002-inventari-codi-php-js-actual-final-2026-10-03.md",
+      "label": "uc-002-inventari-codi-php-js-actual-final-2026-10-03",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "ac517050528c14519a76db2bf6bae554d5181c427c8bcf03bf1d792de1f2860d"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-002-inventari-codi-php-js-actual-final-2026-10-04.md",
+      "label": "uc-002-inventari-codi-php-js-actual-final-2026-10-04",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "15df4c2a654a5a02b92f44529c4f8513810d00f7148f07292fd80a2f558f14e1"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-002-pagaments-sif-auditoria-refactor-2026-10-04.md",
+      "label": "uc-002-pagaments-sif-auditoria-refactor-2026-10-04",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "6b9f8d72814f11b30a035a268b8b05cbdffc1394dd5f8ec6a5e338bfce03c123"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-002-registrar-cobrament-factura.md",
+      "label": "uc-002-registrar-cobrament-factura",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "3336d7a4125babfaf1390f9f463c91bb1cc895028c02f88b5acd9ce1c8509fbf"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-002-sequencies-actual-final.md",
+      "label": "uc-002-sequencies-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "23b1d90bf82cb4b19201ddff0ad970e74ad15067ea134e2b7edf2fe4deed6451"
+    }
+  ]
+}

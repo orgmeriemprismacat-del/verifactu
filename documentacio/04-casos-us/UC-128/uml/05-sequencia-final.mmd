@@ -1,0 +1,17 @@
+sequenceDiagram
+  actor U as Receptor o gestió habilitada
+  participant R as Revisió postal
+  participant F as Font aprovada
+  participant E as Expedient versionat
+  participant C as Confirmació UC069
+  U->>R: Domicili original i destinatari
+  R->>F: Consultar segons país i versió
+  alt Font falla o hi ha discrepància
+    R->>E: Guardar original i discrepància
+    E-->>U: Revisió segons política
+  else Proposta disponible
+    R-->>U: Mostrar original i proposta
+    U->>E: Acceptar o rebutjar amb motiu
+    E->>C: Només dades acceptades compatibles amb operació
+  end
+  Note over R,C: Writer, font i propagació complets pendents

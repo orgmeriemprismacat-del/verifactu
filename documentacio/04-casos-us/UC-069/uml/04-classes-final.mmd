@@ -1,0 +1,10 @@
+classDiagram
+  class ConfirmacioOperacio
+  class ReceptorValidat
+  class DomiciliAcceptat
+  class VersioConfirmada
+  class EmissioSIF
+  ConfirmacioOperacio --> ReceptorValidat : UC087
+  ConfirmacioOperacio --> DomiciliAcceptat : UC128
+  ConfirmacioOperacio --> VersioConfirmada : actor i dades acceptades
+  EmissioSIF --> VersioConfirmada : consumeix sense reescriure

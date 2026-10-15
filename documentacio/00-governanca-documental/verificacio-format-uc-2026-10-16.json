@@ -1,0 +1,65 @@
+{
+  "date": "2026-10-16",
+  "decision": "DEC-DOC-UC-FORMAT-2026-10-16-01",
+  "branch": "codex/docs-uc-069-087-128",
+  "base_commit": "e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7",
+  "scope": {
+    "materialized_dossiers": 27,
+    "common_indexes": 27,
+    "rendered_profile": 3,
+    "legacy_index_profile": 24,
+    "preserved_readme_snapshots": 17,
+    "common_functional_card_sections": 16,
+    "rendered_svg": 36,
+    "editable_mmd": 36
+  },
+  "commands": [
+    {
+      "command": "python .github/scripts/test-uc-documentation.py",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_common_style_drift_requires_explicit_regeneration (__main__.DocumentationGuardTest.test_common_style_drift_requires_explicit_regeneration) ... ok\ntest_explicit_gaps_are_valid_but_do_not_claim_completion (__main__.DocumentationGuardTest.test_explicit_gaps_are_valid_but_do_not_claim_completion) ... ok\ntest_external_paths_are_rejected_without_network (__main__.DocumentationGuardTest.test_external_paths_are_rejected_without_network) ... ok\ntest_invalid_svg_xml_is_rejected (__main__.DocumentationGuardTest.test_invalid_svg_xml_is_rejected) ... ok\ntest_localhost_dependency_is_rejected (__main__.DocumentationGuardTest.test_localhost_dependency_is_rejected) ... ok\ntest_missing_final_or_duplicate_view_is_rejected (__main__.DocumentationGuardTest.test_missing_final_or_duplicate_view_is_rejected) ... ok\ntest_missing_link_target_is_rejected (__main__.DocumentationGuardTest.test_missing_link_target_is_rejected) ... ok\ntest_missing_uml_type_slot_is_rejected (__main__.DocumentationGuardTest.test_missing_uml_type_slot_is_rejected) ... ok\ntest_new_uc_without_manifest_is_not_silently_exempted (__main__.DocumentationGuardTest.test_new_uc_without_manifest_is_not_silently_exempted) ... ok\ntest_nonportable_or_active_svg_is_rejected_even_with_valid_hash (__main__.DocumentationGuardTest.test_nonportable_or_active_svg_is_rejected_even_with_valid_hash) ... ok\ntest_paths_cannot_escape_dossier (__main__.DocumentationGuardTest.test_paths_cannot_escape_dossier) ... ok\ntest_pending_and_not_applicable_need_a_reason (__main__.DocumentationGuardTest.test_pending_and_not_applicable_need_a_reason) ... ok\ntest_previous_readme_custody_is_checked (__main__.DocumentationGuardTest.test_previous_readme_custody_is_checked) ... ok\ntest_readme_drift_is_rejected (__main__.DocumentationGuardTest.test_readme_drift_is_rejected) ... ok\ntest_referenced_status_needs_a_document (__main__.DocumentationGuardTest.test_referenced_status_needs_a_document) ... ok\ntest_rendered_profile_accepts_complete_static_assets (__main__.DocumentationGuardTest.test_rendered_profile_accepts_complete_static_assets) ... ok\ntest_rendered_profile_requires_common_card_sections (__main__.DocumentationGuardTest.test_rendered_profile_requires_common_card_sections) ... ok\ntest_source_change_requires_new_render_evidence (__main__.DocumentationGuardTest.test_source_change_requires_new_render_evidence) ... ok\ntest_svg_is_linked_from_its_type_document (__main__.DocumentationGuardTest.test_svg_is_linked_from_its_type_document) ... ok\ntest_uc_identity_must_match_folder (__main__.DocumentationGuardTest.test_uc_identity_must_match_folder) ... ok\n\n----------------------------------------------------------------------\nRan 20 tests in 0.612s\n\nOK",
+      "result": "PASS"
+    },
+    {
+      "command": "python .github/scripts/check-uc-documentation.py",
+      "exit_code": 0,
+      "stdout": "PASS: 27 UC dossiers follow format v1; content/runtime completeness is not certified.",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "PASS"
+    }
+  ],
+  "guard_tests": 20,
+  "git_filter_invariants": {
+    "result": "PASS",
+    "files": 90,
+    "scope": "Filtres Git no alteren bytes de snapshots ni fonts/exportacions/configuració amb hash."
+  },
+  "browser": {
+    "result": "PASS",
+    "scope": "Tres visors amb fitxa i 12 SVG cadascun; sense desbordament horitzontal. No és prova funcional de la UC."
+  },
+  "runtime": "3.12.14 (main, Aug 25 2026, 14:01:42) [MSC v.1944 64 bit (AMD64)]",
+  "github": {
+    "workflow_prepared": ".github/workflows/uc-documentation-format.yml",
+    "remote_execution": "NO EXECUTADA",
+    "required_check_rules": "NO CONFIGURADES EN AQUEST LOT",
+    "publication": "Canvis locals; sense commit, push, PR o merge."
+  },
+  "limitations": [
+    "No revalidació funcional de les altres 24 carpetes UC",
+    "No certificació del catàleg complet de 142 IDs",
+    "No proves HTTP/MySQL/Redsys/AEAT ni desplegament",
+    "Referències heretades localitzades per noms/notació, pendents de revisió semàntica"
+  ],
+  "workflow_yaml": {
+    "result": "PASS",
+    "parser": "yaml 2.9.1",
+    "scope": "Unique keys, three triggers, read-only permissions, three steps, and Git attributes path trigger."
+  }
+}

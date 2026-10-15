@@ -1,0 +1,23 @@
+classDiagram
+  class CourseBillingConfirmation {
+    +normalize()
+  }
+  class CourseBillingConfirmationPolicy {
+    +normalize()
+  }
+  class LegacyCourseInvoicePayloadBuilder {
+    +build()
+  }
+  class InvoiceRepository {
+    -insertInvoice()
+  }
+  class address_validation_case {
+    <<SQL sense writer acreditat>>
+    ORIGINAL_ADDRESS_JSON
+    NORMALIZED_ADDRESS_JSON
+    NORMALIZATION_RULE_VERSION
+    PROPAGATION_RESULT_JSON
+  }
+  LegacyCourseInvoicePayloadBuilder ..> CourseBillingConfirmationPolicy : dades del snapshot
+  InvoiceRepository ..> LegacyCourseInvoicePayloadBuilder : payload validat per servei
+  CourseBillingConfirmation ..> CourseBillingConfirmationPolicy : controls de format en dues capes

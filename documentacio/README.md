@@ -1,5 +1,13 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
+**Preparació del catàleg complet, corregida (16/10/2026):** [142 dossiers canònics i un de compartit](04-casos-us/README.md) · [abast i límits](00-governanca-documental/preparacio-cataleg-uc-2026-10-16.md). Els 116 índexs nous obren directament les fitxes i els UML que ja existeixen a les altres carpetes. S'han retirat les plantilles buides duplicades; queda pendent revalidar la vigència del material existent i completar només els buits confirmats.
+
+**Format comú UC v1 (16/10/2026):** [norma, plantilles i controls de PR](00-governanca-documental/format-dossiers-uc-v1.md). Markdown/SVG i enllaços relatius per a GitHub; HTML complementari. Les portades anteriors es conserven íntegres; els continguts heretats continuen pendents de revalidació on s'indica. El recompte inicial de 27 carpetes queda superat només pel que fa a la cobertura estructural.
+
+**Paquet UML visible del 16/10/2026:** [visor conjunt UC-069, UC-087 i UC-128](04-casos-us/uml-069-087-128.html). Cada dossier té fitxa funcional pròpia, galeria, visor HTML i dotze diagrames renderitzats: casos d'ús, classes, seqüència, activitats, estats i components, amb DESENVOLUPAT i FINAL diferenciats. Fonts Mermaid editables i evidència de renderització; producció no verificada.
+
+**Revisió documental local del 15/10/2026:** [UC-069 · confirmació i congelació](04-casos-us/UC-069/README.md), [UC-087 · receptor estranger o incomplet](04-casos-us/UC-087/README.md) i [UC-128 · domicili, CP i població](04-casos-us/UC-128/README.md). Fitxes contrastades, UML ACTUAL/DESENVOLUPAT i FINAL, fonts i pendents; 9/9 comprovacions de policy CURS, sense certificar validació documental estrangera, normalització postal, E2E ni desplegament.
+
 **Implementació PACK/GRUP del 14/10/2026 (branca, no GO):** [traça d'accés, pagador declarat diferent de destinatari fiscal, confirmació, intenció, callback, fraccions, cobertura, tests i bloqueig multireceptor](04-casos-us/UC-015/11-web-pay-sif-pack-grup-fraccions-2026-10-14.md). No altera la decisió comercial ni substitueix proves de MySQL/Redsys.
 
 **Primera prioritat WEB–PAY–SIF (14/10/2026):** [matriu canònica per variant, codi executable, dependències, persistència, acceptació i deutes separats](../00-control/05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md). Preserva antecedents amb «SUPERADA PER» i reflecteix la migració informada com a feta de WEB.fact_rels, sense declarar GO ni certificació de dades.

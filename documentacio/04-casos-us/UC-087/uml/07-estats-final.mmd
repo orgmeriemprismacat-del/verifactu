@@ -1,0 +1,11 @@
+stateDiagram-v2
+  state "Receptor identificat" as A
+  state "Aclariment pendent" as B
+  state "Dades fiscalment compatibles" as C
+  state "Preparat per confirmar UC069" as D
+  [*] --> A
+  A --> B: manca dada, evidència o política
+  B --> A: revisió autoritzada resolta
+  A --> C: política aprovada i representació compatibles
+  C --> D: versió de dades conservada
+  note right of C: Estats conceptuals, matriu país/document pendent

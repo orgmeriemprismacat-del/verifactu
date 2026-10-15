@@ -1,0 +1,21 @@
+sequenceDiagram
+  actor U as Persona al checkout
+  participant C as Confirmació CURS
+  participant P as CourseBillingConfirmationPolicy
+  participant B as Builder de factura
+  participant V as InvoicePayloadValidator
+  participant M as FiscalMapper
+  U->>C: Document, país, nom i domicili
+  C->>P: Confirmació en intenció SIF
+  P-->>C: Format acceptat o error
+  Note over C,B: Intenció i emissió són fases diferents
+  B->>B: Usar confirmed_billing si existeix
+  B->>V: Validar payload d'emissió
+  V-->>B: Comprovacions pròpies
+  M->>M: Comprovar identificador de 9 caràcters
+  alt Tipus diferent de F2 i mapatge vàlid
+    M->>M: Construir destinatari amb NIF
+  else Dada incompatible
+    M-->>M: Error de validació
+  end
+  Note over P,M: No hi ha validació país/tipus documental completa acreditada

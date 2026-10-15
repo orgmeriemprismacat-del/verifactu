@@ -1,0 +1,178 @@
+{
+  "format_version": 1,
+  "uc": "UC-015",
+  "title": "Comprar pack",
+  "navigation_date": "2026-10-16",
+  "profile": "index-v1",
+  "scope_note": "Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.",
+  "artifacts": {
+    "fitxa": {
+      "path": "01-fitxa-tracabilitat-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència localitzada per nom; revisar vigència, abast i integritat abans de reutilitzar-la."
+    },
+    "casos_us": {
+      "path": "02-uml-pagines-actual-final-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "classes": {
+      "path": "02-uml-pagines-actual-final-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "sequencia": {
+      "path": "02-uml-pagines-actual-final-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "activitats": {
+      "path": "02-uml-pagines-actual-final-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "estats": {
+      "path": "02-uml-pagines-actual-final-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "components": {
+      "path": "02-uml-pagines-actual-final-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    }
+  },
+  "gallery": null,
+  "viewer": null,
+  "render_manifest": null,
+  "evidence": [
+    {
+      "path": "00-auditoria-represa-2026-10-09.md",
+      "label": "00-auditoria-represa-2026-10-09",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "01-fitxa-tracabilitat-2026-10-09.md",
+      "label": "01-fitxa-tracabilitat-2026-10-09",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    }
+  ],
+  "pending_note": "Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.",
+  "previous_readme": {
+    "path": "README-abans-format-v1-2026-10-16.md",
+    "sha256": "a893a7e640bd81b60c51733c82df021fe8261a431da1def7e89450c4f0e47808"
+  },
+  "documents": [
+    {
+      "path": "00-auditoria-represa-2026-10-09.md",
+      "label": "00-auditoria-represa-2026-10-09"
+    },
+    {
+      "path": "01-fitxa-tracabilitat-2026-10-09.md",
+      "label": "01-fitxa-tracabilitat-2026-10-09"
+    },
+    {
+      "path": "02-uml-pagines-actual-final-2026-10-09.md",
+      "label": "02-uml-pagines-actual-final-2026-10-09"
+    },
+    {
+      "path": "04-revalidacio-ci-i-compatibilitat-2026-10-10.md",
+      "label": "04-revalidacio-ci-i-compatibilitat-2026-10-10"
+    },
+    {
+      "path": "10-confirmacio-facturacio-pack-2026-10-12.md",
+      "label": "10-confirmacio-facturacio-pack-2026-10-12"
+    },
+    {
+      "path": "11-planificacio-rebut-multi-factura-2026-10-12.md",
+      "label": "11-planificacio-rebut-multi-factura-2026-10-12"
+    },
+    {
+      "path": "11-web-pay-sif-pack-grup-fraccions-2026-10-14.md",
+      "label": "11-web-pay-sif-pack-grup-fraccions-2026-10-14"
+    },
+    {
+      "path": "12-idpag-grup-alta-atomica-2026-10-14.md",
+      "label": "12-idpag-grup-alta-atomica-2026-10-14"
+    },
+    {
+      "path": "2026-10-12-legacy-web-projection-concurrency.md",
+      "label": "2026-10-12-legacy-web-projection-concurrency"
+    }
+  ],
+  "catalogue_id": "UC-015",
+  "historical_sources": [
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-015.md",
+      "label": "Fitxa funcional històrica",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "f0e3d58d198be8305d439e2e2c08ea137d867807300bb950bc8897dad2f030c1"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-015-activitats-pagines-pack-actual-final.md",
+      "label": "uc-015-activitats-pagines-pack-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "004d210ed8e1793412c71e94afcd679890d7b5a8a36d06f0b3a07e5b61219a0e"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-015-auditoria-tracabilitat-2026-09-29.md",
+      "label": "uc-015-auditoria-tracabilitat-2026-09-29",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "dc574c6e8ac647fe74d86c924c416b15f9fb4504f1cd966cb74119eedd1c85bf"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-015-auditoria-tracabilitat-2026-10-02.md",
+      "label": "uc-015-auditoria-tracabilitat-2026-10-02",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "c7137237df8a4d68614daa7b394585b6586a41122efd791ab26bd472d14b21c0"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-015-classes-actual-final.md",
+      "label": "uc-015-classes-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "fbda26482ff6423cc7869dbde3aaf11f72aa1887e6efaa52dc82ef5ba4010d7b"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-015-comprar-pack.md",
+      "label": "uc-015-comprar-pack",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "73cf18181f51e40c85a035bd8069d32c60279517f051b47df1ff9f79377888a5"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-015-f117-pack-commercial-staging-2026-10-08.md",
+      "label": "uc-015-f117-pack-commercial-staging-2026-10-08",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "612eb114e2fe13019d48c0a537792b695d747c5cd95797a3fb0271e6f2bb8e92"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-015-inventari-codi-php-js-actual-final-2026-10-04.md",
+      "label": "uc-015-inventari-codi-php-js-actual-final-2026-10-04",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "f9150b1ab74271d10290dfc28027c9185ee88d3975e071f19574f8e8d6a804e5"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-015-plantilla-evidencia-preproduccio.md",
+      "label": "uc-015-plantilla-evidencia-preproduccio",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "354326b5e92b1803bf644a0ae5c6358a777b883f22e810450f7906301ce28423"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-015-reconciliacio-main-2026-10-04.md",
+      "label": "uc-015-reconciliacio-main-2026-10-04",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "4258f72371a5644280d668051a0bc20d102ba00db5379ffecadf57e668d32d40"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-015-revalidacio-postmerge-2026-10-03.md",
+      "label": "uc-015-revalidacio-postmerge-2026-10-03",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "1253d7761206b921343db06eeea70ef1ad6e027e64949072323167e9d4ed7e61"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-015-sequencies-actual-final.md",
+      "label": "uc-015-sequencies-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "f745b7b0cfe455bb612ee00708245ede8dde65db24f86f0b65a680babb419549"
+    }
+  ]
+}

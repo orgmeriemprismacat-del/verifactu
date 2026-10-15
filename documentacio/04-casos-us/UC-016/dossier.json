@@ -1,0 +1,131 @@
+{
+  "format_version": 1,
+  "uc": "UC-016",
+  "title": "Auditoria contrastada amb main (9-10-2026)",
+  "navigation_date": "2026-10-16",
+  "profile": "index-v1",
+  "scope_note": "Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.",
+  "artifacts": {
+    "fitxa": {
+      "path": "01-fitxa-tracabilitat-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència localitzada per nom; revisar vigència, abast i integritat abans de reutilitzar-la."
+    },
+    "casos_us": {
+      "path": "02-uml-actual-final-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "classes": {
+      "path": "02-uml-actual-final-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "sequencia": {
+      "path": "02-uml-actual-final-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "activitats": {
+      "path": "02-uml-actual-final-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "estats": {
+      "path": "02-uml-actual-final-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "components": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    }
+  },
+  "gallery": null,
+  "viewer": null,
+  "render_manifest": null,
+  "evidence": [
+    {
+      "path": "00-auditoria-contrastada-2026-10-09.md",
+      "label": "00-auditoria-contrastada-2026-10-09",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "01-fitxa-tracabilitat-2026-10-09.md",
+      "label": "01-fitxa-tracabilitat-2026-10-09",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "03-evidencies-gates-2026-10-09.md",
+      "label": "03-evidencies-gates-2026-10-09",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "04-pla-fraccions-evidencia-2026-10-10.md",
+      "label": "04-pla-fraccions-evidencia-2026-10-10",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    }
+  ],
+  "pending_note": "Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.",
+  "previous_readme": null,
+  "documents": [
+    {
+      "path": "00-auditoria-contrastada-2026-10-09.md",
+      "label": "00-auditoria-contrastada-2026-10-09"
+    },
+    {
+      "path": "01-fitxa-tracabilitat-2026-10-09.md",
+      "label": "01-fitxa-tracabilitat-2026-10-09"
+    },
+    {
+      "path": "02-uml-actual-final-2026-10-09.md",
+      "label": "02-uml-actual-final-2026-10-09"
+    },
+    {
+      "path": "03-evidencies-gates-2026-10-09.md",
+      "label": "03-evidencies-gates-2026-10-09"
+    },
+    {
+      "path": "04-pla-fraccions-evidencia-2026-10-10.md",
+      "label": "04-pla-fraccions-evidencia-2026-10-10"
+    },
+    {
+      "path": "05-adaptador-uc002-compatibilitat-2026-10-10.md",
+      "label": "05-adaptador-uc002-compatibilitat-2026-10-10"
+    },
+    {
+      "path": "2026-10-13-addition-plan-pure.md",
+      "label": "2026-10-13-addition-plan-pure"
+    },
+    {
+      "path": "2026-10-13-removal-plan-pure.md",
+      "label": "2026-10-13-removal-plan-pure"
+    },
+    {
+      "path": "lot-pur-fingerprint-gateway-2026-10-13.md",
+      "label": "lot-pur-fingerprint-gateway-2026-10-13"
+    }
+  ],
+  "catalogue_id": "UC-016",
+  "historical_sources": [
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-016.md",
+      "label": "Fitxa funcional històrica",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "0add73886ca3e8318b14aaa5817e2a41247379052d3ededd036ed49b2da790fc"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-016-f118-group-commercial-staging-2026-10-08.md",
+      "label": "uc-016-f118-group-commercial-staging-2026-10-08",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "06036a32b3b3cfb6648af71ef62e93b40eff2d18b375bbef63fe713403fbdcbb"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-016-facturar-grup.md",
+      "label": "uc-016-facturar-grup",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "862a92b8760449d8902aace76eece97e8377a8a2661d0d5b4390d6712474ecf8"
+    }
+  ]
+}

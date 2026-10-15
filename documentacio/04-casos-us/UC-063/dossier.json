@@ -1,0 +1,111 @@
+{
+  "format_version": 1,
+  "uc": "UC-063",
+  "title": "Crear intenció Redsys des de l'ecommerce",
+  "navigation_date": "2026-10-16",
+  "profile": "index-v1",
+  "scope_note": "Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.",
+  "artifacts": {
+    "fitxa": {
+      "path": "01-fitxa-inventari-tracabilitat.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència localitzada per nom; revisar vigència, abast i integritat abans de reutilitzar-la."
+    },
+    "casos_us": {
+      "path": "02-uml-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "classes": {
+      "path": "02-uml-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "sequencia": {
+      "path": "02-uml-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "activitats": {
+      "path": "02-uml-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "estats": {
+      "path": "02-uml-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "components": {
+      "path": "02-uml-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    }
+  },
+  "gallery": null,
+  "viewer": null,
+  "render_manifest": null,
+  "evidence": [
+    {
+      "path": "01-fitxa-inventari-tracabilitat.md",
+      "label": "01-fitxa-inventari-tracabilitat",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "03-proves-i-riscos.md",
+      "label": "03-proves-i-riscos",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "07-evidencia-runner-11-tests-2026-10-09.md",
+      "label": "07-evidencia-runner-11-tests-2026-10-09",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    }
+  ],
+  "pending_note": "Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.",
+  "previous_readme": {
+    "path": "README-abans-format-v1-2026-10-16.md",
+    "sha256": "beeb9eeee26a141902366d50eec5bbab58088c0c75dcc9746100f4fa63551f84"
+  },
+  "documents": [
+    {
+      "path": "01-fitxa-inventari-tracabilitat.md",
+      "label": "01-fitxa-inventari-tracabilitat"
+    },
+    {
+      "path": "02-uml-actual-final.md",
+      "label": "02-uml-actual-final"
+    },
+    {
+      "path": "03-proves-i-riscos.md",
+      "label": "03-proves-i-riscos"
+    },
+    {
+      "path": "07-evidencia-runner-11-tests-2026-10-09.md",
+      "label": "07-evidencia-runner-11-tests-2026-10-09"
+    },
+    {
+      "path": "12-aprovacio-integracio-condicionada-ci-2026-10-12.md",
+      "label": "12-aprovacio-integracio-condicionada-ci-2026-10-12"
+    },
+    {
+      "path": "12-ds-order-exacte-port-parcial-main-2026-10-11.md",
+      "label": "12-ds-order-exacte-port-parcial-main-2026-10-11"
+    }
+  ],
+  "catalogue_id": "UC-063",
+  "historical_sources": [
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-063.md",
+      "label": "Fitxa funcional històrica",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "a89d74ce4482992c335aaa768071642bc54d4eb1ac5c73842a9b2579c8bab0bc"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-063-crear-intencio-redsys.md",
+      "label": "uc-063-crear-intencio-redsys",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "0e4dcdf42dbcf932a9f64808d157da5d129428397df524815ef9157616f5b2e4"
+    }
+  ]
+}

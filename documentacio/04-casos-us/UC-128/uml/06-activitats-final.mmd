@@ -1,0 +1,15 @@
+flowchart TD
+  A[Revisió: original i receptor] --> B[Validació amb font del país]
+  B --> C{Coincidència segons política?}
+  C -->|No| D[Expedient: discrepància i decisió autoritzada]
+  C -->|Sí| E[Mostrar proposta]
+  E --> D
+  D --> F{Acceptada?}
+  F -->|No| G[Conservar rebuig i resoldre abans de congelar]
+  F -->|Sí| H{Operació congelada o factura emesa?}
+  H -->|Sí| I[Preservar snapshot, classificar canvi]
+  H -->|No| J[Nova confirmació UC069]
+  J --> K[Propagació autoritzada per destí]
+  K --> L{Tots els destins completats?}
+  L -->|No| M[Resultat parcial i reintent del destí fallit]
+  L -->|Sí| N[Traça de finalització]

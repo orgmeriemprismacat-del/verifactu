@@ -1,28 +1,55 @@
-# UC-003 — Processar cobrament Redsys asíncron
+# UC-003 · Processar cobrament Redsys asíncron
 
-## Revalidació consolidada 15/10/2026
+## Identificació i estat
 
-[Auditoria i consolidació](auditoria-consolidacio-2026-10-14.md) · [evidència CLI](evidencia-cli-2026-10-14.json).
+Format documental: **UC v1** · Perfil: `index-v1` · Revisió de portada: **2026-10-16**.
 
-Base actual de consolidació: `main@d3a7f647770f2b9995502af99eb3f537f4d0399d`, que ja integra selectivament #898 (journal signat, lock per DS_ORDER, re-check del claim abans d'efectes i guards del worker). **UC-003 continua PARCIAL i sense GO PRE/PROD.**
+Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.
 
-El delta propi d'aquest dossier corregeix exclusivament la frontera del CLI i el seu comptatge terminal: opcions desconegudes/duplicades fallen abans de config/BD, i només un resultat coherent `ok=true + uuid_factura + uuid_payment` compta com a processat. No duplica `RedsysCallbackWorker`, callback, queue repository ni custòdia de #898.
+**DOCUMENTAT / IMPLEMENTAT / PROVAT / VERIFICAT / DESPLEGAT:** consultar les evidències del tall indicat a cada document. La conformitat de format no certifica exactitud funcional, proves o producció.
 
-Les proves de concurrència i recuperació postcommit **ja existeixen al main actual**: `RedsysIngressRecoveryTest` cobreix worker obsolet/reaper amb lock, i `ReviewedCourseReceiptSettlementTest::testFailureAfterCommitRecoversWithPersistedReceipt` cobreix retry després del commit sense segona F1/CHARGE. En aquesta represa s'han revisat estàticament, però **no s'han reexecutat amb MySQL**.
+[Norma i plantilla comunes](../../00-governanca-documental/format-dossiers-uc-v1.md) · [Manifest del dossier](dossier.json).
 
-**SUPERADA PER aquesta revalidació**, només per als punts contrastats: les lectures antigues que presentaven fencing/resultat terminal/pre-effect claim guard com a absents. Es conserva íntegrament l'antecedent del 09/10 a continuació.
+## Fitxa funcional
 
-## Antecedent del 09/10/2026 — conservat
+[Obrir document](00-fitxa-funcional-quatre-estats.md) — **REFERENCIA_NO_REVALIDADA**. Referència localitzada per nom; revisar vigència, abast i integritat abans de reutilitzar-la.
 
-Reconciliació documental **del 09/10/2026**, creada sobre `main` a `eda2f15fb6dc3bef8a3d78313e5f86b4d905e660`. No certifica producció ni acceptació final.
+## UML
 
-- [00 — Fitxa funcional, quatre estats i problemes](00-fitxa-funcional-quatre-estats.md)
-- [01 — Fonts, inventari, diferències i traçabilitat](01-inventari-tra%C3%A7abilitat-i-reorganitzacio.md)
-- [02 — UML ACTUAL (main) / DESENVOLUPAT / FINAL](02-uml-contrastats.md)
-- [03 — Proves, evidències, dependències i condicions de merge](03-proves-riscos-i-gates.md)
+| Peça | Document | Estat i cobertura |
+| --- | --- | --- |
+| Casos d'ús | [Document existent](../../../documentacio-pendent-validacio/07-uml-integrat/uc-003-processar-cobrament-redsys-asincron.md) | **REFERENCIA_NO_REVALIDADA** · Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència. |
+| Classes | [Obrir document](02-uml-contrastats.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Seqüència | [Obrir document](02-uml-contrastats.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Activitats | [Obrir document](02-uml-contrastats.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Estats | [Obrir document](02-uml-contrastats.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Components | **PENDENT** | **PENDENT** · No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària. |
 
-**Fonts recuperades, no duplicades:** [PR #211](https://github.com/orgmeriemprismacat-del/verifactu/pull/211) (paquet 08/10), [#209](https://github.com/orgmeriemprismacat-del/verifactu/pull/209), [#156](https://github.com/orgmeriemprismacat-del/verifactu/pull/156) i [#267](https://github.com/orgmeriemprismacat-del/verifactu/pull/267) (fencing+DS_ORDER). La documentació històrica es conserva a `documentacio-pendent-validacio/` i la de #211 roman en la seva branca, sense qualificar-la de vigent a `main`.
+## Traçabilitat, proves i evidències
 
-**Decisions de preservació:** `original/` immutable; `sif/` no es copia ni mou; `codi-drive/` es manté com a evidència de procedència. Aquest PR és exclusivament documental i està destinat a revisió de Codex i els xats UC paral·lels.
+- [03-proves-riscos-i-gates](03-proves-riscos-i-gates.md): Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot.
+- [auditoria-consolidacio-2026-10-14](auditoria-consolidacio-2026-10-14.md): Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot.
 
-**Nota de rutes:** el text base de la petició diu `documentacio/04-casos-us/UC-001/` a l'apartat de diagrames; s'interpreta com un error material, perquè aquesta auditoria correspon inequívocament a UC-003. S'ha usat `UC-003/` per no contaminar UC-001.
+Antecedents enllaçats, **sense promoció ni revalidació del contingut històric**:
+
+- [Fitxa funcional històrica](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-003.md) — NO_REVALIDAT.
+- [uc-003-processar-cobrament-redsys-asincron](../../../documentacio-pendent-validacio/07-uml-integrat/uc-003-processar-cobrament-redsys-asincron.md) — NO_REVALIDAT.
+
+## Pendents i criteri de tancament
+
+Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.
+
+Les peces PENDENT o REFERENCIA_NO_REVALIDADA requereixen revisió de contingut. El control automàtic exigeix un pendent explícit; no el dona per resolt.
+
+## Documents conservats
+
+[Portada anterior conservada íntegra](README-abans-format-v1-2026-10-16.md) · SHA-256 `af7a699b65ef0ec32eacc9c9c38550c89c45dd39032695c63b3b0e046ca71484`. La nova portada substitueix només la navegació; les decisions, els estats i els límits del contingut anterior no queden derogats.
+
+- [00-fitxa-funcional-quatre-estats](00-fitxa-funcional-quatre-estats.md)
+- [01-inventari-traçabilitat-i-reorganitzacio](01-inventari-traçabilitat-i-reorganitzacio.md)
+- [02-uml-contrastats](02-uml-contrastats.md)
+- [03-proves-riscos-i-gates](03-proves-riscos-i-gates.md)
+- [04-hardening-resultat-terminal-2026-10-09](04-hardening-resultat-terminal-2026-10-09.md)
+- [07-guard-acquisicio-claim-parcial-main-2026-10-11](07-guard-acquisicio-claim-parcial-main-2026-10-11.md)
+- [08-fencing-worker-integracio-2026-10-11](08-fencing-worker-integracio-2026-10-11.md)
+- [auditoria-consolidacio-2026-10-14](auditoria-consolidacio-2026-10-14.md)

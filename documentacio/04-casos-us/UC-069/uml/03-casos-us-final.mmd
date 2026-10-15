@@ -1,0 +1,16 @@
+flowchart LR
+  U["Destinatari o representant habilitat"]
+  G["Gestió autoritzada segons canal"]
+  subgraph B["Confirmació objectiu · integració completa pendent"]
+    C(["UC-069 confirmar proposta vigent"])
+    R(["UC-087 validar receptor"])
+    A(["UC-128 validar domicili"])
+    V(["Conservar versió i acceptació"])
+    X(["Reconciliar canvi amb ordre en vol"])
+  end
+  U --- C
+  G --- C
+  C -. "«include»" .-> R
+  C -. "«include»" .-> A
+  C -. "«include»" .-> V
+  X -. "«extend» si hi ha canvi material" .-> C

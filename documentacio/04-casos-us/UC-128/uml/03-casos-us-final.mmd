@@ -1,0 +1,16 @@
+flowchart LR
+  U["Receptor o representant habilitat"]
+  G["Gestió autoritzada"]
+  subgraph B["Validació postal objectiu · font i writer pendents"]
+    V(["UC-128 validar domicili fiscal"])
+    F(["Consultar font i regla del país"])
+    P(["Comparar original i proposta"])
+    D(["Decidir acceptació amb traça"])
+    R(["Revisar discrepància"])
+  end
+  U --- V
+  G --- V
+  V -. "«include»" .-> F
+  V -. "«include»" .-> P
+  V -. "«include»" .-> D
+  R -. "«extend» si no hi ha coincidència" .-> V

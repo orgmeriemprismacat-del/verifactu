@@ -1,39 +1,67 @@
-# UC-004 — Emetre factura abans de cobrar
+# UC-004 · Emetre factura abans de cobrar
 
-**Tall de contrast:** 2026-10-09 · `main@eda2f15fb6dc3bef8a3d78313e5f86b4d905e660`  
-**Estat:** **PARCIALMENT AUDITADA EN EL NOU ARBRE · NO ACCEPTADA OPERATIVAMENT**. No equival a prova, desplegament, homologació AEAT ni GO de preproducció.  
-**Branca de represa:** `audit/uc-004-represa-2026-10-09`. No alterar `original/` ni `documentacio-pendent-validacio/`.
+## Identificació i estat
 
-## Fonts i treball anterior reutilitzats
+Format documental: **UC v1** · Perfil: `index-v1` · Revisió de portada: **2026-10-16**.
 
-1. PR [#70](https://github.com/orgmeriemprismacat-del/verifactu/pull/70), [#111](https://github.com/orgmeriemprismacat-del/verifactu/pull/111) i [#134](https://github.com/orgmeriemprismacat-del/verifactu/pull/134): **fusionades**. La implementació incorporada a `main` és la base; no recuperar els seus HEAD antics.
-2. PR [#166](https://github.com/orgmeriemprismacat-del/verifactu/pull/166): oberta, divergència amb `main` (comparació 09/10: 111 ahead, 233 behind); no és una integració segura.
-3. PR [#221](https://github.com/orgmeriemprismacat-del/verifactu/pull/221): esborrany obert, 88 fitxers al diff i divergència amb `main` (201 ahead, 193 behind). Conté treball candidat important d'A004-P06, dels controls cross-channel i d'UML. **No fusionar completament**. Alguns fitxers compartits pertanyen també a UC-003/014/016/019/020 i AEAT.
-4. La fitxa, matrius i UML històrics es conserven a `documentacio-pendent-validacio/06-fitxes-funcionals/uc-004.md` i `documentacio-pendent-validacio/07-uml-integrat/`. La seva existència no els converteix en vigents.
-5. Fonts de codi: `original/intranet/ajax/alumnes/generaFacturaElectronica_Factures.php`, `codi-drive/intranet-actual/`, `sif/public/api/factures/before-payment.php`, `sif/src/Service/InvoiceBeforePayment*.php`, `sif/src/Service/InvoiceService.php`, migració UC-004 i proves existents.
+Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.
 
-## Quatre estats que cal conservar separats
+**DOCUMENTAT / IMPLEMENTAT / PROVAT / VERIFICAT / DESPLEGAT:** consultar les evidències del tall indicat a cada document. La conformitat de format no certifica exactitud funcional, proves o producció.
 
-| Estat | Determinació |
-|---|---|
-| ORIGINAL | Existeix codi original històric: el POST llegat invoca `Intranet::generarFacturaElectronica_Alumnes()`; no s'ha acreditat que sigui el desplegat. |
-| ACTUAL PRODUCCIÓ | **NO VERIFICAT**: no s'han llegit manifestos d'instal·lació, hash de runtime, configuració ni evidències operatives de producció. |
-| DESENVOLUPAT | **PARCIALMENT CONSTATAT** a `main`: emissió SIF, autorització interna, preview/fingerprint/confirm, claim específic i cua documental; altres peces només a la PR #221 o a còpies `codi-drive/`. |
-| FINAL | Emissió fiscal verificable i segura entre canals, document PDF/QR disponible, cobrament posterior del mateix UUID i evidència E2E/concurrència/preproducció. **PENDENT**. |
+[Norma i plantilla comunes](../../00-governanca-documental/format-dossiers-uc-v1.md) · [Manifest del dossier](dossier.json).
 
-## Fitxers d'aquest paquet
+## Fitxa funcional
 
-- [00 — Fitxa, fluxos i inventari tècnic](00-fitxa-i-inventari.md)
-- [01 — Diagrames ACTUAL/FINAL contrastats parcialment](01-uml-actual-final.md)
-- [02 — Traçabilitat, proves i criteris de tancament](02-tracabilitat-i-gates.md)
+[Obrir document](00-fitxa-i-inventari.md) — **REFERENCIA_NO_REVALIDADA**. Referència localitzada per nom; revisar vigència, abast i integritat abans de reutilitzar-la.
 
-## Decisions d'integració del 09/10
+## UML
 
-- `sif/`: no moure ni duplicar; els serveis compartits es reutilitzen i qualsevol canvi funcional requerirà prova de regressió.
-- `original/`: immutable. `codi-drive/`: evidència/versionat de contrast, **no** presumpció de producció.
-- `intranet/`: **no traslladar encara** el bridge de `codi-drive/intranet-actual/` en bloc: falta inventariar includes, configuració, consumidors i el diferencial exacte respecte del que ja s'ha integrat per altres UC.
-- La PR #221 aporta endpoints de polling i descàrrega UC-004 que **no figuren** al directori `sif/public/api/factures/` de `main` del tall indicat: recuperació **selectiva pendent**.
-- `web/`, `intranet-alumne/` i `intranet-tutor/`: cap fitxer propi UC-004 promogut sense evidència de dependències.
-- Aquest paquet incorpora únicament **documentació de contrast**, no declara proves executades ni cap merge funcional.
+| Peça | Document | Estat i cobertura |
+| --- | --- | --- |
+| Casos d'ús | [Document existent](../../../documentacio-pendent-validacio/07-uml-integrat/uc-004-cas-us-actual-final.md) | **REFERENCIA_NO_REVALIDADA** · Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència. |
+| Classes | [Obrir document](01-uml-actual-final.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Seqüència | [Obrir document](01-uml-actual-final.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Activitats | [Obrir document](01-uml-actual-final.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Estats | [Obrir document](01-uml-actual-final.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Components | **PENDENT** | **PENDENT** · No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària. |
 
-**Nota de coordinació:** abans de qualsevol merge, comparar de nou amb `main`, amb les PR obertes, i validar especialment `InvoiceService`, cobertura entre canals i el pipeline documental; els HEAD poden canviar per treball simultani de ChatGPT/Codex.
+## Traçabilitat, proves i evidències
+
+- [02-tracabilitat-i-gates](02-tracabilitat-i-gates.md): Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot.
+- [03-p06-backend-proves-i-bloquejos](03-p06-backend-proves-i-bloquejos.md): Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot.
+- [05-p06-intranet-integracio-i-proves](05-p06-intranet-integracio-i-proves.md): Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot.
+
+Antecedents enllaçats, **sense promoció ni revalidació del contingut històric**:
+
+- [Fitxa funcional històrica](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-004.md) — NO_REVALIDAT.
+- [uc-004-activitats-actual-final](../../../documentacio-pendent-validacio/07-uml-integrat/uc-004-activitats-actual-final.md) — NO_REVALIDAT.
+- [uc-004-auditoria-tracabilitat-mancances](../../../documentacio-pendent-validacio/07-uml-integrat/uc-004-auditoria-tracabilitat-mancances.md) — NO_REVALIDAT.
+- [uc-004-cas-us-actual-final](../../../documentacio-pendent-validacio/07-uml-integrat/uc-004-cas-us-actual-final.md) — NO_REVALIDAT.
+- [uc-004-classes-actual-final](../../../documentacio-pendent-validacio/07-uml-integrat/uc-004-classes-actual-final.md) — NO_REVALIDAT.
+- [uc-004-emetre-factura-abans-cobrar](../../../documentacio-pendent-validacio/07-uml-integrat/uc-004-emetre-factura-abans-cobrar.md) — NO_REVALIDAT.
+- [uc-004-inventari-artefactes](../../../documentacio-pendent-validacio/07-uml-integrat/uc-004-inventari-artefactes.md) — NO_REVALIDAT.
+- [uc-004-sequencies-actual-final](../../../documentacio-pendent-validacio/07-uml-integrat/uc-004-sequencies-actual-final.md) — NO_REVALIDAT.
+- [uc-004-tancament-auditoria-2026-10-03](../../../documentacio-pendent-validacio/07-uml-integrat/uc-004-tancament-auditoria-2026-10-03.md) — NO_REVALIDAT.
+
+## Pendents i criteri de tancament
+
+Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.
+
+Les peces PENDENT o REFERENCIA_NO_REVALIDADA requereixen revisió de contingut. El control automàtic exigeix un pendent explícit; no el dona per resolt.
+
+## Documents conservats
+
+[Portada anterior conservada íntegra](README-abans-format-v1-2026-10-16.md) · SHA-256 `fa68c379c9ec68ace8cd400cb9eb688c5bba1e394d849b9fceff6821dfa054f8`. La nova portada substitueix només la navegació; les decisions, els estats i els límits del contingut anterior no queden derogats.
+
+- [00-fitxa-i-inventari](00-fitxa-i-inventari.md)
+- [01-uml-actual-final](01-uml-actual-final.md)
+- [02-tracabilitat-i-gates](02-tracabilitat-i-gates.md)
+- [03-p06-backend-proves-i-bloquejos](03-p06-backend-proves-i-bloquejos.md)
+- [04-p06-intranet-js-diferencial](04-p06-intranet-js-diferencial.md)
+- [05-p06-intranet-integracio-i-proves](05-p06-intranet-integracio-i-proves.md)
+- [06-p06-diagrames-cerca-i-document-fiscal](06-p06-diagrames-cerca-i-document-fiscal.md)
+- [07-validacio-entrada-signada-2026-10-10](07-validacio-entrada-signada-2026-10-10.md)
+- [08-p06-validacio-tipus-pdf-2026-10-10](08-p06-validacio-tipus-pdf-2026-10-10.md)
+- [09-p06-contracte-resposta-status-2026-10-10](09-p06-contracte-resposta-status-2026-10-10.md)
+- [11-p06-consolidacio-317-343-2026-10-12](11-p06-consolidacio-317-343-2026-10-12.md)
+- [2026-10-13-consolidacio-factures-consulta-documents-703-816](2026-10-13-consolidacio-factures-consulta-documents-703-816.md)

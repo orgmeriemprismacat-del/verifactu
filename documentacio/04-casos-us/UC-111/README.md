@@ -1,42 +1,71 @@
-# UC-111 — Validar docent novell i generar dret de descompte futur
+# UC-111 · Validar docent novell i generar dret de descompte futur
 
-**Tall de revisió:** 09/10/2026 · **`main` de partida:** `3b50a7b5bbc08c70bb552cd4af3856e1ed1c2078`.
+## Identificació i estat
 
-**Estat:** **AUDITORIA PARCIAL CONTRASTADA · NO APTA PER CERTIFICAR PROD NI LLIURAMENT FINAL**. La documentació vigent en aquesta carpeta és una auditoria de diferències i contractes revalidats, **no** una còpia acrítica del paquet històric.
+Format documental: **UC v1** · Perfil: `index-v1` · Revisió de portada: **2026-10-16**.
 
-1. [Fitxa funcional, els quatre estats i inventari](00-fitxa-funcional-i-auditoria.md).
-2. [Matriu de traçabilitat, fitxers, mètodes i decisions de trasllat](01-tracabilitat-i-reorganitzacio.md).
-3. [UML parcials recontrastats per endpoint/acció i arquitectura FINAL](02-uml-contrastats.md).
-4. [Proves, riscos, evidències, criteris d'acceptació](03-proves-evidencies-i-bloquejos.md).
-4a. [A111-03 — idempotència de secretaria lligada a actor i decisió (proves del helper, handler pendent)](04-idempotencia-secretaria-candidat-2026-10-09.md).
-5. [A111-03 — bloqueig P0 de l'ordre de mutació legacy, SMTP i projecció SIF (NO-GO)](05-bloqueig-secretaria-smtp-sif-2026-10-09.md).
-6. [A111-03 — outbox privat postprojecció SIF (candidat inactiu, MySQL pendent)](06-notificacions-post-projeccio-candidat-2026-10-09.md).
-7. [A111-03 — lector de validació sobre BD WEB, d'acord amb la connexió del writer](07-lector-validacio-bd-web-2026-10-09.md).
-8. [A111-03 — writer transaccional llegat sense SMTP (candidat inactiu, MySQL pendent)](08-writer-validacio-sense-smtp-2026-10-09.md).
-9. [A111-03 — journal durable de decisió i checkpoints legacy/SIF/outbox (candidat NO-GO)](09-journal-durable-secretaria-2026-10-09.md).
-10. [A111-03 — gate abans del claim SMTP, vinculat al journal de decisions (candidat NO-GO)](10-preclaim-journal-gate-2026-10-09.md).
-11. [Evidència real PHP 8.4 — 10/10 proves pures PASS, MySQL i SMTP NO-GO](11-evidencia-proves-pures-php-2026-10-10.md).
+Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.
 
-## Procedència i documentació històrica preservada
+**DOCUMENTAT / IMPLEMENTAT / PROVAT / VERIFICAT / DESPLEGAT:** consultar les evidències del tall indicat a cada document. La conformitat de format no certifica exactitud funcional, proves o producció.
 
-- [Fitxa extensa, històrica i estratificada](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-111.md).
-- [A111-01…12 — fitxes d'acció històriques](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-111-accions.md).
-- [48 UML d'acció històrics: **no tots estan validats**](../../../documentacio-pendent-validacio/07-uml-integrat/uc-111-diagrames-per-accio.md).
-- [Traçabilitat històrica](../../../documentacio-pendent-validacio/07-uml-integrat/uc-111-tracabilitat-implementacio.md).
-- [Guia de proves de preproducció històrica](../../../documentacio-pendent-validacio/05-governanca-operacio/uc-111-execucio-proves-local-preproduccio.md).
+[Norma i plantilla comunes](../../00-governanca-documental/format-dossiers-uc-v1.md) · [Manifest del dossier](dossier.json).
 
-El paquet antic és font documental per comparar, **no** font executable ni certificat d'exactitud. No s'ha mogut ni alterat.
+## Fitxa funcional
 
-## Regles de custòdia
+[Obrir document](00-fitxa-funcional-i-auditoria.md) — **REFERENCIA_NO_REVALIDADA**. Referència localitzada per nom; revisar vigència, abast i integritat abans de reutilitzar-la.
 
-`original/` immutable; `sif/` existent i reutilitzat, sense duplicació; `codi-drive/` referència de contrast; `web/`, `intranet/` i altres canals només reben fitxers revalidats amb dependències; `ACTUAL PRODUCCIÓ` = **NO VERIFICAT** fins que es disposi de versió/hash/deployment reals.
+## UML
 
-**Límit d'aquest avenç:** sense migració a producció, sense canvis executables, sense afirmar un resultat nou de tests MySQL ni traslladar endpoints insegurs.
+| Peça | Document | Estat i cobertura |
+| --- | --- | --- |
+| Casos d'ús | [Obrir document](02-uml-contrastats.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Classes | [Document existent](../../../documentacio-pendent-validacio/07-uml-integrat/uc-111-docent-novell-dret-futur.md) | **REFERENCIA_NO_REVALIDADA** · Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència. |
+| Seqüència | [Obrir document](02-uml-contrastats.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Activitats | [Obrir document](02-uml-contrastats.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Estats | [Obrir document](02-uml-contrastats.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Components | [Obrir document](02-uml-contrastats.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
 
-## Consolidació de fonts #290/#390 — 12/10/2026
+## Traçabilitat, proves i evidències
 
-#390 conserva el handler i totes les proves/addendes de #290, així com journal i guards preclaim/SMTP. És candidata única del conjunt, **no flux validat ni desplegable**. El handler font encara fa la crida legacy abans de projectDecision; cal reconnectar-lo al writer sense SMTP i al journal durable, mantenint identitat actor/payload i replay. No activar-lo aïllat. Dependències originals, transport SMTP auditat, proves de fallada/concurrència i reconciliació amb main pendents; #311 continua oberta. El helper/prova/addenda de #290 ja tenen cobertura exacta parcial a main, però el handler no hi és.
+- [00-fitxa-funcional-i-auditoria](00-fitxa-funcional-i-auditoria.md): Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot.
+- [01-tracabilitat-i-reorganitzacio](01-tracabilitat-i-reorganitzacio.md): Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot.
+- [03-proves-evidencies-i-bloquejos](03-proves-evidencies-i-bloquejos.md): Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot.
+- [11-evidencia-proves-pures-php-2026-10-10](11-evidencia-proves-pures-php-2026-10-10.md): Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot.
 
-## Candidata conjunta de notificacions — 13/10/2026
+Antecedents enllaçats, **sense promoció ni revalidació del contingut històric**:
 
-La unió UC111/SIF→INTRA manté el handler actual incondicionalment 503 i els guards/journal a candidata, sense SMTP ni DDL. Els estats anteriors són snapshots; consultar [dossier de consolidació](2026-10-13-consolidacio-notificacions-390-609.md).
+- [Fitxa funcional històrica](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-111.md) — NO_REVALIDAT.
+- [uc-111-activitats-actual-final](../../../documentacio-pendent-validacio/07-uml-integrat/uc-111-activitats-actual-final.md) — NO_REVALIDAT.
+- [uc-111-casos-us-actual-final](../../../documentacio-pendent-validacio/07-uml-integrat/uc-111-casos-us-actual-final.md) — NO_REVALIDAT.
+- [uc-111-classes-actual-final](../../../documentacio-pendent-validacio/07-uml-integrat/uc-111-classes-actual-final.md) — NO_REVALIDAT.
+- [uc-111-dades-estats-actual-final](../../../documentacio-pendent-validacio/07-uml-integrat/uc-111-dades-estats-actual-final.md) — NO_REVALIDAT.
+- [uc-111-diagrames-per-accio](../../../documentacio-pendent-validacio/07-uml-integrat/uc-111-diagrames-per-accio.md) — NO_REVALIDAT.
+- [uc-111-docent-novell-dret-futur](../../../documentacio-pendent-validacio/07-uml-integrat/uc-111-docent-novell-dret-futur.md) — NO_REVALIDAT.
+- [uc-111-reconciliacio-pr32-2026-09-30](../../../documentacio-pendent-validacio/07-uml-integrat/uc-111-reconciliacio-pr32-2026-09-30.md) — NO_REVALIDAT.
+- [uc-111-revalidacio-postmerge-2026-10-02](../../../documentacio-pendent-validacio/07-uml-integrat/uc-111-revalidacio-postmerge-2026-10-02.md) — NO_REVALIDAT.
+- [uc-111-sequencies-actual-final](../../../documentacio-pendent-validacio/07-uml-integrat/uc-111-sequencies-actual-final.md) — NO_REVALIDAT.
+- [uc-111-tracabilitat-implementacio](../../../documentacio-pendent-validacio/07-uml-integrat/uc-111-tracabilitat-implementacio.md) — NO_REVALIDAT.
+
+## Pendents i criteri de tancament
+
+Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.
+
+Les peces PENDENT o REFERENCIA_NO_REVALIDADA requereixen revisió de contingut. El control automàtic exigeix un pendent explícit; no el dona per resolt.
+
+## Documents conservats
+
+[Portada anterior conservada íntegra](README-abans-format-v1-2026-10-16.md) · SHA-256 `4bb7061d3eed0750301b18839cae4c1a3d21bdd3f9f616fcc019523a77bfc816`. La nova portada substitueix només la navegació; les decisions, els estats i els límits del contingut anterior no queden derogats.
+
+- [00-fitxa-funcional-i-auditoria](00-fitxa-funcional-i-auditoria.md)
+- [01-tracabilitat-i-reorganitzacio](01-tracabilitat-i-reorganitzacio.md)
+- [02-uml-contrastats](02-uml-contrastats.md)
+- [03-proves-evidencies-i-bloquejos](03-proves-evidencies-i-bloquejos.md)
+- [04-idempotencia-secretaria-candidat-2026-10-09](04-idempotencia-secretaria-candidat-2026-10-09.md)
+- [05-bloqueig-secretaria-smtp-sif-2026-10-09](05-bloqueig-secretaria-smtp-sif-2026-10-09.md)
+- [06-notificacions-post-projeccio-candidat-2026-10-09](06-notificacions-post-projeccio-candidat-2026-10-09.md)
+- [07-lector-validacio-bd-web-2026-10-09](07-lector-validacio-bd-web-2026-10-09.md)
+- [08-writer-validacio-sense-smtp-2026-10-09](08-writer-validacio-sense-smtp-2026-10-09.md)
+- [09-journal-durable-secretaria-2026-10-09](09-journal-durable-secretaria-2026-10-09.md)
+- [10-preclaim-journal-gate-2026-10-09](10-preclaim-journal-gate-2026-10-09.md)
+- [11-evidencia-proves-pures-php-2026-10-10](11-evidencia-proves-pures-php-2026-10-10.md)
+- [2026-10-13-consolidacio-notificacions-390-609](2026-10-13-consolidacio-notificacions-390-609.md)

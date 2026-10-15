@@ -1,0 +1,148 @@
+{
+  "format_version": 1,
+  "uc": "UC-008",
+  "title": "Gestionar incidència · auditoria i reconciliació 2026-10-09",
+  "navigation_date": "2026-10-16",
+  "profile": "index-v1",
+  "scope_note": "Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.",
+  "artifacts": {
+    "fitxa": {
+      "path": "README-abans-format-v1-2026-10-16.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "La portada anterior conté el context del cas; adequació a fitxa completa pendent de revisió."
+    },
+    "casos_us": {
+      "path": "02-uml-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "classes": {
+      "path": "02-uml-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "sequencia": {
+      "path": "02-uml-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "activitats": {
+      "path": "02-uml-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "estats": {
+      "path": "02-uml-actual-final.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "components": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    }
+  },
+  "gallery": null,
+  "viewer": null,
+  "render_manifest": null,
+  "evidence": [
+    {
+      "path": "01-tracabilitat.md",
+      "label": "01-tracabilitat",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "03-proves-evidencies.md",
+      "label": "03-proves-evidencies",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    }
+  ],
+  "pending_note": "Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.",
+  "previous_readme": {
+    "path": "README-abans-format-v1-2026-10-16.md",
+    "sha256": "f77f1032ab180fbb455203ab6465eb31320c8155d59f5257805c8d41de47d30c"
+  },
+  "documents": [
+    {
+      "path": "01-tracabilitat.md",
+      "label": "01-tracabilitat"
+    },
+    {
+      "path": "02-uml-actual-final.md",
+      "label": "02-uml-actual-final"
+    },
+    {
+      "path": "03-proves-evidencies.md",
+      "label": "03-proves-evidencies"
+    },
+    {
+      "path": "04-lot-intranet-frontera-entorn-2026-10-09.md",
+      "label": "04-lot-intranet-frontera-entorn-2026-10-09"
+    },
+    {
+      "path": "05-enllacos-panell-entorn-2026-10-09.md",
+      "label": "05-enllacos-panell-entorn-2026-10-09"
+    },
+    {
+      "path": "06-obertura-atomica-journal-concurrencia-2026-10-09.md",
+      "label": "06-obertura-atomica-journal-concurrencia-2026-10-09"
+    },
+    {
+      "path": "07-projeccio-lectura-i-callers-2026-10-09.md",
+      "label": "07-projeccio-lectura-i-callers-2026-10-09"
+    },
+    {
+      "path": "11-represa-reconciliacio-pr-2026-10-10.md",
+      "label": "11-represa-reconciliacio-pr-2026-10-10"
+    },
+    {
+      "path": "13-reconciliacio-workers-open-journal-i-historic-2026-10-12.md",
+      "label": "13-reconciliacio-workers-open-journal-i-historic-2026-10-12"
+    }
+  ],
+  "catalogue_id": "UC-008",
+  "historical_sources": [
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-008.md",
+      "label": "Fitxa funcional històrica",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "3bff2e18c0758aa10a1d09242b54cc56984356de495ae1576ca6e1d10c880725"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-008-activitats-pagines-incidencies-actual-final.md",
+      "label": "uc-008-activitats-pagines-incidencies-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "422f8cb63f8f8db04253fba45f647f4ca70f1fb095daec0687957dfb67f96585"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-008-classes-actual-final.md",
+      "label": "uc-008-classes-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "e682d064f8770810f147b04b731d440fe064600f2213e9782170a88a66e28afa"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-008-gestionar-incidencia-sif.md",
+      "label": "uc-008-gestionar-incidencia-sif",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "40fa3ac6ee889af2f8fb8d48064b4d6556dec193edf9b43f76ec3ce45f001225"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-008-inventari-codi-php-js-actual-final-2026-10-03.md",
+      "label": "uc-008-inventari-codi-php-js-actual-final-2026-10-03",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "1b4f1a7f3420c242e80440c252b916029babc76cc1f8106e50436b2ab59c762d"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-008-revalidacio-main-2026-10-03.md",
+      "label": "uc-008-revalidacio-main-2026-10-03",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "06de9d3e505e80945eb15a1d444927b929308e2913eb8722dda8c9398f39f053"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-008-sequencies-actual-final.md",
+      "label": "uc-008-sequencies-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "80877f0e53bf5c3a25bc4e57e1a40bb20ec95d7f9f15c321ec45a6977f88d615"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+flowchart LR
+  U["Destinatari o representant habilitat"]
+  G["Gestió autoritzada"]
+  subgraph B["Validació objectiu · política país/document pendent"]
+    V(["UC-087 validar destinatari real"])
+    I(["Determinar país i tipus documental"])
+    P(["Aplicar política aprovada"])
+    M(["Comprovar representació fiscal compatible"])
+    A(["Demanar aclariment de dades"])
+  end
+  U --- V
+  G --- V
+  V -. "«include»" .-> I
+  V -. "«include»" .-> P
+  V -. "«include»" .-> M
+  A -. "«extend» si falten dades" .-> V

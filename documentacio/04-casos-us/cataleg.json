@@ -1,0 +1,735 @@
+{
+  "date": "2026-10-16",
+  "expected_count": 142,
+  "numeric_count": 129,
+  "variant_count": 13,
+  "source_baseline": "5c9a822f812c1920b8d4e8e03aac16d19d013d76",
+  "sources": [
+    {
+      "path": "00-control/03-inventaris/reconciliacio-uc-2026-10-12/reconciliacio.json",
+      "kind": "reconciliation_rows",
+      "sha256_lf": "7d8d47535836b50ba0d8372415db646829ea8d669d91a72139aa7e162f935784"
+    },
+    {
+      "path": "documentacio-pendent-validacio/04-estat-final/33-casos-us-sif.md",
+      "kind": "uc_table",
+      "sha256_lf": "85d92fd493cf9fbef7aece5b38b493fee159b714053b4258a77e48d76ebb0b64"
+    }
+  ],
+  "shared_dossiers": [
+    "UC-015-016"
+  ],
+  "cases": [
+    {
+      "id": "UC-001",
+      "title": "Emetre o reutilitzar factura",
+      "dossier": "UC-001/README.md"
+    },
+    {
+      "id": "UC-002",
+      "title": "Registrar pagament sobre factura",
+      "dossier": "UC-002/README.md"
+    },
+    {
+      "id": "UC-003",
+      "title": "Processar cobrament Redsys asíncron",
+      "dossier": "UC-003/README.md"
+    },
+    {
+      "id": "UC-004",
+      "title": "Emetre factura abans de cobrar",
+      "dossier": "UC-004/README.md"
+    },
+    {
+      "id": "UC-005",
+      "title": "Crear rectificativa",
+      "dossier": "UC-005/README.md"
+    },
+    {
+      "id": "UC-006",
+      "title": "Registrar devolució, saldo o compensació",
+      "dossier": "UC-006/README.md"
+    },
+    {
+      "id": "UC-007",
+      "title": "Consultar factura, estat i document",
+      "dossier": "UC-007/README.md"
+    },
+    {
+      "id": "UC-008",
+      "title": "Gestionar incidència",
+      "dossier": "UC-008/README.md"
+    },
+    {
+      "id": "UC-009",
+      "title": "Remetre registre a AEAT",
+      "dossier": "UC-009/README.md"
+    },
+    {
+      "id": "UC-010",
+      "title": "Gestionar configuració i versió",
+      "dossier": "UC-010/README.md"
+    },
+    {
+      "id": "UC-011",
+      "title": "Importar factura històrica",
+      "dossier": "UC-011/README.md"
+    },
+    {
+      "id": "UC-012",
+      "title": "Gestionar el cicle de morositat i reclamació",
+      "dossier": "UC-012/README.md"
+    },
+    {
+      "id": "UC-013",
+      "title": "Orquestrar la doble facturació USOC",
+      "dossier": "UC-013/README.md"
+    },
+    {
+      "id": "UC-014",
+      "title": "Comprar curs normal per Redsys",
+      "dossier": "UC-014/README.md"
+    },
+    {
+      "id": "UC-014a",
+      "title": "Comprar taller",
+      "dossier": "UC-014a/README.md"
+    },
+    {
+      "id": "UC-014b",
+      "title": "Comprar jornada",
+      "dossier": "UC-014b/README.md"
+    },
+    {
+      "id": "UC-015",
+      "title": "Comprar pack",
+      "dossier": "UC-015/README.md"
+    },
+    {
+      "id": "UC-016",
+      "title": "Facturar grup",
+      "dossier": "UC-016/README.md"
+    },
+    {
+      "id": "UC-016a",
+      "title": "Afegir participant després d'emetre",
+      "dossier": "UC-016a/README.md"
+    },
+    {
+      "id": "UC-016b",
+      "title": "Treure participant després d'emetre",
+      "dossier": "UC-016b/README.md"
+    },
+    {
+      "id": "UC-017",
+      "title": "Comprar regal",
+      "dossier": "UC-017/README.md"
+    },
+    {
+      "id": "UC-018",
+      "title": "Bescanviar regal",
+      "dossier": "UC-018/README.md"
+    },
+    {
+      "id": "UC-018a",
+      "title": "Gestionar regal caducat o duplicat",
+      "dossier": "UC-018a/README.md"
+    },
+    {
+      "id": "UC-019",
+      "title": "Validar afiliació USOC",
+      "dossier": "UC-019/README.md"
+    },
+    {
+      "id": "UC-019a",
+      "title": "Facturar part de l'alumne USOC",
+      "dossier": "UC-019a/README.md"
+    },
+    {
+      "id": "UC-019b",
+      "title": "Facturar diferència a USOC",
+      "dossier": "UC-019b/README.md"
+    },
+    {
+      "id": "UC-020",
+      "title": "Aplicar Alumne PrisMa",
+      "dossier": "UC-020/README.md"
+    },
+    {
+      "id": "UC-020a",
+      "title": "Validar Carnet Jove",
+      "dossier": "UC-020a/README.md"
+    },
+    {
+      "id": "UC-020b",
+      "title": "Aplicar descompte sensible",
+      "dossier": "UC-020b/README.md"
+    },
+    {
+      "id": "UC-020c",
+      "title": "Aplicar promoció temporal",
+      "dossier": "UC-020c/README.md"
+    },
+    {
+      "id": "UC-020d",
+      "title": "Aplicar codi promocional",
+      "dossier": "UC-020d/README.md"
+    },
+    {
+      "id": "UC-021",
+      "title": "Empresa/responsable paga inscripcions",
+      "dossier": "UC-021/README.md"
+    },
+    {
+      "id": "UC-022",
+      "title": "Registrar transferència",
+      "dossier": "UC-022/README.md"
+    },
+    {
+      "id": "UC-023",
+      "title": "Registrar fracció",
+      "dossier": "UC-023/README.md"
+    },
+    {
+      "id": "UC-024",
+      "title": "Registrar cobrament de reclamació",
+      "dossier": "UC-024/README.md"
+    },
+    {
+      "id": "UC-025",
+      "title": "Analitzar fitxer TPV",
+      "dossier": "UC-025/README.md"
+    },
+    {
+      "id": "UC-025a",
+      "title": "Comprovar IDPAG duplicats",
+      "dossier": "UC-025a/README.md"
+    },
+    {
+      "id": "UC-026",
+      "title": "Canviar de curs",
+      "dossier": "UC-026/README.md"
+    },
+    {
+      "id": "UC-027",
+      "title": "Donar de baixa",
+      "dossier": "UC-027/README.md"
+    },
+    {
+      "id": "UC-028",
+      "title": "Registrar devolució",
+      "dossier": "UC-028/README.md"
+    },
+    {
+      "id": "UC-029",
+      "title": "Crear saldo",
+      "dossier": "UC-029/README.md"
+    },
+    {
+      "id": "UC-029a",
+      "title": "Aplicar compensació",
+      "dossier": "UC-029a/README.md"
+    },
+    {
+      "id": "UC-030",
+      "title": "Anul·lar registre improcedent",
+      "dossier": "UC-030/README.md"
+    },
+    {
+      "id": "UC-031",
+      "title": "Subsanar registre",
+      "dossier": "UC-031/README.md"
+    },
+    {
+      "id": "UC-032",
+      "title": "Marcar o desmarcar factura electrònica",
+      "dossier": "UC-032/README.md"
+    },
+    {
+      "id": "UC-033",
+      "title": "Desactivar URL de pagament",
+      "dossier": "UC-033/README.md"
+    },
+    {
+      "id": "UC-034",
+      "title": "Consultar dashboard",
+      "dossier": "UC-034/README.md"
+    },
+    {
+      "id": "UC-035",
+      "title": "Consultar registre, cadena i estat AEAT",
+      "dossier": "UC-035/README.md"
+    },
+    {
+      "id": "UC-036",
+      "title": "Generar/consultar PDF, QR o XML",
+      "dossier": "UC-036/README.md"
+    },
+    {
+      "id": "UC-037",
+      "title": "Exportar període fiscal",
+      "dossier": "UC-037/README.md"
+    },
+    {
+      "id": "UC-038",
+      "title": "Configurar SIF i certificat",
+      "dossier": "UC-038/README.md"
+    },
+    {
+      "id": "UC-039",
+      "title": "Executar proves i go/no-go",
+      "dossier": "UC-039/README.md"
+    },
+    {
+      "id": "UC-040",
+      "title": "Fer backup i restauració",
+      "dossier": "UC-040/README.md"
+    },
+    {
+      "id": "UC-041",
+      "title": "Crear o editar entitat/responsable",
+      "dossier": "UC-041/README.md"
+    },
+    {
+      "id": "UC-042",
+      "title": "Consultar/modificar alumne",
+      "dossier": "UC-042/README.md"
+    },
+    {
+      "id": "UC-043",
+      "title": "Gestionar notificacions i recordatoris",
+      "dossier": "UC-043/README.md"
+    },
+    {
+      "id": "UC-044",
+      "title": "Consultar i mantenir `fact_rels` i origen legacy",
+      "dossier": "UC-044/README.md"
+    },
+    {
+      "id": "UC-045",
+      "title": "Activar auditor temporal",
+      "dossier": "UC-045/README.md"
+    },
+    {
+      "id": "UC-046",
+      "title": "Activar versió i declaració responsable",
+      "dossier": "UC-046/README.md"
+    },
+    {
+      "id": "UC-047",
+      "title": "Sincronitzar l'estat mínim cap al llegat després del commit SIF",
+      "dossier": "UC-047/README.md"
+    },
+    {
+      "id": "UC-048",
+      "title": "Crear o consultar una proforma no fiscal",
+      "dossier": "UC-048/README.md"
+    },
+    {
+      "id": "UC-049",
+      "title": "Enviar factura, document o avis per correu",
+      "dossier": "UC-049/README.md"
+    },
+    {
+      "id": "UC-050",
+      "title": "Crear, consultar, desactivar o caducar un enllaç de pagament",
+      "dossier": "UC-050/README.md"
+    },
+    {
+      "id": "UC-051",
+      "title": "Tractar callback Redsys denegat, tardà, duplicat o contradictori",
+      "dossier": "UC-051/README.md"
+    },
+    {
+      "id": "UC-052",
+      "title": "Operar la cua Redsys",
+      "dossier": "UC-052/README.md"
+    },
+    {
+      "id": "UC-053",
+      "title": "Detectar i resoldre divergències SIF-llegat",
+      "dossier": "UC-053/README.md"
+    },
+    {
+      "id": "UC-054",
+      "title": "Operar la cua fiscal i tractar la resposta AEAT",
+      "dossier": "UC-054/README.md"
+    },
+    {
+      "id": "UC-055",
+      "title": "Generar, reintentar i custodiar documents fiscals",
+      "dossier": "UC-055/README.md"
+    },
+    {
+      "id": "UC-056",
+      "title": "Cercar i assignar un cobrament",
+      "dossier": "UC-056/README.md"
+    },
+    {
+      "id": "UC-057",
+      "title": "Mantenir i optimitzar la BD SIF",
+      "dossier": "UC-057/README.md"
+    },
+    {
+      "id": "UC-058",
+      "title": "Gestionar l'outbox de notificacions",
+      "dossier": "UC-058/README.md"
+    },
+    {
+      "id": "UC-059",
+      "title": "Concedir, caducar i revocar accés auditor",
+      "dossier": "UC-059/README.md"
+    },
+    {
+      "id": "UC-060",
+      "title": "Monitorar salut, cues, documents, backups i versió activa",
+      "dossier": "UC-060/README.md"
+    },
+    {
+      "id": "UC-061",
+      "title": "Consultar un import pendent i obtenir un enllaç de pagament",
+      "dossier": "UC-061/README.md"
+    },
+    {
+      "id": "UC-062",
+      "title": "Iniciar factura o cobrament des de la intranet",
+      "dossier": "UC-062/README.md"
+    },
+    {
+      "id": "UC-063",
+      "title": "Crear la intenció Redsys des de l'ecommerce",
+      "dossier": "UC-063/README.md"
+    },
+    {
+      "id": "UC-064",
+      "title": "Reconciliar la candidata amb el codi actual",
+      "dossier": "UC-064/README.md"
+    },
+    {
+      "id": "UC-065",
+      "title": "Presentar una factura o rebut de col·laborador",
+      "dossier": "UC-065/README.md"
+    },
+    {
+      "id": "UC-066",
+      "title": "Consultar i gestionar cobraments d'un col·laborador",
+      "dossier": "UC-066/README.md"
+    },
+    {
+      "id": "UC-067",
+      "title": "Externalitzar i rotar secrets de pagament",
+      "dossier": "UC-067/README.md"
+    },
+    {
+      "id": "UC-068",
+      "title": "Retirar callbacks i escriptures fiscals llegades",
+      "dossier": "UC-068/README.md"
+    },
+    {
+      "id": "UC-069",
+      "title": "Confirmar i congelar dades fiscals",
+      "dossier": "UC-069/README.md"
+    },
+    {
+      "id": "UC-070",
+      "title": "Modificar dades mestres després d'emetre",
+      "dossier": "UC-070/README.md"
+    },
+    {
+      "id": "UC-071",
+      "title": "Registrar un canvi de curs complet",
+      "dossier": "UC-071/README.md"
+    },
+    {
+      "id": "UC-072",
+      "title": "Registrar baixa i decisió econòmica",
+      "dossier": "UC-072/README.md"
+    },
+    {
+      "id": "UC-073",
+      "title": "Documentar un ajust, descompte o despesa",
+      "dossier": "UC-073/README.md"
+    },
+    {
+      "id": "UC-074",
+      "title": "Classificar una correcció fiscal",
+      "dossier": "UC-074/README.md"
+    },
+    {
+      "id": "UC-075",
+      "title": "Crear un registre d'anul·lació",
+      "dossier": "UC-075/README.md"
+    },
+    {
+      "id": "UC-076",
+      "title": "Crear un registre de subsanació",
+      "dossier": "UC-076/README.md"
+    },
+    {
+      "id": "UC-077",
+      "title": "Operar enviament AEAT, retry i dead-letter",
+      "dossier": "UC-077/README.md"
+    },
+    {
+      "id": "UC-078",
+      "title": "Generar i custodiar PDF, QR i XML",
+      "dossier": "UC-078/README.md"
+    },
+    {
+      "id": "UC-079",
+      "title": "Enviar una comunicació fiscal auditable",
+      "dossier": "UC-079/README.md"
+    },
+    {
+      "id": "UC-080",
+      "title": "Servir i registrar accés a document fiscal",
+      "dossier": "UC-080/README.md"
+    },
+    {
+      "id": "UC-081",
+      "title": "Gestionar el cicle complet d'una incidència",
+      "dossier": "UC-081/README.md"
+    },
+    {
+      "id": "UC-082",
+      "title": "Reconciliar SIF amb la BD llegada",
+      "dossier": "UC-082/README.md"
+    },
+    {
+      "id": "UC-083",
+      "title": "Registrar i activar versió i declaració",
+      "dossier": "UC-083/README.md"
+    },
+    {
+      "id": "UC-084",
+      "title": "Crear un paquet fiscal d'auditoria",
+      "dossier": "UC-084/README.md"
+    },
+    {
+      "id": "UC-085",
+      "title": "Executar backup, restauració i reconciliació",
+      "dossier": "UC-085/README.md"
+    },
+    {
+      "id": "UC-086",
+      "title": "Auditar qualsevol acció sobre un pagament",
+      "dossier": "UC-086/README.md"
+    },
+    {
+      "id": "UC-087",
+      "title": "Validar receptor estranger o amb dades fiscals incompletes",
+      "dossier": "UC-087/README.md"
+    },
+    {
+      "id": "UC-088",
+      "title": "Decidir agrupació i línies d'una factura multiconcepte",
+      "dossier": "UC-088/README.md"
+    },
+    {
+      "id": "UC-089",
+      "title": "Canviar concepte després del cobrament o emissió",
+      "dossier": "UC-089/README.md"
+    },
+    {
+      "id": "UC-090",
+      "title": "Resoldre un descompte validat després de la compra",
+      "dossier": "UC-090/README.md"
+    },
+    {
+      "id": "UC-091",
+      "title": "Aplicar descompte de grup per trams",
+      "dossier": "UC-091/README.md"
+    },
+    {
+      "id": "UC-092",
+      "title": "Registrar venda manual des d'intranet o telèfon",
+      "dossier": "UC-092/README.md"
+    },
+    {
+      "id": "UC-093",
+      "title": "Canviar el receptor fiscal sol·licitat després d'una compra particular",
+      "dossier": "UC-093/README.md"
+    },
+    {
+      "id": "UC-094",
+      "title": "Ajustar manualment l'import a pagar amb justificació",
+      "dossier": "UC-094/README.md"
+    },
+    {
+      "id": "UC-095",
+      "title": "Gestionar estat acadèmic amb deute pendent",
+      "dossier": "UC-095/README.md"
+    },
+    {
+      "id": "UC-096",
+      "title": "Concedir una pròrroga de pagament fins a la segona setmana",
+      "dossier": "UC-096/README.md"
+    },
+    {
+      "id": "UC-097",
+      "title": "Consultar històric barrejat Associació/SL",
+      "dossier": "UC-097/README.md"
+    },
+    {
+      "id": "UC-098",
+      "title": "Classificar el circuit fiscal de botiga de llibres/SL",
+      "dossier": "UC-098/README.md"
+    },
+    {
+      "id": "UC-099",
+      "title": "Limitar la intranet de tutors a un circuit no fiscal",
+      "dossier": "UC-099/README.md"
+    },
+    {
+      "id": "UC-100",
+      "title": "Registrar una operació informativa o no facturable",
+      "dossier": "UC-100/README.md"
+    },
+    {
+      "id": "UC-101",
+      "title": "Operar domini, TLS i separació d'entorns de `pay.prisma.cat`",
+      "dossier": "UC-101/README.md"
+    },
+    {
+      "id": "UC-102",
+      "title": "Autoritzar l'accés de l'alumne sense rol d'intranet",
+      "dossier": "UC-102/README.md"
+    },
+    {
+      "id": "UC-103",
+      "title": "Delegar anul·lació o canvi de pagament web al SIF",
+      "dossier": "UC-103/README.md"
+    },
+    {
+      "id": "UC-104",
+      "title": "Gestionar un excés de cobrament",
+      "dossier": "UC-104/README.md"
+    },
+    {
+      "id": "UC-105",
+      "title": "Reassignar o repartir un pagament",
+      "dossier": "UC-105/README.md"
+    },
+    {
+      "id": "UC-106",
+      "title": "Crear una reserva o inscripció abans del pagament",
+      "dossier": "UC-106/README.md"
+    },
+    {
+      "id": "UC-107",
+      "title": "Detectar una inscripció duplicada i evitar efectes econòmics dobles",
+      "dossier": "UC-107/README.md"
+    },
+    {
+      "id": "UC-108",
+      "title": "Registrar un tastet o repte gratuït com a operació no facturable",
+      "dossier": "UC-108/README.md"
+    },
+    {
+      "id": "UC-109",
+      "title": "Registrar una inscripció a curs subvencionat sense cobrament individual",
+      "dossier": "UC-109/README.md"
+    },
+    {
+      "id": "UC-110",
+      "title": "Gestionar el descompte d'amics amb dues inscripcions i un pagador",
+      "dossier": "UC-110/README.md"
+    },
+    {
+      "id": "UC-111",
+      "title": "Validar docent novell i generar un dret de descompte futur",
+      "dossier": "UC-111/README.md"
+    },
+    {
+      "id": "UC-112",
+      "title": "Congelar preu, descompte, places i classificació fiscal abans del TPV",
+      "dossier": "UC-112/README.md"
+    },
+    {
+      "id": "UC-113",
+      "title": "Importar o crear inscripcions manualment o en lot sense inventar cobrament",
+      "dossier": "UC-113/README.md"
+    },
+    {
+      "id": "UC-114",
+      "title": "Versionar canvis de producte o edició amb operacions obertes",
+      "dossier": "UC-114/README.md"
+    },
+    {
+      "id": "UC-115",
+      "title": "Reservar i alliberar places amb aforament, caducitat i concurrència",
+      "dossier": "UC-115/README.md"
+    },
+    {
+      "id": "UC-116",
+      "title": "Custodiar i revisar evidències sensibles de descompte",
+      "dossier": "UC-116/README.md"
+    },
+    {
+      "id": "UC-117",
+      "title": "Gestionar el cicle de vida d'un codi promocional o dret futur",
+      "dossier": "UC-117/README.md"
+    },
+    {
+      "id": "UC-118",
+      "title": "Gestionar un grup abans d'emetre o cobrar",
+      "dossier": "UC-118/README.md"
+    },
+    {
+      "id": "UC-119",
+      "title": "Gestionar el cicle complet d'un regal o codi de bescanvi",
+      "dossier": "UC-119/README.md"
+    },
+    {
+      "id": "UC-120",
+      "title": "Tramitar una sol·licitud de canvi de dades personals i la seva propagació",
+      "dossier": "UC-120/README.md"
+    },
+    {
+      "id": "UC-121",
+      "title": "Repreuar o renovar una reserva caducada abans del pagament",
+      "dossier": "UC-121/README.md"
+    },
+    {
+      "id": "UC-122",
+      "title": "Gestionar la composició d'un pack i la indisponibilitat d'un component",
+      "dossier": "UC-122/README.md"
+    },
+    {
+      "id": "UC-123",
+      "title": "Generar i lliurar una factura electrònica en format i canal acordats",
+      "dossier": "UC-123/README.md"
+    },
+    {
+      "id": "UC-124",
+      "title": "Reconciliar accés acadèmic i certificat amb baixa, deute i pagador de grup",
+      "dossier": "UC-124/README.md"
+    },
+    {
+      "id": "UC-125",
+      "title": "Gestionar consentiment de comunicacions separat de la inscripció",
+      "dossier": "UC-125/README.md"
+    },
+    {
+      "id": "UC-126",
+      "title": "Resoldre identitat i dades de contacte en conflicte entre sistemes",
+      "dossier": "UC-126/README.md"
+    },
+    {
+      "id": "UC-127",
+      "title": "Canviar l'estat d'una edició i resoldre totes les operacions afectades",
+      "dossier": "UC-127/README.md"
+    },
+    {
+      "id": "UC-128",
+      "title": "Validar i normalitzar adreça, codi postal i població abans de congelar dades fiscals",
+      "dossier": "UC-128/README.md"
+    },
+    {
+      "id": "UC-129",
+      "title": "Reconciliar inscripcions, usuaris, cursos i matrícules entre Prisma i Moodle",
+      "dossier": "UC-129/README.md"
+    }
+  ],
+  "not_included": "Candidats sense ID, famílies candidates i ampliacions de la reconciliació: no són UC noves aprovades."
+}

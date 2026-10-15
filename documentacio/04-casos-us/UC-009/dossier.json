@@ -1,0 +1,180 @@
+{
+  "format_version": 1,
+  "uc": "UC-009",
+  "title": "Auditoria reconciliada sobre `main` (09/10/2026)",
+  "navigation_date": "2026-10-16",
+  "profile": "index-v1",
+  "scope_note": "Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.",
+  "artifacts": {
+    "fitxa": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-009.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "La fitxa funcional ja existeix; pendent de revalidar-ne la vigència i el contingut, no de crear-la."
+    },
+    "casos_us": {
+      "path": "01-uml-actual-final-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "classes": {
+      "path": "01-uml-actual-final-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "sequencia": {
+      "path": "01-uml-actual-final-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "activitats": {
+      "path": "01-uml-actual-final-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "estats": {
+      "path": "01-uml-actual-final-2026-10-09.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "components": {
+      "path": null,
+      "status": "PENDENT",
+      "note": "No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària."
+    }
+  },
+  "gallery": null,
+  "viewer": null,
+  "render_manifest": null,
+  "evidence": [
+    {
+      "path": "00-auditoria-reconciliada-2026-10-09.md",
+      "label": "00-auditoria-reconciliada-2026-10-09",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "02-tracabilitat-i-acceptacio-2026-10-09.md",
+      "label": "02-tracabilitat-i-acceptacio-2026-10-09",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "04-port-reconciliacio-evidencia-2026-10-09.md",
+      "label": "04-port-reconciliacio-evidencia-2026-10-09",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "07-evidencia-preflight-cli-aillat-2026-10-09.md",
+      "label": "07-evidencia-preflight-cli-aillat-2026-10-09",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "09-evidencia-preflight-pay-dev-certificat-2026-10-10.md",
+      "label": "09-evidencia-preflight-pay-dev-certificat-2026-10-10",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "09-prova-pura-evidencia-2026-10-10.md",
+      "label": "09-prova-pura-evidencia-2026-10-10",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    }
+  ],
+  "pending_note": "Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.",
+  "previous_readme": null,
+  "documents": [
+    {
+      "path": "00-auditoria-reconciliada-2026-10-09.md",
+      "label": "00-auditoria-reconciliada-2026-10-09"
+    },
+    {
+      "path": "01-uml-actual-final-2026-10-09.md",
+      "label": "01-uml-actual-final-2026-10-09"
+    },
+    {
+      "path": "02-tracabilitat-i-acceptacio-2026-10-09.md",
+      "label": "02-tracabilitat-i-acceptacio-2026-10-09"
+    },
+    {
+      "path": "03-port-selectiu-ledger-worker-2026-10-09.md",
+      "label": "03-port-selectiu-ledger-worker-2026-10-09"
+    },
+    {
+      "path": "04-port-reconciliacio-evidencia-2026-10-09.md",
+      "label": "04-port-reconciliacio-evidencia-2026-10-09"
+    },
+    {
+      "path": "05-port-api-preflight-i-readmodel-2026-10-09.md",
+      "label": "05-port-api-preflight-i-readmodel-2026-10-09"
+    },
+    {
+      "path": "06-candidat-intranet-panell-aeat-2026-10-09.md",
+      "label": "06-candidat-intranet-panell-aeat-2026-10-09"
+    },
+    {
+      "path": "06-decisio-ledger-aeat-release-main-2026-10-12.md",
+      "label": "06-decisio-ledger-aeat-release-main-2026-10-12"
+    },
+    {
+      "path": "07-evidencia-preflight-cli-aillat-2026-10-09.md",
+      "label": "07-evidencia-preflight-cli-aillat-2026-10-09"
+    },
+    {
+      "path": "08-represa-i-contrast-main-2026-10-10.md",
+      "label": "08-represa-i-contrast-main-2026-10-10"
+    },
+    {
+      "path": "09-evidencia-preflight-pay-dev-certificat-2026-10-10.md",
+      "label": "09-evidencia-preflight-pay-dev-certificat-2026-10-10"
+    },
+    {
+      "path": "09-prova-pura-evidencia-2026-10-10.md",
+      "label": "09-prova-pura-evidencia-2026-10-10"
+    },
+    {
+      "path": "10-release-gate-layout-pla-imbricat-2026-10-10.md",
+      "label": "10-release-gate-layout-pla-imbricat-2026-10-10"
+    },
+    {
+      "path": "2026-10-13-consolidacio-panell-aeat-notificacions-331-820.md",
+      "label": "2026-10-13-consolidacio-panell-aeat-notificacions-331-820"
+    }
+  ],
+  "catalogue_id": "UC-009",
+  "historical_sources": [
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-009.md",
+      "label": "Fitxa funcional històrica",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "0081f1ed015277a383d1f055b76141253df5495d206ec292f9d4e405da5c3cf7"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-009-activitats-actual-final.md",
+      "label": "uc-009-activitats-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "589885ae77b084a7394a530a203e9fea8d486ccc91f2d11300eea580f93167c2"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-009-auditoria-tracabilitat-2026-10-03.md",
+      "label": "uc-009-auditoria-tracabilitat-2026-10-03",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "3e6e8da3875309230b4daa591a9cf35951de4482ceb510d2124119b8c531d1d2"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-009-classes-actual-final.md",
+      "label": "uc-009-classes-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "21a64d4c394deac7a526bc990886ede9d5a2afbc254801986bff096f40135cda"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-009-remetre-registre-aeat.md",
+      "label": "uc-009-remetre-registre-aeat",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "874ec109d6e7533041ce6a150f2791c04f876beb278347b48128c1af29db91ce"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-009-sequencies-actual-final.md",
+      "label": "uc-009-sequencies-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "4593625a048c0cc81d9b3c1572f74380aaaaf27e9adcbe743fe128f66e7eb203"
+    }
+  ]
+}

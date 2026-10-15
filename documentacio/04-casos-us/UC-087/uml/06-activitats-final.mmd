@@ -1,0 +1,8 @@
+flowchart TD
+  A[Identificació: seleccionar receptor real] --> B[Revisió: país i tipus documental]
+  B --> C{Política aprovada i dades suficients?}
+  C -->|No| D[Aclariment o revisió autoritzada]
+  D --> B
+  C -->|Sí| E{Representació fiscal compatible?}
+  E -->|No| F[Bloquejar aptitud, resoldre contracte]
+  E -->|Sí| G[Confirmació UC069 de la versió validada]

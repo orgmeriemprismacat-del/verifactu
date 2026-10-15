@@ -1,0 +1,199 @@
+{
+  "format_version": 1,
+  "uc": "UC-111",
+  "title": "Validar docent novell i generar dret de descompte futur",
+  "navigation_date": "2026-10-16",
+  "profile": "index-v1",
+  "scope_note": "Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.",
+  "artifacts": {
+    "fitxa": {
+      "path": "00-fitxa-funcional-i-auditoria.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència localitzada per nom; revisar vigència, abast i integritat abans de reutilitzar-la."
+    },
+    "casos_us": {
+      "path": "02-uml-contrastats.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "classes": {
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-111-docent-novell-dret-futur.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+    },
+    "sequencia": {
+      "path": "02-uml-contrastats.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "activitats": {
+      "path": "02-uml-contrastats.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "estats": {
+      "path": "02-uml-contrastats.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    },
+    "components": {
+      "path": "02-uml-contrastats.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+    }
+  },
+  "gallery": null,
+  "viewer": null,
+  "render_manifest": null,
+  "evidence": [
+    {
+      "path": "00-fitxa-funcional-i-auditoria.md",
+      "label": "00-fitxa-funcional-i-auditoria",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "01-tracabilitat-i-reorganitzacio.md",
+      "label": "01-tracabilitat-i-reorganitzacio",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "03-proves-evidencies-i-bloquejos.md",
+      "label": "03-proves-evidencies-i-bloquejos",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    },
+    {
+      "path": "11-evidencia-proves-pures-php-2026-10-10.md",
+      "label": "11-evidencia-proves-pures-php-2026-10-10",
+      "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
+    }
+  ],
+  "pending_note": "Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.",
+  "previous_readme": {
+    "path": "README-abans-format-v1-2026-10-16.md",
+    "sha256": "4bb7061d3eed0750301b18839cae4c1a3d21bdd3f9f616fcc019523a77bfc816"
+  },
+  "documents": [
+    {
+      "path": "00-fitxa-funcional-i-auditoria.md",
+      "label": "00-fitxa-funcional-i-auditoria"
+    },
+    {
+      "path": "01-tracabilitat-i-reorganitzacio.md",
+      "label": "01-tracabilitat-i-reorganitzacio"
+    },
+    {
+      "path": "02-uml-contrastats.md",
+      "label": "02-uml-contrastats"
+    },
+    {
+      "path": "03-proves-evidencies-i-bloquejos.md",
+      "label": "03-proves-evidencies-i-bloquejos"
+    },
+    {
+      "path": "04-idempotencia-secretaria-candidat-2026-10-09.md",
+      "label": "04-idempotencia-secretaria-candidat-2026-10-09"
+    },
+    {
+      "path": "05-bloqueig-secretaria-smtp-sif-2026-10-09.md",
+      "label": "05-bloqueig-secretaria-smtp-sif-2026-10-09"
+    },
+    {
+      "path": "06-notificacions-post-projeccio-candidat-2026-10-09.md",
+      "label": "06-notificacions-post-projeccio-candidat-2026-10-09"
+    },
+    {
+      "path": "07-lector-validacio-bd-web-2026-10-09.md",
+      "label": "07-lector-validacio-bd-web-2026-10-09"
+    },
+    {
+      "path": "08-writer-validacio-sense-smtp-2026-10-09.md",
+      "label": "08-writer-validacio-sense-smtp-2026-10-09"
+    },
+    {
+      "path": "09-journal-durable-secretaria-2026-10-09.md",
+      "label": "09-journal-durable-secretaria-2026-10-09"
+    },
+    {
+      "path": "10-preclaim-journal-gate-2026-10-09.md",
+      "label": "10-preclaim-journal-gate-2026-10-09"
+    },
+    {
+      "path": "11-evidencia-proves-pures-php-2026-10-10.md",
+      "label": "11-evidencia-proves-pures-php-2026-10-10"
+    },
+    {
+      "path": "2026-10-13-consolidacio-notificacions-390-609.md",
+      "label": "2026-10-13-consolidacio-notificacions-390-609"
+    }
+  ],
+  "catalogue_id": "UC-111",
+  "historical_sources": [
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-111.md",
+      "label": "Fitxa funcional històrica",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "4a1fe8b5cf3a6e05ac7ffbe82be776740f3be379d744484a7ab2f1a0ad545fb9"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-111-activitats-actual-final.md",
+      "label": "uc-111-activitats-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "891ab27f5b7a9b3ec5f2e9ab3cff105bf7caedf72e289dcd7a0c2ce6e0f8ebab"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-111-casos-us-actual-final.md",
+      "label": "uc-111-casos-us-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "117390f3592d23a185fba2e439e727e328a1876ad4f01d77f6e8757412d79355"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-111-classes-actual-final.md",
+      "label": "uc-111-classes-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "d555055391183d6e4b60b78307b5e25ae750cb808e8f4514b1a97384ae27a3d8"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-111-dades-estats-actual-final.md",
+      "label": "uc-111-dades-estats-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "fa1bcbf39b8e28f229f479811df05db99317fb291d8ceb8786f3fb8b37c6e1d0"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-111-diagrames-per-accio.md",
+      "label": "uc-111-diagrames-per-accio",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "eeb7088634dbd5d5aec3893f8a52c377ccfb8e75729c3bfd717e535e48f92ccf"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-111-docent-novell-dret-futur.md",
+      "label": "uc-111-docent-novell-dret-futur",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "6699b28be11b21622eb55559d9ed80939d43fab35a7e050dfb1201eb75debf5e"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-111-reconciliacio-pr32-2026-09-30.md",
+      "label": "uc-111-reconciliacio-pr32-2026-09-30",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "d53bb8e25ab78ad091aee45b37a184ef073691231250964caa97bc7464402293"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-111-revalidacio-postmerge-2026-10-02.md",
+      "label": "uc-111-revalidacio-postmerge-2026-10-02",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "2772cd5da6cf5ad96b9c1092bb0dcf21eb7ddb0ddd619cb5ca4e3ee1de5e73c9"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-111-sequencies-actual-final.md",
+      "label": "uc-111-sequencies-actual-final",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "a18c6bdda35844f43dcb569677b0d7c25625fcfb431e081c0a35ec6ff732b678"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-111-tracabilitat-implementacio.md",
+      "label": "uc-111-tracabilitat-implementacio",
+      "status": "NO_REVALIDAT",
+      "sha256_lf": "b712dd9e29aaef45cc6730aa70296f50d0b170679265e9f6caf7aae99d513359"
+    }
+  ]
+}
