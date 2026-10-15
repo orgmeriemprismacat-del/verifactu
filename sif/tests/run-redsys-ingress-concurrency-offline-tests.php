@@ -6,6 +6,7 @@ namespace Prisma\Sif\Tests\Offline\RedsysIngress;
 // Real production classes; only PDO and the business processor are simulated.
 // This suite does NOT establish MySQL locking, fiscal settlement or FTP/E2E.
 foreach ([
+    'Exception/SifException.php',
     'Exception/StaleRedsysJobClaimException.php',
     'Service/RedsysJobProcessor.php',
     'Service/RedsysOrderCriticalSection.php',
