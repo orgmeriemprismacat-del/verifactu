@@ -1,0 +1,29 @@
+name: UC-088 multiconcept pure contract
+
+on:
+  pull_request:
+    paths:
+      - "sif/tests/run-uc088-multiconcept-contract-no-db.php"
+      - "sif/src/Service/InvoicePayloadValidator.php"
+      - "sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php"
+      - "sif/src/Service/SharedReceiptDistributionCoordinator.php"
+      - "documentacio/04-casos-us/UC-088/**"
+      - ".github/workflows/uc088-multiconcept-pure.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc088-no-db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: none
+      - name: PHP syntax
+        run: php -l sif/tests/run-uc088-multiconcept-contract-no-db.php
+      - name: UC-088 current pure routing and invoice lines
+        run: php sif/tests/run-uc088-multiconcept-contract-no-db.php
