@@ -211,10 +211,15 @@ final class RedsysIngressRecoveryTest
                 'payment' => ['idpag' => 700, 'amount' => '80.00'],
             ],
         ]);
+        $receipt = $this->receiptFor($order);
         $notification = (new RedsysNotificationRepository())->recordReceived(
             $db, $order, 700, '80.00', '0000', true,
-            ['source' => 'shared-worker-guard-test'], 'VALIDATED',
-            'HMAC_SHA256_V1', $this->receiptFor($order)['payload_hash']
+            [
+                'source' => 'shared-worker-guard-test',
+                'signature_version' => 'HMAC_SHA256_V1',
+                'payload_hash' => $receipt['payload_hash'],
+            ],
+            'VALIDATED'
         );
         (new RedsysCallbackQueueRepository(new UuidGenerator()))->enqueue(
             $db, (int) $notification['notification_id'], $intent['uuid_intent']
