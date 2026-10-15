@@ -43,6 +43,8 @@ Les afirmacions antigues «un lock obsolet torna automàticament a `RETRY`», «
 
 ## Proves i límits de verificació
 
+**Execució real al tall:** PHP 8.4.24 CLI, font i runner reproduïts localment i contrastats amb els **Git blob SHA exactes de la branca** (`501e24078e7c695eb0543430e4b481ad2055c2a6` i `dffa1fdd6f5482605f545abd75188618c00a638f`). `php -l` **PASS 4/4** (política, runner, script preflight i prova de contracte, amb blobs iguals a GitHub). `php sif/tests/run-uc054-queue-alerts-pure.php` **PASS 5/5**. `AeatWorkerPreflightScriptTest::testPreflightReportsReadinessMetricsAndAlertsWithoutSending` **PASS** executat aïlladament amb els blobs canònics de la prova, script, política i helper Assert (SHA contrastats). **No executats:** segon mètode d'aquesta classe, runner integrat `run-uc009-tests.php`, DB/MySQL, xarxa AEAT, host, UI/rols reals ni concurrència. L'execució aïllada no certifica el repositori complet ni l'entorn.
+
 - **Revisió estàtica al baseline:** comprovats script, processador, repositori, mètriques, transport, ledger, reconciliació, API, client i tall HTTP 503.
 - **Prova offline nova:** `php sif/tests/run-uc054-queue-alerts-pure.php` — base sense alerts, `REVIEW=1` amb `due=0`, diversos bloquejos simultanis, llindar configurable i llindar invàlid.
 - **Regressió de contracte actualitzada:** `AeatWorkerPreflightScriptTest` comprova que el CLI usa la política nova, dins `php sif/tests/run-uc009-tests.php` (runner existent dependent de MySQL). La prova del contracte no substitueix l'E2E.
