@@ -165,7 +165,10 @@ final class RedsysCallbackService
 
     private function assertMatchesIntent(array $intent, array $payload): void
     {
-        $matches = $this->decimalCents($intent['EXPECTED_AMOUNT'], 'Invalid Redsys intent amount')
+        // DS_ORDER is an exact signed identifier. A case-insensitive DB
+        // lookup is not proof that the callback belongs to the stored order.
+        $matches = (string) ($intent['DS_ORDER'] ?? '') === $payload['ds_order']
+            && $this->decimalCents($intent['EXPECTED_AMOUNT'], 'Invalid Redsys intent amount')
                 === $this->decimalCents($payload['amount'], 'Invalid Redsys callback amount')
             && (string) $intent['CURRENCY'] === $payload['currency']
             && (string) $intent['TERMINAL'] === $payload['terminal'];
