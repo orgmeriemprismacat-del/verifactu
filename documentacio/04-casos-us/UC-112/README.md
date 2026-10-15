@@ -83,3 +83,14 @@ Es conserven com a **proves de regressió pendents de quedar verdes**, sense can
 6. **Proves d'entorn per autoritzar:** PHP pur verd després de la correcció coordinada, MySQL 8 amb doble transacció, retorn Redsys signat i tardà/duplicat/KO, canvi de preu o plaça després de generar `DS_ORDER`, multicurs/variants, receptor i fiscalitat E1, reintents després de fallada, outbox i documentació fiscal. Cap GO implícit.
 
 **Tancament d'aquest lot:** dossier i regressions preparats a la branca UC-112; correcció de vigència **bloquejada per solapament de fitxer amb #852**; UC-112 **NO ACABADA**.
+
+
+## Revalidació de coordinació · 16/10/2026
+
+**main comprovat:** `e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7`. El servei canònic `RedsysPaymentIntentService.php` continua amb blob `a6cb0f4e8da1d1064336a1a7f35ee93e0f1983dd` i **encara no incorpora** la guarda de caducitat.
+
+**Canvi d'estat de la dependència:** #875 ja conté, en branca i NO en main, la correcció productiva concreta: `assertUnexpiredExistingIntent` abans del reús normal i després del duplicat MySQL 1062; `assertValidNewExpiry` abans de l'INSERT. Caducitat no buida: data UTC estricta `Y-m-d H:i:s` i futur; `NULL` històric no caduca de forma inventada. Això **SUPERa la descripció històrica** «correcció absent del projecte / assignada exclusivament a #852», però NO declara integrada la correcció. El patch #852 al mateix servei aplica el `GroupSchoolPayerTakeoverGuard` i s'ha de preservar: reconciliar selectivament amb #875 sense restaurar cap via antiga.
+
+**Tests UC-112 ajustats en aquesta PR:** els asserts del missatge de reús caducat es corresponen ara amb el text real de #875 (`expired and requires reconciliation`), mantenint els codis 409/422 i la resta d'invariants. Això és una **adaptació del test**, no una prova PASS ni una certificació de la correcció. Cal executar `php sif/tests/run-uc112-intent-expiry-offline.php` després de reconciliar branques, i contrastar amb el runner UC-063 de #875 i els consumidors de #852.
+
+**Estat de comprovacions de la revalidació:** lectura de main i patches #852/#875 = PASS estàtic; publicació del test ajustat = FET; PHP lint/unitàries, MySQL, Redsys, E2E DEV/PRE, documents i notificacions = NO EXECUTAT. La branca UC-112 continua sense merge i la UC resta PARCIAL/NO-GO. Les dues darreres incorporacions de main encara necessiten reconciliació abans de merge.
