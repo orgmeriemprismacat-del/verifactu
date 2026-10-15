@@ -61,3 +61,8 @@ Ordre: php sif/tests/run-uc088-multiconcept-contract-no-db.php.
 4. Execució dels runners UC-088 i dependències, MySQL en DEV/TEST amb casos sintètics, signatures/replay/rollback Redsys, verificació dels PDF i cua AEAT, correus i visibilitat, coherència WEB↔SIF i evidència PRE quan correspongui. Respectar proves ajornades expressament.
 
 **Estat separat:** DOCUMENTAT en PR, no main; CODI nou = runner en PR; CODI de producció parcialment integrat o reservat a altres PR; PROVAT només lint; ENTORN NO EXECUTAT; DESPLEGAT NO. UC-088 NO COMPLETADA.
+
+
+### Evidència posterior a la publicació: Actions #38810638155
+
+El workflow **UC-088 multiconcept pure contract** s'ha llançat en obrir la PR #932, però el job **uc088-no-db** ha acabat amb conclusió de plataforma **failure**, sense iniciar cap pas: runner_id=0, runner_name buit, steps=[]. Job 116682678621, 15/10/2026 21:32:24–21:32:26 UTC. Això és **FAIL d'infraestructura / NO EXECUTAT del PHP**; no hi ha ni un FAIL funcional acreditat ni un PASS del runner. Resta pendent disposar d'un runner operatiu i executar les 14 comprovacions previstes, sense saltar les verificacions d'entorn ajornades.
