@@ -5,7 +5,7 @@ require dirname(__DIR__) . '/config/load-runtime-secrets.php';
 
 use Prisma\Sif\Database\{ConnectionFactory, MigrationRunner};
 use Prisma\Sif\Repository\FiscalQueueMetricsRepository;
-use Prisma\Sif\Service\AeatPreflight;
+use Prisma\Sif\Service\{AeatPreflight, AeatQueueOperationalAlerts};
 use Prisma\Sif\Service\InvoiceTypeCoverageAuditService;
 
 if (PHP_SAPI !== 'cli') {
@@ -62,15 +62,10 @@ try {
     $deadLetterThreshold = (int) (getenv('SIF_AEAT_DEAD_LETTER_ALERT') ?: 1);
     $dueThreshold = (int) (getenv('SIF_AEAT_DUE_ALERT') ?: 100);
 
-    if (($metrics['counts']['DEAD_LETTER'] ?? 0) >= $deadLetterThreshold) {
-        $result['alerts'][] = 'DEAD_LETTER_THRESHOLD';
-    }
-    if (($metrics['due'] ?? 0) >= $dueThreshold) {
-        $result['alerts'][] = 'DUE_QUEUE_THRESHOLD';
-    }
-    if (($metrics['stale_locks'] ?? 0) > 0) {
-        $result['alerts'][] = 'STALE_WORKER_LOCK';
-    }
+    $result['alerts'] = array_merge(
+        $result['alerts'],
+        (new AeatQueueOperationalAlerts())->evaluate($metrics, $deadLetterThreshold, $dueThreshold)
+    );
 
     $result['ok'] = $preflight['ready'] && $result['alerts'] === [];
     $result['ready_to_send'] = $result['ok'];
