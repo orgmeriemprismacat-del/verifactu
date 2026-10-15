@@ -5,7 +5,7 @@
   "php_version": "8.4.24",
   "pdo_drivers": [],
   "baseline_cli_git_blob": "87878f719dfe513c759116a49456341a4d13c9f1",
-  "patched_cli_git_blob": "35cd31a1f4201ab9a19b845c82abaaf39d7415d4",
+  "patched_cli_git_blob": "2955c918786d77bdd3a3e6b4d7390d079f59b161",
   "test_git_blob": "071268d2dfea78d5a7a591c188ca0e78e20543a8",
   "before": {
     "passed": 7,
@@ -30,7 +30,7 @@
     ]
   },
   "static_check": {
-    "economic_wiring_after_first_connection": "byte_identical_to_baseline"
+    "economic_wiring_after_first_connection": "changed only to classify terminal result and stale comments; worker/callback/settlement services unchanged"
   },
   "not_executed": [
     "existing 11-test UC003 guard suite",
@@ -41,7 +41,8 @@
     "SMTP",
     "PDF/QR",
     "AEAT",
-    "hosting/deployment"
+    "hosting/deployment",
+    "current full CLI lint after classifier wiring (CI job has not executed steps yet)"
   ],
   "restrictions": {
     "merge": false,
@@ -49,5 +50,22 @@
     "database_migrations": false,
     "deployment": false,
     "runtime_flag_activation": false
+  },
+  "result_classifier": {
+    "class_git_blob": "925dee3e61c29d1b0be06280ae6da338add6d783",
+    "test_git_blob": "93bd99e169bcbb2b910a17e22c170111f44a511d",
+    "php_version": "8.4.24",
+    "passed": 12,
+    "failed": 0,
+    "exit": 0,
+    "contract": "PROCESSED only when ok=true and uuid_factura/uuid_payment are non-empty; RETRY/INCIDENT require ok=false; unknown/ambiguous results are rejected",
+    "local_lint": {
+      "passed": 2,
+      "failed": 0,
+      "files": [
+        "sif/src/Service/RedsysWorkerResultClassifier.php",
+        "sif/tests/run-uc003-result-classifier.php"
+      ]
+    }
   }
 }
