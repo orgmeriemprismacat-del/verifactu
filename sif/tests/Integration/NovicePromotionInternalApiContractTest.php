@@ -9,14 +9,16 @@ final class NovicePromotionInternalApiContractTest
     public function testSecretaryDecisionBridgeKeepsIdentityAndSigningServerSide(): void
     {
         $root = dirname(__DIR__, 3);
-        $endpoint = file_get_contents($root . '/codi-drive/intranet-actual/ajax/alumnes/sendMsgValidatProfessorNovell.php');
-        $client = file_get_contents($root . '/codi-drive/intranet-actual/SifInternalNovicePromotionClient.php');
-        $transport = file_get_contents($root . '/codi-drive/intranet-actual/SifInternalUsocClient.php');
-        $lookup = file_get_contents($root . '/codi-drive/intranet-actual/LegacyNoviceValidationLookup.php');
+        $endpoint = file_get_contents($root . '/intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php');
+        $client = file_get_contents($root . '/intranet/SifInternalNovicePromotionClient.php');
+        $transport = file_get_contents($root . '/intranet/SifInternalUsocClient.php');
+        $lookup = file_get_contents($root . '/intranet/LegacyNoviceValidationLookup.php');
+        $writer = file_get_contents($root . '/intranet/LegacyNoviceDecisionWriter.php');
         $api = file_get_contents($root . '/sif/public/api/novice-promotion/manage.php');
         $config = file_get_contents($root . '/sif/config/sif.php');
 
-        if ($endpoint === false || $client === false || $transport === false || $lookup === false || $api === false || $config === false) {
+        if ($endpoint === false || $client === false || $transport === false || $lookup === false
+            || $writer === false || $api === false || $config === false) {
             Assert::fail('Could not read UC-111 internal decision bridge files');
         }
 
@@ -26,6 +28,11 @@ final class NovicePromotionInternalApiContractTest
         Assert::stringContainsString('currentLegacyStatus === 0', $endpoint);
         Assert::stringContainsString('currentLegacyStatus === $desiredLegacyStatus', $endpoint);
         Assert::stringContainsString('pendent de reconciliació', $endpoint);
+        Assert::stringContainsString('LegacyNoviceDecisionWriter', $endpoint);
+        Assert::same(false, str_contains($endpoint, "http_response_code(503);"));
+        Assert::same(false, str_contains($endpoint, 'sendMsgValidatCurosProfessorNovell('));
+        Assert::same(false, str_contains($writer, 'MailSMTP'));
+        Assert::same(false, str_contains($writer, 'mail('));
 
         Assert::stringContainsString('SIF_INTERNAL_NOVICE_PROMOTION_URL', $client);
         Assert::stringContainsString('/api/novice-promotion/manage.php', $client);
@@ -43,6 +50,9 @@ final class NovicePromotionInternalApiContractTest
         Assert::stringContainsString('manage_roles', $api);
         Assert::stringContainsString('ConnectionFactory::makeLegacy', $api);
         Assert::stringContainsString('NovicePromotionSecretaryDecisionProjector', $api);
+        Assert::stringContainsString('NoviceSecretaryDecisionJournalRepository', $api);
+        Assert::stringContainsString('confirmLegacy', $api);
+        Assert::stringContainsString('confirmProjection', $api);
         Assert::stringContainsString("PRODUCT_CODE = 'JASOM'", $api);
         Assert::stringContainsString('count($operations) !== 1', $api);
 
