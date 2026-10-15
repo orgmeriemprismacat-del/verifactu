@@ -69,3 +69,13 @@ Pendent de codi: límit i política aprovada per recurs, repositori transacciona
 **Conseqüència sobre aquest lot:** preservar el guard pur i la prova de la PR #931 com a preparació desconnectada; no integrar el guard als productors WEB ni a PAY/Redsys. No retirar la migració existent ni executar-la arran d'aquesta decisió. La UC continua **PARCIAL / AJORNADA / NO-GO PER A RESERVES REALS**, no pas «acabada». Qualsevol formulació històrica que pressuposi reserva d'aforament obligatòria a totes les compres queda **SUPERADA PER aquesta delimitació d'abast**, sense esborrar-la.
 
 **Traçabilitat:** decisió expressa de la responsable en conversa del 16/10/2026; documentada a la branca de la PR #931. No és norma integrada a `main` fins que la documentació es fusioni expressament.
+
+## Aclariment d'abast — no bloquejant per als circuits ordinaris (16/10/2026)
+
+La responsable confirma que **no cal retirar implementació ja existent** de UC-115, però aquesta UC **no ha de ser impediment per avançar** amb els casos d'ús prioritaris. Es preserven sense activar ni eliminar els components ja implementats, sempre que no alterin el comportament vigent.
+
+**Criteri de dependència:** UC-014/015/016 i altres altes, IDPAG, pagaments, facturació i integracions ordinàries **no queden bloquejats per la manca del servei UC-115 complet**, mentre no es venguin places amb aforament limitat ni s'afirmi que hi ha una reserva de capacitat garantida. Les altres validacions pròpies d'aquests circuits (seguretat, idempotència, preus, fiscalitat, Redsys, dades i entorn) continuen essent obligatòries.
+
+**Quan sí és bloquejant:** abans d'activar un recorregut comercial d'una jornada/taller realment limitat que prometi una plaça des de l'inici de compra, cal validar capacitat autoritativa, concurrència atòmica, expiració, recuperació i pagament tardà. No habilitar un fail-open d'aforament en aquest cas.
+
+**Estat de classificació:** UC-115 = PARCIAL / AJORNADA / **NO BLOQUEJANT PER AL P1 ORDINARI**; NO-GO exclusivament per a la garantia de places limitades encara no implementada i verificada. Aquesta delimitació **SUPERa** qualsevol lectura del dossier anterior que propagui un NO-GO global a totes les altes per manca d'UC-115, sense donar per resolts els altres gates específics.
