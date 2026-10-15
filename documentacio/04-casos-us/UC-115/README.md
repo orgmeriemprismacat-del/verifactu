@@ -53,3 +53,19 @@ No modificar els fitxers compartits que porten #900 (WEB inscription/USOC), #885
 Pendent de codi: límit i política aprovada per recurs, repositori transaccional amb mutex per RESOURCE_TYPE/RESOURCE_KEY, servei de reserva/confirmació/alliberament amb versionat CAS, idempotència per operació i participant, expiració fiable, permisos backend, connexió segura d'alta WEB i SIF, outbox acadèmic i recuperació de cobrament confirmat sense plaça; proves simultànies amb dues connexions. Pendent de dades i entorn: confirmar esquemes reals, migracions/versions aplicades, càrrega acadèmica, permisos, dades sintètiques de càrrega, conciliació entre bases i sandbox Redsys. No executar DDL/flags/deploy sense autorització.
 
 **NO-GO fins que** l'última plaça no es pugui concedir dues vegades amb competència real, la confirmació/expiració siguin monotòniques, replay i cobrament tardà preservin resultats correctes i tots els canals reals utilitzin el mateix servei. Un main amb proves unitàries verdes tampoc autoritza producció sense evidència de preproducció i aprovació.
+
+## Decisió funcional de la responsable — 16/10/2026 (ajornament d'abast)
+
+**Confirmació expressa (16/10/2026):** «una plaça es reserva quan l'alumne inicia la compra però nosaltres no solem tenir plaçes limitades a menys que es tracti d'una jornada o taller que no em fem gaire i no és un tema que abarqui ara, serà per més endavant».
+
+**Regla i abast aprovats:**
+- Per a les activitats que en el futur tinguin aforament limitat, el moment conceptual de la reserva és **l'inici de la compra**. Cal definir tècnicament què constitueix aquest inici abans de codificar-lo (selecció, alta, POST durable o intenció TPV), per tal que la reserva no depengui d'una navegació efímera.
+- Els cursos ordinaris generalment **no tenen places limitades**. No imposar un màxim fictici ni activar un bloqueig de capacitat universal sobre els checkout actuals.
+- Les jornades o tallers amb places limitades constitueixen el cas excepcional d'aplicació futura.
+- **UC-115 queda ajornada de l'abast actual.** No implementar ni activar ara el servei de reserves, caducitat o llista d'espera. Això no ajorna UC-014/015/016 ni la inscripció, IDPAG o pagament ordinaris.
+
+**Pendent de decisió quan es reprengui:** aforament i font per recurs, determinació tècnica de l'inici de compra, durada/expiració, estats que consumeixen places, concurrència, alliberament, permisos i eventual llista d'espera. El moment conceptual aprovat no equival a una política completa de TTL ni autoritza captar diners sense gestió de conflictes.
+
+**Conseqüència sobre aquest lot:** preservar el guard pur i la prova de la PR #931 com a preparació desconnectada; no integrar el guard als productors WEB ni a PAY/Redsys. No retirar la migració existent ni executar-la arran d'aquesta decisió. La UC continua **PARCIAL / AJORNADA / NO-GO PER A RESERVES REALS**, no pas «acabada». Qualsevol formulació històrica que pressuposi reserva d'aforament obligatòria a totes les compres queda **SUPERADA PER aquesta delimitació d'abast**, sense esborrar-la.
+
+**Traçabilitat:** decisió expressa de la responsable en conversa del 16/10/2026; documentada a la branca de la PR #931. No és norma integrada a `main` fins que la documentació es fusioni expressament.
