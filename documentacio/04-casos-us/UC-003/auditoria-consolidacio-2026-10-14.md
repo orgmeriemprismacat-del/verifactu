@@ -165,3 +165,39 @@ Prova pura executada amb PHP 8.4.24: `php sif/tests/run-uc003-result-classifier.
 També s'ha corregit un comentari runtime obsolet que deia que l'emissor parcial «viu a #622»: #622/#631 van quedar substituïdes i la integració selectiva es va consolidar via #655. És una correcció de vigència documental dins del codi, no un canvi d'emissor ni de política.
 
 **Límit:** no s'ha modificat `RedsysCallbackWorker`, `RedsysCallbackQueueRepository`, callbacks ni settlement; #839 continua sent l'únic front del preflight addicional abans d'efectes. MySQL, dos workers, callback real i recuperació postcommit continuen NO EXECUTATS en aquest increment.
+
+
+## 11. Revalidació 15/10 — #898 integrat i cobertura de concurrència/postcommit
+
+El front que abans estava reservat a #839 ha canviat d'estat: **#839 ha estat SUPERADA PER #898**, i la integració selectiva de #898 ja consta a `main` al commit `d3a7f647770f2b9995502af99eb3f537f4d0399d`. Aquesta revalidació no porta codi de #898 a la branca UC-003; només actualitza l'estat i comprova que els invariants buscats existeixen al codi canònic actual.
+
+### Garanties ara integrades a main
+
+- `RedsysCallbackWorker` adquireix un lock per `DS_ORDER`, torna a comprovar `assertClaimOwned()` **abans** d'invocar el processador i consulta `RedsysSignedCallbackEvidenceRepository::assertWorkerMaySettle()`.
+- `RedsysCallbackQueueRepository::assertClaimOwned()` exigeix ID, `PROCESSING`, `LOCKED_BY` exacte i `ATTEMPTS`.
+- Els dos reapers de stale locks comparteixen el lock per ordre; una ordre que encara està essent processada no es recupera només perquè `LOCKED_AT` sigui antic.
+- La recepció SIF custodia evidència signada durable abans de la liquidació canònica i serialitza ingress/worker amb el mateix lock.
+- La integració no converteix una evidència signada en CHARGE/F1 per si sola; els casos de review continuen fail-closed.
+
+Blobs observats al commit integrat: worker `3758593ff86ec2f136b22ac6612fe9a832befc94`, queue repository `c5fcbe6c8b15fb655657b7e10940fb39a41be920`.
+
+### Proves existents que cobreixen els riscos revisats
+
+`sif/tests/Integration/RedsysIngressRecoveryTest.php` incorpora, entre altres, `testBothReapersRespectLiveOrderLockAndRecoverAfterRelease` i `testResumedSupersededWorkerNeverInvokesProcessor`. Això cobreix específicament el worker obsolet que reprèn després d'un reclaim i exigeix **0 invocacions del processador**.
+
+La suite `ReviewedCourseReceiptSettlementTest.php`, ja a main, conté `testFailureAfterCommitRecoversWithPersistedReceipt`: injecta una fallada després del commit del rebut, espera `RETRY`, torna a processar i exigeix reutilització idempotent, **1 factura, 1 payment_transaction i 50,00 EUR de fons**, sense segona emissió ni segon CHARGE. També conté concurrència de rebut duplicat exactament una vegada i protecció contra sobrecobrament de dos rebuts concorrents.
+
+Per tant, **no falta implementar una segona versió d'aquests guards ni una nova prova equivalent en #863**. El pendent real és d'execució/evidència del SHA actual i de variants no cobertes pel cas CURS.
+
+### Estat de prova d'aquesta revalidació
+
+- Lectura directa dels blobs i dels tests a `main@d3a7f647...`: **PASS estàtic** per presència, ordre dels guards i oracles.
+- `fetch_commit_workflow_runs(d3a7f647...)`: cap run PR retornat pel connector; **NO EXECUTAT / NO ACREDITAT** com a CI d'aquest merge.
+- MySQL real de les proves anteriors, dos processos i recuperació postcommit sobre aquest SHA: **NO EXECUTAT en aquesta sessió**.
+- No s'atribueixen a aquest tall els PASS locals històrics de #655 ni les proves escrites de #898 com si s'haguessin reexecutat ara.
+
+### Conseqüència per la PR #863
+
+La #863 continua necessària perquè el `process-redsys-callback-queue.php` de `main@d3a7f647...` conserva el blob antic `87878f719dfe513c759116a49456341a4d13c9f1`: parser permissiu, comentari #622 obsolet i comptatge terminal permissiu. #898 **no toca aquest CLI**. Per tant el delta de #863 no competeix amb la integració de #898, però abans de qualsevol fusió s'ha de reconciliar formalment amb el main actual i revalidar el diff final.
+
+**UC-003 continua PARCIAL:** guards de concurrència integrats; proves de recuperació/postcommit escrites; execució MySQL/CI actual i acceptació d'entorn pendents. Sense GO PRE/PROD.
