@@ -35,6 +35,22 @@ const merchantParams = payment.indexOf('createMerchantParametersV2()');
 assert.ok(guard > 0 && createIntent > guard && merchantParams > createIntent,
     'billing guard must run before SIF intent and merchant parameter generation');
 assert.match(payment, /SIF_AUTHORISED_BILLING_MISMATCH/);
+
+// UC-014 checkout must fail before any SIF intent if the merchant cannot sign
+// Redsys parameters. A failed preflight must not strand a pending DS_ORDER.
+const merchantPreflight = payment.indexOf("if (trim((string) getenv('REDSYS_MERCHANT_CODE')) === ''");
+const merchantKeyPreflight = payment.indexOf("|| trim((string) getenv('REDSYS_MERCHANT_KEY')) === ''");
+assert.ok(merchantPreflight > 0 && merchantKeyPreflight > merchantPreflight
+    && merchantPreflight < guard && merchantKeyPreflight < createIntent,
+    'merchant credentials must be checked before enrolment/intent');
+
+// Never convert authoritative decimals to floats merely for rendering. The
+// non-fractional payment label must show the current charged amount, not total.
+assert.ok(payment.includes("$importAPagar = (string) $validatedCheckout['total_amount'];"));
+assert.ok(payment.includes("$importPagat = (string) $validatedCheckout['already_paid_amount'];"));
+assert.ok(payment.includes("<p><span class='font-weight-bold'>Import a pagar: </span><?php echo htmlspecialchars($importPagare, ENT_QUOTES, 'UTF-8'); ?> euros</p>"));
+assert.ok(payment.includes("<p><span class='font-weight-bold'>Preu del curs: </span><?php echo htmlspecialchars($importAPagar, ENT_QUOTES, 'UTF-8'); ?> euros</p>"));
+assert.ok(payment.includes("<p><span class='font-weight-bold'>Import pagat: </span><?php echo htmlspecialchars($importPagat, ENT_QUOTES, 'UTF-8'); ?> euros</p>"));
 assert.match(sifApi, /'billing_confirmation'\s*=>\s*\$payload\['billing_confirmation'\]/);
 assert.match(sifService, /CourseBillingConfirmationPolicy::normalize/);
 assert.match(sifService, /assertSameFrozen/);
