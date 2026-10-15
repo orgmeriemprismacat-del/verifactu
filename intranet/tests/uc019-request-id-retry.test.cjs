@@ -49,16 +49,18 @@ function browserFixture() {
   };
   vm.runInNewContext(source, sandbox, { filename: 'alumnes-validar-descomptes.js', timeout: 1000 });
   assert.equal(typeof handlers['.validat'], 'function', 'USOC submit handler required');
-  function click() {
-    const button = {
+  function newButton() {
+    return {
       values: Object.create(null),
       attr: () => 'validat-17',
       data(key, value) { if (arguments.length === 1) return this.values[key]; this.values[key] = value; return this; },
       prop() { return this; },
     };
-    handlers['.validat'].call(button, {});
   }
-  return { click, requests, errors, reject(v) { rejected = v; } };
+  const button = newButton();
+  function click() { handlers['.validat'].call(button, {}); }
+  function clickNewDom() { handlers['.validat'].call(newButton(), {}); }
+  return { click, clickNewDom, requests, errors, reject(v) { rejected = v; } };
 }
 
 let count = 0;
@@ -80,16 +82,8 @@ test('timeout retains requestId on the same inscription and decision', () => {
 
 test('a second click while request is pending does not create a second request', () => {
   const ui = browserFixture();
-  const button = {
-    values: {}, attr: () => 'validat-17',
-    data(key, value) { if (arguments.length === 1) return this.values[key]; this.values[key] = value; return this; },
-    prop() { return this; },
-  };
-  // Use the real UI callback indirectly: the first request stays in flight, so
-  // the next click on the same DOM element must remain disabled by jQuery.
-  // This scenario is covered by the button-level guard in the source.
-  assert.match(source, /uc020-pending/);
   ui.click();
+  ui.click(); // Same DOM control before any HTTP result.
   assert.equal(ui.requests.length, 1);
 });
 
@@ -112,7 +106,7 @@ test('successful resolution clears pending key for the next explicit action', ()
   ui.requests[0].fail({ status: 503 }, 'error', 'error');
   ui.click();
   ui.requests[1].done({ ok: true, status: 'APPLIED', message: 'ok' });
-  ui.click();
+  ui.clickNewDom(); // The UI may be re-rendered after the successful decision.
   assert.equal(ui.requests[2].options.data.requestId, 'req-2');
 });
 
