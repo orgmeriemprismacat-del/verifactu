@@ -18,6 +18,7 @@ on:
       - "sif/tests/Integration/RedsysPaymentIntentTest.php"
       - "sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php"
       - "sif/tests/run-uc063-offline.php"
+      - "sif/tests/run-uc063-expiry-probe.php"
       - "sif/tests/run-uc063-mysql-races.php"
   workflow_dispatch:
 
@@ -60,6 +61,7 @@ jobs:
             sif/tests/Integration/RedsysPaymentIntentTest.php \
             sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php \
             sif/tests/run-uc063-offline.php \
+            sif/tests/run-uc063-expiry-probe.php \
             sif/tests/run-uc063-mysql-races.php; do
             php -l "$file"
           done
@@ -68,6 +70,7 @@ jobs:
         run: |
           set -euo pipefail
           php sif/tests/run-uc063-offline.php
+          php sif/tests/run-uc063-expiry-probe.php
 
   uc063-mysql:
     name: UC-063 MySQL 8.4 races and PACK replay (seven isolated tests)
