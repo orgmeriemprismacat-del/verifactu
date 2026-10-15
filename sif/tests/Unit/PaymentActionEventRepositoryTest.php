@@ -65,6 +65,32 @@ final class PaymentActionEventRepositoryTest
         });
     }
 
+    public function testPersistedFieldLengthsFailClosedBeforeDatabaseWrite(): void
+    {
+        $repository = new PaymentActionEventRepository(new UuidGenerator());
+        $pdo = new class extends \PDO {
+            public function __construct()
+            {
+            }
+        };
+
+        foreach ([
+            'request_id' => 121,
+            'correlation_id' => 121,
+            'uuid_payment' => 37,
+            'payment_idempotency_key' => 121,
+            'causation_id' => 121,
+            'actor_id' => 121,
+            'actor_role' => 81,
+            'reason_code' => 81,
+            'error_code' => 81,
+        ] as $field => $length) {
+            Assert::throws(SifException::class, static function () use ($repository, $pdo, $field, $length): void {
+                $repository->append($pdo, self::event([$field => str_repeat('X', $length)]));
+            });
+        }
+    }
+
     private static function event(array $overrides): array
     {
         return array_merge([
