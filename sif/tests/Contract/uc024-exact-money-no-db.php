@@ -110,7 +110,7 @@ foreach ([
     '90071992547409.91' => '90071992547409.91',
 ] as $raw => $expected) {
     $check('builder exact amount ' . $raw, static function () use ($payload, $same, $raw, $expected): void {
-        $result = $payload($raw);
+        $result = $payload((string) $raw);
         $same($expected, $result['amount']);
         $same($expected, $result['allocations'][0]['amount']);
     });
