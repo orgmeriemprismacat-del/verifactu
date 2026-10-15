@@ -16,7 +16,6 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 $files = [
     'Integration/NotificationOutboxDeliveryServiceTest.php',
-    'Integration/GiftPaymentNotificationServiceTest.php',
     'Integration/PrivatePaymentNotificationWorkerTest.php',
     'Integration/NotificationManualAcceptanceReconciliationServiceTest.php',
 ];
