@@ -61,10 +61,14 @@ Els SHA següents són **blob Git** de `main@c4ffb482` i de les còpies històri
 |---|---|
 | Relectura estàtica main/codi-drive/original dels fitxers indicats | **PASS** per paths i SHA enumerats, no per tot el repositori |
 | PHP lint del nou handler i la prova | **PASS** en còpia exacta del codi preparada localment, PHP 8.4.24 |
-| `php web/tests/uc116_legacy_upload_closed_test.php` | **16/16 PASS en arxius locals preparats**, GET i POST 503, no reflex de PII, no escriptura legacy al handler i fitxer de denegació; cal verificar igualtat de blob/execució sobre HEAD publicat |
+| `php web/tests/uc116_legacy_upload_closed_test.php` | **16/16 PASS** en còpia local PHP 8.4.24; comprovats els SHA Git dels 3 arxius de prova contra HEAD publicat: handler `4adbff4445cc6aef66feeb59d02d67e2916835a1`, regla `161c09049ba4f478fe51151130ecf432ec780015`, test `a78c4adc2fbcb906aeaa7174d7f0c553a0447b33`. GET i POST 503, no reflex de PII, sense escriptura ni SMTP; **no és una prova HTTP** |
 | Comprovacions de reemplaçament JS | **PASS de revisió estàtica del text modificat** (guard i absència de crida antiga); **Node/browser NO EXECUTAT** |
 | Apache/HTTP GET de fitxers antics, permisos i `AllowOverride` | **NO EXECUTAT**; no afirmar protecció en hosting |
 | MYSQL, session/roles, WEB–PAY–INTRANET, reintents, SMTP, retenció | **NO EXECUTAT**; cap BD ni entorn real manipulat |
 | E2E de descompte acceptat, denegat i pagament bloquejat | **NO EXECUTAT**, UC-116 encara no funcional |
 
 **Configuració i dades posteriors, NO executades:** verificar en DEV/PRE que `ajax/carnets/*` retorna 403, que la ruta d'upload respon 503, que les inscripcions sense prova continuen funcionant, que no s'insereixen noves sol·licituds 5–8 per rutes alternatives, i inventariar privadament fitxers que podrien continuar accessibles en còpies/desplegaments. Migracions, flags, FTP i deploy requereixen autorització separada.
+
+### Reconciliació posterior del main (sense rebase ni merge)
+
+Després dels 5 commits d'aquest lot, `main` avançà a `ec5b776ce2a7c9146a2577744c2adc0c705aa092` (5 commits nous vs el tall de partida). La comparació GitHub `c4ffb482...ec5b776c` no inclou **cap dels cinc fitxers modificats per aquesta candidata**. Els canvis intermedis afecten fonamentalment SIF/UC-014/UC-058/UC-063 i treballs transversals, fora de l'abast UC-116. **No s'ha fet rebase, fusió, execució dels checks CI ni una reauditoria E2E de les noves dependències**; repetir comparació i estat de PR abans de qualsevol integració.
