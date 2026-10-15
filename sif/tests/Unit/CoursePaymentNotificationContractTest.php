@@ -25,7 +25,7 @@ final class CoursePaymentNotificationContractTest
                 if ($field === 'enrollment') $legacy['id_insc'] = $invalid;
                 if ($field === 'snapshot_payment') $snapshot['payment']['idpag'] = $invalid;
                 if ($field === 'snapshot_enrollment') $snapshot['inscription']['ID'] = $invalid;
-                $this->assertFailsBeforeSql('1234Course001', $snapshot, $invoice, $legacy);
+                $this->assertFailsBeforeSql('1234Course01', $snapshot, $invoice, $legacy);
             }
         }
     }
@@ -39,7 +39,7 @@ final class CoursePaymentNotificationContractTest
                 if ($field === 'contract') $snapshot['inscription']['A_PAGAR'] = $invalid;
                 if ($field === 'projected') $legacy['projected_payment'] = $invalid;
                 if ($field === 'confirmed') $legacy['confirmed_amount'] = $invalid;
-                $this->assertFailsBeforeSql('1234Course001', $snapshot, $invoice, $legacy);
+                $this->assertFailsBeforeSql('1234Course01', $snapshot, $invoice, $legacy);
             }
         }
     }
@@ -61,7 +61,7 @@ final class CoursePaymentNotificationContractTest
         $snapshot['payment']['amount'] = '10,00'; // Existing input normalisation.
         $db = new CourseNotificationNoSqlPdo();
         try {
-            $this->service()->enqueue($db, '1234Course001', $snapshot, $invoice, $legacy);
+            $this->service()->enqueue($db, '1234Course01', $snapshot, $invoice, $legacy);
             throw new \LogicException('Expected PDO sentinel did not run');
         } catch (\LogicException $error) {
             Assert::same('UNIT_DB_SENTINEL', $error->getMessage());
