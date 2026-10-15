@@ -25,6 +25,26 @@ RUNNERS = (
 )
 
 
+# Explicit child fixtures, not application suites or a filesystem-discovery bypass.
+PHP_CHECKS = (
+    "web/tests/pagament_grup_automatic_error_codes_test.php",
+    "sif/tests/run-group-v1-sif-preview-pure.php",
+    "web/tests/uc014_course_intent_client_contract_test.php",
+    "web/tests/course_candidate_intent_return_contract_test.php",
+)
+NODE_CHECKS = (
+    "sif/tests/group-v1-sif-preview-wiring-test.cjs",
+    "web/tests/web_pay_route_recovery_runtime_test.cjs",
+    "web/tests/web_pay_route_recovery_frontend_test.cjs",
+)
+COURSE_RETURN_RUNNER = "web/tests/run-pay-course-return.sh"
+
+
+def remove_php_sources(root: Path, _env: dict) -> None:
+    for source in (root / "web").rglob("*.php"):
+        source.unlink()
+
+
 def write(root: Path, relative: str, content: str) -> Path:
     target = root / relative
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -38,8 +58,12 @@ def check_case(name: str, mutation=None, should_pass=False) -> None:
         script = root / ".github/scripts/run-channel-route-checks.sh"
         script.parent.mkdir(parents=True)
         shutil.copyfile(SOURCE, script)
-        for runner in RUNNERS:
+        for runner in (*RUNNERS, COURSE_RETURN_RUNNER):
             write(root, runner, "#!/bin/sh\nexit 0\n")
+        for check in PHP_CHECKS:
+            write(root, check, "<?php exit(0);\n")
+        for check in NODE_CHECKS:
+            write(root, check, "process.exit(0);\n")
         for channel in ("intranet", "web"):
             write(root, f"{channel}/fixture.php", '<?php echo "ok";\n')
             write(root, f"{channel}/fixture.js", 'console.log("ok");\n')
@@ -72,14 +96,18 @@ def main() -> None:
     check_case("valid fixture", should_pass=True)
     check_case("PHP syntax failure", lambda root, _: write(root, "web/fixture.php", "<?php function (\n"))
     check_case("JavaScript syntax failure", lambda root, _: write(root, "intranet/fixture.js", "const = ;\n"))
-    check_case("empty PHP sources", lambda root, _: (root / "web/fixture.php").unlink())
+    check_case("empty PHP sources", remove_php_sources)
     check_case("missing runner", lambda root, _: (root / RUNNERS[0]).unlink())
     check_case("missing checkout directory", lambda root, _: shutil.rmtree(root / "codi-drive/pay-prisma-cat-canvis-verifactu"))
     check_case("failed source enumeration", bad_find)
     check_case("failed child suite", lambda root, _: write(root, RUNNERS[6], "#!/bin/sh\nexit 23\n"))
     check_case("missing UC-108 backend runner", lambda root, _: (root / RUNNERS[7]).unlink())
     check_case("failed UC-108 backend suite", lambda root, _: write(root, RUNNERS[7], "#!/bin/sh\nexit 42\n"))
-    print("PASS: 10 isolated channel runner regression cases (NOT the real channel suites)")
+    check_case("missing course return runner", lambda root, _: (root / COURSE_RETURN_RUNNER).unlink())
+    check_case("failed crossed client suite", lambda root, _: write(root, PHP_CHECKS[3], "<?php exit(23);\n"))
+    check_case("missing strict intent client suite", lambda root, _: (root / PHP_CHECKS[2]).unlink())
+    check_case("failed course return suite", lambda root, _: write(root, COURSE_RETURN_RUNNER, "#!/bin/sh\nexit 42\n"))
+    print("PASS: 14 isolated channel runner regression cases (NOT the real channel suites)")
 
 
 if __name__ == "__main__":

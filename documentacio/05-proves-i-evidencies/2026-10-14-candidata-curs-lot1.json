@@ -1,0 +1,111 @@
+{
+  "schema": "COURSE_CANDIDATE_LOT1/1",
+  "baseline_main": "7cb5a00398477989263df7ad8bc51eb1a85dcbe8",
+  "source_prs": {
+    "881": "65d889037806185f50660801ff5e99c7077347e5",
+    "874": "574c6c11839bfd9e91da0140596a3ab7dbf7833e"
+  },
+  "github_synthetic_merge": {
+    "commit": "1177d930d02aafec5583e0d9bbfa94e4b125aaeb",
+    "tree": "abbe636ea8b824c1200ac65e925ad96c2969d55d",
+    "meaning": "Existing GitHub test-merge tree of pinned main and #881; not merged to main."
+  },
+  "runtime": "PHP 8.4.24 CLI -n; isolated temporary session files; cURL/status transports simulated",
+  "checkout_scope": "Selective exact source reconstruction through GitHub connector; direct git ls-remote failed with DNS resolution; not full checkout",
+  "verified_local_blobs": {
+    ".github/scripts/run-channel-route-checks.sh": "b1ca62dcc9e4d54dc8caf5ca7dc499fd353c10e7",
+    "documentacio/04-casos-us/UC-014/README.md": "53266e20f0b44a1a4628b507db117b422f767f3b",
+    "web/SifRedsysCourseIntentClient.php": "a73b5e5c2c778aee88b9a0b6a3530b37da96c0af",
+    "web/inc/PayCourseReturnContext.php": "3700c1695a65050cced7ec53770cad2d5863bf30",
+    "web/inc/PayCourseStatusClient.php": "ff2e36a6e631677ce808e4e848260a8aed09bab0",
+    "web/inc/PrismaPayUrls.php": "f430a9e5b4630ab2e2c471cad641d47792e8945e",
+    "web/tests/course_candidate_intent_return_contract_test.php": "f80834eb9cba98d7aa485407b7361688259d106c",
+    ".github/scripts/test-channel-route-checks.py": "abde2250366f9080b9f9bd322ae8e49d7096dc3f"
+  },
+  "command": "php -n web/tests/course_candidate_intent_return_contract_test.php",
+  "exit_code": 0,
+  "result": {
+    "scope": "client-intent -> private PHP session -> client-status; offline contracts only",
+    "setup_complete": true,
+    "exception_class": null,
+    "expected_checks": 50,
+    "passed": 50,
+    "failed": 0,
+    "not_executed": [
+      "registration handler",
+      "full checkout HTTP",
+      "browser SameSite",
+      "MySQL",
+      "callback and worker",
+      "Redsys",
+      "SMTP",
+      "PDF",
+      "AEAT",
+      "hosting",
+      "complete repository suites"
+    ],
+    "ready_to_activate": false,
+    "checks_source": "web/tests/course_candidate_intent_return_contract_test.php"
+  },
+  "mutation_controls": [
+    {
+      "mutation": "case_insensitive_order",
+      "exit": 1,
+      "failed_checks": [
+        "status cannot change the order case"
+      ],
+      "detected": true
+    },
+    {
+      "mutation": "skip_terminal_uuid_check",
+      "exit": 1,
+      "failed_checks": [
+        "CONFIRMED without uuid_payment is not success",
+        "CONFIRMED without uuid_factura is not success"
+      ],
+      "detected": true
+    }
+  ],
+  "lint": {
+    "php": {
+      "passed": 5,
+      "scope": "4 runtime files plus new contract test"
+    },
+    "bash_n": {
+      "passed": 1,
+      "scope": "channel runner syntax; runtime exercised with fixtures, real project suites NOT executed"
+    }
+  },
+  "preservation": {
+    "channel_runner_prior_blob": "fb5287a4aea1c2d584ba99a5ec6ea099c7167e19",
+    "channel_runner_change": "Add three existing/new test invocations; prior bytes preserved by removal comparison",
+    "uc014_readme_prior_blob": "ecc4679d7e9dee93552e4a9202c70460c4deb8e6",
+    "readme_change": "Prepend candidate-vigency note; prior body byte-exact"
+  },
+  "inherited_tests_not_reexecuted": [
+    "#874 client 76 checks",
+    "#881 return PHP/JS/HTTP suites",
+    "#881 route recovery suites",
+    "full real channel suites (runner exercised only with synthetic fixtures)"
+  ],
+  "main_modified": false,
+  "deployed": false,
+  "ready_to_activate": false,
+  "remaining_integration_fronts": [
+    "#835 money",
+    "#838 WEB fact_rels",
+    "#839 signed callbacks/worker",
+    "#841 SMTP",
+    "#860 complete release repair"
+  ],
+  "stdout_sha256": "6b9a42a1db8dd83c65e2efaf53687bafd162378e279ddf68b245ea9d48dc7ed1",
+  "runner_regressions": {
+    "command": "python .github/scripts/test-channel-route-checks.py",
+    "passed": 14,
+    "exit": 0,
+    "scope": "Actual channel runner in isolated synthetic fixtures; not real application suites",
+    "prior_selftest_blob": "8d816ea9a594793d57e5246c42acbf54fb6d8008",
+    "baseline_result": "Original self-test aborts at valid fixture: missing already-required C-01 child script",
+    "log_sha256": "d0f05f1f5081878ce8f483e7bae251a1794abd05fb08fe606374abebfb813504"
+  }
+}

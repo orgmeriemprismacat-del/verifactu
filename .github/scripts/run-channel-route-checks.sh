@@ -84,6 +84,15 @@ php sif/tests/run-group-v1-sif-preview-pure.php
 node sif/tests/group-v1-sif-preview-wiring-test.cjs
 php sif/tests/run-redsys-ingress-concurrency-offline-tests.php
 
+echo "== WEB/PAY real-template routes and safe read recovery (no DB/SMTP/Redsys) =="
+node web/tests/web_pay_route_recovery_runtime_test.cjs
+node web/tests/web_pay_route_recovery_frontend_test.cjs
+
+echo "== CURS candidate: intent client + private return contracts (offline only) =="
+php -n web/tests/uc014_course_intent_client_contract_test.php
+php -n web/tests/course_candidate_intent_return_contract_test.php
+bash web/tests/run-pay-course-return.sh
+
 echo "== Unit/contract checks for staged intranet =="
 for runner in "${runners[@]:0:6}"; do
   bash "$runner"

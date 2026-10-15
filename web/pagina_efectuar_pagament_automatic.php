@@ -149,6 +149,7 @@ if ($useSifCourseCheckout) {
 
 // Stage and validate the SIF intent before emitting any HTML or Redsys form.
 $sifCourseIntent = null;
+$courseReturnView = null;
 if ($useSifCourseCheckout) {
     require_once __DIR__ . '/SifRedsysCourseIntentClient.php';
     try {
@@ -161,6 +162,10 @@ if ($useSifCourseCheckout) {
             (string) $validatedCheckout['payment_amount'],
             $terminalForIntent,
             $billingConfirmation
+        );
+        require_once __DIR__ . '/inc/PayCourseReturnContext.php';
+        $courseReturnView = PayCourseReturnContext::remember(
+            $sifCourseIntent, (int) $validatedCheckout['idpag']
         );
     } catch (Throwable $exception) {
         error_log('UC014 SIF course checkout unavailable: ' . get_class($exception));
@@ -264,6 +269,11 @@ if ($useSifCourseCheckout) {
       // to analytics, history or referrer query strings.
       $urlOK = PrismaPayUrls::url('/respostaOkPagamentAutomatic.php');
       $urlKO = PrismaPayUrls::url('/respostaKoPagamentAutomatic.php');
+      if ($courseReturnView !== null) {
+         // Public selector only: DS_ORDER and IDPAG remain in the PAY session.
+         $urlOK .= '?view=' . $courseReturnView;
+         $urlKO .= '?view=' . $courseReturnView;
+      }
 
       if (!preg_match('/^\d{1,10}\.\d{2}$/D', $importPagare)) {
          throw new RuntimeException('INVALID_AUTHORISED_PAYMENT_AMOUNT');
