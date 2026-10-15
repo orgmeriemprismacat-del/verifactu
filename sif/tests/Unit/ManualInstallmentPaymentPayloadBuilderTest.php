@@ -69,4 +69,39 @@ final class ManualInstallmentPaymentPayloadBuilderTest
             );
         }, 422);
     }
+
+    public function testRejectsNonCanonicalOrOutOfRangeInstallmentInscription(): void
+    {
+        $builder = new ManualInstallmentPaymentPayloadBuilder();
+        foreach (['7.8', 7.8, '1e2', '007', '-7', '0', 0, true, (string) PHP_INT_MAX . '0', []] as $invalid) {
+            Assert::throws(SifException::class, static function () use ($builder, $invalid): void {
+                $builder->forExistingInvoice(
+                    '11111111-1111-4111-8111-111111111111',
+                    [
+                        'amount' => '40.00',
+                        'movement_date' => '2026-06-12 10:30:00',
+                        'id_insc' => $invalid,
+                        'user' => 'adam',
+                    ]
+                );
+            }, 422);
+        }
+    }
+
+    public function testAcceptsCanonicalStringInstallmentInscription(): void
+    {
+        $payload = (new ManualInstallmentPaymentPayloadBuilder())->forExistingInvoice(
+            '11111111-1111-4111-8111-111111111111',
+            [
+                'amount' => '40.00',
+                'movement_date' => '2026-06-12 10:30:00',
+                'id_insc' => '77',
+                'user' => 'adam',
+            ]
+        );
+
+        Assert::same(77, $payload['inscription_id']);
+        (new PaymentPayloadValidator())->validate($payload);
+    }
+
 }
