@@ -24,7 +24,7 @@ final class Uc112RedsysIntentExpiryTest
             $db,
             $this->input('2000-01-01 00:00:00')
         ), 409);
-        Assert::stringContainsString('Expired or malformed', $error->getMessage());
+        Assert::stringContainsString('expired and requires reconciliation', $error->getMessage());
         Assert::same(0, $db->inserts);
     }
 
@@ -36,7 +36,7 @@ final class Uc112RedsysIntentExpiryTest
             $db,
             $this->input('2099-02-31 10:00:00')
         ), 409);
-        Assert::stringContainsString('Expired or malformed', $error->getMessage());
+        Assert::stringContainsString('expired and requires reconciliation', $error->getMessage());
         Assert::same(0, $db->inserts);
     }
 
@@ -90,7 +90,7 @@ final class Uc112RedsysIntentExpiryTest
             $db,
             $this->input('2099-12-31 23:59:59')
         ), 409);
-        Assert::stringContainsString('Expired or malformed', $error->getMessage());
+        Assert::stringContainsString('expired and requires reconciliation', $error->getMessage());
         Assert::same(1, $db->inserts);
         Assert::same(1, $db->lockingReads);
     }
