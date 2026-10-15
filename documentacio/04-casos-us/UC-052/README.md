@@ -1,0 +1,178 @@
+# UC-052 · Operar la cua Redsys — auditoria canònica i consolidació selectiva
+
+**Revisió:** 15/10/2026. **Repositori:** `orgmeriemprismacat-del/verifactu`.
+**Baseline fixada:** `main@6f72def5b5b638e0582733a174190da7717bd9c6`.
+**Abast:** només la cua asíncrona Redsys, la seva operació, diagnòstic, incidències i dependències directes. **No** és una acreditació de tots els checkouts ni dels fluxos AEAT, PDF, cursos i comunicacions.
+**Estat de la UC:** PARCIAL / NO-GO E2E i desplegament. El lot proposa un canvi a la CLI de salut, no altera el worker econòmic.
+
+## 1. Regla vigent i fonts d'autoritat
+
+Regles: `AGENTS.md`, `00-control/01-governanca/registre-decisions.md` (contracte asíncron Redsys i les decisions posteriors pertinents), `00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md`, dossiers de [UC-003](../UC-003/README.md) i UC-008, i PR #587, #750, #898 i #901 **ja fusionades**. Les PR #211, #314, #340, #416 i #839 són fonts històriques o antecedents **no fusionats per si mateixos**; la seva recuperació fou selectiva.
+
+**SUPERADA PER aquesta lectura de main, únicament en els punts comprovats:** la fitxa històrica `documentacio-pendent-validacio/07-uml-integrat/uc-052-operar-cua-redsys.md` quan atribueix al worker manca de `LOCKED_BY`/generació, absència de comprovació pre-effect i obertura d'incidència no atòmica. Ara `markProcessed`/`markRetry`/`markIncident` comparen `STATUS, LOCKED_BY, ATTEMPTS`, `assertClaimOwned` verifica abans del processador després del lock `DS_ORDER` i `moveToIncident` inclou el journal `OPEN` a la transacció. **No revalidem automàticament** la resta dels  diagrams o les afirmacions sobre projeccions i entorn. Es conserva íntegre l'històric, inclosa `documentacio-pendent-validacio/06-fitxes-funcionals/uc-052.md` (esborrany `NOT_COMPLETE`).
+
+La cua Redsys **no** és `fiscal_queue` d'AEAT (UC-009/054) ni la cua de documents. Una autorització amb signatura verificada només pot liquidar-se després de les comprovacions d'intenció, custòdia i estat. Cap retorn del navegador prova cobrament.
+
+## 2. Inventari i procedència verificada
+
+SHAs següents = **blob Git de main**, no versió desplegada:
+
+| Fitxer executable (font canònica) | Blob SHA | Classificació i acció |
+| --- | --- | --- |
+| `sif/public/api/redsys/callback.php` | `15bf0259ffab16f13c4c5ee31626a3db17a25e14` | Ja consolidat; recepció i custòdia signada. No tocar (front compartit). |
+| `sif/src/Service/RedsysCallbackService.php` | `16705b43a1a1bb77999e1ac601057953b753d56f` | Ja consolidat; validació i enqueue. |
+| `sif/src/Service/RedsysCallbackWorker.php` | `3758593ff86ec2f136b22ac6612fe9a832befc94` | Ja consolidat, propietat de UC-003/008; cap implementació competidora. |
+| `sif/src/Repository/RedsysCallbackQueueRepository.php` | `c5fcbe6c8b15fb655657b7e10940fb39a41be920` | Ja consolidat; fencing i reaper amb lock per ordre. |
+| `sif/src/Service/RedsysCallbackDispatcher.php` | `46ab4f38ab819494fc46670826b1a737c7d946aa` | Ja consolidat; despatx i validació snapshot. |
+| `sif/src/Service/RedsysLegacySyncingProcessor.php` | `9465957d4b90405398ce73223e9e507bd584b639` | Ja consolidat com a wrapper; l'efectivitat WEB per entorn no es dedueix del codi. |
+| `sif/scripts/process-redsys-callback-queue.php` | `a0f2101ac95b373853a44537ad1767923b3b91b1` | Ja consolidat per #901, `--worker-id`, `--limit`, `--ds-order`, max 5 i classificació terminal. |
+| `sif/scripts/preflight-redsys-callback-queue.php` | `362b03ced462b9119a9e10aef59fbdbe2e2c8c82` | Ja consolidat, només lectura, sense acreditar desplegament. |
+| `sif/scripts/verify-redsys-callback-queue-health.php` | `406dcb8356e207b9b6932a3b4ab6c8b5dfb6d6d1` | **Adaptat en aquesta branca:** parser estricte abans de config, consulta SQL inalterada. |
+| `sif/tests/Integration/RedsysCallbackQueueHealthScriptTest.php` | `360cf72adb88758a44bfb44e20014ced56a1697f` | Ja consolidat (requereix MySQL); no executar fora d'una BD de tests aïllada. |
+| `sif/tests/run-uc052-health-cli-no-db.php` | nou | **Creat en branca**, prova aïllada de la CLI sense BD ni secrets. |
+
+**Contrast de procedència:** `original/web/realitzaPagamentAutomatic.php` (blob `16400aaf2cd450391629a27af55cbbd1011a5bed`) i `codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentAutomatic.php` (blob `ac472b2073243441d1a74fcc7b7eb26e115da42d`) són callbacks WEB històrics, no workers Redsys canònics. Classificació: **substituït com a via de liquidació automàtica SIF; no promocionar**. La còpia codi-drive incorpora validacions que l'original no tenia; ser diferent de l'original **no** significa ser incorrecta. No copiar-la a `sif/` ni reinstaurar escriptures a `gestio.factures`, secrets o mutacions del callback. L'estat efectiu del hosting queda **pendent de determinar**.
+
+Migracions **ja presents** a main: `2026_06_19_000002_create_redsys_payment_intent.sql`, `2026_06_19_000003_create_redsys_callback_queue.sql`, `2026_06_19_000004_harden_redsys_notifications.sql`, `2026_10_14_000001_add_redsys_signed_callback_evidence.sql`. **No** s'executa cap migració en aquest lot.
+
+## 3. Recorregut executat per codi (auditoria estàtica)
+
+| Tram | Productor/consumidor | Dades, autorització, persistència i conseqüència |
+| --- | --- | --- |
+| 1. Intent | Checkout/servei de la variant → `redsys_payment_intent` | Es congelen `DS_ORDER`, `UUID_INTENT`, `SOURCE_TYPE`, `SOURCE_ID`, `SNAPSHOT_JSON`, import/divisa/terminal. L'alta de cada variant s'audita en la seva UC, no es presumeix completa aquí. |
+| 2. Entrada | POST `/api/redsys/callback.php` → `RedsysSignatureValidator` | MAC i comerç; `RedsysOrderCriticalSection` serialitza per ordre; `RedsysSignedCallbackEvidenceRepository` custodia el rebut verificat sense crear factura. La clau V1 retirada i contradiccions van a REVIEW. |
+| 3. Enqueue | `RedsysCallbackService::receiveCallback` → repositoris | Transacció per intenció i notificació, contrast import, divisa i terminal, `redsys_notifications` i `redsys_callback_queue`. VALIDATED nou → únic job; KO → ERROR sense job; intent expirat/non-PENDING → REVIEW; replay retorna job existent, no reconstrueix silenciosament un job desaparegut. |
+| 4. Consumidor | CLI `sif/scripts/process-redsys-callback-queue.php` | Només CLI; worker ID obligatori, límit 1..100 i possible `--ds-order` exacte; guard de producció requereix autorització explícita. Fabrica dispatcher i wrapper, no canvia la política d'activació. |
+| 5. Claim i reaper | `RedsysCallbackQueueRepository` | `QUEUED/RETRY` amb `AVAILABLE_AT`; `SELECT ... FOR UPDATE`, `PROCESSING`, `ATTEMPTS+1`, `LOCKED_AT/BY`; commit abans de negoci. Reaper >15 min recupera per `DS_ORDER`, sense robar el lock d'una sessió viva. |
+| 6. Processament | `RedsysCallbackWorker` → `RedsysCallbackDispatcher` → handler | Lock d'ordre; `assertClaimOwned` i `assertWorkerMaySettle` abans d'efectes; es rebutja tipus/snapshot invàlid; handlers revaliden i creen/reutilitzen l'efecte econòmic SIF segons variant. |
+| 7. Projecció | `RedsysLegacySyncingProcessor` | Després del resultat SIF, segons variant, `LegacySyncService`, `CourseLegacyPaymentSyncService`, projeccions compartides i outbox de notificacions. Fracàs aquí exigeix reconciliació/replay idempotent, no segon cobrament. |
+| 8. Terminal | Worker → queue repo | `PROCESSED` només `ok===true`, `uuid_factura` i `uuid_payment` vàlids; desa `RESULT_JSON` i UUIDs, **conserva fila**. `RETRY` o `INCIDENT` tenen CAS per propietat; motius d'error redactats. |
+| 9. Observabilitat | `verify-redsys-callback-queue-health.php`; incidències `/api/incidents/manage.php` | Health només SELECT: backlog, stale, sense propietari, terminals incomplets, incidències. Endpoint d'incidències requereix autenticació d'API interna i permisos del `IncidentLifecycleService`; gestionar incidència **no** equival a reencuar job. |
+
+### Errors i recuperació
+
+- **Retorn del navegador abans de callback:** no prova el pagament. L'entrada Redsys i la cua són autoritatives per al processament; UI de retorn/consulta és dependència de canal separada.
+- **KO / signatura no fiable / ordre aliena / duplicat contradictori:** ERROR, REVIEW o denegació segons situació; una custòdia de rebut signat no és assentament econòmic. No liquidar REVIEW automàticament.
+- **Excepció funcional `SifException` 409/422:** `INCIDENT`, journal `OPEN`, sense reintent automàtic. **No** habilitar un botó de replay directe només per resoldre la incidència.
+- **Excepció tècnica:** `RETRY` al cap d'1/5/15/60 min segons número d'intent; al màxim 5 configurat en el CLI, `INCIDENT`. El guard `maxAttempts` és injectable si un altre consumidor el instancia.
+- **Claim obsolet i doble worker:** `LOCKED_BY+ATTEMPTS` i `assertClaimOwned` abans del processador; `StaleRedsysJobClaimException` no muta el job del propietari nou.
+- **Commit econòmic però caiguda abans de terminal/projecció:** recuperació idempotent dels UUID i efectes, sense segona F1/CHARGE. Existeix prova de recuperació CURS a `ReviewedCourseReceiptSettlementTest` i del reaper a `RedsysIngressRecoveryTest`; no s'executen aquí amb MySQL.
+- **Document, AEAT o correu pendent:** no reconvertir `PROCESSED` en promesa de PDF READY, AEAT ACCEPTED, matrícula activa o correu lliurat. Recuperar per la cua/projecció corresponent.
+
+## 4. Diagrames ACTUAL de codi (no de producció desplegada)
+
+### Classes i dependències
+
+```mermaid
+classDiagram
+  class RedsysCallbackService {
+    +receiveCallback(PDO, payload, verified)
+  }
+  class RedsysCallbackWorker {
+    +runOne(PDO, workerId, now)
+    +runOneForDsOrder(PDO, order, workerId, now)
+  }
+  class RedsysCallbackQueueRepository {
+    +claimNext(PDO, workerId, now)
+    +claimByDsOrder(PDO, order, workerId, now)
+    +assertClaimOwned(PDO, id, workerId, attempts)
+    +recoverStaleLocks(PDO, now)
+    +markProcessed(PDO, id, result, now, workerId, attempts)
+    +markRetry(PDO, id, nextAt, error, workerId, attempts)
+    +markIncident(PDO, id, error, workerId, attempts)
+  }
+  class RedsysCallbackDispatcher {
+    +process(PDO, job)
+  }
+  class RedsysLegacySyncingProcessor {
+    +process(PDO, job)
+  }
+  class IncidentRepository {
+    +openDetailedWithJournal(PDO, details, actor)
+  }
+  RedsysCallbackService --> RedsysCallbackQueueRepository : enqueue
+  RedsysCallbackWorker --> RedsysCallbackQueueRepository : lease and terminal
+  RedsysCallbackWorker --> RedsysLegacySyncingProcessor : process
+  RedsysLegacySyncingProcessor --> RedsysCallbackDispatcher : dispatch
+  RedsysCallbackWorker --> IncidentRepository : atomic journal
+```
+
+### Seqüència ACTUAL
+
+```mermaid
+sequenceDiagram
+  participant R as Redsys
+  participant H as Callback POST
+  participant J as Journal signat
+  participant Q as Queue
+  participant W as Worker
+  participant P as Handler SIF
+  participant L as Projecció / outbox
+  R->>H: Callback signat
+  H->>J: Custòdia després MAC sota lock DS_ORDER
+  alt VALIDATED primer i intent vigent
+    H->>Q: Transacció, enqueue únic
+  else ERROR o REVIEW o replay
+    H-->>R: No crear segon job
+  end
+  W->>Q: Recuperar locks i claim FOR UPDATE
+  Q-->>W: Job PROCESSING generació ATTEMPTS
+  W->>W: Lock DS_ORDER; assertClaimOwned; assertWorkerMaySettle
+  alt Claim vigent
+    W->>P: Snapshot immutable via dispatcher
+    P-->>W: UUID factura i payment, o excepció
+    W->>L: Projecció postcommit segons variant
+    alt Resultat complet
+      W->>Q: PROCESSED amb fencing
+    else Error funcional / intents esgotats
+      W->>Q: INCIDENT + journal OPEN atòmic
+    else Error tècnic
+      W->>Q: RETRY amb fencing
+    end
+  else Claim superat o rebut en REVIEW
+    W-->>W: Bloqueig sense nou efecte
+  end
+```
+
+### Activitats ACTUAL i límit FINAL
+
+```mermaid
+flowchart TD
+ A[Callback autenticat] --> B{Autorització vàlida?}
+ B -- No --> C[ERROR / REVIEW, sense job facturable]
+ B -- Sí --> D[Enqueue únic]
+ D --> E[Claim + lock ordre]
+ E --> F{Claim i custòdia coherents?}
+ F -- No --> G[Bloqueig o incidència sense cobrar]
+ F -- Sí --> H[Liquidació i projecció]
+ H --> I{Resultat vàlid?}
+ I -- Sí --> J[PROCESSED i resultat immutable]
+ I -- Error tècnic recuperable --> K[RETRY temporal]
+ I -- 409 422 o màxim --> L[INCIDENT amb journal OPEN]
+ K --> E
+ J --> M[Processos independents PDF AEAT i notificacions]
+```
+
+**FINAL condicionat:** les futures operacions de revisió/reencuat manual amb permís explícit, verificació d'efectes SIF i conciliació de canal no es donen per implementades o aprovades simplement per existir una pantalla d'incidències. No s'introdueix cap mutació SQL manual de `INCIDENT`.
+
+## 5. Proves i evidència d'aquest lot
+
+**Nou defecte reproduïble en lectura de codi main:** el health acceptava `--other`, duplicats i `--stale-after-minutes=15junk` (cast parcial), podia ignorar l'argument i carregar config. Aquesta branca corregeix només la validació d'entrada, **abans de carregar config/BD**, sense alterar la consulta de salut ni retornar un fals GO econòmic.
+
+- **Prova nova:** `php sif/tests/run-uc052-health-cli-no-db.php`; 20 invocacions reals de la CLI dins una fixture privada amb autoload/config falsos, assertions de rebuig abans de config/connexió i acceptació de valors 1..1440. No carrega secrets ni MySQL.
+- **Integració existent:** `RedsysCallbackQueueHealthScriptTest`, `RedsysCallbackWorkerTest`, `RedsysAsyncFlowTest`, `RedsysIngressRecoveryTest` i `RedsysCallbackQueueScriptTest`. `TestDatabase::fresh()` modifica/esborra dades **només en BD descartable SIF_ENV=test**; no executar en DEV, PRE o PROD.
+- **Gates posteriors NO EXECUTATS:** MySQL8 dos workers simultanis, recuperació real després del commit, funcionalitat de totes les variants, credencials i connexions SIF/WEB dels entorns, health SIF sobre hosting, cron/timer/observabilitat, E2E Redsys sandbox, AEAT, outbox SMTP i documents.
+- Estat `PASS/FAIL/NO EXECUTAT` de la nova prova s'ha d'actualitzar amb **resultat real** i SHA final de la branca/PR; la mera existència del test no és un PASS.
+
+## 6. Dependències i límits de la consolidació
+
+| Punt | Propietat / estat |
+| --- | --- |
+| Callback signat i quarantena / lock per ordre | Integrats selectivament via #898; no duplicar #839. |
+| CLI principal i classifier del worker | Integrats via #901; no retroportar #211/#340. |
+| Eina de salut SELECT-only | Integrada via #750, reparació de parser d'aquesta branca. |
+| Panell SIF | `/api/incidents/manage.php` és gestió autenticada d'incidències, **no** un endpoint genèric de replay de cua. Disseny operatiu de revisió/replay autoritzat pendent de verificar/decidir. |
+| Projeccions WEB i alta acadèmica (UC-047/053), reprocessament documental (UC-055) | Dependències transversals; no demostrar-les amb un estat PROCESSED. |
+| Activació de variants/fiscalitat/fraccionament | Governada per decisions vigents i UC de cada venda. Wiring CLI no autoritza desplegament. |
+
+**Criteri de tancament UC-052:** verificar la prova CLI en SHA final; proves MySQL atòmiques/concurrents i recuperació efectiva sense duplicació; confirmar operació seguretat i recorregut d'incidències; evidència de worker al hosting i integracions postcommit; autorització de canvi/desplegament separada. **Cap merge, FTP, migració, flag o activació** formen part d'aquest lot.
