@@ -9,26 +9,32 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
-$config = require dirname(__DIR__) . '/config/sif.php';
 $staleAfterMinutes = 15;
+$seenOption = false;
+$usage = "Usage: php sif/scripts/verify-redsys-callback-queue-health.php "
+    . "[--stale-after-minutes=15]\n";
 
 foreach (array_slice($argv, 1) as $argument) {
-    if (str_starts_with((string) $argument, '--stale-after-minutes=')) {
-        $staleAfterMinutes = (int) substr(
-            (string) $argument,
-            strlen('--stale-after-minutes=')
-        );
+    if ($seenOption || !str_starts_with($argument, '--stale-after-minutes=')) {
+        fwrite(STDERR, $usage);
+        exit(1);
     }
+
+    $rawMinutes = substr($argument, strlen('--stale-after-minutes='));
+    // Reject silent integer casts (15junk, 1.5, +15), leading zeros and overflow.
+    if (preg_match('/^[1-9][0-9]{0,3}$/D', $rawMinutes) !== 1
+        || (int) $rawMinutes > 1440
+    ) {
+        fwrite(STDERR, $usage);
+        exit(1);
+    }
+
+    $staleAfterMinutes = (int) $rawMinutes;
+    $seenOption = true;
 }
 
-if ($staleAfterMinutes < 1 || $staleAfterMinutes > 1440) {
-    fwrite(
-        STDERR,
-        "Usage: php sif/scripts/verify-redsys-callback-queue-health.php "
-        . "[--stale-after-minutes=15]\n"
-    );
-    exit(1);
-}
+// Validate the complete CLI invocation before loading runtime configuration.
+$config = require dirname(__DIR__) . '/config/sif.php';
 
 $result = [
     'ok' => false,
