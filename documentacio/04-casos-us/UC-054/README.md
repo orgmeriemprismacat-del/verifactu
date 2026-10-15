@@ -1,0 +1,60 @@
+# UC-054 — Operar la cua fiscal i tractar les respostes AEAT
+
+**Tall d'auditoria:** 2026-10-15 · **main consultat:** `6f72def5b5b638e0582733a174190da7717bd9c6`  
+**Estat:** AUDITADA PARCIALMENT / CORRECCIÓ EN BRANCA / **NO-GO PRE I PROD**. Ni el dossier ni les proves offline acrediten enviament real a l'AEAT, hosting ni cutover.
+
+## Regla i límit funcional vigents
+
+- UC-001 i els emissors fiscals creen factura, registre immutable, petjada i tasca de `fiscal_queue` dins de la seva transacció. UC-054 **no crea ni renumera** factures, no registra cobraments i no repara una resposta remota reemetent a cegues.
+- UC-009 cobreix la remissió individual; UC-054, l'operació i seguiment de la cua; UC-077, la gestió de reintents, enviaments i `DEAD_LETTER`. UC-008/081 gestionen incidències; UC-030/031/005 només s'invoquen després d'una classificació fiscal separada.
+- `SENT` vol dir finalització local de la tasca de transport: **no** implica `ACCEPTED`. Llegir també `factura_registres.ESTAT_AEAT` i la resposta persistent (`ACCEPTED`, `ACCEPTED_WITH_ERRORS`, `REJECTED`).
+- `REVIEW` reté el job sense autoreenviament; un capçal en `REVIEW`, `PROCESSING` o `DEAD_LETTER` impedeix saltar-lo en l'ordre fiscal. Un timeout, una caiguda o una resposta pendent de commit **no demostren** que l'AEAT no hagi rebut la petició.
+- El preflight CLI ha d'informar `AEAT_REVIEW_REQUIRED` i marcar `ready_to_send=false` si existeix qualsevol `REVIEW`; és una **alerta operativa conservadora**, no una autorització de reintent ni una modificació del worker. `AeatPreflight::check` continua comprovant prerequisits locals, no acceptació remota.
+
+## Traça real a main (SHA indicat)
+
+1. **Creació i persistència:** emissor SIF → `factura_registres` + `fiscal_queue.PENDING` amb payload congelat, claus de factura i `fiscal_order`; la traça de l'operació d'origen és separada de la remissió.
+2. **Operació CLI:** `sif/scripts/preflight-aeat-worker.php` comprova esquema amb `MigrationRunner::inspect` (sense migrar), política fiscal F3, configuració i mètriques `FiscalQueueMetricsRepository`. `run-aeat-worker.php` requereix `--send-test` o `--send-production`, combinació d'entorn/mode i gate de release per al destí productiu.
+3. **Serialització i claim:** `Aeat\SerialWorker` obté `GET_LOCK` per BD i comprova el primer job no `SENT`. `FiscalQueueRepository::claimNext` utilitza `FOR UPDATE`, `CLAIM_TOKEN` i increment d'`ATTEMPTS`; no avança davant un capçal retingut ni davant un `RETRY` no vençut.
+4. **Comprovació prèvia al transport:** `FiscalQueueProcessor` compara cua i registre fiscal immutable i recalcula la petjada; comprova la dependència AEAT de la rectificativa. Integritat fallida → quarantena i incidència, mai enviament.
+5. **Intent, transport i prova:** `AeatSubmissionAttemptRepository::begin` fixa intent/evidència abans de xarxa; `SoapTransport` usa certificat, XML, evidència privada i parseig de la resposta correlacionada. L'endpoint productiu existeix **amb gate explícit**; això no acredita activació ni prova de transport real.
+6. **Completat:** `FiscalQueueRepository::complete` verifica el token de claim, posa la cua en `SENT`, grava XML i resposta a `factura_registres` pel parell `UUID_FACTURA + FISCAL_ORDER` i actualitza l'estat-resum de `factura`. Respostes no acceptades/amb errors poden generar `AEAT_REVIEW` sense transformar-se en retry automàtic.
+7. **Errors:** fallada tècnica acreditadament recuperable → `RETRY` amb backoff o `DEAD_LETTER` en esgotar intents. Resultat remot incert, evidència inconsistent, commit local fallit o dependència fiscal no validada → `REVIEW` i incidència. `recoverStaleLocks` passa `PROCESSING` caducat a `REVIEW`, amb traça, no a `RETRY`.
+8. **Conciliació:** `AeatReviewReconciliationService` reconcilia un resultat terminal ja ancorat; `AeatEvidenceReconciliationService` valida parell privat de petició/resposta i hash independent abans de resoldre un `UNCERTAIN`. No s'ha acreditat una consulta genèrica d'estat remot que autoritzi autoreintentar qualsevol resposta incerta.
+9. **Lectura i control:** `sif/public/api/aeat/operations.php` exposa `summary/list/detail/preflight/reconcile/reconcile_evidence` amb autenticació HMAC i permisos de lectura/conciliació separats. `intranet/SifInternalAeatClient.php` és consumidor; **la pantalla canònica `intranet/sif-registres-aeat.php` retorna 503 intencionadament** i no és un panell actiu.
+
+## Contrast de procedència i classificació del lot
+
+| Fitxer o família | Estat al tall | Contrast / acció |
+| --- | --- | --- |
+| `sif/src/Aeat/SerialWorker.php`, `sif/src/Service/FiscalQueueProcessor.php`, `sif/src/Repository/FiscalQueueRepository.php` | **Ja consolidat** a main | Serialització, fencing, `REVIEW` i incidències; no restaurar comportament antic |
+| `sif/src/Repository/AeatSubmissionAttemptRepository.php`, `sif/src/Service/AeatReviewReconciliationService.php`, `sif/src/Service/AeatEvidenceReconciliationService.php` | **Ja consolidat** a main | Historial durable i reconciliació protegida; no confondre amb verificació externa executada |
+| `sif/src/Repository/FiscalQueueMetricsRepository.php`, `sif/src/Repository/AeatOperationsReadRepository.php`, `sif/public/api/aeat/operations.php` | **Ja consolidat** a main | Mètriques/lectura i accions restringides; permisos d'entorn no verificats |
+| `sif/scripts/preflight-aeat-worker.php` | **Adaptat en aquesta branca** | Alertar `REVIEW` i impedir preflight verd amb retenció fiscal |
+| `sif/src/Service/AeatQueueOperationalAlerts.php`, `sif/tests/run-uc054-queue-alerts-pure.php`, prova de contracte del script | **Nous/adaptats en aquesta branca** | Política d'alertes pura i regressions sense BD/AEAT |
+| `intranet/SifInternalAeatClient.php` vs. `codi-drive/intranet-actual/SifInternalAeatClient.php` | **Substituït per versió endurida de main** | Main exigeix secret mínim i frontera URL/entorn/TLS més estricta; no sobreescriure amb l'origen |
+| `intranet/sif-registres-aeat.php` vs. `codi-drive/intranet-actual/sif-registres-aeat.php` | **Candidat no activat; promoció ajornada** | La diferència principal és el 503 protector inicial a main. No retirar-lo sense aprovació |
+| `original/intranet/`, `codi-drive/pay-prisma-cat-canvis-verifactu/` | **Sense equivalent verificat de worker fiscal canònic; altres fitxers pendents de determinar** | Fonts històriques de contrast, no un worker SIF promocionable en bloc |
+| Fitxa `uc-054.md`, UML `uc-054-operar-cua-fiscal-respostes.md` i `uc-077-operar-enviament-aeat-retry-dead-letter.md` històrics | **Parcialment superats** | Mantenir l'històric; veure la precisió de vigència següent |
+
+### Vigència i SUPERADA PER
+
+Les afirmacions antigues «un lock obsolet torna automàticament a `RETRY`», «`SoapTransport` només pot usar TEST» i «no existeix historial persistent per intent» estan **SUPERADES PER** el codi verificat al baseline: `FiscalQueueRepository::recoverStaleLocks`, `SoapTransport` amb `AeatReleaseGate` i `AeatSubmissionAttemptRepository`/serveis de reconciliació. No implica que el destí de producció estigui autoritzat. Es preserven les fitxes/UML originals, sense promoció documental automàtica.
+
+## Proves i límits de verificació
+
+- **Revisió estàtica al baseline:** comprovats script, processador, repositori, mètriques, transport, ledger, reconciliació, API, client i tall HTTP 503.
+- **Prova offline nova:** `php sif/tests/run-uc054-queue-alerts-pure.php` — base sense alerts, `REVIEW=1` amb `due=0`, diversos bloquejos simultanis, llindar configurable i llindar invàlid.
+- **Regressió de contracte actualitzada:** `AeatWorkerPreflightScriptTest` comprova que el CLI usa la política nova, dins `php sif/tests/run-uc009-tests.php` (runner existent dependent de MySQL). La prova del contracte no substitueix l'E2E.
+- **Pendent d'execució d'entorn:** MySQL amb migracions, verificació de `REVIEW` i primer job bloquejant, dos workers/caiguda, resposta `REJECTED` i `ACCEPTED_WITH_ERRORS`, evidència privada/hash, reconciliació `UNCERTAIN`, permisos d'intranet, fixtures, certificat real en TEST/PRE, observació del panell i prova de no duplicació.
+- **No executat ni autoritzat:** AEAT real, migracions, activacions de flags, FTP, desplegament, reobertura manual de `DEAD_LETTER`, tall de la pantalla, merge.
+
+## Dependències i altres fronts
+
+- PR [#877](https://github.com/orgmeriemprismacat-del/verifactu/pull/877): diagnòstic de menú UC-009 en branca; **no modificar-ne fitxers ni donar la pantalla per activada**.
+- PR [#864](https://github.com/orgmeriemprismacat-del/verifactu/pull/864): panell d'incidències UC-008 en branca; no duplicar.
+- UC-030/031/005: classificació fiscal posterior a resposta; una retenció o rebuig no decideix per si sola una subsanació o rectificació.
+- Decisions del `00-control/01-governanca/registre-decisions.md` i protocol del 11/10: la correcció d'alertes implementa el comportament fail-closed, **no aprova** nous fluxos de reenviament.
+- Operació posterior: verificar llindars `SIF_AEAT_DEAD_LETTER_ALERT`, `SIF_AEAT_DUE_ALERT`, `SIF_AEAT_STALE_LOCK_SECONDS` per entorn i registre de `aeat_submission_attempt`, sense exposar secrets.
+
+**Criteri de tancament:** el lot corregeix un fals positiu del diagnòstic i documenta l'estat tècnic; UC-054 **no es declara acabada** fins a verificacions d'entorn, operació de revisió/recuperació, interfície autoritzada i decisió de desplegament.
