@@ -89,6 +89,17 @@ final class PrivateDocumentWriterTest
             Assert::throws(SifException::class, function () use ($writer): void {
                 $writer->readVerifiedIfExists('factures/alias/pdf/a.pdf');
             }, 403);
+            // Regression UC-078: a rejected key must not create a directory
+            // through an ancestor symlink before throwing 403.
+            $unexpectedDirectory = $root . '/factures/actual/new-after-alias';
+            Assert::same(false, is_dir($unexpectedDirectory));
+            Assert::throws(SifException::class, function () use ($writer): void {
+                $writer->writeVerified(
+                    'factures/alias/new-after-alias/document.pdf',
+                    '%PDF-1.4 must-not-write'
+                );
+            }, 403);
+            Assert::same(false, is_dir($unexpectedDirectory));
         } finally {
             $this->removeDirectory($root);
         }
