@@ -187,7 +187,7 @@ Blobs observats al commit integrat: worker `3758593ff86ec2f136b22ac6612fe9a832be
 
 La suite `ReviewedCourseReceiptSettlementTest.php`, ja a main, conté `testFailureAfterCommitRecoversWithPersistedReceipt`: injecta una fallada després del commit del rebut, espera `RETRY`, torna a processar i exigeix reutilització idempotent, **1 factura, 1 payment_transaction i 50,00 EUR de fons**, sense segona emissió ni segon CHARGE. També conté concurrència de rebut duplicat exactament una vegada i protecció contra sobrecobrament de dos rebuts concorrents.
 
-Per tant, **no falta implementar una segona versió d'aquests guards ni una nova prova equivalent en #863**. El pendent real és d'execució/evidència del SHA actual i de variants no cobertes pel cas CURS.
+Per tant, **no falta implementar una segona versió d'aquests guards ni una nova prova equivalent en #901**. El pendent real és d'execució/evidència del SHA actual i de variants no cobertes pel cas CURS.
 
 ### Estat de prova d'aquesta revalidació
 
@@ -196,8 +196,16 @@ Per tant, **no falta implementar una segona versió d'aquests guards ni una nova
 - MySQL real de les proves anteriors, dos processos i recuperació postcommit sobre aquest SHA: **NO EXECUTAT en aquesta sessió**.
 - No s'atribueixen a aquest tall els PASS locals històrics de #655 ni les proves escrites de #898 com si s'haguessin reexecutat ara.
 
-### Conseqüència per la PR #863
+### Conseqüència per la PR #901
 
-La #863 continua necessària perquè el `process-redsys-callback-queue.php` de `main@d3a7f647...` conserva el blob antic `87878f719dfe513c759116a49456341a4d13c9f1`: parser permissiu, comentari #622 obsolet i comptatge terminal permissiu. #898 **no toca aquest CLI**. Per tant el delta de #863 no competeix amb la integració de #898, però abans de qualsevol fusió s'ha de reconciliar formalment amb el main actual i revalidar el diff final.
+La #901 continua necessària perquè el `process-redsys-callback-queue.php` de `main@d3a7f647...` conserva el blob antic `87878f719dfe513c759116a49456341a4d13c9f1`: parser permissiu, comentari #622 obsolet i comptatge terminal permissiu. #898 **no toca aquest CLI**. Per tant el delta de #901 no competeix amb la integració de #898, però abans de qualsevol fusió s'ha de reconciliar formalment amb el main actual i revalidar el diff final.
 
 **UC-003 continua PARCIAL:** guards de concurrència integrats; proves de recuperació/postcommit escrites; execució MySQL/CI actual i acceptació d'entorn pendents. Sense GO PRE/PROD.
+
+### Contraposició final #901 vs main integrat
+
+La comparació `main@d3a7f647... → #901` queda `ahead`, `behind_by=0`, amb **8 fitxers** i cap modificació de `RedsysCallbackWorker`, `RedsysCallbackQueueRepository`, callback SIF, journal signat o lock per ordre. L'únic executable existent modificat és el CLI; la resta són classe auxiliar, runners, workflow i documentació UC-003.
+
+S'ha detectat i corregit durant aquesta contraposició un desajust de frontera: el worker integrat per #898 exigeix `DS_ORDER /^[A-Za-z0-9]{4,40}$/`, mentre el primer candidat CLI només comprovava no-buit/≤40. #901 aplica ara exactament el mateix patró **abans de config/BD**. El runner incorpora casos negatius per ordre de 3 caràcters, guió i espai intern, i cas positiu de longitud mínima 4.
+
+**Qualificació tècnica:** delta coherent amb el main revisat i sense implementació competidora. **Prova del blob final rebasat:** pendent d'execució, perquè GitHub Actions ha fallat dos cops amb `steps=null`; no es converteixen els PASS previs en PASS del blob final. Això és un pendent d'evidència, no un defecte reproduït del codi final.
