@@ -1,0 +1,65 @@
+# UC-055 · Auditoria i consolidació acotada (15/10/2026)
+
+**Estat: PARCIAL · NO-GO de tancament, PRE/PROD i activació.** Aquesta auditoria s'ha iniciat de nou sobre `main@6f72def5b5b638e0582733a174190da7717bd9c6` (arbre contrastat el 15/10). El resultat d'aquesta branca **no és codi integrat** fins que existeixi una fusió autoritzada. Cap desplegament, FTP, migració, rearmament de jobs o flag executat.
+
+## 1. Autoritat i decisions
+
+- `AGENTS.md` blob `c30d3d58bd74c7b2ffb4e474b734f8ab41eab9c3`; `00-control/01-governanca/registre-decisions.md`, protocol 11/10 i README de projecte/SIF, consultats.
+- `DEC-DOC-PDF-2026-10-12-01` (cua PDF transversal) aprova `document_job` dins la mateixa transacció fiscal. El document pendent **no reemet la factura**.
+- `DEC-DOC-RETRY-2026-10-12-01` aprova recuperar bytes originals després de caigudes, sense re-renderitzar quan la clau immutable ja està publicada.
+- `DEC-DOC-2026-10-12-01` exigeix comprovar el QR **dins del PDF final** amb lectura independent i mida física; un PNG vàlid no demostra per si sol conformitat.
+- Fitxa històrica `documentacio-pendent-validacio/06-fitxes-funcionals/uc-055.md` (blob `e58578f6662f2f2ad000f1c86992a2505f7abb37`) i UML `documentacio-pendent-validacio/07-uml-integrat/uc-055-custodiar-reintentar-documents.md`: fonts conservades, **no promocionades literalment**. Els qualificatius antics «DISSENY» per al worker, renderer o servei de descàrrega estan **SUPERATS PER** el codi verificat a la revisió de main. Això no supera els pendents d'entorn.
+
+## 2. Recorregut de codi contrastat a main
+
+1. **Productor:** `InvoiceService::issueInvoice` i `issueCourseInstallmentInvoice` (i adaptació UC-004) emeten factura i encuen el PDF a `document_job` dins la transacció; la PR #682 ja és fusionada. Idempotència per factura/tipus/versió, no per una correlació improvisada de canal. Si falla l'encolat *abans* del commit nou, rollback fiscal; si falla la generació *després*, conservar factura i registre.
+2. **Cua i reclamació:** `sif/src/Repository/DocumentJobRepository.php`, blob `316e291ae705fe41d8e3e7f832182ef836c2d052`. `ensurePending`, `claimNext` amb `FOR UPDATE SKIP LOCKED`, intents i lease, `RETRY` amb termini i recuperació de `PROCESSING` caducat. `ERROR` és terminal; no reiniciar-lo de forma automàtica ni duplicar el job.
+3. **Entrada de procés:** `sif/scripts/run-document-worker.php`, blob `e9ca0e4c96c34e260fcd93ae628aae2b47030eb5`, exclusiu CLI; configura renderer, custòdia i processador, amb `documentTypeFilter='PDF'`. **No** afirmar aquí que XML/QR disposen del mateix worker executable.
+4. **Font immutable:** `InvoiceDocumentSnapshotRepository::loadFrozen` (blob `13c02c6ef3b00d6a3868dee6c5094f0974702d7d`) exigeix registre ALTA, hash i coherència amb factura; el worker no ha de reconstruir el document fiscal des de l'edició mutable de WEB/INTRANET.
+5. **Generació/custòdia:** `FiscalDocumentJobProcessor.php` (blob `1f059a4f54b39eb20972697118bd25a3bc1f0a04`) recupera bytes publicats si existeixen i són vàlids; altrament renderitza el PDF. `PrivateDocumentWriter.php` (blob `a9f70c6dddeac8a7e0541936f9f83c9aabf2b6ff`) publica en arrel privada amb fitxer temporal, hard link immutabilitzant, relectura i SHA-256. La col·lisió de publicació recupera el fitxer guanyador; **no** esborra ni sobreescriu l'original.
+6. **Persistència d'èxit:** `DocumentRepository::registerDocument` escriu `factura_documents` (tipus, ruta, hash, estat READY) i `DocumentJobRepository::complete` en una mateixa transacció SQL després de publicar bytes. La BD només guarda metadades, no els bytes. El worker verifica coherència entre hash físic i hash SQL. Si cau entre el hard link i el commit SQL, intenta reconciliar el **mateix** artefacte. Un job esgotat amb bytes vàlids pot completar-se sense nou render ni augment d'intents.
+7. **Fallada:** el processador marca `RETRY` amb backoff o `ERROR` després de `MAX_ATTEMPTS`; la incidència `DOCUMENT_JOB_EXHAUSTED` es crea idempotentment i es reconcilien errors terminals sense incidència. Errors de persistència del falliment que no poden quedar auditats **no s'han qualificat com recuperació segura**.
+8. **Recuperació de manca d'encolat:** `InvoicePdfJobRecoveryService.php` (blob `a545497c65add093bbdd61763c1868702420666d`) i `scripts/recover-missing-pdf-jobs.php` (blob `b5225c983443173bc43e5e84482d1f39768b0c3f`). `DRY_RUN` per defecte; `--apply --confirm-env=` requereix autorització **separada** i no s'ha executat. No arregla jobs ERROR existents i no toca documents READY/històrics.
+9. **Consumidor i autorització:** `sif/public/api/documents/download.php` és POST intern autenticat per HMAC/anti-replay; `InvoiceDocumentAccessService.php` i `PrivateDocumentStore.php` comproven rol, factura, storage i hash, registrant `fiscal_document_access` per resultat. `intranet/ajax/alumnes/sifDocument.php` és el proxy intern, però retorna 503 si `SIF_UC080_DOCUMENT_ENABLED` no està activat. No equival a accés extern disponible ni a prova de transferència de bytes a usuari final.
+10. **Comunicació:** una notificació amb PDF/enllaç requereix document READY verificat i destinatari autoritzat (UC-049/058/080); l'existència de jobs i serveis d'outbox no acredita que tots els correus compleixin aquesta condició. La comunicació és una dependència, no un efecte automàtic comprovat d'UC-055.
+
+## 3. Comparació selectiva i classificació per fitxer
+
+| Fitxer / origen | Classificació | Evidència i decisió |
+| --- | --- | --- |
+| `sif/src/Repository/DocumentJobRepository.php` | **JA CONSOLIDAT** | Cua tipada amb idempotència, leasing, backoff, recuperació i ERROR; no substituir per scripts llegats. |
+| `sif/src/Service/FiscalDocumentJobProcessor.php` | **JA CONSOLIDAT** | Processador, snapshot immutable, crash recovery i incidents; #188/#579/#686 integrades. |
+| `sif/src/Service/PrivateDocumentWriter.php` | **JA CONSOLIDAT** | Hard link privat i hash post-relectura; no restaurar rutes o buffers antics. |
+| `sif/scripts/run-document-worker.php` | **JA CONSOLIDAT (PDF)** | CLI real filtrat `PDF`; la cobertura XML/QR queda separada. |
+| `sif/src/Repository/InvoiceDocumentSnapshotRepository.php` | **JA CONSOLIDAT** | Origen fiscal immutable i comprovacions de coherència. |
+| `sif/src/Service/InvoicePdfJobRecoveryService.php` i script CLI | **JA CONSOLIDATS** | Falten E2E i autorització per al mode apply, no codi genèric per reemetre. |
+| `sif/src/Repository/DocumentRepository.php` | **ADAPTAT EN AQUESTA BRANCA** | `main` blob `c16b28fd85c56951eb2358056ba12d0fe7a6e446`: acceptava `contents=''`; ara falla 422 abans de SQL per PDF/XML/QR i estats CREATED/READY/ARCHIVED, sense alterar hash ni flux de bytes no buits. |
+| `sif/tests/run-uc055-document-metadata-no-db.php` | **NOU, PROVA SELECTIVA** | 9 combinacions tipus/estat, PDO adversarial: cap INSERT amb bytes buits. |
+| `sif/src/Service/PrivateDocumentStore.php` | **PENDENT FRONT #876** | A `main`, `readVerified` pot acceptar fitxer buit amb hash de buit. PR #876 oberta corregeix el mateix fitxer. **No duplicar implementació**; prova esperada: zero bytes + SHA buit = denegació, amb log/auditoria de fallada. |
+| `sif/public/api/documents/download.php`, `intranet/ajax/alumnes/sifDocument.php` | **JA CONSOLIDATS COM A FRONTERA INTERNA** | Existència i flags comprovats; descàrrega efectiva i autorització entre canals NO VERIFICADES en entorn. |
+| `original/intranet/ajax/alumnes/descarregaFactura.php` blob `188667c390d1367d834efb913671e498e427d581` | **SUBSTITUÏT PER AL DOCUMENT FISCAL SIF** | Via GET regeneradora històrica `generaFactura`; no promoure-la al nou circuit. |
+| `codi-drive/intranet-actual/ajax/alumnes/descarregaFactura.php` blob `0c3c1d923331409c909684e06d8864a3e57d03c5` | **REFERÈNCIA LEGACY DIFERENT, NO INCORRECTA PER SER DIFERENT** | Millora respecte d'original: POST, guard i temporal privat; continua regenerant PDF legacy i no substitueix la custòdia immutable SIF. |
+| `codi-drive/intranet-actual/ajax/alumnes/eliminarArxiu.php` blob `09e7036ca925de68d6b5031dbc9604a32c3d94f4` | **SUBSTITUÏT/NO PROMOCIONAR** | Neteja d'un temporal controlat, no esborrat de document fiscal immutable per nom del client. |
+| `codi-drive/intranet-actual/ajax/alumnes/sifDocument.php` blob `a3983004bf86e00b4f7014cd743f31e18dd56568` versus `intranet/ajax/alumnes/sifDocument.php` blob `d25ced18f9fc9e6973d2e0d614b222e5c0608f52` | **JA ADAPTAT AL CANÒNIC** | El canònic afegeix gate de canal, lectura de context i restriccions d'entrada. No revertir selectivament a la còpia. |
+| Worker tipat XML/QR, polítiques d'accés extern i sincronització de notificació | **PENDENT DE DETERMINAR/PROVES** | No atribuir execució end-to-end al simple suport de `DOCUMENT_TYPE` al repositori ni a la presència d'un renderer. No obrir una segona implementació sense delimitar UC-078/080/058. |
+
+Els fitxers fiscals nous de `sif/` **no tenen contrapart equivalent a `original/` o `codi-drive/`**; la comparació rellevant és de responsabilitats, fluxos i vies retirades, no un diff 1:1 fictici.
+
+## 4. Defecte acotat i prova reproduïda
+
+**UC055-META-EMPTY:** `DocumentRepository::registerDocument` validava tipus, ruta i estat però acceptava bytes buits, calculava `SHA-256('')` i feia `INSERT` de metadades, fins i tot `READY`. No s'ha demostrat que el worker PDF actual pugui arribar-hi, perquè ja rebutja render buit; és una defensa de la frontera de persistència reutilitzable per altres productors.
+
+**Correcció:** rebutjar `contents === ''` amb error de validació 422 **abans de `prepare()`**. No tocar `PrivateDocumentStore` per la #876 ni fer cap canvi d'esquema o migració.
+
+**Prova local executada:** PHP 8.4.24, còpia exacta del blob inicial de `DocumentRepository` més les dependències mínimes, sense cap connexió de BD. Abans del canvi el runner surt **FAIL** (intenta `PDO::prepare` amb bytes buits); aplicat el canvi, `php -l` de repositori i runner **PASS**, `php sif/tests/run-uc055-document-metadata-no-db.php` **9/9 PASS**. La prova és unitària sintètica, no és execució de la suite completa sobre un checkout íntegre ni prova al hosting. Cal reexecutar-la a CI sobre el commit publicat.
+
+## 5. PR, dependències i proves pendents
+
+- **Integrat a `main` verificat:** #188, #493, #514, #579, #582, #682, #683 i #686 (codi/evidència segons cada PR; no equival a desplegament).
+- **No integrat / no duplicat:** #876 (`PrivateDocumentStore`, UC-007/080), #703 (candidata antiga UC-004, tancada sense merge), #517 (font antiga substituïda pel lot #579). Una PR oberta no canvia `main`.
+- **PASS local aïllat:** reproducció del defecte i 9/9 regressions negatives; `php -l` dels dos PHP del lot.
+- **NO EXECUTAT:** `sif/tests/run-tests.php` perquè reinicialitza la BD MySQL de tests; no hi ha `sif_test_*` aïllada configurada en aquesta execució. Tampoc proves reals PDF/QR rasteritzat, storage i ACL al hosting, caiguda real, concurrència MySQL, cicle complet factura->PDF READY->descàrrega amb autorització, AEAT/SMTP, ni mode `--apply`.
+- **Gates d'entorn posteriors:** `SIF_ENV`, `SIF_DOCUMENT_ROOT` real fora d'HTTP root, permisos 0700/0600, binaris tFPDF/QR/lectors independents, migracions ja aplicades comprovades sense modificar-les, cua cron/CLI efectivament desplegada i prova d'integritat/hashes de `factura_documents`/storage per entorn. Validar #876 abans de qualificar accés a documents.
+- **Pendents de decisió o dependència:** política i automatització d'una reobertura explícita d'ERROR sense pèrdua d'auditoria, cobreix XML/QR només després de revalidar els seus productors i workers, gating de notificacions i confirmació d'accés extern UC-080. No elevar cap proposta històrica a decisió aprovada.
+
+**Conclusió:** s'ha consolidat en branca una protecció real de les metadades de documents i una prova; la infraestructura PDF de main és substancial i reutilitzable. UC-055 es manté **PARCIAL**, fins validar dependències i entorn. Aquest document no autoritza merge ni desplegament.
