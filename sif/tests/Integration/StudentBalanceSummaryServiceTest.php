@@ -37,7 +37,7 @@ final class StudentBalanceSummaryServiceTest
         Assert::same('44', $credit['source_id']);
         Assert::same('80.00', $credit['original_amount']);
         Assert::same('50.00', $credit['available_amount']);
-        Assert::same(true, $credit['refundable']);
+        Assert::same('SOURCE_POLICY', $credit['refundability']);
 
         $json = json_encode($summary, JSON_THROW_ON_ERROR);
         Assert::same(false, str_contains($json, $uuid));
