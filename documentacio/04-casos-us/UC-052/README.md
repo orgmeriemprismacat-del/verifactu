@@ -162,7 +162,9 @@ flowchart TD
 - **Prova nova:** `php sif/tests/run-uc052-health-cli-no-db.php`; 20 invocacions reals de la CLI dins una fixture privada amb autoload/config falsos, assertions de rebuig abans de config/connexió i acceptació de valors 1..1440. No carrega secrets ni MySQL.
 - **Integració existent:** `RedsysCallbackQueueHealthScriptTest`, `RedsysCallbackWorkerTest`, `RedsysAsyncFlowTest`, `RedsysIngressRecoveryTest` i `RedsysCallbackQueueScriptTest`. `TestDatabase::fresh()` modifica/esborra dades **només en BD descartable SIF_ENV=test**; no executar en DEV, PRE o PROD.
 - **Gates posteriors NO EXECUTATS:** MySQL8 dos workers simultanis, recuperació real després del commit, funcionalitat de totes les variants, credencials i connexions SIF/WEB dels entorns, health SIF sobre hosting, cron/timer/observabilitat, E2E Redsys sandbox, AEAT, outbox SMTP i documents.
-- Estat `PASS/FAIL/NO EXECUTAT` de la nova prova s'ha d'actualitzar amb **resultat real** i SHA final de la branca/PR; la mera existència del test no és un PASS.
+- **PASS executat localment el 15/10/2026:** PHP CLI 8.4.24, `php -l` dels **dos blobs exactes publicats**: 2 PASS, 0 FAIL. `php sif/tests/run-uc052-health-cli-no-db.php`: **20 PASS / 0 FAIL** sobre health blob `10affdf00f972a76bed5bb09db99683648446ee8` i test blob `b8cf02e2e33db409911943a4940c38a6c6469793` (`git hash-object` verificat localment contra GitHub). Sense autoload real, credencials, connexió ni mutació SQL.
+- **Reproducció del defecte anterior (FAIL esperat):** exactament el mateix runner sobre health blob `406dcb8356e207b9b6932a3b4ab6c8b5dfb6d6d1` de main: **4 PASS / 16 FAIL**, perquè les opcions desconegudes/duplicades, casts parcials i alguns valors invalidats arriben a carregar la configuració. La fallada només és la prova negativa del codi antic; **no** és una fallada de la correcció.
+- Evidència estructurada: [`evidencia-cli-2026-10-15.json`](evidencia-cli-2026-10-15.json). La CI remota, MySQL i preproducció no s'han executat ni inferit d'aquest PASS.
 
 ## 6. Dependències i límits de la consolidació
 
