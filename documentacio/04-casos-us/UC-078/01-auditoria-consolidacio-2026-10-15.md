@@ -56,6 +56,14 @@ No es classifica cap diferència amb `original/` o `codi-drive/` com a defecte a
 | Runtime/PRE | Config arrel privada, permissions/DocumentRoot, engines, identificació fiscal, PDF final QR òptic independent, recuperació de crash, descàrrega HMAC, errors | **NO EXECUTAT / NO-GO** |
 | XML/QR independents | Productor de job, dispatcher/renderer específic, semàntica del format, custòdia/replay/descàrrega, comprovacions de contingut | **NO EXECUTAT / NO ACREDITAT** |
 
+### Observació posterior a la publicació de la PR #928
+
+- Head observat: `8d265ed178d402dcf851f91f070fae528d3980ef`, basat en `main@6f72def5b5b638e0582733a174190da7717bd9c6`, amb **5 fitxers** i **0 commits behind** en la comparació publicada.
+- GitHub Actions va crear **10 check-runs**, tots amb conclusió `failure` en aproximadament dos segons; els dos jobs inspeccionats (`php-and-sif-tests` i `pure-contracts`) retornaren `steps=[]`. La consulta del log d'un job retornà `BlobNotFound (404)`. **CI INFRAESTRUCTURA BLOQUEJADA / NO HI HA EVIDÈNCIA QUE LES PROVES HAGIN COMENÇAT.** No reinterpretar aquesta observació com a tests PHP fallits, ni com a PASS.
+- Revisió estructural programàtica dels cinc blobs publicats: **4/4 comprovacions PASS** (guard de symlink abans i després del mkdir, regressió, runner i traça de decisions). La comprovació no executa el motor PHP.
+- `php -l` **PASS** en còpia local del text del nou runner; no acredita `php -l` del `PrivateDocumentWriter.php` o de la classe de test al checkout GitHub.
+- El runner de custòdia i la suite MySQL **continuen NO EXECUTATS**. Cal repetir aquestes verificacions sobre el commit que finalment es revisi, no reutilitzar resultats històrics.
+
 ## 6. Dependències, decisions i següents portes
 
 1. Decidir l'abast real dels documents independents `XML` i `QR`: l'XML AEAT (`XmlCodec`) es transmet per un canal diferent del PDF i d'una hipotètica factura electrònica (p. ex. Facturae). No generar jobs sense consumidor fiable; no inventar fiscalitat o format.
