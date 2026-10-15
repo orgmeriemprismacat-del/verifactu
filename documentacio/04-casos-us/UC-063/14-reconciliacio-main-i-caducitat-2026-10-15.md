@@ -25,7 +25,7 @@ Correcció proposada a la #875:
 - Guanyador de col·lisió caducat encara que el candidat nou tingui data futura → 409 després de lectura bloquejant.
 - Nova sol·licitud amb termini passat o malformat → 422 abans d'`INSERT`.
 - Intenció amb futur UTC vàlid → reutilització possible a les dues lectures.
-- `sif/tests/run-uc063-expiry-probe.php` deixa de ser un diagnòstic intencionadament vermell; passa a ser una regressió requerida per `run-uc063-offline.php` i pel workflow UC-063.
+- `sif/tests/run-uc063-expiry-probe.php` deixa de ser un diagnòstic intencionadament vermell; passa a ser una regressió separada executada pel workflow UC-063; `run-uc063-offline.php` cobreix la mateixa invariant amb els cinc tests unitaris nous.
 
 **Estat de les proves noves al moment de documentar:** codi i regressions **escrits**, però no s'ha executat la suite PHP exacta de la nova branca ni MySQL 8/E2E. El runner GitHub del merge inicial `38812327552` va acabar amb els tres jobs en error **sense passos** (`steps=null`): NO EXECUTAT / infraestructura, no FAIL del codi ni PASS. Els 25 PASS de la revisió del 14/10 pertanyen als blobs anteriors i no s'atribueixen al nou servei.
 
