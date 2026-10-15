@@ -76,9 +76,13 @@ final class WebSifInvoiceBridgePlanner
             $id = self::positiveInt($row['id'] ?? null);
             $group = self::positiveInt($row['factura_relacionada'] ?? null);
             $year = trim((string) ($row['academic_year'] ?? ''));
-            $entity = trim((string) ($row['entity'] ?? ''));
-            if ($id === null || $group === null || $year === '' || $entity === ''
-                || strlen($year) > 32 || strlen($entity) > 80) {
+            // WEB.ENTITAT is nullable: NULL is a legitimate private enrollment,
+            // but must remain a distinct scope from every named entity.
+            $rawEntity = $row['entity'] ?? null;
+            $entity = $rawEntity === null ? null : trim((string) $rawEntity);
+            if ($id === null || $group === null || $year === ''
+                || ($entity !== null && $entity === '')
+                || strlen($year) > 32 || ($entity !== null && strlen($entity) > 80)) {
                 $base['reason_codes'][] = 'INCOMPLETE_WEB_ENROLLMENT_SCOPE';
                 return $base;
             }
@@ -87,7 +91,7 @@ final class WebSifInvoiceBridgePlanner
                 return $base;
             }
             $matched[$id] = $group;
-            $allGroupScopes[$group][$year . "\0" . $entity] = true;
+            $allGroupScopes[$group][$year . "\0" . ($entity === null ? 'NULL' : 'ENTITY:' . $entity)] = true;
             $allGroupCounts[$group] = ($allGroupCounts[$group] ?? 0) + 1;
         }
         $groups = [];
