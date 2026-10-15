@@ -45,3 +45,17 @@ Casos a implementar/provar quan es determini la política i es reconciliïn fron
 ## Dependències
 
 UC-106 i UC-115 (reserva/aforament), UC-014 i UC-112 (alta, checkout, intenció/caducitat), UC-053/105 (conciliació) i DEC-IDPAG; no replicar cap canvi en fitxers propietat de #933, #935 o altres PR. Per tancar UC-107 cal inspeccionar el JS consumidor, tots els escriptors WEB/INTRANET/importacions, els headers HTTP/permís i les proves reals. Aquesta PR documental **no corregeix encara la cursa transaccional**, expressament bloquejada per la decisió funcional i la necessitat de coordinació amb els fronts d'alta.
+
+
+## Ampliació de traça estàtica — consumidor JS i escriptors WEB
+
+- `web/js1619773569/mostrarInscripcions.min.js`, blob `62beec20edb7009eecb86b5b1288e2287a032c94`: emet `GET ajax/inscripcioDuplicada.php` amb `dni/any/edicio/codiCurs`; quan la resposta HTML és buida, inicia una petició diferent a `ajax/enviarInscripcio.php`. La comprovació i l'escriptura no són una única operació transaccional acreditada. El modal `confirmInsc` té una protecció de handler `off('click.uc020')`, que no garanteix exclusió entre sessions.
+- `web/ajax/enviarInscripcio.php`, blob `e07c92e348e414e16296e76194e1a8450722facd`: conté `INSERT INTO inscripcions` i `reserveIdPag()`, però cap invocació textual a `inscripcioDuplicada` ni `GET_LOCK` dins d'aquest fitxer. Existeixen controls de preu/promoció i lectures d'històric específiques, que **no s'han d'equiparar** a unicitat d'alta. Cal cercar proteccions indirectes o constraints SQL abans d'afirmar un doble INSERT real.
+- `web/ajax/enviarInscripcioAfiliat.php`, blob `14f43fa54a7b107539d11f125a587fa777592b9a`: `reserveIdPag()` i `INSERT INTO inscripcions`; cap invocació textual a `inscripcioDuplicada` o `GET_LOCK`. Revisió específica de precondicions i guarda acadèmica encara pendent.
+- `web/ajax/enviarInscripcioPack.php`, blob `c01bf78c3c6fbf4e6fe3609220ab888b60bce050`: `reserveIdPag()` i inserts d'inscripció dins d'una transacció PACK; la transacció de lot no equival a lock global persona/edició. Preservar IDPAG compartit entre participants legítims.
+- `web/ajax/enviarInscripcioTaller.php`, blob `d0ed15ac52ee8da53a12b3f1c941c07f3d16f29b`: `reserveIdPag()` i `INSERT INTO inscripcions`; la consulta d'històric trobada no és un detector universal.
+- Matriu de resultat: els cinc fitxers runtime anteriors són **existents i adaptats parcialment**, però queda **pendent de determinar** si els constraints de MySQL o les dependències invocades bloquegen la cursa real. No s'han alterat perquè són escriptors compartits amb UC-014/015/106 i manca política aprovada sobre reingrés, edició i identitat.
+
+**Defecte a demostrar:** TOCTOU (time-of-check-to-time-of-use) entre la consulta AJAX i l'INSERT, en dues sessions amb dues peticions equivalents. **Prova reproduïble pendent (DU-107-07):** dues sessions MySQL 8 amb barrera, el mateix subjecte/curs/edició i dos IDPAG; verificar una única alta autoritzada o conflicte determinista, sense segon correu, segon cobrament ni factura. Abans de modificar cap writer, inspeccionar DDL/índexs i les branques de les PR propietàries. L'absència textual de `GET_LOCK` no prova per si sola absència de locks indirectes o d'índexs únics.
+
+**Proves d'aquesta ampliació:** lectura de blobs i cerca estàtica de callsites: PASS; execució PHP, SQL, dos navegadors, SMTP, Redsys, worker i E2E: NO EXECUTAT. **GO:** NO-GO.
