@@ -1,0 +1,123 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * UC-081 / UC-008: contracte estàtic de les fronteres integrades.
+ *
+ * No usa BD, xarxa, sessió, secrets ni executa mutacions. NO és prova de
+ * lifecycle MySQL, concurrència, HTTP o desplegament. Execució manual:
+ * php sif/tests/run-uc081-boundary-contract.php
+ */
+if (PHP_SAPI !== 'cli') {
+    http_response_code(405);
+    exit(1);
+}
+
+$root = dirname(__DIR__, 2);
+$paths = [
+    'service' => 'sif/src/Service/IncidentLifecycleService.php',
+    'incident' => 'sif/src/Repository/IncidentRepository.php',
+    'journal' => 'sif/src/Repository/IncidentActionRepository.php',
+    'internal' => 'sif/public/api/incidents/manage.php',
+    'panel' => 'sif/public/sif/incidencies/actions.php',
+    'intranet_read' => 'intranet/ajax/sif/sifIncidents.php',
+    'intranet_launch' => 'intranet/ajax/sif/sifPanelLaunch.php',
+    'intranet_gate' => 'intranet/SifIncidentPanelRuntimeGate.php',
+    'intranet_page' => 'intranet/sif-verifactu.php',
+    'intranet_js' => 'intranet/js/sif-verifactu.js',
+    'migration' => 'sif/database/migrations/2026_09_29_000010_add_incident_lifecycle.sql',
+    'sync' => 'intranet/scripts/sync-sif-incidents.php',
+    'alternate_sync' => 'intranet/SifIncidentSyncApplication.php',
+];
+
+$sources = [];
+foreach ($paths as $name => $path) {
+    $absolute = $root . '/' . $path;
+    $contents = is_file($absolute) ? file_get_contents($absolute) : false;
+    $sources[$name] = is_string($contents) ? $contents : '';
+}
+
+$has = static function (string $name, array $needles) use ($sources): bool {
+    return $sources[$name] !== ''
+        && array_reduce($needles, static fn (bool $ok, string $needle): bool =>
+            $ok && str_contains($sources[$name], $needle), true);
+};
+
+$checks = [
+    'shared_lifecycle_operations' => $has('service', [
+        'function open(', 'function assign(', 'function addEvidence(',
+        'function resolve(', 'function dismiss(', 'function reopen(',
+    ]),
+    'read_authorization_and_redaction' => $has('service', [
+        '$this->assertRead($actor)', 'publicIncident(', 'publicAction(',
+        "unset(\$incident['IDEMPOTENCY_KEY'], \$incident['IDEMPOTENCY_PAYLOAD_HASH'])",
+        "unset(\$action['IDEMPOTENCY_KEY'], \$action['PAYLOAD_HASH'])",
+    ]),
+    'manage_authorization' => $has('service', [
+        '$this->assertManage($actor)', 'function assertManage(',
+    ]),
+    'resolution_requires_evidence' => $has('service', [
+        "if (\$targetStatus === 'RESOLVED'", 'Resolution evidence is required',
+        "requiredString(\$payload, 'closure_criteria'",
+        "requiredString(\$payload, 'resolution_notes'",
+    ]),
+    'no_fiscal_or_economic_writes_in_lifecycle' => $sources['service'] !== ''
+        && !preg_match('/\\b(?:INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\s+(?:factura|payment_transaction|payment_allocation|factura_registres|fiscal_queue)\\b/i', $sources['service']),
+    'atomic_open_and_rollback' => $has('incident', [
+        'function openDetailedWithJournal(', '$db->beginTransaction()',
+        "$db->commit()", '$db->rollBack()', "if (!(\$result['reused'] ?? false))",
+        "'action_type' => 'OPEN'",
+    ]),
+    'append_only_journal' => $has('journal', ['function append(', 'INSERT INTO sif_incident_action'])
+        && !preg_match('/\\b(?:UPDATE|DELETE\\s+FROM)\\s+sif_incident_action\\b/i', $sources['journal']),
+    'incident_idempotency_unique' => $has('migration', [
+        'uq_errors_verifactu_idempotency', 'uq_sif_incident_action_idempotency',
+        'UUID_INCIDENT', 'RESOURCE_TYPE', 'RESOURCE_ID',
+    ]),
+    'internal_hmac_authentication' => $has('internal', [
+        'InternalApiAuthenticator', '->authenticate(', 'incident_signed_path',
+    ]),
+    'browser_session_and_csrf' => $has('panel', [
+        'IncidentPanelSession', '->actor()', '->assertCsrf(',
+    ]),
+    'intranet_queries_read_only' => $has('intranet_read', [
+        "['summary', 'list', 'view']", 'Incident mutation is only allowed in the official SIF panel',
+        "hash_equals(\$stored, \$csrf)",
+    ]),
+    'intranet_launch_session_and_csrf' => $has('intranet_launch', [
+        'comprovarSessio.php', "hash_equals(\$stored, \$csrf)",
+        'SifPanelLaunchToken',
+    ]),
+    'intranet_dev_gate_off_unless_enabled' => $has('intranet_gate', [
+        "SIF_INTRANET_INCIDENT_PANEL_ENABLED", "['dev', 'development']",
+        'UC008_PANEL_NOT_ENABLED', 'http_response_code(503)',
+    ]),
+    'intranet_same_origin_assets' => $has('intranet_page', [
+        '/js/sif-verifactu.js', '/css/sif-verifactu.css',
+    ]) && $has('intranet_js', [
+        "'/ajax/sif/sifIncidents.php'", "'/ajax/sif/sifPanelLaunch.php'",
+    ]),
+    'intranet_notification_sync_cli' => $has('sync', [
+        "PHP_SAPI", "incidentNotificationProjectionPage(",
+    ]),
+    'alternate_notification_writer_is_gated' => $has('alternate_sync', [
+        'SIF incident notification synchronization is disabled',
+        'SIF incident notification synchronization is authorized only in intra_dev',
+    ]),
+];
+
+$failed = array_keys(array_filter($checks, static fn (bool $ok): bool => !$ok));
+echo json_encode([
+    'scope' => 'UC-081 boundary contract (static only)',
+    'ok' => $failed === [],
+    'verification' => 'static_source_contract_only',
+    'production_authorized' => false,
+    'checks' => $checks,
+    'failed' => $failed,
+    'not_executed' => [
+        'PHP/MySQL lifecycle integration', 'concurrent mutations',
+        'HTTP/session/HMAC', 'preproduction environment',
+        'closure destination evidence', 'historical journal diagnostics',
+    ],
+], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
+exit($failed === [] ? 0 : 1);
