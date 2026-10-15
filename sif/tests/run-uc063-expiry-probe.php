@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-// Diagnostic of a known generic-boundary gap. Exit 1 means the safety
-// requirement is NOT satisfied; this is not part of the passing runner.
+// Driver-free regression for the formerly failing generic expiry boundary.
+// Exit 1 means the expiry safety requirement remains unsatisfied.
 // Uses the existing driver-free PDO double, never a live connection.
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -26,7 +26,9 @@ foreach ([true, false] as $firstRead) {
         'ds_order' => '0630Expiry01', 'source_type' => 'GRUP', 'source_id' => '42',
         'expected_amount' => '12.30', 'currency' => 'EUR', 'terminal' => '1',
         'snapshot' => ['reference' => 'expiry-probe'], 'created_by' => 'test',
-        'expires_at' => '2000-01-01 00:00:00',
+        // A stale initial row and a stale race winner must both be rejected.
+        // In the race, the candidate must still be fresh to reach INSERT.
+        'expires_at' => $firstRead ? '2000-01-01 00:00:00' : '2099-01-01 00:00:00',
     ];
     $db = new Uc063RacePdo();
     $db->initialVisible = $firstRead;
@@ -35,7 +37,7 @@ foreach ([true, false] as $firstRead) {
         'STATUS' => 'PENDING', 'IDPAG' => null, 'SOURCE_TYPE' => 'GRUP',
         'SOURCE_ID' => '42', 'EXPECTED_AMOUNT' => '12.30', 'CURRENCY' => 'EUR',
         'TERMINAL' => '1', 'SNAPSHOT_JSON' => json_encode($input['snapshot']),
-        'CREATED_BY' => 'test', 'EXPIRES_AT' => $input['expires_at'],
+        'CREATED_BY' => 'test', 'EXPIRES_AT' => '2000-01-01 00:00:00',
     ];
     $label = $firstRead ? 'initial-read' : 'duplicate-key-recovery';
     try {
