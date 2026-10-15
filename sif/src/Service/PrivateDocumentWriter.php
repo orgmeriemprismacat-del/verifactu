@@ -31,7 +31,11 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
         $hash = hash('sha256', $contents);
         $target = $this->targetPath($storageKey);
         $parent = dirname($target);
+        // Fail closed BEFORE a recursive mkdir can traverse an existing
+        // symlinked ancestor and create directories outside the intended key.
+        $this->assertNoSymlinkedAncestors($target);
         $this->ensureDirectory($parent);
+        // Keep the post-creation check: the path may change during mkdir.
         $this->assertNoSymlinkedAncestors($target);
 
         if (is_link($target)) {
