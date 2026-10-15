@@ -18,8 +18,8 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
                 throw new \RuntimeException('SIF SMTP settings incomplete: ' . $name);
             }
         }
-        if (($config['env'] ?? '') === 'test') {
-            throw new \RuntimeException('Real SMTP is prohibited in SIF test environment');
+        if (!in_array((string) ($config['env'] ?? ''), ['development', 'preproduction', 'production'], true)) {
+            throw new \RuntimeException('Real SMTP prohibited outside explicit PAY environments');
         }
         if (($config['env'] ?? '') === 'development') {
             $qa = trim((string) ($config['dev_test_recipient'] ?? ''));
