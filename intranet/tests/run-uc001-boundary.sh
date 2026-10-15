@@ -50,4 +50,4 @@ bash intranet/tests/run-uc001-legacy-tombstones.sh
 php -l intranet/tests/test-uc001-document-targets.php
 php -l intranet/tests/test-uc001-document-curl-budget.php
 php intranet/tests/test-uc001-document-targets.php
-php -n intranet/tests/test-uc001-document-curl-budget.php
+php -n -d allow_url_fopen=0 intranet/tests/test-uc001-document-curl-budget.php
