@@ -113,3 +113,14 @@ document vs matrícula, idempotència, outage WEB + reintent, grup reutilitzat,
 origen/línia incorrectes, exclusió històrica i rectificativa R4.
 La CI inclou `php -l` per als fitxers nous; les proves reals MySQL
 i la concurrència queden pendents d'execució en entorn controlat.
+
+
+## Addenda 16/10/2026 — Reconciliació de #838 amb main actual
+
+**Main de referència:** `e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7`; merge de main **cap a la branca de la PR, no cap a main**: `fd84720602af98b0e8991c50ae86026e2058c9e0`. Comparació posterior: **0 commits darrere, 23 per davant (22 originals + reconciliació), exactament els 13 paths originals**. `InvoiceRepository` només incorpora l'encuament governat per `SIF_WEB_FACT_RELS_OUTBOX_ENABLED`, mantenint els serveis fiscals de main. No es recuperen writers ni migracions de `codi-drive` o `original`.
+
+**Integració estàtica revisada:** `createInvoiceGraph` encola dins de la transacció de SIF; `WebInvoiceRelationOutbox` té claim/lease/finish amb token; `sync-web-invoice-relations.php` és només CLI, exigeix flags i valida la parella física SIF/WEB per entorn abans d'escriure. `WebInvoiceRelationWriter` no crea factura ni CHARGE i comprova grup, orígens, relacions, estat documental i idempotència en transacció WEB. `RECTIFICATIVA` continua el literal canònic i R2/R5 no s'habiliten.
+
+**Límits importants:** les taules d'outbox i event de la migració són una proposta de codi, **no migracions executades**. No està acreditat un `web_test` real ni tests MySQL de dos workers. La decisió funcional F2 i la fiscalitat dels productors no queden aprovades per aquest projector. La migració històrica informada com a feta **no implica** writer nou desplegat. Els flags `SIF_WEB_FACT_RELS_OUTBOX_ENABLED` i `SIF_WEB_FACT_RELS_WORKER_ENABLED` continuen OFF; la sola presència d'aquest codi no certifica connexions ni grups reals.
+
+**Proves:** inspecció estàtica i comparació de blobs del canvi: PASS. Els runners `php sif/tests/Unit/WebInvoiceRelationProjectionPlanTest.php` i `php sif/tests/run-web-invoice-relation-writer-no-db.php` estan versionats, **NO reexecutats** sobre la branca reconciliada; MySQL, rollback, retry post-commit, dos workers, rectificatives, HTTP i hosting **NO EXECUTATS** en aquesta passada. No GO PRE/PROD, no merge a main, no deploy ni migració.
