@@ -76,6 +76,9 @@ STUB,
         'empty target' => [$worker, '--ds-order='],
         'blank target' => [$worker, '--ds-order=   '],
         'target over existing limit' => [$worker, '--ds-order=' . str_repeat('A', 41)],
+        'target shorter than Redsys minimum' => [$worker, '--ds-order=abc'],
+        'target punctuation rejected' => [$worker, '--ds-order=12-34'],
+        'target whitespace inside rejected' => [$worker, '--ds-order=12 34'],
         'duplicate target different' => [$worker, '--ds-order=1234AAAA', '--ds-order=1234BBBB'],
         'duplicate target identical' => [$worker, '--ds-order=1234AAAA', '--ds-order=1234AAAA'],
         'duplicate worker' => [$worker, '--worker-id=other-worker'],
@@ -99,6 +102,7 @@ STUB,
     $cases[] = ['general minimum', [$worker, '--limit=1'], 'test', [1, 'uc003-test', '', false]];
     $cases[] = ['general maximum', [$worker, '--limit=100'], 'test', [100, 'uc003-test', '', false]];
     $cases[] = ['targeted exact', [$worker, '--limit=1', '--ds-order=1234AbCd'], 'test', [1, 'uc003-test', '1234AbCd', true]];
+    $cases[] = ['targeted minimum 4 chars', [$worker, '--ds-order=A1b2'], 'test', [25, 'uc003-test', 'A1b2', true]];
     $cases[] = ['targeted existing 40 byte bound', [$worker, '--ds-order=' . str_repeat('A', 40)], 'test', [25, 'uc003-test', str_repeat('A', 40), true]];
     $cases[] = ['existing whitespace normalization', ['--worker-id= worker-1 ', '--ds-order= 1234AbCd '], 'test', [25, 'worker-1', '1234AbCd', true]];
     $cases[] = ['production remains blocked', [$worker], 'production', 'production-blocked'];
