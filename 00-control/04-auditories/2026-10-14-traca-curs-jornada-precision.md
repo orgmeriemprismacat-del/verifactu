@@ -79,3 +79,17 @@ Resultats **executats sobre aquests fitxers exactes**, amb un harness independen
 - Aquestes proves **sí executen les classes versionades** i n'acrediten el comportament de càlcul pur. Els dos runners auxiliars locals no són un checkout complet, i **no proven** l'estat de la BD, la serialització ni que s'hagin emès factures a MySQL.
 - Incorporat `sif/tests/run-course-routing-discounts-property-pure.php` al repositori i al workflow perquè la propietat es pugui reproduir a CI (5.000 rebuts i 2.000 contractes de descomptes). Aquest nou runner queda **PENDENT D'EXECUCIÓ CI** fins a recuperar GitHub Actions.
 
+
+
+## Contraposició amb main vigent — 15/10/2026
+
+**Main contrastat:** \`d3a7f647770f2b9995502af99eb3f537f4d0399d\`.
+El punt d'origen anterior de #835 era \`f2011c08ab8af548de5116aacd4db5f96a3efb58\`: main havia avançat **305 commits**, mentre la branca de la PR havia acumulat **38**. L'únic fitxer modificat per ambdues línies era \`sif/src/Repository/LegacyCourseSnapshotRepository.php\`.
+
+**Conflicte funcional real resolt:** main va afegir a aquest repositori la lectura opcional de \`course_enrollment_pricing_snapshot\` (governada per \`SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED\`) i la comprovació exacta de \`BASE_AMOUNT\`, \`NET_AMOUNT\`, \`DISCOUNT_AMOUNT\`, \`A_PAGAR\` i \`IDPAG\`; la branca antiga de #835 l'hauria fet desaparèixer. S'ha conservat íntegrament la implementació de main i s'ha substituït només l'arrodoniment prematur \`number_format((float)...)\` de l'import rebut per un parser estricte de cèntims amb \`DecimalAmount\`. Regressió de promo congelada (acceptació i rebuig de net manipulat) afegida al runner sense BD. **Aquesta regressió encara requereix execució directa del runner complet després del merge.**
+
+**Sincronització de Git:** creada còpia de seguretat \`backup/uc014-before-main-sync-20261015\`; realitzat un merge de dos pares sobre la **branca #835**, no sobre main, resolent el fitxer coincident. GitHub confirma comparació \`main...#835\` amb **0 commits darrere** i només **12 fitxers de diferència**, i \`mergeable=true\`. No s'ha activat ni desplegat cap flag.
+
+**Dependències actuals de main preservades:** control de preu i promocions WEB del lot UC-014, separació de credencials de BD per entorn, custòdia i secció crítica Redsys, runner dels callbacks/SMTP i contractes PAY–WEB. Els seus tests i les verificacions MySQL, SMTP, Redsys i JORNADA pública **no** queden acreditats per la resolució del merge.
+
+**Pendents de GO:** execució de PHP amb fonts fusionades, treballadors i reintents MySQL, factures prèvies i mixtos E2E, #838 writer \`web.fact_rels\`, política real de JORNADA, promocions i saldo. GitHub Actions pot continuar bloquejada a la infraestructura; no donar GO per \`mergeable=true\`.
