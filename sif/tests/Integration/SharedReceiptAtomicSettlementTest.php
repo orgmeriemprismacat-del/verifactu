@@ -398,6 +398,91 @@ final class SharedReceiptAtomicSettlementTest
         }
     }
 
+    public function testLegacySyncingProcessorRetriesProjectionWithoutSecondChargeOrInvoice(): void
+    {
+        $db = TestDatabase::fresh();
+        [$operation, $billing] = $this->stageGroup($db);
+        $dsOrder = 'TESTGROUPPROCESSRETRY950';
+        $this->signedReceipt($db, $operation, $dsOrder, '80.00', 0);
+        foreach ([751, 752] as $id) {
+            $db->prepare(
+                'INSERT INTO shared_receipt_verified_owner (
+                    DS_ORDER, UUID_OPERATION, IDPAG, ID_INSC, PAYER_TYPE,
+                    PAYER_REF, OWNER_TYPE, OWNER_REF, OWNERSHIP_BASIS,
+                    EVIDENCE_SOURCE, EVIDENCE_REF, VERIFIED_BY, VERIFIED_AT
+                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(6))'
+            )->execute([
+                $dsOrder, $operation, 950, $id,
+                'PERSON', 'provider:test:950', 'PERSON', 'provider:test:950',
+                'DIRECT', 'PROVIDER_VERIFIED', 'synthetic:' . $dsOrder,
+                'authenticated-test-provider',
+            ]);
+        }
+
+        $legacy = new SharedProjectionLegacyPdo([
+            751 => ['ID' => 751, 'IDPAG' => 950, 'TIPUS_INSC' => 'G',
+                'A_PAGAR' => '120.00', 'PAGAMENT' => '0.00', 'INSC CURS' => 'M'],
+            752 => ['ID' => 752, 'IDPAG' => 950, 'TIPUS_INSC' => 'G',
+                'A_PAGAR' => '80.00', 'PAGAMENT' => '0.00', 'INSC CURS' => 'M'],
+        ], true);
+
+        $inner = new class($operation, $dsOrder, $billing) implements \Prisma\Sif\Service\RedsysJobProcessor {
+            public function __construct(
+                private string $operation,
+                private string $order,
+                private array $billing
+            ) {}
+            public function process(\PDO $sifDb, array $job): array
+            {
+                return (new \Prisma\Sif\Service\SharedReceiptWorkerBridge())->settle(
+                    $sifDb,
+                    IssueInvoiceTest::serviceFor($sifDb),
+                    $this->operation,
+                    $this->order,
+                    $this->billing
+                );
+            }
+        };
+        $processor = new \Prisma\Sif\Service\RedsysLegacySyncingProcessor(
+            $inner,
+            $legacy,
+            new \Prisma\Sif\Service\LegacySyncService()
+        );
+        $job = ['SOURCE_TYPE' => 'GRUP', 'DS_ORDER' => $dsOrder];
+
+        $oldEnv = getenv('SIF_ENV');
+        $oldFlag = getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED');
+        try {
+            putenv('SIF_ENV=test');
+            putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=1');
+            Assert::throws(\RuntimeException::class, fn () => $processor->process($db, $job));
+            $firstPayment = (string) $db->query(
+                'SELECT UUID_PAYMENT FROM payment_transaction WHERE DS_ORDER = "' . $dsOrder . '"'
+            )->fetchColumn();
+            $firstInvoice = (string) $db->query(
+                'SELECT UUID_FACTURA FROM factura ORDER BY ID LIMIT 1'
+            )->fetchColumn();
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+
+            $legacy->failUpdates = false;
+            $retry = $processor->process($db, $job);
+            Assert::same(true, $retry['ok']);
+            Assert::same(true, $retry['idempotency_reused']);
+            Assert::same($firstPayment, $retry['uuid_payment']);
+            Assert::same($firstInvoice, $retry['uuid_factura']);
+            Assert::same(true, $retry['legacy_sync_executed']);
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+            Assert::same('80.00', $legacy->rows[751]['PAGAMENT']);
+            Assert::same('0.00', $legacy->rows[752]['PAGAMENT']);
+        } finally {
+            $oldEnv === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $oldEnv);
+            $oldFlag === false ? putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED')
+                : putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=' . $oldFlag);
+        }
+    }
+
     public function testSharedRuntimeRemainsOffInQualifiedEnvironments(): void
     {
         $env = getenv('SIF_ENV');
