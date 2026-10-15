@@ -27,13 +27,12 @@ if ($courseCutoverEnabled && !$legacyDrainConfirmed) {
 }
 
 // Validate transaction destinations before accessing the enrollment or creating an intent.
-require_once __DIR__ . '/inc/CourseRedsysGatewayGuard.php';
-$gatewayUrl = CourseRedsysGatewayGuard::fromEnvironment();
-$expectedGatewayHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST')));
 // Redsys' official test endpoint uses port 25443. Allow it only for DEV,
 // TEST and PRE; production is bound to the canonical live endpoint.
 require_once __DIR__ . '/inc/CourseRedsysGatewayGuard.php';
 try {
+    $gatewayUrl = CourseRedsysGatewayGuard::fromEnvironment();
+    $expectedGatewayHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST')));
     CourseRedsysGatewayGuard::assertTrusted(
         $gatewayUrl,
         strtolower(trim((string) getenv('SIF_ENV'))),
