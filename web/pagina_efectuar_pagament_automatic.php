@@ -220,9 +220,9 @@ if ($useSifCourseCheckout) {
       $dniTitularPag = trim((string) ($_POST['dni'] ?? ''));
       $nomTitularPag = (string) ($_POST['nom-titular'] ?? '');
       $email = (string) ($_POST['email'] ?? '');
-      $importAPagar = (float) $validatedCheckout['total_amount'];
+      $importAPagar = (string) $validatedCheckout['total_amount'];
       $importPagare = (string) $validatedCheckout['payment_amount'];
-      $importPagat = (float) $validatedCheckout['already_paid_amount'];
+      $importPagat = (string) $validatedCheckout['already_paid_amount'];
       $frac = $validatedCheckout['fractional'] ? '1' : '0';
 
       $nomAlumnePag = (string) ($_POST['nom-alumne'] ?? '');
@@ -321,14 +321,14 @@ if ($useSifCourseCheckout) {
             <?php
                if ($frac=='0') {
             ?>
-               <p><span class='font-weight-bold'>Import a pagar: </span><?php echo $importAPagar; ?> euros</p>
+               <p><span class='font-weight-bold'>Import a pagar: </span><?php echo htmlspecialchars($importPagare, ENT_QUOTES, 'UTF-8'); ?> euros</p>
             <?php
                }
                else {
             ?>
-               <p><span class='font-weight-bold'>Preu del curs: </span><?php echo $importAPagar; ?> euros</p>
-               <p><span class='font-weight-bold'>Import pagat: </span><?php echo $importPagat; ?> euros</p>
-               <p><span class='font-weight-bold'>Import a pagar ara: </span><?php echo $importPagare; ?> euros</p>
+               <p><span class='font-weight-bold'>Preu del curs: </span><?php echo htmlspecialchars($importAPagar, ENT_QUOTES, 'UTF-8'); ?> euros</p>
+               <p><span class='font-weight-bold'>Import pagat: </span><?php echo htmlspecialchars($importPagat, ENT_QUOTES, 'UTF-8'); ?> euros</p>
+               <p><span class='font-weight-bold'>Import a pagar ara: </span><?php echo htmlspecialchars($importPagare, ENT_QUOTES, 'UTF-8'); ?> euros</p>
             <?php
                }
             ?>
