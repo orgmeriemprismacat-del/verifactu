@@ -446,7 +446,9 @@ final class SharedReceiptAtomicSettlementTest
         $processor = new \Prisma\Sif\Service\RedsysLegacySyncingProcessor(
             $inner,
             $legacy,
-            new \Prisma\Sif\Service\LegacySyncService()
+            new \Prisma\Sif\Service\LegacySyncService(
+                new \Prisma\Sif\Repository\LegacySyncRepository()
+            )
         );
         $job = ['SOURCE_TYPE' => 'GRUP', 'DS_ORDER' => $dsOrder];
 
