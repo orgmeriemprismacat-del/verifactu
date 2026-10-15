@@ -2,7 +2,7 @@
 
 namespace Prisma\Sif\Tests\Integration;
 
-use Prisma\Sif\Repository\AeatOperationsReadRepository;
+use Prisma\Sif\Repository\{AeatOperationsReadRepository, IncidentRepository};
 use Prisma\Sif\Tests\Support\{Assert, Fixtures, TestDatabase};
 
 final class AeatOperationsReadRepositoryTest
@@ -119,4 +119,48 @@ final class AeatOperationsReadRepositoryTest
             404
         );
     }
+
+    public function testFiscalPayloadIntegrityConflictIsVisibleAlongsideAeatDeadLetter(): void
+    {
+        $db = TestDatabase::fresh();
+        IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'AEAT|OPS|UC077-INTEGRITY',
+        ]));
+        $queue = $db->query('SELECT ID, UUID_FACTURA FROM fiscal_queue LIMIT 1')
+            ->fetch(\PDO::FETCH_ASSOC);
+        $queueId = (int) $queue['ID'];
+        $uuidFactura = (string) $queue['UUID_FACTURA'];
+
+        // The worker emits this type on a frozen-payload/hash-chain mismatch.
+        (new IncidentRepository())->openDetailedWithJournal($db, [
+            'uuid_factura' => $uuidFactura,
+            'resource_type' => 'FISCAL_QUEUE',
+            'resource_id' => (string) $queueId,
+            'source_type' => 'AEAT_WORKER',
+            'source_id' => (string) $queueId,
+            'type' => 'FISCAL_PAYLOAD_CONFLICT',
+            'message' => 'Queue ID ' . $queueId . ': immutable payload mismatch',
+            'severity' => 'CRITICAL',
+            'correlation_id' => 'FISCAL_QUEUE:' . $queueId,
+            'idempotency_key' => 'FISCAL_PAYLOAD_CONFLICT|QUEUE:' . $queueId,
+            'reason_code' => 'IMMUTABLE_PAYLOAD_MISMATCH',
+        ], ['actor_id' => 'sif-aeat-worker', 'actor_role' => 'SYSTEM']);
+        (new IncidentRepository())->open(
+            $db,
+            $uuidFactura,
+            'AEAT_DEAD_LETTER',
+            'Queue ID ' . $queueId . ': retries exhausted'
+        );
+
+        $repository = new AeatOperationsReadRepository();
+        Assert::same(2, $repository->summary($db)['open_incidents']);
+
+        $detail = $repository->detail($db, $queueId);
+        $types = array_column($detail['incidents'], 'TIPUS_INCIDENCIA');
+        sort($types);
+        Assert::same(['AEAT_DEAD_LETTER', 'FISCAL_PAYLOAD_CONFLICT'], $types);
+        Assert::same($uuidFactura, $detail['queue']['UUID_FACTURA']);
+        Assert::same([], $detail['attempts']);
+    }
+
 }
