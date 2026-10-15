@@ -31,6 +31,24 @@ En el tall revisat, `EnrollmentCancellationDecisionValidator::validate` accepta 
 | `GroupSchoolDebtReadModel`, `GroupSchoolDebtReadService`, policy/guard escolar | ja consolidat només com a lectura/infraestructura | NO executable com a assumpció escolar |
 | commit/guards/API/DDL escolar de #852 | implementat només en branca | DRAFT/NO-GO; **no duplicar**; `SIF_GROUP_SCHOOL_ADMIN_ENABLED=0`, `SIF_GROUP_SCHOOL_TAKEOVER_COMMIT_ENABLED=0` |
 
+## Fitxers d'entrada i procedència: contrast individual (main 15/10)
+
+Cap dels paths de `codi-drive` d'aquesta taula no és una implementació executada dins `intranet/` pel simple fet de ser-hi; la categoria «pendent» expressa un treball d'adaptació i verificació, no que la versió canònica sigui incorrecta.
+
+| Fitxer de font / equivalent | Blob font | Classificació i límit |
+|---|---|---|
+| `codi-drive/intranet-actual/ajax/alumnes/sifBaixa.php` | `1bcca5256482c501106c5d4cd7c158955a11ce40` | pendent de promoció/adaptació: POST/CSRF, sessió i SIF; endpoint no localitzat a `intranet/ajax/alumnes/` |
+| `codi-drive/intranet-actual/ajax/alumnes/confirmacioBaixaSif_DonarBaixa.php` | `ac48cd23ed0a8f4ed95a74a064d4650c6c3abf9a` | pendent de determinar/adaptar: dependència de Moodle, classes legacy i finalització acadèmica; no copiar sense proves |
+| `codi-drive/intranet-actual/ajax/alumnes/sifCanviCursPreview.php` | `00fffd9b116996d6e422c39e776d28e926a216fb` | pendent d'adaptació: POST i snapshot WEB; no equival a API SIF de preview |
+| `codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php` | `9230ed71caee0e2a307fa32394cc0c250dede2c6` | pendent de promoció/adaptació: orquestració, locks/projecció WEB i Moodle, sense endpoint homònim a `intranet/ajax/alumnes/` |
+| `codi-drive/intranet-actual/js/alumnes-baixa-sif.js` | `a5af63bcdb88b6258ba4155538b817dc8b30599a` | pendent de promoció condicionada per les dues rutes POST; JS absent a `intranet/js/` |
+| `codi-drive/intranet-actual/js/alumnes-canvi-curs-sif.js` | `c3549ab4262395b801cc4c04f16023514c938b78` | pendent de promoció condicionada per preview/confirm i sessió; JS absent a `intranet/js/` |
+| `intranet/SifInternalApiClient.php` vs `codi-drive/intranet-actual/SifInternalApiClient.php` | `fbca76559595e4649167b1caaa06c81fd45c4cb5` vs `3744c655b8c044c704655634f112035ce7dc177e` | ja adaptat a `intranet/`; el canònic conserva `manageEnrollmentCancellation`, `previewCourseChange`, `completeCourseChangeEconomic` i `reserveCourseChangeTarget`; **no** revertir al client font |
+| `original/intranet/ajax/alumnes/confirmacioBaixa_DonarBaixa.php` | `d1d6e2c7dcb756f376599d837e2e9f2d79b33fb2` | substituït com a via operativa: antiga mutació `GET`; conservar històric |
+| `original/intranet/ajax/alumnes/realitzarCanviCurs_CanviCurs.php` | `8c597b8472d55f4d365616691df91f634ce9447a` | substituït com a via operativa: `GET` amb imports del client; no restaurar |
+
+**Dependències reals de `confirmacioBaixaSif_DonarBaixa.php` i canvi de curs:** els includes relatius `ConnexioMoodle.php`, `ConnexioMoodleAntic.php`, `Mail.php` i `LegacyUsocLifecycleGuard.php` **no apareixen al directori canònic `intranet/` de main**. `intranet/inc/comprovarSessio.php` existeix, però és un bootstrap preparat per un canal de lectura restringit, no prova d'una operació d'escriptura acadèmica autoritzada. `intranet/ConnexioWeb.php` ja és una adaptació de lectura; no pressuposar que les consultes/mutacions MySQLi de la font són compatibles. Requereix un lot específic de promoció amb adaptació d'autenticació, dependències, permisos, transaccions, recuperació i proves, separat dels fronts compartits. No s'ha restaurat cap writer legacy.
+
 ## Dependències i altres fronts
 
 - #673 (assignació exacta de cobraments compartits), #681 (lock bilateral UC-021/Redsys) i #747 (revocació PAY després baixa) consten integrades a main, però no equivalen a GO d'entorn.
