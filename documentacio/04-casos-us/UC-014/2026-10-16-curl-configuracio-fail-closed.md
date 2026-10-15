@@ -25,3 +25,11 @@ Una fallada d'opcions cURL rebutja l'operació sense transportar-la i retorna ex
 
 ## NO-GO i proves posteriors
 Revisar la PR i executar regressió offline i lint en executor aïllat. Després, comprovar el circuit WEB-DEV→PAY-DEV→SIF DEV amb dades sintètiques i flags expressament autoritzats, seguint `09-verificacio-e2e-checkout-pay-2026-10-12.md`. No fer servir BD real/productiva com a executor de tests destructius. El dump històric poblat del 13/10 no implica el writer futur WEB–SIF.
+
+## Reconciliació postmerge 16/10/2026 (sense alterar el patch runtime)
+
+Després de l'auditoria inicial, `main` ha incorporat les PR #949, #835, #838, #875 i #909, fins a `main@ec5b776ce2a7c9146a2577744c2adc0c705aa092`. La mateixa branca #947 s'ha reconciliat amb aquest `main` conservant els seus tres paths, sense sobreescriure les integracions: merge de dos pares `d6c1c182d71a000fa267355bc53bbb4a62b3a28f`; arbre basat en `main` amb els blobs originals de #947. El `git compare main...head` en aquest tall conté només client, contracte offline i aquesta nota (sense altres deltes històrics). **Aquesta reconciliació només actualitza la branca; no fusiona #947 a main.**
+
+#949 (preflight/comprovació de visualització), #835 (precisió fiscal), #838 (outbox WEB), #875 (DS_ORDER i caducitat) i #909 (SMTP abans de claim) ja no són funcions absents ni PR pendents de promoció. El defecte específic de `curl_setopt_array` continua corregit **únicament en aquesta PR** mentre no es fusioni. Els flags de #838 romanen apagats i la seva migració continua sense execució acreditada.
+
+Les suites PHP/Node i la verificació d'entorn segueixen **NO EXECUTADES PER AJORNAMENT EXPRESSAMENT DEMANAT**. No confondre revisió de blobs, comparació d'arbres o verificació de mergeabilitat amb una prova funcional. Cap FTP, BD, Redsys, AEAT, SMTP ni activació real.
