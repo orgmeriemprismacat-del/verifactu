@@ -1,0 +1,63 @@
+# UC-088 — Auditoria i consolidació del recorregut multiconcepte (15/10/2026)
+
+**Estat: PARCIAL / NO-GO fiscal multireceptor.** Tall principal revisat: main@6f72def5b5b638e0582733a174190da7717bd9c6. Aquest dossier i el runner són en branca, NO integrats a main. Sense merge, desplegament, FTP, flags, dades ni migracions.
+
+## Fonts, SHA i decisions
+
+Revisats AGENTS.md (blob c30d3d58), registre de decisions (088fe59c), protocol 11/10 (cbaed7b4), README SIF, fitxa històrica documentacio-pendent-validacio/06-fitxes-funcionals/uc-088.md (ce69ae60) i UML històric documentacio-pendent-validacio/07-uml-integrat/uc-088-decidir-agrupacio-linies-factura-multiconcepte.md (12dc5f63). Aplicables: DEC-GOV-2026-10-11-01; DEC-FRAC-2026-10-11-01..06; DEC-INT-PACK-GRUP-2026-10-12-01; DEC-SIF-2026-10-12 (moneda exacta). Les regles aprovades tenen precedència respecte dels esborranys històrics.
+
+**SUPERADA PARCIALMENT** la mancança antiga «InvoicePayloadValidator no comprova que la suma de línies coincideixi amb capçalera»: main implementa assertLineTotalsMatchHeader amb cèntims exactes per import base, descompte, base imposable, IVA i total. No es promociona la fitxa antiga sencera. Això no converteix el validador en un classificador fiscal universal. **PENDENT DE DECISIÓ/VALIDACIÓ FISCAL:** separació efectiva per emissor, destinatari legal, naturalesa de servei, règim i línia en compra curs + llibre (UC-098). No assumir que tots els conceptes siguin E1. La quantitat de pagaments/IDPAG/DS_ORDER no fixa el nombre de factures.
+
+## Traça d'entrades, serveis, persistència, documents i errors
+
+1. **Entrades i actors.** WEB registra cursos, PACK, GRUP o descompte/compra de dues inscripcions (web/DescompteAmic.php), amb IDPAG i inscripcions. PAY/REDSYS confirma rebut; intranet té vies manuals. El responsable acadèmic, pagador declarat, titular bancari i receptor fiscal no són identitats intercanviables. No s'ha trobat una ruta pública UC-088 que classifiqui legalment tots els cistells de conceptes heterogenis.
+2. **Construcció.** LegacyPackInvoicePayloadBuilder: línies per inscripció, rebutja recipients inconsistents i prefereix receptor confirmat congelat. LegacyGroupInvoicePayloadBuilder: línies de participants i dades de responsable/receptor confirmat. GroupBillingConfirmationPolicy i PackBillingConfirmationPolicy delimiten abast. SharedInstallmentFiscalLineBuilder construeix part neta no coberta a partir de línies comercials bloquejades i atribució exacta del descompte. Que un builder emeti N línies NO prova agrupabilitat legal.
+3. **Routing.** ConfirmedReceiptInvoiceRoutingPolicy usa cobertura fiscal emesa + cobrat prèviament, assigna primer a factures existents i, si pertoca, proposa com a màxim UNA F1 nova. PREINVOICE_REQUIRED impedeix emetre pel cobrament si manca factura prèvia. SharedReceiptDistributionCoordinator rebutja recipients diferents amb 409; PackMultiRecipientReceiptPartitionPlanner és PUR: no factura, no cobra, no garanteix la lectura bloquejada del caller.
+4. **Validació fiscal.** InvoicePayloadValidator verifica tipus/sèrie, receptor, camps fiscals, EXEMPT amb E1..E8 explícita, imports exactes i sumes capçalera/línies. No s'ha acreditat una comprovació universal multiconcepte per emissor/recipients i serveis diferents.
+5. **Persistència.** InvoiceService és l'orquestrador transaccional amb idempotència, locks i replay del rebut signat; InvoiceRepository::createInvoiceGraph persisteix factura, factura_linia, factura_registres, fiscal_queue i SIF.fact_rels. En relacions amb origen únic de línia, ID_FACTURA_LINIA es pot emplenar; si el matching no és unívoc queda NULL. OperationLineInvoiceLinkRepository conserva l'assignació NET de la línia comercial. payment_transaction és el CHARGE; payment_allocation i ledger de fons reparteixen un rebut entre cobertures, sense simular càrrecs addicionals. La creació de web.fact_rels de factures noves es reserva a #838, draft.
+6. **Documents i notificacions.** Document/PDF i cua fiscal parteixen de la factura SIF; avisos PACK/GRUP necessiten productor outbox i consumidor autoritzat, no solament una factura al DB. Visibilitat a alumne vs responsable/entitat s'ha de validar. La notificació nova GRUP de #882/#862 és branca, i el consumidor SMTP necessita conciliació.
+7. **Errors i recuperació.** Imports, règim, receptor, relacions, cobertura o idempotència inconsistents produeixen denegació 409/422 o revisió, sense reemetre silenciosament. Callback Redsys invàlid no dóna dret a CHARGE. Replay ja confirmat ha de reutilitzar pagament/assignacions i evidència original. AEAT, PDF, correus i projecció WEB es recuperen amb cues/incidències; una fallada del writer WEB no justifica reemetre una factura. Això és traça ESTÀTICA, no prova E2E. Liquidació compartida restringida a DEV/TEST segons codi; no implica cap flag actiu.
+
+## Matriu de consolidació (main / codi-drive / original)
+
+| Element | Evidència SHA | Classificació |
+| --- | --- | --- |
+| WEB InscripcioPack.php | main = codi-drive/web-actual: b9d0109c; original 57089a8f | **Ja consolidat** com a fitxer, NO com a UC fiscal completa |
+| WEB DescompteAmic.php | main 08d41817; codi-drive/web-actual 1bf9e269; original 295a83ed | **Adaptat**: URL de pagament www→PAY i manteniment d'orígens; no restaurar URL original |
+| WEB PagamentGrupAutomatic.php | main b872b289; codi-drive/web-actual 36f0ad92; codi-drive/PAY 56634ee4; original 172d1d17 | **Adaptat / cutover pendent de determinar**; no recuperar callback fiscal antic |
+| SIF LegacyPackInvoicePayloadBuilder.php | main 8ff7723c | **Ja consolidat**: N línies i 1 receptor consistent; no equival a multiemissor |
+| SIF LegacyGroupInvoicePayloadBuilder.php | main 16c453f0; fix precís en PR #872 | **Ja consolidat parcialment**, **pendent de promoció #872**; no competir |
+| SIF InvoicePayloadValidator.php | main 5d479ef1, sumes exactes | **Ja consolidat**, antiga reclamació documental superada parcialment |
+| SIF InvoiceRepository.php | main a376bde; writer WEB en #838 | **Ja consolidat parcialment**, **pendent de promoció #838** per web.fact_rels |
+| SIF ConfirmedReceiptInvoiceRoutingPolicy / SharedReceiptDistributionCoordinator | main 71525c2c / 9b0090e5 | **Ja consolidat** per receptor únic i cobertura existent; multi-receptor nou NO executat |
+| Compra curs + llibre/múltiples emissors | sense executor transversal confirmat | **Pendent de determinar** legalment i tècnicament (UC-098) |
+| Mutacions fiscals antigues WEB/original | procedència històrica, no canal SIF autoritatiu | **Substituït** per la responsabilitat fiscal SIF; no promocionar |
+
+Una diferència de hash no és prova de defecte. Aquesta matriu és una comparació acotada de les rutes necessàries, no una afirmació d'inventari integral.
+
+## Fronts oberts; no duplicació
+
+- **#856** (HEAD 4a4dd6c4): guard/consentiment multi-receptor PACK, sense productor de declaració ni executor N-F1/1 CHARGE acreditat. Prova reservada PackMultiRecipientFrozenRecipientGuardTest.php. NO-GO.
+- **#872** (753e44b6): LegacyGroupInvoicePayloadBuilder::money amb centims estrictes i runner run-uc016-group-payload-money-no-db.php. Defecte històric de subcèntims documentat per la PR, no reparat aquí.
+- **#899** (389b28aa): precharge identitat del pagador; no substituir receptor fiscal ni prova de titularitat bancària.
+- **#838** (a34ace7a): outbox postcommit writer WEB.fact_rels, draft; no crear writer paral·lel.
+- **#835** (d4e8ea6d): curs, imports exactes, descomptes i rebut mixt.
+- **#882/#862**: outbox de rebut GRUP en branca; consumidor i contacte pendents.
+- **#858**: correcció documental de l'antiga «factura única» de UC-016 com a **SUPERADA PER** les decisions vigents de fraccionament. No atribuir aquesta PR a main.
+
+## Canvi d'aquest lot i proves
+
+Nou runner de regressió: **sif/tests/run-uc088-multiconcept-contract-no-db.php**. Revisa contracts purs reals: 2 línies; sumes; subcèntims/float/EXEMPT; 2 fraccions; factura prèvia; 1 rebut assignat a 2 factures emeses; 409 amb receptors diferents o PREINVOICE_REQUIRED; 422 d'import científic. No emet factures ni registra pagaments. No s'editen els fitxers de producció reservats per altres PR.
+
+Ordre: php sif/tests/run-uc088-multiconcept-contract-no-db.php.
+
+**PASS:** lint PHP 8.4.24 de la còpia local exacta del runner, abans de publicar. **NO EXECUTAT:** execució del runner amb l'arbre complet del repositori (la connexió GitHub permet llegir/publicar, però no hi havia checkout privat local), suite MySQL, Redsys/callback, concurrència, AEAT, QR/PDF, SMTP, CI amb runner real, navegador i PRE/PROD. No es converteix una prova redactada en un PASS.
+
+## Pendents per GO
+
+1. Decisió fiscal registrada i validació dels casos heterogenis i multiemissor (UC-098) amb receptors, fets imposables i impostos documentats. F3/R2/R5 són intencionadament fora d'abast; F2 requereix decisió separada.
+2. Si el negoci exigeix multi-receptor: productor de consentiment congelat + connector transaccional N factures noves/1 CHARGE, cobertura per línia, idempotència i notificacions sense exposar dades alienes; coordinar #856/#679.
+3. Integració selectiva i proves de #872/#899/#838/#882, sense desplegar només perquè existeixen les branques.
+4. Execució dels runners UC-088 i dependències, MySQL en DEV/TEST amb casos sintètics, signatures/replay/rollback Redsys, verificació dels PDF i cua AEAT, correus i visibilitat, coherència WEB↔SIF i evidència PRE quan correspongui. Respectar proves ajornades expressament.
+
+**Estat separat:** DOCUMENTAT en PR, no main; CODI nou = runner en PR; CODI de producció parcialment integrat o reservat a altres PR; PROVAT només lint; ENTORN NO EXECUTAT; DESPLEGAT NO. UC-088 NO COMPLETADA.
