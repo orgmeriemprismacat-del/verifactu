@@ -47,15 +47,18 @@ try {
     } catch (SifException $signatureFailure) {
         $legacyKey = trim((string) (getenv('SIF_REDSYS_LEGACY_MERCHANT_KEY')
             ?: getenv('REDSYS_LEGACY_MERCHANT_KEY') ?: ''));
+        $legacyMerchantCode = trim((string) (
+            getenv('SIF_REDSYS_LEGACY_MERCHANT_CODE') ?: $merchantCode
+        ));
         if ($signatureFailure->getMessage() !== 'Invalid Redsys signature'
             || ($_POST['Ds_SignatureVersion'] ?? null) !== 'HMAC_SHA256_V1'
-            || $legacyKey === ''
+            || $legacyKey === '' || $legacyMerchantCode === ''
         ) {
             throw $signatureFailure;
         }
-        // This verifies the MAC and merchant identity anew using only the
-        // specifically configured retired V1 key.
-        $payload = (new RedsysSignatureValidator($legacyKey, $merchantCode))
+        // This verifies the MAC and the historical merchant identity anew
+        // using only the explicitly configured retired V1 credentials.
+        $payload = (new RedsysSignatureValidator($legacyKey, $legacyMerchantCode))
             ->decodeAndVerify($_POST);
         $verifiedUsingRetiredKey = true;
     }
