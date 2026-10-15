@@ -72,3 +72,9 @@ Els SHA següents són **blob Git** de `main@c4ffb482` i de les còpies històri
 ### Reconciliació posterior del main (sense rebase ni merge)
 
 Després dels 5 commits d'aquest lot, `main` avançà a `ec5b776ce2a7c9146a2577744c2adc0c705aa092` (5 commits nous vs el tall de partida). La comparació GitHub `c4ffb482...ec5b776c` no inclou **cap dels cinc fitxers modificats per aquesta candidata**. Els canvis intermedis afecten fonamentalment SIF/UC-014/UC-058/UC-063 i treballs transversals, fora de l'abast UC-116. **No s'ha fet rebase, fusió, execució dels checks CI ni una reauditoria E2E de les noves dependències**; repetir comparació i estat de PR abans de qualsevol integració.
+
+### CI de la candidata (post-publicació)
+
+En obrir la [PR #950](https://github.com/orgmeriemprismacat-del/verifactu/pull/950) amb HEAD inicial `f6fea4b059c3b9c2cfe939cb7b7bf3abb2d19fa0`, GitHub Actions ha comunicat **FAIL** en 5 workflows (`Staged web and intranet route checks`, `Developed channels checks`, `PAY domain boundary`, `UC-014 SIF course checks`, `UC-111 integration verification`). La lectura dels cinc jobs retorna conclusió `failure` però **sense passos accessibles**; el log de dos jobs consultats respon `BlobNotFound`/404. **No hi ha evidència per atribuir aquestes fallades al codi UC-116 ni per considerar els checks PASS.** Una execució posterior haurà de distingir indisponibilitat d'execució i regressions reproduïbles; no s'ha forçat re-run ni modificat cap workflow. La prova PHP 16/16 i els dos lints continuen com a evidència CLI local separada.
+
+**Tall operatiu:** quan es desplegui amb autorització en el futur, el JS i el bloqueig HTTP s'han d'actualitzar de forma coordinada i verificar control de caché: un JS vell pot intentar una pujada bloquejada amb 503 després d'una alta ordinària, sense redirecció. El servei documental segur i el gate server-side són prerequisits per donar GO als descomptes 5–8.
