@@ -34,7 +34,7 @@
 | `sif/src/Repository/InvoiceDocumentSnapshotRepository.php` | **JA CONSOLIDAT** | Origen fiscal immutable i comprovacions de coherència. |
 | `sif/src/Service/InvoicePdfJobRecoveryService.php` i script CLI | **JA CONSOLIDATS** | Falten E2E i autorització per al mode apply, no codi genèric per reemetre. |
 | `sif/src/Repository/DocumentRepository.php` | **ADAPTAT EN AQUESTA BRANCA** | `main` blob `c16b28fd85c56951eb2358056ba12d0fe7a6e446`: acceptava `contents=''`; ara falla 422 abans de SQL per PDF/XML/QR i estats CREATED/READY/ARCHIVED, sense alterar hash ni flux de bytes no buits. |
-| `sif/tests/run-uc055-document-metadata-no-db.php` | **NOU, PROVA SELECTIVA** | 9 combinacions tipus/estat, PDO adversarial: cap INSERT amb bytes buits. |
+| `sif/tests/run-uc055-document-metadata-no-db.php` | **NOU, PROVA SELECTIVA** | 9 combinacions negatives tipus/estat sense INSERT, més una prova positiva de registre READY no buit amb hash i paràmetres SQL intactes; PDO adversarial, sense connexió. |
 | `sif/src/Service/PrivateDocumentStore.php` | **PENDENT FRONT #876** | A `main`, `readVerified` pot acceptar fitxer buit amb hash de buit. PR #876 oberta corregeix el mateix fitxer. **No duplicar implementació**; prova esperada: zero bytes + SHA buit = denegació, amb log/auditoria de fallada. |
 | `sif/public/api/documents/download.php`, `intranet/ajax/alumnes/sifDocument.php` | **JA CONSOLIDATS COM A FRONTERA INTERNA** | Existència i flags comprovats; descàrrega efectiva i autorització entre canals NO VERIFICADES en entorn. |
 | `original/intranet/ajax/alumnes/descarregaFactura.php` blob `188667c390d1367d834efb913671e498e427d581` | **SUBSTITUÏT PER AL DOCUMENT FISCAL SIF** | Via GET regeneradora històrica `generaFactura`; no promoure-la al nou circuit. |
@@ -51,13 +51,13 @@ Els fitxers fiscals nous de `sif/` **no tenen contrapart equivalent a `original/
 
 **Correcció:** rebutjar `contents === ''` amb error de validació 422 **abans de `prepare()`**. No tocar `PrivateDocumentStore` per la #876 ni fer cap canvi d'esquema o migració.
 
-**Prova local executada:** PHP 8.4.24, còpia exacta del blob inicial de `DocumentRepository` més les dependències mínimes, sense cap connexió de BD. Abans del canvi el runner surt **FAIL** (intenta `PDO::prepare` amb bytes buits); aplicat el canvi, `php -l` de repositori i runner **PASS**, `php sif/tests/run-uc055-document-metadata-no-db.php` **9/9 PASS**. La prova és unitària sintètica, no és execució de la suite completa sobre un checkout íntegre ni prova al hosting. Cal reexecutar-la a CI sobre el commit publicat.
+**Prova local executada:** PHP 8.4.24, còpia exacta del blob inicial de `DocumentRepository` més les dependències mínimes, sense cap connexió de BD. Abans del canvi el runner surt **FAIL** (intenta `PDO::prepare` amb bytes buits); aplicat el canvi, `php -l` de repositori i runner **PASS**, `php sif/tests/run-uc055-document-metadata-no-db.php` **10/10 PASS (9 negatives i 1 positiva)**. La prova és unitària sintètica, no és execució de la suite completa sobre un checkout íntegre ni prova al hosting. Cal reexecutar-la a CI sobre el commit publicat.
 
 ## 5. PR, dependències i proves pendents
 
 - **Integrat a `main` verificat:** #188, #493, #514, #579, #582, #682, #683 i #686 (codi/evidència segons cada PR; no equival a desplegament).
 - **No integrat / no duplicat:** #876 (`PrivateDocumentStore`, UC-007/080), #703 (candidata antiga UC-004, tancada sense merge), #517 (font antiga substituïda pel lot #579). Una PR oberta no canvia `main`.
-- **PASS local aïllat:** reproducció del defecte i 9/9 regressions negatives; `php -l` dels dos PHP del lot.
+- **PASS local aïllat:** reproducció del defecte i 10/10 comprovacions (9 negatives i 1 positiva); `php -l` dels dos PHP del lot.
 - **NO EXECUTAT:** `sif/tests/run-tests.php` perquè reinicialitza la BD MySQL de tests; no hi ha `sif_test_*` aïllada configurada en aquesta execució. Tampoc proves reals PDF/QR rasteritzat, storage i ACL al hosting, caiguda real, concurrència MySQL, cicle complet factura->PDF READY->descàrrega amb autorització, AEAT/SMTP, ni mode `--apply`.
 - **Gates d'entorn posteriors:** `SIF_ENV`, `SIF_DOCUMENT_ROOT` real fora d'HTTP root, permisos 0700/0600, binaris tFPDF/QR/lectors independents, migracions ja aplicades comprovades sense modificar-les, cua cron/CLI efectivament desplegada i prova d'integritat/hashes de `factura_documents`/storage per entorn. Validar #876 abans de qualificar accés a documents.
 - **Pendents de decisió o dependència:** política i automatització d'una reobertura explícita d'ERROR sense pèrdua d'auditoria, cobreix XML/QR només després de revalidar els seus productors i workers, gating de notificacions i confirmació d'accés extern UC-080. No elevar cap proposta històrica a decisió aprovada.
