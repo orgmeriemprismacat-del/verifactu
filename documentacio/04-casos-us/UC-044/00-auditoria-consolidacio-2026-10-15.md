@@ -57,3 +57,7 @@
 **Config/dades posteriors:** revisar esquemes reals i permisos dels usuaris separats; mostrar només recomptes/redacció segura; comparar grups entre ANY/ENTITAT i fonts de la migració 13/10; provar falta de connexió WEB, rectificatives múltiples i divergències temporals; validar exactament la càrrega de web.fact_rels amb el writer #838 sense crear una segona factura; completar run/item i política d'aprovació de reparació abans de cap manteniment actiu.
 
 **Estat final:** DOCUMENTAT al dossier; IMPLEMENTAT en branca un diagnòstic additiu read-only; PROVAT local amb proves pures i lint; E2E/ENTORN NO VERIFICAT; DESPLEGAT NO. **UC-044 NO ACABADA.**
+
+## GitHub Actions del head publicat — evidència posterior
+
+A la publicació inicial del head a57f8a20c8ca62c40ea068b0e67b6f10aa688dc2 es detecten **9 workflows amb conclusion=failure** (i 10 jobs fallits). Es consulten **els 10 jobs** amb l'API de passos: **cap exposa steps**. Això és un **FAIL de CI real, però NO prova d'un error de PHP o MySQL reproduït**, perquè no consta cap pas que s'hagi executat. La causa precisa (assignació de runner, infraestructura, configuració o un altre motiu) és **PENDENT DE DETERMINAR**. No marcar checks verds ni utilitzar aquests workflows com a proves de codi. Els 12 PASS locals de PHP i tres lint PASS són una evidència independent, d'abast pur/offline. Després d'aquest annex cal tornar a comprovar el CI del head final, sense pressuposar que el canvi documental resol el problema.
