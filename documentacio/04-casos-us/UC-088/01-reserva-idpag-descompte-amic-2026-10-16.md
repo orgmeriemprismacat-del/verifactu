@@ -12,7 +12,7 @@
 
 ## Defecte comprovat i correcció
 
-**Abans, a main:** `DescompteAmic::__getNewIdPag()` llegia `SELECT IDPAG FROM inscripcions ORDER BY IDPAG DESC LIMIT 1` i incrementava localment. Dues peticions concurrents podien proposar el mateix IDPAG: aquesta via WEB havia quedat fora dels consumidors migrats amb #886. El camí no és compatible amb `DEC-IDPAG-RESERVA-PERSISTENT-2026-10-14-01`, que **SUPERa** per a la reserva nova la regla antiga `last IDPAG + 1` (s'hi conserva l'origen, no es reescriu).
+**Abans, a main:** `DescompteAmic::__getNewIdPag()` llegia `SELECT IDPAG FROM inscripcions ORDER BY IDPAG DESC LIMIT 1` i incrementava localment. Dues peticions concurrents podien proposar el mateix IDPAG: aquesta via WEB havia quedat fora dels consumidors migrats amb #886. El camí no és compatible amb `DEC-IDPAG-RESERVA-PERSISTENT-2026-10-14-01`, que deixa **SUPERADA PER DEC-IDPAG-RESERVA-PERSISTENT-2026-10-14-01** per a la reserva nova la regla antiga `last IDPAG + 1` (s'hi conserva l'origen, no es reescriu).
 
 **Ara, en aquesta branca:** `__getNewIdPag()` delega un cop a `ConnexioBBDDSTMT::reserveIdPag()`; s'elimina només la consulta antiga sense consumidors. Es conserva la generació de l'URL PAY d'entorn, la reutilització del mateix IDPAG per les dues files `inscripcions` i `respGrups`, i l'ordre de correus interns pre-INSERT. No s'introdueix cap escriptura fiscal, nova factura, canvi de descompte ni tractament de receptor.
 
@@ -42,4 +42,4 @@ La detecció d'un receptor diferent, la partició de bases/IVA, la selecció d'e
 - DEV/TEST després i només sota autorització operativa: migració de `idpag_sequence` i valor d'arrencada contra `inscripcions`, `respGrups` i altres escriptors, permisos, connexió autocommit, dues connexions simultànies, rollback després de reserva, SMTP pre-INSERT, recuperació de fallades, coherència `WEB-DEV → PAY-DEV`. No iniciar aquestes proves d'entorn ni activar flags automàticament.
 - **Bloquejos:** altres escriptors `last+1`, migració encara no verificada, idempotència/atomicitat comercial, classificació fiscal heterogènia/multireceptor, E2E i notificació. La UC-088 global segueix **NO COMPLETADA**.
 
-**Estats separats:** revisió estàtica del consumidor i procedència, **PASS** quan la comprovació estructural publicada s'hagi executat; prova nativa Node, PHP, MySQL, SMTP, Redsys, AEAT i entorns **NO EXECUTAT** fins a evidència. Sense merge/deploy.
+**Evidència executada (revisió de fonts via connector GitHub, no runner Node):** 8/8 comprovacions estructurals PASS sobre `web/DescompteAmic.php` blob `c2024f1c4ba4343b96e9060e98420ea7b3714b01` i connector blob `42776e8d4d7967203fdb254c3fdbac3ec254749d`; l'antiga branca main tenia `last IDPAG + 1` i la nova no. **NO EXECUTAT:** runner Node natiu, lint PHP del fitxer complet, MySQL, SMTP, Redsys, AEAT i entorns fins a evidència pròpia. Sense merge/deploy.
