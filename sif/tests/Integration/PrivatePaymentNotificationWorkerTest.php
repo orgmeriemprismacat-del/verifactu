@@ -91,6 +91,41 @@ final class PrivatePaymentNotificationWorkerTest
         }
     }
 
+    public function testGiftPurchaseIsDistinctFromGiftReservationAndRequiresPdf(): void
+    {
+        $db = $this->fixture();
+        $db->exec('CREATE TEMPORARY TABLE regal (ID INT PRIMARY KEY, MAILC VARCHAR(180))');
+        $db->exec("INSERT INTO regal VALUES (77, 'buyer@example.test')");
+        $row = [
+            'TEMPLATE_CODE' => 'GIFT_PAYMENT_CONFIRMED',
+            'TEMPLATE_VERSION' => 'v1',
+            'RECIPIENT_TYPE' => 'COMPRADOR',
+            'RECIPIENT_HASH' => hash('sha256', 'buyer@example.test'),
+            'UUID_PAYMENT' => '22222222-2222-4222-8222-222222222222',
+            'UUID_FACTURA' => '11111111-1111-4111-8111-111111111111',
+            'UUID_NOTIFICATION' => '33333333-3333-4333-8333-333333333333',
+            'PAYLOAD_JSON' => json_encode([
+                'gift_id' => 77,
+                'ds_order' => '770000000001',
+                'num_visible' => 'A2026/77',
+            ], JSON_THROW_ON_ERROR),
+        ];
+        $composer = new NotificationMailComposer();
+        $needsDoc = $composer->prepare($db, $db, $row, '');
+        Assert::same('WAIT_DOCUMENT', $needsDoc['reason']);
+
+        $reservation = $row;
+        $reservation['TEMPLATE_CODE'] = 'GIFT_RESERVATION_BUYER_CONFIRMATION';
+        $blocked = false;
+        try {
+            $composer->prepare($db, $db, $reservation, '');
+        } catch (\RuntimeException $error) {
+            $blocked = true;
+        }
+        Assert::same(true, $blocked);
+        Assert::same(false, str_contains((string) $row['PAYLOAD_JSON'], 'GIFT_SECRET'));
+    }
+
     public function testDryRunAndCourseOwnershipLeaveOutboxUnchanged(): void
     {
         $db = $this->fixture();
