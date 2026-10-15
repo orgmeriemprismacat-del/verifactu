@@ -58,3 +58,19 @@ Existeixen fitxes, UML, seqüències, activitats i auditories UC-017 en document
 **Estat independent:** documentat parcialment; codi productiu d'UC-017 preexistent a main; correccions de #837 i transport #902 només en branca; provat funcionalment NO; verificat DEV/PRE NO; desplegat en aquest lot NO; GO NO.
 
 **Acceptació posterior:** reconciliar branches i decisions; executar unit i integració MySQL/HTTP/2 workers; confirmar fact_rels WEB/SIF i dades migrades; verificar titular fiscal i classificació GIFT; SMTP controlat; V1 drenatge; en últim terme autorització expressa separada per merge, FTP, flags, migracions i producció.
+
+## Addenda de comprovació executada sobre blobs GitHub (15/10/2026)
+
+Comprovades en una execució aïllada **7 assercions estàtiques sobre 16 fonts reals de main congelat**, amb el mateix contracte de rutes, guàrdies i propietat que el test CJS nou:
+
+1. PAY routes i returns — PASS.
+2. Cutover i legacy drain — PASS.
+3. Confirmació de facturació prèvia a crear paràmetres Redsys — PASS.
+4. Callback signat i retorn neutral — PASS.
+5. Status SIF PROCESSED amb UUID factura i pagament — PASS.
+6. Dispatch REGAL → emissió → entitlement — PASS.
+7. Productor GIFT en outbox separat del consumer CURS — PASS.
+
+**Resultat: 7 PASS / 0 FAIL per a aquesta comprovació de fonts.** No s'ha executat el fitxer CJS nou amb Node en un checkout integral, ni les suites PHP/MySQL. Per això no atribuir aquestes set comprovacions a una execució de GitHub Actions ni convertir-les en prova funcional. Quan s'executi el CJS publicat, adjuntar exit code/stdout i SHA efectiu. En detectar divergència entre fonts, repetir les set assercions.
+
+**Lliurament:** PR #934 en DRAFT, independent de #837, #859 i #902; cap fusió ni activació.
