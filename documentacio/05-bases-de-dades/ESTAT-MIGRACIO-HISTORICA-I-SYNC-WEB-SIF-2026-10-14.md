@@ -11,7 +11,7 @@
 
 Les notes de l'11/10 es conserven com a fotografia dels exports disponibles aquell dia. No s'anul·len els seus resultats estructurals ni s'esborren els riscos identificats. El dump del **13/10/2026 ja està poblat**, segons la confirmació explícita de la responsable. La [matriu canònica P1](../../00-control/05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md), apartat 1.7, ja reconeix la migració de `WEB.fact_rels` com a efectuada.
 
-Aquesta correcció no afirma haver tornat a analitzar els bytes del dump ni haver accedit a phpMyAdmin/MySQL. No publica recomptes, hashes d'exports, cobertura per emissor/període o resultats de conciliació que no s'han obtingut en aquesta revisió. **La manca d'aquesta verificació independent no converteix la càrrega comunicada en una migració no feta.** Tampoc un dump DEV acredita l'estat de PRE/PROD.
+**Contrast addicional del 15/10/2026 amb dumps disponibles a la biblioteca privada del projecte (sense reproduir dades personals):** `web_dev (2).sql` conté `INSERT INTO fact_rels` amb grup, UUID SIF i `SYNC_STATE=PENDING`. `sif_dev (3).sql` conté `INSERT INTO factura` amb registres `HISTORICAL/NO_VERIFACTU/SOURCE_CHANNEL=MIGRACIO`, `INSERT INTO fact_rels` amb origen `HISTORIC_WEB_FACTURES`, i registres en `factura_rectificacio` i `payment_transaction`. Un UUID mostral de `web_dev.fact_rels` també apareix a la secció de factures del dump SIF. **És evidència que les dades existeixen, no una conciliació fila a fila ni la demostració que totes les factures legacy han estat importades.** No es publiquen recomptes globals, identificadors personals, hashes d'exports o cobertura completa sense verificació. No hi ha hagut accés al MySQL viu ni a phpMyAdmin; un dump DEV no acredita PRE/PROD.
 
 ## 2. Tres estats diferents
 
@@ -41,7 +41,13 @@ L'acceptació del writer ha de demostrar projecció durable i reintentable despr
 
 **Es retira únicament el fals pendent «fer la migració històrica inicial perquè el dump encara és buit».** No es tanquen automàticament la UC-011, la [issue #561](https://github.com/orgmeriemprismacat-del/verifactu/issues/561), la conciliació històrica, la #838 ni el GO P1. La transició productiva de `gestio` a la futura `web` té el seu abast i autorització propis; no queda completada per aquesta confirmació DEV.
 
-## 5. Traça i límits d'aquesta correcció
+## 5. Contrast amb `main` del 15/10/2026
+
+El `main` consultat és `d3a7f647770f2b9995502af99eb3f537f4d0399d`, 255 commits després de la base de la PR #883 (`7cb5a00398477989263df7ad8bc51eb1a85dcbe8`). Els quatre fitxers documentals antics modificats per la PR conserven a aquest `main` el mateix SHA de blob de la base; aquesta nota encara no hi és. El REST de GitHub retorna per #883 `mergeable=true`, `mergeable_state=clean` en la consulta específica, encara que algunes respostes de metadades agregades mostren momentàniament un valor diferent. Aquesta coincidència de fitxers i l'estat clean **no substitueixen revisió semàntica, ni autoritzen merge/desplegament**.
+
+El `main` consultat conté `WebInvoiceRelationProjectionPlan` i `WebSifInvoiceBridgePlanner`, però **no** els fitxers canònics `WebInvoiceRelationOutbox`, `WebInvoiceRelationWriter`, `sync-web-invoice-relations.php` ni la migració d'outbox de la #838. La #838 continua oberta/draft i no fusionada. Per tant, **no atribuir a `main` el writer nou** ni classificar-lo com a «totalment absent al repositori»: existeix a la branca de la PR #838 i requereix proves i revisió pròpies.
+
+## 6. Traça i límits d'aquesta correcció
 
 | Font revisada | Lectura correcta |
 |---|---|
@@ -50,4 +56,4 @@ L'acceptació del writer ha de demostrar projecció durable i reintentable despr
 | [Contracte WEB](CONTRACTE-WEB-FACT-RELS-GRUP-FACTURA-SIF-2026-10-11.md) | Cardinalitat i responsabilitats vigents; les afirmacions d'execució del 11/10 són històriques. |
 | [Matriu P1](../../00-control/05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md) | Es concreta la separació ja registrada entre migració feta, conciliació i sincronització nova. No es reauditen totes les variants. |
 
-**DOCUMENTAT:** correcció en la branca/PR que la publica, pendent d'integració mentre no es fusioni. **IMPLEMENTAT en aquest lot:** només documentació, cap canvi funcional. **PROVAT/VERIFICAT:** lectura de documents i metadades GitHub; cap nova prova PHP/MySQL, anàlisi del dump, SMTP, Redsys, AEAT o hosting. **DESPLEGAT:** no. No s'atribueix aquesta revisió a les proves antigues ni es concedeix autorització fiscal o operativa.
+**DOCUMENTAT:** correcció en la branca/PR que la publica, pendent d'integració mentre no es fusioni. **IMPLEMENTAT en aquest lot:** només documentació, cap canvi funcional. **PROVAT/VERIFICAT:** comparació amb `main` i inspecció puntual d'estructura i presència de registres als dumps WEB/SIF; no hi ha validació completa de contingut, integritat transversal, tests PHP/MySQL, SMTP, Redsys, AEAT o hosting. **DESPLEGAT:** no. No s'atribueix aquesta revisió a les proves antigues ni es concedeix autorització fiscal o operativa.
