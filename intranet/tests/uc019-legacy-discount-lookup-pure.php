@@ -10,12 +10,13 @@ $assert = static function (bool $ok, string $label) use (&$pass): void {
     $pass++;
 };
 $rejected = static function (array $row) use ($assert): void {
+    $threw = false;
     try {
         LegacyDiscountValidationLookup::normalizeRow($row);
-        $assert(false, 'invalid row accepted');
     } catch (RuntimeException $exception) {
-        $assert(true, 'invalid row rejected');
+        $threw = true;
     }
+    $assert($threw, 'invalid row rejected');
 };
 $valid = ['ID' => '73', 'TIPUS_DESC' => '4', 'VALID_DESC' => '0', 'IDPAG' => '90'];
 $normalized = LegacyDiscountValidationLookup::normalizeRow($valid);
