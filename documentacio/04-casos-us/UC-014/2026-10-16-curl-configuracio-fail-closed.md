@@ -1,0 +1,27 @@
+# UC-014 — cURL configuració fail-closed (16/10/2026)
+
+## Base i abast
+Base `main@e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7`. Canvi acotat al client PAY→SIF d'intenció de CURS i a la seva prova offline; no modifica servei fiscal, API, callback, worker, DDL, flags, SMTP ni altres UC.
+
+## Regla vigent i recorregut
+Es conserven `DEC-UC014-PAY-INTENT-2026-10-12`, `DEC-PAY-BILLING-CONFIRM-2026-10-12-01`, `DEC-GOV-2026-10-11-01` i `DEC-FRAC-2026-10-11-01..06`: entrada privada PAY, validació d'identitat/import/terminal i dades fiscals, POST HMAC HTTPS a `/api/redsys/course-intent.php`, creació/reutilització a SIF, Redsys i callback/worker. La resposta HTML no acredita el cobrament.
+
+Defecte acotat: `web/SifRedsysCourseIntentClient.php` ignorava el retorn de `curl_setopt_array()` i podia invocar `curl_exec()` quan el transport informava que no havia pogut aplicar les opcions. Correcció: comprovar `=== true`, tancar handle i rebutjar abans d'enviar res. No es pressuposa que hagi passat a producció. La prova utilitza fake cURL, força retorn `false` i exigeix cap execució de transport i handle tancat. Les opcions HMAC, TLS i timeouts es mantenen.
+
+## Proveniència i classificació
+- `web/SifRedsysCourseIntentClient.php`: ja consolidat des de #874 per #913, blob base `a73b5e5c2c778aee88b9a0b6a3530b37da96c0af`; **adaptat** només al tractament de fallada de configuració.
+- `web/tests/uc014_course_intent_client_contract_test.php`: prova ja integrada des de #913, blob base `d02f0eaae0e736acb644d7bb90b75430f7729ade`; **adaptat** amb regressió.
+- `original/` i `codi-drive/`: no modificats. Les divergències del client canònic actual respecte als antics no són regressions presumptes; no es promociona codi antic.
+- #835 precisió monetària, #838 writer de `fact_rels`, #875 DS_ORDER, #909 notificacions, #885 candidata antiga: propietaris/dependències separats. #812/#898/#901/#904/#913 ja integrats en `main` a la base. No duplicar-los.
+
+## Errors i recuperació
+Una fallada d'opcions cURL rebutja l'operació sense transportar-la i retorna excepció al controlador PAY. Aquest error no prova ni un càrrec ni una factura; el controlador ha de conservar la recuperació existent. No es crea un nou intent per reintentar cegament una operació amb resultat incert. Les excepcions de timeout de transport després d'iniciar una petició segueixen requerint reconciliació i el contracte SIF vigent.
+
+## Verificació
+- Revisió estàtica: **PASS**, les dues modificacions preserven els guardes previs i només afegeixen fail-closed i regressió.
+- Prova offline `php -n web/tests/uc014_course_intent_client_contract_test.php`: **NO EXECUTAT** en aquesta sessió; el connector GitHub no és executor PHP. La prova exigeix CLI sense extensió cURL.
+- Lint PHP, suites completes, CI, MySQL, navegador/Apache, Redsys sandbox, SMTP, PDF/QR i AEAT: **NO EXECUTAT**.
+- Cap migració, merge, FTP, desplegament o activació de flags.
+
+## NO-GO i proves posteriors
+Revisar la PR i executar regressió offline i lint en executor aïllat. Després, comprovar el circuit WEB-DEV→PAY-DEV→SIF DEV amb dades sintètiques i flags expressament autoritzats, seguint `09-verificacio-e2e-checkout-pay-2026-10-12.md`. No fer servir BD real/productiva com a executor de tests destructius. El dump històric poblat del 13/10 no implica el writer futur WEB–SIF.
