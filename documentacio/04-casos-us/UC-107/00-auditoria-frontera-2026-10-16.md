@@ -59,3 +59,14 @@ UC-106 i UC-115 (reserva/aforament), UC-014 i UC-112 (alta, checkout, intenció/
 **Defecte a demostrar:** TOCTOU (time-of-check-to-time-of-use) entre la consulta AJAX i l'INSERT, en dues sessions amb dues peticions equivalents. **Prova reproduïble pendent (DU-107-07):** dues sessions MySQL 8 amb barrera, el mateix subjecte/curs/edició i dos IDPAG; verificar una única alta autoritzada o conflicte determinista, sense segon correu, segon cobrament ni factura. Abans de modificar cap writer, inspeccionar DDL/índexs i les branques de les PR propietàries. L'absència textual de `GET_LOCK` no prova per si sola absència de locks indirectes o d'índexs únics.
 
 **Proves d'aquesta ampliació:** lectura de blobs i cerca estàtica de callsites: PASS; execució PHP, SQL, dos navegadors, SMTP, Redsys, worker i E2E: NO EXECUTAT. **GO:** NO-GO.
+
+
+## Diagnòstic d'esquema i inventari de dades (segon increment)
+
+- L'esquema **candidat**, no equiparable a esquema físic verificat, `web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql` declara `inscripcions` InnoDB; la definició `CREATE TABLE` no imposa una unicitat `DNI+CURS+ANY+MES`. Cal verificar índexs posteriors i constraints de BD desplegada; no es dedueix que una migració candidata estigui activa.
+- `web/database/migrations/2026_10_14_group_enrollment_idempotency.sql` defineix `group_enrollment_attempts.REQUEST_KEY` únic i `IDPAG` únic **en la taula d'intents de GRUP**, no en `inscripcions`. És idempotència d'un intent de grup i no una política universal d'alumne/edició.
+- L'alta ordinària `web/ajax/enviarInscripcio.php` inicia una transacció local per reclamar promocions si `$hasPromotion`; la via sense promoció no evidencia cap transacció conjunta de control duplicat + alta. L'efecte promocional és diferent de l'exclusió de dues matrícules.
+- S'afegeix `web/database/diagnostics/UC107_POSSIBLE_DUPLICATE_ENROLLMENTS_READ_ONLY.sql`, **només SELECT**, que retorna nombres agregats per coincidència de `DNI,CURS,ANY,MES` en estats `0/1`, sense revelar identitats o decidir si les files són il·legítimes. Un duplicat candidat pot correspondre a un reingrés o canvi vàlid, a comprovar amb l'expedient.
+- **Prova diagnòstica:** SQL revisat estàticament, **NO EXECUTAT en MySQL**; cap dada real llegida, cap migració aplicada, cap activació. La consulta no és una prova de concurrència; continua pendent DU-107-07 i decisió funcional sobre estats/reingressos.
+
+**Classificació de nou artefacte:** diagnòstic creat i versionat; no modifica escriptors, no altera les fonts històriques i no interfereix amb els treballs de GRUP/UC-014.
