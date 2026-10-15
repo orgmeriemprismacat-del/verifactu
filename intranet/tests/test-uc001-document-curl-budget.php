@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 // Offline cURL-double; run with "php -n" to avoid the real cURL extension.
 // No HTTP request, live credential, database or disk PDF is used.
-if (PHP_SAPI !== 'cli' || function_exists('curl_init')) {
+if (PHP_SAPI !== 'cli' || extension_loaded('curl')) {
     fwrite(STDERR, "Run this test with php -n (without ext/curl)\n"); exit(2);
 }
 foreach (['CURLOPT_POST','CURLOPT_HTTPHEADER','CURLOPT_POSTFIELDS','CURLOPT_RETURNTRANSFER',
