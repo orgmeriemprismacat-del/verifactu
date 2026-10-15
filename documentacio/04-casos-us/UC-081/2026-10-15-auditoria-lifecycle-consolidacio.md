@@ -10,7 +10,7 @@ UC-081 és el **cicle intern** del cas mare UC-008: alta/deduplicació, priorita
 
 Una acció UC-081 no acredita una reparació material: la factura i el registre AEAT són immutables; diners, documents, cues AEAT, callbacks Redsys, rectificació i accés acadèmic corresponen als UC correctors. Cap tancament es presumeix només per un estat local `SENT`, `CREATED` o una nota històrica. No s'ha detectat una aprovació vigent per executar un reintent indiscriminat.
 
-Aquest tall **SUPERa les declaracions d'estat de codi** de la fitxa antiga `documentacio-pendent-validacio/06-fitxes-funcionals/uc-081.md` que encara diuen «UI pendent» i «backend només en branca», **únicament** pel que fa a la presència del lifecycle i la UI a `main`. El document històric queda íntegre i no es declara desplegament. La font `documentacio-pendent-validacio/07-uml-integrat/uc-081-cicle-complet-incidencia.md` es conserva com a antecedent UML, sense promoció automàtica.
+Les afirmacions històriques d'estat de codi queden **SUPERADES PER aquest tall** de la fitxa antiga `documentacio-pendent-validacio/06-fitxes-funcionals/uc-081.md` que encara diuen «UI pendent» i «backend només en branca», **únicament** pel que fa a la presència del lifecycle i la UI a `main`. El document històric queda íntegre i no es declara desplegament. La font `documentacio-pendent-validacio/07-uml-integrat/uc-081-cicle-complet-incidencia.md` es conserva com a antecedent UML, sense promoció automàtica.
 
 ## 2. Recorregut real llegit sobre main
 
@@ -50,7 +50,7 @@ Diferent de codi-drive **no** significa defecte. En particular, no restaurar les
 
 ## 5. Proves i acceptació
 
-**Revisió estàtica efectuada:** lectura de `main`, blobs, API, servei, repositoris, DDL, panell, gate d'Intranet i fitxers de procedència. **Test afegit:** `php sif/tests/run-uc081-boundary-contract.php`, només comprova invariants textuals de seguretat/frontera i produeix JSON `static_source_contract_only`. Un PASS d'aquest test **no** prova un ús real d'incidències ni valida rols, SMTP o PRE.
+**Revisió estàtica efectuada:** 16/16 invariants textuals comprovats mitjançant lectura dels 13 fitxers exactes del main fixat i reproducció independent dels predicats en JavaScript (16 PASS, 0 FAIL). **No s'ha executat el runner PHP nou** en un checkout complet: el contrast és una prova estàtica del contracte, no una execució PHP/DB. Inclou lectura de `main`, blobs, API, servei, repositoris, DDL, panell, gate d'Intranet i fitxers de procedència. **Test afegit:** `php sif/tests/run-uc081-boundary-contract.php`, només comprova invariants textuals de seguretat/frontera i produeix JSON `static_source_contract_only`. Un PASS d'aquest test **no** prova un ús real d'incidències ni valida rols, SMTP o PRE.
 
 **NO EXECUTAT aquí:** `php sif/tests/run-tests.php` (MySQL 8 test exclusiu), `IncidentLifecycleTest`, `IncidentConcurrencyTest`, PHP lint del repo complet, HTTP HMAC/CSRF/launch real, sync d'avisaments, scripts PRE i E2E gestor, migracions, històric/backsfills, enviament de correus o AEAT. Els runs antics i les proves de #864 no s'atribueixen a aquesta revisió.
 
