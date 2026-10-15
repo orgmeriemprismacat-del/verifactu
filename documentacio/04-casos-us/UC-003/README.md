@@ -4,7 +4,7 @@
 
 [Auditoria, correcció CLI, recorregut i dependències](auditoria-consolidacio-2026-10-14.md) · [evidència local reproduïble](evidencia-cli-2026-10-14.json).
 
-Baseline: `78e6878c15b86092f80fc294c69df74a97a77d6c`. **UC-003 continua PARCIAL; sense GO de desplegament.** El lot corregeix el parser del CLI i incorpora 32 comprovacions aïllades, no una execució econòmica ni E2E.
+Baseline: `78e6878c15b86092f80fc294c69df74a97a77d6c`. **UC-003 continua PARCIAL; sense GO de desplegament.** El lot corregeix el parser del CLI, incorpora 32 comprovacions aïllades i endureix el comptatge terminal amb un classificador provat 12/12; no és una execució econòmica ni E2E.
 
 **SUPERADA PER aquesta revalidació**, exclusivament per als punts contrastats: la lectura dels P0-003-01/02 de `00` i dels ports pendents T-06/T-07 de `03` com a mancances actuals de main. El contracte terminal i el fencing ja hi són. La regla general de factura única no substitueix DEC-FRAC-2026-10-11-01..06 ni DEC-INT-PACK-GRUP-2026-10-12-01. La igualtat d'un asset amb l'origen tampoc no justifica excloure'l si el runtime el necessita (criteri restrictiu de `01`, §§1/3).
 
