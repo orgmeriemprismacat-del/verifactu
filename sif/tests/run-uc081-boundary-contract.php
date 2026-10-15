@@ -101,8 +101,8 @@ $checks = [
         "PHP_SAPI", "incidentNotificationProjectionPage(",
     ]),
     'alternate_notification_writer_is_gated' => $has('alternate_sync', [
-        'SIF incident notification synchronization is disabled',
-        'SIF incident notification synchronization is authorized only in intra_dev',
+        'SIF notification synchronization is disabled',
+        'SIF notification synchronization is authorized only in intra_dev',
     ]),
 ];
 
