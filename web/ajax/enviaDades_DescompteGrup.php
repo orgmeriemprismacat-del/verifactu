@@ -1,0 +1,84 @@
+<?php
+/**
+ * Alta de GRUP WEB (UC-015) — POST únicament, sense efectes en GET.
+ *
+ * El nom de la ruta és legacy, però el contracte ja NO accepta el mutador GET.
+ * Requereix un objecte DescompteGrup conservat a la sessió del formulari.
+ * DRAFT: desplegar només amb el JS POST revisat i dependències del WEB mateix entorn.
+ */
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    header('Allow: POST');
+    http_response_code(405);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo 'Error: metode no permes';
+    exit;
+}
+header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
+header('Content-Type: text/plain; charset=utf-8');
+
+if (session_status() !== PHP_SESSION_ACTIVE && !session_start()) {
+    http_response_code(503);
+    echo 'Error: sessio no disponible';
+    exit;
+}
+$providedCsrf = $_POST['csrf_token'] ?? null;
+$expectedCsrf = $_SESSION['group_enrollment_csrf'] ?? null;
+if (!is_string($providedCsrf) || !is_string($expectedCsrf) ||
+    !preg_match('/^[a-f0-9]{64}$/D', $expectedCsrf) ||
+    !hash_equals($expectedCsrf, $providedCsrf)) {
+    http_response_code(403);
+    echo 'Error: sol-licitud no autoritzada';
+    exit;
+}
+if (!isset($_SESSION['descompteGrup']) || !is_string($_SESSION['descompteGrup'])) {
+    http_response_code(409);
+    echo 'Error: sessio de la compra caducada';
+    exit;
+}
+
+require_once __DIR__ . '/../ConnexioBBDD_PreparedStatment.php';
+require_once __DIR__ . '/../Date.php';
+require_once __DIR__ . '/../Text.php';
+require_once __DIR__ . '/../Url.php';
+require_once __DIR__ . '/../Numero.php';
+require_once __DIR__ . '/../Mail.php';
+require_once __DIR__ . '/../MailSMTP.php';
+require_once __DIR__ . '/../MailSMTPComvive.php';
+require_once __DIR__ . '/../DescompteGrup.php';
+require_once __DIR__ . '/../inc/buscarPaginaStmt.php';
+require_once __DIR__ . '/../inc/missatgesError.php';
+
+try {
+    $comentaris = $_POST['comentaris'] ?? '';
+    $mailing = $_POST['mailing'] ?? '';
+    $tipusInsc = $_POST['tipusInsc'] ?? '';
+
+    if (!is_string($comentaris) || !is_string($mailing) || !is_string($tipusInsc) ||
+        !in_array($tipusInsc, array('grup', 'centre-escolar'), true)) {
+        http_response_code(422);
+        echo 'Error: dades de la inscripcio no valides';
+        exit;
+    }
+    $descompteGrup = unserialize($_SESSION['descompteGrup'], array(
+        'allowed_classes' => true
+    ));
+    if (!($descompteGrup instanceof DescompteGrup)) {
+        http_response_code(409);
+        echo 'Error: sessio de la compra no valida';
+        exit;
+    }
+
+    // En un replay confirmat, enviarDades torna el mateix token sense repetir l'alta.
+    $token = $descompteGrup->enviarDades($comentaris, $mailing, $tipusInsc);
+    if (!is_string($token) || $token === '') {
+        throw new RuntimeException('Token del grup no valid');
+    }
+    $_SESSION['descompteGrup'] = serialize($descompteGrup);
+    echo $token;
+} catch (Throwable $error) {
+    // No exposar detalls SMTP, dades personals ni SQL al navegador.
+    error_log('UC-015 GRUP endpoint error; type=' . get_class($error));
+    http_response_code(503);
+    echo 'Error: no es pot confirmar la inscripcio; revisa el seu estat abans de repetir-la';
+}

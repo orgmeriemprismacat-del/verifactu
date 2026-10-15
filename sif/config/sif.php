@@ -2,6 +2,12 @@
 
 require_once __DIR__ . '/load-runtime-secrets.php';
 
+// TEST/local fixtures remain supported. Deployed DEV/PRE/PROD never fall
+// back to credentials intended for sif_test.
+$sifEnvironment = strtolower(trim((string) (getenv('SIF_ENV') ?: 'local')));
+$allowLocalFixtureFallback = in_array($sifEnvironment, ['local', 'test'], true);
+
+
 $resolveRuntimePath = static function (string $path): string {
     $path = trim($path);
     if ($path === '') {
@@ -42,11 +48,12 @@ $resolveRuntimePath = static function (string $path): string {
     return $prefix . implode(DIRECTORY_SEPARATOR, $segments);
 };
 
-return [
+$configuration = [
     'env' => getenv('SIF_ENV') ?: 'local',
     'db' => [
-        'dsn' => getenv('SIF_DB_DSN') ?: 'mysql:host=127.0.0.1;dbname=sif_test;charset=utf8mb4',
-        'user' => getenv('SIF_DB_USER') ?: 'sif_test',
+        'dsn' => getenv('SIF_DB_DSN')
+            ?: ($allowLocalFixtureFallback ? 'mysql:host=127.0.0.1;dbname=sif_test;charset=utf8mb4' : ''),
+        'user' => getenv('SIF_DB_USER') ?: ($allowLocalFixtureFallback ? 'sif_test' : ''),
         'password' => getenv('SIF_DB_PASSWORD') ?: '',
     ],
     'legacy_db' => [
@@ -109,6 +116,24 @@ return [
             'trim',
             explode(',', getenv('SIF_RECTIFICATION_WRITE_ROLES') ?: '')
         ))),
+    ],
+    // Independent UC-074 human fiscal classification approval; never implied
+    // by USOC manage or UC-005 invoice issue privileges.
+    'fiscal_correction' => [
+        'enabled' => filter_var(
+            getenv('SIF_UC074_CLASSIFICATION_ENABLED') ?: '0',
+            FILTER_VALIDATE_BOOL
+        ),
+        'write_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(
+                ',',
+                getenv('SIF_UC074_CLASSIFICATION_WRITE_ROLES') ?: ''
+            )
+        ))),
+        'policy_version' => trim((string) (
+            getenv('SIF_UC074_POLICY_VERSION') ?: ''
+        )),
     ],
     'invoice_query' => [
         'full_read_roles' => array_values(array_filter(array_map(
@@ -183,7 +208,10 @@ return [
         'installment_payment_signed_path' => getenv('SIF_INTERNAL_INSTALLMENT_SIGNED_PATH') ?: '/api/payments/installment.php',
         'invoice_issue_signed_path' => getenv('SIF_INTERNAL_INVOICE_ISSUE_SIGNED_PATH') ?: '/api/factures/issue.php',
         'invoice_before_payment_signed_path' => getenv('SIF_INTERNAL_UC004_SIGNED_PATH') ?: '/api/factures/before-payment.php',
+        'invoice_before_payment_document_signed_path' => getenv('SIF_INTERNAL_UC004_DOCUMENT_SIGNED_PATH') ?: '/api/factures/before-payment-document.php',
         'rectification_signed_path' => getenv('SIF_INTERNAL_RECTIFICATION_SIGNED_PATH') ?: '/api/factures/rectify.php',
+        'fiscal_correction_signed_path' => getenv('SIF_INTERNAL_UC074_SIGNED_PATH')
+            ?: '/api/factures/classify-correction.php',
         'document_signed_path' => getenv('SIF_INTERNAL_DOCUMENT_SIGNED_PATH') ?: '/api/documents/download.php',
         'course_change_signed_path' => getenv('SIF_INTERNAL_COURSE_CHANGE_SIGNED_PATH') ?: '/api/course-changes/preview.php',
         'course_change_manage_signed_path' => getenv('SIF_INTERNAL_COURSE_CHANGE_MANAGE_SIGNED_PATH') ?: '/api/course-changes/manage.php',
@@ -204,6 +232,7 @@ return [
         'usoc_signed_path' => getenv('SIF_INTERNAL_USOC_SIGNED_PATH') ?: '/api/usoc/manage.php',
         'novice_promotion_signed_path' => getenv('SIF_INTERNAL_NOVICE_PROMOTION_SIGNED_PATH') ?: '/api/novice-promotion/manage.php',
         'claim_payment_signed_path' => getenv('SIF_INTERNAL_CLAIM_PAYMENT_SIGNED_PATH') ?: '/api/claim-payments/register.php',
+        'debt_claim_signed_path' => getenv('SIF_INTERNAL_DEBT_CLAIM_SIGNED_PATH') ?: '/api/debt-claims/manage.php',
         'gift_redemption_signed_path' => getenv('SIF_INTERNAL_GIFT_REDEMPTION_SIGNED_PATH') ?: '/api/gifts/redemption/redeem.php',
         'gift_redemption_notification_signed_path' => getenv('SIF_INTERNAL_GIFT_REDEMPTION_NOTIFICATION_SIGNED_PATH') ?: '/api/gifts/redemption/notifications.php',
         'gift_reservation_notification_signed_path' => getenv('SIF_INTERNAL_GIFT_RESERVATION_NOTIFICATION_SIGNED_PATH') ?: '/api/gifts/reservation/notifications.php',
@@ -261,6 +290,24 @@ return [
             'trim',
             explode(',', getenv('SIF_USOC_MANAGE_ROLES') ?: '')
         ))),
+        // A generic USOC management permission must never silently enable
+        // issuance of fiscal documents or registration of money movements.
+        'cancellation_enabled' => filter_var(
+            getenv('SIF_USOC_CANCELLATION_EXECUTION_ENABLED') ?: '0',
+            FILTER_VALIDATE_BOOL
+        ),
+        'cancellation_write_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_USOC_CANCELLATION_WRITE_ROLES') ?: '')
+        ))),
+        'refund_registration_enabled' => filter_var(
+            getenv('SIF_USOC_REFUND_REGISTRATION_ENABLED') ?: '0',
+            FILTER_VALIDATE_BOOL
+        ),
+        'refund_write_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_USOC_REFUND_WRITE_ROLES') ?: '')
+        ))),
     ],
     'claim_payments' => [
         'manage_roles' => array_values(array_filter(array_map(
@@ -276,6 +323,29 @@ return [
         'publish_roles' => array_values(array_filter(array_map(
             'trim', explode(',', getenv('SIF_DASHBOARD_PUBLISH_ROLES') ?: '')
         ))),
+    ],
+    'debt_claims' => [
+        'enabled' => filter_var(
+            getenv('SIF_DEBT_CLAIM_LIFECYCLE_ENABLED') ?: '0',
+            FILTER_VALIDATE_BOOLEAN
+        ),
+        'manage_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(
+                ',',
+                getenv('SIF_DEBT_CLAIM_MANAGE_ROLES')
+                    ?: getenv('SIF_CLAIM_PAYMENT_MANAGE_ROLES')
+                    ?: ''
+            )
+        ))),
+        'extension_guard_mode' => strtoupper(trim(
+            getenv('SIF_DEBT_CLAIM_EXTENSION_GUARD_MODE') ?: 'BLOCK'
+        )),
+        'policy_version' => getenv('SIF_DEBT_CLAIM_POLICY_VERSION')
+            ?: 'UC012-2026-10-V1',
+        'defaulter_repeat_days' => (int) (
+            getenv('SIF_DEBT_CLAIM_DEFAULTER_REPEAT_DAYS') ?: 30
+        ),
     ],
     'incidents' => [
         'read_roles' => array_values(array_filter(array_map(
@@ -359,6 +429,10 @@ return [
             getenv('SIF_VERSION_REQUIRE_BACKUP_EVIDENCE') ?: '1',
             FILTER_VALIDATE_BOOLEAN
         ),
+        'require_maker_checker' => filter_var(
+            getenv('SIF_VERSION_REQUIRE_MAKER_CHECKER') ?: '0',
+            FILTER_VALIDATE_BOOLEAN
+        ),
     ],
     'aeat' => [
         'mode' => strtolower(trim(getenv('SIF_AEAT_MODE') ?: getenv('SIF_AEAT_TRANSPORT_MODE') ?: 'disabled')),
@@ -399,3 +473,9 @@ return [
         ))),
     ],
 ];
+
+// Check exact database name and independent credentials before any PDO
+// connection is opened; error codes never contain secret values.
+require_once __DIR__ . '/SifDatabaseCredentialBoundary.php';
+SifDatabaseCredentialBoundary::assertSafe($configuration);
+return $configuration;

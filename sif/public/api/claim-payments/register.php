@@ -1,5 +1,13 @@
 <?php
 
+// Consolidation boundary; cutover and dependencies remain pending.
+header("Content-Type: application/json; charset=utf-8");
+header("Cache-Control: private, no-store, max-age=0");
+http_response_code(503);
+echo json_encode(["ok"=>false,"status"=>"UNAVAILABLE","message"=>"Servei temporalment no disponible."]);
+return;
+
+
 require dirname(__DIR__, 3) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
@@ -10,6 +18,7 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\ClaimPaymentExternalReceiptRepository;
 use Prisma\Sif\Repository\ClaimPaymentInvoiceLinkRepository;
+use Prisma\Sif\Repository\DebtClaimCaseRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\PaymentActionEventRepository;
@@ -19,9 +28,12 @@ use Prisma\Sif\Service\ClaimPaymentLegacySyncService;
 use Prisma\Sif\Service\ClaimPaymentPayloadBuilder;
 use Prisma\Sif\Service\ClaimPaymentReceiptResolver;
 use Prisma\Sif\Service\ClaimPaymentService;
+use Prisma\Sif\Service\DebtClaimLifecycleService;
+use Prisma\Sif\Service\DebtClaimPolicy;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\PaymentActionGateway;
 use Prisma\Sif\Service\PaymentPayloadValidator;
+use Prisma\Sif\Service\PayloadIdempotencyValidator;
 use Prisma\Sif\Service\PaymentService;
 
 header('Cache-Control: private, no-store, max-age=0');
@@ -78,9 +90,9 @@ try {
         $payload['source_inscription_id'] ?? null,
         'Invalid claim payment inscription ID'
     );
-    $claimCaseId = claimPaymentIdentifier(
+    $claimCaseId = claimPaymentCaseReference(
         $payload['claim_case_id'] ?? null,
-        'claim case id'
+        $sourceInscriptionId
     );
     $externalReceiptType = claimPaymentExternalReceiptType(
         $payload['external_receipt_type'] ?? null
@@ -269,6 +281,73 @@ try {
         throw SifException::conflict('Missing claim payment legacy sync context');
     }
 
+    $debtClaimResolution = null;
+    $debtClaimConfig = $config['debt_claims'] ?? [];
+    if (($debtClaimConfig['enabled'] ?? false) === true) {
+        try {
+            $outstandingAfter = $balanceGuard->outstandingBalance(
+                $db,
+                (string) ($legacySyncContext['uuid_factura'] ?? '')
+            );
+            $debtClaimResolution = (new DebtClaimLifecycleService(
+                $db,
+                new DebtClaimCaseRepository(
+                    new UuidGenerator(),
+                    new PayloadIdempotencyValidator()
+                ),
+                new DebtClaimPolicy(
+                    (string) (
+                        $debtClaimConfig['policy_version']
+                        ?? 'UC012-2026-10-V1'
+                    ),
+                    (int) (
+                        $debtClaimConfig['defaulter_repeat_days']
+                        ?? 30
+                    )
+                ),
+                (array) ($debtClaimConfig['manage_roles'] ?? [])
+            ))->resolveAfterPayment(
+                $actor,
+                [
+                    'source_id' => (string) $sourceInscriptionId,
+                    'uuid_payment' => (string) (
+                        $result['uuid_payment'] ?? ''
+                    ),
+                    'uuid_factura' => (string) (
+                        $legacySyncContext['uuid_factura'] ?? ''
+                    ),
+                    'outstanding_after' => $outstandingAfter,
+                ],
+                // Only the server-side receipt resolver can authorize using
+                // an immutable historic snapshot; never source this value
+                // from the request payload.
+                ($result['idempotency_reused'] ?? null) === true
+                    && ($result['reconciled_existing'] ?? null) === true
+            );
+        } catch (Throwable $claimResolutionException) {
+            // The economic movement is already committed. Never turn a
+            // lifecycle projection failure into a second-payment retry.
+            $debtClaimResolution = [
+                'ok' => false,
+                'requires_reconciliation' => true,
+                'error_code' => claimPaymentErrorCode(
+                    $claimResolutionException
+                ),
+            ];
+        }
+    }
+
+    if ($debtClaimResolution !== null) {
+        $result['debt_claim_resolution'] = $debtClaimResolution;
+        if (($debtClaimResolution['case_found'] ?? false) === true
+            && is_array($debtClaimResolution['case'] ?? null)
+        ) {
+            $result['canonical_claim_case_uuid'] = (string) (
+                $debtClaimResolution['case']['uuid_case'] ?? ''
+            );
+        }
+    }
+
     $legacyAuditBase = [
         'uuid_payment' => (string) ($result['uuid_payment'] ?? ''),
         'payment_idempotency_key' => (string) ($result['payment_idempotency_key'] ?? ''),
@@ -397,6 +476,32 @@ function claimPaymentAuditEnvironment(string $environment): string
         'migration' => 'MIGRATION',
         default => 'DEVELOPMENT',
     };
+}
+
+
+function claimPaymentCaseReference(
+    mixed $value,
+    int $sourceInscriptionId
+): string {
+    $identifier = claimPaymentIdentifier($value, 'claim case id');
+
+    if (preg_match(
+        '/^LEGACY-INSC:(\d+):(FIRST|COURSE_END|FINAL|DEFAULTER)$/D',
+        $identifier,
+        $matches
+    ) !== 1) {
+        throw SifException::validation(
+            'Invalid claim case reference'
+        );
+    }
+
+    if ((int) $matches[1] !== $sourceInscriptionId) {
+        throw SifException::conflict(
+            'Claim case reference does not match source inscription'
+        );
+    }
+
+    return $identifier;
 }
 
 

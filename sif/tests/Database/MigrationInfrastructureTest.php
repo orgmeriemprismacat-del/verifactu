@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Tests\Database;
 
 use Prisma\Sif\Database\MigrationRunner;
+use Prisma\Sif\Database\Uc010MigrationSafetyGuard;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\ScriptRunner;
 use Prisma\Sif\Tests\Support\TestDatabase;
@@ -40,6 +41,112 @@ final class MigrationInfrastructureTest
         TestDatabase::fresh();
     }
 
+    public function testMigrationRunnerRejectsConcurrentMigrationConnections(): void
+    {
+        $db = TestDatabase::fresh();
+        $otherConnection = TestDatabase::connect();
+        $schema = (string) $db->query('SELECT DATABASE()')->fetchColumn();
+        $lockName = 'sif:schema-migrate:' . substr(hash('sha256', $schema), 0, 32);
+        $acquire = $otherConnection->prepare('SELECT GET_LOCK(?, 0)');
+        $release = $otherConnection->prepare('SELECT RELEASE_LOCK(?)');
+        $acquire->execute([$lockName]);
+        Assert::same(1, (int) $acquire->fetchColumn());
+
+        try {
+            $error = Assert::throws(
+                \RuntimeException::class,
+                fn () => $this->runner()->migrate($db)
+            );
+            Assert::stringContainsString('Another migration is running', $error->getMessage());
+        } finally {
+            $release->execute([$lockName]);
+            Assert::same(1, (int) $release->fetchColumn());
+        }
+
+        $this->runner()->migrate($db);
+        Assert::same(false, in_array(false, $this->runner()->inspect($db), true));
+    }
+
+    public function testUc010ReadOnlyMigrationGuardRejectsAlreadyAppliedStatusUpgrade(): void
+    {
+        $db = TestDatabase::fresh();
+        $guard = new Uc010MigrationSafetyGuard();
+
+        // An already-applied unique index without a ledger entry must not
+        // be interpreted as a safe fresh migration on rerun.
+        $indexError = Assert::throws(
+            \RuntimeException::class,
+            static fn () => $guard->assertBefore(
+                $db,
+                '2026_10_08_000002_harden_uc010_single_activation.sql'
+            )
+        );
+        Assert::stringContainsString('unique index already exists', $indexError->getMessage());
+
+        // The legacy singleton gate is read-only and accepts the reset test state.
+        $guard->assertBefore($db, '2026_10_08_000011_normalize_uc010_legacy_active_lock.sql');
+
+        // A partially applied status upgrade must not be retried after the
+        // CHECK constraint already exists but its ledger entry is absent.
+        $error = Assert::throws(
+            \RuntimeException::class,
+            static fn () => $guard->assertBefore(
+                $db,
+                '2026_10_08_000003_normalize_uc010_declaration_status.sql'
+            )
+        );
+        Assert::stringContainsString('constraint already exists', $error->getMessage());
+        Assert::same(false, in_array(false, $this->runner()->inspect($db), true));
+    }
+
+    public function testUc010InterruptedTriggerMigrationsRejectUnrecordedDdl(): void
+    {
+        $db = TestDatabase::fresh();
+        $guard = new Uc010MigrationSafetyGuard();
+
+        // The schema is already fully migrated. Replaying any migration
+        // which originally created one of these triggers without a ledger
+        // entry must be rejected before its DROP TRIGGER statement executes.
+        foreach ([
+            '2026_10_08_000001_harden_uc010_declaration_immutability.sql',
+            '2026_10_08_000004_harden_uc010_state_pointer.sql',
+            '2026_10_08_000010_harden_uc010_activation_chain.sql',
+            '2026_10_08_000012_harden_uc010_activation_trace_immutability.sql',
+        ] as $file) {
+            $error = Assert::throws(
+                \RuntimeException::class,
+                static fn () => $guard->assertBefore($db, $file)
+            );
+            Assert::stringContainsString('trigger exists without migration ledger', $error->getMessage());
+        }
+
+        Assert::same(false, in_array(false, $this->runner()->inspect($db), true));
+    }
+
+    public function testUc010ReplacementTriggerMigrationsRejectPartiallyUpgradedBodies(): void
+    {
+        $db = TestDatabase::fresh();
+        $guard = new Uc010MigrationSafetyGuard();
+
+        foreach ([
+            '2026_10_08_000005_harden_uc010_version_state_machine.sql'
+                => 'trigger exists without migration ledger',
+            '2026_10_08_000006_harden_uc010_authoritative_inserts.sql'
+                => 'trigger exists without migration ledger',
+            '2026_10_08_000007_harden_uc010_authoritative_clock.sql'
+                => 'trigger already upgraded without migration ledger',
+            '2026_10_08_000009_harden_uc010_state_lock_version.sql'
+                => 'trigger already upgraded without migration ledger',
+        ] as $file => $expected) {
+            $error = Assert::throws(
+                \RuntimeException::class,
+                static fn () => $guard->assertBefore($db, $file)
+            );
+            Assert::stringContainsString($expected, $error->getMessage());
+        }
+        Assert::same(false, in_array(false, $this->runner()->inspect($db), true));
+    }
+
     public function testAlteredMigrationHashBlocksRunnerAndReadiness(): void
     {
         $db = TestDatabase::fresh();
@@ -50,6 +157,42 @@ final class MigrationInfrastructureTest
         try {
             $stmt->execute([str_repeat('0', 64), $file]);
             Assert::same(false, $runner->inspect($db)['migration:' . $file]);
+            Assert::throws(\RuntimeException::class, static fn () => $runner->migrate($db));
+
+            // A ledger failure must release the session-scoped migration lock
+            // so that a different connection can investigate or retry safely.
+            $observer = TestDatabase::connect();
+            $schema = (string) $db->query('SELECT DATABASE()')->fetchColumn();
+            $lockName = 'sif:schema-migrate:' . substr(hash('sha256', $schema), 0, 32);
+            $probe = $observer->prepare('SELECT GET_LOCK(?, 0)');
+            $unlock = $observer->prepare('SELECT RELEASE_LOCK(?)');
+            $probe->execute([$lockName]);
+            Assert::same(1, (int) $probe->fetchColumn());
+            $unlock->execute([$lockName]);
+            Assert::same(1, (int) $unlock->fetchColumn());
+        } finally {
+            $stmt->execute([$original, $file]);
+        }
+    }
+
+    public function testAlteredSeedHashBlocksRunnerAndReadiness(): void
+    {
+        $db = TestDatabase::fresh();
+        $runner = $this->runner();
+        $seedFiles = $runner->seedFiles();
+        Assert::same(true, $seedFiles !== []);
+
+        $file = basename($seedFiles[0]);
+        $original = hash_file('sha256', $seedFiles[0]);
+        Assert::same(
+            count($seedFiles),
+            (int) $db->query('SELECT COUNT(*) FROM sif_seed_migration')->fetchColumn()
+        );
+
+        $stmt = $db->prepare('UPDATE sif_seed_migration SET SHA256=? WHERE SEED_FILE=?');
+        try {
+            $stmt->execute([str_repeat('0', 64), $file]);
+            Assert::same(false, $runner->inspect($db)['seed:' . $file]);
             Assert::throws(\RuntimeException::class, static fn () => $runner->migrate($db));
         } finally {
             $stmt->execute([$original, $file]);

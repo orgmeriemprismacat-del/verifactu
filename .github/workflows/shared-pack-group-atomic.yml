@@ -11,6 +11,17 @@ on:
       - "sif/src/Service/RedsysGroupPaymentIntentService.php"
       - "sif/src/Service/RedsysPackInvoiceService.php"
       - "sif/src/Service/RedsysPackPaymentIntentService.php"
+      - "sif/src/Service/PackSharedProjectedBalanceGuard.php"
+      - "sif/tests/Unit/PackSharedProjectedBalanceGuardTest.php"
+      - "web/inc/PackPaymentGate.php"
+      - "web/inc/PackBillingConfirmation.php"
+      - "web/inc/GroupBillingConfirmation.php"
+      - "web/pagina_confirmar_facturacio_pack.php"
+      - "web/pagina_confirmar_facturacio_grup.php"
+      - "web/pagina_efectuar_pagament_grup_automatic.php"
+      - "web/tests/uc015_pack_fraction_checkout_test.php"
+      - "web/tests/uc015_pack_billing_confirmation_test.php"
+      - "web/tests/uc014_group_billing_confirmation_test.php"
       - "sif/src/Service/RedsysLegacySyncingProcessor.php"
       - "sif/src/Service/InvoiceService.php"
       - "sif/src/Repository/InvoiceRepository.php"
@@ -32,6 +43,17 @@ on:
       - "sif/src/Service/RedsysGroupPaymentIntentService.php"
       - "sif/src/Service/RedsysPackInvoiceService.php"
       - "sif/src/Service/RedsysPackPaymentIntentService.php"
+      - "sif/src/Service/PackSharedProjectedBalanceGuard.php"
+      - "sif/tests/Unit/PackSharedProjectedBalanceGuardTest.php"
+      - "web/inc/PackPaymentGate.php"
+      - "web/inc/PackBillingConfirmation.php"
+      - "web/inc/GroupBillingConfirmation.php"
+      - "web/pagina_confirmar_facturacio_pack.php"
+      - "web/pagina_confirmar_facturacio_grup.php"
+      - "web/pagina_efectuar_pagament_grup_automatic.php"
+      - "web/tests/uc015_pack_fraction_checkout_test.php"
+      - "web/tests/uc015_pack_billing_confirmation_test.php"
+      - "web/tests/uc014_group_billing_confirmation_test.php"
       - "sif/src/Service/RedsysLegacySyncingProcessor.php"
       - "sif/src/Service/InvoiceService.php"
       - "sif/src/Repository/InvoiceRepository.php"
@@ -61,6 +83,20 @@ jobs:
           coverage: none
       - name: Lint all SIF PHP source and tests
         run: find sif/src sif/tests -name '*.php' -print0 | xargs -0 -r -n1 php -l
+      - name: Verify PACK and GROUP checkout syntax and exact PACK fractions
+        run: |
+          php -l web/inc/PackPaymentGate.php
+          php -l web/inc/PackBillingConfirmation.php
+          php -l web/inc/GroupBillingConfirmation.php
+          php -l web/pagina_confirmar_facturacio_pack.php
+          php -l web/pagina_confirmar_facturacio_grup.php
+          php -l web/pagina_efectuar_pagament_grup_automatic.php
+          php -l web/tests/uc015_pack_fraction_checkout_test.php
+          php -l web/tests/uc015_pack_billing_confirmation_test.php
+          php -l web/tests/uc014_group_billing_confirmation_test.php
+          php web/tests/uc015_pack_fraction_checkout_test.php
+          php web/tests/uc015_pack_billing_confirmation_test.php
+          php web/tests/uc014_group_billing_confirmation_test.php
       - name: Verify cent-exact distribution and fiscal line contracts
         run: php sif/tests/run-shared-receipt-distribution-pure.php
 

@@ -43,16 +43,60 @@ final class NotificationOutboxDeliveryService
 
         $db->beginTransaction();
         try {
+            // UC-111: journal lock FIRST, followed by outbox row lock.
+            // Lock ordering matches NoviceSecretaryDecisionJournalRepository.
+            $preflight = $this->one(
+                $db,
+                'SELECT UUID_NOTIFICATION, IDEMPOTENCY_KEY, RECIPIENT_TYPE,
+                        RECIPIENT_HASH, TEMPLATE_CODE, TEMPLATE_VERSION,
+                        CORRELATION_ID, PAYLOAD_JSON
+                 FROM notification_outbox
+                 WHERE UUID_NOTIFICATION = ?',
+                [$uuidNotification]
+            );
+            $uc111Gate = new NoviceSecretaryOutboxDeliveryGate();
+            $requiresJournal = $preflight !== null && $uc111Gate->applies($preflight);
+            // A previously journal-bound UC-111 notice cannot turn into an
+            // unguarded generic email by modifying all visible markers.
+            // This lookup is read-only and performed before outbox row locks.
+            if ($preflight !== null && !$requiresJournal
+                && $uc111Gate->hasJournalBinding($db, $uuidNotification)
+            ) {
+                throw SifException::conflict(
+                    'UC-111 journal-owned notice has lost its guarded outbox markers.'
+                );
+            }
+            if ($requiresJournal) {
+                $uc111Gate->lockReady($db, $preflight);
+            }
+
             $row = $this->one(
                 $db,
-                'SELECT UUID_NOTIFICATION, STATUS, TEMPLATE_CODE, TEMPLATE_VERSION,
-                        PAYLOAD_JSON, NEXT_ATTEMPT_AT
+                'SELECT UUID_NOTIFICATION, IDEMPOTENCY_KEY, RECIPIENT_TYPE,
+                        RECIPIENT_HASH, STATUS, TEMPLATE_CODE, TEMPLATE_VERSION,
+                        CORRELATION_ID, PAYLOAD_JSON, NEXT_ATTEMPT_AT
                  FROM notification_outbox
                  WHERE UUID_NOTIFICATION = ? FOR UPDATE',
                 [$uuidNotification]
             );
             if ($row === null) {
                 throw SifException::notFound('Notification outbox row not found');
+            }
+            // A row changed after the unlocked preflight cannot be claimed
+            // with stale journal evidence or by changing its template/key.
+            if ($requiresJournal || $uc111Gate->applies($row)) {
+                if (!$requiresJournal) {
+                    throw SifException::conflict('UC-111 delivery changed before journal preflight.');
+                }
+                foreach ([
+                    'UUID_NOTIFICATION', 'IDEMPOTENCY_KEY', 'RECIPIENT_TYPE',
+                    'RECIPIENT_HASH', 'TEMPLATE_CODE', 'TEMPLATE_VERSION',
+                    'CORRELATION_ID', 'PAYLOAD_JSON',
+                ] as $field) {
+                    if ((string) ($preflight[$field] ?? '') !== (string) ($row[$field] ?? '')) {
+                        throw SifException::conflict('UC-111 outbox mutated during delivery preflight.');
+                    }
+                }
             }
 
             $status = strtoupper((string) $row['STATUS']);
@@ -85,6 +129,17 @@ final class NotificationOutboxDeliveryService
                     'should_send' => false,
                     'status' => 'FAILED',
                     'reason' => 'FAILED_REQUIRES_REVIEW',
+                    'uuid_notification' => $uuidNotification,
+                ];
+            }
+
+            if ($status === 'CANCELLED') {
+                $db->commit();
+
+                return [
+                    'should_send' => false,
+                    'status' => 'CANCELLED',
+                    'reason' => 'CANCELLED_OBSOLETE',
                     'uuid_notification' => $uuidNotification,
                 ];
             }
@@ -154,6 +209,136 @@ final class NotificationOutboxDeliveryService
                 'attempt_no' => $attemptNo,
                 'template_code' => (string) $row['TEMPLATE_CODE'],
                 'template_version' => (string) $row['TEMPLATE_VERSION'],
+            ];
+        } catch (\Throwable $exception) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    public function cancelPending(
+        \PDO $db,
+        string $uuidNotification,
+        string $reason
+    ): array {
+        $uuidNotification = trim($uuidNotification);
+        $reason = strtoupper(trim($reason));
+
+        if ($uuidNotification === ''
+            || strlen($uuidNotification) > 36
+            || $reason === ''
+            || strlen($reason) > 120
+            || preg_match('/^[A-Z0-9._:-]+$/D', $reason) !== 1
+        ) {
+            throw SifException::validation(
+                'Invalid notification cancellation'
+            );
+        }
+
+        if ($db->inTransaction()) {
+            throw new \LogicException(
+                'Notification cancellation owns its transaction'
+            );
+        }
+
+        $db->beginTransaction();
+        try {
+            $row = $this->one(
+                $db,
+                'SELECT STATUS, CANCEL_REASON
+                 FROM notification_outbox
+                 WHERE UUID_NOTIFICATION = ? FOR UPDATE',
+                [$uuidNotification]
+            );
+            if ($row === null) {
+                throw SifException::notFound(
+                    'Notification outbox row not found'
+                );
+            }
+
+            $status = strtoupper((string) $row['STATUS']);
+
+            if ($status === 'CANCELLED') {
+                $storedReason = strtoupper(trim((string) (
+                    $row['CANCEL_REASON'] ?? ''
+                )));
+                if ($storedReason !== '' && $storedReason !== $reason) {
+                    throw SifException::conflict(
+                        'Notification was cancelled for a different reason'
+                    );
+                }
+
+                $db->commit();
+
+                return [
+                    'cancelled' => true,
+                    'status' => 'CANCELLED',
+                    'reason' => $storedReason !== ''
+                        ? $storedReason
+                        : $reason,
+                    'idempotency_reused' => true,
+                    'uuid_notification' => $uuidNotification,
+                ];
+            }
+
+            if ($status === 'SENT') {
+                $db->commit();
+
+                return [
+                    'cancelled' => false,
+                    'status' => 'SENT',
+                    'reason' => 'ALREADY_SENT',
+                    'idempotency_reused' => true,
+                    'uuid_notification' => $uuidNotification,
+                ];
+            }
+
+            if ($status === 'SENDING') {
+                $db->commit();
+
+                return [
+                    'cancelled' => false,
+                    'status' => 'SENDING',
+                    'reason' => 'AMBIGUOUS_IN_FLIGHT_REQUIRES_REVIEW',
+                    'idempotency_reused' => true,
+                    'uuid_notification' => $uuidNotification,
+                ];
+            }
+
+            if ($status !== 'PENDING') {
+                $db->commit();
+
+                return [
+                    'cancelled' => false,
+                    'status' => $status,
+                    'reason' => 'NOT_PENDING',
+                    'idempotency_reused' => true,
+                    'uuid_notification' => $uuidNotification,
+                ];
+            }
+
+            $this->execute(
+                $db,
+                "UPDATE notification_outbox
+                 SET STATUS = 'CANCELLED',
+                     CANCELLED_AT = CURRENT_TIMESTAMP(6),
+                     CANCEL_REASON = ?,
+                     NEXT_ATTEMPT_AT = NULL
+                 WHERE UUID_NOTIFICATION = ?
+                   AND STATUS = 'PENDING'",
+                [$reason, $uuidNotification]
+            );
+
+            $db->commit();
+
+            return [
+                'cancelled' => true,
+                'status' => 'CANCELLED',
+                'reason' => $reason,
+                'idempotency_reused' => false,
+                'uuid_notification' => $uuidNotification,
             ];
         } catch (\Throwable $exception) {
             if ($db->inTransaction()) {

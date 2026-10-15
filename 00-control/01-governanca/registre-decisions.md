@@ -1,5 +1,85 @@
 # Registre de decisions
 
+## 2026-10-15 · DEC-BD-CREDENCIALS-2026-10-15-01 · Credencials diferents per cada base de dades i entorn
+
+**Confirmació expressa de la responsable:** cadascuna de les bases de dades té una contrasenya diferent; la configuració mai no ha de presumir que DEV, PRE i PROD comparteixen contrasenya, ni que WEB, SIF i intranet comparteixen usuari/contrasenya. La reutilització del marcador genèric `<secret>` de les plantilles era ambigua i queda **SUPERADA PER** aquesta separació explícita.
+
+**Vigent:** a cada host i entorn es configura un fitxer privat amb claus pròpies de MySQL. PAY/SIF distingeix `SIF_DB_USER/PASSWORD` (BD fiscal), `SIF_LEGACY_DB_USER/PASSWORD` (lector WEB) i `SIF_LEGACY_INTRANET_DB_USER/PASSWORD` (lector INTRA). WEB principal manté `WEB_DB_USER/PASSWORD` a part. Les credencials del lector PAY de `web_dev` poden ser d'un usuari diferent de l'aplicació WEB encara que accedeixin a la mateixa BD. Els mateixos noms de variables a quatre entorns signifiquen **quatre configuracions privades independents**, no contrasenyes comunes.
+
+**Correcció integrada en branca:** plantilles DEV/TEST/PRE/PROD i WEB amb placeholders per base de dades diferenciats; diagnòstic PAY carregant `config/sif.php` (i el seu `runtime-secrets.ini` privat) **abans** de comprovar les variables; checks de presència i separació de credencials que exposen exclusivament booleans. El gate de proves CURS necessita les credencials SIF i WEB correctament diferenciades i connexions verificades; intranet és check informatiu per al test de CURS i es valida quan s'operin les seves UC.
+
+**Seguretat / estat:** mai pujar claus reals a GitHub, ni enganxar-les al xat, ni publicar `runtime-secrets.ini` a `public/`. Tests estàtics sense secrets i proves reals al hosting encara pendents; la correcció no canvia una contrasenya existent al servidor ni connecta automàticament per FTP. Veure `sif/config/ENVIRONMENTS.md` i [runbook WEB/PAY DEV](../../documentacio/05-proves-i-evidencies/UC-014/RUNBOOK-GO-PUJADA-DEV-2026-10-14.md).
+
+
+**Enduriment posterior (15/10/2026, mateixa decisió):** `sif/config/SifDatabaseCredentialBoundary.php` valida el nom físic de la BD corresponent a DEV/PRE/PROD i prohibeix reutilitzar una mateixa contrasenya entre les connexions SIF/WEB/INTRA configurades; `config/sif.php` deixa de reutilitzar `sif_test` per omissió fora de `local`/`test`. TEST no pot apuntar a bases físiques dels altres entorns. El diagnòstic temporal PAY-DEV mostra només codis d'error segurs i prova opcionalment `intra_dev` amb un `SELECT DATABASE()`. S'ha ampliat el manifest de PAY i els tests estàtics/natius; l'activació dels canvis al hosting continua condicionada al FTP. **No cal enviar ni publicar contrasenyes**.
+
+## 2026-10-15 · DEC-UC014-ACTIVACIO-DEV-2026-10-15-01 · Proves actives per defecte a WEB-DEV
+
+**Aprovació de la responsable:** «activa'l» després de confirmar que les PR de WEB/PAY/SIF estan integrades i disponibles per proves. La decisió es concreta en activar **el nou validador de preu de CURS i la simulació visible de saldo a WEB-DEV**, no en habilitar saldo real, Redsys de producció ni factures reals.
+
+**Regla implementada:** `CourseRegistrationDevActivation` habilita per defecte el preu autoritatiu quan `SIF_ENV=development` i `WEB_DB_NAME=web_dev`; flag `WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED=0` revoca el nou circuit immediatament. Fora de DEV es manté el requeriment preexistent de `=1` explícit. La **simulació fictícia de saldo** és visible per defecte només a DEV i es pot ocultar amb `WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED=0`. La selecció de saldo fictici impedeix completar l'alta; el servidor rebutja el saldo econòmic real.
+
+**No activat:** confirmació fiscal de promocions `WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED`, lectura de snapshots promocionals SIF `SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED`, tall Redsys SIF, transport AEAT real, consum de `credit_balance` i desplegament físic FTP. Les promocions no autoritzades fiscalment fallen tancades.
+
+**Evidència i condicions:** comprovacions estructurals JS/V8 i tests PHP versionats a la branca; no hi ha prova de pagament, SMTP o MySQL al hosting. Abans d'intents d'alta amb efectes, el diagnòstic WEB tokenitzat ha d'indicar `GO_NORMAL_ENROLLMENT_SMOKE_DEV=true`, i han d'estar correctes `IDPAG`, SMTP redirigit i entorns. La nova política entra en vigor realment **després de publicar el main a WEB-DEV**; no es pot modificar la configuració privada del hosting mitjançant GitHub. Referència: [runbook UC-014 DEV](../../documentacio/05-proves-i-evidencies/UC-014/RUNBOOK-GO-PUJADA-DEV-2026-10-14.md).
+
+## 2026-10-14 · DEC-UC014-PAY-PHPMAILER-2026-10-14-04 · PHPMailer propi de PAY/SIF
+
+**ACORDADA explícitament per la responsable**: duplicar PHPMailer al projecte PAY en lloc de mantenir una dependència d'execució amb la còpia WEB o amb el paquet privat `checkout-release`. PAY/SIF incorpora ara una còpia completa i idèntica (`LICENSE` i quatre fonts PHP) a `sif/vendor/phpmailer/`; el desplegament PAY-DEV la col·loca a `htdocs/vendor/phpmailer/`, sempre **fora de `htdocs/public/`**. WEB conserva `web/vendor/phpmailer/` sense canvis. Els futurs canvis de versió es coordinaran perquè les còpies no divergeixin.
+
+**Motiu i alternatives:** s'evita que `sif/scripts/process-course-notification-outbox.php` falli perquè l'arrel plana del hosting PAY no disposa de `../web/vendor/` o d'un `private/checkout-release` específic. Queden **SUPERADES PER aquesta decisió** les rutes de càrrega del worker cap al vendor WEB i cap al private checkout de PAY, però no s'elimina el private checkout de cap altre circuit. El `sif/scripts/preflight-uc014-dev.php` comprova el vendor propi i el manifest FTP inclou els cinc fitxers.
+
+**Traçabilitat:** test d'igualtat exacta de les còpies i inventari `sif/tests/ftp-uc014-release-manifest.test.cjs`; test PHP de càrrega sense xarxa `sif/tests/pay-phpmailer-runtime.test.php`. **Implementat en branca** fins a la fusió. Les proves SMTP del servidor, MySQL i E2E segueixen pendents. Cap modificació de pagaments o de dades fiscals ni activació de producció.
+
+## 2026-10-14 · DEC-UC014-REDSYS-EMAIL-WEB-2026-10-14-03 · Passarel·la per entorn i correus de prova reals sense Bash
+
+**ACORDADA funcionalment per la responsable** (14/10/2026): eliminar la divergència d'URL Redsys als circuits actius, conservar documentada la URL real, utilitzar la de proves a DEV; preferir correus SMTP realment entregats a adreces pròpies de prova i fer les verificacions sense Bash.
+
+**Regla implementada:** a WEB/PAY el selector de redirecció és `CourseRedsysGatewayGuard::fromEnvironment()`: només `sis-t.redsys.es:25443` en DEV/TEST/PRE, i `sis.redsys.es` en PROD. Les variables de configuració anteriors han de ser coherents amb l'entorn o el checkout falla tancat; s'elimina el fallback de PACK/GRUP cap a la URL real. El SIF conserva autoritat econòmica/fiscal dels circuits que tenen un cutover verificat; la política de **redirecció externa** compartida no implica que totes les rutes legacy ja siguin canals SIF executables.
+
+**SMTP DEV:** `WEB_DEV_SMTP_MODE=redirect` fa entregues reals només a `WEB_DEV_SMTP_TEST_RECIPIENT`, amb plantilla íntegra, assumpte DEV i referència al destinatari original; mai s'adreça al correu de l'alumne ni s'hi deixa el Reply-To. `mock` i `sink` continuen disponibles. El worker de notificació de CURS del SIF exigeix `SIF_DEV_SMTP_TEST_RECIPIENT` **abans de reclamar** un enviament i només l'entrega al destinatari de proves. Altres plantilles/workers no s'han declarat coberts. No tocar credencials privades al repositori.
+
+**Sense terminal:** endpoints temporals i autenticats amb token privat per POST a `web-dev.prisma.cat/ajax/dev-course-preflight.php` i `pay-dev.prisma.cat/api/dev-course-preflight.php`, amb comprovacions únicament de lectura i restricció a `SIF_ENV=development` / host exacte. S'han de retirar en acabar.
+
+**SUPERADA PARCIALMENT:** l'opció exclusivament `mock`/`sink` del desplegament DEV documentada a DEC-UC014-GO-CODI-DEV-2026-10-14-02, **no** la separació entre GO de pujada DEV i NO-GO de diners reals, que continua intacta.
+
+**Estat:** DOCUMENTAT i IMPLEMENTAT en branca de consolidació; proves estructurals sense PHP/MySQL real, hosting i Redsys sandbox encara pendents. **No és** un GO de cobrament real, ni de saldo econòmic, ni de producció. Runbook: [GO DEV sense Bash](../../documentacio/05-proves-i-evidencies/UC-014/RUNBOOK-GO-PUJADA-DEV-2026-10-14.md).
+
+## 2026-10-14 · DEC-UC014-GO-CODI-DEV-2026-10-14-02 · Publicació de codi a DEV per a proves controlades
+
+**Acceptada la necessitat funcional de l'equip:** disposar d'un GO de **pujada de codi a WEB-DEV/PAY-DEV** per poder executar proves sobre el hosting; NO és un GO de producció ni de pagament real. **Regla:** la publicació de codi és admissible amb entorns correctes, còpies de seguretat i flags econòmics sense activar, confirmats pels preflights CLI de lectura només. Les proves de dada/IDPAG, promocions i sandbox tenen gates separats que s'han de superar en el servidor. Un resultat de GitHub Actions sense passos executats no és una prova funcional.
+
+**Proteccions implementades en la PR de qualificació DEV:** només URLs oficials Redsys de sandbox `https://sis-t.redsys.es:25443/sis/realizarPago` en development/test/preproduction i URL live només en production. DEV SMTP exigeix `WEB_DEV_SMTP_MODE=mock` (cap correu enviat) o `sink` (captura a `127.0.0.1:1025`), bloquejant l'alta abans d'IDPAG si manca configuració. Els correus de recuperació intern continuen invocats abans de l'`INSERT`. S'afegeixen preflights WEB/SIF i runbook.
+
+**Evidències i estat:** prova nativa local PHP 8.4 del validador Redsys (7 casos, aïllats), tests estructurals JS en V8; preflights reals sobre Comvive, MySQL WEB/SIF, SMTP sink, Redsys i E2E **pendents**. DOCUMENTAT i IMPLEMENTAT en branca de qualificació, no desplegat. Els gates `GO_REAL_CREDIT_SPENDING` i `GO_PRODUCTION` retornen sempre `false`. **No supera** les decisions de fiscalitat, fraccionament ni saldo de les UC originals.
+
+**Pla:** [Runbook de pujada DEV UC-014](../../documentacio/05-proves-i-evidencies/UC-014/RUNBOOK-GO-PUJADA-DEV-2026-10-14.md).
+
+## 2026-10-14 · DEC-UC014-PREU-WEB-SALDO-2026-10-14-01 · Preu autoritatiu a l'alta i saldo separat
+
+**ACORDADA funcionalment per la responsable** («ok fem», després d'especificar recalcular preu i opcions de descompte/saldo a la inscripció). La WEB recalcula la tarifa al servidor per curs, edició, opció de descompte i elegibilitat; els imports del POST són únicament valors a contrastar. Les opcions de saldo s'envien com a voluntat de l'alumne però **no** són una reducció del preu contractual i no autoritzen consum fiscal/econòmic del crèdit sense procés SIF atòmic.
+
+**Estat de lliurament verificat el 14/10/2026:** implementació *parcial integrada a `main`* per la [PR #888](https://github.com/orgmeriemprismacat-del/verifactu/pull/888), merge SHA `2b1c8efc726f9d67ffa4dad222bb6dcef2ec238d`; **no desplegada ni habilitada**, sense proves natives PHP/MySQL/HTTP/Redsys. La UI aprovada de selecció total/parcial és interactiva **només en simulació DEV, amb 35 € ficticis expressament indicats**; la confirmació real queda bloquejada en frontend i el POST amb saldo sol·licitat retorna 409 en servidor. Els codis promocionals s'han implementat en branca amb preu fiscal congelat, però requereixen migració InnoDB i proves; les acumulacions no validades continuen rebutjades. **PENDENT DECISIÓ / VALIDACIÓ FISCAL:** titular, elegibilitat, combinacions promocionals, reserva i compensació de crèdit a factura, tractament JASOM i operació atòmica de cobrament.
+
+**Alternatives descartades:** preu del navegador com a autoritat, restar crèdit de `A_PAGAR` com si fos un descompte, fer servir `/api/credits/apply.php` des del frontend, o prometre GO a partir de tests offline. **No supera:** DEC-FRAC-2026-10-11-01/03 i DEC-IDPAG-RESERVA-PERSISTENT-2026-10-14-01, que continuen vigents. Dossier i pendents: [UC-014 — preu i saldo](../../documentacio/04-casos-us/UC-014/2026-10-14-preu-autoritatiu-saldo-web.md).
+
+## 2026-10-14 · DEC-IDPAG-RESERVA-PERSISTENT-2026-10-14-01 · IDPAG compartit WEB/INTRANET
+
+**ACORDADA per la responsable** en la revisió d'inscripció del 14/10/2026 («fem-ho», després de validar la reserva persistent). **Abast:** assignació de nou IDPAG de NORMAL, PACK, GRUP, AFILIAT, TALLER, BES CANVIA i canvis de curs des d'INTRANET, quan realment creen un nou identificador.
+
+**Regla:** el valor numèric IDPAG s'obté exclusivament d'un comptador persistent `idpag_sequence` de la **BD WEB** compartida; el bloqueig MySQL només protegeix l'increment i s'allibera abans del primer SMTP intern de recuperació de dades, que necessita IDPAG i continua precedint els INSERT de la inscripció. Números reservats es consideren consumits fins i tot amb error d'SMTP/INSERT; PACK i GRUP continuen compartint un únic IDPAG entre les inscripcions de **la mateixa compra**, sense `UNIQUE(IDPAG)` en `inscripcions`. Si el procés ja té un IDPAG preexistent per una operació autoritzada de reutilització, no se'n genera un altre.
+
+**SUPERADA PER aquesta decisió:** la regla tècnica antiga de mantenir `GET_LOCK` fins després dels INSERT i fer `MAX(IDPAG)+1` sobre `inscripcions` com a generador d'un IDPAG nou. Les còpies històriques es preserven sense reescriptura.
+
+**Alternatives descartades:** imposar `UNIQUE(IDPAG)` a `inscripcions`, mantenir el lock durant SMTP/inscripcions, i duplicar el comptador dins `intra_dev`. **Limitacions:** migració de comptador i cutover coordinat per a tots els escriptors històrics; no desplegar fins haver comprovat màxims d'`inscripcions` i `respGrups`, concurrència i recuperació. Regal comprat (`regal.CODI`) és un identificador diferent del registre de bescanvi (`inscripcions.IDPAG`).
+
+**Traça:** [PR #886](https://github.com/orgmeriemprismacat-del/verifactu/pull/886), `web/database/migrations/2026_10_14_idpag_sequence.sql`, `web/ConnexioBBDD_PreparedStatment.php`, `intranet/legacy-idpag/`. Estat: DOCUMENTAT I IMPLEMENTAT A `main` per fusió autoritzada de la PR #886 (merge `f6f33d3cb3c669fe910001053a8cba4ee7b20e8e`, 14/10/2026). PROVES ESTRUCTURALS: 176 assercions PASS sobre blobs GitHub amb entorn JS emulat, no proves PHP/MySQL/SMTP. PROVES D'ENTORN I MIGRACIONS: PENDENTS ([issue #887](https://github.com/orgmeriemprismacat-del/verifactu/issues/887)); DESPLEGAT: NO. Fusió no autoritza el cutover ni desactiva els gates d'entorn.
+
+
+> **IMPLEMENTACIÓ TÈCNICA P1 14/10/2026 — NO ÉS UNA DECISIÓ NOVA:** [traça de PACK/GRUP, pagador independent, fraccions i preflight WEB–PAY–SIF](../../documentacio/04-casos-us/UC-015/11-web-pay-sif-pack-grup-fraccions-2026-10-14.md). Es basa en DEC-FRAC i DEC-INT-PACK-GRUP ja vigents; no aprova exclusió comercial, emissor multi-receptor, activació de flags o GO fiscal. Les entrades històriques queden íntegres.
+
+> **ÍNDEX DE VIGÈNCIA TÈCNICA P1 (14/10/2026):** [Matriu canònica WEB–PAY–SIF](../05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md). Revalida main, estats PR, fitxes PACK/GRUP i migració comunicada de WEB.fact_rels. **És un inventari, no aprova cap nova exclusió comercial, decisió fiscal ni activació de flags.** Manteniu les entrades històriques següents íntegres.
+
 ## 2026-10-13 · DEC-UC001-INTEGRACIO-PR809-2026-10-13-01 · Integració autoritzada de la #809
 
 **ACORDADA per Meriem**, instrucció explícita «uneixem la 809 amb main». Autoritza la reconciliació i fusió del lot publicat de la #809. **SUPERADA PER aquesta entrada:** DEC-UC001-PUBLICACIO-MANUAL-2026-10-12-01 només per aquest lot; es preserva la traça de la preparació local anterior. No autoritza desplegament, pins, flags, importacions ni una nova interpretació fiscal.
@@ -1919,3 +1999,11 @@ DEC-PR-HYGIENE-2026-10-12-01: #822 OPEN/DRAFT, head 727fdab89f820796c3479daea627
 
 ### 13/10/2026 — fiscal/USOC #501/#815 → #824
 DEC-PR-HYGIENE-2026-10-12-01: #824 OPEN/DRAFT (66e60fd347dc8190dc18315b6b5cf505e39357f4).57 paths #815 exactes; #501 ADMINISTRATIVA amb18 deltes core/proves exactes en .txt i manifest,18 versions main preservades. No substituir InvoiceService/Repository/validator/builders ni perdre cobrament compartit,fraccionaments,locks/PDF/precisió. Contracte main E1-E8 sintàctic sense inferir elegibilitat mantingut; restriccions/aprovació/wiring per caller a #823 OPEN, no aprovació nova de les declaracions fiscals font. #734 F3 et #739 REFUND/cutover OPEN.85 paths font et18 snapshots,89 diffpaths;142 comprovacions locals/90 lint PHP/YAML PASS,151 blobs exactes et24 dependències. Sense emissió/MySQL/AEAT/HTTP/SMTP/banc/DDL/flags/hosting/deploy ni merge funcional. Branches/heads/ascendència preservats. Auditoria 00-control/04-auditories/2026-10-13-pr-501-815-consolidacio-824.md. REST:15 PR obertes; acumulat67 tancades (36 cobertura/consolidació inclou6 intermedis,31 administratives amb seguiment).
+
+
+### 13/10/2026 — panell AEAT i notificacions #331/#820 → #825
+DEC-PR-HYGIENE-2026-10-12-01: candidata #825 OPEN/DRAFT (ff45b5ab59628eb632cc4d7572e51c9fd49b21fa). 81 paths font: 79 exactes, dues entrades amb barrera 503 abans de sessió/config/dependències; 71 paths #820 exactes. Client/runner AEAT i actor compartit main preservats. 83 diffpaths, 85 elements remots verificats. 204 comprovacions locals/53 lint PHP/JS syntax/YAML parse PASS. Fonts CLOSED sense merge, branques/heads/ascendència preservats. #723/#732/#819/#311/#755 OPEN; permisos/menú/sessió/reconciliació/feed/inventaris/journal/cutover pendents. No MySQL/HTTP/AEAT/SMTP/banc/DDL/flags/hosting/deploy ni fusió funcional. NO-GO runtime, sense regla fiscal nova. Auditoria: 00-control/04-auditories/2026-10-13-pr-331-820-consolidacio-825.md. REST: 14 PR obertes; acumulat 69 tancades (38 cobertura/consolidació, inclou 7 intermedis; 31 administratives amb seguiment).
+
+
+### 13/10/2026 — canvi de curs #223/#475 → #827
+DEC-PR-HYGIENE-2026-10-12-01: #827 OPEN/DRAFT (fe0dddc75e8551f3e6e43755273f3da35b996396). Fonts CLOSED ADMINISTRATIVAMENT, sense absorció completa; branques/heads/ascendència preservats.114 occurrences/109 paths:30 paths nous candidats exactes,19 occurrences main exactes,15 documents històrics reubicats i50 deltes shared/legacy exactes en .txt amb mapping i #826 OPEN. #706/#746/#702 OPEN actualitzades. CourseChangeCommandService main afegeix només tres camps persistits de statusResult; test main reparat escapant tres $ literals, sense relaxar assertions.101 paths remots verificats; codi-drive/original i serveis centrals main preservats.26 comprovacions locals/83 lint PHP/JS PASS;153 blobs exactes. FISCAL_EXECUTING i bloqueig de replay interromput preservats; wiring/API/repositoris/adaptadors legacy/checkpoints/reconciliador/locks entre escriptors i fiscalitat pendents. No MySQL/HTTP/AEAT/SMTP/banc/DDL/flags/hosting/deploy ni fusió funcional. NO-GO runtime, PENDENT VALIDACIÓ FISCAL dels callers. #790/#806 treball actiu separat. Auditoria: 00-control/04-auditories/2026-10-13-pr-223-475-consolidacio-827.md. REST:13 PR obertes; acumulat71 tancades (38 cobertura/consolidació, inclou7 intermedis;33 administratives amb seguiment).

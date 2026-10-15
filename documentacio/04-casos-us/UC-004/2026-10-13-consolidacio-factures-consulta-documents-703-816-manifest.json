@@ -1,0 +1,674 @@
+{
+  "base": "9b09f4cc19d3391e014735906cc41259dc509e86",
+  "sources": [
+    {
+      "number": 703,
+      "head": "7bf4e096dcd8e99e8df2b5f28ef51a629ed5efd1",
+      "branch": "audit/uc004-p06-consolidated-317-343-20261012"
+    },
+    {
+      "number": 816,
+      "head": "877ecce1ccde71bdfb541ca89ffa6dd760b95325",
+      "branch": "integration/invoice-query-pdf-645-696-20261013"
+    }
+  ],
+  "rows": [
+    {
+      "path": "00-control/03-inventaris/uc004-p06-control-prs-i-gates-2026-10-09.md",
+      "main": null,
+      "s703": "22be81d91f9aba36b484b6b6e44d19c4c4ada1fc",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "22be81d91f9aba36b484b6b6e44d19c4c4ada1fc",
+      "kind": "s703"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-004/03-p06-backend-proves-i-bloquejos.md",
+      "main": null,
+      "s703": "a5b33c5c1f422247d79c97c66855c4a7f3027d92",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "a5b33c5c1f422247d79c97c66855c4a7f3027d92",
+      "kind": "s703"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-004/04-p06-intranet-js-diferencial.md",
+      "main": null,
+      "s703": "7e7610c8639e7932f54b001f8152042d55306d46",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "7e7610c8639e7932f54b001f8152042d55306d46",
+      "kind": "s703"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-004/05-p06-intranet-integracio-i-proves.md",
+      "main": null,
+      "s703": "2f1c48584aaa35ae5ea3e2ee34684b3f92dd6e34",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "2f1c48584aaa35ae5ea3e2ee34684b3f92dd6e34",
+      "kind": "s703"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-004/06-p06-diagrames-cerca-i-document-fiscal.md",
+      "main": null,
+      "s703": "867e20e58a93d7aa01dc644861abe2b1228debd0",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "867e20e58a93d7aa01dc644861abe2b1228debd0",
+      "kind": "s703"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-004/08-p06-validacio-tipus-pdf-2026-10-10.md",
+      "main": null,
+      "s703": "0b77fd9a2d9c2a3a0c28e411cc6ce36b4d43ba43",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "0b77fd9a2d9c2a3a0c28e411cc6ce36b4d43ba43",
+      "kind": "s703"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-004/09-p06-contracte-resposta-status-2026-10-10.md",
+      "main": null,
+      "s703": "d50730fd8b163d3c3cc513f63ecbe2ee85c6f9ae",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "d50730fd8b163d3c3cc513f63ecbe2ee85c6f9ae",
+      "kind": "s703"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-004/11-p06-consolidacio-317-343-2026-10-12.md",
+      "main": null,
+      "s703": "666a8a14cd9ecbc13d11bec89c7bd88618db6cda",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "666a8a14cd9ecbc13d11bec89c7bd88618db6cda",
+      "kind": "s703"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-004/12-p06-source-manifest-2026-10-12.json",
+      "main": null,
+      "s703": "ec7f935390d916da00494e01b8a1a99ebe447329",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "ec7f935390d916da00494e01b8a1a99ebe447329",
+      "kind": "s703"
+    },
+    {
+      "path": "intranet/SifInternalDocumentClient.php",
+      "main": "158a525e19fb07b83a2688da61a0808025e58712",
+      "s703": "0e2544c989e4303e7fdfcc4dcb069c61c93f6fe6",
+      "s816": "158a525e19fb07b83a2688da61a0808025e58712",
+      "b703": null,
+      "b816": "158a525e19fb07b83a2688da61a0808025e58712",
+      "changed703": true,
+      "changed816": false,
+      "candidate": "158a525e19fb07b83a2688da61a0808025e58712",
+      "kind": "main",
+      "note": "Main shared UC001 client exact; source UC004 operations adapted in separate SifUc004DocumentClient, without broadening UC001 target allowlist."
+    },
+    {
+      "path": "intranet/SifInvoiceBeforePaymentAccess.php",
+      "main": null,
+      "s703": "bb82d7e578a35ef996eb666007d3fb726732525c",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "bb82d7e578a35ef996eb666007d3fb726732525c",
+      "kind": "s703"
+    },
+    {
+      "path": "intranet/SifUc004DocumentResponseGuard.php",
+      "main": null,
+      "s703": "432861d3cc407a721af98737c13195c75a90859a",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "432861d3cc407a721af98737c13195c75a90859a",
+      "kind": "s703"
+    },
+    {
+      "path": "intranet/SifUc004InscriptionSearchHtml.php",
+      "main": null,
+      "s703": "fe1b165d6d11ecc9c76d4b8a9eee376fe3f094fb",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "fe1b165d6d11ecc9c76d4b8a9eee376fe3f094fb",
+      "kind": "s703"
+    },
+    {
+      "path": "intranet/SifUc004InscriptionSearchInput.php",
+      "main": null,
+      "s703": "9f2587ed8d30befff07c02fe68712c53067d77af",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "9f2587ed8d30befff07c02fe68712c53067d77af",
+      "kind": "s703"
+    },
+    {
+      "path": "intranet/SifUc004IssueRequestValidator.php",
+      "main": null,
+      "s703": "b728e490676c665c3f678bb856a8f605ed685778",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "b728e490676c665c3f678bb856a8f605ed685778",
+      "kind": "s703"
+    },
+    {
+      "path": "intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php",
+      "main": null,
+      "s703": "0308820d0fbe48744579e6d0b1e88500649ee37f",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "0ea5e1b2efec10b2f867b39ceb9ec923b6fd8164",
+      "kind": "reconciled"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifFacturaAbansPagar.php",
+      "main": null,
+      "s703": "37f3b64c6689ce7be007d57ac0c2e76de9492757",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "e68b876180456466fe96e76fa7bbcd866f3477d6",
+      "kind": "reconciled"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php",
+      "main": null,
+      "s703": "99b9d08b829bdf877fd10f64c90e3560ab49b5c8",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "9b6ee7eb3e5a301830c9b70a4894a34afc37ea87",
+      "kind": "reconciled"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php",
+      "main": null,
+      "s703": "ac75cd51662bea10d52950ae44d95d003827c886",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "bf9367afa20862aa986d64418853d9f5905bb6c8",
+      "kind": "reconciled"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifFacturaAbansPagarToken.php",
+      "main": null,
+      "s703": "0a3814f16ae886a47f78561b156af5d2867a2e0b",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "5207d4fb29ae9c2c607b2a839d64cf6be967982f",
+      "kind": "reconciled"
+    },
+    {
+      "path": "intranet/alumnes-genera-factura-abans-pagar.php",
+      "main": null,
+      "s703": "698036e8e315a8fa6b5bfe359b1a2cd3767d155c",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "7dc0c10d71a42a4614e7d7112360ac4e05b73ada",
+      "kind": "reconciled"
+    },
+    {
+      "path": "intranet/js/alumnes-genera-factura-abans-pagar.js",
+      "main": null,
+      "s703": "6cafed39bb47bfde319590709889b6d8a6bb5252",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "6cafed39bb47bfde319590709889b6d8a6bb5252",
+      "kind": "s703"
+    },
+    {
+      "path": "intranet/tests/run-uc004-p06.sh",
+      "main": null,
+      "s703": "88a0595239556dc4c6ee43374f5235b194e52161",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "c72e7f0da7710f81be0033f90c873b951a9a767a",
+      "kind": "reconciled"
+    },
+    {
+      "path": "intranet/tests/test-uc004-access-document-client.php",
+      "main": null,
+      "s703": "92b116c8a34c105b536e881493362720d034ba90",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "f0baf637e8ba0d9ff82ee1260a2b08486539b0b3",
+      "kind": "reconciled"
+    },
+    {
+      "path": "intranet/tests/test-uc004-document-client-loopback.php",
+      "main": null,
+      "s703": "1591edd4e98a94c75956f8b669dbb22c44dd4ccd",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "4a4604086b6e484b9df5c887564934c44c07c226",
+      "kind": "reconciled"
+    },
+    {
+      "path": "intranet/tests/test-uc004-document-response-guard.php",
+      "main": null,
+      "s703": "86c7b5f6241d355a3199e121051bec51e169e406",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "86c7b5f6241d355a3199e121051bec51e169e406",
+      "kind": "s703"
+    },
+    {
+      "path": "intranet/tests/test-uc004-inscription-search.php",
+      "main": null,
+      "s703": "95ec0fad79d5104f137b0aa4828888d441838c38",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "95ec0fad79d5104f137b0aa4828888d441838c38",
+      "kind": "s703"
+    },
+    {
+      "path": "intranet/tests/test-uc004-issue-request-validator.php",
+      "main": null,
+      "s703": "6a5a4afd25895ebe7e35646da8c4122b594952b7",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "6a5a4afd25895ebe7e35646da8c4122b594952b7",
+      "kind": "s703"
+    },
+    {
+      "path": "intranet/tests/test-uc004-p06-browser.cjs",
+      "main": null,
+      "s703": "2db4c4e492c0a99272eae087b74c6ddf25b05705",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "2db4c4e492c0a99272eae087b74c6ddf25b05705",
+      "kind": "s703"
+    },
+    {
+      "path": "sif/config/sif.php",
+      "main": "6de5ffcb9d4ebe093cc720a94cdb2c7f2be9ffba",
+      "s703": "bd78284e1e90434cb39ec27bc44ebe9a08364404",
+      "s816": "6de5ffcb9d4ebe093cc720a94cdb2c7f2be9ffba",
+      "b703": "47983148b3ec1652a584aa28dfc816b610738bd3",
+      "b816": "6de5ffcb9d4ebe093cc720a94cdb2c7f2be9ffba",
+      "changed703": true,
+      "changed816": false,
+      "candidate": "789e97cf3da4879ecdf85cb356b00ae291a25a50",
+      "kind": "reconciled"
+    },
+    {
+      "path": "sif/public/api/factures/before-payment-document.php",
+      "main": null,
+      "s703": "cb24509010a5cc884f98192c02a171f5571353f6",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "02f6eff640212e99b839ecc19af67b51dd61c53a",
+      "kind": "reconciled"
+    },
+    {
+      "path": "sif/src/Service/InvoiceBeforePaymentDocumentProjectionService.php",
+      "main": null,
+      "s703": "bed0302d5c4c4764eb4eb6b6627ad2b58ec286a4",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "bed0302d5c4c4764eb4eb6b6627ad2b58ec286a4",
+      "kind": "s703"
+    },
+    {
+      "path": "sif/tests/Integration/InvoiceBeforePaymentDocumentHttpEndpointTest.php",
+      "main": null,
+      "s703": "d5067257d19b688fdf2c01b3465b96ad788db62b",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "d5067257d19b688fdf2c01b3465b96ad788db62b",
+      "kind": "s703"
+    },
+    {
+      "path": "sif/tests/Unit/InvoiceBeforePaymentDocumentProjectionServiceTest.php",
+      "main": null,
+      "s703": "6372d843ee864125f856da638c0c7654db36e825",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "6372d843ee864125f856da638c0c7654db36e825",
+      "kind": "s703"
+    },
+    {
+      "path": "sif/tests/run-uc004-p06-unit.php",
+      "main": null,
+      "s703": "c1ffb1663b5041811e2b2657c787cf41a4d9092d",
+      "s816": null,
+      "b703": null,
+      "b816": null,
+      "changed703": true,
+      "changed816": false,
+      "candidate": "c1ffb1663b5041811e2b2657c787cf41a4d9092d",
+      "kind": "s703"
+    },
+    {
+      "path": "00-control/04-auditories/uc-007-lot-6-session-bootstrap-2026-10-10.md",
+      "main": null,
+      "s703": null,
+      "s816": "6490df03e9ed7a472f96df7e96b6b00c0482795f",
+      "b703": null,
+      "b816": null,
+      "changed703": false,
+      "changed816": true,
+      "candidate": "6490df03e9ed7a472f96df7e96b6b00c0482795f",
+      "kind": "s816"
+    },
+    {
+      "path": "00-control/04-auditories/uc-007-paginacio-i-rectificatives-2026-10-09.md",
+      "main": null,
+      "s703": null,
+      "s816": "3920816b9124a2ef9a3a536833c7cbfedf611c7b",
+      "b703": null,
+      "b816": null,
+      "changed703": false,
+      "changed816": true,
+      "candidate": "3920816b9124a2ef9a3a536833c7cbfedf611c7b",
+      "kind": "s816"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/2026-10-13-consolidacio-consulta-pdf-645-696-manifest.json",
+      "main": null,
+      "s703": null,
+      "s816": "6547db7fa68f716013bf7532de0632ccc1a31c10",
+      "b703": null,
+      "b816": null,
+      "changed703": false,
+      "changed816": true,
+      "candidate": "6547db7fa68f716013bf7532de0632ccc1a31c10",
+      "kind": "s816"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/2026-10-13-consolidacio-consulta-pdf-645-696.md",
+      "main": null,
+      "s703": null,
+      "s816": "48d5fddb3c53179452ecebd15825fde86b1bba40",
+      "b703": null,
+      "b816": null,
+      "changed703": false,
+      "changed816": true,
+      "candidate": "48d5fddb3c53179452ecebd15825fde86b1bba40",
+      "kind": "s816"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/2026-10-12-pdf-crash-http-ftp-test.md",
+      "main": null,
+      "s703": null,
+      "s816": "d566801b52753d4b23d5167931f78717328d1567",
+      "b703": null,
+      "b816": null,
+      "changed703": false,
+      "changed816": true,
+      "candidate": "d566801b52753d4b23d5167931f78717328d1567",
+      "kind": "s816"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/2026-10-12-pdf-emissio-encuament-crash-recovery.md",
+      "main": null,
+      "s703": null,
+      "s816": "e5fd648980f02456e50ce36ce9947b52c2a88c69",
+      "b703": null,
+      "b816": null,
+      "changed703": false,
+      "changed816": true,
+      "candidate": "e5fd648980f02456e50ce36ce9947b52c2a88c69",
+      "kind": "s816"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/2026-10-13-consulta-pdf-645-696-pure.log",
+      "main": null,
+      "s703": null,
+      "s816": "680eb419f1c74fe821ad739efa4af6d37033a991",
+      "b703": null,
+      "b816": null,
+      "changed703": false,
+      "changed816": true,
+      "candidate": "680eb419f1c74fe821ad739efa4af6d37033a991",
+      "kind": "s816"
+    },
+    {
+      "path": "intranet/tests/run-uc007-session-bootstrap.sh",
+      "main": null,
+      "s703": null,
+      "s816": "87ceefe0bf4ac1ab8e5ba07b865ae65a05f4c5c5",
+      "b703": null,
+      "b816": null,
+      "changed703": false,
+      "changed816": true,
+      "candidate": "87ceefe0bf4ac1ab8e5ba07b865ae65a05f4c5c5",
+      "kind": "s816"
+    },
+    {
+      "path": "intranet/tests/test-uc007-session-bootstrap.php",
+      "main": null,
+      "s703": null,
+      "s816": "e0cf9aa054920b2c1b6ce30e7ebc071dff7525f4",
+      "b703": null,
+      "b816": null,
+      "changed703": false,
+      "changed816": true,
+      "candidate": "e0cf9aa054920b2c1b6ce30e7ebc071dff7525f4",
+      "kind": "s816"
+    },
+    {
+      "path": "sif/src/Repository/InvoiceReadRepository.php",
+      "main": "a72035c336502f382bfe299e451342a7f583aa9b",
+      "s703": "a72035c336502f382bfe299e451342a7f583aa9b",
+      "s816": "f6760847ad4fbcb918afe56bae35c1cf2f7c91e1",
+      "b703": "a72035c336502f382bfe299e451342a7f583aa9b",
+      "b816": "a72035c336502f382bfe299e451342a7f583aa9b",
+      "changed703": false,
+      "changed816": true,
+      "candidate": "f6760847ad4fbcb918afe56bae35c1cf2f7c91e1",
+      "kind": "s816"
+    },
+    {
+      "path": "sif/tests/Integration/FiscalDocumentJobProcessorTest.php",
+      "main": "e18b1b6b71d42d093b987afe7e7fd460ddb25fe4",
+      "s703": "e18b1b6b71d42d093b987afe7e7fd460ddb25fe4",
+      "s816": "ec8d0ea15e0ac4b954b388ce66138739b4f18d08",
+      "b703": "e18b1b6b71d42d093b987afe7e7fd460ddb25fe4",
+      "b816": "e18b1b6b71d42d093b987afe7e7fd460ddb25fe4",
+      "changed703": false,
+      "changed816": true,
+      "candidate": "ec8d0ea15e0ac4b954b388ce66138739b4f18d08",
+      "kind": "s816"
+    },
+    {
+      "path": "sif/tests/Integration/InvoiceQueryServiceTest.php",
+      "main": "19918ebd64f13bb6b61bb5ab990817b2ea5e5b3c",
+      "s703": "19918ebd64f13bb6b61bb5ab990817b2ea5e5b3c",
+      "s816": "7268e170e17503423cb06951c71490e8a6692804",
+      "b703": "19918ebd64f13bb6b61bb5ab990817b2ea5e5b3c",
+      "b816": "19918ebd64f13bb6b61bb5ab990817b2ea5e5b3c",
+      "changed703": false,
+      "changed816": true,
+      "candidate": "7268e170e17503423cb06951c71490e8a6692804",
+      "kind": "s816"
+    },
+    {
+      "path": "sif/tests/run-uc007-document-read-pure.php",
+      "main": null,
+      "s703": null,
+      "s816": "9e92cc6a0c704f0e4a766619675158df6697bcf2",
+      "b703": null,
+      "b816": null,
+      "changed703": false,
+      "changed816": true,
+      "candidate": "9e92cc6a0c704f0e4a766619675158df6697bcf2",
+      "kind": "s816"
+    },
+    {
+      "path": "sif/tools/pdf-crash-http-test.php",
+      "main": null,
+      "s703": null,
+      "s816": "2862803e9fe3d02c8f4e25825c78fd55ea9625ba",
+      "b703": null,
+      "b816": null,
+      "changed703": false,
+      "changed816": true,
+      "candidate": "2862803e9fe3d02c8f4e25825c78fd55ea9625ba",
+      "kind": "s816"
+    }
+  ],
+  "newFiles": [
+    "intranet/SifUc004DocumentClient.php",
+    "intranet/tests/run-uc004-document-consolidation-pure.php"
+  ],
+  "clientMapping": {
+    "source": "intranet/SifInternalDocumentClient.php",
+    "sourceHead": "7bf4e096dcd8e99e8df2b5f28ef51a629ed5efd1",
+    "target": "intranet/SifUc004DocumentClient.php",
+    "mainSharedClientPreserved": true
+  },
+  "dependencies": [
+    {
+      "path": "intranet/Uc001ReadChannelGate.php",
+      "sha": "ea7a2777d306257a9b4be66941652ca2d14da022"
+    },
+    {
+      "path": "intranet/SifAuthenticatedActor.php",
+      "sha": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7"
+    },
+    {
+      "path": "intranet/LegacyInvoiceMutationAuthorization.php",
+      "sha": "214e56495463059d426261cc20d1877fa2601944"
+    },
+    {
+      "path": "intranet/inc/comprovarSessio.php",
+      "sha": "d5a14eb918583ba487a547574c0c5df4635c324a"
+    },
+    {
+      "path": "intranet/Usuari.php",
+      "sha": "1b24e7839b3950be3ec9449f7a32bfa79a143e91"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    {
+      "path": "sif/tests/bootstrap.php",
+      "sha": "09006c1a13385290e249d24cc0f7306fc6c3b98f"
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "sha": "666b776e462322f5112b52908a178e9a026cc979"
+    }
+  ],
+  "checks": 208,
+  "phpLint": 40,
+  "disabled": [
+    "intranet/alumnes-genera-factura-abans-pagar.php",
+    "intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php",
+    "intranet/ajax/alumnes/sifFacturaAbansPagar.php",
+    "intranet/ajax/alumnes/sifFacturaAbansPagarToken.php",
+    "intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php",
+    "intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php",
+    "sif/public/api/factures/before-payment-document.php"
+  ],
+  "followup": [
+    715,
+    724,
+    736
+  ],
+  "pdfCrash": "BLOCKED_NOT_RUN",
+  "loopback": "NOT_RUN",
+  "status": "DRAFT_NO_GO",
+  "deployed": false
+}

@@ -14,6 +14,7 @@ final class VersionPanelUiContractTest
         Assert::stringContainsString('Registrar candidata des del runtime actual', $index);
         Assert::stringContainsString('Els hashes no són editables', $index);
         Assert::stringContainsString("action: 'register_current'", $app);
+        Assert::stringContainsString("['Git manifest', manifest.git_revision", $app);
 
         foreach (['name="git_revision"', 'name="artifact_hash"', 'name="config_hash"', 'name="database_version"'] as $forbidden) {
             if (str_contains($index, $forbidden)) {
@@ -72,6 +73,70 @@ final class VersionPanelUiContractTest
                 Assert::fail('UC-010 evidence verifier must remain read-only: ' . $forbidden);
             }
         }
+    }
+
+    public function testPreproductionVerifierIsReadOnlyAndEnvironmentGuarded(): void
+    {
+        $script = $this->read('scripts/verify-version-governance-preproduction.php');
+
+        Assert::stringContainsString("'uc-010-preproduction-verification-read-only'", $script);
+        Assert::stringContainsString("['test', 'preproduction']", $script);
+        Assert::stringContainsString("'production_authorized' => false", $script);
+        Assert::stringContainsString('preflight-version-governance.php', $script);
+        Assert::stringContainsString('verify-version-governance-evidence.php', $script);
+        Assert::stringContainsString('e2e-version-panel.php', $script);
+        Assert::stringContainsString('panel_e2e_ok', $script);
+        Assert::stringContainsString('uuid_version_valid', $script);
+
+        foreach (['INSERT INTO', 'UPDATE sif_version', 'DELETE FROM sif_version'] as $forbidden) {
+            if (str_contains($script, $forbidden)) {
+                Assert::fail('UC-010 preproduction verifier must remain read-only: ' . $forbidden);
+            }
+        }
+    }
+
+    public function testVersionPanelE2eIsStrictlyReadOnly(): void
+    {
+        $script = $this->read('scripts/e2e-version-panel.php');
+
+        Assert::stringContainsString("'uc-010-version-panel-e2e-read-only'", $script);
+        Assert::stringContainsString("['test', 'preproduction']", $script);
+        Assert::stringContainsString("'production_authorized' => false", $script);
+        Assert::stringContainsString("['action' => 'runtime']", $script);
+        Assert::stringContainsString("'action' => 'list'", $script);
+        Assert::stringContainsString("['action' => 'logout']", $script);
+        Assert::stringContainsString('session_invalid_after_logout', $script);
+        Assert::stringContainsString('panel_expected_host_configured', $script);
+        Assert::stringContainsString('panel_host_matches_expected', $script);
+        Assert::stringContainsString('panel_host_not_production', $script);
+
+        foreach (['register_current', 'attach_declaration', "'action' => 'activate'"] as $forbidden) {
+            if (str_contains($script, $forbidden)) {
+                Assert::fail('UC-010 panel E2E must remain read-only: ' . $forbidden);
+            }
+        }
+    }
+
+    public function testControlledPreproductionE2eHasExplicitTargetMutationGuards(): void
+    {
+        $script = $this->read('scripts/e2e-version-governance-preproduction.php');
+
+        Assert::stringContainsString("'uc-010-version-governance-e2e-controlled'", $script);
+        Assert::stringContainsString("['test', 'preproduction']", $script);
+        Assert::stringContainsString("in_array('--execute', $args, true)", $script);
+        Assert::stringContainsString('SIF_UC010_E2E_MUTATION_ENABLED', $script);
+        Assert::stringContainsString('SIF_UC010_E2E_EXPECTED_DB', $script);
+        Assert::stringContainsString('SIF_UC010_E2E_PRODUCTION_DB', $script);
+        Assert::stringContainsString('SELECT DATABASE()', $script);
+        Assert::stringContainsString('database_matches_expected', $script);
+        Assert::stringContainsString('production_database_configured', $script);
+        Assert::stringContainsString('expected_database_not_production', $script);
+        Assert::stringContainsString('database_not_production', $script);
+        Assert::stringContainsString('test_database_name_safe', $script);
+        Assert::stringContainsString("'production_authorized' => false", $script);
+        Assert::stringContainsString("'dry-run'", $script);
+        Assert::stringContainsString('activation_replay_reused', $script);
+        Assert::stringContainsString('SifVersionEvidenceVerifier', $script);
     }
 
     public function testIntranetLaunchIsAllowlistedForVersions(): void

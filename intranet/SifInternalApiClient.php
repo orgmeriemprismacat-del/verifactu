@@ -241,6 +241,38 @@ class SifInternalApiClient
         ]);
     }
 
+    /**
+     * UC-074 explicit human fiscal classification. Never infer invoice_type
+     * from refund amounts or USOC cancellation. The SIF endpoint performs
+     * independent fiscal permission and source-fingerprint verification.
+     */
+    public function approveFiscalCorrection(
+        string $actorId,
+        array $roles,
+        string $uuidFactura,
+        array $correction,
+        array $classification,
+        array $approvalEvidence,
+        string $approvalRequestId
+    ): array {
+        $this->assertRectificationConfigured();
+
+        return $this->requestTo(
+            $this->rectificationUrl,
+            $this->rectificationSignedPath,
+            $actorId,
+            $roles,
+            [
+                'action' => 'approve_classification',
+                'approval_request_id' => trim($approvalRequestId),
+                'uuid_factura' => trim($uuidFactura),
+                'correction' => $correction,
+                'classification' => $classification,
+                'approval_evidence' => $approvalEvidence,
+            ]
+        );
+    }
+
     public function previewRectification(
         string $actorId,
         array $roles,
@@ -650,6 +682,43 @@ class SifInternalApiClient
             'id_insc' => $idInsc,
             'uuid_auth' => $uuidAuth,
             'confirmed' => true,
+        ]);
+    }
+
+    /**
+     * One canonical HMAC feed for SIF incident notifications.
+     * Callers must validate the allowed host and source environment independently.
+     * This method reuses the existing signed transport and does not read details.
+     */
+    public function incidentSyncPage(
+        string $actorId,
+        array $roles,
+        int $afterId = 0,
+        int $limit = 50
+    ): array {
+        if ($afterId < 0 || $limit < 1 || $limit > 100) {
+            throw new InvalidArgumentException('Invalid SIF incident sync paging');
+        }
+        $url = trim((string) (getenv('SIF_INTERNAL_INCIDENTS_URL') ?: ''));
+        $path = trim((string) (
+            getenv('SIF_INTERNAL_INCIDENT_SIGNED_PATH') ?: '/api/incidents/manage.php'
+        ));
+        $parts = parse_url($url);
+        if (!is_array($parts)
+            || strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
+            || empty($parts['host'])
+            || (string) ($parts['path'] ?? '') !== $path
+            || isset($parts['user']) || isset($parts['pass'])
+            || isset($parts['query']) || isset($parts['fragment'])
+            || $url === '' || $path === '') {
+            throw new RuntimeException('Unapproved SIF incident sync URL');
+        }
+        $this->assertSecureUrl($url);
+
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'action' => 'sync_page',
+            'after_id' => $afterId,
+            'limit' => $limit,
         ]);
     }
 

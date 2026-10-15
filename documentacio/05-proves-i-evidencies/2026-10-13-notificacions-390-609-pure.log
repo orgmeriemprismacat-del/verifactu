@@ -1,0 +1,54 @@
+$ php sif/tests/run-uc111-pure-tests.php
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryNotificationPlanTest::testMakesTwoDistinctDeterministicIntentsWithoutExposingAddresses
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryNotificationPlanTest::testRejectedDecisionSelectsSeparateTemplatesButSameImmutableRecipientKeys
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryNotificationPlanTest::testFailsClosedOnUncommittedDecisionInvalidOriginAndRecipients
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalPolicyTest::testStagesAreStrictAndIdempotent
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalPolicyTest::testCannotSkipPhasesOrRecoverReviewRequiredWithoutApproval
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalPolicyTest::testLegacyStatusesHaveSingleSifMeaning
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryOutboxDeliveryGateUnitTest::testDetectsCanonicalUc111NoticeKeyOrTemplate
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryOutboxDeliveryGateUnitTest::testOtherNoticesDoNotBecomeBlockedByJournalGate
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalMigrationContractTest::testJournalMigrationIsImmutableAndRecipientHashesUseAnAdditiveMigration
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalMigrationContractTest::testJournalMembershipLookupIsIndexedAdditively
+UC-111 pure gates: 10 passed, 0 failed, 10 total
+NOTE: no MySQL, HTTP, SMTP, concurrency or production behavior tested.
+
+$ php intranet/tests/run-uc111-secretary-handler-disabled.php
+PASS: GET blocked before dependencies/session
+PASS: POST blocked before dependencies/session
+PASS: PUT blocked before dependencies/session
+UC111 disabled secretary handler: 3 PASS / 0 FAIL; no DB/SMTP/SIF
+
+$ php intranet/tests/test-notificacions-service.php
+PASS: 26 non-DB notification contract assertions
+
+$ php intranet/tests/test-application-error-notification-producer.php
+PASS: 18 non-DB application error notification assertions
+
+$ php intranet/tests/test-notification-cursor-canonical.php
+PASS: signed sync page contract
+
+$ php intranet/tests/test-sif-incident-client-configuration.php
+PASS: invalid incident HMAC client settings rejected without HTTP
+
+$ php intranet/tests/test-sif-incident-notification-bridge.php
+PASS: 16 non-DB SIF incident notification bridge contract assertions
+
+$ php sif/tests/run-uc111-smtp-recipient-pure.php
+[PASS] student address normalized and frozen
+[PASS] secretary role uses frozen hash and template
+[PASS] different recipient blocked
+[PASS] journal under review blocked
+[PASS] failed delivery attempt blocked
+[PASS] changed SIF decision blocked
+[PASS] participant drift blocked
+[PASS] extra recipient payload field blocked
+[PASS] notification journal binding mismatch blocked
+[PASS] missing evidence blocked
+[PASS] ambiguous evidence blocked
+[PASS] SQL outage fails closed
+[PASS] invalid address rejected before evidence lookup
+UC111 recipient guard: 13/13 passed; no SMTP
+
+PHP 8.3.6: 41 PHP lint PASS; Node syntax PASS; no merge delimiters.
+8 pure suites PASS: 10 UC111 methods +3 handler cases +60 notification assertions +10 cursor cases +6 client rejections +13 recipient guard cases =102 checks.
+No MySQL, real HMAC HTTP, SMTP, DDL, sync writes, FTP or hosting. Main client exact after removing only new incidentSyncPage method.

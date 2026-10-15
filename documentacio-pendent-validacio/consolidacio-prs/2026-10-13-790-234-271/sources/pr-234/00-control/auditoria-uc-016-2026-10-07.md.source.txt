@@ -1,0 +1,274 @@
+# Auditoria UC-016 — reconciliació 2026-10-07
+
+**Repositori:** `orgmeriemprismacat-del/verifactu`  
+**Base:** `main`  
+**Branca de correcció:** `fix/uc-016-sif-checkout-2026-10-07`  
+**PR:** #210  
+**Abast:** UC-016 base i contrast amb UC-016A/UC-016B.
+
+## 1. Dictamen
+
+Abans d'aquesta branca, el nucli SIF podia construir i emetre una factura de grup, però el checkout web GRUP continuava configurant `realitzaPagamentGrupAutomatic.php` com a callback Redsys i aquest fitxer generava factura i actualitzava pagaments directament al llegat.
+
+Aquesta branca tanca el camí base nou:
+
+`web → GroupPaymentGate → redsys_payment_intent GRUP → callback SIF → cua → worker → factura SIF → payment → N atribucions ID_INSC → sync legacy post-SIF`.
+
+UC-016A i UC-016B continuen fora del tancament base i no s'han de declarar implementats a `main` fins integrar els seus coordinadors i decisions fiscals.
+
+## 2. Matriu DOCUMENTAT / IMPLEMENTAT / VERIFICAT / PENDENT
+
+| Peça | Documentat | Implementat en branca | Verificat | Pendent |
+| --- | --- | --- | --- | --- |
+| Fitxa UC-016 | Sí | — | lectura | actualització d'estat després de runtime |
+| N línies per participant | Sí | Sí | tests existents | preproducció |
+| Receptor responsable | Sí | Sí | gate + builder | autorització consulta final |
+| Relacions GRUP/INSCRIPCIO | Sí | Sí | tests | preproducció |
+| Checkout servidor GRUP | Sí | Sí | inspecció + test pur | runtime web |
+| Intent Redsys GRUP | Sí | Sí | tests definits | CI efectiva |
+| Snapshot GRUP validat | Sí | Sí | tests definits | CI efectiva |
+| Callback SIF | Sí | Sí per noves operacions | wiring | prova Redsys real/test |
+| Callback fiscal legacy | ACTUAL | no usat pel checkout nou | inspecció | cutover i retirada |
+| Invariant base-descompte-total | Sí | Sí | test definit | CI efectiva |
+| Total factura = Redsys | Sí | Sí | inspecció/test E2E definit | CI efectiva |
+| Ledger per ID_INSC | Sí | Sí | tests definits | CI/preproducció |
+| Sync legacy post-SIF | Sí | Sí | E2E definit | CI/preproducció |
+| Manual/transferència | Sí | Sí: tarifa històrica + factura/payment + N atribucions + sync complet | tests definits | pantalla/permisos/evidència runtime |
+| UC-016A | Sí | No en aquesta branca | absència intencionada | coordinador/política/proves |
+| UC-016B | Sí | No en aquesta branca | absència intencionada | coordinador/política/proves |
+| Activitats ACTUAL/FINAL | Sí | Sí, reconciliades | lectura | manteniment |
+| Evidència CI | requerida | workflow llançat | jobs sense steps/logs | runner efectiu |
+
+## 3. Correccions aplicades
+
+### F-016-01 — checkout GRUP sense autoritat servidor
+
+**Abans:** la pàgina compartida només aplicava gate SIF a PACK.
+
+**Ara:** `GroupPaymentGate` rellegeix `respGrups` i `inscripcions` per `IDPAG`, comprova identitat fiscal mínima, participants únics, imports i estat de pagament.
+
+Els valors hidden del navegador no decideixen l'import: `importPagare` ha de coincidir amb el pendent reconstruït al servidor.
+
+### F-016-02 — pagament parcial en camí d'emissió inicial
+
+El contracte actual d'`InvoiceService` amb payment inicial representa una factura cobrada. Per evitar classificar incorrectament un grup amb historial parcial, el gate bloqueja qualsevol grup amb `SUM(PAGAMENT) != 0`.
+
+Aquests casos han d'anar a conciliació/migració específica, no al checkout inicial automàtic.
+
+### F-016-03 — intenció GRUP poc validada
+
+S'ha creat `GroupIntentSnapshotValidator`.
+
+Valida:
+
+- `IDPAG` obligatori;
+- `source_id == IDPAG`;
+- bloc payment i `payment.idpag`;
+- `payment.amount == expected_amount`;
+- responsable identificat;
+- items no buits;
+- `ID_INSC` positius i no duplicats;
+- IDPAG coherent per participant;
+- camps mínims de participant/curs;
+- imports decimals;
+- coherència base/descompte/total quan hi ha base explícita;
+- suma de línies igual a `expected_amount`.
+
+### F-016-04 — callback fiscal llegat
+
+El checkout GRUP validat deixa de construir:
+
+`realitzaPagamentGrupAutomatic.php?idPag=...&dni=...&import=...`
+
+i passa a usar `SIF_REDSYS_CALLBACK_URL`.
+
+El callback llegat no s'elimina en aquesta fase per no invalidar eventuals operacions antigues en vol. La retirada definitiva necessita finestra de cutover.
+
+### F-016-05 — invoice/payment drift
+
+`RedsysGroupInvoiceService` comprova abans d'emetre que l'import del payment construït a partir de la notificació validada és exactament el total de factura.
+
+### F-016-06 — fons sense traça individual
+
+S'ha creat `GroupEnrollmentFundAllocationService`.
+
+Per cada participant:
+
+- localitza una única línia fiscal de la seva inscripció;
+- comprova import;
+- crea/reutilitza `EXTERNAL_ALLOCATION`;
+- vincula `UUID_PAYMENT`, `UUID_FACTURA`, línia i `ID_INSC`.
+
+La suma d'atribucions ha de coincidir amb snapshot, factura i CHARGE.
+
+### F-016-07 — sincronització legacy
+
+`RedsysGroupInvoiceService` retorna `legacy_sync.mode=GROUP_FULL_PAYMENT`.
+
+Després de l'èxit SIF, `RedsysLegacySyncingProcessor`:
+
+- executa el resum genèric SIF sobre les inscripcions;
+- marca `PAGAMENT=A_PAGAR`;
+- posa `DATA PAG` si faltava;
+- passa `INSC CURS=M` a `1`.
+
+No es genera una factura fiscal alternativa al llegat.
+
+### F-016-08 — invariant aritmètica
+
+`LegacyGroupInvoicePayloadBuilder::lineAmounts()` rebutja una línia si:
+
+`base - discount != total`
+
+en cèntims.
+
+## 4. Proves incorporades
+
+### Unit
+
+`GroupPaymentGateTest`
+
+- checkout complet;
+- import browser manipulat;
+- grup parcial/històric;
+- participant duplicat;
+- receptor fiscal incomplet.
+
+### Integration
+
+`RedsysPaymentIntentTest`
+
+- intenció GRUP nominal;
+- suma de participants diferent de l'expected;
+- `payment.amount` intern diferent de l'expected.
+
+`LegacyGroupInvoicePayloadBuilderTest`
+
+- rebutja base/descompte/total incoherents.
+
+`RedsysGroupInvoiceServiceTest`
+
+- factura + payment;
+- N línies;
+- N relacions;
+- N moviments de ledger;
+- replay idempotent.
+
+`RedsysGroupWorkerEndToEndTest`
+
+- intenció;
+- notificació VALIDATED;
+- cua;
+- worker;
+- factura;
+- payment;
+- N atribucions;
+- sync legacy;
+- replay sense duplicats.
+
+## 5. CI
+
+La PR #210 ha disparat els workflows. En el primer intent tots els jobs consultats han aparegut amb `conclusion=failure` però sense cap `step` i sense log descarregable. Per tant, no hi ha encara una traça que atribueixi el failure a PHP/tests d'aquesta branca.
+
+**Classificació:** `TESTS_DEFINED / CI_NOT_EVIDENCED`.
+
+No marcar `VERIFIED` fins que el runner exposi passos i resultats.
+
+## 6. Diagrames i traçabilitat
+
+S'ha incorporat:
+
+- `documentacio/07-uml-integrat/uc-016-activitats-pagines-actual-final.md`
+- reconciliació de `uc-016-facturar-grup.md`
+
+El mapa de pàgines diferencia:
+
+- P01 vista legacy;
+- P02 JS;
+- P03 gate/intenció;
+- P04 submit;
+- P05 callback;
+- P06 emissió;
+- P07 ledger;
+- P08 sync legacy;
+- P09 manual;
+- P10 UC-016A;
+- P11 UC-016B.
+
+## 7. Bloquejos que continuen oberts
+
+### UC-016 base
+
+1. obtenir una execució real de CI;
+2. prova `sif_test`/preproducció del flux complet;
+3. validar el callback Redsys real/test contra el nou intent;
+4. confirmar permisos del responsable per consulta documental;
+5. retirar el callback fiscal legacy després de la finestra de cutover;
+6. revisar el cas de grups amb pagament parcial anterior, avui fail-closed.
+
+### UC-016A
+
+No integrat en aquesta branca. Pendents:
+
+- preview/plan server-side;
+- gateway acadèmic real;
+- repricing;
+- classificació fiscal;
+- factura suplementària/rectificativa;
+- idempotència global;
+- prova de doble pagament.
+
+### UC-016B
+
+No integrat en aquesta branca. Pendents:
+
+- lectura de línia/fons;
+- baixa acadèmica;
+- rectificativa;
+- refund/saldo/no retornable;
+- titular real;
+- repricing dels restants;
+- saga i retries;
+- proves.
+
+## 8. Estat de lliurament
+
+**UC-016 base:** `IMPLEMENTED_ON_BRANCH / TEST_EVIDENCE_PENDING`.
+
+**UC-016A:** `DOCUMENTED / NOT_INTEGRATED`.
+
+**UC-016B:** `DOCUMENTED / NOT_INTEGRATED`.
+
+**GO/NO-GO de producció:** **NO-GO** fins a evidència runtime i cutover.
+
+
+## 9. Reconciliació addicional — 2026-10-08
+
+### F-016-09 — tram històric `descomptes_grup` — IMPLEMENTAT EN BRANCA
+
+El checkout i la recuperació legacy/manual ja no accepten `A_PAGAR` com una dada opaca.
+
+`GroupPaymentGate` i `LegacyGroupSnapshotRepository` reconstrueixen el preu que corresponia al moment de crear el grup:
+
+- mateixa edició i mateix `ID_PREU` per tots els participants;
+- `preu.IMPORT` vigent durant la finestra `DATA_INSC`;
+- un únic tram `descomptes_grup` que cobreix el nombre de participants;
+- `A_PAGAR` de cada inscrit exactament igual al preu unitari del tram;
+- `IMPORT_BASE`, `DESC_IMPORT` i `TOTAL` congelats per línia;
+- `participant_count`, mínim/màxim de tram i finestres de vigència;
+- `rule_hash` SHA-256 canònic.
+
+`GroupIntentSnapshotValidator` recalcula el hash, comprova `ID_PREU`, nombre de participants, preu base, preu de tram i imports de cada línia. Qualsevol drift deriva a conflicte abans d'emetre.
+
+Els grups antics que no es poden reconstruir inequívocament queden **fail-closed** amb reconciliació manual; no s'aplica silenciosament el preu vigent avui.
+
+### Manual/transferència
+
+`ManualGroupInvoiceService` reutilitza el mateix snapshot històric i, quan processa un cobrament real:
+
+- crea/reutilitza factura i `CHARGE`;
+- crea/reutilitza N atribucions `EXTERNAL_ALLOCATION`;
+- retorna `GROUP_FULL_PAYMENT`;
+- el processor aplica el sync llegat complet només després de l'èxit SIF.
+
+Per tant, la política inicial de tram queda coberta tant a Redsys com a transferència. El **repricing postemissió** continua sent una decisió separada d'UC-016A/B i UC-091.

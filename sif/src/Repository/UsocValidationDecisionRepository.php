@@ -24,8 +24,13 @@ final class UsocValidationDecisionRepository
         $existing = $this->findByRequestId($db, $requestId, true);
         if ($existing !== null) {
             $this->assertSameRequest($existing, $idInsc, $desiredValidDesc, $actorId);
+            if ((string) $existing['STATE'] === 'REQUESTED') {
+                $this->assertSerializationReady($db);
+            }
             return $existing;
         }
+
+        $this->assertSerializationReady($db);
 
         $stmt = $db->prepare(
             'INSERT INTO usoc_validation_decision (
@@ -50,11 +55,19 @@ final class UsocValidationDecisionRepository
                 throw $exception;
             }
             $raced = $this->findByRequestId($db, $requestId, true);
-            if ($raced === null) {
-                throw $exception;
+            if ($raced !== null) {
+                $this->assertSameRequest($raced, $idInsc, $desiredValidDesc, $actorId);
+                return $raced;
             }
-            $this->assertSameRequest($raced, $idInsc, $desiredValidDesc, $actorId);
-            return $raced;
+
+            $active = $this->findRequestedByInscription($db, $idInsc, true);
+            if ($active !== null) {
+                throw SifException::conflict(
+                    'Another USOC validation decision is already pending for this inscription'
+                );
+            }
+
+            throw $exception;
         }
 
         return $this->findByRequestId($db, $requestId, true)
@@ -84,6 +97,7 @@ final class UsocValidationDecisionRepository
             throw SifException::conflict('USOC validation decision requires review');
         }
 
+        $this->assertSerializationReady($db);
         $stmt = $db->prepare(
             "UPDATE usoc_validation_decision
              SET STATE = 'COMMITTED',
@@ -138,6 +152,27 @@ final class UsocValidationDecisionRepository
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
+    public function findRequestedByInscription(
+        \PDO $db,
+        int $idInsc,
+        bool $forUpdate = false
+    ): ?array {
+        $sql = "SELECT *
+                FROM usoc_validation_decision
+                WHERE ID_INSC = ? AND STATE = 'REQUESTED'
+                ORDER BY REQUESTED_AT ASC, ID ASC
+                LIMIT 1";
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$idInsc]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        return is_array($row) ? $row : null;
+    }
+
     public function findByRequestId(\PDO $db, string $requestId, bool $forUpdate = false): ?array
     {
         $sql = 'SELECT * FROM usoc_validation_decision WHERE REQUEST_ID = ?';
@@ -150,6 +185,14 @@ final class UsocValidationDecisionRepository
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         return is_array($row) ? $row : null;
+    }
+
+    private function assertSerializationReady(\PDO $db): void
+    {
+        $schema = (new \Prisma\Sif\Database\UsocValidationSerializationSchemaInspector())->inspect($db);
+        if (!$schema['ready']) {
+            throw SifException::conflict('USOC validation serialization schema is not ready');
+        }
     }
 
     private function assertSameRequest(

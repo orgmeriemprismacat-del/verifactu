@@ -1,0 +1,134 @@
+{
+  "date": "2026-10-13",
+  "decision": "DEC-PR-HYGIENE-2026-10-12-01",
+  "base": "fb8cd13e93bf3a2d5e19d0d20017eb02f1d04c20",
+  "sources": [
+    {
+      "pr": 787,
+      "head": "fix/course-legacy-projection-serialization-20261012",
+      "head_sha": "877f2760f8416aa2f2164e94eec3daa67d0433dc",
+      "merge_base": "346f8e6f1df37594f5fb864cd827e92c1d73a332"
+    },
+    {
+      "pr": 789,
+      "head": "fix/uc020-course-web-projection-race-20261012",
+      "head_sha": "eb20e8df556e67fa2adde869e48fc965c404be5b",
+      "merge_base": "adeaf71e7d91850fe3ce7671333eb19ac12c6949"
+    }
+  ],
+  "original_files": [
+    {
+      "pr": 787,
+      "path": "documentacio/05-proves-i-evidencies/uc014-wps03-concurrencia-projeccio-web-2026-10-12.md",
+      "source_blob": "1fe6f1483a0d0fc5270790874c0ffadb1ae6a1a6"
+    },
+    {
+      "pr": 787,
+      "path": "sif/src/Service/CourseLegacyPaymentSyncService.php",
+      "source_blob": "4be04e90bc2cb85bfe5f93d2f32db29c1c279a70"
+    },
+    {
+      "pr": 787,
+      "path": "sif/tests/Integration/RedsysCourseEndToEndSimulatedTest.php",
+      "source_blob": "608ff897266de88ff173a6a54f72f0c534495736"
+    },
+    {
+      "pr": 787,
+      "path": "sif/tests/Integration/course-legacy-projection-mysql-race.php",
+      "source_blob": "19734a895de9c5e1b99e39e15315b9edbbd4750d"
+    },
+    {
+      "pr": 787,
+      "path": "sif/tests/Unit/CourseLegacyPaymentSyncServiceTest.php",
+      "source_blob": "44abf61b1c0b9e4708a5c863c945860834cb2c0c"
+    },
+    {
+      "pr": 787,
+      "path": "sif/tests/Unit/RedsysLegacySyncingProcessorCourseTest.php",
+      "source_blob": "1c0f145a5501f397bf7425cff7f734ee96427843"
+    },
+    {
+      "pr": 789,
+      "path": "documentacio/04-casos-us/UC-020/2026-10-12-course-web-balance-concurrency.md",
+      "source_blob": "202b1dc9e25da3f792659dd76d7d9f176b3bff84"
+    },
+    {
+      "pr": 789,
+      "path": "sif/src/Service/CourseLegacyPaymentSyncService.php",
+      "source_blob": "66f003df8789946673dd1b503b4ca86cc47e3ea3"
+    },
+    {
+      "pr": 789,
+      "path": "sif/tests/Unit/CourseLegacyPaymentSyncServiceTest.php",
+      "source_blob": "9dd51734e6145072dbf59ddd9751ce17eeb24b8b"
+    },
+    {
+      "pr": 789,
+      "path": "sif/tests/Unit/CourseLegacyProjectionRaceTest.php",
+      "source_blob": "e5c44b3af5fa096ba6cefbd5ea8eb42f9005b826"
+    },
+    {
+      "pr": 789,
+      "path": "sif/tests/run-course-legacy-projection-pure.php",
+      "source_blob": "f5b12106d36258f6942201aed86a798833ce195b"
+    }
+  ],
+  "exact_targets": [
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc014-wps03-concurrencia-projeccio-web-2026-10-12.md",
+      "source_pr": 787,
+      "blob": "1fe6f1483a0d0fc5270790874c0ffadb1ae6a1a6"
+    },
+    {
+      "path": "sif/tests/Integration/RedsysCourseEndToEndSimulatedTest.php",
+      "source_pr": 787,
+      "blob": "608ff897266de88ff173a6a54f72f0c534495736"
+    },
+    {
+      "path": "sif/tests/Integration/course-legacy-projection-mysql-race.php",
+      "source_pr": 787,
+      "blob": "19734a895de9c5e1b99e39e15315b9edbbd4750d"
+    },
+    {
+      "path": "sif/tests/Unit/RedsysLegacySyncingProcessorCourseTest.php",
+      "source_pr": 787,
+      "blob": "1c0f145a5501f397bf7425cff7f734ee96427843"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020/2026-10-12-course-web-balance-concurrency.md",
+      "source_pr": 789,
+      "blob": "202b1dc9e25da3f792659dd76d7d9f176b3bff84"
+    },
+    {
+      "path": "sif/tests/run-course-legacy-projection-pure.php",
+      "source_pr": 789,
+      "blob": "f5b12106d36258f6942201aed86a798833ce195b"
+    }
+  ],
+  "reconciled_targets": [
+    {
+      "path": "sif/src/Service/CourseLegacyPaymentSyncService.php",
+      "source": "787 mutex + 789 core/tx guards; fresh transaction guard before named lock"
+    },
+    {
+      "path": "sif/tests/Unit/CourseLegacyPaymentSyncServiceTest.php",
+      "source": "787 seven cases; ambient snapshot expectation adapted to pre-lock rejection"
+    },
+    {
+      "path": "sif/tests/Unit/CourseLegacyProjectionRaceTest.php",
+      "source": "789 six cases; fake PDO supports named locks; false begin/update cases added"
+    }
+  ],
+  "test_evidence": {
+    "php": "8.3.6",
+    "pure": "15 PASS / 0 FAIL",
+    "lint": "11 PHP files (7 changed PHP files + 4 exact baseline support dependencies)",
+    "mysql": "NOT RUN",
+    "hosting": "NOT DEPLOYED"
+  },
+  "residuals": [
+    "Two-connection MySQL race script opt-in remains unexecuted",
+    "Full Redsys worker E2E, other writers/PACK/GROUP #791 and migration/deployment remain pending",
+    "Pure fakes do not prove actual MySQL locking semantics"
+  ]
+}

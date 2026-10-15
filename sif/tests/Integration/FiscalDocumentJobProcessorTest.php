@@ -228,19 +228,28 @@ final class FiscalDocumentJobProcessorTest
     public function testRealPhpProcessExitsAfterTfpdfPublicationBeforeSqlCommit(): void
     {
         $db = TestDatabase::fresh();
-        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
-            Fixtures::invoicePayload([
-                'idempotency_key' => 'TEST|DOCUMENT-WORKER|REAL-PROCESS-EXIT',
-            ])
-        );
-        $queued = (new InvoiceBeforePaymentDocumentQueueService(
-            new TransactionRunner($db),
-            new DocumentJobRepository(),
-            'uc004-fiscal-pdf-v1'
-        ))->ensurePdf(
-            $invoice['uuid_factura'],
-            'INTRANET|FACTURA_ABANS_COBRAR|REF:REAL-PROCESS-EXIT'
-        );
+        $payload = Fixtures::invoicePayload([
+            'idempotency_key' => 'TEST|DOCUMENT-WORKER|REAL-PROCESS-EXIT',
+        ]);
+        $issuer = IssueInvoiceTest::serviceFor($db);
+        $invoice = $issuer->issueInvoice($payload);
+
+        // PR #682: central fiscal issuance itself must enqueue the durable PDF
+        // job in the same commit. No UC-004-specific ensurePdf call here.
+        Assert::same(true, $invoice['ok']);
+        Assert::same(false, $invoice['idempotency_reused']);
+        Assert::same('PENDING', $invoice['document_status']);
+        Assert::same('PDF', $invoice['document_job']['type']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM document_job')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_documents')->fetchColumn());
+
+        $queued = [
+            'document_job_id' => (int) $invoice['document_job']['id'],
+            'uuid_job' => (string) $invoice['document_job']['uuid_job'],
+        ];
         $root = $this->temporaryDirectory();
 
         try {
@@ -274,8 +283,14 @@ final class FiscalDocumentJobProcessorTest
             $stmt->execute([(int) $queued['document_job_id']]);
             $job = $stmt->fetch(\PDO::FETCH_ASSOC);
             Assert::same('PROCESSING', $job['STATUS']);
+            Assert::same((string) $queued['uuid_job'], (string) $job['UUID_JOB']);
             Assert::same(1, (int) $job['ATTEMPTS']);
             Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_documents')->fetchColumn());
+            // Filesystem-only publication must not alter the fiscal graph.
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM document_job')->fetchColumn());
 
             $key = 'factures/' . strtolower((string) $job['UUID_FACTURA']) . '/pdf/'
                 . substr(hash('sha256', (string) $job['GENERATOR_VERSION']), 0, 16)
@@ -329,6 +344,27 @@ final class FiscalDocumentJobProcessorTest
             Assert::same(2, (int) $stored['ATTEMPTS']);
             Assert::same($originalHash, $stored['OUTPUT_HASH']);
             Assert::same($originalHash, $document['HASH_FITXER']);
+
+            // Replay of the original issuance after crash/recovery must return
+            // the same fiscal invoice and completed job, not issue a new one.
+            $replayed = $issuer->issueInvoice($payload);
+            Assert::same(true, $replayed['idempotency_reused']);
+            Assert::same($invoice['uuid_factura'], $replayed['uuid_factura']);
+            Assert::same($invoice['num_visible'], $replayed['num_visible']);
+            Assert::same($invoice['fiscal_order'], $replayed['fiscal_order']);
+            Assert::same((string) $queued['uuid_job'], $replayed['document_job']['uuid_job']);
+            Assert::same('COMPLETED', $replayed['document_status']);
+            Assert::same('COMPLETED', $replayed['status']['pdf']);
+            Assert::same(null, $processor->processNext());
+
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM document_job')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_documents')->fetchColumn());
+            Assert::same($originalHash, (string) $db->query('SELECT OUTPUT_HASH FROM document_job')->fetchColumn());
+            Assert::same($originalHash, (string) $db->query('SELECT HASH_FITXER FROM factura_documents')->fetchColumn());
+            Assert::same($original, file_get_contents($root . '/' . $key));
         } finally {
             $this->removeDirectory($root);
         }

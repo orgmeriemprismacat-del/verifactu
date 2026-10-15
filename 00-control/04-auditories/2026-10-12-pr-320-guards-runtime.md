@@ -1,0 +1,7 @@
+# UC-010: evidència de guards purs — #320
+
+DEC-PR-HYGIENE-2026-10-12-01. Head font f1b978bd0cd9de753800f0741a51f26a22a2193c.
+PHP 8.3.6 CLI sense ini, extensió PDO del mateix paquet: 5 lints PASS; runner run-uc010-guard-unit.php 29 PASS / 0 FAIL / exit 0. Cinc blobs locals coincideixen amb GitHub: sif/tests/run-uc010-guard-unit.php=e4423068e929eba117a32cb4e33e3b5dfd8e2120; sif/src/Database/Uc010MigrationSafetyGuard.php=3e15b1125905c841c95fe57bc4716005ab5c06af; sif/tests/Unit/Uc010MigrationSafetyGuardTest.php=7c80aacb82848b4298aa55f07f658fd1099be64c; sif/src/Database/Uc010MigrationReadinessInspector.php=5809595667c8f098bdde4b0167a65e2240dfb57e; sif/tests/Unit/Uc010MigrationReadinessInspectorTest.php=32ba586012e51aa9303fecfed18883ecf04ff5da.
+PROVAT: polítiques SELECT-only de guards/inspector amb fixtures PDO; ledger hash, esquema/server UUID, DDL parcial, singleton/pointer/locks i primer pendent. No prova de DDL ni estat físic MySQL.
+Els cinc components purs es poden integrar separadament com a preparació sense connectar-los al MigrationRunner actual: guards, inspector, dos tests i runner. La resta del lot #320, runner de migracions/12 DDL/versionservice/config/manifests i proves completes, requereix reconciliació conjunta. No copiar MigrationRunner aïllat ni canviar hashes de migracions aplicades.
+La 000011 requereix escriptors aturats: MySQL DDL no és atòmic. Dump/ledger físic #597 encara pendent. DRAFT / NO-GO del lot complet; cap MySQL, migració, flag ni desplegament.

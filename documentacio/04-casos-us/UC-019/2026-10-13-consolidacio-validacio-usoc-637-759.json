@@ -1,0 +1,177 @@
+{
+  "base": "8ae0d37b91182f517fda5097142a591748f58172",
+  "sources": [
+    {
+      "number": 637,
+      "head": "fb4f63a33bf366e28db1dfd66dce0200f130d930"
+    },
+    {
+      "number": 759,
+      "head": "5bbfa5741f76382f23d8c2a8f38219292aeb46b6"
+    }
+  ],
+  "rows": [
+    {
+      "path": "codi-drive/intranet-actual/ajax/alumnes/sendMsgValidatCurosDescomptes.php",
+      "target": "intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php",
+      "main": "a8ff0df3782e5e2cf53400cc48f9c044804427af",
+      "targetMain": null,
+      "s637": "f78cc097eb76981bae294a8d069ff73393448394",
+      "b637": "a8ff0df3782e5e2cf53400cc48f9c044804427af",
+      "candidate": "453bae55207bd2e7ab85b289fb27131342102afc",
+      "kind": "reconciled"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/alumnes-validar-descomptes.js",
+      "target": "intranet/js/alumnes-validar-descomptes.js",
+      "main": "dce06c04c5cb8b0ac476fc19b1ce482ef194fede",
+      "targetMain": null,
+      "s637": "1b74e56e8af0b6e858c0d3b9a856c9543b387d2b",
+      "b637": "dce06c04c5cb8b0ac476fc19b1ce482ef194fede",
+      "candidate": "42e4823e544496cfb873edffc9143ac1da3ea516",
+      "kind": "reconciled"
+    },
+    {
+      "path": "sif/tests/Integration/LegacyUsocDiscountValidationSecurityTest.php",
+      "target": "sif/tests/Integration/LegacyUsocDiscountValidationSecurityTest.php",
+      "main": "3fb39ad3437c75077a2c8cfc869b6553717dbfc6",
+      "targetMain": "3fb39ad3437c75077a2c8cfc869b6553717dbfc6",
+      "s637": "749cc6c86a1344ba3ef3be78790441d9bad2950d",
+      "b637": "3fb39ad3437c75077a2c8cfc869b6553717dbfc6",
+      "candidate": "51a3a60341a0782fe8248a2df5fb892af8850082",
+      "kind": "reconciled"
+    },
+    {
+      "path": "00-control/04-auditories/2026-10-12-pr-288-schema-gate.md",
+      "target": "00-control/04-auditories/2026-10-12-pr-288-schema-gate.md",
+      "main": null,
+      "targetMain": null,
+      "s759": "1b665e017e1e68bb0a7a452154faf02ced97bf8e",
+      "b759": null,
+      "candidate": "1b665e017e1e68bb0a7a452154faf02ced97bf8e",
+      "kind": "source"
+    },
+    {
+      "path": "00-control/04-auditories/2026-10-12-pr-759-reparacio-bloqueig.md",
+      "target": "00-control/04-auditories/2026-10-12-pr-759-reparacio-bloqueig.md",
+      "main": null,
+      "targetMain": null,
+      "s759": "20ec4ef7e228fcb919b94d62c96d0746294d43a5",
+      "b759": null,
+      "candidate": "20ec4ef7e228fcb919b94d62c96d0746294d43a5",
+      "kind": "source"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_04_000033_serialize_usoc_validation_by_inscription.sql",
+      "target": "sif/database/migrations/2026_10_04_000033_serialize_usoc_validation_by_inscription.sql",
+      "main": null,
+      "targetMain": null,
+      "s759": "7256c0bb2ba73bf6218098ba443c22c692ee5b18",
+      "b759": null,
+      "candidate": "7256c0bb2ba73bf6218098ba443c22c692ee5b18",
+      "kind": "source"
+    },
+    {
+      "path": "sif/scripts/preflight-usoc-validation-serialization.php",
+      "target": "sif/scripts/preflight-usoc-validation-serialization.php",
+      "main": null,
+      "targetMain": null,
+      "s759": "f3ae1d34b7c4d2f4f5921d2dc79af860e01c1e5c",
+      "b759": null,
+      "candidate": "f3ae1d34b7c4d2f4f5921d2dc79af860e01c1e5c",
+      "kind": "source"
+    },
+    {
+      "path": "sif/src/Database/UsocValidationSerializationSchemaInspector.php",
+      "target": "sif/src/Database/UsocValidationSerializationSchemaInspector.php",
+      "main": null,
+      "targetMain": null,
+      "s759": "eb3ff7d99d1f0b78b2d50ae355d2a2e6cfd99f75",
+      "b759": null,
+      "candidate": "eb3ff7d99d1f0b78b2d50ae355d2a2e6cfd99f75",
+      "kind": "source"
+    },
+    {
+      "path": "sif/src/Repository/UsocValidationDecisionRepository.php",
+      "target": "sif/src/Repository/UsocValidationDecisionRepository.php",
+      "main": "6cf1a83efbfaf70f60c43a74df998c4e07678922",
+      "targetMain": "6cf1a83efbfaf70f60c43a74df998c4e07678922",
+      "s759": "b8417dedc08b14491e154e6e6e9fe71f7d7f2c9c",
+      "b759": "6cf1a83efbfaf70f60c43a74df998c4e07678922",
+      "candidate": "b8417dedc08b14491e154e6e6e9fe71f7d7f2c9c",
+      "kind": "source"
+    },
+    {
+      "path": "sif/src/Service/UsocValidationDecisionService.php",
+      "target": "sif/src/Service/UsocValidationDecisionService.php",
+      "main": "ef2ea474a9abe28305abba1666c515eb06711456",
+      "targetMain": "ef2ea474a9abe28305abba1666c515eb06711456",
+      "s759": "e183adca94e3e92f26251b83835a654424f5bc56",
+      "b759": "ef2ea474a9abe28305abba1666c515eb06711456",
+      "candidate": "e183adca94e3e92f26251b83835a654424f5bc56",
+      "kind": "source"
+    },
+    {
+      "path": "sif/tests/Integration/UsocValidationDecisionServiceTest.php",
+      "target": "sif/tests/Integration/UsocValidationDecisionServiceTest.php",
+      "main": "84adae5addc8d64bc51442fd7d395704cafad63a",
+      "targetMain": "84adae5addc8d64bc51442fd7d395704cafad63a",
+      "s759": "3fab7fe34fcab13924f4b2dbbdd1a7fc63c2fbbe",
+      "b759": "84adae5addc8d64bc51442fd7d395704cafad63a",
+      "candidate": "3fab7fe34fcab13924f4b2dbbdd1a7fc63c2fbbe",
+      "kind": "source"
+    },
+    {
+      "path": "sif/tests/run-uc019-serialization-policy-pure.php",
+      "target": "sif/tests/run-uc019-serialization-policy-pure.php",
+      "main": null,
+      "targetMain": null,
+      "s759": "6caeb577de1ebc81b66aa49c8031a6ba6bb4b5b8",
+      "b759": null,
+      "candidate": "6caeb577de1ebc81b66aa49c8031a6ba6bb4b5b8",
+      "kind": "source"
+    }
+  ],
+  "newFiles": [
+    "intranet/DiscountValidationRequestMemo.php",
+    "intranet/tests/run-uc020-validation-memo-pure.php",
+    "sif/tests/run-uc020-canonical-boundary-pure.php"
+  ],
+  "dependencies": [
+    {
+      "path": "sif/src/autoload.php",
+      "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    {
+      "path": "sif/tests/bootstrap.php",
+      "sha": "09006c1a13385290e249d24cc0f7306fc6c3b98f"
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "sha": "7576a02193023ac92b6385964a7a40986fac3d23"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "sha": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "path": "codi-drive/intranet-actual/alumnes-validar-descomptes.php",
+      "sha": "7921d95529e2bf1cd03368aeb8366b3abfc9e086"
+    }
+  ],
+  "checks": 36,
+  "phpLint": 17,
+  "jsSyntax": true,
+  "status": "DRAFT_NO_GO",
+  "canonicalEndpoint": "503 before includes/session",
+  "mysql": false,
+  "http": false,
+  "smtp": false,
+  "ddlApplied": false,
+  "deployed": false,
+  "followupIssue": 708
+}

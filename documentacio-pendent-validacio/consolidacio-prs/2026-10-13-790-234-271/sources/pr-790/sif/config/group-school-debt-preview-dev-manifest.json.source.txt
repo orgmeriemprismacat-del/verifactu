@@ -1,0 +1,51 @@
+{
+  "kind": "UC006_GROUP_SCHOOL_DEBT_PREVIEW_ONLY",
+  "status": "DRAFT_NO_GO",
+  "date": "2026-10-12",
+  "scope": "SIF_DEV_TEST_AND_AUTHENTICATED_INTRANET_ONLY",
+  "sif_public_entry": "public/api/groups/school-debt-preview.php",
+  "sif_files": [
+    "public/api/groups/school-debt-preview.php",
+    "src/Service/GroupSchoolDebtReadModel.php",
+    "src/Service/GroupSchoolDebtReadService.php",
+    "src/Service/GroupSchoolTakeoverLockedSnapshotReader.php",
+    "src/Service/GroupSchoolPayerTakeoverGuard.php",
+    "src/Service/PaymentLinkSourceBlockGuard.php"
+  ],
+  "intranet_files": [
+    "SifInternalApiClient.php",
+    "SifPaymentLinkAdminService.php"
+  ],
+  "requires_existing_components": [
+    "InternalApiAuthenticator",
+    "InternalApiRequestRepository",
+    "SharedReceiptFundCoverageRepository",
+    "ManualSharedGlobalInvoiceScopeRepository",
+    "EnrollmentPaymentFlowLockRepository"
+  ],
+  "required_configuration_for_isolated_test_only": [
+    "SIF_ENV=DEV or TEST",
+    "SIF_GROUP_SCHOOL_DEBT_PREVIEW_ENABLED=1",
+    "SIF_PAYMENT_LINK_REVOCATION_WRITE_ROLES=<authorized finance roles>",
+    "SIF_INTERNAL_API_KEY_ID and SIF_INTERNAL_API_SECRET configured in private environment",
+    "SIF_GROUP_SCHOOL_DEBT_PREVIEW_API_URL=https://pay-dev.prisma.cat/api/groups/school-debt-preview.php or TEST equivalent",
+    "SIF_INTERNAL_GROUP_SCHOOL_DEBT_PREVIEW_SIGNED_PATH=/api/groups/school-debt-preview.php"
+  ],
+  "must_remain_disabled": [
+    "SIF_GROUP_SCHOOL_TAKEOVER_COMMIT_ENABLED",
+    "Any new GROUP school Redsys/payment-link activation"
+  ],
+  "must_verify_before_activation": [
+    "Current SIF database matches isolated sif_dev or sif_test",
+    "All existing SIF prerequisite migrations installed in isolated copy",
+    "Only authenticated finance Intranet controller with session, CSRF and same-origin may call admin service",
+    "SIF internal HMAC header and replay guard passes; PAYMENT_CHANNEL role fails",
+    "Unsigned GET/POST fails and payload only accepts action preview",
+    "Response always contains read_only=true and every can_* flag false",
+    "No invoice, payment, link, ledger or WEB write persists after read transaction rollback",
+    "No endpoint accessible from PUBLIC WEB routing or PRE/PROD",
+    "PHP syntax, MySQL 8, two-session locking and HTTP tests have run with logs"
+  ],
+  "activation": "NOT_AUTHORIZED",
+  "production": "NO_GO"
+}

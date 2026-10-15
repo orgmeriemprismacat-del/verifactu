@@ -14,7 +14,7 @@ try {
 
    //Busco els descomptes que poden tenir
    $consDesc = "SELECT CODI_DESCOMPTE, CURS_DESCOMPTE, DATA_INICI
-   				FROM trobades WHERE DATA_INICI<=CURRENT_TIME AND CURS_DESCOMPTE LIKE ? AND ESTAT=1";
+   				FROM trobades WHERE DATA_INICI<=CURRENT_TIMESTAMP AND CURS_DESCOMPTE LIKE ? AND ESTAT=1";
    $stmtDesc = $connexio->prepare($consDesc);
    $stmtDesc->bind_param("s", $cursDesc);
    $cursDesc = $codi."|%";
@@ -23,7 +23,7 @@ try {
    if ( $stmtDesc->num_rows() > 0 ) {
       $stmtDesc->bind_result($codiDesc, $cursDesc, $dataI);
       while( $stmtDesc->fetch() ) {
-         if ( $mostrar != '' ) $mostrar.='$';
+         if ( $mostrar != '' ) $mostrar.=',';
          $dataAct = new DateTime("now");
    		$diesCodiDescompte = explode('|', $codiDesc)[1];
 

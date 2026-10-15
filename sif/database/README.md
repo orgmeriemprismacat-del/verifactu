@@ -1,5 +1,9 @@
 # Persistència del SIF
 
+**Auditoria física i lògica amb quatre exports DEV:** [mapa transversal incloses `gestio_dev`, `notificacions` i la deriva UC-010](../../documentacio/05-bases-de-dades/MAPA-RELACIONS-4-BD-DEV-2026-10-11.md). `sif_dev` exportada registra 58/60 migracions del tall; NO fer bootstrap en aquest esquema no buit.
+
+**Diccionari funcional de les 89 taules:** [què fa cadascuna, com s'enllaça i quina migració la crea](../../documentacio/05-bases-de-dades/DICCIONARI-FUNCIONAL-SIF-DEV-2026-10-11.md). [Bootstrap phpMyAdmin només per a `sif_dev` completament buida](bootstrap/sif_dev_full_2026-10-11.sql). **No executar en BDs amb dades ni interpretar el document com a estat desplegat.**
+
 **Contractes canònics de canvi de curs i TPV:** [decisió i justificació funcional/SQL](../../documentacio/05-bases-de-dades/CONTRACTES-CANONICS-CANVI-CURS-I-CONCILIACIO-2026-10-10.md). La migració conservadora del canvi de curs s'ha incorporat des de #391; les taules TPV es regeixen pel primer CREATE de setembre. `MigrationRunner::inspect()` valida contractes crítics, però cap d'aquests canvis acredita l'estat real de MySQL.
 
 

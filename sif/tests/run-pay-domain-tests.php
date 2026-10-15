@@ -28,6 +28,8 @@ if (in_array('--mysql', $argv, true)) {
     $files = array_merge($files, [
         'Integration/RedsysCallbackTest.php',
         'Integration/RedsysCallbackWorkerTest.php',
+        'Integration/RedsysIngressRecoveryTest.php',
+        'Integration/RedsysSignedCallbackEvidenceTest.php',
         'Integration/RedsysCourseEndToEndSimulatedTest.php',
         'Integration/RedsysPackInvoiceServiceTest.php',
         'Integration/RedsysGroupInvoiceServiceTest.php',

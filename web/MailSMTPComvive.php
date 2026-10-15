@@ -7,6 +7,7 @@ class MailSMTPComvive {
     private $mailer; /**< Text PHPMailerAutoload*/
     private $firma; /**< Text firma del missatge */
     private $enviat = false; /**< bool resultat retornat per PHPMailer::send() */
+    private $devMocked = false; /**< DEV: cap SMTP real ni destinatari */
 
    /*********************************** FUNCIONS CONSTRUCTORS ***********************************/
    /*
@@ -20,6 +21,27 @@ class MailSMTPComvive {
    */
    public function __construct($username, $password, $nomFrom, $correuFrom, $nomReply, $correuReply, $nomTo, $correuTo, $subject, $missatge) {
       date_default_timezone_set('Europe/Madrid');
+      // Development is isolated from PrisMa's real SMTP transport by default.
+      // Mock mode intentionally does not deliver; sink mode uses loopback only.
+      $devMode = '';
+      $devRecipient = '';
+      if (getenv('SIF_ENV') === 'development') {
+         $devMode = strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE')));
+         if ($devMode === 'mock') {
+            $this->devMocked = true;
+            return;
+         }
+         if ($devMode === 'redirect') {
+            $devRecipient = trim((string) getenv('WEB_DEV_SMTP_TEST_RECIPIENT'));
+            if ($devRecipient === '' || filter_var($devRecipient, FILTER_VALIDATE_EMAIL) === false
+                || strpbrk($devRecipient, "\r\n") !== false) {
+                throw new RuntimeException('WEB_DEV_SMTP_TEST_RECIPIENT_REQUIRED');
+            }
+         } elseif ($devMode !== 'sink') {
+            throw new RuntimeException('WEB_DEV_SMTP_MODE_MUST_BE_MOCK_SINK_OR_REDIRECT');
+         }
+      }
+
 
       require_once 'PHPMailerAutoload.php';
       $this->mailer = new PHPMailer;
@@ -31,6 +53,14 @@ class MailSMTPComvive {
       $this->mailer->Port = '587';
       $this->mailer->SMTPSecure = 'tls';
       $this->mailer->SMTPAuth = true;
+      if ($devMode === 'sink') {
+         // Mailpit/MailHog on the same DEV host, never a remote recipient.
+         $this->mailer->Host = '127.0.0.1';
+         $this->mailer->Port = 1025;
+         $this->mailer->SMTPSecure = '';
+         $this->mailer->SMTPAuth = false;
+      }
+
 
       $depart = "Departament de Formaci&oacute;<br>
    	Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa<br>
@@ -62,10 +92,21 @@ class MailSMTPComvive {
       $this->mailer->Username = $username;
    	$this->mailer->Password = $password;
       $this->mailer->setFrom($correuFrom, $nomFrom);
-      $this->mailer->addReplyTo($correuReply, $nomReply);
-      $this->mailer->addAddress($correuTo, $nomTo);
-      $this->mailer->Subject = $subject;
-      $missatges = $missatge.$this->firma->obtenirText();
+      if ($devMode === 'redirect') {
+         // The original recipient never becomes an SMTP RCPT TO in DEV.
+         // Reply-To must not target the original learner either.
+         $this->mailer->addReplyTo($devRecipient, 'Proves PrisMa');
+         $this->mailer->addAddress($devRecipient, 'Proves PrisMa');
+         $this->mailer->Subject = '[DEV · ' . $subject . ']';
+         $destinacioOriginal = htmlspecialchars((string) $correuTo, ENT_QUOTES, 'UTF-8');
+         $missatges = '<p><strong>Prova DEV · destinatari original previst:</strong> '
+            . $destinacioOriginal . '</p>' . $missatge . $this->firma->obtenirText();
+      } else {
+         $this->mailer->addReplyTo($correuReply, $nomReply);
+         $this->mailer->addAddress($correuTo, $nomTo);
+         $this->mailer->Subject = $subject;
+         $missatges = $missatge.$this->firma->obtenirText();
+      }
       $this->mailer->msgHTML($missatges);
       $this->enviat = $this->mailer->send();
    }
@@ -82,7 +123,7 @@ class MailSMTPComvive {
    * @brief Retorna l'últim ErrorInfo de PHPMailer, si n'hi ha.
    */
    public function obtenirError() {
-      return $this->mailer->ErrorInfo;
+      return $this->devMocked ? 'DEV_SMTP_MOCK_NOT_SENT' : $this->mailer->ErrorInfo;
    }
 }
 ?>

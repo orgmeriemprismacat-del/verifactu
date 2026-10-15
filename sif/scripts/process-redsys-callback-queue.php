@@ -40,6 +40,7 @@ use Prisma\Sif\Service\PackEnrollmentFundAllocationService;
 use Prisma\Sif\Service\PackPaymentNotificationService;
 use Prisma\Sif\Service\RedsysCallbackDispatcher;
 use Prisma\Sif\Service\RedsysCallbackWorker;
+use Prisma\Sif\Service\RedsysWorkerResultClassifier;
 use Prisma\Sif\Service\RedsysCourseInvoiceService;
 use Prisma\Sif\Service\PaymentService;
 use Prisma\Sif\Service\RedsysCourseSettlementHandler;
@@ -59,6 +60,44 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
+$limit = 25;
+$workerId = '';
+$dsOrder = '';
+$targetedRequested = false;
+$argumentsValid = true;
+$seenOptions = [];
+foreach (array_slice($argv, 1) as $argument) {
+    $option = explode('=', $argument, 2)[0];
+    if (isset($seenOptions[$option])) {
+        $argumentsValid = false;
+        break;
+    }
+    $seenOptions[$option] = true;
+    if (str_starts_with($argument, '--limit=')) {
+        $rawLimit = substr($argument, strlen('--limit='));
+        if (preg_match('/^(?:[1-9][0-9]?|100)$/D', $rawLimit) !== 1) {
+            $argumentsValid = false;
+            break;
+        }
+        $limit = (int) $rawLimit;
+    } elseif (str_starts_with($argument, '--worker-id=')) {
+        $workerId = trim(substr($argument, strlen('--worker-id=')));
+    } elseif (str_starts_with($argument, '--ds-order=')) {
+        $targetedRequested = true;
+        $dsOrder = trim(substr($argument, strlen('--ds-order=')));
+    } else {
+        $argumentsValid = false;
+        break;
+    }
+}
+
+if (!$argumentsValid || $limit < 1 || $limit > 100 || $workerId === ''
+    || ($targetedRequested && preg_match('/^[A-Za-z0-9]{4,40}$/D', $dsOrder) !== 1)
+) {
+    fwrite(STDERR, "Usage: php sif/scripts/process-redsys-callback-queue.php --limit=25 --worker-id=pay-prisma-1 [--ds-order=ORDER]\n");
+    exit(1);
+}
+
 $baseDir = dirname(__DIR__);
 $config = require $baseDir . '/config/sif.php';
 $allowProduction = filter_var(
@@ -73,37 +112,12 @@ if (($config['env'] ?? 'local') === 'production' && !$allowProduction) {
     exit(1);
 }
 
-$limit = 25;
-$workerId = '';
-$dsOrder = '';
-$targetedRequested = false;
-foreach (array_slice($argv, 1) as $argument) {
-    if (str_starts_with($argument, '--limit=')) {
-        $limit = (int) substr($argument, strlen('--limit='));
-    } elseif (str_starts_with($argument, '--worker-id=')) {
-        $workerId = trim(substr($argument, strlen('--worker-id=')));
-    } elseif (str_starts_with($argument, '--ds-order=')) {
-        $targetedRequested = true;
-        $dsOrder = trim(substr($argument, strlen('--ds-order=')));
-    }
-}
-
-if ($limit < 1 || $limit > 100 || $workerId === ''
-    || ($targetedRequested && ($dsOrder === '' || strlen($dsOrder) > 40))
-) {
-    fwrite(STDERR, "Usage: php sif/scripts/process-redsys-callback-queue.php --limit=25 --worker-id=pay-prisma-1 [--ds-order=ORDER]\n");
-    exit(1);
-}
-
 try {
     $db = ConnectionFactory::make($config);
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $notifications = new RedsysNotificationRepository();
-    // The explicit partial F1 issuer lives in PR #622. This worker branch
-    // remains usable for complete legacy receipts before the shared merge,
-    // but fails CLOSED for partial receipts until the issuer/coverage module
-    // exists and is migrated. PHP accepts trailing positional arguments when
-    // reading this draft branch's older InvoiceService constructor.
+    // Fraccionament i cobertura mixta es van consolidar selectivament a main via #655.
+    // Conservar el wiring canònic actual; no restaurar constructors/emissors històrics #622/#631.
     $courseCoverage = new CommercialCourseInvoiceCoverageRepository();
     $invoiceService = new InvoiceService(
         new TransactionRunner($db),
@@ -212,6 +226,7 @@ try {
         new IncidentRepository(),
         5
     );
+    $resultClassifier = new RedsysWorkerResultClassifier();
     $counts = ['claimed' => 0, 'processed' => 0, 'retried' => 0, 'incidents' => 0, 'jasom_not_staged' => 0];
 
     for ($index = 0; $index < $limit; $index++) {
@@ -229,10 +244,10 @@ try {
         if (($result['novice_promotion_sync'] ?? null) === 'NOT_STAGED') {
             $counts['jasom_not_staged']++;
         }
-        $status = (string) ($result['status'] ?? 'PROCESSED');
-        if ($status === 'RETRY') {
+        $terminal = $resultClassifier->classify($result);
+        if ($terminal === 'RETRY') {
             $counts['retried']++;
-        } elseif ($status === 'INCIDENT') {
+        } elseif ($terminal === 'INCIDENT') {
             $counts['incidents']++;
         } else {
             $counts['processed']++;

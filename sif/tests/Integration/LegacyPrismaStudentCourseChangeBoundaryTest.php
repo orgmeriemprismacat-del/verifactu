@@ -317,15 +317,15 @@ PHP;
             $source
         );
         Assert::stringContainsString(
-            "$confirmed['correlation_id']",
+            "\$confirmed['correlation_id']",
             $source
         );
         Assert::stringContainsString(
-            "$economic['correlation_id']",
+            "\$economic['correlation_id']",
             $source
         );
         Assert::stringContainsString(
-            "$courseChangeCorrelationId !== ''",
+            "\$courseChangeCorrelationId !== ''",
             $source
         );
         Assert::stringContainsString(

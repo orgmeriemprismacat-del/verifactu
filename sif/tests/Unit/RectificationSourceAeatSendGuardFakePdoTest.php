@@ -116,8 +116,10 @@ final class RectificationSourceAeatSendGuardFakePdoTest
         Assert::same(2, count($db->queries));
     }
 
-    public function testUnlinkedOrdinaryF3DoesNotRequireUc005Confirmation(): void
+    public function testUnlinkedF3RetainsCurrentMainOrdinaryScope(): void
     {
+        // The historical #541 rejection proposal is tracked separately;
+        // this consolidation must preserve the current main F1/F2/F3 contract.
         $db = $this->db(linkedUuid: false);
         $db->invoice['TIPUS_FACTURA'] = 'F3';
         (new RectificationSourceAeatSendGuard())->assertSendable($db, self::R_UUID);
@@ -144,6 +146,30 @@ final class RectificationSourceAeatSendGuardFakePdoTest
             fn () => (new RectificationSourceAeatSendGuard())->assertSendable($db, self::R_UUID),
             409
         );
+    }
+
+    public function testSelfReferentialRectificationSourceIsBlockedBeforeAeat(): void
+    {
+        // A corrupted factura_rectificacio relation R -> R must never pass,
+        // even if the mocked source carries an otherwise accepted AEAT state.
+        $db = $this->db(linkedUuid: self::R_UUID);
+        Assert::throws(
+            SifException::class,
+            fn () => (new RectificationSourceAeatSendGuard())->assertSendable($db, self::R_UUID),
+            409
+        );
+        Assert::same(1, count($db->queries));
+    }
+
+    public function testCaseVariantSelfReferenceIsBlocked(): void
+    {
+        $db = $this->db(linkedUuid: strtoupper(self::R_UUID));
+        Assert::throws(
+            SifException::class,
+            fn () => (new RectificationSourceAeatSendGuard())->assertSendable($db, self::R_UUID),
+            409
+        );
+        Assert::same(1, count($db->queries));
     }
 
     public function testPendingOriginalIsBlocked(): void

@@ -8,12 +8,17 @@ use Prisma\Sif\Domain\PaymentStatusCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\PaymentActionEventRepository;
 use Prisma\Sif\Repository\PaymentRepository;
+use Prisma\Sif\Service\InstallmentEnrollmentFundAllocationService;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\PaymentActionGateway;
 use Prisma\Sif\Service\PaymentAuditContextFactory;
+use Prisma\Sif\Service\PaymentEnrollmentFundAllocationService;
+use Prisma\Sif\Service\PaymentOutcomeMapper;
+use Prisma\Sif\Service\PaymentRegistrationReceiptGuard;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PaymentService;
 
@@ -31,6 +36,8 @@ if ($rawBody === false) {
     JsonResponse::send(['ok' => false, 'error' => 'Could not read request body'], 400);
     return;
 }
+
+$outcomes = new PaymentOutcomeMapper();
 
 try {
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
@@ -50,9 +57,31 @@ try {
         (string) ($internalApi['payment_signed_path'] ?? '/api/payments/register.php')
     );
 
+    // Persist rejections independently of a payment transaction. Never store raw
+    // request bodies, bank data or other sensitive payload fields in audit events.
+    $rejected = static function (string $action, string $reason, array $safePayload = []) use ($db, $config, &$actor): void {
+        $context = (new PaymentAuditContextFactory())->build(
+            $config, $actor, $safePayload, $action, 'SIF_API', $reason
+        );
+        (new PaymentActionEventRepository(new UuidGenerator()))->append($db, array_merge($context, [
+            'result' => 'REJECTED', 'is_terminal' => true, 'error_code' => $reason,
+        ]));
+    };
+
     $payload = json_decode($rawBody, true);
     if (!is_array($payload)) {
+        $rejected('VALIDATION_REJECTED', 'INVALID_JSON');
         throw SifException::validation('Invalid JSON');
+    }
+
+    // UC-002 general payment registration has no enrollment-fund
+    // provenance writer. REFUND must use the governed UC-006 path with
+    // invoice owner, economic decision and a matching REFUND_EXIT, not this
+    // generic CHARGE/COMPENSATION registration endpoint.
+    if (strtoupper(trim((string) ($payload['movement_type'] ?? ''))) === 'REFUND') {
+        throw SifException::forbidden(
+            'Generic payment registration cannot create REFUND; use UC-006 with source-fund provenance'
+        );
     }
 
     $roles = array_values(array_filter(array_map(
@@ -64,7 +93,53 @@ try {
         (array) ($config['payments']['write_roles'] ?? [])
     )));
     if ($allowedRoles === [] || array_intersect($roles, $allowedRoles) === []) {
+        $rejected('ACCESS_DENIED', 'UC002_ACCESS_DENIED');
         throw SifException::forbidden('Payment registration role is not authorized');
+    }
+
+    $actor['effective_role'] = array_values(array_intersect($allowedRoles, $roles))[0];
+
+    // UC-002 only accepts direct manual charge registrations. Other economic
+    // operations must use their dedicated authenticated reconciliation flows.
+    $method = strtoupper(trim((string) ($payload['method'] ?? '')));
+    $channel = strtoupper(trim((string) ($payload['source_channel'] ?? '')));
+    $movement = strtoupper(trim((string) ($payload['movement_type'] ?? '')));
+    if ($method === 'REDSYS' || in_array($channel, ['TPV', 'RECONCILIATION', 'REDSYS', 'REDSYS_CALLBACK', 'REDSYS_WORKER'], true)) {
+        $rejected('VALIDATION_REJECTED', 'UC002_RECONCILIATION_ROUTE_REQUIRED');
+        throw SifException::conflict('Redsys payments require the dedicated reconciliation flow');
+    }
+    if ($method === 'COMPENSACIO' || ($movement !== '' && $movement !== 'CHARGE')) {
+        $rejected('VALIDATION_REJECTED', 'UC002_MOVEMENT_ROUTE_REQUIRED');
+        throw SifException::conflict('Non-charge economic movements require their dedicated flow');
+    }
+    foreach ((array) ($payload['allocations'] ?? []) as $allocation) {
+        if (!is_array($allocation)) {
+            continue;
+        }
+        $type = strtoupper(trim((string) ($allocation['allocation_type'] ?? '')));
+        if (in_array($type, ['CREDIT_COMPENSATION', 'CLAIM_PAYMENT'], true)) {
+            $rejected('VALIDATION_REJECTED', 'UC002_SPECIAL_ROUTE_REQUIRED');
+            throw SifException::conflict('Compensations and claim payments require their dedicated flow');
+        }
+    }
+    if ($channel === 'INTRANET' && $method === 'TRANSFERENCIA'
+        && trim((string) ($payload['bank'] ?? '')) === '') {
+        $rejected('VALIDATION_REJECTED', 'UC002_TRANSFER_BANK_REQUIRED');
+        throw SifException::validation('Intranet transfer payments require bank metadata');
+    }
+    if ($channel === 'INTRANET' && in_array($method, ['TRANSFERENCIA', 'MANUAL'], true)
+        && trim((string) ($payload['reference'] ?? '')) === '') {
+        $rejected('VALIDATION_REJECTED', 'UC002_EXTERNAL_RECEIPT_REQUIRED');
+        throw SifException::validation('Intranet manual payments require a stable external reference');
+    }
+
+    // Receipt identity is distinct from request idempotency. The pure guard
+    // is unit-testable and rejects untraceable manual/transfer money receipts.
+    try {
+        (new PaymentRegistrationReceiptGuard())->assertPresent($payload);
+    } catch (SifException $exception) {
+        $rejected('VALIDATION_REJECTED', 'UC002_RECEIPT_IDENTITY_REQUIRED');
+        throw $exception;
     }
 
     $transactions = new TransactionRunner($db);
@@ -77,11 +152,26 @@ try {
         )
     );
 
-    $auditContext = (new PaymentAuditContextFactory())->build(
-        $config,
-        $actor,
-        $payload,
-        'CREATE'
+    try {
+        $auditContext = (new PaymentAuditContextFactory())->build(
+            $config,
+            $actor,
+            $payload,
+            'CREATE'
+        );
+    } catch (SifException $exception) {
+        // Invalid optional audit metadata must not create a payment or ledger
+        // movement; persist a reason-only rejection using trusted identifiers.
+        $rejected('VALIDATION_REJECTED', 'UC002_INVALID_AUDIT_METADATA');
+        throw $exception;
+    }
+
+    $funds = new PaymentEnrollmentFundAllocationService(
+        new EnrollmentFundMovementRepository(new UuidGenerator())
+    );
+
+    $installmentFunds = new InstallmentEnrollmentFundAllocationService(
+        new EnrollmentFundMovementRepository(new UuidGenerator())
     );
 
     $result = (new PaymentActionGateway(
@@ -90,14 +180,39 @@ try {
         new PaymentActionEventRepository(new UuidGenerator())
     ))->run(
         $auditContext,
-        static fn (\PDO $txDb): array =>
-            $service->registerPaymentInTransaction($txDb, $payload)
+        static function (\PDO $txDb) use ($service, $payload, $funds, $installmentFunds): array {
+            $funds->assertAttributionContract($payload, $txDb);
+            $hasInstallment = false;
+            foreach ((array) ($payload['allocations'] ?? []) as $allocation) {
+                if (is_array($allocation) && strtoupper(trim((string) ($allocation['allocation_type'] ?? ''))) === 'INSTALLMENT_PAYMENT') {
+                    $hasInstallment = true;
+                }
+            }
+            $hasExplicitPlan = isset($payload['enrollment_allocations'])
+                && is_array($payload['enrollment_allocations']) && $payload['enrollment_allocations'] !== [];
+            if ($hasInstallment && $hasExplicitPlan) {
+                throw SifException::validation('Installment and explicit enrollment allocation plans cannot be combined');
+            }
+            $paymentResult = $service->registerPaymentInTransaction($txDb, $payload);
+            if ($hasExplicitPlan) {
+                $paymentResult['enrollment_fund_allocation'] = $funds->allocate($txDb, $payload, $paymentResult);
+            }
+            if ($hasInstallment) {
+                $paymentResult['enrollment_fund_allocation'] = $installmentFunds->allocate($txDb, $payload, $paymentResult);
+            }
+            return $paymentResult;
+        }
     );
 
     $result['actor_id'] = (string) ($actor['actor_id'] ?? '');
     $result['request_id'] = (string) ($actor['request_id'] ?? '');
 
+    $result['outcome'] = $outcomes->success($result);
     JsonResponse::send($result);
 } catch (\Throwable $exception) {
-    JsonResponse::fromThrowable($exception);
+    JsonResponse::send([
+        'ok' => false,
+        'outcome' => $outcomes->failure($exception),
+        'error' => $outcomes->publicMessage($exception),
+    ], $outcomes->status($exception));
 }

@@ -1,0 +1,268 @@
+$ php intranet/tests/test-uc004-access-document-client.php
+[PASS] role and identity normalization
+[PASS] denied role does not issue invoices
+[PASS] empty identity fails closed
+[PASS] valid CSRF accepted
+[PASS] wrong CSRF rejected
+[PASS] expired CSRF rejected and rotated
+[PASS] client rejects unsigned remote HTTP
+[PASS] client rejects weak secret
+[PASS] client rejects invalid document ID or invoice UUID before network
+[PASS] client rejects actor header injection before network
+[PASS] client rejects roles with control characters
+[PASS] client rejects comma-separated role spoofing
+[PASS] client rejects non-string roles
+[PASS] document client never follows signed HTTP redirects
+[PASS] document client discards interim headers before final HTTP response
+[PASS] session actor rejects CRLF before HMAC
+[PASS] session actor rejects oversized identity
+[PASS] session role rejects control characters
+[PASS] session role rejects comma-joined role spoofing
+[PASS] session role rejects non-string type
+20 UC-004 PHP unit tests passed (no DB/HTTP)
+
+$ php sif/tests/run-uc004-p06-unit.php
+[PASS] Prisma\Sif\Tests\Unit\InvoiceBeforePaymentDocumentProjectionServiceTest::testLatestPendingJobHidesOlderReadyPdf
+[PASS] Prisma\Sif\Tests\Unit\InvoiceBeforePaymentDocumentProjectionServiceTest::testLatestCompletedJobExposesOnlyItsReadyPdf
+[PASS] Prisma\Sif\Tests\Unit\InvoiceBeforePaymentDocumentProjectionServiceTest::testCompletedJobWithMissingOrUnavailableDocumentFailsClosed
+[PASS] Prisma\Sif\Tests\Unit\InvoiceBeforePaymentDocumentProjectionServiceTest::testPreJobFallbackRejectsOlderPdfWithSameInvoice
+[PASS] Prisma\Sif\Tests\Unit\InvoiceBeforePaymentDocumentProjectionServiceTest::testFailClosedWhenLatestCompletedPdfIsNotReady
+[PASS] Prisma\Sif\Tests\Unit\InvoiceBeforePaymentDocumentProjectionServiceTest::testPreJobArchivedRepresentationUsesReadyContract
+[PASS] Prisma\Sif\Tests\Unit\InvoiceBeforePaymentDocumentProjectionServiceTest::testPreJobNewestPendingBlocksOlderReadyRepresentation
+[PASS] Prisma\Sif\Tests\Unit\InvoiceBeforePaymentDocumentProjectionServiceTest::testCompletedPdfJobRejectsXmlRepresentationEvenWhenReady
+[PASS] Prisma\Sif\Tests\Unit\InvoiceBeforePaymentDocumentProjectionServiceTest::testCompletedPdfJobKeepsValidPdfAvailable
+[PASS] Prisma\Sif\Tests\Unit\InvoiceBeforePaymentDocumentProjectionServiceTest::testPreJobReadyDocumentRemainsAvailableForCompatibility
+[PASS] Prisma\Sif\Tests\Integration\InvoiceBeforePaymentDocumentHttpEndpointTest::testEndpointRequiresSignedUc004ActorAndExactCurrentPdfRepresentation
+[PASS] Prisma\Sif\Tests\Integration\InvoiceBeforePaymentDocumentHttpEndpointTest::testDocumentIdAndActorPayloadHaveNoCoerciveCasts
+[PASS] Prisma\Sif\Tests\Integration\InvoiceBeforePaymentDocumentHttpEndpointTest::testSignedDocumentPathHasExplicitConfigMapping
+[PASS] Prisma\Sif\Tests\Integration\InvoiceBeforePaymentDocumentHttpEndpointTest::testStatusAndDownloadDelegateCurrentRepresentationRulesToProjectionService
+UC-004 P06: 14 passed, 0 failed
+
+$ php intranet/tests/test-uc004-document-response-guard.php
+[PASS] status correct UUID and JSON accepted
+[PASS] status wrong UUID returns 409
+[PASS] status invalid content type returns 502
+[PASS] status ok false returns 502
+[PASS] status READY with integer PDF document ID accepted
+[PASS] status non-ready unavailable with null ID accepted
+[PASS] status malformed READY IDs fail closed with 502
+[PASS] status inconsistent availability fails closed with 502
+[PASS] bridge enforces status and PDF checks
+[PASS] bridge has no permissive missing MIME fallback
+[PASS] bridge rejects permissive PHP document_id casts
+[PASS] bridge validates UUID and action scalar types
+[PASS] bridge maps SIF redirects to 502
+[PASS] valid current fiscal PDF accepted
+[PASS] PDF wrong invoice UUID returns 409
+[PASS] PDF missing Content-Type returns 502
+[PASS] PDF missing fiscal document type returns 502
+[PASS] HTML bytes disguised as PDF return 502
+18 UC-004 P06 proxy response guard tests passed (no HTTP/MySQL)
+
+$ php intranet/tests/test-uc004-inscription-search.php
+[PASS] 37 UC-004 inscription search checks (no DB/session/E2E)
+
+$ php intranet/tests/test-uc004-issue-request-validator.php
+[PASS] 46 UC-004 preview/confirm request boundary tests (no network/DB)
+
+$ node intranet/tests/test-uc004-p06-browser.cjs
+[PASS] avoidCrossEnvironmentAjax
+[PASS] rejectStaleFirstInvoice
+[PASS] rejectMismatchedUuidResponse
+[PASS] stopOnForbidden
+[PASS] cancelOnPageHide
+[PASS] pendingSchedulesSingleRetry
+6 UC-004 P06 JS simulation tests passed
+
+$ bash intranet/tests/run-uc007-session-bootstrap.sh
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/inc/comprovarSessio.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/tests/test-uc007-session-bootstrap.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/Usuari.php
+UC-007 session bootstrap: 16 passed, 0 failed
+
+$ php sif/tests/run-uc007-document-read-pure.php
+[PASS] A-R1-R2 retains direct relation and resolves ancestors
+[PASS] cyclic ancestry terminates without duplicate inherited relations
+[PASS] multiple originals both contribute relations
+[PASS] full fiscal family returns both generations from original
+[PASS] PDF job state remains authoritative over old custodied document
+[PASS] custodied PDF without job reports READY without enqueue
+[PASS] missing PDF and job report NOT_ENQUEUED
+[PASS] reconciliation payment read remains available
+UC-007 document read: 8/8 passed
+
+$ php intranet/tests/run-uc004-document-consolidation-pure.php
+[PASS] intranet/alumnes-genera-factura-abans-pagar.php GET before dependencies/session
+[PASS] intranet/alumnes-genera-factura-abans-pagar.php POST before dependencies/session
+[PASS] intranet/alumnes-genera-factura-abans-pagar.php PUT before dependencies/session
+[PASS] intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php GET before dependencies/session
+[PASS] intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php POST before dependencies/session
+[PASS] intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php PUT before dependencies/session
+[PASS] intranet/ajax/alumnes/sifFacturaAbansPagar.php GET before dependencies/session
+[PASS] intranet/ajax/alumnes/sifFacturaAbansPagar.php POST before dependencies/session
+[PASS] intranet/ajax/alumnes/sifFacturaAbansPagar.php PUT before dependencies/session
+[PASS] intranet/ajax/alumnes/sifFacturaAbansPagarToken.php GET before dependencies/session
+[PASS] intranet/ajax/alumnes/sifFacturaAbansPagarToken.php POST before dependencies/session
+[PASS] intranet/ajax/alumnes/sifFacturaAbansPagarToken.php PUT before dependencies/session
+[PASS] intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php GET before dependencies/session
+[PASS] intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php POST before dependencies/session
+[PASS] intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php PUT before dependencies/session
+[PASS] intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php GET before dependencies/session
+[PASS] intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php POST before dependencies/session
+[PASS] intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php PUT before dependencies/session
+[PASS] sif/public/api/factures/before-payment-document.php GET before dependencies/session
+[PASS] sif/public/api/factures/before-payment-document.php POST before dependencies/session
+[PASS] sif/public/api/factures/before-payment-document.php PUT before dependencies/session
+[PASS] development canonical
+[PASS] test canonical
+[PASS] missing environment
+[PASS] production unqualified
+[PASS] preproduction unqualified
+[PASS] unknown environment
+[PASS] cross environment
+[PASS] foreign host
+[PASS] wrong URL path
+[PASS] wrong signed path
+[PASS] userinfo rejected
+[PASS] query rejected
+[PASS] fragment rejected
+[PASS] alternate port
+[PASS] weak secret
+[PASS] unsafe key identifier
+[PASS] test loopback exact flag
+[PASS] test loopback ambiguous flag
+[PASS] development loopback denied
+[PASS] external HTTP denied
+[PASS] standard HTTPS port
+[PASS] target revalidated before transport
+UC004 document boundaries: 43 PASS; no DB/HTTP/PDF worker
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/SifUc004InscriptionSearchHtml.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/SifUc004InscriptionSearchHtml.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/SifUc004DocumentClient.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/SifUc004DocumentClient.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/SifUc004DocumentResponseGuard.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/SifUc004DocumentResponseGuard.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/SifUc004InscriptionSearchInput.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/SifUc004InscriptionSearchInput.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/SifInternalDocumentClient.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/SifInternalDocumentClient.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/alumnes-genera-factura-abans-pagar.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/alumnes-genera-factura-abans-pagar.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/SifInvoiceBeforePaymentAccess.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/SifInvoiceBeforePaymentAccess.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/SifUc004IssueRequestValidator.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/SifUc004IssueRequestValidator.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/LegacyInvoiceMutationAuthorization.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/LegacyInvoiceMutationAuthorization.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/SifAuthenticatedActor.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/SifAuthenticatedActor.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/Usuari.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/Usuari.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/Uc001ReadChannelGate.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/Uc001ReadChannelGate.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/tests/run-uc004-document-consolidation-pure.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/tests/run-uc004-document-consolidation-pure.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/tests/test-uc004-document-response-guard.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/tests/test-uc004-document-response-guard.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/tests/test-uc007-session-bootstrap.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/tests/test-uc007-session-bootstrap.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/tests/test-uc004-inscription-search.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/tests/test-uc004-inscription-search.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/tests/test-uc004-document-client-loopback.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/tests/test-uc004-document-client-loopback.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/tests/test-uc004-access-document-client.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/tests/test-uc004-access-document-client.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/tests/test-uc004-issue-request-validator.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/tests/test-uc004-issue-request-validator.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/inc/comprovarSessio.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/inc/comprovarSessio.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/ajax/alumnes/sifFacturaAbansPagarToken.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/ajax/alumnes/sifFacturaAbansPagarToken.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/ajax/alumnes/sifFacturaAbansPagar.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/ajax/alumnes/sifFacturaAbansPagar.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/tests/bootstrap.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/tests/bootstrap.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/tests/run-uc007-document-read-pure.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/tests/run-uc007-document-read-pure.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/tests/run-uc004-p06-unit.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/tests/run-uc004-p06-unit.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/config/sif.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/config/sif.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/src/autoload.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/src/autoload.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/tools/pdf-crash-http-test.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/tools/pdf-crash-http-test.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/tests/Unit/InvoiceBeforePaymentDocumentProjectionServiceTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/tests/Unit/InvoiceBeforePaymentDocumentProjectionServiceTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/tests/Integration/InvoiceQueryServiceTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/tests/Integration/InvoiceQueryServiceTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/tests/Integration/FiscalDocumentJobProcessorTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/tests/Integration/FiscalDocumentJobProcessorTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/tests/Integration/InvoiceBeforePaymentDocumentHttpEndpointTest.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/tests/Integration/InvoiceBeforePaymentDocumentHttpEndpointTest.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/tests/Support/Assert.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/tests/Support/Assert.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/public/api/factures/before-payment-document.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/public/api/factures/before-payment-document.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/src/Repository/InvoiceReadRepository.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/src/Repository/InvoiceReadRepository.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/src/Service/InvoiceBeforePaymentDocumentProjectionService.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/src/Service/InvoiceBeforePaymentDocumentProjectionService.php
+
+$ php -l /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/src/Exception/SifException.php
+No syntax errors detected in /workspace/scratch/34a5b705d5bf/pr-union24/candidate/sif/src/Exception/SifException.php
+
+$ node --check /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/js/alumnes-genera-factura-abans-pagar.js
+
+$ node --check /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/tests/test-uc004-p06-browser.cjs
+
+$ bash -n /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/tests/run-uc007-session-bootstrap.sh
+
+$ bash -n /workspace/scratch/34a5b705d5bf/pr-union24/candidate/intranet/tests/run-uc004-p06.sh
+
+PHP 8.3.6: 208 local checks PASS (20 access/client,14 PDF projection/static API contract,18 document response,37 inscription search,46 issue input,6 JS simulation,16 session,8 repository read,43 disabled entry/client target guards). 40 PHP lint PASS; JS/CJS syntax, bash -n PASS.55 downloaded source/main/base blobs and9 dependencies exact. Main shared document client unchanged. No MySQL/HTTP/browser/PDF worker/crash/AEAT/SMTP/DDL/FTP/hosting. Loopback HTTP suite preserved/adapted but NOT RUN; PDF crash remains BLOCKED/NOT RUN.

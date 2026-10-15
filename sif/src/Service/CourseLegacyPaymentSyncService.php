@@ -18,75 +18,157 @@ final class CourseLegacyPaymentSyncService
             throw SifException::validation('Invalid legacy course sync identity');
         }
 
-        $stmt = $sifDb->prepare(
-            "SELECT COALESCE(SUM(CASE
-                WHEN TIPUS_MOVIMENT IN ('CHARGE','COMPENSATION') THEN IMPORT
-                WHEN TIPUS_MOVIMENT = 'REFUND' THEN -IMPORT
-                ELSE 0 END), 0)
-             FROM payment_transaction
-             WHERE IDPAG = ? AND ESTAT = 'CONFIRMED'"
-        );
-        $stmt->execute([$idpag]);
-        $confirmedRaw = $stmt->fetchColumn();
-        $confirmedCents = max(0, $this->signedCents($confirmedRaw, 'confirmed payment total'));
-        $confirmed = $this->amount($confirmedCents);
-
-        $legacy = $legacyDb->prepare(
-            'SELECT A_PAGAR, PAGAMENT, FRACCIO, `INSC CURS`
-             FROM inscripcions WHERE ID = ? AND IDPAG = ? LIMIT 1'
-        );
-        $legacy->execute([$idInsc, $idpag]);
-        $row = $legacy->fetch(\PDO::FETCH_ASSOC);
-        if (!is_array($row)) {
-            throw SifException::conflict('Legacy inscription not found during SIF payment sync');
+        // This is a post-COMMIT SIF -> WEB projection. A transaction opened
+        // earlier on SIF could hold an old REPEATABLE READ snapshot even after
+        // the WEB lock is acquired; retry with a fresh SIF connection instead.
+        if ($sifDb->inTransaction()) {
+            throw SifException::conflict('Course WEB projection requires a fresh committed SIF read');
         }
 
-        $contractTotalCents = $this->signedCents($row['A_PAGAR'] ?? 0, 'legacy contract total');
-        if ($contractTotalCents <= 0) {
-            throw SifException::conflict('Legacy inscription has invalid contract total');
+        // A worker must own the WEB transaction to guarantee that its
+        // projection is committed before the callback is acknowledged.
+        if ($legacyDb->inTransaction()) {
+            throw SifException::conflict('Course WEB projection requires its own WEB transaction');
+        }
+        // Use the SAME per-enrollment SIF mutex as RedsysCourseSettlementHandler.
+        // The settlement releases it before RedsysLegacySyncingProcessor projects
+        // to WEB. Reacquiring it here serializes both settlements and projections
+        // and ensures the SIF total is read only AFTER winning the mutex.
+        // Never use GREATEST(PAGAMENT, ...): legitimate refunds can lower totals.
+        $lockName = 'SIF.CURS.' . substr(hash('sha256', (string) $idInsc), 0, 40);
+        $lock = $sifDb->prepare('SELECT GET_LOCK(?, 10)');
+        $lock->execute([$lockName]);
+        if ((int) $lock->fetchColumn() !== 1) {
+            throw new \RuntimeException('Course legacy projection lock unavailable; retry original callback');
         }
 
-        $projectedCents = min($contractTotalCents, $confirmedCents);
-        $projected = $this->amount($projectedCents);
-        $paid = $projectedCents >= $contractTotalCents;
-        $timestamp = date('Y-m-d H:i:s');
-        $noteToken = 'SIF_PAYMENT ' . $uuidFactura;
+        try {
+            return $this->syncWhileLocked(
+                $sifDb, $legacyDb, $idpag, $idInsc, $uuidFactura, $numVisible
+            );
+        } finally {
+            // Advisory locks are connection scoped, not transaction scoped.
+            // Failure to release must fail closed so the callback is retried.
+            $unlock = $sifDb->prepare('SELECT RELEASE_LOCK(?)');
+            $unlock->execute([$lockName]);
+            if ((int) $unlock->fetchColumn() !== 1) {
+                throw new \RuntimeException('Course legacy projection lock release failed; retry original callback');
+            }
+        }
+    }
 
-        $update = $legacyDb->prepare(
-            "UPDATE inscripcions
-             SET PAGAMENT = ?,
-                 `DATA PAG` = CASE WHEN ? = 1 THEN COALESCE(`DATA PAG`, ?) ELSE `DATA PAG` END,
-                 `INSC CURS` = CASE WHEN ? = 1 AND `INSC CURS` = 'M' THEN '1' ELSE `INSC CURS` END,
-                 OBSERVACIONS = CASE
-                    WHEN LOCATE(?, COALESCE(OBSERVACIONS, '')) > 0 THEN OBSERVACIONS
-                    ELSE CONCAT(COALESCE(OBSERVACIONS, ''), '\n', ?, ' ', ?, ' ', ?)
-                 END
-             WHERE ID = ? AND IDPAG = ?"
-        );
-        $update->execute([
-            $projected,
-            $paid ? 1 : 0,
-            $timestamp,
-            $paid ? 1 : 0,
-            $noteToken,
-            $noteToken,
-            $numVisible,
-            $paid ? 'PAID' : 'PARTIALLY_PAID',
-            $idInsc,
-            $idpag,
-        ]);
-
-        if ($update->rowCount() > 1) {
-            throw SifException::conflict('Legacy course sync updated more than one inscription');
+    private function syncWhileLocked(
+        \PDO $sifDb,
+        \PDO $legacyDb,
+        int $idpag,
+        int $idInsc,
+        string $uuidFactura,
+        string $numVisible
+    ): array {
+        // This is a post-COMMIT SIF -> WEB projection. A transaction opened
+        // earlier on SIF could hold an old REPEATABLE READ snapshot even after
+        // the WEB lock is acquired; retry with a fresh SIF connection instead.
+        if ($sifDb->inTransaction()) {
+            throw SifException::conflict('Course WEB projection requires a fresh committed SIF read');
         }
 
-        return [
-            'idpag' => $idpag,
-            'id_insc' => $idInsc,
-            'confirmed_amount' => $confirmed,
-            'projected_payment' => $projected,
-            'status' => $paid ? 'PAID' : 'PARTIALLY_PAID',
-        ];
+        // A worker must own the WEB transaction to guarantee that its
+        // projection is committed before the callback is acknowledged.
+        if ($legacyDb->inTransaction()) {
+            throw SifException::conflict('Course WEB projection requires its own WEB transaction');
+        }
+        if (!$legacyDb->beginTransaction()) {
+            throw SifException::conflict('Course WEB projection could not start WEB transaction');
+        }
+
+        try {
+            // Serialize ALL workers for the same WEB enrollment before
+            // querying the authoritative SIF ledger. Reading SIF first would
+            // allow an older worker to overwrite a newer projection.
+            $legacy = $legacyDb->prepare(
+                'SELECT A_PAGAR, PAGAMENT, FRACCIO, `INSC CURS`
+                 FROM inscripcions WHERE ID = ? AND IDPAG = ? FOR UPDATE'
+            );
+            $legacy->execute([$idInsc, $idpag]);
+            $row = $legacy->fetch(\PDO::FETCH_ASSOC);
+            if (!is_array($row)) {
+                throw SifException::conflict('Legacy inscription not found during SIF payment sync');
+            }
+
+            $contractTotalCents = $this->signedCents($row['A_PAGAR'] ?? 0, 'legacy contract total');
+            if ($contractTotalCents <= 0) {
+                throw SifException::conflict('Legacy inscription has invalid contract total');
+            }
+
+            // Read AFTER obtaining the WEB row lock. The sum deliberately
+            // includes refunds and compensation: MAX(old, new) would break
+            // legitimate adjustments. Never use browser/PAGAMENT as source.
+            $stmt = $sifDb->prepare(
+                "SELECT COALESCE(SUM(CASE
+                    WHEN TIPUS_MOVIMENT IN ('CHARGE','COMPENSATION') THEN IMPORT
+                    WHEN TIPUS_MOVIMENT = 'REFUND' THEN -IMPORT
+                    ELSE 0 END), 0)
+                 FROM payment_transaction
+                 WHERE IDPAG = ? AND ESTAT = 'CONFIRMED'"
+            );
+            $stmt->execute([$idpag]);
+            $confirmedRaw = $stmt->fetchColumn();
+            $confirmedCents = max(0, $this->signedCents($confirmedRaw, 'confirmed payment total'));
+            $confirmed = $this->amount($confirmedCents);
+
+            $projectedCents = min($contractTotalCents, $confirmedCents);
+            $projected = $this->amount($projectedCents);
+            $paid = $projectedCents >= $contractTotalCents;
+            $timestamp = date('Y-m-d H:i:s');
+            $noteToken = 'SIF_PAYMENT ' . $uuidFactura;
+
+            $update = $legacyDb->prepare(
+                "UPDATE inscripcions
+                 SET PAGAMENT = ?,
+                     `DATA PAG` = CASE WHEN ? = 1 THEN COALESCE(`DATA PAG`, ?) ELSE `DATA PAG` END,
+                     `INSC CURS` = CASE WHEN ? = 1 AND `INSC CURS` = 'M' THEN '1' ELSE `INSC CURS` END,
+                     OBSERVACIONS = CASE
+                        WHEN LOCATE(?, COALESCE(OBSERVACIONS, '')) > 0 THEN OBSERVACIONS
+                        ELSE CONCAT(COALESCE(OBSERVACIONS, ''), '\n', ?, ' ', ?, ' ', ?)
+                     END
+                 WHERE ID = ? AND IDPAG = ?"
+            );
+            if (!$update->execute([
+                $projected,
+                $paid ? 1 : 0,
+                $timestamp,
+                $paid ? 1 : 0,
+                $noteToken,
+                $noteToken,
+                $numVisible,
+                $paid ? 'PAID' : 'PARTIALLY_PAID',
+                $idInsc,
+                $idpag,
+            ])) {
+                throw SifException::conflict('Legacy course payment projection update failed');
+            }
+
+            if ($update->rowCount() > 1) {
+                throw SifException::conflict('Legacy course sync updated more than one inscription');
+            }
+
+            if (!$legacyDb->commit()) {
+                throw SifException::conflict('Course WEB projection could not commit WEB transaction');
+            }
+
+            return [
+                'idpag' => $idpag,
+                'id_insc' => $idInsc,
+                'confirmed_amount' => $confirmed,
+                'projected_payment' => $projected,
+                'status' => $paid ? 'PAID' : 'PARTIALLY_PAID',
+            ];
+        } catch (\Throwable $error) {
+            if ($legacyDb->inTransaction()) {
+                $legacyDb->rollBack();
+            }
+            throw $error;
+        }
     }
 
     private function signedCents(mixed $value, string $label): int

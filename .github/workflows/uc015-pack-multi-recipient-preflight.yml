@@ -1,0 +1,49 @@
+name: UC-015 PACK multi-recipient locked preflight (no DB)
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php"
+      - "sif/src/Service/PackMultiRecipientReceiptPartitionPlanner.php"
+      - "sif/src/Service/PackMultiRecipientLockedPreflightService.php"
+      - "sif/tests/Unit/PackMultiRecipientReceiptPartitionPlannerTest.php"
+      - "sif/tests/Unit/PackMultiRecipientLockedCoverageRepositoryTest.php"
+      - "sif/tests/Unit/PackMultiRecipientAtomicResultGuardTest.php"
+      - "sif/src/Service/PackMultiRecipientAtomicResultGuard.php"
+      - "sif/tests/run-pack-multi-recipient-no-db.php"
+      - "sif/tests/Integration/PackMultiRecipientLockedPreflightMysqlTest.php"
+      - "sif/tests/run-pack-multi-recipient-mysql.php"
+      - ".github/workflows/uc015-pack-multi-recipient-preflight.yml"
+  push:
+    branches: [main]
+    paths:
+      - "sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php"
+      - "sif/src/Service/PackMultiRecipientReceiptPartitionPlanner.php"
+      - "sif/src/Service/PackMultiRecipientLockedPreflightService.php"
+      - "sif/tests/Unit/PackMultiRecipientReceiptPartitionPlannerTest.php"
+      - "sif/tests/Unit/PackMultiRecipientLockedCoverageRepositoryTest.php"
+      - "sif/tests/Unit/PackMultiRecipientAtomicResultGuardTest.php"
+      - "sif/src/Service/PackMultiRecipientAtomicResultGuard.php"
+      - "sif/tests/run-pack-multi-recipient-no-db.php"
+      - "sif/tests/Integration/PackMultiRecipientLockedPreflightMysqlTest.php"
+      - "sif/tests/run-pack-multi-recipient-mysql.php"
+
+jobs:
+  pack-multi-recipient-pure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check PHP syntax
+        run: |
+          php -l sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php
+          php -l sif/src/Service/PackMultiRecipientReceiptPartitionPlanner.php
+          php -l sif/src/Service/PackMultiRecipientLockedPreflightService.php
+          php -l sif/src/Service/PackMultiRecipientAtomicResultGuard.php
+          php -l sif/tests/Unit/PackMultiRecipientReceiptPartitionPlannerTest.php
+          php -l sif/tests/Unit/PackMultiRecipientLockedCoverageRepositoryTest.php
+          php -l sif/tests/Unit/PackMultiRecipientAtomicResultGuardTest.php
+          php -l sif/tests/run-pack-multi-recipient-no-db.php
+          php -l sif/tests/Integration/PackMultiRecipientLockedPreflightMysqlTest.php
+          php -l sif/tests/run-pack-multi-recipient-mysql.php
+      - name: Run pure partition and locked-reader contracts
+        run: php sif/tests/run-pack-multi-recipient-no-db.php

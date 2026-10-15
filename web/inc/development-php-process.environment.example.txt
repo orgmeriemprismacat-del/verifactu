@@ -1,4 +1,5 @@
-# Set these values in the hosting PHP process for BOTH WEB-DEV and PAY-DEV.
+# Configure on WEB-DEV and, only where required, the separate PAY-DEV PHP process.
+# Each host has its OWN environment; never copy passwords between databases.
 # This file is configuration material, not an automatically loaded runtime file.
 # Keep real credentials private. Do not upload this file to the DocumentRoot.
 SIF_ENV=development
@@ -6,4 +7,18 @@ WEB_DB_HOST=<mysql-host>
 WEB_DB_PORT=3306
 WEB_DB_NAME=web_dev
 WEB_DB_USER=<web-dev-runtime-user>
-WEB_DB_PASSWORD=<secret>
+WEB_DB_PASSWORD=<password-for-web_dev-only>
+
+# Optional PACK receipt fractions — OFF until DEV/TEST integration checks.
+# Configure on both WEB and PAY PHP processes; SIF revalidates locked ledger.
+SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED=0
+SIF_SHARED_RECEIPT_ATOMIC_ENABLED=0
+SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED=0
+
+# PAY/SIF-DEV has three INDEPENDENT database credential groups in its PRIVATE
+# runtime-secrets.ini, not here: SIF_DB_* (sif_dev), SIF_LEGACY_DB_* (web_dev),
+# SIF_LEGACY_INTRANET_DB_* (intra_dev). This WEB_DB_PASSWORD is only for
+# the WEB principal connection to web_dev. If PAY needs a separate read-only
+# user to that same web_dev database, set SIF_LEGACY_DB_USER/PASSWORD there;
+# never infer it from WEB_DB_PASSWORD or SIF_DB_PASSWORD.
+# PRE/PROD also use their own private values, independent from DEV.

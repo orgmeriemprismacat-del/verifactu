@@ -264,7 +264,7 @@ Dades actuals conegudes:
 - nom del curs i convocatoria surten de `ANY`, `MES`, `CURS`, `Grup` i taula `curs`;
 - `CONCEPTE1` exemple: `Curs Gestio Emocional en Moments de Perdua i Dol`;
 - `CONCEPTE2` exemple: `Convocatoria juliol 2025`;
-- IVA: 0%, amb mencio d'exempcio a la factura.
+- IVA: operació exempta acreditada; `iva_regim = EXEMPT`, `exemption_reason = E1` (article 20.1.9 LIVA), amb `iva_pct = 0.00` i `iva_import = 0.00` només com a dades internes de càlcul.
 
 Canvi necessari:
 
@@ -779,6 +779,8 @@ La linia ha de conservar:
 - `preu_unitari`;
 - descompte congelat, si existeix;
 - `iva_regim = EXEMPT`;
+- `exemption_reason = E1` segons la política fiscal acreditada de formació;
+- `iva_pct = 0.00` i `iva_import = 0.00` internament;
 - mencio d'exempcio IVA en PDF.
 
 ### Pack

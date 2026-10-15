@@ -152,7 +152,8 @@ final class PackPaymentGate
             if ($base - $discount !== $total) {
                 throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
             }
-            $expectedDiscount = (int) round(($base * $discountPctCents) / 10000);
+            // Arithmetic in integer subunits: never round a browser-derived float.
+            $expectedDiscount = intdiv($base * $discountPctCents + 5000, 10000);
             if (abs($expectedDiscount - $discount) > 1) {
                 throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
             }
@@ -251,9 +252,14 @@ final class PackPaymentGate
         }
         usort($items, static fn (array $a, array $b): int => $a['ordinal'] <=> $b['ordinal']);
 
-        // UC-015 current SIF contract issues the complete pack from one external CHARGE.
-        // Historical/exceptional partial packs need the separate intranet reconciliation flow.
-        if ($paidCents !== 0) {
+        // An explicitly enabled DEV/TEST checkout may request another
+        // fraction. WEB's paid projection is NOT the fiscal ledger: SIF must
+        // compare it against its locked coverage before opening Redsys.
+        // Defaults remain legacy full-charge only, including historical debt.
+        $fractionalCheckout = (getenv('SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED') === '1')
+            && (getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED') === '1')
+            && (getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') === '1');
+        if ($paidCents !== 0 && !$fractionalCheckout) {
             throw new RuntimeException('PACK_PARTIAL_REQUIRES_RECONCILIATION');
         }
 
@@ -264,11 +270,12 @@ final class PackPaymentGate
 
         $requestedRaw = trim(str_replace(',', '.', (string) ($post['importPagare'] ?? '')));
         $requestedCents = self::cents($requestedRaw);
-        if ($requestedCents <= 0 || $requestedCents !== $pendingCents) {
+        if ($requestedCents <= 0 || $requestedCents > $pendingCents
+            || (!$fractionalCheckout && $requestedCents !== $pendingCents)) {
             throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
         }
 
-        return [
+        $checkout = [
             'idpag' => $idpag,
             'pack_id' => $packId,
             'source_type' => 'PACK',
@@ -277,7 +284,7 @@ final class PackPaymentGate
             'already_paid_amount' => self::amount($paidCents),
             'pending_amount' => self::amount($pendingCents),
             'payment_amount' => self::amount($requestedCents),
-            'fraccionat' => false,
+            'fraccionat' => $fraccionat || $paidCents > 0 || $requestedCents < $pendingCents,
             'snapshot' => [
                 'pack' => ['ID_PACK' => $packId, 'TITOL' => 'Pack ' . $packId],
                 'billing' => $billing,
@@ -288,6 +295,13 @@ final class PackPaymentGate
                 ],
             ],
         ];
+        if ($fractionalCheckout) {
+            // This projection is a consistency assertion, not authorization
+            // to issue an invoice or proof that the money reached SIF.
+            $checkout['snapshot']['legacy_paid_before'] = self::amount($paidCents);
+            $checkout['snapshot']['legacy_pending_amount'] = self::amount($pendingCents);
+        }
+        return $checkout;
     }
 
     private static function metadata(string $observations): array

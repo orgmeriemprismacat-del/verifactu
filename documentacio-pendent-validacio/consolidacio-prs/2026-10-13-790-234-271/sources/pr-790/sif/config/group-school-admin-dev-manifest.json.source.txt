@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "scope": "delta; requires complete compatible SIF and Intranet release",
+  "safe_to_activate": false,
+  "environments": [
+    "development",
+    "test"
+  ],
+  "disabled_flags": [
+    "SIF_GROUP_SCHOOL_ADMIN_ENABLED",
+    "SIF_GROUP_SCHOOL_TAKEOVER_COMMIT_ENABLED"
+  ],
+  "unverified_runtime_dependencies": [
+    "intranet/inc/comprovarSessio.php",
+    "intranet/Usuari.php",
+    "intranet/Intranet.php",
+    "intranet/css/sif-payment-link-admin.css"
+  ],
+  "files": [
+    {
+      "path": "intranet/SifSchoolPayerAdminAccess.php",
+      "sha256": "22737e7a1ea75073eac5d4ce7c6008aa7e860929b7bbd82a961ad245e3404da9",
+      "target": "intranet/SifSchoolPayerAdminAccess.php"
+    },
+    {
+      "path": "intranet/SifPaymentLinkAdminService.php",
+      "sha256": "c711b2c4de29e15ac819bc3aba975abaa93b436df57ece837b9d8707a9673fc9",
+      "target": "intranet/SifPaymentLinkAdminService.php"
+    },
+    {
+      "path": "intranet/SifInternalApiClient.php",
+      "sha256": "c25a3cf0acc7cdbc0883bf58555f5487461a11b264e657217c06741911bdf5b7",
+      "target": "intranet/SifInternalApiClient.php"
+    },
+    {
+      "path": "intranet/IntranetMutationCsrf.php",
+      "sha256": "76c5e25034600144bc8b443d50b834e17f7d4725afe1541a00e1acf182276d63",
+      "target": "intranet/IntranetMutationCsrf.php"
+    },
+    {
+      "path": "intranet/LegacyInvoiceMutationAuthorization.php",
+      "sha256": "4d52c2c44c2463d79ad1514beaf7de2a5a3201c49547348572ae2398eb6d2537",
+      "target": "intranet/LegacyInvoiceMutationAuthorization.php"
+    },
+    {
+      "path": "intranet/SifAuthenticatedActor.php",
+      "sha256": "8026603c6480f17221c274d00e1502c39409a49e0b36d10335de0d7cec4f4ee6",
+      "target": "intranet/SifAuthenticatedActor.php"
+    },
+    {
+      "path": "intranet/facturacio-sif-pagador-escola.php",
+      "sha256": "3eec50c13c55381d9f87260c1d326c215a2dbce35c3252350e182b35e33d267e",
+      "target": "intranet/facturacio-sif-pagador-escola.php"
+    },
+    {
+      "path": "intranet/ajax/facturacio/sifPagadorEscola.php",
+      "sha256": "f0568ccde668456c3b595856e82ce0021ecc8135c06b4b6bcc8977c7b15ea240",
+      "target": "intranet/ajax/facturacio/sifPagadorEscola.php"
+    },
+    {
+      "path": "intranet/js/sif-school-payer-admin.js",
+      "sha256": "99dca3f29ead6ebf15e6e6af9ce17da71fbc6bd792b7feb03a45a6b71f9aca97",
+      "target": "intranet/js/sif-school-payer-admin.js"
+    },
+    {
+      "path": "sif/public/api/groups/school-payer.php",
+      "sha256": "05b028ecd9b3f64095b8ad5c8112b898b0fdc58b3f21c6cfc143df3681bd5d9a",
+      "target": "htdocs/public/api/groups/school-payer.php"
+    },
+    {
+      "path": "sif/src/Service/GroupSchoolAdministrativeDecision.php",
+      "sha256": "ba0d7e92201f8abb93d7730989f00b6ae66c0a95b00842c399f5530179b8ea3c",
+      "target": "htdocs/src/Service/GroupSchoolAdministrativeDecision.php"
+    },
+    {
+      "path": "sif/src/Service/GroupSchoolPayerTakeoverCommitService.php",
+      "sha256": "d08cacc2eb4af42bf06477b7a20f2a91ae7bc49a5b6d7b1552529203fa43599b",
+      "target": "htdocs/src/Service/GroupSchoolPayerTakeoverCommitService.php"
+    },
+    {
+      "path": "sif/src/Service/GroupSchoolTakeoverPreviewService.php",
+      "sha256": "06368df3bda1257a88b5821ac0951d7d9c623403a27846ccc8ffca164001f188",
+      "target": "htdocs/src/Service/GroupSchoolTakeoverPreviewService.php"
+    },
+    {
+      "path": "sif/src/Service/GroupSchoolTakeoverLockedSnapshotReader.php",
+      "sha256": "33cd5d71cc4ae1faff7a91d8e7beac532ed1bbbeffcae2663b2ca0b0fa6da324",
+      "target": "htdocs/src/Service/GroupSchoolTakeoverLockedSnapshotReader.php"
+    },
+    {
+      "path": "sif/src/Service/GroupSchoolPayerTakeoverPolicy.php",
+      "sha256": "e1ebc4a53b3fd76003fb4931e6631613f63a769e2aa272abc60f882d0f263eaa",
+      "target": "htdocs/src/Service/GroupSchoolPayerTakeoverPolicy.php"
+    },
+    {
+      "path": "sif/src/Service/GroupSchoolPayerTakeoverGuard.php",
+      "sha256": "2e5fedcbf8aa81783a18c3bd8f2802b4a256d54db8bbe5e1c36a69ff025490d3",
+      "target": "htdocs/src/Service/GroupSchoolPayerTakeoverGuard.php"
+    },
+    {
+      "path": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+      "sha256": "d2a99200597ebae82d28232d88c19fea49efc49b4d4be44ee56e9eabac456f91",
+      "target": "htdocs/src/Service/RedsysGroupPaymentIntentService.php"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_12_000015_group_school_payer_assumption.sql",
+      "sha256": "3fa0c8ab963964e09942dc92c154bb6313a38136bb308c9fe90f3471ad51c134",
+      "target": "htdocs/database/migrations/2026_10_12_000015_group_school_payer_assumption.sql"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_12_000016_group_school_administrative_evidence.sql",
+      "sha256": "e4d6adc36463e959ff609aacd3e51fcb29aba8877d0c93be2feff49730efb25c",
+      "target": "htdocs/database/migrations/2026_10_12_000016_group_school_administrative_evidence.sql"
+    }
+  ]
+}

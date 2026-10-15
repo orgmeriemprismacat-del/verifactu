@@ -11,6 +11,115 @@ final class EnrollmentFundMovementRepository
     {
     }
 
+    public function invoiceHasEnrollmentCoverage(
+        \PDO $db,
+        string $uuidFactura
+    ): bool {
+        $uuidFactura = trim($uuidFactura);
+        if ($uuidFactura === '') {
+            throw SifException::validation(
+                'Missing invoice UUID for enrollment coverage lookup'
+            );
+        }
+
+        $stmt = $db->prepare(
+            "SELECT (
+                EXISTS (
+                    SELECT 1
+                    FROM factura_linia fl
+                    WHERE fl.UUID_FACTURA = ?
+                      AND fl.SOURCE_TYPE = 'INSCRIPCIO'
+                )
+                OR EXISTS (
+                    SELECT 1
+                    FROM fact_rels fr
+                    WHERE fr.UUID_FACTURA = ?
+                      AND fr.SOURCE_TYPE = 'INSCRIPCIO'
+                      AND (fr.RELATION_TYPE IS NULL OR fr.RELATION_TYPE = 'ORIGIN')
+                )
+            )"
+        );
+        $stmt->execute([$uuidFactura, $uuidFactura]);
+
+        return (int) $stmt->fetchColumn() === 1;
+    }
+
+    public function findExternalAllocationsForPayment(
+        \PDO $db,
+        string $uuidPayment,
+        bool $forUpdate = false
+    ): array {
+        $uuidPayment = trim($uuidPayment);
+        if ($uuidPayment === '') {
+            throw SifException::validation('Missing payment UUID for enrollment fund lookup');
+        }
+
+        $sql =
+            "SELECT ID, UUID_MOVEMENT, IDEMPOTENCY_KEY, MOVEMENT_TYPE, ORDRE,
+                    UUID_PAYMENT, UUID_FACTURA, ID_FACTURA_LINIA,
+                    ID_INSC_DESTI, IMPORT, CURRENCY, CORRELATION_ID
+             FROM enrollment_fund_movement
+             WHERE UUID_PAYMENT = ?
+               AND MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+             ORDER BY ID";
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$uuidPayment]);
+
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    public function findFundAllocationsForInvoiceLine(
+        \PDO $db,
+        int $invoiceLineId,
+        bool $forUpdate = false
+    ): array {
+        if ($invoiceLineId <= 0) {
+            throw SifException::validation('Invalid invoice line for enrollment fund lookup');
+        }
+
+        $sql =
+            "SELECT m.ID, m.UUID_MOVEMENT, m.MOVEMENT_TYPE, m.UUID_PAYMENT,
+                    m.UUID_FACTURA, m.ID_FACTURA_LINIA,
+                    m.ID_INSC_ORIGEN, m.ID_INSC_DESTI, m.IMPORT
+             FROM enrollment_fund_movement m
+             INNER JOIN factura_linia fl ON fl.ID = ?
+             WHERE (
+                    (
+                        m.ID_FACTURA_LINIA = fl.ID
+                        AND m.MOVEMENT_TYPE IN (
+                            'EXTERNAL_ALLOCATION',
+                            'COMPENSATION_ALLOCATION'
+                        )
+                    )
+                    OR
+                    (
+                        m.UUID_FACTURA = fl.UUID_FACTURA
+                        AND m.ID_INSC_ORIGEN = fl.SOURCE_ID
+                        AND fl.SOURCE_TYPE = 'INSCRIPCIO'
+                        AND m.MOVEMENT_TYPE = 'REFUND_EXIT'
+                    )
+               )
+               AND NOT EXISTS (
+                    SELECT 1
+                    FROM enrollment_fund_movement r
+                    WHERE r.MOVEMENT_TYPE = 'REVERSAL'
+                      AND r.REVERSES_UUID_MOVEMENT = m.UUID_MOVEMENT
+               )
+             ORDER BY m.ID";
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$invoiceLineId]);
+
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
     public function lockPayment(\PDO $db, string $uuidPayment): array
     {
         $stmt = $db->prepare(

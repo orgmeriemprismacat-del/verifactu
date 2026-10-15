@@ -1,0 +1,69 @@
+PHP 8.3.6; fonts byte-idèntiques; fixtures sintètiques sense BD.
+
+run-course-legacy-projection-pure.php
+[PASS] testReadsFreshSifBalanceOnlyAfterLockingWebEnrollment
+[PASS] testFreshConfirmedRefundCanLowerPaidProjection
+[PASS] testSifFailureRollsBackWebTransactionWithoutWrite
+[PASS] testRejectsAmbientWebTransactionBeforeReadingSif
+[PASS] testFailedWebCommitTriggersRollback
+[PASS] testRejectsSifRepeatableReadTransactionBeforeWebLock
+[PASS] testFailedBeginDoesNotReadOrWrite
+[PASS] testFalseUpdateRollsBackWithoutCommit
+[PASS] testProjectsConfirmedSifPaymentsIdempotently
+[PASS] testExistingSifSnapshotIsRejectedBeforeWebWrites
+[PASS] testCapsProjectionAtContractTotal
+[PASS] testBalanceReadAndWebUpdateAreSerializedByEnrollmentMutex
+[PASS] testLockTimeoutCannotPublishStaleBalance
+[PASS] testWebFailureStillReleasesMutex
+[PASS] testLegitimateNegativeCorrectionMayReduceProjectedPayment
+Course WEB projection race: 15 PASS / 0 FAIL
+
+run-uc014-prior-invoice-no-db.php
+PASS issued full course invoice: collect without second F1
+PASS partial payment on the same invoice
+PASS ordinary receipt without prior claim stays eligible
+PASS recipient changed after invoice issuance
+PASS shared fiscal origin cannot route as one CURS
+PASS rectified invoice requires reconciliation
+PASS historical invoice with no SIF fiscal order is rejected
+PASS invoice amount differs from contract
+PASS prior allocations differ from reconciled SIF balance
+PASS unknown/unconfirmed movement blocks collection
+PASS duplicate claims cannot choose a convenient invoice
+PASS callback uses exactly the frozen invoice and no new F1
+PASS callback cannot reissue a claimed invoice
+PASS callback route cannot substitute a different F1
+PASS callback cannot adopt claim after original checkout
+PASS claim removed after checkout also blocks callback
+PASS 16 UC-014 prior-invoice fixture checks (no database)
+
+run-uc014-coverage-planner-no-db.php
+PASS shared planner collects original F1 in full
+PASS shared planner collects remaining fraction on same F1
+PASS explicit discount rows preserve net coverage
+PASS HAS_OTHER_RELATIONS blocks ordinary course route
+PASS HAS_RECTIFICATION blocks ordinary course route
+PASS planner rejects subcent fiscal line
+PASS requested receipt cannot exceed remaining balance
+PASS ordinary uncovered receipt retains invoice-only-for-receipt policy
+PASS 8 shared course planner fixtures (no database)
+
+No syntax errors detected in sif/tests/bootstrap.php
+No syntax errors detected in sif/tests/Unit/RedsysLegacySyncingProcessorCourseTest.php
+No syntax errors detected in sif/tests/Unit/CourseLegacyPaymentSyncServiceTest.php
+No syntax errors detected in sif/tests/Unit/CourseLegacyProjectionRaceTest.php
+No syntax errors detected in sif/tests/run-course-legacy-projection-pure.php
+No syntax errors detected in sif/tests/run-uc014-prior-invoice-no-db.php
+No syntax errors detected in sif/tests/Integration/RedsysCourseEndToEndSimulatedTest.php
+No syntax errors detected in sif/tests/Integration/course-legacy-projection-mysql-race.php
+No syntax errors detected in sif/tests/run-uc014-coverage-planner-no-db.php
+No syntax errors detected in sif/tests/Support/Assert.php
+No syntax errors detected in sif/src/autoload.php
+No syntax errors detected in sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php
+No syntax errors detected in sif/src/Service/RedsysCourseSettlementHandler.php
+No syntax errors detected in sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php
+No syntax errors detected in sif/src/Service/CourseReceiptCoveragePlanner.php
+No syntax errors detected in sif/src/Service/RedsysCoursePaymentIntentService.php
+No syntax errors detected in sif/src/Service/CourseBeforePaymentCollectionGuard.php
+No syntax errors detected in sif/src/Service/CourseLegacyPaymentSyncService.php
+No syntax errors detected in sif/src/Exception/SifException.php

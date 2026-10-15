@@ -89,6 +89,60 @@ final class NotificationOutboxDeliveryServiceTest
         );
     }
 
+    public function testPendingNotificationCanBeCancelledAndNeverClaimed(): void
+    {
+        $db = TestDatabase::fresh();
+        $notification = $this->enqueue($db, 'NOTIFY|TEST|CANCEL');
+        $service = new NotificationOutboxDeliveryService(
+            new UuidGenerator()
+        );
+
+        $cancelled = $service->cancelPending(
+            $db,
+            $notification['uuid_notification'],
+            'OBSOLETE_TEST'
+        );
+        Assert::same(true, $cancelled['cancelled']);
+        Assert::same('CANCELLED', $cancelled['status']);
+        Assert::same('OBSOLETE_TEST', $cancelled['reason']);
+
+        $replayedCancellation = $service->cancelPending(
+            $db,
+            $notification['uuid_notification'],
+            'OBSOLETE_TEST'
+        );
+        Assert::same(true, $replayedCancellation['cancelled']);
+        Assert::same(
+            true,
+            $replayedCancellation['idempotency_reused']
+        );
+
+        $claim = $service->claim(
+            $db,
+            $notification['uuid_notification']
+        );
+        Assert::same(false, $claim['should_send']);
+        Assert::same('CANCELLED', $claim['status']);
+        Assert::same('CANCELLED_OBSOLETE', $claim['reason']);
+
+        Assert::same(
+            0,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM notification_delivery_attempt'
+            )->fetchColumn()
+        );
+
+        $row = $db->query(
+            "SELECT CANCELLED_AT, CANCEL_REASON
+             FROM notification_outbox
+             WHERE UUID_NOTIFICATION = '"
+            . $notification['uuid_notification']
+            . "'"
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same(true, $row['CANCELLED_AT'] !== null);
+        Assert::same('OBSOLETE_TEST', $row['CANCEL_REASON']);
+    }
+
     private function enqueue(\PDO $db, string $key): array
     {
         return (new NotificationOutboxRepository(new UuidGenerator()))->enqueue(

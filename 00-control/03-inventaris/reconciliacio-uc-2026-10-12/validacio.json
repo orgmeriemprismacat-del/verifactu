@@ -1,0 +1,4405 @@
+{
+  "baseline": "5c9a822f812c1920b8d4e8e03aac16d19d013d76",
+  "expected_total": 142,
+  "numeric": 129,
+  "variants": 13,
+  "duplicate_ids": [],
+  "missing_numeric": [],
+  "missing_master": [],
+  "extra_master": [],
+  "missing_uml_matrix": [],
+  "extra_uml_matrix": [],
+  "missing_historical_sheet": [],
+  "title_differences": [
+    {
+      "id": "UC-086",
+      "snapshot": "Registrar qualsevol acció sobre un pagament",
+      "master": "Auditar qualsevol acció sobre un pagament"
+    },
+    {
+      "id": "UC-108",
+      "snapshot": "Inscriure's a un tastet o repte gratuït",
+      "master": "Registrar un tastet o repte gratuït com a operació no facturable"
+    }
+  ],
+  "dossiers": 22,
+  "no_dossier": [
+    "UC-014a",
+    "UC-014b",
+    "UC-016a",
+    "UC-016b",
+    "UC-017",
+    "UC-018",
+    "UC-018a",
+    "UC-019",
+    "UC-019a",
+    "UC-019b",
+    "UC-020a",
+    "UC-020b",
+    "UC-020c",
+    "UC-020d",
+    "UC-021",
+    "UC-022",
+    "UC-024",
+    "UC-025",
+    "UC-025a",
+    "UC-026",
+    "UC-028",
+    "UC-029",
+    "UC-029a",
+    "UC-030",
+    "UC-031",
+    "UC-032",
+    "UC-033",
+    "UC-034",
+    "UC-035",
+    "UC-036",
+    "UC-037",
+    "UC-038",
+    "UC-039",
+    "UC-040",
+    "UC-041",
+    "UC-042",
+    "UC-043",
+    "UC-044",
+    "UC-045",
+    "UC-046",
+    "UC-047",
+    "UC-048",
+    "UC-049",
+    "UC-050",
+    "UC-051",
+    "UC-052",
+    "UC-053",
+    "UC-054",
+    "UC-055",
+    "UC-056",
+    "UC-057",
+    "UC-058",
+    "UC-059",
+    "UC-060",
+    "UC-061",
+    "UC-062",
+    "UC-064",
+    "UC-065",
+    "UC-066",
+    "UC-067",
+    "UC-068",
+    "UC-069",
+    "UC-070",
+    "UC-071",
+    "UC-072",
+    "UC-073",
+    "UC-074",
+    "UC-075",
+    "UC-076",
+    "UC-077",
+    "UC-078",
+    "UC-079",
+    "UC-080",
+    "UC-081",
+    "UC-082",
+    "UC-083",
+    "UC-084",
+    "UC-085",
+    "UC-086",
+    "UC-087",
+    "UC-088",
+    "UC-089",
+    "UC-090",
+    "UC-091",
+    "UC-092",
+    "UC-093",
+    "UC-094",
+    "UC-095",
+    "UC-096",
+    "UC-097",
+    "UC-098",
+    "UC-099",
+    "UC-100",
+    "UC-101",
+    "UC-102",
+    "UC-103",
+    "UC-104",
+    "UC-105",
+    "UC-106",
+    "UC-107",
+    "UC-109",
+    "UC-110",
+    "UC-112",
+    "UC-113",
+    "UC-114",
+    "UC-115",
+    "UC-116",
+    "UC-117",
+    "UC-118",
+    "UC-119",
+    "UC-120",
+    "UC-121",
+    "UC-122",
+    "UC-123",
+    "UC-124",
+    "UC-125",
+    "UC-126",
+    "UC-127",
+    "UC-128",
+    "UC-129"
+  ],
+  "direct_decision_links": 24,
+  "no_direct_decision_links": [
+    "UC-008",
+    "UC-011",
+    "UC-014a",
+    "UC-014b",
+    "UC-016a",
+    "UC-016b",
+    "UC-017",
+    "UC-018a",
+    "UC-019",
+    "UC-019a",
+    "UC-019b",
+    "UC-020a",
+    "UC-020b",
+    "UC-020c",
+    "UC-020d",
+    "UC-022",
+    "UC-024",
+    "UC-025",
+    "UC-025a",
+    "UC-026",
+    "UC-027",
+    "UC-029",
+    "UC-029a",
+    "UC-030",
+    "UC-031",
+    "UC-032",
+    "UC-033",
+    "UC-034",
+    "UC-035",
+    "UC-036",
+    "UC-037",
+    "UC-038",
+    "UC-039",
+    "UC-040",
+    "UC-041",
+    "UC-042",
+    "UC-043",
+    "UC-044",
+    "UC-045",
+    "UC-046",
+    "UC-047",
+    "UC-048",
+    "UC-049",
+    "UC-050",
+    "UC-051",
+    "UC-052",
+    "UC-053",
+    "UC-054",
+    "UC-055",
+    "UC-056",
+    "UC-057",
+    "UC-058",
+    "UC-059",
+    "UC-060",
+    "UC-061",
+    "UC-062",
+    "UC-063",
+    "UC-064",
+    "UC-065",
+    "UC-066",
+    "UC-067",
+    "UC-068",
+    "UC-069",
+    "UC-070",
+    "UC-071",
+    "UC-072",
+    "UC-073",
+    "UC-075",
+    "UC-076",
+    "UC-078",
+    "UC-079",
+    "UC-080",
+    "UC-081",
+    "UC-082",
+    "UC-083",
+    "UC-084",
+    "UC-085",
+    "UC-086",
+    "UC-087",
+    "UC-088",
+    "UC-089",
+    "UC-090",
+    "UC-091",
+    "UC-092",
+    "UC-093",
+    "UC-094",
+    "UC-095",
+    "UC-096",
+    "UC-097",
+    "UC-098",
+    "UC-099",
+    "UC-100",
+    "UC-101",
+    "UC-102",
+    "UC-103",
+    "UC-104",
+    "UC-105",
+    "UC-106",
+    "UC-107",
+    "UC-109",
+    "UC-111",
+    "UC-112",
+    "UC-113",
+    "UC-114",
+    "UC-115",
+    "UC-116",
+    "UC-117",
+    "UC-118",
+    "UC-119",
+    "UC-120",
+    "UC-121",
+    "UC-122",
+    "UC-123",
+    "UC-124",
+    "UC-126",
+    "UC-127",
+    "UC-128",
+    "UC-129"
+  ],
+  "decision_blocks_without_uc": [
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1,
+      "title": "Registre de decisions\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 3,
+      "title": "2026-10-12 · DEC-REL-REPAIR-2026-10-12-01 · Reparació local de conflictes de release\r",
+      "ids": [
+        "DEC-REL-REPAIR-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 35,
+      "title": "2026-05-19 - Crear projecte pont\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 46,
+      "title": "2026-05-19 - Fer servir un xat pont abans dels xats especialitzats\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 57,
+      "title": "2026-05-19 - La memoria del projecte son els fitxers\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 68,
+      "title": "2026-05-19 - Ordre inicial de revisio del xat antic\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 88,
+      "title": "2026-05-19 - Bloc 1 revisat: context actual de PrisMa\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 99,
+      "title": "2026-05-19 - Bloc 2 revisat: fluxos de facturacio i casos especials\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 110,
+      "title": "2026-06-01 - Bloc 3 revisat: pagaments, Redsys i conciliacio\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 121,
+      "title": "2026-06-01 - Bloc 4 revisat: BD, hash chain i idempotencia\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 132,
+      "title": "2026-06-01 - Bloc 5 revisat: pantalles, permisos i operacio\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 143,
+      "title": "2026-06-01 - Bloc 6 revisat: compliment AEAT i declaracio responsable\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 154,
+      "title": "2026-06-01 - Bloc 7 revisat: correus, plantilles, PDF/QR i notificacions\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 165,
+      "title": "2026-06-01 - Bloc 8 revisat: proves, produccio, auditoria documental i governanca\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 176,
+      "title": "2026-06-01 - Xat especialitzat intranet: Consulta - Modifica alumne\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 187,
+      "title": "2026-06-01 - Xat especialitzat intranet: Passar pagaments i TPV\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 198,
+      "title": "2026-06-01 - Xat especialitzat intranet: Generar factura abans de pagar\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 209,
+      "title": "2026-06-02 - Xat especialitzat intranet: Consulta - Edita - Anula factura\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 220,
+      "title": "2026-06-02 - Xat especialitzat intranet: Intranet alumne, empresa/responsable i acces VERI*FACTU\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 231,
+      "title": "2026-06-02 - Bloc especialitzat: Redsys curs normal\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 242,
+      "title": "2026-06-02 - Bloc especialitzat: Packs\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 253,
+      "title": "2026-06-02 - Bloc especialitzat: Grups\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 264,
+      "title": "2026-06-02 - Bloc especialitzat: Regals\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 275,
+      "title": "2026-06-02 - Bloc especialitzat: USOC\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 286,
+      "title": "2026-06-02 - Bloc especialitzat: Codis promocionals\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 297,
+      "title": "2026-06-02 - Bloc especialitzat: Transferencia validada a intranet\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 308,
+      "title": "2026-06-02 - Arquitectura tecnica SIF tancada\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 319,
+      "title": "2026-06-02 - Entrada de pagaments al SIF\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 330,
+      "title": "2026-06-02 - Paquet executable de proves i posada en produccio\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 341,
+      "title": "2026-09-16 - Plantilles operatives de proves i go/no-go\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 352,
+      "title": "2026-06-02 - Fluxos fiscals especials tancats\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 363,
+      "title": "2026-06-02 - Preparacio normativa i documental del SIF\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 374,
+      "title": "2026-06-02 - Pla d'implementacio tecnica del SIF\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 385,
+      "title": "2026-06-02 - Fase 0/1 preparada amb copia local del Drive\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 396,
+      "title": "2026-06-03 - Fase 2 preparada: infraestructura comuna SIF\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 407,
+      "title": "2026-06-03 - Execucio sense Composer\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 418,
+      "title": "2026-06-03 - Fase 3 preparada: validacio de payloads\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 429,
+      "title": "2026-06-05 - Task 4 de Fase 4 preparada: hash fiscal intern\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 440,
+      "title": "2026-06-05 - Task 5 de Fase 4 preparada: repositoris i primer `issueInvoice()`\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 451,
+      "title": "2026-06-05 - Task 6 de Fase 4 preparada: idempotencia i ordre fiscal seqüencial\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 462,
+      "title": "2026-06-05 - Fase 5 preparada: `registerPayment()` i estat de cobrament\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 473,
+      "title": "2026-06-05 - Fase 6 preparada: `fact_rels` i sincronitzacio legacy controlada\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 484,
+      "title": "2026-06-05 - Fase 7 preparada: endpoints HTTP interns\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 495,
+      "title": "2026-06-05 - Fase 8 preparada: Redsys i deduplicacio de callback\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 506,
+      "title": "2026-06-05 - Fase 9 preparada: documents, cua AEAT i incidencies\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 517,
+      "title": "2026-06-05 - Fase 10 preparada: preflight tecnic SIF\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 528,
+      "title": "2026-06-10 - Fase 10 ampliada: bateria go/no-go de preproduccio\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 539,
+      "title": "2026-06-05 - Fase 11 iniciada: `issueInvoice(payment)` per cobrament inicial\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 550,
+      "title": "2026-06-06 - Fase 11 Redsys: validacio de signatura preparada sense secret hardcoded\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 561,
+      "title": "2026-06-06 - Fase 11 Redsys: payload `issueInvoice(payment)` preparat per notificacio validada\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 572,
+      "title": "2026-06-06 - Fase 11 curs normal: snapshot legacy a payload fiscal base\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 583,
+      "title": "2026-06-06 - Fase 11 curs normal: lectura legacy de snapshot preparada\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 594,
+      "title": "2026-06-06 - Fase 11 curs normal: orquestrador de servei preparat\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 605,
+      "title": "2026-06-06 - Fase 11 curs normal: script manual de preproduccio preparat\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 616,
+      "title": "2026-06-06 - Fase 11 curs normal: preflight especific Redsys curs preparat\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 627,
+      "title": "2026-06-06 - Fase 11 curs normal: preview de payload preparada\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 638,
+      "title": "2026-06-06 - Fase 11 curs normal: sincronitzacio legacy opcional post-SIF\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 649,
+      "title": "2026-06-06 - Fase 11 factura abans de cobrament: flux preparat a nivell de prova\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 660,
+      "title": "2026-06-10 - Fase 11 factura abans de cobrament: circuit CLI de preproduccio\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 671,
+      "title": "2026-06-06 - Fase 11 transferencies manuals: payload `registerPayment()` preparat\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 682,
+      "title": "2026-06-10 - Fase 11 transferencies manuals: circuit CLI per factura SIF existent\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 693,
+      "title": "2026-06-06 - Fase 11 transferencies manuals: `issueInvoice(payment)` preparat per curs sense factura prèvia\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 704,
+      "title": "2026-06-06 - Fase 11 transferencies manuals: orquestrador de curs manual preparat\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 715,
+      "title": "2026-06-06 - Fase 11 transferencies manuals: preview de curs manual preparada\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 726,
+      "title": "2026-06-06 - Fase 11 transferencies manuals: processador manual de curs preparat\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 737,
+      "title": "2026-06-06 - Fase 11 transferencies manuals: preflight manual de curs preparat\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 748,
+      "title": "2026-06-07 - Fase 11 packs: snapshot i payload fiscal preparats\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 759,
+      "title": "2026-06-07 - Fase 11 packs: circuit Redsys manual de preproduccio\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 770,
+      "title": "2026-06-07 - Fase 11 packs: circuit manual de transferencia\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 781,
+      "title": "2026-06-08 - Fase 11 grups: snapshot i payload fiscal preparats\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 792,
+      "title": "2026-06-08 - Fase 11 regals: snapshot i payload fiscal preparats\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 803,
+      "title": "2026-06-08 - Fase 11 USOC: snapshot i payload fiscal preparats\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 814,
+      "title": "2026-06-08 - Fase 11 codis promocionals: snapshot de descompte congelat a `factura_linia`\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 825,
+      "title": "2026-06-08 - Fase 11 regals: circuit Redsys manual de preproduccio\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 836,
+      "title": "2026-06-10 - Fase 11 regals: circuit manual de `Passar pagaments`\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 847,
+      "title": "2026-06-10 - Fase 11 USOC: circuit Redsys d'alumne de preproduccio\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 858,
+      "title": "2026-06-12 - Fase 11 USOC: circuit d'entitat amb billing explicit\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 869,
+      "title": "2026-06-12 - Fase 11 codis promocionals: snapshot explicit en Redsys curs\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 880,
+      "title": "2026-06-12 - Fase 11 codis promocionals: snapshot explicit en curs manual\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 891,
+      "title": "2026-06-12 - Fase 11 codis promocionals: lector compartit de `discount.json`\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 902,
+      "title": "2026-06-12 - Fase 11 devolucions manuals: `REFUND` contra factura existent\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 913,
+      "title": "2026-06-12 - Fase 11 compensacio/saldo: `credit_balance` i `COMPENSATION`\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 924,
+      "title": "2026-06-12 - Fase 11 pagaments fraccionats manuals: fraccions com `registerPayment()`\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 935,
+      "title": "2026-06-12 - Fase 11 rectificatives manuals: factura serie `R`\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 946,
+      "title": "2026-06-12 - Fase 11 factura manual: circuit CLI `issueInvoice()`\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 957,
+      "title": "2026-06-12 - Fase 11 migracio historica: `NO_VERIFACTU`\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 968,
+      "title": "2026-06-12 - Verificacio final dels fluxos fiscals especials\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 979,
+      "title": "2026-06-14 - Inventari documental dels fluxos fiscals especials\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 990,
+      "title": "2026-06-14 - Fase 11 grups: circuits Redsys i manual de preproduccio\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1001,
+      "title": "2026-06-14 - Fase 11 reclamacio/morositat: cobrament sense factura nova\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1012,
+      "title": "2026-06-14 - Go/no-go ampliat per circuits fiscals preparats\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1023,
+      "title": "2026-06-18 - Xat 3: rectificativa, anul·lacio AEAT i subsanacio son fluxos diferents\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1034,
+      "title": "2026-06-19 - `DS_ORDER` es resol amb una intencio de pagament creada al servidor\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1067,
+      "title": "2026-09-22 - Retirar artefactes PDF i rutes de certificat del `HEAD`\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1085,
+      "title": "2026-06-20 - Contracte executable i operacio del circuit asincron Redsys\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1086,
+      "title": "2026-06-19 - Els callbacks Redsys es processen amb una cua asincrona propia\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1097,
+      "title": "2026-09-23 - Separar DTO de pantalla i payload fiscal SIF\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1109,
+      "title": "2026-09-23 - Correlació AEAT i idempotència de correccions\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1140,
+      "title": "2026-09-23 - Preview fiscal consultiu i confirmació revalidada\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1165,
+      "title": "2026-09-24 — Verificació executable de la integritat AEAT\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1184,
+      "title": "2026-09-24 — Espera persistent després d'un intent fallit\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1196,
+      "title": "2026-09-24 — Respectar la marca de revisió de la resposta\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1206,
+      "title": "2026-09-24 — Verificació de concurrència i límit després de recuperació\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1216,
+      "title": "2026-09-24 — Evidència vigent de la infraestructura local\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1233,
+      "title": "2026-09-25 — DEC-108-06: tastets fora del SIF\r",
+      "ids": [
+        "DEC-108-06"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1240,
+      "title": "25/09/2026 — Desbloqueig d’un sol ús, DEC-108-03e\r",
+      "ids": [
+        "DEC-108-03"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1247,
+      "title": "25/09/2026 — Confirmació del còmput d’accés (DEC-108-02b/d)\r",
+      "ids": [
+        "DEC-108-02",
+        "DEC-108-03"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1252,
+      "title": "25/09/2026 — Vigència del desbloqueig\r",
+      "ids": [
+        "DEC-108-03",
+        "DEC-108-02"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1259,
+      "title": "25/09/2026 — Canal de petició del desbloqueig\r",
+      "ids": [
+        "DEC-108-03"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1266,
+      "title": "25/09/2026 — Sistema de gestió del desbloqueig\r",
+      "ids": [
+        "DEC-108-03"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1273,
+      "title": "25/09/2026 — Acció concreta al campus i coherència pendent\r",
+      "ids": [
+        "DEC-108-03"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1280,
+      "title": "25/09/2026 — Renovació aclarida per la usuària\r",
+      "ids": [
+        "DEC-108-03"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1294,
+      "title": "2026-10-04 — DEC-AEAT-F3-2026-10-04: F3 fora de l'abast funcional de SIF PrisMa 1.0.0\r",
+      "ids": [
+        "DEC-AEAT-F3-2026-10-04"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1332,
+      "title": "2026-10-11 — DEC-GOV-2026-10-11-01: totes les decisions aprovades han d'estar a GitHub\r",
+      "ids": [
+        "DEC-GOV-2026-10-11-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1338,
+      "title": "2026-10-11 — DEC-FRAC-2026-10-11-01..06: facturació fraccionada i cobertura econòmica\r",
+      "ids": [
+        "DEC-FRAC-2026-10-11-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1345,
+      "title": "Antecedent de les PR #622/#631 (conservat per traçabilitat)\r",
+      "ids": [
+        "DEC-FRAC-2026-10-11-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1614,
+      "title": "2026-10-12 — DEC-REL-WEBPAY-2026-10-12-02: integració al projecte oficial\r",
+      "ids": [
+        "DEC-REL-WEBPAY-2026-10-12-02"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1618,
+      "title": "2026-10-12 — DEC-DOC-2026-10-12-01 · Decodificació del QR del PDF final\r",
+      "ids": [
+        "DEC-DOC-2026-10-12-01",
+        "DEC-PDF-QR-FINAL-2026-10-12"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1622,
+      "title": "2026-10-12 — DEC-DOC-RETRY-2026-10-12-01: recuperació de PDF immutable després de caiguda\r",
+      "ids": [
+        "DEC-DOC-RETRY-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1646,
+      "title": "2026-10-12 — DEC-QR-LOCAL-2026-10-12-01 — Lectura òptica local dels PDF custodiats\r",
+      "ids": [
+        "DEC-QR-LOCAL-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1662,
+      "title": "2026-10-12 — DEC-PAY-PRIVACY-2026-10-12-01\r",
+      "ids": [
+        "DEC-PAY-PRIVACY-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1672,
+      "title": "Continuació administrativa de DEC-PR-HYGIENE-2026-10-12-01 — fonts històriques #140/#152\r",
+      "ids": [
+        "DEC-PR-HYGIENE-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1677,
+      "title": "Fonts #143/#166 — mateix tractament administratiu de DEC-PR-HYGIENE-2026-10-12-01\r",
+      "ids": [
+        "DEC-PR-HYGIENE-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1682,
+      "title": "Continuació administrativa: fonts GRUP/consulta/manual/reclamació\r",
+      "ids": [
+        "DEC-PR-HYGIENE-2026-10-12-01",
+        "DEC-INT-PACK-GRUP-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1686,
+      "title": "2026-10-12 — DEC-REDSYS-REVIEW-FIRST-2026-10-12-01: bloqueig del primer callback en REVIEW\r",
+      "ids": [
+        "DEC-REDSYS-REVIEW-FIRST-2026-10-12-01",
+        "DEC-REDSYS-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1702,
+      "title": "Vuitena passada de DEC-PR-HYGIENE-2026-10-12-01 — fonts de privadesa i icones\r",
+      "ids": [
+        "DEC-PR-HYGIENE-2026-10-12-01",
+        "DEC-PAY-PRIVACY-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1707,
+      "title": "Novena passada de DEC-PR-HYGIENE-2026-10-12-01 — checkout i lifecycle\r",
+      "ids": [
+        "DEC-PR-HYGIENE-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1712,
+      "title": "Desena passada de DEC-PR-HYGIENE-2026-10-12-01 — AEAT/incidències\r",
+      "ids": [
+        "DEC-PR-HYGIENE-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1740,
+      "title": "2026-10-12 — DEC-FUNDS-OWNER-PACK-GRUP-2026-10-12-01: repartiment per ordre d'inscripció i dades del canal\r",
+      "ids": [
+        "DEC-FUNDS-OWNER-PACK-GRUP-2026-10-12-01",
+        "DEC-INT-PACK-GRUP-2026-10-12-01",
+        "DEC-FRAC-2026-10-11-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1796,
+      "title": "Tancament d'integració de codi #742 — 12/10/2026\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "line": 1822,
+      "title": "Integració a main de la continuació PACK/GRUP mixta — PR #757\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DEC-PDF-QR-FINAL-2026-10-12.md",
+      "line": 1,
+      "title": "DEC-PDF-QR-FINAL-2026-10-12 — La prova del QR exigeix lectura del PDF final\r",
+      "ids": [
+        "DEC-PDF-QR-FINAL-2026-10-12",
+        "DEC-DOC-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/DEC-PDF-QR-FINAL-2026-10-12.md",
+      "line": 10,
+      "title": "Regla vinculant\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DEC-PDF-QR-FINAL-2026-10-12.md",
+      "line": 21,
+      "title": "Execució\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DEC-PDF-QR-FINAL-2026-10-12.md",
+      "line": 28,
+      "title": "Matriu d'evidència necessària abans de marcar VERIFICAT\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DEC-PDF-QR-FINAL-2026-10-12.md",
+      "line": 42,
+      "title": "Impacte i estat\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+      "line": 1,
+      "title": "DEC-INT-PACK-GRUP-2026-10-12-01 — Cobertura fiscal de packs i grups\r",
+      "ids": [
+        "DEC-INT-PACK-GRUP-2026-10-12-01",
+        "DEC-FRAC-2026-10-11-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+      "line": 5,
+      "title": "Decisió\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+      "line": 20,
+      "title": "Implementació i límits\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+      "line": 41,
+      "title": "Conciliació necessària de línies fiscals negatives (troballa addicional)\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+      "line": 67,
+      "title": "Estat de la capa de persistència aportada per la PR #665\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+      "line": 88,
+      "title": "Revalidació alternativa sense GitHub Actions — 12/10/2026\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+      "line": 118,
+      "title": "Continuació: control de cobertura al runtime legacy de GRUP (12/10/2026)\r",
+      "ids": [
+        "DEC-INT-PACK-GRUP-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+      "line": 153,
+      "title": "Evidència alternativa de revisió de la branca\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+      "line": 172,
+      "title": "Lector fiscal transaccional multi-factura (continuació tècnica 12/10/2026)\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+      "line": 210,
+      "title": "Continuació: connector de cobrament Redsys GRUP sobre factura completa preemesa\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+      "line": 258,
+      "title": "Continuació: generació pura de les línies fiscals d'una fracció descoberta\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+      "line": 305,
+      "title": "PR #687 — enllaç fiscal net multiproducte i cobertura per línia (12/10/2026)\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+      "line": 316,
+      "title": "Implementació de liquidació atòmica PACK/GRUP (12/10/2026) — DRAFT\r",
+      "ids": [
+        "DEC-INT-PACK-GRUP-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+      "line": 332,
+      "title": "Continuació #690: workers PACK/GRUP i projecció postcommit (12/10/2026)\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+      "line": 346,
+      "title": "Protecció física dels entorns (revisió de la PR #690)\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+      "line": 359,
+      "title": "Reconciliació del gate GRUP #687/#690 i proves dels handlers (12/10/2026)\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PDF-EMISSIO-TRANSVERSAL-2026-10-12.md",
+      "line": 1,
+      "title": "DEC-DOC-PDF-2026-10-12-01 — Cua PDF per a totes les factures SIF\r",
+      "ids": [
+        "DEC-DOC-PDF-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PDF-EMISSIO-TRANSVERSAL-2026-10-12.md",
+      "line": 18,
+      "title": "Recuperació d'antigues emissions\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PDF-EMISSIO-TRANSVERSAL-2026-10-12.md",
+      "line": 22,
+      "title": "Estat observable\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PDF-EMISSIO-TRANSVERSAL-2026-10-12.md",
+      "line": 26,
+      "title": "Abast i alternatives\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-QR-DATA-IMPORT-EXACTE-2026-10-12.md",
+      "line": 1,
+      "title": "Decisió tècnica — QR AEAT: import exacte i data estricta\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-QR-DATA-IMPORT-EXACTE-2026-10-12.md",
+      "line": 8,
+      "title": "Contracte\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-QR-DATA-IMPORT-EXACTE-2026-10-12.md",
+      "line": 17,
+      "title": "Evidència i límits\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-QR-DATA-IMPORT-EXACTE-2026-10-12.md",
+      "line": 25,
+      "title": "Extensió de la frontera PDF (2026-10-12)\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-RECUPERACIO-PDF-IMMUTABLE-2026-10-12.md",
+      "line": 1,
+      "title": "DEC-DOC-RETRY-2026-10-12-01 — Recuperació del PDF immutable després de caiguda\r",
+      "ids": [
+        "DEC-DOC-RETRY-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-RECUPERACIO-PDF-IMMUTABLE-2026-10-12.md",
+      "line": 8,
+      "title": "Regla adoptada\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-RECUPERACIO-PDF-IMMUTABLE-2026-10-12.md",
+      "line": 18,
+      "title": "Risc i límits\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-RECUPERACIO-PDF-IMMUTABLE-2026-10-12.md",
+      "line": 26,
+      "title": "Proves incorporades en aquesta branca\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md",
+      "line": 1,
+      "title": "Decisions aprovades — pagaments fraccionats i cobertura fiscal\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md",
+      "line": 8,
+      "title": "Regles funcionals aprovades\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md",
+      "line": 10,
+      "title": "DEC-FRAC-2026-10-11-01 — Cobrament i factura sense doble cobertura\r",
+      "ids": [
+        "DEC-FRAC-2026-10-11-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md",
+      "line": 16,
+      "title": "DEC-FRAC-2026-10-11-02 — El temps acadèmic no crea diners ni factures fictícies\r",
+      "ids": [
+        "DEC-FRAC-2026-10-11-02"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md",
+      "line": 20,
+      "title": "DEC-FRAC-2026-10-11-03 — Preu original, descomptes i import final\r",
+      "ids": [
+        "DEC-FRAC-2026-10-11-03"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md",
+      "line": 26,
+      "title": "DEC-FRAC-2026-10-11-04 — Curs personalitzat USOC ≠ descompte d'afiliació\r",
+      "ids": [
+        "DEC-FRAC-2026-10-11-04"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md",
+      "line": 30,
+      "title": "DEC-FRAC-2026-10-11-05 — Traçabilitat de fons, baixes i rectificacions\r",
+      "ids": [
+        "DEC-FRAC-2026-10-11-05"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md",
+      "line": 34,
+      "title": "DEC-FRAC-2026-10-11-06 — Exempció i excepcions legals\r",
+      "ids": [
+        "DEC-FRAC-2026-10-11-06"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md",
+      "line": 38,
+      "title": "Estat tècnic i pendents\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/PAY-ANALITICA-I-PRIVACITAT-2026-10-12.md",
+      "line": 1,
+      "title": "Analítica, tercers i tokens al navegador PAY\r",
+      "ids": [
+        "DEC-PAY-PRIVACY-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/PAY-ANALITICA-I-PRIVACITAT-2026-10-12.md",
+      "line": 7,
+      "title": "Contracte de dades\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/PAY-ANALITICA-I-PRIVACITAT-2026-10-12.md",
+      "line": 20,
+      "title": "Implementació canònica\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/PAY-ANALITICA-I-PRIVACITAT-2026-10-12.md",
+      "line": 47,
+      "title": "PR anteriors i límits\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/PAY-ANALITICA-I-PRIVACITAT-2026-10-12.md",
+      "line": 67,
+      "title": "Evidència i portes pendents\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/PAY-ANALITICA-I-PRIVACITAT-2026-10-12.md",
+      "line": 88,
+      "title": "Estat contrastat després de la integració — 12/10/2026\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/PAY-PRIVACITAT-RECONCILIACIO-666-678-2026-10-12.md",
+      "line": 1,
+      "title": "Reconciliació tècnica PAY — PR #666 + #678\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/PAY-PRIVACITAT-RECONCILIACIO-666-678-2026-10-12.md",
+      "line": 5,
+      "title": "Criteri vigent\r",
+      "ids": [
+        "DEC-PAY-PRIVACY-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/PAY-PRIVACITAT-RECONCILIACIO-666-678-2026-10-12.md",
+      "line": 12,
+      "title": "Reconciliació de les PRs\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/PAY-PRIVACITAT-RECONCILIACIO-666-678-2026-10-12.md",
+      "line": 33,
+      "title": "Bloquejos de seguretat\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/PAY-PRIVACITAT-RECONCILIACIO-666-678-2026-10-12.md",
+      "line": 48,
+      "title": "Criteris de sortida\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/PAY-PRIVACITAT-RECONCILIACIO-666-678-2026-10-12.md",
+      "line": 60,
+      "title": "Hardening posterior a la revisió — 3 consumidors legacy\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/PAY-PRIVACITAT-RECONCILIACIO-666-678-2026-10-12.md",
+      "line": 77,
+      "title": "Sortida HTML del bescanvi\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/PAY-PRIVACITAT-RECONCILIACIO-666-678-2026-10-12.md",
+      "line": 84,
+      "title": "Preflight ampliat després de sincronitzar #700 amb main\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/PAY-PRIVACITAT-RECONCILIACIO-666-678-2026-10-12.md",
+      "line": 98,
+      "title": "Estat contrastat després de la integració — 12/10/2026\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/PROCEDIMENT-PACK-GRUP-TITULARITAT-FONS-2026-10-12.md",
+      "line": 1,
+      "title": "PACK/GRUP — Repartiment per inscripció i dades segons el canal\r",
+      "ids": [
+        "DEC-FUNDS-OWNER-PACK-GRUP-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/PROCEDIMENT-PACK-GRUP-TITULARITAT-FONS-2026-10-12.md",
+      "line": 7,
+      "title": "Instrucció expressa\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/PROCEDIMENT-PACK-GRUP-TITULARITAT-FONS-2026-10-12.md",
+      "line": 11,
+      "title": "Regla de repartiment\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/PROCEDIMENT-PACK-GRUP-TITULARITAT-FONS-2026-10-12.md",
+      "line": 24,
+      "title": "Dades del pagament segons el canal\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/PROCEDIMENT-PACK-GRUP-TITULARITAT-FONS-2026-10-12.md",
+      "line": 36,
+      "title": "Confirmació de facturació abans d'efectuar el pagament\r",
+      "ids": [
+        "DEC-PAY-BILLING-CONFIRM-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/PROCEDIMENT-PACK-GRUP-TITULARITAT-FONS-2026-10-12.md",
+      "line": 61,
+      "title": "Verificacions requerides quan s'implementi\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+      "line": 1,
+      "title": "Protocol obligatori de decisions — VeriFactu / SIF PrisMa\r",
+      "ids": [
+        "DEC-GOV-2026-10-11-01"
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+      "line": 9,
+      "title": "Regla principal\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+      "line": 15,
+      "title": "On es registra\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+      "line": 23,
+      "title": "Fitxa mínima d'una decisió\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+      "line": 33,
+      "title": "Flux de treball obligatori\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+      "line": 42,
+      "title": "Jerarquia i conflictes\r",
+      "ids": []
+    },
+    {
+      "path": "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+      "line": 49,
+      "title": "Traça mínima recomanada\r",
+      "ids": []
+    },
+    {
+      "path": "documentacio/01-arquitectura-i-context/DECISIO-FACTURACIO-FRACCIONADA-SIF-2026-10-11.md",
+      "line": 1,
+      "title": "Decisió transversal — facturació fraccionada PrisMa / SIF\r",
+      "ids": []
+    },
+    {
+      "path": "documentacio/01-arquitectura-i-context/DECISIO-FACTURACIO-FRACCIONADA-SIF-2026-10-11.md",
+      "line": 4,
+      "title": "Regla econòmica i fiscal única\r",
+      "ids": []
+    },
+    {
+      "path": "documentacio/01-arquitectura-i-context/DECISIO-FACTURACIO-FRACCIONADA-SIF-2026-10-11.md",
+      "line": 14,
+      "title": "Contracte d'assignació d'un cobrament a factures\r",
+      "ids": []
+    },
+    {
+      "path": "documentacio/01-arquitectura-i-context/DECISIO-FACTURACIO-FRACCIONADA-SIF-2026-10-11.md",
+      "line": 60,
+      "title": "Fonament fiscal i cautela\r",
+      "ids": []
+    },
+    {
+      "path": "documentacio/03-contractes-i-integracions/REDSYS-CALLBACKS-CADUCATS-2026-10-12.md",
+      "line": 1,
+      "title": "Callbacks Redsys caducats — receptor canònic\r",
+      "ids": [
+        "DEC-REDSYS-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "documentacio/03-contractes-i-integracions/REDSYS-CALLBACKS-CADUCATS-2026-10-12.md",
+      "line": 7,
+      "title": "Regla i límits\r",
+      "ids": []
+    },
+    {
+      "path": "documentacio/05-bases-de-dades/CONTRACTE-WEB-FACT-RELS-GRUP-FACTURA-SIF-2026-10-11.md",
+      "line": 1,
+      "title": "Contracte actual: `web.fact_rels` = factura relacionada ↔ UUID de factura SIF\r",
+      "ids": []
+    },
+    {
+      "path": "documentacio/05-bases-de-dades/CONTRACTES-CANONICS-CANVI-CURS-I-CONCILIACIO-2026-10-10.md",
+      "line": 1,
+      "title": "Contractes canònics — canvi de curs i conciliació TPV\r",
+      "ids": []
+    },
+    {
+      "path": "documentacio/05-bases-de-dades/DECISIO-FACTURA-LOG-LEGACY-I-TRACABILITAT-2026-10-11.md",
+      "line": 1,
+      "title": "Decisió provisional `factura_log` / `session_log` / `reg_pagament` (11/10/2026)\r",
+      "ids": []
+    },
+    {
+      "path": "documentacio/05-governanca-operacio/uc-009-panell-registres-aeat-desplegament.md",
+      "line": 318,
+      "title": "17. Gate d'esquema abans del worker\r",
+      "ids": [
+        "DEC-AEAT-F3-2026-10-04"
+      ]
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/AEAT-F3/README.md",
+      "line": 1,
+      "title": "Evidència de cobertura AEAT — F3 fora d'abast\r",
+      "ids": [
+        "DEC-AEAT-F3-2026-10-04"
+      ]
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/AEAT-F3/README.md",
+      "line": 88,
+      "title": "Integració amb el preflight AEAT\r",
+      "ids": [
+        "DEC-AEAT-F3-2026-10-04"
+      ]
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/AUDITORIA-WEBDEV-PAY-REDSYS-SIF-AEAT-PDF-QR-2026-10-11.md",
+      "line": 23,
+      "title": "2. Fonts i mètode\r",
+      "ids": [
+        "DEC-GOV-2026-10-11-01",
+        "DEC-FRAC-2026-10-11-01",
+        "DEC-INT-FRAC-2026-10-11-01",
+        "DEC-AEAT-F3-2026-10-04"
+      ]
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/AUDITORIA-WEBDEV-PAY-REDSYS-SIF-AEAT-PDF-QR-2026-10-11.md",
+      "line": 122,
+      "title": "AUD-PACKGRUP-08 · P1 · Contracte de fraccions diferent entre canals\r",
+      "ids": []
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/AUDITORIA-WEBDEV-PAY-REDSYS-SIF-AEAT-PDF-QR-2026-10-11.md",
+      "line": 241,
+      "title": "7. Ordre de treball proposat (no decisió nova aprovada)\r",
+      "ids": [
+        "DEC-INT-FRAC"
+      ]
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/PAY-PRIVACITAT-2026-10-12.md",
+      "line": 1,
+      "title": "PAY — evidència local de privadesa\r",
+      "ids": [
+        "DEC-PAY-PRIVACY-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/REDSYS-CALLBACKS-CADUCATS-PR660-2026-10-12.md",
+      "line": 1,
+      "title": "PR #660 — verificació de callbacks caducats\r",
+      "ids": [
+        "DEC-REDSYS-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/REDSYS-REVIEW-POST698-2026-10-12.md",
+      "line": 1,
+      "title": "REVIEW Redsys — continuació després de #698\r",
+      "ids": [
+        "DEC-REDSYS-REVIEW-FIRST-2026-10-12-01",
+        "DEC-REDSYS-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/abast-tipus-factura-aeat.md",
+      "line": 1,
+      "title": "Abast de tipus de factura AEAT — exclusió funcional de F3\r",
+      "ids": [
+        "DEC-AEAT-F3-2026-10-04"
+      ]
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/abast-tipus-factura-aeat.md",
+      "line": 119,
+      "title": "8. Estat de la integració i punts no bloquejats per aquesta decisió\r",
+      "ids": []
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/contracte-rectificatives-negoci-mapper-2026-10-10.md",
+      "line": 1,
+      "title": "Contracte de rectificatives: decisió de negoci → snapshot → AEAT\r",
+      "ids": []
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/decisio-prevalidacio-pdf-entorns-2026-10-12.md",
+      "line": 1,
+      "title": "Decisió SIF — Prevalidació documental abans de l'ALTA en tots els entorns\r",
+      "ids": []
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/decisio-prevalidacio-pdf-entorns-2026-10-12.md",
+      "line": 11,
+      "title": "Contracte aprovat\r",
+      "ids": []
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md",
+      "line": 1,
+      "title": "Decisió canònica — rectificatives, subsanacions, anul·lacions i recuperació AEAT\r",
+      "ids": []
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md",
+      "line": 148,
+      "title": "9. Regla d'ús documental\r",
+      "ids": []
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/declaracio-interna-abast-f3-2026-10-10.md",
+      "line": 1,
+      "title": "Declaració interna d'abast de facturació — procediment F3 no ofert\r",
+      "ids": [
+        "DEC-AEAT-F3-2026-10-04"
+      ]
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/declaracio-interna-abast-f3-2026-10-10.md",
+      "line": 51,
+      "title": "6. Formalització de l'acord\r",
+      "ids": []
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/matriu-superficies-f3-2026-10-10.md",
+      "line": 1,
+      "title": "Matriu contrastada de superfícies fiscals — exclusió de F3\r",
+      "ids": [
+        "DEC-AEAT-F3-2026-10-04"
+      ]
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/matriu-tipus-factura-f1-f2-f3-r1-r5-2026-10-10.md",
+      "line": 16,
+      "title": "Matriu de cobertura a main\r",
+      "ids": [
+        "DEC-AEAT-F3-2026-10-04"
+      ]
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/matriu-transversal-142-uc-impacte-fiscal-2026-10-10.md",
+      "line": 12,
+      "title": "Decisions confirmades / condicionades\r",
+      "ids": [
+        "DEC-AEAT-F3-2026-10-04"
+      ]
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/matriu-transversal-142-uc-impacte-fiscal-2026-10-10.md",
+      "line": 201,
+      "title": "Contracte d'acceptació mínim per cada UC\r",
+      "ids": []
+    },
+    {
+      "path": "documentacio/07-operacio-i-desplegaments/E2E-FTP-PDF-QR-AEAT-2026-10-12.md",
+      "line": 66,
+      "title": "Consolidació de #725 sobre main actual\r",
+      "ids": [
+        "DEC-PR-HYGIENE-2026-10-12-01",
+        "DEC-QR-LOCAL-2026-10-12-01"
+      ]
+    },
+    {
+      "path": "documentacio/07-operacio-i-desplegaments/WEB-LEGACY-ROUTES-RECOVERY-2026-10-12.md",
+      "line": 32,
+      "title": "Pla d'implementació sense regressions\r",
+      "ids": [
+        "DEC-REL-WEBPAY-MERGE-2026-10-12-02"
+      ]
+    },
+    {
+      "path": "documentacio/09-evidencies/UC-009/01-prova-real-aeat-preproduccio-2026-10-04.md",
+      "line": 39,
+      "title": "Execució\r",
+      "ids": [
+        "DEC-AEAT-F3-2026-10-04"
+      ]
+    }
+  ],
+  "code_reference_rows": 142,
+  "document_scan_count": 1099,
+  "code_inventory_count": 1808,
+  "commit_scan_count": 6628,
+  "decision_blocks": 354,
+  "screens": 239,
+  "conceptual_screens": 192,
+  "outside_catalog_ids": [
+    {
+      "id": "UC-712",
+      "paths": [
+        "00-control/04-auditories/2026-10-12-pr-725-748-integracio.md",
+        "documentacio/07-operacio-i-desplegaments/E2E-FTP-PDF-QR-AEAT-2026-10-12.md"
+      ]
+    },
+    {
+      "id": "UC-015n",
+      "paths": [
+        "00-control/revisio-cobertura-pantalles-2026-10-04/estat-142-casos.md"
+      ]
+    },
+    {
+      "id": "UC-014i",
+      "paths": [
+        "documentacio-pendent-validacio/06-fitxes-funcionals/uc-014.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-014-auditoria-tracabilitat-2026-10-02.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-014-inventari-codi-php-js-actual-final-2026-10-02.md"
+      ]
+    },
+    {
+      "id": "UC-130",
+      "paths": [
+        "documentacio-pendent-validacio/07-uml-integrat/00-matriu-25-pantalles-per-validar.md",
+        "documentacio-pendent-validacio/07-uml-integrat/00-matriu-cobertura-cataleg.md",
+        "documentacio-pendent-validacio/07-uml-integrat/00-matriu-traçabilitat-accions-revisades.md"
+      ]
+    },
+    {
+      "id": "UC-000",
+      "paths": [
+        "documentacio-pendent-validacio/07-uml-integrat/uc-002-registrar-cobrament-factura.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-009-remetre-registre-aeat.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-012-morositat-reclamacio.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-013-orquestrar-doble-facturacio-usoc.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-014-comprar-curs-redsys.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-014a-comprar-taller.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-014b-comprar-jornada.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-015-comprar-pack.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-016-facturar-grup.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-016a-afegir-participant-grup-emes.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-016b-treure-participant-grup-emes.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-017-comprar-regal.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-018a-regal-caducat-duplicat.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-019-validar-afiliacio-usoc.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-019a-facturar-part-alumne-usoc.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-019b-facturar-part-entitat-usoc.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-020-aplicar-alumne-prisma.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-020a-validar-carnet-jove.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-020b-aplicar-descompte-sensible.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-020c-aplicar-promocio-temporal.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-020d-aplicar-codi-promocional.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-021-empresa-responsable-paga-inscripcions.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-022-registrar-transferencia.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-023-registrar-fraccio.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-024-registrar-cobrament-reclamacio.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-025-analitzar-fitxer-tpv.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-025a-comprovar-idpag-duplicats.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-026-canviar-de-curs.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-027-donar-de-baixa.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-028-registrar-devolucio.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-029-crear-saldo.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-029a-aplicar-compensacio.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-030-anul-lar-registre-improcedent.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-031-subsanar-registre.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-032-marcar-factura-electronica.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-033-desactivar-url-pagament.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-034-consultar-dashboard-sif.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-035-consultar-registre-cadena-estat-aeat.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-036-generar-consultar-documents.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-037-exportar-periode-fiscal.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-038-configurar-sif-certificat.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-039-proves-gate-go-no-go.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-040-backup-restauracio.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-041-crear-editar-entitat-responsable.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-042-consultar-modificar-alumne.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-043-gestionar-notificacions-recordatoris.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-044-consultar-mantenir-fact-rels-origen-legacy.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-045-activar-auditor-temporal.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-046-activar-versio-declaracio-responsable.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-047-sincronitzar-estat-cap-llegat.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-048-proforma-no-fiscal.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-049-enviar-factura-document-avis-correu.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-050-cicle-enllac-pagament.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-051-callback-redsys-anomal.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-052-operar-cua-redsys.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-053-detectar-resoldre-divergencies.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-054-operar-cua-fiscal-respostes.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-055-custodiar-reintentar-documents.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-056-cercar-assignar-cobrament.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-057-mantenir-optimitzar-bd-sif.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-058-gestionar-outbox-notificacions.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-059-concedir-caducar-revocar-acces-auditor.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-060-monitorar-salut-cues-documents-backups-versio.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-061-consultar-pendent-obtenir-enllac.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-062-iniciar-factura-cobrament-intranet.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-063-crear-intencio-redsys.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-064-reconciliar-candidata-codi-actual.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-065-presentar-factura-rebut-collaborador.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-066-gestionar-cobraments-collaborador.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-067-externalitzar-rotar-secrets-pagament.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-068-retirar-callbacks-escriptures-fiscals-llegades.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-069-confirmar-congelar-dades-fiscals.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-070-modificar-dades-mestres-despres-emetre.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-071-registrar-canvi-curs-complet.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-072-registrar-baixa-decisio-economica.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-073-documentar-ajust-descompte-despesa.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-074-classificar-correccio-fiscal.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-075-crear-registre-anullacio.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-076-crear-registre-subsanacio.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-077-operar-enviament-aeat-retry-dead-letter.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-078-generar-custodiar-pdf-qr-xml.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-079-comunicacio-fiscal-auditable.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-080-servir-registrar-acces-document-fiscal.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-081-cicle-complet-incidencia.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-082-reconciliar-sif-bd-llegada.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-083-registrar-activar-versio-declaracio.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-084-crear-paquet-fiscal-auditoria.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-085-backup-restauracio-reconciliacio.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-086-auditar-accio-pagament.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-087-validar-receptor-estranger-dades-incompletes.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-088-decidir-agrupacio-linies-factura-multiconcepte.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-089-canviar-concepte-despres-cobrament-emissio.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-090-descompte-validat-despres-compra.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-091-descompte-grup-per-trams.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-092-registrar-venda-manual-intranet-telefon.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-093-canviar-receptor-fiscal-despres-compra-particular.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-094-ajustar-manualment-import-pagar-justificacio.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-095-estat-academic-deute-pendent.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-096-prorroga-pagament-segona-setmana.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-097-consultar-historic-associacio-sl.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-098-classificar-circuit-fiscal-botiga-llibres-sl.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-099-limitar-intranet-tutors-no-fiscal.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-100-registrar-operacio-informativa-no-facturable.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-101-domini-tls-separacio-entorns-pay-prisma.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-102-autoritzar-acces-alumne-sense-rol-intranet.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-103-delegar-canvi-anullacio-pagament-web-sif.md",
+        "documentacio/04-casos-us/UC-020/uc-020-aplicar-alumne-prisma.md",
+        "documentacio/07-uml-integrat/uc-009-remetre-registre-aeat.md",
+        "documentacio/07-uml-integrat/uc-016a-afegir-participant-grup-emes.md",
+        "documentacio/07-uml-integrat/uc-016b-treure-participant-grup-emes.md",
+        "documentacio/07-uml-integrat/uc-021-empresa-responsable-paga-inscripcions.md"
+      ]
+    },
+    {
+      "id": "UC-004a",
+      "paths": [
+        "documentacio-pendent-validacio/07-uml-integrat/uc-004-cas-us-actual-final.md"
+      ]
+    },
+    {
+      "id": "UC-017g",
+      "paths": [
+        "documentacio-pendent-validacio/07-uml-integrat/uc-017-implementacio-hardening-2026-10-03.md",
+        "documentacio-pendent-validacio/07-uml-integrat/uc-017-plantilla-evidencia-preproduccio.md"
+      ]
+    }
+  ],
+  "source_integrity": [
+    {
+      "path": "documentacio-pendent-validacio/04-estat-final/33-casos-us-sif.md",
+      "expected_blob": "6796736085a5b7f3575c920b8ca744be5f26224f",
+      "actual_blob": "6796736085a5b7f3575c920b8ca744be5f26224f",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/00-matriu-cobertura-cataleg.md",
+      "expected_blob": "5ecd0f05fcbdc43097555037cb32cf85ed05201c",
+      "actual_blob": "5ecd0f05fcbdc43097555037cb32cf85ed05201c",
+      "match": true
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "expected_blob": "e1fa5d670cebe4a4c59361a9d6397bd85c78710d",
+      "actual_blob": "e1fa5d670cebe4a4c59361a9d6397bd85c78710d",
+      "match": true
+    },
+    {
+      "path": "00-control/01-governanca/DEC-PDF-QR-FINAL-2026-10-12.md",
+      "expected_blob": "7cb7dcb57ffc85d10745a4d2004396654166e04e",
+      "actual_blob": "7cb7dcb57ffc85d10745a4d2004396654166e04e",
+      "match": true
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+      "expected_blob": "fa144e984a33cd97891aab008c14c14bb55c5bb7",
+      "actual_blob": "fa144e984a33cd97891aab008c14c14bb55c5bb7",
+      "match": true
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PDF-EMISSIO-TRANSVERSAL-2026-10-12.md",
+      "expected_blob": "bfa52ef1bf2a8be3e838ab5a8795776fcb73c7a0",
+      "actual_blob": "bfa52ef1bf2a8be3e838ab5a8795776fcb73c7a0",
+      "match": true
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-QR-DATA-IMPORT-EXACTE-2026-10-12.md",
+      "expected_blob": "d7fac85a7016fc37a2ba3375d75537583a925d9e",
+      "actual_blob": "d7fac85a7016fc37a2ba3375d75537583a925d9e",
+      "match": true
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-RECUPERACIO-PDF-IMMUTABLE-2026-10-12.md",
+      "expected_blob": "d0e4c6765ea5093ec7a9ffc4a5af2c85bef870be",
+      "actual_blob": "d0e4c6765ea5093ec7a9ffc4a5af2c85bef870be",
+      "match": true
+    },
+    {
+      "path": "00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md",
+      "expected_blob": "1138901b8c50c0509c0cb8d7f348af2787dd7a06",
+      "actual_blob": "1138901b8c50c0509c0cb8d7f348af2787dd7a06",
+      "match": true
+    },
+    {
+      "path": "00-control/01-governanca/PAY-ANALITICA-I-PRIVACITAT-2026-10-12.md",
+      "expected_blob": "750811084647108172b60021523235de4bcb0c90",
+      "actual_blob": "750811084647108172b60021523235de4bcb0c90",
+      "match": true
+    },
+    {
+      "path": "00-control/01-governanca/PAY-PRIVACITAT-RECONCILIACIO-666-678-2026-10-12.md",
+      "expected_blob": "5a425db522048559827a00341c790e5e0f5b0011",
+      "actual_blob": "5a425db522048559827a00341c790e5e0f5b0011",
+      "match": true
+    },
+    {
+      "path": "00-control/01-governanca/PROCEDIMENT-PACK-GRUP-TITULARITAT-FONS-2026-10-12.md",
+      "expected_blob": "3b1f4a961d78d9ab4e69dad5b7d74040f4122c31",
+      "actual_blob": "3b1f4a961d78d9ab4e69dad5b7d74040f4122c31",
+      "match": true
+    },
+    {
+      "path": "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+      "expected_blob": "cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da",
+      "actual_blob": "cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da",
+      "match": true
+    },
+    {
+      "path": "documentacio/01-arquitectura-i-context/DECISIO-FACTURACIO-FRACCIONADA-SIF-2026-10-11.md",
+      "expected_blob": "db79953acc0aa96f9102f77774dda0e08ccca130",
+      "actual_blob": "db79953acc0aa96f9102f77774dda0e08ccca130",
+      "match": true
+    },
+    {
+      "path": "documentacio/03-contractes-i-integracions/REDSYS-CALLBACKS-CADUCATS-2026-10-12.md",
+      "expected_blob": "7040bf4c1d8a76f63ac63f31602fe8b9fe308d5b",
+      "actual_blob": "7040bf4c1d8a76f63ac63f31602fe8b9fe308d5b",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/10-g013-contracte-resposta-sif-2026-10-09.md",
+      "expected_blob": "96a262fa756d337c0422caaba9230bee8cb9217d",
+      "actual_blob": "96a262fa756d337c0422caaba9230bee8cb9217d",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-002/05-reconciliacio-contracte-api-compartida-2026-10-09.md",
+      "expected_blob": "581b9f75092aba745e1b7e00671c40b1c318a7a5",
+      "actual_blob": "581b9f75092aba745e1b7e00671c40b1c318a7a5",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-002/2026-10-11-reconciliacio-pr-antigues-uc001-uc002-uc014.md",
+      "expected_blob": "be20a0d5c54b94231300d718b41ceb1a6d586bc0",
+      "actual_blob": "be20a0d5c54b94231300d718b41ceb1a6d586bc0",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-002/2026-10-12-reconciliacio-rebuts-savepoints-pr657.md",
+      "expected_blob": "32d83b98dbfaadc9cd864d7464b119a3cb2040fd",
+      "actual_blob": "32d83b98dbfaadc9cd864d7464b119a3cb2040fd",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/16-evidencia-confirmacio-multiples-originals-2026-10-12.md",
+      "expected_blob": "8c95ac4040c0bd8313c976986701c0b0043f1975",
+      "actual_blob": "8c95ac4040c0bd8313c976986701c0b0043f1975",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-006/2026-10-12-decisions-conversa-pendent-revisio-documental.md",
+      "expected_blob": "f97a1a65b9ec6a9f4623d2c5612dba1e36524083",
+      "actual_blob": "f97a1a65b9ec6a9f4623d2c5612dba1e36524083",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-006/2026-10-12-manual-shared-lifecycle-review.md",
+      "expected_blob": "26767fc0d0fde392c626c9623b40af85cebf7f45",
+      "actual_blob": "26767fc0d0fde392c626c9623b40af85cebf7f45",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-006/2026-10-12-server-global-order-continuacio.md",
+      "expected_blob": "0dbfd49af15eaa4a34451ceaa0d4916aab958384",
+      "actual_blob": "0dbfd49af15eaa4a34451ceaa0d4916aab958384",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/06-decisio-ledger-aeat-release-main-2026-10-12.md",
+      "expected_blob": "4fbedd7350129c174a360e670d42214f6e159fde",
+      "actual_blob": "4fbedd7350129c174a360e670d42214f6e159fde",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-012/09-contracte-http-json-i-classificador-2026-10-10.md",
+      "expected_blob": "a7181c5d4c83365746af8e4d5397aac1a34671ba",
+      "actual_blob": "a7181c5d4c83365746af8e4d5397aac1a34671ba",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-014/03-tracabilitat-proves-i-decisions.md",
+      "expected_blob": "b49d4df0956d886c2bf6baa71f8b20b23a23205e",
+      "actual_blob": "b49d4df0956d886c2bf6baa71f8b20b23a23205e",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-014/04-contracte-worker-redsys-i-gates-2026-10-10.md",
+      "expected_blob": "67dfa7c7898d6c13c0d24eaf429f384f2c9bf40c",
+      "actual_blob": "67dfa7c7898d6c13c0d24eaf429f384f2c9bf40c",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-014/08-checkout-canonical-pay-sif-2026-10-12.md",
+      "expected_blob": "7ceb18437ce6ded536fb1d7cbc092599fb1141e7",
+      "actual_blob": "7ceb18437ce6ded536fb1d7cbc092599fb1141e7",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-014/09-confirmacio-facturacio-2026-10-12.md",
+      "expected_blob": "5e05226291f4107bd4128d9e592a06bd6cda74d6",
+      "actual_blob": "5e05226291f4107bd4128d9e592a06bd6cda74d6",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-014/10-auditoria-confirmacio-facturacio-altres-canals-2026-10-12.md",
+      "expected_blob": "3f2414bee99ea9f7e71a11607de2f547be09bde0",
+      "actual_blob": "3f2414bee99ea9f7e71a11607de2f547be09bde0",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-014/11-verificacio-decisions-i-implementacio-2026-10-12.md",
+      "expected_blob": "b30daf51519a408a866fc2e8a4901128813b9c5e",
+      "actual_blob": "b30daf51519a408a866fc2e8a4901128813b9c5e",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-014/13-confirmacio-facturacio-grup-2026-10-12.md",
+      "expected_blob": "db07a88b1d0589ad6e29b92e53587f7f116384f2",
+      "actual_blob": "db07a88b1d0589ad6e29b92e53587f7f116384f2",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015-016/2026-10-12-ordered-mixed-receipt-sif.md",
+      "expected_blob": "e393b353e70d35d89bdc13b3d0f71ef46562d20c",
+      "actual_blob": "e393b353e70d35d89bdc13b3d0f71ef46562d20c",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-023/2026-10-11-decisio-transversal-cobertura-fiscal-fraccions.md",
+      "expected_blob": "99612eacdee441c048856050c4c2759ca2a2e931",
+      "actual_blob": "99612eacdee441c048856050c4c2759ca2a2e931",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-023/2026-10-11-integracio-revisada-pr622-pr628-pr631.md",
+      "expected_blob": "f902a74064d400e1e30bdc383336825366e800db",
+      "actual_blob": "f902a74064d400e1e30bdc383336825366e800db",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-023/2026-10-12-atribucio-cobraments-compartits.md",
+      "expected_blob": "9c4398ab7818730b2e82683c62e70f4d0bca096e",
+      "actual_blob": "9c4398ab7818730b2e82683c62e70f4d0bca096e",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-023/2026-10-12-criteri-integracio-pr664-ci-indisponible.md",
+      "expected_blob": "98c08dbe2c1d86a3084cd8af5720e147c933bb94",
+      "actual_blob": "98c08dbe2c1d86a3084cd8af5720e147c933bb94",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-023/2026-10-12-revalidacio-main-664-665.md",
+      "expected_blob": "47293b52c6bf23017aa53e9a320668212fa2217a",
+      "actual_blob": "47293b52c6bf23017aa53e9a320668212fa2217a",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-108/00-auditoria-i-fitxa-2026-10-09.md",
+      "expected_blob": "41d759af1a5eae4ce8cd6aa2e0bbdab9f98ba6f9",
+      "actual_blob": "41d759af1a5eae4ce8cd6aa2e0bbdab9f98ba6f9",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-108/01-uml-actual-final-reconciliats.md",
+      "expected_blob": "2f31268a1782fc1c6bca130386fa4cbfe350fda1",
+      "actual_blob": "2f31268a1782fc1c6bca130386fa4cbfe350fda1",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-108/02-matriu-tracabilitat-i-acceptacio.md",
+      "expected_blob": "db5fe8c685e223ebf89b920adaf1ca34c0481cfa",
+      "actual_blob": "db5fe8c685e223ebf89b920adaf1ca34c0481cfa",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-108/03-validacio-contracte-post-2026-10-09.md",
+      "expected_blob": "657f92ff16171d7f21ae16717667a2fbf1c5540d",
+      "actual_blob": "657f92ff16171d7f21ae16717667a2fbf1c5540d",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-108/04-transport-frontend-post-i-token-2026-10-09.md",
+      "expected_blob": "d3474d1844fe85987cd32a7e3dd35ad311011399",
+      "actual_blob": "d3474d1844fe85987cd32a7e3dd35ad311011399",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-108/05-frontera-backend-post-2026-10-09.md",
+      "expected_blob": "2eab4cc14d143cad44383d9f4f117fe9029bd302",
+      "actual_blob": "2eab4cc14d143cad44383d9f4f117fe9029bd302",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-108/06-frontera-transaccional-i-proves-2026-10-09.md",
+      "expected_blob": "efea685a5d5aab0f8cad38cd3e15c1a460eb321c",
+      "actual_blob": "efea685a5d5aab0f8cad38cd3e15c1a460eb321c",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-108/07-contracte-ruta-real-post-2026-10-09.md",
+      "expected_blob": "97e68c8854456048f55adf94da0360738123cb41",
+      "actual_blob": "97e68c8854456048f55adf94da0360738123cb41",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-108/10-revalidacio-transaccional-doble-lectura-2026-10-09.md",
+      "expected_blob": "cc6e025b6672c87d9977b64f83d97d70f07071b7",
+      "actual_blob": "cc6e025b6672c87d9977b64f83d97d70f07071b7",
+      "match": true
+    },
+    {
+      "path": "documentacio/05-bases-de-dades/CONTRACTE-WEB-FACT-RELS-GRUP-FACTURA-SIF-2026-10-11.md",
+      "expected_blob": "bdd261eb32ca8d4fef8d8605d92cbd4579d196f5",
+      "actual_blob": "bdd261eb32ca8d4fef8d8605d92cbd4579d196f5",
+      "match": true
+    },
+    {
+      "path": "documentacio/05-bases-de-dades/CONTRACTES-CANONICS-CANVI-CURS-I-CONCILIACIO-2026-10-10.md",
+      "expected_blob": "1cf9789ce47d6e47498b30805b2dcd430d011c3a",
+      "actual_blob": "1cf9789ce47d6e47498b30805b2dcd430d011c3a",
+      "match": true
+    },
+    {
+      "path": "documentacio/05-bases-de-dades/DECISIO-FACTURA-LOG-LEGACY-I-TRACABILITAT-2026-10-11.md",
+      "expected_blob": "e49b496886291e415c185538dcfb79100f5b2a24",
+      "actual_blob": "e49b496886291e415c185538dcfb79100f5b2a24",
+      "match": true
+    },
+    {
+      "path": "documentacio/05-governanca-operacio/uc-009-panell-registres-aeat-desplegament.md",
+      "expected_blob": "ae816d627764648355c106e9ec2f74677ff3dd2b",
+      "actual_blob": "ae816d627764648355c106e9ec2f74677ff3dd2b",
+      "match": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/AEAT-F3/README.md",
+      "expected_blob": "ab7308632dac5b4f26dea4e7a3838f534322051b",
+      "actual_blob": "ab7308632dac5b4f26dea4e7a3838f534322051b",
+      "match": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/AUDITORIA-WEBDEV-PAY-REDSYS-SIF-AEAT-PDF-QR-2026-10-11.md",
+      "expected_blob": "05e73bdad241aa7b42b3a67baf62d6501b7b5aeb",
+      "actual_blob": "05e73bdad241aa7b42b3a67baf62d6501b7b5aeb",
+      "match": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/PAY-PRIVACITAT-2026-10-12.md",
+      "expected_blob": "050ae1c8d8f78d84f789f1247af2a75e19ab8f7a",
+      "actual_blob": "050ae1c8d8f78d84f789f1247af2a75e19ab8f7a",
+      "match": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/REDSYS-CALLBACKS-CADUCATS-PR660-2026-10-12.md",
+      "expected_blob": "dbb2032fea9f0aeb9f451b44d4739204db8e2e4f",
+      "actual_blob": "dbb2032fea9f0aeb9f451b44d4739204db8e2e4f",
+      "match": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/REDSYS-REVIEW-POST698-2026-10-12.md",
+      "expected_blob": "bdd5bc9f2985ec62e5b60d07cb04afdb195297c8",
+      "actual_blob": "bdd5bc9f2985ec62e5b60d07cb04afdb195297c8",
+      "match": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-009-LOCAL-I-BLOQUEIG-TEST-2026-10-12.md",
+      "expected_blob": "e75bc6a829ebd3bb2840b350228cc4fbdfc4ba0a",
+      "actual_blob": "e75bc6a829ebd3bb2840b350228cc4fbdfc4ba0a",
+      "match": true
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/abast-tipus-factura-aeat.md",
+      "expected_blob": "589eff418027b1fa8ad74c716de35eeb59bdff88",
+      "actual_blob": "589eff418027b1fa8ad74c716de35eeb59bdff88",
+      "match": true
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/contracte-rectificatives-negoci-mapper-2026-10-10.md",
+      "expected_blob": "94baddb8abebd2a7b681a61eb9c2d54b6da0393a",
+      "actual_blob": "94baddb8abebd2a7b681a61eb9c2d54b6da0393a",
+      "match": true
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/decisio-exclusio-r2-r5-2026-10-10.md",
+      "expected_blob": "964786ebd6030c78f6c7a4ef3c48f7a328006790",
+      "actual_blob": "964786ebd6030c78f6c7a4ef3c48f7a328006790",
+      "match": true
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/decisio-prevalidacio-pdf-entorns-2026-10-12.md",
+      "expected_blob": "85d273442e22a981914c4c66ed3ab63a17e2f35c",
+      "actual_blob": "85d273442e22a981914c4c66ed3ab63a17e2f35c",
+      "match": true
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md",
+      "expected_blob": "26603feaabc60bf5200c7cc8701dc47ebab6ceb2",
+      "actual_blob": "26603feaabc60bf5200c7cc8701dc47ebab6ceb2",
+      "match": true
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/declaracio-interna-abast-f3-2026-10-10.md",
+      "expected_blob": "42828475a3220f98f3fd4689e512f5eda9d6d27a",
+      "actual_blob": "42828475a3220f98f3fd4689e512f5eda9d6d27a",
+      "match": true
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/matriu-superficies-f3-2026-10-10.md",
+      "expected_blob": "bb2093c8f3475736ffbcc457e7664109ccb704db",
+      "actual_blob": "bb2093c8f3475736ffbcc457e7664109ccb704db",
+      "match": true
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/matriu-tipus-factura-f1-f2-f3-r1-r5-2026-10-10.md",
+      "expected_blob": "e8f6da7aca9aa3d81c833e8c4608c5f06239d61e",
+      "actual_blob": "e8f6da7aca9aa3d81c833e8c4608c5f06239d61e",
+      "match": true
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/matriu-transversal-142-uc-impacte-fiscal-2026-10-10.md",
+      "expected_blob": "1178d1adfd84c0d99bb657062412da9e1a3ca8f5",
+      "actual_blob": "1178d1adfd84c0d99bb657062412da9e1a3ca8f5",
+      "match": true
+    },
+    {
+      "path": "documentacio/06-fitxes-funcionals/2026-10-12-uc021-redsys-flow-lock-integracio.md",
+      "expected_blob": "8e57298b82108c9fd88491f741f2cc62fb74f3e5",
+      "actual_blob": "8e57298b82108c9fd88491f741f2cc62fb74f3e5",
+      "match": true
+    },
+    {
+      "path": "documentacio/07-operacio-i-desplegaments/E2E-FTP-PDF-QR-AEAT-2026-10-12.md",
+      "expected_blob": "39ace39dc35f97c5462dd98675a67be36ec1f4ef",
+      "actual_blob": "39ace39dc35f97c5462dd98675a67be36ec1f4ef",
+      "match": true
+    },
+    {
+      "path": "documentacio/07-operacio-i-desplegaments/PAQUET-FTP-WEB-PAY-2026-10-12.md",
+      "expected_blob": "e21592d3536de4904bf0d352309bbe87e17bf5a8",
+      "actual_blob": "e21592d3536de4904bf0d352309bbe87e17bf5a8",
+      "match": true
+    },
+    {
+      "path": "documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md",
+      "expected_blob": "e2503bfe99aa04cc72e62436e8f1af5113870abd",
+      "actual_blob": "e2503bfe99aa04cc72e62436e8f1af5113870abd",
+      "match": true
+    },
+    {
+      "path": "documentacio/07-operacio-i-desplegaments/WEB-LEGACY-ROUTES-RECOVERY-2026-10-12.md",
+      "expected_blob": "b29f98c62c994ebbb2d86bad4505b86a9726079d",
+      "actual_blob": "b29f98c62c994ebbb2d86bad4505b86a9726079d",
+      "match": true
+    },
+    {
+      "path": "documentacio/09-evidencies/UC-009/01-prova-real-aeat-preproduccio-2026-10-04.md",
+      "expected_blob": "6b36c8a38b09e1b0c49bd510dafaea5b36563658",
+      "actual_blob": "6b36c8a38b09e1b0c49bd510dafaea5b36563658",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/00-fitxa-i-estat-2026-10-09.md",
+      "expected_blob": "1a9d092303087cf49e180c173d21a9ebbe38caa9",
+      "actual_blob": "1a9d092303087cf49e180c173d21a9ebbe38caa9",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/01-inventari-i-tracabilitat-2026-10-09.md",
+      "expected_blob": "e6240a405e421c2ee6b8acdc9250113aa53809cd",
+      "actual_blob": "e6240a405e421c2ee6b8acdc9250113aa53809cd",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/02-uml-actual-desenvolupat-i-final.md",
+      "expected_blob": "4834c1bad09aaeae6036ea868a29c004fa39376c",
+      "actual_blob": "4834c1bad09aaeae6036ea868a29c004fa39376c",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/03-proves-evidencies-i-gates-2026-10-09.md",
+      "expected_blob": "5a3aea2baecc55b8183456858a4b2a5a427e6338",
+      "actual_blob": "5a3aea2baecc55b8183456858a4b2a5a427e6338",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/04-lot-autoritzacio-intranet-2026-10-09.md",
+      "expected_blob": "18a68eb2b8645373ac991967ced333ab9b43495e",
+      "actual_blob": "18a68eb2b8645373ac991967ced333ab9b43495e",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/05-frontera-compartida-intranet-sif-2026-10-09.md",
+      "expected_blob": "86a69c882d298ef98d4b24fbb4e14d41a54b04ca",
+      "actual_blob": "86a69c882d298ef98d4b24fbb4e14d41a54b04ca",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/06-consumidors-ajax-i-gate-cutover-2026-10-09.md",
+      "expected_blob": "5a991384b1976fd5db1131bd282892a12926ebbf",
+      "actual_blob": "5a991384b1976fd5db1131bd282892a12926ebbf",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/07-csrf-preparacio-i-integracio-2026-10-09.md",
+      "expected_blob": "25576c141e7f79d26c0a6b3ddf312c23c66dbd6a",
+      "actual_blob": "25576c141e7f79d26c0a6b3ddf312c23c66dbd6a",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/08-writers-concurrencia-i-gate-2026-10-09.md",
+      "expected_blob": "df86708fe71879d10d2ab9a99c8a9e740601fafe",
+      "actual_blob": "df86708fe71879d10d2ab9a99c8a9e740601fafe",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/09-guard-configuracio-fail-closed-2026-10-09.md",
+      "expected_blob": "7a625e3e77df0d75510efdaec1b4ff9d89ecee63",
+      "actual_blob": "7a625e3e77df0d75510efdaec1b4ff9d89ecee63",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/11-tall-endpoints-legacy-http410-2026-10-09.md",
+      "expected_blob": "b6fd2969c2a38bbc595feb0900e47b028d56ed18",
+      "actual_blob": "b6fd2969c2a38bbc595feb0900e47b028d56ed18",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/12-consumidors-js-gate-no-go-2026-10-09.md",
+      "expected_blob": "cfdf0381900142e3c9dcd187b95968086c3489f4",
+      "actual_blob": "cfdf0381900142e3c9dcd187b95968086c3489f4",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/13-js-staging-sense-anullacio-legacy-2026-10-10.md",
+      "expected_blob": "e082c90c7d78b4a3660ba3b794c9c458f41f16a0",
+      "actual_blob": "e082c90c7d78b4a3660ba3b794c9c458f41f16a0",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/14-pagina-cutover-fail-closed-2026-10-10.md",
+      "expected_blob": "f065f32a4095fc82e22fcf230145fc313d25c36a",
+      "actual_blob": "f065f32a4095fc82e22fcf230145fc313d25c36a",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/15-rol-lector-vs-editor-i-get-only-2026-10-10.md",
+      "expected_blob": "8c49d5c796101bcbb40805ecbb1e458ae7aa5677",
+      "actual_blob": "8c49d5c796101bcbb40805ecbb1e458ae7aa5677",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/16-flags-uc007-uc005-independent-2026-10-10.md",
+      "expected_blob": "54741986b951cae7da95d87fb7a123980323a296",
+      "actual_blob": "54741986b951cae7da95d87fb7a123980323a296",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/17-gate-assets-navegador-2026-10-10.md",
+      "expected_blob": "1ed3efc48a362e47cb8db9433b67a975605cbcb5",
+      "actual_blob": "1ed3efc48a362e47cb8db9433b67a975605cbcb5",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/18-pins-sessio-context-read-2026-10-10.md",
+      "expected_blob": "7bd303934cd301179c1436440f501cda09f379e0",
+      "actual_blob": "7bd303934cd301179c1436440f501cda09f379e0",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/19-inventari-33-dependencies-2026-10-10.md",
+      "expected_blob": "9708e7b532e7f6e54a2d5241f60b1d5c697c2686",
+      "actual_blob": "9708e7b532e7f6e54a2d5241f60b1d5c697c2686",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/README.md",
+      "expected_blob": "be621656d7d7324d49931ffb0ed1f69725649ebf",
+      "actual_blob": "be621656d7d7324d49931ffb0ed1f69725649ebf",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-002/00-auditoria-baseline-cobrament-2026-10-09.md",
+      "expected_blob": "2d9168e35cb671c31b03e479147f183a3bbf3f98",
+      "actual_blob": "2d9168e35cb671c31b03e479147f183a3bbf3f98",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-002/01-consumidors-get-pagaments-2026-10-09.md",
+      "expected_blob": "9d571172791a5040edbb0b1781c3f93f5a57255a",
+      "actual_blob": "9d571172791a5040edbb0b1781c3f93f5a57255a",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-002/02-contraste-semantic-modal-i-uml-2026-10-09.md",
+      "expected_blob": "067ca1c62dc16f8ef62fd069ed6be19c7cef5b2d",
+      "actual_blob": "067ca1c62dc16f8ef62fd069ed6be19c7cef5b2d",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-002/03-sql-legacy-notificacions-2026-10-09.md",
+      "expected_blob": "4ffc5c73d857d5af0acc004a1765e19aa803c649",
+      "actual_blob": "4ffc5c73d857d5af0acc004a1765e19aa803c649",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-002/04-gate-estatic-cutover-modal-2026-10-09.md",
+      "expected_blob": "24bd7ce23b4d7a7cd1435ede8f6c7f7e5657399a",
+      "actual_blob": "24bd7ce23b4d7a7cd1435ede8f6c7f7e5657399a",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-002/05-compatibilitat-pr215-uc024-2026-10-09.md",
+      "expected_blob": "dfabd38d9f1331612c7bf551b6ffa0c34003d998",
+      "actual_blob": "dfabd38d9f1331612c7bf551b6ffa0c34003d998",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-002/06-matriu-consumidors-api-i-regressions-2026-10-09.md",
+      "expected_blob": "dd6f04069e71d8b66755d9c7eb577f455a938de6",
+      "actual_blob": "dd6f04069e71d8b66755d9c7eb577f455a938de6",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-002/07-mapper-resultats-isolat-2026-10-09.md",
+      "expected_blob": "3a80963c7bc75d3695023a01be825edffb813145",
+      "actual_blob": "3a80963c7bc75d3695023a01be825edffb813145",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-002/08-regressio-ids-rebut-external-2026-10-09.md",
+      "expected_blob": "85c45d2933e8de7ecf8a0787bf446df9042bafb6",
+      "actual_blob": "85c45d2933e8de7ecf8a0787bf446df9042bafb6",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-002/09-index-rebuts-i-atomicitat-2026-10-10.md",
+      "expected_blob": "e2c86336791a5874be0217cba5d147e3fa611eeb",
+      "actual_blob": "e2c86336791a5874be0217cba5d147e3fa611eeb",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-003/00-fitxa-funcional-quatre-estats.md",
+      "expected_blob": "84f6b2c1bce696aa96de65e64a58b504d4a32f90",
+      "actual_blob": "84f6b2c1bce696aa96de65e64a58b504d4a32f90",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-003/01-inventari-traçabilitat-i-reorganitzacio.md",
+      "expected_blob": "0f4da6642bfb9203f729d488551aaf96cc875556",
+      "actual_blob": "0f4da6642bfb9203f729d488551aaf96cc875556",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-003/02-uml-contrastats.md",
+      "expected_blob": "398a935c4f27dcc36d4d10c8e6be89324142f0df",
+      "actual_blob": "398a935c4f27dcc36d4d10c8e6be89324142f0df",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-003/03-proves-riscos-i-gates.md",
+      "expected_blob": "af8e67410f2667a31370b50c6560cfcfddb812fc",
+      "actual_blob": "af8e67410f2667a31370b50c6560cfcfddb812fc",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-003/04-hardening-resultat-terminal-2026-10-09.md",
+      "expected_blob": "cfdfd9bb7b646311af60ef90f77c7826bb2b6750",
+      "actual_blob": "cfdfd9bb7b646311af60ef90f77c7826bb2b6750",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-003/07-guard-acquisicio-claim-parcial-main-2026-10-11.md",
+      "expected_blob": "a002f69e10a35df312035b828b5a8c4acfb93b87",
+      "actual_blob": "a002f69e10a35df312035b828b5a8c4acfb93b87",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-003/08-fencing-worker-integracio-2026-10-11.md",
+      "expected_blob": "e8c60e1d3438d2390300b20f774182149851b9ba",
+      "actual_blob": "e8c60e1d3438d2390300b20f774182149851b9ba",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-003/README.md",
+      "expected_blob": "dcda777d865c84506a40479e32c6601dacf6e59f",
+      "actual_blob": "dcda777d865c84506a40479e32c6601dacf6e59f",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-004/00-fitxa-i-inventari.md",
+      "expected_blob": "50264ac52c95f7437d7227d40d2b98c1929f1680",
+      "actual_blob": "50264ac52c95f7437d7227d40d2b98c1929f1680",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-004/01-uml-actual-final.md",
+      "expected_blob": "ca479e810bff07d9ae1cf9c481194296cf513cfb",
+      "actual_blob": "ca479e810bff07d9ae1cf9c481194296cf513cfb",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-004/02-tracabilitat-i-gates.md",
+      "expected_blob": "4ac40890ec6a255c9842b81af367174627f98508",
+      "actual_blob": "4ac40890ec6a255c9842b81af367174627f98508",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-004/07-validacio-entrada-signada-2026-10-10.md",
+      "expected_blob": "e043f18df62d1466fddfb24a1beec2f48160965a",
+      "actual_blob": "e043f18df62d1466fddfb24a1beec2f48160965a",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-004/README.md",
+      "expected_blob": "150e7a086bd24854e347385c937eef74cc4ddc64",
+      "actual_blob": "150e7a086bd24854e347385c937eef74cc4ddc64",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/01-fitxa-auditoria-tracabilitat.md",
+      "expected_blob": "12bae6c7ad5c6924eae4723a6b818a9c0df54f95",
+      "actual_blob": "12bae6c7ad5c6924eae4723a6b818a9c0df54f95",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/02-uml-actual-final.md",
+      "expected_blob": "77d9715a6b2ea59cfb5be1c17396179bd2cc194a",
+      "actual_blob": "77d9715a6b2ea59cfb5be1c17396179bd2cc194a",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/03-reconciliacio-pr218-i-proves.md",
+      "expected_blob": "bb4e2196f110134867847e4e4b6de775157d24a0",
+      "actual_blob": "bb4e2196f110134867847e4e4b6de775157d24a0",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/04-lot-guards-fiscals-2026-10-09.md",
+      "expected_blob": "a0bfbe7f8df8ff91c0c08cc92455b59d04c78c30",
+      "actual_blob": "a0bfbe7f8df8ff91c0c08cc92455b59d04c78c30",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/05-uc074-gate-rols-2026-10-09.md",
+      "expected_blob": "db1ffc30664e92d7051b448e6bcdf540666aeed9",
+      "actual_blob": "db1ffc30664e92d7051b448e6bcdf540666aeed9",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/07-guard-font-aeat-abans-enviament-2026-10-09.md",
+      "expected_blob": "1bde26126e76940f071b22a78aadd89a4f936b37",
+      "actual_blob": "1bde26126e76940f071b22a78aadd89a4f936b37",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/09-tests-fakepdo-guard-aeat-2026-10-09.md",
+      "expected_blob": "ca7f99f47930a3631c8bb441d1047432cf40eaef",
+      "actual_blob": "ca7f99f47930a3631c8bb441d1047432cf40eaef",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/10-rectificativa-orfena-preflight-aeat-2026-10-09.md",
+      "expected_blob": "8aff1f5f39f772bbf0c7eb7e1e8cefcfe92ba5d3",
+      "actual_blob": "8aff1f5f39f772bbf0c7eb7e1e8cefcfe92ba5d3",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/11-gate-ledger-aeat-i-worker-uc009-2026-10-10.md",
+      "expected_blob": "18b33a27f683bae98bbe1268ae429ab2c2551d7c",
+      "actual_blob": "18b33a27f683bae98bbe1268ae429ab2c2551d7c",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/12-delta-codi-i-uml-main-2026-10-10.md",
+      "expected_blob": "2e45bf62d63e5d8062b689c6c9d239d1fb6e1514",
+      "actual_blob": "2e45bf62d63e5d8062b689c6c9d239d1fb6e1514",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/13-reconciliacio-canonic-rectificatives-aeat-2026-10-10.md",
+      "expected_blob": "e4aa5b0af8ef71efeaedb56882b8d2e43498f149",
+      "actual_blob": "e4aa5b0af8ef71efeaedb56882b8d2e43498f149",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/14-bloqueig-cli-sense-classificacio-2026-10-11.md",
+      "expected_blob": "72ff3c405e896b8c44dbbb08099b3d868e0a83c7",
+      "actual_blob": "72ff3c405e896b8c44dbbb08099b3d868e0a83c7",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/14-guard-worker-totes-originals-2026-10-12.md",
+      "expected_blob": "b65a942339a88778f5c5174202ec0fc3cc3c2ba1",
+      "actual_blob": "b65a942339a88778f5c5174202ec0fc3cc3c2ba1",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/README.md",
+      "expected_blob": "b78668f89fb85f33ef90ae422632f95035614188",
+      "actual_blob": "b78668f89fb85f33ef90ae422632f95035614188",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-006/00-auditoria-reconciliada-2026-10-09.md",
+      "expected_blob": "31327309ab85ca4d01302e46e34d2163cc8c2f62",
+      "actual_blob": "31327309ab85ca4d01302e46e34d2163cc8c2f62",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-006/01-fitxa-funcional-i-tracabilitat.md",
+      "expected_blob": "4bea213ace8dd09d14a4fbd6d209262224479f21",
+      "actual_blob": "4bea213ace8dd09d14a4fbd6d209262224479f21",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-006/02-uml-actual-main-i-final-candidat.md",
+      "expected_blob": "2fae9acb9955f940f8d0e7318d0dbda30001af4c",
+      "actual_blob": "2fae9acb9955f940f8d0e7318d0dbda30001af4c",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-006/03-proves-evidencies-i-gates.md",
+      "expected_blob": "3485abcacbe8ac36eabee3ee77e548ff6b26de56",
+      "actual_blob": "3485abcacbe8ac36eabee3ee77e548ff6b26de56",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-006/04-p1-vinculacio-factura-desti.md",
+      "expected_blob": "d3b5ca06ba4eff591699ef8f7b3ecfafc62c4e5b",
+      "actual_blob": "d3b5ca06ba4eff591699ef8f7b3ecfafc62c4e5b",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-006/05-pantalla-factures-a-tornar-legacy.md",
+      "expected_blob": "1ce7cb6f7b8b0fa11b6771620dad6d2288cea536",
+      "actual_blob": "1ce7cb6f7b8b0fa11b6771620dad6d2288cea536",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-006/06-reserva-desti-pre-commit-economic.md",
+      "expected_blob": "2954567f187d1e8e5dc3f3ba016698a3ac13b821",
+      "actual_blob": "2954567f187d1e8e5dc3f3ba016698a3ac13b821",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-006/07-atribucio-cobraments-compartits-2026-10-12.md",
+      "expected_blob": "78ccd8ec8b8e5c0cd40e066b4040b59da066427f",
+      "actual_blob": "78ccd8ec8b8e5c0cd40e066b4040b59da066427f",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-006/07-revalidacio-baseline-main-2026-10-11.md",
+      "expected_blob": "036ade6e06163209023521d894d03d272e858116",
+      "actual_blob": "036ade6e06163209023521d894d03d272e858116",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-006/08-gate-transversal-cicle-economic-2026-10-12.md",
+      "expected_blob": "23dded6fe8383b186984c333890f4944a8b34544",
+      "actual_blob": "23dded6fe8383b186984c333890f4944a8b34544",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-006/09-manual-shared-existing-invoice-2026-10-12.md",
+      "expected_blob": "76a8e34d4f86c001a6f95c63ce2c0692b4449b2a",
+      "actual_blob": "76a8e34d4f86c001a6f95c63ce2c0692b4449b2a",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/00-fitxa-quatre-estats-i-inventari.md",
+      "expected_blob": "b0058d948520ff8cb38abc319936a06f0b4387fa",
+      "actual_blob": "b0058d948520ff8cb38abc319936a06f0b4387fa",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/01-uml-i-tracabilitat.md",
+      "expected_blob": "c199b17ddccb4f247251c51b0dc1a0373e35b702",
+      "actual_blob": "c199b17ddccb4f247251c51b0dc1a0373e35b702",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/02-proves-evidencies-i-gates.md",
+      "expected_blob": "c7ba69c9fa4d7f32768b3b0750687f6273df6c0e",
+      "actual_blob": "c7ba69c9fa4d7f32768b3b0750687f6273df6c0e",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/README.md",
+      "expected_blob": "8209ca214d305f6aae0bfd9ddcd3a3c926f5ab64",
+      "actual_blob": "8209ca214d305f6aae0bfd9ddcd3a3c926f5ab64",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-008/01-tracabilitat.md",
+      "expected_blob": "b54c9c9c81545122a4a099295d139eea7d44f7d4",
+      "actual_blob": "b54c9c9c81545122a4a099295d139eea7d44f7d4",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-008/02-uml-actual-final.md",
+      "expected_blob": "c265708d43591cff1b2b28357f308c740b25357e",
+      "actual_blob": "c265708d43591cff1b2b28357f308c740b25357e",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-008/03-proves-evidencies.md",
+      "expected_blob": "043def64a6439978564086dc042426cc88a85a6e",
+      "actual_blob": "043def64a6439978564086dc042426cc88a85a6e",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-008/04-lot-intranet-frontera-entorn-2026-10-09.md",
+      "expected_blob": "4f4b7bda2065f6addd3bf969aaceb154687eae1b",
+      "actual_blob": "4f4b7bda2065f6addd3bf969aaceb154687eae1b",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-008/05-enllacos-panell-entorn-2026-10-09.md",
+      "expected_blob": "e4dc5642450b10ab51cf7c5673d249ad023a803a",
+      "actual_blob": "e4dc5642450b10ab51cf7c5673d249ad023a803a",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-008/06-obertura-atomica-journal-concurrencia-2026-10-09.md",
+      "expected_blob": "b3d5ea5226e4ba2659cdfb4ce3873b248fda71d6",
+      "actual_blob": "b3d5ea5226e4ba2659cdfb4ce3873b248fda71d6",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-008/07-projeccio-lectura-i-callers-2026-10-09.md",
+      "expected_blob": "40138d50872b2a5db85d029229e82fc166685b18",
+      "actual_blob": "40138d50872b2a5db85d029229e82fc166685b18",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-008/11-represa-reconciliacio-pr-2026-10-10.md",
+      "expected_blob": "4ab55d0513b61f4373055ad18ce8a740763d0631",
+      "actual_blob": "4ab55d0513b61f4373055ad18ce8a740763d0631",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-008/13-reconciliacio-workers-open-journal-i-historic-2026-10-12.md",
+      "expected_blob": "1f13a32b2ea2ab9732a6293fa3c0bcc79c794d3b",
+      "actual_blob": "1f13a32b2ea2ab9732a6293fa3c0bcc79c794d3b",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-008/README.md",
+      "expected_blob": "9f80f915b3278de62318ff56a2b6ae06d603f45d",
+      "actual_blob": "9f80f915b3278de62318ff56a2b6ae06d603f45d",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/00-auditoria-reconciliada-2026-10-09.md",
+      "expected_blob": "06c8bf2455db960193c093c329dea663b1401f21",
+      "actual_blob": "06c8bf2455db960193c093c329dea663b1401f21",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/01-uml-actual-final-2026-10-09.md",
+      "expected_blob": "e0b6695e229ba1337b695cf3363bdc4f6ead0721",
+      "actual_blob": "e0b6695e229ba1337b695cf3363bdc4f6ead0721",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/02-tracabilitat-i-acceptacio-2026-10-09.md",
+      "expected_blob": "410aa572495d2d72bdf888a4af9ee251a592dd26",
+      "actual_blob": "410aa572495d2d72bdf888a4af9ee251a592dd26",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/03-port-selectiu-ledger-worker-2026-10-09.md",
+      "expected_blob": "03fe7ad8ab0f3b0fec7d910e87da9608c2a93a25",
+      "actual_blob": "03fe7ad8ab0f3b0fec7d910e87da9608c2a93a25",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/04-port-reconciliacio-evidencia-2026-10-09.md",
+      "expected_blob": "4d931e61b2ed3ccd8b511c5759aeb23901009473",
+      "actual_blob": "4d931e61b2ed3ccd8b511c5759aeb23901009473",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/05-port-api-preflight-i-readmodel-2026-10-09.md",
+      "expected_blob": "570eb5e7f038b25826dc1ed6d2b73a7dbf23895d",
+      "actual_blob": "570eb5e7f038b25826dc1ed6d2b73a7dbf23895d",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/07-evidencia-preflight-cli-aillat-2026-10-09.md",
+      "expected_blob": "e093c8de761eb0f60b7856af2bff95f1c79f5f9a",
+      "actual_blob": "e093c8de761eb0f60b7856af2bff95f1c79f5f9a",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/08-represa-i-contrast-main-2026-10-10.md",
+      "expected_blob": "fbd211fb9b286674435b227a046e59e84c5d95e2",
+      "actual_blob": "fbd211fb9b286674435b227a046e59e84c5d95e2",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/09-evidencia-preflight-pay-dev-certificat-2026-10-10.md",
+      "expected_blob": "1fffce1349ba2729d942a307c4ca40e98f214394",
+      "actual_blob": "1fffce1349ba2729d942a307c4ca40e98f214394",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/09-prova-pura-evidencia-2026-10-10.md",
+      "expected_blob": "8c4ee5fafe236b058f0e1e0f55d830aaab5b80f7",
+      "actual_blob": "8c4ee5fafe236b058f0e1e0f55d830aaab5b80f7",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/10-release-gate-layout-pla-imbricat-2026-10-10.md",
+      "expected_blob": "0ea166f97b05bda7d35de913d6f077e5bb6a677f",
+      "actual_blob": "0ea166f97b05bda7d35de913d6f077e5bb6a677f",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-010/02-gate-migracions-i-recuperacio-2026-10-09.md",
+      "expected_blob": "bf22768d2088ff4d57967188f3fe530ea00327c8",
+      "actual_blob": "bf22768d2088ff4d57967188f3fe530ea00327c8",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-010/03-evidencia-guard-pdo-aillat-2026-10-10.md",
+      "expected_blob": "a8b00181369e9365e7bd2b35b2c24f42d504998f",
+      "actual_blob": "a8b00181369e9365e7bd2b35b2c24f42d504998f",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-010/04-preflight-migracions-readonly-2026-10-10.md",
+      "expected_blob": "0e41dd3b7d6d099815c058aaf63aa7e53b4d035a",
+      "actual_blob": "0e41dd3b7d6d099815c058aaf63aa7e53b4d035a",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-010/README.md",
+      "expected_blob": "5422f409577d0937f50dbfcea07b6d31358888f0",
+      "actual_blob": "5422f409577d0937f50dbfcea07b6d31358888f0",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-010/uc-010-activitats-pagines-actual-final.md",
+      "expected_blob": "489b0c0feed926c29eae4cb684357b7382dff66b",
+      "actual_blob": "489b0c0feed926c29eae4cb684357b7382dff66b",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-010/uc-010-auditoria-detallada-2026-10-08.md",
+      "expected_blob": "70c8d64b8136eb14b8ed8c51a9a2ed36db9645e4",
+      "actual_blob": "70c8d64b8136eb14b8ed8c51a9a2ed36db9645e4",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-010/uc-010-classes-actual-final.md",
+      "expected_blob": "0ee2050fdb99953224331cc1709ab6095ab32477",
+      "actual_blob": "0ee2050fdb99953224331cc1709ab6095ab32477",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-010/uc-010-fitxa-funcional.md",
+      "expected_blob": "4664dcece0d8d1caa3c4f5176ec131b6110de2bb",
+      "actual_blob": "4664dcece0d8d1caa3c4f5176ec131b6110de2bb",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-010/uc-010-gestionar-configuracio-versio.md",
+      "expected_blob": "4216d87ca20f7c39639e1fe2e47332ccf96ae008",
+      "actual_blob": "4216d87ca20f7c39639e1fe2e47332ccf96ae008",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-010/uc-010-sequencies-actual-final.md",
+      "expected_blob": "f7d4c5a4c37c86a0558fe56f699c76e202d3ed16",
+      "actual_blob": "f7d4c5a4c37c86a0558fe56f699c76e202d3ed16",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/00-auditoria-contrastada-2026-10-09.md",
+      "expected_blob": "167666edd8bd6f5af950adefa8e8352dc6e25f70",
+      "actual_blob": "167666edd8bd6f5af950adefa8e8352dc6e25f70",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/01-fitxa-i-tracabilitat-2026-10-09.md",
+      "expected_blob": "72bdb143195ddfee591e4508dab6ec1451e223a5",
+      "actual_blob": "72bdb143195ddfee591e4508dab6ec1451e223a5",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/02-uml-actual-final-2026-10-09.md",
+      "expected_blob": "5774d971f54264f35abd35fe90e8d22d53c86356",
+      "actual_blob": "5774d971f54264f35abd35fe90e8d22d53c86356",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-012/00-inventari-estats-i-bloquejos.md",
+      "expected_blob": "d53e7373b81247b490b89ad9adb95b4905fbcc8c",
+      "actual_blob": "d53e7373b81247b490b89ad9adb95b4905fbcc8c",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-012/01-uml-i-tracabilitat.md",
+      "expected_blob": "05be1c69ff821fbdf982a09afb47976c9c9b406b",
+      "actual_blob": "05be1c69ff821fbdf982a09afb47976c9c9b406b",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-012/02-proves-evidencies-i-merge-gates.md",
+      "expected_blob": "262bef297f475843126e3f2d2748ad49f6b738c2",
+      "actual_blob": "262bef297f475843126e3f2d2748ad49f6b738c2",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-012/03-lot-guard-seguretat-2026-10-09.md",
+      "expected_blob": "9f0b206019a56ec5e9ec72a2048bd5a5ae5f6148",
+      "actual_blob": "9f0b206019a56ec5e9ec72a2048bd5a5ae5f6148",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-012/04-replay-cobrament-i-factures-compartides.md",
+      "expected_blob": "ec7cbbfb31a5ae437ae8e33ffdb25bf823de64a7",
+      "actual_blob": "ec7cbbfb31a5ae437ae8e33ffdb25bf823de64a7",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-012/05-reintent-rebut-historic-verificat-2026-10-09.md",
+      "expected_blob": "1ae2181edc3e282c71505092f70b84c5bf68cceb",
+      "actual_blob": "1ae2181edc3e282c71505092f70b84c5bf68cceb",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-012/06-replay-applied-i-context-confiable-2026-10-10.md",
+      "expected_blob": "bac6926833d9d53edb038f0f0dec8cf6301aa824",
+      "actual_blob": "bac6926833d9d53edb038f0f0dec8cf6301aa824",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-012/07-auditoria-batch-ajax-i-guard-2026-10-10.md",
+      "expected_blob": "4f7e5f9fc0d3e9a3dedddf04ea5a2170bdd5f8fa",
+      "actual_blob": "4f7e5f9fc0d3e9a3dedddf04ea5a2170bdd5f8fa",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-012/08-tracker-resultats-ajax-2026-10-10.md",
+      "expected_blob": "7df94f3f5d2716e2f2df825b099132054a76a01c",
+      "actual_blob": "7df94f3f5d2716e2f2df825b099132054a76a01c",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-012/README.md",
+      "expected_blob": "680adf288d3ddbe7dd172d55c29abd18f878f2d3",
+      "actual_blob": "680adf288d3ddbe7dd172d55c29abd18f878f2d3",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-013/00-auditoria-reconciliada-2026-10-09.md",
+      "expected_blob": "71d4c3c24688025eb3047742b6fb6a5409091784",
+      "actual_blob": "71d4c3c24688025eb3047742b6fb6a5409091784",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-013/01-fitxa-funcional-tracabilitat.md",
+      "expected_blob": "9a43cb4599b88e8696baaeff35db9977810a0021",
+      "actual_blob": "9a43cb4599b88e8696baaeff35db9977810a0021",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-013/02-uml-repositori-actual-final-candidat.md",
+      "expected_blob": "c57bdd5fd4d5fc1d928f13980970518e545f4473",
+      "actual_blob": "c57bdd5fd4d5fc1d928f13980970518e545f4473",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-013/03-proves-evidencies-gates.md",
+      "expected_blob": "364607a9c5b9b64353a5697df8ff8fb9a59d5073",
+      "actual_blob": "364607a9c5b9b64353a5697df8ff8fb9a59d5073",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-013/04-inventari-sql-fronteres-i-migracions-2026-10-10.md",
+      "expected_blob": "2ad4ce5f192d697583584df1ee92966d70ea4ec6",
+      "actual_blob": "2ad4ce5f192d697583584df1ee92966d70ea4ec6",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-013/04-p1-import-alumne-sense-factura-entitat-2026-10-10.md",
+      "expected_blob": "ac15efc3e819e540ba84313d8858d8cb4727fdd3",
+      "actual_blob": "ac15efc3e819e540ba84313d8858d8cb4727fdd3",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-013/05-p1-retry-factura-entitat-estat-cobrament-2026-10-10.md",
+      "expected_blob": "3675ebb91bdf365721eefcdc09910005d98991b8",
+      "actual_blob": "3675ebb91bdf365721eefcdc09910005d98991b8",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-014/02-uml-actual-final.md",
+      "expected_blob": "d37accac37fdc0e7711de3ace7b0ad780513abdf",
+      "actual_blob": "d37accac37fdc0e7711de3ace7b0ad780513abdf",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-014/05-delta-procedencia-original-worker-2026-10-10.md",
+      "expected_blob": "361b7bd4412421e1a75185e11eec58ec8bb18135",
+      "actual_blob": "361b7bd4412421e1a75185e11eec58ec8bb18135",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-014/05-ordres-successives-saldo-sif-2026-10-11.md",
+      "expected_blob": "f51bb22bfbad1a922137f29898b882872ba0b000",
+      "actual_blob": "f51bb22bfbad1a922137f29898b882872ba0b000",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-014/06-checkout-token-web-isolat-2026-10-10.md",
+      "expected_blob": "6e6eaad02bf4befbf9bafb260c78c6f756376c58",
+      "actual_blob": "6e6eaad02bf4befbf9bafb260c78c6f756376c58",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-014/07-post-boundary-guard-2026-10-10.md",
+      "expected_blob": "0af0815ac1b176f2b2d04dcef1ea7e8ce52eebb8",
+      "actual_blob": "0af0815ac1b176f2b2d04dcef1ea7e8ce52eebb8",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-014/09-verificacio-e2e-checkout-pay-2026-10-12.md",
+      "expected_blob": "392ad83608b5b5b130d8b8c978d69103001d0097",
+      "actual_blob": "392ad83608b5b5b130d8b8c978d69103001d0097",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-014/README.md",
+      "expected_blob": "3c1dbcbb649015c27859349c083877447f5cb4b2",
+      "actual_blob": "3c1dbcbb649015c27859349c083877447f5cb4b2",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/00-auditoria-represa-2026-10-09.md",
+      "expected_blob": "c89f30644e710d1879a828d389925c523fb132b1",
+      "actual_blob": "c89f30644e710d1879a828d389925c523fb132b1",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/01-fitxa-tracabilitat-2026-10-09.md",
+      "expected_blob": "a8aef155d4d268cea17450f185797427ff0f565b",
+      "actual_blob": "a8aef155d4d268cea17450f185797427ff0f565b",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/02-uml-pagines-actual-final-2026-10-09.md",
+      "expected_blob": "60ada83fcd7888e10570841ba07e60ef28fe473b",
+      "actual_blob": "60ada83fcd7888e10570841ba07e60ef28fe473b",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/04-revalidacio-ci-i-compatibilitat-2026-10-10.md",
+      "expected_blob": "fd7c2f9ab8e0d77a0d7b50744152e5992fff67f0",
+      "actual_blob": "fd7c2f9ab8e0d77a0d7b50744152e5992fff67f0",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/README.md",
+      "expected_blob": "a09837633c90fef4d321ffaf93d4e59d8f7c63b5",
+      "actual_blob": "a09837633c90fef4d321ffaf93d4e59d8f7c63b5",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-016/00-auditoria-contrastada-2026-10-09.md",
+      "expected_blob": "6150760cc91e4e12902d5a89daf365aa450c7091",
+      "actual_blob": "6150760cc91e4e12902d5a89daf365aa450c7091",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-016/01-fitxa-tracabilitat-2026-10-09.md",
+      "expected_blob": "a6f8259fb1c4bb7d689a67a8027bc5e5bc8fa3dd",
+      "actual_blob": "a6f8259fb1c4bb7d689a67a8027bc5e5bc8fa3dd",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-016/02-uml-actual-final-2026-10-09.md",
+      "expected_blob": "ab2ea0de293f54e7981a4cb93beae5aab325d0fe",
+      "actual_blob": "ab2ea0de293f54e7981a4cb93beae5aab325d0fe",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-016/03-evidencies-gates-2026-10-09.md",
+      "expected_blob": "bd7cdc3d668c72b6e792dab6fdc00a4944ca4653",
+      "actual_blob": "bd7cdc3d668c72b6e792dab6fdc00a4944ca4653",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-016/04-pla-fraccions-evidencia-2026-10-10.md",
+      "expected_blob": "670b2de6e7a44276814661b62e210cf89757550e",
+      "actual_blob": "670b2de6e7a44276814661b62e210cf89757550e",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-016/05-adaptador-uc002-compatibilitat-2026-10-10.md",
+      "expected_blob": "94863af83fa5f9140c0a20afe0eb0d8a20904357",
+      "actual_blob": "94863af83fa5f9140c0a20afe0eb0d8a20904357",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020/README.md",
+      "expected_blob": "55b99a9cabdbfbedda6cb44044e224c9c1b25f1c",
+      "actual_blob": "55b99a9cabdbfbedda6cb44044e224c9c1b25f1c",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020/uc-020-activitats-pagines-actual-final.md",
+      "expected_blob": "b843b1e8f5afeb3f3a133eb22422ea4cd9d3ba8e",
+      "actual_blob": "b843b1e8f5afeb3f3a133eb22422ea4cd9d3ba8e",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020/uc-020-aplicar-alumne-prisma.md",
+      "expected_blob": "e57dbf1c6c8cc36c1174245667fc7895023232ef",
+      "actual_blob": "e57dbf1c6c8cc36c1174245667fc7895023232ef",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020/uc-020-auditoria-tracabilitat-2026-09-29.md",
+      "expected_blob": "4df2c4bc2c2240eac75c8b0336ecdb62c54c902c",
+      "actual_blob": "4df2c4bc2c2240eac75c8b0336ecdb62c54c902c",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020/uc-020-classes-actual-final.md",
+      "expected_blob": "6d5ad2c9c8e912ae4179412df73ab01a24501e25",
+      "actual_blob": "6d5ad2c9c8e912ae4179412df73ab01a24501e25",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020/uc-020-matriu-proves-ap-01-84.md",
+      "expected_blob": "ec2fe3eb32379bde16c45e6c9c3a52c22e938d12",
+      "actual_blob": "ec2fe3eb32379bde16c45e6c9c3a52c22e938d12",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020/uc-020-sequencies-actual-final.md",
+      "expected_blob": "a4116b2a66bf9e9077239487fb61cf8db7fafff1",
+      "actual_blob": "a4116b2a66bf9e9077239487fb61cf8db7fafff1",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020/uc-020.md",
+      "expected_blob": "f0afede2edc0c4f4ae73c90f42f07a42f7a4e535",
+      "actual_blob": "f0afede2edc0c4f4ae73c90f42f07a42f7a4e535",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-023/2026-10-11-auditoria-preintegracio-pr622-pr631.md",
+      "expected_blob": "2e8327897fe92b53dc5ed7b15dacfe67e824a8f2",
+      "actual_blob": "2e8327897fe92b53dc5ed7b15dacfe67e824a8f2",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-023/2026-10-11-descomptes-linies-i-financament-usoc.md",
+      "expected_blob": "d20f089393bda918dcdc432efa97a8806b1167bf",
+      "actual_blob": "d20f089393bda918dcdc432efa97a8806b1167bf",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-023/2026-10-11-fraccionament-transversal-auditoria-i-integracio.md",
+      "expected_blob": "7b16405bfb0a42ede9c83981912012387450522a",
+      "actual_blob": "7b16405bfb0a42ede9c83981912012387450522a",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-023/2026-10-12-ruta-signada-participants-sif.md",
+      "expected_blob": "7639dda1456e8b255f7b913988237dddf912b638",
+      "actual_blob": "7639dda1456e8b255f7b913988237dddf912b638",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-027/00-evidencia-fiscal-baixa-2026-10-10.md",
+      "expected_blob": "b10cd5e0193b7395c693cf77d0dbc349f5f1fa9c",
+      "actual_blob": "b10cd5e0193b7395c693cf77d0dbc349f5f1fa9c",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-027/01-guards-fiscals-candidat-main-no-activats-2026-10-11.md",
+      "expected_blob": "2a02a47c4ee55c89521f0fb725c77ad142627865",
+      "actual_blob": "2a02a47c4ee55c89521f0fb725c77ad142627865",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-027/02-bloqueig-no-fiscal-effect-executor-2026-10-11.md",
+      "expected_blob": "8c254d3d276ff3909370648b6fa6e80050d3c998",
+      "actual_blob": "8c254d3d276ff3909370648b6fa6e80050d3c998",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-027/03-validacio-rectificativa-completada-candidat-main-2026-10-11.md",
+      "expected_blob": "9b782d401de41bacf31e1a7db79e5a3df33b9974",
+      "actual_blob": "9b782d401de41bacf31e1a7db79e5a3df33b9974",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-063/01-fitxa-inventari-tracabilitat.md",
+      "expected_blob": "531412a7c902294d77a76b466434cca9451cfc0c",
+      "actual_blob": "531412a7c902294d77a76b466434cca9451cfc0c",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-063/02-uml-actual-final.md",
+      "expected_blob": "b5153faf067fedac715d122691d115e65a6ca483",
+      "actual_blob": "b5153faf067fedac715d122691d115e65a6ca483",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-063/03-proves-i-riscos.md",
+      "expected_blob": "d2678013d616e11e8695b303f91dbbfda8228e00",
+      "actual_blob": "d2678013d616e11e8695b303f91dbbfda8228e00",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-063/07-evidencia-runner-11-tests-2026-10-09.md",
+      "expected_blob": "2be5b7f5c34aaf94f9c1c6e793b9832cb770685b",
+      "actual_blob": "2be5b7f5c34aaf94f9c1c6e793b9832cb770685b",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-063/12-aprovacio-integracio-condicionada-ci-2026-10-12.md",
+      "expected_blob": "b77e4df5e80ccbca060ed51f8332a07cb992b870",
+      "actual_blob": "b77e4df5e80ccbca060ed51f8332a07cb992b870",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-063/12-ds-order-exacte-port-parcial-main-2026-10-11.md",
+      "expected_blob": "8189f0e957a4f3d43112c4fa5ef85b8f549615a1",
+      "actual_blob": "8189f0e957a4f3d43112c4fa5ef85b8f549615a1",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-063/README.md",
+      "expected_blob": "2548a0ae19c3b589a2869b73be6b833c601719b2",
+      "actual_blob": "2548a0ae19c3b589a2869b73be6b833c601719b2",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-108/08-inventari-esquema-legacy-readonly-2026-10-09.md",
+      "expected_blob": "033a71c03ddf5fa31cc44bc133bd5c6dcfb608e0",
+      "actual_blob": "033a71c03ddf5fa31cc44bc133bd5c6dcfb608e0",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-108/09-read-model-consultes-i-idempotencia-2026-10-09.md",
+      "expected_blob": "c97c4378a691d61f8ad270b8ba4982eb9e3bbb2f",
+      "actual_blob": "c97c4378a691d61f8ad270b8ba4982eb9e3bbb2f",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-108/11-classificacio-outcome-commit-rollback-release-2026-10-10.md",
+      "expected_blob": "7e50cc65f3a51b95dd3b864abc497c067c3a5f9b",
+      "actual_blob": "7e50cc65f3a51b95dd3b864abc497c067c3a5f9b",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-108/12-sessio-mysql-estricta-i-prova-dos-clients-2026-10-10.md",
+      "expected_blob": "a434eaa1439438c8d8fc5c7b0cc5e5c8a3f51ce7",
+      "actual_blob": "a434eaa1439438c8d8fc5c7b0cc5e5c8a3f51ce7",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-108/13-prova-integrada-cinc-classes-2026-10-10.md",
+      "expected_blob": "d7ef0e6beab1f68e2a0fc49342d28d489010125f",
+      "actual_blob": "d7ef0e6beab1f68e2a0fc49342d28d489010125f",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-108/14-corregir-fals-positiu-prova-get-lock-2026-10-10.md",
+      "expected_blob": "3492be608e5ba4205ffca4f9c857e2c3b550f43f",
+      "actual_blob": "3492be608e5ba4205ffca4f9c857e2c3b550f43f",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-108/15-prova-lectura-real-controlada-sense-alta-2026-10-10.md",
+      "expected_blob": "53d496a5bf794059f1366eae4a620c6b44a3f0b7",
+      "actual_blob": "53d496a5bf794059f1366eae4a620c6b44a3f0b7",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-108/16-indexos-uniques-global-vs-estat-nullabilitat-2026-10-10.md",
+      "expected_blob": "d0fbf05d680c4aac2a631fa9be0a2746265fd951",
+      "actual_blob": "d0fbf05d680c4aac2a631fa9be0a2746265fd951",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-108/README.md",
+      "expected_blob": "020d207cbc0d95203f4fc30b17d96d3c42529b69",
+      "actual_blob": "020d207cbc0d95203f4fc30b17d96d3c42529b69",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-111/00-fitxa-funcional-i-auditoria.md",
+      "expected_blob": "ae2b8b3e15df14d58683914097c34c42bfa58f55",
+      "actual_blob": "ae2b8b3e15df14d58683914097c34c42bfa58f55",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-111/01-tracabilitat-i-reorganitzacio.md",
+      "expected_blob": "b4a53bd8a3f5de5e97906fbb6ebac6ce0b0eeec9",
+      "actual_blob": "b4a53bd8a3f5de5e97906fbb6ebac6ce0b0eeec9",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-111/02-uml-contrastats.md",
+      "expected_blob": "f736da3e13564a010f0d6946d43a624b85828bf0",
+      "actual_blob": "f736da3e13564a010f0d6946d43a624b85828bf0",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-111/03-proves-evidencies-i-bloquejos.md",
+      "expected_blob": "b51567352d513f24b174e143ddc97f0c781998e1",
+      "actual_blob": "b51567352d513f24b174e143ddc97f0c781998e1",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-111/04-idempotencia-secretaria-candidat-2026-10-09.md",
+      "expected_blob": "dcd72e53fe2c54dc31dfdb11164f13b2e4fa6b1d",
+      "actual_blob": "dcd72e53fe2c54dc31dfdb11164f13b2e4fa6b1d",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-111/05-bloqueig-secretaria-smtp-sif-2026-10-09.md",
+      "expected_blob": "67fff0ad4d6a15a44594da261b14dde81fb8b7f4",
+      "actual_blob": "67fff0ad4d6a15a44594da261b14dde81fb8b7f4",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-111/06-notificacions-post-projeccio-candidat-2026-10-09.md",
+      "expected_blob": "994e7a8a7a1a733a62bfb3b7af69edf434729fab",
+      "actual_blob": "994e7a8a7a1a733a62bfb3b7af69edf434729fab",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-111/07-lector-validacio-bd-web-2026-10-09.md",
+      "expected_blob": "a1a72808e065b581efc7225f8155c00056e0324f",
+      "actual_blob": "a1a72808e065b581efc7225f8155c00056e0324f",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-111/08-writer-validacio-sense-smtp-2026-10-09.md",
+      "expected_blob": "da91c6c9ba3d51696553540321f642c4548bea15",
+      "actual_blob": "da91c6c9ba3d51696553540321f642c4548bea15",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-111/README.md",
+      "expected_blob": "bf7fa3c8632a5dc90c70a71c770a6210b523cd0d",
+      "actual_blob": "bf7fa3c8632a5dc90c70a71c770a6210b523cd0d",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/uc-014-liquidacio-redsys-factures-i-bestretes-2026-10-11.md",
+      "expected_blob": "b4a8cf628b58218773b324f60fc3cb5997aea333",
+      "actual_blob": "b4a8cf628b58218773b324f60fc3cb5997aea333",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-001.md",
+      "expected_blob": "6bf89dd97aa99b5eb1f1020344d5555fab948e45",
+      "actual_blob": "6bf89dd97aa99b5eb1f1020344d5555fab948e45",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-002.md",
+      "expected_blob": "d2ead51468c156e2807a51028db01589080ae2aa",
+      "actual_blob": "d2ead51468c156e2807a51028db01589080ae2aa",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-003.md",
+      "expected_blob": "5b43d2c1f7c53eb72a27d2b4fb9120e348885550",
+      "actual_blob": "5b43d2c1f7c53eb72a27d2b4fb9120e348885550",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-004.md",
+      "expected_blob": "8f957a8b9640b0ab970da67a07725a387ad58840",
+      "actual_blob": "8f957a8b9640b0ab970da67a07725a387ad58840",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-005.md",
+      "expected_blob": "85d0a73b642cc9bb5d371781fef5a70a22f544da",
+      "actual_blob": "85d0a73b642cc9bb5d371781fef5a70a22f544da",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-006.md",
+      "expected_blob": "acd7f643a80d0b467b59bcb6e132e1630a66828d",
+      "actual_blob": "acd7f643a80d0b467b59bcb6e132e1630a66828d",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-007.md",
+      "expected_blob": "43f40a2173b9d3d8da817cd1483407cd4e7d096c",
+      "actual_blob": "43f40a2173b9d3d8da817cd1483407cd4e7d096c",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-008.md",
+      "expected_blob": "8f7b41496ee1c7e8a900d76f671d0bace846af34",
+      "actual_blob": "8f7b41496ee1c7e8a900d76f671d0bace846af34",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-009.md",
+      "expected_blob": "6fb460f4dfaee7220ad5721fd83e4360ed4b2d9b",
+      "actual_blob": "6fb460f4dfaee7220ad5721fd83e4360ed4b2d9b",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-010.md",
+      "expected_blob": "a69d161077ee04f987e33127fba3f8da8f2173b2",
+      "actual_blob": "a69d161077ee04f987e33127fba3f8da8f2173b2",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-011.md",
+      "expected_blob": "df2885c47eb84181bbbd50aad5c0e343da85ec58",
+      "actual_blob": "df2885c47eb84181bbbd50aad5c0e343da85ec58",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-012.md",
+      "expected_blob": "d6d959de6c11f05d008417a12431438fecfffd5b",
+      "actual_blob": "d6d959de6c11f05d008417a12431438fecfffd5b",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-013.md",
+      "expected_blob": "16ecaa63ed632f1d090c5cdbbcb99bf8a9e3889a",
+      "actual_blob": "16ecaa63ed632f1d090c5cdbbcb99bf8a9e3889a",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-014.md",
+      "expected_blob": "5bc118a0bc979b08ce867c4dc06cc1836357f1ad",
+      "actual_blob": "5bc118a0bc979b08ce867c4dc06cc1836357f1ad",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-014a.md",
+      "expected_blob": "5578d2afec400ed6a5604f4bedf1d770dfe5d43e",
+      "actual_blob": "5578d2afec400ed6a5604f4bedf1d770dfe5d43e",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-014b.md",
+      "expected_blob": "9eb8f66593849141c6dfaf349aecd093b0fd0b7c",
+      "actual_blob": "9eb8f66593849141c6dfaf349aecd093b0fd0b7c",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-015.md",
+      "expected_blob": "aa7b523e6bec981d830f4114931258672d0453b1",
+      "actual_blob": "aa7b523e6bec981d830f4114931258672d0453b1",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-016.md",
+      "expected_blob": "1a0d5571f33e9c766dab748263f1ae09f75e9508",
+      "actual_blob": "1a0d5571f33e9c766dab748263f1ae09f75e9508",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-016a.md",
+      "expected_blob": "a21c4a930d6602704b238ee39fa07c9ff1edf30b",
+      "actual_blob": "a21c4a930d6602704b238ee39fa07c9ff1edf30b",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-016b.md",
+      "expected_blob": "0b83745a6b7d9d553841fa0995c7bbc091b27f93",
+      "actual_blob": "0b83745a6b7d9d553841fa0995c7bbc091b27f93",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-017.md",
+      "expected_blob": "dc8fad92002f17067feecb9fceb319abe417f40f",
+      "actual_blob": "dc8fad92002f17067feecb9fceb319abe417f40f",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-018.md",
+      "expected_blob": "b3a271eca79d9f784a292f78085faffcdf341286",
+      "actual_blob": "b3a271eca79d9f784a292f78085faffcdf341286",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-018a.md",
+      "expected_blob": "fe9cff04416404d496b50a3067b77a03b599d42b",
+      "actual_blob": "fe9cff04416404d496b50a3067b77a03b599d42b",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-019.md",
+      "expected_blob": "c4c28487019360680fd902c7125b4e010d2d16a4",
+      "actual_blob": "c4c28487019360680fd902c7125b4e010d2d16a4",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-019a.md",
+      "expected_blob": "a403cc0c67eebaa3811d0f02ed377d0187455d07",
+      "actual_blob": "a403cc0c67eebaa3811d0f02ed377d0187455d07",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-019b.md",
+      "expected_blob": "72f03ef64d985fa03d2a432a78fd0cf85210c9e0",
+      "actual_blob": "72f03ef64d985fa03d2a432a78fd0cf85210c9e0",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-020.md",
+      "expected_blob": "068b171a758f2e1d3ae4b29164a8a388750842c0",
+      "actual_blob": "068b171a758f2e1d3ae4b29164a8a388750842c0",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-020a.md",
+      "expected_blob": "69d7f39966eaae09c6ac584ae48284c3fdd4f6a3",
+      "actual_blob": "69d7f39966eaae09c6ac584ae48284c3fdd4f6a3",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-020b.md",
+      "expected_blob": "9a3f714f837913196a5119a0c0c3d38faad9641b",
+      "actual_blob": "9a3f714f837913196a5119a0c0c3d38faad9641b",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-020c.md",
+      "expected_blob": "a3d29eb70bc95c6e26b9045629d58a29b8bfa8e3",
+      "actual_blob": "a3d29eb70bc95c6e26b9045629d58a29b8bfa8e3",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-020d.md",
+      "expected_blob": "2699462fe3db9df39c224c037d3b8637f5c8d357",
+      "actual_blob": "2699462fe3db9df39c224c037d3b8637f5c8d357",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-021.md",
+      "expected_blob": "71a4bb76563b318bcc70e3820c8b51e0fe4999b2",
+      "actual_blob": "71a4bb76563b318bcc70e3820c8b51e0fe4999b2",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-022.md",
+      "expected_blob": "69189dc9e6b4cdb04bda97e8294f389e0add8226",
+      "actual_blob": "69189dc9e6b4cdb04bda97e8294f389e0add8226",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-023.md",
+      "expected_blob": "f9e29edec7995d69ef458e0b6ee48f50a26386ef",
+      "actual_blob": "f9e29edec7995d69ef458e0b6ee48f50a26386ef",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-024.md",
+      "expected_blob": "f92952b7f2c68037edccdad9200393b0206d40ed",
+      "actual_blob": "f92952b7f2c68037edccdad9200393b0206d40ed",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-025.md",
+      "expected_blob": "c17b4cfa145d4318a8320e59f1492cad26ed3471",
+      "actual_blob": "c17b4cfa145d4318a8320e59f1492cad26ed3471",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-025a.md",
+      "expected_blob": "5ce88b6916c10d6282a1dfa7b9ce17e7c2a42a85",
+      "actual_blob": "5ce88b6916c10d6282a1dfa7b9ce17e7c2a42a85",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-026.md",
+      "expected_blob": "d0bc877cf4f96ad48e0ee6066be7b288bae05356",
+      "actual_blob": "d0bc877cf4f96ad48e0ee6066be7b288bae05356",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-027.md",
+      "expected_blob": "904179310bdadb39afe89801d82f82db9478950d",
+      "actual_blob": "904179310bdadb39afe89801d82f82db9478950d",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-028.md",
+      "expected_blob": "85a5d33025477bab375321e3cea35307a1df9ceb",
+      "actual_blob": "85a5d33025477bab375321e3cea35307a1df9ceb",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-029.md",
+      "expected_blob": "e0a8effa1d62fd64a743692d4e3a1bdde48a88c7",
+      "actual_blob": "e0a8effa1d62fd64a743692d4e3a1bdde48a88c7",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-029a.md",
+      "expected_blob": "162354301080677f644c8b9bf50bbda0de1d7b62",
+      "actual_blob": "162354301080677f644c8b9bf50bbda0de1d7b62",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-030.md",
+      "expected_blob": "3078e2b2cee28e7340386c14f07a7b71219701e1",
+      "actual_blob": "3078e2b2cee28e7340386c14f07a7b71219701e1",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-031.md",
+      "expected_blob": "58e94c482d957c6e1444e31004eafec9da2ba317",
+      "actual_blob": "58e94c482d957c6e1444e31004eafec9da2ba317",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-032.md",
+      "expected_blob": "1ebe999667eb19f579d1ea8f19c1737b754bed06",
+      "actual_blob": "1ebe999667eb19f579d1ea8f19c1737b754bed06",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-033.md",
+      "expected_blob": "ddcda4aa3414a8bd43d8bc5233b997e4ea5e1510",
+      "actual_blob": "ddcda4aa3414a8bd43d8bc5233b997e4ea5e1510",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-034.md",
+      "expected_blob": "80a17e7db452a3520b1c85bde9cb106f9fce2fdd",
+      "actual_blob": "80a17e7db452a3520b1c85bde9cb106f9fce2fdd",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-035.md",
+      "expected_blob": "4b040c09a25f09a3f33355009a3e843d791b4e6d",
+      "actual_blob": "4b040c09a25f09a3f33355009a3e843d791b4e6d",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-036.md",
+      "expected_blob": "46b88eb394e1001053a5bdc8c0676a46ac158e82",
+      "actual_blob": "46b88eb394e1001053a5bdc8c0676a46ac158e82",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-037.md",
+      "expected_blob": "93e24132a22e18103a053c3c7133ca3d3675eb31",
+      "actual_blob": "93e24132a22e18103a053c3c7133ca3d3675eb31",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-038.md",
+      "expected_blob": "db123886e5a159bc3525515da0ec7c2c07e01183",
+      "actual_blob": "db123886e5a159bc3525515da0ec7c2c07e01183",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-039.md",
+      "expected_blob": "f30e6ebf0338bc720c309eab6836409bf3f5f392",
+      "actual_blob": "f30e6ebf0338bc720c309eab6836409bf3f5f392",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-040.md",
+      "expected_blob": "fbbce1bfad93c3d790e111482d0c52f60342ed42",
+      "actual_blob": "fbbce1bfad93c3d790e111482d0c52f60342ed42",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-041.md",
+      "expected_blob": "036a900d11c4391a315a45594e72024eb02ec110",
+      "actual_blob": "036a900d11c4391a315a45594e72024eb02ec110",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-042.md",
+      "expected_blob": "1adc62d92cbd7aa49e73b6279daf69485087462a",
+      "actual_blob": "1adc62d92cbd7aa49e73b6279daf69485087462a",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-043.md",
+      "expected_blob": "79bc5ebc009e1e9b1f2c51dc3df28582fffdae3f",
+      "actual_blob": "79bc5ebc009e1e9b1f2c51dc3df28582fffdae3f",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-044.md",
+      "expected_blob": "287570db17b8c99ea87e711857b2eb7470f0868a",
+      "actual_blob": "287570db17b8c99ea87e711857b2eb7470f0868a",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-045.md",
+      "expected_blob": "4ce36275725bcbf8ffccf4c4cae33bdfca61b55b",
+      "actual_blob": "4ce36275725bcbf8ffccf4c4cae33bdfca61b55b",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-046.md",
+      "expected_blob": "44c6011df3c2b6b1ce12d51009ab18fee47a063c",
+      "actual_blob": "44c6011df3c2b6b1ce12d51009ab18fee47a063c",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-047.md",
+      "expected_blob": "03e21c634ee22eee9507ef582a3ea92280d308f9",
+      "actual_blob": "03e21c634ee22eee9507ef582a3ea92280d308f9",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-048.md",
+      "expected_blob": "c12352b8d1ea8fb995d16444e54a445a81fdd9e9",
+      "actual_blob": "c12352b8d1ea8fb995d16444e54a445a81fdd9e9",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-049.md",
+      "expected_blob": "7a5ecb06ab0c9143d5d642ad171ac8ba8dbf79ee",
+      "actual_blob": "7a5ecb06ab0c9143d5d642ad171ac8ba8dbf79ee",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-050.md",
+      "expected_blob": "6e4d33b85134bfb4f608aee5e9e5dd1d3261cbe4",
+      "actual_blob": "6e4d33b85134bfb4f608aee5e9e5dd1d3261cbe4",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-051.md",
+      "expected_blob": "00a652a9cc93a23af9aadfe1feccbb76bdf68b70",
+      "actual_blob": "00a652a9cc93a23af9aadfe1feccbb76bdf68b70",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-052.md",
+      "expected_blob": "e0bbdd627c4f63afd0a1573996727cdf67303b05",
+      "actual_blob": "e0bbdd627c4f63afd0a1573996727cdf67303b05",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-053.md",
+      "expected_blob": "cb9a9e0e078b39bcf8885e382b63b6684553dae0",
+      "actual_blob": "cb9a9e0e078b39bcf8885e382b63b6684553dae0",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-054.md",
+      "expected_blob": "83f45b83978c1909e527eace17bcb62c6e760366",
+      "actual_blob": "83f45b83978c1909e527eace17bcb62c6e760366",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-055.md",
+      "expected_blob": "e58578f6662f2f2ad000f1c86992a2505f7abb37",
+      "actual_blob": "e58578f6662f2f2ad000f1c86992a2505f7abb37",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-056.md",
+      "expected_blob": "48a7f443c8872865a50579e705624f8b6db73eb7",
+      "actual_blob": "48a7f443c8872865a50579e705624f8b6db73eb7",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-057.md",
+      "expected_blob": "62ed4f56a2cf39b5d2599fe10e432b5fc52587f7",
+      "actual_blob": "62ed4f56a2cf39b5d2599fe10e432b5fc52587f7",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-058.md",
+      "expected_blob": "fd190dfb5fb0fef7edbb65b70a729db25792e5fb",
+      "actual_blob": "fd190dfb5fb0fef7edbb65b70a729db25792e5fb",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-059.md",
+      "expected_blob": "a8a6c8318efb15718b2f049d9b3f75259ddecbbb",
+      "actual_blob": "a8a6c8318efb15718b2f049d9b3f75259ddecbbb",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-060.md",
+      "expected_blob": "0c06cc5ee086fb2399ea82e3e0a612fca3f1ed6f",
+      "actual_blob": "0c06cc5ee086fb2399ea82e3e0a612fca3f1ed6f",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-061.md",
+      "expected_blob": "afd0f822aeb8490abde8f5b8cc1a1dcaf209c497",
+      "actual_blob": "afd0f822aeb8490abde8f5b8cc1a1dcaf209c497",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-062.md",
+      "expected_blob": "f9d7899190955439775d81e44ed7485642c5239b",
+      "actual_blob": "f9d7899190955439775d81e44ed7485642c5239b",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-063.md",
+      "expected_blob": "25a7187bef06a83a9122f4a398a5dc1251d0337a",
+      "actual_blob": "25a7187bef06a83a9122f4a398a5dc1251d0337a",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-064.md",
+      "expected_blob": "f2d77d908c758b981163dbeda5435796c11e143e",
+      "actual_blob": "f2d77d908c758b981163dbeda5435796c11e143e",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-065.md",
+      "expected_blob": "bfbfabb87cc629064733f14394dc4dc4be17d231",
+      "actual_blob": "bfbfabb87cc629064733f14394dc4dc4be17d231",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-066.md",
+      "expected_blob": "b002c331d41b5c111fa95a30555d99f57a6428ae",
+      "actual_blob": "b002c331d41b5c111fa95a30555d99f57a6428ae",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-067.md",
+      "expected_blob": "36b4a91af8e01afdf9befdef59ebd4f115108bd4",
+      "actual_blob": "36b4a91af8e01afdf9befdef59ebd4f115108bd4",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-068.md",
+      "expected_blob": "77dbbad3e6faaf929f38c6c680dcf5335b5ced85",
+      "actual_blob": "77dbbad3e6faaf929f38c6c680dcf5335b5ced85",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-069.md",
+      "expected_blob": "e7dc1169b4f0fdf4f2e8984451bcccd4a6e07d8a",
+      "actual_blob": "e7dc1169b4f0fdf4f2e8984451bcccd4a6e07d8a",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-070.md",
+      "expected_blob": "e36ebe0fe7b7accb3bcb261d84dacb5961d910bf",
+      "actual_blob": "e36ebe0fe7b7accb3bcb261d84dacb5961d910bf",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-071.md",
+      "expected_blob": "a05162c1443364219bc2e66b89a0e5b02cc49ea9",
+      "actual_blob": "a05162c1443364219bc2e66b89a0e5b02cc49ea9",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-072.md",
+      "expected_blob": "d2790f48acdc6ee45ddf86cc2b5e6b9bb74b7ed2",
+      "actual_blob": "d2790f48acdc6ee45ddf86cc2b5e6b9bb74b7ed2",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-073.md",
+      "expected_blob": "99c87f80fedca57646b3c2b14b373fa2cdd087cc",
+      "actual_blob": "99c87f80fedca57646b3c2b14b373fa2cdd087cc",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-074.md",
+      "expected_blob": "82f914c1243f1c312ef713698a64e9dd7a59c409",
+      "actual_blob": "82f914c1243f1c312ef713698a64e9dd7a59c409",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-075.md",
+      "expected_blob": "52442b4c9a4f3ff2f06a58fb3ff66a142f630d30",
+      "actual_blob": "52442b4c9a4f3ff2f06a58fb3ff66a142f630d30",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-076.md",
+      "expected_blob": "cf6b72532f9232fee5ca9497d372f30c2a050ee0",
+      "actual_blob": "cf6b72532f9232fee5ca9497d372f30c2a050ee0",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-077.md",
+      "expected_blob": "763a3574d006ab836a06abae726bfdb8b88093c0",
+      "actual_blob": "763a3574d006ab836a06abae726bfdb8b88093c0",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-078.md",
+      "expected_blob": "39c69d1724e93c6a61b5b2cfce49a66718e2f2c0",
+      "actual_blob": "39c69d1724e93c6a61b5b2cfce49a66718e2f2c0",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-079.md",
+      "expected_blob": "e83bfc019418cece1cd1c87e4bd0c119cc2fb31d",
+      "actual_blob": "e83bfc019418cece1cd1c87e4bd0c119cc2fb31d",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-080.md",
+      "expected_blob": "0d9701b99d7e6d358d014fb8830b326e1a6f45ec",
+      "actual_blob": "0d9701b99d7e6d358d014fb8830b326e1a6f45ec",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-081.md",
+      "expected_blob": "0df40f99e538e75c4a95029d58ec280ea4e113c8",
+      "actual_blob": "0df40f99e538e75c4a95029d58ec280ea4e113c8",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-082.md",
+      "expected_blob": "1e103f7142d8e88eac9642c1ce682ac68de1c4e0",
+      "actual_blob": "1e103f7142d8e88eac9642c1ce682ac68de1c4e0",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-083.md",
+      "expected_blob": "7efc673c522001c88568d232d03a3a139d89c9ff",
+      "actual_blob": "7efc673c522001c88568d232d03a3a139d89c9ff",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-084.md",
+      "expected_blob": "5989728ddb8eae06aec7fc3a669c97dca1651173",
+      "actual_blob": "5989728ddb8eae06aec7fc3a669c97dca1651173",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-085.md",
+      "expected_blob": "56340dfffefbc2626adf6d8c37134c7ec237f482",
+      "actual_blob": "56340dfffefbc2626adf6d8c37134c7ec237f482",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-086.md",
+      "expected_blob": "8935f22b37b19f6474945eec5ab814b277e24252",
+      "actual_blob": "8935f22b37b19f6474945eec5ab814b277e24252",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-087.md",
+      "expected_blob": "dfad87e353e3d399e1d238cbb88c736f3441d921",
+      "actual_blob": "dfad87e353e3d399e1d238cbb88c736f3441d921",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-088.md",
+      "expected_blob": "ce69ae609e3b02d5c1a66b1b85d7c055742c97d0",
+      "actual_blob": "ce69ae609e3b02d5c1a66b1b85d7c055742c97d0",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-089.md",
+      "expected_blob": "9680acaa3f8822a96a8b14e80841eb0cc6f9c601",
+      "actual_blob": "9680acaa3f8822a96a8b14e80841eb0cc6f9c601",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-090.md",
+      "expected_blob": "7bc7a953f29a18b67e0e57e440b769dd410a14a6",
+      "actual_blob": "7bc7a953f29a18b67e0e57e440b769dd410a14a6",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-091.md",
+      "expected_blob": "8ad0d008beaa4f8b2d4dd9741538750061d63496",
+      "actual_blob": "8ad0d008beaa4f8b2d4dd9741538750061d63496",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-092.md",
+      "expected_blob": "aeb409045f973bb27d666ed8698ccda8cbcd9c7b",
+      "actual_blob": "aeb409045f973bb27d666ed8698ccda8cbcd9c7b",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-093.md",
+      "expected_blob": "e5054c3e224b4fa7eea15806a874b493ee8b9805",
+      "actual_blob": "e5054c3e224b4fa7eea15806a874b493ee8b9805",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-094.md",
+      "expected_blob": "cac4caf45bef2cd9d17ca4e2199c7f386684b715",
+      "actual_blob": "cac4caf45bef2cd9d17ca4e2199c7f386684b715",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-095.md",
+      "expected_blob": "c9be44db2abf27e77675766e08d2548b613aba73",
+      "actual_blob": "c9be44db2abf27e77675766e08d2548b613aba73",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-096.md",
+      "expected_blob": "2be86b0356798f3f8be962ef977964c681955c88",
+      "actual_blob": "2be86b0356798f3f8be962ef977964c681955c88",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-097.md",
+      "expected_blob": "cf7ffa14f8e1c0304283413506ad5462cbeeade2",
+      "actual_blob": "cf7ffa14f8e1c0304283413506ad5462cbeeade2",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-098.md",
+      "expected_blob": "9cdbd0245b0f438bbe2e47ff1b78312a42941edb",
+      "actual_blob": "9cdbd0245b0f438bbe2e47ff1b78312a42941edb",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-099.md",
+      "expected_blob": "3af8bcb54992235ca03f84302c6ce280aaf395ad",
+      "actual_blob": "3af8bcb54992235ca03f84302c6ce280aaf395ad",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-100.md",
+      "expected_blob": "a584647d46d12cc8aa984dad196fbb879c7828f7",
+      "actual_blob": "a584647d46d12cc8aa984dad196fbb879c7828f7",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-101.md",
+      "expected_blob": "f7b8f14f9eb86553a9f06a16c7ae3736c11a4c5d",
+      "actual_blob": "f7b8f14f9eb86553a9f06a16c7ae3736c11a4c5d",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-102.md",
+      "expected_blob": "34597c8d9c175453093e2b1796a2dc778b53fbaa",
+      "actual_blob": "34597c8d9c175453093e2b1796a2dc778b53fbaa",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-103.md",
+      "expected_blob": "fc1be9f44cb122c3666bf1d98e48c4b55b67ab95",
+      "actual_blob": "fc1be9f44cb122c3666bf1d98e48c4b55b67ab95",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-104.md",
+      "expected_blob": "cbc77072a97fbc06fd5ff4226ce63c511039c68f",
+      "actual_blob": "cbc77072a97fbc06fd5ff4226ce63c511039c68f",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-105.md",
+      "expected_blob": "60b2917c4b7f671e12675e48a33abe92577b8915",
+      "actual_blob": "60b2917c4b7f671e12675e48a33abe92577b8915",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-106.md",
+      "expected_blob": "2dab8b760c234b59376f16e364656ad1ffa047bd",
+      "actual_blob": "2dab8b760c234b59376f16e364656ad1ffa047bd",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-107.md",
+      "expected_blob": "db9fc1ab54ce5fe85c0f83a9a61a61735b289b90",
+      "actual_blob": "db9fc1ab54ce5fe85c0f83a9a61a61735b289b90",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-108.md",
+      "expected_blob": "d17886904c6885a2c4e73b2e6b98e079ef3c0196",
+      "actual_blob": "d17886904c6885a2c4e73b2e6b98e079ef3c0196",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-109.md",
+      "expected_blob": "7d1ce5d66587ef698d8b8b844b6fc6ee2647f257",
+      "actual_blob": "7d1ce5d66587ef698d8b8b844b6fc6ee2647f257",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-110.md",
+      "expected_blob": "c9a1e6e28d9e89c391673952ce99c3492b810cde",
+      "actual_blob": "c9a1e6e28d9e89c391673952ce99c3492b810cde",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-111.md",
+      "expected_blob": "d09761b2e423076075869cf270d66ca8b3b3c568",
+      "actual_blob": "d09761b2e423076075869cf270d66ca8b3b3c568",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-112.md",
+      "expected_blob": "fa43118ff3429f44b6570987e99a317a7210298f",
+      "actual_blob": "fa43118ff3429f44b6570987e99a317a7210298f",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-113.md",
+      "expected_blob": "533222fccef6876f4a639d11246ec97582b4fa25",
+      "actual_blob": "533222fccef6876f4a639d11246ec97582b4fa25",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-114.md",
+      "expected_blob": "dbcfdb90843101a126e5a0d1081a228c004e91e2",
+      "actual_blob": "dbcfdb90843101a126e5a0d1081a228c004e91e2",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-115.md",
+      "expected_blob": "1a976d1952486b079fa7ae56def472ca77ff98db",
+      "actual_blob": "1a976d1952486b079fa7ae56def472ca77ff98db",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-116.md",
+      "expected_blob": "e4eb68a90be247b28f7b685fa12cc44a227b6c1d",
+      "actual_blob": "e4eb68a90be247b28f7b685fa12cc44a227b6c1d",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-117.md",
+      "expected_blob": "e8b8470da9a4f6a661d7ddaba128dde6f8001e32",
+      "actual_blob": "e8b8470da9a4f6a661d7ddaba128dde6f8001e32",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-118.md",
+      "expected_blob": "eb8b9cbf87c7e1f725287fe3717369f4c9dd9686",
+      "actual_blob": "eb8b9cbf87c7e1f725287fe3717369f4c9dd9686",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-119.md",
+      "expected_blob": "9687f97f1f43ea3c6cf70462beb00d08990bc246",
+      "actual_blob": "9687f97f1f43ea3c6cf70462beb00d08990bc246",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-120.md",
+      "expected_blob": "c13d2fbc9e96add84ac2a59561f8c51c6c55c554",
+      "actual_blob": "c13d2fbc9e96add84ac2a59561f8c51c6c55c554",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-121.md",
+      "expected_blob": "9ec735b7e44a0235b776e2c3db0a4cc374906796",
+      "actual_blob": "9ec735b7e44a0235b776e2c3db0a4cc374906796",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-122.md",
+      "expected_blob": "4ed933e585a8d551a38161fa34b7e33d15f2b5ca",
+      "actual_blob": "4ed933e585a8d551a38161fa34b7e33d15f2b5ca",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-123.md",
+      "expected_blob": "fedd9f2c8dc930f687b43dc709610a09d5dde7e1",
+      "actual_blob": "fedd9f2c8dc930f687b43dc709610a09d5dde7e1",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-124.md",
+      "expected_blob": "510eab6da0757bb5798f92a87a6802cdcbb4cb57",
+      "actual_blob": "510eab6da0757bb5798f92a87a6802cdcbb4cb57",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-125.md",
+      "expected_blob": "4d7537f60c6b5626e368ab230a54e65aa9b523f7",
+      "actual_blob": "4d7537f60c6b5626e368ab230a54e65aa9b523f7",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-126.md",
+      "expected_blob": "93bd5b90ce2667b393dc46a2e954d8c20a6468c2",
+      "actual_blob": "93bd5b90ce2667b393dc46a2e954d8c20a6468c2",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-127.md",
+      "expected_blob": "9c47963334a3472c787127694117f021e3744682",
+      "actual_blob": "9c47963334a3472c787127694117f021e3744682",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-128.md",
+      "expected_blob": "93d5643e5e8030d6c6abab528ebd4f15f4899d7b",
+      "actual_blob": "93d5643e5e8030d6c6abab528ebd4f15f4899d7b",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-129.md",
+      "expected_blob": "6b2d9b4309219794989ef9d976f0068bb0f2649f",
+      "actual_blob": "6b2d9b4309219794989ef9d976f0068bb0f2649f",
+      "match": true
+    },
+    {
+      "path": "00-control/revisio-cobertura-pantalles-2026-10-04/estat-142-casos.json",
+      "expected_blob": "dc7f36f488b465e8e53cca72f97fd09ae497b8b4",
+      "actual_blob": "dc7f36f488b465e8e53cca72f97fd09ae497b8b4",
+      "match": true
+    },
+    {
+      "path": "00-control/revisio-cobertura-pantalles-2026-10-04/peces-a-crear.json",
+      "expected_blob": "18bf5cbdffc735762c3960f6589e77a9db727185",
+      "actual_blob": "18bf5cbdffc735762c3960f6589e77a9db727185",
+      "match": true
+    },
+    {
+      "path": "00-control/revisio-cobertura-pantalles-2026-10-04/cobertura-pantalles.json",
+      "expected_blob": "6cd8b175b8ed024f17e0a7e146846a3daf63c1bb",
+      "actual_blob": "6cd8b175b8ed024f17e0a7e146846a3daf63c1bb",
+      "match": true
+    },
+    {
+      "path": "00-control/revisio-cobertura-pantalles-2026-10-04/annex-192-pantalles.json",
+      "expected_blob": "2ea58045d6b77c0cc337da00ee5ff249963ef106",
+      "actual_blob": "2ea58045d6b77c0cc337da00ee5ff249963ef106",
+      "match": true
+    }
+  ],
+  "screens_unknown_uc": [],
+  "gap_evidence_missing": [],
+  "gap_evidence_changed": [
+    {
+      "gap": "GAP-17",
+      "path": "codi-drive/intranet-actual/Intranet.php"
+    }
+  ]
+}

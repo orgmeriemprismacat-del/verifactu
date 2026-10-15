@@ -1,0 +1,48 @@
+$ php sif/tests/run-uc019-serialization-policy-pure.php
+PASS: canonical index and generated expression
+PASS: missing index
+PASS: nonunique index
+PASS: composite unique does not serialize inscription alone
+PASS: wrong index column
+PASS: missing generated column
+PASS: ordinary column
+PASS: virtual column rejected
+PASS: wrong active state rejected
+PASS: different partition key rejected
+PASS: pending replay requires schema
+PASS: pending replay with canonical schema
+PASS: completed replay remains readable without schema
+PASS: another actor rejected before schema
+UC019 schema policy: 14 PASS / 0 FAIL (PDO metadata fixtures; not MySQL integration)
+
+$ php intranet/tests/run-uc020-validation-memo-pure.php
+[PASS] reclassified USOC denial still uses durable SIF decision
+[PASS] different actor blocked
+[PASS] different enrollment blocked
+[PASS] different decision blocked
+[PASS] different request key blocked
+[PASS] old string memo blocked
+[PASS] old actorless tuple blocked
+[PASS] pending SIF decision blocked
+[PASS] lost SIF tracking blocked
+[PASS] wrong SIF request blocked
+[PASS] wrong SIF enrollment blocked
+[PASS] wrong SIF decision blocked
+[PASS] legacy mutation permission blocks replay
+[PASS] untracked discount retains actor binding
+[PASS] untracked memo cannot become SIF tracked silently
+[PASS] empty actor blocked
+[PASS] review required blocked
+UC020 validation memo: 17/17 passed; no DB/SMTP
+
+$ php sif/tests/run-uc020-canonical-boundary-pure.php
+[PASS] GET disabled before dependencies/session
+[PASS] POST disabled before dependencies/session
+[PASS] PUT disabled before dependencies/session
+[PASS] testAlreadyAppliedActiveUsocCannotSkipSifReconciliation
+[PASS] testLegacyDiscountValidationUsesPostCsrfAndEditPermission
+UC020 canonical boundary: 5/5 passed; no DB/HTTP/SMTP
+
+PHP 8.3.6: 17 PHP lint PASS, JS syntax PASS, no merge delimiters.
+36 local checks PASS: 14 schema/replay PDO fixtures +17 memo checks +3 disabled route probes +2 source contracts.
+No MySQL, authenticated HTTP, legacy mutation, SMTP, DDL, FTP or hosting. Prepared canonical endpoint is unconditionally 503 before includes/session.

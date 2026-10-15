@@ -1,3 +1,5 @@
+> **CONTROL DE VIGÈNCIA (14/10/2026) — declaracions del tall de migració inicial de `WEB.fact_rels` SUPERADES PER [Matriu canònica P1 WEB–PAY–SIF](../../00-control/05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md).** La responsable informa que la migració d'aquesta taula ja és feta; no repetir DDL ni backfill a cegues. Aquest document es manté íntegre com a antecedent de l'arquitectura, del candidat 66/14 i del contracte grup↔UUID; no afirmar que el trasllat total WEB/GESTIO ni les dades de totes les BDs estiguin completats.
+
 # Separació de BDs WEB / gestio / SIF — decisió revisada (11/10/2026)
 
 **ESTAT: DISSENY I SQL CANDIDAT, NO-GO PER DESPLEGAMENT FINS PROVES DE CODI.**

@@ -678,14 +678,14 @@ Evidencia minima abans de `1.0.0`:
 
 ## 13.5. Criteris interns pendents de validacio externa
 
-El xat antic va deixar constancia que PrisMa no disposava en aquell moment d'un assessor fiscal dedicat al projecte. Per tant, la documentacio pot fixar criteris interns de treball, pero els punts interpretatius s'han de mantenir com a pendents de validacio externa si mes endavant es disposa de gestoria, assessor o revisio especialitzada.
+El xat antic va deixar constancia que PrisMa no disposava en aquell moment d'un assessor fiscal dedicat al projecte. Aquesta situació històrica no converteix en pendents les decisions que posteriorment han quedat acreditades. En particular, el tractament dels cursos PrisMa com a operacions exemptes `E1` de l'article 20.1.9 LIVA queda confirmat; la resta de punts interpretatius continuen pendents quan no existeixi acreditació específica.
 
 Punts marcats com a especialment sensibles:
 
 - tipus de rectificativa per canvi de NIF, rao social o dades fiscals;
 - tractament de factura abans de cobrament quan queda impagada;
 - compensacions, saldos a favor i ajustos manuals;
-- cursos exempts d'IVA i mencio exacta d'exempcio;
+- ~~cursos exempts d'IVA i mencio exacta d'exempcio~~ — **RESOLT:** política `EXEMPT + E1`, article 20.1.9 LIVA, acreditada per PrisMa;
 - privacitat en el text visible de descomptes o situacions personals sensibles.
 
 Mencio d'exempcio IVA indicada per PrisMa com a text actual:
@@ -694,7 +694,9 @@ Mencio d'exempcio IVA indicada per PrisMa com a text actual:
 Factura exempta d'IVA d'acord amb l'article 20.1.9 de la Llei 37/1992, de 28 de desembre, de l'Impost sobre el Valor Afegit (formacio i reciclatge professionals realitzats per entitats privades autoritzades per a l'exercici de les activitats).
 ```
 
-Aquest text es conserva com a criteri intern conegut, pendent de contrastar si canvia la normativa, el tipus de servei o el criteri fiscal aplicable.
+Aquest criteri fiscal està **acreditat i confirmat per PrisMa** per als cursos inclosos en l'abast actual. En el model SIF es representa com `iva_regim = EXEMPT` i `exemption_reason = E1`, i queda congelat al snapshot fiscal abans de construir el `Desglose` AEAT.
+
+El mapper AEAT no ha de deduir `E1` d'un `EXEMPT` genèric: la causa d'exempció ha d'arribar explícita des de la classificació fiscal aprovada. En el registre AEAT s'emet `OperacionExenta = E1` i no s'emeten `CalificacionOperacion`, `TipoImpositivo` ni `CuotaRepercutida` per aquesta línia exempta. Vegeu [política fiscal canònica de cursos exempts E1](./politica-fiscal-cursos-exempts-e1.md).
 
 ## 14. Declaracio Responsable
 
