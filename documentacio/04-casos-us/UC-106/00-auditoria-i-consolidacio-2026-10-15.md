@@ -60,13 +60,13 @@ Les lectures corresponen a codi de GitHub per SHA, **no** a una inspecció del D
 
 | Fitxer funcional | SHA canònic / contrast | Classificació i acció |
 | --- | --- | --- |
-| `web/ajax/enviarInscripcio.php` | main `e07c92e` / codi-drive `8bbb14c` / original `2c730d9` | **ADAPTAT**; conservar guard de preu, SMTP DEV, `IDPAG` persistent i snapshot de promocions. NO restaurar el POST antic ni crear writer de plaça sense política |
-| `web/ajax/inscripcioDuplicada.php` | main i codi-drive `b023109` / original `1fc459f` | **JA CONSOLIDAT** literal respecte codi-drive; pendent contracte definitiu de UC-107 sota concurrència, no copiar original |
-| `web/ConnexioBBDD_PreparedStatment.php` | main `42776e8` / codi-drive `bd0b05e` / original `ba083de` | **ADAPTAT**; respectar `DEC-IDPAG-RESERVA-PERSISTENT`, no recuperar `MAX+1` |
+| `web/ajax/enviarInscripcio.php` | main `e07c92e348e414e16296e76194e1a8450722facd` / codi-drive `8bbb14c764ca4e576ef5da61812e7a3775a5c970` / original `2c730d9193ff36b698d341e329a8f77273e3f089` | **ADAPTAT**; conservar guard de preu, SMTP DEV, `IDPAG` persistent i snapshot de promocions. NO restaurar el POST antic ni crear writer de plaça sense política |
+| `web/ajax/inscripcioDuplicada.php` | main i codi-drive `b023109f45ee7306273371e72f4312716e768fbd` / original `1fc459fbbf84cafddfe81165a1bd26c3f5256dc2` | **JA CONSOLIDAT** literal respecte codi-drive; pendent contracte definitiu de UC-107 sota concurrència, no copiar original |
+| `web/ConnexioBBDD_PreparedStatment.php` | main `42776e8d4d7967203fdb254c3fdbac3ec254749d` / codi-drive `bd0b05e6bfabd748a024fb8ecc2b69720e6327d0` / original `ba083de0c6785f0de9d5764d8e0419e491a43ad0` | **ADAPTAT**; respectar `DEC-IDPAG-RESERVA-PERSISTENT`, no recuperar `MAX+1` |
 | `web/MailSMTPComvive.php` | main `a94b99f`, comparació completa d'origen no efectuada | **PENDENT DE DETERMINAR** en aquesta revisió quant a equivalència exacta; el constructor que envia s'ha inspeccionat |
-| `sif/src/Service/CommercialOfferService.php` i `CoursePaymentCommercialStager.php` | main `b863e5f` / `6a19b02` | **JA CONSOLIDAT** com a writers comercials específics, **NO** com a UC-106 completa; substitueixen qualsevol inferència «només intenció» del text antic |
+| `sif/src/Service/CommercialOfferService.php` i `CoursePaymentCommercialStager.php` | main `b863e5f4380e5a0b8537b9e29c1822e619d7e389` / `6a19b027e3e8c8adbd2a1078d35841676b1fae91` | **JA CONSOLIDAT** com a writers comercials específics, **NO** com a UC-106 completa; substitueixen qualsevol inferència «només intenció» del text antic |
 | `capacity_reservation` i executor acadèmic coordinat | DDL main, sense writer UC-106 acreditat | **PENDENT DE PROMOCIÓ/IMPLEMENTACIÓ**, bloquejat per decisió; no importar SQL/PHP antic no validat |
-| Fitxa/UML històrics UC-106 | `2dab8b7` / `8c5e299` | **SUBSTITUÏTS NOMÉS COM A FOTO D'IMPLEMENTACIÓ** per aquest dossier; es preserven com a fonts de regles i antecedents. Cap promoció documental en bloc |
+| Fitxa/UML històrics UC-106 | `2dab8b760c234b59376f16e364656ad1ffa047bd` / `8c5e29912f62a1e66eefbd4bb61e6aa248d2fa1e` | **SUBSTITUÏTS NOMÉS COM A FOTO D'IMPLEMENTACIÓ** per aquest dossier; es preserven com a fonts de regles i antecedents. Cap promoció documental en bloc |
 
 «Diferent d'origen» no vol dir incorrecte: les adaptacions actuals han resolt necessitats posteriors. `codi-drive` i `original` són **només lectura**, no s'han editat.
 
