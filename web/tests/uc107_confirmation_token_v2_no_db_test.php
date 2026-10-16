@@ -16,7 +16,7 @@ $check = static function (bool $ok, string $label) use (&$checks): void {
 };
 $rejected = static function (string $token, string $key, string $label) use ($check): void {
     try {
-        Uc107ConfirmationTokenV2::decode($token, $key);
+        Uc107ConfirmationTokenV2::decode($token, $key, 'COURSE');
     } catch (RuntimeException $invalid) {
         $check(true, $label);
         return;
@@ -25,14 +25,18 @@ $rejected = static function (string $token, string $key, string $label) use ($ch
 };
 $key = 'synthetic-uc107-key-no-real-credentials';
 foreach ([1, 91, 17001, PHP_INT_MAX] as $id) {
-    $token = Uc107ConfirmationTokenV2::issue($id, $key);
+    $token = Uc107ConfirmationTokenV2::issue($id, $key, 'COURSE');
     $check(str_starts_with($token, Uc107ConfirmationTokenV2::PREFIX), 'version prefix');
-    $check(Uc107ConfirmationTokenV2::decode($token, $key) === $id, 'authenticated round trip');
+    $check(Uc107ConfirmationTokenV2::decode($token, $key, 'COURSE') === $id, 'authenticated round trip');
     $check(strlen($token) < 256 && !str_contains($token, '/'), 'URL-safe token');
     $rejected($token, $key . '-wrong', 'wrong key rejected');
 }
 
-$token = Uc107ConfirmationTokenV2::issue(91, $key);
+$token = Uc107ConfirmationTokenV2::issue(91, $key, 'COURSE');
+$rejected($token, $key . '-wrong', 'different key refused');
+try { Uc107ConfirmationTokenV2::decode($token, $key, 'TALLER'); throw new LogicException('scope mismatch allowed'); }
+catch (RuntimeException $invalidScope) { $check(true, 'course token refused by workshop reader'); }
+
 $encoded = substr($token, strlen(Uc107ConfirmationTokenV2::PREFIX));
 $raw = base64_decode(strtr($encoded, '-_', '+/') . str_repeat('=', (4 - strlen($encoded) % 4) % 4), true);
 $check(is_string($raw) && strlen($raw) > 28, 'well-formed AEAD bytes');
