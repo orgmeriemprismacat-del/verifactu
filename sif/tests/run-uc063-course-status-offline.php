@@ -28,6 +28,10 @@ final class Uc063StatusReadPdo extends PDO
     {
         // Reject writes, unexpected lookups and any new SQL silently added to the reader.
         $rows = [
+            'SELECT PAYLOAD_HASH, IMPORT, RESPONSE_CODE, STATUS
+             FROM redsys_signed_callback_evidence
+             WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?
+             LIMIT 3' => null,
             'SELECT * FROM redsys_payment_intent WHERE DS_ORDER = ?' => $this->intent,
             'SELECT * FROM redsys_notifications WHERE DS_ORDER = ?' => $this->notification,
             'SELECT * FROM redsys_callback_queue WHERE NOTIFICATION_ID = ?' => $this->job,
@@ -49,6 +53,8 @@ final class Uc063StatusReadStatement extends PDOStatement
     {
         return $this->row ?? false;
     }
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
+    { return $this->row === null ? [] : [$this->row]; }
 }
 
 $service = new RedsysCoursePaymentStatusService(

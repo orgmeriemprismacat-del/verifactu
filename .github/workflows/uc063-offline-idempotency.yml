@@ -28,6 +28,7 @@ on:
       - "sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php"
       - "sif/tests/run-uc063-offline.php"
       - "sif/tests/run-uc063-expiry-probe.php"
+      - "sif/tests/run-uc063-signed-status-probe.php"
       - "sif/tests/run-uc063-course-status-offline.php"
       - "sif/tests/run-uc063-mysql-races.php"
   workflow_dispatch:
@@ -81,6 +82,7 @@ jobs:
             sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php \
             sif/tests/run-uc063-offline.php \
             sif/tests/run-uc063-expiry-probe.php \
+            sif/tests/run-uc063-signed-status-probe.php \
             sif/tests/run-uc063-course-status-offline.php \
             sif/tests/run-uc063-mysql-races.php; do
             php -l "$file"
@@ -93,6 +95,7 @@ jobs:
             php -d date.timezone="$timezone" sif/tests/run-uc063-offline.php
             php -d date.timezone="$timezone" sif/tests/run-uc063-expiry-probe.php
             php -d date.timezone="$timezone" sif/tests/run-uc063-course-status-offline.php
+            php -d date.timezone="$timezone" sif/tests/run-uc063-signed-status-probe.php
           done
 
   uc063-mysql:

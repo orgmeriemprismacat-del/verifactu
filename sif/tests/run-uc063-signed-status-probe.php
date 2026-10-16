@@ -2,9 +2,8 @@
 declare(strict_types=1);
 
 /**
- * Red regression probe for the unresolved status/journal integration.
- * No real DB, signature verification or fiscal operation. Do not count
- * this probe as PASS until the owning status fronts reconcile the reader.
+ * Regression for the consolidated status/journal integration.
+ * No real DB, signature verification or fiscal operation. No automatic recovery, bank lookup or payment writes.
  */
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../src/autoload.php';
@@ -63,6 +62,16 @@ $captured = ['STATUS' => 'CAPTURED', 'PAYLOAD_HASH' => str_repeat('a', 64),
 $review = array_replace($captured, ['STATUS' => 'REVIEW_REQUIRED']);
 $rejected = array_replace($notification, ['STATUS' => 'ERROR', 'RESPONSE_CODE' => '0190']);
 $cases = [
+    ['captured-confirmed-coherent', $notification, $job, [$captured], 'CONFIRMED'],
+    ['captured-ko-coherent', $rejected, null, [array_replace($captured, ['RESPONSE_CODE' => '0190'])], 'REJECTED'],
+    ['captured-without-notification', null, null, [$captured], 'REVIEW'],
+    ['captured-hash-mismatch', $notification, $job, [array_replace($captured, ['PAYLOAD_HASH' => str_repeat('b', 64)])], 'REVIEW'],
+    ['captured-amount-mismatch', $notification, $job, [array_replace($captured, ['IMPORT' => '12.31'])], 'REVIEW'],
+    ['captured-response-mismatch', $notification, $job, [array_replace($captured, ['RESPONSE_CODE' => '0190'])], 'REVIEW'],
+    ['captured-invalid-hash', $notification, $job, [array_replace($captured, ['PAYLOAD_HASH' => 'bad'])], 'REVIEW'],
+    ['captured-unsigned-notification', array_replace($notification, ['SIGNATURE_VALID' => 0]), $job, [$captured], 'REVIEW'],
+    ['unknown-custody-state', $notification, $job, [array_replace($captured, ['STATUS' => 'UNKNOWN'])], 'REVIEW'],
+    ['captured-invalid-amount', $notification, $job, [array_replace($captured, ['IMPORT' => 'bad'])], 'REVIEW'],
     ['legacy-pending-without-journal', null, null, [], 'PENDING'],
     ['legacy-confirmed-without-journal', $notification, $job, [], 'CONFIRMED'],
     ['legacy-rejected-without-journal', $rejected, null, [], 'REJECTED'],
@@ -94,4 +103,4 @@ foreach (['CURS', 'USOC_ALUMNE'] as $source) {
     }
 }
 echo $passed . ' passed, ' . $failed . ' failed' . PHP_EOL;
-exit($failed === 0 && $passed === 16 ? 0 : 1);
+exit($failed === 0 && $passed === count($cases) * 2 + 2 ? 0 : 1);

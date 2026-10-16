@@ -7,7 +7,6 @@ use Prisma\Sif\Repository\RedsysCallbackQueueRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 
-/** Read-only status of the canonical course checkout, including its USOC student leg. */
 final class RedsysCoursePaymentStatusService
 {
     public function __construct(
@@ -17,18 +16,20 @@ final class RedsysCoursePaymentStatusService
     ) {
     }
 
-    public function status(\PDO $db, string $dsOrder, int $idpag): array
+    public function status(
+        \PDO $db,
+        string $dsOrder,
+        int $idpag,
+        ?\DateTimeImmutable $now = null
+    ): array
     {
-        $dsOrder = trim($dsOrder);
-        if ($dsOrder === '' || strlen($dsOrder) > 40 || $idpag < 1) {
+        if (preg_match('/^[A-Za-z0-9]{4,40}$/D', $dsOrder) !== 1 || $idpag < 1) {
             throw SifException::validation('Invalid Redsys course payment status input');
         }
 
         $intent = $this->intents->findByDsOrder($db, $dsOrder);
         if ($intent === null
             || (string) ($intent['DS_ORDER'] ?? '') !== $dsOrder
-            // The canonical course checkout also creates the student's
-            // funded USOC leg. This capability never covers USOC_ENTITAT.
             || !in_array((string) ($intent['SOURCE_TYPE'] ?? ''), ['CURS', 'USOC_ALUMNE'], true)
             || (int) ($intent['IDPAG'] ?? 0) !== $idpag
         ) {
@@ -37,6 +38,11 @@ final class RedsysCoursePaymentStatusService
         }
 
         $notification = $this->notifications->findByDsOrder($db, $dsOrder);
+        // Signed custody may survive a failed callback transaction or quarantine
+        // an already processed receipt. Presentation must honor that evidence.
+        if ($this->signedEvidenceRequiresReview($db, $dsOrder, $notification)) {
+            return $this->result($dsOrder, $idpag, 'REVIEW', null, null, null);
+        }
         $intentStatus = strtoupper(trim((string) ($intent['STATUS'] ?? '')));
         $notificationStatus = $notification === null
             ? '' : strtoupper(trim((string) ($notification['STATUS'] ?? '')));
@@ -57,7 +63,7 @@ final class RedsysCoursePaymentStatusService
         if ($notification === null) {
             return $this->result(
                 $dsOrder, $idpag,
-                $intentStatus === 'PENDING' && !$this->intentExpired($intent) ? 'PENDING' : 'REVIEW',
+                $this->pendingStatus($intent, $now),
                 null, null, null
             );
         }
@@ -74,7 +80,7 @@ final class RedsysCoursePaymentStatusService
         }
 
         if ($notificationStatus !== 'VALIDATED') {
-            return $this->result($dsOrder, $idpag, 'PENDING', null, null, null);
+            return $this->result($dsOrder, $idpag, $this->pendingStatus($intent, $now), null, null, null);
         }
 
         $job = $this->queue->findByNotificationId($db, (int) $notification['ID']);
@@ -108,18 +114,66 @@ final class RedsysCoursePaymentStatusService
         return $this->result($dsOrder, $idpag, 'PROCESSING', $queueStatus, null, null);
     }
 
-    /** Read-only projection: expiry cannot undo a validated bank receipt. */
-    private function intentExpired(array $intent): bool
+    /**
+     * Read-only presentation, never a renewal or an academic cancellation.
+     * Confirmed/rejected bank evidence is handled before this fallback.
+     * NULL is the historical no-expiry contract; malformed explicit dates
+     * must not look like an unexpired intent. The clock is internal only.
+     */
+    private function pendingStatus(array $intent, ?\DateTimeImmutable $now): string
     {
-        $raw = trim((string) ($intent['EXPIRES_AT'] ?? ''));
-        if ($raw === '') {
-            return false; // Preserve historical NULL deadlines, as the intent producer does.
+        if (strtoupper(trim((string) ($intent['STATUS'] ?? ''))) !== 'PENDING') {
+            return 'REVIEW';
+        }
+        if (array_key_exists('EXPIRES_AT', $intent) && $intent['EXPIRES_AT'] === null) {
+            return 'PENDING';
+        }
+        $raw = $intent['EXPIRES_AT'] ?? '';
+        if (!is_string($raw)
+            || preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$/D', $raw) !== 1
+        ) {
+            return 'REVIEW';
         }
         $utc = new \DateTimeZone('UTC');
         $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $raw, $utc);
-        return !$expiry instanceof \DateTimeImmutable
+        if (!$expiry instanceof \DateTimeImmutable
             || $expiry->format('Y-m-d H:i:s') !== $raw
-            || $expiry <= new \DateTimeImmutable('now', $utc);
+        ) {
+            return 'REVIEW';
+        }
+        $now ??= new \DateTimeImmutable('now', $utc);
+        return $expiry > $now ? 'PENDING' : 'REVIEW';
+    }
+
+    /** Minimal SELECT only: never return bank payloads, signatures or secrets. */
+    private function signedEvidenceRequiresReview(\PDO $db, string $order, ?array $notification): bool
+    {
+        $stmt = $db->prepare(
+            'SELECT PAYLOAD_HASH, IMPORT, RESPONSE_CODE, STATUS
+             FROM redsys_signed_callback_evidence
+             WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?
+             LIMIT 3'
+        );
+        $stmt->execute([$order, $order]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if ($rows === []) return false; // Existing pre-journal receipts remain readable.
+        if (count($rows) !== 1 || ($rows[0]['STATUS'] ?? null) !== 'CAPTURED') return true;
+        $receipt = $rows[0];
+        $hash = $receipt['PAYLOAD_HASH'] ?? null;
+        $response = $receipt['RESPONSE_CODE'] ?? null;
+        $amount = $receipt['IMPORT'] ?? null;
+        if (!is_string($hash) || preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1
+            || !is_string($response) || preg_match('/^[0-9]{1,4}$/D', $response) !== 1
+            || !is_string($amount) || preg_match('/^(?:0|[1-9][0-9]{0,9})\\.[0-9]{2}$/D', $amount) !== 1
+            || $amount === '0.00' || $notification === null
+            || (int) ($notification['SIGNATURE_VALID'] ?? 0) !== 1
+            || !is_string($notification['PAYLOAD_HASH'] ?? null)
+            || !hash_equals($hash, $notification['PAYLOAD_HASH'])
+            || ($notification['IMPORT'] ?? null) !== $amount
+            || ($notification['RESPONSE_CODE'] ?? null) !== $response
+        ) return true;
+        // A coherent signed KO remains rejected, not automatically REVIEW.
+        return ($notification['STATUS'] ?? null) !== ((int) $response <= 99 ? 'VALIDATED' : 'ERROR');
     }
 
     private function result(

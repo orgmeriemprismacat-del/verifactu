@@ -1,3 +1,5 @@
+> **SUPERADA PER la consolidació de codi del dossier 20 (16/10/2026):** [lector únic i quarantena resolta en candidates](20-lector-unic-journal-resolt-2026-10-16.md). El probe original s'ha reexecutat (8 PASS/8 FAIL); ara 36 casos PASS i un mateix lector als fronts #993/#998/#1001. Històric i límits d'entorn preservats a continuació.
+
 # UC-063 · Quarantena signada i consolidació dels lectors d'estat
 
 **Continuació 16/10/2026. Main reconsultat:** `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`, sense canvi. **Pendent real de codi identificat:** no declarar UC-063 acabada. La conclusió del dossier 18 «no s'ha identificat altre buit propi» queda **SUPERADA PER aquesta comprovació**. Els resultats locals anteriors es conserven associats al seu tall; no inclouen el nou probe vermell.
