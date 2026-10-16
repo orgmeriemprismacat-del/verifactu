@@ -86,6 +86,23 @@ try {
         + ['checkDiscapacitat' => '1']
     );
     $assert($res['net'] === '90.00' && $res['discount_type'] === 5, 'discount 5');
+    // The historical CODI_DESCOMPTE index is not UNIQUE. A unique coupon
+    // requires InnoDB next-key/gap locks; READ COMMITTED can admit phantoms.
+    $db->query('SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED');
+    try {
+        CourseRegistrationPriceGuard::validate(
+            $db, 1, 'CURS', '30', '10', '12345678Z', 'N',
+            $makePost('90.00', 0, 'PROMO10|99|0')
+        );
+        throw new LogicException('One-use coupon accepted READ COMMITTED');
+    } catch (RuntimeException $e) {
+        if ($e instanceof LogicException) { throw $e; }
+        $assert($e->getMessage() === 'COURSE_PROMOTION_REQUIRES_REPEATABLE_READ',
+            'unique coupon fails closed on READ COMMITTED');
+    } finally {
+        $db->query('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+    }
+
     $res = CourseRegistrationPriceGuard::validate(
         $db, 1, 'CURS', '30', '10', '12345678Z', 'N', $makePost('90.00', 0, 'PROMO10|99|0')
     );
