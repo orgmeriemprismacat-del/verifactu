@@ -1,7 +1,8 @@
 # UC-107 · Inscripcions duplicades i absència d'efectes econòmics dobles
 
 > **Consolidació de codi ja incorporada a main:** [#1008](https://github.com/orgmeriemprismacat-del/verifactu/pull/1008), merge `1253b53091fbee6b62f107f80cffe83199d0d39b`: escriptors CURS/USOC/TALLER i lots PACK/GRUP, clients, journal/rebut, dependències de runtime i decisions reconciliades. Les notes històriques «només en branca» de sota estan **SUPERADES PARCIALMENT PER #1008**.
-> **Confirmació privada segura candidata posterior:** [14 · token autenticat V2 i retorn PAY sense bearer al path](14-comprovant-v2-confirmacio-segura-2026-10-16.md). La correcció mysqli #1007 es promociona juntament amb el V2, no sola. Els enllaços V1 històrics queden **PENDENTS DE VALIDACIÓ OPERATIVA**. Les 17 proves finals estan expressament ajornades. Cap deploy/DDL/flags.
+> **Confirmació privada V2 també integrada a main:** [#1011](https://github.com/orgmeriemprismacat-del/verifactu/pull/1011), merge `d86dbe48e24dc3156296b071f99cc0354ad4f418`. [14 · AEAD V2 i retorn PAY privat](14-comprovant-v2-confirmacio-segura-2026-10-16.md) **SUPERADA PARCIALMENT PER aquest merge** la nota històrica de "candidata"; #1007 no es fusiona aïlladament. Els enllaços V1 històrics continuen **PENDENTS DE VALIDACIÓ OPERATIVA**, no s'han restaurat als lectors.
+> **Increment tècnic posterior preparat en branca, encara no integrat:** [15 · preflight UC106 i STARTED atòmic PACK/GRUP](15-preflight-journal-i-batch-atomic-2026-10-16.md). No altera DEC-UC107 ni els preus/fiscalitat. Les 17 proves finals continuen expressament ajornades. Cap desplegament, DDL ni flags.
 
 > **Tall d'integració del 16/10/2026:** la regla funcional i els helpers #937 ja
 > són a main; els canvis WEB/USOC/TALLER de #990, PACK/GRUP de #954,
