@@ -1,81 +1,107 @@
 <?php
 declare(strict_types=1);
-// Test-only synthetic mysqli model. NEVER include in any real runtime.
+// Deterministic mysqli model for offline PHP -n. NO network, financial writes.
 class mysqli
 {
     public array $enrollments = [];
     public array $audits = [];
     public array $queries = [];
+    public string $masterKey = 'fixture-only-master-key-for-uc107-v2';
     public ?string $auditEngine = 'InnoDB';
+    public ?string $enrollmentEngine = 'InnoDB';
     public bool $failAuditInsert = false;
+    public int $transactionStarts = 0;
+    private ?array $snapshot = null;
+
+    public function begin_transaction(): bool
+    {
+        if ($this->snapshot !== null) throw new LogicException('nested transaction');
+        $this->snapshot = $this->audits;
+        ++$this->transactionStarts;
+        return true;
+    }
+    public function commit(): bool
+    {
+        if ($this->snapshot === null) throw new LogicException('missing transaction');
+        $this->snapshot = null;
+        return true;
+    }
+    public function rollback(): bool
+    {
+        if ($this->snapshot === null) throw new LogicException('missing rollback transaction');
+        $this->audits = $this->snapshot;
+        $this->snapshot = null;
+        return true;
+    }
     public function prepare(string $sql): mysqli_stmt
     {
         $this->queries[] = $sql;
-        return new mysqli_stmt($this, $sql);
+        return new mysqli_stmt($this,$sql);
     }
 }
 class mysqli_stmt
 {
     public int $num_rows = 0;
     public int $affected_rows = 0;
-    private array $params = [];
-    private array $result = [];
-    private array $refs = [];
-
-    public function __construct(private mysqli $db, private string $sql) {}
-
-    public function bind_param(string $types, mixed &...$args): bool
+    private array $args = [];
+    private array $rows = [];
+    private array $out = [];
+    public function __construct(private mysqli $db,private string $sql) {}
+    public function bind_param(string $types,mixed &...$params): bool
     {
-        if (strlen($types) !== count($args)) return false;
-        $this->params = $args;
+        if (strlen($types)!==count($params)) return false;
+        $this->args=$params;
         return true;
     }
-
     public function execute(): bool
     {
-        $sql = $this->sql;
-        $args = $this->params;
-        $this->result = [];
-        if ($sql === Uc107ConfirmationRecovery::OWNED_SQL
-            || $sql === Uc107ConfirmationRecovery::SECRETARY_SQL) {
-            $ownerCheck = $sql === Uc107ConfirmationRecovery::OWNED_SQL;
-            foreach ($this->db->enrollments as $row) {
-                if ($row['id'] !== $args[0] || !in_array($row['state'], ['0','1'], true)) continue;
-                if ($ownerCheck && ($row['owner'] !== $args[1] || $args[1] === '0')) continue;
-                $shared = false;
-                foreach ($this->db->enrollments as $other) {
-                    if ($other['id'] !== $row['id'] && $other['idpag'] === $row['idpag']) $shared = true;
+        $s=$this->sql;
+        $a=$this->args;
+        $this->rows=[];
+        if (str_contains($s,'information_schema.TABLES')) {
+            if ($this->db->auditEngine !== null)
+                $this->rows[]=['uc107_confirmation_reissue_audit',$this->db->auditEngine];
+            if ($this->db->enrollmentEngine !== null)
+                $this->rows[]=['inscripcions',$this->db->enrollmentEngine];
+        } elseif ($s===Uc107ConfirmationRecovery::OWNED_SQL
+            || $s===Uc107ConfirmationRecovery::SECRETARY_SQL) {
+            $owned=($s===Uc107ConfirmationRecovery::OWNED_SQL);
+            foreach($this->db->enrollments as $row) {
+                if ($row['id']!==$a[0] || !in_array($row['state'],['0','1'],true)) continue;
+                if ($owned && ($row['owner']!==$a[1] || $a[1]==='0')) continue;
+                $shared=false;
+                foreach($this->db->enrollments as $other) {
+                    if ($other['id']!==$row['id'] && $other['idpag']===$row['idpag']) $shared=true;
                 }
-                if (!$shared) {
-                    $this->result[] = [
-                        $row['id'], $row['idpag'], $row['owner'], $row['state'], $row['type']
-                    ];
-                }
+                if (!$shared) $this->rows[]=[
+                    $row['id'],$row['idpag'],$row['owner'],$row['state'],$row['type']
+                ];
             }
-        } elseif (str_contains($sql, 'FROM information_schema.TABLES')
-            && str_contains($sql, 'uc107_confirmation_reissue_audit')) {
-            if ($this->db->auditEngine !== null) $this->result[] = [$this->db->auditEngine];
-        } elseif (str_starts_with($sql, 'INSERT INTO uc107_confirmation_reissue_audit')) {
+        } elseif (str_contains($s,'SELECT VALOR FROM params')) {
+            $this->rows[] = [$this->db->masterKey];
+        } elseif (str_starts_with($s,'INSERT INTO uc107_confirmation_reissue_audit')) {
             if ($this->db->failAuditInsert) return false;
-            $this->db->audits[] = [
-                'id'=>$args[0], 'actor'=>$args[1], 'reference'=>$args[2],
-                'token_sha256'=>$args[3]
+            $hash=$a[0];
+            foreach($this->db->audits as $past) if ($past['hash']===$hash) return false;
+            $this->db->audits[]=[
+                'hash'=>$a[0],'channel'=>$a[1],'id'=>$a[2],
+                'actor'=>$a[3],'reference'=>$a[4],'token_sha256'=>$a[5],
             ];
-            $this->affected_rows = 1;
+            $this->affected_rows=1;
         } else {
-            throw new LogicException('unexpected SQL in UC107 synthetic model');
+            throw new LogicException('unexpected UC107 SQL statement');
         }
-        $this->num_rows = count($this->result);
+        $this->num_rows=count($this->rows);
         return true;
     }
-    public function store_result(): bool { return true; }
-    public function bind_result(mixed &...$refs): bool { $this->refs = &$refs; return true; }
+    public function store_result(): bool{return true;}
+    public function bind_result(mixed &...$refs): bool{$this->out=&$refs;return true;}
     public function fetch(): ?bool
     {
-        $row = array_shift($this->result);
-        if ($row === null) return null;
-        foreach ($row as $i=>$value) $this->refs[$i] = $value;
+        $row=array_shift($this->rows);
+        if ($row===null)return null;
+        foreach($row as $i=>$v)$this->out[$i]=$v;
         return true;
     }
-    public function close(): void {}
+    public function close(): void{}
 }
