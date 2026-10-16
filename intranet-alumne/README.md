@@ -1,5 +1,12 @@
 # Portal de l'alumne · Increment UC-106
 
+## UC-107 · Recuperar una confirmació segura (increment candidat)
+
+La responsable ha aprovat que els comprovants històrics es recuperin amb **nou enllaç V2 des del portal autenticat o amb ajuda de secretaria**, no descodificant V1. La pantalla pagaments-cursos.php ara prepara una acció «Obtenir confirmació segura» per matrícula individual activa 0/1, fins i tot sense import pendent. ajax/cursos/obtenirUrlConfirmacio.php revalida sessió, titular USUARI exacte, ID original, unicitat IDPAG i scope CURS/TALLER; js/course-confirmation.js redirigeix a PAY només amb fragment V2. La secretaria té el seu controlador independent amb rol/CSRF/auditoria. [Decisió](../00-control/01-governanca/DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03.md) · [Dossier](../documentacio/04-casos-us/UC-107/16-recuperacio-confirmacio-portal-secretaria-2026-10-16.md).
+
+**NO ACTIVAT / NO DESPLEGAT:** nou manifest config/uc107-confirmation-recovery.json; requeriments WEB/PAY de clau V2 protegida, flag OFF, hosts/grants, taula d'auditoria additiva per secretaria encara sense aplicar, navegació del campus real i proves diferides. Requereix revisar l'arquitectura de distribució del secret abans de donar GO. El codi de pagament UC-106, els seus imports, saldo, tokens i guards no s'han alterat.
+
+
 Canal parcial: aquest lot implementa la consulta dels cursos i l'accés al pagament de **CURS individual**. No és la promoció en bloc del campus ni substitueix certificats, aula oberta, dades personals o altres apartats originals.
 
 ## Entrades i autenticació
