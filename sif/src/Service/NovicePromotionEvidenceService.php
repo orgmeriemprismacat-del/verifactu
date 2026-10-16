@@ -72,6 +72,9 @@ final class NovicePromotionEvidenceService
         $mimeType = strtolower(trim($mimeType));
         $sha256 = strtolower($sha256);
         $this->policy->assertAcceptable($mimeType, (int) $size, $sha256);
+        // A browser-provided MIME label is not evidence of actual file type.
+        // Fail before PREPARED metadata or any private file write.
+        NovicePromotionEvidenceMimeGuard::assertContentMatches($source, $mimeType);
         $originalNameHash = hash('sha256', $originalName);
         $deleteAfterUtc = $deleteAfter?->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
 
