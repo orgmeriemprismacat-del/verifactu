@@ -84,6 +84,15 @@ final class RedsysCoursePaymentStatusService
         ) {
             return $this->result($dsOrder, $idpag, 'REVIEW', null, null, null);
         }
+        // Every stored server callback that can drive a bank result is signed.
+        // Legacy receipts pre-dating the append-only journal still have the
+        // SIGNATURE_VALID column; absence/zero cannot become CONFIRMED or
+        // REJECTED merely because an old queue job has a terminal state.
+        if ($notification !== null
+            && !in_array($notification['SIGNATURE_VALID'] ?? null, [1, '1', true], true)
+        ) {
+            return $this->result($dsOrder, $idpag, 'REVIEW', null, null, null);
+        }
         $intentStatus = strtoupper(trim((string) ($intent['STATUS'] ?? '')));
         $notificationStatus = $notification === null
             ? '' : strtoupper(trim((string) ($notification['STATUS'] ?? '')));
