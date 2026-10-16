@@ -1,6 +1,6 @@
 # UC-055 · Generar, reintentar i custodiar documents fiscals
 
-**Vigència actual (16/10/2026):** `main@ac7ca979e6e9019bf425f60054038c9f60a8b6d4`. Les correccions de metadades i de cua idempotent són **EN BRANCA #921**, sense merge; el circuit PDF és a `main` amb proves E2E sintètiques històriques, però UC-055 continua **PARCIAL / NO-GO d'entorn**.
+**Vigència revisada (16/10/2026):** `main@d86dbe48e24dc3156296b071f99cc0354ad4f418` (l'anterior tall `ac7ca979e6e9019bf425f60054038c9f60a8b6d4` es conserva al dossier). Les correccions de metadades i de cua idempotent són **EN BRANCA #921**, sense merge; el circuit PDF és a `main` amb proves E2E sintètiques històriques, però UC-055 continua **PARCIAL / NO-GO d'entorn**.
 
 **Tall inicial conservat:** auditoria del 15/10/2026 sobre `main@6f72def5b5b638e0582733a174190da7717bd9c6`.
 
@@ -51,3 +51,13 @@ Aquest PASS **no** cobreix MySQL8 real, locks concurrents, HTTP autenticat, cust
 La prova [`sif/tests/run-uc055-invoice-queue-no-db.php`](../../../sif/tests/run-uc055-invoice-queue-no-db.php) verifica el productor real `InvoiceBeforePaymentDocumentQueueService` amb el `DocumentJobRepository` corregit, la interfície i el `TransactionRunner` reals (blobs SHA exactes). **5/5 PASS** amb PHP 8.4.24 i PDO simulat: alta, replay, rollback en fallada de consulta, rollback en fallada d'INSERT i versió invàlida. Vegeu el [dossier §12](00-auditoria-consolidacio-2026-10-15.md) i [l'evidència JSON](../../05-proves-i-evidencies/UC-055/2026-10-16-producer-queue-contract.json).
 
 Els tres runners de la PR acumulen **34/34 PASS locals sense BD** sobre les fonts PHP completes de GitHub; no són proves MySQL, ni E2E amb storage/HTTP/AEAT, ni execució de CI amb passos. La PR #921 continua *draft* i no fusionada; **UC-055 PARCIAL / NO-GO**.
+
+## Tall vigent 16/10/2026 · identitat i formats
+
+**Document acordat per al destinatari:** PDF fiscal amb QR incorporat. La decisió [DEC-UC078-FORMATS-2026-10-16-01](../../../00-control/01-governanca/DEC-UC078-FORMATS-2026-10-16.md) està **aprovada i versionada només a la PR #928**, encara no a `main`. L'XML de registre pertany al canal AEAT; Facturae/XML o PNG QR descarregables independentment queden fora d'aquest abast. **SUPERADA PER aquesta decisió en branca:** l'afirmació històrica que aprovar aquests formats independents bloqueja el lliurament del PDF+QR. Es preserven la resta dels requisits de custòdia i les proves d'entorn.
+
+La [secció 13 del dossier](00-auditoria-consolidacio-2026-10-15.md) documenta el nou guard **en branca #921** de reutilització de `document_job`: valida factura/tipus/versió/clau, ID i UUID abans de donar un job existent per reutilitzat, en lectura inicial i recuperació de duplicat concurrent. La nova prova [`run-uc055-document-queue-no-db.php`](../../../sif/tests/run-uc055-document-queue-no-db.php) defineix **23 casos**, dels quals vuit són nous (7 de desajust, 1 d'`ERROR` terminal). En aquesta revisió només s'ha executat **una prova selectiva del guard: 8/8 PASS**; el runner complet de 23 encara figura **NO EXECUTAT**. Els 34/34 PASS anteriors es refereixen als blobs precedents, no al nou HEAD.
+
+**Fronteres actuals:** #928 integra la correcció de la **#977, tancada sense merge**, i assumeix writer, worker i renderer. #876 i #939 comparteixen la correcció de lectura de documents buits; #923 controla els IDs de descàrrega. Cap d'aquestes dependències es declara fusionada. [Evidència JSON](../../05-proves-i-evidencies/UC-055/2026-10-16-idempotency-identity.json).
+
+**Estat:** implementació addicional en PR #921, **UC-055 PARCIAL / NO-GO**, cap merge, desplegament, migració, FTP, flag ni prova física de caiguda #696.
