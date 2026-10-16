@@ -92,3 +92,12 @@ A `main`, `sif/src/Repository/IncidentRepository.php::resolveAeatQueueReview()` 
 4. **GO:** `PARCIAL / NO-GO`. Aquest canvi afina la prova i la documentació de la #920; no modifica fitxers productius, decisions fiscals ni l'assignació de responsabilitats. No merge/FTP/DDL/flags/deploy.
 
 **SUPERADA PER aquesta addenda, només en la qualificació operativa:** la lectura prèvia del consumidor `sync_page` com si el CLI `sync-sif-incidents.php` pogués projectar avisos; es conserva l'històric i tota altra evidència del 15/10 sense promoció indiscriminada.
+
+
+### Evidència suplementària de verificació del test PHP publicat
+
+Sobre una còpia temporal **byte a byte idèntica** al blob `4b896fd393a4469dd9fda0c4d5dacacc545ef75f` de `sif/tests/run-uc081-boundary-contract.php`, `git hash-object` ha reproduït exactament aquest SHA i **`php -l` amb PHP 8.4.24 ha retornat «No syntax errors detected» (PASS)**. El runner **NO** s'ha executat contra les 13 fonts en un checkout complet ni s'han fet proves PHP/MySQL de lifecycle.
+
+Comprovacions de controls negatius de l'invariant en JS sobre el fitxer `sync-sif-incidents.php` del `main` fixat: **7/7 PASS** (quarantena present; eliminar/moure `exit(2)`, alterar el missatge o el consumidor produeix la denegació esperada; el runner conté la nova asserció i no l'antiga). Són proves estructurals, no d'entorn.
+
+**CI revisat del commit `a0183de010f446451282e3867d99807d30e2b7fd` anterior a aquesta addició documental:** vuit workflows GitHub Actions han notificat `completed/failure`. En particular, `SIF PHP MySQL tests` [run 38842562969](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38842562969) i `SIF checks` [run 38842562922](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38842562922) mostren els jobs `sif-tests` / `php-and-sif-tests` amb `steps=[]`. **FAIL d'orquestració CI / cap execució de test acreditada** en aquests jobs; no atribuir-lo a una regressió PHP. Aquest registre no predetermina l'estat de CI dels commits posteriors.
