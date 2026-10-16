@@ -7,7 +7,9 @@
 - [DEC-UC069-CONFIRM-2026-10-16-01](../../../00-control/01-governanca/DEC-UC069-CONFIRM-2026-10-16-01.md): confirmació web integrada a la comanda quan sigui equivalent i editable, o confirmació d'operador autenticat a intranet. **SUPERADA PARCIALMENT** l'obligació de pantalla fiscal independent, no els controls.
 - [Auditoria fixada per SHA i matriu de fronteres](00-auditoria-confirmacio-fiscal-2026-10-16.md).
 - [Implementació UC-004, diagrama de seqüència i dependències](01-implementacio-confirmacio-uc004-2026-10-16.md).
+- [Província fiscal ES confirmada, procedència i límits de l'operador](02-provincia-confirmada-i-procedencia-2026-10-16.md).
 - [Evidència exacta de proves locals](../../05-proves-i-evidencies/UC-069/2026-10-16-confirmacio-fiscal-no-db.json).
+- [Evidència additiva de 66 PASS amb els blobs de província](../../05-proves-i-evidencies/UC-069/2026-10-16-provincia-confirmada-66-pass.json); la foto anterior de 42 PASS es conserva.
 
 ## Codi nou d'aquesta candidata
 
@@ -20,7 +22,7 @@
 
 ## Proves separades
 
-**Executat local (PHP 8.4.24, fonts exactes GitHub):** 42 comprovacions PASS / 0 FAIL en quatre runners selectius sense BD. Els 15 casos de persistència utilitzen un doble PDO: **no equivalen a MySQL ni acrediten locks/transaccions reals**. El fitxer JSON d'evidència fixa els SHA i els límits.
+**Executat local (PHP 8.4.24, fonts exactes GitHub):** 66 comprovacions PASS / 0 FAIL en sis runners selectius sense BD. Els 15 casos de persistència utilitzen un doble PDO: **no equivalen a MySQL ni acrediten locks/transaccions reals**. El fitxer JSON d'evidència fixa els SHA i els límits.
 
 **Pendent / ajornat:** suite funcional completa, MySQL8, dues sessions, sessió/CSRF/HMAC real, comprovació del perfil físic, enviaments, PDF/QR/AEAT/SMTP, PRE/PROD, desplegament. GitHub Actions ha informat `failure` amb jobs sense passos: no és execució de les proves PHP.
 
