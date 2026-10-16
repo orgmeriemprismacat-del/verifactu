@@ -25,8 +25,9 @@ Aquesta correcció no competeix amb la #877 (diagnòstic de menú), #922 (read m
 ## Comprovacions i acceptació
 
 - Revisió de les rutes i blobs al SHA fixat: **PASS estàtic**.
-- Invariants de font comprovats abans de publicar: `SENT` neutre, `ACCEPTED` separat, missatge al llistat i al detall, sense tocar cap tall HTTP.
-- Executar a checkout complet: `php -l intranet/tests/test-uc009-panel-static.php`; `php intranet/tests/test-uc009-panel-static.php`; `php intranet/tests/run-uc009-panel-disabled.php`; `node --check intranet/js/sif-registres-aeat.js`.
-- **NO EXECUTAT en aquest lot:** PHP/Node sobre checkout complet, navegador real, sessió, RBAC, MySQL, API, SMTP, certificat, AEAT TEST, PRE/PROD i desplegament. No declarar CI PASS sense passos executats.
+- Invariants de font comprovats abans de publicar: `SENT` neutre, `ACCEPTED` separat, missatge al llistat i al detall, sense tocar cap tall HTTP. Compilació sintàctica JS en motor V8 aïllat: **PASS** (no és una execució del panell ni `node --check` de checkout complet).
+- `php -l` **PASS (1/1)** sobre còpia exacta del test nou: Git blob `22cd404e6170714131c5b4cded76c02af1b887a8` contrastat amb `git hash-object`, PHP 8.4.24. Només sintaxi, no assercions ni accés a fitxers del repositori complet.
+- Encara cal executar en checkout complet: `php intranet/tests/test-uc009-panel-static.php`; `php intranet/tests/run-uc009-panel-disabled.php`; `node --check intranet/js/sif-registres-aeat.js`.
+- **NO EXECUTAT en aquest lot:** suites PHP/Node sobre checkout complet, navegador real, sessió, RBAC, MySQL, API, SMTP, certificat, AEAT TEST, PRE/PROD i desplegament. No declarar CI PASS sense passos executats.
 
 **Pendent de codi/decisions:** reconciliació selectiva #877, inventaris #723/#732 i tall de sessió/menú/RBAC. **PRE/PROD: NO-GO**; la revisió documental i aquest fix no certifiquen tota la UC.
