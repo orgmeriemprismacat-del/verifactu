@@ -18,7 +18,14 @@ else {
 // UC106: legacy JS has hard-coded campus.prisma.cat requests. Do not load
 // it on unknown DEV/PRE campus hosts: keep the new authenticated payment link
 // available, but never cross from a test campus to production AJAX.
-$uc106LegacyCampusScriptsAllowed = isset($CFG) && is_object($CFG)
+// Preserve the old production site if SIF_ENV was not supplied historically,
+// but never load PROD-only JS when the channel explicitly says DEV/TEST/PRE.
+$uc106RuntimeEnv = getenv('SIF_ENV');
+$uc106RuntimeCanLoadLegacy = $uc106RuntimeEnv === false
+    || $uc106RuntimeEnv === ''
+    || $uc106RuntimeEnv === 'production';
+$uc106LegacyCampusScriptsAllowed = $uc106RuntimeCanLoadLegacy
+    && isset($CFG) && is_object($CFG)
     && ($CFG->wwwroot ?? null) === 'https://campus.prisma.cat'
     && ($_SERVER['HTTP_HOST'] ?? null) === 'campus.prisma.cat';
 ?>

@@ -86,7 +86,14 @@ with tempfile.TemporaryDirectory(prefix="uc106-layouts-") as folder:
                 "else {\n" + """// UC106: legacy JS has hard-coded campus.prisma.cat requests. Do not load
 // it on unknown DEV/PRE campus hosts: keep the new authenticated payment link
 // available, but never cross from a test campus to production AJAX.
-$uc106LegacyCampusScriptsAllowed = isset($CFG) && is_object($CFG)
+// Preserve the old production site if SIF_ENV was not supplied historically,
+// but never load PROD-only JS when the channel explicitly says DEV/TEST/PRE.
+$uc106RuntimeEnv = getenv('SIF_ENV');
+$uc106RuntimeCanLoadLegacy = $uc106RuntimeEnv === false
+    || $uc106RuntimeEnv === ''
+    || $uc106RuntimeEnv === 'production';
+$uc106LegacyCampusScriptsAllowed = $uc106RuntimeCanLoadLegacy
+    && isset($CFG) && is_object($CFG)
     && ($CFG->wwwroot ?? null) === 'https://campus.prisma.cat'
     && ($_SERVER['HTTP_HOST'] ?? null) === 'campus.prisma.cat';
 """ + "?>", 1)
@@ -176,6 +183,7 @@ $uc106LegacyCampusScriptsAllowed = isset($CFG) && is_object($CFG)
                 production_env = dict(env)
                 production_env["UC106_FIXTURE_CAMPUS_ORIGIN"] = "https://campus.prisma.cat"
                 production_env["UC106_FIXTURE_HTTP_HOST"] = "campus.prisma.cat"
+                production_env["SIF_ENV"] = "production"
                 prod = subprocess.run(["php", "-d", "display_errors=1", dest.name],
                                       cwd=dest.parent, env=production_env,
                                       capture_output=True, text=True)
@@ -183,6 +191,14 @@ $uc106LegacyCampusScriptsAllowed = isset($CFG) && is_object($CFG)
                       "Verified production campus layout failed")
                 check(('js/meus-cursos.js?ver=5.2' in prod.stdout) is authorized,
                       "Legacy JS should load only on authenticated verified production host")
+                wrong_env = dict(production_env)
+                wrong_env["SIF_ENV"] = "development"
+                env_check = subprocess.run(["php", "-d", "display_errors=1", dest.name],
+                                           cwd=dest.parent, env=wrong_env,
+                                           capture_output=True, text=True)
+                check(env_check.returncode == 0 and not env_check.stderr
+                      and 'js/meus-cursos.js?ver=5.2' not in env_check.stdout,
+                      "SIF_ENV=development must never emit production legacy JS")
                 host_mismatch = dict(production_env)
                 host_mismatch["UC106_FIXTURE_HTTP_HOST"] = "campus-pre.example.test"
                 mismatch = subprocess.run(["php", "-d", "display_errors=1", dest.name],
