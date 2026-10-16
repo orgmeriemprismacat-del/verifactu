@@ -28,9 +28,9 @@ El caller actual de PACK i GRUP passa l'ID obtingut del darrer INSERT
 
 1. `web/inc/Uc107EnrollmentReceipt.php`: nou guard privat
    `assertExactEnrollment(IDPAG,ID_INSC)`. Executa
-   `matching($idpag)` ja existent, consulta preparada
+   `matching(null)` ja existent, consulta preparada
    `SELECT ID,IDPAG FROM inscripcions WHERE DNI=? AND CURS=? AND ANY=?
-   AND MES=? AND INSC CURS IN ('0','1') AND IDPAG=? LIMIT 2 FOR UPDATE`
+   AND MES=? AND INSC CURS IN ('0','1') LIMIT 2 FOR UPDATE`
    sobre **la mateixa connexió mysqli que ha fet l'INSERT**. Exigeix una
    única fila i ID/IDPAG exactes **abans** d'emetre V2 o marcar el rebut
    COMMITTED. El lock acadèmic es conserva; la consulta veu la fila
@@ -204,3 +204,23 @@ l'ordre dels cinc escriptors i les set consultes SELECT sense projecció
 de PII. Resultat i SHA de blobs a
 `documentacio/05-proves-i-evidencies/UC-107/2026-10-17-rebut-identitat-revisio-estatica.json`.
 No s'ha executat cap prova PHP/Node/SQL ni prova final d'entorn.
+
+## Unicitat acadèmica durant la confirmació del rebut
+
+El `matching($idpag)` de la primera candidata era massa restringit:
+podia trobar exactament la fila inserida mentre existia una **segona
+matrícula acadèmica activa del mateix DNI/CURS/ANY/MES amb un IDPAG
+diferent**, creada per una via llegada no protegida amb el mutex.
+La versió actual de `assertExactEnrollment()` usa `matching(null)`
+amb `LIMIT 2 FOR UPDATE`: exigeix una sola fila activa per tota la
+clau acadèmica i després verifica que tant `ID_INSC` com `IDPAG`
+siguin exactament els esperats. No canvia la clau ratificada ni
+modifica els estats històrics D/M.
+
+S'han ampliat les regressions sintètiques individuals i PACK amb un
+duplicat `0/1` d'IDPAG diferent aparegut després d'adquirir el
+mutex, simulant un caller llegat que no adopta UC107. S'espera
+`UC107_RECEIPT_ENROLLMENT_MISMATCH` sense enregistrar COMMITTED
+ni emetre V2. **Proves preparades, NO EXECUTADES**.
+La correcció defensiva no substitueix connectar totes les vies
+d'alta rellevants al mateix mutex ni les proves MySQL reals.

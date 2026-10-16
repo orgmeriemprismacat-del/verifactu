@@ -140,6 +140,17 @@ $batch = Uc107EnrollmentBatchScope::begin($store, [$a,$b]);
 $batch->startReceipts($db,'PACK',str_repeat('e',32),str_repeat('c',64));
 $batch->recordIdpag(19);
 $db->enrollments[]=$a+['id'=>101,'idpag'=>19,'state'=>'0'];
+// Competing legacy enrollment bypasses UC107 lock with another IDPAG:
+// do not commit the otherwise matching member's receipt.
+$db->enrollments[]=$a+['id'=>909,'idpag'=>909,'state'=>'0'];
+try {
+    $batch->completeReceipt($a,101);
+    throw new LogicException('different-IDPAG academic duplicate acknowledged');
+} catch (RuntimeException $e) {
+    $check($e->getMessage()==='UC107_RECEIPT_ENROLLMENT_MISMATCH',
+        'batch refuses active academic duplicate on another IDPAG');
+}
+array_pop($db->enrollments);
 try {
     $batch->completeReceipt($a,999);
     throw new LogicException('component receipt bound to unrelated ID');

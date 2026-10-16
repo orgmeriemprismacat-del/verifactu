@@ -40,6 +40,15 @@ $expect(fn() => $attempt->complete(18, 91, 'synthetic-key'),
     'UC107_RECEIPT_ENROLLMENT_MISMATCH');
 $check($db->attempts[hash('sha256', $request['requestToken'])]['status'] === 'ID_RESERVED',
     'mismatched enrollment or IDPAG does not commit a receipt');
+// Simulate another legacy path inserting the same active academic key under
+// a DIFFERENT IDPAG, without using the UC107 named mutex.
+$db->enrollments[]=['id'=>99,'idpag'=>99,'dni'=>'X123A','curs'=>'TEA',
+    'any'=>2026,'mes'=>'10','state'=>'0'];
+$expect(fn() => $attempt->complete(17,91,'synthetic-key'),
+    'UC107_RECEIPT_ENROLLMENT_MISMATCH');
+$check($db->attempts[hash('sha256', $request['requestToken'])]['status'] === 'ID_RESERVED',
+    'different-IDPAG academic duplicate is never acknowledged');
+array_pop($db->enrollments);
 $expect(fn() => $attempt->completeComponent(17, 91),
     'UC107_INDIVIDUAL_RECEIPT_REQUIRES_TOKEN');
 $check($db->attempts[hash('sha256', $request['requestToken'])]['status'] === 'ID_RESERVED',

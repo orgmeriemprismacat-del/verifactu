@@ -262,7 +262,10 @@ final class Uc107EnrollmentReceipt
      */
     private function assertExactEnrollment(int $idpag, int $id): void
     {
-        $rows = $this->matching($idpag);
+        // Check ALL active academic rows, not only rows on this IDPAG.
+        // A second unguarded legacy writer with another IDPAG would still
+        // violate UC107 and must not be disguised by a matching receipt.
+        $rows = $this->matching(null);
         if (count($rows) !== 1 || (int) ($rows[0]['id'] ?? 0) !== $id
             || (int) ($rows[0]['idpag'] ?? 0) !== $idpag) {
             throw new RuntimeException('UC107_RECEIPT_ENROLLMENT_MISMATCH');
