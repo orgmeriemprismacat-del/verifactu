@@ -1,3 +1,5 @@
+> **SUPERADA PER [implementació per items del 16/10/2026](02-implementacio-items-2026-10-16.md)** quant a desenvolupament per item. Es preserven el tall històric i l'ampliació de cobertura concurrent `f9e673df`; cap estat acredita integració o entorn.
+
 # UC-053 — Auditoria, recorregut i diagnòstic SIF–llegat (15/10/2026)
 
 **Estat:** PARCIAL / NO-GO. Baseline main: 6f72def5b5b638e0582733a174190da7717bd9c6.

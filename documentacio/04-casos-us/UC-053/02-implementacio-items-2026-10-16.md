@@ -1,0 +1,106 @@
+# UC-053 — Investigació i resolució d'items existents (16/10/2026)
+
+**Implementació en branca, parcial. No integrada ni desplegada.** Continuació encarregada per Meriem: «continuem fins a accabar d'implementar el cas d'ús». Es materialitza el recorregut per item; no s'aprova una política nova de reparació fiscal ni s'autoritzen operacions d'entorn.
+
+## Fonts fixades i responsabilitats
+
+| Font | SHA revisat | Responsabilitat |
+| --- | --- | --- |
+| main | `ac7ca979e6e9019bf425f60054038c9f60a8b6d4` | Nucli, esquema setembre, balanç confirmat, decisions |
+| #918 anterior / base de publicació | `cc978ddd4b160e174550ae29a6935f50f4d6ab03` / `f9e673df00c8a704079ff2bd5102675ba1a3878d` | Inspector UC-053; canvi concurrent de cobertura preservat abans de publicar aquesta continuació |
+| #992 | `21735f894adb49a445c935ef04f169132a0feb99` | Captures/lots persistents UC-082, productora de UUID_ITEM |
+| #946 | `84d82173272f09ab0ff763a6fbb9472f2e7e3592` | Resum postcommit, journal i recuperació UC-047 |
+| #997 | `49e38d1521d84c2ed9323e99760f66605958e68d` | Recompte de lease perdut i acceptació de cobertura |
+| #980 | `3a36a882a924dfd9f4b029fc54b73cb12f0305c0` | Tipus RECTIFICATIVA al diagnòstic CSV |
+
+AGENTS.md, registre canònic i **DEC-GOV-2026-10-11-01** rellegits. Les decisions existents exigeixen SIF com a font fiscal/econòmica, correcció traçada, autorització, idempotència i relectura. La fitxa/UML històrics són disseny, no certificació de producció. Cap regla fiscal nova aprovada. Els SHA remots de #946/#992 són dependències, no contingut copiat o fusionat aquí.
+
+S'han consultat els paths de **110 PR obertes**: només #918 porta l'inspector i la CLI offline que s'editen. Les classes noves no apareixen als altres fronts. `original/` i `codi-drive/` continuen intactes; la comparació i classificació d'orígens del dossier anterior es conserva. El lot no promociona UI legacy, secrets ni escriptures fiscals.
+
+## Codi i recorregut
+
+1. **Creació de lots/items:** la fa UC-082 (#992), no aquest servei. Els items consumits han de ser `LEGACY_IDENTITY`, d'un run `SIF_LEGACY_IDENTITY / SIF_WEB / COMPLETED` del mateix entorn. UC-053 no insereix ni una fila a `reconciliation_run` o `reconciliation_item`.
+2. **Consulta:** `PdoLegacyDivergenceStore::item()` comprova l'evidència congelada i calcula una versió. Conserva `DIFFERENCE_JSON`, `DIFFERENCE_CODE` i `SOURCE_REFERENCE` de UC-082. El marcador agregat ECONOMIC_SCOPE_NOT_VERIFIED no té identitat suficient i no es pot tancar com si fos un item individual.
+3. **Lectura:** `PdoLegacyDivergenceSource` rellegeix SIF i WEB en sessions diferents, amb transaccions **READ ONLY / REPEATABLE READ** i taules InnoDB. Parteix d'identitats explícites i tanca l'abast pels enllaços inscripció/factura/grup WEB; limita iteracions, objectes i files. Un tall truncat o que no convergeix bloqueja l'operació.
+4. **Comparació:** l'inspector canònic, amb `detail_version=1` i inventari FULL, examina identitats, inventaris sense pont, grup, IDPAG, marcador, enllaç WEB i imports exactes del cas simple. Reutilitza PaymentStatusCalculator per contrastar estat i balanç; pagaments confirmats sense assignació a la factura, devolucions o sobrepagaments demanen revisió. No divideix un cobrament de grup entre persones. Rectificatives, diverses factures, finançament compartit o moviments de cicle de vida produeixen revisió econòmica.
+5. **Autorització:** `SifLegacyReconciliationService` exigeix rols explícits de lectura/resolució, actor, REQUEST_ID i CORRELATION_ID. Un lock per UUID_ITEM i la versió esperada exclouen decisions concurrents o obsoletes.
+6. **Intent durable:** abans de qualsevol recuperació WEB es confirma un event `REQUESTED` a `sif_audit_event`. Si falla el commit de l'intent, no es crida el reparador.
+7. **Accions:** `RECHECK` només torna a comparar. `RECOVER_SUMMARY` només pot delegar a #946 quan l'únic desacord és `SUMMARY_MARKER_MISSING`; no sobreescriu grup, estat vell, imports o dades fiscals. Si el resum ja concorda, no es repeteix la mutació. Sense #946 integrada i el seu esquema qualificat, queda PENDING.
+8. **Verificació:** dues lectures noves han de tenir el mateix hash d'estat i totes les dimensions suportades han de concordar. Evidència desapareguda, lectures diferents, saldo discrepant o recuperació no confirmada → PENDING. `RESOLVED` és observacional respecte de les dimensions i instants enregistrats, no una garantia de futur ni una transacció distribuïda.
+9. **Persistència terminal:** actualització dels camps de resolució de l'item i event terminal immutable a la mateixa transacció SIF. Es comproven les postcondicions de l'UPDATE. L'event conté la nova versió, els resultats de lectura i el resultat de l'acció; el següent inspect reconstrueix l'estat a partir de l'auditoria.
+10. **Reintent:** la mateixa petició retorna el rebut anterior, marcat `idempotency_reused`; és evidència històrica, no una nova lectura. Si es perd la resposta després del commit WEB, la mateixa petició rellegeix abans de reparar. Una petició nova RECHECK pot tornar a PENDING si hi ha un desacord nou; l'històric anterior es conserva.
+
+### Documents, notificacions i altres efectes
+
+No s'emeten factures, pagaments, PDF/XML, correus ni registres AEAT. No es reobre el job Redsys ni es tanca automàticament la incidència global UC-082. #992 ja crea una incidència amb journal per run; les fases acadèmiques, drets de descàrrega, liquidació bancària, custòdia documental i transport AEAT queden explícitament fora de les dimensions verificades per aquest resolutor. Les operacions econòmiques/fiscals necessàries s'han d'executar pel seu domini; no s'implementa un UPDATE alternatiu per fer concordar pantalles.
+
+## Compatibilitat amb UC-082 i versions del detector
+
+**Es preserva íntegrament el comportament d'identitat concurrent f9e673df:** FULL per defecte, RELATIONS_ONLY explícit i inspector_version UC053-IDENTITY-V2. El lector live afegeix `detail_version=1` per obtenir les comprovacions detallades; UC-082 no rep camps nous als seus items d'identitat si no demana aquest contracte. Cinc fixtures coincideixen byte a byte amb FULL de f9e673df i cinc més conserven la forma antiga dels items/summary en mode RELATIONS_ONLY (10 PASS).
+
+**Dependent UC082-V2-01:** al SHA #992 revisat, el pla encara usa UC082-IDENTITY-V1 sense selecció del mode històric. El commit concurrent f9e673df ja anuncia l'adaptació versionada a UC-082, però abans de consumir-la cal comprovar el commit publicat del seu front. No interpretar aquella nota com a integració. Aquesta continuació conserva la cobertura aportada i no edita plans ni crea lots competidors.
+
+**Dependent UC082-JSON-ORDER-01, reproduït:** `LegacyReconciliationRunRepository::validateItem()` de #992 recalcula el hash amb l'ordre de claus rebut de `json_decode()`. Reordenar les claus d'un JSON semànticament equivalent produeix `UC082_ITEM_EVIDENCE_CORRUPTED`. La prova sobre el validador real dona **2 PASS / 1 FAIL**. El resolutor UC-053 reconstrueix l'ordre del contracte v1 abans de verificar-ne el hash, sense reescriure JSON; la correcció del replay UC-082 correspon a #992. No s'ha executat MySQL per certificar la representació retornada pel servidor.
+
+## Consumidor privat i configuració posterior
+
+`sif/scripts/reconcile-legacy-divergences.php` és una CLI d'operació privada: HTTP i PROD no estan habilitats. Només admet DEV `sif_dev/web_dev` i PRE `sif_pre/web_pre`; les connexions físiques s'han de verificar. L'actor/rols provenen de configuració de servidor, no del JSON de la petició. La frontera d'identitat és el compte d'operació i els permisos del fitxer de configuració; no és una API HTTP ni substitueix HMAC d'altres canals.
+
+La configuració existent hauria de subministrar, quan s'autoritzi l'entorn, una secció `uc053` amb `actor_id`, `actor_roles`, `read_roles` i `resolve_roles`. **Valors absents o llistes de rols buides bloquegen l'accés.** No s'ha modificat la configuració activa, ni triat actors reals, ni activat flags.
+
+Ordres d'exemple, amb IDs ficticis i amb dependències/configuració encara pendents:
+
+```sh
+php sif/scripts/reconcile-legacy-divergences.php < preview.json
+php sif/scripts/reconcile-legacy-divergences.php < inspect.json
+php sif/scripts/reconcile-legacy-divergences.php --apply < recheck.json
+```
+
+```json
+{"action":"preview","scope":{"enrollment_ids":[5]},"request_id":"req-preview-1","correlation_id":"case-5"}
+```
+
+```json
+{"action":"inspect","uuid_item":"00000000-0000-4000-8000-000000000001","request_id":"req-inspect-1","correlation_id":"case-5"}
+```
+
+Per `resolve`, cal `uuid_item`, `expected_version` retornada per inspect, `decision` (`RECHECK` o `RECOVER_SUMMARY`), `reason` estructurat, `request_id` i `correlation_id`. `--apply` és obligatori; les CLI de preview/inspect no escriuen estat. Inspect no necessita connexió WEB, per poder consultar evidència durant una caiguda d'aquell host. Exit 2 indica error genèric sense exposar DSN, SQL ni text sensible de la petició. El resultat JSON pot indicar PENDING: exit 0 no significa UC acabada.
+
+Permisos posteriors mínims: SELECT sobre fonts, SELECT al ledger/auditoria, INSERT a `sif_audit_event` i UPDATE **només de camps de resolució** a `reconciliation_item`. La recuperació de resum requereix els permisos i esquema propis de #946; no s'executen aquí GRANT, DDL, backfill ni canvis de dades.
+
+## Inventari del lot
+
+| Fitxers | Classificació |
+| --- | --- |
+| `LegacyDivergenceSnapshotInspector.php` | ADAPTAT a la seva PR propietària; modes FULL/RELATIONS_ONLY concurrents preservats i detall live explícit |
+| `diagnose-uc053-offline.php` | ADAPTAT: lectura stdin limitada abans de validar la mida |
+| `LegacyDivergenceContract`, `LegacyDivergenceSource`, `PdoLegacyDivergenceSource` | NOUS: contracte i lectura detallada per item |
+| `LegacyDivergenceStore`, `PdoLegacyDivergenceStore` | NOUS: adaptador per als items existents UC-082; sense creador de runs/items |
+| `SifLegacyReconciliationService`, `LegacyDivergenceSummaryRecovery` | NOUS: coordinació, intents/resultats i delegació a #946 |
+| `reconcile-legacy-divergences.php` | NOU: consumidor privat, configuració denegada per defecte |
+| Runners workflow/PDO/compatibilitat, fixtures i contracte CLI | NOUS, només sintètics i acotats |
+| DecimalAmount, PaymentStatusCalculator, ConfirmedInvoicePaymentBalanceReader, autoload i SifException | DEPENDÈNCIES JA EXISTENTS a #918/main; no copiades com a canvis |
+| #992, #946, #997, #980, TPV i fonts legacy | PENDENTS DE PROMOCIÓ / altres fronts; sense canvis en aquest lot |
+
+## Proves i estat
+
+PHP 8.3.6, Python 3.12.14, fonts dirigides amb hash; [sortides i blobs](../../05-proves-i-evidencies/UC-053/2026-10-16-items-no-db.json).
+
+| Prova | Resultat |
+| --- | --- |
+| Runner #918 concurrent preservat | 19 PASS |
+| Compatibilitat FULL/històrica | 10 PASS |
+| Cobertura v2 amb acceptació de #997 | 11 PASS |
+| Workflow per item, store en memòria | 43 PASS |
+| Lector/repositori reals amb doubles PDO | 34 PASS |
+| Frontera CLI abans de configuració | 8 tests Python PASS |
+| Validador real #992 | 2 PASS / **1 FAIL conegut: ordre JSON** |
+| Compatibilitat #992 sense dependència local | NO EXECUTAT, exit 77 |
+
+Els tests PDO no són MySQL: comproven SQL emesa, transaccions, denegacions, privacitat, estat, preservació de JSON congelat i auditoria amb doubles. La prova de #992 executa només el seu validador d'item, no el lot complet. Els tests CLI només acrediten rebuig abans de carregar configuració/connexions.
+
+**NO EXECUTAT:** MySQL, dues connexions/processos reals, aïllament/locks/deadlocks, execució nominal de la CLI amb configuració, integració completa #992→#918→#946, HTTP/intranet, dades reals, notificacions, Redsys/banc, SMTP, AEAT, PDF, suite global/CI, DEV/PRE/PROD i hosting. Cap verificació expressament ajornada represa.
+
+**Encara bloqueja la UC completa:** promoció coordinada de les dependències, regla v2 de lots al seu front, replay JSON de #992, comparació/atribució econòmica de famílies compartides o transformades, política de canvis legítims d'estat del resum (#946), derivació/tancament supervisat de casos sense identitat i proves d'entorn. Aquests casos queden PENDING i no es simula una resolució fiscal.
+
+DOCUMENTAT/IMPLEMENTAT EN BRANCA/PROVAT LOCALMENT: sí, en l'abast descrit. INTEGRAT A MAIN/VERIFICAT A ENTORN/DESPLEGAT: no. Sense merge, desplegament, FTP, migració ni flag. **UC-053 global continua parcial.**

@@ -12,7 +12,7 @@ if (PHP_SAPI !== 'cli' || count($argv) !== 1) {
     exit(2);
 }
 try {
-    $raw = stream_get_contents(STDIN);
+    $raw = stream_get_contents(STDIN, 5_000_001);
     if ($raw === false || strlen($raw) > 5_000_000) {
         throw new InvalidArgumentException('Input missing or too large');
     }

@@ -1,0 +1,145 @@
+<?php
+declare(strict_types=1);
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\LegacyDivergenceStore;
+
+/** Per-item UC-053 coordination. Does not issue fiscal/economic operations. */
+final class SifLegacyReconciliationService
+{
+    public function __construct(
+        private LegacyDivergenceSource $source,
+        private LegacyDivergenceStore $store,
+        private array $readRoles,
+        private array $resolveRoles,
+        private ?\Closure $recoverSummary = null,
+        private LegacyDivergenceSnapshotInspector $inspector = new LegacyDivergenceSnapshotInspector()
+    ) {}
+
+    public function preview(array $scope, array $actor): array
+    {
+        LegacyDivergenceContract::authorize($actor, $this->readRoles);
+        $scope = LegacyDivergenceContract::scope($scope);
+        $read = $this->read($scope);
+        return ['read_only' => true, 'state_hash' => $read['state_hash']]
+            + $this->inspector->inspect($read['snapshot']);
+    }
+
+    public function inspect(string $uuid, array $actor): array
+    {
+        LegacyDivergenceContract::authorize($actor, $this->readRoles);
+        return $this->find(LegacyDivergenceContract::uuid($uuid));
+    }
+
+    public function resolve(string $uuid, string $expectedVersion, string $action, string $reason, array $actor): array
+    {
+        $actor = LegacyDivergenceContract::authorize($actor, $this->resolveRoles);
+        $uuid = LegacyDivergenceContract::uuid($uuid);
+        if (!preg_match('/^[a-f0-9]{64}$/D', $expectedVersion)
+            || !in_array($action, ['RECHECK', 'RECOVER_SUMMARY'], true)) throw SifException::validation('Invalid UC-053 resolution command');
+        $reason = LegacyDivergenceContract::token($reason, 80);
+        $fingerprint = LegacyDivergenceContract::hash(['uuid_item' => $uuid, 'expected_version' => $expectedVersion,
+            'action' => $action, 'reason' => $reason, 'actor' => $actor['actor_id']]);
+        $eventId = LegacyDivergenceContract::stableUuid('RESOLVE|' . $uuid . '|' . $actor['request_id']);
+        return $this->store->locked('ITEM|' . $uuid, function () use ($uuid, $expectedVersion, $action, $reason, $actor, $fingerprint, $eventId): array {
+            $oldReceipt = $this->store->receipt($eventId);
+            if ($oldReceipt !== null) {
+                if (!hash_equals($oldReceipt['fingerprint'], $fingerprint)) throw SifException::conflict('UC-053 request reused with a different decision');
+                return $oldReceipt['response'] + ['idempotency_reused' => true];
+            }
+            $item = $this->find($uuid);
+            if (!hash_equals($item['version'], $expectedVersion)) throw SifException::conflict('UC-053 item version changed');
+            $event = ['uuid_event' => $eventId, 'uuid_item' => $uuid, 'expected_version' => $expectedVersion,
+                'action' => $action, 'reason' => $reason, 'actor' => $actor, 'fingerprint' => $fingerprint];
+            // Durable intent before reading or mutating WEB. SQL commit failure
+            // must prevent a call to any recovery adapter.
+            $this->store->atomic(fn() => $this->store->requested($event));
+            $first = $this->read($item['scope']);
+            $before = $this->matching($first, $item['target']);
+            $repairOk = true;
+            $repair = null;
+            if ($action === 'RECOVER_SUMMARY') {
+                $repairOk = false;
+                if (count($before) === 1 && ($before[0]['comparison_codes'] ?? []) === ['SUMMARY_MARKER_MISSING']
+                    && $this->recoverSummary !== null) {
+                    try {
+                        $repair = ($this->recoverSummary)($before[0], $actor);
+                        $repairOk = ($repair['status'] ?? null) === 'VERIFIED';
+                    } catch (\Throwable) { $repair = ['status' => 'PENDING', 'code' => 'SUMMARY_RECOVERY_FAILED']; }
+                } elseif ($this->consistent($before)) {
+                    // A previous attempt may have committed WEB before its ack.
+                    // No second repair is needed; two new reads remain required.
+                    $repairOk = true;
+                    $repair = ['status' => 'ALREADY_CONSISTENT'];
+                } else {
+                    $repair = ['status' => 'PENDING', 'code' => 'USE_DOMAIN_REPAIR_OR_DEPENDENCY_UNAVAILABLE'];
+                }
+            }
+            $after1 = $action === 'RECOVER_SUMMARY' ? $this->read($item['scope']) : $first;
+            $after2 = $this->read($item['scope']);
+            $fresh = $this->matching($after2, $item['target']);
+            $stable = hash_equals($after1['state_hash'], $after2['state_hash']);
+            $resolved = $repairOk && $stable && $this->consistent($fresh);
+            $next = $item;
+            $next['sequence']++;
+            $next['state_hash'] = $after2['state_hash'];
+            $next['last_comparison'] = $fresh;
+            $next['result'] = $resolved ? 'MATCHED' : 'CONFLICT';
+            $next['resolution_status'] = $resolved ? 'RESOLVED' : 'PENDING';
+            $next['last_check'] = ['stable_reads' => $stable,
+                'first_read' => [$after1['read_started_at'], $after1['read_finished_at']],
+                'second_read' => [$after2['read_started_at'], $after2['read_finished_at']],
+                'repair' => $repair, 'excluded_dimensions' => ['academic_access', 'pdf_custody', 'bank_settlement', 'aeat_transport']];
+            $next['version'] = $this->version($next);
+            $response = ['ok' => true, 'uuid_item' => $uuid, 'version' => $next['version'],
+                'resolution_status' => $next['resolution_status'], 'stable_reads' => $stable,
+                'comparison' => $fresh, 'repair' => $repair, 'uc053_complete' => false,
+                'creates_invoices' => false, 'creates_payments' => false];
+            $event += ['result' => $next['resolution_status'], 'after_hash' => $next['version'], 'response' => $response, 'item_state' => $next];
+            $this->store->atomic(fn() => $this->store->finish($next, $event));
+            return $response + ['idempotency_reused' => false];
+        });
+    }
+
+    private function matching(array $read, array $target): array
+    {
+        return array_values(array_filter($this->inspector->inspect($read['snapshot'])['items'], static function (array $d) use ($target): bool {
+            foreach (['uuid_factura', 'source_id', 'line_id', 'factura_relacionada'] as $key) {
+                if (($target[$key] ?? null) !== null && (string) ($target[$key] ?? '') !== (string) ($d[$key] ?? '')) return false;
+            }
+            return true;
+        }));
+    }
+
+    private function consistent(array $items): bool
+    {
+        if ($items === []) return false; // Disappearing evidence never closes a case.
+        foreach ($items as $item) if (($item['checks_complete'] ?? false) !== true) return false;
+        return true;
+    }
+
+    private function read(array $scope): array
+    {
+        $r = $this->source->read($scope);
+        if (!is_array($r['snapshot'] ?? null) || !is_string($r['state_hash'] ?? null)
+            || !hash_equals(LegacyDivergenceContract::hash($r['snapshot']), $r['state_hash'])
+            || ($r['snapshot']['scope_complete'] ?? null) !== true
+            || ($r['snapshot']['detail_version'] ?? null) !== 1
+            || ($r['snapshot']['requested_scope'] ?? null) !== $scope) {
+            throw SifException::conflict('UC-053 live evidence contract is incomplete');
+        }
+        return $r;
+    }
+
+    private function find(string $uuid): array
+    {
+        return $this->store->item($uuid) ?? throw SifException::notFound('UC-053 item not found');
+    }
+
+    private function version(array $item): string
+    {
+        unset($item['version']);
+        return LegacyDivergenceContract::hash($item);
+    }
+}

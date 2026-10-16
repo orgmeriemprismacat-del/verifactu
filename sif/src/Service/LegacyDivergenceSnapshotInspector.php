@@ -12,6 +12,68 @@ final class LegacyDivergenceSnapshotInspector
 {
     public function inspect(array $snapshot): array
     {
+        $result = $this->inspectIdentity($snapshot);
+        // Preserve #918/#992 identity contracts exactly unless the trusted
+        // detailed reader explicitly supplies its richer evidence contract.
+        if (($snapshot['detail_version'] ?? null) !== 1) return $result;
+        $invoices = $legacy = $linkedInvoices = $linkedEnrollments = $counts = [];
+        foreach ($snapshot['sif_invoices'] as $row) $invoices[$this->uuid($row['uuid_factura'])] = $row;
+        foreach ($snapshot['legacy_inscriptions'] as $row) $legacy[$this->id($row['id'])] = $row;
+        $relations = [];
+        foreach ($snapshot['sif_relations'] as $row) {
+            if (strtoupper(trim($row['source_type'])) !== 'INSCRIPCIO') continue;
+            $uuid = $this->uuid($row['uuid_factura']); $id = $this->id($row['source_id']);
+            $linkedInvoices[$uuid][$id] = true; $linkedEnrollments[$id][$uuid] = true;
+            $relations[$uuid . '|' . $id][] = $row;
+        }
+        foreach ($result['items'] as &$item) {
+            $uuid = $item['uuid_factura']; $id = $item['source_id'];
+            $rows = $relations[(string)$uuid . '|' . (string)$id] ?? [];
+            if ($item['source_type'] === 'INSCRIPCIO' && $uuid !== null && $rows !== []) {
+                $relation = $rows[0];
+                $item['line_id'] = isset($relation['line_id']) ? $this->id($relation['line_id']) : null;
+                $item += $this->details($snapshot, $relation, $invoices[$uuid] ?? null,
+                    $legacy[$id] ?? null, $item['diagnostic_code'], count($linkedEnrollments[$id] ?? []));
+            } else {
+                $item += ['line_id' => null, 'comparison_codes' => [$item['diagnostic_code']], 'checks_complete' => false];
+            }
+        }
+        unset($item);
+        foreach (($snapshot['requested_scope']['invoice_uuids'] ?? []) as $uuid) {
+            $uuid = $this->uuid($uuid);
+            if (isset($invoices[$uuid]) || isset($linkedInvoices[$uuid])) continue;
+            $code = $snapshot['scope_complete'] ? 'SIF_INVOICE_NOT_IN_SNAPSHOT' : 'SCOPE_INCOMPLETE';
+            $result['items'][] = ['source_type' => 'SIF_INVOICE', 'source_id' => null, 'uuid_factura' => $uuid,
+                'relation_type' => null, 'line_id' => null, 'diagnostic_code' => $code,
+                'comparison_codes' => [$code], 'checks_complete' => false, 'resolution_status' => 'NOT_VERIFIED'];
+            $counts[$code] = ($counts[$code] ?? 0) + 1;
+        }
+        foreach (($snapshot['web_relations'] ?? []) as $link) {
+            $uuid = $this->uuid($link['uuid_factura'] ?? null);
+            if (isset($invoices[$uuid])) continue;
+            $code = $snapshot['scope_complete'] ? 'WEB_DOCUMENT_NOT_IN_SIF_SNAPSHOT' : 'SCOPE_INCOMPLETE';
+            $result['items'][] = ['source_type' => 'WEB_DOCUMENT', 'source_id' => null, 'uuid_factura' => $uuid,
+                'factura_relacionada' => $link['factura_relacionada'] ?? null,
+                'relation_type' => null, 'line_id' => null, 'diagnostic_code' => $code,
+                'comparison_codes' => [$code], 'checks_complete' => false, 'resolution_status' => 'NOT_VERIFIED'];
+            $counts[$code] = ($counts[$code] ?? 0) + 1;
+        }
+        foreach (($snapshot['requested_scope']['enrollment_ids'] ?? []) as $id) {
+            $id = $this->id($id);
+            if (isset($legacy[$id]) || isset($linkedEnrollments[$id])) continue;
+            $code = $snapshot['scope_complete'] ? 'LEGACY_INSCRIPTION_NOT_IN_SNAPSHOT' : 'SCOPE_INCOMPLETE';
+            $result['items'][] = ['source_type' => 'INSCRIPCIO', 'source_id' => $id, 'uuid_factura' => null,
+                'relation_type' => null, 'line_id' => null, 'diagnostic_code' => $code,
+                'comparison_codes' => [$code], 'checks_complete' => false, 'resolution_status' => 'NOT_VERIFIED'];
+            $counts[$code] = ($counts[$code] ?? 0) + 1;
+        }
+        foreach ($result['items'] as $item) $counts[$item['diagnostic_code']] = ($counts[$item['diagnostic_code']] ?? 0) + 1;
+        ksort($counts); $result['summary'] = $counts;
+        return $result;
+    }
+
+    private function inspectIdentity(array $snapshot): array
+    {
         $inventoryMode = $snapshot['inventory_mode'] ?? 'FULL';
         if (!in_array($inventoryMode, ['FULL','RELATIONS_ONLY'], true)) {
             throw new \InvalidArgumentException('Invalid inventory mode');
@@ -148,6 +210,85 @@ final class LegacyDivergenceSnapshotInspector
             'summary' => $counts,
             'items' => $items,
         ];
+    }
+
+    /** Detailed evidence is emitted by the live reader, never inferred from IDs. */
+    private function details(array $snapshot, array $relation, ?array $invoice, ?array $legacy, string $code, int $invoiceCount): array
+    {
+        $issues = [];
+        if (!$snapshot['scope_complete']) $issues[] = 'SCOPE_INCOMPLETE';
+        if ($code !== 'REFERENCE_PRESENT_NOT_FINANCIALLY_VERIFIED') $issues[] = $code;
+        if (($snapshot['detail_version'] ?? null) !== 1 || $invoice === null || $legacy === null) {
+            return ['comparison_codes' => $issues ?: ['DETAILED_EVIDENCE_UNAVAILABLE'], 'checks_complete' => false];
+        }
+        $uuid = strtolower($relation['uuid_factura']);
+        $group = $relation['factura_relacionada'] ?? null;
+        if ($group === null || ($legacy['factura_relacionada'] ?? null) === null) {
+            $issues[] = 'WEB_GROUP_UNASSIGNED';
+        } elseif ((string) $group !== (string) $legacy['factura_relacionada']) {
+            $issues[] = 'WEB_GROUP_CONFLICT';
+        }
+        if (!isset($relation['idpag'], $legacy['idpag'])) $issues[] = 'IDPAG_EVIDENCE_UNAVAILABLE';
+        elseif ((string) $relation['idpag'] !== (string) ($legacy['idpag'] ?? '')) {
+            $issues[] = 'IDPAG_CONFLICT';
+        }
+        $markers = array_values(array_filter($legacy['summary_markers'] ?? [],
+            static fn(array $m): bool => ($m['uuid_factura'] ?? '') === $uuid));
+        if (count($markers) !== 1) {
+            $issues[] = $markers === [] ? 'SUMMARY_MARKER_MISSING' : 'SUMMARY_MARKER_DUPLICATE';
+        } elseif (($markers[0]['num_visible'] ?? null) !== ($invoice['num_visible'] ?? null)
+            || ($markers[0]['estat_cobrament'] ?? null) !== ($invoice['estat_cobrament'] ?? null)) {
+            $issues[] = 'SUMMARY_STATE_CONFLICT';
+        }
+        $links = array_values(array_filter($snapshot['web_relations'] ?? [],
+            static fn(array $r): bool => ($r['uuid_factura'] ?? '') === $uuid
+                && (string) ($r['factura_relacionada'] ?? '') === (string) $group));
+        if (count($links) !== 1) $issues[] = $links === [] ? 'WEB_LINK_MISSING' : 'WEB_LINK_DUPLICATE';
+        elseif (($links[0]['sync_state'] ?? '') !== 'VERIFIED'
+            || ($links[0]['document_type'] ?? '') !== (str_starts_with($invoice['tipus_factura'] ?? '', 'R') ? 'RECTIFICATIVA' : 'INVOICE')) {
+            $issues[] = 'WEB_LINK_CONFLICT';
+        }
+        // A receipt total is never divided among participants here. Lifecycle
+        // and shared-family amounts require their own fund attribution proof.
+        if ($invoiceCount !== 1 || ($invoice['enrollment_count'] ?? 0) !== 1
+            || !in_array($invoice['tipus_factura'] ?? '', ['F1', 'F2'], true)
+            || ($invoice['estat_factura'] ?? '') !== 'ISSUED'
+            || ($invoice['economic_scope_simple'] ?? false) !== true) {
+            $issues[] = 'ECONOMIC_HISTORY_REVIEW';
+        } elseif (!array_key_exists('paid_amount', $invoice) || !array_key_exists('paid_amount', $legacy)) {
+            $issues[] = 'PAYMENT_EVIDENCE_UNAVAILABLE';
+        } elseif ($this->money($invoice['paid_amount']) !== $this->money($legacy['paid_amount'])) {
+            $issues[] = 'PAYMENT_AMOUNT_CONFLICT';
+        }
+        if (($invoice['economic_scope_simple'] ?? false) === true) {
+            if (!isset($invoice['calculated_payment_state'])) $issues[] = 'PAYMENT_STATE_EVIDENCE_UNAVAILABLE';
+            elseif ($invoice['calculated_payment_state'] !== ($invoice['estat_cobrament'] ?? null)) $issues[] = 'SIF_PAYMENT_STATE_CONFLICT';
+        }
+        if (isset($invoice['total'], $invoice['paid_amount'], $legacy['paid_amount'])
+            && ($this->money($invoice['total']) < 0 || $this->money($invoice['paid_amount']) < 0
+                || $this->money($legacy['paid_amount']) < 0
+                || $this->money($invoice['paid_amount']) > $this->money($invoice['total']))) {
+            $issues[] = 'PAYMENT_BALANCE_REVIEW';
+        }
+        if (isset($invoice['total'], $legacy['due_amount'])
+            && $this->money($invoice['total']) !== $this->money($legacy['due_amount'])) {
+            $issues[] = 'COMMERCIAL_AMOUNT_REVIEW';
+        }
+        if (isset($legacy['paid_amount']) && $this->money($legacy['paid_amount']) > 0
+            && trim((string) ($legacy['payment_date'] ?? '')) === '') $issues[] = 'PAYMENT_DATE_MISSING';
+        $issues = array_values(array_unique($issues));
+        sort($issues, SORT_STRING);
+        return ['comparison_codes' => $issues, 'checks_complete' => $issues === [],
+            'observed' => ['sif' => $invoice, 'web' => $legacy,
+                'relation' => $relation, 'web_links' => $links],
+            'verified_dimensions' => ['identity', 'group', 'summary', 'web_link', 'simple_invoice_payment'],
+            'excluded_dimensions' => ['academic_access', 'pdf_custody', 'bank_settlement', 'aeat_transport']];
+    }
+
+    private function money(mixed $value): int
+    {
+        if (!is_string($value) && !is_int($value)) throw new \InvalidArgumentException('Exact amount required');
+        return \Prisma\Sif\Domain\DecimalAmount::cents($value);
     }
 
     private function uuid(mixed $value): string
