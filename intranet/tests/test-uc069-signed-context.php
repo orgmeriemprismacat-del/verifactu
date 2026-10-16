@@ -127,6 +127,39 @@ try {
         $body = json_decode(end(Uc069CaptureHttps::$requests)['options']['http']['content'], true);
         $assert($body['billing_country'] === 'FR' && $body['billing_id_country'] === 'MA' && $body['billing_id_type'] === '03', 'Document context lost');
     });
+    $check('Explicit operator document is signed verbatim in UC004-V2', static function () use ($client, $assert): void {
+        $client->confirmInvoiceBeforePayment('operator-test', ['FACTURACIO'], [11], 7,
+            str_repeat('a', 64), '', [
+                'billing_country' => 'ES', 'billing_id_type' => 'NIF',
+                'billing_document' => 'B12345674', 'confirmed_fiscal_snapshot' => true,
+            ]);
+        $request = Uc069CaptureHttps::$requests[array_key_last(Uc069CaptureHttps::$requests)];
+        $body = json_decode($request['options']['http']['content'], true, 512, JSON_THROW_ON_ERROR);
+        $assert($body['contract_version'] === 'UC004-V2'
+            && $body['billing_document'] === 'B12345674'
+            && $body['billing_country'] === 'ES', 'Signed fiscal document lost');
+    });
+    $check('Foreign passport keeps exact case in signed body and independent country', static function () use ($client, $assert): void {
+        $client->previewInvoiceBeforePayment('operator-test', ['FACTURACIO'], [11], 7, '', [
+            'billing_country' => 'FR', 'billing_id_type' => '03',
+            'billing_id_country' => 'DE', 'billing_document' => 'pA-1234/7',
+        ]);
+        $body = json_decode(end(Uc069CaptureHttps::$requests)['options']['http']['content'], true);
+        $assert($body['contract_version'] === 'UC004-V2'
+            && $body['billing_document'] === 'pA-1234/7'
+            && $body['billing_id_country'] === 'DE', 'Foreign document was modified');
+    });
+    $check('Invalid operator document cannot reach signed transport', static function () use ($client, $deny): void {
+        foreach ([null, false, '', "\u{200B}", "\u{FEFF}", "<X>",
+            "a\u{202E}b", "\xFF", str_repeat('P', 21)] as $invalid) {
+            $deny(static fn() => $client->previewInvoiceBeforePayment(
+                'operator-test', ['FACTURACIO'], [11], 7, '',
+                ['billing_country' => 'FR', 'billing_id_type' => '03',
+                 'billing_id_country' => 'DE', 'billing_document' => $invalid]
+            ));
+        }
+    });
+
     $check('Malformed country and unapproved document type rejected before transport', static function () use ($client, $deny): void {
         foreach ([['billing_country' => null], ['billing_country' => 'ESP'], ['billing_id_country' => []],
             ['billing_id_type' => true], ['billing_id_type' => '07']] as $context) {
