@@ -1,5 +1,13 @@
 # Registre de decisions
 
+## 2026-10-16 · DEC-UC087-DADES-FACTURACIO-2026-10-16-01 · Receptor i país fiscal per defecte
+
+**ACORDADA PARCIALMENT per la responsable:** per al perfil del receptor de facturació de PrisMa, camps funcionals DNI/identificació, nom fiscal, direcció, població, província i estat/país fiscal; **Espanya és el valor per defecte**, modificable. La selecció inicial `ES` no és un defecte per si mateixa. No substituir un país estranger declarat ni considerar un número estranger un NIF espanyol només perquè el formulari s'ha iniciat amb ES.
+
+**PENDENT** de confirmar com a camp nou obligatori: codi postal (actualment capturat/exigit en algunes vies), i la matriu d'identificacions estrangeres adequada per país/operació. El correu electrònic pot ser necessari per a notificacions, però no és camp fiscal general obligatori. La pregunta sobre si calen més dades no aprova nous requisits. **SUPERADA PARCIALMENT** la interpretació de l'auditoria UC-087 que qualifica el mer default ES d'error; no queda superada la necessitat de validar identitat i país quan hi ha dades estrangeres.
+
+**Traça:** [decisió acotada](DEC-UC087-DADES-FACTURACIO-2026-10-16.md), [UC-087](../../documentacio/04-casos-us/UC-087/00-auditoria-frontera-receptor-estranger-2026-10-16.md), PR #942. Documentat en branca; codi de validació estrangera, proves d'integració, hosting i desplegament NO ACREDITATS. No autoritza emetre amb identitat ambigua ni canviar flags o BD.
+
 ## 2026-10-15 · DEC-BD-CREDENCIALS-2026-10-15-01 · Credencials diferents per cada base de dades i entorn
 
 **Confirmació expressa de la responsable:** cadascuna de les bases de dades té una contrasenya diferent; la configuració mai no ha de presumir que DEV, PRE i PROD comparteixen contrasenya, ni que WEB, SIF i intranet comparteixen usuari/contrasenya. La reutilització del marcador genèric `<secret>` de les plantilles era ambigua i queda **SUPERADA PER** aquesta separació explícita.
