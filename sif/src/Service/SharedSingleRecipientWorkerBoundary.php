@@ -39,7 +39,11 @@ final class SharedSingleRecipientWorkerBoundary
         $scopeKey = $sourceType === 'PACK' ? 'confirmed_pack_scope' : 'confirmed_group_scope';
         $scope = $snapshot[$scopeKey] ?? null;
         if (is_array($scope)) {
-            foreach (['recipients', 'billing_recipients', 'recipient_partitions', 'recipient_map'] as $key) {
+            foreach ([
+                'recipients', 'billing_recipients', 'recipient_partitions', 'recipient_map',
+                'confirmed_pack_recipients', 'confirmed_group_recipients',
+                'confirmed_fiscal_recipients',
+            ] as $key) {
                 if (array_key_exists($key, $scope)) {
                     self::unsupported();
                 }
@@ -57,6 +61,20 @@ final class SharedSingleRecipientWorkerBoundary
                 foreach (['billing_recipient', 'fiscal_recipient', 'recipient_key'] as $key) {
                     if (array_key_exists($key, $item)) {
                         self::unsupported();
+                    }
+                }
+                // WEB/PAY item snapshots wrap each learner in 'inscription'.
+                // An explicit different fiscal recipient there cannot be
+                // collapsed to one confirmed_billing either.
+                $inscription = $item['inscription'] ?? null;
+                if ($inscription !== null) {
+                    if (!is_array($inscription)) {
+                        throw SifException::validation('Invalid frozen shared inscription');
+                    }
+                    foreach (['billing_recipient', 'fiscal_recipient', 'recipient_key'] as $key) {
+                        if (array_key_exists($key, $inscription)) {
+                            self::unsupported();
+                        }
                     }
                 }
             }
