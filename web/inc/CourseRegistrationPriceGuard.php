@@ -47,6 +47,22 @@ final class CourseRegistrationPriceGuard
         ], JSON_THROW_ON_ERROR));
     }
 
+    /**
+     * The personal and meeting coupon fields must be scalar POST strings.
+     * An array would otherwise be coerced to the literal code "Array".
+     * No monetary value or entitlement is accepted from the browser.
+     * @return array{0:string,1:string}
+     */
+    public static function promotionClaims(array $posted): array
+    {
+        $unique = $posted['promocioAplicada'] ?? '';
+        $meeting = $posted['promocioATrobadaplicada'] ?? '';
+        if (!is_string($unique) || !is_string($meeting)) {
+            throw new RuntimeException('COURSE_PROMOTION_INPUT_INVALID');
+        }
+        return [trim($unique), trim($meeting)];
+    }
+
     /** @return array{base:string,net:string,discount_type:int} */
     public static function validate(
         mysqli $db,
@@ -139,8 +155,7 @@ final class CourseRegistrationPriceGuard
         // scope come only from the WEB database. One-use claims happen later,
         // within the same transaction as INSERT into inscripcions.
         $promotion = null;
-        $uniqueClaim = trim((string) ($posted['promocioAplicada'] ?? ''));
-        $meetingClaim = trim((string) ($posted['promocioATrobadaplicada'] ?? ''));
+        [$uniqueClaim, $meetingClaim] = self::promotionClaims($posted);
         if ($uniqueClaim !== '' || $meetingClaim !== '') {
             if ($courseType === 'S') {
                 throw new RuntimeException('COURSE_SUBSIDIZED_PROMOTION_INVALID');
