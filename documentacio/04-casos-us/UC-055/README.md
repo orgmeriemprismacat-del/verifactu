@@ -34,3 +34,6 @@ S'ha reforçat **dins de #921** `DocumentJobRepository::ensurePending()` (consul
 
 **Fronts separats, sense duplicació:** [#928](https://github.com/orgmeriemprismacat-del/verifactu/pull/928) writer/symlinks, [#977](https://github.com/orgmeriemprismacat-del/verifactu/pull/977) arrel privada del worker, [#876](https://github.com/orgmeriemprismacat-del/verifactu/pull/876) lectura/bytes buits, [#923](https://github.com/orgmeriemprismacat-del/verifactu/pull/923) ID de descàrrega i [#939](https://github.com/orgmeriemprismacat-del/verifactu/pull/939) integració documental intranet. Totes continuen essent dependències **en branca** a aquest tall, no funcionalitat automàticament integrada. La generació XML/QR tipada no s'ha activat sense regla executable aprovada.
 
+## CI específica UC-055
+
+La mateixa PR conté [`.github/workflows/uc055-document-boundaries.yml`](../../../.github/workflows/uc055-document-boundaries.yml), que configura PHP 8.4, lint i els dos runners sense DB (`14 + 13` casos). És un gate reproduïble **proposat en branca**; un workflow present no equival a un job efectivament executat, ni substitueix MySQL/hosting/descàrrega autoritzada.
