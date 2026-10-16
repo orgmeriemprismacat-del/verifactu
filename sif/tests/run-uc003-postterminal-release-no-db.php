@@ -88,7 +88,7 @@ namespace {
         }
     }
     require dirname(__DIR__).'/src/Service/RedsysCallbackWorker.php';
-    function scenario(bool $failRelease=false,bool $failProcessor=false,bool $stale=false): array {
+    function scenario(bool $failRelease=false,bool $failProcessor=false,bool $stale=false,int $attempts=1): array {
         RedsysOrderCriticalSection::$failRelease=$failRelease;
         RedsysOrderCriticalSection::$acquires=0;
         RedsysOrderCriticalSection::$releases=0;
@@ -98,7 +98,7 @@ namespace {
         $inc=new IncidentRepository();
         $worker=new RedsysCallbackWorker($queue,$proc,$inc,5);
         $db=new DummyDb();
-        $job=['ID'=>17,'DS_ORDER'=>'1234SAFE','LOCKED_BY'=>'worker-a','ATTEMPTS'=>1,'UUID_JOB'=>'job-1'];
+        $job=['ID'=>17,'DS_ORDER'=>'1234SAFE','LOCKED_BY'=>'worker-a','ATTEMPTS'=>$attempts,'UUID_JOB'=>'job-1'];
         $error=null;$result=null;
         try {$result=(new \ReflectionMethod($worker,'processClaimedJob'))->invoke(
             $worker,$db,$job,new \DateTimeImmutable('2030-06-19T10:00:00+00:00'));
@@ -114,6 +114,10 @@ namespace {
     $assert($p->calls===1 && $i->opens===0, 'post-terminal no second financial effect');
     $assert(($q->lastResult['status']??null)==='PROCESSED' && ($q->lastResult['fiscal_status']['invoice']??null)==='ISSUED',
         'fiscal projection retained after committed terminal');
+    [$q,$p,$i,$e,$x]=scenario(true,false,false,5);
+    $assert($e instanceof \RuntimeException && $e->getMessage()==='REDSYS_ORDER_LOCK_RELEASE_FAILED'
+        && $q->processed===1 && $q->incidentCalls===0 && $i->opens===0,
+        'fifth-attempt cleanup cannot turn PROCESSED into INCIDENT');
     [$q,$p,$i,$e,$x]=scenario(false);
     $assert($e===null && $q->processed===1 && ($x['status']??null)==='PROCESSED',
         'normal release returns committed success');
@@ -123,5 +127,5 @@ namespace {
     [$q,$p,$i,$e,$x]=scenario(false,false,true);
     $assert($e instanceof StaleRedsysJobClaimException && $q->processed===0 && $q->retryCalls===0 && $p->calls===0,
         'stale claim cannot enter economic processor');
-    echo "UC-003 real-worker release boundary: 7 PASS, 0 FAIL; PDO and economic processor simulated\n";
+    echo "UC-003 real-worker release boundary: 8 PASS, 0 FAIL; PDO and economic processor simulated\n";
 }
