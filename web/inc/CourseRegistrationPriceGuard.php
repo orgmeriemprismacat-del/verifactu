@@ -41,7 +41,7 @@ final class CourseRegistrationPriceGuard
         }
         return hash('sha256', json_encode([
             $priceId,
-            self::cents((string) $rawAmount),
+            self::cents($rawAmount),
             $starts,
             $ends,
         ], JSON_THROW_ON_ERROR));
