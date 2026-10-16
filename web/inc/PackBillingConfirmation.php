@@ -9,6 +9,7 @@ declare(strict_types=1);
 final class PackBillingConfirmation
 {
     private const SESSION_KEY = 'uc015_pack_billing_confirmation_v1';
+    private const MAX_SCOPES = 8;
 
     public static function begin(array $scope, string $token, array $payer): string
     {
@@ -16,12 +17,21 @@ final class PackBillingConfirmation
         $validatedPayer = self::normalizePayer($payer);
         self::openSession();
         $csrf = bin2hex(random_bytes(32));
-        $_SESSION[self::SESSION_KEY] = [
+        // Independent PACK checkouts in two tabs must not overwrite each other.
+        // Reopening the SAME IDPAG revokes its previous CSRF and nonce.
+        $entries = self::liveEntries();
+        $slot = self::scopeSlot($scope);
+        unset($entries[$slot]);
+        $entries[$slot] = [
             'key' => self::identity($scope, $token),
             'csrf' => $csrf,
             'expires_at' => PackCheckoutToken::verify($token)['expires_at'],
             'payer' => $validatedPayer,
         ];
+        if (count($entries) > self::MAX_SCOPES) {
+            array_shift($entries);
+        }
+        $_SESSION[self::SESSION_KEY] = ['entries' => $entries];
         session_write_close();
         return $csrf;
     }
@@ -40,7 +50,7 @@ final class PackBillingConfirmation
         // on the CSRF-protected confirmation screen, not inferred from NIF.
         $checkedPayer = $declaredPayer === null ? null : self::normalizePayer($declaredPayer);
         self::openSession();
-        $session = $_SESSION[self::SESSION_KEY] ?? null;
+        $session = self::currentEntry($scope);
         if (!self::entryMatches($session, $scope, $token)
             || !is_string($session['csrf'] ?? null)
             || !hash_equals($session['csrf'], $csrf)) {
@@ -48,13 +58,22 @@ final class PackBillingConfirmation
             throw new RuntimeException('PACK_BILLING_CONFIRMATION_STALE');
         }
         $nonce = bin2hex(random_bytes(32));
-        $_SESSION[self::SESSION_KEY]['confirmed'] = [
+        $confirmed = [
             'billing' => $fiscal,
             'payer' => $checkedPayer ?? $session['payer'],
             'pack_scope' => $scope['pack_scope'],
             'confirmed_at' => gmdate('Y-m-d\TH:i:s\Z'),
             'nonce_hash' => hash('sha256', $nonce),
         ];
+        if (self::isLegacyEntry()) {
+            // A pre-existing single-slot session remains readable until it
+            // expires or another checkout is started (safe re-confirmation).
+            $_SESSION[self::SESSION_KEY]['confirmed'] = $confirmed;
+        } else {
+            $entries = self::liveEntries();
+            $entries[self::scopeSlot($scope)]['confirmed'] = $confirmed;
+            $_SESSION[self::SESSION_KEY] = ['entries' => $entries];
+        }
         session_write_close();
         return [
             'nonce' => $nonce, 'billing' => $fiscal,
@@ -69,7 +88,7 @@ final class PackBillingConfirmation
         }
         self::assertToken($scope, $token);
         self::openSession();
-        $session = $_SESSION[self::SESSION_KEY] ?? null;
+        $session = self::currentEntry($scope);
         $confirmed = is_array($session) ? ($session['confirmed'] ?? null) : null;
         $valid = self::entryMatches($session, $scope, $token)
             && is_array($confirmed)
@@ -84,6 +103,48 @@ final class PackBillingConfirmation
             'confirmed_at' => $confirmed['confirmed_at'],
             'pack_scope' => $confirmed['pack_scope'],
         ];
+    }
+
+    /** Each IDPAG has at most one live fiscal confirmation in this PAY session. */
+    private static function scopeSlot(array $scope): string
+    {
+        return 'idpag:' . (string) $scope['pack_scope']['idpag'];
+    }
+
+    /** @return array<string,array<string,mixed>> */
+    private static function liveEntries(): array
+    {
+        $stored = $_SESSION[self::SESSION_KEY] ?? null;
+        $entries = is_array($stored) ? ($stored['entries'] ?? null) : null;
+        if (!is_array($entries)) return [];
+        $live = [];
+        foreach ($entries as $slot => $entry) {
+            if (!is_string($slot) || !preg_match('/^idpag:[1-9][0-9]*$/D', $slot)
+                || !is_array($entry) || !is_string($entry['key'] ?? null)
+                || !preg_match('/^[a-f0-9]{64}$/D', $entry['key'])
+                || (int) ($entry['expires_at'] ?? 0) <= time()) {
+                continue;
+            }
+            $live[$slot] = $entry;
+        }
+        return $live;
+    }
+
+    private static function isLegacyEntry(): bool
+    {
+        $stored = $_SESSION[self::SESSION_KEY] ?? null;
+        return is_array($stored) && isset($stored['key']) && !isset($stored['entries']);
+    }
+
+    private static function currentEntry(array $scope): ?array
+    {
+        $stored = $_SESSION[self::SESSION_KEY] ?? null;
+        if (!is_array($stored)) return null;
+        if (self::isLegacyEntry()) return $stored;
+        $entry = is_array($stored['entries'] ?? null)
+            ? ($stored['entries'][self::scopeSlot($scope)] ?? null)
+            : null;
+        return is_array($entry) ? $entry : null;
     }
 
     private static function normalizePayer(array $payer): array
