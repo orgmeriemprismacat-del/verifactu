@@ -17,7 +17,7 @@
     "sif/tests/Unit/Uc112CoursePaymentStatusExpiryTest.php": "75cae72f31e970da78a27ec664ac503008e08e96",
     "sif/tests/Integration/RedsysCoursePaymentStatusServiceTest.php": "63ac16a375e306be8e3b4c15b8adfcd723bca238",
     "sif/tests/run-uc063-mysql-races.php": "cf8282d43fc0b56c011ff79403d3e049ff8898e3",
-    ".github/workflows/uc063-offline-idempotency.yml": "b0b247ed86732e27ae77825dd90c6249f6c7dced"
+    ".github/workflows/uc063-offline-idempotency.yml": "2b16fb1bb2144f406a1b47df9ce6833138ecd20f"
   },
   "executed": [
     {
@@ -34,7 +34,15 @@
       "failed": 0,
       "lint": "PASS",
       "php_version": "8.4.24",
-      "description": "Manual isolated replica of the order, IDPAG, notification signature and queue guards. Exact real PHP classes/services, autoloaders and repository runners were not executed; do not claim source-byte equivalence."
+      "description": "Manual isolated replica of the order, IDPAG, notification signature and queue guards. Exact real PHP classes/services, autoloaders and repository runners were not executed; do not claim source-byte equivalence.",
+      "local_cli_command": "php -l /mnt/data/uc063_status_guard_microfixture.php && php /mnt/data/uc063_status_guard_microfixture.php"
+    },
+    {
+      "category": "recheck_static_on_final_workflow_and_runtime",
+      "result": "PASS",
+      "passed": 36,
+      "failed": 0,
+      "description": "Additional source-structure checks against current 10 GitHub blobs, confirming UC-106 and UC-112 runners are executable steps in the offline matrix. No native PHP execution."
     }
   ],
   "planned_regressions_in_repository": [
@@ -74,6 +82,11 @@
         "localhost",
         "GET_LOCK"
       ]
+    },
+    {
+      "runner": ".github/workflows/uc063-offline-idempotency.yml",
+      "status": "NOT_EXECUTED",
+      "description": "Workflow runs existing UC-063 in 3 timezones plus UC-112 and UC-106 read-only regressions; its MySQL leg has 10 tests on disposable sif_test."
     }
   ],
   "ci_prior_run": {
@@ -101,5 +114,31 @@
     "predecessor": "UC-063/22",
     "readme_owner_pr": 955
   },
-  "conclusion": "Code candidate complete for audited UC-063 status reader boundary, not integrated in main, not verified E2E or deployed; other channel and manifest owners remain independent."
+  "conclusion": "Code candidate complete for audited UC-063 status reader boundary, not integrated in main, not verified E2E or deployed; other channel and manifest owners remain independent.",
+  "main_latest_reviewed": "907d07c1ca3dad0d71f5679bde8fe27ccdd70424",
+  "ci_latest_observed": {
+    "head_sha": "86373e8c06d7f4e7b5c77202ab19043d7a4fa32c",
+    "run_id": 38976684658,
+    "status": "completed",
+    "conclusion": "failure",
+    "classification": "CI_BLOCKED_NO_EXECUTED_STEPS",
+    "jobs": [
+      {
+        "id": 117227704863,
+        "name": "PHP 8.2 PDO simulation",
+        "steps": null
+      },
+      {
+        "id": 117227705122,
+        "name": "MySQL 8.4 status+races+PACK 10 tests",
+        "steps": null
+      },
+      {
+        "id": 117227705144,
+        "name": "PHP 8.4 PDO simulation",
+        "steps": null
+      }
+    ],
+    "causal_diagnosis": "not established; lack of job steps means no PHP/MySQL test evidence"
+  }
 }
