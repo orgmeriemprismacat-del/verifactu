@@ -103,3 +103,18 @@ enduriment no equivalen a PAY/WEB desplegats. Recuperació autenticada
 d'enllaços V1 històrics, validació operativa dels esquemes, preu TALLER,
 conveni USOC i els fronts REGAL/AMICS apartats es mantenen separats.
 **No merge automàtic ni GO de producció** per aquest dossier.
+
+## Nota postintegració — 16/10/2026
+
+La [PR #1024](https://github.com/orgmeriemprismacat-del/verifactu/pull/1024)
+**s'ha fusionat a `main`** amb merge
+`d457be972dbef5c3a3f210e652a7c494d8e2f3ca`.
+Els vuit fitxers s'han rellegit en el nou main i els seus blobs
+coincideixen exactament amb el head
+`9e67d369a20bbbe40424726a9f063e8615d135d7` (8/8).
+
+Aquesta nota **SUPERADA PARCIALMENT PER #1024** la qualificació
+històrica «només candidata en branca». No acredita proves executades,
+configuració física de hosting, migracions WEB aplicades, DDL, FTP,
+flags ni desplegament. Continuen expressament ajornades les 17
+proves UC107-FIN; codi integrat no és un GO operatiu.
