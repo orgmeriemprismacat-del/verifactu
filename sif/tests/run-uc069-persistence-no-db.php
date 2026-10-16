@@ -67,6 +67,7 @@ namespace {
     final class Uc069TestStatement extends PDOStatement
     {
         private mixed $result = false;
+        private int $count = 0;
         public function __construct(private Uc069TestPDO $db, private string $statement) {}
         public function execute(?array $params = null): bool
         {
@@ -76,6 +77,14 @@ namespace {
                     throw new RuntimeException('Unexpected SELECT arguments');
                 }
                 $this->result = $this->db->profiles[$params[1]] ?? false;
+            } elseif (str_starts_with(ltrim($this->statement), 'SELECT COUNT(*) FROM sif_audit_event')) {
+                if (count($params) !== 5) throw new RuntimeException('Unexpected audit lookup');
+                $this->count = 0;
+                foreach ($this->db->audits as $event) {
+                    if ([$event['resource_type'], $event['resource_id'], $event['action'], $event['result'], $event['after_hash']] === $params) {
+                        $this->count++;
+                    }
+                }
             } elseif (str_starts_with(ltrim($this->statement), 'INSERT INTO billing_profile_history')) {
                 if (count($params) !== 9 || $params[1] !== 'FACTURA') {
                     throw new RuntimeException('Unexpected billing INSERT');
@@ -98,6 +107,10 @@ namespace {
                 throw new RuntimeException('Unexpected SQL statement in isolated contract test');
             }
             return true;
+        }
+        public function fetchColumn(int $column = 0): mixed
+        {
+            return $this->count;
         }
         public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
         {
@@ -197,6 +210,16 @@ namespace {
         $db->profiles[$uuid]['BILLING_SNAPSHOT_JSON'] = '{"not":"same"}';
         $denies(static fn () => $repo->record($db, $confirmation, $replay), 409);
     });
+    $verify('missing or duplicate audit blocks replay', static function () use ($confirmation, $created, $replay, $denies): void {
+        $db = new Uc069TestPDO();
+        $repo = new InvoiceBeforePaymentFiscalConfirmationRepository();
+        $repo->record($db, $confirmation, $created);
+        $originalAudit = $db->audits[0];
+        $db->audits = [];
+        $denies(static fn () => $repo->record($db, $confirmation, $replay), 409);
+        $db->audits = [$originalAudit, $originalAudit];
+        $denies(static fn () => $repo->record($db, $confirmation, $replay), 409);
+    });
     $verify('audit failure rolls back the profile', static function () use ($confirmation, $created): void {
         $db = new Uc069TestPDO();
         $db->failAudit = true;
@@ -226,5 +249,5 @@ namespace {
     });
 
     printf("UC-069 persistence seam: %d PASS / %d FAIL\n", $tests, $failures);
-    exit($tests === 9 && $failures === 0 ? 0 : 1);
+    exit($tests === 10 && $failures === 0 ? 0 : 1);
 }
