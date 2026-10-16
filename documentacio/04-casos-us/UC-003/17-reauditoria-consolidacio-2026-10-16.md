@@ -1,5 +1,7 @@
 # UC-003 — Reauditoria i consolidació del resultat del worker (16/10/2026)
 
+> **Continuació del mateix encàrrec:** [18 — Implementació final del contracte del nucli](18-completament-nucli-2026-10-16.md). Els 90 PASS i els blobs d'aquest document corresponen al primer commit de #994, `dd7a8e9acc178d7072e6b9bb1b0225734eec32d3`. El segon increment afegeix validació terminal abans de persistir i 19 escenaris de recuperació: **109 comprovacions locals PASS**, desenvolupament del nucli implementat en la mateixa branca, integració i proves d'entorn separades.
+
 ## Tall i abast
 
 Repositori `orgmeriemprismacat-del/verifactu`, **main revisat `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`**. Revisió nova; no es dona per executada l'auditoria anterior. Abast: recepció Redsys PAY/SIF, custòdia, correlació, cua, worker, dispatch, frontera dels handlers, liquidació/replay CURS, postcommit i consumidor CLI. Les variants PACK/GRUP/REGAL/USOC s'inspeccionen com a dependències, sense certificar el seu checkout complet.

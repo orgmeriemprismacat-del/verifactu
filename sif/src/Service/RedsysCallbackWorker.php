@@ -75,15 +75,7 @@ final class RedsysCallbackWorker
                 // slip between the worker's preflight and invoice settlement.
                 (new RedsysSignedCallbackEvidenceRepository())
                     ->assertWorkerMaySettle($db, $dsOrder);
-                $result = $this->processor->process($db, $job);
-                $this->assertCompletedResult($result);
-                // InvoiceService returns a fiscal projection under status.
-                // At the queue boundary status is the terminal worker state;
-                // retain the projection without passing an array to the CLI.
-                if (is_array($result['status'] ?? null)) {
-                    $result['fiscal_status'] = $result['status'];
-                    $result['status'] = 'PROCESSED';
-                }
+                $result = $this->completedWorkerResult($this->processor->process($db, $job));
                 $this->queue->markProcessed(
                     $db, (int) $job['ID'], $result, $now,
                     (string) $job['LOCKED_BY'], (int) $job['ATTEMPTS']
@@ -171,6 +163,33 @@ final class RedsysCallbackWorker
             }
             throw $failure;
         }
+    }
+
+    private function completedWorkerResult(array $result): array
+    {
+        $this->assertCompletedResult($result);
+        // InvoiceService uses status for its fiscal projection. Convert only
+        // at this queue boundary, after postcommit consumers have completed.
+        $status = $result['status'] ?? null;
+        if (is_array($status)) {
+            if (array_key_exists('fiscal_status', $result) && $result['fiscal_status'] !== $status) {
+                throw SifException::conflict('Conflicting Redsys fiscal status projections');
+            }
+            $result['fiscal_status'] = $status;
+            $result['status'] = 'PROCESSED';
+        } elseif ($status !== null && !is_string($status)) {
+            throw SifException::conflict('Redsys callback processor returned an invalid worker status');
+        }
+
+        // Apply the SAME completion contract as the CLI before persisting a
+        // terminal success. A malformed result must not leave PROCESSED in
+        // the database and then be rejected by its consumer outside the worker.
+        try {
+            (new RedsysWorkerResultClassifier())->classify($result);
+        } catch (\UnexpectedValueException) {
+            throw SifException::conflict('Redsys callback processor returned an invalid terminal status');
+        }
+        return $result;
     }
 
     private function assertCompletedResult(array $result): void
