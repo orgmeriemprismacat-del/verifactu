@@ -38,6 +38,10 @@ php sif/tests/run-uc112-generic-bank-identity-owner-no-db.php
 php sif/tests/run-uc112-generic-null-expiry-owner-no-db.php
 ```
 
+## Reexecució addicional de compatibilitat SQL NULL (17/10/2026)
+
+S'ha executat **també** `sif/tests/run-uc112-generic-null-expiry-owner-no-db.php` amb PHP **8.4.24**, fent servir un fitxer de test **idèntic byte a byte** al blob GitHub `84be3df0e5c973d7ac2d47f52b6eea6d75275af2` (`git hash-object`): `php -l` **PASS** i **30 PASS / 0 FAIL** en tres zones horàries. Aquesta execució reutilitza la **mateixa classe parcial local mirall**, a la qual s'han incorporat els mètodes temporals de la font original; **no és una execució sobre la classe completa del checkout**. Agregat local: **68 PASS / 0 FAIL** (38 validadors/creació + 30 reús/NULL), sense BD ni banc. Els tests complets de les classes originals continuen no executats en aquesta sessió, i el CI de GitHub no certifica el seu resultat. [Evidència detallada](../../05-proves-i-evidencies/UC-112/2026-10-17-pr852-bank-identity-reconciled.json).
+
 ## Dependències i estat final
 
 - **#976** és propietari dels hooks GRUP, rerelectura de cinc termes immutables i replay amb journal/claim/cua abans del resultat idempotent.
