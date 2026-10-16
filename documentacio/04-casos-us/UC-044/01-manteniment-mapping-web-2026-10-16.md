@@ -138,6 +138,8 @@ Aquest UML descriu el codi de #930 després d'aquest lot, no main ni PROD. El di
 
 Preflight runtime: parella física exacta, transaccions pròpies i InnoDB de totes les taules implicades. Verificació DBA posterior: índexs, privilegis per columna i absència de DELETE/DDL sobre els comptes del mantenidor; triggers d'immutabilitat; motor real d'inscripcions i fact_rels. No s'ha aplicat cap DDL ni GRANT. No donar TRIGGER a l'aplicació només per inspeccionar els guards: MySQL restringeix la visibilitat d'INFORMATION_SCHEMA.TRIGGERS a aquest privilegi ([font oficial MySQL 8](https://dev.mysql.com/doc/refman/8.0/en/information-schema-triggers-table.html)).
 
+L'API revalida el nou compte WEB amb `SifDatabaseCredentialBoundary` abans d'obrir-lo: mateixa decisió existent de noms de BD per entorn i contrasenyes independents SIF/WEB/INTRA; cap lògica competidora de credencials. La configuració privada real continua sense verificar.
+
 La migració WEB històrica comunicada com a poblada el 13/10 no es reobre com a pendent. Aquestes dues migracions noves són exclusivament la infraestructura de manteniment auditat preparada avui.
 
 ## Verificació i criteri de tancament

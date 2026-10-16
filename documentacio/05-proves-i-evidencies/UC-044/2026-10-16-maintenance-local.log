@@ -216,3 +216,9 @@ EXIT 0
 
 Workflow validation: PASS (PyYAML BaseLoader; pull_request trigger, flags=0, seven runner paths exist). GitHub execution not implied.
 Workflow blob c2e00b7f69ad0d3bd32fbe80c939b36b88dd8650
+
+Credential-boundary hardening after the full offline run:
+php -l sif/public/api/fact-relations/manage.php: PASS
+php sif/tests/run-uc044-entry-gates-no-db.php: 4 PASS / 0 FAIL (repeat after guard)
+Shared SifDatabaseCredentialBoundary synthetic probe: distinct SIF/WEB passwords accepted; reused password rejected; no network. PASS
+Final API blob b39469ec66a16f84e984e19949c370671dc96de2
