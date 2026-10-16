@@ -34,7 +34,8 @@ final class Uc063StatusReadPdo extends PDO
              LIMIT 3' => null,
             'SELECT * FROM redsys_payment_intent WHERE DS_ORDER = ?' => $this->intent,
             'SELECT * FROM redsys_notifications WHERE DS_ORDER = ?' => $this->notification === null
-                ? null : $this->notification + ['DS_ORDER' => $this->intent['DS_ORDER'] ?? null],
+                ? null : $this->notification + ['DS_ORDER' => $this->intent['DS_ORDER'] ?? null,
+                    'SIGNATURE_VALID' => 1],
             'SELECT * FROM redsys_callback_queue WHERE NOTIFICATION_ID = ?' => $this->job,
         ];
         if (!array_key_exists($query, $rows)) throw new RuntimeException('Unexpected SQL: ' . $query);
