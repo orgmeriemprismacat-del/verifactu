@@ -71,7 +71,8 @@ try {
     error_log('UC020D PROMOTION_PREVIEW_FAILED ' . get_class($error));
     echo '0';
 } finally {
-    if ($connection instanceof ConnexioBBDDSTMT) {
+    if ($connection instanceof ConnexioBBDDSTMT
+        && isset($connection->connexio) && $connection->connexio instanceof mysqli) {
         $connection->desconectarBD();
     }
 }
