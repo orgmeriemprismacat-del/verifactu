@@ -85,6 +85,13 @@ register_shutdown_function(static function (): void {
 http_response_code(200);
 $_SERVER['REQUEST_METHOD'] = getenv('UC051_STAGE') === 'method' ? 'GET' : 'POST';
 $_POST = [];
+$malformedField = match (getenv('UC051_STAGE')) {
+    'signature-array' => 'Ds_Signature',
+    'parameters-array' => 'Ds_MerchantParameters',
+    'version-array' => 'Ds_SignatureVersion',
+    default => null,
+};
+if ($malformedField !== null) $_POST[$malformedField] = ['synthetic'];
 if (getenv('UC051_STAGE') === 'missing-bootstrap') unlink(__DIR__ . '/src/autoload.php');
 if (getenv('UC051_STAGE') === 'missing-config') unlink(__DIR__ . '/config/sif.php');
 require __DIR__ . '/public/api/redsys/callback.php';
@@ -96,7 +103,9 @@ $cases = [
     ['bootstrap', 500, 0, 0], ['config', 500, 0, 0], ['connection', 500, 0, 0],
     ['missing-bootstrap', 500, 0, 0], ['missing-config', 500, 0, 0],
     ['lock', 500, 0, 0], ['journal', 500, 1, 0], ['service', 500, 1, 1],
-    ['release', 500, 1, 1], ['signature', 422, 0, 0], ['validation', 422, 1, 1],
+    ['release', 500, 1, 1], ['signature', 422, 0, 0],
+    ['signature-array', 422, 0, 0], ['parameters-array', 422, 0, 0],
+    ['version-array', 422, 0, 0], ['validation', 422, 1, 1],
     ['method', 405, 0, 0], ['success', 200, 1, 1],
     ['response', 500, 1, 1], ['signature-no-response', 422, 0, 0],
 ];
@@ -107,7 +116,8 @@ try {
             if (!is_dir(dirname($tmp . '/' . $path))) mkdir(dirname($tmp . '/' . $path), 0700, true);
             if (file_put_contents($tmp . '/' . $path, $content) !== strlen($content)) throw new RuntimeException('Fixture write failed');
         }
-        $process = proc_open([PHP_BINARY, '-d', 'display_errors=0', $tmp . '/harness.php'],
+        $display = str_ends_with($stage, '-array') ? '1' : '0';
+        $process = proc_open([PHP_BINARY, '-d', 'display_errors=' . $display, $tmp . '/harness.php'],
             [0 => ['pipe','r'], 1 => ['pipe','w'], 2 => ['pipe','w']], $pipes, $tmp,
             ['UC051_STAGE' => $stage]);
         if (!is_resource($process)) throw new RuntimeException('Cannot start fixture');
@@ -117,7 +127,11 @@ try {
         $body = is_array($result) ? json_decode($result['body'], true) : null;
         $bodyOk = match ($status) {
             500 => $body === ['ok' => false, 'error' => 'REDSYS_CALLBACK_FAILED'],
-            422 => $body === ['ok' => false, 'error' => in_array($stage, ['signature', 'signature-no-response'], true) ? 'Invalid Redsys signature' : 'Missing Redsys field amount'],
+            422 => $body === ['ok' => false, 'error' => match ($stage) {
+                'signature', 'signature-no-response' => 'Invalid Redsys signature',
+                'signature-array', 'parameters-array', 'version-array' => 'Invalid Redsys signature envelope',
+                default => 'Missing Redsys field amount',
+            }],
             405 => is_array($result) && $result['body'] === '',
             200 => $body === ['ok' => true, 'status' => 'VALIDATED'],
         };
