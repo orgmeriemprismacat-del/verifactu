@@ -82,7 +82,7 @@ foreach ([
     'first group/PACK preflight bound as integer' =>
         str_contains($checkout, "\$stmtPreflight->bind_param('i', \$preflightIdpag);"),
     'second group/PACK query bound as integer' =>
-        str_contains($checkout, '\$stmt->bind_param("i", \$idPag);'),
+        str_contains($checkout, '$stmt->bind_param("i", $idPag);'),
     'verified IDPAG used for bank page' =>
         str_contains($checkout, '$idPag = $preflightIdpag;'),
     'signed SIF group intent retained' =>
