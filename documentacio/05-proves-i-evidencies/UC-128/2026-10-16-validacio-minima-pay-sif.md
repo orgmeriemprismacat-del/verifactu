@@ -37,7 +37,20 @@ UC128 PAY minimum fiscal address: 11/11 PASS
 UC128 SIF signed billing minimum: 12/12 PASS
 ```
 
-Cobertura exercitada: país ES i minúscules `es`; província absent, espais i tipus erroni; país FR amb província opcional; regió US; receptor fiscal empresa independent del pagador declarat; NIF/nom/adreça obligatoris preexistents; cadena de control inacceptable; manteniment explícit de CP–població *sense* geovalidació; equivalència de snapshot; conflicte quan es canvia la província congelada. Les proves no fan cap escriptura.
+Cobertura exercitada: país ES i minúscules `es`; província absent, espais i tipus erroni; país FR amb província opcional; regió US; receptor fiscal empresa independent del pagador declarat; adreça obligatòria preexistent; cadena de control inacceptable; manteniment explícit de CP–població *sense* geovalidació; equivalència de snapshot; conflicte quan es canvia la província congelada. Les proves no fan cap escriptura.
+
+## Regressions preexistents UC-014 executades (sense BD)
+A més dels 23 nous casos, s'han reconstruït en el mateix directori temporal els tres fitxers de prova/dependència preexistents, amb `git hash-object` **idèntic** als blobs de `main`:
+- `web/CourseCheckoutToken.php`: `29e6da71b943837fe7c6d281931829a1bdcde12b`.
+- `web/tests/uc014_billing_confirmation_test.php`: `a45503b746170f29cf2026635219e39d3056eef9`.
+- `sif/tests/run-course-billing-confirmation-pure.php`: `0691d2741c042de028c7efffeca704095a8f92b5`.
+
+`php -l` dels tres fitxers PASS. Execució local exacta amb els dos validadors UC-128 publicats:
+```text
+UC014 billing confirmation: 9/9 PASS
+UC014 SIF billing policy: 9/9 PASS
+```
+El test WEB comprova token HMAC sintètic, CSRF, nonce, canvi d'import/inscripció i confirmació de receptor separat del pagador; no contacta passarel·la externa. `UC014` i `UC128` sumen **41/41 PASS de proves PHP locals** (23 noves + 18 existents), sense extrapolar-ho a integració d'entorn. El workflow UC-128 inclou ara també aquests dos runners; pendent de CI efectiva.
 
 ## Inspecció estàtica de UI
 
