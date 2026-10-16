@@ -175,7 +175,7 @@ final class SifPaymentWorkspace
         // The SIF rechecks the plan and the remaining capacity under locks.
         $plan = [];
         if (($input['is_installment'] ?? false) !== true) {
-            $attribution = self::ordinaryEnrollmentAttribution($context, $amount);
+            $attribution = self::ordinaryEnrollmentAttribution($context, $amount, $replayCandidate);
             if (($attribution['requires_review'] ?? false) === true) {
                 return [
                     'action' => 'REVIEW_ENROLLMENT_ATTRIBUTION',
@@ -517,7 +517,11 @@ final class SifPaymentWorkspace
      *
      * @return array{requires_review: bool, plan: array, reason?: string}
      */
-    private static function ordinaryEnrollmentAttribution(array $context, string $amount): array
+    private static function ordinaryEnrollmentAttribution(
+        array $context,
+        string $amount,
+        bool $replayCandidate = false
+    ): array
     {
         $relations = $context['resolved_relations'] ?? ($context['relations'] ?? []);
         $lines = $context['lines'] ?? [];
@@ -576,7 +580,9 @@ final class SifPaymentWorkspace
         // Partial receipts, discounts and historical fund movements still
         // require an operator-approved, SIF-verified distribution instead.
         if (count($sourceIds) > 1 && count($lines) > 1) {
-            return self::completeMultiEnrollmentAttribution($context, $amount, $sourceIds);
+            return self::completeMultiEnrollmentAttribution(
+                $context, $amount, $sourceIds, $replayCandidate
+            );
         }
         if (count($sourceIds) !== 1 || count($lines) !== 1) {
             return self::attributionReview();
@@ -637,7 +643,8 @@ final class SifPaymentWorkspace
     private static function completeMultiEnrollmentAttribution(
         array $context,
         string $amount,
-        array $sourceIds
+        array $sourceIds,
+        bool $replayCandidate = false
     ): array {
         $invoice = $context['invoice'] ?? null;
         $financial = $context['financial'] ?? null;
@@ -646,7 +653,7 @@ final class SifPaymentWorkspace
         $payments = $context['payments'] ?? null;
         if (!is_array($invoice) || !is_array($financial)
             || !is_array($lines) || !is_array($relations)
-            || !is_array($payments) || $payments !== []
+            || !is_array($payments)
         ) {
             return self::attributionReview();
         }
@@ -662,9 +669,17 @@ final class SifPaymentWorkspace
         } catch (InvalidArgumentException) {
             return self::attributionReview();
         }
-        if ($totalCents <= 0 || $amountCents !== $totalCents
-            || $outstandingCents !== $totalCents || $paidCents !== 0
-        ) {
+        if ($totalCents <= 0 || $amountCents !== $totalCents) {
+            return self::attributionReview();
+        }
+        $untouched = $payments === []
+            && $outstandingCents === $totalCents && $paidCents === 0;
+        // Lost HTTP response after COMMIT: re-submit only the exact verified
+        // one-receipt full settlement. No other historical allocations,
+        // pending rows, refunds or mixed receipts may be inferred here.
+        $sameFullReceipt = $replayCandidate && count($payments) === 1
+            && $outstandingCents === 0 && $paidCents === $totalCents;
+        if (!$untouched && !$sameFullReceipt) {
             return self::attributionReview();
         }
 
