@@ -1,6 +1,9 @@
 <?php
+
 declare(strict_types=1);
+
 require_once __DIR__ . '/../inc/Uc107DuplicateCandidateClassifier.php';
+
 $base = ['dni' => 'AB1234', 'curs' => 'TEA', 'any' => '2026', 'mes' => '10'];
 $asserts = 0;
 $check = static function (bool $value, string $message) use (&$asserts): void {
