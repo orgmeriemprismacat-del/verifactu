@@ -1,3 +1,5 @@
+> **Vigència 17/10/2026:** [compleció traça del worker Redsys i SEARCH/VIEW_ALLOCATIONS UC-042](05-worker-redsys-i-lectures-2026-10-17.md). SUPERADA PER aquest increment la dependència de worker #994 com a PR sense fusionar: ara és a main; la traça pròpia UC-086 del worker queda codificada en #927 però no integrada ni provada amb MySQL. No substitueix els altres pendents ni la revalidació del postcommit.
+
 # UC-086 · Revalidació de main i límit postcommit — 16/10/2026
 
 **Estat:** UC-086 **PARCIAL / NO-GO**, implementació i documentació de la correcció en la mateixa PR #927 **EN BRANCA**; no fusionada, no provada en entorn, no desplegada. No s'ha creat una implementació competidora. Aquesta nota deixa **SUPERADA** l'afirmació anterior segons la qual tota excepció del gateway comporta necessàriament una transacció econòmica revertida; conserva intactes els dossiers 00–03 com a antecedents.

@@ -15,9 +15,11 @@ final class RedsysCallbackWorker
         private RedsysJobProcessor $processor,
         private IncidentRepository $incidents,
         private int $maxAttempts,
-        private ?SensitiveDataRedactor $redactor = null
+        private ?SensitiveDataRedactor $redactor = null,
+        private ?RedsysWorkerPaymentAuditTrail $paymentAudit = null
     ) {
         $this->redactor ??= new SensitiveDataRedactor();
+        $this->paymentAudit ??= new RedsysWorkerPaymentAuditTrail();
     }
 
     public function runOne(\PDO $db, string $workerId, \DateTimeImmutable $now): ?array
@@ -59,6 +61,42 @@ final class RedsysCallbackWorker
             return null;
         }
 
+        // The queue claim is already durable. If REQUESTED cannot be saved,
+        // do not enter a processor that may charge, issue, or emit anything.
+        try {
+            $auditContext = $this->paymentAudit->requested($db, $job);
+        } catch (\Throwable $error) {
+            try {
+                $this->queue->markRetry(
+                    $db, (int) $job['ID'], $now->modify('+5 minutes'),
+                    'UC086_REQUEST_AUDIT_UNAVAILABLE',
+                    (string) $job['LOCKED_BY'], (int) $job['ATTEMPTS']
+                );
+            } catch (\Throwable) {
+                // Preserve the audit failure; stale claims remain recoverable.
+            }
+            throw $error;
+        }
+
+        try {
+            $result = $this->processClaimedJobOutcome($db, $job, $now);
+        } catch (\Throwable $error) {
+            // Processing may have committed before a postcommit/ACK failure.
+            // PARTIAL is an observation, never a claim that money rolled back.
+            $this->paymentAudit->interrupted($db, $auditContext);
+            throw $error;
+        }
+        // Deliberately OUTSIDE the processor's retry/incident catch: losing
+        // this audit after ACK must not queue another banking operation.
+        $this->paymentAudit->completed($db, $auditContext, $result);
+        return $result;
+    }
+
+    private function processClaimedJobOutcome(
+        \PDO $db,
+        array $job,
+        \DateTimeImmutable $now
+    ): array {
         try {
             $dsOrder = (string) ($job['DS_ORDER'] ?? '');
             $orderLock = RedsysOrderCriticalSection::acquire($db, $dsOrder);
@@ -75,8 +113,7 @@ final class RedsysCallbackWorker
                 // slip between the worker's preflight and invoice settlement.
                 (new RedsysSignedCallbackEvidenceRepository())
                     ->assertWorkerMaySettle($db, $dsOrder);
-                $result = $this->processor->process($db, $job);
-                $this->assertCompletedResult($result);
+                $result = $this->completedWorkerResult($this->processor->process($db, $job));
                 $this->queue->markProcessed(
                     $db, (int) $job['ID'], $result, $now,
                     (string) $job['LOCKED_BY'], (int) $job['ATTEMPTS']
@@ -164,6 +201,33 @@ final class RedsysCallbackWorker
             }
             throw $failure;
         }
+    }
+
+    private function completedWorkerResult(array $result): array
+    {
+        $this->assertCompletedResult($result);
+        // InvoiceService uses status for its fiscal projection. Convert only
+        // at this queue boundary, after postcommit consumers have completed.
+        $status = $result['status'] ?? null;
+        if (is_array($status)) {
+            if (array_key_exists('fiscal_status', $result) && $result['fiscal_status'] !== $status) {
+                throw SifException::conflict('Conflicting Redsys fiscal status projections');
+            }
+            $result['fiscal_status'] = $status;
+            $result['status'] = 'PROCESSED';
+        } elseif ($status !== null && !is_string($status)) {
+            throw SifException::conflict('Redsys callback processor returned an invalid worker status');
+        }
+
+        // Apply the SAME completion contract as the CLI before persisting a
+        // terminal success. A malformed result must not leave PROCESSED in
+        // the database and then be rejected by its consumer outside the worker.
+        try {
+            (new RedsysWorkerResultClassifier())->classify($result);
+        } catch (\UnexpectedValueException) {
+            throw SifException::conflict('Redsys callback processor returned an invalid terminal status');
+        }
+        return $result;
     }
 
     private function assertCompletedResult(array $result): void

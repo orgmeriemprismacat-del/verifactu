@@ -225,7 +225,11 @@ final class StudentEconomicReadService
             $auditContext,
             $projection,
             $result,
-            $paymentUuids
+            $paymentUuids,
+            array_values(array_unique(array_filter(array_map(
+                static fn (array $row): string => trim((string) ($row['UUID_PAYMENT'] ?? '')),
+                $allocations
+            ))))
         );
 
         return $result;
@@ -581,7 +585,8 @@ final class StudentEconomicReadService
         array $auditContext,
         string $projection,
         array $result,
-        array $paymentUuids
+        array $paymentUuids,
+        array $allocationPaymentUuids
     ): void {
         foreach ([
             'request_id',
@@ -596,8 +601,8 @@ final class StudentEconomicReadService
         }
 
         $ownsTransaction = !$this->sifDb->inTransaction();
-        if ($ownsTransaction) {
-            $this->sifDb->beginTransaction();
+        if ($ownsTransaction && $this->sifDb->beginTransaction() !== true) {
+            throw new \RuntimeException('Could not begin audited student economic read');
         }
 
         try {
@@ -630,6 +635,30 @@ final class StudentEconomicReadService
                 'occurred_at' => $occurredAt,
             ]);
 
+            // SEARCH is a query over the enrollment scope even when no payment
+            // is present. The SIF read event alone does not create this UC-086
+            // payment_action_event. No PII or allocation rows enter the audit.
+            $auditBase = [
+                'request_id' => $auditContext['request_id'],
+                'correlation_id' => $auditContext['correlation_id'],
+                'result' => 'SUCCEEDED', 'is_terminal' => true,
+                'source_environment' => $auditContext['source_environment'],
+                'source_channel' => $auditContext['source_channel'],
+                'actor_type' => $auditContext['actor_type'],
+                'actor_id' => $actor['actor_id'] ?? null,
+                'actor_role' => $actor['student_economic_scope_role'] ?? null,
+                'occurred_at' => $occurredAt,
+            ];
+            $this->paymentEvents->append($this->sifDb, $auditBase + [
+                'action' => 'SEARCH',
+                'reason_code' => 'UC42_ECONOMIC_READ',
+                'changeset' => [
+                    'read_model' => 'STUDENT_ECONOMIC', 'query_scope' => 'ENROLLMENT',
+                    'anchor_enrollment_id' => $anchorEnrollmentId,
+                    'payment_count' => count(array_unique($paymentUuids)),
+                ],
+            ]);
+
             foreach (array_values(array_unique($paymentUuids)) as $uuidPayment) {
                 $this->paymentEvents->append($this->sifDb, [
                     'uuid_payment' => $uuidPayment,
@@ -652,8 +681,24 @@ final class StudentEconomicReadService
                 ]);
             }
 
-            if ($ownsTransaction) {
-                $this->sifDb->commit();
+            // VIEW_ALLOCATIONS is emitted only for payments whose allocation
+            // data was actually returned through the authorized read model.
+            foreach (array_values(array_intersect(
+                array_unique($paymentUuids), array_unique($allocationPaymentUuids)
+            )) as $uuidPayment) {
+                $this->paymentEvents->append($this->sifDb, $auditBase + [
+                    'uuid_payment' => $uuidPayment,
+                    'action' => 'VIEW_ALLOCATIONS',
+                    'reason_code' => 'UC42_ALLOCATIONS_READ',
+                    'changeset' => [
+                        'read_model' => 'STUDENT_ECONOMIC',
+                        'anchor_enrollment_id' => $anchorEnrollmentId,
+                    ],
+                ]);
+            }
+
+            if ($ownsTransaction && $this->sifDb->commit() !== true) {
+                throw new \RuntimeException('Could not commit audited student economic read');
             }
         } catch (\Throwable $exception) {
             if ($ownsTransaction && $this->sifDb->inTransaction()) {

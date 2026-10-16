@@ -1,3 +1,5 @@
+> **Vigència 17/10/2026:** [compleció traça del worker Redsys i SEARCH/VIEW_ALLOCATIONS UC-042](05-worker-redsys-i-lectures-2026-10-17.md). SUPERADA PER aquest increment la dependència de worker #994 com a PR sense fusionar: ara és a main; la traça pròpia UC-086 del worker queda codificada en #927 però no integrada ni provada amb MySQL. No substitueix els altres pendents ni la revalidació del postcommit.
+
 # UC-086 · Registrar accions sobre pagaments
 
 **UC completa PARCIAL; consolidació #927 en branca, no integrada ni desplegada.**
