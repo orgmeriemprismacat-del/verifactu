@@ -7,6 +7,8 @@ on:
       - "intranet/tests/test-uc069-signed-context.php"
       - "sif/src/Service/InvoiceService.php"
       - "sif/tests/run-uc069-central-entry-no-db.php"
+      - "sif/tests/run-uc069-central-http-no-db.php"
+      - "sif/tests/fixtures/uc069-test-http-central-guard.php"
       - ".github/workflows/uc069-shared-client-and-entry-no-db.yml"
   workflow_dispatch:
 
@@ -21,7 +23,11 @@ jobs:
           php -l sif/src/Service/InvoiceService.php
           php -l intranet/tests/test-uc069-signed-context.php
           php -l sif/tests/run-uc069-central-entry-no-db.php
+          php -l sif/tests/run-uc069-central-http-no-db.php
+          php -l sif/tests/fixtures/uc069-test-http-central-guard.php
       - name: Synthetic signer transport without network
         run: php -n intranet/tests/test-uc069-signed-context.php
       - name: Direct central UC004 gate without database
         run: php sif/tests/run-uc069-central-entry-no-db.php
+      - name: Direct UC004 TEST HTTP SAPI without database
+        run: php -n sif/tests/run-uc069-central-http-no-db.php
