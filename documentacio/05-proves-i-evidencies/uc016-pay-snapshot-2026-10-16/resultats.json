@@ -119,5 +119,20 @@
   "main_head_rechecked": "16e9b300680c1b1f8705ab7a26aabe5f6165d6f8",
   "main_head_extra_commit": "UC-014 only; none of this PR's paths overlap",
   "workflow": ".github/workflows/uc016-group-intent-snapshot-no-db.yml",
-  "workflow_execution": "NOT_EXECUTED; CI runs must be independently inspected"
+  "workflow_execution": "GitHub Actions run recorded FAILURE with no observable executed steps; not a code-level test result",
+  "ci_remote": {
+    "run_id": 38838710883,
+    "job_id": 116773561298,
+    "workflow": "UC016 group intent and snapshot guards (no DB)",
+    "event": "pull_request",
+    "head_sha": "f286441ca9939aeeeda077fe725b61d92c0d24bc",
+    "created_at_utc": "2026-10-16T02:06:29Z",
+    "status": "completed",
+    "conclusion": "failure",
+    "steps_returned": 0,
+    "logs": "404 BlobNotFound",
+    "code_tests_result": "NOT_OBSERVABLE",
+    "cause": "UNDETERMINED",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38838710883"
+  }
 }
