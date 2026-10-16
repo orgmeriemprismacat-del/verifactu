@@ -38,6 +38,18 @@ test('Confirmation sends exact JSON boolean true', () =>
 test('Changing inputs invalidates accepted preview', () =>
   source.includes('invalidateUc004Preview()')
   && source.includes('refreshUc004Preview(true)'));
+test('New preview revokes prior fiscal acceptance', () =>
+  source.includes('invalidateUc004Preview();\n    clearUc004PreviewFields();')
+  && source.includes('var requestGeneration = uc004PreviewGeneration'));
+test('Stale asynchronous preview response is ignored', () =>
+  source.includes('requestGeneration !== uc004PreviewGeneration')
+  && source.includes('requestEntityId !== uc004EntityId'));
+test('Server selection is checked before showing the proposal', () =>
+  source.includes('JSON.stringify(returnedIds) !== JSON.stringify(requestIds)')
+  && source.includes('returnedEntityId !== requestEntityId'));
+test('Late HTTP failure cannot delete a newer preview', () =>
+  source.includes('Ignore a failure from an already superseded preview.')
+  && source.includes('uc004PreviewGeneration++'));
 test('All fiscal values inserted as text rather than HTML', () =>
   source.includes('wrapper.append($')
   && source.includes('.text(')
