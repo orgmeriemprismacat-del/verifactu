@@ -4,6 +4,7 @@
 
 - [Auditoria, recorregut executable, comparació d'orígens, proves i dependències](00-auditoria-i-consolidacio-2026-10-15.md).
 - [Evidència de proves offline, tall històric PHP i guard nou WEB/PAY](../../05-proves-i-evidencies/UC-106/2026-10-16-regressio-offline-matricula-persistent.md).
+- [Regressió executable del pagament diferit WEB (8/8 PASS PHP, sense BD)](../../../web/tests/uc106_deferred_course_payment_policy_test.php), amb [evidència dels SHA i sortida](../../05-proves-i-evidencies/UC-106/2026-10-16-regressio-offline-matricula-persistent.md).
 - [Diagnòstic agregat només lectura dels IDPAG compartits](../../../web/database/diagnostics/UC106_SHARED_IDPAG_READ_ONLY.sql) (no executat en dades del projecte).
 - [Fitxa històrica](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-106.md) i [UML històric](../../../documentacio-pendent-validacio/07-uml-integrat/uc-106-crear-reserva-abans-pagament.md), preservats sense promoció automàtica.
 - [Decisions canòniques](../../../00-control/01-governanca/registre-decisions.md) i [protocol de decisions](../../../00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md).
