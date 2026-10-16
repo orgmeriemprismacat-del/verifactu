@@ -101,3 +101,78 @@ Sobre una còpia temporal **byte a byte idèntica** al blob `4b896fd393a4469dd9f
 Comprovacions de controls negatius de l'invariant en JS sobre el fitxer `sync-sif-incidents.php` del `main` fixat: **7/7 PASS** (quarantena present; eliminar/moure `exit(2)`, alterar el missatge o el consumidor produeix la denegació esperada; el runner conté la nova asserció i no l'antiga). Són proves estructurals, no d'entorn.
 
 **CI revisat del commit `a0183de010f446451282e3867d99807d30e2b7fd` anterior a aquesta addició documental:** vuit workflows GitHub Actions han notificat `completed/failure`. En particular, `SIF PHP MySQL tests` [run 38842562969](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38842562969) i `SIF checks` [run 38842562922](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38842562922) mostren els jobs `sif-tests` / `php-and-sif-tests` amb `steps=[]`. **FAIL d'orquestració CI / cap execució de test acreditada** en aquests jobs; no atribuir-lo a una regressió PHP. Aquest registre no predetermina l'estat de CI dels commits posteriors.
+
+
+## 7. Reauditoria nova del tall ac7ca979 — 16/10/2026
+
+Aquesta passada parteix de les fonts actuals, sense atribuir-se les execucions anteriors. **Main fixat:** `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`. **Candidata existent #920:** `13a4c41467d6ab67db13188c261e367ada6cfd6f`, OPEN/DRAFT i no fusionada en iniciar aquesta passada. No es crea una candidata competidora.
+
+### Canvi consolidat i frontera
+
+S'afegeix `.github/workflows/uc081-boundary-contract.yml` a aquesta mateixa candidata: checkout, PHP 8.4, lint del runner i execució del contracte estàtic. Els filtres cobreixen les tretze fonts que llegeix el runner, el mateix runner i el workflow. Permís únic `contents: read`; sense serveis MySQL, secrets, migracions, cron, flags ni activacions. El workflow UC-008 existent conserva els seus tests i no s'edita. Configurar CI no acredita que hagi executat passos ni tanca UC-081.
+
+Governança rellegida: AGENTS, README arrel/documentació/SIF/Intranet, registre de decisions (blob `3a8a07d8228fe3ef8d6bce9ecf1ac179a369a904`), protocol DEC-GOV-2026-10-11-01, plantilla PR i ENVIRONMENTS. Cap regla funcional/fiscal nova aprovada ni substituïda.
+
+### Recorregut revalidat i errors
+
+- API interna POST `/api/incidents/manage.php`: autenticador HMAC abans del dispatch; summary/list/view/sync_page són lectura i open/assign/evidence/resolve/dismiss/reopen utilitzen el lifecycle compartit.
+- Panell PAY `/sif/incidencies/actions.php`: actor de sessió i CSRF; consulta i mutació delegades al mateix servei. La UI `app.js` de main continua blob `b3c1c87c317e6d3a63860cbb9c54abd465aee198`; #864 OPEN, head `d9a3e6d8234129812216122fda9e689268d4eb78`, no fusionada. No s'atribueixen a main els seus handlers corregits.
+- ASSIGN porta a IN_PROGRESS; ADD_EVIDENCE manté estat; RESOLVE/DISMISS tanquen; REOPEN retorna OPEN. El servei bloqueja la capçalera i usa TransactionRunner/journal. Persistència pròpia: errors_verifactu i sif_incident_action. Evidència i notes no proven el resultat remot de la reparació.
+- Conflicte de clau/payload, actor sense rol, evidència buida i estat incompatible han de fallar; timeout després de commit exigeix consulta/reconciliació abans de repetir un efecte. Continuen pendents els replays de cicles antics i closure_criteria fora del hash (#733 OPEN). Defecte llegit al servei/repositori; no reproduït en MySQL aquí.
+- Dos callers AEAT rellegits, blobs `e19537fe35ebea8bc72dd991eac8f608ce41f5fd` i `e570122e08a7478951ddf3583f7a9d763af66f37`: invoquen resolveAeatQueueReview, que actualitza la capçalera sense journal UC-081. L'OperationalEvent no substitueix automàticament aquesta traça. Prova de tancament, replay i rollback pendent de #733; sense patch competidor.
+- Intranet només consulta i crea launch signat, amb gate DEV i 503 previ a sessió quan desactivat. El CLI alternatiu surt amb 2 abans de dependències; s'ha executat aquesta denegació amb configuració sintètica invàlida de BD. El feed/projectors (#819 OPEN) i destinataris/SMTP no queden acceptats. UC-081 no emet documents ni mou diners: qualsevol correcció material continua al seu UC.
+
+### Procedència recontrastada
+
+Les set peces de bridge/pantalla s'han recuperat independentment de main i codi-drive al mateix tall. Client, launch, pàgina, JavaScript i dos AJAX: sis blobs diferents, **adaptats i ja consolidats**, mantenint les proteccions i URLs same-origin. CSS: **ja consolidat idèntic** `538e4fe27aed5a407a17c4617ecd376c452636af`. No restaurar versions antigues.
+
+El preflight de menú de codi-drive (`52a5b023095817364509fcf87ef26e93cc262a36`) obre ConnexioIntranet i consulta apartats: **pendent de determinar/promoció validada**, propietat #733, no executat ni copiat. Inventari de l'arrel original/intranet consultat: cap peça SIF del bridge en aquell nivell; no es dedueix absència de tots els detectors legacy de subcarpetes. Original immutable.
+
+Fitxa funcional històrica (`0df40f99e538e75c4a95029d58ec280ea4e113c8`) i UML (`81bfe48e3b64e4ec73556f5999476d3f9e0ee8a2`) rellegits: estats i recomptes antics no acrediten aquest main. **SUPERADA PER aquesta secció** només la qualificació actual de proves/implantació; es conserva íntegrament l'històric i no es promociona l'UML sencer.
+
+### Execució local reproduïble
+
+PHP **8.3.6 CLI**, còpia parcial de fonts recuperades via GitHub, sense checkout complet ni BD. Els **19 fitxers locals** (18 de main més runner de #920) s'han reescrit amb bytes exactes i s'han contrastat mitjançant Git blob SHA-1 abans de repetir les proves.
+
+| Ordre | Resultat executat | Límit |
+| --- | --- | --- |
+| `php sif/tests/run-uc081-boundary-contract.php` | **16 PASS / 0 FAIL**, exit 0 | Invariants textuals; no lifecycle runtime |
+| `php intranet/tests/test-uc008-intranet-boundary.php` | **44 PASS / 0 FAIL**, exit 0 | Constructors, token sintètic, gates/entrypoints desactivats i fonts; no HTTP/sessió real |
+| `php intranet/tests/test-alternate-incident-sync-disabled.php` | **PASS**, exit 0 | Subprocés real retorna 2 i missatge esperat abans de DB/HMAC |
+| `php -l` sobre els 16 PHP recuperats | **16 PASS** | No és lint de tot el repositori |
+
+**SUPERADA PER aquesta evidència local**, exclusivament per aquest tall i aquests bytes, l'afirmació anterior que el runner PHP no s'ha executat. El PASS del runner continua sent estàtic. No s'atribueix cap PASS de PHP 8.4 ni de CI a aquestes execucions locals PHP 8.3.
+
+Manifest de les 18 fonts de main:
+| Ruta | Blob Git |
+| --- | --- |
+| `sif/src/Service/IncidentLifecycleService.php` | `9bcf9cc80d69498eb783e1c2af82e01535473d5e` |
+| `sif/src/Repository/IncidentRepository.php` | `83812c081f6a68509af86a91faa70a171a2ce19f` |
+| `sif/src/Repository/IncidentActionRepository.php` | `285e01c16ac21b2cdb6be0cccb8007c9e4598203` |
+| `sif/public/api/incidents/manage.php` | `f7bb29912f3cad2cb9ca713d53b0f300df42741b` |
+| `sif/public/sif/incidencies/actions.php` | `a3b3d80685a3ce9562b38441fe6f266640d201f7` |
+| `intranet/ajax/sif/sifIncidents.php` | `f9d09ae67f3551374b9cebe0dc442b7c7d04b56a` |
+| `intranet/ajax/sif/sifPanelLaunch.php` | `cb0408b3bfdc539adaa8c8582eecd283e6ce84c4` |
+| `intranet/SifIncidentPanelRuntimeGate.php` | `f80cd6e3d36231613b0afdd021ba0f588cc6428b` |
+| `intranet/sif-verifactu.php` | `0f66a1b015c9189459e80ef3677038339ccf4f2a` |
+| `intranet/js/sif-verifactu.js` | `17fc401500ad96c636547168d5e2f430f7127276` |
+| `sif/database/migrations/2026_09_29_000010_add_incident_lifecycle.sql` | `f46960e3f1e831b1bda3584bd7b0ccf26fda1703` |
+| `intranet/scripts/sync-sif-incidents.php` | `1ede80af779ace2d61caa717c1886e19bce904a0` |
+| `intranet/SifIncidentSyncApplication.php` | `40f3f0ad5fb09c1089dab7bd27c7ceaa9db2ac10` |
+| `intranet/SifInternalIncidentClient.php` | `4d5142da474e0d2cd839e19439d3197b49c740cb` |
+| `intranet/SifPanelLaunchToken.php` | `69d9de368ee0aaa576abc360c503b7568e43c259` |
+| `intranet/css/sif-verifactu.css` | `538e4fe27aed5a407a17c4617ecd376c452636af` |
+| `intranet/tests/test-uc008-intranet-boundary.php` | `ec7bb918b24bf953a55dd2136512d5ac93974e92` |
+| `intranet/tests/test-alternate-incident-sync-disabled.php` | `6a8a55e00ca3047e0e7eeecc2d73db0c66b26b3c` |
+
+Runner candidat sense canvis: `4b896fd393a4469dd9fda0c4d5dacacc545ef75f`.
+
+### Pendents i estat de lliurament
+
+**DOCUMENTAT:** revalidació en #920. **IMPLEMENTAT:** workflow nou només en candidata, runner ja en candidata; runtime compartit preservat. **PROVAT LOCALMENT:** tres runners i 16 lints anteriors. **VERIFICAT:** bytes de 19 fitxers i resultats locals. **DESPLEGAT:** no.
+
+**NO EXECUTAT:** suite SIF global, MySQL/concurrència/rollback, HMAC transport real, navegador/rols/sessió/CSRF, menú de la instal·lació, SMTP, AEAT, E2E PRE i comprovació física d'esquema/configuració. No s'executen les verificacions ajornades d'altres fronts ni s'aplica DDL.
+
+Abans d'entorn cal preparar configuració pròpia, secrets externs i permisos, verificar migració i UNIQUE sense suposar-los aplicats, resoldre #733/#819/#864, política de rols/SLA/notificacions i autorització específica de PRE (el gate actual només admet DEV). Fixtures i evidència del destí real són requisits d'E2E, no s'inventen dades o destinataris.
+
+**UC-081 PARCIAL / NO-GO operatiu**, pendent de codi compartit, decisions i proves d'entorn. Cap merge, FTP, migració, activació de flags o desplegament.

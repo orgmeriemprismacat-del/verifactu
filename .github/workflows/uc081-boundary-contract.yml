@@ -1,0 +1,38 @@
+name: UC-081 static boundary contract
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Service/IncidentLifecycleService.php"
+      - "sif/src/Repository/IncidentRepository.php"
+      - "sif/src/Repository/IncidentActionRepository.php"
+      - "sif/public/api/incidents/manage.php"
+      - "sif/public/sif/incidencies/actions.php"
+      - "sif/database/migrations/2026_09_29_000010_add_incident_lifecycle.sql"
+      - "sif/tests/run-uc081-boundary-contract.php"
+      - "intranet/SifIncidentPanelRuntimeGate.php"
+      - "intranet/SifIncidentSyncApplication.php"
+      - "intranet/sif-verifactu.php"
+      - "intranet/js/sif-verifactu.js"
+      - "intranet/ajax/sif/sifIncidents.php"
+      - "intranet/ajax/sif/sifPanelLaunch.php"
+      - "intranet/scripts/sync-sif-incidents.php"
+      - ".github/workflows/uc081-boundary-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: PHP runner syntax
+        run: php -l sif/tests/run-uc081-boundary-contract.php
+      - name: Static sources only (no database or environment acceptance)
+        run: php sif/tests/run-uc081-boundary-contract.php
