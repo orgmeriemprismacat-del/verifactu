@@ -119,3 +119,9 @@ Els **191 asserts són acumulats i solapats**; no són 191 escenaris E2E indepen
 **Preflight no destructiu:** `node sif/scripts/check-uc015-pack-release.cjs` classifica els manifests de SIF i PAY. Sobre els manifests observats el 17/10, PAY declara les cinc dependències PACK; el manifest SIF de `main` **encara no inclou** `public/api/redsys/pack-status.php`, `src/Service/PackReturnReceiptStatusPolicy.php` i `src/Service/RedsysPackPaymentStatusService.php`. **NO-GO de paquet** fins promoció dins del propietari #976, execució del builder i proves d'entorn. No modificar el manifest compartit des d'aquest lot.
 
 La tasca UC-015 general continua pendent de fraccions #868, executor/receptor multi-F1 #856/#778, altres dependències de GRUP #1002/#976, i comprovacions de MySQL8, Redsys, PDF/QR/AEAT/SMTP i HTTP real. No declarar el circuit complet per la sola disponibilitat del codi.
+
+## Promoció de guard de fraccions — 17/10/2026
+
+**SUPERADA PER #1006** la PR #868, tancada sense merge. Incorporats byte-idèntics web/inc/PackPaymentGate.php (blob 8093c0723aad330b0c00027362d985823290bba2), el test uc015_pack_fraction_checkout_test.php (blob 3cb57898ae50ffbcecbb6d74d997a1cc576fca81), README, dossier 12 i evidència. La restricció SIF_ENV s'aplica a DEV/DEVELOPMENT/TEST/TESTING amb els altres flags exigits. No s'ha activat cap flag.
+Les 108 proves PHP PASS són evidència de la PR #868 al seu commit, no de GitHub Actions ni de MySQL real. La correcció de sessions #1003 també s'ha incorporat byte-idèntica a #1006 i ha quedat SUPERADA PER aquest candidat. Main de referència: 89859625f94629c56d83649cf7c62358a962f22d. #1006 continua no fusionada, sense desplegar.
+UC-015 general: NO-GO fins al connector fiscal multireceptor, release del SIF, MySQL/Redsys/E2E i aprovacions pendents.
