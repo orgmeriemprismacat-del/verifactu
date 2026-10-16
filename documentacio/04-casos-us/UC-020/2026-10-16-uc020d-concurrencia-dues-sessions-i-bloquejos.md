@@ -61,3 +61,7 @@ S'han recuperat els fitxers de #967 i rellegit els SHA Git locals abans d'execut
 | `web/tests/uc020d_claim_two_connections_mysql_test.php` | `d3a95eae1e314fc13f472081933cbd4b34edb9cf` | `php -l` i `php -n -l`: PASS; NO EXECUTAT MySQL |
 
 **Contrast estructural directe de 4 blobs GitHub**: 7/7 invariants PASS del helper, `require_once`, manifest explícit i generador d'overlay; manifest `0cb80ee990b9f5621ea12fa7926f84c39b392a50`, builder `fbfd397803501acb3982136f81e038da160ca3cf`, guard `dadd031ae7099d7498631867edda8aafb328f422`. Són comprovacions estàtiques; no s'ha executat el build físic, MySQL ni cap transport.
+
+### Estat CI del SHA `26b98f81b680063744ad88fd1362da4d0bc6f721`
+
+GitHub Actions mostra diverses conclusions `failure`, però els tres jobs inspeccionats de `channel-scope` (116952019220), `pay-domain` (116952019248) i `uc111-tests` (116952019030) retornen `steps=[]`. Per tant, **no es pot atribuir aquest failure al codi UC-020d ni certificar tests CI executats**. Els 28 PASS purs descrits a l'addenda provenen d'execució PHP 8.4.24 local sobre blobs exactes. Repetir validació CI només quan hi hagi runners amb passos reals.
