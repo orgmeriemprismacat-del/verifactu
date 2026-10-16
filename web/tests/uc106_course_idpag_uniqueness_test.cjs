@@ -21,11 +21,16 @@ assert.match(query, /\bNOT\s+EXISTS\s*\(\s*SELECT\s+1\s+FROM\s+inscripcions\s+AS
 assert.match(query, /other\.IDPAG\s*=\s*inscripcions\.IDPAG/);
 assert.match(query, /other\.ID\s*<>\s*inscripcions\.ID/);
 assert.doesNotMatch(query, /other\.`INSC CURS`/, 'Inactive sibling must also make IDPAG ambiguous');
+assert.match(query, /AND\s+\(TIPUS_INSC IS NULL OR TIPUS_INSC\s*<>\s*'T'\)/,
+  'TALLER enrollments must not enter a CURS-only payment view');
 
 // Keep legacy behavior for a unique eligible enrollment and reject duplicates.
 assert.match(source, /\$stmt->store_result\(\)/);
-assert.match(source, /\$stmt->num_rows\(\)\s*==\s*1/);
-assert.match(source, /\$stmt->num_rows\(\)\s*>\s*1/);
+assert.doesNotMatch(source, /\$stmt->num_rows\s*\(/, 'mysqli_stmt num_rows is a property, never a method');
+assert.match(source, /\$stmt->bind_param\("s",\s*\$idPag\)/, 'IDPAG must be bound without float conversion');
+assert.doesNotMatch(source, /^\s*echo\s+\$idPag\s*;/m, 'Raw IDPAG must not leak into checkout markup');
+assert.match(source, /\$stmt->num_rows\s*==\s*1/);
+assert.match(source, /\$stmt->num_rows\s*>\s*1/);
 assert.match(source, /throw new Exception\('',1512\)/);
 assert.ok(!/\b(?:UPDATE|INSERT|DELETE)\s+inscripcions\b/i.test(query), 'Reader must not write to enrollment');
 
@@ -45,6 +50,8 @@ assert.match(gateSql, /\bNOT EXISTS\s*\(\s*SELECT 1 FROM inscripcions other/i);
 assert.match(gateSql, /other\.IDPAG\s*=\s*i\.IDPAG/);
 assert.match(gateSql, /other\.ID\s*<>\s*i\.ID/);
 assert.doesNotMatch(gateSql, /other\.\x60INSC CURS\x60/, 'Inactive sibling cannot rebind durable IDPAG');
+assert.match(gateSql, /AND\s+\(i\.TIPUS_INSC IS NULL OR i\.TIPUS_INSC\s*<>\s*'T'\)/,
+  'Direct CURS POST must exclude TALLER enrollments even with unique IDPAG');
 assert.match(gateSource, /\$stmt->num_rows\s*!==\s*1/);
 assert.doesNotMatch(source, /procés de reserva de la plaça/i, 'UC-115 is paused; do not promise reserved seats');
 
