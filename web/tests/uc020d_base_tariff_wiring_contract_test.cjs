@@ -20,7 +20,7 @@ const checks = [
       && price.includes("base_price_cents'] = $baseCents")
       && price.includes("base_price_proof'] = self::baseTariffProof(")],
   ['proof canonicalizes cents without browser arithmetic',
-    price.includes('self::cents((string) $rawAmount)')],
+    price.includes('self::cents($rawAmount)')],
   ['preu is required to be InnoDB',
     promotion.includes("'course_enrollment_pricing_snapshot', 'preu'")],
   ['preu rechecked and locked with MySQL FOR SHARE',
