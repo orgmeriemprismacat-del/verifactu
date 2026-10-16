@@ -36,6 +36,17 @@ final class CourseRegistrationDevActivation
         return $flag === false || $flag === '' || $flag === '1';
     }
 
+    /**
+     * UC-020a: an explicit Carnet Jove claim always requires server-side
+     * entitlement and exact-price validation, even if the general pricing
+     * cutover is disabled. Other discounts retain the existing rollout policy.
+     * The strict requested discount type is checked again by the price guard.
+     */
+    public static function mustValidateSubmittedDiscount(bool $pricingEnabled, mixed $discountType): bool
+    {
+        return $pricingEnabled || (is_scalar($discountType) && $discountType == 2);
+    }
+
     public static function pricingFromEnvironment(): bool
     {
         return self::authoritativePricing(
