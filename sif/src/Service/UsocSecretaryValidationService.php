@@ -39,6 +39,9 @@ final class UsocSecretaryValidationService
             throw SifException::conflict('This enrollment has an incompatible prior decision');
         }
 
+        // An old MyISAM WEB cannot support the required rollback/CAS. Check
+        // before leaving a REQUESTED journal in the fiscal database.
+        $this->webWriter->assertTransactionalWeb($webDb);
         // Persist the identity/actor/direction before the WEB mutation.
         $begin = $this->decisions->begin(
             $sifDb, $webDb, $requestId, $idInsc, $desired, $actorId, $roles
