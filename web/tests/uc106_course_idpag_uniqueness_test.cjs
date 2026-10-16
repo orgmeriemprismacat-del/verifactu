@@ -48,4 +48,24 @@ assert.doesNotMatch(gateSql, /other\.\x60INSC CURS\x60/, 'Inactive sibling canno
 assert.match(gateSource, /\$stmt->num_rows\s*!==\s*1/);
 assert.doesNotMatch(source, /procés de reserva de la plaça/i, 'UC-115 is paused; do not promise reserved seats');
 
+
+// The AJAX selector must not route an ambiguous original IDPAG to either
+// CURS or TALLER by silently using the first matching enrollment.
+const selectorSource = fs.readFileSync(
+  path.join(__dirname, '..', 'ajax', 'mostrar_pagina_pagament_automatic.php'),
+  'utf8'
+);
+const selectorMatch = selectorSource.match(/\$cnsInsc\s*=\s*"(SELECT TIPUS_INSC[\s\S]*?LIMIT 2)";/);
+assert.ok(selectorMatch, 'AJAX payment selector must read a bounded enrollment query');
+const selectorSql = selectorMatch[1];
+assert.match(selectorSql, /WHERE IDPAG=\?/);
+assert.match(selectorSql, /\bNOT EXISTS\s*\(\s*SELECT 1 FROM inscripcions other/i);
+assert.match(selectorSql, /other\.IDPAG\s*=\s*inscripcions\.IDPAG/);
+assert.match(selectorSql, /other\.ID\s*<>\s*inscripcions\.ID/);
+assert.doesNotMatch(selectorSql, /other\.\x60INSC CURS\x60/, 'Inactive historical sibling must block');
+assert.match(selectorSource, /\$stmt->bind_param\("s", \$originalIdPag\)/);
+assert.match(selectorSource, /\$stmt->store_result\(\)/);
+assert.match(selectorSource, /\$stmt->num_rows\s*!==\s*1/);
+assert.match(selectorSource, /PAYMENT_ENROLLMENT_NOT_UNIQUE/);
+
 console.log('PASS UC-106 WEB COURSE IDPAG cross-status uniqueness contract (structural)');
