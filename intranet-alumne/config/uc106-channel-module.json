@@ -1,0 +1,52 @@
+{
+  "uc": "UC-106",
+  "version": 2,
+  "status": "PREPARED_NOT_DEPLOYED",
+  "portal_public_files": [
+    "pagaments-cursos.php",
+    "inc/CampusPaymentSession.php",
+    "ajax/cursos/obtenirUrlPagament.php",
+    "ajax/cursos/contextPagament.php",
+    "js/course-payment.js"
+  ],
+  "intranet_public_files": [
+    "enllac-pagament-curs.php",
+    "js/uc106-course-payment-navigation.js"
+  ],
+  "private_shared_web_files": [
+    "CourseCheckoutToken.php",
+    "inc/ExistingCoursePaymentAccess.php",
+    "inc/PrismaPayUrls.php",
+    "inc/WebDatabaseConfig.php"
+  ],
+  "layout_deltas": [
+    {
+      "target": "intranet-alumne/meus-cursos.php",
+      "source_git_blob": "f409d45f582c9b51a36d82caff2bc9448054084a",
+      "patch": "intranet-alumne/integration/uc106-meus-cursos.patch",
+      "applied": false
+    },
+    {
+      "target": "intranet/alumnes-mostrar-alumne.php",
+      "source_git_blob": "83d6165b3e0fb243e475cbf5663b0dd6cc316e69",
+      "patch": "intranet/integration/uc106-consulta-alumne.patch",
+      "applied": false
+    }
+  ],
+  "consumer_dependency": {
+    "pr": 1004,
+    "reviewed_head": "8bf15928394acfdef8e2aa20526dcec0435b40a8"
+  },
+  "blocked_payment_dependency": {
+    "pr": 996,
+    "reviewed_head": "6d3940b0d21d2483691e1afb1ff51d27ab3b29cd",
+    "case": "AP after USOC denial, VALID_DESC=2"
+  },
+  "notes": [
+    "Partial channel module: never copy all original/codi-drive or the full repository.",
+    "Keep private shared code outside the DocumentRoot; PRISMA_COURSE_ACCESS_CODE_ROOT selects it.",
+    "Existing intranet authentication/read dependencies remain required.",
+    "Layout sources need a fresh hash check before applying an overlay.",
+    "No automatic DB/flag/configuration changes or deployment."
+  ]
+}

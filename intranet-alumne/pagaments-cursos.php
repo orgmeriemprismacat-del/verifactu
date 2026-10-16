@@ -44,14 +44,15 @@ header('Content-Type: text/html; charset=utf-8');
 <p>Pots continuar el pagament de la teva inscripció. Si necessites ajuda, contacta amb secretaria.</p>
 <p id="course-payment-message" role="status" aria-live="polite"></p>
 <?php if ($courses === []): ?><p>No hi ha cursos disponibles en aquest compte.</p><?php else: ?>
-<table><thead><tr><th>Curs</th><th>Inscripció</th><th>Pagament</th></tr></thead><tbody>
+<table><thead><tr><th>Curs</th><th>Edició</th><th>Inscripció</th><th>Pagament</th></tr></thead><tbody>
 <?php foreach ($courses as $course):
     $canPay = true;
     try { ExistingCoursePaymentAccess::assertPayable($course, $username); ExistingCoursePaymentAccess::idpag((string) $course['IDPAG']); }
     catch (Throwable $error) { $canPay = false; }
 ?>
-<tr><td><?= $html($course['CURS']) ?></td><td><?= $html($course['ID']) ?></td><td>
+<tr><td><?= $html($course['CURS']) ?></td><td><?= $html($course['MES']) ?>/<?= $html($course['ANY']) ?></td><td><?= $html($course['ID']) ?></td><td>
 <?php if ($canPay): ?><button type="button" class="payInsc" data-idpag="<?= $html($course['IDPAG']) ?>">Continuar el pagament</button>
+<?php elseif (ExistingCoursePaymentAccess::balanceState($course) === 'NO_PENDING_AMOUNT'): ?>Sense import pendent.
 <?php else: ?>Consulta el pagament amb secretaria.<?php endif; ?>
 </td></tr>
 <?php endforeach; ?></tbody></table><?php endif; ?>

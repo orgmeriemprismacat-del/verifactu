@@ -20,14 +20,14 @@ $_SERVER=['REQUEST_METHOD'=>getenv('FIXTURE_METHOD'),'HTTP_HOST'=>'campus-dev.ex
  'HTTP_SEC_FETCH_SITE'=>getenv('FIXTURE_FETCH_SITE')];
 $_GET=['idPag'=>getenv('FIXTURE_IDPAG'),'tipusInsc'=>'G','username'=>'other'];
 ob_start();
-require getenv('FIXTURE_ROOT').'/intranet-alumne/ajax/cursos/obtenirUrlPagament.php';
+require getenv('FIXTURE_ROOT').'/intranet-alumne/ajax/cursos/'.getenv('FIXTURE_ENDPOINT');
 $response=ob_get_clean();
 echo json_encode(['status'=>http_response_code()?:200,'body'=>json_decode($response,true,16,JSON_THROW_ON_ERROR),'queries'=>count(mysqli::$queries)],JSON_THROW_ON_ERROR);
 PHP;
 file_put_contents($temp.'/run.php',$child);
 $row = ['ID'=>'101','IDPAG'=>'201','USUARI'=>'student.one','CURS'=>'COURSE',
- 'A_PAGAR'=>'90.00','PAGAMENT'=>'10.00','INSC CURS'=>'0','TIPUS_INSC'=>'I','TIPUS_DESC'=>'0','VALID_DESC'=>'1'];
-$env=array_merge(getenv(),['FIXTURE_ROOT'=>$root,'FIXTURE_LOGGED_IN'=>'1','FIXTURE_GUEST'=>'0',
+ 'A_PAGAR'=>'90.00','PAGAMENT'=>'10.00','INSC CURS'=>'0','TIPUS_INSC'=>'I','TIPUS_DESC'=>'0','VALID_DESC'=>'1','ANY'=>'2026','MES'=>'10'];
+$env=array_merge(getenv(),['FIXTURE_ROOT'=>$root,'FIXTURE_LOGGED_IN'=>'1','FIXTURE_GUEST'=>'0','FIXTURE_ENDPOINT'=>'obtenirUrlPagament.php',
  'PRISMA_COURSE_ACCESS_CODE_ROOT'=>$root.'/web','FIXTURE_USERNAME'=>'student.one','FIXTURE_ROWS'=>json_encode([$row]),'FIXTURE_METHOD'=>'GET',
  'FIXTURE_FETCH_SITE'=>'same-origin','FIXTURE_IDPAG'=>'201','SIF_ENV'=>'development',
  'PRISMA_CAMPUS_CONFIG_FILE'=>$temp.'/config.php','PRISMA_CAMPUS_EXPECTED_ORIGIN'=>'https://campus-dev.example.test',
@@ -64,15 +64,34 @@ try {
   if(!$ok&&(isset($actual['body']['url'])||str_contains($stdout,'student.one')||str_contains($stdout,'fixture-only'))) throw new RuntimeException('Failure disclosure');
   ++$pass;
  }
+ foreach ([ [[],200,true], [['FIXTURE_LOGGED_IN'=>'0'],401,false],
+  [['FIXTURE_GUEST'=>'1'],401,false], [['FIXTURE_METHOD'=>'POST'],405,false],
+  [['FIXTURE_FETCH_SITE'=>'cross-site'],403,false],
+  [['PRISMA_CAMPUS_EXPECTED_ORIGIN'=>'https://other.example.test'],503,false]
+ ] as [$delta,$status,$ok]) {
+  $process=proc_open([PHP_BINARY,'-n','-d','extension=ctype',$temp.'/run.php'],[1=>['pipe','w'],2=>['pipe','w']],$pipes,null,array_merge($env,$delta,['FIXTURE_ENDPOINT'=>'contextPagament.php']));
+  $out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($process);
+  $actual=json_decode($out,true,16,JSON_THROW_ON_ERROR);
+  if($exit!==0||$err!==''||$actual['status']!==$status||$actual['body']['ok']!==$ok||$actual['queries']!==0
+   ||($ok&&($actual['body']['payOrigin']??null)!=='https://pay-dev.prisma.cat')||isset($actual['body']['url']))throw new RuntimeException('Context response failed '.$out.' '.$err);
+  ++$pass;
+ }
  // Render the actual page, verifying a second account is excluded and text is escaped.
  $pageChild=$child;
- $pageChild=str_replace("require getenv('FIXTURE_ROOT').'/intranet-alumne/ajax/cursos/obtenirUrlPagament.php';", "require getenv('FIXTURE_ROOT').'/intranet-alumne/pagaments-cursos.php';",$pageChild);
+ $pageChild=str_replace("require getenv('FIXTURE_ROOT').'/intranet-alumne/ajax/cursos/'.getenv('FIXTURE_ENDPOINT');", "require getenv('FIXTURE_ROOT').'/intranet-alumne/pagaments-cursos.php';",$pageChild);
  $pageChild=substr($pageChild,0,strpos($pageChild,'$response=ob_get_clean();')).'echo ob_get_clean();';
  file_put_contents($temp.'/page.php',$pageChild);
  $pageEnv=array_merge($env,['FIXTURE_ROWS'=>json_encode([array_replace($row,['CURS'=>'<script>bad</script>']),array_replace($row,['ID'=>'102','IDPAG'=>'202','USUARI'=>'other','CURS'=>'OTHER_ACCOUNT'])])]);
  $process=proc_open([PHP_BINARY,'-n','-d','extension=ctype',$temp.'/page.php'],[1=>['pipe','w'],2=>['pipe','w']],$pipes,null,$pageEnv);
  $stdout=stream_get_contents($pipes[1]);$stderr=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($process);
  if($exit!==0||$stderr!==''||!str_contains($stdout,'&lt;script&gt;bad&lt;/script&gt;')||str_contains($stdout,'OTHER_ACCOUNT')||!str_contains($stdout,'data-idpag="201"'))throw new RuntimeException('Page render failed '.$stderr);
+ ++$pass;
+ if(!str_contains($stdout,'10/2026'))throw new RuntimeException('Edition not shown');
+ ++$pass;
+ $pageEnv['FIXTURE_ROWS']=json_encode([array_replace($row,['PAGAMENT'=>'90.00'])]);
+ $process=proc_open([PHP_BINARY,'-n','-d','extension=ctype',$temp.'/page.php'],[1=>['pipe','w'],2=>['pipe','w']],$pipes,null,$pageEnv);
+ $out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($process);
+ if($exit!==0||$err!==''||!str_contains($out,'Sense import pendent.')||str_contains($out,'data-idpag='))throw new RuntimeException('Paid course rendering failed');
  ++$pass;
 } finally {
  foreach(glob($temp.'/*') as $file)unlink($file);

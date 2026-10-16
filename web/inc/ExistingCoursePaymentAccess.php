@@ -9,7 +9,7 @@ final class ExistingCoursePaymentAccess
 {
     public const SECRETARY_COURSE_SQL = <<<'SQL'
 SELECT i.ID, i.IDPAG, i.USUARI, i.CURS, i.A_PAGAR, i.PAGAMENT,
-       i.`INSC CURS`, i.TIPUS_INSC, i.TIPUS_DESC, i.VALID_DESC
+       i.`INSC CURS`, i.TIPUS_INSC, i.TIPUS_DESC, i.VALID_DESC, i.ANY, i.MES
 FROM inscripcions i
 WHERE i.ID = ?
   AND NOT EXISTS (SELECT 1 FROM inscripcions other
@@ -19,7 +19,7 @@ SQL;
 
     public const OWNED_COURSE_SQL = <<<'SQL'
 SELECT i.ID, i.IDPAG, i.USUARI, i.CURS, i.A_PAGAR, i.PAGAMENT,
-       i.`INSC CURS`, i.TIPUS_INSC, i.TIPUS_DESC, i.VALID_DESC
+       i.`INSC CURS`, i.TIPUS_INSC, i.TIPUS_DESC, i.VALID_DESC, i.ANY, i.MES
 FROM inscripcions i
 WHERE i.IDPAG = ? AND i.USUARI = ? AND i.USUARI <> '0'
   AND NOT EXISTS (SELECT 1 FROM inscripcions other
@@ -29,7 +29,7 @@ SQL;
 
     public const COURSES_SQL = <<<'SQL'
 SELECT i.ID, i.IDPAG, i.USUARI, i.CURS, i.A_PAGAR, i.PAGAMENT,
-       i.`INSC CURS`, i.TIPUS_INSC, i.TIPUS_DESC, i.VALID_DESC
+       i.`INSC CURS`, i.TIPUS_INSC, i.TIPUS_DESC, i.VALID_DESC, i.ANY, i.MES
 FROM inscripcions i
 WHERE i.USUARI = ? AND i.USUARI <> '0' AND i.`INSC CURS` IN ('0', '1', 'M')
 ORDER BY i.ANY DESC, i.MES DESC, i.CURS, i.ID DESC
@@ -137,6 +137,18 @@ SQL;
         }
     }
 
+    /** Presentation only; this does not prove a bank settlement or invoice. */
+    public static function balanceState(array $row): string
+    {
+        try {
+            $total = self::cents($row['A_PAGAR'] ?? null);
+            $paid = self::cents($row['PAGAMENT'] ?? null);
+        } catch (RuntimeException $error) {
+            return 'REVIEW';
+        }
+        return $paid >= $total ? 'NO_PENDING_AMOUNT' : 'PENDING';
+    }
+
     private static function username(string $username): void
     {
         if ($username === '' || $username === '0' || strlen($username) > 100
@@ -158,14 +170,15 @@ SQL;
     private static function rows(mysqli_stmt $stmt): array
     {
         if (!$stmt->bind_result($id, $idpag, $owner, $course, $total, $paid,
-            $state, $type, $discount, $valid)) {
+            $state, $type, $discount, $valid, $year, $month)) {
             throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
         }
         $rows = [];
         while (($fetched = $stmt->fetch()) === true) {
             $rows[] = ['ID' => $id, 'IDPAG' => $idpag, 'USUARI' => $owner, 'CURS' => $course,
                 'A_PAGAR' => $total, 'PAGAMENT' => $paid, 'INSC CURS' => $state,
-                'TIPUS_INSC' => $type, 'TIPUS_DESC' => $discount, 'VALID_DESC' => $valid];
+                'TIPUS_INSC' => $type, 'TIPUS_DESC' => $discount, 'VALID_DESC' => $valid,
+                'ANY' => $year, 'MES' => $month];
         }
         if ($fetched === false) throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
         return $rows;

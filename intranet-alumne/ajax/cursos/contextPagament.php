@@ -1,0 +1,28 @@
+<?php
+declare(strict_types=1);
+header('Cache-Control: private, no-store, max-age=0');
+header('Referrer-Policy: no-referrer');
+header('X-Content-Type-Options: nosniff');
+header('Content-Type: application/json; charset=utf-8');
+require_once dirname(__DIR__, 2) . '/inc/CampusPaymentSession.php';
+try {
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+        header('Allow: GET');
+        throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 405);
+    }
+    if (isset($_SERVER['HTTP_SEC_FETCH_SITE']) && $_SERVER['HTTP_SEC_FETCH_SITE'] !== 'same-origin') {
+        throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 403);
+    }
+    $configured = getenv('PRISMA_COURSE_ACCESS_CODE_ROOT');
+    $root = is_string($configured) ? realpath($configured) : false;
+    if ($root === false || !is_file($root . '/inc/PrismaPayUrls.php')) {
+        throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
+    }
+    require_once $root . '/inc/PrismaPayUrls.php';
+    CampusPaymentSession::open();
+    echo json_encode(['ok' => true, 'payOrigin' => PrismaPayUrls::base()], JSON_THROW_ON_ERROR);
+} catch (Throwable $error) {
+    $code = $error->getCode();
+    http_response_code(in_array($code, [401, 403, 405], true) ? $code : 503);
+    echo '{"ok":false,"message":"Accedeix al campus per consultar el pagament."}';
+}

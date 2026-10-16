@@ -5,25 +5,26 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../js/course-payment.js'), 'utf8');
 let pass = 0;
-async function run({url, status = true, ok = true, busy = false, raw = '201', thrown = false} = {}) {
-  let listener, target, calls = [], messages = [];
+async function run({url, status = true, ok = true, busy = false, raw = '201', type = 'I', thrown = false} = {}) {
+  let listener, target, calls = [], messages = [], stopped = false;
   const message = {set textContent(value) { messages.push(value); }};
-  const button = {id: 'pay-' + raw + '-I', dataset: busy ? {paymentBusy: '1'} : {}, disabled: false};
+  const button = {id: 'pay-' + raw + '-' + type, dataset: busy ? {paymentBusy: '1'} : {}, disabled: false};
   const document = {
     currentScript: {src: 'https://campus-dev.example.test/intranet-alumnes/js/course-payment.js'},
     body: {dataset: {payOrigin: 'https://pay-dev.prisma.cat'}},
     getElementById() { return message; },
+    querySelector() { return null; },
     addEventListener(type, fn, capture) { assert.equal(type, 'click'); assert.equal(capture, true); listener = fn; }
   };
-  vm.runInNewContext(source, {document, URL, window: {location: {assign(value) { target = value; }}, alert() {}} ,
+  vm.runInNewContext(source, {document, URL, MutationObserver: class {observe(){}}, window: {location: {assign(value) { target = value; }}, alert() {}} ,
     fetch: async function(endpoint, options) {
       calls.push({endpoint: endpoint.href, options});
       if (thrown) throw new Error('network');
       return {ok: status, async json() { return {ok, url: url || 'https://pay-dev.prisma.cat/pagament/#v1.201.101.9999999999.' + 'a'.repeat(43)}; }};
     }
   });
-  await listener({target: {closest() { return button; }}, preventDefault() {}, stopImmediatePropagation() {}});
-  return {target, calls, button, messages};
+  await listener({target: {closest() { return button; }}, preventDefault() {}, stopImmediatePropagation() {stopped = true;}});
+  return {target, calls, button, messages, stopped};
 }
 (async () => {
   let result = await run();
@@ -68,6 +69,11 @@ async function run({url, status = true, ok = true, busy = false, raw = '201', th
   }
   for (const config of [{busy:true}, {raw:'0'}, {raw:'201&username=other'}, {raw:'1e3'}]) {
     result=await run(config); assert.equal(result.calls.length,0); ++pass;
+  }
+  for (const type of ['G', 'P', 'T', 'UNKNOWN']) {
+    result = await run({type});
+    assert.equal(result.calls.length, 0); ++pass;
+    assert.equal(result.stopped, false, 'separate product handler remains active'); ++pass;
   }
   console.log(`UC106 browser payment adapter: ${pass} PASS / 0 FAIL (VM, no browser/HTTP)`);
 })().catch(error => { console.error(error); process.exitCode=1; });

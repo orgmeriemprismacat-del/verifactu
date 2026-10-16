@@ -6,9 +6,12 @@ Canal parcial: aquest lot implementa la consulta dels cursos i l'accés al pagam
 
 - `pagaments-cursos.php`: pantalla autònoma dels cursos del compte actual, inclosos els acabats encara pendents; no filtra per data de finalització.
 - `ajax/cursos/obtenirUrlPagament.php`: GET `idPag`, resposta JSON `{ok,url}`. Revalida sessió actual del campus i titularitat a WEB. Ignora username, DNI, tipusInsc i imports del navegador. No accepta una sessió serialitzada com a prova d'identitat.
-- `js/course-payment.js`: client de la pantalla. També intercepta els botons originals `.payInsc` (`pay-IDPAG-TIPUS`) si s'inclou al seu document amb `data-pay-origin` renderitzat al servidor. Atura el consumidor antic; no s'han copiat els altres handlers d'aula oberta/certificat ni el monòlit IntranetAlumne.
+- `js/course-payment.js`: client de la pantalla i adaptador per als botons CURS originals `.payInsc` (`pay-IDPAG-I/R`). Resol l'origen PAY des de l'atribut del servidor o, quan falta al portal antic, des de `ajax/cursos/contextPagament.php`, amb sessió actual. Atura només el consumidor antic de CURS; G/P/T i altres tipus conserven els seus handlers.
+- El mateix script afegeix «Pagaments dels meus cursos» al contingut del portal quan l'AJAX el carrega; no necessita escriure el menú de BD. L'adaptador de secretaria `../intranet/js/uc106-course-payment-navigation.js` incorpora una acció al modal d'inscripció amb la seva ID actual.
 
-La pàgina original `meus-cursos.php` i el menú complet **no s'han promogut**; el punt d'entrada executable d'aquest increment és `pagaments-cursos.php`. La col·locació al menú i l'overlay sobre el portal instal·lat formen part de la integració del canal, encara no feta ni autoritzada com a desplegament.
+La pàgina original `meus-cursos.php` i el menú complet **no s'han promogut**; el punt d'entrada executable d'aquest increment és `pagaments-cursos.php`. L'adaptació de navegació està implementada, i els dos deltes mínims d'inclusió d'script són `integration/uc106-meus-cursos.patch` i `../intranet/integration/uc106-consulta-alumne.patch`. S'han provat sobre còpies temporals dels blobs revisats. **No s'han aplicat a les pàgines dels canals o del hosting.** Verificar el hash exacte de la pàgina instal·lada abans d'integrar-los; conservar les seves millores si difereix. [Traça del nou increment](../documentacio/04-casos-us/UC-106/08-navegacio-i-edicio-cursos-2026-10-16.md).
+
+El llistat mostra curs, edició i ID de matrícula, i indica «Sense import pendent» quan correspon. No atribueix un cobrament bancari ni una factura a aquest simple saldo acadèmic.
 
 ## Configuració externa necessària
 
@@ -39,6 +42,8 @@ php intranet-alumne/tests/course_payment_runtime_test.php
 php intranet-alumne/tests/course_payment_secretary_runtime_test.php
 python3 intranet-alumne/tests/course_payment_sql_test.py
 node intranet-alumne/tests/course_payment_browser_test.cjs
+node intranet-alumne/tests/course_payment_navigation_test.cjs
+python3 intranet-alumne/tests/course_payment_integration_patch_test.py
 ```
 
 S'executen classes, AJAX, pàgina i JavaScript reals, amb adaptadors d'identitat/DB/DOM on s'indica. El runner de runtime carrega ctype explícitament amb `php -n`. La prova SQL usa SQLite sintètic, no MySQL. Autenticació real, dades, HTTP/navegador, SMTP, Redsys i E2E continuen ajornats fins al final. Sense merge, FTP, desplegament o migracions.

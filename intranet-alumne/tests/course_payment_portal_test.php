@@ -9,7 +9,7 @@ putenv('SIF_ENV=development');
 putenv('UC014_COURSE_CHECKOUT_HMAC_SECRET=' . str_repeat('fixture-only-', 4));
 $base = ['ID'=>'101','IDPAG'=>'201','USUARI'=>'student.one','CURS'=>'COURSE',
     'A_PAGAR'=>'90.10','PAGAMENT'=>'10.10','INSC CURS'=>'0','TIPUS_INSC'=>'I',
-    'TIPUS_DESC'=>'0','VALID_DESC'=>'1'];
+    'TIPUS_DESC'=>'0','VALID_DESC'=>'1','ANY'=>'2026','MES'=>'10'];
 $pass = 0;
 $assert = function(bool $value, string $name) use (&$pass): void {
     if (!$value) throw new RuntimeException($name); ++$pass;
@@ -61,6 +61,11 @@ $reject(fn()=>ExistingCoursePaymentAccess::link($db,'student.one','201'),'Unknow
 mysqli::$data=[$base,array_replace($base,['ID'=>'102','IDPAG'=>'202','USUARI'=>'other'])];
 $courses=ExistingCoursePaymentAccess::courses($db,'student.one');
 $assert(count($courses)===1&&$courses[0]['ID']==='101','Only own courses');
+$assert($courses[0]['ANY']==='2026'&&$courses[0]['MES']==='10','Edition of the original enrollment');
+$assert(ExistingCoursePaymentAccess::balanceState($base)==='PENDING','Positive debt shown');
+$assert(ExistingCoursePaymentAccess::balanceState(array_replace($base,['PAGAMENT'=>'90.10']))==='NO_PENDING_AMOUNT','No outstanding amount');
+$assert(ExistingCoursePaymentAccess::balanceState(array_replace($base,['A_PAGAR'=>'0.00','PAGAMENT'=>'0.00']))==='NO_PENDING_AMOUNT','Free course has no debt');
+$assert(ExistingCoursePaymentAccess::balanceState(array_replace($base,['PAGAMENT'=>null]))==='REVIEW','Unknown payment not presented as settled');
 $before=mysqli::$data;
 $one=ExistingCoursePaymentAccess::link($db,'student.one','201');
 $two=ExistingCoursePaymentAccess::link($db,'student.one','201');
@@ -68,6 +73,10 @@ $assert(mysqli::$data===$before,'Regeneration does not mutate enrollment');
 $assert(CourseCheckoutToken::verify(parse_url($one,PHP_URL_FRAGMENT))['idpag']===CourseCheckoutToken::verify(parse_url($two,PHP_URL_FRAGMENT))['idpag'],'Regenerate same IDPAG');
 foreach(['', '0', "student\0one"] as $name) $reject(fn()=>ExistingCoursePaymentAccess::link($db,$name,'201'),'No empty owner fallback');
 $assert(count(array_filter(mysqli::$queries,fn($sql)=>!str_starts_with($sql,'SELECT ')))===0,'SELECT only');
+mysqli::$data=[array_replace($base,['ID'=>'9007199254740995','IDPAG'=>'9007199254740993'])];
+$precise=CourseCheckoutToken::verify(parse_url(ExistingCoursePaymentAccess::link($db,'student.one','9007199254740993'),PHP_URL_FRAGMENT));
+$assert((string)$precise['idpag']==='9007199254740993','IDPAG above JS integer precision stays exact');
+$assert((string)$precise['enrollment_id']==='9007199254740995','Enrollment identity stays exact');
 mysqli::$data=[array_replace($base,['USUARI'=>'0'])];
 $staff=ExistingCoursePaymentAccess::secretaryLink($db,'101');
 $assert(CourseCheckoutToken::verify(parse_url($staff,PHP_URL_FRAGMENT))['idpag']===201,'Secretary uses existing enrollment without campus account');

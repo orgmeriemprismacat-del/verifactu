@@ -55,8 +55,8 @@ class mysqli_stmt
     public function fetch(): ?bool {
         if (!isset($this->rows[$this->offset])) return null;
         $row = $this->rows[$this->offset++];
-        foreach(['ID','IDPAG','USUARI','CURS','A_PAGAR','PAGAMENT','INSC CURS','TIPUS_INSC','TIPUS_DESC','VALID_DESC'] as $i=>$key) {
-            $this->refs[$i] = $row[$key];
+        foreach(['ID','IDPAG','USUARI','CURS','A_PAGAR','PAGAMENT','INSC CURS','TIPUS_INSC','TIPUS_DESC','VALID_DESC','ANY','MES'] as $i=>$key) {
+            $this->refs[$i] = $row[$key] ?? null;
         }
         return true;
     }
