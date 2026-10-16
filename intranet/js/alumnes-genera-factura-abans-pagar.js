@@ -4,6 +4,7 @@ let idsInsc = [];
 let uc004EntityId = 0;
 let uc004CsrfToken = '';
 let uc004Fingerprint = '';
+let uc004PreviewGeneration = 0;
 let uc004PreviewObservations = '';
 let uc004Preview = null;
 let uc004IssuedUuid = '';
@@ -444,13 +445,27 @@ function refreshUc004Preview(requireReviewAgain) {
     }
 
     var observations = $('#observacions').val().trim();
+    var requestIds = idsInsc.slice();
+    var requestEntityId = uc004EntityId;
+
+    // A new preview invalidates any prior operator acceptance immediately.
+    // Sequence fencing also prevents late responses from restoring stale data.
+    invalidateUc004Preview();
+    clearUc004PreviewFields();
+    var requestGeneration = uc004PreviewGeneration;
 
     secureUc004Request({
         action: 'preview',
-        inscription_ids: idsInsc,
-        entity_id: uc004EntityId,
+        inscription_ids: requestIds,
+        entity_id: requestEntityId,
         observations: observations
     }).done(function(response) {
+        if (requestGeneration !== uc004PreviewGeneration
+            || requestEntityId !== uc004EntityId
+            || observations !== $('#observacions').val().trim()
+            || JSON.stringify(requestIds) !== JSON.stringify(selectedInscriptionIds())) {
+            return;
+        }
         if (!response || response.ok !== true) {
             invalidateUc004Preview();
             showUc004Error(
@@ -458,6 +473,16 @@ function refreshUc004Preview(requireReviewAgain) {
                     ? response.error
                     : "No s'ha pogut preparar el preview SIF."
             );
+            return;
+        }
+
+        // Never accept a mismatched server preview for another selection.
+        var returnedIds = (response.selection || {}).ids || [];
+        var returnedEntityId = Number((response.billing || {}).entity_id || 0);
+        if (JSON.stringify(returnedIds) !== JSON.stringify(requestIds)
+            || returnedEntityId !== requestEntityId) {
+            invalidateUc004Preview();
+            showUc004Error('La previsualització no correspon a la selecció actual.');
             return;
         }
 
@@ -481,6 +506,9 @@ function refreshUc004Preview(requireReviewAgain) {
             mostrarModalSuccess();
         }
     }).fail(function(jqXHR) {
+        if (requestGeneration !== uc004PreviewGeneration) {
+            return; // Ignore a failure from an already superseded preview.
+        }
         invalidateUc004Preview();
 
         if (jqXHR.status === 401 || jqXHR.status === 403) {
@@ -908,6 +936,7 @@ function secureUc004Request(payload) {
 }
 
 function invalidateUc004Preview() {
+    uc004PreviewGeneration++;
     uc004Fingerprint = '';
     uc004PreviewObservations = '';
     uc004Preview = null;
