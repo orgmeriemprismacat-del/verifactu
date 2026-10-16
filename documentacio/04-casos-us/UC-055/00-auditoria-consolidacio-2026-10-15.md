@@ -145,3 +145,15 @@ Els fitxers fiscals nous de `sif/` **no tenen contrapart equivalent a `original/
 ### Gate automatitzat no destructiu
 
 S'ha incorporat també en **#921** `.github/workflows/uc055-document-boundaries.yml`: `pull_request` per a les fonts/repositoris/autoload/proves afectades i `workflow_dispatch`; permisos `contents: read`, `ubuntu-latest`, PHP 8.4, `php -l` dels dos repositoris i dels dos runners i execució dels runners **14 + 13** casos sense cap connexió MySQL, flags o enviament fiscal. Aquesta declaració de workflow **no prova que el runner GitHub l'hagi executat**: cal verificar passos i logs sobre el SHA de capçalera. La CI general d'altres heads retornava `failure` amb jobs sense passos; no es pot explicar com a defecte d'UC-055 sense traça executable.
+
+## 9. Prova de rollback de l'encolat i estat de CI (16/10/2026)
+
+**Ampliació sobre #921:** el runner `sif/tests/run-uc055-document-queue-no-db.php` incorpora ara dues simulacions de `TransactionRunner`: (1) INSERT del job que retorna `false` → excepció 503 → **1 rollback, 0 commits**; (2) INSERT correcte → **1 commit, 0 rollbacks**. La resta dels 13 casos de §8 es conserva intacta. El runner ampliat està publicat amb blob `024cf1cadfca6d02bbc00232a6cab21196f3efc2` i el test segueix sense connexions SQL reals.
+
+**Prova executada localment:** PHP 8.4.24, reconstrucció selectiva dels mètodes afectats i classe `TransactionRunner` equivalent a la inspeccionada; `php -l` i **15/15 PASS** (6 fallades PDO, 3 vies normals/concurrents, 4 validacions negatives, 2 transaccions simulades). No s'ha executat el runner contra els bytes íntegres de `DocumentJobRepository.php` de GitHub ni sobre MySQL. L'absència de test natiu de BD no acredita la visibilitat transaccional ni la concurrència real.
+
+**Workflow de regressió propi en branca:** `.github/workflows/uc055-document-boundaries.yml` (blob `97dd50441bd8c34aace8a78e40b911b76cd2ee55`) activa lint i els dos runners PHP (metadades 14 casos i cua 15 casos) amb PHP 8.4, sense DB. El primer workflow observat al head amb aquesta configuració, run [38895572295](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38895572295), va figurar com a `failure` i el job va retornar **zero passos**. Estat: **CI NO EXECUTADA/NO ACREDITADA**, i no FAIL d'un assert PHP demostrat. No se n'ha modificat cap política de runner, ni s'ha rerun.
+
+**Evidència machine-readable:** [2026-10-16-document-queue-no-db.json](../../05-proves-i-evidencies/UC-055/2026-10-16-document-queue-no-db.json), amb fonts/blobs, abast de cada execució, distinció de CI i gates posteriors. Aquest document actualitza §8 **pel que fa al recompte 15/15**; les 13 comprovacions antigues són antecedent, no una suite diferent ni contradictòria.
+
+**Canals i límits:** la #921 continua limitant-se a repositoris documentals, els seus tests, workflow i dossier. Les PR **#928, #977, #876, #923 i #939** tenen fitxers propis i es mantenen pendents d'integració/verificació coordinada. XML/QR standalone, consulta externa, SMTP, caiguda real i PRE/PROD encara no reben cap GO. Cap merge, desplegament, FTP, migració, SQL, alteració d'original/codi-drive ni activació de flags.
