@@ -2,7 +2,7 @@
 
 **Estat de la decisió:** ACORDADA / RATIFICACIÓ DE COMPORTAMENT HISTÒRIC (16/10/2026).  
 **Origen:** consulta ja implementada al codi original de la WEB i confirmació expressa de la responsable del projecte (16/10/2026): el mateix document, curs, any i edició, amb matrícula vigent, és un duplicat. Aquesta decisió **no introdueix una política nova** ni requereix tornar-la a aprovar.  
-**Aplicació a `main`:** el precheck heretat aplica el predicat, però la protecció atòmica a tots els escriptors encara no està integrada. **Document i adaptacions en PR #937, NO a `main` fins a merge autoritzat.**
+**Aplicació a `main` (revalidació posterior):** el document, el precheck revisat, el classificador i el mutex han estat **integrats a `main` per la PR #937**, merge `3f0a7c7daca4612bd8aa94e808e7a4540bd28287` (16/10/2026). **El mutex encara NO està connectat** als escriptors de `enviarInscripcio.php` i `enviarInscripcioAfiliat.php`; per tant, la unicitat transaccional no està implementada ni desplegada.
 
 ## Regla de negoci exacta i base de codi
 
@@ -38,7 +38,7 @@ Aquesta equivalència, amb les conversions que utilitza realment el llegat i el 
 - `codi-drive/web-actual/ajax/inscripcioDuplicada.php` — blob `b023109f45ee7306273371e72f4312716e768fbd`, idèntic al `web/ajax/inscripcioDuplicada.php` de `main@c3480e175eb1b1015c6df021c577022576521187`.
 - `documentacio-pendent-validacio/06-fitxes-funcionals/uc-107.md` i UML històric — **fitxes anteriors amb pregunta [PENDENT] SUPERADA PER aquesta ratificació del predicat**, conservades sense reescriptura. No inferir que tota la implementació històrica està verificada.
 - Codi parcial de `web/inc/Uc107EnrollmentMutex.php` i `web/inc/Uc107MysqliEnrollmentMutexStore.php` en PR #937: consulta `0/1` preparada, però no connectada als POST.
-- `web/ajax/enviarInscripcio.php` i `enviarInscripcioAfiliat.php` en `main` i #900: reserves IDPAG + insercions; la consulta AJAX de la UI no substitueix el control de concurrència dins del servidor.
+- `web/ajax/enviarInscripcio.php` i `enviarInscripcioAfiliat.php` ja incorporen les distincions USOC de la PR #900 fusionada, però **continuen sense invocar el mutex UC-107**. La consulta AJAX de la UI no substitueix el control de concurrència dins del servidor.
 
 ## Implementació i recuperació (sense decisions noves)
 
@@ -53,8 +53,8 @@ Aquesta equivalència, amb les conversions que utilitza realment el llegat i el 
 
 - **DECISIÓ:** ratificada i registrada a PR #937; encara no integrada a `main`.
 - **IMPLEMENTAT a `main`:** predicat de la consulta AJAX original, però no verificació atòmica a tots els escriptors.
-- **IMPLEMENTAT EN BRANCA:** precheck revisat, classificador i mutex de #937; aquests components no són un recorregut E2E.
+- **IMPLEMENTAT A `main` com a components aïllats:** precheck revisat, classificador i mutex de #937; **NO IMPLEMENTAT** el seu wiring als escriptors ni el recorregut E2E.
 - **PROVES:** els resultats locals ja obtinguts conserven valor històric. **Les proves pendents d'entorn, concurrència, E2E, SMTP, Redsys, AEAT i privacitat es programen per al FINAL DEL DESENVOLUPAMENT, sense executar-les ara.**
 - **Referència de proves a fer:** `documentacio/05-proves-i-evidencies/UC-107/PROVES-DIFERIDES-FINAL-DESENVOLUPAMENT.md`. El fet que estiguin ajornades no elimina els requisits d'implementació encara pendents.
 
-**Traçabilitat:** UC-107 / PR #937; integració coordinada amb #900 i UC-106/#933; titularitat de consulta amb #957; UC-115 pausada. Cap merge, desplegament, migració, execució sobre BD real ni activació de flags autoritzats per aquesta ratificació.
+**Traçabilitat:** UC-107 / PR #937 **ja fusionada**; PR #900 **ja fusionada** però sense guard UC-107 als escriptors; UC-106/#933, titularitat del precheck amb #957; UC-115 pausada. **Fusió de codi no equival a desplegament ni a test funcional**: proves d'entorn diferides, sense migració, execució sobre BD real ni activació de flags per aquesta ratificació.
