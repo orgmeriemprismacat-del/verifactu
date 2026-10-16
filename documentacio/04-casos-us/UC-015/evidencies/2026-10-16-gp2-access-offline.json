@@ -157,5 +157,68 @@
       "No flag activation, merge, FTP, deploy, migrations, real payments, real data or billing."
     ],
     "status": "NO-GO"
+  },
+  "continuation_2026_10_16_mail_and_old_links": {
+    "scope": "Historical V1 PAY URL compatibility, real PACK email template rendering, PACK return status navigation",
+    "code_shas": {
+      "web/tests/uc015_gp2_local_http_boundary_test.cjs": "b59e65728aa328691c7eba21f99fba7265bdaf11",
+      "web/tests/uc015_pack_payment_email_link_test.php": "30b00b6fa37984b0635f79af231b6dd75e0094c0",
+      "web/templates/dades/pagaments/missatgeTextManeresPagar2.php": "3f23bb64c608a997a153d08e25242479d5887739",
+      "web/templates/inscripcions/enviamentPackCurt.php": "0e3d25e6b141febedac04b9bdb545140692f0519",
+      "web/inc/PrismaPayUrls.php": "f430a9e5b4630ab2e2c471cad641d47792e8945e",
+      "web/inc/GroupedPaymentAccessToken.php": "1162aa0db380183c367cc262aa86c82093dd3d52"
+    },
+    "tests_executed": [
+      {
+        "command": "node web/tests/uc015_gp2_local_http_boundary_test.cjs",
+        "status": "PASS",
+        "cases": 29,
+        "exit": 0,
+        "result": "UC015 gp2 loopback HTTP: 29 PASS / 0 FAIL (synthetic DB, no bank)",
+        "new_cases": [
+          "Old /pagaments/<V1> yields HTTP 303",
+          "Bearer removed from Location",
+          "Legacy V1 remains usable after redirect",
+          "Malformed historical V1 path returns 400"
+        ],
+        "environment": "Node 22.16.0, PHP 8.4.24 builtin HTTP 127.0.0.1, DB/view stubs"
+      },
+      {
+        "command": "php web/tests/uc015_pack_payment_email_link_test.php",
+        "status": "PASS",
+        "cases": 21,
+        "exit": 0,
+        "result": "UC015 PACK payment email template: 21 PASS / 0 FAIL (offline)",
+        "environment": "PHP 8.4.24 CLI, actual templates and PrismaPayUrls/GP2 source with exact SHA, no SMTP/DB"
+      },
+      {
+        "command": "php -l web/tests/uc015_pack_payment_email_link_test.php",
+        "status": "PASS",
+        "cases": 1
+      }
+    ],
+    "missing_functional_boundary": {
+      "issue": 971,
+      "evidence": [
+        "web/pagina_efectuar_pagament_grup_automatic.php uses generic respostaOk/Ko without PACK/GRUP status view",
+        "web/js1619773569/pay-course-return.js requires 32-hex view and queries course-only AJAX",
+        "web/inc/PayCourseReturnContext.php is course_return_v1",
+        "web/inc/PayCourseStatusClient.php calls only /api/redsys/course-status.php"
+      ],
+      "classification": "Consumer of terminal browser status after BANK for PACK/GRUP not demonstrated. Safe generic pending page exists; no false confirmation. Separate from verified callback/settlement."
+    },
+    "not_executed": [
+      "SMTP Mailpit/PHPMailer and production email rewriters",
+      "real browser/merchant Redsys return with user session",
+      "SIF-pack/group status endpoint and its user read capability (issue #971)"
+    ],
+    "operations": {
+      "merge": false,
+      "deploy": false,
+      "ftp": false,
+      "migrations": false,
+      "flags_activated": false
+    },
+    "status": "PARTIAL_NO_GO"
   }
 }
