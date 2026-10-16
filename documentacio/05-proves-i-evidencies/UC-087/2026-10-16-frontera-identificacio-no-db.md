@@ -22,7 +22,7 @@
 
 La captura `CourseBillingConfirmation` (WEB/PAY) i `CourseBillingConfirmationPolicy` (SIF) acceptaven un país de dues lletres i un identificador de 5–20 caràcters; el mapper oficial `sif/src/Aeat/FiscalMapper.php` inscriu únicament `Destinatarios.IDDestinatario.NIF` i requereix nou caràcters. Abans de la correcció, una captura podia sobrepassar el contracte de mapper, potencialment arribant a fallada tardana o classificació incorrecta.
 
-El nou guard bloqueja identificadors no representables abans del checkout/intent fiscal, però **no certifica la validesa d'un NIF** ni classifica `IDOtro`. **Fals bloqueig possible**: país no-ES amb NIF espanyol legítim, encara sense camp de tipus documental fiable. Un titular fiscal estranger no ha estat habilitat per aquesta PR; es necessita tipificació validada i regressió de canals.
+El nou guard bloqueja identificadors no representables abans del checkout/intent fiscal, però **no certifica la validesa d'un NIF** ni classifica `IDOtro`. Un document estranger alfanumèric de nou caràcters amb país deixat a ES pot passar el filtre de forma: aquest guard no substitueix una política d'identitat documentada ni la verificació del document. **Fals bloqueig possible**: país no-ES amb NIF espanyol legítim, encara sense camp de tipus documental fiable. Un titular fiscal estranger no ha estat habilitat per aquesta PR; es necessita tipificació validada i regressió de canals.
 
 ## Recuperació, seguretat i criteri de merge
 
