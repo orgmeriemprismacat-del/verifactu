@@ -16,6 +16,23 @@ interface Uc107EnrollmentMutexStore
     public function release(string $lockName): void;
 }
 
+/**
+ * Preserve BOTH causes if cleanup fails while another failure is in flight.
+ * The operation must be reconciled before a retry; neither outcome is success.
+ */
+final class Uc107LockCleanupException extends RuntimeException
+{
+    public function __construct(Throwable $primaryFailure, private Throwable $unlockFailure)
+    {
+        parent::__construct('UC107_UNLOCK_FAILED_AFTER_ERROR', 0, $primaryFailure);
+    }
+
+    public function unlockFailure(): Throwable
+    {
+        return $this->unlockFailure;
+    }
+}
+
 final class Uc107EnrollmentMutex
 {
     /**
@@ -43,6 +60,7 @@ final class Uc107EnrollmentMutex
                 'write_authorized' => false,
             ];
         }
+        $primaryFailure = null;
         try {
             $store->assertOwned($name);
             if ($store->hasMatchingEnrollment($key)) {
@@ -63,9 +81,20 @@ final class Uc107EnrollmentMutex
                 throw new RuntimeException('UC107_PERSISTENCE_NOT_CONFIRMED');
             }
             return ['status' => 'WRITE_ACKNOWLEDGED', 'result' => $result, 'write_authorized' => false];
+        } catch (Throwable $failure) {
+            $primaryFailure = $failure;
+            throw $failure;
         } finally {
-            // Release only AFTER the callback has finished or failed; never before commit.
-            $store->release($name);
+            // A failed unlock must never conceal the original writer/connection
+            // failure: both causes are necessary for safe incident recovery.
+            try {
+                $store->release($name);
+            } catch (Throwable $unlockFailure) {
+                if ($primaryFailure !== null) {
+                    throw new Uc107LockCleanupException($primaryFailure, $unlockFailure);
+                }
+                throw $unlockFailure;
+            }
         }
     }
 
