@@ -55,10 +55,10 @@ foreach ($cases as [$label, $method, $idpag, $merchantKey, $expectedStatus]) {
             . "putenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST=');\n"
             . "putenv('SIF_REDSYS_MERCHANT_KEY="
             . ($merchantKey ? 'unit-fixture-key-not-for-use' : '') . "');\n"
-            . '\$_SERVER[\'REQUEST_METHOD\'] = ' . var_export($method, true) . ";\n"
-            . '\$_POST = [];' . "\n"
+            . '$_SERVER[\'REQUEST_METHOD\'] = ' . var_export($method, true) . ";\n"
+            . '$_POST = [];' . "\n"
             . ($idpag === null ? '' :
-                '\$_POST[\'idPag\'] = ' . var_export($idpag, true) . ";\n")
+                '$_POST[\'idPag\'] = ' . var_export($idpag, true) . ";\n")
             . "register_shutdown_function(static function (): void {"
             . "fwrite(STDERR, '__HTTP_STATUS__' . http_response_code() . '__' . PHP_EOL);"
             . "});\n"
