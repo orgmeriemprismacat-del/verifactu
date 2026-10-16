@@ -46,9 +46,25 @@ final class PayPackReturnContext
             $entries = $_SESSION[self::KEY] ?? [];
             if (!is_array($entries)) throw new RuntimeException('PACK_RETURN_SESSION_INVALID', 503);
             $now = time();
+            $intentUuid = strtolower($intent['uuid_intent']);
             foreach ($entries as $view => $entry) {
                 if (!is_array($entry) || !is_int($entry['expires_at'] ?? null)
-                    || $entry['expires_at'] <= $now) unset($entries[$view]);
+                    || $entry['expires_at'] <= $now) {
+                    unset($entries[$view]);
+                    continue;
+                }
+                // Idempotent handoff for precisely the SAME confirmed SIF
+                // intent, without refreshing its original read-capability TTL.
+                // A different UUID never inherits the previous selector, even
+                // if a provider incorrectly reuses the same DS_ORDER/IDPAG.
+                if (($entry['ds_order'] ?? null) === $dsOrder
+                    && ($entry['idpag'] ?? null) === $idpag
+                    && ($entry['uuid_intent'] ?? null) === $intentUuid
+                    && ($entry['source_type'] ?? null) === 'PACK'
+                    && ($entry['origin'] ?? null) === PrismaPayUrls::base()
+                    && is_string($view) && preg_match('/^[a-f0-9]{32}$/D', $view) === 1) {
+                    return $view;
+                }
             }
             if (count($entries) >= self::LIMIT) throw new RuntimeException('PACK_RETURN_SESSION_LIMIT', 409);
             do { $view = bin2hex(random_bytes(16)); } while (isset($entries[$view]));
