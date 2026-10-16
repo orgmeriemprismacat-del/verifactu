@@ -2,6 +2,7 @@
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
 require_once __DIR__ . '/inc/Uc107MysqliEnrollmentMutexStore.php';
 require_once __DIR__ . '/inc/Uc107EnrollmentBatchScope.php';
+require_once __DIR__ . '/inc/GroupEnrollmentPricingSnapshot.php';
 // ini_set(‘display_errors’, 1);
 // ini_set(‘display_startup_errors’, 1);
 //
@@ -1517,6 +1518,11 @@ class DescompteGrup {
 		$textEdicio = new Text($this->obtenirMesEdicio());
 		$textConegut = $this->obtenirConegut();
 		$numPreuSenseDescompte = $this->obtenirPreuSenseDescompte();
+		// UC-016: preserve original unit pricing before opening the bank.
+		$groupFrozenUnitPricing = GroupEnrollmentPricingSnapshot::quote(
+			$numPreuSenseDescompte->obtenirNumero(), $this->preus[$i][2],
+			$this->preus[$i][0], $this->preus[$i][1], $numAlumnes
+		);
 		$numPreuDescompte = new Numero( floatval($this->preus[$i][2]) );
 
 		$textCodiCurs->arreglarParaulaBD('text_maj');
@@ -1539,7 +1545,8 @@ class DescompteGrup {
 		$groupRequestKey = $this->groupEnrollmentRequestKey;
 		$groupPayloadHash = hash('sha256', serialize(array(
 			$this->dadesContacte, $this->dadesGrup, $codiCurs, $any, $edicio,
-			$datesRealitzacio, $this->preus[$i][2], $tipusInsc, $comentaris, $mailing
+			$datesRealitzacio, $this->preus[$i][2], $groupFrozenUnitPricing,
+			$tipusInsc, $comentaris, $mailing
 		)));
 		$connexio = new ConnexioBBDDSTMT();
 		$connexio->connectarBD();
@@ -1548,7 +1555,7 @@ class DescompteGrup {
 		$engineResult = $connexio->connexio->query(
 			"SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES " .
 			"WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN " .
-			"('respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts')"
+			"('respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts', 'group_enrollment_pricing_snapshot')"
 		);
 		if (!$engineResult) {
 			throw new RuntimeException('No es poden validar els motors de les taules GRUP');
@@ -1561,7 +1568,7 @@ class DescompteGrup {
 		} finally {
 			$engineResult->free();
 		}
-		foreach (array('respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts') as $tableName) {
+		foreach (array('respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts', 'group_enrollment_pricing_snapshot') as $tableName) {
 			if (!isset($engines[$tableName]) || strcasecmp($engines[$tableName], 'InnoDB') !== 0) {
 				throw new RuntimeException('GRUP requereix taules InnoDB abans de registrar');
 			}
@@ -2136,6 +2143,11 @@ class DescompteGrup {
 				throw new RuntimeException('No es pot registrar un participant GRUP');
 			}
 			$uc107LastGroupId = (int) $connexio->lastInsertId();
+			// Same transaction as inscriptions and UC-107 journal. Any mismatch
+			// or unavailable schema rolls back the entire group enrollment.
+			GroupEnrollmentPricingSnapshot::write(
+				$connexio->connexio, $uc107LastGroupId, (int) $idPag, $groupFrozenUnitPricing
+			);
 			$uc107GroupBatch->completeReceipt(
 				['dni'=>$dniAlumne,'curs'=>$codiCurs,'any'=>$any,'mes'=>$edicio],
 				$uc107LastGroupId
