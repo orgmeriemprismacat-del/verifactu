@@ -50,6 +50,34 @@ const checks = [
   ['fail closed if base proof missing or altered',
     promotion.includes('COURSE_BASE_TARIFF_PROOF_REQUIRED')
       && promotion.includes('COURSE_BASE_PRICE_CHANGED_RECONFIRM')],
+  ['coupon lookup freezes the actual stored spelling',
+    promotion.includes('self::canonicalUniqueCode($code, $storedCode)')
+      && promotion.includes("'code' => $storedCode")
+      && promotion.includes("'canonical' => $storedCode . '|' . $display")],
+  ['claim requires exact locked code rather than collation alias',
+    promotion.includes('hash_equals($storedCode, $code)')],
+  ['snapshot validates both trusted base and trusted net',
+    promotion.includes('public static function validatedSnapshotAmounts(')
+      && promotion.includes('$base !== $expectedBase')
+      && promotion.includes('$net !== $expectedNet')],
+  ['snapshot verifies money before its first database read',
+    (() => {
+      const c = promotion.indexOf('public static function insertPriceSnapshot(');
+      const v = promotion.indexOf('self::validatedSnapshotAmounts(', c);
+      const e = promotion.indexOf('self::assertTransactionalTables($db', c);
+      return c >= 0 && v > c && e > v;
+    })()],
+  ['MySQL unique coupon requires repeatable read',
+    promotion.includes('SELECT @@session.transaction_isolation')
+      && promotion.includes('self::assertUniqueClaimIsolation($isolation)')],
+  ['READ COMMITTED refused in integration regression',
+    mysql.includes('SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED')
+      && mysql.includes('COURSE_PROMOTION_REQUIRES_REPEATABLE_READ')],
+  ['snapshot integration rejects inflated gross on unchanged net',
+    mysql.includes('snapshot rejects forged gross with unchanged net:')],
+  ['canonical alias integration uses explicitly CI code collation',
+    mysql.includes('CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci')
+      && mysql.includes('claim requires the exact canonical database code')],
   ['MySQL fixtures cover stale amount/window and meeting',
     mysql.includes('changed base tariff blocked:')
       && mysql.includes('reusable meeting snapshot rejects changed base tariff')],
