@@ -362,6 +362,34 @@ final class TpvReconciliationService
             );
         }
 
+        // An allocation row alone does not prove that the payment is fully
+        // attributed. Fail closed on malformed, non-positive or unequal sums.
+        $remaining = DecimalAmount::cents($row['amount']);
+        $coverageValid = true;
+        foreach ($allocations as $allocation) {
+            try {
+                $assigned = DecimalAmount::cents((string) ($allocation['IMPORT_ASSIGNAT'] ?? ''));
+            } catch (\InvalidArgumentException $exception) {
+                $coverageValid = false;
+                break;
+            }
+            if ($assigned <= 0 || $assigned > $remaining) {
+                $coverageValid = false;
+                break;
+            }
+            $remaining -= $assigned;
+        }
+        if (!$coverageValid || $remaining !== 0) {
+            return $this->item(
+                $row,
+                'CONFLICT',
+                'SIF_ALLOCATION_AMOUNT_MISMATCH',
+                'REVIEW_ALLOCATION',
+                ['allocation_count' => count($allocations)],
+                (string) $payment['UUID_PAYMENT']
+            );
+        }
+
         $invoiceUuids = array_values(array_unique(array_map(
             static fn (array $allocation): string =>
                 (string) ($allocation['UUID_FACTURA'] ?? ''),
@@ -411,10 +439,13 @@ final class TpvReconciliationService
         }
 
         $amount = $this->money($row['amount'] ?? null);
-        $sourceLine = (int) ($row['source_line'] ?? ($index + 1));
-        if ($sourceLine <= 0) {
+        $sourceLineValue = $row['source_line'] ?? ($index + 1);
+        if ((!is_int($sourceLineValue) && !is_string($sourceLineValue))
+            || filter_var($sourceLineValue, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false
+        ) {
             throw SifException::validation('Invalid source line in TPV reconciliation');
         }
+        $sourceLine = (int) $sourceLineValue;
 
         return [
             'source_line' => $sourceLine,
@@ -555,3 +586,4 @@ final class TpvReconciliationService
         }
     }
 }
+

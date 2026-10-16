@@ -70,3 +70,5 @@
 | Entorn / release / migració / flags / FTP | **NO EXECUTAT**, no autoritzat |
 
 **Portes pendents de sortida:** executar el runner `php sif/tests/run-uc025-contract-no-db.php` en un checkout complet amb mbstring i lint del servei complet; executar CI i tests PHP del commit exacte, regressions MySQL de concurrència amb dues connexions, inventari read-only de taules i escriptors d'IDPAG, definició d'origen/custòdia de fitxer TPV, prova bancària independent i consumidor segur de la intranet. Cal separar defectes de codi, decisions de negoci i condicions del hosting. **La documentació i el codi en PR no tanquen UC-025 ni UC-025A.**
+
+> **SUPERADA PER la [reauditoria del main actual i regressions](02-reauditoria-main-i-regressions-2026-10-16.md)** quant a UC-025a (backend legacy present), cobertura d’assignacions, validació de source_line, estats PR i execució PHP completa del perímetre. Aquest tall es conserva com a històric.

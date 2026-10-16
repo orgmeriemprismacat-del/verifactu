@@ -10,6 +10,74 @@ use Prisma\Sif\Tests\Support\Assert;
 
 final class TpvReconciliationContractTest
 {
+    public function testAllocationCoverageCannotProduceFalseMatched(): void
+    {
+        foreach ([['9.99'], ['10.01'], ['0.00'], ['-10.00'], ['bad']] as $amounts) {
+            $item = $this->reconcileWithAllocations($amounts);
+            Assert::same('CONFLICT', $item['result']);
+            Assert::same('SIF_ALLOCATION_AMOUNT_MISMATCH', $item['difference_code']);
+            Assert::same('PENDING', $item['resolution_status']);
+        }
+        foreach ([['10.00'], ['3.33', '6.67']] as $amounts) {
+            $item = $this->reconcileWithAllocations($amounts);
+            Assert::same('MATCHED', $item['result']);
+            Assert::same('RESOLVED', $item['resolution_status']);
+        }
+    }
+
+    private function reconcileWithAllocations(array $amounts): array
+    {
+        $db = new class($amounts) extends \PDO {
+            public function __construct(private array $amounts) {}
+            public function prepare(string $query, array $options = []): \PDOStatement|false
+            {
+                if (str_contains($query, 'FROM redsys_notifications')) {
+                    $rows = [['SIGNATURE_VALID' => 1, 'STATUS' => 'VALIDATED', 'IMPORT' => '10.00']];
+                } elseif (str_contains($query, 'FROM redsys_signed_callback_evidence')) {
+                    $rows = [];
+                } elseif (str_contains($query, 'FROM payment_transaction')) {
+                    $rows = [['UUID_PAYMENT' => 'payment-025', 'TIPUS_MOVIMENT' => 'CHARGE',
+                        'ESTAT' => 'CONFIRMED', 'IMPORT' => '10.00']];
+                } elseif (str_contains($query, 'FROM payment_allocation')) {
+                    $rows = array_map(static fn ($amount) => [
+                        'UUID_FACTURA' => 'invoice-025', 'NUM_VISIBLE' => 'TEST/025',
+                        'IMPORT_ASSIGNAT' => $amount, 'TIPUS_ASSIGNACIO' => 'PAYMENT',
+                        'EMESA_ABANS_COBRAMENT' => 0, 'ESTAT_COBRAMENT' => 'PAID',
+                    ], $this->amounts);
+                } else {
+                    throw new \RuntimeException('Unexpected SQL in UC025 read fixture: ' . $query);
+                }
+                return new class($rows) extends \PDOStatement {
+                    public function __construct(private array $rows) {}
+                    public function execute(?array $params = null): bool { return true; }
+                    public function fetch(int $mode = \PDO::FETCH_DEFAULT, int $orientation = \PDO::FETCH_ORI_NEXT, int $offset = 0): mixed
+                    { return $this->rows[0] ?? false; }
+                    public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array
+                    { return $this->rows; }
+                };
+            }
+        };
+        $service = new TpvReconciliationService(
+            new \Prisma\Sif\Database\TransactionRunner($db),
+            new \Prisma\Sif\Repository\TpvReconciliationRepository(new \Prisma\Sif\Domain\UuidGenerator())
+        );
+        return (new \ReflectionMethod($service, 'reconcileRow'))->invoke($service, $db, [
+            'source_line' => 1, 'ds_order' => 'TEST025', 'movement_type' => 'CHARGE',
+            'amount' => '10.00', 'movement_date' => '',
+        ]);
+    }
+
+    public function testSourceLineCannotBeSilentlyTruncated(): void
+    {
+        $row = ['ds_order' => 'TEST025', 'movement_type' => 'CHARGE', 'amount' => '1.00'];
+        foreach ([1.5, '1.5', true, [], '1e2', '1foo', 0, -1] as $bad) {
+            Assert::throws(SifException::class,
+                fn () => $this->invoke('normalizeRow', $row + ['source_line' => $bad], 0), 422);
+        }
+        Assert::same(1, $this->invoke('normalizeRow', $row, 0)['source_line']);
+        Assert::same(8, $this->invoke('normalizeRow', $row + ['source_line' => '8'], 0)['source_line']);
+    }
+
     private function invoke(string $method, mixed ...$args): mixed
     {
         $service = (new \ReflectionClass(TpvReconciliationService::class))
@@ -117,3 +185,4 @@ final class TpvReconciliationContractTest
         );
     }
 }
+
