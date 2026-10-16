@@ -92,15 +92,19 @@ $check('missing actor role rejected', static function () use ($prepared, $hash, 
     ), 403);
 });
 $check('missing fiscal address rejected', static function () use ($prepared, $hash, $actor, $mustDeny): void {
-    $changed = $prepared;
-    $changed['payload']['billing']['address'] = null;
-    $changed['fingerprint'] = (new PayloadIdempotencyValidator())->calculateHash($changed['payload']);
-    $mustDeny(static fn () => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
-        $changed, $changed['fingerprint'], 'operador-test', $actor
-    ), 422);
+    foreach (['name', 'address', 'city'] as $field) {
+        foreach ([null, "\u{00A0}\u{00A0}", "\u{2003}", "\u{202F}"] as $blank) {
+            $changed = $prepared;
+            $changed['payload']['billing'][$field] = $blank;
+            $changed['fingerprint'] = (new PayloadIdempotencyValidator())->calculateHash($changed['payload']);
+            $mustDeny(static fn () => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+                $changed, $changed['fingerprint'], 'operador-test', $actor
+            ), 422);
+        }
+    }
 });
 $check('ES recipient without confirmed province rejected', static function () use ($prepared, $actor, $mustDeny): void {
-    foreach ([null, '', '  ', 7, []] as $province) {
+    foreach ([null, '', '  ', "\u{00A0}", "\u{2003}", "\u{202F}", 7, []] as $province) {
         $changed = $prepared;
         $changed['payload']['billing']['province'] = $province;
         $changed['fingerprint'] = (new PayloadIdempotencyValidator())->calculateHash($changed['payload']);
@@ -110,12 +114,14 @@ $check('ES recipient without confirmed province rejected', static function () us
     }
 });
 $check('ES recipient without postcode rejected', static function () use ($prepared, $actor, $mustDeny): void {
-    $changed = $prepared;
-    $changed['payload']['billing']['cp'] = '';
-    $changed['fingerprint'] = (new PayloadIdempotencyValidator())->calculateHash($changed['payload']);
-    $mustDeny(static fn () => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
-        $changed, $changed['fingerprint'], 'operador-test', $actor
-    ), 422);
+    foreach (['', "\u{00A0}\u{00A0}", "\u{2003}", "\u{202F}"] as $blank) {
+        $changed = $prepared;
+        $changed['payload']['billing']['cp'] = $blank;
+        $changed['fingerprint'] = (new PayloadIdempotencyValidator())->calculateHash($changed['payload']);
+        $mustDeny(static fn () => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+            $changed, $changed['fingerprint'], 'operador-test', $actor
+        ), 422);
+    }
 });
 $check('changing accepted province requires a fresh preview', static function () use ($prepared, $hash, $actor, $mustDeny): void {
     $changed = $prepared;

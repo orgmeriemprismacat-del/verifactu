@@ -1,3 +1,5 @@
+> **Continuació UC-128 al mateix front propietari:** [presència mínima Unicode](05-uc128-validacio-unicode-2026-10-16.md). El transport provincial ja existeix a #852/#944; es corregeix l'acceptació d'espais Unicode sense crear un segon validador. Proves de la cadena signada i regressions reexecutades; no és integració ni desplegament.
+
 # UC-069 · Confirmar i congelar dades fiscals abans d'emetre
 
 **Estat:** PARCIAL — codi i documentació a la PR [#944](https://github.com/orgmeriemprismacat-del/verifactu/pull/944), **no integrat a main ni desplegat**. El circuit INTRANET UC-004 conserva els bloquejos `503`. La confirmació unificada WEB/PAY no queda certificada per aquest lot.

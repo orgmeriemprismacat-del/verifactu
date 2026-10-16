@@ -38,7 +38,7 @@ final class InvoiceBeforePaymentFiscalConfirmation
 
         $billing = $payload['billing'];
         foreach (['name', 'nif', 'address', 'city', 'country'] as $field) {
-            if (!is_string($billing[$field] ?? null) || trim($billing[$field]) === '') {
+            if (!is_string($billing[$field] ?? null) || preg_match('/\S/u', $billing[$field]) !== 1) {
                 throw SifException::validation('UC069 missing required fiscal recipient field: ' . $field);
             }
         }
@@ -55,7 +55,7 @@ final class InvoiceBeforePaymentFiscalConfirmation
         if ($country === 'ES') {
             foreach (['cp', 'province'] as $field) {
                 if (!is_string($billing[$field] ?? null)
-                    || trim($billing[$field]) === '') {
+                    || preg_match('/\S/u', $billing[$field]) !== 1) {
                     throw SifException::validation(
                         'UC069 ES billing recipient requires confirmed ' . $field
                     );

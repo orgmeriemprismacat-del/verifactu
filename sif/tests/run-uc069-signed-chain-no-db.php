@@ -93,7 +93,10 @@ namespace {
         $actor = $auth->authenticate($headers, $body, 'POST', $path);
         $deny(static fn () => (new InternalInvoiceBeforePaymentScopeResolver(['FACTURACIO']))->resolve($actor), 403);
     });
-    foreach (['confirmed_fiscal_snapshot' => false, 'billing_province' => '', 'expected_fingerprint' => 'invalid'] as $field => $value) {
+    foreach ([['confirmed_fiscal_snapshot', false], ['billing_province', ''],
+        ['expected_fingerprint', 'invalid'], ['billing_province', "\u{00A0}\u{00A0}"],
+        ['billing_province', "\u{2003}"], ['billing_province', "\u{202F}"]]
+        as [$field, $value]) {
         $check('Authentic but invalid ' . $field . ' fails the SIF contract', static function () use ($field, $value, $body, $server, $sign, $auth, $path, $deny): void {
             $input = json_decode($body, true); $input[$field] = $value;
             $json = json_encode($input, JSON_THROW_ON_ERROR);

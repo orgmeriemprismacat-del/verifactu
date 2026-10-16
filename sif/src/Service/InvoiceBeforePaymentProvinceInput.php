@@ -24,6 +24,7 @@ final class InvoiceBeforePaymentProvinceInput
             : strlen($province);
 
         if ($length < 2 || $length > 100
+            || preg_match('/\S/u', $province) !== 1
             || preg_match('/[\x00-\x1f\x7f<>]/', $province) === 1) {
             throw SifException::validation('UC069 fiscal province is not valid');
         }
