@@ -115,7 +115,10 @@ final class LegacyUsocPriceSnapshotResolverTest
             'usoc_approved_terms' => [
                 'source' => 'WEB_USOC_CONTRACT',
                 'contract_ref' => 'CONVENI-TEST-2026',
+                'approval_ref' => 'APROVACIO-TEST-2026',
                 'price_id' => 10,
+                'base_amount' => '100.00',
+                'entity_amount' => '70.00',
                 'discount_amount' => '20.00',
                 'contract_amount' => '80.00',
                 'student_amount' => '10.00',
