@@ -114,6 +114,11 @@ foreach ($sources as $source) {
             Assert::same($expected === 'CONFIRMED' ? 'invoice-anchor' : null, $result['uuid_factura']);
             Assert::same($expected === 'CONFIRMED' ? 'payment-anchor' : null, $result['uuid_payment']);
             Assert::same([$order], $db->reads[0][1]);
+            if (str_starts_with($name, 'notification-')) {
+                // Intent, notification and journal only; never read the
+                // possibly unrelated PROCESSED queue row.
+                Assert::same(3, count($db->reads));
+            }
         });
     }
     $sourceBase = array_replace($base, ['SOURCE_TYPE' => $source]);
