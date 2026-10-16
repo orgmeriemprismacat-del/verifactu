@@ -7,6 +7,8 @@ on:
       - "sif/src/Service/SharedReceiptWorkerBridge.php"
       - "sif/src/Service/SharedReceiptFiscalDocuments.php"
       - "sif/tests/run-uc088-shared-fiscal-documents-no-db.php"
+      - "sif/tests/run-uc088-worker-result-classifier-no-db.php"
+      - "sif/src/Service/RedsysWorkerResultClassifier.php"
       - "sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php"
       - "documentacio/04-casos-us/UC-088/03-worker-fail-closed-multireceptor-2026-10-16.md"
       - ".github/workflows/uc088-shared-worker-failclosed.yml"
@@ -30,8 +32,10 @@ jobs:
           php -l sif/src/Service/SharedReceiptWorkerBridge.php
           php -l sif/src/Service/SharedReceiptFiscalDocuments.php
           php -l sif/tests/run-uc088-shared-fiscal-documents-no-db.php
+          php -l sif/tests/run-uc088-worker-result-classifier-no-db.php
           php -l sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php
       - name: UC-088 pure boundary tests
         run: |
           php sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php
           php sif/tests/run-uc088-shared-fiscal-documents-no-db.php
+          php sif/tests/run-uc088-worker-result-classifier-no-db.php
