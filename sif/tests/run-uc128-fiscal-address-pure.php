@@ -81,6 +81,17 @@ foreach (["\u{200B}", "\u{202E}", "\u{FEFF}"] as $formatOnly) {
     }
 }
 
+// UC-069 category parity: valid Unicode private-use and unassigned codepoints
+// are not visible names/addresses even though they are not whitespace/Cf.
+foreach (["\u{E000}", "\u{0378}"] as $nonVisible) {
+    uc128SifReject(static fn () => CourseBillingConfirmationPolicy::normalize(
+            uc128SifWithBilling($input, ['province' => $nonVisible])), 'Reject Unicode category C-only ES province');
+    foreach (['name', 'address', 'cp', 'city'] as $field) {
+        uc128SifReject(static fn () => CourseBillingConfirmationPolicy::normalize(
+                uc128SifWithBilling($input, [$field => $nonVisible])), 'Reject Unicode category C-only ' . $field);
+    }
+}
+
 foreach (['name', 'address', 'cp', 'city'] as $requiredField) {
     uc128SifReject(static fn () => CourseBillingConfirmationPolicy::normalize(
         uc128SifWithBilling($input, [$requiredField => "\u{00A0}\u{00A0}"])),
@@ -119,4 +130,4 @@ uc128SifReject(static fn () => CourseBillingConfirmationPolicy::assertSameFrozen
     'declared_payer' => $confirmed['payer'],
 ], $confirmed), 'Changed frozen province cannot reuse intent');
 
-echo "UC128 SIF signed billing minimum: {$passed}/35 PASS\n";
+echo "UC128 SIF signed billing minimum: {$passed}/45 PASS\n";
