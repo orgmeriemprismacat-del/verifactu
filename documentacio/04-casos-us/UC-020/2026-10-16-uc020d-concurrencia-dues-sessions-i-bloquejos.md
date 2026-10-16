@@ -49,3 +49,15 @@ Al mateix handler, aproximadament línies 660–700, hi ha constructors `MailSMT
 ## Criteri de tancament
 
 **IMPLEMENTAT EN BRANCA:** control atòmic #967, preview privat #957, diagnòstic #956, prova de dues connexions en #967. **NO IMPLEMENTAT COMPLET EN MAIN:** els fronts no fusionats i les dues deficiències del writer que requereixen coordinació. **PENDENT DECISIÓ FUNCIONAL:** reserva, consum, Redsys KO, matrícula impagada persistent, cancel·lació i reutilització; no fer `UPDATE USED=0` automàtic. **PROVES D'ENTORN I E2E:** pendents. Una UC no es declara completada únicament per aquests documents o asserts.
+## Addenda de verificació reproduïda sobre blobs exactes (16/10/2026)
+
+S'han recuperat els fitxers de #967 i rellegit els SHA Git locals abans d'executar-los amb PHP 8.4.24, sense extensions i sense BD:
+
+| Fitxer | Blob Git | Prova executada |
+| --- | --- | --- |
+| `web/inc/CoursePromotionClaimFingerprint.php` | `133cccc06099b726816b802cb5e5f01d4801b94d` | `php -l`: PASS |
+| `web/tests/uc020d_atomic_coupon_fingerprint_test.php` | `f0fc8e3d2bd260f8ecb354ebcf02123058ff561f` | **24/24 PASS**, també amb `php -n` |
+| `web/tests/uc020d_timestamp_zone_model_test.php` | `8c1cd31efeb3b55ffcafb13b973cf8035f8ab587` | **4/4 PASS**, també amb `php -n` |
+| `web/tests/uc020d_claim_two_connections_mysql_test.php` | `d3a95eae1e314fc13f472081933cbd4b34edb9cf` | `php -l` i `php -n -l`: PASS; NO EXECUTAT MySQL |
+
+**Contrast estructural directe de 4 blobs GitHub**: 7/7 invariants PASS del helper, `require_once`, manifest explícit i generador d'overlay; manifest `0cb80ee990b9f5621ea12fa7926f84c39b392a50`, builder `fbfd397803501acb3982136f81e038da160ca3cf`, guard `dadd031ae7099d7498631867edda8aafb328f422`. Són comprovacions estàtiques; no s'ha executat el build físic, MySQL ni cap transport.
