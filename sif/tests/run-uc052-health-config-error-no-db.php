@@ -7,7 +7,8 @@ if (PHP_SAPI !== 'cli' || !function_exists('proc_open')) {
     throw new RuntimeException('PHP CLI with proc_open required');
 }
 $sources = [];
-foreach (['verify-redsys-callback-queue-health.php', 'inspect-redsys-callback-queue.php'] as $script) {
+foreach (['verify-redsys-callback-queue-health.php', 'inspect-redsys-callback-queue.php',
+    'preflight-redsys-callback-queue.php'] as $script) {
     $sources[$script] = file_get_contents(dirname(__DIR__) . '/scripts/' . $script);
     if (!is_string($sources[$script]) || $sources[$script] === '') {
         throw new RuntimeException('Cannot read diagnostics script');
@@ -20,6 +21,7 @@ if (!mkdir($tmp, 0700)) {
 $files = [
     'scripts/verify-redsys-callback-queue-health.php' => $sources['verify-redsys-callback-queue-health.php'],
     'scripts/inspect-redsys-callback-queue.php' => $sources['inspect-redsys-callback-queue.php'],
+    'scripts/preflight-redsys-callback-queue.php' => $sources['preflight-redsys-callback-queue.php'],
     'src/autoload.php' => '<?php',
     'config/sif.php' => '<?php throw new RuntimeException("UC052_SYNTHETIC_SECRET_MARKER");',
 ];
@@ -36,7 +38,10 @@ try {
         }
     }
     foreach ($sources as $script => $source) {
-        foreach (['bootstrap', 'config', 'connection'] as $stage) {
+        // The preflight already sanitizes connection failures independently.
+        $stages = $script === 'preflight-redsys-callback-queue.php'
+            ? ['bootstrap', 'config'] : ['bootstrap', 'config', 'connection'];
+        foreach ($stages as $stage) {
             $probe = $tmp . '/exception-probe';
             if (is_file($probe)) {
                 unlink($probe);
@@ -74,8 +79,11 @@ try {
             $data = json_decode($stdout, true);
             $reached = is_file($probe) && file_get_contents($probe) === 'reached';
             $leaked = str_contains($stdout . $stderr, 'UC052_SYNTHETIC_SECRET_MARKER');
-            $expectedError = $script === 'inspect-redsys-callback-queue.php'
-                ? 'REDSYS_CALLBACK_QUEUE_INSPECTION_FAILED' : 'REDSYS_CALLBACK_QUEUE_HEALTH_CHECK_FAILED';
+            $expectedError = match ($script) {
+                'inspect-redsys-callback-queue.php' => 'REDSYS_CALLBACK_QUEUE_INSPECTION_FAILED',
+                'preflight-redsys-callback-queue.php' => 'REDSYS_CALLBACK_QUEUE_PREFLIGHT_FAILED',
+                default => 'REDSYS_CALLBACK_QUEUE_HEALTH_CHECK_FAILED',
+            };
             $passed = $reached && $exit === 1 && $stderr === '' && !$leaked
                 && is_array($data) && ($data['ok'] ?? null) === false
                 && ($data['read_only'] ?? null) === true
@@ -98,7 +106,7 @@ try {
             ], JSON_PRETTY_PRINT), PHP_EOL;
         }
     }
-    echo (6 - $failed) . " passed, {$failed} failed (synthetic dependencies, no real database).\n";
+    echo (8 - $failed) . " passed, {$failed} failed (synthetic dependencies, no real database).\n";
 } finally {
     if (is_file($tmp . '/exception-probe')) {
         unlink($tmp . '/exception-probe');

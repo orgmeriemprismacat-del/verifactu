@@ -6,6 +6,7 @@ on:
       - '.github/workflows/uc052-queue-diagnostics-no-db.yml'
       - 'sif/scripts/verify-redsys-callback-queue-health.php'
       - 'sif/scripts/inspect-redsys-callback-queue.php'
+      - 'sif/scripts/preflight-redsys-callback-queue.php'
       - 'sif/tests/run-uc052-*.php'
   workflow_dispatch:
 
@@ -36,10 +37,11 @@ jobs:
           set -eu
           php -l sif/scripts/verify-redsys-callback-queue-health.php
           php -l sif/scripts/inspect-redsys-callback-queue.php
+          php -l sif/scripts/preflight-redsys-callback-queue.php
           php -l sif/tests/run-uc052-health-cli-no-db.php
           php -l sif/tests/run-uc052-inspect-cli-no-db.php
           php -l sif/tests/run-uc052-health-config-error-no-db.php
-      - name: Run 46 cases with synthetic dependencies
+      - name: Run 48 cases with synthetic dependencies
         run: |
           set -eu
           php sif/tests/run-uc052-health-cli-no-db.php
