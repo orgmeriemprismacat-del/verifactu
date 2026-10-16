@@ -21,9 +21,13 @@ namespace Prisma\Sif\Repository {
     }
     final class InvoiceBeforePaymentBillingPartyRepository
     {
-        public function loadByEntityId(\PDO $db, int $id): array
+        public function loadByEntityId(\PDO $db, int $id, bool $allowMissingFiscalDocument = false): array
         {
-            return ['entity_id' => $id, 'name' => 'Entitat sintètica', 'nif' => 'B12345678',
+            if ($id === 8 && !$allowMissingFiscalDocument) {
+                throw \Prisma\Sif\Exception\SifException::conflict('Missing legacy fiscal document');
+            }
+            return ['entity_id' => $id, 'name' => 'Entitat sintètica',
+                'nif' => $id === 8 ? '' : 'B12345678',
                 'address' => 'Carrer de prova 1', 'cp' => '08001', 'city' => 'Barcelona',
                 'province' => null, 'country' => 'ES', 'email' => 'contact@example.test'];
         }
@@ -99,6 +103,27 @@ namespace {
         $approvedCorrection['snapshot']['billing']['nif'] === 'B12345674'
         && $approvedCorrection['snapshot']['uc004_context']['billing_document_source']
             === 'OPERATOR_DECLARED');
+
+    $missingLegacyCorrected = $prep->prepare($pdo, $pdo, [11, 12], 8, [
+        'billing_country' => 'ES', 'billing_id_type' => 'NIF',
+        'billing_province' => 'Girona', 'billing_document' => 'B12345674',
+        'fiscal_year' => 2026,
+    ]);
+    $check('Missing legacy CIF can be repaired by explicit operator document only',
+        $missingLegacyCorrected['payload']['billing']['nif'] === 'B12345674'
+        && $missingLegacyCorrected['payload']['uc004_context']['billing_document_source'] === 'OPERATOR_DECLARED'
+        && $missingLegacyCorrected['payload']['totals'] === $corrected['payload']['totals']);
+    $deniedMissingLegacy = false;
+    try {
+        $prep->prepare($pdo, $pdo, [11, 12], 8, [
+            'billing_country' => 'ES', 'billing_id_type' => 'NIF',
+            'billing_province' => 'Girona', 'fiscal_year' => 2026,
+        ]);
+    } catch (SifException $error) {
+        $deniedMissingLegacy = $error->getCode() === 409;
+    }
+    $check('Missing legacy CIF without explicit correction still fails closed',
+        $deniedMissingLegacy);
 
     $accepted = InvoiceBeforePaymentFiscalConfirmation::fromPreview($es, $es['fingerprint'], 'operator-test', ['actor_role' => 'FACTURACIO']);
     $check('Real assembled ES snapshot is explicitly confirmed', $accepted['snapshot']['billing']['province'] === 'Girona'
