@@ -30,7 +30,7 @@ class PagamentCursAutomatic {
 
       $cnsInsc = "SELECT ID, ANY, MES, CURS, A_PAGAR, PAGAMENT, FRACCIONAT, CORREU, DNI, IDPAG, TIPUS_DESC, VALID_DESC FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1' OR `INSC CURS`='M')";
 		$stmt=$connexio->prepare($cnsInsc);
-		$stmt->bind_param("d", $idPag);
+		$stmt->bind_param("s", $idPag);
 		$stmt->execute();
 		$stmt->store_result();
 		if ( $stmt->num_rows() == 1 ) {
@@ -109,11 +109,9 @@ class PagamentCursAutomatic {
          }
 		}
       else if ( $stmt->num_rows() > 1 ) {
-        echo $idPag;
          throw new Exception('',1512);
 		}
       else {
-        // echo $idPag;
          throw new Exception('',1502);
 		}
       $connexio->closeStmt();
@@ -303,7 +301,7 @@ class PagamentCursAutomatic {
         $connexio->connectarBD();
         $cnsInsc = "SELECT ID FROM recent_titulat WHERE ID_INSC = ?";
         $stmt=$connexio->prepare($cnsInsc);
-        $stmt->bind_param("d", $idInsc);
+        $stmt->bind_param("i", $idInsc);
         $stmt->execute();
         $stmt->store_result();
         if ( $stmt->num_rows() == 1 ) {
@@ -373,7 +371,7 @@ class PagamentCursAutomatic {
          $connexio->connectarBD();
          $cnsInsc = "SELECT ID FROM recent_titulat WHERE ID_INSC = ?";
          $stmt=$connexio->prepare($cnsInsc);
-         $stmt->bind_param("d", $idInsc);
+         $stmt->bind_param("i", $idInsc);
          $stmt->execute();
          $stmt->store_result();
          if ( $stmt->num_rows() == 1 ) $recentTitulat = 1;
