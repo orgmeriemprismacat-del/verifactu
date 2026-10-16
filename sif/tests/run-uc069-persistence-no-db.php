@@ -1,0 +1,230 @@
+<?php
+
+declare(strict_types=1);
+
+/** UC-069 atomicity/replay contract test with a strict in-memory PDO seam.
+ * This does NOT test MySQL statements, locking or production schema.
+ */
+
+namespace Prisma\Sif\Repository {
+    use Prisma\Sif\Domain\UuidGenerator;
+    final class SifAuditEventRepository
+    {
+        public function __construct(private ?UuidGenerator $uuids = null) {}
+        public function append(\PDO $db, array $event): string
+        {
+            if (!$db instanceof \Uc069TestPDO) {
+                throw new \RuntimeException('Wrong test DB');
+            }
+            if ($db->failAudit) {
+                throw new \RuntimeException('SIMULATED_AUDIT_WRITE_FAILURE');
+            }
+            $db->audits[] = $event;
+            return 'test-audit';
+        }
+    }
+}
+
+namespace {
+    require __DIR__ . '/bootstrap.php';
+
+    use Prisma\Sif\Exception\SifException;
+    use Prisma\Sif\Repository\InvoiceBeforePaymentFiscalConfirmationRepository;
+    use Prisma\Sif\Service\PayloadIdempotencyValidator;
+
+    final class Uc069TestPDO extends PDO
+    {
+        public array $profiles = [];
+        public array $audits = [];
+        public bool $failAudit = false;
+        private ?array $txSnapshot = null;
+
+        public function __construct() {}
+        public function prepare(string $query, array $options = []): PDOStatement|false
+        {
+            return new Uc069TestStatement($this, $query);
+        }
+        public function beginTransaction(): bool
+        {
+            $this->txSnapshot = [$this->profiles, $this->audits];
+            return true;
+        }
+        public function commit(): bool
+        {
+            $this->txSnapshot = null;
+            return true;
+        }
+        public function rollBack(): bool
+        {
+            if ($this->txSnapshot !== null) {
+                [$this->profiles, $this->audits] = $this->txSnapshot;
+            }
+            $this->txSnapshot = null;
+            return true;
+        }
+    }
+
+    final class Uc069TestStatement extends PDOStatement
+    {
+        private mixed $result = false;
+        public function __construct(private Uc069TestPDO $db, private string $statement) {}
+        public function execute(?array $params = null): bool
+        {
+            $params ??= [];
+            if (str_starts_with(ltrim($this->statement), 'SELECT SNAPSHOT_HASH')) {
+                if ($params !== ['FACTURA', $params[1] ?? null]) {
+                    throw new RuntimeException('Unexpected SELECT arguments');
+                }
+                $this->result = $this->db->profiles[$params[1]] ?? false;
+            } elseif (str_starts_with(ltrim($this->statement), 'INSERT INTO billing_profile_history')) {
+                if (count($params) !== 9 || $params[1] !== 'FACTURA') {
+                    throw new RuntimeException('Unexpected billing INSERT');
+                }
+                if (isset($this->db->profiles[$params[2]])) {
+                    throw new RuntimeException('Duplicate profile insert');
+                }
+                $this->db->profiles[$params[2]] = [
+                    'UUID_PROFILE_VERSION' => $params[0],
+                    'SUBJECT_TYPE' => $params[1],
+                    'SUBJECT_ID' => $params[2],
+                    'VERSION_NO' => $params[3],
+                    'BILLING_SNAPSHOT_JSON' => $params[4],
+                    'SNAPSHOT_HASH' => $params[5],
+                    'CHANGE_REASON' => $params[6],
+                    'ACTOR_ID' => $params[7],
+                    'CORRELATION_ID' => $params[8],
+                ];
+            } else {
+                throw new RuntimeException('Unexpected SQL statement in isolated contract test');
+            }
+            return true;
+        }
+        public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
+        {
+            $row = $this->result;
+            $this->result = false;
+            return $row;
+        }
+    }
+
+    $snapshot = [
+        'idempotency_key' => 'INTRANET|FACTURA_ABANS_COBRAR|SEL:uc069-fixture',
+        'source_channel' => 'INTRANET',
+        'uc004_invoice_before_payment' => 1,
+        'billing' => ['name' => 'Escola Sintètica', 'nif' => 'B12345678', 'address' => 'Carrer de Prova 1', 'city' => 'Barcelona', 'country' => 'ES'],
+        'totals' => ['total' => '80.00', 'iva_regim' => 'EXEMPT', 'exemption_reason' => 'E1'],
+        'lines' => [['concept' => 'Curs', 'total' => '80.00']],
+        'uc004_context' => ['billing_entity_id' => 7, 'inscription_ids' => [11]],
+    ];
+    $digest = (new PayloadIdempotencyValidator())->calculateHash($snapshot);
+    $confirmation = [
+        'snapshot' => $snapshot,
+        'snapshot_hash' => $digest,
+        'idempotency_key' => $snapshot['idempotency_key'],
+        'actor_id' => 'operador-test',
+        'actor_role' => 'FACTURACIO',
+        'request_id' => 'uc069-test-001',
+        'correlation_id' => 'UC004:' . hash('sha256', $snapshot['idempotency_key']),
+        'entity_id' => 7,
+        'inscription_ids' => [11],
+    ];
+    $uuidInvoice = 'bd0d77a9-1cb3-42b9-b8c8-a1a946152d42';
+    $created = ['ok' => true, 'uuid_factura' => $uuidInvoice, 'idempotency_reused' => false];
+    $replay = ['ok' => true, 'uuid_factura' => $uuidInvoice, 'idempotency_reused' => true];
+    $tests = 0;
+    $failures = 0;
+    $verify = static function (string $name, callable $assertion) use (&$tests, &$failures): void {
+        try {
+            $assertion();
+            echo "[PASS] $name\n";
+            $tests++;
+        } catch (Throwable $error) {
+            fwrite(STDERR, "[FAIL] $name: {$error->getMessage()}\n");
+            $failures++;
+        }
+    };
+    $denies = static function (callable $action, int $code): void {
+        try {
+            $action();
+        } catch (SifException $e) {
+            if ($e->getCode() === $code) return;
+            throw $e;
+        }
+        throw new RuntimeException("Expected SIF conflict $code");
+    };
+
+    $verify('atomic first confirmation inserts one version and audit', static function () use ($confirmation, $created, $uuidInvoice, $digest): void {
+        $db = new Uc069TestPDO();
+        $db->beginTransaction();
+        (new InvoiceBeforePaymentFiscalConfirmationRepository())->record($db, $confirmation, $created);
+        $db->commit();
+        if (count($db->profiles) !== 1 || count($db->audits) !== 1) throw new RuntimeException('Wrong record counts');
+        if ($db->profiles[$uuidInvoice]['SNAPSHOT_HASH'] !== $digest || $db->profiles[$uuidInvoice]['VERSION_NO'] !== 1) throw new RuntimeException('Profile mismatch');
+        if ($db->audits[0]['actor_type'] !== 'HUMAN' || $db->audits[0]['actor_role'] !== 'FACTURACIO' || $db->audits[0]['after_hash'] !== $digest) throw new RuntimeException('Audit mismatch');
+    });
+    $verify('exact retry does not duplicate evidence', static function () use ($confirmation, $created, $replay): void {
+        $db = new Uc069TestPDO();
+        $repo = new InvoiceBeforePaymentFiscalConfirmationRepository();
+        $repo->record($db, $confirmation, $created);
+        $repo->record($db, $confirmation, $replay);
+        if (count($db->profiles) !== 1 || count($db->audits) !== 1) throw new RuntimeException('Idempotency failed');
+    });
+    $verify('retry without historical evidence fails closed', static function () use ($confirmation, $replay, $denies): void {
+        $db = new Uc069TestPDO();
+        $denies(static fn () => (new InvoiceBeforePaymentFiscalConfirmationRepository())->record($db, $confirmation, $replay), 409);
+        if ($db->profiles !== []) throw new RuntimeException('Invented retrospective acceptance');
+    });
+    $verify('different recipient on retry conflicts', static function () use ($confirmation, $created, $replay, $denies): void {
+        $db = new Uc069TestPDO();
+        $repo = new InvoiceBeforePaymentFiscalConfirmationRepository();
+        $repo->record($db, $confirmation, $created);
+        $other = $confirmation;
+        $other['snapshot']['billing']['nif'] = 'B87654321';
+        $other['snapshot_hash'] = (new PayloadIdempotencyValidator())->calculateHash($other['snapshot']);
+        $denies(static fn () => $repo->record($db, $other, $replay), 409);
+    });
+    $verify('initial issuance cannot overwrite version', static function () use ($confirmation, $created, $denies): void {
+        $db = new Uc069TestPDO();
+        $repo = new InvoiceBeforePaymentFiscalConfirmationRepository();
+        $repo->record($db, $confirmation, $created);
+        $denies(static fn () => $repo->record($db, $confirmation, $created), 409);
+    });
+    $verify('corrupted historic snapshot blocks a retry', static function () use ($confirmation, $created, $replay, $denies): void {
+        $db = new Uc069TestPDO();
+        $repo = new InvoiceBeforePaymentFiscalConfirmationRepository();
+        $repo->record($db, $confirmation, $created);
+        $uuid = $created['uuid_factura'];
+        $db->profiles[$uuid]['BILLING_SNAPSHOT_JSON'] = '{"not":"same"}';
+        $denies(static fn () => $repo->record($db, $confirmation, $replay), 409);
+    });
+    $verify('audit failure rolls back the profile', static function () use ($confirmation, $created): void {
+        $db = new Uc069TestPDO();
+        $db->failAudit = true;
+        $db->beginTransaction();
+        try {
+            (new InvoiceBeforePaymentFiscalConfirmationRepository())->record($db, $confirmation, $created);
+            throw new RuntimeException('Expected simulated audit failure');
+        } catch (RuntimeException $error) {
+            if ($error->getMessage() === 'Expected simulated audit failure') throw $error;
+            $db->rollBack();
+        }
+        if ($db->profiles !== [] || $db->audits !== []) throw new RuntimeException('Transaction did not roll back');
+    });
+    $verify('invalid invoice result cannot add evidence', static function () use ($confirmation, $denies): void {
+        $db = new Uc069TestPDO();
+        $denies(static fn () => (new InvoiceBeforePaymentFiscalConfirmationRepository())->record($db, $confirmation, [
+            'ok' => true, 'uuid_factura' => 'wrong', 'idempotency_reused' => false,
+        ]), 409);
+        if ($db->profiles !== []) throw new RuntimeException('Unexpected persistence');
+    });
+    $verify('tampered confirmation digest fails before inserts', static function () use ($confirmation, $created, $denies): void {
+        $db = new Uc069TestPDO();
+        $other = $confirmation;
+        $other['snapshot_hash'] = str_repeat('f', 64);
+        $denies(static fn () => (new InvoiceBeforePaymentFiscalConfirmationRepository())->record($db, $other, $created), 409);
+        if ($db->profiles !== []) throw new RuntimeException('Unexpected persistence');
+    });
+
+    printf("UC-069 persistence seam: %d PASS / %d FAIL\n", $tests, $failures);
+    exit($tests === 9 && $failures === 0 ? 0 : 1);
+}
