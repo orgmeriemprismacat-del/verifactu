@@ -1,5 +1,16 @@
 # Registre de decisions
 
+## 2026-10-16 · DEC-UC020-FALLBACK-2026-10-16-01 · Prioritat Alumne PrisMa després de denegació
+
+**ACORDADA expressament per la responsable**: «si no té descompte que ha volgut es mira si té descompte d'alumne i se li aplica automàticament». Quan es denega definitivament el descompte sol·licitat, consultar elegibilitat Alumne PrisMa; si és elegible, aplicar l'oferta AP; només si tampoc ho és, tarifa ordinària. No acumular descomptes incompatibles.
+
+**Excepcions:** verificació tècnica fallida o no disponible, estat documental pendent i conflicte de dades no equivalen a denegació; fallar tancat. Reconfirmar la tarifa resultant i el tipus abans de reservar IDPAG o escriure l'alta quan canvien. No modificar factures emeses ni saltar la validació SIF.
+
+**Estat de lliurament:** documentat i implementació WEB **PARCIAL EN BRANCA** per Carnet Jove i avantatge de jornada; la resta de variants i la denegació documental P05 depenen d'UC-019/UC-116 i altres fronts. Tests específics versionats, proves natives/MySQL/E2E pendents. **Cap merge, activació ni desplegament** implícits.
+
+**Traçabilitat:** [dossier UC-020](../../documentacio/04-casos-us/UC-020/2026-10-16-regla-fallback-ap.md), `web/ajax/calcularPreu.php`, `web/inc/CourseRegistrationPriceGuard.php`, `web/js1619773569/mostrarInscripcions.min.js`, `web/tests/uc020_ap_fallback_policy_test.php` i `web/tests/uc020_ap_fallback_wiring_test.cjs`. Les descripcions que prescrivien passar directament a preu ordinari queden **SUPERADES PER DEC-UC020-FALLBACK-2026-10-16-01** en aquest punt concret.
+
+
 ## 2026-10-15 · DEC-BD-CREDENCIALS-2026-10-15-01 · Credencials diferents per cada base de dades i entorn
 
 **Confirmació expressa de la responsable:** cadascuna de les bases de dades té una contrasenya diferent; la configuració mai no ha de presumir que DEV, PRE i PROD comparteixen contrasenya, ni que WEB, SIF i intranet comparteixen usuari/contrasenya. La reutilització del marcador genèric `<secret>` de les plantilles era ambigua i queda **SUPERADA PER** aquesta separació explícita.
