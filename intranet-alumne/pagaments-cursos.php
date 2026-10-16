@@ -51,7 +51,8 @@ header('Content-Type: text/html; charset=utf-8');
     catch (Throwable $error) { $canPay = false; }
     // Display only; obtainUrlConfirmacio.php rechecks session, owner, state,
     // product, IDPAG uniqueness and the configured recovery gate on each request.
-    $canConfirm = in_array((string)($course['INSC CURS'] ?? ''), ['0','1'], true)
+    $canConfirm = getenv('UC107_CONFIRMATION_RECOVERY_ENABLED') === '1'
+        && in_array((string)($course['INSC CURS'] ?? ''), ['0','1'], true)
         && in_array($course['TIPUS_INSC'] ?? null, [null,'','I','R','T'], true);
 ?>
 <tr><td><?= $html($course['CURS']) ?></td><td><?= $html($course['MES']) ?>/<?= $html($course['ANY']) ?></td><td><?= $html($course['ID']) ?></td><td>
