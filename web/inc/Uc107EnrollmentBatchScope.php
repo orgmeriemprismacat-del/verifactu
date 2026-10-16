@@ -58,7 +58,8 @@ final class Uc107EnrollmentBatchScope
     public function confirmPersisted(int $lastId): void
     {
         if ($lastId <= 0) throw new RuntimeException('UC107_PERSISTENCE_NOT_CONFIRMED');
-        if (count($this->completed) !== count($this->receipts)) {
+        if ($this->receipts === [] || $this->idpag <= 0
+            || count($this->completed) !== count($this->receipts)) {
             throw new RuntimeException('UC107_BATCH_RECEIPT_INCOMPLETE');
         }
         $this->assertOwned();
@@ -69,6 +70,10 @@ final class Uc107EnrollmentBatchScope
     public function startReceipts(mysqli $db, string $channel, string $requestKey, string $payloadHash): void
     {
         $this->assertOwned();
+        if (!$this->store instanceof Uc107EnrollmentConnectionBoundStore) {
+            throw new RuntimeException('UC107_WRITE_CONNECTION_PROOF_REQUIRED');
+        }
+        $this->store->assertSameConnection($db);
         if (!in_array($channel, ['PACK','GRUP'], true) || strlen($requestKey) < 32
             || preg_match('/^[a-f0-9]{64}$/D', $payloadHash) !== 1 || $this->receipts !== []) {
             throw new RuntimeException('UC107_INVALID_BATCH_RECEIPT');
