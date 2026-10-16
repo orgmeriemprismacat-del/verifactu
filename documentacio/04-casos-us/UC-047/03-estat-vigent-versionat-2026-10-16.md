@@ -31,7 +31,7 @@ La sincronització és **eventual**: cap transacció distribuïda ni lock fiscal
 
 - Indisponibilitat/lock ocupat: error transitori i RETRY quan existeix petició durable. Conflicte de font/identitat/grup o postcondició: REVIEW_REQUIRED; reobertura amb actor i motiu. La fase de captura del cursor pot fallar abans de crear petició.
 - Rollback WEB no confirma items. Commit WEB amb ack SIF perdut es revalida idempotentment, inclòs canvi posterior d'estat.
-- `php sif/scripts/recover-legacy-summary.php --key=HASH`: inspecció de només lectura; aplicar/reobrir requereix les opcions explícites documentades a 02.
+- `php sif/scripts/recover-legacy-summary.php --projection=HASH`: inspecció de només lectura; aplicar/reobrir requereix les opcions explícites documentades a 02.
 - `php sif/scripts/refresh-legacy-summaries.php --max=50`: selecció de factures conegudes, sense escriptures. `--apply` refresca un lot finit (1..200); rotació LAST_CHECKED_AT evita que una font fallida bloquegi les altres.
 - `php sif/scripts/refresh-legacy-summaries.php --invoice=UUID`: recuperació dirigida, també si la caiguda va ser abans del primer journal/cursor. Afegir `--apply` només a entorn autoritzat; no crida el productor fiscal. No es combina invoice amb max.
 - Ambdues CLI privades validen parella física DEV (sif_dev/web_dev), TEST fixture (sif_test/sif_legacy_test), PRE (sif_pre/web_pre). **Producció/entorn desconegut continuen bloquejats.** No s'ha programat cap cron ni activat flags. El refresc automàtic no descobreix factures sense cursor: necessiten replay del productor o UUID explícit.
