@@ -11,6 +11,8 @@ const coupon = read('web/inc/CourseRegistrationPromotionGuard.php');
 const activation = read('web/inc/CourseRegistrationDevActivation.php');
 const writer = read('web/ajax/enviarInscripcio.php');
 const meeting = read('web/ajax/obtenirCodisPromo.php');
+const mailTemplate = read('web/templates/inscripcions/enviamentInscripcioCurt.php');
+const mailFormatter = read('web/inc/CoursePromotionMailDescription.php');
 const manifest = JSON.parse(read('sif/config/pay-domain-deployment.json'));
 const entries = [...(manifest.webFiles || []), ...(manifest.webRuntimeFiles || [])];
 const occurrences = (str,needle) => str.split(needle).length-1;
@@ -53,6 +55,12 @@ const check = [
   ['personal code protected by FOR UPDATE', coupon.includes('FROM promocions WHERE CODI_DESCOMPTE = ? FOR UPDATE')],
   ['reusable meeting code protected by FOR SHARE', coupon.includes("SUBSTRING_INDEX(CODI_DESCOMPTE, '|', 1) = ? FOR SHARE")],
   ['meeting lookup uses reviewed backend helper', meeting.includes("require_once __DIR__ . '/../inc/MeetingPromotionPreview.php'")],
+  ['internal email distinguishes amount from final fixed price',
+    mailTemplate.includes('CoursePromotionMailDescription::unique(')
+      && mailFormatter.includes('Codi promocional amb preu final de ')
+      && !mailTemplate.includes("explode('|', $promocioAplicada)[2]")],
+  ['strict mail helper included once in runtime manifest',
+    entries.filter(x=>x==='inc/CoursePromotionMailDescription.php').length === 1],
   ['fingerprint listed once in manifest', entries.filter(x=>x==='inc/CoursePromotionClaimFingerprint.php').length === 1],
   ['meeting helper listed once in manifest', entries.filter(x=>x==='inc/MeetingPromotionPreview.php').length === 1],
   ['no claim when pricing rollback disables commercial validation', writer.indexOf('promoBlockedByPricingRollback(') < writer.indexOf('mustValidateSubmittedDiscount(')],
