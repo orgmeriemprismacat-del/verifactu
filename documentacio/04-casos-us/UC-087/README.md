@@ -1,5 +1,7 @@
 # UC-087 · Receptor estranger o amb dades fiscals incompletes
 
+> **Continuació vigent:** [04 · captura connectada i lectura immutable](04-connexion-captura-i-identitat-immutable-2026-10-16.md). Deltes de connexió a les PR propietàries #945/#880 i normalització canònica a #942. No merge ni habilitació internacional; estat global parcial.
+
 **Estat vigent: PARCIAL / NO-GO.** Codi de la candidata #942, encara no integrat a main ni desplegat.
 
 - [03 · Correccions XML/F2, 114 PASS locals i dependències obertes](03-correccions-xml-f2-i-regressions-2026-10-16.md) — lectura inicial vigent.

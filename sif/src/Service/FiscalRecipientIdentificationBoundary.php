@@ -16,6 +16,31 @@ final class FiscalRecipientIdentificationBoundary
 {
     private const OTHER_ID_TYPES = ['02', '03', '04', '05', '06'];
 
+    /** Normalize declared checkout data without inferring type from foreign residence. */
+    public static function normalizeForCheckout(array $billing): array
+    {
+        foreach (['country', 'id_type', 'id_country'] as $key) {
+            if (array_key_exists($key, $billing)) {
+                if (!is_string($billing[$key])) {
+                    throw SifException::validation('Invalid UC087 checkout ' . $key);
+                }
+                $billing[$key] = strtoupper(trim($billing[$key]));
+            }
+        }
+        // Empty optional form controls convey no classification or country.
+        foreach (['id_type', 'id_country'] as $key) {
+            if (($billing[$key] ?? null) === '') unset($billing[$key]);
+        }
+        $type = $billing['id_type'] ?? (($billing['country'] ?? 'ES') === 'ES' ? 'NIF' : null);
+        if (is_string($billing['nif'] ?? null)) {
+            $billing['nif'] = $type === 'NIF'
+                ? strtoupper((string) preg_replace('/[\s.\-]/u', '', $billing['nif']))
+                : trim($billing['nif']);
+        }
+        self::assertReadyToIssue($billing);
+        return $billing;
+    }
+
     /** @return array{NIF: string}|array{IDOtro: array{CodigoPais: string, IDType: string, ID: string}} */
     public static function toAeatIdentifier(array $billing): array
     {

@@ -36,7 +36,19 @@ foreach (["AA\u{FFFE}BB", "AA\u{FFFF}BB", "AA\xC3\x28BB"] as $index => $invalid)
     reject('XML-invalid document before issuance ' . $index,
         fn()=>Guard::toAeatIdentifier(['country'=>'FR','nif'=>$invalid,'id_type'=>'03','id_country'=>'FR']),422);
 }
-echo "UC087 no-DB 25 cases $passes/25 PASS\n";
+yes('checkout canonical ES NIF',fn()=>Guard::normalizeForCheckout(['country'=>'es','nif'=>'b-123.45678']),
+    ['country'=>'ES','nif'=>'B12345678']);
+yes('checkout NIF abroad explicit',fn()=>Guard::normalizeForCheckout(['country'=>'fr','nif'=>'12345678z','id_type'=>'nif','id_country'=>'']),
+    ['country'=>'FR','nif'=>'12345678Z','id_type'=>'NIF']);
+reject('checkout foreign type absent',fn()=>Guard::normalizeForCheckout(['country'=>'FR','nif'=>'12345678Z']),422);
+reject('checkout empty foreign type is not inferred',fn()=>Guard::normalizeForCheckout(['country'=>'FR','nif'=>'12345678Z','id_type'=>'']),422);
+reject('checkout malformed metadata',fn()=>Guard::normalizeForCheckout(['country'=>'ES','nif'=>'12345678Z','id_type'=>null]),422);
+reject('checkout IDOtro OFF before intent',fn()=>Guard::normalizeForCheckout(['country'=>'FR','nif'=>'pA-1234/7','id_type'=>'03','id_country'=>'FR']),409);
+putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED=1');
+yes('checkout preserves foreign ID case',fn()=>Guard::normalizeForCheckout(['country'=>'de','nif'=>' pA-1234/7 ','id_type'=>'03','id_country'=>'fr']),
+    ['country'=>'DE','nif'=>'pA-1234/7','id_type'=>'03','id_country'=>'FR']);
+putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED');
+echo "UC087 no-DB 32 cases $passes/32 PASS\n";
 } finally {
     putenv($previousGate === false ? 'SIF_UC087_IDOTRO_ISSUANCE_ENABLED'
         : 'SIF_UC087_IDOTRO_ISSUANCE_ENABLED=' . $previousGate);
