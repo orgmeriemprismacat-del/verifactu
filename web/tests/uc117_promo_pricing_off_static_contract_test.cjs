@@ -24,7 +24,11 @@ function hasFailClosedCouponGuardBeforeAP(fallback) {
   while ((found = ifBlocks.exec(beforeAP)) !== null) {
     const condition = found[1];
     const body = found[2];
-    const rejects = /(?:http_response_code\s*\(\s*409\s*\)|throw\s+new\s+\\?RuntimeException\s*\()/i.test(body);
+    // A status code without return/exit does not stop an enrollment.
+    const thrown = /throw\s+new\s+\\?RuntimeException\s*\(/i.test(body);
+    const rejectedAndStopped = /http_response_code\s*\(\s*409\s*\)/i.test(body)
+      && /\b(?:return|exit)\s*(?:\([^)]*\))?\s*;/i.test(body);
+    const rejects = thrown || rejectedAndStopped;
     if (!rejects) continue;
     if (condition.includes('$promocioAplicada')) personalRejected = true;
     if (condition.includes('$promocioATrobadaplicada')) meetingRejected = true;
@@ -38,7 +42,8 @@ const fixtures = [
   ['only rejects temporal type', "if ($tipusDescompte >= 11) { throw new RuntimeException('TEMPORAL'); } if ($tipusDescompte == 1) {}", false],
   ['guard incorrectly placed after AP', "if ($tipusDescompte == 1) {} if ($promocioAplicada !== '' || $promocioATrobadaplicada !== '') { http_response_code(409); }", false],
   ['guard present before AP', "if ($promocioAplicada !== '' || $promocioATrobadaplicada !== '') { http_response_code(409); return; } if ($tipusDescompte == 1) {}", true],
-  ['separate guards valid', "if ($promocioAplicada !== '') { throw new RuntimeException('DENIED'); } if ($promocioATrobadaplicada !== '') { http_response_code(409); } if ($tipusDescompte == 1) {}", true],
+  ['separate guards valid', "if ($promocioAplicada !== '') { throw new RuntimeException('DENIED'); } if ($promocioATrobadaplicada !== '') { http_response_code(409); return; } if ($tipusDescompte == 1) {}", true],
+  ['status without return does not block', "if ($promocioAplicada !== '' || $promocioATrobadaplicada !== '') { http_response_code(409); } if ($tipusDescompte == 1) {}", false],
   ['only one coupon blocked', "if ($promocioAplicada !== '') { http_response_code(409); } if ($tipusDescompte == 1) {}", false],
 ];
 let fixturesPass = 0;
@@ -54,7 +59,13 @@ console.log('PASS STATIC HARNESS: ' + fixturesPass + '/' + fixtures.length);
 
 const writer = path.resolve(process.argv[2] || path.join(__dirname, '..', 'ajax', 'enviarInscripcio.php'));
 const source = fs.readFileSync(writer, 'utf8');
-const authorized = source.indexOf('if (CourseRegistrationDevActivation::pricingFromEnvironment())');
+// Main after #1013 uses mustValidateSubmittedDiscount(pricingFromEnvironment(), ...).
+// Keep both historical and current anchors; fail closed on unknown flow.
+const anchors = [
+  'if (CourseRegistrationDevActivation::mustValidateSubmittedDiscount(',
+  'if (CourseRegistrationDevActivation::pricingFromEnvironment())',
+].map(token => source.indexOf(token)).filter(index => index >= 0);
+const authorized = anchors.length ? Math.min(...anchors) : -1;
 const beforeIdpag = source.indexOf('$connexio->reserveIdPag()', authorized);
 if (authorized < 0 || beforeIdpag <= authorized) {
   console.error('FAIL: unknown writer control-flow anchors; manually re-audit ' + writer);
