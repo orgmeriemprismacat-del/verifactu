@@ -50,7 +50,7 @@ header('Content-Type: text/html; charset=utf-8');
 <main><h1>Pagaments dels meus cursos</h1>
 <p>Pots continuar el pagament o recuperar el comprovant segur d’una matrícula existent, encara que ja estigui pagada. Si necessites ajuda, contacta amb secretaria.</p>
 <p id="course-payment-message" role="status" aria-live="polite"></p>
-<?php if ($courses === []): ?><p>No hi ha cursos disponibles en aquest compte.</p><?php else: ?>
+<?php if ($courses === []): ?><p>No hi ha matrícules vinculades de manera verificada a aquest compte. Si ja tens una inscripció, contacta amb secretaria.</p><?php else: ?>
 <table><thead><tr><th>Curs</th><th>Edició</th><th>Inscripció</th><th>Pagament</th><th>Confirmació</th></tr></thead><tbody>
 <?php foreach ($courses as $course):
     $canPay = true;
