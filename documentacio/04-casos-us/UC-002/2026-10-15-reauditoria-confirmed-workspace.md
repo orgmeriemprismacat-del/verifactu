@@ -53,3 +53,24 @@ PHP CLI 8.4.24:
 **DESPLEGAT:** NO. **UC-002 continua PARCIAL / NO-GO.**
 
 No se solapa la correcció de saldo amb #898/#901 (Redsys), #838 (writer WEB), #902 (correus) ni #899 (pagador PACK/GRUP). No fer merge, FTP, BD o flags sense autorització expressa.
+
+## Addenda 16/10/2026 — precisió i execució sobre blobs publicats
+
+**Nou tall de main revisat:** ef5b841bb1c6ae5a734bf4e6fd6fdaed95e86be1. La versió de main del helper continua sent 06d007416e9bbb8e924ebd4006e7bc3d97d63867; la pàgina i l'AJAX del workspace continuen amb 503 incondicional. Aquesta PR no n'elimina el bloqueig.
+
+### Segona correcció, acotada al helper de saldo
+
+El mètode SifPaymentWorkspace::cents feia round(float*100), amount() dividia cèntims per 100 amb float, i money() convertia imports SQL malformats silenciosament a 0.00. S'ha substituït aquest camí per un parser decimal exacte i format amb intdiv/residu, sense round ni number_format amb float. Es valida un màxim de deu dígits sencers i dues decimals. Es rebutgen floats, subcèntims, exponent, totals malformats i imports fora de rang; es manté compatibilitat de coma a l'entrada manual. Els moviments no CONFIRMED continuen a la cronologia, però no canvien els diners efectius. Un CHARGE CONFIRMED de valor invàlid provoca error, no zero.
+
+L'adaptador JS actual envia l'import manual amb el valor string de .val(). Aquest increment no modifica el validador econòmic compartit, l'API de registre ni el tractament fiscal dels altres canals. És una aplicació tècnica de la traçabilitat i precisió de DEC-FRAC-2026-10-11-01..06, coherent amb la regla de no arrodonir de DEC-SIF-2026-10-12; no implica nova aprovació fiscal.
+
+### Evidència nova executada en PHP 8.4.24
+
+- Helper publicat, Git blob e2acb78fbe55c5d7aa2f3992fb8ad92ac4d02b74: php -l PASS.
+- Test publicat, Git blob 1689bf6fa47ea4dabf8c09cfd61fb2253a09e562: php -l PASS; runner aïllat **57 PASS / 0 FAIL**. Els 26 casos de saldo anteriors hi estan inclosos.
+- Runner canònic de tombstones, Git blob 1ba0b286bf18a1c976b96c642ab621d99f356600: bash -n PASS i nova invocació del test focalitzat; **runner complet NO EXECUTAT**.
+- Casos afegits: 0,29 / 0,58 / 1,13 EUR, límit 9999999999,99, saldo residual de cèntim, devolució negativa, import en coma, floats, subcèntims, notació científica i registres corruptes.
+
+**Dependències separades i sense implementació competidora:** #911 UC-024 corregeix imports de reclamacions; #927 UC-086 revisa auditoria; #838 writer WEB i #902 SMTP són fronts independents. No s'han editat llurs fitxers. #738 i #751 preserven pendents d'atribució per inscripció, consumidor intranet i modal de notificació.
+
+**NO EXECUTAT:** checkout complet/suite global, MySQL multi-connexió, HTTP HMAC/CSRF/sessió, navegador, Redsys, SMTP, AEAT o PRE/PROD. Cap merge, desplegament, migració, secret o flag. UC-002 continua parcial i NO-GO.
