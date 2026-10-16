@@ -1,5 +1,8 @@
 # UC-014 — Revalidació del recorregut després de cinc fusions a main (16/10/2026)
 
+> **Actualització seqüencial de fusió (16/10/2026):** #947 ha passat a **merged=true**, `main@94c00768ee1e04074305431adf3d19035f5b4e6d`. La seva correcció cURL/billing/lector PAY està integrada. Les referències inferiors de la fotografia inicial que encara descriuen #947 com a oberta queden SUPERADES PER aquesta actualització. La correcció de notificacions terminal #951 i l'enduriment del productor #952 són encara PRs en curs d'integració en aquest tall. No s'han executat proves, migracions, FTP, ni flags.
+
+
 **Tall verificat de GitHub:** `main@ec5b776ce2a7c9146a2577744c2adc0c705aa092`, arbre `ef30c7839be01d49e049a98bdf40d98f4b5be69d`. Aquesta nota revalida **integració de codi**, no l'execució del recorregut econòmic. Les proves romanen expressament ajornades mentre no hi hagi codi publicat als entorns autoritzats. La versió de `main` no és equivalent a PROD.
 
 ## 1. SHA de les PR fusionades i què ha canviat
