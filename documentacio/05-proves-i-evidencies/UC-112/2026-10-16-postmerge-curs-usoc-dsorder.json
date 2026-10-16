@@ -1,0 +1,53 @@
+{
+  "uc": "UC-112/UC-063",
+  "date": "2026-10-16",
+  "main_sha": "2a9852a77d4fc60875759f567464c053610cf4eb",
+  "code_status": "INTEGRATED_MAIN",
+  "merge": {
+    "pr": 984,
+    "merged": true,
+    "merge_sha": "2a9852a77d4fc60875759f567464c053610cf4eb"
+  },
+  "pr_source": {
+    "pr": 960,
+    "state": "closed",
+    "merged": false,
+    "superseded_by": 984
+  },
+  "runtime_blobs": {
+    "sif/src/Service/RedsysCoursePaymentIntentService.php": "feb885e16323a0910437b066a2b7553d997af254",
+    "sif/src/Service/RedsysPaymentIntentService.php": "4c6af7971804e6a61b8742a035d6cc7db5e5b02a",
+    "sif/src/Service/RedsysGroupPaymentIntentService.php": "30e1145dc096758e534c42cfd90e0501403f7e94",
+    "sif/src/Service/RedsysPackPaymentIntentService.php": "fd3acea2b09ab81a5836b5e419685b688381cb32"
+  },
+  "validation": {
+    "php": "8.4.24",
+    "course_usoc_tests": 24,
+    "local_method_level_runs": 72,
+    "local_method_level_passed": 72,
+    "local_contract_predicate_checks": 25,
+    "local_contract_predicate_passed": 25,
+    "full_service_test": "NOT EXECUTED",
+    "php82_ci": "NOT EXECUTED",
+    "mysql8": "NOT EXECUTED",
+    "redsys_signed_sandbox": "NOT EXECUTED",
+    "web_pay_dev_pre_e2e": "NOT EXECUTED"
+  },
+  "ci": {
+    "issue": "https://github.com/orgmeriemprismacat-del/verifactu/issues/793",
+    "run_uc112": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38850121705",
+    "run_uc063": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38850121603",
+    "result": "failure without any steps; CI_BLOCKED no actual test execution"
+  },
+  "limitations": [
+    "24 CURS/USOC tests invoked exact private methods extracted into a test class with narrow dependencies, not the complete service constructor or checkout",
+    "25 bank/date checks are independent isolated contracts, not a full generic service test",
+    "9 changed test files were byte-identical to #960 branch before merge, but no MySQL suite was run"
+  ],
+  "code_scope": "No GRUP/PACK runtime files changed by PR #984",
+  "functional_state": "PARTIAL_NO_GO_E2E",
+  "deployed": false,
+  "ftp": false,
+  "migrations": false,
+  "feature_flags": false
+}
