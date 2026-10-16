@@ -1,5 +1,49 @@
 # UC-51 · Callback Redsys denegat, duplicat, tardà o contradictori
 
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+El callback classifica la primera autorització d'intenció no PENDING o caducada com REVIEW i obre incidència sense encuar; el duplicat consulta el job existent sense recrear-lo; només autorització nova vigent encua, i denegació queda ERROR.
+
+**Correspondència amb la fitxa:** `UC51-FLOW-001`, `UC51-COMP-001`, `UC51-FISC-001`, `UC51-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-051.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Límit concret observat:** EXPIRES_AT nul no declara termini; format no vàlid és caducat i venciment igual a now també. Un duplicat consulta el job existent i no el recrea si manca.
+
+### Classes · fragment DESENVOLUPAT contrastat
+
+![UC-051 Classes - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-051/uml/04-classes-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-051/uml/04-classes-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-051/uml/04-classes-desenvolupat-revisio-2026-10-16.mmd)
+
+### Seqüència · fragment DESENVOLUPAT contrastat
+
+![UC-051 Seqüència - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-051/uml/05-sequencia-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-051/uml/05-sequencia-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-051/uml/05-sequencia-desenvolupat-revisio-2026-10-16.mmd)
+
+### Activitats · fragment DESENVOLUPAT contrastat
+
+![UC-051 Activitats - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-051/uml/06-activitats-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-051/uml/06-activitats-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-051/uml/06-activitats-desenvolupat-revisio-2026-10-16.mmd)
+
+**FINAL:** els requisits de canals, permisos i comportaments que no apareixen en aquest fragment continuen al disseny anterior, sense promocionar-los a implementats. Els diagrames anteriors s’obren com a antecedent, no com la seqüència DESENVOLUPAT d’aquest tall.
+
+<!-- /detailed-flow-139 -->
+
+<details>
+<summary>Text i UML anteriors conservats · tall històric / requisits FINAL</summary>
+
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-051.** Denegat, duplicat, contradictori i tardà són classificacions diferents. La signatura vàlida no autoritza ignorar import, divisa, terminal o snapshot ni implica rebuig automàtic de tot callback tardà.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-051/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Frontera funcional.** UC-51 qualifica una notificació concreta de Redsys; UC-03 és el circuit ordinari de recepció, cua i emissió; UC-52 gestiona l'execució/recuperació dels jobs. **Estat verificat:** `RedsysCallbackService`, `RedsysNotificationRepository`, `RedsysPaymentIntentRepository`, `RedsysCallbackQueueRepository` i `IncidentRepository` existeixen. «Tardà» no té una regla de caducitat explícita verificada al servei de recepció: no s'afirma que rebutgi automàticament totes les notificacions fora de termini.
 
 ## 1. Fitxa funcional basada en el codi
@@ -325,3 +369,5 @@ Note over Guard,P: El worker existent no acredita aquest guard transversal, no d
 Proves localitzades, **no executades en aquesta revisió**: `RedsysCallbackTest` cobreix signatura, denegat, duplicat equivalent/contradictori, import diferent, ordre repetida i ús d'`IDPAG` de la intenció. Queden pendents les proves de **caducitat real**, callback després d'una baixa o canvi de curs i la conciliació de fons per inscripció.
 
 [UC-51 original](../06-fitxes-funcionals/uc-051.md) · [UC-03](uc-003-processar-cobrament-redsys-asincron.md) · [UC-52](../06-fitxes-funcionals/uc-052.md) · [UC-63](uc-063-crear-intencio-redsys.md) · [RedsysCallbackService](../../sif/src/Service/RedsysCallbackService.php) · [RedsysNotificationRepository](../../sif/src/Repository/RedsysNotificationRepository.php) · [RedsysCallbackTest](../../sif/tests/Integration/RedsysCallbackTest.php).
+
+</details>

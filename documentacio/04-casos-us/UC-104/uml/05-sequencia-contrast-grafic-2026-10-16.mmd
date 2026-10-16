@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Payment Payload Validator<br/>PHP local
+Note over C,S: UC-104 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: validate(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: PaymentPayloadValidator suma<br/>assignacions en cèntims i exigeix igualtat amb<br/>import, la ruta genèrica rebutja rebut<br/>parcialment assignat. Resoldre excés amb dret o<br/>retorn necessita un circuit específic, no inflar<br/>factura.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 9 superfícies HTTP relacionades al tall<br/>local, amb 1 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

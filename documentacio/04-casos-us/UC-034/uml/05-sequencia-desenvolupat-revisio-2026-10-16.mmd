@@ -1,0 +1,17 @@
+sequenceDiagram
+participant C as Client intern
+participant E as api/dashboard/index.php
+participant H as InternalApiAuthenticator
+participant P as DashboardAuthorizationPolicy
+participant R as DashboardMetricsRepository
+C->>E: POST signat amb action=summary
+E->>H: authenticate(rawBody, POST, signedPath)
+H-->>E: Actor resolt
+E->>P: assertAllowed(actor, read_roles)
+alt Rol no autoritzat
+ P--xE: Denegacio
+else Autoritzat
+ E->>R: snapshot(db)
+ R-->>E: Comptadors factures, cobraments, intents, cues, incidencies i AEAT
+ E-->>C: JSON - no imports monetaris agregats
+end

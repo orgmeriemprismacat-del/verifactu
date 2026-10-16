@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-062 - Síntesi del flux parcial"])
+ F0["L'adaptador ha de resoldre actor i seleccionar ordre concreta"]
+ S --> F0
+ F1["els commands d'emissió i el gateway de pagaments tenen contractes<br/>diferents"]
+ F0 --> F1
+ F2["verificar cada caller abans d'afirmar cutover complet de la<br/>intranet"]
+ F1 --> F2
+ L["Hi ha 9 superfícies HTTP relacionades al tall local, amb 5<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

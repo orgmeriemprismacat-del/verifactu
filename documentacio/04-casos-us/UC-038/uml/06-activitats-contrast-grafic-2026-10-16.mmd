@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-038 - Síntesi del flux parcial"])
+ F0["ClientCertificate.inspect comprova localment l'artefacte<br/>configurat i curlOptions prepara opcions de transport"]
+ S --> F0
+ F1["provisió, representació, rotació i activació real necessiten<br/>comprovacions d'entorn separades"]
+ F0 --> F1
+ L["No s’ha acreditat una frontera HTTP pròpia en les fonts d’aquest<br/>contrast. Els components i requisits no es converteixen en<br/>pantalla existent. No és prova d’absència a tot el repositori o al<br/>hosting."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

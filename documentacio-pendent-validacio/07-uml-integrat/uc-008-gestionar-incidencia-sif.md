@@ -1,5 +1,66 @@
 # UC-08 · Gestionar una incidència SIF — fitxa i UML integrats
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-008.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-008/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-008/README.md).
+
+IncidentLifecycleService comprova actor i acció, consulta/obre o transiciona la incidència i registra accions; cada transició conserva estat i història; reparar el recurs causant exigeix el seu servei específic.
+
+**Frontera funcional:** Hi ha 6 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-008 classes · contrast parcial](../../documentacio/04-casos-us/UC-008/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-008/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-008/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-008 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-008/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-008/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-008/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-008 activitats · contrast parcial](../../documentacio/04-casos-us/UC-008/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-008/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-008/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+IncidentLifecycleService comprova actor i acció, consulta/obre o transiciona la incidència i registra accions; cada transició conserva estat i història; reparar el recurs causant exigeix el seu servei específic.
+
+**Correspondència amb la fitxa:** `UC08-FLOW-001`, `UC08-COMP-001`, `UC08-FISC-001`, `UC08-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-008.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
 **Àmbit:** detectar, obrir, consultar i gestionar una incidència fiscal, econòmica, documental o de sincronització. **Una incidència no autoritza per si sola a modificar una factura emesa, repetir un cobrament o alterar la cadena fiscal.** La reparació material correspon sempre al cas d'ús específic.
 
 **Estat actual (03/10/2026): AUDITORIA TANCADA / CODI UC-008 COMPLET / REGRESSIÓ UC-008 PASS.** El nucli UC-008 i els seus UML parteixen del baseline tancat del PR #116. El PR #123 va corregir l'expectativa obsoleta del `payload_hash` Redsys i posteriorment va endurir el gate de preproducció. Els runs finals del HEAD executable auditat `37153699701` i `37153699719` registren **920 passed / 5 failed**; les proves explícites d'incidències, panell, HMAC/anti-replay, host de preproducció fail-closed, evidència de menú amb entorn i `RedsysCallbackWorker` continuen en **PASS**. Les cinc fallades restants corresponen a PACK/UC-015. El **844/0** del 02/10 continua sent baseline històric verd del tancament UC-008, però no s'utilitza per afirmar que la suite global actual és verda. Només resta l'acceptació real de preproducció, la comprovació/alta del menú i la generació de les evidències d'entorn; producció és rollout posterior.
@@ -641,3 +702,6 @@ D --> E[Resolució només al SIF]
 - Runbook: superfícies `pay-pre.prisma.cat` / `intranet-pre.prisma.cat` separades de producció i variables API interna completes.
 
 Vegeu [runbook d'acceptació operativa](10-acceptacio-operativa-uc-008-preproduccio-2026-10-03.md).
+
+
+</details>

@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Redsys Payment Intent<br/>Service PHP local
+Note over C,S: UC-063 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: create(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: RedsysPaymentIntentService valida dades<br/>i snapshot, cerca la mateixa DS_ORDER i compara<br/>payload/venciment abans de reús, si és nova<br/>persisteix PENDING. Ni la creació ni la<br/>redirecció acrediten cobrament.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 5 superfícies HTTP relacionades al tall<br/>local, amb 0 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

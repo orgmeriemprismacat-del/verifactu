@@ -1,0 +1,9 @@
+classDiagram
+direction TB
+class InvoiceService {
+ <<PHP_local>>
+ +issueInvoice(payload, beforeCommit)
+ +issueCourseInstallmentInvoice(payload, beforeCommit, existingInvoiceAllocations)
+ +settleSharedConfirmedReceipt(uuidOperation, dsOrder, trustedBilling, verifiedOwnershipResolver, fiscalTiming, onSettledInTransaction)
+}
+note for InvoiceService "Inventari parcial de signatures PHP. Cobertura funcional completa no<br/>acreditada, FINAL continua pendent."

@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-125 - Requisits FINAL"])
+ F0["Capturar finalitat i estat de subscripció, processar baixa i<br/>preservar-la davant replay són requisits"]
+ S --> F0
+ F1["la regla particular de tastet no acredita tots els canals ni<br/>permet reactivar mailing per reintent"]
+ F0 --> F1
+ L["El consentiment transversal continua essent requisit. El handler<br/>de tastet actual respon 503 i no prova alta ni canvi de<br/>subscripció. La presentació InscripcioTastet no acredita un ledger<br/>de consentiment ni baixa preservada davant replay."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["DISSENY: execució completa pendent"])
+ L --> E

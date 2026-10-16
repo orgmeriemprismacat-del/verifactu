@@ -4,7 +4,7 @@
 
 Format documental: **UC v1** · Perfil: `rendered-v1` · Revisió de portada: **2026-10-16**.
 
-Dossier documental parcial UC-069/087/128, base de codi `e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7`. Validació del receptor estranger i coherència postal pendents segons la fitxa; producció no verificada.
+Revalidació documental parcial del 16/10/2026, codi local `5693958af0e6f79311f35b75797d9f0b5db231cd` (tall anterior e786a4ce0 conservat). [Resultats i límits de contingut](../../00-governanca-documental/revalidacio-contingut-uc-069-087-128-2026-10-16.md). Es corregeix la fitxa/UML existent; política país/document, geografia, cobertura de canals i proves d’entorn continuen pendents. Producció no verificada.
 
 **DOCUMENTAT / IMPLEMENTAT / PROVAT / VERIFICAT / DESPLEGAT:** consultar les evidències del tall indicat a cada document. La conformitat de format no certifica exactitud funcional, proves o producció.
 

@@ -1,5 +1,66 @@
 # UC-111 · Casos d'ús ACTUAL / FINAL
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-111.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-111/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-111/README.md).
+
+El servei de concessió opera sobre validació/operació; EvidenceService prepara metadada, escriu i verifica custòdia abans de READY; decisió manual, promoció futura, aplicació i comunicació tenen contractes separats.
+
+**Frontera funcional:** Els serveis novell/evidència existeixen i l’API interna té HMAC i rols específics. sendMsgValidatProfessorNovell.php retorna 503 abans de sessió/CSRF; la via antiga no s’activa amb una bandera.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-111 classes · contrast parcial](../../documentacio/04-casos-us/UC-111/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-111/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-111/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-111 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-111/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-111/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-111/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-111 activitats · contrast parcial](../../documentacio/04-casos-us/UC-111/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-111/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-111/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+El servei de concessió opera sobre validació/operació; EvidenceService prepara metadada, escriu i verifica custòdia abans de READY; decisió manual, promoció futura, aplicació i comunicació tenen contractes separats.
+
+**Correspondència amb la fitxa:** `UC111-FLOW-001`, `UC111-COMP-001`, `UC111-FISC-001`, `UC111-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-111.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
 **Document canònic de vistes de casos d'ús.** La [fitxa principal](../06-fitxes-funcionals/uc-111.md) conserva les regles de negoci i les decisions; les [fitxes d'acció](../06-fitxes-funcionals/uc-111-accions.md) descomponen el cas per operació. La persistència i els lifecycles es documenten separadament a [dades i estats ACTUAL/FINAL](uc-111-dades-estats-actual-final.md).
 
 ## 1. Frontera ACTUAL observable
@@ -145,3 +206,6 @@ U11 ..> U12 : <<approved refund only>>
 - [Seqüències ACTUAL/FINAL](uc-111-sequencies-actual-final.md)
 - [Activitats ACTUAL/FINAL](uc-111-activitats-actual-final.md)
 - [Traçabilitat d'implementació](uc-111-tracabilitat-implementacio.md)
+
+
+</details>

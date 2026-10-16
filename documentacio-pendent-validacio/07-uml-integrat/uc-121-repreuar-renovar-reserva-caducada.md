@@ -1,5 +1,49 @@
 # UC-121 · Repreuar o renovar una reserva caducada abans del pagament
 
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+resolve denega enllaç/operació vençuts segons comparació estricta menor; el callback usa venciment menor o igual per posar primera autorització en REVIEW. Cap d'aquests mètodes repreua i renova una reserva amb nova acceptació.
+
+**Correspondència amb la fitxa:** `UC121-FLOW-001`, `UC121-COMP-001`, `UC121-FISC-001`, `UC121-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-121.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Límit concret observat:** Hi ha diferència de límit: PaymentLinkService.resolve usa venciment < accessedAt, mentre callback usa venciment <= now. Cal prova i decisió de límit/temps abans d’unificar; el codi no es canvia en aquesta revisió.
+
+### Classes · fragment DESENVOLUPAT contrastat
+
+![UC-121 Classes - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-121/uml/04-classes-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-121/uml/04-classes-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-121/uml/04-classes-desenvolupat-revisio-2026-10-16.mmd)
+
+### Seqüència · fragment DESENVOLUPAT contrastat
+
+![UC-121 Seqüència - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-121/uml/05-sequencia-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-121/uml/05-sequencia-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-121/uml/05-sequencia-desenvolupat-revisio-2026-10-16.mmd)
+
+### Activitats · fragment DESENVOLUPAT contrastat
+
+![UC-121 Activitats - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-121/uml/06-activitats-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-121/uml/06-activitats-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-121/uml/06-activitats-desenvolupat-revisio-2026-10-16.mmd)
+
+**FINAL:** els requisits de canals, permisos i comportaments que no apareixen en aquest fragment continuen al disseny anterior, sense promocionar-los a implementats. Els diagrames anteriors s’obren com a antecedent, no com la seqüència DESENVOLUPAT d’aquest tall.
+
+<!-- /detailed-flow-139 -->
+
+<details>
+<summary>Text i UML anteriors conservats · tall històric / requisits FINAL</summary>
+
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-121.** resolve comprova venciment d'enllaç i operació; això no és repreuar i renovar una reserva amb nova acceptació. Un callback d'ingrés tardà necessita reconciliació diferenciada.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-121/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu canònic:** una reserva/operació caducada **no recupera automàticament el preu antic**; es comprova disponibilitat actual, es prepara una proposta amb nova versió, reserva i enllaç, i el pagador l'accepta explícitament **abans de cobrar**. La fitxa original deixa pendents tolerància de caducitat i canvis de preu/plaça que exigeixen acceptació nova.
 
 **Codi revisat:** `RedsysPaymentIntentService::create()` desa `EXPIRES_AT` opcional i compara aquest camp amb el d'una intenció repetida per **el mateix `DS_ORDER`**. `RedsysCallbackService::receiveAuthorizedCallback()` verifica signatura, intenció existent i import/divisa/terminal i crea job per resposta autoritzada; **en el codi inspeccionat no compara `EXPIRES_AT` amb l'instant del callback**, de manera que una resposta d'una ordre vella amb import correcte **no prova** que encara tingui plaça o oferta vigent. `payment_link` i `capacity_reservation` estan definits a SQL, però **no s'ha acreditat** el servei PHP que caduqui/renovi l'enllaç i la plaça conjuntament.
@@ -183,3 +227,5 @@ end
 ## 5. Traçabilitat
 
 [UC-121 original](../06-fitxes-funcionals/uc-121.md) · [UC-106 reserva](uc-106-crear-reserva-abans-pagament.md) · [UC-115 aforament](uc-115-reservar-alliberar-places.md) · [UC-112 snapshot](uc-112-congelar-snapshot-abans-tpv.md) · [UC-63 intenció](uc-063-crear-intencio-redsys.md) · [UC-104 excés](uc-104-gestionar-exces-cobrament.md) · [RedsysPaymentIntentService](../../sif/src/Service/RedsysPaymentIntentService.php) · [RedsysCallbackService](../../sif/src/Service/RedsysCallbackService.php) · [Esquema payment_link](../../sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql) · [Esquema capacity_reservation](../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql).
+
+</details>

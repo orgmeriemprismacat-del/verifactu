@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Legacy Sync Service PHP<br/>local
+Note over C,S: UC-047 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: syncAfterSifSuccess(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: El caller completa efecte SIF i després<br/>invoca projecció, LegacySyncService disposa de<br/>projeccions específiques de grup/pack i resum,<br/>una fallada en l'altra connexió no forma<br/>rollback distribuït del commit fiscal.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: No s’ha acreditat una frontera HTTP pròpia en<br/>les fonts d’aquest contrast. Els components i<br/>requisits no es converteixen en pantalla<br/>existent. No és prova d’absència a tot el<br/>repositori o al hosting.

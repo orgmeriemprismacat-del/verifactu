@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-024 - Síntesi del flux parcial"])
+ F0["ClaimPaymentService resol factura i saldo amb guard específic,<br/>construeix el cobrament i el registra"]
+ S --> F0
+ F1["el resultat s'ha de reconciliar amb el rebut i la reclamació<br/>originals"]
+ F0 --> F1
+ F2["no es crea el deute en registrar l'ingrés"]
+ F1 --> F2
+ L["ClaimPaymentService i guard de saldo no acrediten entrada activa:<br/>claim-payments/register.php retorna 503 abans de validar POST,<br/>HMAC o rol."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

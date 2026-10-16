@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-047 - Síntesi del flux parcial"])
+ F0["El caller completa efecte SIF i després invoca projecció"]
+ S --> F0
+ F1["LegacySyncService disposa de projeccions específiques de grup/pack<br/>i resum"]
+ F0 --> F1
+ F2["una fallada en l'altra connexió no forma rollback distribuït del<br/>commit fiscal"]
+ F1 --> F2
+ L["No s’ha acreditat una frontera HTTP pròpia en les fonts d’aquest<br/>contrast. Els components i requisits no es converteixen en<br/>pantalla existent. No és prova d’absència a tot el repositori o al<br/>hosting."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

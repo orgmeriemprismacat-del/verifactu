@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Fiscal Document Job<br/>Processor PHP local
+Note over C,S: UC-078 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: processNext(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: El processador recupera bytes publicats<br/>verificats o renderitza snapshot congelat,<br/>comprova contingut/extensió i publica immutable,<br/>lease i finalització SQL són passos diferents de<br/>l'escriptura física.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 2 superfícies HTTP relacionades al tall<br/>local, amb 0 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

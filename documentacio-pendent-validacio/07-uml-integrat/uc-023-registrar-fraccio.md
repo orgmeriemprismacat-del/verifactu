@@ -1,5 +1,71 @@
 # UC-23 · Registrar una fracció de pagament — fitxa i UML integrats
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-023.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-023/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-023/README.md).
+
+La via manual registra una fracció contra factura existent; els allocators distribueixen descompte sense repetir-lo; la via d'emissió per rebut només crea cobertura per part cobrada encara no facturada, segons el contracte específic.
+
+**Frontera funcional:** Hi ha 3 superfícies HTTP relacionades al tall local, amb 1 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-023 classes · contrast parcial](../../documentacio/04-casos-us/UC-023/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-023/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-023/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-023 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-023/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-023/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-023/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-023 activitats · contrast parcial](../../documentacio/04-casos-us/UC-023/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-023/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-023/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+La via manual registra una fracció contra factura existent; els allocators distribueixen descompte sense repetir-lo; la via d'emissió per rebut només crea cobertura per part cobrada encara no facturada, segons el contracte específic.
+
+**Correspondència amb la fitxa:** `UC23-FLOW-001`, `UC23-COMP-001`, `UC23-FISC-001`, `UC23-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-023.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-023.** La definició antiga limitada sempre a factura existent és incompleta: les decisions de fraccionament admeten nova cobertura només sobre part cobrada no facturada. Via manual existent i emissió per fracció tenen contractes separats.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-023/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu:** registrar un cobrament parcial o una de diverses quotes d'una factura ja emesa, sense crear una altra factura per cada fracció. UC-23 especialitza UC-02. L'assignació funcional de calendaris de quotes, avisos i deute pendent **no** està resolta pel servei aquí examinat.
 
 **Fonts executables:** `ManualInstallmentPaymentService`, `ManualInstallmentPaymentPayloadBuilder`, `ManualPaymentInvoiceRepository`, `PaymentService`, `PaymentRepository`.
@@ -497,3 +563,6 @@ Aquest document es complementa amb dossiers separats per no barrejar ACTUAL i FI
 ### Canvi de compatibilitat de la branca d'auditoria
 
 `ManualInstallmentPaymentPayloadBuilder` accepta un identificador immutable opcional de fracció/event. Quan no es proporciona, manté exactament la clau històrica per evitar duplicar cobraments antics en reintents posteriors al desplegament.
+
+
+</details>

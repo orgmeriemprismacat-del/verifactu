@@ -1,5 +1,71 @@
 # UC-124 · Reconciliar accés acadèmic i certificat amb baixa, deute i pagador de grup
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-124.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-124/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-124/README.md).
+
+El lector econòmic resol inscripcions/factures/fons i el writer d'estats registra transicions; aplicar regla de Moodle/certificat segons deute, baixa i pagador de grup necessita contracte i adaptador acadèmic propis.
+
+**Frontera funcional:** Hi ha 2 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-124 classes · contrast parcial](../../documentacio/04-casos-us/UC-124/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-124/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-124/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-124 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-124/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-124/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-124/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-124 activitats · contrast parcial](../../documentacio/04-casos-us/UC-124/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-124/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-124/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+El lector econòmic resol inscripcions/factures/fons i el writer d'estats registra transicions; aplicar regla de Moodle/certificat segons deute, baixa i pagador de grup necessita contracte i adaptador acadèmic propis.
+
+**Correspondència amb la fitxa:** `UC124-FLOW-001`, `UC124-COMP-001`, `UC124-FISC-001`, `UC124-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-124.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-124.** Ja hi ha writer d'estats i lectura econòmica. No acrediten la regla universal de certificat/accés per baixa, deute o pagador de grup; la política s'ha de conservar pendent on manca.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-124/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu canònic:** l'estat d'inscripció, l'accés Moodle, el dret al certificat i l'estat econòmic són dimensions **diferents** que s'han de relacionar mitjançant decisions i esdeveniments identificables. **Bloquejant del catàleg:** quines combinacions de baixa, deute, pròrroga, pagador de grup i superació permeten accés i certificat. La fitxa no inventa una regla automàtica de bloqueig per impagament.
 
 ## 1. Evidència executable i dades disponibles
@@ -165,7 +231,7 @@ Note over S,M: Coordinador i adaptador Moodle NO acreditats al PHP SIF consultat
 
 ## 7. Traça real de la pantalla de consulta i descàrrega de certificats
 
-**Punt d'entrada real:** [fitxa alumne i els diagrames AL-CERT actual/final](00-captures-auditoria-alumnes-consulta-modifica-2026-09-22.md#7-cerca-avançada-dades-personals-observacions-i-certificats--contrast-sense-captures-noves), [`alumnes-mostrar-alumne.js` L881–900 i L2327–2487](../../codi-drive/intranet-actual/js/alumnes-mostrar-alumne.js#L2327-L2487), [`mostraModalConsultaCertificat.php`](../../codi-drive/intranet-actual/ajax/alumnes/mostraModalConsultaCertificat.php) i [`mostrarCertificat.php`](../../codi-drive/intranet-actual/ajax/alumnes/mostrarCertificat.php).
+**Punt d'entrada real:** [fitxa alumne i els diagrames AL-CERT actual/final](00-captures-auditoria-alumnes-consulta-modifica-2026-09-22.md#7-cerca-avançada-dades-personals-observacions-i-certificats--contrast-sense-captures-noves), [`alumnes-mostrar-alumne.js` L881–900 i L2327–2487](../../codi-drive/intranet-actual/js/alumnes-mostrar-alumne.js#L2327-L2487), `mostraModalConsultaCertificat.php` (handler citat històricament, no localitzat en aquesta ruta al checkout revalidat el 16/10) i `mostrarCertificat.php` (handler citat històricament, no localitzat en aquesta ruta al checkout revalidat el 16/10).
 
 **ACTUAL verificat per lectura de codi:** una icona de certificat digital o de cursant obre el modal per `idInsc`; [`Intranet::modalConsultaCertificat_resultatCerca()` L9892–9938](../../codi-drive/intranet-actual/Intranet.php#L9892-L9938) construeix `INSCRIT` o variants `DIGITAL/PAPER/SOBRE`; [`generaCertificat()` L9955–10320](../../codi-drive/intranet-actual/Intranet.php#L9955-L10320) prepara HTML, consulta dades acadèmiques i, si es demana descarregar, renderitza PDF temporal i retorna un nom generat amb identificació de persona/curs. La vista/preview no acredita per si mateixa que la matrícula, superació, deute i pagador s'hagin reconciliat amb l'estat SIF; **el mètode llegat de renderització no constitueix el servei de conciliació UC-124**.
 
@@ -175,3 +241,6 @@ Note over S,M: Coordinador i adaptador Moodle NO acreditats al PHP SIF consultat
 
 **Proves pendents:** UC124-C1 cursant vs superat; C2 certificat ja existent; C3 certificat amb grup/pagador diferent; C4 baixa i canvi de curs; C5 accés al `idInsc` d'una altra persona; C6 generació/descàrrega i neteja després d'error; C7 PDF sense identificadors al nom públic. Cap prova executada ni decisió de bloqueig acadèmic nova en aquest lot.
 
+
+
+</details>

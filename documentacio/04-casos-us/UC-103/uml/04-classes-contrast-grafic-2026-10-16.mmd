@@ -1,0 +1,12 @@
+classDiagram
+direction TB
+class PaymentService {
+ <<PHP_local>>
+ +registerPayment(payload, afterPersist)
+ +registerPaymentInTransaction(db, payload, afterPersist)
+}
+class PaymentActionGateway {
+ <<PHP_local>>
+ +run(auditContext, operation)
+}
+note for PaymentService "Inventari parcial de signatures PHP. Cobertura funcional completa no<br/>acreditada, FINAL continua pendent."

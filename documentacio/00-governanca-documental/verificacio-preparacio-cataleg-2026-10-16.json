@@ -84,5 +84,9 @@
     "result": "PASS",
     "parser": "yaml 2.9.1",
     "scope": "Unique keys, read-only permissions and triggers for preparer, canonical sources and historical references."
+  },
+  "superseded_by": {
+    "document": "verificacio-referencies-existents-2026-10-16.json",
+    "scope": "Plantilles buides substituïdes per índexs directes dels documents existents; el present fitxer conserva el resultat del primer pas."
   }
 }

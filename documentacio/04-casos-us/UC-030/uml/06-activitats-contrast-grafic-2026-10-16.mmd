@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-030 - Síntesi del flux parcial"])
+ F0["FiscalRecordService carrega factura i últim registre amb lock,<br/>comprova cua anterior, construeix ANULACIO i clau/hash de petició"]
+ S --> F0
+ F1["reutilitza si coincideix o valida transició i crea corrector,<br/>sense baixa acadèmica implícita"]
+ F0 --> F1
+ L["No s’ha acreditat una frontera HTTP pròpia en les fonts d’aquest<br/>contrast. Els components i requisits no es converteixen en<br/>pantalla existent. No és prova d’absència a tot el repositori o al<br/>hosting."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

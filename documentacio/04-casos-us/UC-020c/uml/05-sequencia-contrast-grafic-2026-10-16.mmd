@@ -1,0 +1,29 @@
+sequenceDiagram
+autonumber
+actor B as Comprador
+participant UI as Ecommerce [integració<br/>pendent]
+participant V as Promotion Validity<br/>Service [DISSENY]
+participant Intent as Redsys Payment Intent<br/>Service [PHP]
+participant Bank as Redsys
+participant W as Callback/worker [UC-03]
+participant Fiscal as Legacy Course Invoice<br/>Payload Builder [PHP]
+participant Invoice as Invoice Service [PHP]
+B->>UI: Comprar curs durant promoció
+UI->>V: check(DESC_ID,edició,dataHora,actor)
+alt Promo no aplicable o vençuda
+ V-->>UI: Rebuig del descompte
+ UI-->>B: Preu sense promoció o error segons regla
+else Promo aplicable
+ V-->>UI: Regla/versionat i base, descompte, total
+ UI->>UI: Congelar snapshot i vigència validada
+ UI->>Intent: create(CURS,DS_ORDER,total,snapshot)
+ Intent-->>UI: UUID_INTENT
+ UI->>Bank: TPV pel total acceptat
+ Bank->>W: Callback validat i job
+ W->>Fiscal: build(snapshot original)
+ Fiscal-->>W: Línia amb ID/origen/import congelats
+ W->>Invoice: issueInvoice(payload + CHARGE real)
+ Invoice-->>W: UUID_FACTURA i UUID_PAYMENT
+end
+Note over UI,V: La validació de vigència/versió és DISSENY, el<br/>builder només valida aritmètica.
+Note over B,Invoice: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Determinar regla temporal<br/>aplicable, congelar vigència i import a l'oferta<br/>i conservar-los fins a factura,<br/>CommercialOfferService persisteix oferta, però<br/>no certifica totes les polítiques de promoció<br/>temporal.

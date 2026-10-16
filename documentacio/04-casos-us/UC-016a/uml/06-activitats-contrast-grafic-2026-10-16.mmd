@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-016a - Síntesi del flux parcial"])
+ F0["plan valida candidat i IDPAG, exigeix repricing_policy i<br/>fiscal_action"]
+ S --> F0
+ F1["REVIEW_REQUIRED retorna executable=false"]
+ F0 --> F1
+ F2["la resta retorna accions fiscals/acadèmiques planificades i<br/>charge_created=false. El pla no executa l'alta"]
+ F1 --> F2
+ L["No s’ha acreditat una frontera HTTP pròpia en les fonts d’aquest<br/>contrast. Els components i requisits no es converteixen en<br/>pantalla existent. No és prova d’absència a tot el repositori o al<br/>hosting."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

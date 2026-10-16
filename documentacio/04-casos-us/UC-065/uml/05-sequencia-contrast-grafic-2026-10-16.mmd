@@ -1,0 +1,21 @@
+sequenceDiagram
+actor T as Tutor
+actor G as Gestió
+participant S as Collaborator Document<br/>Submission Service<br/>[DISSENY]
+participant A as Collaborator Permission<br/>Policy [DISSENY]
+participant D as Collaborator Document<br/>Repository [DISSENY]
+participant E as Operational Event<br/>Repository [PHP genèric]
+T->>S: Presentar rebut per servei/edició
+S->>A: Validar identitat i servei corresponent
+alt Identitat o document no vàlids
+ A-->>S: Denegació
+ S-->>T: Petició rebutjada sense accés aliè
+else Autoritzat
+ S->>D: Custodiar bytes/hash i evitar duplicat lògic
+ D-->>S: Referència privada i estat pendent
+ G->>S: Revisar contingut/servei, aprovar o rebutjar
+ S->>E: Registrar decisió amb motiu [integració pendent]
+ S-->>T: Estat documental, no confirmació de pagament
+end
+Note over S,E: Sense emissió de factura de venda ni creació de<br/>CHARGE Redsys.
+Note over T,E: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Rebre document<br/>d'honoraris, custodiar bytes/hash, verificar<br/>titular i decidir acceptació són requisits del<br/>circuit proveïdor, OperationalEventRepository<br/>només és peça genèrica i no acredita aquest<br/>workflow.

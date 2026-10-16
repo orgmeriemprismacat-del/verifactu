@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-115 - Requisits FINAL"])
+ F0["Definir recurs/capacitat i política, reservar amb concurrència i<br/>registrar expiració/alliberament són requisits pendents"]
+ S --> F0
+ F1["operació comercial i DDL no acrediten executor ni caducitat<br/>automàtica d'inscripció"]
+ F0 --> F1
+ L["No s’ha acreditat una frontera HTTP pròpia en les fonts d’aquest<br/>contrast. Els components i requisits no es converteixen en<br/>pantalla existent. No és prova d’absència a tot el repositori o al<br/>hosting."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["DISSENY: execució completa pendent"])
+ L --> E

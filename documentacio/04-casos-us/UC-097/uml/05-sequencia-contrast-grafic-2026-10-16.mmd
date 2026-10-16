@@ -1,0 +1,22 @@
+sequenceDiagram
+actor G as Gestió
+participant Q as Multi Issuer History<br/>Query Service [DISSENY]
+participant E as Issuer Identity Catalog<br/>[DISSENY]
+participant L as Fonts històriques<br/>Associació/SL
+participant S as Factures importades<br/>NO_VERIFACTU [SIF]
+participant A as Historical Document<br/>Authorization Policy<br/>[DISSENY]
+G->>Q: Consultar número N, any Y i emissor demanat
+Q->>L: Localitzar documents per origen i període
+L-->>Q: Dos documents amb mateix número N
+Q->>E: Resoldre emissor i ID original de cadascun
+alt Emissor no verificable
+ E-->>Q: UNKNOWN
+ Q-->>G: Identitat pendent, no fusionar documents
+else Entitat/origen verificats
+ E-->>Q: Associació i SL diferenciades
+ Q->>S: Consultar registres NO_VERIFACTU quan n'hi hagi
+ Q->>A: Verificar rol i destinatari del document exacte
+ Q-->>G: Documents separats amb estats i evidència reals
+end
+Note over Q,S: El bloc issuer del config i la clau<br/>HISTORIC|FACT no resolen multiemissor.
+Note over G,A: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Llegir historial<br/>conservant emissor/origen i aplicar abast de<br/>consulta multiemissor són requisits, importació<br/>històrica NO_VERIFACTU no acredita vista<br/>unificada ni reemissió sota l'emissor actual.

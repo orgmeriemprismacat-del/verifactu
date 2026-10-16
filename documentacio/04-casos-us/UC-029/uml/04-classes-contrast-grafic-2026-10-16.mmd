@@ -1,0 +1,32 @@
+classDiagram
+direction TB
+class CreditBalanceService {
+ <<PHP_local>>
+ +createCredit(input)
+ +createCreditInTransaction(db, input)
+ +applyCreditByUuid(uuidCredit, uuidFactura, input)
+ +applyCreditByNumVisible(uuidCredit, numVisible, input)
+ +applyCreditByUuidInTransaction(db, uuidCredit, uuidFactura, input)
+ +applyCreditByNumVisibleInTransaction(db, uuidCredit, numVisible, input)
+}
+class EnrollmentFundMovementRepository {
+ <<PHP_local>>
+ +invoiceHasEnrollmentCoverage(db, uuidFactura)
+ +findExternalAllocationsForPayment(db, uuidPayment, forUpdate)
+ +findFundAllocationsForInvoiceLine(db, invoiceLineId, forUpdate)
+ +lockPayment(db, uuidPayment)
+ +findInvoiceLineForInscription(db, uuidFactura, idInsc)
+ +insertOrReuseExternalAllocation(db, movement)
+ +insertOrReuseCompensationAllocation(db, movement)
+ +insertOrReuseCreditCompensationAllocation(db, movement)
+ +reconcileExistingPaymentAttributions(db, uuidPayment, uuidFactura, paymentType, invoiceLineId, idInsc, allocatedAmount)
+ +availableAmountForInscription(db, idInsc, forUpdate)
+ +insertOrReuseInternalTransfer(db, movement)
+ +insertOrReuseInternalTransferReversal(db, movement)
+ +insertOrReuseCreditCreate(db, movement)
+ +insertOrReuseNonReturnExit(db, movement)
+ +insertOrReuseRefundExit(db, movement)
+ +findByIdempotencyKey(db, key, forUpdate)
+}
+CreditBalanceService --> EnrollmentFundMovementRepository : dependencia tipada
+note for CreditBalanceService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

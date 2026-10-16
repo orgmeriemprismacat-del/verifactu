@@ -1,0 +1,11 @@
+classDiagram
+direction TB
+class CommercialOfferService {
+ <<PHP_local>>
+ +createOrReuse(input)
+}
+class CommercialTaxSnapshotGuard {
+ <<PHP_local>>
+ +bind(operation, payload)
+}
+note for CommercialOfferService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

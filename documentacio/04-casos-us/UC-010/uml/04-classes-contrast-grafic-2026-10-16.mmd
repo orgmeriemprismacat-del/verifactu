@@ -1,0 +1,18 @@
+classDiagram
+direction TB
+class SifVersionService {
+ <<PHP_local>>
+ +runtime(actor)
+ +list(actor, limit)
+ +view(actor, uuidVersion)
+ +registerCurrentRuntime(actor, input)
+ +attachDeclaration(actor, uuidVersion, input)
+ +preflight(actor, uuidVersion, backupEvidenceUuid)
+ +activate(actor, uuidVersion, input)
+}
+class RuntimeVersionInspector {
+ <<PHP_local>>
+ +inspect(db, config)
+}
+SifVersionService --> RuntimeVersionInspector : dependencia tipada
+note for SifVersionService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

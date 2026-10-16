@@ -11,8 +11,8 @@
 
 | Fitxer | Existia | Observació |
 |---|---:|---|
-| `documentacio/06-fitxes-funcionals/uc-002.md` | sí | massa genèric i amb estat parcial antic |
-| `documentacio/07-uml-integrat/uc-002-registrar-cobrament-factura.md` | sí | conté UML integrat i notes útils |
+| `documentacio-pendent-validacio/06-fitxes-funcionals/uc-002.md` | sí | massa genèric i amb estat parcial antic |
+| `documentacio-pendent-validacio/07-uml-integrat/uc-002-registrar-cobrament-factura.md` | sí | conté UML integrat i notes útils |
 | classes ACTUAL/FINAL separat | no | creat en aquesta auditoria |
 | seqüències ACTUAL/FINAL separat | no | creat en aquesta auditoria |
 | activitats per pàgina ACTUAL/FINAL | no | creat en aquesta auditoria |

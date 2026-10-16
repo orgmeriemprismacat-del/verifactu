@@ -1,5 +1,13 @@
 # UC-128 · Validar i normalitzar adreça, codi postal i població abans de congelar dades fiscals
 
+## Revalidació parcial del 16/10/2026
+
+**DESENVOLUPAT contrastat al codi local `5693958af0e6f79311f35b75797d9f0b5db231cd`; producció NO VERIFICADA.** La confirmació CURS ja exigeix domicili/CP/ciutat/país amb controls de format, però no coherència geogràfica. El SQL address_validation_case existeix amb original, proposta, regla, revisió i propagació; no s’ha localitzat writer a sif/src. La precàrrega proposa ES i província buida. Cal distingir aquests controls de la validació postal pendent.
+
+[Fitxa contrastada](../../documentacio/04-casos-us/UC-128/00-fitxa-funcional.md) · [Classes, seqüències, activitats i altres vistes contrastades](../../documentacio/04-casos-us/UC-128/01-uml.md) · [Traçabilitat i límits de la revisió](../../documentacio/00-governanca-documental/revalidacio-contingut-uc-069-087-128-2026-10-16.md).
+
+**SUPERADA PER aquesta nota** qualsevol lectura del text anterior que presenti tota la confirmació com a inexistent o els controls de format com a validació fiscal/postal completa. Els diagrames i plans conservats sota aquesta nota són antecedents de disseny; no acrediten ACTUAL PRODUCCIÓ ni implementació completa. No s’aprova fiscalitat nova.
+
 **Objectiu canònic:** conservar valor original, proposta normalitzada, regla, decisió, actor i propagació. Les dades fiscals es revisen **abans de congelar el snapshot**; corregir un perfil després d'emetre **no reescriu el receptor d'una factura emesa**. **Bloquejant del catàleg:** font de validació de CP/població/país/adreça, responsable de discrepàncies i condicions en què es bloqueja l'emissió.
 
 ## 1. Evidència de PHP i esquema

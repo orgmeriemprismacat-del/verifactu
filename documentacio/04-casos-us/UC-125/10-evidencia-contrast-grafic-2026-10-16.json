@@ -1,0 +1,38 @@
+{
+  "uc": "UC-125",
+  "date": "2026-10-16",
+  "baseline": "5693958af0e6f79311f35b75797d9f0b5db231cd",
+  "scope": "Classes: declaracions i dependències tipades. Seqüència: contracte condensat del fragment, no call graph. Activitat: síntesi específica del flux previ, no traça executable exhaustiva. FINAL històric preservat i separat.",
+  "renderer": "Mermaid 11.17.2 + Chromium headless local",
+  "style_profile": "uc-v1",
+  "style_config_sha256_lf": "84c5be98dce412993bd24224d0e8d0949dd648fb23e430705a8fcffc5d4fb58d",
+  "diagrams": [
+    {
+      "kind": "classes",
+      "view": "SUPORT_PHP_I_LIMITS_FINAL",
+      "source": "documentacio/04-casos-us/UC-125/uml/04-classes-contrast-grafic-2026-10-16.mmd",
+      "svg": "documentacio/04-casos-us/UC-125/uml/04-classes-contrast-grafic-2026-10-16.svg",
+      "source_sha256_lf": "2e003c9e2a7535a67e9b45229a9879b14955f2bff22e79f0a901bf86ee98e306",
+      "svg_sha256_lf": "f4a6f4f512fd1dc79da2cb7e2919a2e274dd15a44f6fabe8fee2f19ebd72b39c",
+      "render": "PASS"
+    },
+    {
+      "kind": "sequencia",
+      "view": "SUPORT_PHP_I_LIMITS_FINAL",
+      "source": "documentacio/04-casos-us/UC-125/uml/05-sequencia-contrast-grafic-2026-10-16.mmd",
+      "svg": "documentacio/04-casos-us/UC-125/uml/05-sequencia-contrast-grafic-2026-10-16.svg",
+      "source_sha256_lf": "7d45daf3316a945081f11d109d34b160b3209aefd6ca68ca270092a091ec5144",
+      "svg_sha256_lf": "75ea6cc2d12ec345c3d17db09cdad6681bb34b4c9c1eeb4f6cc7d37a9358d889",
+      "render": "PASS"
+    },
+    {
+      "kind": "activitats",
+      "view": "SUPORT_PHP_I_LIMITS_FINAL",
+      "source": "documentacio/04-casos-us/UC-125/uml/06-activitats-contrast-grafic-2026-10-16.mmd",
+      "svg": "documentacio/04-casos-us/UC-125/uml/06-activitats-contrast-grafic-2026-10-16.svg",
+      "source_sha256_lf": "df62590f2c13f13c99fefea44267a7732991a9e9bf1bda8e8ba327d247a2acd1",
+      "svg_sha256_lf": "c0c0b5b623777b6f7d05a7027fce023fd9473e1b1a151ff7b0f5c4f60e152222",
+      "render": "PASS"
+    }
+  ]
+}

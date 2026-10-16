@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Invoice Before Payment<br/>Command Service PHP local
+Note over C,S: UC-021 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: preview(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: El command de factura abans de pagar<br/>prepara i confirma selecció/receptor, emet sense<br/>ingrés inicial, cada cobrament posterior entra<br/>al servei econòmic amb assignació explícita i<br/>sense duplicar cobertura.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 10 superfícies HTTP relacionades al tall<br/>local, amb 3 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

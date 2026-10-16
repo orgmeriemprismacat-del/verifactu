@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-029 - Síntesi del flux parcial"])
+ F0["CreditBalanceService valida creació, origen i identitat del saldo"]
+ S --> F0
+ F1["quan hi ha inscripció origen relaciona el dret de fons"]
+ F0 --> F1
+ F2["persisteix/reutilitza amb contracte idempotent, sense crear un<br/>ingrés nou"]
+ F1 --> F2
+ L["Hi ha 6 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

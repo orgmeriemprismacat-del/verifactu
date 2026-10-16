@@ -1,5 +1,71 @@
 # UC-39 · Executar proves i decidir el go/no-go del SIF
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-039.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-039/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-039/README.md).
+
+El verificador inspecciona evidències lligades a versió; els preflights i el gate han de separar proves realment executades i mancances; una sortida tècnica GO no és autorització productiva.
+
+**Frontera funcional:** No s’ha acreditat una frontera HTTP pròpia en les fonts d’aquest contrast. Els components i requisits no es converteixen en pantalla existent. No és prova d’absència a tot el repositori o al hosting.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-039 classes · contrast parcial](../../documentacio/04-casos-us/UC-039/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-039/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-039/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-039 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-039/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-039/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-039/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-039 activitats · contrast parcial](../../documentacio/04-casos-us/UC-039/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-039/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-039/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+El verificador inspecciona evidències lligades a versió; els preflights i el gate han de separar proves realment executades i mancances; una sortida tècnica GO no és autorització productiva.
+
+**Correspondència amb la fitxa:** `UC39-FLOW-001`, `UC39-COMP-001`, `UC39-FISC-001`, `UC39-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-039.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-039.** Gate tècnic, proves locals i decisió de posada en servei tenen evidències separades. Un script que retorna GO no autoritza per si mateix desplegament ni valida tots els circuits.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-039/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu original:** runner, preflights i gate disponibles; entorn real pendent. **Estat [BASE/PARCIAL].** El repositori té `sif/tests/run-tests.php`, `scripts/preflight-sif.php`, `scripts/preflight-aeat-worker.php` i `scripts/go-no-go-preproduction.php`. La presència de scripts **no acredita que s'hagin executat amb èxit en un entorn concret ni autoritza producció**.
 
 ## 1. Gate existent i límits
@@ -147,3 +213,6 @@ Note over G,Q: No s'han executat aquests scripts ni proves d'entorn en aquesta r
 ## 6. Traçabilitat
 
 [UC-39 original](../06-fitxes-funcionals/uc-039.md) · [UC-38 configuració](uc-038-configurar-sif-certificat.md) · [UC-40 restauració original](../06-fitxes-funcionals/uc-040.md) · [UC-46 activació original](../06-fitxes-funcionals/uc-046.md) · [go-no-go-preproduction.php](../../sif/scripts/go-no-go-preproduction.php) · [preflight-sif.php](../../sif/scripts/preflight-sif.php) · [preflight-aeat-worker.php](../../sif/scripts/preflight-aeat-worker.php) · [tests/run-tests.php](../../sif/tests/run-tests.php).
+
+
+</details>

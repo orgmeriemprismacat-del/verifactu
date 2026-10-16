@@ -1,0 +1,25 @@
+sequenceDiagram
+autonumber
+actor Op as Operador
+participant C as Payment Reallocation<br/>Service [DISSENY]
+participant A as Payment Allocation<br/>History Repository<br/>[DISSENY]
+participant E as Enrollment Fund Movement<br/>Repository [PROPOSTA]
+participant Audit as Payment Action Gateway<br/>[PHP, si integrat]
+participant DB as BD SIF
+Op->>C: Traspassar 80 € de la inscripció A a B sobre UUID_PAYMENT P
+C->>Audit: run(REALLOCATE,callback) [integració pendent]
+Audit->>A: lockPaymentAndAllocations(P)
+A->>DB: SELECT P i trams FOR UPDATE
+A-->>C: Estat/versions, A disponible 120 €
+C->>C: Validar titular, origen, import, destí i idempotència
+alt No hi ha saldo, permís o resultat coherent
+ C-->>Op: Rebuig auditat, ni CHARGE ni canvi de factura
+else Import vàlid
+ C->>A: recordReversalAndAssignments(P,A,B,80 €)
+ A->>DB: Escriure història i recalcular factures A/B
+ C->>E: append(REALLOCATION,A→B,80 €,UUID_PAYMENT_ORIGIN=P)
+ E-->>C: UUID_MOVEMENT reutilitzable
+ Audit-->>Op: SUCCEEDED/REUSED amb UUID_PAYMENT=P
+end
+Note over C,E: Operació i ledger objectius, no serveis PHP<br/>identificats avui
+Note over Op,DB: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Bloquejar rebut existent,<br/>determinar partides vigents i crear història de<br/>repartiment amb conservació de fons són<br/>requisits, crearPayment i registrar codis<br/>d'auditoria no implementen reassignació<br/>completa.

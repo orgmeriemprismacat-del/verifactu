@@ -1,0 +1,10 @@
+sequenceDiagram
+autonumber
+participant B as Navegador
+participant P as Inscripcio Tastet
+participant H as enviar Inscripcio<br/>Tastet.php
+B->>P: mostrar(...) - presentació
+P-->>B: Formulari, sense acreditar alta
+B->>H: GET o POST
+H-->>B: 503, ok=false, UC108_BACKEND_NOT_RELEASED
+Note over B,H: Handler terminal sense bootstrap ni escriptura.<br/>Alta, mailing i matrícula no s'executen en<br/>aquesta ruta.

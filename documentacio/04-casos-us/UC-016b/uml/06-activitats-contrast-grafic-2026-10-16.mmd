@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-016b - Síntesi del flux parcial"])
+ F0["El servei de retirada calcula un pla a partir de participant,<br/>imports atribuïts i política explícita"]
+ S --> F0
+ F1["el pont canònic prepara decisió compatible"]
+ F0 --> F1
+ F2["la retirada acadèmica, el corrector i el retorn requereixen<br/>executors i evidències separats"]
+ F1 --> F2
+ L["No s’ha acreditat una frontera HTTP pròpia en les fonts d’aquest<br/>contrast. Els components i requisits no es converteixen en<br/>pantalla existent. No és prova d’absència a tot el repositori o al<br/>hosting."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

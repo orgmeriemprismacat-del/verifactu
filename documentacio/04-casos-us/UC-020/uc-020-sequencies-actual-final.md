@@ -1,5 +1,10 @@
 # UC-020 — Diagrames de seqüència ACTUAL i FINAL
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-020.** Elegibilitat Alumne PrisMa i oferta congelada són anteriors al cobrament. El fallback després de denegar un altre descompte té PR oberta i no es pot donar per integrat.
+> [Contrast funcional i components al tall local](revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Data d'auditoria:** 30/09/2026
 
 ## 1. Seqüència ACTUAL — preview i alta

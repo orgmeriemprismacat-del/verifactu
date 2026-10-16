@@ -1,5 +1,71 @@
 # UC-116 · Custodiar i revisar evidències sensibles de descompte
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-116.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-116/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-116/README.md).
+
+El servei específic de novell prepara evidència amb clau idempotent i metadades, escriu bytes privats i verifica abans de READY, deixant FAILED si falla; no cobreix tota evidència de tots els descomptes.
+
+**Frontera funcional:** Hi ha 1 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-116 classes · contrast parcial](../../documentacio/04-casos-us/UC-116/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-116/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-116/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-116 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-116/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-116/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-116/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-116 activitats · contrast parcial](../../documentacio/04-casos-us/UC-116/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-116/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-116/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+El servei específic de novell prepara evidència amb clau idempotent i metadades, escriu bytes privats i verifica abans de READY, deixant FAILED si falla; no cobreix tota evidència de tots els descomptes.
+
+**Correspondència amb la fitxa:** .
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-116.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-116.** La negació general de custòdia privada és massa àmplia: el servei específic de novell gestiona PREPARED/READY/FAILED. No certifica tots els justificants, rols ni política de retenció dels descomptes sensibles.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-116/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu canònic de la fitxa original:** cada justificant té hash, custòdia protegida, finalitat, controls d'accés, decisió i termini de retenció; no queda exposat al webroot ni reduït a un correu. **Decisions acordades el 23/09/2026:** revisió MANUAL de secretaria, pagament BLOQUEJAT mentre pendent, inscripció CONSERVADA i nova oferta de pagament després de denegació, retenció durant termini definit amb posterior supressió i permisos diferenciats per persona/rol. **Encara per concretar:** evidència exacta per `TIPUS_DESC`, TRES MESOS des de la resolució manual; rols Secretaria, Gestió i Facturació. La política jurídica/ubicació i les autoritzacions exactes de Gestió/Facturació encara requereixen validació amb negoci i protecció de dades.
 
 **Evidència d'esquema:** `discount_evidence` conté `UUID_VALIDATION` (FK a `discount_validation`), `STORAGE_REF`, `CONTENT_HASH`, `MIME_TYPE`, `SIZE_BYTES`, `ACCESS_CLASSIFICATION=RESTRICTED` per defecte, `PURPOSE_CODE`, `RETENTION_POLICY_CODE`, `DELETE_AFTER`, `DELETED_AT` i `DELETION_PROOF_HASH`. `UNIQUE(UUID_VALIDATION,CONTENT_HASH)` només deduplica fitxers dins una validació. **No s'ha acreditat** un servei PHP que encripti/carregui/verifiqui bytes, protegeixi descàrregues, controli accessos o n'executi la supressió. `DocumentRepository` tracta documents de factura, **no prova la custòdia dels justificants**.
@@ -219,3 +285,6 @@ El [diagrama P03-B ACTUAL](uc-116-activitats-pagines-justificants-actual-final.m
 **Rols indicats per l'usuària:** **Secretaria, Gestió i Facturació**. La revisió manual i la decisió són de **Secretaria**; l'accés al document no és equivalent a consultar l'import. La [matriu operativa proposada a la fitxa funcional, §17.1](../06-fitxes-funcionals/uc-116.md#171-matriu-dels-tres-rols-dades-confirmades-i-assignacio-operativa-proposada) aplica mínim privilegi fins que es ratifiquin els permisos concrets de Gestió i Facturació. Cap d'aquests permisos és garantia executable pel sol fet de tenir un UML.
 
 **Retenció:** `DELETE_AFTER` es fixa a **tres mesos des de la resolució manual** del document, i després s'eliminen bytes/còpies amb prova de supressió. Per a expedients sense decisió i excepcions aprovades cal una política diferent; no traslladar la retenció de carnets a les factures fiscals.
+
+
+</details>

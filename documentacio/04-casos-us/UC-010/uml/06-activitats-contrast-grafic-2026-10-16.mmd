@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-010 - Síntesi del flux parcial"])
+ F0["SifVersionService consulta runtime, registra candidata i<br/>declaració i construeix preflight"]
+ S --> F0
+ F1["activate serialitza l'estat de versió, revalida evidències, activa<br/>i afegeix journal/auditoria, sense desplegar fitxers"]
+ F0 --> F1
+ L["Hi ha 3 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

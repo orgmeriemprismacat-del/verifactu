@@ -1,0 +1,14 @@
+classDiagram
+direction TB
+class NotificationOutboxDeliveryService {
+ <<PHP_local>>
+ +claim(db, uuidNotification, channel)
+ +cancelPending(db, uuidNotification, reason)
+ +complete(db, uuidNotification, uuidAttempt, accepted, providerRef, errorCode)
+}
+class NotificationOutboxRepository {
+ <<PHP_local>>
+ +enqueue(db, message)
+ +findByIdempotencyKey(db, key)
+}
+note for NotificationOutboxDeliveryService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

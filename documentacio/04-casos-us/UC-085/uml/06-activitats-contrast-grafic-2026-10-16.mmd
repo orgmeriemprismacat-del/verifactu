@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-085 - Requisits FINAL"])
+ F0["Restaurar còpia i storage, contrastar integritat i reconciliar<br/>efectes externs posteriors al tall abans d'obrir API/workers"]
+ S --> F0
+ F1["el repositori d'evidències no executa ni prova aquesta recuperació"]
+ F0 --> F1
+ L["Hi ha 1 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["DISSENY: execució completa pendent"])
+ L --> E

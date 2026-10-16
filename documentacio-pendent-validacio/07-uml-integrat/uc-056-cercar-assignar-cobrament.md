@@ -1,5 +1,71 @@
 # UC-56 · Cercar i assignar un cobrament existent
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `DISSENY_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-056.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-056/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-056/README.md).
+
+Cercar rebut existent, determinar romanent i crear/revertir assignacions amb història és el flux objectiu; PaymentRepository.createPayment crea un nou moviment i no acredita redistribució d'un rebut ja registrat.
+
+**Frontera funcional:** Hi ha 9 superfícies HTTP relacionades al tall local, amb 1 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència conserva l’escenari FINAL existent amb avís de vigència; els passos pendents no es declaren implementats. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-056 classes · contrast parcial](../../documentacio/04-casos-us/UC-056/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-056/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-056/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · FINAL conservat
+
+![UC-056 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-056/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-056/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-056/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-056 activitats · contrast parcial](../../documentacio/04-casos-us/UC-056/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-056/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-056/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Escenari FINAL conservat i delimitat, sense acreditació d’execució completa. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** DISSENY_PARCIAL.
+
+Cercar rebut existent, determinar romanent i crear/revertir assignacions amb història és el flux objectiu; PaymentRepository.createPayment crea un nou moviment i no acredita redistribució d'un rebut ja registrat.
+
+**Correspondència amb la fitxa:** `UC56-FLOW-001`, `UC56-COMP-001`, `UC56-FISC-001`, `UC56-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-056.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-056.** Crear cobrament amb assignacions no és cercar i redistribuir un rebut existent. Reutilitzar UUID o clau ha de preservar identitat bancària i conservació d'import.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-056/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu del catàleg:** cercar una operació econòmica per NIF/NIE, regal, factura, `IDPAG` o referència i **assignar-la idempotentment a una factura existent**, sense tornar-la a registrar com si el banc hagués ingressat diners dues vegades. UC-25 analitza fitxers TPV; UC-25a compara identitats `IDPAG`; UC-86 audita accions de consulta/assignació.
 
 **Estat contrastat:** `PaymentService::registerPayment()`, `PaymentRepository::createPayment()` i `payment_allocation` existeixen per **crear una transacció nova i les seves assignacions alhora**. `PaymentRepository::createPayment()` insereix `payment_transaction` i després les `payment_allocation` del payload; `PaymentService` reutilitza per `IDEMPOTENCY_KEY`. **No s'ha identificat en aquestes classes un mètode per buscar transversalment per NIF/regal/`IDPAG`, ni un mètode `allocateExistingPayment(uuidPayment,...)` que assigni el saldo d'un `UUID_PAYMENT` ja existent sense crear un CHARGE nou.** Aquest és el buit central d'UC-56.
@@ -367,3 +433,6 @@ Note over S,DB: Esquema i mètode d'història per tram no implementats. En error
 ## 5. Traçabilitat
 
 [UC-56 original](../06-fitxes-funcionals/uc-056.md) · [UC-02 cobrament nou](uc-002-registrar-cobrament-factura.md) · [UC-25 fitxer](uc-025-analitzar-fitxer-tpv.md) · [UC-25a IDPAG](uc-025a-comprovar-idpag-duplicats.md) · [UC-86 auditoria](uc-086-auditar-accio-pagament.md) · [Revisió fons](00-revisio-moviments-inscripcions.md) · [PaymentService](../../sif/src/Service/PaymentService.php) · [PaymentRepository](../../sif/src/Repository/PaymentRepository.php) · [Migració payment_transaction/allocation](../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql).
+
+
+</details>

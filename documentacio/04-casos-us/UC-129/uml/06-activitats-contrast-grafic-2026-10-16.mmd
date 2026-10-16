@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-129 - Requisits FINAL"])
+ F0["Comparar identitats i matrícules Prisma/Moodle, registrar<br/>diferències i aplicar reparació autoritzada és el flux objectiu"]
+ S --> F0
+ F1["LegacySyncService projecta dades de negoci al llegat i no<br/>implementa aquesta conciliació acadèmica universal"]
+ F0 --> F1
+ L["Hi ha 1 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["DISSENY: execució completa pendent"])
+ L --> E

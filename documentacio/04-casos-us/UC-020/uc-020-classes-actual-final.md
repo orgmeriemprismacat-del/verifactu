@@ -1,5 +1,10 @@
 # UC-020 — Diagrames de classes ACTUAL i FINAL
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-020.** Elegibilitat Alumne PrisMa i oferta congelada són anteriors al cobrament. El fallback després de denegar un altre descompte té PR oberta i no es pot donar per integrat.
+> [Contrast funcional i components al tall local](revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Data d'auditoria:** 30/09/2026 · revalidació 06/10/2026  
 **Abast:** aplicació del descompte «Alumne PrisMa» en alta web, P05 intranet, preparació de pagament i facturació SIF posterior. Revalidat contra `main` i reconciliat el 06/10/2026.  
 **Regla d'evidència:** ACTUAL = executable llegat inspeccionat. FINAL = codi existent a la branca quan s'indica `IMPLEMENTAT`; `PENDENT` quan encara falta integració runtime.

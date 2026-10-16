@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Group Invoice Commercial<br/>Stager PHP local
+Note over C,S: UC-016 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: stageAndEnrich(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: GroupInvoiceCommercialStager prepara<br/>obligació, participants i receptor, el servei<br/>d'intenció conserva el snapshot de grup, el<br/>rebut confirmat es distribueix segons cobertura<br/>i fons, el suport a receptors plurals continua<br/>separat de monoreceptor.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 4 superfícies HTTP relacionades al tall<br/>local, amb 0 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

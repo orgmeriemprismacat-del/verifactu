@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Fiscal Record Service PHP<br/>local
+Note over C,S: UC-031 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: createSubsanationByUuid(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: FiscalRecordService resol factura i<br/>registre anterior, construeix SUBSANACIO i<br/>compara clau/hash, valida transició i afegeix<br/>nou registre/cua preservant l'anterior. No és<br/>una factura rectificativa nova d'import.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: No s’ha acreditat una frontera HTTP pròpia en<br/>les fonts d’aquest contrast. Els components i<br/>requisits no es converteixen en pantalla<br/>existent. No és prova d’absència a tot el<br/>repositori o al hosting.

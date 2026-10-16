@@ -1,0 +1,16 @@
+classDiagram
+class PaymentLinkService {
+ +issue(input) array
+ +resolve(plainToken, accessedAt) array
+ +revoke(uuidPaymentLink, reason, revokedBy, replacedByUuid, revokedAt) array
+}
+class PaymentLinkRepository {
+ +findByUuid(db, uuidPaymentLink, forUpdate) array
+ +findByTokenHash(db, tokenHash, forUpdate) array
+ +markAccessed(db, uuidPaymentLink, accessedAt)
+}
+class CommercialOperationRepository {
+ +findByUuid(db, uuidOperation, forUpdate) array
+}
+PaymentLinkService --> PaymentLinkRepository : token i estat
+PaymentLinkService --> CommercialOperationRepository : operacio pagable

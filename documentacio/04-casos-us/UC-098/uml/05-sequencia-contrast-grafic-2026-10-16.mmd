@@ -1,0 +1,23 @@
+sequenceDiagram
+actor F as Responsable fiscal
+participant S as Bookstore Fiscal Circuit<br/>Classifier [DISSENY]
+participant C as Cistella curs + llibre
+participant R as Issuer Routing Registry<br/>[DISSENY]
+participant I as Invoice Service existent<br/>[PHP]
+participant P as Moviment<br/>bancari/assignació<br/>[pendent]
+F->>S: Classificar cistella de dos productes
+S->>C: Consultar contractant, TPV, titular i règim per línia
+S->>R: Resoldre emissor de curs i emissor de llibre
+alt Emissor o tributació del llibre no acreditats
+ R-->>S: UNKNOWN
+ S-->>F: Bloquejar integració fiscal de botiga
+else Dos emissors verificats
+ R-->>S: Rutes fiscals separades, numeracions diferenciades
+ S-->>F: Dues factures a circuits aprovats
+ F->>P: Atribuir ingrés real únic sense duplicar CHARGE [pendent]
+else Emissor únic i agrupació aprovada
+ S-->>F: Una factura multiconcepte amb règim per línia validat
+ F->>I: issueInvoice(payload aprovat en entorn habilitat)
+end
+Note over S,I: El SIF actual no acredita multiemissor ni<br/>tributació automàtica de llibres.
+Note over F,P: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Identificar documents i<br/>emissor de l'activitat històrica de llibres/SL<br/>abans de decidir tractament, un nucli amb<br/>configuració emissora concreta no acredita venda<br/>actual ni SIF multiemissor.

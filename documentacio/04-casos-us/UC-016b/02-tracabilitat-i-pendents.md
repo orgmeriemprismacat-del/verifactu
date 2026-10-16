@@ -2,10 +2,12 @@
 
 **REFERÈNCIES INDEXADES · CONTINGUT PENDENT DE REVALIDACIÓ.** La fitxa i l’UML ja estan escrits en les rutes enllaçades. Aquest dossier els agrupa sense crear una segona fitxa o una segona sèrie de diagrames buits.
 
-[Portada](README.md) · [Fitxa funcional existent](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-016b.md) · [Índex UML existent](01-uml.md)
+[Portada](README.md) · [Fitxa funcional existent](../../../documentacio/06-fitxes-funcionals/uc-016b.md) · [Índex UML existent](01-uml.md)
 
 ## Documents existents
 
+- [uc-016b](../../../documentacio/06-fitxes-funcionals/uc-016b.md) — NO REVALIDAT.
+- [uc-016b-treure-participant-grup-emes](../../../documentacio/07-uml-integrat/uc-016b-treure-participant-grup-emes.md) — NO REVALIDAT.
 - [Fitxa funcional històrica](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-016b.md) — NO REVALIDAT.
 - [uc-016b-treure-participant-grup-emes](../../../documentacio-pendent-validacio/07-uml-integrat/uc-016b-treure-participant-grup-emes.md) — NO REVALIDAT.
 

@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-089 - Requisits FINAL"])
+ F0["Registrar canvi de concepte i moment, contrastar document emès i<br/>classificar corrector o cap efecte"]
+ S --> F0
+ F1["ManualRectificationService és executor del document nou, no<br/>autorització automàtica per editar text de factura"]
+ F0 --> F1
+ L["Hi ha 4 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["DISSENY: execució completa pendent"])
+ L --> E

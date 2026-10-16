@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-027 - Síntesi del flux parcial"])
+ F0["L'executor carrega expedient i actor, reconstrueix snapshot i<br/>exigeix hash vigent"]
+ S --> F0
+ F1["si la decisió requereix revisió retorna fase fiscal pendent i<br/>can_apply_academic=false"]
+ F0 --> F1
+ F2["els efectes econòmics necessiten el seu executor"]
+ F1 --> F2
+ L["Hi ha 1 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

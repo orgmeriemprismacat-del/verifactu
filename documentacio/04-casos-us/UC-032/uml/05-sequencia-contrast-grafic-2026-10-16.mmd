@@ -1,0 +1,20 @@
+sequenceDiagram
+actor R as Receptor autoritzat
+participant S as Electronic Invoice<br/>Preference Service<br/>[DISSENY]
+participant A as Servei d'autorització<br/>[pendent]
+participant DB as factura.E_FACT +<br/>historial [parcial]
+participant D as electronic_invoice_delivery<br/>[SQL definit]
+R->>S: Marcar factura com a electrònica
+S->>A: Verificar receptor/representació
+A-->>S: Autorització
+S->>DB: Consultar preferència i factures/documents
+S->>DB: Registrar decisió actor/data/motiu [writer pendent]
+S-->>R: Preferència enregistrada, NO lliurament acreditat
+opt Format/canal/recipient validats per UC-123
+ S->>D: Programar lliurament separat [servei pendent]
+end
+R->>S: Desmarcar preferència posteriorment
+S->>DB: Registrar nou estat i conservar història fiscal
+S-->>R: Preferència actualitzada, enviaments antics intactes
+Note over S,D: E_FACT no equival a generar, enviar o lliurar<br/>una factura electrònica
+Note over R,D: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: La preferència E_FACT<br/>requereix acció autoritzada i auditada, després<br/>cal seleccionar format/canal i executar<br/>lliurament UC-123, la columna inicial de factura<br/>no acredita les dues fases.

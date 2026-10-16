@@ -1,0 +1,23 @@
+sequenceDiagram
+actor O as Operador
+participant S as Non Billable Operation<br/>Service [DISSENY]
+participant C as Commercial Operation<br/>Classifier [DISSENY]
+participant E as Operational Event<br/>Repository [PHP]
+participant I as Invoice Service [PHP]
+O->>S: Registrar consulta de curs sense compra ni pagament
+S->>C: Classificar acceptació, factura i diners reals
+alt Existeix transferència acreditada o venda confirmada
+ C-->>S: Impacte fiscal/econòmic no NONE
+ S-->>O: Cal seguir flux de venda/cobrament, no event únic informatiu
+else Consulta efectivament informativa
+ C-->>S: NONE/NONE amb motiu
+ S->>E: append(actor,motiu,hash snapshot) [integració pendent]
+ E-->>S: UUID_OPERATIONAL_EVENT
+ S-->>O: Consulta registrada, sense factura ni CHARGE
+ opt Posteriorment s'accepta una oferta
+  O->>I: issueInvoice(payload autoritzat en una altra comanda)
+  I-->>O: UUID_FACTURA originalment inexistent
+ end
+end
+Note over S,E: El repositori genèric no decideix si el fet és<br/>realment no facturable.
+Note over O,I: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Classificar event<br/>informatiu amb motiu i snapshot mínim i<br/>persistir-lo sense emissió ni CHARGE, el writer<br/>general d'events no decideix per si sol si un<br/>fet és no facturable.

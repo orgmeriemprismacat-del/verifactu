@@ -1,5 +1,66 @@
 # UC-14 · Comprar un curs normal per Redsys — fitxa i UML integrats
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-014.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-014/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-014/README.md).
+
+El checkout de curs prepara operació i confirma dades; RedsysCoursePaymentIntentService crea intenció congelada; callback i worker processen l'ingrés validat; el handler de curs emet o assigna segons cobertura, amb projecció llegat posterior.
+
+**Frontera funcional:** Hi ha 9 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-014 classes · contrast parcial](../../documentacio/04-casos-us/UC-014/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-014/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-014/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-014 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-014/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-014/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-014/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-014 activitats · contrast parcial](../../documentacio/04-casos-us/UC-014/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-014/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-014/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+El checkout de curs prepara operació i confirma dades; RedsysCoursePaymentIntentService crea intenció congelada; callback i worker processen l'ingrés validat; el handler de curs emet o assigna segons cobertura, amb projecció llegat posterior.
+
+**Correspondència amb la fitxa:** `UC14-FLOW-001`, `UC14-COMP-001`, `UC14-FISC-001`, `UC14-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-014.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
 **Objectiu:** convertir una compra de curs/edició pagada realment per Redsys en una factura SIF i un cobrament econòmic atribuït a la **inscripció correcta**. Una intenció pendent, un callback denegat i un cobrament confirmat **no són el mateix estat**. Aquest cas és de compra de **curs ordinari**; taller i jornada tenen variants UC-14a/14b que no es donen per cobertes per aquesta fitxa.
 
 **Codi contrastat:** `RedsysPaymentIntentService`/`RedsysCoursePaymentIntentService` (UC-63/UC-14), `RedsysCallbackService`/`RedsysCallbackWorker` (UC-03), `RedsysCourseInvoiceService`, `InvoiceService`, `CourseEnrollmentFundAllocationService`, `EnrollmentFundMovementRepository`, `CourseLegacyPaymentSyncService`, `CoursePaymentNotificationService`, `RedsysCoursePaymentStatusService`, PHP/JS ACTUAL i el pont candidat de `pay.prisma.cat`. **Revisió 02/10/2026:** intenció, callback, cua/worker, emissió, cobrament, atribució quantitativa per inscripció, projecció llegada, outbox i consulta read-only d'estat són implementats al repositori; Redsys real de preproducció i cutover continuen sense acreditar.
@@ -222,3 +283,6 @@ Aquest document principal conserva el model integrat del cas. La cobertura exhau
 - **IMPLEMENTAT:** nucli SIF Redsys, handler CURS, pont candidat d'intenció, `EXTERNAL_ALLOCATION` per inscripció, projecció llegada, productor outbox, retorn navegador autoritatiu i hardening del fallback fusionat via PR #118; el circuit llegat continua com a fallback fins al tall.
 - **VERIFICAT:** CI amb E2E intern simulat, fund allocation idempotent, mismatch fail-closed, duplicats, parcial→complet, boundaries de preproducció i retorn OK/KO read-only; PR #95 amb suites SIF **841 passed / 0 failed** i quatre workflows verds.
 - **PENDENT:** Redsys/preproducció real, activació del cutover amb `SIF_REDSYS_CALLBACK_URL`, retirada de l'autoritat fiscal llegada, rotació/configuració de secrets i delivery/retries d'UC-58.
+
+
+</details>

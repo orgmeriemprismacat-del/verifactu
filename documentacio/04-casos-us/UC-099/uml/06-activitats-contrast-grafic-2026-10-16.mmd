@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-099 - Síntesi del flux parcial"])
+ F0["Les fronteres internes d'emissió/pagament exigeixen autenticació i<br/>rol"]
+ S --> F0
+ F1["el portal tutor no obté aquest dret per identitat compartida.<br/>Falta contrast de totes les rutes i proxys del portal abans<br/>d'afirmar perímetre complet"]
+ F0 --> F1
+ L["Les API internes d’emissió i pagament exigeixen HMAC i rol<br/>configurat. Això no demostra la retirada de totes les vies del<br/>portal tutor: la carpeta activa no aporta el bootstrap/les rutes<br/>per provar-ne el perímetre complet."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

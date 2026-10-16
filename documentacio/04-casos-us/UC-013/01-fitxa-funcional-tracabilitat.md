@@ -1,5 +1,10 @@
 # UC-013 — Fitxa funcional contrastada i traçabilitat inicial (main 09/10/2026)
 
+<!-- functional-review-139:2026-10-16 -->
+> **Revisió funcional parcial 16/10/2026 · UC-013.** Les dues fonts de finançament USOC no són un descompte ordinari. Emissió de la factura entitat i cobrament de l'entitat continuen essent fets diferents.
+> [Contrast, UML, fonts i criteri específic](revisio-funcional-2026-10-16.md). Tall `5693958af0e6f79311f35b75797d9f0b5db231cd`; no certifica totes les afirmacions de la fitxa ni proves/producció. Els estats antics es conserven com a antecedents del seu tall.
+<!-- /functional-review-139 -->
+
 > **Integració documental 10/10/2026 (origen PR #387):** aquest document conserva el tall inspeccionat de `main` i els SHAs històrics. No acredita paritat de producció, execució de tests ni integració dels canvis funcionals UC-013 pendents.\n\n**Cas:** orquestrar la doble facturació i els dos cobraments USOC per inscripció. **Abast acreditat:** lectura de fonts GitHub i contrast amb #223; NO certifica execució/deploy. Vegeu 00-auditoria-reconciliada-2026-10-09.md.
 
 ## Actors i límits de responsabilitat

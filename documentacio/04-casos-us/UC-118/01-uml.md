@@ -19,3 +19,11 @@ Aquest índex obre els documents que ja existeixen a les altres carpetes. **Docu
 - [uc-118-gestionar-grup-abans-facturar](../../../documentacio-pendent-validacio/07-uml-integrat/uc-118-gestionar-grup-abans-facturar.md) — NO REVALIDAT.
 
 La presència de notació o d’un apartat és una localització documental, no una revalidació del contingut ni del desplegament.
+
+## Contrast gràfic i permisos · 16/10/2026
+
+[UML existent amb SVG visibles](../../../documentacio-pendent-validacio/07-uml-integrat/uc-118-gestionar-grup-abans-facturar.md) · [Pàgines i permisos](revisio-grafica-pagines-permisos-2026-10-16.md).
+
+- classes: [SVG ampliable](uml/04-classes-contrast-grafic-2026-10-16.svg) · [font editable](uml/04-classes-contrast-grafic-2026-10-16.mmd).
+- sequencia: [SVG ampliable](uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [font editable](uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+- activitats: [SVG ampliable](uml/06-activitats-contrast-grafic-2026-10-16.svg) · [font editable](uml/06-activitats-contrast-grafic-2026-10-16.mmd).

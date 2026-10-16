@@ -1,5 +1,10 @@
 # UC-001 — UML ACTUAL (codi desenvolupat a main) i FINAL (09/10/2026)
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-001.** Emissió i reús són responsabilitat del nucli; document, cobrament i acceptació AEAT tenen estats separats. La fitxa no pot presentar la disponibilitat del PDF com a condició equivalent a factura emesa.
+> [Contrast funcional i components al tall local](revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **NOTA OBLIGATÒRIA:** ACTUAL en aquests diagrames significa **codi observat al repositori** `main@3951b6a0d2e4513b7b65e92f855929c87371e8f8`, **no** versió desplegada. FINAL inclou parts pendents. Fonts i línies a [01-inventari-i-tracabilitat](01-inventari-i-tracabilitat-2026-10-09.md). Validació gràfica/render de Mermaid i acceptació funcional d'entorn: **PENDENTS**.
 
 ## D-00 · Casos d'ús / actors i fronteres

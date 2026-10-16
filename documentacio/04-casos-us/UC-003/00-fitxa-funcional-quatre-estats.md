@@ -1,5 +1,10 @@
 # UC-003 — Fitxa funcional contrastada i quatre estats
 
+<!-- functional-review-139:2026-10-16 -->
+> **Revisió funcional parcial 16/10/2026 · UC-003.** Recepció de notificació, execució del worker i resultat econòmic són etapes diferents. Un callback rebut no acredita una factura ni una projecció acadèmica completades.
+> [Contrast, UML, fonts i criteri específic](revisio-funcional-2026-10-16.md). Tall `5693958af0e6f79311f35b75797d9f0b5db231cd`; no certifica totes les afirmacions de la fitxa ni proves/producció. Els estats antics es conserven com a antecedents del seu tall.
+<!-- /functional-review-139 -->
+
 **Data / baseline:** 09-10-2026 / `main eda2f15fb6dc3bef8a3d78313e5f86b4d905e660`. **Estat:** auditoria parcial contrastada; **NO ENTREGABLE** funcionalment fins integrar el hardening, validar MySQL/CI i preproducció. No confondre fitxer versionat, prova escrita ni fusió amb desplegament.
 
 ## 1. Identitat, actors, permisos i frontera

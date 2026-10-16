@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-008 - Síntesi del flux parcial"])
+ F0["IncidentLifecycleService comprova actor i acció, consulta/obre o<br/>transiciona la incidència i registra accions"]
+ S --> F0
+ F1["cada transició conserva estat i història"]
+ F0 --> F1
+ F2["reparar el recurs causant exigeix el seu servei específic"]
+ F1 --> F2
+ L["Hi ha 6 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

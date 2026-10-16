@@ -1,5 +1,10 @@
 # UC-015 · Fitxa funcional i traçabilitat de compra de pack
 
+<!-- functional-review-139:2026-10-16 -->
+> **Revisió funcional parcial 16/10/2026 · UC-015.** El pack conserva múltiples inscripcions i un rebut compartit; no equival a multiplicar el cobrament bancari per les línies. Les invitacions i el cutover WEB tenen dependències obertes.
+> [Contrast, UML, fonts i criteri específic](revisio-funcional-2026-10-16.md). Tall `5693958af0e6f79311f35b75797d9f0b5db231cd`; no certifica totes les afirmacions de la fitxa ni proves/producció. Els estats antics es conserven com a antecedents del seu tall.
+<!-- /functional-review-139 -->
+
 > **Nota d'integració 10/10/2026:** document recuperat de la PR #392. L'estat i els SHA de codi descriuen el tall de revisió indicat, no una revalidació del desplegament ni dels canvis funcionals posteriors a `main`. No s'han executat proves MySQL/Redsys.\n\n> **Addenda 10/10/2026:** el consumidor de preproducció de PK-A10 es corregeix a la [PR #413](https://github.com/orgmeriemprismacat-del/verifactu/pull/413), sense duplicar el worker compartit de la [PR #340](https://github.com/orgmeriemprismacat-del/verifactu/pull/340). Les referències originals a «només #216» descriuen el tall del 09/10, **no** la candidatura actual. Cal validació MySQL/E2E i revalidació de `main`. 
 
 

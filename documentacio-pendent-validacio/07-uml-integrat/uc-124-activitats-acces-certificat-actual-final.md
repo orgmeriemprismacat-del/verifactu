@@ -1,5 +1,10 @@
 # UC-124 — activitats ACTUAL/FINAL per accés, certificat, deute, baixa i pagador
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-124.** Ja hi ha writer d'estats i lectura econòmica. No acrediten la regla universal de certificat/accés per baixa, deute o pagador de grup; la política s'ha de conservar pendent on manca.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-124/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Revisió:** 26/09/2026. **ACTUAL** = comportament observable a `main`; **FINAL** = contracte proposat de reconciliació. Els diagrames no converteixen DDL o wrappers en serveis ja desplegats. [Fitxa](../06-fitxes-funcionals/uc-124.md) · [auditoria lot 13](00-auditoria-casos-pendents-lot-13-uc-124-2026-09-26.md) · [UML](uc-124-reconciliar-acces-certificat-baixa-deute.md).
 
 ## P01 · Portal alumne — cursos pendents/cursant

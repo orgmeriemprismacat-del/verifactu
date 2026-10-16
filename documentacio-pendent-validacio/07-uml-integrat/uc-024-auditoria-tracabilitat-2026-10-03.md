@@ -26,8 +26,8 @@ UC-024 disposa ara d’una implementació funcional completa en branca darrere f
 
 ### 2.1. Fitxes i UML
 
-- `documentacio/06-fitxes-funcionals/uc-024.md`: existeix; abans de l'auditoria era un esborrany genèric i atribuïa persistències transversals no acreditades a aquesta ruta.
-- `documentacio/07-uml-integrat/uc-024-registrar-cobrament-reclamacio.md`: existeix i ja contenia una anàlisi útil del servei SIF i del problema de `claim_reference`, però no tenia dossiers independents ACTUAL/FINAL per classes, seqüències i activitats.
+- `documentacio-pendent-validacio/06-fitxes-funcionals/uc-024.md`: existeix; abans de l'auditoria era un esborrany genèric i atribuïa persistències transversals no acreditades a aquesta ruta.
+- `documentacio-pendent-validacio/07-uml-integrat/uc-024-registrar-cobrament-reclamacio.md`: existeix i ja contenia una anàlisi útil del servei SIF i del problema de `claim_reference`, però no tenia dossiers independents ACTUAL/FINAL per classes, seqüències i activitats.
 - Aquesta auditoria crea els dossiers específics ACTUAL/FINAL i una matriu de proves.
 
 ### 2.2. Codi SIF

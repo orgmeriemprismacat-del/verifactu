@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-077 - Síntesi del flux parcial"])
+ F0["El procés fiscal conserva inici/intents/resultats i separa errors<br/>recuperables d'incertesa"]
+ S --> F0
+ F1["la recuperació d'enviament incert necessita evidència/conciliació<br/>abans de tornar a invocar transport"]
+ F0 --> F1
+ L["Hi ha 1 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

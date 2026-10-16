@@ -1,5 +1,10 @@
 # UC-063 · Crear una intenció Redsys des de l'ecommerce
 
+<!-- functional-review-139:2026-10-16 -->
+> **Revisió funcional parcial 16/10/2026 · UC-063.** Crear intenció congela dades, però no cobra. Les validacions DS_ORDER, terminal i canal dels productors tenen dependències en PR que no s'integren per documentar-les.
+> [Contrast, UML, fonts i criteri específic](revisio-funcional-2026-10-16.md). Tall `5693958af0e6f79311f35b75797d9f0b5db231cd`; no certifica totes les afirmacions de la fitxa ni proves/producció. Els estats antics es conserven com a antecedents del seu tall.
+<!-- /functional-review-139 -->
+
 **Auditoria contrastada:** 2026-10-09. **Referència base:** main 3b50a7b5bbc08c70bb552cd4af3856e1ed1c2078. **Estat:** PARCIALMENT VALIDADA; no lliurable ni desplegament acreditat.
 
 ## 1. Objectiu, abast i límits

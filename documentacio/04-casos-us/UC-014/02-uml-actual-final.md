@@ -1,5 +1,10 @@
 # UC-014 · UML auditat: ORIGINAL, desenvolupat MAIN i FINAL objectiu
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-014.** La compra ordinària crea una intenció amb dades comercials congelades; autorització, factura i sincronització posterior no neixen de la tornada del navegador.
+> [Contrast funcional i components al tall local](revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Font examinada:** `main@a3f576f8cd0b55eb55b566a14543aaab14440860`; originals `original/web/`, codi SIF `sif/` i PR #227 com a **CANDIDAT NO FUSIONAT**. Els diagrames ORIGINAL representen només el codi original conservat, **mai una afirmació de producció**. Els noms de classes dels diagrames MAIN provenen del codi identificat; les millores pendents de #227 es dibuixen només a FINAL.
 
 ## 1. Casos d'ús i actors — abast

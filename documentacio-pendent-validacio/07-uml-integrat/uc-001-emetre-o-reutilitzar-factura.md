@@ -1,5 +1,66 @@
 # UC-01 · Emetre o reutilitzar una factura — fitxa i UML integrats
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-001.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-001/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-001/README.md).
+
+InvoiceService valida el payload; dins TransactionRunner bloqueja orígens, cerca reús i comprova cobertura; reserva número i cadena només en emissió nova; crea graf, pagament inicial si existeix, job PDF i auditoria abans de retornar projeccions separades.
+
+**Frontera funcional:** Hi ha 8 superfícies HTTP relacionades al tall local, amb 2 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-001 classes · contrast parcial](../../documentacio/04-casos-us/UC-001/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-001/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-001/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-001 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-001/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-001/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-001/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-001 activitats · contrast parcial](../../documentacio/04-casos-us/UC-001/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-001/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-001/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+InvoiceService valida el payload; dins TransactionRunner bloqueja orígens, cerca reús i comprova cobertura; reserva número i cadena només en emissió nova; crea graf, pagament inicial si existeix, job PDF i auditoria abans de retornar projeccions separades.
+
+**Correspondència amb la fitxa:** `UC01-FLOW-001`, `UC01-COMP-001`, `UC01-FISC-001`, `UC01-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-001.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
 **Estat:** revalidat fins al 07/10/2026. Nucli d'emissió/reús i invariants F-110/F-111 integrats; mapper fiscal central #186/#187 integrat; F-112 (doble mapper executable) aïllat i corregit a PR #207, pendent del seu CI final. **Relacions:** UC-04 (abans de cobrar), UC-05 (rectificativa), UC-14/15/16/17 (orígens de venda), UC-02 (pagament sobre factura existent), UC-09/54/77 (remissió AEAT).
 
 ## 1. Fitxa del cas d'ús
@@ -460,3 +521,6 @@ La PR #207 elimina la crida intermèdia i deixa un únic pipeline canònic:
 `InvoicePayloadValidator -> InvoiceService -> InvoiceRepository -> FiscalSnapshotFactory -> Aeat\\FiscalMapper -> RegistrationSnapshot -> RecordFactory`.
 
 La prova `IssueInvoiceTest::testQualifiedEnvironmentBuildsOfficialSnapshotServerSide` cobreix PREPRODUCTION amb identitat AEAT completa i verifica que el registre oficial es construeix server-side sense estructures natives aportades pel caller. F-112 només passarà a **VERIFICAT** quan el CI del head final #207 sigui verd.
+
+
+</details>

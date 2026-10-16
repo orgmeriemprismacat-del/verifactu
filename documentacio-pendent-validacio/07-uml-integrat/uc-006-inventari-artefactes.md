@@ -55,7 +55,7 @@ Aquest inventari respon la pregunta: **tenim totes les fitxes, diagrames i codi 
 
 | Tipus exigit | Fitxer | Estat |
 | --- | --- | --- |
-| Fitxa funcional | `documentacio/06-fitxes-funcionals/uc-006.md` | EXISTEIX · RECONCILIADA |
+| Fitxa funcional | `documentacio-pendent-validacio/06-fitxes-funcionals/uc-006.md` | EXISTEIX · RECONCILIADA |
 | Fitxa/UML integrada | `uc-006-devolucio-saldo-compensacio.md` | EXISTEIX · ACTUALITZADA |
 | Classes ACTUAL/FINAL | `uc-006-classes-actual-final.md` | CREAT |
 | Seqüències ACTUAL/FINAL | `uc-006-sequencies-actual-final.md` | CREAT |

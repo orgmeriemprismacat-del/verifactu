@@ -1,0 +1,14 @@
+flowchart TD
+ S(["UC-016 - Síntesi del flux parcial"])
+ F0["GroupInvoiceCommercialStager prepara obligació, participants i<br/>receptor"]
+ S --> F0
+ F1["el servei d'intenció conserva el snapshot de grup"]
+ F0 --> F1
+ F2["el rebut confirmat es distribueix segons cobertura i fons"]
+ F1 --> F2
+ F3["el suport a receptors plurals continua separat de monoreceptor"]
+ F2 --> F3
+ L["Hi ha 4 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F3 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

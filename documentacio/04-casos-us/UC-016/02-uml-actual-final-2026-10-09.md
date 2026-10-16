@@ -1,5 +1,10 @@
 # UC-016 — UML ACTUAL de codi main i FINAL candidat (no confondre amb producció)
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-016.** Grup, pagador, responsable i receptor fiscal són identitats diferents. El suport monoreceptor local no acredita un executor de diverses factures noves per receptors diferents.
+> [Contrast funcional i components al tall local](revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Tall:** `main@a3f576f8cd0b55eb55b566a14543aaab14440860` (09-10-2026).  
 **Criteri:** `ACTUAL CÒDI` = funcionalitat present a main; **ACTUAL PRODUCCIÓ = NO VERIFICAT**. `FINAL` = contracte desitjat i, per UC-016A/B, candidats a #234 **sense integrar**. Diagrames Mermaid textuals revisats contra noms de classes, mètodes i paths enumerats a la [fitxa](01-fitxa-tracabilitat-2026-10-09.md); renderització i E2E no executats.
 

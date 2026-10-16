@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-124 - Síntesi del flux parcial"])
+ F0["El lector econòmic resol inscripcions/factures/fons i el writer<br/>d'estats registra transicions"]
+ S --> F0
+ F1["aplicar regla de Moodle/certificat segons deute, baixa i pagador<br/>de grup necessita contracte i adaptador acadèmic propis"]
+ F0 --> F1
+ L["Hi ha 2 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

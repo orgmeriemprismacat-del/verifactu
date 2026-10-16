@@ -1,0 +1,14 @@
+flowchart TD
+ S(["UC-020 - Síntesi del flux parcial"])
+ F0["La policy avalua historial d'Alumne PrisMa"]
+ S --> F0
+ F1["el checkout prepara oferta i intenció amb preu autoritatiu"]
+ F0 --> F1
+ F2["els canvis de tarifa/fallback necessiten conservar versió i estat<br/>de validació"]
+ F1 --> F2
+ F3["les PR de denegació no s'incorporen per citar-les"]
+ F2 --> F3
+ L["Hi ha 1 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F3 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

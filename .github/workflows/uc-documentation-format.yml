@@ -4,9 +4,13 @@ on:
   pull_request:
     paths:
       - 'documentacio/04-casos-us/**'
+      - 'documentacio/06-fitxes-funcionals/**'
+      - 'documentacio/07-uml-integrat/**'
       - 'documentacio/00-governanca-documental/**'
       - '.github/scripts/check-uc-documentation.py'
       - '.github/scripts/prepare-uc-dossiers.py'
+      - '.github/scripts/audit-uc-documentation.py'
+      - '.github/scripts/test-audit-uc-documentation.py'
       - '.github/scripts/test-uc-documentation.py'
       - '.github/workflows/uc-documentation-format.yml'
       - '.gitattributes'
@@ -18,9 +22,13 @@ on:
     branches: [main]
     paths:
       - 'documentacio/04-casos-us/**'
+      - 'documentacio/06-fitxes-funcionals/**'
+      - 'documentacio/07-uml-integrat/**'
       - 'documentacio/00-governanca-documental/**'
       - '.github/scripts/check-uc-documentation.py'
       - '.github/scripts/prepare-uc-dossiers.py'
+      - '.github/scripts/audit-uc-documentation.py'
+      - '.github/scripts/test-audit-uc-documentation.py'
       - '.github/scripts/test-uc-documentation.py'
       - '.github/workflows/uc-documentation-format.yml'
       - '.gitattributes'
@@ -37,6 +45,8 @@ jobs:
   uc-documentation-format:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,3 +55,5 @@ jobs:
         run: python3 .github/scripts/test-uc-documentation.py
       - name: Check all materialized UC dossiers and rendered assets
         run: python3 .github/scripts/check-uc-documentation.py
+      - name: Test safe relocation of existing documentation references
+        run: python3 .github/scripts/test-audit-uc-documentation.py

@@ -1,0 +1,8 @@
+flowchart TD
+A[POST i cos limitat] --> B[HMAC i actor intern]
+B --> C{Accio?}
+C -->|summary| D[Exigir read_roles]
+D --> E[Consultar comptadors per font]
+E --> F[Retornar summary]
+C -->|notifications / mark_read / publish| G[DashboardNotificationService i politica propia]
+C -->|Desconeguda| H[Validacio fallida]

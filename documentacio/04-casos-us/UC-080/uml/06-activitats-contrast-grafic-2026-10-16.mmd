@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-080 - Síntesi del flux parcial"])
+ F0["download resol document i factura, aplica canDownload i estat<br/>disponible, llegeix bytes privats i comprova hash"]
+ S --> F0
+ F1["registra DENIED/FAILED/ALLOWED en els camins implementats abans de<br/>retornar contingut"]
+ F0 --> F1
+ L["Hi ha 5 superfícies HTTP relacionades al tall local, amb 1<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

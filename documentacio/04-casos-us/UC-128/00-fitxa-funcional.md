@@ -2,6 +2,8 @@
 
 ## 1. Metadades i fonts
 
+**Revalidació posterior del 16/10/2026:** contrast al commit local `5693958af0e6f79311f35b75797d9f0b5db231cd` i correcció de la fitxa/UML originals; [resultats, proves i límits](../../00-governanca-documental/revalidacio-contingut-uc-069-087-128-2026-10-16.md). El tall anterior següent es conserva com a antecedent.
+
 Revisió del **15/10/2026**, base local `e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7`. **PARCIAL / FONT POSTAL I POLÍTICA PENDENTS**. [UML](01-uml.md) · [Fonts](02-fonts-i-evidencia.json) · [UC-069](../UC-069/README.md) · [UC-087](../UC-087/README.md).
 
 ### Objectiu i estat

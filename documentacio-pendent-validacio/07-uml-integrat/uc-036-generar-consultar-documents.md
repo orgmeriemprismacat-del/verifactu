@@ -1,5 +1,71 @@
 # UC-36 · Generar i consultar PDF, QR o XML — fitxa i UML
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-036.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-036/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-036/README.md).
+
+El worker reclama job i carrega snapshot congelat; recupera bytes publicats o invoca renderer i verifica extensió/contingut/storage; la consulta de metadades i la descàrrega autoritzada són passos diferents de generar.
+
+**Frontera funcional:** Hi ha 2 superfícies HTTP relacionades al tall local, amb 1 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-036 classes · contrast parcial](../../documentacio/04-casos-us/UC-036/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-036/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-036/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-036 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-036/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-036/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-036/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-036 activitats · contrast parcial](../../documentacio/04-casos-us/UC-036/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-036/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-036/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+El worker reclama job i carrega snapshot congelat; recupera bytes publicats o invoca renderer i verifica extensió/contingut/storage; la consulta de metadades i la descàrrega autoritzada són passos diferents de generar.
+
+**Correspondència amb la fitxa:** `UC36-FLOW-001`, `UC36-COMP-001`, `UC36-FISC-001`, `UC36-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-036.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-036.** La negació antiga de worker i endpoint documental és desfasada. Hi ha processador, storage privat i servei de descàrrega; generar, custodiar i autoritzar els bytes continuen essent responsabilitats diferents.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-036/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Frontera:** generar o obtenir l'estat/metadades d'un artefacte de factura i registrar-ne versió/hash. **La consulta de factura és UC-07 i l'autorització/servei dels bytes és UC-80**; UC-36 no és emetre la factura (UC-01) ni enviar el registre XML a AEAT (UC-09). Els documents es basen en un **snapshot fiscal congelat** i no es regeneren silenciosament a partir de dades vives del llegat.
 
 **Estat del repositori revisat:** `DocumentRepository::registerDocument()` implementa **únicament la inserció de metadades i hash SHA-256 de contingut**. La migració de BD defineix `factura_documents`, `document_job` i `fiscal_document_access`. **No s'ha acreditat** una classe PHP completa de generació PDF/QR/XML, un worker `document_job` ni un endpoint de lliurament/autorització que escrigui `fiscal_document_access`. La disponibilitat de `XmlCodec` per als registres AEAT **no prova la generació del XML documental descarregable d'una factura**.
@@ -210,3 +276,6 @@ Note over U36,U80: UC-36 no serveix paths ni substitueix la revalidació de UC-8
 ## 6. Traçabilitat
 
 [UC-36 original](../06-fitxes-funcionals/uc-036.md) · [UC-07 consulta](uc-007-consultar-factura-estat-document.md) · [UC-55 original](../06-fitxes-funcionals/uc-055.md) · [DocumentRepository](../../sif/src/Repository/DocumentRepository.php) · [Migració documents/jobs/accessos](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql) · [Migració taules SIF](../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql) · [Test documental](../../sif/tests/Integration/DocumentsAndIncidentsTest.php).
+
+
+</details>

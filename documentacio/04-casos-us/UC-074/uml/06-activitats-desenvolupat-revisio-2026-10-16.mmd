@@ -1,0 +1,10 @@
+flowchart TD
+A[Actor i politica configurada] --> B[Normalitzar correccio i approval]
+B --> C[Lock factura i registre original]
+C --> D[Comprovar font, compatibilitat i payload]
+D --> E{RECIPIENT_CORRECTION?}
+E -->|Si| F[R4 / SUBSTITUCIO / canvi real / imports i regim iguals]
+E -->|No| G[Criteris del contracte de rectificativa]
+F --> H[Decisio equivalent o nova i auditoria]
+G --> H
+H --> I[Executor UC005 es un altre pas]

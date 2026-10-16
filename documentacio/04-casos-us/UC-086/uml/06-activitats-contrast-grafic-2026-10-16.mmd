@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-086 - Síntesi del flux parcial"])
+ F0["PaymentActionGateway desa REQUESTED, executa operació i terminal<br/>dins transacció i intenta FAILED en error"]
+ S --> F0
+ F1["si falla aquesta última auditoria conserva l'error original, sense<br/>garantir event FAILED o incidència sempre presents"]
+ F0 --> F1
+ L["Hi ha 6 superfícies HTTP relacionades al tall local, amb 1<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

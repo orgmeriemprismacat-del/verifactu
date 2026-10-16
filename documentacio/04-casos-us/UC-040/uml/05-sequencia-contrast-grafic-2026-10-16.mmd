@@ -1,0 +1,26 @@
+sequenceDiagram
+actor A as Administrador
+participant S as Backup Restore Service<br/>[DISSENY]
+participant B as Backup Restore Evidence<br/>Repository [SQL definit]
+participant C as Còpia SIF + storage<br/>privat [pendent]
+participant R as Entorn aïllat restaurat
+participant P as Banc/AEAT i BD llegada<br/>[conciliació pendent]
+A->>S: Crear backup amb instant de tall T i abast
+S->>C: createConsistentCopy(scope,T)
+C-->>S: Manifest, hash i versions
+S->>B: Registrar backup i evidència
+A->>S: Provar restauració sense tocar producció
+S->>R: Restaurar BD/fitxers i inspeccionar cadena/cua
+R-->>S: Estat de hash, documents, seqüència i pagaments
+S->>P: Comparar operacions posteriors a T i respostes remotes
+alt Pagament real posterior a T o AEAT incerta
+ P-->>S: Desfasament que exigeix decisió/conciliació
+ S->>B: Registrar INTEGRITY_RESULT i incidència
+ S-->>A: No reactivar workers restaurats encara
+else Estat verificat i reconciliat
+ P-->>S: Fonts concordants en abast
+ S->>B: Registrar RPO/RTO observats i resultat
+ S-->>A: Evidència de recuperació per gate UC-39
+end
+Note over S,P: Cap script de restauració SIF complet acreditat<br/>en aquesta revisió.
+Note over A,P: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Preparar còpia consistent<br/>i inventari, restaurar en entorn aïllat i<br/>reconciliar integritat i efectes externs són<br/>requisits, BackupRestoreEvidenceRepository<br/>consulta/qualifica evidència, no executa<br/>backup/restore.

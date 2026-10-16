@@ -1,0 +1,28 @@
+sequenceDiagram
+autonumber
+actor G as Gestió
+participant S as Edition Lifecycle Service<br/>[DISSENY]
+participant B as Edition Change Item<br/>Repository [DISSENY]
+participant P as Factures/cobraments reals<br/>SIF
+participant F as Classificador UC-74<br/>[pendent]
+participant A as Prisma/Moodle UC-124/129<br/>[pendent]
+G->>S: Cancel·lar edició E amb motiu i versió
+S->>P: Inventariar reserves, factures, pagaments, callbacks en cua
+S->>B: Guardar una decisió pendent per UUID_OPERATION/ID_INSC
+S-->>G: Previsualització d'afectats i fons per component
+G->>S: Aprovar resolució individualitzada
+loop Cada inscripció afectada
+ S->>B: Bloquejar item / llegir passos ja resolts
+ S->>P: Consultar titular i import atribuït original
+ alt Hi ha document fiscal que cal corregir
+  S->>F: Classificar i executar correcció idempotent
+ end
+ opt Cal trasllat/retorn/saldo aprovat
+  S->>P: Executar operació econòmica específica sense segon CHARGE
+ end
+ S->>A: Aplicar canvi acadèmic i verificar matrícula/acces
+ A-->>S: Resultat per destí o incidència
+ S->>B: Desar resultat individual i passos pendents
+end
+Note over S,A: El lot i el ledger quantitatiu són DISSENY, la<br/>factura original no es reescriu.
+Note over G,A: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Enumerar totes les<br/>operacions afectades pel canvi d'edició,<br/>classificar-ne resultat i executar/registrar<br/>cada cas són requisits, el writer d'estats per<br/>inscripció no és orquestrador del lot complet.

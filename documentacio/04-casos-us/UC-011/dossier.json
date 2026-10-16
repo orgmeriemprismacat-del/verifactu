@@ -4,12 +4,13 @@
   "title": "Auditoria contrastada i decisió d'integració (09/10/2026)",
   "navigation_date": "2026-10-16",
   "profile": "index-v1",
-  "scope_note": "Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.",
+  "scope_note": "**CONTRAST GRÀFIC I PÀGINES/PERMISOS · 16/10/2026.** Tres vistes visibles a GitHub i 0 superfícies HTTP relacionades inventariades. Signatures i contracte de fragment, no recorregut exhaustiu. Fitxa existent corregida; sense tancament E2E ni desplegament. **CONSOLIDACIÓ PARCIAL:** fragments contrastats traspassats al dossier; definició, implementació i proves pendents diferenciades.",
   "artifacts": {
     "fitxa": {
-      "path": "01-fitxa-i-tracabilitat-2026-10-09.md",
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-011.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "Referència localitzada per nom; revisar vigència, abast i integritat abans de reutilitzar-la."
+      "note": "Fitxa existent amb correcció d’actors/permisos i fonts de pàgines. Resta d’afirmacions i recorregut complet pendents. [Fragments contrastats al dossier](10-fragments-contrastats-2026-10-16.md); la referència completa conserva el seu estat."
     },
     "casos_us": {
       "path": "02-uml-actual-final-2026-10-09.md",
@@ -17,19 +18,22 @@
       "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
     },
     "classes": {
-      "path": "02-uml-actual-final-2026-10-09.md",
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-011-custodia-documents-originals.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+      "note": "SVG i font editable de contrast parcial. No revalida totes les vistes ni el diagrama íntegre."
     },
     "sequencia": {
-      "path": "02-uml-actual-final-2026-10-09.md",
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-011-custodia-documents-originals.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+      "note": "SVG i font editable de contrast parcial. No revalida totes les vistes ni el diagrama íntegre."
     },
     "activitats": {
-      "path": "02-uml-actual-final-2026-10-09.md",
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-011-custodia-documents-originals.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+      "note": "SVG i font editable de contrast parcial. No revalida totes les vistes ni el diagrama íntegre."
     },
     "estats": {
       "path": "02-uml-actual-final-2026-10-09.md",
@@ -47,6 +51,26 @@
   "render_manifest": null,
   "evidence": [
     {
+      "path": "10-fragments-contrastats-2026-10-16.md",
+      "label": "Fragments funcionals contrastats al dossier",
+      "note": "Contracte local i/o límits de dependències, fonts i pendents específics; no validació íntegra ni nova prova de negoci."
+    },
+    {
+      "path": "revisio-grafica-pagines-permisos-2026-10-16.md",
+      "label": "Contrast gràfic, pàgines i permisos",
+      "note": "Mètodes/línies, gates terminals, sessió, rols, CSRF i abast per frontera; revisió parcial."
+    },
+    {
+      "path": "10-evidencia-contrast-grafic-2026-10-16.json",
+      "label": "Evidència de 3 SVG i fonts editables",
+      "note": "Estil comú i hashes. No promociona el perfil ni certifica E2E."
+    },
+    {
+      "path": "revisio-funcional-2026-10-16.md",
+      "label": "Revisió funcional parcial 16/10/2026",
+      "note": "Observació específica, components, dependències PR i criteri de comprovació; sense proves de negoci reexecutades."
+    },
+    {
       "path": "00-auditoria-contrastada-2026-10-09.md",
       "label": "00-auditoria-contrastada-2026-10-09",
       "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
@@ -57,9 +81,13 @@
       "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
     }
   ],
-  "pending_note": "Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.",
+  "pending_note": "Completar contrast de totes les branques/callers i les sis peces UML, permisos per recurs i proves d’entorn. Els stubs terminals i canals sense bootstrap no acrediten flux habilitat. Vegeu revisio-grafica-pagines-permisos-2026-10-16.md.",
   "previous_readme": null,
   "documents": [
+    {
+      "path": "10-fragments-contrastats-2026-10-16.md",
+      "label": "Extracte funcional contrastat i pendents acotats"
+    },
     {
       "path": "00-auditoria-contrastada-2026-10-09.md",
       "label": "00-auditoria-contrastada-2026-10-09"
@@ -75,6 +103,18 @@
     {
       "path": "03-unicitat-origen-legat-2026-10-09.md",
       "label": "03-unicitat-origen-legat-2026-10-09"
+    },
+    {
+      "path": "revisio-funcional-2026-10-16.md",
+      "label": "Revisió funcional parcial 16/10/2026"
+    },
+    {
+      "path": "revisio-grafica-pagines-permisos-2026-10-16.md",
+      "label": "Contrast gràfic i permisos"
+    },
+    {
+      "path": "10-evidencia-contrast-grafic-2026-10-16.json",
+      "label": "Evidència dels fragments gràfics"
     }
   ],
   "catalogue_id": "UC-011",
@@ -83,7 +123,7 @@
       "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-011.md",
       "label": "Fitxa funcional històrica",
       "status": "NO_REVALIDAT",
-      "sha256_lf": "7d252d73c8e0553c211bfc0304b94373718879451ba2c3f31267960676aa71f1"
+      "sha256_lf": "89888517e7806e0bb30db2909faa5ca7282341fccace1890052493a66a899014"
     },
     {
       "path": "documentacio-pendent-validacio/07-uml-integrat/uc-011-activitats-actual-final.md",
@@ -101,7 +141,7 @@
       "path": "documentacio-pendent-validacio/07-uml-integrat/uc-011-custodia-documents-originals.md",
       "label": "uc-011-custodia-documents-originals",
       "status": "NO_REVALIDAT",
-      "sha256_lf": "a5324cf7b633de4ad008c756d5472743b1829285d58d698b1caf9075a821c02d"
+      "sha256_lf": "db043bc94981880289a2d49c78bc72b98772c325b4ecb9df91586442a0a5c9d9"
     },
     {
       "path": "documentacio-pendent-validacio/07-uml-integrat/uc-011-governanca-preflight-auditoria.md",
@@ -145,5 +185,23 @@
       "status": "NO_REVALIDAT",
       "sha256_lf": "ad9aad0259fd88bf427475d0e1b5d700e4524488df35d40595648c992ffb7693"
     }
-  ]
+  ],
+  "existing_sources": [],
+  "functional_review": {
+    "date": "2026-10-16",
+    "baseline": "5693958af0e6f79311f35b75797d9f0b5db231cd",
+    "status": "FLUX_CONTRASTAT_PARCIAL",
+    "claims_changed": 0,
+    "uml_fragment_rewritten": false,
+    "report": "revisio-funcional-2026-10-16.md",
+    "prose_correction": true
+  },
+  "graphical_review": {
+    "date": "2026-10-16",
+    "status": "CONTRAST_GRAFIC_I_PERMISOS_PARCIAL",
+    "report": "documentacio/04-casos-us/UC-011/revisio-grafica-pagines-permisos-2026-10-16.md",
+    "http_surfaces": 0,
+    "closed_http_surfaces": [],
+    "full_case_verified": false
+  }
 }

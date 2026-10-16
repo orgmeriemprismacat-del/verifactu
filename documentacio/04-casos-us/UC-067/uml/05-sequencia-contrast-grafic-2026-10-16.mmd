@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Redsys Signature<br/>Validator PHP local
+Note over C,S: UC-067 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: decodeAndVerify(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: El verificador Redsys descodifica i<br/>comprova signatura amb configuració, provisió i<br/>rotació de secret requereixen contracte de<br/>claus, notificacions en trànsit i permisos de<br/>hosting no acreditats per aquesta classe.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 1 superfícies HTTP relacionades al tall<br/>local, amb 0 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

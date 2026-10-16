@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Novice Promotion Grant<br/>Service PHP local
+Note over C,S: UC-111 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: issueForOperation(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: El servei de concessió opera sobre<br/>validació/operació, EvidenceService prepara<br/>metadada, escriu i verifica custòdia abans de<br/>READY, decisió manual, promoció futura,<br/>aplicació i comunicació tenen contractes<br/>separats.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Els serveis novell/evidència existeixen i l’API<br/>interna té HMAC i rols específics.<br/>sendMsgValidatProfessorNovell.php retorna 503<br/>abans de sessió/CSRF, la via antiga no s’activa<br/>amb una bandera.

@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Fiscal Record Repository<br/>PHP local
+Note over C,S: UC-035 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: latestForInvoice(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: Els repositoris permeten consultar<br/>registre, cua i intents, una consulta ha de<br/>separar aquests estats i l'abast de l'actor. No<br/>s'acredita amb aquesta lectura tota la<br/>interfície d'auditor ni una resposta de<br/>producció.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 1 superfícies HTTP relacionades al tall<br/>local, amb 0 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

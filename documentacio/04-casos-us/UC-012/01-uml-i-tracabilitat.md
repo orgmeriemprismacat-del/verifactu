@@ -1,5 +1,10 @@
 # UC-012 — UML i traçabilitat per pàgina, apartat i acció
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-012.** Hi ha polítiques i notificació de reclamació a més del registre d'un ingrés rebut. L'antiga limitació del cas al builder de cobrament no descriu tot el codi local.
+> [Contrast funcional i components al tall local](revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 Data: 09/10/2026. Base documental: `main@f237ad44d5728f9ee6a0f530fe60087fd363307b`.
 **Llegenda:** ORIGINAL = font immutable examinada; MAIN = codi del repositori, NO producció acreditada; CANDIDATA = #224, no integrada; FINAL = contracte objectiu, no implementació verificada. Totes les figures continuen **PENDENTS VALIDACIÓ E2E**.
 

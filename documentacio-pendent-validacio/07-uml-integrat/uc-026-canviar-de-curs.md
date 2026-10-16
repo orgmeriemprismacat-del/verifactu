@@ -1,5 +1,71 @@
 # UC-26 · Canviar de curs — fitxa i UML integrats
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-026.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-026/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-026/README.md).
+
+CourseChangeCommandService produeix preview i fingerprint, rellegeix a confirmació i bloqueja estat canviat o cobertura ambigua; registra decisió i coordina fases fiscal, econòmica i acadèmica amb resultats diferenciats.
+
+**Frontera funcional:** Hi ha 2 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-026 classes · contrast parcial](../../documentacio/04-casos-us/UC-026/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-026/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-026/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-026 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-026/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-026/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-026/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-026 activitats · contrast parcial](../../documentacio/04-casos-us/UC-026/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-026/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-026/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+CourseChangeCommandService produeix preview i fingerprint, rellegeix a confirmació i bloqueja estat canviat o cobertura ambigua; registra decisió i coordina fases fiscal, econòmica i acadèmica amb resultats diferenciats.
+
+**Correspondència amb la fitxa:** `UC26-FLOW-001`, `UC26-COMP-001`, `UC26-FISC-001`, `UC26-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-026.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-026.** Existeix coordinador de canvi amb preview, fingerprint, decisió i ordre de fases. El text antic que no identifica coordinador queda superat en aquest abast; no prova Moodle ni efectes bancaris.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-026/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Nivell del cas:** acció administrativa d'un operador que trasllada una inscripció d'un curs/edició/grup a un altre. **UC-71** concreta l'expedient complet d'històric i efectes econòmics/fiscals; UC-26 és el disparador de negoci. **Estat:** `[DISSENY/PARCIAL]` al catàleg del repositori. No s'ha identificat un `CourseChangeService` executable que coordini totes les fases; sí que existeixen `OperationalEventRepository`, l'esquema `course_change_event` i serveis fiscals/econòmics parcials. La presència d'una taula a una migració no prova que el flux ja hi escrigui.
 
 ## 1. Fitxa de cas d'ús
@@ -330,3 +396,6 @@ diferència, acció econòmica i acció fiscal prevista.
   URL/path de `manage.php` i rols d'escriptura.
 
 No s'ha de marcar **VERIFICAT EN PRODUCCIÓ** fins completar aquests punts.
+
+
+</details>

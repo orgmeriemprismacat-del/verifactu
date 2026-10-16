@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-018 - Síntesi del flux parcial"])
+ F0["GiftRedemptionOrchestrator resol context, prepara destí i invoca<br/>redeem"]
+ S --> F0
+ F1["redeem bloqueja el dret, comprova titular/caducitat/origen<br/>pagat/destí, reserva, atribueix fons i consumeix"]
+ F0 --> F1
+ F2["després l'orquestrador reconcilia l'ús a la BD legacy"]
+ F1 --> F2
+ L["Hi ha 3 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

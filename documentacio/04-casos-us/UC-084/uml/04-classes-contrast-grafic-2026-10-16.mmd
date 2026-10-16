@@ -1,0 +1,15 @@
+classDiagram
+direction TB
+class FiscalRecordRepository {
+ <<PHP_local>>
+ +findQueuedResult(db, idempotencyKey, forUpdate, requestHash)
+ +latestForInvoice(db, uuidFactura, forUpdate)
+ +queueStateForRecord(db, uuidFactura, fiscalOrder, forUpdate)
+ +create(db, invoice, recordType, idempotencyKey, payload, markCancelled)
+ +previewPayload(db, recordType, payload)
+}
+class FiscalDocumentAccessRepository {
+ <<PHP_local>>
+ +append(db, event)
+}
+note for FiscalRecordRepository "Inventari parcial de signatures PHP. Cobertura funcional completa no<br/>acreditada, FINAL continua pendent."

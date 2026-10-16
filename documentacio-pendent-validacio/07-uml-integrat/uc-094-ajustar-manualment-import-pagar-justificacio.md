@@ -1,5 +1,71 @@
 # UC-94 · Ajustar manualment l'import a pagar amb justificació
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `DISSENY_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-094.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-094/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-094/README.md).
+
+Capturar import anterior/nou, motiu i versió, rellegir cobertura i ingrés i classificar efecte; l'event genèric no autoritza UPDATE de factura o intenció congelada.
+
+**Frontera funcional:** Hi ha 7 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència conserva l’escenari FINAL existent amb avís de vigència; els passos pendents no es declaren implementats. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-094 classes · contrast parcial](../../documentacio/04-casos-us/UC-094/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-094/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-094/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · FINAL conservat
+
+![UC-094 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-094/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-094/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-094/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-094 activitats · contrast parcial](../../documentacio/04-casos-us/UC-094/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-094/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-094/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Escenari FINAL conservat i delimitat, sense acreditació d’execució completa. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** DISSENY_PARCIAL.
+
+Capturar import anterior/nou, motiu i versió, rellegir cobertura i ingrés i classificar efecte; l'event genèric no autoritza UPDATE de factura o intenció congelada.
+
+**Correspondència amb la fitxa:** `UC94-FLOW-001`, `UC94-COMP-001`, `UC94-FISC-001`, `UC94-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-094.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-094.** Canviar A_PAGAR al llegat no és ajust econòmic/fiscal complet. Cal motiu, abans/després, versió i revisió del que ja està cobrat o facturat.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-094/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu original:** registrar import anterior/nou, motiu i aprovador a `operational_event`; si existeix una factura emesa, **impedir-ne la mutació directa**. **Estat [DISSENY/BLOQUEJANT]** del flux complet de gestió: hi ha un writer genèric d'events i serveis de facturació, però no un controlador acreditat que autoritzi ajustos, resolgui el snapshot TPV i decideixi el document corrector.
 
 ## Evidència i riscos del PHP real
@@ -344,3 +410,6 @@ UC-094 continua sent **DISSENY** com a procés general d'ajust de preu amb propo
 - cap preu manual registra per si sol `CHARGE`, `REFUND` ni canvia `factura.TOTAL`.
 
 Això **no implementa UC-094 complet**: falten proposta persistent, aprovador separat quan la política ho requereixi, control de versió de l'oferta i aplicador genèric fora del canvi de curs. Vegeu [implementació UC-071](03-implementacio-interficie-canvi-curs-2026-09-29.md).
+
+
+</details>

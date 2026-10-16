@@ -1,0 +1,12 @@
+classDiagram
+direction TB
+class OperationalEventRepository {
+ <<PHP_local>>
+ +append(db, event)
+}
+class FiscalCorrectionClassifier {
+ <<PHP_local>>
+ +approveRectification(actor, uuidFactura, correction, approval, context)
+}
+FiscalCorrectionClassifier --> OperationalEventRepository : dependencia tipada
+note for OperationalEventRepository "Inventari parcial de signatures PHP. Cobertura funcional completa no<br/>acreditada, FINAL continua pendent."

@@ -1,5 +1,71 @@
 # UC-42 · Consultar i modificar la fitxa operativa d'un alumne
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-042.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-042/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-042/README.md).
+
+StudentProfileService.view consulta inscripció i aplica canView; proposeChange normalitza camps i aplica canChange, compara request existent i retorna reús/conflicte o desa REQUESTED amb propagació PENDING; no aplica el canvi al llegat.
+
+**Frontera funcional:** StudentProfileService::view i proposeChange apliquen canView/canChange, amb abast resolt per inscripció. No s’ha acreditat una pantalla o handler HTTP propi del canvi en aquest canal parcial.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-042 classes · contrast parcial](../../documentacio/04-casos-us/UC-042/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-042/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-042/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-042 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-042/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-042/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-042/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-042 activitats · contrast parcial](../../documentacio/04-casos-us/UC-042/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-042/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-042/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+StudentProfileService.view consulta inscripció i aplica canView; proposeChange normalitza camps i aplica canChange, compara request existent i retorna reús/conflicte o desa REQUESTED amb propagació PENDING; no aplica el canvi al llegat.
+
+**Correspondència amb la fitxa:** `UC42-FLOW-001`, `UC42-COMP-001`, `UC42-FISC-001`, `UC42-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-042.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-042.** Hi ha consulta autoritzada i proposta de canvi amb request_id i comparació de contingut. Proposar no és aplicar el canvi al llegat ni propagar-lo a Moodle o a factures històriques.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-042/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu del catàleg:** fitxa operativa de l'alumne; els canvis amb impacte fiscal deriven a un flux específic. **Estat [DISSENY/PARCIAL].** No equiparar el perfil acadèmic, el participant de la factura i el receptor o pagador.
 
 ## Evidència contrastada
@@ -775,3 +841,6 @@ stop
 ## 10. Matriu unificada del punt de pantalla
 
 [AL-01–24: matriu de controls de la pantalla, accions, subcasos, set diagrames d'activitat complementaris i portes concretes de tancament](01-tancament-documental-pantalla-alumnes-consulta-modifica-2026-09-23.md), juntament amb [els 26 diagrames actual/final de l'auditoria de pantalla](00-captures-auditoria-alumnes-consulta-modifica-2026-09-22.md). **Estat:** inventari documental contrastat contra el JS/PHP del tall `main` indicat als documents, sense prova d'execució o d'asset desplegat. **Proves de Moodle i correus expressament excloses d'aquest punt**, sense atribuir-los resultats ni certificar el comportament; resten proves no excloses i correccions executives. La ruta addicional AL-25 no ha estat acreditada com a botó d'aquesta pàgina i no es representa com a acció visible.
+
+
+</details>

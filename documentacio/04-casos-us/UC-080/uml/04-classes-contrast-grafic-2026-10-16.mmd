@@ -1,0 +1,12 @@
+classDiagram
+direction TB
+class InvoiceDocumentAccessService {
+ <<PHP_local>>
+ +download(actor, documentId)
+}
+class PrivateDocumentStore {
+ <<PHP_local>>
+ +readVerified(storedPath, expectedHash)
+}
+InvoiceDocumentAccessService --> PrivateDocumentStore : dependencia tipada
+note for InvoiceDocumentAccessService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

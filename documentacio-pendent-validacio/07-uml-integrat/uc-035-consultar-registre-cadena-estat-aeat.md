@@ -1,5 +1,71 @@
 # UC-35 · Consultar registre fiscal, cadena i estat AEAT
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-035.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-035/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-035/README.md).
+
+Els repositoris permeten consultar registre, cua i intents; una consulta ha de separar aquests estats i l'abast de l'actor. No s'acredita amb aquesta lectura tota la interfície d'auditor ni una resposta de producció.
+
+**Frontera funcional:** Hi ha 1 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-035 classes · contrast parcial](../../documentacio/04-casos-us/UC-035/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-035/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-035/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-035 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-035/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-035/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-035/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-035 activitats · contrast parcial](../../documentacio/04-casos-us/UC-035/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-035/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-035/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+Els repositoris permeten consultar registre, cua i intents; una consulta ha de separar aquests estats i l'abast de l'actor. No s'acredita amb aquesta lectura tota la interfície d'auditor ni una resposta de producció.
+
+**Correspondència amb la fitxa:** `UC35-FLOW-001`, `UC35-COMP-001`, `UC35-FISC-001`, `UC35-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-035.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-035.** Registre, cadena, cua i resposta externa són fonts diferents. Tenir repositoris consultables no certifica tota la interfície d'auditor ni la resposta remota de producció.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-035/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Finalitat:** oferir una vista de lectura d'una factura, els seus registres fiscals encadenats i les respostes AEAT per **registre individual**, sense modificar-los. És diferent d'UC-07 (consulta de factura/document), UC-09 (enviament) i UC-54 (operació de cua).
 
 **Estat del codi:** `FiscalRecordRepository`, `FiscalQueueRepository`, `FiscalQueueMetricsRepository`, `factura_registres` i `fiscal_chain_state` permeten persistir/consultar dades del nucli. **No s'ha acreditat un endpoint de consulta segur i complet ni una interfície d'auditor desplegada** a `pay.prisma.cat/sif`. El transport SOAP del codi revisat és de proves: no s'infereix una resposta AEAT de producció de l'estat local.
@@ -180,3 +246,6 @@ Note over UI,DB: Consulta objectiu, no envia AEAT, no emet factura ni modifica p
 ## 5. Fonts i traçabilitat
 
 [UC-35 original](../06-fitxes-funcionals/uc-035.md) · [UC-09 remissió](uc-009-remetre-registre-aeat.md) · [UC-54 operació](uc-054-operar-cua-fiscal-respostes.md) · [UC-08 incidències](uc-008-gestionar-incidencia-sif.md) · [FiscalRecordRepository](../../sif/src/Repository/FiscalRecordRepository.php) · [FiscalQueueRepository](../../sif/src/Repository/FiscalQueueRepository.php) · [FiscalQueueMetricsRepository](../../sif/src/Repository/FiscalQueueMetricsRepository.php) · [Model general de classes](00-model-classes-general.md).
+
+
+</details>

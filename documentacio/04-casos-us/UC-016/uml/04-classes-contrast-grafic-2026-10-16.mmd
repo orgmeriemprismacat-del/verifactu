@@ -1,0 +1,12 @@
+classDiagram
+direction TB
+class GroupInvoiceCommercialStager {
+ <<PHP_local>>
+ +stageAndEnrich(db, snapshot, invoicePayload, idpag, allowSharedPartialCoverage)
+}
+class RedsysGroupPaymentIntentService {
+ <<PHP_local>>
+ +create(sifDb, legacyDb, input)
+}
+RedsysGroupPaymentIntentService --> GroupInvoiceCommercialStager : dependencia tipada
+note for GroupInvoiceCommercialStager "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

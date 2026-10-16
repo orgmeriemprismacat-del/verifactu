@@ -1,5 +1,71 @@
 # UC-17 · Comprar un regal — fitxa i UML integrats
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-017.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-017/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-017/README.md).
+
+El servei d'intenció REGAL congela compra i receptor; el handler de factura i GiftEntitlementIssuerService materialitzen compra/dret sota els seus contractes; bescanviar i matricular són UC-018, no una conseqüència implícita d'obrir la compra.
+
+**Frontera funcional:** Hi ha 4 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-017 classes · contrast parcial](../../documentacio/04-casos-us/UC-017/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-017/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-017/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-017 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-017/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-017/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-017/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-017 activitats · contrast parcial](../../documentacio/04-casos-us/UC-017/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-017/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-017/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+El servei d'intenció REGAL congela compra i receptor; el handler de factura i GiftEntitlementIssuerService materialitzen compra/dret sota els seus contractes; bescanviar i matricular són UC-018, no una conseqüència implícita d'obrir la compra.
+
+**Correspondència amb la fitxa:** `UC17-FLOW-001`, `UC17-COMP-001`, `UC17-FISC-001`, `UC17-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-017.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-017.** Compra del regal, emissió del dret i bescanvi són etapes diferents. El dret existeix al codi; la família de PR REGAL està aparcada segons el seu títol i no s'ha de considerar integrada aquí.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-017/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu:** registrar la **compra pagada d'un regal** i la seva factura fiscal a nom del comprador/receptor que correspongui; el bescanvi posterior del codi i la inscripció de la persona destinatària són **UC-18** i no s'han de deduir automàticament de l'emissió del regal.
 
 **Codi consultat:** `RedsysGiftInvoiceService`, `LegacyGiftSnapshotRepository`, `LegacyGiftInvoicePayloadBuilder`, `RedsysInvoicePayloadBuilder`, `InvoiceService` i infraestructura UC-63/03. A diferència d'un curs ordinari, el constructor crea línia `source_type=REGAL`, relació `REGAL` amb `VISIBLE_ALUMNE=0` i dades del comprador, destinatari, codi i origen del regal.
@@ -284,3 +350,6 @@ A partir d'aquesta revisió:
 - **FINAL PENDENT** = adaptadors, outbox, recovery/evidència i substitució del callback llegat.
 
 Cap diagrama FINAL s'ha d'interpretar com a desplegament productiu verificat.
+
+
+</details>

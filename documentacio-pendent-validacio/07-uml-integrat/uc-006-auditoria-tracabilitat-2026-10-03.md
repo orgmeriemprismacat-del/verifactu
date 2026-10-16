@@ -44,7 +44,7 @@ S’han revisat:
 ## 2. Conclusió executiva
 
 UC-006 **no estava complet documentalment** segons el patró “fitxa → classes A/F → seqüències A/F → activitats per pàgina → auditoria”. Abans d’aquesta branca existien:
-1. la fitxa funcional genèrica `documentacio/06-fitxes-funcionals/uc-006.md`;
+1. la fitxa funcional genèrica `documentacio-pendent-validacio/06-fitxes-funcionals/uc-006.md`;
 2. la fitxa/UML integrada `uc-006-devolucio-saldo-compensacio.md`.
 
 No existien peces dedicades UC-006 de classes ACTUAL/FINAL, seqüències ACTUAL/FINAL ni activitats per pàgina/apartat, i la fitxa funcional atribuïa com a “CONFIRMAT” garanties transversals que el codi concret no demostra.
@@ -484,10 +484,10 @@ S'afegeix `CreditBalanceServiceTest::testRejectsSameCompensationKeyWithDifferent
 
 ## 13. Fitxers creats/modificats en aquesta auditoria
 
-- **MODIFICAT** `documentacio/06-fitxes-funcionals/uc-006.md`
-- **CREAT** `documentacio/07-uml-integrat/uc-006-classes-actual-final.md`
-- **CREAT** `documentacio/07-uml-integrat/uc-006-sequencies-actual-final.md`
-- **CREAT** `documentacio/07-uml-integrat/uc-006-activitats-pagines-actual-final.md`
+- **MODIFICAT** `documentacio-pendent-validacio/06-fitxes-funcionals/uc-006.md`
+- **CREAT** `documentacio-pendent-validacio/07-uml-integrat/uc-006-classes-actual-final.md`
+- **CREAT** `documentacio-pendent-validacio/07-uml-integrat/uc-006-sequencies-actual-final.md`
+- **CREAT** `documentacio-pendent-validacio/07-uml-integrat/uc-006-activitats-pagines-actual-final.md`
 - **CREAT** aquest document
 - **CREAT** `uc-006-inventari-artefactes.md`
 - **MODIFICAT** `00-revisio-moviments-inscripcions.md` per reconciliar la migració/repositori ja existents

@@ -1,0 +1,33 @@
+sequenceDiagram
+autonumber
+actor A as Alumne
+participant UI as Ecommerce [integració<br/>pendent]
+participant V as Carnet Jove Eligibility<br/>Service [DISSENY]
+participant Ext as Carnet Jove Verifier<br/>[DISSENY]
+participant Intent as Redsys Payment Intent<br/>Service [PHP]
+participant Bank as Redsys
+participant W as Worker [UC-03]
+participant B as Legacy Course Invoice<br/>Payload Builder [PHP]
+participant I as Invoice Service [PHP]
+A->>UI: Sol·licitar descompte Carnet Jove
+UI->>V: validate(alumne,prova,edició,data)
+opt Verificació externa aprovada
+ V->>Ext: verify(prova mínima)
+ Ext-->>V: Resultat i data
+end
+alt Dret denegat o pendent
+ V-->>UI: Denegat/revisió
+ UI-->>A: No aplicar encara el descompte
+else Dret acreditat i regla real aplicable
+ V-->>UI: Decisió, regla, text genèric, base i import final
+ UI->>Intent: create(CURS,DS_ORDER,total,snapshot)
+ Intent-->>UI: UUID_INTENT
+ UI->>Bank: Pagament de total final
+ Bank->>W: Callback signat validat i job
+ W->>B: build(snapshot congelat)
+ B-->>W: Línia amb descompte real
+ W->>I: issueInvoice(payload + CHARGE confirmat)
+ I-->>W: UUID_FACTURA i UUID_PAYMENT
+end
+Note over V,Ext: La comprovació del Carnet Jove és contracte<br/>objectiu, no PHP acreditat
+Note over A,I: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: El dret Carnet Jove<br/>necessita entrada i resposta de verificació<br/>pròpies, classificació de fallada i oferta<br/>congelada abans d'intenció, el handler CURS<br/>només acredita una peça posterior, no la<br/>validació Carnet Jove.

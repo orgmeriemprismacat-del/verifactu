@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-029a - Síntesi del flux parcial"])
+ F0["El servei bloqueja saldo i factura, comprova titularitat i import<br/>disponible/pendent"]
+ S --> F0
+ F1["crea o reutilitza COMPENSATION, atribueix fons i consumeix saldo"]
+ F0 --> F1
+ F2["la suma no pot superar cap dels dos límits"]
+ F1 --> F2
+ L["Hi ha 3 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

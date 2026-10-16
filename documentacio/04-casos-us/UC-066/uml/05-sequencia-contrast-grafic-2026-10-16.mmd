@@ -1,0 +1,22 @@
+sequenceDiagram
+actor G as Gestió
+participant S as Collaborator Settlement<br/>Service [DISSENY]
+participant L as Legacy Collaborator<br/>Honoraria Gateway<br/>[DISSENY]
+participant B as Collaborator Transfer<br/>Evidence Repository<br/>[DISSENY]
+participant E as Operational Event<br/>Repository [PHP genèric]
+G->>S: Consultar honoraris tutor T d'edició E
+S->>L: Llegir cobraments, dates_cobraments i bestretes
+S->>B: Contrastar transferències reals i referències
+S-->>G: Acordat, bestretes verificades, pagat i pendent
+G->>S: Registrar liquidació amb comprovant bancari
+S->>B: Cercar mateixa referència externa
+alt Transferència ja registrada
+ B-->>S: Operació existent
+ S-->>G: Reutilitzar resultat, no transferir de nou
+else Transferència nova acreditada
+ S->>B: Registrar prova i imputació a encàrrec
+ S->>E: Event d'honoraris amb actor/motiu [integració pendent]
+ S-->>G: Estat de proveïdor actualitzat, sense CHARGE TPV
+end
+Note over S,E: Ni BD de col·laboradors ni transferència<br/>bancària s'han executat en aquesta revisió.
+Note over G,E: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Consultar liquidació,<br/>bestreta i pagament efectiu del col·laborador<br/>requereix les fonts del circuit adjacent, no<br/>usar CHARGE d'alumnat com a substitut de<br/>cobrament del proveïdor.

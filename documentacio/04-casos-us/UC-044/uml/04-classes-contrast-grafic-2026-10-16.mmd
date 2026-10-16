@@ -1,0 +1,10 @@
+classDiagram
+direction TB
+class InvoiceRepository {
+ <<PHP_local>>
+ +findByIdempotencyKey(db, key, forUpdate)
+ +statusProjection(db, uuidFactura)
+ +lockChainState(db)
+ +createInvoiceGraph(db, payload, seq, chainState, courseInstallment)
+}
+note for InvoiceRepository "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

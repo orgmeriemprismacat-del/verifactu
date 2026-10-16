@@ -84,6 +84,10 @@ def render_index(data):
         out.append('**PENDENT de revisió específica.** Consultar els documents conservats; no s\'atribueix cap prova nova en aquesta homogeneïtzació.\n')
     for item in data['evidence']:
         out.append(f"- {link(item['path'], item['label'])}: {item['note']}\n")
+    if data.get('existing_sources'):
+        out.append('\nDocuments existents conservats a `documentacio/`, pendents de revalidació en aquest lot:\n\n')
+        for item in data['existing_sources']:
+            out.append(f"- {link('../../../' + item['path'], item['label'])} — {item['status']}.\n")
     if data.get('historical_sources'):
         out.append('\nAntecedents enllaçats, **sense promoció ni revalidació del contingut històric**:\n\n')
         for item in data['historical_sources']:
@@ -139,8 +143,9 @@ def validate_dossier(folder):
             if '|' in item['note'] or '\n' in item['note']:
                 raise ValueError(f'{key}: note would break common table')
             if item.get('source_path'):
-                known = {source['path'] for source in data.get('historical_sources', [])}
-                if item['source_path'] not in known or not item['source_path'].startswith('documentacio-pendent-validacio/'):
+                known = {source['path'] for source in data.get('historical_sources', []) + data.get('existing_sources', [])}
+                allowed = ('documentacio-pendent-validacio/', 'documentacio/06-fitxes-funcionals/', 'documentacio/07-uml-integrat/')
+                if item['source_path'] not in known or not item['source_path'].startswith(allowed):
                     raise ValueError(f'{key}: source must be a registered historical document')
                 local_file(folder.parents[2], item['source_path'])
                 if item['status'] != 'REFERENCIA_NO_REVALIDADA':
@@ -162,6 +167,12 @@ def validate_dossier(folder):
             historical = local_file(folder.parents[2], source['path'])
             if source['status'] != 'NO_REVALIDAT' or sha256_lf(historical) != source['sha256_lf']:
                 raise ValueError('Historical reference status/hash mismatch')
+        for source in data.get('existing_sources', []):
+            if not source['path'].startswith(('documentacio/06-fitxes-funcionals/', 'documentacio/07-uml-integrat/')):
+                raise ValueError('Retained reference must stay in the existing functional/UML trees')
+            retained = local_file(folder.parents[2], source['path'])
+            if source['status'] != 'NO_REVALIDAT' or sha256_lf(retained) != source['sha256_lf']:
+                raise ValueError('Retained reference status/hash mismatch')
         previous = data.get('previous_readme')
         if previous and sha256(local_file(folder, previous['path'])) != previous['sha256']:
             raise ValueError('Previous README changed: custody hash mismatch')

@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-102 - Síntesi del flux parcial"])
+ F0["Els serveis de consulta i documents filtren factura/recurs segons<br/>actor resolt"]
+ S --> F0
+ F1["la identitat externa/token i la seva vinculació a inscripció han<br/>de comprovar-se al canal abans d'invocar-los"]
+ F0 --> F1
+ L["InternalInvoiceScopeResolver resol abast intern all amb projecció<br/>FULL/MINIMAL, aquest rol no és propietat externa d’una matrícula.<br/>Els serveis poden filtrar abast resolt, però no s’ha acreditat el<br/>canal d’autenticació de l’alumne en intranet-alumne/."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

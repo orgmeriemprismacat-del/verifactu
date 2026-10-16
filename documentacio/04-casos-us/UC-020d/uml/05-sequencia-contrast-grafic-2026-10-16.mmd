@@ -1,0 +1,37 @@
+sequenceDiagram
+autonumber
+actor B as Comprador
+participant UI as Ecommerce [pendent]
+participant C as Promotion Code Redemption<br/>Service [DISSENY]
+participant E as Commercial Entitlement<br/>Repository [DISSENY]
+participant Bank as Redsys
+participant W as Worker [UC-03]
+participant Fiscal as Legacy Course Invoice<br/>Payload Builder [PHP]
+participant Invoice as Invoice Service [PHP]
+B->>UI: Introduir codi promocional
+UI->>C: validate(codi,actor,edició)
+C->>E: findByCodeHash(codi_hash)
+alt Codi no vàlid/no elegible
+ E-->>C: No aplicable
+ C-->>UI: Rebutjar codi
+else Codi aplicable
+ E-->>C: Regla, valor i estat
+ UI->>C: reserve(codi_hash,UUID_OPERATION) si consum únic
+ C-->>UI: Reserva identificada
+ UI->>UI: Congelar snapshot amb descompte i import final
+ UI->>Bank: Crear intenció UC-63 i redirigir TPV
+ alt TPV denegat
+  Bank-->>UI: No cobrat
+  UI->>C: Alliberar reserva segons regla
+ else TPV confirmat
+  Bank->>W: Callback validat i job persistent
+  W->>Fiscal: build(snapshot original)
+  Fiscal-->>W: Línia amb descompte/code si import >0
+  W->>Invoice: issueInvoice(payload i CHARGE confirmat)
+  Invoice-->>W: UUID_FACTURA i UUID_PAYMENT
+  W->>C: consume(UUID_OPERATION) [integració futura]
+  C->>E: Consum idempotent del dret
+ end
+end
+Note over C,E: No existeix al PHP consultat el servei de<br/>validació/consum del codi
+Note over B,Invoice: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Validar codi i titular,<br/>revalidar preu sota control concurrent,<br/>reservar/consumir i congelar-ne efecte són<br/>requisits diferenciats, el repositori de drets<br/>de regal no demostra el flux de codi promocional<br/>personal complet.

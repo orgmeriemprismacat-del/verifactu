@@ -1,0 +1,24 @@
+sequenceDiagram
+actor R as Responsable
+actor A as Auditor
+participant S as Auditor Access Lifecycle<br/>Service [DISSENY]
+participant G as Auditor Grant Repository<br/>[DISSENY]
+participant D as UC-80/37 Servidor<br/>documental [DISSENY]
+participant E as fiscal_document_access<br/>[SQL]
+R->>S: Concedir abast a F i caducitat T
+S->>G: Guardar grant versionat
+A->>D: Sol·licitar URL de consulta de F
+D->>S: authorize(grant,F,READ)
+S->>G: Validar actor/abast/vigència
+G-->>S: ALLOWED
+S-->>D: Permís provisional per aquesta acció
+R->>S: Revocar abans de T
+S->>G: Marcar revocat amb actor/data/motiu
+A->>D: Reutilitzar URL antiga de F
+D->>S: authorize(grant,F,READ) de nou
+G-->>S: Revocat
+S-->>D: DENIED
+D->>E: Registrar denegació amb REQUEST_ID
+D-->>A: Sense bytes de la factura
+Note over S,D: El servidor i la revocació efectiva continuen<br/>pendents d'implementar.
+Note over R,E: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Concessió temporal,<br/>caducitat i revocació han d'aplicar-se a cada<br/>petició, el log d'accés documental acredita<br/>registre d'un accés, no tot el lifecycle de la<br/>concessió.

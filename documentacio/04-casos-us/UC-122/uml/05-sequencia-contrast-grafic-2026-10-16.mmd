@@ -1,0 +1,27 @@
+sequenceDiagram
+autonumber
+actor G as Gestió
+participant C as Pack Component Change<br/>Service [DISSENY]
+participant Lines as Línies comercials /<br/>factura original
+participant Cap as Capacitat UC-115<br/>[DISSENY]
+participant F as Classificació fiscal<br/>UC-74 [pendent]
+participant Ledger as Fons per inscripció<br/>[PROPOSTA]
+participant Legacy as Inscripcions llegades
+G->>C: Component B del pack P indisponible, proposar C
+C->>Lines: Consultar UUID_LINE_B, ID_INSC_B i document immutable
+C->>Ledger: Consultar import real atribuït a B
+C->>Cap: Validar plaça del component C
+C-->>G: Previsualització de preu/servei i destí del valor B
+G->>C: Confirmar canvi amb actor, motiu i clau idempotent
+C->>F: Classificar canvi sobre factura original
+alt Cal un document corrector
+ F-->>C: Operació fiscal autoritzada i import individual
+else Sense document fiscal addicional
+ F-->>C: Decisió documentada
+end
+C->>Ledger: Registrar B→C o B→EXTERNAL/CREDIT segons execució real
+C->>Legacy: Traslladar només les inscripcions del component afectat
+Legacy-->>C: Resultat o incidència de sincronització
+C-->>G: Estat fiscal, econòmic i acadèmic separats
+Note over C,Legacy: L’orquestració de substitució NO està<br/>implementada pel builder de pack existent.
+Note over G,Legacy: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: El lector/stager conserva<br/>composició de pack i imports congelats,<br/>substituir component indisponible requereix<br/>decisió de nova oferta/corrector i regla fiscal<br/>pròpies, no edició de línies emeses.

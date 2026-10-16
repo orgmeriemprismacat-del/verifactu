@@ -1,0 +1,33 @@
+sequenceDiagram
+autonumber
+actor G as Gestió
+actor D as Direcció/assessoria
+participant S as Subsidised Enrollment<br/>Service [DISSENY]
+participant O as commercial_operation [SQL<br/>definit]
+participant L as BD acadèmica llegada
+participant F as Funding Programme Policy<br/>[DISSENY]
+participant I as Invoice Service [PHP]
+participant P as Payment Service [PHP]
+G->>S: Registrar alumne, programa, finançador i import
+S->>O: Guardar SUBSIDISED_PENDING_DECISION [writer pendent]
+S->>L: Crear/vincular inscripció sense cobrament inferit
+S-->>G: ID_INSC i operació pendent
+D->>S: Aprovar classificació del programa
+S->>F: Determinar receptor, document i imports
+alt Classificació incompleta
+ F-->>S: PENDENT
+ S-->>G: No emetre factura ni simular pagament
+else Classificació resolta
+ F-->>S: Receptor, document i línies aprovats
+ S->>O: Congelar decisió/versió
+ opt Factura requerida
+  S->>I: issueInvoice(payload classificat sense CHARGE fictici)
+  I-->>S: UUID_FACTURA
+ end
+ opt Finançador o alumne paga efectivament
+  S->>P: registerPayment(CHARGE real i destinació)
+  P-->>S: UUID_PAYMENT
+ end
+end
+Note over S,P: Classificació/alta d'UC-109 són disseny,<br/>pagament únicament quan hi ha ingrés real.
+Note over G,P: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Validar programa i<br/>finançador, crear inscripció sense ingrés<br/>individual i resoldre classificació fiscal<br/>segons contracte, l'operació comercial no<br/>decideix el receptor ni inventa un cobrament.

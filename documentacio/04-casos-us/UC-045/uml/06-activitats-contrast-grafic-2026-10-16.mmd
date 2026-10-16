@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-045 - Requisits FINAL"])
+ F0["Concedir accés amb abast i venciment, comprovar dret a cada<br/>petició i registrar consulta/denegació són requisits"]
+ S --> F0
+ F1["el repositori de logs no acredita emissió o revocació del dret<br/>temporal"]
+ F0 --> F1
+ L["Hi ha 2 superfícies HTTP relacionades al tall local, amb 1<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["DISSENY: execució completa pendent"])
+ L --> E

@@ -202,10 +202,10 @@ No marcar UC-002 com a tancat mentre falti algun bloquejant:
 - `.github/workflows/sif-tests.yml`
 
 ### Documentació
-- `documentacio/06-fitxes-funcionals/uc-002.md`
-- `documentacio/07-uml-integrat/uc-002-registrar-cobrament-factura.md`
-- `documentacio/07-uml-integrat/uc-002-classes-actual-final.md`
-- `documentacio/07-uml-integrat/uc-002-sequencies-actual-final.md`
-- `documentacio/07-uml-integrat/uc-002-activitats-pagines-actual-final.md`
-- `documentacio/07-uml-integrat/uc-002-inventari-codi-php-js-actual-final-2026-10-03.md`
-- `documentacio/07-uml-integrat/uc-002-auditoria-tracabilitat-2026-10-03.md`
+- `documentacio-pendent-validacio/06-fitxes-funcionals/uc-002.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-002-registrar-cobrament-factura.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-002-classes-actual-final.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-002-sequencies-actual-final.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-002-activitats-pagines-actual-final.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-002-inventari-codi-php-js-actual-final-2026-10-03.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-002-auditoria-tracabilitat-2026-10-03.md`

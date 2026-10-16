@@ -1,5 +1,71 @@
 # UC-75 · Crear un registre fiscal d'anul·lació
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-075.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-075/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-075/README.md).
+
+L'executor ANULACIO exigeix factura apta, registre anterior, estat de cua i transició vàlida; construeix/reutilitza corrector amb hash de petició. La procedència fiscal s'ha d'acreditar abans d'invocar-lo.
+
+**Frontera funcional:** Hi ha 3 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-075 classes · contrast parcial](../../documentacio/04-casos-us/UC-075/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-075/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-075/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-075 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-075/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-075/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-075/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-075 activitats · contrast parcial](../../documentacio/04-casos-us/UC-075/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-075/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-075/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+L'executor ANULACIO exigeix factura apta, registre anterior, estat de cua i transició vàlida; construeix/reutilitza corrector amb hash de petició. La procedència fiscal s'ha d'acreditar abans d'invocar-lo.
+
+**Correspondència amb la fitxa:** `UC75-FLOW-001`, `UC75-COMP-001`, `UC75-FISC-001`, `UC75-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-075.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-075.** L'executor d'anul·lació fiscal és diferent del classificador i de la baixa. La presència d'un executor no valida jurídicament tots els escenaris que l'UML pot proposar.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-075/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu canònic:** registrar una anul·lació fiscal immutable, encadenada, en cua i vinculada al document original **quan la classificació UC-74 determina que aquesta és la via correcta**. **Estat del catàleg: [DISSENY/BLOQUEJANT], però l'executor PHP de registre d'anul·lació sí existeix.** Pendent: condicions fiscals i circuit d'aprovació/autorització, proves de l'entorn real i coherència completa amb l'AEAT. No confondre amb cancel·lació de matrícula, devolució bancària o factura rectificativa.
 
 ## 1. Implementació acreditada i límits
@@ -150,3 +216,6 @@ Note over S,Q: No es registra REFUND ni es certifica resposta AEAT en aquesta se
 ## 6. Traçabilitat
 
 [UC-75 original](../06-fitxes-funcionals/uc-075.md) · [UC-74 classificador](uc-074-classificar-correccio-fiscal.md) · [UC-76 subsanació original](../06-fitxes-funcionals/uc-076.md) · [UC-77 cua original](../06-fitxes-funcionals/uc-077.md) · [FiscalRecordService](../../sif/src/Service/FiscalRecordService.php) · [FiscalRecordRepository](../../sif/src/Repository/FiscalRecordRepository.php) · [FiscalRecordPayloadBuilder](../../sif/src/Service/FiscalRecordPayloadBuilder.php) · [UC-28 retorn](uc-028-registrar-devolucio.md) · [Moviments per inscripció](00-revisio-moviments-inscripcions.md).
+
+
+</details>

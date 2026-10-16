@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-042 - Síntesi del flux parcial"])
+ F0["StudentProfileService.view consulta inscripció i aplica canView"]
+ S --> F0
+ F1["proposeChange normalitza camps i aplica canChange, compara request<br/>existent i retorna reús/conflicte o desa REQUESTED amb propagació<br/>PENDING"]
+ F0 --> F1
+ F2["no aplica el canvi al llegat"]
+ F1 --> F2
+ L["StudentProfileService::view i proposeChange apliquen<br/>canView/canChange, amb abast resolt per inscripció. No s’ha<br/>acreditat una pantalla o handler HTTP propi del canvi en aquest<br/>canal parcial."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

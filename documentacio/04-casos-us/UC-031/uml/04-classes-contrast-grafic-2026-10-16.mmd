@@ -1,0 +1,19 @@
+classDiagram
+direction TB
+class FiscalRecordService {
+ <<PHP_local>>
+ +createCancellationByUuid(uuidFactura, input)
+ +createCancellationByNumVisible(numVisible, input)
+ +createSubsanationByUuid(uuidFactura, input)
+ +createSubsanationByNumVisible(numVisible, input)
+}
+class FiscalRecordRepository {
+ <<PHP_local>>
+ +findQueuedResult(db, idempotencyKey, forUpdate, requestHash)
+ +latestForInvoice(db, uuidFactura, forUpdate)
+ +queueStateForRecord(db, uuidFactura, fiscalOrder, forUpdate)
+ +create(db, invoice, recordType, idempotencyKey, payload, markCancelled)
+ +previewPayload(db, recordType, payload)
+}
+FiscalRecordService --> FiscalRecordRepository : dependencia tipada
+note for FiscalRecordService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

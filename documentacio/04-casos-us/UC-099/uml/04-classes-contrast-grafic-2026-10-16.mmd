@@ -1,0 +1,14 @@
+classDiagram
+direction TB
+class InvoiceService {
+ <<PHP_local>>
+ +issueInvoice(payload, beforeCommit)
+ +issueCourseInstallmentInvoice(payload, beforeCommit, existingInvoiceAllocations)
+ +settleSharedConfirmedReceipt(uuidOperation, dsOrder, trustedBilling, verifiedOwnershipResolver, fiscalTiming, onSettledInTransaction)
+}
+class PaymentService {
+ <<PHP_local>>
+ +registerPayment(payload, afterPersist)
+ +registerPaymentInTransaction(db, payload, afterPersist)
+}
+note for InvoiceService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

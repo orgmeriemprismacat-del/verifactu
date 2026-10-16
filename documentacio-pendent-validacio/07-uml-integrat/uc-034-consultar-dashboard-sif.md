@@ -1,5 +1,49 @@
 # UC-34 · Consultar el dashboard del SIF
 
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+L'endpoint dashboard exigeix POST, autentica HMAC i resol acció; summary comprova read_roles i consulta DashboardMetricsRepository; notificacions, mark_read i publish tenen servei/política propis.
+
+**Correspondència amb la fitxa:** `UC34-FLOW-001`, `UC34-COMP-001`, `UC34-FISC-001`, `UC34-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-034.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Límit concret observat:** snapshot agrega comptadors, no imports monetaris ni filtres de període al mètode; no dibuixar aquests filtres com a paràmetres existents.
+
+### Classes · fragment DESENVOLUPAT contrastat
+
+![UC-034 Classes - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-034/uml/04-classes-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-034/uml/04-classes-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-034/uml/04-classes-desenvolupat-revisio-2026-10-16.mmd)
+
+### Seqüència · fragment DESENVOLUPAT contrastat
+
+![UC-034 Seqüència - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-034/uml/05-sequencia-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-034/uml/05-sequencia-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-034/uml/05-sequencia-desenvolupat-revisio-2026-10-16.mmd)
+
+### Activitats · fragment DESENVOLUPAT contrastat
+
+![UC-034 Activitats - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-034/uml/06-activitats-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-034/uml/06-activitats-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-034/uml/06-activitats-desenvolupat-revisio-2026-10-16.mmd)
+
+**FINAL:** els requisits de canals, permisos i comportaments que no apareixen en aquest fragment continuen al disseny anterior, sense promocionar-los a implementats. Els diagrames anteriors s’obren com a antecedent, no com la seqüència DESENVOLUPAT d’aquest tall.
+
+<!-- /detailed-flow-139 -->
+
+<details>
+<summary>Text i UML anteriors conservats · tall històric / requisits FINAL</summary>
+
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-034.** Hi ha endpoint dashboard amb POST, HMAC i política de rol, i resum de diverses fonts. L'UML que només reconeix mètriques de cua fiscal és parcialment obsolet; no és encara prova de salut global.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-034/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Àmbit:** obtenir una vista de **lectura i navegació** del SIF a `pay.prisma.cat/sif`: activitat de factura, cues Redsys i AEAT, incidències, cobrament i documents. **No** és el worker, la correcció fiscal, l'emissió de factura ni l'activació d'una versió; aquests són casos d'ús diferenciats.
 
 **Estat verificat:** [disseny detallat del panell](../04-estat-final/25-panell-sif-pay-prisma.md); `FiscalQueueMetricsRepository::snapshot()` ofereix **mètriques agregades només de la cua fiscal**, i `sif/scripts/preflight-aeat-worker.php` calcula l'estat de preparació i algunes alertes CLI. No s'ha acreditat una classe/endpoint executable de dashboard que agregui totes les mètriques del panell, ni el control d'accés final de la ruta.
@@ -186,3 +230,5 @@ end
 ## 5. Traçabilitat
 
 [UC-34 original](../06-fitxes-funcionals/uc-034.md) · [Disseny del panell](../04-estat-final/25-panell-sif-pay-prisma.md) · [UC-08 incidències](uc-008-gestionar-incidencia-sif.md) · [UC-35 consulta fiscal](uc-035-consultar-registre-cadena-estat-aeat.md) · [FiscalQueueMetricsRepository](../../sif/src/Repository/FiscalQueueMetricsRepository.php) · [Script de preflight](../../sif/scripts/preflight-aeat-worker.php) · [UC-55 documents](uc-055-custodiar-reintentar-documents.md) · [Model de fons](00-revisio-moviments-inscripcions.md).
+
+</details>

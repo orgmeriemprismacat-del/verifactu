@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Invoice Service PHP local
+Note over C,S: UC-001 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: issueInvoice(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: InvoiceService valida el payload, dins<br/>TransactionRunner bloqueja orígens, cerca reús i<br/>comprova cobertura, reserva número i cadena<br/>només en emissió nova, crea graf, pagament<br/>inicial si existeix, job PDF i auditoria abans<br/>de retornar projeccions separades.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 8 superfícies HTTP relacionades al tall<br/>local, amb 2 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

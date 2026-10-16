@@ -1,0 +1,13 @@
+classDiagram
+direction TB
+class RedsysCallbackService {
+ <<PHP_local>>
+ +receiveCallback(db, payload, signatureValid)
+ +receiveAuthorizedCallback(db, signedData)
+}
+class RedsysCallbackWorker {
+ <<PHP_local>>
+ +runOne(db, workerId, now)
+ +runOneForDsOrder(db, dsOrder, workerId, now)
+}
+note for RedsysCallbackService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

@@ -1,5 +1,71 @@
 # UC-126 · Resoldre identitat i dades de contacte en conflicte entre sistemes
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `DISSENY_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-126.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-126/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-126/README.md).
+
+Detectar conflicte amb IDs i evidència, decidir vinculació/escissió i propagar amb traça és el flux objectiu; view/proposeChange no fusionen identitats ni concedeixen permisos entre sistemes.
+
+**Frontera funcional:** No s’ha acreditat una frontera HTTP pròpia en les fonts d’aquest contrast. Els components i requisits no es converteixen en pantalla existent. No és prova d’absència a tot el repositori o al hosting.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència conserva l’escenari FINAL existent amb avís de vigència; els passos pendents no es declaren implementats. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-126 classes · contrast parcial](../../documentacio/04-casos-us/UC-126/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-126/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-126/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · FINAL conservat
+
+![UC-126 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-126/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-126/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-126/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-126 activitats · contrast parcial](../../documentacio/04-casos-us/UC-126/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-126/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-126/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Escenari FINAL conservat i delimitat, sense acreditació d’execució completa. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** DISSENY_PARCIAL.
+
+Detectar conflicte amb IDs i evidència, decidir vinculació/escissió i propagar amb traça és el flux objectiu; view/proposeChange no fusionen identitats ni concedeixen permisos entre sistemes.
+
+**Correspondència amb la fitxa:** `UC126-FLOW-001`, `UC126-COMP-001`, `UC126-FISC-001`, `UC126-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-126.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-126.** Consultar per inscripció i proposar canvis no resol identitats en conflicte entre sistemes. Email compartit o DNI coincident no són ordre de fusió ni autorització transversal.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-126/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu canònic:** cada identificador extern correspon a **un subjecte canònic acreditat** o queda en expedient de conflicte. Fusionar o separar persones no ha de barrejar matrícules, cobraments, factures, consentiments ni accessos Moodle. **Bloquejant del catàleg:** quin identificador és canònic, quines coincidències poden fusionar-se automàticament i qui aprova conflictes de DNI/correu/usuaris Moodle.
 
 ## 1. Evidència de les fonts
@@ -168,3 +234,6 @@ Note over S,P: Cap CHARGE, reassignació de saldo ni UPDATE de receptor fiscal d
 ## 6. Traçabilitat
 
 [UC-126 original](../06-fitxes-funcionals/uc-126.md) · [UC-120 canvi de dades](uc-120-canvi-dades-personals-propagacio.md) · [UC-125 consentiment](uc-125-consentiment-comunicacions-separat.md) · [UC-129 Moodle original](../06-fitxes-funcionals/uc-129.md) · [UC-105 reassignar fons](uc-105-reassignar-repartir-pagament.md) · [LegacyCourseSnapshotRepository](../../sif/src/Repository/LegacyCourseSnapshotRepository.php) · [Migració personal_data_change_request](../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql).
+
+
+</details>

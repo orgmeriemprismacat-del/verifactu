@@ -1,0 +1,17 @@
+classDiagram
+class InternalApiAuthenticator {
+ +authenticate(server, rawBody, method, path) array
+}
+class DashboardAuthorizationPolicy {
+ +assertAllowed(actor, allowedRoles) void
+}
+class DashboardMetricsRepository {
+ +snapshot(db) array
+}
+class DashboardNotificationService
+class DashboardEndpoint
+DashboardEndpoint --> InternalApiAuthenticator : frontera HTTP
+DashboardEndpoint --> DashboardAuthorizationPolicy : permisos summary
+DashboardEndpoint --> DashboardMetricsRepository : comptadors
+DashboardEndpoint --> DashboardNotificationService : altres accions
+note for DashboardEndpoint "Alias visual de index.php, no es una classe PHP"

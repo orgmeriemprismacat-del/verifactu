@@ -321,5 +321,11 @@
     "evidence": "2026-10-14-pdf-worker-sql-e2e.json",
     "regression": "28 passed, 0 failed",
     "hosting": "PENDING"
+  },
+  "hosting_probe_preparation": {
+    "date": "2026-10-16",
+    "status": "LOCAL_TESTED_NOT_DEPLOYED",
+    "evidence": "2026-10-16-pdf-hosting-custody-probe.json",
+    "procedure": "sif/public/maintenance/README.md#preparar-mostres-al-hosting-quan-encara-no-hi-ha-factures"
   }
 }

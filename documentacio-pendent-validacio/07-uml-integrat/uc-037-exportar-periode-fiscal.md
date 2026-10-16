@@ -1,5 +1,71 @@
 # UC-37 · Exportar un període fiscal sense alterar les factures
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `DISSENY_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-037.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-037/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-037/README.md).
+
+Definir període/emissor/abast, fixar fotografia i manifest amb hashes, generar paquet i autoritzar descàrrega són fases objectiu; els repositoris fiscals no acrediten l'exportador complet.
+
+**Frontera funcional:** No s’ha acreditat una frontera HTTP pròpia en les fonts d’aquest contrast. Els components i requisits no es converteixen en pantalla existent. No és prova d’absència a tot el repositori o al hosting.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència conserva l’escenari FINAL existent amb avís de vigència; els passos pendents no es declaren implementats. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-037 classes · contrast parcial](../../documentacio/04-casos-us/UC-037/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-037/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-037/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · FINAL conservat
+
+![UC-037 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-037/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-037/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-037/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-037 activitats · contrast parcial](../../documentacio/04-casos-us/UC-037/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-037/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-037/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Escenari FINAL conservat i delimitat, sense acreditació d’execució completa. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** DISSENY_PARCIAL.
+
+Definir període/emissor/abast, fixar fotografia i manifest amb hashes, generar paquet i autoritzar descàrrega són fases objectiu; els repositoris fiscals no acrediten l'exportador complet.
+
+**Correspondència amb la fitxa:** `UC37-FLOW-001`, `UC37-COMP-001`, `UC37-FISC-001`, `UC37-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-037.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-037.** L'exportació necessita fixar període, emissor, conjunt de dades i autorització. Repositoris de lectura o DDL fiscal_export no acrediten generador i descàrrega d'un paquet íntegre.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-037/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu original:** format, hash, registre i permisos per decidir. **Estat [DISSENY].** La migració `2026_09_15_000003_add_functional_audit_control.sql` defineix `fiscal_export` i `fiscal_export_access`; no s'ha acreditat un generador PHP d'exportacions fiscals amb aquest circuit a `sif/src`. Exportar és llegir una fotografia verificable, no reemetre, corregir ni retransmetre factures.
 
 ## 1. Fitxa específica
@@ -154,3 +220,6 @@ Note over S,A: Cap generador/writer d'exportació acreditat al PHP SIF.
 ## 5. Traçabilitat
 
 [UC-37 original](../06-fitxes-funcionals/uc-037.md) · [UC-84 paquet auditor original](../06-fitxes-funcionals/uc-084.md) · [UC-77 tramesa](uc-077-operar-enviament-aeat-retry-dead-letter.md) · [UC-80 accés fiscal](uc-080-servir-registrar-acces-document-fiscal.md) · [Esquema fiscal_export i fiscal_export_access](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql).
+
+
+</details>

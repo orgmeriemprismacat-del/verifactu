@@ -1,0 +1,15 @@
+sequenceDiagram
+autonumber
+participant B as Navegador intranet
+participant L as Pàgina i proxy UC004
+participant C as Caller intern autoritzat
+participant A as before-payment.php
+participant S as Command i nucli d'emissió
+B->>L: Obrir pàgina o invocar proxy
+L-->>B: 503 incondicional, controls posteriors inabastables
+C->>A: POST signat HMAC
+A->>A: Autenticar request i actor, resoldre write_roles
+A->>S: Executar acció validada de la comanda
+S-->>A: Resultat propi de preview o confirmació
+A-->>C: Resposta JSON
+Note over L,A: API interna i pàgina són fronteres diferents.<br/>before-payment-document.php també acaba en 503.<br/>No es dedueix un cobrament de l'emissió.

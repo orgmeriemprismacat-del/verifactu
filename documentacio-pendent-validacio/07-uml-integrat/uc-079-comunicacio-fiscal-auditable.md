@@ -1,5 +1,71 @@
 # UC-79 · Enviar una comunicació fiscal auditable
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-079.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-079/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-079/README.md).
+
+La comunicació fiscal necessita productor amb destinatari i contingut autoritzats; l'outbox reserva intent i confirma resultat de transport; ni el missatge ni SENT equivalen a remissió AEAT o format electrònic acceptat.
+
+**Frontera funcional:** Hi ha 7 superfícies HTTP relacionades al tall local, amb 1 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-079 classes · contrast parcial](../../documentacio/04-casos-us/UC-079/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-079/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-079/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-079 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-079/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-079/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-079/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-079 activitats · contrast parcial](../../documentacio/04-casos-us/UC-079/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-079/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-079/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+La comunicació fiscal necessita productor amb destinatari i contingut autoritzats; l'outbox reserva intent i confirma resultat de transport; ni el missatge ni SENT equivalen a remissió AEAT o format electrònic acceptat.
+
+**Correspondència amb la fitxa:** `UC79-FLOW-001`, `UC79-COMP-001`, `UC79-FISC-001`, `UC79-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-079.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-079.** Hi ha infraestructura de lliurament i productors específics; una comunicació fiscal necessita també destinatari i contingut autoritzats. No és una remissió de registre AEAT.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-079/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu original:** outbox posterior al commit, plantilla/versionat, destinatari, intents i resultat. **Estat [DISSENY].** Una notificació sobre factura, rectificativa, devolució o error fiscal **no és** l'enviament del registre a l'AEAT (UC-77), ni tampoc prova automàticament el lliurament d'una factura electrònica en un format/canal acordat (UC-123).
 
 ## 1. Fonts contrastades
@@ -136,3 +202,6 @@ Note over N,T: Outbox i transport existeixen com a disseny SQL, no flux PHP acre
 ## 6. Traçabilitat
 
 [UC-79 original](../06-fitxes-funcionals/uc-079.md) · [UC-49 correu original](../06-fitxes-funcionals/uc-049.md) · [UC-58 outbox original](../06-fitxes-funcionals/uc-058.md) · [UC-80 accés al document original](../06-fitxes-funcionals/uc-080.md) · [UC-123 factura electrònica](uc-123-lliurar-factura-electronica.md) · [UC-125 consentiment](uc-125-consentiment-comunicacions-separat.md) · [SQL outbox/intents](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql).
+
+
+</details>

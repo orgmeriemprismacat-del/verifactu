@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-052 - Síntesi del flux parcial"])
+ F0["El worker recupera locks, reclama job i assertClaimOwned"]
+ S --> F0
+ F1["executa processor i exigeix resultat complet abans de marcar<br/>PROCESSED"]
+ F0 --> F1
+ F2["errors permanents o intents esgotats passen a incidència, la resta<br/>a RETRY"]
+ F1 --> F2
+ L["Hi ha 3 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

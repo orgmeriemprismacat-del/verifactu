@@ -1,0 +1,15 @@
+classDiagram
+class SifVersionService {
+ +registerCurrentRuntime(actor, input) array
+ +attachDeclaration(actor, uuidVersion, input) array
+ +preflight(actor, uuidVersion, backupEvidenceUuid) array
+ +activate(actor, uuidVersion, input) array
+}
+class SifVersionRepository
+class SifDeclarationRepository
+class SifVersionActivationRepository
+class RuntimeVersionInspector
+SifVersionService --> SifVersionRepository : candidata i estat global
+SifVersionService --> SifDeclarationRepository : declaracio
+SifVersionService --> SifVersionActivationRepository : journal idempotent
+SifVersionService --> RuntimeVersionInspector : runtime observat

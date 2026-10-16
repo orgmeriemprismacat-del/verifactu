@@ -1,0 +1,22 @@
+sequenceDiagram
+autonumber
+actor A as Participant
+participant UI as Checkout/tastet
+participant C as Communication Consent<br/>Service [DISSENY]
+participant R as Consent Event Repository<br/>[DISSENY]
+participant M as Communication Platform<br/>Gateway [DISSENY]
+participant Acad as Alta acadèmica<br/>independent
+A->>UI: Inscriure'm i indicar NO a mailing
+UI->>Acad: Processar alta acadèmica segons UC-108/106
+UI->>C: recordChoice(subject,purpose,channel,NO,textVersion)
+C->>R: append(NO,origen,instant,versió)
+C->>M: applyChoice(NO) al canal
+M-->>C: Resultat o incidència de propagació
+C-->>A: Opció enregistrada, independent de matrícula/factura
+opt Persona havia consentit una altra finalitat i ara la retira
+ A->>C: withdraw(subject,finalitat,canal,requestId)
+ C->>R: append(WITHDRAWN,referència a decisió anterior)
+ C->>M: Desactivar futurs enviaments d'aquella finalitat
+end
+Note over C,M: No hi ha connector ni model d'events acreditats<br/>al PHP SIF consultat.
+Note over A,Acad: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Capturar finalitat i estat<br/>de subscripció, processar baixa i preservar-la<br/>davant replay són requisits, la regla particular<br/>de tastet no acredita tots els canals ni permet<br/>reactivar mailing per reintent.

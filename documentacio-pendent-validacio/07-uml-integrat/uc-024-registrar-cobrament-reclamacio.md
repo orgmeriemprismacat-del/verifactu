@@ -1,5 +1,10 @@
 # UC-24 · Registrar un cobrament de reclamació — fitxa i UML integrats
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-024.** Cobrar una reclamació no és crear el deute ni una nova factura. L'import ha de correspondre a saldo conegut i a rebut acreditat, conservant el vincle a la factura original.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-024/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Identitat funcional:** registrar un cobrament **ja confirmat** després d'una reclamació per impagament, imputant-lo a la factura SIF que continua vigent. Reclamar o enviar recordatoris és una operació de comunicació diferent (UC-43). La morositat no comporta donar de baixa la inscripció (UC-27), rectificar la factura (UC-05) ni emetre una factura nova (UC-01).
 
 **Estat contrastat 03/10/2026:** `ClaimPaymentService`, `ClaimPaymentPayloadBuilder`, scripts preview/process i proves existeixen. Les pantalles reals de primera reclamació, recordatori final, reclamació final i control de morosos també existeixen, però continuen sobre lògica llegada (`Intranet.php` + AJAX + SMTP) i **no invoquen el servei SIF de cobrament**. Per tant UC-024 és `PARTIAL_NOT_E2E`.

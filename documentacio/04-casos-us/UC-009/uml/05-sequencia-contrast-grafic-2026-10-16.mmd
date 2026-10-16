@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Serial Worker PHP local
+Note over C,S: UC-009 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: runOnce(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: SerialWorker consumeix feina fiscal amb<br/>controls de flux i evidència, la persistència<br/>d'intents conserva inici/resultat/incertesa, cap<br/>resultat local SENT equival per si sol a<br/>acceptació remota ni autoritza retransmetre un<br/>resultat incert.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 1 superfícies HTTP relacionades al tall<br/>local, amb 0 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

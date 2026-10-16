@@ -1,5 +1,49 @@
 # UC-58 · Gestionar l'outbox de notificacions i els reintents
 
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+claim bloqueja ordre, comprova estat i venciment i crea intent SENDING només des de PENDING; SENDING/FAILED exigeixen revisió; complete només tanca el claim coincident; cancelPending no cancel·la missatge en vol ni ja enviat.
+
+**Correspondència amb la fitxa:** `UC58-FLOW-001`, `UC58-COMP-001`, `UC58-FISC-001`, `UC58-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-058.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Límit concret observat:** SENDING i FAILED no es reintenten automàticament. complete comprova el claim; SENT reflecteix accepted aportat pel caller, no lectura humana.
+
+### Classes · fragment DESENVOLUPAT contrastat
+
+![UC-058 Classes - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-058/uml/04-classes-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-058/uml/04-classes-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-058/uml/04-classes-desenvolupat-revisio-2026-10-16.mmd)
+
+### Seqüència · fragment DESENVOLUPAT contrastat
+
+![UC-058 Seqüència - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-058/uml/05-sequencia-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-058/uml/05-sequencia-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-058/uml/05-sequencia-desenvolupat-revisio-2026-10-16.mmd)
+
+### Activitats · fragment DESENVOLUPAT contrastat
+
+![UC-058 Activitats - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-058/uml/06-activitats-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-058/uml/06-activitats-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-058/uml/06-activitats-desenvolupat-revisio-2026-10-16.mmd)
+
+**FINAL:** els requisits de canals, permisos i comportaments que no apareixen en aquest fragment continuen al disseny anterior, sense promocionar-los a implementats. Els diagrames anteriors s’obren com a antecedent, no com la seqüència DESENVOLUPAT d’aquest tall.
+
+<!-- /detailed-flow-139 -->
+
+<details>
+<summary>Text i UML anteriors conservats · tall històric / requisits FINAL</summary>
+
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-058.** claim, cancelPending i complete ja existeixen amb registre d'intents. Queda superada la negació general del motor; això no prova entrega SMTP ni idempotència externa després d'un resultat incert.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-058/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu del catàleg:** missatge persistent, retries, plantilla, destinatari i resultat auditables. **Estat [DISSENY].** UC-43 planifica avisos; UC-49 compon un correu concret; UC-79 decideix una comunicació fiscal; **UC-58 és el mecanisme de lliurament persistent i idempotent**, no un altre emissor de factures o cobrador.
 
 ## Evidència de l'esquema
@@ -169,3 +213,5 @@ UC-77 ha de crear **un event durable d'alerta**, no presumir que UC-58 ja ha env
 Quan la incidència, la transició DLQ i l'outbox es poden gravar a la mateixa BD/transacció, s'han de confirmar conjuntament; si algun pas pertany a un sistema diferent, cal un event durable recuperable i productor idempotent. Una fallada de notificació no reenvia el registre fiscal ni esborra la incidència. Destinataris, permisos i plantilla es resolen abans de posar informació fiscal al payload i es revaliden abans del lliurament.
 
 **Traça:** [UC-77 · R-77-02 i proves UC77-OUT-10](uc-077-operar-enviament-aeat-retry-dead-letter.md#7-fitxa-específica-ampliada-integritat-del-payload-congelació-i-dlq) · [UC-81](uc-081-cicle-complet-incidencia.md). L'esquema d'outbox existeix però la producció automàtica d'aquestes alertes i el worker de lliurament són pendents.
+
+</details>

@@ -1,0 +1,35 @@
+sequenceDiagram
+autonumber
+participant C as Caller amb actor resolt
+participant S as Invoice Document Access<br/>Service
+participant R as Repositoris de document i<br/>factura
+participant P as Document Authorization<br/>Policy
+participant B as Private Document Store
+participant A as Fiscal Document Access<br/>Repository
+C->>S: download(actor, documentId)
+S->>S: Exigir ID positiu
+S->>R: findById, findByUuid i findRelations
+alt Document inexistent
+ S--xC: 404
+else Document existent
+ S->>P: canDownload(actor, invoice, relations, document)
+ alt Factura absent o abast denegat
+  S->>A: DENIED / INVOICE_SCOPE
+  S--xC: 403
+ else Autoritzat
+  alt Estat diferent de CREATED, READY o ARCHIVED
+   S->>A: FAILED / DOCUMENT_STATUS
+   S--xC: No disponible
+  else Estat disponible
+   S->>B: readVerified(storageRef o path, hash)
+   alt Storage, path o hash invàlids
+    S->>A: FAILED amb motiu
+    S--xC: Error de lectura/verificació
+   else Bytes verificats
+    S->>A: ALLOWED / OK
+    S-->>C: Metadades i bytes privats verificats
+   end
+  end
+ end
+end
+Note over S,A: Només s'hi dibuixen les branques implementades.<br/>ID invàlid o document absent no garanteixen un<br/>log d'accés.

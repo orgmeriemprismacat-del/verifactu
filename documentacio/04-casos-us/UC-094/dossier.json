@@ -5,13 +5,13 @@
   "title": "Ajustar manualment l'import a pagar amb justificació",
   "profile": "reference-v1",
   "navigation_date": "2026-10-16",
-  "scope_note": "**DOCUMENTACIÓ EXISTENT INDEXADA · VIGÈNCIA PENDENT DE REVALIDAR.** Els enllaços principals obren la fitxa i els UML de les seves carpetes originals. Aquest dossier només agrupa referències i feina pendent; no substitueix el material existent ni n’aprova el contingut.",
+  "scope_note": "**CONTRAST GRÀFIC I PÀGINES/PERMISOS · 16/10/2026.** Tres vistes visibles a GitHub i 7 superfícies HTTP relacionades inventariades. Escenari FINAL conservat; execució completa pendent. Fitxa existent corregida; sense tancament E2E ni desplegament.",
   "artifacts": {
     "fitxa": {
       "path": null,
       "source_path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-094.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "La fitxa funcional ja existeix; pendent de revalidar-ne la vigència i el contingut, no de crear-la."
+      "note": "Fitxa existent amb correcció d’actors/permisos i fonts de pàgines. Resta d’afirmacions i recorregut complet pendents."
     },
     "casos_us": {
       "path": null,
@@ -23,18 +23,19 @@
       "path": null,
       "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-094-ajustar-manualment-import-pagar-justificacio.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+      "note": "SVG i font editable de contrast parcial. No revalida totes les vistes ni el diagrama íntegre."
     },
     "sequencia": {
       "path": null,
       "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-094-ajustar-manualment-import-pagar-justificacio.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+      "note": "SVG i font editable de contrast parcial. Seqüència FINAL conservada, no implementació acreditada."
     },
     "activitats": {
       "path": null,
-      "status": "PENDENT",
-      "note": "Peça específica no localitzada per nom/notació en els antecedents indexats; cal comprovar-la manualment."
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-094-ajustar-manualment-import-pagar-justificacio.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "SVG i font editable de contrast parcial. No revalida totes les vistes ni el diagrama íntegre."
     },
     "estats": {
       "path": null,
@@ -52,12 +53,27 @@
   "render_manifest": null,
   "evidence": [
     {
+      "path": "revisio-grafica-pagines-permisos-2026-10-16.md",
+      "label": "Contrast gràfic, pàgines i permisos",
+      "note": "Mètodes/línies, gates terminals, sessió, rols, CSRF i abast per frontera; revisió parcial."
+    },
+    {
+      "path": "10-evidencia-contrast-grafic-2026-10-16.json",
+      "label": "Evidència de 3 SVG i fonts editables",
+      "note": "Estil comú i hashes. No promociona el perfil ni certifica E2E."
+    },
+    {
+      "path": "revisio-funcional-2026-10-16.md",
+      "label": "Revisió funcional parcial 16/10/2026",
+      "note": "Observació específica, components, dependències PR i criteri de comprovació; sense proves de negoci reexecutades."
+    },
+    {
       "path": "02-tracabilitat-i-pendents.md",
       "label": "Pla de revisió i referències",
       "note": "Índex de documents existents i feina pendent; sense nova prova funcional."
     }
   ],
-  "pending_note": "Revalidar la documentació existent amb les decisions, PR, codi i proves vigents. Només completar o crear allò que es confirmi que manca després de llegir els documents. No confondre existència documental amb vigència, implementació o desplegament.",
+  "pending_note": "Completar contrast de totes les branques/callers i les sis peces UML, permisos per recurs i proves d’entorn. Els stubs terminals i canals sense bootstrap no acrediten flux habilitat. Vegeu revisio-grafica-pagines-permisos-2026-10-16.md.",
   "previous_readme": null,
   "documents": [
     {
@@ -67,6 +83,18 @@
     {
       "path": "02-tracabilitat-i-pendents.md",
       "label": "Pla de revisió i referències"
+    },
+    {
+      "path": "revisio-funcional-2026-10-16.md",
+      "label": "Revisió funcional parcial 16/10/2026"
+    },
+    {
+      "path": "revisio-grafica-pagines-permisos-2026-10-16.md",
+      "label": "Contrast gràfic i permisos"
+    },
+    {
+      "path": "10-evidencia-contrast-grafic-2026-10-16.json",
+      "label": "Evidència dels fragments gràfics"
     }
   ],
   "historical_sources": [
@@ -74,15 +102,16 @@
       "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-094.md",
       "label": "Fitxa funcional històrica",
       "status": "NO_REVALIDAT",
-      "sha256_lf": "eb2897cc4b3d261cc98af48362d9639eb41386d0d8b3535fbabe681726f5ba93"
+      "sha256_lf": "4907bf7576ab7d1fbfaf04560a65e8bd6c5ea7bed5acccffd5b8e5900870f195"
     },
     {
       "path": "documentacio-pendent-validacio/07-uml-integrat/uc-094-ajustar-manualment-import-pagar-justificacio.md",
       "label": "uc-094-ajustar-manualment-import-pagar-justificacio",
       "status": "NO_REVALIDAT",
-      "sha256_lf": "9b3fb999918315360b71a5c98a2815c389c13ee28259f5d57f95c20fe20b39ee"
+      "sha256_lf": "8b23b5a8829fc607206f7b76a3cb845755b2e491d525215435ded1702bdabc1d"
     }
   ],
+  "existing_sources": [],
   "preparation": {
     "date": "2026-10-16",
     "status": "REFERENCIES_INDEXADES_PENDENTS_REVISIO",
@@ -128,5 +157,21 @@
         "status": "PENDENT"
       }
     ]
+  },
+  "functional_review": {
+    "date": "2026-10-16",
+    "baseline": "5693958af0e6f79311f35b75797d9f0b5db231cd",
+    "status": "FLUX_CONTRASTAT_PARCIAL",
+    "claims_changed": 14,
+    "uml_fragment_rewritten": false,
+    "report": "revisio-funcional-2026-10-16.md"
+  },
+  "graphical_review": {
+    "date": "2026-10-16",
+    "status": "CONTRAST_GRAFIC_I_PERMISOS_PARCIAL",
+    "report": "documentacio/04-casos-us/UC-094/revisio-grafica-pagines-permisos-2026-10-16.md",
+    "http_surfaces": 7,
+    "closed_http_surfaces": [],
+    "full_case_verified": false
   }
 }

@@ -1,0 +1,14 @@
+flowchart TD
+ S(["UC-001 - Síntesi del flux parcial"])
+ F0["InvoiceService valida el payload"]
+ S --> F0
+ F1["dins TransactionRunner bloqueja orígens, cerca reús i comprova<br/>cobertura"]
+ F0 --> F1
+ F2["reserva número i cadena només en emissió nova"]
+ F1 --> F2
+ F3["crea graf, pagament inicial si existeix, job PDF i auditoria abans<br/>de retornar projeccions separades"]
+ F2 --> F3
+ L["Hi ha 8 superfícies HTTP relacionades al tall local, amb 2<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F3 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

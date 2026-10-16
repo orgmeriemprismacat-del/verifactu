@@ -1,5 +1,10 @@
 # UC-123 — activitats per pantalla, modal, document i lliurament ACTUAL/FINAL
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-123.** El worker pot generar/custodiar artefactes; PDF/XML disponibles no acrediten format de factura electrònica acceptat ni prova de lliurament al canal acordat.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-123/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Tall 25/09/2026.** **ACTUAL** = pantalles/codi de factura i PDF o repositori de metadades inspeccionats a `main`; no significa que siguin un procés integral de factura electrònica. **FINAL** = disseny a implementar. **P07 (transport format acordat)** no té pantalla/worker real acreditat, per tant només FINAL. [Fitxa](../06-fitxes-funcionals/uc-123.md) · [auditoria lot 12](00-auditoria-casos-pendents-lot-12-uc-123-2026-09-25.md) · [UML](uc-123-lliurar-factura-electronica.md).
 
 ## P01 — «Generar factura abans de pagar»: cerca i selecció d'inscripcions

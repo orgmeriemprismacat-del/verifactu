@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Invoice Before Payment<br/>Command Service PHP local
+Note over C,S: UC-062 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: confirm(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: L'adaptador ha de resoldre actor i<br/>seleccionar ordre concreta, els commands<br/>d'emissió i el gateway de pagaments tenen<br/>contractes diferents, verificar cada caller<br/>abans d'afirmar cutover complet de la intranet.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 9 superfícies HTTP relacionades al tall<br/>local, amb 5 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

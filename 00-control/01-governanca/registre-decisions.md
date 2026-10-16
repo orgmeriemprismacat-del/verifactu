@@ -1,5 +1,47 @@
 # Registre de decisions
 
+## 2026-10-16 · Traspàs de fragments contrastats als dossiers · continuació documental
+
+**Autorització expressa:** «continua traspassant els fragments ja contrastats als dossiers corresponents i corregint les incoherències, mantenint el mateix format i deixant clar què queda pendent de definir». Aplica el format i les decisions ja existents; no aprova regles funcionals, permisos o fiscalitat nous.
+
+**Execució:** [102 extractes locals i traça dels destins](../../documentacio/00-governanca-documental/traspas-fragments-102-uc-2026-10-16.md): 93 contractes locals parcials i 9 aclariments de dependències sense atribuir-los implementació completa. Deu dossiers incorporen 30 documents locals de classes/seqüència/activitats amb els SVG/Mermaid ja contrastats, sense regenerar-ne els assets. Passen a `index-v1`; no es declaren `rendered-v1` perquè les sis peces completes i FINAL no estan tancades.
+
+**Correccions d'incoherència:** les taules UML dels deu dossiers reconeixen els fragments existents; vuit preguntes genèriques s'acoten amb el mateix ID a contracte del caller, configuració, recuperació, evidència d'entorn o validació fiscal segons el cas. UC-051 recupera DEC-REDSYS-2026-10-12-01, sense reobrir el tractament acordat del callback caducat. UC-042/120 conserva la decisió interna de canvis habituals sense segon aprovador. Les preguntes específiques d'UC-119/121 i els punts fiscals pendents continuen oberts.
+
+**Evidència i límits:** [fonts/hashes, afirmacions traspassades, abans/després i comprovacions](../../documentacio/00-governanca-documental/traspas-fragments-102-uc-2026-10-16.json). Les fitxes completes i els originals romanen a les seves ubicacions. DOCUMENTAT/contrast estàtic parcial; cap prova de negoci nova, canvi de PHP/BD, push, merge o desplegament. La revisió detallada dels altres 129 UML continua pendent.
+
+## 2026-10-16 · Triatge de documentació pendent contra el codi · recuperació de decisions
+
+**Encàrrec:** «revisa els casos d'us que tenim a documentacio-pendent-validar i contraposa'ls amb el codi per veure si hauriem de traspassar coses i definir». Autoritza revisió i correcció documental; no aprova regles noves ni la promoció indiscriminada de l'històric.
+
+**Execució i límit:** inventari dels 142 IDs amb fonts/destins, comprovació d'integritat dels 104 fitxers de codi de la revisió anterior i contrast semàntic selectiu en 12 troballes. La [matriu de traspàs i definició](../04-auditories/triage-documentacio-pendent-142-uc-2026-10-16.md) i la seva [evidència](../04-auditories/triage-documentacio-pendent-142-uc-2026-10-16.json) separen fragments ja contrastats, requisits/disseny, dependències i proves pendents. No és nova revisió exhaustiva de totes les pàgines ni dels altres 129 UML.
+
+**Coherència recuperada, sense decisió nova:** la pregunta genèrica de segon aprovador d'UC120-DEC-001 queda **SUPERADA EN L'ABAST DE LA PANTALLA INTERNA UC-042** per la regla ja documentada al [tancament de la pantalla](../../documentacio-pendent-validacio/07-uml-integrat/01-tancament-documental-pantalla-alumnes-consulta-modifica-2026-09-23.md#L245): el personal amb accés a intranet decideix els canvis habituals sense segona aprovació interna. La fitxa UC-120 conserva el mateix ID, explicita l'abast i deixa permisos per camp/inscripció, altres canals i propagació/recuperació pendents. No generalitza aquesta regla a totes les peticions ni crea un writer. Es mantenen les decisions específiques DN-111/DEC116 i DEC-108; no es reobren les parts ja acordades.
+
+**Estat:** DOCUMENTAT/contrast estàtic parcial. Cap prova de negoci nova, moviment massiu, canvi de codi funcional, push, merge, accés a BD o desplegament.
+
+## 2026-10-16 · Continuació detallada: corregir afirmacions i fluxos existents
+
+**Autorització:** «continua amb la revisió detallada dels 139 casos, contrastant els fluxos i l’UML amb el codi i corregint les fitxes existents, mantenint el mateix format». Continuació documental de l’encàrrec; no aprova regles funcionals o fiscals noves.
+
+**Abast executat al tall local `5693958af0e6f79311f35b75797d9f0b5db231cd`:** correcció d’afirmacions amb IDs preservats en les fitxes generades i aclariment de flux en les vuit fitxes específiques que no utilitzen aquests IDs. Es distingeixen codi parcial, contracte de caller i disseny pendent, sense garanties universals d’auditoria, reús o notificació. Deu casos incorporen tres fragments UML DESENVOLUPAT reescrits (classes, seqüència i activitats), amb antecedents conservats i exportació SVG/Mermaid; els altres 129 tenen contrast textual del flux i encara revisió gràfica detallada pendent.
+
+**Traça:** [cobertura i límits](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.md) i [canvis per afirmació, fonts, hashes i proves](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json). La revisió identifica diferències de codi, inclòs el límit de venciment diferent entre enllaç i callback; no les canvia silenciosament ni les converteix en decisions aprovades. DOCUMENTAT/CONTRASTAT estàtic parcial; proves pures acotades, sense acreditar tots els callers, MySQL/HTTP/E2E o desplegament. La revisió exhaustiva dels 139 casos continua oberta.
+
+## 2026-10-16 · Continuació documental dels altres 139 casos · revisió parcial
+
+**Autorització:** instrucció expressa de la responsable: «continua amb la revisió funcional dels altres 139 casos, aprofitant les fitxes i l'uml que ja existeixen i mantenint el mateix format». És continuació del treball documental autoritzat; no aprova noves regles de negoci o fiscals.
+
+**Execució:** primera passada parcial de frontera funcional per als 139 IDs diferents d’UC-069/087/128, al tall local `5693958af0e6f79311f35b75797d9f0b5db231cd`. Es conserven fitxes i diagrames, s’afegeixen notes de vigència i una revisió específica per dossier amb el format comú, fonts de components i criteri de comprovació. No és auditoria exhaustiva de totes les pàgines, accions, permisos o fletxes UML. Les dependències de PR obertes no s’atribueixen al tall local ni a producció.
+
+**Traça i límits:** [matriu dels 139 casos](../../documentacio/00-governanca-documental/revisio-funcional-139-uc-2026-10-16.md) i [evidència, hashes i resultats](../../documentacio/00-governanca-documental/revisio-funcional-139-uc-2026-10-16.json). DOCUMENTAT parcial; components IMPLEMENTATS només en l’abast identificat; 8 runners purs/offline executats amb 49 comprovacions o mètodes PASS; HTTP/MySQL/E2E no executats, entorn i DESPLEGAMENT no acreditats. No modifica les decisions pendents de cada UC.
+
+## 2026-10-16 · Aplicació de DEC-DOC-UC-REFERENCIES · Revalidar el contingut existent
+
+Continuació autoritzada per «fes», després d'aclarir que s'han de revalidar i actualitzar les fitxes/UML existents. **No és una nova regla fiscal o funcional.** S'executa la comprovació de referències dels 142 casos i es corregeixen rutes traslladades quan el destí és inequívoc. La revisió semàntica d'aquest lot se centra en UC-069/087/128: 45 afirmacions corregides amb fonts de codi al tall local `5693958af0e6f79311f35b75797d9f0b5db231cd`, mantenint els IDs de requisit, i notes de vigència als seus UML integrats.
+
+**Traça:** [revisió de contingut i límits](../../documentacio/00-governanca-documental/revalidacio-contingut-uc-069-087-128-2026-10-16.md), [matriu dels 142 casos](../../documentacio/00-governanca-documental/auditoria-referencies-142-uc-2026-10-16.md) i [evidència](../../documentacio/00-governanca-documental/verificacio-revalidacio-documental-2026-10-16.json). Les afirmacions antigues d'efectes fiscals/econòmics de la simple confirmació queden SUPERADES PER les correccions identificades a les fitxes. No s'universalitza E1 ni s'aprova cap representació fiscal estrangera; polítiques específiques pendents de validació. Resta del catàleg: referències comprovades, no revalidació semàntica completa. Sense canvi de codi de negoci, dades, entorns o desplegament.
+
 ## 2026-10-16 · DEC-DOC-UC-REFERENCIES-2026-10-16-03 · Indexar les fitxes i UML existents
 
 **Correcció tècnica a partir de l'aclariment de la responsable:** «el uml integrat esta en altrs carpetes al igual que les fitxes funcionals». Aplica l'objectiu ja autoritzat de preparar el catàleg i homogeneïtzar la consulta, reconeixent que el contingut documental ja existeix en altres ubicacions.

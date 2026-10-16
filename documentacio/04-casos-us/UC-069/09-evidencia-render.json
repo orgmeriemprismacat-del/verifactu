@@ -15,7 +15,7 @@
       "width": 1200.357666015625,
       "height": 416.75,
       "source_sha256": "928479d0c2310a312ec938a5ec2be1b6b1345432bd7333e6e562ffcd0e5f26f1",
-      "svg_sha256": "61e29ebe63a8353c7e720d6c3f127dfc58ef15de226791cdf8743fe884f078b3",
+      "svg_sha256": "f9b397410985fd49fd45705db046d56c88883d7a57d70ae5861a1b4e70461151",
       "result": "PASS",
       "source": "uml/03-casos-us-actual.mmd",
       "svg": "uml/03-casos-us-actual.svg"
@@ -29,7 +29,7 @@
       "width": 1065.2720947265625,
       "height": 513.7999877929688,
       "source_sha256": "25cacfddfce5417a3496cb008023ea7b44e8f23225bb08142f69a64d67891d3a",
-      "svg_sha256": "bf5d1928dc72181321c5709f1e7a124c75460c2b22d7f7fbbc7b0dc56ed83445",
+      "svg_sha256": "c28ea3083c188b8f6eab0b7bf102ed4ee7ff192342f9cd5a96101c3d4b2d7255",
       "result": "PASS",
       "source": "uml/03-casos-us-final.mmd",
       "svg": "uml/03-casos-us-final.svg"
@@ -43,7 +43,7 @@
       "width": 642.8203125,
       "height": 553,
       "source_sha256": "713af25dcff4e6f1fd908b02f09d2ffb043f2cb3ac9ac20f35eb5920407b3c7a",
-      "svg_sha256": "411e0f6148aedbba6e283567c996c9c3424dcddd69616acad0ed97831e0d4063",
+      "svg_sha256": "17dd65f47b3693a7276c8fc1433b51f3814b2d1bdb052c94a487982f7d044adb",
       "result": "PASS",
       "source": "uml/04-classes-actual.mmd",
       "svg": "uml/04-classes-actual.svg"
@@ -57,7 +57,7 @@
       "width": 776.18359375,
       "height": 241,
       "source_sha256": "803eb6979fb22c26c2afbf2ca4b63c4b4a69ba1e74e7885825144c61d13ed4d0",
-      "svg_sha256": "3aa68edbce8c873de40ac4e50dba0e45373bd855bd8efc66c84ff035037333dc",
+      "svg_sha256": "249da0e2c9f7c37e64b2f0d001b41fbcdd6b53972a3908ff7bd4264123901079",
       "result": "PASS",
       "source": "uml/04-classes-final.mmd",
       "svg": "uml/04-classes-final.svg"
@@ -127,7 +127,7 @@
       "width": 884.01953125,
       "height": 641,
       "source_sha256": "433f665ae0a4c8024cecb3c5de585413204075216e8a0c090d22cf3cc109cf40",
-      "svg_sha256": "c5f44b9a798d331df29ae5d47d337d69a053b97c9ff83f1320fe39c804513619",
+      "svg_sha256": "fe7335985c05acbd7fd83bc1b640ccfbd8cad7d79ef8aaec35b51fc254a86df3",
       "result": "PASS",
       "source": "uml/07-estats-actual.mmd",
       "svg": "uml/07-estats-actual.svg"
@@ -141,7 +141,7 @@
       "width": 811.39990234375,
       "height": 594.5999755859375,
       "source_sha256": "edbf087a32a2319739525d571164f1cee2bffc472f557eb63d162bbd12aead23",
-      "svg_sha256": "299f585b91b0860fb1258a8e7c2d5d4dcc19adf1a041a5d0a219e67733e25df4",
+      "svg_sha256": "7841a8dd453b5f1328dffc991b06cc663190b785a7f4c5a5d312ca64f7adf2bd",
       "result": "PASS",
       "source": "uml/07-estats-final.mmd",
       "svg": "uml/07-estats-final.svg"

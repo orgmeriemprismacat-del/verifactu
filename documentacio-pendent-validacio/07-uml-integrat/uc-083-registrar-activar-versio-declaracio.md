@@ -1,5 +1,49 @@
 # UC-83 · Registrar i activar versió del SIF i declaració responsable
 
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+SifVersionService registra runtime/declaració amb identitat i replay, preflight valida correspondència i activate serialitza activació; journal conserva hashes i evidència. Cap d'aquests mètodes copia codi al servidor.
+
+**Correspondència amb la fitxa:** `UC83-FLOW-001`, `UC83-COMP-001`, `UC83-FISC-001`, `UC83-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-083.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Límit concret observat:** La revalidació del preflight dins lock d’estat evita acceptar evidència antiga; l’activació local no acredita hosting ni autorització productiva.
+
+### Classes · fragment DESENVOLUPAT contrastat
+
+![UC-083 Classes - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-083/uml/04-classes-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-083/uml/04-classes-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-083/uml/04-classes-desenvolupat-revisio-2026-10-16.mmd)
+
+### Seqüència · fragment DESENVOLUPAT contrastat
+
+![UC-083 Seqüència - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-083/uml/05-sequencia-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-083/uml/05-sequencia-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-083/uml/05-sequencia-desenvolupat-revisio-2026-10-16.mmd)
+
+### Activitats · fragment DESENVOLUPAT contrastat
+
+![UC-083 Activitats - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-083/uml/06-activitats-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-083/uml/06-activitats-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-083/uml/06-activitats-desenvolupat-revisio-2026-10-16.mmd)
+
+**FINAL:** els requisits de canals, permisos i comportaments que no apareixen en aquest fragment continuen al disseny anterior, sense promocionar-los a implementats. Els diagrames anteriors s’obren com a antecedent, no com la seqüència DESENVOLUPAT d’aquest tall.
+
+<!-- /detailed-flow-139 -->
+
+<details>
+<summary>Text i UML anteriors conservats · tall històric / requisits FINAL</summary>
+
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-083.** Hi ha registre de versió, declaració i activació amb preflight. Les classes de disseny amb altres noms no justifiquen continuar afirmant absència total del flux.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-083/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu del catàleg:** relacionar de manera inequívoca versió, artefacte, configuració, migracions, proves, declaració i activació. **Estat [DISSENY/BLOQUEJANT].** UC-46 governa la decisió de posar en servei una candidata; UC-83 defineix la **traça de cada versió i declaració** i com es comprova que allò desplegat és exactament allò aprovat.
 
 ## 1. Evidència i model versionat
@@ -175,3 +219,5 @@ Note over S,R: Les taules SQL no despleguen codi ni validen conformitat per si s
 ## 6. Traçabilitat
 
 [UC-83 original](../06-fitxes-funcionals/uc-083.md) · [UC-46 activació](uc-046-activar-versio-declaracio-responsable.md) · [UC-39 gate](uc-039-proves-gate-go-no-go.md) · [UC-38 certificat](uc-038-configurar-sif-certificat.md) · [UC-40 backup](uc-040-backup-restauracio.md) · [MigrationRunner](../../sif/src/Database/MigrationRunner.php) · [Esquema de versions i declaracions](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql).
+
+</details>

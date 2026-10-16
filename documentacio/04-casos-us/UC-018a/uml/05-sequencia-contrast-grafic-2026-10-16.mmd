@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Gift Redemption Service<br/>PHP local
+Note over C,S: UC-018a - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: redeem(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: preview/redeem rebutgen dret invàlid, no<br/>disponible o caducat, un dret CONSUMED només es<br/>pot recuperar per destí coherent, el repositori<br/>gestiona reserva/consum/alliberament, però la<br/>resolució humana d'incidències no s'infereix<br/>d'això.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 1 superfícies HTTP relacionades al tall<br/>local, amb 0 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

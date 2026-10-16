@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-084 - Requisits FINAL"])
+ F0["Seleccionar emissor/període i recursos, generar manifest immutable<br/>i autoritzar paquet temporal són requisits"]
+ S --> F0
+ F1["repositoris de consulta i logs documentals no acrediten generador<br/>complet de paquet fiscal"]
+ F0 --> F1
+ L["Hi ha 2 superfícies HTTP relacionades al tall local, amb 1<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["DISSENY: execució completa pendent"])
+ L --> E

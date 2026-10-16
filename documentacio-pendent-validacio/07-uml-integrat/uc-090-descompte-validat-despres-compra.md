@@ -1,5 +1,71 @@
 # UC-90 · Resoldre un descompte validat després de la compra
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `DISSENY_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-090.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-090/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-090/README.md).
+
+Rebre evidència tardana, registrar decisió/diferència i classificar impacte abans d'executar corrector o retorn; el writer i l'executor rectificatiu no resolen tota l'orquestració del descompte tardà.
+
+**Frontera funcional:** Hi ha 6 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència conserva l’escenari FINAL existent amb avís de vigència; els passos pendents no es declaren implementats. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-090 classes · contrast parcial](../../documentacio/04-casos-us/UC-090/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-090/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-090/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · FINAL conservat
+
+![UC-090 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-090/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-090/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-090/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-090 activitats · contrast parcial](../../documentacio/04-casos-us/UC-090/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-090/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-090/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Escenari FINAL conservat i delimitat, sense acreditació d’execució completa. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** DISSENY_PARCIAL.
+
+Rebre evidència tardana, registrar decisió/diferència i classificar impacte abans d'executar corrector o retorn; el writer i l'executor rectificatiu no resolen tota l'orquestració del descompte tardà.
+
+**Correspondència amb la fitxa:** `UC90-FLOW-001`, `UC90-COMP-001`, `UC90-FISC-001`, `UC90-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-090.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-090.** Validar tard un descompte és una decisió posterior a compra; no reescriu snapshot TPV ni acredita diners retornats. Motiu, evidència i diferència tenen traça pròpia.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-090/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu original:** guardar sol·licitud, evidència, moment de validació i diferència; **després d'emetre cal classificar l'impacte fiscal**. **Estat [DISSENY/BLOQUEJANT].** Aplicar un descompte no significa haver tornat diners; aprovar-lo no autoritza reescriure una factura ni una intenció TPV congelada.
 
 ## Evidència de la implementació
@@ -159,3 +225,6 @@ Note over S,M: Aprovar descompte NO acredita una transferència bancària ni cre
 ## Traçabilitat
 
 [UC-90 original](../06-fitxes-funcionals/uc-090.md) · [UC-73 ajust](uc-073-documentar-ajust-descompte-despesa.md) · [UC-74 classificador](uc-074-classificar-correccio-fiscal.md) · [UC-28 devolució](uc-028-registrar-devolucio.md) · [UC-105 redistribució](uc-105-reassignar-repartir-pagament.md) · [LegacyCourseInvoicePayloadBuilder](../../sif/src/Service/LegacyCourseInvoicePayloadBuilder.php) · [DiscountSnapshotFileReader](../../sif/src/Service/DiscountSnapshotFileReader.php) · [OperationalEventRepository](../../sif/src/Repository/OperationalEventRepository.php) · [Moviments per inscrit](00-revisio-moviments-inscripcions.md).
+
+
+</details>

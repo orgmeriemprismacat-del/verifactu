@@ -1,5 +1,66 @@
 # UC-108 — Implementació de hardening del codi versionat
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-108.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-108/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-108/README.md).
+
+InscripcioTastet prepara la superfície gratuïta; alta, confirmació, mailing i matrícula són etapes separades dels handlers WEB. La lectura d'aquesta classe no acredita tota l'atomicitat d'alta ni integració Moodle.
+
+**Frontera funcional:** InscripcioTastet::mostrar prepara presentació. enviarInscripcioTastet.php retorna sempre 503 UC108_BACKEND_NOT_RELEASED; no executa alta, confirmació, mailing ni Moodle. El diagrama executable no ha de presentar aquests efectes com a habilitats.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-108 classes · contrast parcial](../../documentacio/04-casos-us/UC-108/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-108/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-108/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-108 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-108/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-108/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-108/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-108 activitats · contrast parcial](../../documentacio/04-casos-us/UC-108/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-108/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-108/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+InscripcioTastet prepara la superfície gratuïta; alta, confirmació, mailing i matrícula són etapes separades dels handlers WEB. La lectura d'aquesta classe no acredita tota l'atomicitat d'alta ni integració Moodle.
+
+**Correspondència amb la fitxa:** .
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-108.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
 **Data:** 29/09/2026  
 **Branca:** `feat/uc-108-hardening-2026-09-29`  
 **Estat:** canvis de codi versionat preparats per revisió. **No acrediten desplegament, BD real, SMTP, Moodle ni proves runtime.**
@@ -88,3 +149,6 @@ No s'implementa encara perquè requereix esquema, semàntica d'estats o proves:
 ## 5. Criteri
 
 Aquests canvis passen de **pendent de codi** a **implementats en branca / pendents de prova**. No marcar-los com a verificats ni desplegats fins executar les proves corresponents.
+
+
+</details>

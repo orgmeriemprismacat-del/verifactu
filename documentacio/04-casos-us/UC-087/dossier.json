@@ -4,7 +4,7 @@
   "title": "Validar receptor estranger o incomplet",
   "navigation_date": "2026-10-16",
   "profile": "rendered-v1",
-  "scope_note": "Dossier documental parcial UC-069/087/128, base de codi `e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7`. Validació del receptor estranger i coherència postal pendents segons la fitxa; producció no verificada.",
+  "scope_note": "Revalidació documental parcial del 16/10/2026, codi local `5693958af0e6f79311f35b75797d9f0b5db231cd` (tall anterior e786a4ce0 conservat). [Resultats i límits de contingut](../../00-governanca-documental/revalidacio-contingut-uc-069-087-128-2026-10-16.md). Es corregeix la fitxa/UML existent; política país/document, geografia, cobertura de canals i proves d’entorn continuen pendents. Producció no verificada.",
   "artifacts": {
     "fitxa": {
       "path": "00-fitxa-funcional.md",
@@ -102,13 +102,14 @@
       "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-087.md",
       "label": "Fitxa funcional històrica",
       "status": "NO_REVALIDAT",
-      "sha256_lf": "ade0eb3ef62e683854bfbd7fd503f116ea833842071b02c6df6c94684b9a2a9a"
+      "sha256_lf": "254aae1bad07b5b0112cea69bec247894ed628a06f7b847fd2336b00fbd9ad1b"
     },
     {
       "path": "documentacio-pendent-validacio/07-uml-integrat/uc-087-validar-receptor-estranger-dades-incompletes.md",
       "label": "uc-087-validar-receptor-estranger-dades-incompletes",
       "status": "NO_REVALIDAT",
-      "sha256_lf": "889dea9c5cc6d50009c7cb63fe2930663cc45a7005a913ff2766a8a4a28b7e4d"
+      "sha256_lf": "34987581a379f591c8b67dbc36a5971caaf7860a02ea5882abfb3e41d72d3af9"
     }
-  ]
+  ],
+  "existing_sources": []
 }

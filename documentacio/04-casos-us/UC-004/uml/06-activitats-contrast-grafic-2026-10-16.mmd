@@ -1,0 +1,14 @@
+flowchart TD
+ S(["UC-004 - Síntesi del flux parcial"])
+ F0["El command separa preview i confirmació"]
+ S --> F0
+ F1["el builder prepara factura sense cobrament"]
+ F0 --> F1
+ F2["InvoiceBeforePaymentService crida el nucli d'emissió"]
+ F1 --> F2
+ F3["l'adaptador de documents retorna error documental separat si la<br/>factura ja està confirmada"]
+ F2 --> F3
+ L["InvoiceBeforePaymentService i command existeixen, però<br/>pàgina/handler d’intranet i before-payment-document.php retornen<br/>503 abans de l’autenticació. before-payment.php és una API interna<br/>diferenciada amb POST, HMAC i rol."]
+ F3 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

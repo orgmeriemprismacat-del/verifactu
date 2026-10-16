@@ -1,0 +1,23 @@
+sequenceDiagram
+autonumber
+actor G as Gestió
+participant S as Post Issue Master Data<br/>Change Service [DISSENY]
+participant M as master_data_change_request<br/>[SQL]
+participant C as Catàleg curs/edició<br/>llegat
+participant F as factura i factura_linia<br/>[SQL]
+participant D as Fiscal Correction<br/>Classifier [DISSENY]
+G->>S: Proposar nom de curs v1→v2 amb motiu
+S->>C: Llegir versió comercial anterior
+S->>F: Inventariar factures ja emeses amb aquest curs/edició
+S-->>G: Impacte sobre futures ofertes i snapshots històrics
+G->>S: Aprovar publicació
+S->>M: Registrar proposta, versions i decisió
+S->>C: Publicar v2 per operacions noves
+alt Només actualització del catàleg futur
+ S-->>G: Factures v1 intactes, cap moviment econòmic
+else Error real en document històric
+ S->>D: Classificar error fiscal per UUID_FACTURA
+ D-->>G: Decisió pendent/aprovada per document
+end
+Note over S,F: Cap UPDATE ni reemissió silenciosa de<br/>factura_linia.CONCEPTE.
+Note over G,D: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Versionar canvi mestre i<br/>identificar usos oberts sense reescriure<br/>snapshots emesos, si afecta error fiscal,<br/>classificar-lo amb evidència. Els executors de<br/>factura/correcció no són gestor universal de<br/>canvis mestres.

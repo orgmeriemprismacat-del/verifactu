@@ -1,5 +1,71 @@
 # UC-20b · Aplicar un descompte sensible amb text fiscal genèric
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `DISSENY_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-020b.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-020b/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-020b/README.md).
+
+Recollir evidència amb accés restringit, resoldre dret i publicar únicament text fiscal adequat són fases diferents; la consulta de factura i la descàrrega localitzades no acrediten filtratge de tots els motius interns.
+
+**Frontera funcional:** Hi ha 4 superfícies HTTP relacionades al tall local, amb 1 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència conserva l’escenari FINAL existent amb avís de vigència; els passos pendents no es declaren implementats. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-020b classes · contrast parcial](../../documentacio/04-casos-us/UC-020b/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-020b/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-020b/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · FINAL conservat
+
+![UC-020b sequencia · contrast parcial](../../documentacio/04-casos-us/UC-020b/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-020b/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-020b/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-020b activitats · contrast parcial](../../documentacio/04-casos-us/UC-020b/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-020b/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-020b/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Escenari FINAL conservat i delimitat, sense acreditació d’execució completa. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** DISSENY_PARCIAL.
+
+Recollir evidència amb accés restringit, resoldre dret i publicar únicament text fiscal adequat són fases diferents; la consulta de factura i la descàrrega localitzades no acrediten filtratge de tots els motius interns.
+
+**Correspondència amb la fitxa:** `UC20B-FLOW-001`, `UC20B-COMP-001`, `UC20B-FISC-001`, `UC20B-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-020b.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-020b.** Text públic del descompte i motiu intern són dades diferents. Els camps separats no acrediten filtratge a consulta FULL, PDF, email i portal; hi ha correcció de privacitat en PR.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-020b/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu del catàleg:** autoritzar un descompte per una circumstància personal que requereix **motiu intern protegit i text visible genèric**, sense exposar la causa sensible al PDF, a la intranet de l'alumne o a un tercer que rep la factura. El catàleg qualifica UC-20b de `[DISSENY]`. La categoria exacta de cada descompte, percentatge, prova documental i text fiscal aprovat **no estan definits per la classe de facturació**.
 
 **Evidència de codi:** `LegacyCourseInvoicePayloadBuilder::discountFields()` accepta tant `discount_text`/ `DESC_TEXT` com `discount_internal_reason`/`DESC_MOTIU_INTERN`, i la taula `factura_linia` conserva aquests camps. **Disposar de dos camps diferents no és un control de privacitat automàtic:** no s'ha acreditat un generador de PDF/QR/portal amb filtratge efectiu de `DESC_MOTIU_INTERN`, ni un servei de verificació del dret sensible.
@@ -162,3 +228,6 @@ Note over V,Doc: Validació sensible i filtratge de documents són DISSENY, no p
 ## 5. Traçabilitat
 
 [UC-20b original](../06-fitxes-funcionals/uc-020b.md) · [UC-20 descompte](uc-020-aplicar-alumne-prisma.md) · [UC-36 documents](uc-036-generar-consultar-documents.md) · [UC-07 consulta](uc-007-consultar-factura-estat-document.md) · [UC-90 posterior original](../06-fitxes-funcionals/uc-090.md) · [LegacyCourseInvoicePayloadBuilder](../../sif/src/Service/LegacyCourseInvoicePayloadBuilder.php) · [Migració de camps fiscals](../../sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql).
+
+
+</details>

@@ -1,0 +1,15 @@
+classDiagram
+class GiftRedemptionOrchestrator {
+ +execute(sifDb, legacyDb, enrollmentId, giftCode, sourceChannel, correlationId, actorId) array
+}
+class GiftRedemptionTrustedContextResolver
+class GiftEnrollmentStager
+class GiftRedemptionService {
+ +preview(db, code, holderPartyKey, now) array
+ +redeem(db, command, now) array
+}
+class LegacyGiftUsageReconciler
+GiftRedemptionOrchestrator --> GiftRedemptionTrustedContextResolver
+GiftRedemptionOrchestrator --> GiftEnrollmentStager
+GiftRedemptionOrchestrator --> GiftRedemptionService
+GiftRedemptionOrchestrator --> LegacyGiftUsageReconciler

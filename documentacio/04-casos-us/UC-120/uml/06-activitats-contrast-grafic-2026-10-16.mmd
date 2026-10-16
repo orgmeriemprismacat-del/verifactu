@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-120 - Síntesi del flux parcial"])
+ F0["proposeChange normalitza camps i autoritza, compara request<br/>existent i desa REQUESTED amb PROPAGATION_STATUS=PENDING"]
+ S --> F0
+ F1["no aprova ni executa propagació, ni reescriu factures històriques"]
+ F0 --> F1
+ L["proposeChange exigeix actor/request/correlation, view/canView i<br/>canChange, i compara subjecte/actor/canvis/correlació en replay.<br/>Desa REQUESTED amb propagació PENDING. No s’ha acreditat handler<br/>de propagació ni pantalla completa."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

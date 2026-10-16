@@ -1,6 +1,14 @@
 # UC-69 · Confirmar i congelar dades fiscals abans d'emetre
 
-**Abast del catàleg:** receptor i contacte diferenciats; snapshot validat, identificat i versionat abans d'emetre. **Estat: [DISSENY/PARCIAL].** La política fiscal dels cursos PrisMa sí està tancada (`EXEMPT + E1`, article 20.1.9 LIVA); continua parcial el procés interactiu de confirmació del receptor i l'orquestració completa del snapshot comercial. `InvoicePayloadValidator` i `InvoiceRepository` validen/persisteixen dades d'emissió, però no substitueixen la verificació de titularitat, consentiment de receptor, versió de proposta o normalització postal. UC-69 és la decisió prèvia; UC-01 és l'emissió.
+## Revalidació parcial del 16/10/2026
+
+**DESENVOLUPAT contrastat al codi local `5693958af0e6f79311f35b75797d9f0b5db231cd`; producció NO VERIFICADA.** Confirmació CURS ja existent: CourseBillingConfirmation::begin/confirm/requireConfirmed, pantalla PAY i CourseBillingConfirmationPolicy. La sessió conserva billing/payer/instant i nonce; SIF conserva/compara confirmed_billing i declared_payer en la intenció. billing_profile_history és esquema sense writer acreditat. Confirmar no emet factura ni registra cobrament.
+
+[Fitxa contrastada](../../documentacio/04-casos-us/UC-069/00-fitxa-funcional.md) · [Classes, seqüències, activitats i altres vistes contrastades](../../documentacio/04-casos-us/UC-069/01-uml.md) · [Traçabilitat i límits de la revisió](../../documentacio/00-governanca-documental/revalidacio-contingut-uc-069-087-128-2026-10-16.md).
+
+**SUPERADA PER aquesta nota** qualsevol lectura del text anterior que presenti tota la confirmació com a inexistent o els controls de format com a validació fiscal/postal completa. Els diagrames i plans conservats sota aquesta nota són antecedents de disseny; no acrediten ACTUAL PRODUCCIÓ ni implementació completa. No s’aprova fiscalitat nova.
+
+**Abast del catàleg:** receptor i contacte diferenciats; confirmació prèvia a l’emissió. **Estat: PARCIAL.** La confirmació CURS ja està codificada; representació, cobertura multicanal, historial complet i validacions UC-087/128 continuen parcials o pendents. La política fiscal específica s’ha de consultar en la seva font aprovada; no es revalida en aquest lot.
 
 ## 1. Contracte i dades de la decisió
 
@@ -14,7 +22,7 @@
 | Persistència fiscal existent | `InvoiceService::issueInvoice()` valida payload i crida `InvoiceRepository::createInvoiceGraph()` en transacció: factura, línies, registre `ALTA`, cadena, cua i relacions. `InvoiceRepository::insertInvoice()` grava els camps `BILLING_*` a la factura emesa. |
 | Diners | Confirmar dades **no registra `CHARGE`**. Si `issueInvoice()` rep un bloc `payment` amb ingrés ja acreditat pot registrar-lo; en factura abans de cobrar `InvoiceBeforePaymentPayloadBuilder` prohibeix aquest bloc inicial. |
 
-### Política fiscal confirmada de formació
+### Antecedent de política fiscal de formació (no revalidat en aquest lot)
 
 Quan l'operació és un curs PrisMa dins l'abast acreditat, la confirmació fiscal ha de congelar explícitament `EXEMPT + E1`. No és una dada a recalcular en emetre ni una inferència a partir d'IVA zero. La font canònica és [política fiscal de cursos exempts E1](../01-compliment-aeat/politica-fiscal-cursos-exempts-e1.md).
 

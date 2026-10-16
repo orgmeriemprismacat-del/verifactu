@@ -1,5 +1,71 @@
 # UC-102 · Autoritzar l'accés de l'alumne sense rol d'intranet
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-102.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-102/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-102/README.md).
+
+Els serveis de consulta i documents filtren factura/recurs segons actor resolt; la identitat externa/token i la seva vinculació a inscripció han de comprovar-se al canal abans d'invocar-los.
+
+**Frontera funcional:** InternalInvoiceScopeResolver resol abast intern all amb projecció FULL/MINIMAL; aquest rol no és propietat externa d’una matrícula. Els serveis poden filtrar abast resolt, però no s’ha acreditat el canal d’autenticació de l’alumne en intranet-alumne/.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-102 classes · contrast parcial](../../documentacio/04-casos-us/UC-102/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-102/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-102/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-102 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-102/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-102/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-102/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-102 activitats · contrast parcial](../../documentacio/04-casos-us/UC-102/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-102/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-102/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+Els serveis de consulta i documents filtren factura/recurs segons actor resolt; la identitat externa/token i la seva vinculació a inscripció han de comprovar-se al canal abans d'invocar-los.
+
+**Correspondència amb la fitxa:** `UC102-FLOW-001`, `UC102-COMP-001`, `UC102-FISC-001`, `UC102-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-102.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-102.** Identitat d'alumne i abast del recurs s'han de validar al servidor; compartir email, IDPAG o factura de grup no concedeix accés universal. Els serveis interns no certifiquen tot el portal extern.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-102/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu original:** identitat externa o token segur permet **només recursos propis**, amb denegacions auditables. **Estat [DISSENY/BLOQUEJANT].** L'alumne **no** hereta permisos de gestió, tutor, responsable de grup o emissor perquè comparteix `IDPAG`, email o un enllaç de pagament.
 
 ## Evidència del model i límits del PHP
@@ -155,3 +221,6 @@ Note over S,G: Les taules d'identitat i d'accés no implementen per si soles un 
 ## Traçabilitat
 
 [UC-102 original](../06-fitxes-funcionals/uc-102.md) · [UC-80 document](uc-080-servir-registrar-acces-document-fiscal.md) · [UC-126 identitat](uc-126-identitat-contacte-conflicte-sistemes.md) · [UC-44 relacions](uc-044-consultar-mantenir-fact-rels-origen-legacy.md) · [UC-99 tutor](uc-099-limitar-intranet-tutors-no-fiscal.md) · [Migració identitat](../../sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql) · [Migració accés documental](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql) · [DocumentRepository](../../sif/src/Repository/DocumentRepository.php).
+
+
+</details>

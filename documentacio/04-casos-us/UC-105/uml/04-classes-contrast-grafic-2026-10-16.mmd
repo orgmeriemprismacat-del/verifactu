@@ -1,0 +1,16 @@
+classDiagram
+direction TB
+class PaymentRepository {
+ <<PHP_local>>
+ +findByIdempotencyKey(db, key, forUpdate)
+ +findAllocationsForInvoice(db, uuidPayment, uuidFactura, forUpdate)
+ +findByExternalReceipt(db, payload, forUpdate)
+ +claimVerifiedExternalReceipts(db, payload, uuidPayment)
+ +findAllocations(db, uuidPayment)
+ +createPayment(db, payload)
+}
+class PaymentActionEventRepository {
+ <<PHP_local>>
+ +append(db, event)
+}
+note for PaymentRepository "Inventari parcial de signatures PHP. Cobertura funcional completa no<br/>acreditada, FINAL continua pendent."

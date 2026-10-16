@@ -1,0 +1,13 @@
+classDiagram
+direction TB
+class InvoiceBeforePaymentService {
+ <<PHP_local>>
+ +issueBeforePayment(input)
+}
+class InvoiceBeforePaymentCommandService {
+ <<PHP_local>>
+ +preview(inscriptionIds, entityId, actorId, context)
+ +confirm(inscriptionIds, entityId, actorId, expectedFingerprint, context)
+}
+InvoiceBeforePaymentCommandService --> InvoiceBeforePaymentService : dependencia tipada
+note for InvoiceBeforePaymentCommandService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-081 - Síntesi del flux parcial"])
+ F0["El lifecycle compartit amb UC-008 aplica permisos i transicions,<br/>afegeix acció i evidencia resolució"]
+ S --> F0
+ F1["tancar incidència no executa automàticament una correcció fiscal o<br/>econòmica del recurs associat"]
+ F0 --> F1
+ L["Hi ha 2 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

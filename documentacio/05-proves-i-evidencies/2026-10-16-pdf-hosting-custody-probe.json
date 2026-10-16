@@ -1,0 +1,99 @@
+{
+  "date": "2026-10-16",
+  "status": "LOCAL_SYNTHETIC_ENDPOINT_AND_CUSTODY_PASS",
+  "hosting": "NOT_EXECUTED",
+  "php": "8.4.26",
+  "endpoint_source": "sif/public/maintenance/verify-fiscal-pdf-synthetic.php",
+  "endpoint_sha256": "d6be1b19c5989633c43b7f9df9f570bbd5dba69ff20c8c512974440366e1a5c6",
+  "test_source": "sif/tests/test_synthetic_pdf_custody.py",
+  "test_source_sha256": "8f465e2ed68a4af9b7f8e403f97515140416b398b4b3e691b649e1940cbe41e1",
+  "tests": [
+    {
+      "variant": "F1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "variant": "R1-I",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "variant": "R1-S",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "variant": "F1-MULTI",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "variant": "bad-token",
+      "status": 403,
+      "ok": true
+    },
+    {
+      "variant": "production",
+      "status": 404,
+      "ok": true
+    },
+    {
+      "variant": "public-root",
+      "status": 500,
+      "ok": true
+    },
+    {
+      "variant": "missing-root",
+      "status": 500,
+      "ok": true
+    }
+  ],
+  "synthetic_documents": [
+    {
+      "file": "PROVA-SINTETICA-F1.pdf",
+      "sha256": "f83b86e8d57d8e80d04540b7736dc707fdb7832c0a3307329a556efe7dc24b52",
+      "bytes": 32797,
+      "expected_url": "https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR?nif=G00000000&numserie=TEST-%C3%80-2026-F1-000001&fecha=16-10-2026&importe=120",
+      "qr_size_mm": 35,
+      "page_count": 1
+    },
+    {
+      "file": "PROVA-SINTETICA-R1-S.pdf",
+      "sha256": "c7cc87083ae503d7a6f898813a93e24ed2698e95b040e7610da37f4cd1e70dd2",
+      "bytes": 33764,
+      "expected_url": "https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR?nif=G00000000&numserie=TEST-%C3%80-2026-R1-S-000001&fecha=16-10-2026&importe=80",
+      "qr_size_mm": 35,
+      "page_count": 1
+    },
+    {
+      "file": "PROVA-SINTETICA-F1-MULTI.pdf",
+      "sha256": "5b94fa9d4606791996711d2758701efeea7967b9a34cf6cdae6c79c73f88b323",
+      "bytes": 37324,
+      "expected_url": "https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR?nif=G00000000&numserie=TEST-%C3%80-2026-F1-MULTI-000001&fecha=16-10-2026&importe=120",
+      "qr_size_mm": 35,
+      "page_count": 6
+    },
+    {
+      "file": "PROVA-SINTETICA-R1-I.pdf",
+      "sha256": "ca25546e6c07bffbc69219da052dc8a5e8742444d9daadbf822994e19a07a348",
+      "bytes": 33863,
+      "expected_url": "https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR?nif=G00000000&numserie=TEST-%C3%80-2026-R1-I-000001&fecha=16-10-2026&importe=-40",
+      "qr_size_mm": 35,
+      "page_count": 1
+    }
+  ],
+  "execution": {
+    "scope": "Isolated copy of actual endpoint/config/src/vendor, synthetic token/address, no HTTP or SQL connections",
+    "external_execution_functions": "disabled during all PHP cases",
+    "http_transport": "NOT_TESTED; HTTPS POST server variables supplied by local subprocess harness"
+  },
+  "review": {
+    "visual": "Four PDFs rasterized with local Poppler; final QR pages inspected. Multipage has 6 pages.",
+    "custody": "Browser response bytes equal stored/reopened PDF; manifest SHA-256 and byte size match.",
+    "optical": "NOT_EXECUTED for these new samples: local Docker engine unavailable. Prior actual PHP optical reader and SQL-worker matrix PASS dated 2026-10-14 remains separate.",
+    "worker_sql": "NOT_EXECUTED by this endpoint; original synthetic SQL E2E remains separate."
+  },
+  "next_action": "User uploads reviewed temporary endpoint by FTP, generates each variant with custody checkbox and returns each private pdf-qr directory (PDF plus manifest). No provider contact or hosted binaries required.",
+  "deployment": "NOT_DEPLOYED"
+}

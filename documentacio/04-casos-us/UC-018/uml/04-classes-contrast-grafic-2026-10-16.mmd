@@ -1,0 +1,13 @@
+classDiagram
+direction TB
+class GiftRedemptionOrchestrator {
+ <<PHP_local>>
+ +execute(sifDb, legacyDb, enrollmentId, giftCode, sourceChannel, correlationId, actorId)
+}
+class GiftRedemptionService {
+ <<PHP_local>>
+ +preview(db, code, holderPartyKey, now)
+ +redeem(db, command, now)
+}
+GiftRedemptionOrchestrator --> GiftRedemptionService : dependencia tipada
+note for GiftRedemptionOrchestrator "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

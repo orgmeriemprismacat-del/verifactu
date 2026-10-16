@@ -1,0 +1,14 @@
+classDiagram
+direction TB
+class InvoiceRepository {
+ <<PHP_local>>
+ +findByIdempotencyKey(db, key, forUpdate)
+ +statusProjection(db, uuidFactura)
+ +lockChainState(db)
+ +createInvoiceGraph(db, payload, seq, chainState, courseInstallment)
+}
+class FiscalCorrectionClassifier {
+ <<PHP_local>>
+ +approveRectification(actor, uuidFactura, correction, approval, context)
+}
+note for InvoiceRepository "Inventari parcial de signatures PHP. Cobertura funcional completa no<br/>acreditada, FINAL continua pendent."

@@ -1,0 +1,12 @@
+classDiagram
+direction TB
+class CourseChangeCommandService {
+ <<PHP_local>>
+ +preview(actor, input)
+ +confirm(actor, input)
+ +completeFiscal(actor, input)
+ +completeEconomic(actor, input)
+ +completeAcademic(actor, input)
+ +status(actor, input)
+}
+note for CourseChangeCommandService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

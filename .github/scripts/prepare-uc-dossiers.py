@@ -7,6 +7,9 @@ import re
 from collections import Counter
 from pathlib import Path
 
+import sys
+sys.dont_write_bytecode = True
+
 spec = importlib.util.spec_from_file_location('uc_docs', Path(__file__).with_name('check-uc-documentation.py'))
 guard = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(guard)
@@ -53,6 +56,19 @@ def source_links(sources):
     return '\n'.join('- ' + guard.link('../../../' + item['path'], item['label']) + ' — NO REVALIDAT.' for item in sources)
 
 
+def existing_sources(root, row):
+    """Retained documents in documentacio/ also belong in the source inventory."""
+    prefix = 'uc-' + row['id'][3:]
+    result = []
+    for area in ('06-fitxes-funcionals', '07-uml-integrat'):
+        for path in sorted((root / 'documentacio' / area).glob(prefix + '*.md')):
+            if re.match(re.escape(prefix) + r'(?:-|\.md$)', path.name):
+                result.append({'path': path.relative_to(root).as_posix(),
+                               'label': path.stem, 'status': 'NO_REVALIDAT',
+                               'sha256_lf': guard.sha256_lf(path)})
+    return result
+
+
 def reference_artifacts(root, sources):
     """Locate existing documents; presence and currency remain separate."""
     patterns = {
@@ -75,6 +91,7 @@ def reference_artifacts(root, sources):
                       (root / source['path']).read_text(encoding='utf-8-sig'), re.I | re.M)]
         candidates.sort(key=lambda source: (
             0 if dedicated[key] in Path(source['path']).name else 1,
+            0 if source['path'].startswith('documentacio/') else 1,
             1 if re.search(r'auditoria|revalidacio|plantilla|inventari|hardening', Path(source['path']).name) else 0,
             source['path']))
         if candidates:
@@ -109,7 +126,8 @@ def create_reference_index(root, folder, row, sources):
         'pending_note': 'Revalidar la documentació existent amb les decisions, PR, codi i proves vigents. Només completar o crear allò que es confirmi que manca després de llegir els documents. No confondre existència documental amb vigència, implementació o desplegament.',
         'previous_readme': None,
         'documents': [{'path': '01-uml.md', 'label': 'Índex de UML existents'}, {'path': '02-tracabilitat-i-pendents.md', 'label': 'Pla de revisió i referències'}],
-        'historical_sources': sources,
+        'historical_sources': [source for source in sources if source['path'].startswith('documentacio-pendent-validacio/')],
+        'existing_sources': [source for source in sources if source['path'].startswith('documentacio/')],
         'preparation': {'date': DATE, 'status': 'REFERENCIES_INDEXADES_PENDENTS_REVISIO',
                         'tasks': [{'id': key, 'task': task, 'status': 'PENDENT'} for key, task in TASKS]},
     }
@@ -126,6 +144,7 @@ def prepare(root, apply=False):
     if {uc for uc in ids if not re.search(r'[a-z]$', uc)} != {f'UC-{n:03d}' for n in range(1, 130)}:
         raise ValueError('Numeric catalogue differs from 001–129')
     sources = {row['id']: historical_sources(root, row) for row in rows}
+    retained = {row['id']: existing_sources(root, row) for row in rows}
     existing = {p.name for p in base.glob('UC-*') if p.is_dir()}
     shared = sorted(existing - set(ids))
     if shared != ['UC-015-016']:
@@ -141,13 +160,14 @@ def prepare(root, apply=False):
             data = json.loads((folder / 'dossier.json').read_text(encoding='utf-8'))
             data['catalogue_id'] = row['id']
             data['historical_sources'] = sources[row['id']]
+            data['existing_sources'] = retained[row['id']]
             if data['profile'] == 'index-v1':
-                fallback = reference_artifacts(root, sources[row['id']])
+                fallback = reference_artifacts(root, retained[row['id']] + sources[row['id']])
                 for key, item in data['artifacts'].items():
                     if not item['path'] and not item.get('source_path') and fallback[key].get('source_path'):
                         data['artifacts'][key] = fallback[key]
         else:
-            data = create_reference_index(root, folder, row, sources[row['id']])
+            data = create_reference_index(root, folder, row, retained[row['id']] + sources[row['id']])
         write_json(folder / 'dossier.json', data)
         write(folder / 'README.md', guard.render_index(data))
     catalogue = {
@@ -163,6 +183,10 @@ def prepare(root, apply=False):
     index = '# Dossiers dels casos d’ús · Catàleg complet\n\n[Format comú i plantilles](../00-governanca-documental/format-dossiers-uc-v1.md) · [Catàleg verificable](cataleg.json) · [Preparació i límits](../00-governanca-documental/preparacio-cataleg-uc-2026-10-16.md).\n\n'
     index += f'**142 identificadors canònics: 129 casos numèrics i 13 variants.** Tots tenen dossier propi; UC-015-016 es conserva com a dossier compartit i no suma un identificador canònic. Preparació del {DATE}.\n\n'
     index += f"{profiles['reference-v1']} índexs amb enllaç directe a fitxes i UML ja existents en altres carpetes; {profiles['index-v1']} dossiers heretats indexats; {profiles['rendered-v1']} dossiers amb UML renderitzat i contingut encara parcial. Les referències no revaliden el contingut, però no representen peces absents.\n\n"
+    if (root / 'documentacio/00-governanca-documental/revisio-funcional-139-uc-2026-10-16.md').is_file():
+        index += '**Continuació del 16/10:** [primera passada funcional parcial dels altres 139 casos](../00-governanca-documental/revisio-funcional-139-uc-2026-10-16.md). Observacions específiques, components, dependències i criteris; no és tancament exhaustiu ni certificació de proves/entorn.\n\n'
+    if (root / 'documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.md').is_file():
+        index += '**Contrast de flux posterior:** [correccions directes de fitxes i cobertura UML](../00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.md). Deu casos amb tres fragments gràfics DESENVOLUPAT reescrits i SVG; revisió gràfica detallada dels altres 129 encara pendent.\n\n'
     index += '| UC | Denominació canònica | Perfil | Antecedents |\n| --- | --- | --- | --- |\n'
     for row in rows:
         data = json.loads((base / row['id'] / 'dossier.json').read_text(encoding='utf-8'))

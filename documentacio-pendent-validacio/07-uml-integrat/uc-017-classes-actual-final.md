@@ -1,5 +1,10 @@
 # UC-017 · Classes i components ACTUAL / FINAL
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-017.** Compra del regal, emissió del dret i bescanvi són etapes diferents. El dret existeix al codi; la família de PR REGAL està aparcada segons el seu títol i no s'ha de considerar integrada aquí.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-017/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 ## ACTUAL
 
 ```mermaid

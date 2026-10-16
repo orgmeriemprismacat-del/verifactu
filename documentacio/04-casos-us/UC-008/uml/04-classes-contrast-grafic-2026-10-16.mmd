@@ -1,0 +1,22 @@
+classDiagram
+direction TB
+class IncidentLifecycleService {
+ <<PHP_local>>
+ +list(actor, filters, limit)
+ +syncPage(actor, afterId, limit)
+ +summary(actor)
+ +view(actor, incidentId)
+ +open(actor, payload)
+ +assign(actor, incidentId, payload)
+ +addEvidence(actor, incidentId, payload)
+ +resolve(actor, incidentId, payload)
+ +dismiss(actor, incidentId, payload)
+ +reopen(actor, incidentId, payload)
+}
+class IncidentActionRepository {
+ <<PHP_local>>
+ +append(db, action)
+ +listForIncident(db, incidentId)
+}
+IncidentLifecycleService --> IncidentActionRepository : dependencia tipada
+note for IncidentLifecycleService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

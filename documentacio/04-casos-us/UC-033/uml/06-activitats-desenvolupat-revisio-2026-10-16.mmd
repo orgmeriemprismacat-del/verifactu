@@ -1,0 +1,10 @@
+flowchart TD
+A[Validar UUID i motiu no buits] --> B[Transaccio i lectura amb lock]
+B --> C{Enllac trobat?}
+C -->|No| D[404]
+C -->|Si| E{Ja REVOKED?}
+E -->|Si| F[Reutilitzar estat - sense comparar motiu nou]
+E -->|No| G[Persistir revocacio i actor/motiu/substitut]
+G --> H{Actualitzacio efectiva?}
+H -->|No| I[409]
+H -->|Si| J[Retornar REVOKED]

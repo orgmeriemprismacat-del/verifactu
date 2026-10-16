@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Redsys Pack Payment<br/>Intent Service PHP local
+Note over C,S: UC-015 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: create(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: PackPaymentCommercialStager prepara<br/>detall comercial de les inscripcions, el servei<br/>d'intenció congela el pack, el callback/worker<br/>processa el rebut compartit i la cobertura, la<br/>suma per participant no multiplica els CHARGE<br/>bancaris.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 4 superfícies HTTP relacionades al tall<br/>local, amb 0 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

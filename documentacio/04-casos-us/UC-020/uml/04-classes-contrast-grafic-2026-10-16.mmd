@@ -1,0 +1,12 @@
+classDiagram
+direction TB
+class PrismaStudentCourseCheckoutService {
+ <<PHP_local>>
+ +stageAndCreateIntent(sifDb, legacyDb, enrollmentId, canonicalPartyKey, trustedPriceSnapshot, intentRequest, sourceChannel)
+}
+class PrismaStudentDiscountPolicy {
+ <<PHP_local>>
+ +evaluate(history)
+}
+PrismaStudentCourseCheckoutService --> PrismaStudentDiscountPolicy : dependencia tipada
+note for PrismaStudentCourseCheckoutService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

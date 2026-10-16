@@ -1,0 +1,26 @@
+sequenceDiagram
+autonumber
+actor A as Comprador
+participant J as Jornada Checkout Adapter<br/>[DISSENY]
+participant Intent as Redsys Payment Intent<br/>Service [PHP]
+participant Bank as Redsys
+participant Q as Callback/worker [UC-03]
+participant Course as Redsys Course Invoice<br/>Service [PHP]
+participant B as Legacy Course Invoice<br/>Payload Builder [PHP]
+participant Invoice as Invoice Service [PHP]
+participant Legacy as Inscripció de jornada<br/>[integració pendent]
+A->>J: Escollir jornada, data i assistent
+J->>J: Validar oferta, edició, plaça i receptor fiscal
+J->>Intent: create(CURS,DS_ORDER,import,snapshot jornada)
+Intent-->>J: UUID_INTENT
+J->>Bank: TPV
+Bank->>Q: Callback autoritzat i job persistent
+Q->>Course: issueFromIntentSnapshot(db,DS_ORDER,snapshot)
+Course->>B: build(snapshot)
+B-->>Course: Línia factura amb ID_INSC i títol
+Course->>Invoice: issueInvoice(payload amb CHARGE real)
+Invoice-->>Course: UUID_FACTURA i UUID_PAYMENT
+Course-->>Q: Resultat idempotent
+Q-->>Legacy: Correlacionar assistent, jornada i edició [pendent]
+Note over J,Legacy: No s'ha verificat la ruta de venda específica de<br/>jornades en el canal
+Note over A,Legacy: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Per a jornada cal validar<br/>producte i edició propis, congelar imports i<br/>receptor i processar callback sense perdre<br/>SOURCE_ID de la inscripció. La reutilització de<br/>CURS requereix prova específica de variant.

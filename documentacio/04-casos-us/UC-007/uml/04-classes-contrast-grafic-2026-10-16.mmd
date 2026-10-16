@@ -1,0 +1,12 @@
+classDiagram
+direction TB
+class InvoiceQueryService {
+ <<PHP_local>>
+ +view(actor, uuidFactura)
+ +search(actor, criteria, limit)
+}
+class InvoiceDocumentAccessService {
+ <<PHP_local>>
+ +download(actor, documentId)
+}
+note for InvoiceQueryService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

@@ -1,5 +1,71 @@
 # UC-38 · Configurar el SIF i el certificat sense exposar secrets
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-038.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-038/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-038/README.md).
+
+ClientCertificate.inspect comprova localment l'artefacte configurat i curlOptions prepara opcions de transport; provisió, representació, rotació i activació real necessiten comprovacions d'entorn separades.
+
+**Frontera funcional:** No s’ha acreditat una frontera HTTP pròpia en les fonts d’aquest contrast. Els components i requisits no es converteixen en pantalla existent. No és prova d’absència a tot el repositori o al hosting.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-038 classes · contrast parcial](../../documentacio/04-casos-us/UC-038/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-038/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-038/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-038 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-038/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-038/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-038/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-038 activitats · contrast parcial](../../documentacio/04-casos-us/UC-038/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-038/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-038/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+ClientCertificate.inspect comprova localment l'artefacte configurat i curlOptions prepara opcions de transport; provisió, representació, rotació i activació real necessiten comprovacions d'entorn separades.
+
+**Correspondència amb la fitxa:** `UC38-FLOW-001`, `UC38-COMP-001`, `UC38-FISC-001`, `UC38-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-038.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-038.** La inspecció local de certificat i la configuració són evidència tècnica limitada. No acrediten representació, confiança remota, instal·lació efectiva ni rotació operativa.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-038/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu original:** secrets i certificat fora del repositori; implementació pendent. **Estat [DISSENY/PARCIAL].** `sif/config/sif.php` carrega paràmetres des de variables d'entorn, però un fitxer de configuració i comprovacions locals no constitueixen un circuit complet de provisió, rotació, revocació i activació d'entorn.
 
 ## 1. Codi i contracte de configuració
@@ -152,3 +218,6 @@ Note over C,G: El transport PHP revisat només admet TEST_ENDPOINT, el flux prod
 ## 6. Traçabilitat
 
 [UC-38 original](../06-fitxes-funcionals/uc-038.md) · [UC-39 proves](../06-fitxes-funcionals/uc-039.md) · [UC-46 activació](../06-fitxes-funcionals/uc-046.md) · [UC-67 secrets original](../06-fitxes-funcionals/uc-067.md) · [config/sif.php](../../sif/config/sif.php) · [ClientCertificate](../../sif/src/Aeat/ClientCertificate.php) · [AeatPreflight](../../sif/src/Service/AeatPreflight.php) · [SoapTransport](../../sif/src/Aeat/SoapTransport.php).
+
+
+</details>

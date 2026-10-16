@@ -1,0 +1,7 @@
+classDiagram
+direction TB
+class TpvReconciliationService {
+ <<PHP_local>>
+ +reconcile(inputHash, idempotencyKey, actorId, correlationId, rows)
+}
+note for TpvReconciliationService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

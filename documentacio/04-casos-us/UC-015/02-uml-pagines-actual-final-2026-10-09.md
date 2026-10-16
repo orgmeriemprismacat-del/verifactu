@@ -1,5 +1,10 @@
 # UC-015 · UML i mapes per pàgina / acció · ACTUAL desenvolupat / FINAL objectiu
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-015.** El pack conserva múltiples inscripcions i un rebut compartit; no equival a multiplicar el cobrament bancari per les línies. Les invitacions i el cutover WEB tenen dependències obertes.
+> [Contrast funcional i components al tall local](revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 > **Nota d'integració 10/10/2026:** document recuperat de la PR #392. L'estat i els SHA de codi descriuen el tall de revisió indicat, no una revalidació del desplegament ni dels canvis funcionals posteriors a `main`. No s'han executat proves MySQL/Redsys.\n\n> **Addenda 10/10/2026:** el worker dirigit de D8–D9 es troba ara a la [PR #340 UC-003](https://github.com/orgmeriemprismacat-del/verifactu/pull/340) (Draft), mentre que el guard i el verificador PACK específics són a la [PR #413 UC-015](https://github.com/orgmeriemprismacat-del/verifactu/pull/413) (Draft). En D8, `RedsysPackWorkerAcceptanceGate::supportsTargetedWorker` i `workerChecks` són implementació **candidata #413**, no part de `main`. D9 segueix **FINAL no verificat** fins E2E real.
 
 

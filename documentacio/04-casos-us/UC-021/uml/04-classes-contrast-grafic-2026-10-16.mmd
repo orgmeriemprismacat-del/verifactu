@@ -1,0 +1,13 @@
+classDiagram
+direction TB
+class InvoiceBeforePaymentCommandService {
+ <<PHP_local>>
+ +preview(inscriptionIds, entityId, actorId, context)
+ +confirm(inscriptionIds, entityId, actorId, expectedFingerprint, context)
+}
+class PaymentService {
+ <<PHP_local>>
+ +registerPayment(payload, afterPersist)
+ +registerPaymentInTransaction(db, payload, afterPersist)
+}
+note for InvoiceBeforePaymentCommandService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

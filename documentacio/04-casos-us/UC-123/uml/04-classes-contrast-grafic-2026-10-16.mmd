@@ -1,0 +1,12 @@
+classDiagram
+direction TB
+class DocumentRepository {
+ <<PHP_local>>
+ +registerDocument(db, uuidFactura, type, path, contents, status)
+}
+class FiscalDocumentJobProcessor {
+ <<PHP_local>>
+ +processNext()
+}
+FiscalDocumentJobProcessor --> DocumentRepository : dependencia tipada
+note for DocumentRepository "Inventari parcial de signatures PHP. Cobertura funcional completa no<br/>acreditada, FINAL continua pendent."

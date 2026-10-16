@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Legacy Group Snapshot<br/>Repository PHP local
+Note over C,S: UC-118 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: loadByIdpag(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: El lector recupera membres/responsable<br/>del grup i el stager congela obligació, editar<br/>composició abans d'emetre requereix nova<br/>validació d'oferta, afegir/treure membre amb<br/>factura emesa són UC-016a/b.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 1 superfícies HTTP relacionades al tall<br/>local, amb 0 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

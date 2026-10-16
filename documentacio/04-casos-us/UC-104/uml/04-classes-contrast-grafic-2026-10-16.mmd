@@ -1,0 +1,14 @@
+classDiagram
+direction TB
+class PaymentPayloadValidator {
+ <<PHP_local>>
+ +validateIdempotencyKey(payload)
+ +validate(payload)
+}
+class PaymentService {
+ <<PHP_local>>
+ +registerPayment(payload, afterPersist)
+ +registerPaymentInTransaction(db, payload, afterPersist)
+}
+PaymentService --> PaymentPayloadValidator : dependencia tipada
+note for PaymentPayloadValidator "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

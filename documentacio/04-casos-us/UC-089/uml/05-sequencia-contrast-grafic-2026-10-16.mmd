@@ -1,0 +1,21 @@
+sequenceDiagram
+actor G as Gestió
+participant C as Post Issue Concept Change<br/>Service [DISSENY]
+participant F as factura_linia +<br/>factura_registres [SQL]
+participant E as Operational Event<br/>Repository [PHP]
+participant T as Classificació UC-74<br/>[DISSENY]
+participant R as Manual Rectification<br/>Service [PHP]
+G->>C: Sol·licitar text nou per línia ja emesa
+C->>F: Llegir concepte i registre fiscal originals
+C->>E: Registrar proposta abans/després [integració pendent]
+C->>T: Classificar fet real i via fiscal
+alt Sense efecte fiscal aprovat
+ T-->>G: Mantenir factura històrica, actualitzar només catàleg si escau
+else Rectificativa formalment aprovada
+ T-->>C: Tipus, mode, motiu, import i concepte validats
+ C->>R: issueByUuid(original,input)
+ R-->>C: UUID_FACTURA_RECTIFICATIVA i relació a original
+ C-->>G: Nova factura i PDF quan existeixi, original intacta
+end
+Note over C,R: El servei PHP R no valida per si mateix la<br/>justificació fiscal del canvi textual.
+Note over G,R: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Registrar canvi de<br/>concepte i moment, contrastar document emès i<br/>classificar corrector o cap efecte,<br/>ManualRectificationService és executor del<br/>document nou, no autorització automàtica per<br/>editar text de factura.

@@ -1,5 +1,71 @@
 # UC-61 · Consultar l'import pendent i obtenir un enllaç de pagament
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-061.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-061/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-061/README.md).
+
+StudentEconomicReadService resol conjunt d'inscripcions i filtra segons actor, consulta factures permeses i fons; PaymentLinkService resol enllaç d'operació, però no calcula per si sol deute individual de tots els grups.
+
+**Frontera funcional:** Hi ha 1 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-061 classes · contrast parcial](../../documentacio/04-casos-us/UC-061/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-061/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-061/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-061 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-061/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-061/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-061/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-061 activitats · contrast parcial](../../documentacio/04-casos-us/UC-061/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-061/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-061/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+StudentEconomicReadService resol conjunt d'inscripcions i filtra segons actor, consulta factures permeses i fons; PaymentLinkService resol enllaç d'operació, però no calcula per si sol deute individual de tots els grups.
+
+**Correspondència amb la fitxa:** `UC61-FLOW-001`, `UC61-COMP-001`, `UC61-FISC-001`, `UC61-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-061.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-061.** Ja hi ha lectura econòmica amb filtratge de factures i servei d'enllaços. El pendent per factura no es pot atribuir íntegrament a cada membre d'un grup.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-061/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu canònic:** `IntranetAlumne` mostra l'import pendent i `pay.prisma.cat` ha de crear un **token segur i caducable** amb una intenció de pagament coherent. L'accés de l'alumne **no equival** a permís sobre qualsevol factura o pagament que contingui el mateix `IDPAG` o correu electrònic. En un grup o factura d'empresa, cal distingir el deute del **receptor/pagador** i el valor atribuït a cada inscripció.
 
 ## 1. Estat contrastat
@@ -162,3 +228,6 @@ Note over S,W: Mostrar saldo no equival a cobrar, no crear segon CHARGE per insc
 ## 6. Traçabilitat
 
 [UC-61 original](../06-fitxes-funcionals/uc-061.md) · [UC-50 URL](uc-050-cicle-enllac-pagament.md) · [UC-33 revocació](uc-033-desactivar-url-pagament.md) · [UC-56 assignació](uc-056-cercar-assignar-cobrament.md) · [UC-03 Redsys](uc-003-processar-cobrament-redsys-asincron.md) · [UC-104 excedent](uc-104-gestionar-exces-cobrament.md) · [CreditBalanceRepository](../../sif/src/Repository/CreditBalanceRepository.php) · [PaymentPayloadValidator](../../sif/src/Service/PaymentPayloadValidator.php) · [Esquema payment_link](../../sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql) · [Traça individual](00-revisio-moviments-inscripcions.md).
+
+
+</details>

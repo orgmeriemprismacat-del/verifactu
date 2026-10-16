@@ -1,5 +1,10 @@
 # UC-118 — activitats de la pàgina de grup, per pas/control, ACTUAL i FINAL
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-118.** Preparar grup abans de pagar és diferent de modificar membres després d'emetre. El snapshot necessita participants, responsable, pagador, receptor i imports congelats.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-118/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Fonts:** `main` inspeccionat el 25/09/2026: [`DescompteGrup.php`](../../codi-drive/web-actual/DescompteGrup.php), [`mostrarDescompteGrup.min.js`](../../codi-drive/web-actual/js1619773569/mostrarDescompteGrup.min.js), wrappers [`ajax/`](../../codi-drive/web-actual/ajax/) i [lectors/constructors SIF de grup](../../sif/src/Repository/LegacyGroupSnapshotRepository.php). **ACTUAL** significa recorregut identificat al PHP/JS versionat, no prova de producció. **FINAL** és disseny a implementar; cap diagrama diu que el coordinador previ de grup estigui acabat. [Auditoria del lot 07](00-auditoria-casos-pendents-lot-07-uc-118-2026-09-25.md) · [fitxa funcional](../06-fitxes-funcionals/uc-118.md).
 
 ## P01 · Informació de descomptes per grup, taula de trams i botons d'hores/curs

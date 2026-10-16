@@ -1,5 +1,49 @@
 # UC-74 · Classificar una correcció fiscal abans d'executar-la
 
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+approveRectification exigeix configuració de font/política i actor, normalitza correcció i valida classificació; per RECIPIENT_CORRECTION exigeix R4/SUBSTITUCIO, canvi real de billing i preservació d'imports/règim. No és classificador automàtic universal.
+
+**Correspondència amb la fitxa:** `UC74-FLOW-001`, `UC74-COMP-001`, `UC74-FISC-001`, `UC74-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-074.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Límit concret observat:** approveRectification valida una classificació explícita suportada; no decideix automàticament entre totes les vies fiscals possibles ni emet la rectificativa.
+
+### Classes · fragment DESENVOLUPAT contrastat
+
+![UC-074 Classes - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-074/uml/04-classes-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-074/uml/04-classes-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-074/uml/04-classes-desenvolupat-revisio-2026-10-16.mmd)
+
+### Seqüència · fragment DESENVOLUPAT contrastat
+
+![UC-074 Seqüència - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-074/uml/05-sequencia-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-074/uml/05-sequencia-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-074/uml/05-sequencia-desenvolupat-revisio-2026-10-16.mmd)
+
+### Activitats · fragment DESENVOLUPAT contrastat
+
+![UC-074 Activitats - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-074/uml/06-activitats-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-074/uml/06-activitats-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-074/uml/06-activitats-desenvolupat-revisio-2026-10-16.mmd)
+
+**FINAL:** els requisits de canals, permisos i comportaments que no apareixen en aquest fragment continuen al disseny anterior, sense promocionar-los a implementats. Els diagrames anteriors s’obren com a antecedent, no com la seqüència DESENVOLUPAT d’aquest tall.
+
+<!-- /detailed-flow-139 -->
+
+<details>
+<summary>Text i UML anteriors conservats · tall històric / requisits FINAL</summary>
+
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-074.** FiscalCorrectionClassifier ja existeix i approveRectification té polítiques i fonts explícites. Queda superada la negació de classe; el nom no acredita un classificador universal de qualsevol correcció.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-074/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu del catàleg:** distingir **rectificativa, complementària, registre d'anul·lació, registre de subsanació o cap efecte fiscal** segons el fet i les evidències de l'operació; impedir l'`UPDATE` directe de la factura emesa. **Estat [DISSENY/BLOQUEJANT]:** al PHP revisat existeixen **executors concrets** per rectificativa (UC-05), registre d'anul·lació (UC-75) i subsanació (UC-76), però **no s'ha acreditat un `FiscalCorrectionClassifier` que decideixi automàticament la via correcta** ni les condicions reals de cada escenari. Les denominacions del catàleg **no són per si soles una validació jurídica de cada branca**: cal decisió fiscal documentada per cas.
 
 ## 1. Dades i distincions
@@ -152,3 +196,5 @@ Note over C,Funds: Executar una via no equival a decidir-la ni a moure diners.
 ## 5. Traçabilitat
 
 [UC-74 original](../06-fitxes-funcionals/uc-074.md) · [UC-05 rectificativa](uc-005-rectificar-factura.md) · [UC-75 original](../06-fitxes-funcionals/uc-075.md) · [UC-76 original](../06-fitxes-funcionals/uc-076.md) · [UC-105 fons](uc-105-reassignar-repartir-pagament.md) · [ManualRectificationService](../../sif/src/Service/ManualRectificationService.php) · [FiscalRecordService](../../sif/src/Service/FiscalRecordService.php) · [FiscalRecordPayloadBuilder](../../sif/src/Service/FiscalRecordPayloadBuilder.php) · [Fluxos de facturació](../03-canvis-pendents/04-fluxos-facturacio.md).
+
+</details>

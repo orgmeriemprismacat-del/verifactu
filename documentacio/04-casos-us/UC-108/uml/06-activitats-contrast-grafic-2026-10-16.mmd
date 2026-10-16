@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-108 - Síntesi del flux parcial"])
+ F0["InscripcioTastet prepara la superfície gratuïta"]
+ S --> F0
+ F1["alta, confirmació, mailing i matrícula són etapes separades dels<br/>handlers WEB. La lectura d'aquesta classe no acredita tota<br/>l'atomicitat d'alta ni integració Moodle"]
+ F0 --> F1
+ L["InscripcioTastet::mostrar prepara presentació.<br/>enviarInscripcioTastet.php retorna sempre 503<br/>UC108_BACKEND_NOT_RELEASED, no executa alta, confirmació, mailing<br/>ni Moodle. El diagrama executable no ha de presentar aquests<br/>efectes com a habilitats."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

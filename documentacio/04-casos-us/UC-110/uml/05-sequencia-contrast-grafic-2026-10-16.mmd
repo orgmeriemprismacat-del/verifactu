@@ -1,0 +1,27 @@
+sequenceDiagram
+autonumber
+actor P as Pagador
+participant U as Checkout d'amics<br/>[pendent]
+participant F as Friends Discount Checkout<br/>Service [DISSENY]
+participant O as commercial_operation +<br/>lines [SQL]
+participant C as Classificador fiscal<br/>[pendent]
+participant Bank as Redsys
+participant I as Emissor SIF [PHP, ruta<br/>segons classificació]
+participant L as Ledger per inscripció<br/>[PROPOSTA]
+P->>U: Comprar curs d'A i curs de B conjuntament
+U->>F: prepare(A,B,pagador,regla)
+F->>O: Congelar dues línies, edicions, descomptes i rols
+F->>C: Definir factura conjunta o dues factures/receptors
+alt Classificació incompleta
+ C-->>U: Pendent, sense factura ni pagament
+else Classificació resolta, oferta acceptada
+ C-->>F: Factura/es i imports per línia
+ U->>Bank: Pagar import conjunt congelat
+ Bank-->>U: Callback signat processat UC-03
+ U->>I: Emetre/reutilitzar factura/es segons circuit aprovat
+ I-->>U: UUID_FACTURA per document i UUID_PAYMENT de l'ingrés únic
+ U->>L: Atribuir import net A i net B del mateix ingrés
+ U-->>P: Resultat de les dues inscripcions
+end
+Note over F,L: Aquest checkout no està acreditat, el builder<br/>GRUP sol no prova fiscalitat d'amics.
+Note over P,L: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: La promoció d'amics<br/>aparcada exigeix identitats separades, oferta i<br/>repartiment abans de decidir factura/receptors,<br/>el builder GRUP no acredita automàticament<br/>aquesta promoció ni una factura única.

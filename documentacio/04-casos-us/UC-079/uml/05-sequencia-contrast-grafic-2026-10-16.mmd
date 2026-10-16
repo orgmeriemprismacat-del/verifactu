@@ -1,0 +1,22 @@
+sequenceDiagram
+autonumber
+participant W as Worker caller
+participant D as Notification Outbox<br/>Delivery Service
+participant DB as Outbox i intents - BD SIF
+participant T as Transport extern fora del<br/>servei
+W->>D: claim(uuidNotification)
+D->>DB: Transaccio, preflight journal si aplica i SELECT FOR UPDATE
+alt SENT, SENDING, FAILED o CANCELLED
+ D-->>W: should_send=false - estat i motiu
+else PENDING pero encara no vencut
+ D-->>W: should_send=false - NOT_DUE_YET
+else PENDING vencut
+ D->>DB: INSERT intent SENDING i UPDATE outbox SENDING
+ D-->>W: should_send=true, uuidAttempt
+ W->>T: Enviar pel canal
+ W->>D: complete(uuidNotification, uuidAttempt, accepted)
+ D->>DB: Bloquejar i comparar estat de claim i intent
+ D->>DB: Tancar SENT o FAILED i retirar NEXT_ATTEMPT_AT
+ D-->>W: Resultat terminal
+end
+Note over D,T: SENDING incert no es reintenta automaticament,<br/>SENT no prova lectura humana

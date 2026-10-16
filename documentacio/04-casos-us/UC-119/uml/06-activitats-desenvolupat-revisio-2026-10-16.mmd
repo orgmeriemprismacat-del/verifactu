@@ -1,0 +1,11 @@
+flowchart TD
+A[Context fiable i desti preparat] --> B[Lock dret SIF]
+B --> C{Titular, estat i termini aptes?}
+C -->|No| X[Rebuig - no segon consum]
+C -->|Si| D[Comprovar compra pagada i desti coherent]
+D --> E[Reservar / atribuir fons / consumir]
+E --> F[Commit SIF]
+F --> G[Reconciliar USAT legacy]
+G --> H{Correcte?}
+H -->|No| I[Recuperar projeccio sense repetir consum]
+H -->|Si| J[Resultat separat per fase]

@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-096 - Requisits FINAL"])
+ F0["Registrar petició, venciment i regla de còmput, decidir pròrroga i<br/>reevaluar a la data són requisits"]
+ S --> F0
+ F1["els repositoris d'events no fixen què significa segona setmana ni<br/>autoritzen baixa automàtica"]
+ F0 --> F1
+ L["Hi ha 1 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["DISSENY: execució completa pendent"])
+ L --> E

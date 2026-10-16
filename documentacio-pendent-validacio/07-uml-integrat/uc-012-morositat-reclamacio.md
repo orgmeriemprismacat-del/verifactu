@@ -1,5 +1,66 @@
 # UC-12 · Gestionar el cicle de morositat i reclamació
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-012.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-012/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-012/README.md).
+
+DebtClaimPolicy avalua la regla de reclamació; el productor específic prepara notificació quan correspon; ClaimPaymentService registra separadament un ingrés ja rebut contra factura existent. L'avís no és cobrament.
+
+**Frontera funcional:** DebtClaimPolicy i serveis existeixen. debt-claims/manage.php i claim-payments/register.php retornen 503 incondicional; HMAC i rols del cos posterior són inabastables.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-012 classes · contrast parcial](../../documentacio/04-casos-us/UC-012/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-012/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-012/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-012 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-012/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-012/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-012/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-012 activitats · contrast parcial](../../documentacio/04-casos-us/UC-012/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-012/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-012/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+DebtClaimPolicy avalua la regla de reclamació; el productor específic prepara notificació quan correspon; ClaimPaymentService registra separadament un ingrés ja rebut contra factura existent. L'avís no és cobrament.
+
+**Correspondència amb la fitxa:** `UC12-FLOW-001`, `UC12-COMP-001`, `UC12-FISC-001`, `UC12-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-012.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
 **Objectiu del projecte:** controlar el deute, els avisos i les reclamacions **sense confondre morositat amb baixa acadèmica ni crear una rectificativa pel sol fet de reclamar**. Quan la reclamació acaba en un ingrés real, se'n registra el cobrament a la **factura que ja existeix** (UC-24), no s'emet una altra factura.
 
 **Estat verificat:** `ClaimPaymentService::registerByUuid()/registerByNumVisible()` i `ClaimPaymentPayloadBuilder::forExistingInvoice()` implementen el **registre d'un cobrament de reclamació ja rebut**; la factura original es consulta amb `ManualPaymentInvoiceRepository` i `PaymentService` registra el moviment. Els passos de **càlcul de morositat, calendari de recordatoris, pantalles legacy de reclamació, permisos, URL de pagament i outbox de comunicacions** figuren a la documentació, però no s'ha acreditat un orquestrador SIF executable de tot el cicle.
@@ -196,3 +257,6 @@ Note over C,DB: No es crea una nova factura ni registre AEAT per cobrar una recl
 ## 6. Traçabilitat
 
 [UC-12 original](../06-fitxes-funcionals/uc-012.md) · [UC-24 cobrament](uc-024-registrar-cobrament-reclamacio.md) · [UC-96 pròrroga original](../06-fitxes-funcionals/uc-096.md) · [UC-95 estat acadèmic original](../06-fitxes-funcionals/uc-095.md) · [UC-25 TPV](uc-025-analitzar-fitxer-tpv.md) · [UC-56 assignar](uc-056-cercar-assignar-cobrament.md) · [ClaimPaymentService](../../sif/src/Service/ClaimPaymentService.php) · [ClaimPaymentPayloadBuilder](../../sif/src/Service/ClaimPaymentPayloadBuilder.php) · [Fluxos de morositat](../03-canvis-pendents/04-fluxos-facturacio.md) · [Traça dels fons](00-revisio-moviments-inscripcions.md).
+
+
+</details>

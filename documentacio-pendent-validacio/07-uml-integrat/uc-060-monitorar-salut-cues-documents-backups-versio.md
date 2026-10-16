@@ -1,5 +1,71 @@
 # UC-60 · Monitorar salut, cues, documents, backups i versió activa
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-060.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-060/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-060/README.md).
+
+El resum local agrega fonts disponibles i l'inspector llegeix runtime; salut de fitxers, restauracions o proveïdors externs requereix sondes/evidències específiques; una font absent no equival a zero errors.
+
+**Frontera funcional:** Hi ha 2 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-060 classes · contrast parcial](../../documentacio/04-casos-us/UC-060/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-060/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-060/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-060 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-060/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-060/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-060/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-060 activitats · contrast parcial](../../documentacio/04-casos-us/UC-060/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-060/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-060/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+El resum local agrega fonts disponibles i l'inspector llegeix runtime; salut de fitxers, restauracions o proveïdors externs requereix sondes/evidències específiques; una font absent no equival a zero errors.
+
+**Correspondència amb la fitxa:** `UC60-FLOW-001`, `UC60-COMP-001`, `UC60-FISC-001`, `UC60-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-060.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-060.** Hi ha resum de factures, pagaments i cues, a més d'inspecció runtime. Aquestes fonts no certifiquen restauració, SMTP, bytes documentals o dependències remotes.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-060/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu original:** panell basat en dades reals, alertes accionables i **cap fals `GO`**. **Estat [DISSENY/PARCIAL].** El SIF té mètriques i un preflight de cua AEAT executables, però no s'ha acreditat un quadre de comandament PHP que verifiqui també documents físics, restauracions, versions/desplegament, diners per inscripció i estat de dependències externes.
 
 ## 1. Font contrastada i interpretació dels estats
@@ -160,3 +226,6 @@ Note over H,B: L'agregador i les probes de documents/backups/runtime no estan ac
 ## 6. Traçabilitat
 
 [UC-60 original](../06-fitxes-funcionals/uc-060.md) · [UC-77 AEAT](uc-077-operar-enviament-aeat-retry-dead-letter.md) · [UC-78 documents](uc-078-generar-custodiar-pdf-qr-xml.md) · [UC-85 restauració](uc-085-backup-restauracio-reconciliacio.md) · [UC-83 versió](uc-083-registrar-activar-versio-declaracio.md) · [UC-39 gate](uc-039-proves-gate-go-no-go.md) · [FiscalQueueMetricsRepository](../../sif/src/Repository/FiscalQueueMetricsRepository.php) · [preflight-aeat-worker.php](../../sif/scripts/preflight-aeat-worker.php) · [Esquema d'observabilitat](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql).
+
+
+</details>

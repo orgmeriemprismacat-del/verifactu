@@ -1,0 +1,14 @@
+flowchart TD
+A[Signatura i dades validades] --> B[Lock intencio i comparar import/divisa/terminal]
+B --> C{Primera autoritzacio tardana o no PENDING?}
+C -->|Si| D[REVIEW i incidencia - no enqueue]
+C -->|No| E[Registrar notificacio]
+E --> F{Duplicat coherent?}
+F -->|Si| G[Consultar job existent - no recrear]
+F -->|No| H{Resposta 0 a 99?}
+H -->|Si| I[Encolar job nou]
+H -->|No| J[ERROR - sense job nou]
+G --> K[COMMIT i resultat]
+I --> K
+J --> K
+D --> K

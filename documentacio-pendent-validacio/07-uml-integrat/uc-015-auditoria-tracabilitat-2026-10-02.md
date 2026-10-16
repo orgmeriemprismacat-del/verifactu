@@ -27,12 +27,12 @@ No es considera “verificat” allò que només apareix al diagrama FINAL o a l
 
 Fitxers:
 
-- `documentacio/06-fitxes-funcionals/uc-015.md`
-- `documentacio/07-uml-integrat/uc-015-comprar-pack.md`
-- `documentacio/07-uml-integrat/uc-015-classes-actual-final.md`
-- `documentacio/07-uml-integrat/uc-015-sequencies-actual-final.md`
-- `documentacio/07-uml-integrat/uc-015-activitats-pagines-pack-actual-final.md`
-- `documentacio/07-uml-integrat/uc-015-auditoria-tracabilitat-2026-09-29.md`
+- `documentacio-pendent-validacio/06-fitxes-funcionals/uc-015.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-015-comprar-pack.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-015-classes-actual-final.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-015-sequencies-actual-final.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-015-activitats-pagines-pack-actual-final.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-015-auditoria-tracabilitat-2026-09-29.md`
 
 **Conclusió d'inventari:** no falta cap dels quatre lliurables documentals principals demanats (fitxa, classes, seqüències, activitats). El problema detectat no era d'absència sinó de **desalineació puntual entre FINAL i codi real**.
 

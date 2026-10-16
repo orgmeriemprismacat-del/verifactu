@@ -1,5 +1,71 @@
 # UC-125 · Gestionar el consentiment de comunicacions separat de la inscripció
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `DISSENY_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-125.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-125/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-125/README.md).
+
+Capturar finalitat i estat de subscripció, processar baixa i preservar-la davant replay són requisits; la regla particular de tastet no acredita tots els canals ni permet reactivar mailing per reintent.
+
+**Frontera funcional:** El consentiment transversal continua essent requisit. El handler de tastet actual respon 503 i no prova alta ni canvi de subscripció. La presentació InscripcioTastet no acredita un ledger de consentiment ni baixa preservada davant replay.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència conserva l’escenari FINAL existent amb avís de vigència; els passos pendents no es declaren implementats. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-125 classes · contrast parcial](../../documentacio/04-casos-us/UC-125/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-125/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-125/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · FINAL conservat
+
+![UC-125 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-125/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-125/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-125/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-125 activitats · contrast parcial](../../documentacio/04-casos-us/UC-125/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-125/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-125/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Escenari FINAL conservat i delimitat, sense acreditació d’execució completa. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** DISSENY_PARCIAL.
+
+Capturar finalitat i estat de subscripció, processar baixa i preservar-la davant replay són requisits; la regla particular de tastet no acredita tots els canals ni permet reactivar mailing per reintent.
+
+**Correspondència amb la fitxa:** `UC125-FLOW-001`, `UC125-COMP-001`, `UC125-FISC-001`, `UC125-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-125.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-125.** La regla específica de mailing del tastet no s'extrapola a tota inscripció. El retry d'una mateixa petició no ha de reactivar una baixa posterior de comunicacions.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-125/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 ## Precisió UC-108 · 29/09/2026
 
 UC-125 continua governant **estat de subscripció, baixa, supressió, cronologia i reactivació**. Però per al cas concret UC-108, la regla vigent és: **l'alta al tastet gratuït comporta alta obligatòria al mailing com a condició comercial, sense selector Sí/No; la persona es pot donar de baixa posteriorment**. Un retry de la mateixa request no pot reactivar una baixa. El cas tastet A → baixa → tastet B continua obert. Aquesta excepció funcional específica del UC-108 no s'ha d'extrapolar a altres vies de subscripció.
@@ -191,3 +257,6 @@ Note over C,M: No hi ha connector ni model d'events acreditats al PHP SIF consul
 **Contrast amb codi abans de preguntar:** `web-actual/ajax/buscarSiHaRealitzatElTastet.php:20` consulta `CURS=? AND DNI=? AND INSC_CURS=1`; acredita el criteri DNI+tastet, però no una consulta del venciment real al campus. `web-actual/ajax/enviarInscripcioTastet.php:213,255–269` força mailing a 1 i consulta/insereix `mailing`: la persistència llegida no respecta encara l’opció No acordada. `Tastets.php:200–239` i `js1619773569/mostrarTastets.min.js:238–259` conserven textos i controls de xerrades/dues opcions: són una discrepància de la còpia, no motiu per tornar a preguntar si el negoci vol dues subscripcions. La decisió 07 és única; resta adequar el codi i comprovar els consumidors reals.
 
 La resta de l’autenticació i l’accés segur a la confirmació no es dedueix només de conèixer el DNI. No s’ha accedit al campus ni s’han enviat correus.
+
+
+</details>

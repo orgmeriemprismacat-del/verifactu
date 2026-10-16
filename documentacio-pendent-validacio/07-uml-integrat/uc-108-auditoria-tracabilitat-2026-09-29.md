@@ -39,11 +39,11 @@
 
 ### Existents i mantinguts
 
-- `documentacio/06-fitxes-funcionals/uc-108.md`
-- `documentacio/07-uml-integrat/uc-108-tastet-repte-gratuit.md`
-- `documentacio/07-uml-integrat/uc-108-activitats-pagines-tastets-actual-final.md`
-- `documentacio/07-uml-integrat/uc-108-vistes-grafiques-activitats-pagines.md`
-- `documentacio/07-uml-integrat/uc-125-consentiment-comunicacions-separat.md`
+- `documentacio-pendent-validacio/06-fitxes-funcionals/uc-108.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-108-tastet-repte-gratuit.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-108-activitats-pagines-tastets-actual-final.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-108-vistes-grafiques-activitats-pagines.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-125-consentiment-comunicacions-separat.md`
 
 ### Creats en aquesta auditoria
 

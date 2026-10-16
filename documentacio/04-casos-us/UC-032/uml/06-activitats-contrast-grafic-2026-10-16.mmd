@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-032 - Requisits FINAL"])
+ F0["La preferència E_FACT requereix acció autoritzada i auditada"]
+ S --> F0
+ F1["després cal seleccionar format/canal i executar lliurament UC-123"]
+ F0 --> F1
+ F2["la columna inicial de factura no acredita les dues fases"]
+ F1 --> F2
+ L["Hi ha 4 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["DISSENY: execució completa pendent"])
+ L --> E

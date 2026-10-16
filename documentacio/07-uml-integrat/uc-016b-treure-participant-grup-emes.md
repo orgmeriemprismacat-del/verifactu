@@ -1,5 +1,10 @@
 # UC-16b · Treure un participant després d'emetre la factura de grup
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-016b.** Hi ha planificador i pont canònic de retirada. La baixa d'un membre no concedeix per si sola devolució de tota la factura ni autoritza a refer el preu dels altres.
+> [Contrast funcional i components al tall local](../04-casos-us/UC-016b/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Funció específica:** retirar **una inscripció concreta** d'un grup amb factura ja emesa, conservant la història del grup, el receptor fiscal i la part dels altres participants. El catàleg exigeix **rectificativa i possible devolució/saldo**, no la reescriptura de la factura. **Estat del codi:** existeixen `ManualRectificationService`, `ManualRefundService`, `CreditBalanceService`, `OperationalEventRepository` i el builder de factura **inicial** de grup, però **no s'ha acreditat** un orquestrador PHP que executi la baixa individual, classifiqui la rectificació del document conjunt i decideixi el destí monetari individual.
 
 ## 1. Fitxa funcional específica
@@ -234,7 +239,7 @@ Note over G,M: L'orquestrador de retirada, la política de reprecificació i el 
 ```
 ## 5. Traçabilitat
 
-[UC-16b original](../06-fitxes-funcionals/uc-016b.md) · [UC-16 grup](uc-016-facturar-grup.md) · [UC-27 baixa](uc-027-donar-de-baixa.md) · [UC-72 expedient](uc-072-registrar-baixa-decisio-economica.md) · [UC-05 correcció](uc-005-rectificar-factura.md) · [UC-28 retorn](uc-028-registrar-devolucio.md) · [UC-29 saldo](uc-029-crear-saldo.md) · [Revisió fons individual](00-revisio-moviments-inscripcions.md) · [ManualRectificationService](../../sif/src/Service/ManualRectificationService.php) · [OperationalEventRepository](../../sif/src/Repository/OperationalEventRepository.php).
+[UC-16b original](../06-fitxes-funcionals/uc-016b.md) · [UC-16 grup](../../documentacio-pendent-validacio/07-uml-integrat/uc-016-facturar-grup.md) · [UC-27 baixa](../../documentacio-pendent-validacio/07-uml-integrat/uc-027-donar-de-baixa.md) · [UC-72 expedient](../../documentacio-pendent-validacio/07-uml-integrat/uc-072-registrar-baixa-decisio-economica.md) · [UC-05 correcció](../../documentacio-pendent-validacio/07-uml-integrat/uc-005-rectificar-factura.md) · [UC-28 retorn](../../documentacio-pendent-validacio/07-uml-integrat/uc-028-registrar-devolucio.md) · [UC-29 saldo](../../documentacio-pendent-validacio/07-uml-integrat/uc-029-crear-saldo.md) · [Revisió fons individual](../../documentacio-pendent-validacio/07-uml-integrat/00-revisio-moviments-inscripcions.md) · [ManualRectificationService](../../sif/src/Service/ManualRectificationService.php) · [OperationalEventRepository](../../sif/src/Repository/OperationalEventRepository.php).
 
 **No s'han executat proves PHP ni s'ha acreditat la classificació fiscal d'aquest cas a un entorn real.**
 

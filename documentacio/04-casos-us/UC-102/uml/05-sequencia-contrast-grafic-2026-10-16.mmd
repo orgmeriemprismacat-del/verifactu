@@ -1,0 +1,28 @@
+sequenceDiagram
+autonumber
+participant C as Caller amb actor resolt
+participant S as Invoice Query Service
+participant V as Criteria Validator
+participant R as Invoice Read Repository
+participant P as Visibility Policy
+C->>S: view(actor, uuidFactura)
+S->>V: validate(uuid_factura)
+S->>R: findByUuid(db, uuid)
+alt Factura inexistent
+ S--xC: 404
+else Factura existent
+ S->>R: findRelations i findResolvedRelations
+ S->>P: canView(actor, invoice, resolvedRelations)
+ alt Accés denegat
+  S--xC: 403
+ else Accés permès
+  S->>S: buildView - línies, pagaments, estats i metadades
+  S->>P: project(actor, view)
+  alt Projecció sense invoice vàlida
+   S--xC: 403
+  else Projecció autoritzada
+   S-->>C: Dades filtrades, sense bytes del document
+  end
+ end
+end
+Note over C,P: La identitat i l'abast es resolen abans al<br/>canal. El rol intern all FULL/MINIMAL no és un<br/>token d'alumne.

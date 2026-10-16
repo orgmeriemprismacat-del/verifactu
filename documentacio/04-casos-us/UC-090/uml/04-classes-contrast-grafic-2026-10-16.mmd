@@ -1,0 +1,12 @@
+classDiagram
+direction TB
+class ManualRectificationService {
+ <<PHP_local>>
+ +issueByUuid(sifDb, uuidFactura, input, beforeCommit)
+ +issueByNumVisible(sifDb, numVisible, input, beforeCommit)
+}
+class OperationalEventRepository {
+ <<PHP_local>>
+ +append(db, event)
+}
+note for ManualRectificationService "Inventari parcial de signatures PHP. Cobertura funcional completa no<br/>acreditada, FINAL continua pendent."

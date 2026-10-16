@@ -1,5 +1,71 @@
 # UC-81 · Gestionar el cicle complet d'una incidència SIF
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-081.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-081/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-081/README.md).
+
+El lifecycle compartit amb UC-008 aplica permisos i transicions, afegeix acció i evidencia resolució; tancar incidència no executa automàticament una correcció fiscal o econòmica del recurs associat.
+
+**Frontera funcional:** Hi ha 2 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-081 classes · contrast parcial](../../documentacio/04-casos-us/UC-081/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-081/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-081/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-081 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-081/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-081/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-081/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-081 activitats · contrast parcial](../../documentacio/04-casos-us/UC-081/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-081/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-081/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+El lifecycle compartit amb UC-008 aplica permisos i transicions, afegeix acció i evidencia resolució; tancar incidència no executa automàticament una correcció fiscal o econòmica del recurs associat.
+
+**Correspondència amb la fitxa:** `UC81-FLOW-001`, `UC81-COMP-001`, `UC81-FISC-001`, `UC81-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-081.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-081.** El lifecycle comparteix nucli amb UC-008; no crear un segon gestor. La declaració antiga DESPLEGAMENT PARCIAL necessita evidència d'entorn i no es reafirma aquí.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-081/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu del catàleg:** prioritat, assignació, accions, canvis d'estat, resolució i evidència. **Estat [IMPLEMENTAT AL CODI / DESPLEGAMENT PARCIAL].** UC-081 és el detall de lifecycle del cas mare [UC-008](uc-008-gestionar-incidencia-sif.md). Lifecycle, API i UI del panell existeixen al repositori; configuració productiva i E2E continuen pendents.
 
 ## 1. Evidència i límits
@@ -185,3 +251,6 @@ El lifecycle backend està verificat en CI i la UI del panell ja està implement
 ## 8. Evidència CI 2026-09-29
 
 La implementació compartida UC-008/UC-081 ha estat executada dins la suite completa SIF en dos workflows de la PR post-merge #21: **555 passed, 0 failed** en els runs 36638546735 i 36638546786. Això valida backend i migracions en test CI, no la UI ni l'entorn productiu.
+
+
+</details>

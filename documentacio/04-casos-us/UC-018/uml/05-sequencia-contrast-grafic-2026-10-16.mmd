@@ -1,0 +1,23 @@
+sequenceDiagram
+autonumber
+participant C as Caller del bescanvi
+participant O as Gift Redemption<br/>Orchestrator
+participant T as Context Resolver i<br/>Enrollment Stager
+participant R as Gift Redemption Service
+participant S as BD SIF
+participant L as Legacy Gift Usage<br/>Reconciler / BD legacy
+C->>O: execute(inscripcio, codi, actor)
+O->>T: Resoldre context fiable i preparar desti
+O->>R: redeem(command)
+R->>S: Transaccio i lock dret
+R->>R: Comprovar titular, caducitat, origen pagat i desti
+R->>S: Reservar, atribuir fons, consumir i completar operacio
+R->>S: COMMIT
+R-->>O: Resultat o replay coherent
+O->>L: reconcile(giftCode, enrollmentId)
+alt Fallada de projeccio legacy
+ L--xO: Recuperacio pendent - el commit SIF ja existeix
+else Projeccio correcta
+ O-->>C: stage, redemption i legacy_reconciliation
+end
+Note over S,L: Dues connexions, no es declara transaccio<br/>distribuida

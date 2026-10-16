@@ -1,0 +1,12 @@
+classDiagram
+class NotificationOutboxRepository {
+ +enqueue(db, message) array
+ +findByIdempotencyKey(db, key) array
+}
+class NotificationOutboxDeliveryService {
+ +claim(db, uuidNotification, channel) array
+ +cancelPending(db, uuidNotification, reason) array
+ +complete(db, uuidNotification, uuidAttempt, accepted, providerRef, errorCode) array
+}
+class NoviceSecretaryOutboxDeliveryGate
+NotificationOutboxDeliveryService --> NoviceSecretaryOutboxDeliveryGate : journal UC111 quan aplica

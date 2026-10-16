@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-012 - Síntesi del flux parcial"])
+ F0["DebtClaimPolicy avalua la regla de reclamació"]
+ S --> F0
+ F1["el productor específic prepara notificació quan correspon"]
+ F0 --> F1
+ F2["ClaimPaymentService registra separadament un ingrés ja rebut<br/>contra factura existent. L'avís no és cobrament"]
+ F1 --> F2
+ L["DebtClaimPolicy i serveis existeixen. debt-claims/manage.php i<br/>claim-payments/register.php retornen 503 incondicional, HMAC i<br/>rols del cos posterior són inabastables."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

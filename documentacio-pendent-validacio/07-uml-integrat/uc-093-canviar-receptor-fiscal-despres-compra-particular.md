@@ -1,5 +1,71 @@
 # UC-93 · Canviar el receptor fiscal sol·licitat després d'una compra particular
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `DISSENY_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-093.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-093/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-093/README.md).
+
+Rebre petició de receptor amb justificació, contrastar original i aplicar classificador autoritzat abans del corrector; canviar contacte o pagador no equival a corregir receptor fiscal.
+
+**Frontera funcional:** Hi ha 4 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència conserva l’escenari FINAL existent amb avís de vigència; els passos pendents no es declaren implementats. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-093 classes · contrast parcial](../../documentacio/04-casos-us/UC-093/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-093/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-093/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · FINAL conservat
+
+![UC-093 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-093/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-093/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-093/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-093 activitats · contrast parcial](../../documentacio/04-casos-us/UC-093/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-093/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-093/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Escenari FINAL conservat i delimitat, sense acreditació d’execució completa. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** DISSENY_PARCIAL.
+
+Rebre petició de receptor amb justificació, contrastar original i aplicar classificador autoritzat abans del corrector; canviar contacte o pagador no equival a corregir receptor fiscal.
+
+**Correspondència amb la fitxa:** `UC93-FLOW-001`, `UC93-COMP-001`, `UC93-FISC-001`, `UC93-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-093.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-093.** La petició d'empresa després d'una compra particular no altera automàticament titular fiscal. Cal classificar correcció i justificar receptor, conservant document original.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-093/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu original:** una petició de canvi de receptor **no reescriu la factura**; cal verificar identitat, títol jurídic de la compra i classificar si correspon rectificació o una altra actuació. **Estat [DISSENY/BLOQUEJANT].** Canviar l'email del perfil, posar una empresa com a destinatària de comunicacions o alterar el titular d'una factura emesa són accions diferents.
 
 ## Evidència PHP i SQL
@@ -155,3 +221,6 @@ Note over S,R: El servei R existent no és un canviador de receptor fiscal.
 ## Traçabilitat
 
 [UC-93 original](../06-fitxes-funcionals/uc-093.md) · [UC-87 receptor estranger](uc-087-validar-receptor-estranger-dades-incompletes.md) · [UC-41 entitat](uc-041-crear-editar-entitat-responsable.md) · [UC-74 decisió](uc-074-classificar-correccio-fiscal.md) · [UC-70 dades mestres](uc-070-modificar-dades-mestres-despres-emetre.md) · [LegacyCourseInvoicePayloadBuilder](../../sif/src/Service/LegacyCourseInvoicePayloadBuilder.php) · [InvoiceRepository](../../sif/src/Repository/InvoiceRepository.php) · [ManualRectificationPayloadBuilder](../../sif/src/Service/ManualRectificationPayloadBuilder.php) · [SQL perfil fiscal](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql).
+
+
+</details>

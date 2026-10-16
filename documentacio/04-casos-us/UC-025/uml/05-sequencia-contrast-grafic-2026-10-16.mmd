@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Tpv Reconciliation<br/>Service PHP local
+Note over C,S: UC-025 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: reconcile(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: reconcile valida hash, clau, actor i<br/>correlació, bloqueja/reutilitza lot pel hash,<br/>normalitza cada fila i compara evidències,<br/>persisteix items i resum, retorna<br/>creates_payments=false i creates_invoices=false.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 1 superfícies HTTP relacionades al tall<br/>local, amb 0 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

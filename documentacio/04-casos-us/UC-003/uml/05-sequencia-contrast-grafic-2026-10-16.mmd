@@ -1,0 +1,25 @@
+sequenceDiagram
+autonumber
+participant V as Verificador de signatura
+participant S as Redsys Callback Service
+participant I as Intencio bloquejada
+participant N as Redsys Notification<br/>Repository
+participant Q as Redsys Callback Queue<br/>Repository
+participant E as Incident Repository
+V->>S: receiveAuthorizedCallback(dades verificades)
+S->>I: BEGIN, cercar DS_ORDER i comparar import/divisa/terminal
+S->>S: Classificar resposta i primera autoritzacio
+alt Primera autoritzacio no PENDING o caducada / REVIEW preservat
+ S->>N: recordReceived(REVIEW)
+ S->>I: markReviewByDsOrder
+ S->>E: openDetailedWithJournal(REDSYS_CALLBACK_LATE_AUTHORIZED)
+else Duplicat coherent
+ S->>N: recordReceived i recuperar identitat anterior
+ S->>Q: findByNotificationId - no recrear job absent
+else Autoritzacio nova vigent
+ S->>N: recordReceived(VALIDATED)
+ S->>Q: enqueue
+else Denegacio
+ S->>N: recordReceived(ERROR) - cap job nou
+end
+S-->>V: COMMIT, status i queue_status separats

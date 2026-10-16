@@ -1,0 +1,14 @@
+flowchart TD
+ S(["UC-002 - Síntesi del flux parcial"])
+ F0["register.php exigeix POST, HMAC i rol d'escriptura"]
+ S --> F0
+ F1["restringeix moviments i canals"]
+ F0 --> F1
+ F2["PaymentActionGateway envolta la mutació"]
+ F1 --> F2
+ F3["PaymentService valida, cerca clau/rebut extern i crea o reutilitza<br/>sota transacció amb comparació del payload"]
+ F2 --> F3
+ L["Hi ha 12 superfícies HTTP relacionades al tall local, amb 3<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F3 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

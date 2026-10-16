@@ -1,0 +1,25 @@
+classDiagram
+direction TB
+class FiscalQueueRepository {
+ <<PHP_local>>
+ +recoverStaleLocks(db, lockedBefore)
+ +claimNext(db, maxAttempts)
+ +assertImmutablePayload(db, queueItem, validator)
+ +rejectIntegrity(db, queueItem, message)
+ +complete(db, queueItem, aeatStatus, response, requestXml)
+ +fail(db, queueItem, error, maxAttempts, nextRetryAt)
+ +holdForReview(db, queueItem, reason)
+ +reviewForUpdate(db, queueId)
+ +reconcileReview(db, queueItem, aeatStatus, response, requestXml)
+ +exhaust(db, queueItem, reason)
+}
+class AeatSubmissionAttemptRepository {
+ <<PHP_local>>
+ +begin(db, queueItem, payload)
+ +complete(db, queueItem, aeatStatus, response, requestXml)
+ +fail(db, queueItem, error, maxAttempts, nextRetryAt)
+ +anchorEvidenceResponse(db, uuidAttempt, evidenceId, responseSha256, httpStatus)
+ +markStartedUncertain(db, uuidAttempt, detail)
+ +completeUncertainFromEvidence(db, uuidAttempt, evidenceId, status, response)
+}
+note for FiscalQueueRepository "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

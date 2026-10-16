@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Manual Refund Service PHP<br/>local
+Note over C,S: UC-028 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: registerByUuid(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: ManualRefundService resol factura,<br/>construeix REFUND i registra via PaymentService,<br/>quan hi ha source_enrollment_id coordina la<br/>sortida REFUND_EXIT al ledger dins transacció,<br/>no executa transferència bancària ni<br/>rectificativa per si sol.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 3 superfícies HTTP relacionades al tall<br/>local, amb 0 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

@@ -1,0 +1,12 @@
+classDiagram
+direction TB
+class ManualInstallmentPaymentService {
+ <<PHP_local>>
+ +registerByUuid(sifDb, uuidFactura, input, afterPersist)
+ +registerByNumVisible(sifDb, numVisible, input, afterPersist)
+}
+class CourseInstallmentDiscountAllocator {
+ <<PHP_local>>
+ +allocate(grossTotal, discountTotal, netTotal, paidBefore, receiptAmount)
+}
+note for ManualInstallmentPaymentService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

@@ -1,5 +1,10 @@
 # UC-125 — activitats ACTUAL/FINAL per butlletí, tastet, trobades i intranet
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-125.** La regla específica de mailing del tastet no s'extrapola a tota inscripció. El retry d'una mateixa petició no ha de reactivar una baixa posterior de comunicacions.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-125/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Revisió:** 27/09/2026. **ACTUAL** = comportament observable al codi versionat; **FINAL** = contracte proposat. **Decisió específica UC-108 vigent des del 25/09/2026:** al tastet gratuït la subscripció al butlletí és obligatòria dins d'aquell cas, amb baixa posterior possible; substitueix el Sí/No opcional documentat el 22/09. [Fitxa](../06-fitxes-funcionals/uc-125.md) · [auditoria](00-auditoria-casos-pendents-lot-14-uc-125-2026-09-27.md) · [UML](uc-125-consentiment-comunicacions-separat.md).
 
 ## P01 · Home / footer — camp de butlletí i funció `news()`

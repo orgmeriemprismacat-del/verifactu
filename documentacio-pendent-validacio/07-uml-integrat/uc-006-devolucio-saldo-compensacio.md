@@ -1,5 +1,66 @@
 # UC-06 · Escollir i registrar devolució, saldo o compensació — fitxa i UML integrats
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-006.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-006/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-006/README.md).
+
+Els coordinadors de baixa/canvi resolen estat i decisió; els executors econòmics invoquen devolució, saldo o compensació segons el pla i la procedència dels fons; la fase acadèmica requereix resultat autoritzat, no només pla PLANNED.
+
+**Frontera funcional:** Hi ha 6 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-006 classes · contrast parcial](../../documentacio/04-casos-us/UC-006/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-006/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-006/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-006 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-006/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-006/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-006/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-006 activitats · contrast parcial](../../documentacio/04-casos-us/UC-006/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-006/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-006/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+Els coordinadors de baixa/canvi resolen estat i decisió; els executors econòmics invoquen devolució, saldo o compensació segons el pla i la procedència dels fons; la fase acadèmica requereix resultat autoritzat, no només pla PLANNED.
+
+**Correspondència amb la fitxa:** .
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-006.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
 > **Auditoria actualitzada 2026-10-04:** contrastada amb PHP/JS real i reconciliada amb `main`. Vegeu [classes ACTUAL/FINAL](uc-006-classes-actual-final.md), [seqüències ACTUAL/FINAL](uc-006-sequencies-actual-final.md), [activitats](uc-006-activitats-pagines-actual-final.md), [auditoria/traçabilitat](uc-006-auditoria-tracabilitat-2026-10-03.md) i [inventari mestre](uc-006-inventari-artefactes.md). Estat: primitives de dret/ledger per refund, saldo i compensació implementades parcialment; orquestrador/UI, titularitat, evidència externa genèrica i E2E continuen pendents.
 
 **Funció del cas mare:** representar una decisió de gestió entre tres **efectes econòmics diferents**. El catàleg original anomena aquest cas «Registrar devolució, saldo o compensació». En el codi revisat **no s'ha identificat una classe `Uc06Service` ni un orquestrador únic que prengui automàticament aquesta decisió**. El cas és una agrupació funcional, resolta pels casos concrets UC-28, UC-29 i UC-29a.
@@ -315,3 +376,6 @@ Note over D,C: El ledger/reserva i l'orquestració no existeixen al PHP actual. 
 ## 5. Traçabilitat
 
 [UC-28 devolució](uc-028-registrar-devolucio.md) · [UC-29 saldo](uc-029-crear-saldo.md) · [UC-29a compensació](uc-029a-aplicar-compensacio.md) · [UC-05 rectificació](uc-005-rectificar-factura.md) · [Catàleg general UC-06](../04-estat-final/33-casos-us-sif.md) · [Fitxa anterior UC-06](../06-fitxes-funcionals/uc-006.md) · [ManualRefundService](../../sif/src/Service/ManualRefundService.php) · [CreditBalanceService](../../sif/src/Service/CreditBalanceService.php).
+
+
+</details>

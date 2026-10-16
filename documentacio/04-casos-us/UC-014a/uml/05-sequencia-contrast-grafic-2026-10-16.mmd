@@ -1,0 +1,26 @@
+sequenceDiagram
+autonumber
+actor A as Alumne
+participant T as Taller Checkout Adapter<br/>[DISSENY]
+participant Intent as Redsys Payment Intent<br/>Service [PHP]
+participant Bank as Redsys
+participant Q as Callback i worker [UC-03]
+participant H as Redsys Course Invoice<br/>Service [PHP]
+participant B as Legacy Course Invoice<br/>Payload Builder [PHP]
+participant I as Invoice Service [PHP]
+participant Acad as Inscripció taller/sessió<br/>[integració pendent]
+A->>T: Comprar taller amb sessió i plaça
+T->>T: Validar disponibilitat i congelar ID_INSC/preu
+T->>Intent: create(CURS,DS_ORDER,snapshot taller)
+Intent-->>T: UUID_INTENT
+T->>Bank: Redirecció TPV
+Bank->>Q: Callback signat validat i job asíncron
+Q->>H: issueFromIntentSnapshot(db,DS_ORDER,snapshot)
+H->>B: build(snapshot)
+B-->>H: Factura amb línia INSCRIPCIO
+H->>I: issueInvoice(payload amb cobrament validat)
+I-->>H: UUID_FACTURA i UUID_PAYMENT
+H-->>Q: Resultat fiscal
+Q-->>Acad: Confirmar plaça/acés del taller [pendent]
+Note over T,Acad: No hi ha handler de taller propi acreditat ni<br/>prova del canal
+Note over A,Acad: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Per a taller cal resoldre<br/>producte/edició, confirmar oferta i receptor,<br/>crear intenció i processar ingrés amb traça a<br/>inscripció. El handler CURS localitzat no<br/>acredita aquest recorregut específic ni els seus<br/>casos límit.

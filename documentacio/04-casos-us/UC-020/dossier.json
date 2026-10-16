@@ -4,12 +4,13 @@
   "title": "Paquet candidat de revalidació",
   "navigation_date": "2026-10-16",
   "profile": "index-v1",
-  "scope_note": "Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.",
+  "scope_note": "**CONTRAST GRÀFIC I PÀGINES/PERMISOS · 16/10/2026.** Tres vistes visibles a GitHub i 1 superfícies HTTP relacionades inventariades. Signatures i contracte de fragment, no recorregut exhaustiu. Fitxa existent corregida; sense tancament E2E ni desplegament. **CONSOLIDACIÓ PARCIAL:** fragments contrastats traspassats al dossier; definició, implementació i proves pendents diferenciades.",
   "artifacts": {
     "fitxa": {
-      "path": "README-abans-format-v1-2026-10-16.md",
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-020.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "La portada anterior conté el context del cas; adequació a fitxa completa pendent de revisió."
+      "note": "Fitxa existent amb correcció d’actors/permisos i fonts de pàgines. Resta d’afirmacions i recorregut complet pendents. [Fragments contrastats al dossier](10-fragments-contrastats-2026-10-16.md); la referència completa conserva el seu estat."
     },
     "casos_us": {
       "path": null,
@@ -18,19 +19,22 @@
       "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
     },
     "classes": {
-      "path": "uc-020-classes-actual-final.md",
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-020-aplicar-alumne-prisma.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+      "note": "SVG i font editable de contrast parcial. No revalida totes les vistes ni el diagrama íntegre."
     },
     "sequencia": {
-      "path": "uc-020-sequencies-actual-final.md",
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-020-aplicar-alumne-prisma.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+      "note": "SVG i font editable de contrast parcial. No revalida totes les vistes ni el diagrama íntegre."
     },
     "activitats": {
-      "path": "uc-020-activitats-pagines-actual-final.md",
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-020-aplicar-alumne-prisma.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+      "note": "SVG i font editable de contrast parcial. No revalida totes les vistes ni el diagrama íntegre."
     },
     "estats": {
       "path": null,
@@ -49,6 +53,26 @@
   "render_manifest": null,
   "evidence": [
     {
+      "path": "10-fragments-contrastats-2026-10-16.md",
+      "label": "Fragments funcionals contrastats al dossier",
+      "note": "Contracte local i/o límits de dependències, fonts i pendents específics; no validació íntegra ni nova prova de negoci."
+    },
+    {
+      "path": "revisio-grafica-pagines-permisos-2026-10-16.md",
+      "label": "Contrast gràfic, pàgines i permisos",
+      "note": "Mètodes/línies, gates terminals, sessió, rols, CSRF i abast per frontera; revisió parcial."
+    },
+    {
+      "path": "10-evidencia-contrast-grafic-2026-10-16.json",
+      "label": "Evidència de 3 SVG i fonts editables",
+      "note": "Estil comú i hashes. No promociona el perfil ni certifica E2E."
+    },
+    {
+      "path": "revisio-funcional-2026-10-16.md",
+      "label": "Revisió funcional parcial 16/10/2026",
+      "note": "Observació específica, components, dependències PR i criteri de comprovació; sense proves de negoci reexecutades."
+    },
+    {
       "path": "uc-020-auditoria-tracabilitat-2026-09-29.md",
       "label": "uc-020-auditoria-tracabilitat-2026-09-29",
       "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
@@ -59,12 +83,16 @@
       "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
     }
   ],
-  "pending_note": "Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.",
+  "pending_note": "Completar contrast de totes les branques/callers i les sis peces UML, permisos per recurs i proves d’entorn. Els stubs terminals i canals sense bootstrap no acrediten flux habilitat. Vegeu revisio-grafica-pagines-permisos-2026-10-16.md.",
   "previous_readme": {
     "path": "README-abans-format-v1-2026-10-16.md",
     "sha256": "6965009617274247936459dd2511bf4e7882256bf050f18505c69fa117fe0e57"
   },
   "documents": [
+    {
+      "path": "10-fragments-contrastats-2026-10-16.md",
+      "label": "Extracte funcional contrastat i pendents acotats"
+    },
     {
       "path": "2026-10-12-course-web-balance-concurrency.md",
       "label": "2026-10-12-course-web-balance-concurrency"
@@ -100,6 +128,18 @@
     {
       "path": "uc-020.md",
       "label": "uc-020"
+    },
+    {
+      "path": "revisio-funcional-2026-10-16.md",
+      "label": "Revisió funcional parcial 16/10/2026"
+    },
+    {
+      "path": "revisio-grafica-pagines-permisos-2026-10-16.md",
+      "label": "Contrast gràfic i permisos"
+    },
+    {
+      "path": "10-evidencia-contrast-grafic-2026-10-16.json",
+      "label": "Evidència dels fragments gràfics"
     }
   ],
   "catalogue_id": "UC-020",
@@ -108,7 +148,7 @@
       "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-020.md",
       "label": "Fitxa funcional històrica",
       "status": "NO_REVALIDAT",
-      "sha256_lf": "21a8f9f3ea216795da9f862fa1f57df53b8a50c024187435d2924ef62437927b"
+      "sha256_lf": "8ec40c3cdc461c861577d3c68a72e4aa1adb6f4a4f1516661116c537a9b37a4c"
     },
     {
       "path": "documentacio-pendent-validacio/07-uml-integrat/uc-020-activitats-pagines-actual-final.md",
@@ -120,7 +160,7 @@
       "path": "documentacio-pendent-validacio/07-uml-integrat/uc-020-aplicar-alumne-prisma.md",
       "label": "uc-020-aplicar-alumne-prisma",
       "status": "NO_REVALIDAT",
-      "sha256_lf": "794a81f94b947b5ee8230c533042a86309f783fd4364a5ed759610d28dce0c76"
+      "sha256_lf": "cf213c5f5fde3cffdbfc9161ac1a7d2e21005ca89380196d4a53d09694931b40"
     },
     {
       "path": "documentacio-pendent-validacio/07-uml-integrat/uc-020-auditoria-tracabilitat-2026-09-29.md",
@@ -176,5 +216,22 @@
       "status": "NO_REVALIDAT",
       "sha256_lf": "cdf2ea4b65c2ebddde02f6bfe8974d3790d781bc637fb97831f197aa571c5684"
     }
-  ]
+  ],
+  "existing_sources": [],
+  "functional_review": {
+    "date": "2026-10-16",
+    "baseline": "5693958af0e6f79311f35b75797d9f0b5db231cd",
+    "status": "FLUX_CONTRASTAT_PARCIAL",
+    "claims_changed": 5,
+    "uml_fragment_rewritten": false,
+    "report": "revisio-funcional-2026-10-16.md"
+  },
+  "graphical_review": {
+    "date": "2026-10-16",
+    "status": "CONTRAST_GRAFIC_I_PERMISOS_PARCIAL",
+    "report": "documentacio/04-casos-us/UC-020/revisio-grafica-pagines-permisos-2026-10-16.md",
+    "http_surfaces": 1,
+    "closed_http_surfaces": [],
+    "full_case_verified": false
+  }
 }

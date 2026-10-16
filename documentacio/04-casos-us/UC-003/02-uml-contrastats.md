@@ -1,5 +1,10 @@
 # UC-003 — UML contrastats ACTUAL(main), DESENVOLUPAT i FINAL
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-003.** Recepció de notificació, execució del worker i resultat econòmic són etapes diferents. Un callback rebut no acredita una factura ni una projecció acadèmica completades.
+> [Contrast funcional i components al tall local](revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Convenció:** **ACTUAL Git=main** no és producció. El nom ACTUAL dels diagrames es refereix exclusivament a l'estat executable auditat del repositori `eda2f15f`. **DESENVOLUPAT** són propostes de PR #211 i #267 encara no integrades. **FINAL** és contracte d'acceptació, no implementació confirmada. Font de cada relació: `RedsysCallbackService` L30–92, `QueueRepository` L50–170, `Worker` L21–101, `Dispatcher` L27–45, `process-redsys-callback-queue.php` L104–161.
 
 ## UC / actors i superfícies

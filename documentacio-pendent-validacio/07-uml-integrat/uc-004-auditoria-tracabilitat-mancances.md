@@ -25,7 +25,7 @@ Per tant, l'estat correcte del cas és:
 
 ## 2. Fitxa funcional existent — revisió
 
-Fitxer existent: `documentacio/06-fitxes-funcionals/uc-004.md`.
+Fitxer existent: `documentacio-pendent-validacio/06-fitxes-funcionals/uc-004.md`.
 
 ### 2.1 Punts correctes
 
@@ -250,11 +250,11 @@ Això augmenta la maduresa del nucli, però no acredita el flux de la pantalla p
 
 ## 8. Fitxers UML que faltaven i s'han creat en aquesta branca
 
-- `documentacio/07-uml-integrat/uc-004-cas-us-actual-final.md`
-- `documentacio/07-uml-integrat/uc-004-classes-actual-final.md`
-- `documentacio/07-uml-integrat/uc-004-sequencies-actual-final.md`
-- `documentacio/07-uml-integrat/uc-004-activitats-actual-final.md`
-- `documentacio/07-uml-integrat/uc-004-inventari-artefactes.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-004-cas-us-actual-final.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-004-classes-actual-final.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-004-sequencies-actual-final.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-004-activitats-actual-final.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-004-inventari-artefactes.md`
 - aquest fitxer de traçabilitat i mancances.
 
 El fitxer existent `uc-004-emetre-factura-abans-cobrar.md` continua sent una bona síntesi integrada, però ja no ha d'assumir la càrrega d'explicar per si sol totes les diferències ACTUAL/FINAL.
@@ -292,13 +292,13 @@ El fitxer existent `uc-004-emetre-factura-abans-cobrar.md` continua sent una bon
 
 ## 11. Artefactes relacionats
 
-- `documentacio/06-fitxes-funcionals/uc-004.md`
-- `documentacio/07-uml-integrat/uc-004-emetre-factura-abans-cobrar.md`
-- `documentacio/07-uml-integrat/uc-004-cas-us-actual-final.md`
-- `documentacio/07-uml-integrat/uc-004-classes-actual-final.md`
-- `documentacio/07-uml-integrat/uc-004-sequencies-actual-final.md`
-- `documentacio/07-uml-integrat/uc-004-activitats-actual-final.md`
-- `documentacio/07-uml-integrat/uc-004-inventari-artefactes.md`
+- `documentacio-pendent-validacio/06-fitxes-funcionals/uc-004.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-004-emetre-factura-abans-cobrar.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-004-cas-us-actual-final.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-004-classes-actual-final.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-004-sequencies-actual-final.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-004-activitats-actual-final.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-004-inventari-artefactes.md`
 - `sif/src/Service/InvoiceBeforePaymentService.php`
 - `sif/src/Service/InvoiceBeforePaymentPayloadBuilder.php`
 - `sif/src/Service/InvoiceService.php`

@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-060 - Síntesi del flux parcial"])
+ F0["El resum local agrega fonts disponibles i l'inspector llegeix<br/>runtime"]
+ S --> F0
+ F1["salut de fitxers, restauracions o proveïdors externs requereix<br/>sondes/evidències específiques"]
+ F0 --> F1
+ F2["una font absent no equival a zero errors"]
+ F1 --> F2
+ L["Hi ha 2 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

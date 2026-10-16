@@ -1,0 +1,7 @@
+sequenceDiagram
+autonumber
+participant C as Caller
+participant H as debt-claims/manage.php i<br/>claim-payments/register.php
+C->>H: GET o POST
+H-->>C: 503 UNAVAILABLE, ok=false
+Note over C,H: Retorn terminal abans de POST, HMAC i rols del<br/>cos antic. Les classes de domini no acrediten<br/>que aquesta API estigui activa.

@@ -1,0 +1,29 @@
+sequenceDiagram
+autonumber
+actor A as Comprador A
+actor B as Comprador B
+participant S as Capacity Reservation<br/>Service [DISSENY]
+participant R as Capacity Reservation<br/>Repository [DISSENY]
+participant P as Capacity Policy [DISSENY]
+participant DB as BD SIF
+A->>S: reserve(edició E,1,requestA)
+B->>S: reserve(edició E,1,requestB)
+S->>R: lockResource(E) [serialitzar peticions]
+R->>DB: Bloquejar aforament/recompte de reserva
+S->>P: maximum(E), reserves ocupants
+alt Última plaça disponible
+ S->>R: insertOrReuse(requestA,1 plaça,expiresAt)
+ R-->>A: UUID_RESERVATION_A
+ S-->>B: Sense plaça, conflicte/llista d'espera
+else No hi ha capacitat
+ S-->>A: Sense plaça
+ S-->>B: Sense plaça
+end
+opt A confirma cobrament i reserva vigent
+ S->>R: changeState(A,versió,CONFIRMED)
+end
+opt A no paga i venç el termini
+ S->>R: changeState(A,versió,RELEASED)
+end
+Note over S,DB: Procés OBJECTIU: ni locks, ni worker<br/>d'expiració, ni política d'aforament estan<br/>acreditats al PHP
+Note over A,DB: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Definir recurs/capacitat i<br/>política, reservar amb concurrència i registrar<br/>expiració/alliberament són requisits pendents,<br/>operació comercial i DDL no acrediten executor<br/>ni caducitat automàtica d'inscripció.

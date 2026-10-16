@@ -1,4 +1,9 @@
 # UC-108 — Sol·licitar i gestionar un tastet gratuït
+
+<!-- functional-review-139:2026-10-16 -->
+> **Revisió funcional parcial 16/10/2026 · UC-108.** L'alta gratuïta no genera factura ni cobrament; consentiment, confirmació i matrícula continuen essent estats diferenciats. Les PR de recuperació i bloqueig d'altes no es donen per integrades.
+> [Contrast, UML, fonts i criteri específic](revisio-funcional-2026-10-16.md). Tall `5693958af0e6f79311f35b75797d9f0b5db231cd`; no certifica totes les afirmacions de la fitxa ni proves/producció. Els estats antics es conserven com a antecedents del seu tall.
+<!-- /functional-review-139 -->
 **Auditoria reconciliada · 09/10/2026.** Base de contrast: `main@3b50a7b5bbc08c70bb552cd4af3856e1ed1c2078`.
 **Semàfor:** BLOQUEJADA per integrar el flux mutador; documentació reconciliada parcial. Cap prova de producció ni de desplegament.
 

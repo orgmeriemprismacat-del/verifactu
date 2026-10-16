@@ -1,0 +1,21 @@
+sequenceDiagram
+actor T as Responsable tècnica
+participant C as Legacy Fiscal Cutover<br/>Service [DISSENY]
+participant Old as Callback llegat [runtime<br/>per verificar]
+participant New as Redsys Callback Service<br/>[PHP]
+participant W as Redsys Callback Worker<br/>[PHP]
+participant R as Reconciliation UC-82<br/>[DISSENY]
+T->>C: Aprovar tall després d'inventari/proves
+C->>Old: Desactivar efectes fiscals/pagament [pendent]
+C->>New: Activar ruta SIF per DS_ORDER i signatura
+alt Arriba notificació tardana també a ruta antiga
+ Old-->>C: Detectar doble arribada/effecte antic
+ C->>R: Comprovar banc, UUID_PAYMENT i factura ja creada
+else Callback arriba a ruta nova
+ New->>New: Validar intenció/import/terminal i encolar o reutilitzar
+ New->>W: Processar job únic amb idempotència
+ W-->>C: UUID_FACTURA/UUID_PAYMENT o incidència
+end
+C-->>T: Evidència runtime de via única o tall encara pendent
+Note over Old,New: No s'ha verificat desactivació de cap callback<br/>del web productiu.
+Note over T,R: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Inventariar<br/>callbacks/writers actius, comparar substitut,<br/>executar proves i aplicar gate de retirada són<br/>fases de cutover, l'existència de callback SIF i<br/>projecció llegat no desactiva totes les vies<br/>productives.

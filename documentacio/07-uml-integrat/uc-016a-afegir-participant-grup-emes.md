@@ -1,5 +1,10 @@
 # UC-16a · Afegir un participant després d'emetre la factura de grup
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-016a.** Existeix un planificador d'alta de participant que exigeix política de repreu i acció fiscal explícites. Retorna accions planificades; executable=true en el pla no prova que s'hagin executat.
+> [Contrast funcional i components al tall local](../04-casos-us/UC-016a/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Funció:** incorporar una nova inscripció a un grup quan la factura original ja existeix. El catàleg indica «**Complementària o rectificativa, mai edició directa**»; la via fiscal concreta, la política de grup i els imports són **decisions pendents**, no un resultat calculat pel servei actual. **Estat:** l'emissió inicial del grup existeix (`RedsysGroupInvoiceService`, `ManualGroupInvoiceService`, `LegacyGroupInvoicePayloadBuilder`); **no s'ha acreditat** un orquestrador executable `addParticipantAfterIssue`.
 
 ## 1. Fitxa específica
@@ -197,7 +202,7 @@ Note over C,G: Orquestració i registre de fons NO implementats, no modificar fa
 
 ## 5. Traçabilitat
 
-[Fitxa UC-16a original](../06-fitxes-funcionals/uc-016a.md) · [UC-16 grup](uc-016-facturar-grup.md) · [UC-05 rectificació](uc-005-rectificar-factura.md) · [UC-02 cobrament](uc-002-registrar-cobrament-factura.md) · [UC-71 canvi](uc-071-registrar-canvi-curs-complet.md) · [Revisió fons per inscripció](00-revisio-moviments-inscripcions.md) · [LegacyGroupInvoicePayloadBuilder](../../sif/src/Service/LegacyGroupInvoicePayloadBuilder.php) · [ManualRectificationService](../../sif/src/Service/ManualRectificationService.php) · [OperationalEventRepository](../../sif/src/Repository/OperationalEventRepository.php).
+[Fitxa UC-16a original](../06-fitxes-funcionals/uc-016a.md) · [UC-16 grup](../../documentacio-pendent-validacio/07-uml-integrat/uc-016-facturar-grup.md) · [UC-05 rectificació](../../documentacio-pendent-validacio/07-uml-integrat/uc-005-rectificar-factura.md) · [UC-02 cobrament](../../documentacio-pendent-validacio/07-uml-integrat/uc-002-registrar-cobrament-factura.md) · [UC-71 canvi](../../documentacio-pendent-validacio/07-uml-integrat/uc-071-registrar-canvi-curs-complet.md) · [Revisió fons per inscripció](../../documentacio-pendent-validacio/07-uml-integrat/00-revisio-moviments-inscripcions.md) · [LegacyGroupInvoicePayloadBuilder](../../sif/src/Service/LegacyGroupInvoicePayloadBuilder.php) · [ManualRectificationService](../../sif/src/Service/ManualRectificationService.php) · [OperationalEventRepository](../../sif/src/Repository/OperationalEventRepository.php).
 
 **Sense proves executades.** Bloquejants de tancament: política d'ampliació, classificació fiscal, autorització empresa/responsable, ledger individual, transacció amb llegat i prova d'idempotència.
 

@@ -1,0 +1,27 @@
+sequenceDiagram
+autonumber
+actor G as Gestió
+participant S as Prisma Moodle<br/>Reconciliation Service<br/>[DISSENY]
+participant L as Inscripcions Prisma
+participant M as Moodle Enrollment Gateway<br/>[DISSENY]
+participant R as Enrollment Mapping<br/>Repository [DISSENY]
+participant E as academic_economic_state_event<br/>[SQL definit]
+G->>S: Reconciliar edició i participants amb CORRELATION_ID
+S->>L: Llegir inscripcions, curs, estat i persona
+S->>M: Consultar usuaris, cursos, rols i matrícules
+S->>R: Comparar ID_INSC amb identificadors Moodle i guardar divergències
+alt Identitat/accés sense política resolta
+ S-->>G: Revisió UC-126/124, sense canvis
+else Falta matrícula i alta autoritzada
+ G->>S: Aprovar reparació de la fila
+ S->>M: applyIdempotent(createEnrollment amb clau original)
+ opt La resposta es perd o Moodle falla després d'escriure
+  S->>M: Reconsultar la mateixa persona+curs/matrícula
+ end
+ M-->>S: ID_MOODLE_ENROLLMENT real o incidència
+ S->>R: Registrar resultat de la fila i mapeig
+ S->>E: append(ACADEMIC_ACCESS_CHANGED,abans,després,ruleVersion)
+ S-->>G: Reparació verificada o pendent, cap canvi fiscal/econòmic
+end
+Note over S,M: Servei/connector Moodle i repositori de mapeig<br/>no acreditats al PHP SIF revisat.
+Note over G,E: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Comparar identitats i<br/>matrícules Prisma/Moodle, registrar diferències<br/>i aplicar reparació autoritzada és el flux<br/>objectiu, LegacySyncService projecta dades de<br/>negoci al llegat i no implementa aquesta<br/>conciliació acadèmica universal.

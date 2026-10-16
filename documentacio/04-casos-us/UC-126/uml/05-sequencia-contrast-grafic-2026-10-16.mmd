@@ -1,0 +1,24 @@
+sequenceDiagram
+autonumber
+actor G as Gestió
+participant S as Canonical Identity<br/>Resolution Service<br/>[DISSENY]
+participant I as Identity Mapping<br/>Repository [DISSENY]
+participant L as Inscripcions / SIF fiscal
+participant M as Moodle Identity Gateway<br/>[DISSENY]
+participant P as Propagació UC-120/129<br/>[pendent]
+G->>S: Revisar dues matrícules amb mateix email i diferent DNI
+S->>I: Cercar equivalències existents i fonts
+S->>L: Comparar ID_INSC, pagador, receptor i factures sense mutar-les
+S->>M: Consultar usuaris i matrícules Moodle
+S-->>G: Dues persones o conflicte pendent, impacte dels recursos
+alt Identitat no acreditada
+ G->>S: Deixar en revisió
+ S->>I: Registrar conflicte i accessos restringits
+else Es confirma que són dues persones
+ G->>S: Aprovar separació i relacions de pagador
+ S->>I: Guardar mapping sense fusionar factures ni consentiments
+ S->>P: Propagar contacte/matrícula a cada subjecte autoritzat
+ P-->>S: Resultats per sistema o incidència
+end
+Note over S,P: Cap CHARGE, reassignació de saldo ni UPDATE de<br/>receptor fiscal d'una factura emesa.
+Note over G,P: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Detectar conflicte amb IDs<br/>i evidència, decidir vinculació/escissió i<br/>propagar amb traça és el flux objectiu,<br/>view/proposeChange no fusionen identitats ni<br/>concedeixen permisos entre sistemes.

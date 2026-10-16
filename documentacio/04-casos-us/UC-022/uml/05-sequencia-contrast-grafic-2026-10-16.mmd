@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Manual Payment Service<br/>PHP local
+Note over C,S: UC-022 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: registerByUuid(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: ManualPaymentService consulta factura<br/>per UUID o número i construeix pagament d'ingrés<br/>acreditat, PaymentService valida<br/>data/import/assignacions i compara reús, la<br/>consulta bancària externa no la fa el builder.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 11 superfícies HTTP relacionades al tall<br/>local, amb 3 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

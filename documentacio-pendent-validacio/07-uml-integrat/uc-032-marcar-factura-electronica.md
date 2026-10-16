@@ -1,5 +1,71 @@
 # UC-32 · Marcar o desmarcar factura electrònica
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `DISSENY_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-032.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-032/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-032/README.md).
+
+La preferència E_FACT requereix acció autoritzada i auditada; després cal seleccionar format/canal i executar lliurament UC-123; la columna inicial de factura no acredita les dues fases.
+
+**Frontera funcional:** Hi ha 4 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència conserva l’escenari FINAL existent amb avís de vigència; els passos pendents no es declaren implementats. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-032 classes · contrast parcial](../../documentacio/04-casos-us/UC-032/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-032/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-032/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · FINAL conservat
+
+![UC-032 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-032/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-032/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-032/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-032 activitats · contrast parcial](../../documentacio/04-casos-us/UC-032/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-032/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-032/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Escenari FINAL conservat i delimitat, sense acreditació d’execució completa. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** DISSENY_PARCIAL.
+
+La preferència E_FACT requereix acció autoritzada i auditada; després cal seleccionar format/canal i executar lliurament UC-123; la columna inicial de factura no acredita les dues fases.
+
+**Correspondència amb la fitxa:** `UC32-FLOW-001`, `UC32-COMP-001`, `UC32-FISC-001`, `UC32-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-032.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-032.** E_FACT i lliurament electrònic no són el mateix. El fet que existeixi una columna o una taula de delivery no acredita un flux complet de preferència, format i prova d'entrega.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-032/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu canònic:** gestionar la preferència o sol·licitud de factura electrònica com a **acció separada** amb usuari, data i motiu, sense reescriure factura fiscal. **No és** generar un document electrònic ni acreditar-ne el lliurament: aquests passos corresponen a UC-123.
 
 ## 1. Evidència i fitxa
@@ -144,3 +210,6 @@ Note over S,D: E_FACT no equival a generar, enviar o lliurar una factura electr�
 ## 5. Traçabilitat
 
 [UC-32 original](../06-fitxes-funcionals/uc-032.md) · [UC-123 lliurament original](../06-fitxes-funcionals/uc-123.md) · [UC-36 documents](uc-036-generar-consultar-documents.md) · [InvoiceRepository](../../sif/src/Repository/InvoiceRepository.php) · [Migració electronic_invoice_delivery](../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql).
+
+
+</details>

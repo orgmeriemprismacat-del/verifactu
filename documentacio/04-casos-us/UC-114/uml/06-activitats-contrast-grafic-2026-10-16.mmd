@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-114 - Requisits FINAL"])
+ F0["Proposar canvi de producte amb versió base, enumerar operacions<br/>afectades i decidir propagació/nova acceptació són requisits"]
+ S --> F0
+ F1["comparar snapshot d'una DS_ORDER només protegeix aquella intenció"]
+ F0 --> F1
+ L["Hi ha 4 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["DISSENY: execució completa pendent"])
+ L --> E

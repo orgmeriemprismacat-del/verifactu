@@ -1,0 +1,24 @@
+sequenceDiagram
+actor R as Responsable
+actor A as Auditor
+participant S as Temporary Auditor Access<br/>Service [DISSENY]
+participant G as Auditor Access Grant<br/>Repository [DISSENY]
+participant D as Fiscal Document Access<br/>Repository [SQL definit]
+R->>S: Concedir només lectura a factura F fins a data T
+S->>G: Guardar grant de F, actor i vigència
+G-->>S: grantId/token d'abast limitat
+A->>S: Consultar F
+S->>G: Verificar identitat, vigència, permís i revocació
+alt Fora d'abast o revocat
+ G-->>S: DENIED
+ S->>D: Registrar intent denegat
+ S-->>A: Sense accés a dades alienes
+else Autoritzat
+ G-->>S: ALLOWED
+ S->>D: Registrar lectura de F
+ S-->>A: Només document permès
+end
+R->>S: Revocar grantId
+S->>G: Registrar revocació i invalidar accessos futurs
+Note over S,G: La traça SQL no implementa, per si sola,<br/>l'enforcement del grant.
+Note over R,D: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Concedir accés amb abast i<br/>venciment, comprovar dret a cada petició i<br/>registrar consulta/denegació són requisits, el<br/>repositori de logs no acredita emissió o<br/>revocació del dret temporal.

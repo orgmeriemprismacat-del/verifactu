@@ -1,0 +1,20 @@
+classDiagram
+direction TB
+class FiscalRecordRepository {
+ <<PHP_local>>
+ +findQueuedResult(db, idempotencyKey, forUpdate, requestHash)
+ +latestForInvoice(db, uuidFactura, forUpdate)
+ +queueStateForRecord(db, uuidFactura, fiscalOrder, forUpdate)
+ +create(db, invoice, recordType, idempotencyKey, payload, markCancelled)
+ +previewPayload(db, recordType, payload)
+}
+class AeatSubmissionAttemptRepository {
+ <<PHP_local>>
+ +begin(db, queueItem, payload)
+ +complete(db, uuidAttempt, status, response)
+ +fail(db, uuidAttempt, status, detail, evidenceId)
+ +anchorEvidenceResponse(db, uuidAttempt, evidenceId, responseSha256, httpStatus)
+ +markStartedUncertain(db, uuidAttempt, detail)
+ +completeUncertainFromEvidence(db, uuidAttempt, evidenceId, status, response)
+}
+note for FiscalRecordRepository "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

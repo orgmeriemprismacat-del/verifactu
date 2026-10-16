@@ -1,0 +1,22 @@
+classDiagram
+direction TB
+class RedsysCallbackWorker {
+ <<PHP_local>>
+ +runOne(db, workerId, now)
+ +runOneForDsOrder(db, dsOrder, workerId, now)
+}
+class RedsysCallbackQueueRepository {
+ <<PHP_local>>
+ +enqueue(db, notificationId, uuidIntent)
+ +findByNotificationId(db, notificationId)
+ +claimNext(db, workerId, now)
+ +claimByDsOrder(db, dsOrder, workerId, now)
+ +assertClaimOwned(db, id, workerId, attempts)
+ +markProcessed(db, id, result, now, workerId, attempts)
+ +markRetry(db, id, availableAt, error, workerId, attempts)
+ +markIncident(db, id, error, workerId, attempts)
+ +recoverStaleLockByDsOrder(db, dsOrder, now)
+ +recoverStaleLocks(db, now)
+}
+RedsysCallbackWorker --> RedsysCallbackQueueRepository : dependencia tipada
+note for RedsysCallbackWorker "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

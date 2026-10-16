@@ -8,6 +8,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import sys
+sys.dont_write_bytecode = True
+
 spec = importlib.util.spec_from_file_location('uc_docs', Path(__file__).with_name('check-uc-documentation.py'))
 guard = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(guard)
@@ -337,6 +340,19 @@ class DocumentationGuardTest(unittest.TestCase):
             sources.append({'path': p.relative_to(self.root).as_posix(), 'label': name, 'status': 'NO_REVALIDAT', 'sha256_lf': guard.sha256_lf(p)})
         artifacts = preparer.reference_artifacts(self.root, sources)
         self.assertTrue(artifacts['classes']['source_path'].endswith('uc-999-classes-actual-final.md'))
+
+    def test_reference_can_use_retained_documentation_folder(self):
+        self.reference_fixture()
+        current = self.root / 'documentacio/06-fitxes-funcionals/uc-999.md'
+        current.parent.mkdir(parents=True)
+        current.write_text('# Retained existing card\n', encoding='utf-8')
+        relative = current.relative_to(self.root).as_posix()
+        self.data['existing_sources'] = [{'path': relative, 'label': 'Retained card', 'status': 'NO_REVALIDAT', 'sha256_lf': guard.sha256_lf(current)}]
+        self.data['artifacts']['fitxa']['source_path'] = relative
+        self.save()
+        self.assertEqual([], guard.validate_dossier(self.folder))
+        mapped = preparer.reference_artifacts(self.root, self.data['existing_sources'] + self.data['historical_sources'])
+        self.assertEqual(relative, mapped['fitxa']['source_path'])
 
 
 if __name__ == '__main__':

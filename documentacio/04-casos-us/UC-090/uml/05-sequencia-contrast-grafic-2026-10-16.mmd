@@ -1,0 +1,25 @@
+sequenceDiagram
+actor G as Gestió
+participant S as Late Discount Decision<br/>Service [DISSENY]
+participant I as Factura/línies i<br/>fact_rels [SIF]
+participant P as payment_transaction [SIF]
+participant E as Operational Event<br/>Repository [PHP]
+participant F as Classificador fiscal<br/>UC-74 [DISSENY]
+participant R as Manual Rectification<br/>Service [PHP]
+participant M as Moviment individual<br/>[PROPOSTA]
+G->>S: Aprovar evidència de descompte de ID_INSC B
+S->>I: Llegir factura de grup i línia de B
+S->>P: Verificar un CHARGE extern i pagador real
+S->>E: append(proposta,abans,després,actor) [integració pendent]
+S->>F: Classificar nova quantia fiscal per B
+opt Rectificativa aprovada
+ F-->>S: Via/import/concepte aprovats
+ S->>R: issueByUuid(factura,input)
+ R-->>S: UUID_FACTURA_R, original intacta
+end
+opt Devolució efectiva o saldo intern autoritzats
+ S->>M: Registrar quantia de B i vincle a CHARGE original [pendent]
+end
+S-->>G: Estat fiscal, de fons i acadèmic separats
+Note over S,M: Aprovar descompte NO acredita una transferència<br/>bancària ni crea REFUND.
+Note over G,M: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Rebre evidència tardana,<br/>registrar decisió/diferència i classificar<br/>impacte abans d'executar corrector o retorn, el<br/>writer i l'executor rectificatiu no resolen tota<br/>l'orquestració del descompte tardà.

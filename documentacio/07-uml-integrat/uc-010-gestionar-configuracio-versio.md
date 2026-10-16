@@ -25,7 +25,7 @@ L'activació **no desplega**: només registra com a activa una candidata que ja 
 | --- | --- |
 | Fitxa funcional | [UC-010](../06-fitxes-funcionals/uc-010.md) |
 | Auditoria vigent | [Auditoria 2026-10-08](uc-010-auditoria-detallada-2026-10-08.md) |
-| Auditoria històrica | [Auditoria 2026-10-04](uc-010-auditoria-detallada-2026-10-04.md) |
+| Auditoria històrica | [Auditoria 2026-10-04](../../documentacio-pendent-validacio/07-uml-integrat/uc-010-auditoria-detallada-2026-10-04.md) |
 | Classes ACTUAL/FINAL | [Classes](uc-010-classes-actual-final.md) |
 | Seqüències ACTUAL/FINAL | [Seqüències](uc-010-sequencies-actual-final.md) |
 | Activitats per pàgina/apartat | [Activitats](uc-010-activitats-pagines-actual-final.md) |

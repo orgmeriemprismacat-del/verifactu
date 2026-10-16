@@ -4,13 +4,13 @@
   "title": "/ UC-072 — Frontera de baixa econòmica i decisió fiscal",
   "navigation_date": "2026-10-16",
   "profile": "index-v1",
-  "scope_note": "Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.",
+  "scope_note": "**CONTRAST GRÀFIC I PÀGINES/PERMISOS · 16/10/2026.** Tres vistes visibles a GitHub i 1 superfícies HTTP relacionades inventariades. Signatures i contracte de fragment, no recorregut exhaustiu. Fitxa existent corregida; sense tancament E2E ni desplegament. **CONSOLIDACIÓ PARCIAL:** fragments contrastats traspassats al dossier; definició, implementació i proves pendents diferenciades.",
   "artifacts": {
     "fitxa": {
       "path": null,
       "source_path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-027.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "La fitxa funcional ja existeix; pendent de revalidar-ne la vigència i el contingut, no de crear-la."
+      "note": "Fitxa existent amb correcció d’actors/permisos i fonts de pàgines. Resta d’afirmacions i recorregut complet pendents. [Fragments contrastats al dossier](10-fragments-contrastats-2026-10-16.md); la referència completa conserva el seu estat."
     },
     "casos_us": {
       "path": null,
@@ -22,19 +22,19 @@
       "path": null,
       "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-027-donar-de-baixa.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+      "note": "SVG i font editable de contrast parcial. No revalida totes les vistes ni el diagrama íntegre."
     },
     "sequencia": {
       "path": null,
       "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-027-donar-de-baixa.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+      "note": "SVG i font editable de contrast parcial. No revalida totes les vistes ni el diagrama íntegre."
     },
     "activitats": {
       "path": null,
       "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-027-donar-de-baixa.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+      "note": "SVG i font editable de contrast parcial. No revalida totes les vistes ni el diagrama íntegre."
     },
     "estats": {
       "path": null,
@@ -52,14 +52,38 @@
   "render_manifest": null,
   "evidence": [
     {
+      "path": "10-fragments-contrastats-2026-10-16.md",
+      "label": "Fragments funcionals contrastats al dossier",
+      "note": "Contracte local i/o límits de dependències, fonts i pendents específics; no validació íntegra ni nova prova de negoci."
+    },
+    {
+      "path": "revisio-grafica-pagines-permisos-2026-10-16.md",
+      "label": "Contrast gràfic, pàgines i permisos",
+      "note": "Mètodes/línies, gates terminals, sessió, rols, CSRF i abast per frontera; revisió parcial."
+    },
+    {
+      "path": "10-evidencia-contrast-grafic-2026-10-16.json",
+      "label": "Evidència de 3 SVG i fonts editables",
+      "note": "Estil comú i hashes. No promociona el perfil ni certifica E2E."
+    },
+    {
+      "path": "revisio-funcional-2026-10-16.md",
+      "label": "Revisió funcional parcial 16/10/2026",
+      "note": "Observació específica, components, dependències PR i criteri de comprovació; sense proves de negoci reexecutades."
+    },
+    {
       "path": "00-evidencia-fiscal-baixa-2026-10-10.md",
       "label": "00-evidencia-fiscal-baixa-2026-10-10",
       "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
     }
   ],
-  "pending_note": "Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.",
+  "pending_note": "Completar contrast de totes les branques/callers i les sis peces UML, permisos per recurs i proves d’entorn. Els stubs terminals i canals sense bootstrap no acrediten flux habilitat. Vegeu revisio-grafica-pagines-permisos-2026-10-16.md.",
   "previous_readme": null,
   "documents": [
+    {
+      "path": "10-fragments-contrastats-2026-10-16.md",
+      "label": "Extracte funcional contrastat i pendents acotats"
+    },
     {
       "path": "00-evidencia-fiscal-baixa-2026-10-10.md",
       "label": "00-evidencia-fiscal-baixa-2026-10-10"
@@ -75,6 +99,18 @@
     {
       "path": "03-validacio-rectificativa-completada-candidat-main-2026-10-11.md",
       "label": "03-validacio-rectificativa-completada-candidat-main-2026-10-11"
+    },
+    {
+      "path": "revisio-funcional-2026-10-16.md",
+      "label": "Revisió funcional parcial 16/10/2026"
+    },
+    {
+      "path": "revisio-grafica-pagines-permisos-2026-10-16.md",
+      "label": "Contrast gràfic i permisos"
+    },
+    {
+      "path": "10-evidencia-contrast-grafic-2026-10-16.json",
+      "label": "Evidència dels fragments gràfics"
     }
   ],
   "catalogue_id": "UC-027",
@@ -83,7 +119,7 @@
       "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-027.md",
       "label": "Fitxa funcional històrica",
       "status": "NO_REVALIDAT",
-      "sha256_lf": "50f1c139705b90e1c7908ec85417c7afb8f0d69475756109d08ed7c3f1378559"
+      "sha256_lf": "8eb8f962a8cbb4bf96345f8beb1ab4484cdf421cbe8caefc8b0656a9478eec2e"
     },
     {
       "path": "documentacio-pendent-validacio/07-uml-integrat/uc-027-072-auditoria-redisseny-baixa-sif-2026-10-04.md",
@@ -95,7 +131,24 @@
       "path": "documentacio-pendent-validacio/07-uml-integrat/uc-027-donar-de-baixa.md",
       "label": "uc-027-donar-de-baixa",
       "status": "NO_REVALIDAT",
-      "sha256_lf": "d0d019bb7af81a127ff814e266bab5e8c0c05cc47ad11545d364f601ab601f9b"
+      "sha256_lf": "40663dd8325bc74b0c972de11afaf8fec1a8e2038e53336a5778a78b83df8047"
     }
-  ]
+  ],
+  "existing_sources": [],
+  "functional_review": {
+    "date": "2026-10-16",
+    "baseline": "5693958af0e6f79311f35b75797d9f0b5db231cd",
+    "status": "FLUX_CONTRASTAT_PARCIAL",
+    "claims_changed": 14,
+    "uml_fragment_rewritten": false,
+    "report": "revisio-funcional-2026-10-16.md"
+  },
+  "graphical_review": {
+    "date": "2026-10-16",
+    "status": "CONTRAST_GRAFIC_I_PERMISOS_PARCIAL",
+    "report": "documentacio/04-casos-us/UC-027/revisio-grafica-pagines-permisos-2026-10-16.md",
+    "http_surfaces": 1,
+    "closed_http_surfaces": [],
+    "full_case_verified": false
+  }
 }

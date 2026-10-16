@@ -1,5 +1,10 @@
 # UC-013 — UML de REPOSITORI ACTUAL (main) i FINAL CANDIDAT
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-013.** Les dues fonts de finançament USOC no són un descompte ordinari. Emissió de la factura entitat i cobrament de l'entitat continuen essent fets diferents.
+> [Contrast funcional i components al tall local](revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 > **Integració documental 10/10/2026 (origen PR #387):** aquest document conserva el tall inspeccionat de `main` i els SHAs històrics. No acredita paritat de producció, execució de tests ni integració dels canvis funcionals UC-013 pendents.\n\n**Tall:** main@a3f576f8, PR #223@493f911e. **No és un UML de producció.** Modelat a partir de fitxers i mètodes citats a 00/01; render i revisió per owner encara **NO EXECUTATS**. Els nodes marcats CANDIDAT/#223 no consten integrats a main.
 
 ## A. Casos d'ús i pantalles — implementació parcial main

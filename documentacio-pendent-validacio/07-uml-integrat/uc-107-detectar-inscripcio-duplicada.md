@@ -1,5 +1,71 @@
 # UC-107 · Detectar una inscripció duplicada i evitar efectes econòmics dobles
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `DISSENY_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-107.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-107/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-107/README.md).
+
+Definir identitat persona/producte/edició, bloquejar abans de generar efectes i recuperar doble POST és el flux requerit; idempotència per la mateixa DS_ORDER no cobreix dues ordres diferents.
+
+**Frontera funcional:** inscripcioDuplicada.php accepta GET/POST i consulta DNI/curs/edició, sense autorització ni CSRF localitzats al handler; pot retornar ID i invoca num_rows() com a mètode. No aporta lock/unicitat per dues DS_ORDER diferents. És una bretxa documental i de codi pendent, no un flux corregit.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència conserva l’escenari FINAL existent amb avís de vigència; els passos pendents no es declaren implementats. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-107 classes · contrast parcial](../../documentacio/04-casos-us/UC-107/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-107/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-107/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · FINAL conservat
+
+![UC-107 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-107/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-107/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-107/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-107 activitats · contrast parcial](../../documentacio/04-casos-us/UC-107/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-107/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-107/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Escenari FINAL conservat i delimitat, sense acreditació d’execució completa. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** DISSENY_PARCIAL.
+
+Definir identitat persona/producte/edició, bloquejar abans de generar efectes i recuperar doble POST és el flux requerit; idempotència per la mateixa DS_ORDER no cobreix dues ordres diferents.
+
+**Correspondència amb la fitxa:** `UC107-FLOW-001`, `UC107-COMP-001`, `UC107-FISC-001`, `UC107-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-107.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-107.** Idempotència pel mateix DS_ORDER no evita dues altes amb ordres diferents. La PR de precheck/mutex és parcial i no s'atribueix al writer local.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-107/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu canònic:** comparar **persona, producte i edició** abans de crear o recuperar una reserva. Una petició equivalent reutilitza l'operació/inscripció anterior i no crea un segon `IDPAG`, enllaç de pagament, factura, cobrament ni comunicació contradictòria. **Decisió pendent al catàleg:** combinació exacta de document/correu/persona, producte i edició que defineix duplicat, i estats que permeten una nova alta.
 
 **Estat:** `RedsysPaymentIntentService::create()` compara dades i snapshot en reutilitzar **el mateix `DS_ORDER`**; `InvoiceService` i `PaymentService` disposen de claus d'idempotència pròpies, però **cap d'aquestes defenses comprova per si sola que una persona no hagi creat dues inscripcions diferents a la mateixa edició**. `LegacyCourseSnapshotRepository::findInscriptionByIdpag()` recupera la primera inscripció d'un `IDPAG` sense un contracte universal de detecció de duplicats. La unicitat comercial per persona/producte/edició és **orquestració pendent**.
@@ -175,3 +241,6 @@ Note over D,I: Per a dos clics paral·lels, les consultes objectiu requereixen u
 ## 5. Traçabilitat
 
 [UC-107 original](../06-fitxes-funcionals/uc-107.md) · [UC-106 reserva](uc-106-crear-reserva-abans-pagament.md) · [UC-115 aforament original](../06-fitxes-funcionals/uc-115.md) · [UC-25a IDPAG](uc-025a-comprovar-idpag-duplicats.md) · [UC-53 conciliació](uc-053-detectar-resoldre-divergencies.md) · [RedsysPaymentIntentService](../../sif/src/Service/RedsysPaymentIntentService.php) · [Migració comercial](../../sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql).
+
+
+</details>

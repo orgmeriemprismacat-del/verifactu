@@ -1,0 +1,29 @@
+sequenceDiagram
+autonumber
+actor G as Gestió
+participant A as Adjustment Classification<br/>Service [DISSENY]
+participant E as Operational Event<br/>Repository [PHP]
+participant F as Fiscal Correction<br/>Classifier [DISSENY]
+participant R as Manual Rectification<br/>Service [PHP]
+participant L as Fons per inscripció<br/>[PROPOSTA]
+participant Bank as Banc / registre refund<br/>UC-28
+G->>A: Proposar descompte després de facturar i cobrar
+A->>A: Comprovar servei, pagador, import cobrat i línia afectada
+A-->>G: Import anterior, descompte aprovat pendent i total nou
+G->>A: Aprovar causa i import individual
+A->>E: append(event,abans,després,actor,correlació)
+A->>F: Classificar impacte sobre document original
+alt Cal rectificativa
+ F-->>A: Via, tipus i import aprovats
+ A->>R: issueByUuid(uuidFacturaOriginal,input)
+ R-->>A: UUID_FACTURA_RECTIFICATIVA
+else No correspon nou document fiscal
+ F-->>A: Decisió motivada sense efecte
+end
+opt S'ha executat sortida bancària real al pagador legítim
+ Bank-->>A: Prova de sortida, quantia i origen
+ A->>L: Registrar sortida individual vinculada a UUID_PAYMENT original
+end
+A-->>G: Document i moviment diferenciats, factura original intacta
+Note over A,L: Ni el descompte aprovat ni la rectificativa<br/>demostren que s'hagi efectuat una devolució.
+Note over G,Bank: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Registrar abans/després i<br/>motiu, classificar efecte i seleccionar executor<br/>són fases d'ajust, el writer genèric d'events i<br/>el classificador de rectificativa no executen<br/>tot ajust/despesa possible.

@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-049 - Síntesi del flux parcial"])
+ F0["El productor tria destinatari/document/plantilla autoritzats"]
+ S --> F0
+ F1["l'outbox persisteix l'ordre"]
+ F0 --> F1
+ F2["claim reserva intent, el transport extern envia i complete<br/>confirma resultat. La classe de delivery no tria ni autoritza el<br/>contingut per si sola"]
+ F1 --> F2
+ L["Hi ha 5 superfícies HTTP relacionades al tall local, amb 2<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

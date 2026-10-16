@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-082 - Requisits FINAL"])
+ F0["Fixar identitat i conjunt del lot, comparar dues fonts, persistir<br/>items i resum i derivar reparacions és el flux objectiu"]
+ S --> F0
+ F1["l'eina TPV i el sync unidireccional no acrediten conciliació<br/>universal SIF/llegat"]
+ F0 --> F1
+ L["Hi ha 1 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["DISSENY: execució completa pendent"])
+ L --> E

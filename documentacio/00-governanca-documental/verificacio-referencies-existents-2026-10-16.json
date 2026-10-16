@@ -1,4 +1,70 @@
 {
-  "status": "PENDENT_COMPROVACIO_FINAL",
-  "scope": "Correcció dels índexs perquè obrin fitxes i UML existents, sense plantilles duplicades."
+  "date": "2026-10-16",
+  "decision": "DEC-DOC-UC-REFERENCIES-2026-10-16-03",
+  "scope": "Índexs nous corregits perquè obrin documentació existent, sense copiar fonts ni mantenir plantilles buides duplicades.",
+  "canonical_ids": 142,
+  "shared_dossiers": 1,
+  "profiles": {
+    "index-v1": 24,
+    "reference-v1": 116,
+    "rendered-v1": 3
+  },
+  "corrected_reference_indexes": 116,
+  "retired_own_generated_templates": {
+    "count": 812,
+    "verification": "Comparació byte a byte amb el generador anterior abans de retirar cada fitxer; només fitxers propis amb contingut idèntic.",
+    "names": [
+      "00-fitxa-funcional.md",
+      "03-casos-us.md",
+      "04-classes.md",
+      "05-sequencia.md",
+      "06-activitats.md",
+      "07-estats.md",
+      "08-components.md"
+    ],
+    "manifest_sha256": "d89e4daed955ee8aa58727d75eb05d2359486e0df43ff29cc30353b3bb3caa44"
+  },
+  "existing_primary_links_in_reference_indexes": 483,
+  "reference_types": {
+    "fitxa": 116,
+    "casos_us": 115,
+    "classes": 116,
+    "sequencia": 116,
+    "activitats": 19,
+    "components": 1
+  },
+  "legacy_readme_links_repaired": {
+    "documentacio/06-fitxes-funcionals/README.md": 140,
+    "documentacio/07-uml-integrat/README.md": 218
+  },
+  "validation": {
+    "guard_tests": 36,
+    "commands": [
+      {
+        "command": "python .github/scripts/check-uc-documentation.py",
+        "exit_code": 0,
+        "stdout": "PASS: 143 UC dossiers follow format v1; content/runtime completeness is not certified.",
+        "stderr": "",
+        "result": "PASS"
+      },
+      {
+        "command": "python .github/scripts/test-uc-documentation.py",
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "test_catalogue_covers_all_cases_and_preserves_variant_ids (__main__.DocumentationGuardTest.test_catalogue_covers_all_cases_and_preserves_variant_ids) ... ok\ntest_catalogue_duplicates_are_rejected (__main__.DocumentationGuardTest.test_catalogue_duplicates_are_rejected) ... ok\ntest_catalogue_identity_cannot_be_substituted (__main__.DocumentationGuardTest.test_catalogue_identity_cannot_be_substituted) ... ok\ntest_catalogue_missing_dossier_is_rejected (__main__.DocumentationGuardTest.test_catalogue_missing_dossier_is_rejected) ... ok\ntest_catalogue_source_change_requires_reconciliation (__main__.DocumentationGuardTest.test_catalogue_source_change_requires_reconciliation) ... ok\ntest_common_style_drift_requires_explicit_regeneration (__main__.DocumentationGuardTest.test_common_style_drift_requires_explicit_regeneration) ... ok\ntest_existing_reference_does_not_claim_reviewed_content (__main__.DocumentationGuardTest.test_existing_reference_does_not_claim_reviewed_content) ... ok\ntest_explicit_gaps_are_valid_but_do_not_claim_completion (__main__.DocumentationGuardTest.test_explicit_gaps_are_valid_but_do_not_claim_completion) ... ok\ntest_external_paths_are_rejected_without_network (__main__.DocumentationGuardTest.test_external_paths_are_rejected_without_network) ... ok\ntest_historical_prefix_does_not_absorb_child_variant (__main__.DocumentationGuardTest.test_historical_prefix_does_not_absorb_child_variant) ... ok\ntest_invalid_svg_xml_is_rejected (__main__.DocumentationGuardTest.test_invalid_svg_xml_is_rejected) ... ok\ntest_localhost_dependency_is_rejected (__main__.DocumentationGuardTest.test_localhost_dependency_is_rejected) ... ok\ntest_missing_final_or_duplicate_view_is_rejected (__main__.DocumentationGuardTest.test_missing_final_or_duplicate_view_is_rejected) ... ok\ntest_missing_link_target_is_rejected (__main__.DocumentationGuardTest.test_missing_link_target_is_rejected) ... ok\ntest_missing_uml_type_slot_is_rejected (__main__.DocumentationGuardTest.test_missing_uml_type_slot_is_rejected) ... ok\ntest_new_uc_without_manifest_is_not_silently_exempted (__main__.DocumentationGuardTest.test_new_uc_without_manifest_is_not_silently_exempted) ... ok\ntest_nonportable_or_active_svg_is_rejected_even_with_valid_hash (__main__.DocumentationGuardTest.test_nonportable_or_active_svg_is_rejected_even_with_valid_hash) ... ok\ntest_paths_cannot_escape_dossier (__main__.DocumentationGuardTest.test_paths_cannot_escape_dossier) ... ok\ntest_pending_and_not_applicable_need_a_reason (__main__.DocumentationGuardTest.test_pending_and_not_applicable_need_a_reason) ... ok\ntest_previous_readme_custody_is_checked (__main__.DocumentationGuardTest.test_previous_readme_custody_is_checked) ... ok\ntest_readme_drift_is_rejected (__main__.DocumentationGuardTest.test_readme_drift_is_rejected) ... ok\ntest_reference_can_use_retained_documentation_folder (__main__.DocumentationGuardTest.test_reference_can_use_retained_documentation_folder) ... ok\ntest_reference_mapping_prefers_dedicated_class_document (__main__.DocumentationGuardTest.test_reference_mapping_prefers_dedicated_class_document) ... ok\ntest_reference_profile_opens_existing_card_without_local_duplicate (__main__.DocumentationGuardTest.test_reference_profile_opens_existing_card_without_local_duplicate) ... ok\ntest_reference_profile_rejects_duplicate_local_template (__main__.DocumentationGuardTest.test_reference_profile_rejects_duplicate_local_template) ... ok\ntest_reference_source_must_be_registered (__main__.DocumentationGuardTest.test_reference_source_must_be_registered) ... ok\ntest_referenced_status_needs_a_document (__main__.DocumentationGuardTest.test_referenced_status_needs_a_document) ... ok\ntest_rendered_profile_accepts_complete_static_assets (__main__.DocumentationGuardTest.test_rendered_profile_accepts_complete_static_assets) ... ok\ntest_rendered_profile_requires_common_card_sections (__main__.DocumentationGuardTest.test_rendered_profile_requires_common_card_sections) ... ok\ntest_scaffold_cannot_claim_a_reviewed_artifact (__main__.DocumentationGuardTest.test_scaffold_cannot_claim_a_reviewed_artifact) ... ok\ntest_scaffold_keeps_explicit_pending_views_and_historical_sources (__main__.DocumentationGuardTest.test_scaffold_keeps_explicit_pending_views_and_historical_sources) ... ok\ntest_scaffold_must_keep_developed_and_final_distinct (__main__.DocumentationGuardTest.test_scaffold_must_keep_developed_and_final_distinct) ... ok\ntest_shared_dossier_does_not_increase_canonical_case_count (__main__.DocumentationGuardTest.test_shared_dossier_does_not_increase_canonical_case_count) ... ok\ntest_source_change_requires_new_render_evidence (__main__.DocumentationGuardTest.test_source_change_requires_new_render_evidence) ... ok\ntest_svg_is_linked_from_its_type_document (__main__.DocumentationGuardTest.test_svg_is_linked_from_its_type_document) ... ok\ntest_uc_identity_must_match_folder (__main__.DocumentationGuardTest.test_uc_identity_must_match_folder) ... ok\n\n----------------------------------------------------------------------\nRan 36 tests in 1.945s\n\nOK",
+        "result": "PASS"
+      }
+    ],
+    "markdown_documents": 375,
+    "local_link_targets": 3982,
+    "idempotent_preparer": "PASS, no files changed on repeat",
+    "source_and_business_trees": "No Git diff in historical documentation, original, sif, web or intranet",
+    "diff_check": "PASS"
+  },
+  "limitations": [
+    "Notació/nom utilitzats per localitzar referències; no revisió semàntica exhaustiva",
+    "PENDENT de peça no localitzada necessita cerca manual, no prova absència",
+    "No nova prova funcional o desplegament",
+    "Canvis locals, sense commit/push/PR/merge en aquesta correcció"
+  ]
 }

@@ -1,0 +1,8 @@
+classDiagram
+direction TB
+class ManualRefundService {
+ <<PHP_local>>
+ +registerByUuid(sifDb, uuidFactura, input)
+ +registerByNumVisible(sifDb, numVisible, input)
+}
+note for ManualRefundService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

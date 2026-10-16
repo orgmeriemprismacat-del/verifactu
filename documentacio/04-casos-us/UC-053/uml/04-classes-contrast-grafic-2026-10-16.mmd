@@ -1,0 +1,13 @@
+classDiagram
+direction TB
+class LegacySyncService {
+ <<PHP_local>>
+ +syncGroupPaymentProjection(sifDb, legacyDb, relations, paidTotal, movementDate, idpag, uuidInvoice)
+ +syncPackFullPayment(sifDb, legacyDb, relations, movementDate, uuidInvoice, uuidPayment)
+ +syncAfterSifSuccess(legacyDb, relations, uuidFactura, numVisible, estatCobrament)
+}
+class TpvReconciliationService {
+ <<PHP_local>>
+ +reconcile(inputHash, idempotencyKey, actorId, correlationId, rows)
+}
+note for LegacySyncService "Inventari parcial de signatures PHP. Cobertura funcional completa no<br/>acreditada, FINAL continua pendent."

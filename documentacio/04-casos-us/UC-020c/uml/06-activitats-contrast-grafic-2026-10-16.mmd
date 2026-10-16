@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-020c - Requisits FINAL"])
+ F0["Determinar regla temporal aplicable, congelar vigència i import a<br/>l'oferta i conservar-los fins a factura"]
+ S --> F0
+ F1["CommercialOfferService persisteix oferta, però no certifica totes<br/>les polítiques de promoció temporal"]
+ F0 --> F1
+ L["No s’ha acreditat una frontera HTTP pròpia en les fonts d’aquest<br/>contrast. Els components i requisits no es converteixen en<br/>pantalla existent. No és prova d’absència a tot el repositori o al<br/>hosting."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["DISSENY: execució completa pendent"])
+ L --> E

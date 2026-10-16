@@ -1,0 +1,27 @@
+sequenceDiagram
+actor G as Gestió
+participant S as Payment Extension Service<br/>[DISSENY]
+participant R as Extension Rule Policy<br/>[DISSENY]
+participant E as Operational Event<br/>Repository [PHP]
+participant B as Enrollment Cancellation<br/>Scheduler [DISSENY]
+participant F as Factura/pagaments SIF
+G->>S: Concedir pròrroga per ID_INSC amb motiu
+S->>F: Comprovar deute, responsable i pagaments
+S->>R: Calcular data amb regla versionada
+alt Regla o autorització no aprovades
+ R-->>S: Pendent
+ S-->>G: No inventar venciment ni baixa
+else Data i concessió aprovades
+ R-->>S: Venciment exacte
+ S->>E: append(motiu,abans,després) [integració pendent]
+ S->>B: Suspensió/reprogramació específica
+ B->>F: Revalidar deute en arribar al límit
+ alt Ingrés real acreditat
+  F-->>B: UUID_PAYMENT/import
+  B-->>G: Liquidat o parcial segons quantia
+ else No hi ha ingrés acreditat
+  B-->>G: Decidir accés/baixa per política, sense CHARGE fictici
+ end
+end
+Note over S,B: El scheduler i el registre funcional de pròrroga<br/>no estan implementats al PHP revisat.
+Note over G,F: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Registrar petició,<br/>venciment i regla de còmput, decidir pròrroga i<br/>reevaluar a la data són requisits, els<br/>repositoris d'events no fixen què significa<br/>segona setmana ni autoritzen baixa automàtica.

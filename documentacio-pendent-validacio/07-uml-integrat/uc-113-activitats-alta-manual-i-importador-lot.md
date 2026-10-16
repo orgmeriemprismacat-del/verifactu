@@ -1,5 +1,10 @@
 # UC-113 — Diagrames d'activitat d'alta manual i importador existent de matrícules en lot
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-113.** Alta manual de curs/grup, fitxer de pujada Moodle i aules obertes són casos diferents segons l'antecedent. No afegir IDs candidats ni confondre importació acadèmica amb cobrament.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-113/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Revisió:** 22/09/2026, codi `main` a `e71958b3026549bde09fb4b25f2ec3ba370937ec`; decisions de [fitxa UC-113](../06-fitxes-funcionals/uc-113.md). **Identificació resolta:** Meriem ha aportat la URL exacta de l'«importador de matrícules en lot», https://intranet.prisma.cat/cursos/inici-cursos/generar-fitxer-pujada-alumnes/ . El codi d'aquesta pantalla de la intranet genera el CSV de pujada d'**inscripcions ja existents a PrisMa**; no es tracta d'una caixa negra ni demostra cap parser separat que creï altes noves a la BD web. Per decisió de negoci, les activitats de la URL es detallen com a **cas propi** [amb diagrames de pàgina completa i de tots els apartats ACTUAL/FINAL](uc-moodle-pujada-alumnes-fitxa-activitats.md); l'alta web d'UC-113 i el canvi de curs UC-026 es mantenen com a accions diferents. La càrrega real posterior a Moodle no és observable en el PHP d'aquesta URL.
 
 ## Índex de pàgines, apartats i frontera

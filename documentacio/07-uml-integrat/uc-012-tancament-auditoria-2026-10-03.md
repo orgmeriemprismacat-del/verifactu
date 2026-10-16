@@ -34,8 +34,8 @@ Durant aquesta auditoria s'ha implementat el nucli SIF que faltava i una fronter
 
 ## 3. Fitxers de documentació principals
 
-- `documentacio/06-fitxes-funcionals/uc-012.md`
-- `documentacio/07-uml-integrat/uc-012-morositat-reclamacio.md`
+- `documentacio-pendent-validacio/06-fitxes-funcionals/uc-012.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-012-morositat-reclamacio.md`
 - `documentacio/07-uml-integrat/uc-012-inventari-codi-php-js-actual-final-2026-10-03.md`
 - `documentacio/07-uml-integrat/uc-012-classes-actual-final.md`
 - `documentacio/07-uml-integrat/uc-012-sequencies-activitats-actual-final.md`

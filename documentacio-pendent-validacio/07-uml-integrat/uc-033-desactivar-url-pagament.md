@@ -1,5 +1,49 @@
 # UC-33 · Desactivar una URL de pagament sense tocar la factura
 
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+PaymentLinkService.revoke bloqueja l'enllaç, retorna reús si ja és REVOKED o persisteix moment/actor/motiu/substitut; resolve denega l'estat revocat. El servei no anul·la la factura ni l'ingrés bancari.
+
+**Correspondència amb la fitxa:** `UC33-FLOW-001`, `UC33-COMP-001`, `UC33-FISC-001`, `UC33-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-033.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Límit concret observat:** revoke reutilitza una fila ja REVOKED sense comparar el motiu/substitut nous; no s’ha de documentar equivalència completa del replay d’aquesta operació.
+
+### Classes · fragment DESENVOLUPAT contrastat
+
+![UC-033 Classes - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-033/uml/04-classes-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-033/uml/04-classes-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-033/uml/04-classes-desenvolupat-revisio-2026-10-16.mmd)
+
+### Seqüència · fragment DESENVOLUPAT contrastat
+
+![UC-033 Seqüència - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-033/uml/05-sequencia-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-033/uml/05-sequencia-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-033/uml/05-sequencia-desenvolupat-revisio-2026-10-16.mmd)
+
+### Activitats · fragment DESENVOLUPAT contrastat
+
+![UC-033 Activitats - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-033/uml/06-activitats-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-033/uml/06-activitats-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-033/uml/06-activitats-desenvolupat-revisio-2026-10-16.mmd)
+
+**FINAL:** els requisits de canals, permisos i comportaments que no apareixen en aquest fragment continuen al disseny anterior, sense promocionar-los a implementats. Els diagrames anteriors s’obren com a antecedent, no com la seqüència DESENVOLUPAT d’aquest tall.
+
+<!-- /detailed-flow-139 -->
+
+<details>
+<summary>Text i UML anteriors conservats · tall històric / requisits FINAL</summary>
+
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-033.** La revocació ja existeix a PaymentLinkService i hi ha bloqueig per origen. Retirar un enllaç no desfà un cobrament confirmat ni invalida per si sol una notificació bancària legítima.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-033/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu canònic:** deixar inutilitzable una URL per iniciar **pagaments nous**, amb actor, data i motiu, **sense esborrar ni alterar la factura emesa**. És una operació específica del cicle UC-50; la revocació del token **no equival** a anul·lació de factura, baixa acadèmica, devolució ni cancel·lació bancària.
 
 ## 1. Estat contrastat i fitxa específica
@@ -146,3 +190,5 @@ Note over R,Q: Revocar la URL no anul·la el pagament iniciat ni la factura fisc
 ## 5. Traçabilitat
 
 [UC-33 original](../06-fitxes-funcionals/uc-033.md) · [UC-50 cicle d'URL](uc-050-cicle-enllac-pagament.md) · [UC-61 import pendent original](../06-fitxes-funcionals/uc-061.md) · [UC-03 callback](uc-003-processar-cobrament-redsys-asincron.md) · [UC-104 excés](uc-104-gestionar-exces-cobrament.md) · [Migració `payment_link`](../../sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql) · [RedsysCallbackService](../../sif/src/Service/RedsysCallbackService.php).
+
+</details>

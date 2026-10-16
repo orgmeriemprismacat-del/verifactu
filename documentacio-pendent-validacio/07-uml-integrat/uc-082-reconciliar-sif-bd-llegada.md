@@ -1,5 +1,71 @@
 # UC-82 · Reconciliar el SIF amb la base de dades llegada
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `DISSENY_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-082.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-082/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-082/README.md).
+
+Fixar identitat i conjunt del lot, comparar dues fonts, persistir items i resum i derivar reparacions és el flux objectiu; l'eina TPV i el sync unidireccional no acrediten conciliació universal SIF/llegat.
+
+**Frontera funcional:** Hi ha 1 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència conserva l’escenari FINAL existent amb avís de vigència; els passos pendents no es declaren implementats. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-082 classes · contrast parcial](../../documentacio/04-casos-us/UC-082/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-082/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-082/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · FINAL conservat
+
+![UC-082 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-082/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-082/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-082/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-082 activitats · contrast parcial](../../documentacio/04-casos-us/UC-082/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-082/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-082/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Escenari FINAL conservat i delimitat, sense acreditació d’execució completa. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** DISSENY_PARCIAL.
+
+Fixar identitat i conjunt del lot, comparar dues fonts, persistir items i resum i derivar reparacions és el flux objectiu; l'eina TPV i el sync unidireccional no acrediten conciliació universal SIF/llegat.
+
+**Correspondència amb la fitxa:** `UC82-FLOW-001`, `UC82-COMP-001`, `UC82-FISC-001`, `UC82-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-082.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-082.** Un lot de conciliació TPV existent no és tot el lot SIF–llegat amb identitat offline. Separar execució de comparació, diagnòstic d'items i reparació autoritzada.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-082/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu del catàleg:** execució de lot i **items de diferència per UUID, IDPAG, import i estat**, amb resolució traçada. **Frontera amb UC-53:** UC-82 prepara, executa/reutilitza i resumeix el lot de comparació; UC-53 diagnostica i aprova la reparació de cada item individual (també si es detecta fora d'un lot). Un mateix coordinador proposat `SifLegacyReconciliationService` ha de donar suport a totes dues accions, no dos serveis duplicats. **Estat [DISSENY].** Existeix una escriptura PHP de resum fiscal a `inscripcions`, però no s'ha acreditat un reconciliador bidireccional complet que comprovi factures, pagaments, inscripcions i assignacions individuals.
 
 ## 1. Evidència PHP i model SQL
@@ -298,3 +364,6 @@ Note over Runs,Items: El codi PHP del writer no existeix i la migració no impos
 ## 6. Traçabilitat
 
 [UC-82 original](../06-fitxes-funcionals/uc-082.md) · [UC-53 divergències](uc-053-detectar-resoldre-divergencies.md) · [UC-81 incidències](uc-081-cicle-complet-incidencia.md) · [UC-105 fons](uc-105-reassignar-repartir-pagament.md) · [UC-129 Moodle](uc-129-reconciliar-prisma-moodle-matricules.md) · [LegacySyncService](../../sif/src/Service/LegacySyncService.php) · [LegacySyncRepository](../../sif/src/Repository/LegacySyncRepository.php) · [PaymentRepository](../../sif/src/Repository/PaymentRepository.php) · [Migració de conciliació](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql) · [Model individual de diners](00-revisio-moviments-inscripcions.md).
+
+
+</details>

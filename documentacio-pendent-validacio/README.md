@@ -1,5 +1,9 @@
 # Projecte VERI*FACTU PrisMa
 
+**Fragments traspassats (16/10/2026):** [destins dels 102 extractes i 30 peces UML locals](../documentacio/00-governanca-documental/traspas-fragments-102-uc-2026-10-16.md). Es conserven aquí les fitxes completes i els antecedents; només els fragments amb contrast acreditat s'incorporen als dossiers. Vuit preguntes genèriques s'han concretat mantenint els IDs i les decisions ja acordades.
+
+**Triatge contra el codi (16/10/2026):** [matriu dels 142 casos, fragments aprofitables i definicions pendents](../00-control/04-auditories/triage-documentacio-pendent-142-uc-2026-10-16.md). Inventari complet i contrast estàtic selectiu; cap promoció íntegra de fitxes ni trasllat massiu. S'aprofiten els dossiers i UML ja existents. UC-120 recupera la decisió interna ja documentada a UC-042, sense tornar a demanar un segon aprovador genèric.
+
 
 > **Bases de dades (confirmació 10/10/2026):** [Mapa físic vigent dels 10 noms de BD](../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md). PAY = `sif_dev`/`sif_test`/`sif_pre`/`factures`; WEB = `web_dev`/`web_pre`/`gestio`; INTRANET = `intra_dev`/`intra_pre`/`intranet_prisma`. WEB i INTRANET **no tenen un esquema TEST independent confirmat**. Aquesta informació és de nomenclatura, no acredita el desplegament ni la configuració efectiva.
 
@@ -15,7 +19,7 @@
 | EVIDÈNCIA | prova reproduïble lligada a un commit, CI o entorn |
 | SNAPSHOT | fotografia històrica que no s'ha d'interpretar com a estat viu |
 
-Per a l'estat executable, la font principal és `../sif/`; per a l'estat i decisions transversals, `../00-control/`; per a comportament legacy, `../codi-drive/`.
+Per a l'estat executable, consultar `../sif/` (PAY/nucli fiscal), `../web/`, `../intranet/`, `../intranet-tutor/` i `../intranet-alumne/` segons el canal; per a l'estat i decisions transversals, `../00-control/`; per a comparació històrica, `../codi-drive/`. Una ruta amb codi conservat després d'un bloqueig o retorn anticipat no acredita que aquell flux s'executi.
 
 ## 1. Index i pla
 
@@ -64,7 +68,7 @@ Per a l'estat executable, la font principal és `../sif/`; per a l'estat i decis
 - `04-estat-final/25-panell-sif-pay-prisma.md`: panell intern del SIF a `pay.prisma.cat`.
 - `04-estat-final/31-diagrames-classes-sif.md`: 19 diagrames d'arquitectura; classes SIF, branca asincrona, canals llegats, operació comercial prèvia i serveis pendents de gestio, registre, evidència, seguretat comuna i traça de pagaments.
 - `04-estat-final/32-diagrames-sequencia-sif.md`: 47 sequencies d'emissio, cobrament, productes, reserva/inscripció, Redsys, gestions administratives, correcció fiscal, documents, incidencies, auditoria de pagaments, migracio, operacio i AEAT pendent.
-- `04-estat-final/33-casos-us-sif.md`: actors, vistes, inventari UC-01 a UC-112 i cobertura agrupada de les 192 pantalles/apartats.
+- `04-estat-final/33-casos-us-sif.md`: actors, vistes i inventari històric; estats i correspondències de pantalles s'han de revalidar al seu tall. El [catàleg canònic](../documentacio/04-casos-us/cataleg.json) identifica 142 IDs: UC-001 a UC-129 i 13 variants, amb UC-015-016 com a dossier compartit addicional.
 - `04-estat-final/34-diagrames-dades-estats-sif.md`: 16 diagrames; model base SIF, model registral ampliat, operació comercial prèvia, dades llegades, numeracio/hash i cicles d'estat.
 - `04-estat-final/35-matriu-tracabilitat-diagrames.md`: prova de cobertura entre codi SIF, set còpies de `codi-drive`, proves, scripts, endpoints, taules, pantalles, casos d'us i peces pendents.
 - `04-estat-final/36-mapa-components-integracions-sif.md`: context, components, 1.920 PHP en set carpetes, desplegament, seguretat, proves i fronteres completes de pagament, gestio i control a `pay.prisma.cat`.

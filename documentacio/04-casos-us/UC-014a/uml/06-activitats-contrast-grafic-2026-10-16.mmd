@@ -1,0 +1,8 @@
+flowchart TD
+ S(["UC-014a - Requisits FINAL"])
+ F0["Per a taller cal resoldre producte/edició, confirmar oferta i<br/>receptor, crear intenció i processar ingrés amb traça a<br/>inscripció. El handler CURS localitzat no acredita aquest<br/>recorregut específic ni els seus casos límit"]
+ S --> F0
+ L["Hi ha 3 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F0 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["DISSENY: execució completa pendent"])
+ L --> E

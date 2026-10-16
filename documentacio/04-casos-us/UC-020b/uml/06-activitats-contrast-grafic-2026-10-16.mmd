@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-020b - Requisits FINAL"])
+ F0["Recollir evidència amb accés restringit, resoldre dret i publicar<br/>únicament text fiscal adequat són fases diferents"]
+ S --> F0
+ F1["la consulta de factura i la descàrrega localitzades no acrediten<br/>filtratge de tots els motius interns"]
+ F0 --> F1
+ L["Hi ha 4 superfícies HTTP relacionades al tall local, amb 1<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["DISSENY: execució completa pendent"])
+ L --> E

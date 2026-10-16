@@ -1,0 +1,13 @@
+classDiagram
+class RedsysCallbackService {
+ +receiveCallback(db, payload, signatureValid) array
+ +receiveAuthorizedCallback(db, signedData) array
+}
+class RedsysPaymentIntentRepository
+class RedsysNotificationRepository
+class RedsysCallbackQueueRepository
+class IncidentRepository
+RedsysCallbackService --> RedsysPaymentIntentRepository : estat i venciment
+RedsysCallbackService --> RedsysNotificationRepository : recordReceived
+RedsysCallbackService --> RedsysCallbackQueueRepository : enqueue o consulta del job
+RedsysCallbackService --> IncidentRepository : late authorized i conflictes

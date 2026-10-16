@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Novice Promotion Evidence<br/>Service PHP local
+Note over C,S: UC-116 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: store(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: El servei específic de novell prepara<br/>evidència amb clau idempotent i metadades,<br/>escriu bytes privats i verifica abans de READY,<br/>deixant FAILED si falla, no cobreix tota<br/>evidència de tots els descomptes.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 1 superfícies HTTP relacionades al tall<br/>local, amb 0 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

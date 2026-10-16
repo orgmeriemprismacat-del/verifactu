@@ -1,0 +1,28 @@
+sequenceDiagram
+autonumber
+actor A as Alumne
+participant UI as Ecommerce [pendent]
+participant D as Enrollment Duplicate<br/>Detection Service<br/>[DISSENY]
+participant L as Inscripcions llegades
+participant O as commercial_operation<br/>[SQL, writer pendent]
+participant R as Enrollment Reservation<br/>Service [DISSENY]
+participant I as Redsys Payment Intent<br/>Service [PHP]
+A->>UI: Comprar curs/edició (primer clic)
+UI->>D: reuseOrBlock(persona,producte,edició,requestId)
+D->>L: Cercar inscripció amb estats rellevants i lock
+D->>O: Cercar operació comercial equivalent
+alt Reserva anterior activa i mateixa comanda
+ O-->>D: UUID_OPERATION original
+ D-->>UI: Reutilitzar ID_INSC/operació/intenció quan existeixi
+else Matrícula anterior contradictòria o pagada
+ D-->>UI: Bloqueig/incidència, no crear segon pagament
+else Sense operació equivalent
+ D->>R: reserve(command) amb clau de negoci única
+ R-->>D: UUID_OPERATION i ID_INSC nous
+ D-->>UI: Reserva única
+ A->>UI: Confirmar pagament
+ UI->>I: create(DS_ORDER,snapshot congelat)
+ I-->>UI: UUID_INTENT PENDING o reús equivalent
+end
+Note over D,I: Per a dos clics paral·lels, les consultes<br/>objectiu requereixen unicitat/lock, el codi<br/>actual només deduplica DS_ORDER.
+Note over A,I: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Definir identitat<br/>persona/producte/edició, bloquejar abans de<br/>generar efectes i recuperar doble POST és el<br/>flux requerit, idempotència per la mateixa<br/>DS_ORDER no cobreix dues ordres diferents.

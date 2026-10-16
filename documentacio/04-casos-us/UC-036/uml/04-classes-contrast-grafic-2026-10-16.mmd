@@ -1,0 +1,11 @@
+classDiagram
+direction TB
+class FiscalDocumentJobProcessor {
+ <<PHP_local>>
+ +processNext()
+}
+class InvoiceDocumentAccessService {
+ <<PHP_local>>
+ +download(actor, documentId)
+}
+note for FiscalDocumentJobProcessor "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

@@ -6,6 +6,7 @@
 
 ## Documents existents
 
+- [uc-021-empresa-responsable-paga-inscripcions](../../../documentacio/07-uml-integrat/uc-021-empresa-responsable-paga-inscripcions.md) — NO REVALIDAT.
 - [Fitxa funcional històrica](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-021.md) — NO REVALIDAT.
 - [uc-021-empresa-responsable-paga-inscripcions](../../../documentacio-pendent-validacio/07-uml-integrat/uc-021-empresa-responsable-paga-inscripcions.md) — NO REVALIDAT.
 

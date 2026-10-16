@@ -4,7 +4,7 @@
 
 Format documental: **UC v1** · Perfil: `index-v1` · Revisió de portada: **2026-10-16**.
 
-Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.
+**CONTRAST GRÀFIC I PÀGINES/PERMISOS · 16/10/2026.** Tres vistes visibles a GitHub i 6 superfícies HTTP relacionades inventariades. Signatures i contracte de fragment, no recorregut exhaustiu. Fitxa existent corregida; sense tancament E2E ni desplegament. **CONSOLIDACIÓ PARCIAL:** fragments contrastats traspassats al dossier; definició, implementació i proves pendents diferenciades.
 
 **DOCUMENTAT / IMPLEMENTAT / PROVAT / VERIFICAT / DESPLEGAT:** consultar les evidències del tall indicat a cada document. La conformitat de format no certifica exactitud funcional, proves o producció.
 
@@ -12,21 +12,25 @@ Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO
 
 ## Fitxa funcional
 
-[Obrir document](README-abans-format-v1-2026-10-16.md) — **REFERENCIA_NO_REVALIDADA**. La portada anterior conté el context del cas; adequació a fitxa completa pendent de revisió.
+[Document existent](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-008.md) — **REFERENCIA_NO_REVALIDADA**. Fitxa existent amb correcció d’actors/permisos i fonts de pàgines. Resta d’afirmacions i recorregut complet pendents. [Fragments contrastats al dossier](10-fragments-contrastats-2026-10-16.md); la referència completa conserva el seu estat.
 
 ## UML
 
 | Peça | Document | Estat i cobertura |
 | --- | --- | --- |
 | Casos d'ús | [Obrir document](02-uml-actual-final.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
-| Classes | [Obrir document](02-uml-actual-final.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
-| Seqüència | [Obrir document](02-uml-actual-final.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
-| Activitats | [Obrir document](02-uml-actual-final.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
+| Classes | [Document existent](../../../documentacio-pendent-validacio/07-uml-integrat/uc-008-gestionar-incidencia-sif.md) | **REFERENCIA_NO_REVALIDADA** · SVG i font editable de contrast parcial. No revalida totes les vistes ni el diagrama íntegre. |
+| Seqüència | [Document existent](../../../documentacio-pendent-validacio/07-uml-integrat/uc-008-gestionar-incidencia-sif.md) | **REFERENCIA_NO_REVALIDADA** · SVG i font editable de contrast parcial. No revalida totes les vistes ni el diagrama íntegre. |
+| Activitats | [Document existent](../../../documentacio-pendent-validacio/07-uml-integrat/uc-008-gestionar-incidencia-sif.md) | **REFERENCIA_NO_REVALIDADA** · SVG i font editable de contrast parcial. No revalida totes les vistes ni el diagrama íntegre. |
 | Estats | [Obrir document](02-uml-actual-final.md) | **REFERENCIA_NO_REVALIDADA** · Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar. |
 | Components | **PENDENT** | **PENDENT** · No s'ha identificat una peça específica en els documents UML examinats; revisió manual necessària. |
 
 ## Traçabilitat, proves i evidències
 
+- [Fragments funcionals contrastats al dossier](10-fragments-contrastats-2026-10-16.md): Contracte local i/o límits de dependències, fonts i pendents específics; no validació íntegra ni nova prova de negoci.
+- [Contrast gràfic, pàgines i permisos](revisio-grafica-pagines-permisos-2026-10-16.md): Mètodes/línies, gates terminals, sessió, rols, CSRF i abast per frontera; revisió parcial.
+- [Evidència de 3 SVG i fonts editables](10-evidencia-contrast-grafic-2026-10-16.json): Estil comú i hashes. No promociona el perfil ni certifica E2E.
+- [Revisió funcional parcial 16/10/2026](revisio-funcional-2026-10-16.md): Observació específica, components, dependències PR i criteri de comprovació; sense proves de negoci reexecutades.
 - [01-tracabilitat](01-tracabilitat.md): Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot.
 - [03-proves-evidencies](03-proves-evidencies.md): Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot.
 
@@ -42,7 +46,7 @@ Antecedents enllaçats, **sense promoció ni revalidació del contingut històri
 
 ## Pendents i criteri de tancament
 
-Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.
+Completar contrast de totes les branques/callers i les sis peces UML, permisos per recurs i proves d’entorn. Els stubs terminals i canals sense bootstrap no acrediten flux habilitat. Vegeu revisio-grafica-pagines-permisos-2026-10-16.md.
 
 Les peces PENDENT o REFERENCIA_NO_REVALIDADA requereixen revisió de contingut. El control automàtic exigeix un pendent explícit; no el dona per resolt.
 
@@ -50,6 +54,7 @@ Les peces PENDENT o REFERENCIA_NO_REVALIDADA requereixen revisió de contingut. 
 
 [Portada anterior conservada íntegra](README-abans-format-v1-2026-10-16.md) · SHA-256 `f77f1032ab180fbb455203ab6465eb31320c8155d59f5257805c8d41de47d30c`. La nova portada substitueix només la navegació; les decisions, els estats i els límits del contingut anterior no queden derogats.
 
+- [Extracte funcional contrastat i pendents acotats](10-fragments-contrastats-2026-10-16.md)
 - [01-tracabilitat](01-tracabilitat.md)
 - [02-uml-actual-final](02-uml-actual-final.md)
 - [03-proves-evidencies](03-proves-evidencies.md)
@@ -59,3 +64,6 @@ Les peces PENDENT o REFERENCIA_NO_REVALIDADA requereixen revisió de contingut. 
 - [07-projeccio-lectura-i-callers-2026-10-09](07-projeccio-lectura-i-callers-2026-10-09.md)
 - [11-represa-reconciliacio-pr-2026-10-10](11-represa-reconciliacio-pr-2026-10-10.md)
 - [13-reconciliacio-workers-open-journal-i-historic-2026-10-12](13-reconciliacio-workers-open-journal-i-historic-2026-10-12.md)
+- [Revisió funcional parcial 16/10/2026](revisio-funcional-2026-10-16.md)
+- [Contrast gràfic i permisos](revisio-grafica-pagines-permisos-2026-10-16.md)
+- [Evidència dels fragments gràfics](10-evidencia-contrast-grafic-2026-10-16.json)

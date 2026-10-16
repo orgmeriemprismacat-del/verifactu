@@ -1,5 +1,10 @@
 # UC-011 — Fitxa funcional, inventari executiu i traçabilitat (09/10/2026)
 
+<!-- functional-review-139:2026-10-16 -->
+> **Revisió funcional parcial 16/10/2026 · UC-011.** La importació històrica ha de conservar l'origen i el tractament NO_VERIFACTU del builder, sense convertir la consulta d'un document antic en emissió nova.
+> [Contrast, UML, fonts i criteri específic](revisio-funcional-2026-10-16.md). Tall `5693958af0e6f79311f35b75797d9f0b5db231cd`; no certifica totes les afirmacions de la fitxa ni proves/producció. Els estats antics es conserven com a antecedents del seu tall.
+<!-- /functional-review-139 -->
+
 ## Addenda funcional i traçabilitat — 10/10/2026
 
 **Tall vigent:** `main@b0e78ccddde6be4e216fa4e75a60441e480bd65e`, amb canvi candidat `#338@f230c15551d81e39cec0e878aa3b82052433aebf` **no integrat**. Les referències antigues a la PR #222 més avall corresponen al tall anterior. **PRODUCCIÓ NO VERIFICADA; NO-GO PROD**.

@@ -1,0 +1,18 @@
+sequenceDiagram
+participant C as Actor intern autoritzat
+participant S as FiscalCorrectionClassifier
+participant I as Factura i registre original bloquejats
+participant B as ManualRectificationPayloadBuilder
+participant D as FiscalCorrectionDecisionRepository
+C->>S: approveRectification(correction, approval, context)
+S->>S: Validar actor, tipus, mode i politica configurada
+S->>I: Transaccio, lock factura i registre
+S->>S: Verificar origen, compatibilitat i fingerprints
+S->>B: forOriginalInvoice - comprovar payload executable
+opt RECIPIENT_CORRECTION
+ S->>S: Exigir R4, SUBSTITUCIO i canvi real de billing
+ S->>S: Exigir mateixos imports i regim IVA
+end
+S->>D: findEquivalentApproved(...)
+S->>S: Registrar decisio nova o reus i auditoria
+S-->>C: Evidencia de decisio - no factura rectificativa emesa

@@ -1,5 +1,10 @@
 # UC-111 — UML recontrastats per flux i frontera
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-111.** Ja hi ha concessió, evidència privada i cicle promocional específic. No equivalen a política universal de descomptes; hi ha fronts de secretaria i custòdia encara en PR.
+> [Contrast funcional i components al tall local](revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Tall:** `main@3b50a7b5`. Els esquemes **ORIGINAL OBSERVAT** descriuen fitxers de `original/`, **no producció acreditada**. Els esquemes **DESENVOLUPAT** es basen en les classes i rutes citades. Els passos marcats **FINAL / PENDENT** són objectiu, no executables confirmats. La col·lecció [històrica de 48 UML per A111-01…12](../../../documentacio-pendent-validacio/07-uml-integrat/uc-111-diagrames-per-accio.md) resta **pendent de revalidació bloc a bloc** abans de publicar-ne el contingut com a vigent.
 
 ## UML 0 — Casos d'ús i actors (contracte contrastat parcial)

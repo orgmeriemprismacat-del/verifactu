@@ -10,7 +10,7 @@ Resposta: **la cobertura documental és completa; el backend SIF i el bridge de 
 
 | Tipus exigit | Fitxer | Estat |
 | --- | --- | --- |
-| Fitxa funcional | `documentacio/06-fitxes-funcionals/uc-004.md` | EXISTEIX · s'actualitza en aquesta branca |
+| Fitxa funcional | `documentacio-pendent-validacio/06-fitxes-funcionals/uc-004.md` | EXISTEIX · s'actualitza en aquesta branca |
 | Fitxa/UML integrada | `uc-004-emetre-factura-abans-cobrar.md` | EXISTEIX · s'actualitza en aquesta branca |
 | Diagrama de cas d'ús | `uc-004-cas-us-actual-final.md` | **CREAT** |
 | Diagrama de classes | `uc-004-classes-actual-final.md` | **CREAT** |

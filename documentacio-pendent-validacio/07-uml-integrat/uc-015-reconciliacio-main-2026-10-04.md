@@ -24,7 +24,7 @@ Amb aquesta passada s'afegeixen tots dos.
 ## 2. DOCUMENTAT
 
 ### Fitxa
-`documentacio/06-fitxes-funcionals/uc-015.md` cobreix actor, precondicions, dades, regles, fiscalitat, AEAT, concurrència/idempotència, notificacions, proves, gaps i decisions.
+`documentacio-pendent-validacio/06-fitxes-funcionals/uc-015.md` cobreix actor, precondicions, dades, regles, fiscalitat, AEAT, concurrència/idempotència, notificacions, proves, gaps i decisions.
 
 ### UML
 - `uc-015-comprar-pack.md`

@@ -1,5 +1,10 @@
 # UC-119 — activitats per pàgina i apartat: ACTUAL / FINAL
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-119.** L'afirmació antiga que no hi ha writer de drets ni orquestrador de bescanvi queda superada en aquests components. El cicle complet i la reconciliació entre BDs continuen parcials.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-119/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Codi font:** `main`, consulta 25/09/2026. **ACTUAL** = traça de PHP/JS versionats, no resultat productiu executat. **FINAL** = contracte de nou SIF no implementat; ni factura de compra ni cobrament es confonen amb previsualització, targeta o alta de beneficiari. El flux de devolució, canvi/baixa i caducitat sense pantalla concreta acreditada es documenta en la fitxa/UML com a **disseny**, no s'inventa una pàgina actual. [Fitxa funcional](../06-fitxes-funcionals/uc-119.md) · [auditoria lot 08](00-auditoria-casos-pendents-lot-08-uc-119-2026-09-25.md).
 
 ## P01 — Comprar — informació, tria d'hores o curs

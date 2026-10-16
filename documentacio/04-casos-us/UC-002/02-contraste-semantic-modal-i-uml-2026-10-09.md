@@ -1,5 +1,10 @@
 # UC-002 — Reconciliació del modal de consulta, frontera econòmica i UML per acció
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-002.** La descripció antiga d'API sense autenticació i de gateway pendent queda desfasada: register.php autentica HMAC, comprova rols i restringeix la ruta a cobraments manuals. El validador exigeix suma exacta de les assignacions.
+> [Contrast funcional i components al tall local](revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Tall Git comprovat:** `main@eda2f15fb6dc3bef8a3d78313e5f86b4d905e660` (2026-10-09).  
 **Estat:** auditoria ESTÀTICA CONTRASTADA dels fitxers enumerats. NO acredita runtime, acceptació ni producció.  
 **Vinculació:** [00-auditoria-baseline-cobrament-2026-10-09.md](00-auditoria-baseline-cobrament-2026-10-09.md) i [01-consumidors-get-pagaments-2026-10-09.md](01-consumidors-get-pagaments-2026-10-09.md). No substitueix aquests registres.

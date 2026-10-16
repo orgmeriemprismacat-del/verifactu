@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Redsys Callback Worker<br/>PHP local
+Note over C,S: UC-052 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: runOne(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: El worker recupera locks, reclama job i<br/>assertClaimOwned, executa processor i exigeix<br/>resultat complet abans de marcar PROCESSED,<br/>errors permanents o intents esgotats passen a<br/>incidència, la resta a RETRY.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 3 superfícies HTTP relacionades al tall<br/>local, amb 0 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

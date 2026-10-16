@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Group Participant<br/>Addition Decision Service<br/>PHP local
+Note over C,S: UC-016a - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: plan(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: plan valida candidat i IDPAG, exigeix<br/>repricing_policy i fiscal_action,<br/>REVIEW_REQUIRED retorna executable=false, la<br/>resta retorna accions fiscals/acadèmiques<br/>planificades i charge_created=false. El pla no<br/>executa l'alta.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: No s’ha acreditat una frontera HTTP pròpia en<br/>les fonts d’aquest contrast. Els components i<br/>requisits no es converteixen en pantalla<br/>existent. No és prova d’absència a tot el<br/>repositori o al hosting.

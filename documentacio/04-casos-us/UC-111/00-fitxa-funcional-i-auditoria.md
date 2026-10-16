@@ -1,5 +1,10 @@
 # UC-111 — Fitxa funcional i auditoria sobre codi real
 
+<!-- functional-review-139:2026-10-16 -->
+> **Revisió funcional parcial 16/10/2026 · UC-111.** Ja hi ha concessió, evidència privada i cicle promocional específic. No equivalen a política universal de descomptes; hi ha fronts de secretaria i custòdia encara en PR.
+> [Contrast, UML, fonts i criteri específic](revisio-funcional-2026-10-16.md). Tall `5693958af0e6f79311f35b75797d9f0b5db231cd`; no certifica totes les afirmacions de la fitxa ni proves/producció. Els estats antics es conserven com a antecedents del seu tall.
+<!-- /functional-review-139 -->
+
 **Data:** 09/10/2026 · **Base Git:** `main@3b50a7b5bbc08c70bb552cd4af3856e1ed1c2078`. 
 **Objecte:** verificar documentalment el dret promocional futur de docent novell vinculat a JASOM, no aplicar un descompte al mateix JASOM.
 **Resultat:** documentat i implementat parcialment; tests històrics disponibles; CI del tall actual en fallada; desplegament **NO VERIFICAT**. Cap acceptació final.

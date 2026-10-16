@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-078 - Síntesi del flux parcial"])
+ F0["El processador recupera bytes publicats verificats o renderitza<br/>snapshot congelat, comprova contingut/extensió i publica immutable"]
+ S --> F0
+ F1["lease i finalització SQL són passos diferents de l'escriptura<br/>física"]
+ F0 --> F1
+ L["Hi ha 2 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

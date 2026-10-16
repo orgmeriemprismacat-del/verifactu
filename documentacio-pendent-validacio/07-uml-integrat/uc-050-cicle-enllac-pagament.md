@@ -1,5 +1,49 @@
 # UC-50 · Crear, consultar, desactivar o caducar un enllaç de pagament
 
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+issue genera token aleatori, desa hash i import contra operació pagable; resolve bloqueja token i operació, comprova estat/venciment/divisa/límit net i marca accés; revoke canvia estat. Cap mètode crea CHARGE o intenció TPV directament.
+
+**Correspondència amb la fitxa:** `UC50-FLOW-001`, `UC50-COMP-001`, `UC50-FISC-001`, `UC50-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-050.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Límit concret observat:** issue genera token nou per crida; no té createOrReuse ni comparació d’una clau de petició. resolve limita a NET_AMOUNT, no calcula per si sol saldo net de tots els cobraments.
+
+### Classes · fragment DESENVOLUPAT contrastat
+
+![UC-050 Classes - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-050/uml/04-classes-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-050/uml/04-classes-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-050/uml/04-classes-desenvolupat-revisio-2026-10-16.mmd)
+
+### Seqüència · fragment DESENVOLUPAT contrastat
+
+![UC-050 Seqüència - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-050/uml/05-sequencia-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-050/uml/05-sequencia-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-050/uml/05-sequencia-desenvolupat-revisio-2026-10-16.mmd)
+
+### Activitats · fragment DESENVOLUPAT contrastat
+
+![UC-050 Activitats - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-050/uml/06-activitats-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-050/uml/06-activitats-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-050/uml/06-activitats-desenvolupat-revisio-2026-10-16.mmd)
+
+**FINAL:** els requisits de canals, permisos i comportaments que no apareixen en aquest fragment continuen al disseny anterior, sense promocionar-los a implementats. Els diagrames anteriors s’obren com a antecedent, no com la seqüència DESENVOLUPAT d’aquest tall.
+
+<!-- /detailed-flow-139 -->
+
+<details>
+<summary>Text i UML anteriors conservats · tall històric / requisits FINAL</summary>
+
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-050.** issue, resolve i revoke ja existeixen; resolve valida estat, caducitat, operació, divisa i import. L'enllaç autoritza inici de pagament, no acredita cobrament.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-050/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu canònic:** token segur, caducitat, estat i auditoria. L'enllaç és una **autorització temporal per iniciar una compra/pagament**, no una factura ni una garantia que la caixa hagi rebut diners. UC-33 tracta específicament la revocació i UC-61 la consulta de l'import pendent des de l'alumnat.
 
 ## 1. Evidència actual i abast
@@ -214,3 +258,5 @@ Note over L,I: Una consulta o intenció no registra un cobrament, només el call
 ## 6. Traçabilitat
 
 [UC-50 original](../06-fitxes-funcionals/uc-050.md) · [UC-33 revocació original](../06-fitxes-funcionals/uc-033.md) · [UC-61 pendent original](../06-fitxes-funcionals/uc-061.md) · [UC-121 renovació](uc-121-repreuar-renovar-reserva-caducada.md) · [UC-112 snapshot](uc-112-congelar-snapshot-abans-tpv.md) · [UC-03 cobrament](uc-003-processar-cobrament-redsys-asincron.md) · [Migració payment_link](../../sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql) · [RedsysPaymentIntentService](../../sif/src/Service/RedsysPaymentIntentService.php) · [RedsysCallbackService](../../sif/src/Service/RedsysCallbackService.php).
+
+</details>

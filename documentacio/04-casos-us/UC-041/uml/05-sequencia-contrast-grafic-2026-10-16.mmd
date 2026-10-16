@@ -1,0 +1,21 @@
+sequenceDiagram
+actor G as Gestió
+participant P as Responsible Billing<br/>Profile Service [DISSENY]
+participant L as resp Grups + inscripcions<br/>[llegat]
+participant H as billing_profile_history<br/>[SQL]
+participant I as Emissió o classificació<br/>fiscal
+G->>P: Canviar responsable/entitat del grup
+P->>L: Llegir responsable i participants per IDPAG
+P->>P: Verificar representació i distingir pagador/receptor
+P-->>G: Comparació del perfil i operacions afectades
+G->>P: Aprovar nova versió amb motiu
+P->>H: Guardar snapshot i hash [writer pendent]
+alt Operació oberta sense factura emesa
+ P->>I: Confirmar nou receptor UC-69 i emetre amb snapshot
+else Factura ja emesa
+ P->>I: UC-74 decideix si error fiscal requereix corrector
+ I-->>P: Preservar BILLING_* original
+end
+P->>L: Propagar dades vigents, verificar resultat [pendent]
+P-->>G: Perfil/propagació/factura amb estats separats
+Note over G,I: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Localitzar<br/>entitat/responsable, validar identitat i<br/>versionar canvi abans de nous usos, el snapshot<br/>de grup llegeix dades i InvoiceRepository<br/>congela receptor, però no acrediten<br/>manteniment/versionat complet del mestre.

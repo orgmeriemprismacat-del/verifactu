@@ -1,5 +1,71 @@
 # UC-127 · Canviar l'estat d'una edició i resoldre totes les operacions afectades
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `DISSENY_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-127.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-127/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-127/README.md).
+
+Enumerar totes les operacions afectades pel canvi d'edició, classificar-ne resultat i executar/registrar cada cas són requisits; el writer d'estats per inscripció no és orquestrador del lot complet.
+
+**Frontera funcional:** Hi ha 1 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència conserva l’escenari FINAL existent amb avís de vigència; els passos pendents no es declaren implementats. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-127 classes · contrast parcial](../../documentacio/04-casos-us/UC-127/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-127/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-127/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · FINAL conservat
+
+![UC-127 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-127/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-127/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-127/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-127 activitats · contrast parcial](../../documentacio/04-casos-us/UC-127/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-127/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-127/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Escenari FINAL conservat i delimitat, sense acreditació d’execució completa. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** DISSENY_PARCIAL.
+
+Enumerar totes les operacions afectades pel canvi d'edició, classificar-ne resultat i executar/registrar cada cas són requisits; el writer d'estats per inscripció no és orquestrador del lot complet.
+
+**Correspondència amb la fitxa:** `UC127-FLOW-001`, `UC127-COMP-001`, `UC127-FISC-001`, `UC127-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-127.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-127.** Hi ha writer d'estats per inscripció; no acredita orquestrador que resolgui totes les operacions d'una edició. Una cancel·lació d'edició pot afectar grups, packs, regals i deutes diferents.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-127/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu canònic:** l'activació, ajornament, tancament o cancel·lació d'una edició ha de produir un **event massiu identificable** i un inventari de reserves, inscripcions, factures i pagaments afectats. Cada inscrit/operació rep **una decisió individual**: mantenir, traslladar, cancel·lar, retornar, crear saldo, rectificar o no actuar. **Decisió de negoci confirmada 22/09/2026:** en anul·lar l'edició, s'avisa les persones inscrites i se'ls ofereix canvi d'edició o de curs; **la inscripció es manté a l'edició original fins que se'n resolgui la situació**. No convertir l'anul·lació en trasllat, baixa o devolució automàtiques. El tractament econòmic/fiscal individual s'ha de classificar segons la situació real, sense inventar ingressos ni reescriure factures.
 
 ## 1. Evidència revisada
@@ -675,3 +741,6 @@ stop
 **Anul·lació:** una fila que passa a ANUL·LAT segueix el contracte confirmat de **conservar les inscripcions a l'edició original i oferir canvi d'edició o de curs**; el resultat del lot no és un permís per executar `updInscBaixaCurs` per les files `INSC CURS=0`. **Proves no executades:** dues edicions, una fallida; doble clic/desat repetit; nova petició amb la pàgina recarregada; estat modificat concurrentment; avís que falla després del commit; persona que no respon a l'anul·lació; reactivació amb inscripció antiga `X`.
 
 **Límit:** el JS de la pantalla i les branques del mètode PHP estan documentats; falta corroboració visual/captures de tots els modals i resultats de l'entorn real, així com execució de les proves. [Fitxa funcional UC-127, controls UI](../06-fitxes-funcionals/uc-127.md#24-controls-reals-de-la-pantalla-de-preinici--javascript-contrastat).
+
+
+</details>

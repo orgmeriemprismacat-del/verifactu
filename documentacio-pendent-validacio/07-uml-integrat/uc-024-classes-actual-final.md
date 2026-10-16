@@ -1,5 +1,10 @@
 # UC-024 — Classes ACTUAL / FINAL
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-024.** Cobrar una reclamació no és crear el deute ni una nova factura. L'import ha de correspondre a saldo conegut i a rebut acreditat, conservant el vincle a la factura original.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-024/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Revisió:** 03/10/2026  
 **ACTUAL:** lectura del codi de `main` abans dels canvis de l’auditoria.  
 **BRANCA 04/10/2026:** implementació creada a `audit/uc-024-2026-10-03`; encara sense evidència E2E/preproducció.  

@@ -5,13 +5,13 @@
   "title": "Classificar el circuit fiscal de botiga de llibres/SL",
   "profile": "reference-v1",
   "navigation_date": "2026-10-16",
-  "scope_note": "**DOCUMENTACIÓ EXISTENT INDEXADA · VIGÈNCIA PENDENT DE REVALIDAR.** Els enllaços principals obren la fitxa i els UML de les seves carpetes originals. Aquest dossier només agrupa referències i feina pendent; no substitueix el material existent ni n’aprova el contingut.",
+  "scope_note": "**CONTRAST GRÀFIC I PÀGINES/PERMISOS · 16/10/2026.** Tres vistes visibles a GitHub i 4 superfícies HTTP relacionades inventariades. Escenari FINAL conservat; execució completa pendent. Fitxa existent corregida; sense tancament E2E ni desplegament.",
   "artifacts": {
     "fitxa": {
       "path": null,
       "source_path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-098.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "La fitxa funcional ja existeix; pendent de revalidar-ne la vigència i el contingut, no de crear-la."
+      "note": "Fitxa existent amb correcció d’actors/permisos i fonts de pàgines. Resta d’afirmacions i recorregut complet pendents."
     },
     "casos_us": {
       "path": null,
@@ -23,18 +23,19 @@
       "path": null,
       "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-098-classificar-circuit-fiscal-botiga-llibres-sl.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+      "note": "SVG i font editable de contrast parcial. No revalida totes les vistes ni el diagrama íntegre."
     },
     "sequencia": {
       "path": null,
       "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-098-classificar-circuit-fiscal-botiga-llibres-sl.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+      "note": "SVG i font editable de contrast parcial. Seqüència FINAL conservada, no implementació acreditada."
     },
     "activitats": {
       "path": null,
-      "status": "PENDENT",
-      "note": "Peça específica no localitzada per nom/notació en els antecedents indexats; cal comprovar-la manualment."
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-098-classificar-circuit-fiscal-botiga-llibres-sl.md",
+      "status": "REFERENCIA_NO_REVALIDADA",
+      "note": "SVG i font editable de contrast parcial. No revalida totes les vistes ni el diagrama íntegre."
     },
     "estats": {
       "path": null,
@@ -52,12 +53,27 @@
   "render_manifest": null,
   "evidence": [
     {
+      "path": "revisio-grafica-pagines-permisos-2026-10-16.md",
+      "label": "Contrast gràfic, pàgines i permisos",
+      "note": "Mètodes/línies, gates terminals, sessió, rols, CSRF i abast per frontera; revisió parcial."
+    },
+    {
+      "path": "10-evidencia-contrast-grafic-2026-10-16.json",
+      "label": "Evidència de 3 SVG i fonts editables",
+      "note": "Estil comú i hashes. No promociona el perfil ni certifica E2E."
+    },
+    {
+      "path": "revisio-funcional-2026-10-16.md",
+      "label": "Revisió funcional parcial 16/10/2026",
+      "note": "Observació específica, components, dependències PR i criteri de comprovació; sense proves de negoci reexecutades."
+    },
+    {
       "path": "02-tracabilitat-i-pendents.md",
       "label": "Pla de revisió i referències",
       "note": "Índex de documents existents i feina pendent; sense nova prova funcional."
     }
   ],
-  "pending_note": "Revalidar la documentació existent amb les decisions, PR, codi i proves vigents. Només completar o crear allò que es confirmi que manca després de llegir els documents. No confondre existència documental amb vigència, implementació o desplegament.",
+  "pending_note": "Completar contrast de totes les branques/callers i les sis peces UML, permisos per recurs i proves d’entorn. Els stubs terminals i canals sense bootstrap no acrediten flux habilitat. Vegeu revisio-grafica-pagines-permisos-2026-10-16.md.",
   "previous_readme": null,
   "documents": [
     {
@@ -67,6 +83,18 @@
     {
       "path": "02-tracabilitat-i-pendents.md",
       "label": "Pla de revisió i referències"
+    },
+    {
+      "path": "revisio-funcional-2026-10-16.md",
+      "label": "Revisió funcional parcial 16/10/2026"
+    },
+    {
+      "path": "revisio-grafica-pagines-permisos-2026-10-16.md",
+      "label": "Contrast gràfic i permisos"
+    },
+    {
+      "path": "10-evidencia-contrast-grafic-2026-10-16.json",
+      "label": "Evidència dels fragments gràfics"
     }
   ],
   "historical_sources": [
@@ -74,15 +102,16 @@
       "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-098.md",
       "label": "Fitxa funcional històrica",
       "status": "NO_REVALIDAT",
-      "sha256_lf": "8508e2c116358e5374dc710cefa554d4c42a2551c3c5d78a537012848642f0b3"
+      "sha256_lf": "9238240379a7b4c83bd0e50d96b5bc46f16dbe374c83a2514a3cc5dff8e44ed5"
     },
     {
       "path": "documentacio-pendent-validacio/07-uml-integrat/uc-098-classificar-circuit-fiscal-botiga-llibres-sl.md",
       "label": "uc-098-classificar-circuit-fiscal-botiga-llibres-sl",
       "status": "NO_REVALIDAT",
-      "sha256_lf": "d34f82df31ec91d7306dbebba8fd57991732bb59664c6c53f9fd9828488211d1"
+      "sha256_lf": "d1ec9e33020fd424da15e672ea09df8cfca80903defb10d8f383c9890813fd79"
     }
   ],
+  "existing_sources": [],
   "preparation": {
     "date": "2026-10-16",
     "status": "REFERENCIES_INDEXADES_PENDENTS_REVISIO",
@@ -128,5 +157,21 @@
         "status": "PENDENT"
       }
     ]
+  },
+  "functional_review": {
+    "date": "2026-10-16",
+    "baseline": "5693958af0e6f79311f35b75797d9f0b5db231cd",
+    "status": "FLUX_CONTRASTAT_PARCIAL",
+    "claims_changed": 14,
+    "uml_fragment_rewritten": false,
+    "report": "revisio-funcional-2026-10-16.md"
+  },
+  "graphical_review": {
+    "date": "2026-10-16",
+    "status": "CONTRAST_GRAFIC_I_PERMISOS_PARCIAL",
+    "report": "documentacio/04-casos-us/UC-098/revisio-grafica-pagines-permisos-2026-10-16.md",
+    "http_surfaces": 4,
+    "closed_http_surfaces": [],
+    "full_case_verified": false
   }
 }

@@ -1,5 +1,71 @@
 # UC-72 · Registrar baixa i decisió econòmica — fitxa de cas d'ús i UML
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-072.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-072/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-072/README.md).
+
+L'executor compara actor i snapshot viu, valida decisió i conserva estat del cas; REVIEW no habilita acadèmic, i replay recupera resultat ja aplicat; deute, fiscalitat i baixa acadèmica són dimensions separades.
+
+**Frontera funcional:** Hi ha 1 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-072 classes · contrast parcial](../../documentacio/04-casos-us/UC-072/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-072/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-072/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-072 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-072/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-072/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-072/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-072 activitats · contrast parcial](../../documentacio/04-casos-us/UC-072/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-072/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-072/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+L'executor compara actor i snapshot viu, valida decisió i conserva estat del cas; REVIEW no habilita acadèmic, i replay recupera resultat ja aplicat; deute, fiscalitat i baixa acadèmica són dimensions separades.
+
+**Correspondència amb la fitxa:** `UC72-FLOW-001`, `UC72-COMP-001`, `UC72-FISC-001`, `UC72-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-072.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-072.** L'executor local contrasta snapshot vigent, actor del cas i decisió; pot retornar revisió sense habilitar acadèmic. L'antiga referència només a branca no descriu la presència local actual.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-072/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Naturalesa:** expedient que registra la **baixa administrativa** d'una inscripció i la decisió econòmica i fiscal, que poden executar-se en moments diferents. **Estat: DISSENY/PARCIAL.**
 
 
@@ -283,3 +349,6 @@ Baixa sense pagament; baixa sense retorn justificat; pagador empresa; pagament p
 ## 7. Traçabilitat
 
 [Fitxa anterior UC-72](../06-fitxes-funcionals/uc-072.md) · [UC-27 baixa](uc-027-donar-de-baixa.md) · [UC-06 decisió econòmica](uc-006-devolucio-saldo-compensacio.md) · [Revisió de moviments](00-revisio-moviments-inscripcions.md) · [Fluxos de facturació](../03-canvis-pendents/04-fluxos-facturacio.md) · [Operació i incidències](../04-estat-final/18-estat-final-operacio-incidencies.md) · [Migració d'events](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql) · [OperationalEventRepository](../../sif/src/Repository/OperationalEventRepository.php) · [ManualRefundService](../../sif/src/Service/ManualRefundService.php) · [CreditBalanceService](../../sif/src/Service/CreditBalanceService.php).
+
+
+</details>

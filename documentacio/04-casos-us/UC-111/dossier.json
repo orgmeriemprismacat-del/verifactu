@@ -4,12 +4,13 @@
   "title": "Validar docent novell i generar dret de descompte futur",
   "navigation_date": "2026-10-16",
   "profile": "index-v1",
-  "scope_note": "Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.",
+  "scope_note": "**CONTRAST GRÀFIC I PÀGINES/PERMISOS · 16/10/2026.** Tres vistes visibles a GitHub i 2 superfícies HTTP relacionades inventariades. Signatures i contracte de fragment, no recorregut exhaustiu. Fitxa existent corregida; sense tancament E2E ni desplegament. **CONSOLIDACIÓ PARCIAL:** fragments contrastats traspassats al dossier; definició, implementació i proves pendents diferenciades.",
   "artifacts": {
     "fitxa": {
-      "path": "00-fitxa-funcional-i-auditoria.md",
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-111.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "Referència localitzada per nom; revisar vigència, abast i integritat abans de reutilitzar-la."
+      "note": "Fitxa existent amb correcció d’actors/permisos i fonts de pàgines. Resta d’afirmacions i recorregut complet pendents. [Fragments contrastats al dossier](10-fragments-contrastats-2026-10-16.md); la referència completa conserva el seu estat."
     },
     "casos_us": {
       "path": "02-uml-contrastats.md",
@@ -18,19 +19,21 @@
     },
     "classes": {
       "path": null,
-      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-111-docent-novell-dret-futur.md",
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-111-casos-us-actual-final.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "Document o apartat UML existent localitzat; pendent de revalidar-ne abast, vistes i vigència."
+      "note": "SVG i font editable de contrast parcial. No revalida totes les vistes ni el diagrama íntegre."
     },
     "sequencia": {
-      "path": "02-uml-contrastats.md",
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-111-casos-us-actual-final.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+      "note": "SVG i font editable de contrast parcial. No revalida totes les vistes ni el diagrama íntegre."
     },
     "activitats": {
-      "path": "02-uml-contrastats.md",
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-111-casos-us-actual-final.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+      "note": "SVG i font editable de contrast parcial. No revalida totes les vistes ni el diagrama íntegre."
     },
     "estats": {
       "path": "02-uml-contrastats.md",
@@ -47,6 +50,26 @@
   "viewer": null,
   "render_manifest": null,
   "evidence": [
+    {
+      "path": "10-fragments-contrastats-2026-10-16.md",
+      "label": "Fragments funcionals contrastats al dossier",
+      "note": "Contracte local i/o límits de dependències, fonts i pendents específics; no validació íntegra ni nova prova de negoci."
+    },
+    {
+      "path": "revisio-grafica-pagines-permisos-2026-10-16.md",
+      "label": "Contrast gràfic, pàgines i permisos",
+      "note": "Mètodes/línies, gates terminals, sessió, rols, CSRF i abast per frontera; revisió parcial."
+    },
+    {
+      "path": "10-evidencia-contrast-grafic-2026-10-16.json",
+      "label": "Evidència de 3 SVG i fonts editables",
+      "note": "Estil comú i hashes. No promociona el perfil ni certifica E2E."
+    },
+    {
+      "path": "revisio-funcional-2026-10-16.md",
+      "label": "Revisió funcional parcial 16/10/2026",
+      "note": "Observació específica, components, dependències PR i criteri de comprovació; sense proves de negoci reexecutades."
+    },
     {
       "path": "00-fitxa-funcional-i-auditoria.md",
       "label": "00-fitxa-funcional-i-auditoria",
@@ -68,12 +91,16 @@
       "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
     }
   ],
-  "pending_note": "Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.",
+  "pending_note": "Completar contrast de totes les branques/callers i les sis peces UML, permisos per recurs i proves d’entorn. Els stubs terminals i canals sense bootstrap no acrediten flux habilitat. Vegeu revisio-grafica-pagines-permisos-2026-10-16.md.",
   "previous_readme": {
     "path": "README-abans-format-v1-2026-10-16.md",
     "sha256": "4bb7061d3eed0750301b18839cae4c1a3d21bdd3f9f616fcc019523a77bfc816"
   },
   "documents": [
+    {
+      "path": "10-fragments-contrastats-2026-10-16.md",
+      "label": "Extracte funcional contrastat i pendents acotats"
+    },
     {
       "path": "00-fitxa-funcional-i-auditoria.md",
       "label": "00-fitxa-funcional-i-auditoria"
@@ -125,6 +152,18 @@
     {
       "path": "2026-10-13-consolidacio-notificacions-390-609.md",
       "label": "2026-10-13-consolidacio-notificacions-390-609"
+    },
+    {
+      "path": "revisio-funcional-2026-10-16.md",
+      "label": "Revisió funcional parcial 16/10/2026"
+    },
+    {
+      "path": "revisio-grafica-pagines-permisos-2026-10-16.md",
+      "label": "Contrast gràfic i permisos"
+    },
+    {
+      "path": "10-evidencia-contrast-grafic-2026-10-16.json",
+      "label": "Evidència dels fragments gràfics"
     }
   ],
   "catalogue_id": "UC-111",
@@ -133,7 +172,7 @@
       "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-111.md",
       "label": "Fitxa funcional històrica",
       "status": "NO_REVALIDAT",
-      "sha256_lf": "4a1fe8b5cf3a6e05ac7ffbe82be776740f3be379d744484a7ab2f1a0ad545fb9"
+      "sha256_lf": "ce2dc1d38f10bbaa140a241baebd1aa08d936b5ac4faab8358b33166f9e74cb7"
     },
     {
       "path": "documentacio-pendent-validacio/07-uml-integrat/uc-111-activitats-actual-final.md",
@@ -145,7 +184,7 @@
       "path": "documentacio-pendent-validacio/07-uml-integrat/uc-111-casos-us-actual-final.md",
       "label": "uc-111-casos-us-actual-final",
       "status": "NO_REVALIDAT",
-      "sha256_lf": "117390f3592d23a185fba2e439e727e328a1876ad4f01d77f6e8757412d79355"
+      "sha256_lf": "d50d94518dc094f9e69ad8ca58d8e4bda24ad6041093e3cc29921a5658e427fb"
     },
     {
       "path": "documentacio-pendent-validacio/07-uml-integrat/uc-111-classes-actual-final.md",
@@ -169,7 +208,7 @@
       "path": "documentacio-pendent-validacio/07-uml-integrat/uc-111-docent-novell-dret-futur.md",
       "label": "uc-111-docent-novell-dret-futur",
       "status": "NO_REVALIDAT",
-      "sha256_lf": "6699b28be11b21622eb55559d9ed80939d43fab35a7e050dfb1201eb75debf5e"
+      "sha256_lf": "956ce955ae73788bcd1ba85c82dfbbd4285583b073f08962ea39f9463194667e"
     },
     {
       "path": "documentacio-pendent-validacio/07-uml-integrat/uc-111-reconciliacio-pr32-2026-09-30.md",
@@ -195,5 +234,24 @@
       "status": "NO_REVALIDAT",
       "sha256_lf": "b712dd9e29aaef45cc6730aa70296f50d0b170679265e9f6caf7aae99d513359"
     }
-  ]
+  ],
+  "existing_sources": [],
+  "functional_review": {
+    "date": "2026-10-16",
+    "baseline": "5693958af0e6f79311f35b75797d9f0b5db231cd",
+    "status": "FLUX_CONTRASTAT_PARCIAL",
+    "claims_changed": 14,
+    "uml_fragment_rewritten": false,
+    "report": "revisio-funcional-2026-10-16.md"
+  },
+  "graphical_review": {
+    "date": "2026-10-16",
+    "status": "CONTRAST_GRAFIC_I_PERMISOS_PARCIAL",
+    "report": "documentacio/04-casos-us/UC-111/revisio-grafica-pagines-permisos-2026-10-16.md",
+    "http_surfaces": 2,
+    "closed_http_surfaces": [
+      "intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php"
+    ],
+    "full_case_verified": false
+  }
 }

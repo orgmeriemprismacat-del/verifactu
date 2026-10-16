@@ -1,5 +1,13 @@
 # UC-87 · Validar un receptor estranger o amb dades fiscals incompletes
 
+## Revalidació parcial del 16/10/2026
+
+**DESENVOLUPAT contrastat al codi local `5693958af0e6f79311f35b75797d9f0b5db231cd`; producció NO VERIFICADA.** Hi ha tres capes diferents: format de confirmació (document alfanumèric de 5–20, país de dues lletres), InvoicePayloadValidator (presència de nom/NIF) i FiscalMapper (nom fins a 120 i identificador de 9; destinatari amb NIF quan aplica). No s’ha localitzat branca IDOtro ni matriu país/tipus. La pantalla inicialitza país ES sense llegir Pais; passar format no acredita receptor estranger vàlid.
+
+[Fitxa contrastada](../../documentacio/04-casos-us/UC-087/00-fitxa-funcional.md) · [Classes, seqüències, activitats i altres vistes contrastades](../../documentacio/04-casos-us/UC-087/01-uml.md) · [Traçabilitat i límits de la revisió](../../documentacio/00-governanca-documental/revalidacio-contingut-uc-069-087-128-2026-10-16.md).
+
+**SUPERADA PER aquesta nota** qualsevol lectura del text anterior que presenti tota la confirmació com a inexistent o els controls de format com a validació fiscal/postal completa. Els diagrames i plans conservats sota aquesta nota són antecedents de disseny; no acrediten ACTUAL PRODUCCIÓ ni implementació completa. No s’aprova fiscalitat nova.
+
 **Objectiu original:** validació per país i tipus d'identificador; **no** emetre amb un receptor ambigu. **Estat [DISSENY/BLOQUEJANT].** Aquesta fitxa defineix controls de dades **pendents d'aprovar i implementar**, no determina automàticament el règim fiscal d'una operació estrangera.
 
 ## Evidència de la implementació

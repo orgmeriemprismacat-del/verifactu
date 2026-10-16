@@ -22,6 +22,8 @@ El [catàleg verificable](../04-casos-us/cataleg.json) conserva identitat, denom
 
 Cada dossier canònic enllaça la fitxa funcional històrica i els documents UML trobats amb el seu prefix exacte. Els hashes `sha256_lf` normalitzen només CRLF a LF per identificar el mateix text entre checkouts Windows/Linux; no són hashes de producció ni evidència de validació semàntica. Els materials romanen a `documentacio-pendent-validacio/`: no es copien o promocionen en bloc com a contingut revisat.
 
+Els documents conservats a `documentacio/06-fitxes-funcionals/` i `documentacio/07-uml-integrat/` també s'enllacen, sense moure'ls a l'arxiu ni substituir-los. Els dos README d'entrada tenien 358 enllaços a documents ja traslladats: s'han reparat 140 de fitxes i 218 d'UML perquè obrin la seva ubicació real. Això corregeix navegació, no el contingut de les fonts.
+
 Les famílies candidates, ampliacions i casos sense ID de la reconciliació continuen fora d'aquest recompte, pendents de formalització. Les seves evidències es conserven; no s'han inventat dossiers amb números nous per aparentar cobertura total del negoci.
 
 ## Què conté cada índex nou

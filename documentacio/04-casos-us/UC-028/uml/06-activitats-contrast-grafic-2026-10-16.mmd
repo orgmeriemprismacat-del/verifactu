@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-028 - Síntesi del flux parcial"])
+ F0["ManualRefundService resol factura, construeix REFUND i registra<br/>via PaymentService"]
+ S --> F0
+ F1["quan hi ha source_enrollment_id coordina la sortida REFUND_EXIT al<br/>ledger dins transacció"]
+ F0 --> F1
+ F2["no executa transferència bancària ni rectificativa per si sol"]
+ F1 --> F2
+ L["Hi ha 3 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

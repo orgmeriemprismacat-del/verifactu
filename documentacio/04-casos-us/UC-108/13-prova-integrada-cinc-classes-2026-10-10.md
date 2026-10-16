@@ -1,5 +1,10 @@
 # UC-108 · Prova integrada amb cinc classes reals i sessió MySQL estricta
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-108.** L'alta gratuïta no genera factura ni cobrament; consentiment, confirmació i matrícula continuen essent estats diferenciats. Les PR de recuperació i bloqueig d'altes no es donen per integrades.
+> [Contrast funcional i components al tall local](revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 Data: 10/10/2026 · Branca: `test/uc-108-strict-composition-five-real-classes-2026-10-10`.
 **Estat:** 25/25 proves locals amb PHP 8.4, només `mysqli` simulada. **NO-GO** d'alta i desplegament.
 

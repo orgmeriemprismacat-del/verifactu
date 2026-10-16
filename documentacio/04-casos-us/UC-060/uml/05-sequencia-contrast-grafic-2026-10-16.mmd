@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Dashboard Metrics<br/>Repository PHP local
+Note over C,S: UC-060 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: snapshot(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: El resum local agrega fonts disponibles<br/>i l'inspector llegeix runtime, salut de fitxers,<br/>restauracions o proveïdors externs requereix<br/>sondes/evidències específiques, una font absent<br/>no equival a zero errors.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 2 superfícies HTTP relacionades al tall<br/>local, amb 0 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

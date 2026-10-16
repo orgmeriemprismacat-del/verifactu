@@ -1,0 +1,11 @@
+classDiagram
+direction TB
+class GroupParticipantRemovalDecisionService {
+ <<PHP_local>>
+ +plan(preview, decision)
+}
+class GroupParticipantRemovalCanonicalBridge {
+ <<PHP_local>>
+ +buildDecision(groupPreview, groupDecision, evidence)
+}
+note for GroupParticipantRemovalDecisionService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

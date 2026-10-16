@@ -1,0 +1,31 @@
+sequenceDiagram
+actor F as Responsable fiscal
+actor A as Auditor
+participant S as Fiscal Audit Package<br/>Service [DISSENY]
+participant G as Accés temporal UC-59<br/>[DISSENY]
+participant R as fiscal_export [SQL]
+participant I as Fiscal Evidence Inventory<br/>[DISSENY]
+participant P as Protected Audit Package<br/>Storage [DISSENY]
+participant L as fiscal_export_access<br/>[SQL]
+F->>S: Demanar paquet amb emissor, període, motiu i abast
+S->>G: Comprovar autorització del sol·licitant
+S->>R: Registrar UUID_EXPORT, filtres i correlació
+S->>I: Inventariar documents, registres, hash i cues al tall T
+I-->>S: Manifest amb elements i buits explicitats
+S->>P: Escriure paquet i verificar hash real
+P-->>S: STORAGE_KEY, FILE_HASH
+S->>R: Completar metadades
+A->>S: Sol·licitar descàrrega de UUID_EXPORT
+S->>G: Revalidar grant, emissor i vigència
+alt Grant caducat o sense abast
+ G-->>S: DENIED
+ S->>L: Registrar accés denegat
+ S-->>A: Sense dades fiscals
+else Autoritzat
+ G-->>S: ALLOWED
+ S->>P: Llegir i verificar bytes
+ S->>L: Registrar descàrrega i resultat
+ S-->>A: Paquet immutable del tall T
+end
+Note over S,P: Manifest detallat, storage i enforcement no<br/>acreditats al PHP actual.
+Note over F,L: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Seleccionar<br/>emissor/període i recursos, generar manifest<br/>immutable i autoritzar paquet temporal són<br/>requisits, repositoris de consulta i logs<br/>documentals no acrediten generador complet de<br/>paquet fiscal.

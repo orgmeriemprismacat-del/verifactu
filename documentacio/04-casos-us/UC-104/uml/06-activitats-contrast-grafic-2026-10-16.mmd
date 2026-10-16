@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-104 - Síntesi del flux parcial"])
+ F0["PaymentPayloadValidator suma assignacions en cèntims i exigeix<br/>igualtat amb import"]
+ S --> F0
+ F1["la ruta genèrica rebutja rebut parcialment assignat. Resoldre<br/>excés amb dret o retorn necessita un circuit específic, no inflar<br/>factura"]
+ F0 --> F1
+ L["Hi ha 9 superfícies HTTP relacionades al tall local, amb 1<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

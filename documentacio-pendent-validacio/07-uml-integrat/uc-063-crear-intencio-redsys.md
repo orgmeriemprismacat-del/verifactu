@@ -1,5 +1,66 @@
 # UC-63 · Crear intenció Redsys des de l'ecommerce — fitxa i UML integrats
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-063.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-063/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-063/README.md).
+
+RedsysPaymentIntentService valida dades i snapshot, cerca la mateixa DS_ORDER i compara payload/venciment abans de reús; si és nova persisteix PENDING. Ni la creació ni la redirecció acrediten cobrament.
+
+**Frontera funcional:** Hi ha 5 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-063 classes · contrast parcial](../../documentacio/04-casos-us/UC-063/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-063/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-063/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-063 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-063/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-063/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-063/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-063 activitats · contrast parcial](../../documentacio/04-casos-us/UC-063/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-063/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-063/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+RedsysPaymentIntentService valida dades i snapshot, cerca la mateixa DS_ORDER i compara payload/venciment abans de reús; si és nova persisteix PENDING. Ni la creació ni la redirecció acrediten cobrament.
+
+**Correspondència amb la fitxa:** `UC63-FLOW-001`, `UC63-COMP-001`, `UC63-FISC-001`, `UC63-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-063.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
 **Objectiu:** congelar i identificar l'operació **abans** de redirigir el pagador a Redsys. **No és un cobrament confirmat ni una factura emesa.** Relacions: UC-03 (callback/worker), UC-14/15/16/17/19a (origen de compra), UC-01/02 (factura i moviment posteriors), UC-51 (callbacks anòmals).
 
 **Estat del codi:** `RedsysPaymentIntentService` i `RedsysPaymentIntentRepository` existeixen; la migració defineix `redsys_payment_intent`; la integració de l'ecommerce que genera el `DS_ORDER` i el snapshot correctes per tots els canals **no s'acredita** per aquests serveis. Una intenció no acredita ni resposta autoritzada de Redsys ni cobrament per inscripció.
@@ -201,3 +262,6 @@ Note over S,DB: Cap payment_transaction ni moviment per inscripció creat durant
 ## 5. Traçabilitat
 
 [Fitxa anterior UC-63](../06-fitxes-funcionals/uc-063.md) · [UC-03 callback i worker](uc-003-processar-cobrament-redsys-asincron.md) · [Revisió d'atribució dels fons](00-revisio-moviments-inscripcions.md) · [RedsysPaymentIntentService](../../sif/src/Service/RedsysPaymentIntentService.php) · [RedsysPaymentIntentRepository](../../sif/src/Repository/RedsysPaymentIntentRepository.php) · [Migració d'intencions](../../sif/database/migrations/2026_06_19_000002_create_redsys_payment_intent.sql) · [RedsysPaymentIntentTest](../../sif/tests/Integration/RedsysPaymentIntentTest.php).
+
+
+</details>

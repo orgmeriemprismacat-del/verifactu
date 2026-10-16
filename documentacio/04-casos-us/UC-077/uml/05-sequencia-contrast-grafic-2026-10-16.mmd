@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Serial Worker PHP local
+Note over C,S: UC-077 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: runOnce(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: El procés fiscal conserva<br/>inici/intents/resultats i separa errors<br/>recuperables d'incertesa, la recuperació<br/>d'enviament incert necessita<br/>evidència/conciliació abans de tornar a invocar<br/>transport.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 1 superfícies HTTP relacionades al tall<br/>local, amb 0 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

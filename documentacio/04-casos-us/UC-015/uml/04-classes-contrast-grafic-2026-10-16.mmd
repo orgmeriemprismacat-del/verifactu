@@ -1,0 +1,13 @@
+classDiagram
+direction TB
+class RedsysPackPaymentIntentService {
+ <<PHP_local>>
+ +create(db, input)
+}
+class PackPaymentCommercialStager {
+ <<PHP_local>>
+ +stage(db, snapshot, idpag, expectedAmount, createdBy)
+ +attachIntent(db, uuidOperation, uuidIntent)
+}
+RedsysPackPaymentIntentService --> PackPaymentCommercialStager : dependencia tipada
+note for RedsysPackPaymentIntentService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

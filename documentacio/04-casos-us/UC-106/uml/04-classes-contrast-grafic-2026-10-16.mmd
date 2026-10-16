@@ -1,0 +1,21 @@
+classDiagram
+direction TB
+class CommercialOperationRepository {
+ <<PHP_local>>
+ +findByIdempotencyKey(db, idempotencyKey, forUpdate)
+ +findByUuid(db, uuidOperation, forUpdate)
+ +findBySource(db, sourceType, sourceId, forUpdate)
+ +findByIntentUuid(db, uuidIntent, forUpdate)
+ +insert(db, operation)
+ +linkIntent(db, uuidOperation, uuidIntent, expectedCurrentIntent)
+ +linkInvoice(db, uuidOperation, uuidFactura)
+ +linkFirstInvoiceIfAbsent(db, uuidOperation, uuidFactura)
+ +linkOrVerifyFiscalInvoice(db, uuidOperation, uuidFactura)
+ +updateStatus(db, uuidOperation, status)
+}
+class CommercialOfferService {
+ <<PHP_local>>
+ +createOrReuse(input)
+}
+CommercialOfferService --> CommercialOperationRepository : dependencia tipada
+note for CommercialOfferService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

@@ -1,0 +1,13 @@
+classDiagram
+direction TB
+class RedsysPaymentIntentService {
+ <<PHP_local>>
+ +create(db, input)
+}
+class RedsysCoursePaymentIntentService {
+ <<PHP_local>>
+ +createForPayCheckout(sifDb, legacyDb, input, intentTtlSeconds)
+ +create(db, input)
+}
+RedsysCoursePaymentIntentService --> RedsysPaymentIntentService : dependencia tipada
+note for RedsysPaymentIntentService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

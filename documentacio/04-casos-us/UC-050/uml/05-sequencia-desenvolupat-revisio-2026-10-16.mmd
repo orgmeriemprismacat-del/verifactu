@@ -1,0 +1,19 @@
+sequenceDiagram
+autonumber
+participant C as Caller - autoritzacio fora del servei
+participant S as PaymentLinkService
+participant L as PaymentLinkRepository
+participant O as CommercialOperationRepository
+participant DB as TransactionRunner / BD SIF
+C->>S: resolve(token, accessedAt)
+S->>DB: Iniciar transaccio
+S->>L: findByTokenHash(SHA256(token), true)
+alt Inexistent, no ACTIVE o venciment menor que accessedAt
+ S--xC: Rebuig
+else Enllac actiu dins termini
+ S->>O: findByUuid(UUID_OPERATION, true)
+ Note over S,O: Exigir BILLABLE i READY_FOR_PAYMENT o PAYMENT_PENDING
+ S->>S: Comprovar venciment operacio, divisa i import no superior al net
+ S->>L: markAccessed(...)
+ S-->>C: UUIDs, import i estat - no intencio ni CHARGE
+end

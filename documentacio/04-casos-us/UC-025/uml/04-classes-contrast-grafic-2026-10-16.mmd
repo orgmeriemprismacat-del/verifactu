@@ -1,0 +1,20 @@
+classDiagram
+direction TB
+class TpvReconciliationService {
+ <<PHP_local>>
+ +reconcile(inputHash, idempotencyKey, actorId, correlationId, rows)
+}
+class TpvReconciliationRepository {
+ <<PHP_local>>
+ +findRunByIdempotencyKey(db, idempotencyKey, forUpdate)
+ +createRun(db, inputHash, idempotencyKey, actorId, correlationId)
+ +finishRun(db, uuidRun, summary)
+ +findRedsysNotificationByOrder(db, dsOrder)
+ +findSignedEvidenceByOrder(db, dsOrder)
+ +findPaymentsByOrder(db, dsOrder)
+ +findAllocationsForPayment(db, uuidPayment)
+ +appendItem(db, uuidRun, item)
+ +findItems(db, uuidRun)
+}
+TpvReconciliationService --> TpvReconciliationRepository : dependencia tipada
+note for TpvReconciliationService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

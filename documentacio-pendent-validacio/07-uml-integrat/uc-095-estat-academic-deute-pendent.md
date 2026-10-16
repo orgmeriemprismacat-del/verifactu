@@ -1,5 +1,71 @@
 # UC-95 · Gestionar l'estat acadèmic quan hi ha deute pendent
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-095.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-095/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-095/README.md).
+
+El writer acadèmic/econòmic pot registrar canvi d'estat i el lector resol dades econòmiques; l'elecció de regla d'accés/certificat o baixa per deute continua essent un contracte funcional diferent.
+
+**Frontera funcional:** Hi ha 2 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-095 classes · contrast parcial](../../documentacio/04-casos-us/UC-095/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-095/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-095/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-095 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-095/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-095/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-095/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-095 activitats · contrast parcial](../../documentacio/04-casos-us/UC-095/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-095/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-095/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+El writer acadèmic/econòmic pot registrar canvi d'estat i el lector resol dades econòmiques; l'elecció de regla d'accés/certificat o baixa per deute continua essent un contracte funcional diferent.
+
+**Correspondència amb la fitxa:** `UC95-FLOW-001`, `UC95-COMP-001`, `UC95-FISC-001`, `UC95-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-095.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-095.** Ja hi ha writer d'events acadèmics/econòmics i lectura econòmica. Això supera la negació general del writer, però no acredita motor universal d'accés i certificat.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-095/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu original:** l'estat acadèmic i el cobrament **són dimensions separades**; certificat, reclamació i visibilitat depenen de regles explícites. **Estat [DISSENY].** Una persona pot estar matriculada i tenir factura pendent, o haver pagat sense que la matrícula/accés de Moodle s'hagi executat correctament.
 
 ## Evidència tècnica concreta
@@ -150,3 +216,6 @@ Note over S,M: La consulta/actuació Moodle no està acreditada com a servei SIF
 ## Traçabilitat
 
 [UC-95 original](../06-fitxes-funcionals/uc-095.md) · [UC-96 pròrroga original](../06-fitxes-funcionals/uc-096.md) · [UC-124 accés/baixa](uc-124-reconciliar-acces-certificat-baixa-deute.md) · [UC-129 Moodle](uc-129-reconciliar-prisma-moodle-matricules.md) · [UC-43 avisos](uc-043-gestionar-notificacions-recordatoris.md) · [PaymentService](../../sif/src/Service/PaymentService.php) · [LegacySyncRepository](../../sif/src/Repository/LegacySyncRepository.php) · [SQL estat acadèmic/econòmic](../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql) · [Fons per inscrit](00-revisio-moviments-inscripcions.md).
+
+
+</details>

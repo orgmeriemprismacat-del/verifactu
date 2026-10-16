@@ -1,5 +1,71 @@
 # UC-20a · Validar Carnet Jove i congelar el descompte
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `DISSENY_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-020a.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-020a/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-020a/README.md).
+
+El dret Carnet Jove necessita entrada i resposta de verificació pròpies, classificació de fallada i oferta congelada abans d'intenció; el handler CURS només acredita una peça posterior, no la validació Carnet Jove.
+
+**Frontera funcional:** No s’ha acreditat una frontera HTTP pròpia en les fonts d’aquest contrast. Els components i requisits no es converteixen en pantalla existent. No és prova d’absència a tot el repositori o al hosting.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència conserva l’escenari FINAL existent amb avís de vigència; els passos pendents no es declaren implementats. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-020a classes · contrast parcial](../../documentacio/04-casos-us/UC-020a/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-020a/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-020a/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · FINAL conservat
+
+![UC-020a sequencia · contrast parcial](../../documentacio/04-casos-us/UC-020a/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-020a/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-020a/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-020a activitats · contrast parcial](../../documentacio/04-casos-us/UC-020a/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-020a/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-020a/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Escenari FINAL conservat i delimitat, sense acreditació d’execució completa. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** DISSENY_PARCIAL.
+
+El dret Carnet Jove necessita entrada i resposta de verificació pròpies, classificació de fallada i oferta congelada abans d'intenció; el handler CURS només acredita una peça posterior, no la validació Carnet Jove.
+
+**Correspondència amb la fitxa:** `UC20A-FLOW-001`, `UC20A-COMP-001`, `UC20A-FISC-001`, `UC20A-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-020a.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-020a.** La verificació Carnet Jove necessita contracte propi, resposta de proveïdor i criteri de fallada. Les PR SOAP/fallback són dependències de branca i les proves CURS no les substitueixen.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-020a/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu segons el catàleg:** validar el dret a descompte per **Carnet Jove** i generar un text visible adequat. La fitxa original indica literalment **«API/verificació i text visible pendents»** i classifica el cas com a `[DISSENY]`. Aquesta documentació **no** assumeix que existeixi integració amb cap API concreta ni inventa percentatge, edat, caducitat, compatibilitat o obligació de verificació en línia.
 
 **Codi compartit comprovat:** `LegacyCourseInvoicePayloadBuilder::build()` pot incloure un bloc de descompte congelat amb `discount_origin`, import, mode, text visible i motiu intern; només valida **coherència aritmètica**, no la vigència d'un Carnet Jove ni la identitat del titular.
@@ -170,3 +236,6 @@ Note over V,Ext: La comprovació del Carnet Jove és contracte objectiu, no PHP 
 ## 5. Traçabilitat
 
 [UC-20a original](../06-fitxes-funcionals/uc-020a.md) · [UC-20 descompte base](uc-020-aplicar-alumne-prisma.md) · [UC-20b privacitat](uc-020b-aplicar-descompte-sensible.md) · [UC-90 posterior original](../06-fitxes-funcionals/uc-090.md) · [UC-14 compra curs](uc-014-comprar-curs-redsys.md) · [LegacyCourseInvoicePayloadBuilder](../../sif/src/Service/LegacyCourseInvoicePayloadBuilder.php) · [Traçabilitat econòmica](00-revisio-moviments-inscripcions.md).
+
+
+</details>

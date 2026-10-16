@@ -1,5 +1,71 @@
 # UC-53 · Detectar i resoldre divergències SIF–llegat
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `DISSENY_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-053.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-053/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-053/README.md).
+
+Comparar fonts SIF/llegat, registrar diferència i autoritzar reparació són fases separades; el conciliador TPV només cobreix evidència bancària i LegacySyncService només les seves projeccions concretes.
+
+**Frontera funcional:** Hi ha 1 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència conserva l’escenari FINAL existent amb avís de vigència; els passos pendents no es declaren implementats. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-053 classes · contrast parcial](../../documentacio/04-casos-us/UC-053/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-053/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-053/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · FINAL conservat
+
+![UC-053 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-053/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-053/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-053/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-053 activitats · contrast parcial](../../documentacio/04-casos-us/UC-053/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-053/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-053/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Escenari FINAL conservat i delimitat, sense acreditació d’execució completa. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** DISSENY_PARCIAL.
+
+Comparar fonts SIF/llegat, registrar diferència i autoritzar reparació són fases separades; el conciliador TPV només cobreix evidència bancària i LegacySyncService només les seves projeccions concretes.
+
+**Correspondència amb la fitxa:** `UC53-FLOW-001`, `UC53-COMP-001`, `UC53-FISC-001`, `UC53-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-053.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-053.** La conciliació TPV existent té abast bancari concret; no acredita tot el reconciliador SIF–llegat. Diagnosticar diferències i autoritzar reparació són accions diferents.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-053/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu:** comparar dades fiscals, econòmiques i referències d'inscripcions entre la BD fiscal del SIF i el sistema llegat, identificar els desacords, investigar-ne la causa i resoldre'ls amb **operacions traçades**. **No** utilitzar el llegat per reescriure una factura fiscal ja emesa. UC-47 és la sincronització mínima en una direcció; UC-53 és la reconciliació de **dos estats potencialment divergents**.
 
 **Estat contrastat:** existeixen `LegacySyncService`/`LegacySyncRepository` per escriure un resum al llegat, i les migracions defineixen `reconciliation_run` i `reconciliation_item`. **No s'ha identificat** un `ReconciliationService` executable que compari tots els registres i persisteixi resultats, ni una pantalla final de resolució; les classes i seqüències de reconciliació són **disseny**. El codi de UC-47 mostra dos riscos reals: `OBSERVACIONS` s'afegeix de nou en cada reintent i `FACTURA_RELACIONADA` conserva la primera dada per `COALESCE` encara que sigui contradictòria.
@@ -265,3 +331,6 @@ Note over C,L: No hi ha transacció distribuïda entre les dues BDs. El writer p
 ## 5. Traçabilitat
 
 [UC-53 original](../06-fitxes-funcionals/uc-053.md) · [UC-47 codi de sincronització](uc-047-sincronitzar-estat-cap-llegat.md) · [UC-08 incidències](uc-008-gestionar-incidencia-sif.md) · [Migració reconciliation_run/item](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql) · [LegacySyncService](../../sif/src/Service/LegacySyncService.php) · [LegacySyncRepository](../../sif/src/Repository/LegacySyncRepository.php) · [Model de fons](00-revisio-moviments-inscripcions.md).
+
+
+</details>

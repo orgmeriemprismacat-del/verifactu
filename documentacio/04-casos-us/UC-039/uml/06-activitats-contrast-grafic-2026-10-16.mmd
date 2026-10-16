@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-039 - Síntesi del flux parcial"])
+ F0["El verificador inspecciona evidències lligades a versió"]
+ S --> F0
+ F1["els preflights i el gate han de separar proves realment executades<br/>i mancances"]
+ F0 --> F1
+ F2["una sortida tècnica GO no és autorització productiva"]
+ F1 --> F2
+ L["No s’ha acreditat una frontera HTTP pròpia en les fonts d’aquest<br/>contrast. Els components i requisits no es converteixen en<br/>pantalla existent. No és prova d’absència a tot el repositori o al<br/>hosting."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

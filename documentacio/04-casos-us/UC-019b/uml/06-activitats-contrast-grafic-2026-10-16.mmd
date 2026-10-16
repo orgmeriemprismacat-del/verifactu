@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-019b - Síntesi del flux parcial"])
+ F0["UsocEntityInvoiceService emet la part d'entitat amb expedient<br/>previ"]
+ S --> F0
+ F1["UsocEntityPaymentService registra posteriorment l'ingrés contra la<br/>factura entitat"]
+ F0 --> F1
+ F2["emetre i cobrar no són la mateixa transició"]
+ F1 --> F2
+ L["Hi ha 1 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

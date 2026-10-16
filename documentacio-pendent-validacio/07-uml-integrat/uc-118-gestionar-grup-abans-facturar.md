@@ -1,5 +1,71 @@
 # UC-118 · Gestionar el grup abans d'emetre o cobrar
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-118.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-118/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-118/README.md).
+
+El lector recupera membres/responsable del grup i el stager congela obligació; editar composició abans d'emetre requereix nova validació d'oferta; afegir/treure membre amb factura emesa són UC-016a/b.
+
+**Frontera funcional:** Hi ha 1 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-118 classes · contrast parcial](../../documentacio/04-casos-us/UC-118/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-118/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-118/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-118 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-118/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-118/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-118/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-118 activitats · contrast parcial](../../documentacio/04-casos-us/UC-118/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-118/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-118/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+El lector recupera membres/responsable del grup i el stager congela obligació; editar composició abans d'emetre requereix nova validació d'oferta; afegir/treure membre amb factura emesa són UC-016a/b.
+
+**Correspondència amb la fitxa:** `UC118-FLOW-001`, `UC118-COMP-001`, `UC118-FISC-001`, `UC118-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-118.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-118.** Preparar grup abans de pagar és diferent de modificar membres després d'emetre. El snapshot necessita participants, responsable, pagador, receptor i imports congelats.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-118/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu canònic:** preparar/validar responsable, participants, cursos, tram de descompte, pagador, receptor i línies, i **bloquejar el snapshot abans del TPV**. La fitxa original deixa pendents el moment de tancament del grup, recalcular trams i determinar factura/receptor per composició.
 
 **Evidència de PHP existent:** `LegacyGroupSnapshotRepository::loadByIdpag()` busca inscripcions llegades `TIPUS_INSC='G'` amb un `IDPAG` compartit i el responsable a `respGrups`; `LegacyGroupInvoicePayloadBuilder::build()` exigeix responsable i almenys un participant, produeix **una línia `INSCRIPCIO` per membre** més les relacions de grup i cada inscrit, amb un receptor construït a partir de `responsible`. `RedsysGroupInvoiceService` pot facturar des del snapshot d'intenció validada o recuperar l'estat llegat després de la notificació. **Cap d'aquests components és un editor/orquestrador de grup previ** amb càlcul general de tram, control de places o decisió fiscal de receptor; `IDPAG` compartit **no acredita un sol titular econòmic legítim**.
@@ -187,3 +253,6 @@ Note over C,L: Grup previ, trams i ledger són disseny, la construcció fiscal d
 ## 5. Traçabilitat
 
 [UC-118 original](../06-fitxes-funcionals/uc-118.md) · [UC-16 facturació de grup](uc-016-facturar-grup.md) · [UC-16a alta després d'emetre](uc-016a-afegir-participant-grup-emes.md) · [UC-16b baixa després d'emetre](uc-016b-treure-participant-grup-emes.md) · [UC-112 snapshot](uc-112-congelar-snapshot-abans-tpv.md) · [LegacyGroupSnapshotRepository](../../sif/src/Repository/LegacyGroupSnapshotRepository.php) · [LegacyGroupInvoicePayloadBuilder](../../sif/src/Service/LegacyGroupInvoicePayloadBuilder.php) · [RedsysGroupInvoiceService](../../sif/src/Service/RedsysGroupInvoiceService.php) · [Registre de fons individual](00-revisio-moviments-inscripcions.md).
+
+
+</details>

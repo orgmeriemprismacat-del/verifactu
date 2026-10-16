@@ -4,12 +4,13 @@
   "title": "compra i cobrament de CURS: estat revalidat",
   "navigation_date": "2026-10-16",
   "profile": "index-v1",
-  "scope_note": "Homogeneïtzació de portada i inventari de referències. **Contingut heretat NO REVALIDAT en aquest lot.** Els commits, decisions, proves i estats aplicables són els dels documents conservats; no s'actualitzen per haver canviat la portada.",
+  "scope_note": "**CONTRAST GRÀFIC I PÀGINES/PERMISOS · 16/10/2026.** Tres vistes visibles a GitHub i 9 superfícies HTTP relacionades inventariades. Signatures i contracte de fragment, no recorregut exhaustiu. Fitxa existent corregida; sense tancament E2E ni desplegament. **CONSOLIDACIÓ PARCIAL:** fragments contrastats traspassats al dossier; definició, implementació i proves pendents diferenciades.",
   "artifacts": {
     "fitxa": {
-      "path": "README-abans-format-v1-2026-10-16.md",
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-014.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "La portada anterior conté el context del cas; adequació a fitxa completa pendent de revisió."
+      "note": "Fitxa existent amb correcció d’actors/permisos i fonts de pàgines. Resta d’afirmacions i recorregut complet pendents. [Fragments contrastats al dossier](10-fragments-contrastats-2026-10-16.md); la referència completa conserva el seu estat."
     },
     "casos_us": {
       "path": "02-uml-actual-final.md",
@@ -17,19 +18,22 @@
       "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
     },
     "classes": {
-      "path": "02-uml-actual-final.md",
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-014-comprar-curs-redsys.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+      "note": "SVG i font editable de contrast parcial. No revalida totes les vistes ni el diagrama íntegre."
     },
     "sequencia": {
-      "path": "02-uml-actual-final.md",
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-014-comprar-curs-redsys.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+      "note": "SVG i font editable de contrast parcial. No revalida totes les vistes ni el diagrama íntegre."
     },
     "activitats": {
-      "path": "02-uml-actual-final.md",
+      "path": null,
+      "source_path": "documentacio-pendent-validacio/07-uml-integrat/uc-014-comprar-curs-redsys.md",
       "status": "REFERENCIA_NO_REVALIDADA",
-      "note": "Referència amb notació o apartat del tipus; cobertura DESENVOLUPAT/FINAL i renderització pendents de revalidar."
+      "note": "SVG i font editable de contrast parcial. No revalida totes les vistes ni el diagrama íntegre."
     },
     "estats": {
       "path": "02-uml-actual-final.md",
@@ -46,6 +50,26 @@
   "viewer": null,
   "render_manifest": null,
   "evidence": [
+    {
+      "path": "10-fragments-contrastats-2026-10-16.md",
+      "label": "Fragments funcionals contrastats al dossier",
+      "note": "Contracte local i/o límits de dependències, fonts i pendents específics; no validació íntegra ni nova prova de negoci."
+    },
+    {
+      "path": "revisio-grafica-pagines-permisos-2026-10-16.md",
+      "label": "Contrast gràfic, pàgines i permisos",
+      "note": "Mètodes/línies, gates terminals, sessió, rols, CSRF i abast per frontera; revisió parcial."
+    },
+    {
+      "path": "10-evidencia-contrast-grafic-2026-10-16.json",
+      "label": "Evidència de 3 SVG i fonts editables",
+      "note": "Estil comú i hashes. No promociona el perfil ni certifica E2E."
+    },
+    {
+      "path": "revisio-funcional-2026-10-16.md",
+      "label": "Revisió funcional parcial 16/10/2026",
+      "note": "Observació específica, components, dependències PR i criteri de comprovació; sense proves de negoci reexecutades."
+    },
     {
       "path": "03-tracabilitat-proves-i-decisions.md",
       "label": "03-tracabilitat-proves-i-decisions",
@@ -67,12 +91,16 @@
       "note": "Evidència o auditoria conservada del seu propi tall; no reexecutada ni revalidada en aquest lot."
     }
   ],
-  "pending_note": "Revalidar la fitxa i els UML per pàgina/acció contra el codi i les decisions vigents; confirmar cobertura DESENVOLUPAT/FINAL, afegir fonts i imatges visibles quan faltin, i executar les proves que pertoquin. Cap nova afirmació fiscal o d'implementació en aquesta homogeneïtzació.",
+  "pending_note": "Completar contrast de totes les branques/callers i les sis peces UML, permisos per recurs i proves d’entorn. Els stubs terminals i canals sense bootstrap no acrediten flux habilitat. Vegeu revisio-grafica-pagines-permisos-2026-10-16.md.",
   "previous_readme": {
     "path": "README-abans-format-v1-2026-10-16.md",
     "sha256": "23c279d922ade8c2eefccb07502d9f19ff426974313641aa4f792ae958abf935"
   },
   "documents": [
+    {
+      "path": "10-fragments-contrastats-2026-10-16.md",
+      "label": "Extracte funcional contrastat i pendents acotats"
+    },
     {
       "path": "02-uml-actual-final.md",
       "label": "02-uml-actual-final"
@@ -176,6 +204,18 @@
     {
       "path": "README-historic-tall-2026-10-09.md",
       "label": "README-historic-tall-2026-10-09"
+    },
+    {
+      "path": "revisio-funcional-2026-10-16.md",
+      "label": "Revisió funcional parcial 16/10/2026"
+    },
+    {
+      "path": "revisio-grafica-pagines-permisos-2026-10-16.md",
+      "label": "Contrast gràfic i permisos"
+    },
+    {
+      "path": "10-evidencia-contrast-grafic-2026-10-16.json",
+      "label": "Evidència dels fragments gràfics"
     }
   ],
   "catalogue_id": "UC-014",
@@ -184,7 +224,7 @@
       "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-014.md",
       "label": "Fitxa funcional històrica",
       "status": "NO_REVALIDAT",
-      "sha256_lf": "e401754d7876bf0c51b9862b9b93e0cc2608483755fe3f0abd793dc7ddb00b36"
+      "sha256_lf": "cf319ea810496ca2dde8e82486d7561541ff62c83729a4641e7ea3d2c63a810d"
     },
     {
       "path": "documentacio-pendent-validacio/07-uml-integrat/uc-014-activitats-pagines-redsys-actual-final.md",
@@ -214,7 +254,7 @@
       "path": "documentacio-pendent-validacio/07-uml-integrat/uc-014-comprar-curs-redsys.md",
       "label": "uc-014-comprar-curs-redsys",
       "status": "NO_REVALIDAT",
-      "sha256_lf": "a91774c0c38b8deb7e9336bd0ad1062da4867aab4f8e7c6a4ec6ed2512802478"
+      "sha256_lf": "d55bf7f8810ab1bc2cb965056930aad9279590b73d027ab8cc961b8770cd82f2"
     },
     {
       "path": "documentacio-pendent-validacio/07-uml-integrat/uc-014-config-preproduccio-pay-pre-2026-10-04.md",
@@ -264,5 +304,22 @@
       "status": "NO_REVALIDAT",
       "sha256_lf": "7a85f68170b28993e74adc2c9385428f2d07e5104616c603b08426794bf6307a"
     }
-  ]
+  ],
+  "existing_sources": [],
+  "functional_review": {
+    "date": "2026-10-16",
+    "baseline": "5693958af0e6f79311f35b75797d9f0b5db231cd",
+    "status": "FLUX_CONTRASTAT_PARCIAL",
+    "claims_changed": 14,
+    "uml_fragment_rewritten": false,
+    "report": "revisio-funcional-2026-10-16.md"
+  },
+  "graphical_review": {
+    "date": "2026-10-16",
+    "status": "CONTRAST_GRAFIC_I_PERMISOS_PARCIAL",
+    "report": "documentacio/04-casos-us/UC-014/revisio-grafica-pagines-permisos-2026-10-16.md",
+    "http_surfaces": 9,
+    "closed_http_surfaces": [],
+    "full_case_verified": false
+  }
 }

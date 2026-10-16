@@ -1,0 +1,12 @@
+flowchart TD
+A[claim i lock de l'ordre] --> B{Estat?}
+B -->|SENT| C[ALREADY_SENT - no enviar]
+B -->|SENDING| D[Revisio d'enviament incert]
+B -->|FAILED| E[Revisio requerida]
+B -->|CANCELLED| F[No enviar]
+B -->|PENDING| G{NEXT_ATTEMPT_AT ja vencut?}
+G -->|No| H[NOT_DUE_YET]
+G -->|Si| I[Reservar intent SENDING i fer commit]
+I --> J[Caller invoca transport extern]
+J --> K[complete amb UUID del claim]
+K --> L[SENT o FAILED - sense retry cec]

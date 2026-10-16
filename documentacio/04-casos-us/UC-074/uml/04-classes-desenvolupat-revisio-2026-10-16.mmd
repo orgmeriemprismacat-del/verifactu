@@ -1,0 +1,12 @@
+classDiagram
+class FiscalCorrectionClassifier {
+ +approveRectification(actor, uuidFactura, correction, approval, context) array
+}
+class FiscalCorrectionDecisionGuard
+class FiscalCorrectionDecisionRepository
+class ManualRectificationPayloadBuilder
+class FiscalCorrectionSourceGuard
+FiscalCorrectionClassifier --> FiscalCorrectionDecisionGuard : classificacio explicita
+FiscalCorrectionClassifier --> FiscalCorrectionSourceGuard : origen utilitzable
+FiscalCorrectionClassifier --> ManualRectificationPayloadBuilder : validar executable
+FiscalCorrectionClassifier --> FiscalCorrectionDecisionRepository : trobar decisio equivalent

@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-097 - Requisits FINAL"])
+ F0["Llegir historial conservant emissor/origen i aplicar abast de<br/>consulta multiemissor són requisits"]
+ S --> F0
+ F1["importació històrica NO_VERIFACTU no acredita vista unificada ni<br/>reemissió sota l'emissor actual"]
+ F0 --> F1
+ L["No s’ha acreditat una frontera HTTP pròpia en les fonts d’aquest<br/>contrast. Els components i requisits no es converteixen en<br/>pantalla existent. No és prova d’absència a tot el repositori o al<br/>hosting."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["DISSENY: execució completa pendent"])
+ L --> E

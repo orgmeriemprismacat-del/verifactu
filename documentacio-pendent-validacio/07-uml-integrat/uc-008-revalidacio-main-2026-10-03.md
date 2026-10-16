@@ -19,14 +19,14 @@ Els fitxers següents existeixen a `main` i, abans d'aquesta revalidació, mante
 
 | Peça | Fitxer | Blob SHA verificat |
 | --- | --- | --- |
-| Fitxa funcional | `documentacio/06-fitxes-funcionals/uc-008.md` | `af56132fd3cb821ae9fa540d45365768b7c84ede` |
-| Fitxa/UML integrada | `documentacio/07-uml-integrat/uc-008-gestionar-incidencia-sif.md` | `9e515f5074dc670894a8fbe65c4563de901a4a8a` |
-| Classes ACTUAL/FINAL | `documentacio/07-uml-integrat/uc-008-classes-actual-final.md` | `e395c94c3520bf55ba2e97ab93f138e149cda1df` |
-| Seqüències ACTUAL/FINAL | `documentacio/07-uml-integrat/uc-008-sequencies-actual-final.md` | `6216720dc19b2c958b84aad0a17c9ecf6ef586e1` |
-| Activitats per pàgina/apartat | `documentacio/07-uml-integrat/uc-008-activitats-pagines-incidencies-actual-final.md` | `80eb1cc06b8be3afbc3634f93f608c461833da11` |
-| Auditoria detallada | `documentacio/07-uml-integrat/04b-auditoria-detallada-uc-008-2026-09-30.md` | `c60af5adc3ef03e13df1e0b870a5ea1e54646c0d` |
-| Proves/acceptació | `documentacio/07-uml-integrat/05-proves-pendents-uc-008-implementacio.md` | `041f957aa38d4fea14f889680866b1c3378f36f0` |
-| Acta de tancament | `documentacio/07-uml-integrat/09-tancament-auditoria-uc-008-2026-10-02.md` | `44977d8a2629ce42527b7c369f2de304df8bdde4` |
+| Fitxa funcional | `documentacio-pendent-validacio/06-fitxes-funcionals/uc-008.md` | `af56132fd3cb821ae9fa540d45365768b7c84ede` |
+| Fitxa/UML integrada | `documentacio-pendent-validacio/07-uml-integrat/uc-008-gestionar-incidencia-sif.md` | `9e515f5074dc670894a8fbe65c4563de901a4a8a` |
+| Classes ACTUAL/FINAL | `documentacio-pendent-validacio/07-uml-integrat/uc-008-classes-actual-final.md` | `e395c94c3520bf55ba2e97ab93f138e149cda1df` |
+| Seqüències ACTUAL/FINAL | `documentacio-pendent-validacio/07-uml-integrat/uc-008-sequencies-actual-final.md` | `6216720dc19b2c958b84aad0a17c9ecf6ef586e1` |
+| Activitats per pàgina/apartat | `documentacio-pendent-validacio/07-uml-integrat/uc-008-activitats-pagines-incidencies-actual-final.md` | `80eb1cc06b8be3afbc3634f93f608c461833da11` |
+| Auditoria detallada | `documentacio-pendent-validacio/07-uml-integrat/04b-auditoria-detallada-uc-008-2026-09-30.md` | `c60af5adc3ef03e13df1e0b870a5ea1e54646c0d` |
+| Proves/acceptació | `documentacio-pendent-validacio/07-uml-integrat/05-proves-pendents-uc-008-implementacio.md` | `041f957aa38d4fea14f889680866b1c3378f36f0` |
+| Acta de tancament | `documentacio-pendent-validacio/07-uml-integrat/09-tancament-auditoria-uc-008-2026-10-02.md` | `44977d8a2629ce42527b7c369f2de304df8bdde4` |
 
 Per tant, **sí que disposem de totes les peces principals** que demana l'auditoria: fitxa, classes, seqüències i activitats ACTUAL/FINAL, auditoria, proves i tancament.
 

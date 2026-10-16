@@ -1,5 +1,71 @@
 # UC-71 · Registrar un canvi de curs complet — fitxa de cas d'ús i UML
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-071.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-071/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-071/README.md).
+
+El command compara fingerprint i procedència de fons, bloqueja factura múltiple/estat ambigu i coordina phases; els executors econòmics i el binding al destí han de completar-se abans de declarar el canvi íntegre.
+
+**Frontera funcional:** Hi ha 2 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-071 classes · contrast parcial](../../documentacio/04-casos-us/UC-071/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-071/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-071/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-071 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-071/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-071/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-071/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-071 activitats · contrast parcial](../../documentacio/04-casos-us/UC-071/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-071/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-071/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+El command compara fingerprint i procedència de fons, bloqueja factura múltiple/estat ambigu i coordina phases; els executors econòmics i el binding al destí han de completar-se abans de declarar el canvi íntegre.
+
+**Correspondència amb la fitxa:** `UC71-FLOW-001`, `UC71-COMP-001`, `UC71-FISC-001`, `UC71-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-071.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-071.** El text que nega coordinador complet queda parcialment superat: hi ha preview, confirmació i executor econòmic amb bloqueig de context ambigu. L'abast d'execució acadèmica continua pendent d'entorn.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-071/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Naturalesa:** expedient de negoci que coordina canvi administratiu, responsabilitat econòmica, relacions entre inscripcions i eventual correcció fiscal. **Estat:** DISSENY/PARCIAL. El catàleg i la fitxa original defineixen el cas; la migració conté `course_change_event` i existeix `OperationalEventRepository`, però **no s'ha acreditat un servei SIF que executi tot UC-71**. No s'ha creat cap classe ni taula nova amb aquest document.
 
 **Límit respecte a UC-26:** UC-26 és l'acció administrativa de canviar curs; UC-71 és el registre integral d'origen/destí, diferència, decisions, moviments i resultats. UC-05, UC-02, UC-28, UC-29 i UC-29a són operacions específiques que l'expedient pot necessitar; no s'executen totes per defecte.
@@ -715,3 +781,6 @@ diferència, acció econòmica i acció fiscal prevista.
   URL/path de `manage.php` i rols d'escriptura.
 
 No s'ha de marcar **VERIFICAT EN PRODUCCIÓ** fins completar aquests punts.
+
+
+</details>

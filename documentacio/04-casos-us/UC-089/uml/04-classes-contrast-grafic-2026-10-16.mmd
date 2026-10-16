@@ -1,0 +1,15 @@
+classDiagram
+direction TB
+class ManualRectificationService {
+ <<PHP_local>>
+ +issueByUuid(sifDb, uuidFactura, input, beforeCommit)
+ +issueByNumVisible(sifDb, numVisible, input, beforeCommit)
+}
+class InvoiceRepository {
+ <<PHP_local>>
+ +findByIdempotencyKey(db, key, forUpdate)
+ +statusProjection(db, uuidFactura)
+ +lockChainState(db)
+ +createInvoiceGraph(db, payload, seq, chainState, courseInstallment)
+}
+note for ManualRectificationService "Inventari parcial de signatures PHP. Cobertura funcional completa no<br/>acreditada, FINAL continua pendent."

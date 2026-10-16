@@ -1,0 +1,20 @@
+classDiagram
+direction TB
+class CommercialEntitlementRepository {
+ <<PHP_local>>
+ +unclaimedGiftHolderKey(codeHash)
+ +findByCodeHash(db, codeHash, forUpdate)
+ +claimGiftHolder(db, entitlement, codeHash, canonicalPartyKey, correlationId, actorId, idempotencyKey, now)
+ +reserve(db, entitlement, correlationId, actorId, idempotencyKey, now)
+ +consume(db, entitlement, uuidOperation, correlationId, actorId, idempotencyKey, now)
+ +release(db, entitlement, correlationId, actorId, idempotencyKey, reasonCode, now)
+ +appendEvent(db, event)
+ +isExpired(entitlement, now)
+}
+class GiftRedemptionService {
+ <<PHP_local>>
+ +preview(db, code, holderPartyKey, now)
+ +redeem(db, command, now)
+}
+GiftRedemptionService --> CommercialEntitlementRepository : dependencia tipada
+note for GiftRedemptionService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

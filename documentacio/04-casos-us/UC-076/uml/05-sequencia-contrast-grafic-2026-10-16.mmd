@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Fiscal Record Service PHP<br/>local
+Note over C,S: UC-076 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: createSubsanationByUuid(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: L'executor SUBSANACIO conserva registre<br/>anterior, compara petició idempotent i valida<br/>transició, afegeix el corrector a cadena/cua<br/>sense editar els bytes històrics ni retornar<br/>diners.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 3 superfícies HTTP relacionades al tall<br/>local, amb 0 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

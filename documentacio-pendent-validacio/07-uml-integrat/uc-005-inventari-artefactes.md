@@ -9,7 +9,7 @@ Abans d'aquesta auditoria, UC-005 tenia la fitxa funcional i una fitxa/UML integ
 
 | Tipus exigit | Fitxer | Estat |
 | --- | --- | --- |
-| Fitxa funcional | `documentacio/06-fitxes-funcionals/uc-005.md` | EXISTEIX · actualitzada |
+| Fitxa funcional | `documentacio-pendent-validacio/06-fitxes-funcionals/uc-005.md` | EXISTEIX · actualitzada |
 | Fitxa/UML integrada | `uc-005-rectificar-factura.md` | EXISTEIX |
 | Cas d'ús ACTUAL/FINAL | `uc-005-cas-us-actual-final.md` | CREAT |
 | Classes ACTUAL/FINAL | `uc-005-classes-actual-final.md` | CREAT |

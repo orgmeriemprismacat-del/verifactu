@@ -1,0 +1,28 @@
+sequenceDiagram
+autonumber
+actor G as Gestió
+participant S as Sif Legacy Reconciliation<br/>Service [DISSENY]
+participant R as reconciliation_run / item<br/>[SQL]
+participant F as SIF factura +<br/>payment_allocation
+participant L as BD Prisma inscripcions
+participant B as Banc/Redsys verificat
+participant W as Legacy Sync Service [PHP]
+G->>S: Conciliar edició amb INPUT_HASH i correlació
+S->>R: createOrReuseRun(scope)
+S->>F: Llegir factures, registres, UUID_PAYMENT i assignacions
+S->>L: Llegir ID_INSC, FACTURA_RELACIONADA i OBSERVACIONS
+S->>B: Consultar evidència d'ingrés extern si cal
+S->>R: append(diferència per UUID/IDPAG/import/estat)
+G->>S: Aprovar reparació individual amb fonts verificades
+alt Només resum llegat desactualitzat
+ S->>W: syncAfterSifSuccess(relations,...)
+ W->>L: UPDATE FACTURA_RELACIONADA i CONCAT OBSERVACIONS
+ Note over W,L: PHP actual pot duplicar la nota en reintents,<br/>reparar idempotència
+else Pagament o titular no acreditat
+ S->>R: Incidència/pendent, NO crear CHARGE fictici
+end
+S->>F: Rellegir resultat fiscal i econòmic
+S->>L: Rellegir estat llegat
+S->>R: recordResult(resultat real per item)
+S-->>G: Resolts/pendents, sense alterar factura original
+Note over G,W: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Fixar identitat i conjunt<br/>del lot, comparar dues fonts, persistir items i<br/>resum i derivar reparacions és el flux objectiu,<br/>l'eina TPV i el sync unidireccional no acrediten<br/>conciliació universal SIF/llegat.

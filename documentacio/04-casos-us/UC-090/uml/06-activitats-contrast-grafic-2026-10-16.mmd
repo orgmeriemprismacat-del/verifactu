@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-090 - Requisits FINAL"])
+ F0["Rebre evidència tardana, registrar decisió/diferència i<br/>classificar impacte abans d'executar corrector o retorn"]
+ S --> F0
+ F1["el writer i l'executor rectificatiu no resolen tota l'orquestració<br/>del descompte tardà"]
+ F0 --> F1
+ L["Hi ha 6 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["DISSENY: execució completa pendent"])
+ L --> E

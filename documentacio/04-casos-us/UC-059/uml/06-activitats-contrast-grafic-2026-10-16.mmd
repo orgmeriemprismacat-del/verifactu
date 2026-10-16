@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-059 - Requisits FINAL"])
+ F0["Concessió temporal, caducitat i revocació han d'aplicar-se a cada<br/>petició"]
+ S --> F0
+ F1["el log d'accés documental acredita registre d'un accés, no tot el<br/>lifecycle de la concessió"]
+ F0 --> F1
+ L["Hi ha 2 superfícies HTTP relacionades al tall local, amb 1<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["DISSENY: execució completa pendent"])
+ L --> E

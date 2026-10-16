@@ -4,7 +4,7 @@
   "title": "Validar i normalitzar domicili, CP i població",
   "navigation_date": "2026-10-16",
   "profile": "rendered-v1",
-  "scope_note": "Dossier documental parcial UC-069/087/128, base de codi `e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7`. Validació del receptor estranger i coherència postal pendents segons la fitxa; producció no verificada.",
+  "scope_note": "Revalidació documental parcial del 16/10/2026, codi local `5693958af0e6f79311f35b75797d9f0b5db231cd` (tall anterior e786a4ce0 conservat). [Resultats i límits de contingut](../../00-governanca-documental/revalidacio-contingut-uc-069-087-128-2026-10-16.md). Es corregeix la fitxa/UML existent; política país/document, geografia, cobertura de canals i proves d’entorn continuen pendents. Producció no verificada.",
   "artifacts": {
     "fitxa": {
       "path": "00-fitxa-funcional.md",
@@ -102,13 +102,14 @@
       "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-128.md",
       "label": "Fitxa funcional històrica",
       "status": "NO_REVALIDAT",
-      "sha256_lf": "1d86941329924eb01939c0904ecd819abb120bba4787dfbe646cf619a12db91b"
+      "sha256_lf": "c8ea30bbe7754967a6202a14a8ab9e731d6f12df8b12aee5c2deae704faa83cf"
     },
     {
       "path": "documentacio-pendent-validacio/07-uml-integrat/uc-128-normalitzar-adreca-cp-poblacio-abans-factura.md",
       "label": "uc-128-normalitzar-adreca-cp-poblacio-abans-factura",
       "status": "NO_REVALIDAT",
-      "sha256_lf": "0eff507ba37d5b03d7484553b9407b698813d30f7c168f87e380bdf7ba015f4d"
+      "sha256_lf": "4c39812d2bdb84e4ed16f4d45d9ca40420958855a8d148cbe8d596f87ff73daf"
     }
-  ]
+  ],
+  "existing_sources": []
 }

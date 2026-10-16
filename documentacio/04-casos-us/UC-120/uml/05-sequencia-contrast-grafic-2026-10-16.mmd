@@ -1,0 +1,28 @@
+sequenceDiagram
+autonumber
+participant C as Caller amb actor resolt
+participant S as Student Profile Service
+participant P as Authorization Policy
+participant R as Personal Data Change<br/>Repository
+C->>S: proposeChange(actor, idInsc, changes, requestId, correlationId)
+S->>S: Exigir actor.id, request i correlation no buits
+S->>S: view - ID positiu i perfil existent
+S->>P: canView(actor, profile)
+S->>S: normalizeChanges - camps permesos, valors escalars
+S->>P: canChange(actor, profile, normalized)
+alt Consulta o canvi denegats
+ S--xC: 403, sense crear canvi
+else Actor i abast autoritzats
+ S->>R: findByRequestId(db, requestId)
+ alt Request existent amb subjecte, actor, canvis o correlació diferents
+  S--xC: 409
+ else Request existent equivalent
+  S-->>C: REUSED amb estat preexistent
+ else Request nou sense diferències
+  S-->>C: NO_CHANGE
+ else Request nou amb diferències
+  S->>R: create - REQUESTED, propagació PENDING
+  S-->>C: REQUESTED
+ end
+end
+Note over S,R: Aquesta operació no executa la propagació al<br/>llegat ni modifica snapshots de factures emeses.

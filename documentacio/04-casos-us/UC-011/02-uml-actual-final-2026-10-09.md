@@ -1,5 +1,10 @@
 # UC-011 — UML contrastats: ORIGINAL, DESENVOLUPAT a main i FINAL candidat
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-011.** La importació històrica ha de conservar l'origen i el tractament NO_VERIFACTU del builder, sense convertir la consulta d'un document antic en emissió nova.
+> [Contrast funcional i components al tall local](revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 ## Addenda UML contrastat 10/10/2026 — PR #338, sense integrar a main
 
 **ACTUAL de codi:** `main@b0e78ccddde6be4e216fa4e75a60441e480bd65e`. **DESENVOLUPAT CANDIDAT:** `#338@f230c15551d81e39cec0e878aa3b82052433aebf` (draft). **ACTUAL PRODUCCIÓ: NO VERIFICAT.** U-09, U-10 i U-11 són només diagrames del desenvolupament candidat; no s'han d'interpretar com a classes/DDL de main ni com a flux desplegat.

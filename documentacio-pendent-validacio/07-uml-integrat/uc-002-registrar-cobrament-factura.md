@@ -1,5 +1,71 @@
 # UC-02 · Registrar un pagament sobre factura existent — fitxa i UML integrats
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-002.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-002/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-002/README.md).
+
+register.php exigeix POST, HMAC i rol d'escriptura; restringeix moviments i canals; PaymentActionGateway envolta la mutació; PaymentService valida, cerca clau/rebut extern i crea o reutilitza sota transacció amb comparació del payload.
+
+**Frontera funcional:** Hi ha 12 superfícies HTTP relacionades al tall local, amb 3 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-002 classes · contrast parcial](../../documentacio/04-casos-us/UC-002/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-002/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-002/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-002 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-002/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-002/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-002/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-002 activitats · contrast parcial](../../documentacio/04-casos-us/UC-002/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-002/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-002/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+register.php exigeix POST, HMAC i rol d'escriptura; restringeix moviments i canals; PaymentActionGateway envolta la mutació; PaymentService valida, cerca clau/rebut extern i crea o reutilitza sota transacció amb comparació del payload.
+
+**Correspondència amb la fitxa:** `UC02-FLOW-001`, `UC02-COMP-001`, `UC02-FISC-001`, `UC02-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-002.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-002.** La descripció antiga d'API sense autenticació i de gateway pendent queda desfasada: register.php autentica HMAC, comprova rols i restringeix la ruta a cobraments manuals. El validador exigeix suma exacta de les assignacions.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-002/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Estat revalidat 2026-10-03:** nucli `PaymentService`/`PaymentRepository`, idempotència v2 i estats de cobrament implementats; invariants monetaris endurits en aquesta auditoria; mutació llegada `efectuarPagament.php` passada a POST amb sessió/origen/rol. Continuen bloquejant el tancament l’absència del cos real `Intranet::efectuarPagament()`, l’autenticació/rol de `api/payments/register.php`, el wiring de `PaymentActionGateway`, la idempotència intranet i la integració genèrica per `ID_INSC`. **Casos relacionats:** UC-01, UC-04, UC-22, UC-23, UC-24, UC-28, UC-29a, UC-56, UC-86 i UC-105.
 
 **Paquet exhaustiu:** [classes ACTUAL/FINAL](uc-002-classes-actual-final.md) · [seqüències ACTUAL/FINAL](uc-002-sequencies-actual-final.md) · [activitats per pàgina](uc-002-activitats-pagines-actual-final.md) · [inventari PHP/JS](uc-002-inventari-codi-php-js-actual-final-2026-10-03.md) · [auditoria/traçabilitat](uc-002-auditoria-tracabilitat-2026-10-03.md).
@@ -693,3 +759,6 @@ Note over G,S: Guard previ i verificació transaccional a l'alta definitiva són
 [Catàleg UC-02](../04-estat-final/33-casos-us-sif.md) · [Fitxa base UC-02](../06-fitxes-funcionals/uc-002.md) · [PaymentService](../../sif/src/Service/PaymentService.php) · [PaymentPayloadValidator](../../sif/src/Service/PaymentPayloadValidator.php) · [PaymentRepository](../../sif/src/Repository/PaymentRepository.php) · [PaymentStatusCalculator](../../sif/src/Domain/PaymentStatusCalculator.php) · [ManualPaymentService](../../sif/src/Service/ManualPaymentService.php) · [ManualPaymentPayloadBuilder](../../sif/src/Service/ManualPaymentPayloadBuilder.php) · [RegisterPaymentTest](../../sif/tests/Integration/RegisterPaymentTest.php).
 
 **No acreditat:** execució de proves, conciliació bancaria real, permisos de la interfície, auditories transversals completes ni posada en producció.
+
+
+</details>

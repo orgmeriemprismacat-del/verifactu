@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Tpv Reconciliation<br/>Service PHP local
+Note over C,S: UC-025a - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: reconcile(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: Contrastar IDPAG i DS_ORDER amb<br/>notificacions, rebuts i assignacions,<br/>classificar coincidència, pendent o conflicte<br/>amb l'eina TPV quan aplica, no eliminar<br/>inscripcions ni deduplicar diners només per<br/>IDPAG compartit.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 1 superfícies HTTP relacionades al tall<br/>local, amb 0 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

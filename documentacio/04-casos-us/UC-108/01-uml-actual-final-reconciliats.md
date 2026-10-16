@@ -1,5 +1,10 @@
 # UC-108 — UML ACTUAL (codi desenvolupat) i FINAL (objectiu)
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-108.** L'alta gratuïta no genera factura ni cobrament; consentiment, confirmació i matrícula continuen essent estats diferenciats. Les PR de recuperació i bloqueig d'altes no es donen per integrades.
+> [Contrast funcional i components al tall local](revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Codi contrastat:** `main@3b50a7b5bbc08c70bb552cd4af3856e1ed1c2078` (09/10/2026). **ACTUAL** significa estàtica del codi a `codi-drive/web-actual/`, NO producció real; **FINAL** és disseny objectiu, NO implementació. Els diagrames històrics de `documentacio-pendent-validacio/07-uml-integrat/uc-108-*.md` es preserven sense validesa automàtica.
 
 ## 1. Superfícies i accions

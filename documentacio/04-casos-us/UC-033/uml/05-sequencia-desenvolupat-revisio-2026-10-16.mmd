@@ -1,0 +1,19 @@
+sequenceDiagram
+participant C as Caller - permisos externs al metode
+participant S as PaymentLinkService
+participant R as PaymentLinkRepository
+C->>S: revoke(uuid, motiu, actor, substitut, instant)
+S->>R: findByUuid(db, uuid, true)
+alt Enllac no trobat
+ S--xC: 404
+else Ja REVOKED
+ S-->>C: REVOKED, idempotency_reused=true
+else Altre estat
+ S->>R: revoke(db, uuid, instant, actor, motiu, substitut)
+ alt Cap fila actualitzada
+  S--xC: 409 canvi concurrent
+ else Actualitzat
+  S-->>C: REVOKED, idempotency_reused=false
+ end
+end
+Note over S,R: El replay REVOKED no compara el nou motiu o substitut amb l'anterior

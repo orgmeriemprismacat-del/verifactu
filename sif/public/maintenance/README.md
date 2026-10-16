@@ -71,4 +71,35 @@ només si passen totes les entrades. El PASS acredita els bytes aportats
 contra les metadades aportades, no autentica per si mateix aquestes
 metadades ni acredita eines instal·lades al hosting.
 
-La verificació anterior amb `jsQR` sobre el PNG original podia marcar PASS sense haver descodificat el QR del PDF. **Aquest PASS ja no és acceptable.** Sense Poppler i `zbarimg` executables, el gate falla i conserva el token; no és un error fiscal ni una prova passada. Cal validar les eines al hosting o executar el mateix PDF final en un entorn de verificació independent, conservant SHA-256 i evidència reproduïble. Les mostres F1 i R1 de `verify-fiscal-pdf-synthetic.php` són descàrregues visuals, no acreditació per si soles.
+La verificació anterior amb `jsQR` sobre el PNG original podia marcar PASS sense haver descodificat el QR del PDF. **Aquest PASS ja no és acceptable.** Sense Poppler i `zbarimg` executables, el gate falla i conserva el token; no és un error fiscal ni una prova passada. Cal validar les eines al hosting o executar el mateix PDF final en un entorn de verificació independent, conservant SHA-256 i evidència reproduïble. Les mostres F1 i R1 de `verify-fiscal-pdf-synthetic.php` no acrediten lectura òptica per si soles.
+
+### Preparar mostres al hosting quan encara no hi ha factures
+
+Només en DEV/TEST/PRE, amb SIF i les seves dependències PHP ja desplegats:
+
+1. Pujar per FTP el fitxer revisat `verify-fiscal-pdf-synthetic.php` d'aquest
+   directori a `htdocs/public/maintenance/verify-fiscal-pdf-synthetic.php`.
+2. Confirmar `SIF_DOCUMENT_ROOT="private/documents"` i crear aquesta carpeta
+   com a germana de `public/`, mai dins del webroot. El servidor ha de poder
+   escriure-hi. L'emissor fiscal i l'adreça han d'estar configurats al SIF.
+3. Crear `htdocs/private/config/runtime-verification.token` amb una cadena
+   aleatòria d'almenys 32 caràcters. No posar secrets a la URL.
+4. Obrir `https://pay-dev.prisma.cat/maintenance/verify-fiscal-pdf-synthetic.php`.
+   Escollir F1 i marcar «Guardar PDF i manifest en custòdia privada».
+   Introduir el token i generar. Repetir per R1-I, R1-S i F1-MULTI,
+   amb un token nou a cada execució.
+5. Per FTP, descarregar les quatre carpetes noves
+   `private/documents/runtime-checks/pdf-qr-<identificador>/` completes.
+   Cadascuna conté un PDF sintètic i `manifest.json`, amb URL esperada,
+   mida del QR, mida del PDF i SHA-256 de custòdia calculats al servidor.
+   El PDF descarregat pel navegador és exactament el PDF rellegit de custòdia.
+6. Verificar aquí cada carpeta amb `verify-custodied-pdf-qr.php`. El manifest
+   marca explícitament lectura òptica pendent; el generador no necessita
+   Poppler ni zbarimg. No tocar-ne els bytes ni tornar a generar el PDF.
+7. Retirar l'endpoint i qualsevol token residual per FTP; conservar les
+   carpetes de mostres fins a completar i guardar l'evidència.
+
+Aquesta prova no usa MySQL, no crea factures fiscals ni cues i no envia res
+a AEAT. Prova generació i custòdia al runtime on s'executa. El recorregut
+SQL emissió→cua→worker→READY té evidència local separada del 14/10;
+aquestes mostres no acrediten el worker SQL del hosting.

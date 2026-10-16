@@ -1,0 +1,24 @@
+sequenceDiagram
+autonumber
+actor A as Sol·licitant
+participant UI as Intranet/ecommerce<br/>[pendent]
+participant V as Sensitive Discount<br/>Validation Service<br/>[DISSENY]
+participant Evidence as Custòdia restringida<br/>[DISSENY]
+participant Fiscal as Legacy Course Invoice<br/>Payload Builder [PHP]
+participant Invoice as Invoice Service [PHP]
+participant Doc as Generador i accés<br/>document [pendent]
+A->>UI: Sol·licitar descompte i presentar prova protegida
+UI->>V: validate(ID_INSC,evidència,actor)
+V->>Evidence: Guardar prova i decisió amb accés restringit
+V-->>UI: Import aprovat, text visible genèric, motiu intern
+UI->>UI: Congelar snapshot fiscal i import final
+opt Pagament real confirmat via UC-03
+ UI->>Fiscal: build(snapshot)
+ Fiscal-->>UI: Línia amb DESC_TEXT_VISIBLE i DESC_MOTIU_INTERN separats
+ UI->>Invoice: issueInvoice(payload amb CHARGE validat)
+ Invoice-->>UI: UUID_FACTURA i UUID_PAYMENT
+ UI->>Doc: Preparar PDF/accés amb només camps visibles
+ Doc-->>A: Factura autoritzada sense motiu intern
+end
+Note over V,Doc: Validació sensible i filtratge de documents són<br/>DISSENY, no proves del PHP.
+Note over A,Doc: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Recollir evidència amb<br/>accés restringit, resoldre dret i publicar<br/>únicament text fiscal adequat són fases<br/>diferents, la consulta de factura i la<br/>descàrrega localitzades no acrediten filtratge<br/>de tots els motius interns.

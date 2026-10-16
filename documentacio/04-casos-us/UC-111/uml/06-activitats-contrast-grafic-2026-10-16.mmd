@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-111 - Síntesi del flux parcial"])
+ F0["El servei de concessió opera sobre validació/operació"]
+ S --> F0
+ F1["EvidenceService prepara metadada, escriu i verifica custòdia abans<br/>de READY"]
+ F0 --> F1
+ F2["decisió manual, promoció futura, aplicació i comunicació tenen<br/>contractes separats"]
+ F1 --> F2
+ L["Els serveis novell/evidència existeixen i l’API interna té HMAC i<br/>rols específics. sendMsgValidatProfessorNovell.php retorna 503<br/>abans de sessió/CSRF, la via antiga no s’activa amb una bandera."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

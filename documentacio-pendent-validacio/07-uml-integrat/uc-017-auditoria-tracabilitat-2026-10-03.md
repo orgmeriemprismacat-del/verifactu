@@ -15,9 +15,9 @@ UC-017 (**Comprar regal**) té dos estats que cal distingir. La **còpia llegada
 ## 2. Fonts revisades
 
 ### Documentació
-- `documentacio/06-fitxes-funcionals/uc-017.md`
-- `documentacio/07-uml-integrat/uc-017-comprar-regal.md`
-- `documentacio/04-estat-final/35-matriu-tracabilitat-diagrames.md`
+- `documentacio-pendent-validacio/06-fitxes-funcionals/uc-017.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-017-comprar-regal.md`
+- `documentacio-pendent-validacio/04-estat-final/35-matriu-tracabilitat-diagrames.md`
 - UC-018 i UC-119 com a límits funcionals del bescanvi/cicle de vida.
 
 ### Codi web actual

@@ -1,0 +1,14 @@
+flowchart TD
+ S(["UC-015 - Síntesi del flux parcial"])
+ F0["PackPaymentCommercialStager prepara detall comercial de les<br/>inscripcions"]
+ S --> F0
+ F1["el servei d'intenció congela el pack"]
+ F0 --> F1
+ F2["el callback/worker processa el rebut compartit i la cobertura"]
+ F1 --> F2
+ F3["la suma per participant no multiplica els CHARGE bancaris"]
+ F2 --> F3
+ L["Hi ha 4 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F3 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

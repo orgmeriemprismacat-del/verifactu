@@ -1,0 +1,13 @@
+classDiagram
+direction TB
+class HistoricalInvoiceMigrationService {
+ <<PHP_local>>
+ +importHistoricalInvoice(input)
+}
+class HistoricalInvoiceMigrationRepository {
+ <<PHP_local>>
+ +importHistoricalInvoice(input)
+ +findByIdempotencyKey(db, key, forUpdate)
+}
+HistoricalInvoiceMigrationService --> HistoricalInvoiceMigrationRepository : dependencia tipada
+note for HistoricalInvoiceMigrationService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

@@ -1,5 +1,10 @@
 # UC-018 · Activitats ACTUAL/FINAL per pàgina i apartat
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-018.** L'orquestrador resol context fiable, prepara destí, consumeix el dret i reconcilia l'ús llegat. Aquestes crides entre dues connexions no acrediten atomicitat distribuïda.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-018/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 ## 1. Superfícies executables auditades — 2026-10-03
 
 | Superfície | ACTUAL | FINAL |

@@ -1,5 +1,10 @@
 # UC-120 — activitats ACTUAL/FINAL per superfície de canvi de dades personals
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-120.** Hi ha proposta persistent de canvi personal i comparació de request; la propagació a altres sistemes i l'aplicació final no queden acreditades per registrar la petició.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-120/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Revisió:** 25/09/2026. **ACTUAL** = PHP/JS versionats observats; **FINAL** = contracte SIF proposat. [Fitxa funcional](../06-fitxes-funcionals/uc-120.md) · [auditoria lot 09](00-auditoria-casos-pendents-lot-09-uc-120-2026-09-25.md).
 
 ## P01 · Portal alumne — consultar i activar edició

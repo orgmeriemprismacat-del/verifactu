@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Incident Lifecycle<br/>Service PHP local
+Note over C,S: UC-008 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: resolve(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: IncidentLifecycleService comprova actor<br/>i acció, consulta/obre o transiciona la<br/>incidència i registra accions, cada transició<br/>conserva estat i història, reparar el recurs<br/>causant exigeix el seu servei específic.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 6 superfícies HTTP relacionades al tall<br/>local, amb 0 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

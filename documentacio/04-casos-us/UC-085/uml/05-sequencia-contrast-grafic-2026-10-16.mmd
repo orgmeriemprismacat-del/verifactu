@@ -1,0 +1,26 @@
+sequenceDiagram
+autonumber
+actor A as Administrador
+actor T as Responsable tècnica
+participant R as Sif Disaster Recovery<br/>Service [DISSENY]
+participant E as backup_restore_evidence<br/>[SQL]
+participant B as Entorn restaurat sense<br/>workers
+participant X as Banc, AEAT i BD llegada<br/>[reconciliació pendent]
+participant I as Reconciliation UC-82<br/>[DISSENY]
+participant G as Gate UC-39 [DISSENY]
+A->>R: Restaurar backup T en entorn aïllat
+R->>B: Recuperar BD/fitxers, verificar schema/cadena/cua
+B-->>R: Resultat d'integritat
+R->>X: Cercar cobraments, retorns i registres posteriors a T
+X-->>R: Ingrés Redsys a T+1 i possible resposta AEAT a T+2
+R->>I: Crear diferències per UUID_PAYMENT, DS_ORDER i fiscal_order
+I-->>R: Resoltes o pendents amb evidència
+R->>E: Registrar hashes, INTEGRITY_RESULT, RPO/RTO observats
+alt Efecte extern incert o diferència sense resoldre
+ R-->>T: NO_GO de les accions afectades, sense reexecutar CHARGE/ALTA
+else Recuperació validada
+ T->>G: Revisar evidència i decidir reobertura de serveis
+ G-->>T: Decisió per versió/entorn
+end
+Note over R,X: Ni migració correcta ni backup creat impliquen<br/>reconciliació del que va passar després de T.
+Note over A,G: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Restaurar còpia i storage,<br/>contrastar integritat i reconciliar efectes<br/>externs posteriors al tall abans d'obrir<br/>API/workers, el repositori d'evidències no<br/>executa ni prova aquesta recuperació.

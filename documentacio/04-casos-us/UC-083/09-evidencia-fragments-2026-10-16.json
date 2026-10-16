@@ -1,0 +1,38 @@
+{
+  "uc": "UC-083",
+  "date": "2026-10-16",
+  "baseline": "5693958af0e6f79311f35b75797d9f0b5db231cd",
+  "scope": "3 fragments contrastats; no perfil complet rendered-v1 ni validació integral de la UC.",
+  "renderer": "Mermaid 11.17.2 i Chromium headless local",
+  "style_profile": "uc-v1",
+  "style_config_sha256_lf": "84c5be98dce412993bd24224d0e8d0949dd648fb23e430705a8fcffc5d4fb58d",
+  "diagrams": [
+    {
+      "kind": "Classes",
+      "view": "DESENVOLUPAT_FRAGMENT_PARCIAL",
+      "source": "uml/04-classes-desenvolupat-revisio-2026-10-16.mmd",
+      "svg": "uml/04-classes-desenvolupat-revisio-2026-10-16.svg",
+      "source_sha256_lf": "f097308d78a645b5fea8448d8c3720844e1a4481392cf2f4e50586131226c6ef",
+      "svg_sha256_lf": "1018ad509b0004a22f42e227c57122c045391aafb6842ecf7a2b8ff820538024",
+      "render": "PASS"
+    },
+    {
+      "kind": "Seqüència",
+      "view": "DESENVOLUPAT_FRAGMENT_PARCIAL",
+      "source": "uml/05-sequencia-desenvolupat-revisio-2026-10-16.mmd",
+      "svg": "uml/05-sequencia-desenvolupat-revisio-2026-10-16.svg",
+      "source_sha256_lf": "66f2523078fed3ff508d319a812a068d44314805b87074ab1fdb8c75cab5fcd3",
+      "svg_sha256_lf": "daf37d974cc16811b495ab003a2055ece096304414b24293b92d00f1b2274fae",
+      "render": "PASS"
+    },
+    {
+      "kind": "Activitats",
+      "view": "DESENVOLUPAT_FRAGMENT_PARCIAL",
+      "source": "uml/06-activitats-desenvolupat-revisio-2026-10-16.mmd",
+      "svg": "uml/06-activitats-desenvolupat-revisio-2026-10-16.svg",
+      "source_sha256_lf": "fea210c0e3e3031db7368f2e18d4996b43b59ffcfb83a2336e83901c78699f57",
+      "svg_sha256_lf": "14c86f92e14d65176c75fc63ca1d32723a0ce400b72e7b96f190059a14e725d9",
+      "render": "PASS"
+    }
+  ]
+}

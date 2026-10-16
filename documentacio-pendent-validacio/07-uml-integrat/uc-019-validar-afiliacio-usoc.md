@@ -1,5 +1,10 @@
 # UC-19 · Validar afiliació USOC abans de la doble facturació
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-019.** Validació d'afiliació, decisió de secretaria i expedient de finançament tenen components propis. La font de validació externa i la projecció llegat requereixen comprovació separada.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-019/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Finalitat:** decidir si una inscripció pot utilitzar el circuit de finançament USOC abans de preparar les factures a l'alumne (UC-19a) i a l'entitat (UC-19b). El catàleg original identifica `TIPUS_DESC=4` i `VALID_DESC` i indica que la **pantalla final és pendent**. **No** s'ha acreditat un servei PHP que verifiqui automàticament afiliació vigent, documentació aportada, consentiments ni autorització de l'entitat: les comprovacions del repositori fiscal llegat només llegeixen camps ja marcats.
 
 ## 1. Fitxa específica i evidència

@@ -1,5 +1,71 @@
 # UC-112 · Congelar preu, descompte, places i classificació fiscal abans del TPV
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-112.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-112/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-112/README.md).
+
+CommercialOfferService persisteix operació/oferta i el guard lliga fiscalitat al payload; la intenció conserva snapshot i compara reús; aquests controls no acrediten plaça reservada ni totes les variants/receptors.
+
+**Frontera funcional:** No s’ha acreditat una frontera HTTP pròpia en les fonts d’aquest contrast. Els components i requisits no es converteixen en pantalla existent. No és prova d’absència a tot el repositori o al hosting.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-112 classes · contrast parcial](../../documentacio/04-casos-us/UC-112/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-112/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-112/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-112 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-112/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-112/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-112/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-112 activitats · contrast parcial](../../documentacio/04-casos-us/UC-112/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-112/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-112/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+CommercialOfferService persisteix operació/oferta i el guard lliga fiscalitat al payload; la intenció conserva snapshot i compara reús; aquests controls no acrediten plaça reservada ni totes les variants/receptors.
+
+**Correspondència amb la fitxa:** `UC112-FLOW-001`, `UC112-COMP-001`, `UC112-FISC-001`, `UC112-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-112.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-112.** El snapshot pre-TPV congela imports i classificació als canals coberts; no demostra aforament, legitimitat del receptor ni caducitat de tots els productes.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-112/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu canònic:** abans de crear una intenció Redsys s'ha de persistir un snapshot **versionat** de producte, edició, places, import, descompte, pagador, receptor i tractament fiscal; el callback no recalcula dades vives. La fitxa base deixa pendent **quan es bloquegen plaça i preu, quant dura el snapshot i quina divergència obre incidència**.
 
 **Codi comprovat:** `RedsysPaymentIntentService::create()` requereix un array `snapshot` no buit i serialitzable, desa `SNAPSHOT_JSON` amb `DS_ORDER`, `EXPECTED_AMOUNT`, `CURRENCY`, `TERMINAL`, `SOURCE_TYPE/ID`, `CREATED_BY` i `EXPIRES_AT`. Si es rep una altra petició amb **el mateix `DS_ORDER`**, compara import, origen, snapshot JSON canònic i altres dades i rebutja contradiccions. `RedsysCallbackService::assertMatchesIntent()` verifica **import, divisa i terminal** del callback, però **no comprova per si sol plaça, preu base, descompte ni classificació fiscal**. `commercial_operation` defineix `PRICE_SNAPSHOT_JSON`, `CAPACITY_SNAPSHOT_JSON` i `TAX_SNAPSHOT_JSON`. Els fluxos Redsys de curs, pack, regal, grup, USOC i Alumne PrisMa ja disposen de stagers que persisteixen l'operació comercial abans de crear la intenció. A més, `CommercialTaxSnapshotGuard` vincula l'emissió posterior al `TAX_SNAPSHOT_JSON` congelat abans de reservar numeració fiscal. Continuen parcials la confirmació del receptor, la reserva/capacitat i l'esquema/versionat uniforme de tots els snapshots.
@@ -208,3 +274,6 @@ Note over C,G: El callback valida el banc; la guarda d'emissió valida la contin
 ## 5. Traçabilitat
 
 [UC-112 original](../06-fitxes-funcionals/uc-112.md) · [UC-106 reserva](uc-106-crear-reserva-abans-pagament.md) · [UC-107 duplicat](uc-107-detectar-inscripcio-duplicada.md) · [UC-63 intenció](uc-063-crear-intencio-redsys.md) · [RedsysPaymentIntentService](../../sif/src/Service/RedsysPaymentIntentService.php) · [RedsysCallbackService](../../sif/src/Service/RedsysCallbackService.php) · [Migració operació/snapshots](../../sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql).
+
+
+</details>

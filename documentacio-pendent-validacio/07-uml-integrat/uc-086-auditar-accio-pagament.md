@@ -1,5 +1,71 @@
 # UC-86 · Registrar qualsevol acció sobre un pagament — fitxa funcional i UML
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-086.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-086/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-086/README.md).
+
+PaymentActionGateway desa REQUESTED, executa operació i terminal dins transacció i intenta FAILED en error; si falla aquesta última auditoria conserva l'error original, sense garantir event FAILED o incidència sempre presents.
+
+**Frontera funcional:** Hi ha 6 superfícies HTTP relacionades al tall local, amb 1 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-086 classes · contrast parcial](../../documentacio/04-casos-us/UC-086/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-086/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-086/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-086 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-086/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-086/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-086/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-086 activitats · contrast parcial](../../documentacio/04-casos-us/UC-086/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-086/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-086/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+PaymentActionGateway desa REQUESTED, executa operació i terminal dins transacció i intenta FAILED en error; si falla aquesta última auditoria conserva l'error original, sense garantir event FAILED o incidència sempre presents.
+
+**Correspondència amb la fitxa:** `UC86-FLOW-001`, `UC86-COMP-001`, `UC86-FISC-001`, `UC86-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-086.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-086.** El gateway registra REQUESTED i terminal, i intenta FAILED després del rollback. Si l'escriptura FAILED falla, preserva l'error original; no prometre auditoria sempre completa sota qualsevol fallada.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-086/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu del catàleg:** cronologia `append-only` de **petició, decisió i resultat** de les operacions sobre pagaments, en tots els entorns. L'event d'auditoria **no és** un assentament de diners. `payment_action_event` documenta qui ha consultat, assignat, refusat o reintentat; `payment_transaction` documenta CHARGE, REFUND i COMPENSATION i `payment_allocation` els imports aplicats a factures. Encara cal un **registre quantitatiu de procedència i destinació per inscripció** per a qualsevol acció que redistribueixi fons.
 
 **Codi verificat:** `PaymentActionGateway::run()`, `PaymentActionEventRepository::append()`, `PaymentActionEventWriter` i `PaymentService::registerPayment()` existeixen. El gateway proporciona un patró executable per a **les rutes que efectivament l'invoquin**; aquesta revisió **no acredita que tots els canals i totes les accions, incloses SEARCH, VIEW, EXPORT o callbacks Redsys, ja passin pel gateway**. La migració defineix `payment_action_event` i el diccionari controla els seus valors.
@@ -180,3 +246,6 @@ Note over A,L: Cap CHARGE nou, el callback real de REALLOCATE encara no està im
 ## 6. Traçabilitat
 
 [UC-86 original](../06-fitxes-funcionals/uc-086.md) · [UC-56 assignació](../06-fitxes-funcionals/uc-056.md) · [UC-25 conciliació](../06-fitxes-funcionals/uc-025.md) · [UC-02 cobrament](uc-002-registrar-cobrament-factura.md) · [Revisió de fons](00-revisio-moviments-inscripcions.md) · [PaymentActionGateway](../../sif/src/Service/PaymentActionGateway.php) · [PaymentActionEventRepository](../../sif/src/Repository/PaymentActionEventRepository.php) · [PaymentService](../../sif/src/Service/PaymentService.php) · [PaymentRepository](../../sif/src/Repository/PaymentRepository.php).
+
+
+</details>

@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-103 - Requisits FINAL"])
+ F0["Una ordre web de canvi necessita identitat/autorització i decisió<br/>específica"]
+ S --> F0
+ F1["PaymentService compara payload en reús, però registrar pagament no<br/>executa una anul·lació/reassignació ni retorn bancari genèrics"]
+ F0 --> F1
+ L["Hi ha 8 superfícies HTTP relacionades al tall local, amb 1<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["DISSENY: execució completa pendent"])
+ L --> E

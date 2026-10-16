@@ -1,0 +1,14 @@
+classDiagram
+direction TB
+class RedsysCallbackService {
+ <<PHP_local>>
+ +receiveCallback(db, payload, signatureValid)
+ +receiveAuthorizedCallback(db, signedData)
+}
+class LegacySyncService {
+ <<PHP_local>>
+ +syncGroupPaymentProjection(sifDb, legacyDb, relations, paidTotal, movementDate, idpag, uuidInvoice)
+ +syncPackFullPayment(sifDb, legacyDb, relations, movementDate, uuidInvoice, uuidPayment)
+ +syncAfterSifSuccess(legacyDb, relations, uuidFactura, numVisible, estatCobrament)
+}
+note for RedsysCallbackService "Inventari parcial de signatures PHP. Cobertura funcional completa no<br/>acreditada, FINAL continua pendent."

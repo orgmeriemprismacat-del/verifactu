@@ -1,5 +1,71 @@
 # UC-99 · Limitar la intranet de tutors a un circuit no fiscal de venda
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-099.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-099/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-099/README.md).
+
+Les fronteres internes d'emissió/pagament exigeixen autenticació i rol; el portal tutor no obté aquest dret per identitat compartida. Falta contrast de totes les rutes i proxys del portal abans d'afirmar perímetre complet.
+
+**Frontera funcional:** Les API internes d’emissió i pagament exigeixen HMAC i rol configurat. Això no demostra la retirada de totes les vies del portal tutor: la carpeta activa no aporta el bootstrap/les rutes per provar-ne el perímetre complet.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-099 classes · contrast parcial](../../documentacio/04-casos-us/UC-099/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-099/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-099/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-099 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-099/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-099/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-099/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-099 activitats · contrast parcial](../../documentacio/04-casos-us/UC-099/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-099/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-099/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+Les fronteres internes d'emissió/pagament exigeixen autenticació i rol; el portal tutor no obté aquest dret per identitat compartida. Falta contrast de totes les rutes i proxys del portal abans d'afirmar perímetre complet.
+
+**Correspondència amb la fitxa:** `UC99-FLOW-001`, `UC99-COMP-001`, `UC99-FISC-001`, `UC99-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-099.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-099.** És obsolet afirmar que issue.php/register.php no comproven cap autenticació: les fronteres locals són signades i amb rols. Això no certifica totes les rutes ni permisos del portal de tutors.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-099/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu original:** les funcions de consulta i honoraris del col·laborador **no permeten emetre, modificar ni veure factures de venda alienes**. **Estat [DISSENY/PENDENT].** UC-65/66 descriuen el document de proveïdor i la liquidació d'honoraris; UC-99 defineix el **perímetre d'autorització de totes les rutes** de la intranet de tutor.
 
 ## Evidència i límit de les API actuals
@@ -155,3 +221,6 @@ I-->>T: Accés denegat, cap factura ni número nou
 ## Traçabilitat
 
 [UC-99 original](../06-fitxes-funcionals/uc-099.md) · [UC-65 document proveïdor](uc-065-presentar-factura-rebut-collaborador.md) · [UC-66 honoraris](uc-066-gestionar-cobraments-collaborador.md) · [UC-101 entorns original](../06-fitxes-funcionals/uc-101.md) · [UC-102 alumne original](../06-fitxes-funcionals/uc-102.md) · [Ruta emissió PHP](../../sif/public/api/factures/issue.php) · [Ruta cobrament PHP](../../sif/public/api/payments/register.php) · [OperationalEventRepository](../../sif/src/Repository/OperationalEventRepository.php).
+
+
+</details>

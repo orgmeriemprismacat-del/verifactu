@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-055 - Síntesi del flux parcial"])
+ F0["FiscalDocumentJobProcessor recupera publicació prèvia abans de<br/>netejar lease, reclama job i verifica snapshot/bytes"]
+ S --> F0
+ F1["PrivateDocumentWriter publica i rellegeix hash"]
+ F0 --> F1
+ F2["només després es pot completar metadada/job com disponible"]
+ F1 --> F2
+ L["Hi ha 2 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

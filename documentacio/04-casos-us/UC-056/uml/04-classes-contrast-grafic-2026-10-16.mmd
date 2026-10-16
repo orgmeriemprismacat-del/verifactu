@@ -1,0 +1,18 @@
+classDiagram
+direction TB
+class PaymentService {
+ <<PHP_local>>
+ +registerPayment(payload, afterPersist)
+ +registerPaymentInTransaction(db, payload, afterPersist)
+}
+class PaymentRepository {
+ <<PHP_local>>
+ +findByIdempotencyKey(db, key, forUpdate)
+ +findAllocationsForInvoice(db, uuidPayment, uuidFactura, forUpdate)
+ +findByExternalReceipt(db, payload, forUpdate)
+ +claimVerifiedExternalReceipts(db, payload, uuidPayment)
+ +findAllocations(db, uuidPayment)
+ +createPayment(db, payload)
+}
+PaymentService --> PaymentRepository : dependencia tipada
+note for PaymentService "Inventari parcial de signatures PHP. Cobertura funcional completa no<br/>acreditada, FINAL continua pendent."

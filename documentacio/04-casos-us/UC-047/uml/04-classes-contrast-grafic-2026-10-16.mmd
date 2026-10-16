@@ -1,0 +1,21 @@
+classDiagram
+direction TB
+class LegacySyncService {
+ <<PHP_local>>
+ +syncGroupPaymentProjection(sifDb, legacyDb, relations, paidTotal, movementDate, idpag, uuidInvoice)
+ +syncPackFullPayment(sifDb, legacyDb, relations, movementDate, uuidInvoice, uuidPayment)
+ +syncAfterSifSuccess(legacyDb, relations, uuidFactura, numVisible, estatCobrament)
+}
+class LegacySyncRepository {
+ <<PHP_local>>
+ +syncInscripcioSummary(legacyDb, idInsc, facturaRelacionada, uuidFactura, numVisible, estatCobrament)
+ +syncGiftSummary(legacyDb, giftId, uuidFactura, numVisible, estatCobrament)
+ +groupPaymentState(legacyDb, idInsc)
+ +syncGroupPaymentTarget(legacyDb, idInsc, targetPaid, movementDate)
+ +activatePaidGroupMorosos(legacyDb, idpag)
+ +packPaymentState(legacyDb, idInsc)
+ +syncVerifiedPackTarget(legacyDb, idInsc, target, movementDate)
+ +syncPackFullPayment(sifDb, legacyDb, relations, movementDate, uuidInvoice, uuidPayment)
+}
+LegacySyncService --> LegacySyncRepository : dependencia tipada
+note for LegacySyncService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

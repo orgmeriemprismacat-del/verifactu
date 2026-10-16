@@ -1,0 +1,13 @@
+classDiagram
+direction TB
+class StudentEconomicReadService {
+ <<PHP_local>>
+ +view(actor, anchorEnrollmentId, auditContext)
+}
+class PaymentLinkService {
+ <<PHP_local>>
+ +issue(input)
+ +resolve(plainToken, accessedAt)
+ +revoke(uuidPaymentLink, reason, revokedBy, replacedByUuid, revokedAt)
+}
+note for StudentEconomicReadService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

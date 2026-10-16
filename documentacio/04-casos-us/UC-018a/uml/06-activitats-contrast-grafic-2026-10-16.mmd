@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-018a - Síntesi del flux parcial"])
+ F0["preview/redeem rebutgen dret invàlid, no disponible o caducat"]
+ S --> F0
+ F1["un dret CONSUMED només es pot recuperar per destí coherent"]
+ F0 --> F1
+ F2["el repositori gestiona reserva/consum/alliberament, però la<br/>resolució humana d'incidències no s'infereix d'això"]
+ F1 --> F2
+ L["Hi ha 1 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

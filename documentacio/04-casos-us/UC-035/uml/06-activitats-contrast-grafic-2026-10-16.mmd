@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-035 - Síntesi del flux parcial"])
+ F0["Els repositoris permeten consultar registre, cua i intents"]
+ S --> F0
+ F1["una consulta ha de separar aquests estats i l'abast de l'actor. No<br/>s'acredita amb aquesta lectura tota la interfície d'auditor ni una<br/>resposta de producció"]
+ F0 --> F1
+ L["Hi ha 1 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

@@ -1,5 +1,71 @@
 # UC-14b · Comprar una jornada
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `DISSENY_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-014b.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-014b/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-014b/README.md).
+
+Per a jornada cal validar producte i edició propis, congelar imports i receptor i processar callback sense perdre SOURCE_ID de la inscripció. La reutilització de CURS requereix prova específica de variant.
+
+**Frontera funcional:** Hi ha 1 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència conserva l’escenari FINAL existent amb avís de vigència; els passos pendents no es declaren implementats. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-014b classes · contrast parcial](../../documentacio/04-casos-us/UC-014b/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-014b/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-014b/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · FINAL conservat
+
+![UC-014b sequencia · contrast parcial](../../documentacio/04-casos-us/UC-014b/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-014b/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-014b/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-014b activitats · contrast parcial](../../documentacio/04-casos-us/UC-014b/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-014b/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-014b/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Escenari FINAL conservat i delimitat, sense acreditació d’execució completa. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** DISSENY_PARCIAL.
+
+Per a jornada cal validar producte i edició propis, congelar imports i receptor i processar callback sense perdre SOURCE_ID de la inscripció. La reutilització de CURS requereix prova específica de variant.
+
+**Correspondència amb la fitxa:** `UC14B-FLOW-001`, `UC14B-COMP-001`, `UC14B-FISC-001`, `UC14B-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-014b.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-014b.** La jornada té identitat canònica pròpia i no queda acceptada per proves del curs ordinari. Cal conservar les seves regles de venda i dades del producte en el snapshot.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-014b/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu del catàleg:** venda i facturació de la inscripció a una **jornada**, documentada com a variant de UC-14 amb **prova específica pendent**. El document de fluxos estableix «**1 línia = 1 curs / taller / jornada**» i que la línia ha de vincular-se a `inscripcions.ID`. **Estat contrastat:** hi ha `RedsysCourseInvoiceService` per `SOURCE_TYPE=CURS` i `LegacyCourseInvoicePayloadBuilder` per un snapshot amb curs, edició i inscripció. **No consta en les peces inspeccionades un handler SIF amb `SOURCE_TYPE=JORNADA` ni el routing comercial de la jornada**, de manera que el flux actual és compartit només si el canal l'ha integrat expressament.
 
 ## 1. Fitxa de la jornada
@@ -149,3 +215,6 @@ Note over J,Legacy: No s'ha verificat la ruta de venda específica de jornades e
 ## 5. Traçabilitat
 
 [UC-14b original](../06-fitxes-funcionals/uc-014b.md) · [UC-14a taller](uc-014a-comprar-taller.md) · [UC-14 curs](uc-014-comprar-curs-redsys.md) · [UC-16 grup](uc-016-facturar-grup.md) · [UC-88 multiconcepte original](../06-fitxes-funcionals/uc-088.md) · [Flux de facturació de jornada](../03-canvis-pendents/04-fluxos-facturacio.md) · [RedsysCourseInvoiceService](../../sif/src/Service/RedsysCourseInvoiceService.php) · [LegacyCourseInvoicePayloadBuilder](../../sif/src/Service/LegacyCourseInvoicePayloadBuilder.php) · [Traça de fons per inscripció](00-revisio-moviments-inscripcions.md).
+
+
+</details>

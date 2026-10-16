@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Usoc Entity Invoice<br/>Service PHP local
+Note over C,S: UC-019b - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: issueEntityFromExplicitInput(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: UsocEntityInvoiceService emet la part<br/>d'entitat amb expedient previ,<br/>UsocEntityPaymentService registra posteriorment<br/>l'ingrés contra la factura entitat, emetre i<br/>cobrar no són la mateixa transició.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 1 superfícies HTTP relacionades al tall<br/>local, amb 0 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

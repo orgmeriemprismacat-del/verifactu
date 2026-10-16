@@ -1,0 +1,30 @@
+sequenceDiagram
+autonumber
+actor O as Operador
+participant UI as Intranet de pagaments<br/>[pendent]
+participant Search as Payment Lookup Repository<br/>[DISSENY]
+participant S as Existing Payment<br/>Allocation Service<br/>[DISSENY]
+participant Repo as Existing Payment<br/>Allocation Repository<br/>[DISSENY]
+participant L as Registre de fons per<br/>inscripció [PROPOSTA]
+participant DB as BD SIF
+O->>UI: Cercar pagament per IDPAG, factura o referència
+UI->>Search: search(criteria,actor)
+Search->>DB: SELECT payment_transaction + allocations i fact_rels
+Search-->>UI: UUID_PAYMENT, import, assignat, saldo i candidats
+O->>UI: Assignar part real del mateix UUID_PAYMENT a factura F / inscripció A
+UI->>S: allocate(uuidPayment,F,amount,requestId)
+S->>Repo: lockPaymentAndAllocations(uuidPayment)
+Repo->>DB: SELECT ... FOR UPDATE
+alt Import excedeix disponible o titularitat no acreditada
+ Repo-->>S: Conflicte
+ S-->>UI: Rebutjar i auditar, cap import creat
+else Validació coherent
+ S->>Repo: appendAllocation(uuidPayment,F,amount)
+ Repo->>DB: INSERT payment_allocation (UUID_PAYMENT existent)
+ S->>DB: Recalcular ESTAT_COBRAMENT de F
+ S->>L: append(EXTERNAL→A,amount,UUID_PAYMENT existent) si escau
+ S-->>UI: Assignació idempotent i UUID_PAYMENT original
+end
+Note over S,L: Operació objectiu, no mètode implementat de<br/>PaymentRepository.
+Note over DB,L: No INSERT a payment_transaction en aquesta<br/>seqüència.
+Note over O,DB: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Cercar rebut existent,<br/>determinar romanent i crear/revertir<br/>assignacions amb història és el flux objectiu,<br/>PaymentRepository.createPayment crea un nou<br/>moviment i no acredita redistribució d'un rebut<br/>ja registrat.

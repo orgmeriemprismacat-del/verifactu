@@ -1,0 +1,22 @@
+classDiagram
+direction TB
+class InvoiceService {
+ <<PHP_local>>
+ +issueInvoice(payload, beforeCommit)
+ +issueCourseInstallmentInvoice(payload, beforeCommit, existingInvoiceAllocations)
+ +settleSharedConfirmedReceipt(uuidOperation, dsOrder, trustedBilling, verifiedOwnershipResolver, fiscalTiming, onSettledInTransaction)
+}
+class InvoiceRepository {
+ <<PHP_local>>
+ +findByIdempotencyKey(db, key, forUpdate)
+ +statusProjection(db, uuidFactura)
+ +lockChainState(db)
+ +createInvoiceGraph(db, payload, seq, chainState, courseInstallment)
+}
+class InvoicePayloadValidator {
+ <<PHP_local>>
+ +validate(payload)
+}
+InvoiceService --> InvoiceRepository : dependencia tipada
+InvoiceService --> InvoicePayloadValidator : dependencia tipada
+note for InvoiceService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

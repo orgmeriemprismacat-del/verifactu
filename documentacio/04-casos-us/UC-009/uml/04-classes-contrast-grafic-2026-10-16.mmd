@@ -1,0 +1,16 @@
+classDiagram
+direction TB
+class SerialWorker {
+ <<PHP_local>>
+ +runOnce(recoverStale)
+}
+class AeatSubmissionAttemptRepository {
+ <<PHP_local>>
+ +begin(db, queueItem, payload)
+ +complete(db, uuidAttempt, status, response)
+ +fail(db, uuidAttempt, status, detail, evidenceId)
+ +anchorEvidenceResponse(db, uuidAttempt, evidenceId, responseSha256, httpStatus)
+ +markStartedUncertain(db, uuidAttempt, detail)
+ +completeUncertainFromEvidence(db, uuidAttempt, evidenceId, status, response)
+}
+note for SerialWorker "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

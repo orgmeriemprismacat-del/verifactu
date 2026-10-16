@@ -1,0 +1,25 @@
+sequenceDiagram
+actor C as Comprador
+participant S as Post Purchase Recipient<br/>Change Service [DISSENY]
+participant F as factura i<br/>factura_registres [SIF]
+participant V as Validació de<br/>representació UC-41/87<br/>[pendent]
+participant D as Classificador fiscal<br/>UC-74 [DISSENY]
+participant R as Manual Rectification<br/>Payload Builder [PHP]
+C->>S: Sol·licitar canviar receptor particular per empresa
+S->>F: Llegir UUID_FACTURA, BILLING_* i estat AEAT
+S->>V: Comprovar contractant original i autorització
+alt Empresa no acreditada
+ V-->>S: PENDENT/REJECTED
+ S-->>C: No es modifica factura ni receptor històric
+else Titularitat documentada
+ V-->>S: Evidència i tipus real del canvi
+ S->>D: Classificar via fiscal o cap efecte
+ opt Rectificació aprovada
+  D-->>S: Decisió i requisits de payload
+  S->>R: Revisar limitació del builder actual
+  R-->>S: billing() copia receptor original: adaptació pendent
+ end
+ S-->>C: Decisió/estat, sense afirmar emissió correctora si no existeix
+end
+Note over S,R: El servei R existent no és un canviador de<br/>receptor fiscal.
+Note over C,R: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Rebre petició de receptor<br/>amb justificació, contrastar original i aplicar<br/>classificador autoritzat abans del corrector,<br/>canviar contacte o pagador no equival a corregir<br/>receptor fiscal.

@@ -1,0 +1,25 @@
+sequenceDiagram
+autonumber
+participant C as Caller autenticat
+participant S as Sif Version Service
+participant V as Sif Version Repository
+participant J as Sif Version Activation<br/>Repository
+participant E as Preflight i runtime
+C->>S: activate(actor, uuidVersion, input)
+S->>S: Validar rol, actor i identitat de peticio
+S->>J: Cercar replay equivalent
+alt Replay coherent
+ S-->>C: Activacio anterior reutilitzada
+else Peticio nova
+ S->>E: buildPreflight
+ Note over S,E: Si falla: conflicte sense activacio
+ S->>V: Transaccio i lockState
+ S->>J: Rellegir replay sota lock
+ S->>V: Candidata DRAFT i ACTIVE coherent
+ S->>E: Repetir preflight sota lock
+ S->>V: activate
+ S->>J: append - hashes, declaracio i evidencies
+ S->>S: Afegir auditoria dins transaccio
+ S-->>C: Resultat d'activacio registrada
+end
+Note over S,E: No es despleguen fitxers, s'exigeix runtime ja<br/>observat

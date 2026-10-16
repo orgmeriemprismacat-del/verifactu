@@ -1,0 +1,11 @@
+classDiagram
+direction TB
+class LegacyGroupSnapshotRepository {
+ <<PHP_local>>
+ +loadByIdpag(legacyDb, idpag, currentPaymentAmount)
+}
+class GroupInvoiceCommercialStager {
+ <<PHP_local>>
+ +stageAndEnrich(db, snapshot, invoicePayload, idpag, allowSharedPartialCoverage)
+}
+note for LegacyGroupSnapshotRepository "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

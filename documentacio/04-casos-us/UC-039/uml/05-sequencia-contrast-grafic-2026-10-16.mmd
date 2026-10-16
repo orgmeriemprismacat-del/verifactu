@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Sif Version Evidence<br/>Verifier PHP local
+Note over C,S: UC-039 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: verify(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: El verificador inspecciona evidències<br/>lligades a versió, els preflights i el gate han<br/>de separar proves realment executades i<br/>mancances, una sortida tècnica GO no és<br/>autorització productiva.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: No s’ha acreditat una frontera HTTP pròpia en<br/>les fonts d’aquest contrast. Els components i<br/>requisits no es converteixen en pantalla<br/>existent. No és prova d’absència a tot el<br/>repositori o al hosting.

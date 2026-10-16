@@ -1,5 +1,10 @@
 # UC-21 · Empresa o responsable paga inscripcions — fitxa i UML integrats
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-021.** Empresa pagadora i receptor fiscal no s'han d'inferir d'un IDPAG compartit. Factura abans de pagar i cobrament posterior són fluxos separats amb repartiment explícit.
+> [Contrast funcional i components al tall local](../04-casos-us/UC-021/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Abast:** un pagador extern (empresa, escola o persona responsable) assumeix el cost d'una o més inscripcions, sovint necessita una factura **abans** de fer la transferència. Aquest cas determina **qui és el receptor fiscal, quines inscripcions queden cobertes i com s'assignarà el cobrament**; UC-04 és únicament el nucli reutilitzable d'emissió abans de cobrar i UC-02 el registre posterior del moviment.
 
 **Estat:** `[PARCIAL_AVANÇAT]`. Flux intern operatiu: intranet segura → API interna signada → preview autoritatiu → fingerprint → confirmació → factura SIF pendent. El cobrament posterior, el guard Redsys CURS serialitzat, el ledger quantitatiu explícit per participant i les polítiques fail-closed de consulta/PDF ja estan implementats. Continuen pendents l'autenticador/portal extern del receptor, l'evidència E2E en `sif_test/sif_pre` i la validació operativa final.
@@ -48,7 +53,7 @@
 
 L'empresa pot pagar **una sola transferència i una sola factura** que cobreixin N persones; el registre econòmic ha de conservar `UUID_PAYMENT` **únic** i atribuir explícitament a cada `ID_INSC` el seu import, curs/edició i relació a la línia/operació. `fact_rels` informa de la relació documental, però **no** quantifica el que s'ha atribuït a cada participant. La factura prèvia sense pagament no crea cap atribució. Si un participant canvia de curs o causa baixa, només es traspassa/retorna la quantitat atribuïda al seu cas, amb titular econòmic i permisos de l'empresa validats, sense modificar el cobrament global dels altres participants.
 
-[Registre proposat de moviments per inscripció](00-revisio-moviments-inscripcions.md).
+[Registre proposat de moviments per inscripció](../../documentacio-pendent-validacio/07-uml-integrat/00-revisio-moviments-inscripcions.md).
 
 ```mermaid
 sequenceDiagram
@@ -445,7 +450,7 @@ Note over P,L: El cobrament és realitat econòmica i es confirma primer; el led
 | EM-21-05 | Reús de clau amb receptor o línies diferents | Rebuig per conflicte de contingut abans de donar equivalència; control pendent al nucli actual. |
 ## 5. Traçabilitat
 
-[Fitxa anterior UC-21](../06-fitxes-funcionals/uc-021.md) · [Catàleg de casos](../04-estat-final/33-casos-us-sif.md) · [Fluxos de factura abans de cobrar i grup](../03-canvis-pendents/04-fluxos-facturacio.md) · [UC-04 revisada](uc-004-emetre-factura-abans-cobrar.md) · [UC-02 revisada](uc-002-registrar-cobrament-factura.md) · [InvoiceBeforePaymentService](../../sif/src/Service/InvoiceBeforePaymentService.php) · [ManualGroupInvoiceService](../../sif/src/Service/ManualGroupInvoiceService.php) · [LegacyGroupSnapshotRepository](../../sif/src/Repository/LegacyGroupSnapshotRepository.php) · [InvoiceBeforePaymentServiceTest](../../sif/tests/Integration/InvoiceBeforePaymentServiceTest.php).
+[Fitxa anterior UC-21](../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-021.md) · [Catàleg de casos](../../documentacio-pendent-validacio/04-estat-final/33-casos-us-sif.md) · [Fluxos de factura abans de cobrar i grup](../../documentacio-pendent-validacio/03-canvis-pendents/04-fluxos-facturacio.md) · [UC-04 revisada](../../documentacio-pendent-validacio/07-uml-integrat/uc-004-emetre-factura-abans-cobrar.md) · [UC-02 revisada](../../documentacio-pendent-validacio/07-uml-integrat/uc-002-registrar-cobrament-factura.md) · [InvoiceBeforePaymentService](../../sif/src/Service/InvoiceBeforePaymentService.php) · [ManualGroupInvoiceService](../../sif/src/Service/ManualGroupInvoiceService.php) · [LegacyGroupSnapshotRepository](../../sif/src/Repository/LegacyGroupSnapshotRepository.php) · [InvoiceBeforePaymentServiceTest](../../sif/tests/Integration/InvoiceBeforePaymentServiceTest.php).
 
 **Pendent:** validació de receptor/pagador per cada cas real, congelació de participants i descomptes al flux previ, permisos d'empresa, prova d'extrem a extrem, enllaços segurs i conciliació del cobrament.
 

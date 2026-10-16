@@ -1,5 +1,10 @@
 # UC-122 — activitats per pàgina i apartat de pack, ACTUAL/FINAL
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-122.** Snapshot i stager de pack no constitueixen un gestor universal de substitució de components. Canviar disponibilitat no autoritza editar línies emeses ni conservar un preu no acceptat.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-122/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Contrast:** 25/09/2026, codi `main`. **ACTUAL:** codi de catàleg, compra i generació fiscal del pack **inicial**; no existeix en les fonts revisades una pàgina de substitució individual d'un component. **FINAL:** disseny de recomposició versionada per línia; no implementat pel fet de dibuixar-lo. [Fitxa](../06-fitxes-funcionals/uc-122.md) · [auditoria lot 11](00-auditoria-casos-pendents-lot-11-uc-122-2026-09-25.md) · [UML](uc-122-composicio-pack-component-indisponible.md).
 
 ## P01 — llistat / filtres de «Packs de cursos»

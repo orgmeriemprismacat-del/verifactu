@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Student Economic Read<br/>Service PHP local
+Note over C,S: UC-124 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: view(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: El lector econòmic resol<br/>inscripcions/factures/fons i el writer d'estats<br/>registra transicions, aplicar regla de<br/>Moodle/certificat segons deute, baixa i pagador<br/>de grup necessita contracte i adaptador acadèmic<br/>propis.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 2 superfícies HTTP relacionades al tall<br/>local, amb 0 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

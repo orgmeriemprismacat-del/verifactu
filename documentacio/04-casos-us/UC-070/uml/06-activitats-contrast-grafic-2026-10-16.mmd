@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-070 - Requisits FINAL"])
+ F0["Versionar canvi mestre i identificar usos oberts sense reescriure<br/>snapshots emesos"]
+ S --> F0
+ F1["si afecta error fiscal, classificar-lo amb evidència. Els<br/>executors de factura/correcció no són gestor universal de canvis<br/>mestres"]
+ F0 --> F1
+ L["Hi ha 5 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["DISSENY: execució completa pendent"])
+ L --> E

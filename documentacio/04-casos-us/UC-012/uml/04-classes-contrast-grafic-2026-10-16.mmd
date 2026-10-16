@@ -1,0 +1,19 @@
+classDiagram
+direction TB
+class DebtClaimPolicy {
+ <<PHP_local>>
+ +version()
+ +evaluate(stage, lastNoticeAt, extensionActive, now, context)
+}
+class DebtClaimNotificationService {
+ <<PHP_local>>
+ +enqueue(db, case, event)
+}
+class ClaimPaymentService {
+ <<PHP_local>>
+ +registerByUuid(sifDb, uuidFactura, input)
+ +registerByNumVisible(sifDb, numVisible, input)
+ +registerByUuidInTransaction(sifDb, uuidFactura, input)
+ +registerByNumVisibleInTransaction(sifDb, numVisible, input)
+}
+note for DebtClaimPolicy "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

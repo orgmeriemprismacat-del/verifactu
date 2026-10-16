@@ -1,0 +1,22 @@
+sequenceDiagram
+actor U as Usuari web
+participant W as Web Payment Change<br/>Controller [DISSENY]
+participant S as Payment Change Decision<br/>Service [DISSENY]
+participant I as Intenció i callback<br/>Redsys [SIF]
+participant P as payment_transaction +<br/>allocation [SIF]
+participant A as Auditoria Payment Action<br/>Gateway [PHP, integració<br/>pendent]
+U->>W: Sol·licitar anul·lació de compra amb DS_ORDER
+W->>S: Validar actor, rol, oferta i estat real
+S->>I: Consultar intenció i notificacions en cua
+S->>P: Cercar CHARGE real i assignació
+alt Encara no s'ha cobrat
+ S->>I: Revocar enllaç/intenció [contracte pendent]
+ S-->>U: Intenció revocada, sense REFUND
+else Callback signat confirma ingrés existent o tardà
+ I-->>S: Evidència de cobrament real
+ S->>A: Registrar decisió i execució aprovada [integració pendent]
+ S->>P: Preservar UUID_PAYMENT i decidir refund/saldo/traspàs individual
+ S-->>U: Resultat acreditat, no esborrat del CHARGE
+end
+Note over W,A: La ruta pública register.php actual no<br/>implementa ni autoritza aquest canvi.
+Note over U,A: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Una ordre web de canvi<br/>necessita identitat/autorització i decisió<br/>específica, PaymentService compara payload en<br/>reús, però registrar pagament no executa una<br/>anul·lació/reassignació ni retorn bancari<br/>genèrics.

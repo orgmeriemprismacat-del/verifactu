@@ -1,5 +1,71 @@
 # UC-68 · Retirar callbacks i escriptures fiscals llegades sense duplicar ingressos
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `DISSENY_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-068.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-068/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-068/README.md).
+
+Inventariar callbacks/writers actius, comparar substitut, executar proves i aplicar gate de retirada són fases de cutover; l'existència de callback SIF i projecció llegat no desactiva totes les vies productives.
+
+**Frontera funcional:** Hi ha 1 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència conserva l’escenari FINAL existent amb avís de vigència; els passos pendents no es declaren implementats. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-068 classes · contrast parcial](../../documentacio/04-casos-us/UC-068/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-068/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-068/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · FINAL conservat
+
+![UC-068 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-068/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-068/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-068/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-068 activitats · contrast parcial](../../documentacio/04-casos-us/UC-068/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-068/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-068/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Escenari FINAL conservat i delimitat, sense acreditació d’execució completa. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** DISSENY_PARCIAL.
+
+Inventariar callbacks/writers actius, comparar substitut, executar proves i aplicar gate de retirada són fases de cutover; l'existència de callback SIF i projecció llegat no desactiva totes les vies productives.
+
+**Correspondència amb la fitxa:** `UC68-FLOW-001`, `UC68-COMP-001`, `UC68-FISC-001`, `UC68-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-068.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-068.** La retirada de writers llegats necessita inventari de consumidors i gates. La presència del callback SIF no prova que totes les vies antigues estiguin retirades al hosting.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-068/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu original:** cada punt de processament actiu ha de tenir substitut, prova i evidència abans de retirar-lo; no poden quedar **dues vies que facturen o registren el mateix pagament**. **Estat [DISSENY].** El SIF ja disposa de callback i cua Redsys propis, però el repositori consultat **no acredita quins callbacks/escriptures de la web llegada són realment actius a producció** ni que s'hagin desactivat.
 
 ## Evidència de la via nova i limitacions
@@ -155,3 +221,6 @@ Note over Old,New: No s'ha verificat desactivació de cap callback del web produ
 ## Traçabilitat
 
 [UC-68 original](../06-fitxes-funcionals/uc-068.md) · [UC-64 candidata](uc-064-reconciliar-candidata-codi-actual.md) · [UC-82 conciliació](uc-082-reconciliar-sif-bd-llegada.md) · [UC-77 AEAT](uc-077-operar-enviament-aeat-retry-dead-letter.md) · [Callback SIF](../../sif/public/api/redsys/callback.php) · [RedsysCallbackService](../../sif/src/Service/RedsysCallbackService.php) · [RedsysCallbackWorker](../../sif/src/Service/RedsysCallbackWorker.php) · [LegacySyncService](../../sif/src/Service/LegacySyncService.php).
+
+
+</details>

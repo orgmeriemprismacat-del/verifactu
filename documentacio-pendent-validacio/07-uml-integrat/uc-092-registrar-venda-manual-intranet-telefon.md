@@ -1,5 +1,71 @@
 # UC-92 · Registrar una venda manual iniciada per intranet o telèfon
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-092.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-092/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-092/README.md).
+
+La via manual de curs consulta origen per IDPAG i prepara emissió; la factura abans de cobrament és una altra via; el caller ha d'acreditar oferta, receptor i ingrés real abans d'afegir payment al payload.
+
+**Frontera funcional:** Hi ha 1 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-092 classes · contrast parcial](../../documentacio/04-casos-us/UC-092/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-092/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-092/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-092 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-092/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-092/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-092/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-092 activitats · contrast parcial](../../documentacio/04-casos-us/UC-092/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-092/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-092/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+La via manual de curs consulta origen per IDPAG i prepara emissió; la factura abans de cobrament és una altra via; el caller ha d'acreditar oferta, receptor i ingrés real abans d'afegir payment al payload.
+
+**Correspondència amb la fitxa:** `UC92-FLOW-001`, `UC92-COMP-001`, `UC92-FISC-001`, `UC92-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-092.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-092.** Venda telefònica o manual requereix oferta acceptada i estat real d'ingrés; una trucada no és CHARGE. Existeixen serveis d'emissió, però no acrediten totes les pantalles de venda.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-092/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu original:** l'operador crea l'operació i el SIF emet/cobra segons l'estat **real**, amb idempotència equivalent a ecommerce. **Estat [DISSENY/PARCIAL].** UC-62 és l'adaptador tècnic d'ordres intranet; UC-92 és la **venda concreta**, amb oferta acceptada, responsable fiscal, prova d'ingrés si ja s'ha cobrat i reserva/matrícula corresponent. Una trucada no és prova d'un `CHARGE` ni d'un consentiment comercial.
 
 ## Evidència del PHP
@@ -160,3 +226,6 @@ Note over S,A: Orquestrador/acceptació telefònica no acreditats al PHP, CLI re
 ## Traçabilitat
 
 [UC-92 original](../06-fitxes-funcionals/uc-092.md) · [UC-62 intranet](uc-062-iniciar-factura-cobrament-intranet.md) · [UC-04 abans de pagar](uc-004-emetre-factura-abans-cobrar.md) · [UC-112 snapshot](uc-112-congelar-snapshot-abans-tpv.md) · [UC-129 Moodle](uc-129-reconciliar-prisma-moodle-matricules.md) · [ManualCourseInvoiceService](../../sif/src/Service/ManualCourseInvoiceService.php) · [ManualInvoiceService](../../sif/src/Service/ManualInvoiceService.php) · [InvoiceBeforePaymentService](../../sif/src/Service/InvoiceBeforePaymentService.php) · [Script CLI manual](../../sif/scripts/process-manual-course.php).
+
+
+</details>

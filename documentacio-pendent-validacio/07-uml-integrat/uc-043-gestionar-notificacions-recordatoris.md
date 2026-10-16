@@ -1,5 +1,71 @@
 # UC-43 · Gestionar notificacions i recordatoris des de la intranet
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-043.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-043/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-043/README.md).
+
+El productor específic decideix missatge segons política; NotificationOutboxRepository insereix/reutilitza ordre; claim/complete governen lliurament posterior. Planificar recordatori no acredita SMTP ni crea cobrament.
+
+**Frontera funcional:** Hi ha 6 superfícies HTTP relacionades al tall local, amb 1 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-043 classes · contrast parcial](../../documentacio/04-casos-us/UC-043/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-043/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-043/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-043 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-043/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-043/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-043/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-043 activitats · contrast parcial](../../documentacio/04-casos-us/UC-043/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-043/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-043/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+El productor específic decideix missatge segons política; NotificationOutboxRepository insereix/reutilitza ordre; claim/complete governen lliurament posterior. Planificar recordatori no acredita SMTP ni crea cobrament.
+
+**Correspondència amb la fitxa:** `UC43-FLOW-001`, `UC43-COMP-001`, `UC43-FISC-001`, `UC43-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-043.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-043.** Planificar recordatoris i lliurar missatges són etapes diferents; ja hi ha productors específics. L'outbox no acredita per si sola la política de quan correspon recordar.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-043/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu del catàleg:** avisos operatius amb destinatari, moment, estat i motiu; no confondre'ls amb l'emissió de factura, el cobrament o una comunicació comercial autoritzada per una altra finalitat. **Estat [DISSENY].** UC-43 decideix **què i quan recordar**; UC-58 gestiona el lliurament tècnic d'una ordre persistent.
 
 ## Evidència de l'esquema i del PHP
@@ -148,3 +214,6 @@ Note over R,W: No hi ha planificador ni worker de recordatoris acreditats al PHP
 ## Traçabilitat
 
 [UC-43 original](../06-fitxes-funcionals/uc-043.md) · [UC-58 outbox original](../06-fitxes-funcionals/uc-058.md) · [UC-79 comunicació fiscal](uc-079-comunicacio-fiscal-auditable.md) · [UC-61 pendent](uc-061-consultar-pendent-obtenir-enllac.md) · [UC-125 consentiment](uc-125-consentiment-comunicacions-separat.md) · [DDL outbox/intents](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql).
+
+
+</details>

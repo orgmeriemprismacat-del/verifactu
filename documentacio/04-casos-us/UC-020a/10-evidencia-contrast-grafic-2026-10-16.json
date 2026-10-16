@@ -1,0 +1,38 @@
+{
+  "uc": "UC-020a",
+  "date": "2026-10-16",
+  "baseline": "5693958af0e6f79311f35b75797d9f0b5db231cd",
+  "scope": "Classes: declaracions i dependències tipades. Seqüència: contracte condensat del fragment, no call graph. Activitat: síntesi específica del flux previ, no traça executable exhaustiva. FINAL històric preservat i separat.",
+  "renderer": "Mermaid 11.17.2 + Chromium headless local",
+  "style_profile": "uc-v1",
+  "style_config_sha256_lf": "84c5be98dce412993bd24224d0e8d0949dd648fb23e430705a8fcffc5d4fb58d",
+  "diagrams": [
+    {
+      "kind": "classes",
+      "view": "SUPORT_PHP_I_LIMITS_FINAL",
+      "source": "documentacio/04-casos-us/UC-020a/uml/04-classes-contrast-grafic-2026-10-16.mmd",
+      "svg": "documentacio/04-casos-us/UC-020a/uml/04-classes-contrast-grafic-2026-10-16.svg",
+      "source_sha256_lf": "ece5b60f849f922c8ea10366791fa0d76a07bd305884e2da53612d2db20949ba",
+      "svg_sha256_lf": "bf0815380b0ca5a18f6bf9af9aea4a66ba1e6d3491ab6667c6d2b612dde79c00",
+      "render": "PASS"
+    },
+    {
+      "kind": "sequencia",
+      "view": "SUPORT_PHP_I_LIMITS_FINAL",
+      "source": "documentacio/04-casos-us/UC-020a/uml/05-sequencia-contrast-grafic-2026-10-16.mmd",
+      "svg": "documentacio/04-casos-us/UC-020a/uml/05-sequencia-contrast-grafic-2026-10-16.svg",
+      "source_sha256_lf": "c5eaabd89d64cd14e6394bdfd31d838f8527caf5b38b1834e22bb6be1ddf26c7",
+      "svg_sha256_lf": "3398d4c61dda2706eae8cfb88e4bd4e8db3dc0861ec5ac8b26f6c835b80c2d15",
+      "render": "PASS"
+    },
+    {
+      "kind": "activitats",
+      "view": "SUPORT_PHP_I_LIMITS_FINAL",
+      "source": "documentacio/04-casos-us/UC-020a/uml/06-activitats-contrast-grafic-2026-10-16.mmd",
+      "svg": "documentacio/04-casos-us/UC-020a/uml/06-activitats-contrast-grafic-2026-10-16.svg",
+      "source_sha256_lf": "5e47eea6c1033e86b99d95cd297b13b33e6e7a228d4ca6eb6c3709d7c7f94122",
+      "svg_sha256_lf": "509f3ef2551d4cc85098c97008c3042478b5780f0173514d77233e33da107798",
+      "render": "PASS"
+    }
+  ]
+}

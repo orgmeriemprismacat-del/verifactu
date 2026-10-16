@@ -1,5 +1,71 @@
 # UC-31 · Subsanar un registre fiscal — fitxa i UML integrats
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-031.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-031/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-031/README.md).
+
+FiscalRecordService resol factura i registre anterior, construeix SUBSANACIO i compara clau/hash; valida transició i afegeix nou registre/cua preservant l'anterior. No és una factura rectificativa nova d'import.
+
+**Frontera funcional:** No s’ha acreditat una frontera HTTP pròpia en les fonts d’aquest contrast. Els components i requisits no es converteixen en pantalla existent. No és prova d’absència a tot el repositori o al hosting.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-031 classes · contrast parcial](../../documentacio/04-casos-us/UC-031/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-031/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-031/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-031 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-031/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-031/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-031/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-031 activitats · contrast parcial](../../documentacio/04-casos-us/UC-031/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-031/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-031/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+FiscalRecordService resol factura i registre anterior, construeix SUBSANACIO i compara clau/hash; valida transició i afegeix nou registre/cua preservant l'anterior. No és una factura rectificativa nova d'import.
+
+**Correspondència amb la fitxa:** `UC31-FLOW-001`, `UC31-COMP-001`, `UC31-FISC-001`, `UC31-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-031.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-031.** Subsanar afegeix un registre i conserva l'anterior. La correcció del registre no constitueix automàticament canvi de receptor o d'import de la factura.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-031/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Àmbit:** generar **un nou registre de subsanació** sobre la mateixa factura fiscal, conservant l'anterior i l'encadenament. **No** equival a emetre una rectificativa econòmica (UC-05), anul·lar registre improcedent (UC-30), donar de baixa una inscripció (UC-27) ni retornar diners (UC-28). La decisió sobre la via procedent és un control funcional i fiscal **pendent de verificar al canal**.
 
 **Estat de codi:** `FiscalRecordService::createSubsanationByUuid()`/`createSubsanationByNumVisible()`, `FiscalRecordPayloadBuilder::subsanation()` i `FiscalRecordRepository::create()` existeixen; aquest recorregut genera i encua un registre local. La remissió real és UC-09 separada, i el transport disponible al codi consultat està restringit a proves.
@@ -187,3 +253,6 @@ Note over S,DB: Cap nou pagament o moviment entre inscripcions
 [Fitxa original UC-31](../06-fitxes-funcionals/uc-031.md) · [UC-30 anul·lació](uc-030-anul-lar-registre-improcedent.md) · [UC-05 rectificativa](uc-005-rectificar-factura.md) · [UC-09 remissió](uc-009-remetre-registre-aeat.md) · [FiscalRecordService](../../sif/src/Service/FiscalRecordService.php) · [FiscalRecordPayloadBuilder](../../sif/src/Service/FiscalRecordPayloadBuilder.php) · [FiscalRecordRepository](../../sif/src/Repository/FiscalRecordRepository.php) · [FiscalRecordServiceTest](../../sif/tests/Integration/FiscalRecordServiceTest.php).
 
 **Pendent:** classificador fiscal, dades de correcció completes, autorització de panell, compatibilitat amb el transport i proves d'enviament reals.
+
+
+</details>

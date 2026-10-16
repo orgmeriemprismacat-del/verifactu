@@ -1,5 +1,10 @@
 # UC-018 · Classes ACTUAL/FINAL — Bescanviar regal
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-018.** L'orquestrador resol context fiable, prepara destí, consumeix el dret i reconcilia l'ús llegat. Aquestes crides entre dues connexions no acrediten atomicitat distribuïda.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-018/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 ## 1. Tall revalidat — 2026-10-03
 
 El flux base de **bescanvi a valor exacte** està implementat. El PR #115 conserva l'evidència baseline del 02/10, però la revalidació 03/10 modifica tant la frontera navegador→legacy com `GiftRedemptionTrustedContextResolver` i `GiftEnrollmentStager` per a regals genèrics per hores; aquests canvis requereixen CI nou.

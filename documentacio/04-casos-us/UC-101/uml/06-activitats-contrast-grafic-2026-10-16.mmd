@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-101 - Síntesi del flux parcial"])
+ F0["La configuració i l'inspector identifiquen runtime local"]
+ S --> F0
+ F1["DNS/TLS/DocumentRoot i correspondència WEB/PAY requereixen<br/>evidència del servidor, no una lectura del fitxer de configuració"]
+ F0 --> F1
+ L["Hi ha 3 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

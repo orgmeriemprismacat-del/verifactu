@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-094 - Requisits FINAL"])
+ F0["Capturar import anterior/nou, motiu i versió, rellegir cobertura i<br/>ingrés i classificar efecte"]
+ S --> F0
+ F1["l'event genèric no autoritza UPDATE de factura o intenció<br/>congelada"]
+ F0 --> F1
+ L["Hi ha 7 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["DISSENY: execució completa pendent"])
+ L --> E

@@ -1,5 +1,10 @@
 # UC-001 — Fitxa funcional i estat canònic contrastat (09/10/2026)
 
+<!-- functional-review-139:2026-10-16 -->
+> **Revisió funcional parcial 16/10/2026 · UC-001.** Emissió i reús són responsabilitat del nucli; document, cobrament i acceptació AEAT tenen estats separats. La fitxa no pot presentar la disponibilitat del PDF com a condició equivalent a factura emesa.
+> [Contrast, UML, fonts i criteri específic](revisio-funcional-2026-10-16.md). Tall `5693958af0e6f79311f35b75797d9f0b5db231cd`; no certifica totes les afirmacions de la fitxa ni proves/producció. Els estats antics es conserven com a antecedents del seu tall.
+<!-- /functional-review-139 -->
+
 > **Àmbit:** emetre o reutilitzar factura. **Tipus de revisió:** inspecció estàtica del repositori privat a `main@3951b6a0d2e4513b7b65e92f855929c87371e8f8`. **Estat d'entrega:** PARCIALMENT VALIDADA — NO-GO de producció. Aquest document NO acredita cap versió desplegada, proves MySQL executades avui ni acceptació AEAT.
 
 ## 1. Fonts i jerarquia de confiança

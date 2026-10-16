@@ -1,0 +1,16 @@
+classDiagram
+direction TB
+class CommercialOperationRepository {
+ <<PHP_local>>
+ +findByIdempotencyKey(db, idempotencyKey, forUpdate)
+ +findByUuid(db, uuidOperation, forUpdate)
+ +findBySource(db, sourceType, sourceId, forUpdate)
+ +findByIntentUuid(db, uuidIntent, forUpdate)
+ +insert(db, operation)
+ +linkIntent(db, uuidOperation, uuidIntent, expectedCurrentIntent)
+ +linkInvoice(db, uuidOperation, uuidFactura)
+ +linkFirstInvoiceIfAbsent(db, uuidOperation, uuidFactura)
+ +linkOrVerifyFiscalInvoice(db, uuidOperation, uuidFactura)
+ +updateStatus(db, uuidOperation, status)
+}
+note for CommercialOperationRepository "Inventari parcial de signatures PHP. Cobertura funcional completa no<br/>acreditada, FINAL continua pendent."

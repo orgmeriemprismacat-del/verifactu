@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-036 - Síntesi del flux parcial"])
+ F0["El worker reclama job i carrega snapshot congelat"]
+ S --> F0
+ F1["recupera bytes publicats o invoca renderer i verifica<br/>extensió/contingut/storage"]
+ F0 --> F1
+ F2["la consulta de metadades i la descàrrega autoritzada són passos<br/>diferents de generar"]
+ F1 --> F2
+ L["Hi ha 2 superfícies HTTP relacionades al tall local, amb 1<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

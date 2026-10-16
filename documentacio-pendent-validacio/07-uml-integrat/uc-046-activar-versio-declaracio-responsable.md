@@ -1,5 +1,49 @@
 # UC-46 · Activar versió i declaració responsable després del go/no-go
 
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+activate valida rol/actor i replay, construeix preflight, bloqueja estat global i candidata DRAFT, comprova ACTIVE coherent i rellegeix evidència; activa i afegeix journal/auditoria, sense fer desplegament.
+
+**Correspondència amb la fitxa:** `UC46-FLOW-001`, `UC46-COMP-001`, `UC46-FISC-001`, `UC46-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-046.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Límit concret observat:** activate registra un runtime ja observat; no copia fitxers ni executa desplegament.
+
+### Classes · fragment DESENVOLUPAT contrastat
+
+![UC-046 Classes - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-046/uml/04-classes-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-046/uml/04-classes-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-046/uml/04-classes-desenvolupat-revisio-2026-10-16.mmd)
+
+### Seqüència · fragment DESENVOLUPAT contrastat
+
+![UC-046 Seqüència - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-046/uml/05-sequencia-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-046/uml/05-sequencia-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-046/uml/05-sequencia-desenvolupat-revisio-2026-10-16.mmd)
+
+### Activitats · fragment DESENVOLUPAT contrastat
+
+![UC-046 Activitats - fragment DESENVOLUPAT 16/10/2026](../../documentacio/04-casos-us/UC-046/uml/06-activitats-desenvolupat-revisio-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-046/uml/06-activitats-desenvolupat-revisio-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-046/uml/06-activitats-desenvolupat-revisio-2026-10-16.mmd)
+
+**FINAL:** els requisits de canals, permisos i comportaments que no apareixen en aquest fragment continuen al disseny anterior, sense promocionar-los a implementats. Els diagrames anteriors s’obren com a antecedent, no com la seqüència DESENVOLUPAT d’aquest tall.
+
+<!-- /detailed-flow-139 -->
+
+<details>
+<summary>Text i UML anteriors conservats · tall històric / requisits FINAL</summary>
+
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-046.** El servei d'activació existeix amb preflight i comprovació d'evidències. Queda superada la negació general del servei; no acredita autorització de producció ni desplegament efectiu.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-046/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu original:** proves, certificat i aprovació formal com a condicions de l'activació. **Estat [DISSENY].** `sif_version` i `sif_declaration` estan definides a SQL, però **no s'ha acreditat** un servei PHP que comprovi els gates, activi una única versió i publiqui la declaració associada. UC-83 descriu el registre versionat detallat; UC-46 és la **decisió d'activació operacional**.
 
 ## 1. Evidència i prerequisits
@@ -171,3 +215,5 @@ Note over S,R: Els repositoris i l'orquestrador d'activació són disseny, el SQ
 ## 6. Traçabilitat
 
 [UC-46 original](../06-fitxes-funcionals/uc-046.md) · [UC-83 governança original](../06-fitxes-funcionals/uc-083.md) · [UC-38 certificat](uc-038-configurar-sif-certificat.md) · [UC-39 proves](uc-039-proves-gate-go-no-go.md) · [UC-40 backup](uc-040-backup-restauracio.md) · [Migració sif_version/sif_declaration](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql) · [SoapTransport limitat a proves](../../sif/src/Aeat/SoapTransport.php).
+
+</details>

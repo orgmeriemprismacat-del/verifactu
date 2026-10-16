@@ -1,5 +1,10 @@
 # UC-111 · Validar docent novell i generar un dret de descompte futur
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-111.** Ja hi ha concessió, evidència privada i cicle promocional específic. No equivalen a política universal de descomptes; hi ha fronts de secretaria i custòdia encara en PR.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-111/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 > **REVALIDACIÓ POST-MERGE · 02/10/2026**
 >
 > El paquet UC-111 ja està fusionat a `main`. El workflow UC-111 del commit `f26625b0f80c1f9b030bd043ffbd5394150983e2` ha executat MySQL 8 / PHP 8.3 amb **821 passades i 0 fallades**. Els talls anteriors que descriuen «no fusionat», «proves pendents» o «MySQL pendent» es conserven com a història de l'auditoria, però no són l'estat vigent.

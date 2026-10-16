@@ -1,0 +1,15 @@
+classDiagram
+direction TB
+class ManualPaymentService {
+ <<PHP_local>>
+ +registerByUuid(sifDb, uuidFactura, input)
+ +registerByNumVisible(sifDb, numVisible, input)
+ +registerByUuidInTransaction(sifDb, uuidFactura, input)
+ +registerByNumVisibleInTransaction(sifDb, numVisible, input)
+}
+class PaymentPayloadValidator {
+ <<PHP_local>>
+ +validateIdempotencyKey(payload)
+ +validate(payload)
+}
+note for ManualPaymentService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

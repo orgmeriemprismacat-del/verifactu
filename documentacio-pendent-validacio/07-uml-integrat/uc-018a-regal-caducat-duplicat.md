@@ -1,5 +1,71 @@
 # UC-18a · Gestionar regal caducat, duplicat o disputat
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-018a.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-018a/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-018a/README.md).
+
+preview/redeem rebutgen dret invàlid, no disponible o caducat; un dret CONSUMED només es pot recuperar per destí coherent; el repositori gestiona reserva/consum/alliberament, però la resolució humana d'incidències no s'infereix d'això.
+
+**Frontera funcional:** Hi ha 1 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-018a classes · contrast parcial](../../documentacio/04-casos-us/UC-018a/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-018a/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-018a/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-018a sequencia · contrast parcial](../../documentacio/04-casos-us/UC-018a/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-018a/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-018a/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-018a activitats · contrast parcial](../../documentacio/04-casos-us/UC-018a/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-018a/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-018a/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+preview/redeem rebutgen dret invàlid, no disponible o caducat; un dret CONSUMED només es pot recuperar per destí coherent; el repositori gestiona reserva/consum/alliberament, però la resolució humana d'incidències no s'infereix d'això.
+
+**Correspondència amb la fitxa:** `UC18A-FLOW-001`, `UC18A-COMP-001`, `UC18A-FISC-001`, `UC18A-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-018a.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-018a.** La negació antiga d'un servei de consum/expiració queda parcialment superada: hi ha comprovació de caducitat i cicle de reserva/consum/alliberament. La resolució humana d'incidències no queda certificada.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-018a/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu del catàleg:** gestionar una **incidència operativa**, no crear automàticament una altra factura. És la ruta d'excepció d'UC-18 (bescanvi); la compra i el cobrament originals són UC-17. El tractament complet d'un regal, canvi o devolució posterior forma part de UC-119 i, si escau, UC-28/29/71/72.
 
 **Estat contrastat:** `commercial_entitlement` i `commercial_entitlement_event` existeixen **com a definicions SQL** i enumeren, segons el diccionari, `EXPIRED`, `CONSUMED`, `CANCELLED` i `INCIDENT`; `IncidentRepository::open()` existeix com a mètode genèric per obrir incidències. **No s'ha identificat un servei de validació/expiració o un workflow de resolució de regals implementat a `sif/src`.** Els passos de gestió detallats aquí són **disseny**, no una funcionalitat desplegada acreditada.
@@ -182,3 +248,6 @@ Note over S,E: Flux de diagnosi i resolució OBJECTIU, només IncidentRepository
 ## 5. Traçabilitat
 
 [Fitxa base UC-18a](../06-fitxes-funcionals/uc-018a.md) · [UC-18 bescanvi](uc-018-bescanviar-regal.md) · [UC-17 compra](uc-017-comprar-regal.md) · [UC-119 cicle complet original](../06-fitxes-funcionals/uc-119.md) · [UC-08 incidències](uc-008-gestionar-incidencia-sif.md) · [Migració de drets i events](../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql) · [Diccionari](../05-governanca-operacio/24-diccionari-camps-i-valors.md) · [IncidentRepository](../../sif/src/Repository/IncidentRepository.php) · [Revisió de fons](00-revisio-moviments-inscripcions.md).
+
+
+</details>

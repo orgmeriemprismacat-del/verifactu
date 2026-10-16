@@ -1,0 +1,9 @@
+classDiagram
+direction TB
+class BackupRestoreEvidenceRepository {
+ <<PHP_local>>
+ +findByUuid(db, uuid)
+ +auditSummary(evidence)
+ +isAcceptable(evidence, environment)
+}
+note for BackupRestoreEvidenceRepository "Inventari parcial de signatures PHP. Cobertura funcional completa no<br/>acreditada, FINAL continua pendent."

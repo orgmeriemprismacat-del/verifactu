@@ -1,0 +1,17 @@
+classDiagram
+direction TB
+class UsocValidationDecisionService {
+ <<PHP_local>>
+ +begin(sifDb, legacyDb, requestId, idInsc, desiredValidDesc, actorId, roles)
+ +complete(sifDb, legacyDb, requestId, actorId)
+}
+class UsocFinancingCaseRepository {
+ <<PHP_local>>
+ +recordStudentInvoice(db, inscriptionId, idpag, studentInvoiceUuid, studentAmount, entityAmount, correlationId)
+ +requireForEntityInvoice(db, inscriptionId, idpag, studentInvoiceUuid, studentAmount, entityAmount)
+ +recordEntityInvoice(db, inscriptionId, idpag, studentInvoiceUuid, entityInvoiceUuid, studentAmount, entityAmount, correlationId)
+ +findByEntityInvoice(db, uuidEntityInvoice, forUpdate)
+ +updateReconciliation(db, inscriptionId, idpag, studentPaymentStatus, entityPaymentStatus, status)
+ +findByInscriptionAndIdpag(db, inscriptionId, idpag, forUpdate)
+}
+note for UsocValidationDecisionService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

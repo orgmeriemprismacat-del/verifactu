@@ -1,5 +1,10 @@
 # UC-023 — Seqüències ACTUAL / FINAL
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-023.** La definició antiga limitada sempre a factura existent és incompleta: les decisions de fraccionament admeten nova cobertura només sobre part cobrada no facturada. Via manual existent i emissió per fracció tenen contractes separats.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-023/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Data:** 03/10/2026
 
 ## 1. ACTUAL — pantalla intranet llegada

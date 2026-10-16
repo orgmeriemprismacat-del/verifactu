@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Enrollment Cancellation<br/>Execution Service PHP<br/>local
+Note over C,S: UC-027 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: execute(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: L'executor carrega expedient i actor,<br/>reconstrueix snapshot i exigeix hash vigent, si<br/>la decisió requereix revisió retorna fase fiscal<br/>pendent i can_apply_academic=false, els efectes<br/>econòmics necessiten el seu executor.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 1 superfícies HTTP relacionades al tall<br/>local, amb 0 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

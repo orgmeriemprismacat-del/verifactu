@@ -1,5 +1,10 @@
 # UC-004 — Fitxa funcional i inventari contrastat
 
+<!-- functional-review-139:2026-10-16 -->
+> **Revisió funcional parcial 16/10/2026 · UC-004.** Emetre abans de cobrar no registra un cobrament. El servei preserva l'emissió ja confirmada si falla l'adaptador documental; un error de PDF no autoritza una segona factura.
+> [Contrast, UML, fonts i criteri específic](revisio-funcional-2026-10-16.md). Tall `5693958af0e6f79311f35b75797d9f0b5db231cd`; no certifica totes les afirmacions de la fitxa ni proves/producció. Els estats antics es conserven com a antecedents del seu tall.
+<!-- /functional-review-139 -->
+
 **Base de lectura de codi:** `main@eda2f15fb6dc3bef8a3d78313e5f86b4d905e660`. Les línies corresponen als blobs d'aquest tall; es poden desplaçar en commits futurs. **No constitueix evidència de desplegament.**
 
 ## Identificació i resultat esperat

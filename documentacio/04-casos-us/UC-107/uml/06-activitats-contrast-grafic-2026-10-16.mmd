@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-107 - Requisits FINAL"])
+ F0["Definir identitat persona/producte/edició, bloquejar abans de<br/>generar efectes i recuperar doble POST és el flux requerit"]
+ S --> F0
+ F1["idempotència per la mateixa DS_ORDER no cobreix dues ordres<br/>diferents"]
+ F0 --> F1
+ L["inscripcioDuplicada.php accepta GET/POST i consulta<br/>DNI/curs/edició, sense autorització ni CSRF localitzats al<br/>handler, pot retornar ID i invoca num_rows() com a mètode. No<br/>aporta lock/unicitat per dues DS_ORDER diferents. És una bretxa<br/>documental i de codi pendent, no un flux corregit."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["DISSENY: execució completa pendent"])
+ L --> E

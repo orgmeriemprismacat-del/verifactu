@@ -1,5 +1,10 @@
 # UC-117 — diagrames d'activitat per pàgina, apartat i estat ACTUAL/FINAL
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-117.** Hi ha cicles específics de regal i promoció novell; no equivalen a un motor universal de codis. Les PR de preview personal i CLAIM mantenen dependències de titular/preu.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-117/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Revisió documental:** 25/09/2026 · **Codi base de contrast:** `main` de la revisió del repositori, `e71958b3026549bde09fb4b25f2ec3ba370937ec`. **ACTUAL:** codi observat a l'arbre, no desplegament ni prova d'execució. **FINAL:** contracte proposat de gestió de drets, no implementat. No atribuir un panell SIF actual si només hi ha DDL. [Fitxa funcional](../06-fitxes-funcionals/uc-117.md) · [Auditoria del lot 06](00-auditoria-casos-pendents-lot-06-uc-117-2026-09-25.md).
 
 ## P01 · Formulari d'inscripció curs normal — apartat de codi promocional

@@ -1,0 +1,92 @@
+{
+  "date": "2026-10-16",
+  "baseline": "5693958af0e6f79311f35b75797d9f0b5db231cd",
+  "semantic_review": {
+    "cases": [
+      "UC-069",
+      "UC-087",
+      "UC-128"
+    ],
+    "claims_corrected": 45,
+    "original_functional_cards_updated": 3,
+    "original_integrated_uml_updated": 3,
+    "limit": "Revisió parcial del contingut específic, no tancament de les UC."
+  },
+  "reference_review": {
+    "canonical_cases": 142,
+    "existing_documents": 467,
+    "relocated_references_fixed": 1462,
+    "source_documents_with_relocation_fixes": 163,
+    "remaining_unresolved_file_references": 0,
+    "manual_historical_clarifications": 6,
+    "scope": "Markdown i manifests SRC reconeguts; anchors i semàntica del catàleg no certificats."
+  },
+  "historical_source_hashes": {
+    "comparisons": 1856,
+    "matching_current_checkout": 317,
+    "different_from_current_checkout": 1539,
+    "interpretation": "Una captura històrica pot diferir del checkout; el hash original no s’ha recalculat per aparentar vigència."
+  },
+  "checks": [
+    {
+      "command": "python -B .github/scripts/check-uc-documentation.py",
+      "exit_code": 0,
+      "stdout": "PASS: 143 UC dossiers follow format v1; content/runtime completeness is not certified.",
+      "stderr": ""
+    },
+    {
+      "command": "python -B .github/scripts/test-uc-documentation.py",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_catalogue_covers_all_cases_and_preserves_variant_ids (__main__.DocumentationGuardTest.test_catalogue_covers_all_cases_and_preserves_variant_ids) ... ok\ntest_catalogue_duplicates_are_rejected (__main__.DocumentationGuardTest.test_catalogue_duplicates_are_rejected) ... ok\ntest_catalogue_identity_cannot_be_substituted (__main__.DocumentationGuardTest.test_catalogue_identity_cannot_be_substituted) ... ok\ntest_catalogue_missing_dossier_is_rejected (__main__.DocumentationGuardTest.test_catalogue_missing_dossier_is_rejected) ... ok\ntest_catalogue_source_change_requires_reconciliation (__main__.DocumentationGuardTest.test_catalogue_source_change_requires_reconciliation) ... ok\ntest_common_style_drift_requires_explicit_regeneration (__main__.DocumentationGuardTest.test_common_style_drift_requires_explicit_regeneration) ... ok\ntest_existing_reference_does_not_claim_reviewed_content (__main__.DocumentationGuardTest.test_existing_reference_does_not_claim_reviewed_content) ... ok\ntest_explicit_gaps_are_valid_but_do_not_claim_completion (__main__.DocumentationGuardTest.test_explicit_gaps_are_valid_but_do_not_claim_completion) ... ok\ntest_external_paths_are_rejected_without_network (__main__.DocumentationGuardTest.test_external_paths_are_rejected_without_network) ... ok\ntest_historical_prefix_does_not_absorb_child_variant (__main__.DocumentationGuardTest.test_historical_prefix_does_not_absorb_child_variant) ... ok\ntest_invalid_svg_xml_is_rejected (__main__.DocumentationGuardTest.test_invalid_svg_xml_is_rejected) ... ok\ntest_localhost_dependency_is_rejected (__main__.DocumentationGuardTest.test_localhost_dependency_is_rejected) ... ok\ntest_missing_final_or_duplicate_view_is_rejected (__main__.DocumentationGuardTest.test_missing_final_or_duplicate_view_is_rejected) ... ok\ntest_missing_link_target_is_rejected (__main__.DocumentationGuardTest.test_missing_link_target_is_rejected) ... ok\ntest_missing_uml_type_slot_is_rejected (__main__.DocumentationGuardTest.test_missing_uml_type_slot_is_rejected) ... ok\ntest_new_uc_without_manifest_is_not_silently_exempted (__main__.DocumentationGuardTest.test_new_uc_without_manifest_is_not_silently_exempted) ... ok\ntest_nonportable_or_active_svg_is_rejected_even_with_valid_hash (__main__.DocumentationGuardTest.test_nonportable_or_active_svg_is_rejected_even_with_valid_hash) ... ok\ntest_paths_cannot_escape_dossier (__main__.DocumentationGuardTest.test_paths_cannot_escape_dossier) ... ok\ntest_pending_and_not_applicable_need_a_reason (__main__.DocumentationGuardTest.test_pending_and_not_applicable_need_a_reason) ... ok\ntest_previous_readme_custody_is_checked (__main__.DocumentationGuardTest.test_previous_readme_custody_is_checked) ... ok\ntest_readme_drift_is_rejected (__main__.DocumentationGuardTest.test_readme_drift_is_rejected) ... ok\ntest_reference_can_use_retained_documentation_folder (__main__.DocumentationGuardTest.test_reference_can_use_retained_documentation_folder) ... ok\ntest_reference_mapping_prefers_dedicated_class_document (__main__.DocumentationGuardTest.test_reference_mapping_prefers_dedicated_class_document) ... ok\ntest_reference_profile_opens_existing_card_without_local_duplicate (__main__.DocumentationGuardTest.test_reference_profile_opens_existing_card_without_local_duplicate) ... ok\ntest_reference_profile_rejects_duplicate_local_template (__main__.DocumentationGuardTest.test_reference_profile_rejects_duplicate_local_template) ... ok\ntest_reference_source_must_be_registered (__main__.DocumentationGuardTest.test_reference_source_must_be_registered) ... ok\ntest_referenced_status_needs_a_document (__main__.DocumentationGuardTest.test_referenced_status_needs_a_document) ... ok\ntest_rendered_profile_accepts_complete_static_assets (__main__.DocumentationGuardTest.test_rendered_profile_accepts_complete_static_assets) ... ok\ntest_rendered_profile_requires_common_card_sections (__main__.DocumentationGuardTest.test_rendered_profile_requires_common_card_sections) ... ok\ntest_scaffold_cannot_claim_a_reviewed_artifact (__main__.DocumentationGuardTest.test_scaffold_cannot_claim_a_reviewed_artifact) ... ok\ntest_scaffold_keeps_explicit_pending_views_and_historical_sources (__main__.DocumentationGuardTest.test_scaffold_keeps_explicit_pending_views_and_historical_sources) ... ok\ntest_scaffold_must_keep_developed_and_final_distinct (__main__.DocumentationGuardTest.test_scaffold_must_keep_developed_and_final_distinct) ... ok\ntest_shared_dossier_does_not_increase_canonical_case_count (__main__.DocumentationGuardTest.test_shared_dossier_does_not_increase_canonical_case_count) ... ok\ntest_source_change_requires_new_render_evidence (__main__.DocumentationGuardTest.test_source_change_requires_new_render_evidence) ... ok\ntest_svg_is_linked_from_its_type_document (__main__.DocumentationGuardTest.test_svg_is_linked_from_its_type_document) ... ok\ntest_uc_identity_must_match_folder (__main__.DocumentationGuardTest.test_uc_identity_must_match_folder) ... ok\n\n----------------------------------------------------------------------\nRan 36 tests in 4.424s\n\nOK"
+    },
+    {
+      "command": "python -B .github/scripts/test-audit-uc-documentation.py",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_audit_only_has_no_side_effects (__main__.ReferenceAuditTest.test_audit_only_has_no_side_effects) ... ok\ntest_existing_current_file_is_never_replaced_by_historical (__main__.ReferenceAuditTest.test_existing_current_file_is_never_replaced_by_historical) ... ok\ntest_missing_moved_link_is_repaired_but_not_copied (__main__.ReferenceAuditTest.test_missing_moved_link_is_repaired_but_not_copied) ... ok\ntest_normalizes_long_relative_target_before_exists (__main__.ReferenceAuditTest.test_normalizes_long_relative_target_before_exists) ... ok\ntest_path_outside_repository_is_not_relocated (__main__.ReferenceAuditTest.test_path_outside_repository_is_not_relocated) ... ok\ntest_preserves_bom_crlf_and_anchor (__main__.ReferenceAuditTest.test_preserves_bom_crlf_and_anchor) ... ok\ntest_unknown_code_path_is_reported_without_guessing (__main__.ReferenceAuditTest.test_unknown_code_path_is_reported_without_guessing) ... ok\n\n----------------------------------------------------------------------\nRan 7 tests in 0.160s\n\nOK"
+    },
+    {
+      "command": "php -n sif/tests/run-course-billing-confirmation-pure.php",
+      "exit_code": 0,
+      "stdout": "UC014 SIF billing policy: 9/9 PASS",
+      "scope": "Policy pura existent; sense HTTP/BD, bateries de casos parcialment solapades."
+    },
+    {
+      "command": "php -n .codex-temp/revalidate-billing-unit-tests.php",
+      "exit_code": 0,
+      "stdout": "CourseBillingConfirmationPolicyTest: 5 methods PASS; no DB/HTTP",
+      "scope": "Policy pura existent; sense HTTP/BD, bateries de casos parcialment solapades."
+    }
+  ],
+  "python_guard_tests": 36,
+  "python_relocation_tests": 7,
+  "browser_render": {
+    "result": "PASS",
+    "viewers": 3,
+    "svg_per_viewer": 12,
+    "horizontal_overflow": false,
+    "limit": "Renderització i lectura, no execució del flux de negoci."
+  },
+  "format_and_integrity": {
+    "result": "PASS",
+    "canonical_ids": 142,
+    "total_dossier_directories": 143,
+    "unique_claim_ids_and_new_source_ids": "PASS",
+    "git_diff_check": "PASS",
+    "business_code_unchanged": true
+  },
+  "limitations": [
+    "Resta de 139 IDs sense revalidació semàntica completa en aquest lot",
+    "Producció, HTTP, MySQL, Redsys i AEAT no verificats",
+    "Representació estrangera i política postal pendents; sense nova aprovació fiscal",
+    "Sense desplegament, flags o mutacions de BD",
+    "Resultats locals; cap commit/push/PR/merge fet en aquesta continuació"
+  ],
+  "workflow_yaml": {
+    "result": "PASS",
+    "parser": "yaml 2.9.1",
+    "steps": 4,
+    "bytecode_writes_disabled": true
+  }
+}

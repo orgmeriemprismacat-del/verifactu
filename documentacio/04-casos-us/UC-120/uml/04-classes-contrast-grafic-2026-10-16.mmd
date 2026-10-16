@@ -1,0 +1,14 @@
+classDiagram
+direction TB
+class StudentProfileService {
+ <<PHP_local>>
+ +view(actor, idInsc)
+ +proposeChange(actor, idInsc, changes, requestId, correlationId, justification)
+}
+class PersonalDataChangeRepository {
+ <<PHP_local>>
+ +findByRequestId(db, requestId)
+ +create(db, request)
+}
+StudentProfileService --> PersonalDataChangeRepository : dependencia tipada
+note for StudentProfileService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

@@ -1,0 +1,11 @@
+flowchart TD
+A[resolve: token no buit] --> B[Hash i lectura amb lock]
+B --> C{ACTIVE i existent?}
+C -->|No| X[Rebuig - sense diners]
+C -->|Si| D{expires_at menor que accessedAt?}
+D -->|Si| X
+D -->|No| E[Carregar operacio amb lock]
+E --> F{Pagable, mateixa divisa i import dins net?}
+F -->|No| X
+F -->|Si| G[Marcar acces i retornar oferta]
+G --> H[La creacio TPV es un altre pas]

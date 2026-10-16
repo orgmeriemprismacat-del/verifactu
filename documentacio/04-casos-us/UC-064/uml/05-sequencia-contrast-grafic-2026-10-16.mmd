@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Runtime Version Inspector<br/>PHP local
+Note over C,S: UC-064 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: inspect(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: Inspeccionar manifest/runtime i esquema<br/>i contrastar evidències per candidata són<br/>controls locals, comparar amb hosting i<br/>seleccionar fitxers promocionables continua<br/>requerint un tall i verificació remota.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 3 superfícies HTTP relacionades al tall<br/>local, amb 0 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-043 - Síntesi del flux parcial"])
+ F0["El productor específic decideix missatge segons política"]
+ S --> F0
+ F1["NotificationOutboxRepository insereix/reutilitza ordre"]
+ F0 --> F1
+ F2["claim/complete governen lliurament posterior. Planificar<br/>recordatori no acredita SMTP ni crea cobrament"]
+ F1 --> F2
+ L["Hi ha 6 superfícies HTTP relacionades al tall local, amb 1<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

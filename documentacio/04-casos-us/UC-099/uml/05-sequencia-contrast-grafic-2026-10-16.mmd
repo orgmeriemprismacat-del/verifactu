@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Invoice Service PHP local
+Note over C,S: UC-099 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: issueInvoice(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: Les fronteres internes<br/>d'emissió/pagament exigeixen autenticació i rol,<br/>el portal tutor no obté aquest dret per<br/>identitat compartida. Falta contrast de totes<br/>les rutes i proxys del portal abans d'afirmar<br/>perímetre complet.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Les API internes d’emissió i pagament exigeixen<br/>HMAC i rol configurat. Això no demostra la<br/>retirada de totes les vies del portal tutor: la<br/>carpeta activa no aporta el bootstrap/les rutes<br/>per provar-ne el perímetre complet.

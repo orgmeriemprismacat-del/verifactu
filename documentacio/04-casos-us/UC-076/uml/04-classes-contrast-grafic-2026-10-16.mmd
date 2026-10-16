@@ -1,0 +1,15 @@
+classDiagram
+direction TB
+class FiscalRecordService {
+ <<PHP_local>>
+ +createCancellationByUuid(uuidFactura, input)
+ +createCancellationByNumVisible(numVisible, input)
+ +createSubsanationByUuid(uuidFactura, input)
+ +createSubsanationByNumVisible(numVisible, input)
+}
+class FiscalCorrectionDecisionRepository {
+ <<PHP_local>>
+ +findEquivalentApproved(db, uuidFactura, reasonCode, correctionFingerprint, sourceFingerprint, sourceEnvironment, policyVersion, invoiceType, rectificationMode)
+ +findApprovedByUuid(db, uuidEvent)
+}
+note for FiscalRecordService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

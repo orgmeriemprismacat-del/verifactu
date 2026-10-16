@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-044 - Síntesi del flux parcial"])
+ F0["InvoiceRepository construeix índex de línies per origen"]
+ S --> F0
+ F1["insertRelations posa ID_FACTURA_LINIA només quan hi ha un candidat<br/>únic, altrament null"]
+ F0 --> F1
+ F2["la consulta o reparació de relacions llegades requereix abast i<br/>decisió propis"]
+ F1 --> F2
+ L["Hi ha 4 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

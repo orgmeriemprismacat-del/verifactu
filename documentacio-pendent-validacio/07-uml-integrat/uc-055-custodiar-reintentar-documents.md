@@ -1,5 +1,71 @@
 # UC-55 · Generar, reintentar i custodiar documents fiscals
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-055.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-055/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-055/README.md).
+
+FiscalDocumentJobProcessor recupera publicació prèvia abans de netejar lease, reclama job i verifica snapshot/bytes; PrivateDocumentWriter publica i rellegeix hash; només després es pot completar metadada/job com disponible.
+
+**Frontera funcional:** Hi ha 2 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-055 classes · contrast parcial](../../documentacio/04-casos-us/UC-055/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-055/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-055/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-055 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-055/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-055/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-055/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-055 activitats · contrast parcial](../../documentacio/04-casos-us/UC-055/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-055/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-055/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+FiscalDocumentJobProcessor recupera publicació prèvia abans de netejar lease, reclama job i verifica snapshot/bytes; PrivateDocumentWriter publica i rellegeix hash; només després es pot completar metadada/job com disponible.
+
+**Correspondència amb la fitxa:** `UC55-FLOW-001`, `UC55-COMP-001`, `UC55-FISC-001`, `UC55-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-055.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-055.** Hi ha processador i publicació privada amb verificació de bytes. Els límits de renderer i qualitat del document s'han de contrastar al tall, sense repetir la negació general d'infraestructura documental.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-055/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Frontera funcional.** UC-36 defineix l'obtenció/generació funcional d'un PDF, QR o XML concret; UC-55 gestiona **la cua documental, els reintents, la versió del generador, la integritat i la custòdia**. UC-07 consulta factura i metadades; **UC-80 controla qui pot rebre els bytes i registra l'accés/denegació**. La factura fiscal, un cop emesa, no s'anul·la ni es reemet perquè falli el PDF.
 
 **Evidència actualitzada 02/10/2026:** `DocumentRepository::registerDocument()` registra metadada/hash/ID; `InvoiceDocumentAccessService` + `PrivateDocumentStore` implementen lectura segura; `DocumentJobRepository` + `InvoiceBeforePaymentDocumentQueueService` creen/reutilitzen jobs; i aquesta branca implementa `FiscalDocumentJobProcessor`, `PrivateDocumentWriter` i `InvoiceDocumentSnapshotRepository`. El worker recupera locks stale, usa `ATTEMPTS` com a generació de lease, verifica el snapshot fiscal contra `HASH_FACT`, publica bytes privats atòmicament, verifica SHA-256 i completa job + metadata `READY`. **Continua pendent el renderitzador concret PDF/QR/XML i el seu desplegament/validació normativa.**
@@ -393,3 +459,6 @@ Note over V,Store: DocumentRepository només desa metadata i hash dels bytes reb
 ## 6. Traçabilitat
 
 [UC-55 original](../06-fitxes-funcionals/uc-055.md) · [UC-36 generació puntual](uc-036-generar-consultar-documents.md) · [UC-07 accés](uc-007-consultar-factura-estat-document.md) · [UC-08 incidències](uc-008-gestionar-incidencia-sif.md) · [DocumentRepository](../../sif/src/Repository/DocumentRepository.php) · [Migració document_job/access](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql) · [DocumentsAndIncidentsTest](../../sif/tests/Integration/DocumentsAndIncidentsTest.php).
+
+
+</details>

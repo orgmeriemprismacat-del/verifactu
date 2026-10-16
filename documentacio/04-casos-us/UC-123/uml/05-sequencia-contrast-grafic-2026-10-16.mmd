@@ -1,0 +1,29 @@
+sequenceDiagram
+autonumber
+actor G as Gestió
+participant S as Electronic Invoice<br/>Delivery Service<br/>[DISSENY]
+participant Format as Electronic Invoice Format<br/>Adapter [DISSENY]
+participant Store as Protected Document<br/>Storage [DISSENY]
+participant Doc as Document Repository [PHP]
+participant DB as electronic_invoice_delivery<br/>[SQL]
+participant Channel as Transport acordat<br/>[pendent]
+G->>S: schedule(UUID_FACTURA,format,versió,receptor,canal)
+S->>S: Validar factura immutable, receptor i preferència
+S->>Format: generate(invoice,versió) i validate
+Format-->>S: Bytes vàlids
+S->>Store: writeAndVerify(bytes)
+Store-->>S: STORAGE_REF i hash real
+S->>Doc: registerDocument(UUID_FACTURA,XML/PDF,path,bytes)
+Doc-->>S: Metadada/hash a factura_documents
+S->>DB: Crear/reutilitzar UUID_DELIVERY per document i destinatari
+S->>Channel: Enviar artefacte original
+alt Resposta i prova suficients segons canal
+ Channel-->>S: Comprovant de lliurament
+ S->>DB: DELIVERED_AT i DELIVERY_PROOF_HASH
+else Error o confirmació insuficient
+ Channel-->>S: Error / només enviat
+ S->>DB: Estat i NEXT_RETRY_AT sense reemetre factura
+end
+S-->>G: Estat de lliurament separat de cobrament i AEAT
+Note over S,Channel: No hi ha servei complet de generació/lliurament<br/>acreditat al PHP actual
+Note over G,Channel: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Generar/custodiar bytes és<br/>infraestructura existent, seleccionar<br/>format/versió acceptats, canal, destinatari i<br/>prova d'entrega són fases del lliurament<br/>electrònic encara no acreditades pel job<br/>documental.

@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-009 - Síntesi del flux parcial"])
+ F0["SerialWorker consumeix feina fiscal amb controls de flux i<br/>evidència"]
+ S --> F0
+ F1["la persistència d'intents conserva inici/resultat/incertesa"]
+ F0 --> F1
+ F2["cap resultat local SENT equival per si sol a acceptació remota ni<br/>autoritza retransmetre un resultat incert"]
+ F1 --> F2
+ L["Hi ha 1 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

@@ -1,5 +1,71 @@
 # UC-25 · Analitzar un fitxer TPV i proposar la conciliació
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `CODI_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-025.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-025/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-025/README.md).
+
+reconcile valida hash, clau, actor i correlació; bloqueja/reutilitza lot pel hash, normalitza cada fila i compara evidències; persisteix items i resum; retorna creates_payments=false i creates_invoices=false.
+
+**Frontera funcional:** Hi ha 1 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència condensa el contracte del fragment citat, sense representar tots els missatges interns ni connectar automàticament totes les pàgines. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-025 classes · contrast parcial](../../documentacio/04-casos-us/UC-025/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-025/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-025/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · contracte parcial
+
+![UC-025 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-025/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-025/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-025/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-025 activitats · contrast parcial](../../documentacio/04-casos-us/UC-025/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-025/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-025/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Contracte de fragment amb mètode/línia citats, no call graph exhaustiu. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** CODI_PARCIAL.
+
+reconcile valida hash, clau, actor i correlació; bloqueja/reutilitza lot pel hash, normalitza cada fila i compara evidències; persisteix items i resum; retorna creates_payments=false i creates_invoices=false.
+
+**Correspondència amb la fitxa:** `UC25-FLOW-001`, `UC25-COMP-001`, `UC25-FISC-001`, `UC25-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-025.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-025.** Ja existeix conciliador TPV que persisteix lot i items i declara creates_payments=false/creates_invoices=false. Queda superada la negació general del servei; conciliació no és cobrament.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-025/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu del catàleg:** identificar en el fitxer del proveïdor TPV operacions `CONCILIADA`, `DUPLICADA`, pendents o amb incidència, sense transformar automàticament una fila ambigua en un nou cobrament o factura. La documentació de fluxos indica expressament que **«el fitxer TPV no emet ni registra pagaments per si sol si hi ha qualsevol ambigüitat»**. UC-25a diagnostica `IDPAG` repetits; UC-56 cerca/assigna un cobrament identificat; UC-53 resol divergències entre sistemes.
 
 **Estat contrastat:** existeixen `payment_transaction`, `payment_allocation`, `redsys_notifications`, `redsys_payment_intent`, `reconciliation_run` i `reconciliation_item` a SQL, i serveis executables de pagament/callback Redsys per operacions individuals. **No s'ha identificat en `sif/src` un parser/importador de fitxer TPV, un `TpvFileReconciliationService` ni una pantalla de revisió de fitxers implementats.** La conciliació de fitxers descrita és un **contracte objectiu**, no un import bancari executable.
@@ -192,3 +258,6 @@ Note over S,P: El fitxer no emet factura ni CHARGE per si sol
 ## 5. Traçabilitat
 
 [UC-25 original](../06-fitxes-funcionals/uc-025.md) · [UC-25a original](../06-fitxes-funcionals/uc-025a.md) · [UC-56 original](../06-fitxes-funcionals/uc-056.md) · [UC-53 divergències](uc-053-detectar-resoldre-divergencies.md) · [UC-03 Redsys](uc-003-processar-cobrament-redsys-asincron.md) · [UC-52 worker](uc-052-operar-cua-redsys.md) · [Document de fluxos i fitxer TPV](../03-canvis-pendents/04-fluxos-facturacio.md) · [Migració reconciliation_run/item](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql) · [PaymentRepository](../../sif/src/Repository/PaymentRepository.php) · [Traça de fons](00-revisio-moviments-inscripcions.md).
+
+
+</details>

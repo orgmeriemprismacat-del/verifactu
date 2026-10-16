@@ -44,6 +44,8 @@ La [configuració Mermaid compartida](mermaid-config.json) fixa paleta, tipograf
 
 ## Adopció progressiva sense certificació fictícia
 
+**Consolidació posterior del 16/10/2026:** el [traspàs de fragments contrastats](traspas-fragments-102-uc-2026-10-16.md) incorpora extractes parcials amb els sis apartats de dossier, conservant la fitxa completa com a referència. No substitueix una fitxa de setze apartats per un extracte. Deu dossiers passen de `reference-v1` a `index-v1` perquè classes, seqüència i activitats ara tenen document local revisat parcialment, amb els SVG/Mermaid ja existents. Recompte canònic posterior: 106 `reference-v1`, 33 `index-v1` i 3 `rendered-v1`, més el dossier compartit. Els recomptes de la preparació inicial que segueixen es conserven com a antecedent.
+
 Hi ha tres perfils vigents de conformitat mecànica:
 
 - `index-v1`: portada i manifest comuns, referències existents o pendents explícits; contingut heretat **NO REVALIDAT** en aquesta homogeneïtzació.
@@ -54,9 +56,15 @@ Els tres dossiers UC-069/087/128 adopten `rendered-v1`. Hi ha 23 dossiers canòn
 
 **Correcció del 16/10:** el perfil inicial `scaffold-v1` ha quedat substituït en aquests 116 dossiers per `reference-v1`, perquè les fitxes i els UML ja eren a `06-fitxes-funcionals/` i `07-uml-integrat/` de l'arxiu documental. S'han retirat únicament les plantilles buides pròpies verificades, conservant íntegres les fonts. El validador manté comprovacions del perfil anterior com a compatibilitat de lectura, però el preparador ja no el genera. El camp `source_path` identifica el document principal existent; no equival a una revalidació.
 
+També s'inventarien els documents que romanen a `documentacio/06-fitxes-funcionals/` i `documentacio/07-uml-integrat/`, com a `existing_sources`; els de l'arxiu es conserven a `historical_sources`. Les referències poden obrir qualsevol d'aquestes ubicacions registrades. Quan hi ha document específic de classes/seqüència/activitats se'l prioritza davant d'una referència genèrica; la selecció documental no atribueix autoritat tècnica o fiscal nova. Els dos README d'entrada antics mantenen el material i apunten a la ubicació real dels fitxers traslladats.
+
 `cataleg.json` enumera les identitats canòniques i les fonts concordants. El validador rebutja IDs duplicats, variants absents, carpetes no declarades o un dossier compartit comptat com a nova UC. El recompte ha de distingir sempre IDs canònics, dossiers individuals i dossiers compartits.
 
 ## Comprovació en PR
+
+**Fragments de contrast:** els deu casos del [lot de fluxos del 16/10](revisio-detallada-fluxos-139-uc-2026-10-16.md) conserven `reference-v1`, perquè només s’han reescrit tres fragments DESENVOLUPAT. Exporten SVG i font editable sota `uml/`, amb evidència `09-evidencia-fragments-2026-10-16.json`. No s’han de promocionar a `rendered-v1` sense completar-ne les exigències, ni presentar els tres fragments com les sis peces íntegrament revalidades.
+
+**Continuació del 16/10/2026:** la [primera passada funcional parcial dels altres 139 casos](revisio-funcional-139-uc-2026-10-16.md) afegeix una revisió específica al dossier i notes sobre les fitxes/UML existents. Conserva els perfils i els estats de referència: la revisió de frontera i components no equival a revalidar íntegrament la peça històrica. No es creen noves fitxes o diagrames buits. L’evidència distingeix proves pures/offline executades i criteris d’acceptació encara pendents.
 
 ```text
 python .github/scripts/check-uc-documentation.py

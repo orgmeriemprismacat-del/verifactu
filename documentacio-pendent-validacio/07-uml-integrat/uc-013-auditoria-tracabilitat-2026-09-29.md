@@ -122,10 +122,10 @@ Aquesta peça està **IMPLEMENTADA I PROVADA EN CI** mitjançant `UsocValidation
 
 ## 6. Fitxers del paquet UC-013
 
-- `documentacio/06-fitxes-funcionals/uc-013.md`
-- `documentacio/07-uml-integrat/uc-013-orquestrar-doble-facturacio-usoc.md`
-- `documentacio/07-uml-integrat/uc-013-activitats-pagines-actual-final.md`
-- `documentacio/07-uml-integrat/uc-013-auditoria-tracabilitat-2026-09-29.md`
+- `documentacio-pendent-validacio/06-fitxes-funcionals/uc-013.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-013-orquestrar-doble-facturacio-usoc.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-013-activitats-pagines-actual-final.md`
+- `documentacio-pendent-validacio/07-uml-integrat/uc-013-auditoria-tracabilitat-2026-09-29.md`
 
 ## 7. Estat de tancament
 

@@ -1,0 +1,26 @@
+sequenceDiagram
+actor G as Gestió
+participant S as Master Data Change<br/>Service [DISSENY]
+participant R as Master Data Change<br/>Repository [DISSENY]
+participant Q as Open Operations Lookup<br/>[DISSENY]
+participant Legacy as Catàleg llegat<br/>[integració pendent]
+participant Offer as UC-121 Nova acceptació<br/>[DISSENY]
+G->>S: Proposar canvi d'edició versió v1→v2
+S->>R: append(v1,v2,CHANGESET_JSON)
+S->>Q: affectedBy(edició,v1)
+Q-->>S: Reserves, intencions i factures afectades
+S-->>G: Impacte, opcions i bloquejants
+G->>S: Aprovar canvi per rol autoritzat
+S->>Legacy: Publicar edició v2 amb correlació
+alt Error de propagació
+ Legacy-->>S: Fallada
+ S->>R: Registrar incidència/estat pendent
+else Publicada
+ Legacy-->>S: Versió v2 observada
+ S->>R: Registrar resultat
+ opt Oferta antiga requereix nova acceptació
+  S->>Offer: Proposar oferta v2 sense mutar intent v1
+ end
+end
+Note over S,Offer: No es modifica cap factura emesa ni es crea<br/>pagament per canviar el catàleg.
+Note over G,Offer: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Proposar canvi de producte<br/>amb versió base, enumerar operacions afectades i<br/>decidir propagació/nova acceptació són<br/>requisits, comparar snapshot d'una DS_ORDER<br/>només protegeix aquella intenció.

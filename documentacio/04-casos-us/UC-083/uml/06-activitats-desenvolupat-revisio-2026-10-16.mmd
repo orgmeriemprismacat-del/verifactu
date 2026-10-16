@@ -1,0 +1,12 @@
+flowchart TD
+A[Validar actor i rol de gestio] --> B{Replay equivalent?}
+B -->|Si| C[Retornar journal anterior]
+B -->|No| D[Preflight inicial]
+D --> E{Evidencia correcta?}
+E -->|No| X[Conflicte - sense activacio]
+E -->|Si| F[Transaccio i lock global]
+F --> G[Rellegir replay, DRAFT i coherencia ACTIVE]
+G --> H[Revalidar runtime i declaracio sota lock]
+H --> I{Preflight encara valid?}
+I -->|No| X
+I -->|Si| J[Activar i registrar journal/auditoria]

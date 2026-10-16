@@ -1,0 +1,12 @@
+classDiagram
+direction TB
+class LegacyPackSnapshotRepository {
+ <<PHP_local>>
+ +loadByIdpag(legacyDb, idpag, currentPaymentAmount)
+}
+class PackPaymentCommercialStager {
+ <<PHP_local>>
+ +stage(db, snapshot, idpag, expectedAmount, createdBy)
+ +attachIntent(db, uuidOperation, uuidIntent)
+}
+note for LegacyPackSnapshotRepository "Inventari parcial de signatures PHP. Cobertura funcional completa no<br/>acreditada, FINAL continua pendent."

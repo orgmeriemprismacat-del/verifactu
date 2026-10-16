@@ -1,0 +1,29 @@
+sequenceDiagram
+autonumber
+actor G as Gestió acadèmica
+participant P as Pàgina/JS intranet
+participant M as ajax/mostrar Main.php
+participant I as Intranet.php
+participant B as BD web
+participant F as CSV a fitxers/
+G->>P: Entrar a URL generar-fitxer-pujada-alumnes/
+P->>M: GET mostrarMain(url pathname)
+M->>I: mostrarPage(usuari)
+I->>B: SELECT params oberturaAules + IniciPujadaInsc_vella
+B-->>I: Inscripcions existents amb INSC CURS=0
+I-->>P: Taula, avisos, aula, marques i modal edició
+G->>P: Marcar alumnes, seleccionar aula, confirmar
+P->>I: POST crearFitxerPujadaInscripcions.php
+I->>F: fopen/fwrite capçalera CSV
+I-->>P: nom fitxer
+loop Cada fila marcada: AJAX independents
+ P->>I: POST pujarInscripcions.php
+ I->>B: UPDATE inscripcions INSC CURS=1, GRUP=?
+ B-->>I: resposta UPDATE
+ I->>F: fwrite fila en el CSV
+ I-->>P: resposta per fila
+end
+P-->>G: Enllaç CSV al modal (quan respon darrera posició del bucle)
+Note over I,F: UPDATE abans de fwrite: fallada CSV pot deixar<br/>la BD marcada.
+Note over P,F: No hi ha resposta d'importació Moodle en aquesta<br/>seqüència.
+Note over G,F: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Crear o importar alta<br/>ordinària sense ingrés necessita identitat i<br/>resultat per fila, no barrejar amb fitxer de<br/>pujada Moodle o aules obertes ni inventar nous<br/>IDs canònics per candidats.

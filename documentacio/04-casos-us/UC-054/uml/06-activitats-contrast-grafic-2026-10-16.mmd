@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-054 - Síntesi del flux parcial"])
+ F0["La cua reclama registre immutable, conserva intent i resposta i<br/>distingeix estats terminals, reintent i revisió"]
+ S --> F0
+ F1["l'operació del conjunt necessita mètriques i revisió de feines<br/>incertes, sense reclassificar-les com acceptades"]
+ F0 --> F1
+ L["Hi ha 1 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

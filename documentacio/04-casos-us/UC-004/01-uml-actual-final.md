@@ -1,5 +1,10 @@
 # UC-004 — Diagrames ACTUAL (codi versionat) i FINAL (objectiu)
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-004.** Emetre abans de cobrar no registra un cobrament. El servei preserva l'emissió ja confirmada si falla l'adaptador documental; un error de PDF no autoritza una segona factura.
+> [Contrast funcional i components al tall local](revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Tall:** `main@eda2f15fb6dc3bef8a3d78313e5f86b4d905e660`. **ACTUAL aquí = codi versionat, NO producció acreditada**. El bridge/JS que no són dins `intranet/` estan a `codi-drive/intranet-actual/` i s'han contrastat com a còpia, no com a execució real. FINAL és **disseny pendent**, no classes/mètodes ja existents.
 
 ## 1. Cas d'ús i actors (contrast parcial)

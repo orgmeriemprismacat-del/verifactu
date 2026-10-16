@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-118 - Síntesi del flux parcial"])
+ F0["El lector recupera membres/responsable del grup i el stager<br/>congela obligació"]
+ S --> F0
+ F1["editar composició abans d'emetre requereix nova validació d'oferta"]
+ F0 --> F1
+ F2["afegir/treure membre amb factura emesa són UC-016a/b"]
+ F1 --> F2
+ L["Hi ha 1 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

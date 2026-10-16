@@ -1,0 +1,25 @@
+sequenceDiagram
+actor F as Operador fiscal
+participant S as Fiscal Period Export<br/>Service [DISSENY]
+participant R as fiscal_export [SQL<br/>definit]
+participant DB as Factures i registres<br/>fiscals [SQL]
+participant Store as Protected Export Storage<br/>[DISSENY]
+participant A as fiscal_export_access [SQL<br/>definit]
+F->>S: Sol·licitar període, emissor, motiu i format
+S->>S: Validar rol/abast i data de tall
+S->>R: Crear sol·licitud amb FILTERS_JSON
+S->>DB: Llegir snapshot de factura/registres/estat AEAT
+S->>Store: Escriure fitxer i verificar SHA-256
+alt Fitxer absent o hash incorrecte
+ Store-->>S: Error
+ S->>R: Deixar exportació pendent/error
+else Fitxer íntegre
+ Store-->>S: STORAGE_KEY i FILE_HASH
+ S->>R: Completar metadades
+ F->>S: Descarregar
+ S->>S: Revalidar rol/període
+ S->>A: Registrar resultat d'accés
+ S-->>F: Bytes protegits originals
+end
+Note over S,A: Cap generador/writer d'exportació acreditat al<br/>PHP SIF.
+Note over F,A: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Definir<br/>període/emissor/abast, fixar fotografia i<br/>manifest amb hashes, generar paquet i autoritzar<br/>descàrrega són fases objectiu, els repositoris<br/>fiscals no acrediten l'exportador complet.

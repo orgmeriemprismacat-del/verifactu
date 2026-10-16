@@ -1,0 +1,23 @@
+sequenceDiagram
+actor G as Gestió
+participant P as Group Tier Discount<br/>Policy [DISSENY]
+participant L as Snapshot grup<br/>(responsable + items)
+participant B as Legacy Group Invoice<br/>Payload Builder [PHP]
+participant I as Invoice Service [PHP]
+participant T as Redsys Payment Intent<br/>Service [PHP]
+G->>P: Confirmar quarta inscripció i recomputar tram
+P->>L: Llegir quatre ID_INSC i preus inicials
+P->>P: Regla versionada, cèntims i invariants
+alt DS_ORDER anterior ja existeix amb tres inscrits
+ P-->>G: Cal nova versió d'oferta i nova intenció
+ G->>T: create(nou DS_ORDER, snapshot quatre)
+ T-->>G: UUID_INTENT nou
+else Oferta sense intenció encara
+ P-->>G: Snapshot de quatre elegibles aprovat
+end
+G->>B: build(snapshot de quatre amb imports validats)
+B-->>G: Quatre línies i factura del responsable
+G->>I: issueInvoice(payload) segons esdeveniment d'emissió
+I-->>G: UUID_FACTURA, no quatre CHARGE
+Note over P,T: El PHP existent no determina el tram ni revalida<br/>tots els totals de línia.
+Note over G,T: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Determinar participants<br/>elegibles i tram versionat, calcular repartiment<br/>i congelar oferta són requisits, el builder de<br/>grup conserva línies/imports però no acredita<br/>per si sol motor d'elegibilitat de trams.

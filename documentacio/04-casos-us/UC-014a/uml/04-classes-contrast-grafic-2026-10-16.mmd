@@ -1,0 +1,11 @@
+classDiagram
+direction TB
+class RedsysCourseInvoiceService {
+ <<PHP_local>>
+ +sourceType()
+ +issueFromIntentSnapshot(sifDb, dsOrder, snapshot)
+ +resumeReceiptSettlement(db, dsOrder, snapshot, result)
+ +issueReceiptSettlement(db, dsOrder, snapshot, newInvoiceAmount, existingInvoiceAllocations, beforeCommit)
+ +issueFromValidatedNotification(sifDb, legacyDb, dsOrder, discountSnapshot)
+}
+note for RedsysCourseInvoiceService "Inventari parcial de signatures PHP. Cobertura funcional completa no<br/>acreditada, FINAL continua pendent."

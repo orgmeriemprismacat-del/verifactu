@@ -1,0 +1,14 @@
+classDiagram
+direction TB
+class RectificationCommandService {
+ <<PHP_local>>
+ +preview(actor, uuidFactura, input, classification, context)
+ +confirm(actor, uuidFactura, input, classification, expectedFingerprint, context)
+}
+class ManualRectificationService {
+ <<PHP_local>>
+ +issueByUuid(sifDb, uuidFactura, input, beforeCommit)
+ +issueByNumVisible(sifDb, numVisible, input, beforeCommit)
+}
+RectificationCommandService --> ManualRectificationService : dependencia tipada
+note for RectificationCommandService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

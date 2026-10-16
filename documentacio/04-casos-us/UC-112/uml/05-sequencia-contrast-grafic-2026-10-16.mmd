@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Commercial Offer Service<br/>PHP local
+Note over C,S: UC-112 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: createOrReuse(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: CommercialOfferService persisteix<br/>operació/oferta i el guard lliga fiscalitat al<br/>payload, la intenció conserva snapshot i compara<br/>reús, aquests controls no acrediten plaça<br/>reservada ni totes les variants/receptors.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: No s’ha acreditat una frontera HTTP pròpia en<br/>les fonts d’aquest contrast. Els components i<br/>requisits no es converteixen en pantalla<br/>existent. No és prova d’absència a tot el<br/>repositori o al hosting.

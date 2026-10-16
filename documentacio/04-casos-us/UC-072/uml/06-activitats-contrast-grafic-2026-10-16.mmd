@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-072 - Síntesi del flux parcial"])
+ F0["L'executor compara actor i snapshot viu, valida decisió i conserva<br/>estat del cas"]
+ S --> F0
+ F1["REVIEW no habilita acadèmic, i replay recupera resultat ja aplicat"]
+ F0 --> F1
+ F2["deute, fiscalitat i baixa acadèmica són dimensions separades"]
+ F1 --> F2
+ L["Hi ha 1 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

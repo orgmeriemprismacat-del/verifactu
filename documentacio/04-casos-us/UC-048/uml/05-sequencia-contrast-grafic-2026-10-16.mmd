@@ -1,0 +1,22 @@
+sequenceDiagram
+actor G as Gestió
+actor D as Destinatari
+participant P as Proforma Service<br/>[DISSENY]
+participant R as Proforma Repository<br/>[DISSENY]
+participant C as Classificació/acceptació<br/>UC-112
+participant I as Invoice Service [PHP]
+G->>P: Crear proforma del curs/edició per empresa
+P->>R: Guardar proposta, preus, validesa i NO FISCAL
+R-->>P: UUID_PROFORMA
+P-->>D: Document informatiu autoritzat
+alt No acceptada o caducada
+ D-->>P: Sense acceptació
+ P-->>G: Cap factura, pagament ni cua fiscal
+else Acceptada i classificació completada
+ D->>C: Acceptar receptor, línies i imports definitius
+ C->>I: issueInvoice(payload fiscal i clau idempotent nova)
+ I-->>C: UUID_FACTURA i NUM_VISIBLE reals
+ C->>R: Enllaçar proposta amb factura sense mutar el document fiscal
+end
+Note over P,I: InvoiceService mai és cridat per generar la<br/>proforma.
+Note over G,I: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Preparar proposta<br/>comercial identificada com a proforma i<br/>consultar-la sense numeració fiscal són<br/>requisits, InvoiceService és executor fiscal i<br/>no pot usar-se com a impressora no fiscal.

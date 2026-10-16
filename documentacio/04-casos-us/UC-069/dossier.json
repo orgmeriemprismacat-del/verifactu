@@ -4,7 +4,7 @@
   "title": "Confirmar i congelar dades fiscals",
   "navigation_date": "2026-10-16",
   "profile": "rendered-v1",
-  "scope_note": "Dossier documental parcial UC-069/087/128, base de codi `e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7`. Validació del receptor estranger i coherència postal pendents segons la fitxa; producció no verificada.",
+  "scope_note": "Revalidació documental parcial del 16/10/2026, codi local `5693958af0e6f79311f35b75797d9f0b5db231cd` (tall anterior e786a4ce0 conservat). [Resultats i límits de contingut](../../00-governanca-documental/revalidacio-contingut-uc-069-087-128-2026-10-16.md). Es corregeix la fitxa/UML existent; política país/document, geografia, cobertura de canals i proves d’entorn continuen pendents. Producció no verificada.",
   "artifacts": {
     "fitxa": {
       "path": "00-fitxa-funcional.md",
@@ -102,13 +102,14 @@
       "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-069.md",
       "label": "Fitxa funcional històrica",
       "status": "NO_REVALIDAT",
-      "sha256_lf": "c9892ce66f049ab32cd0f970ab3240d90fc433cd72cf26fd688377e14933349a"
+      "sha256_lf": "7a4f2ee9215ce7f5c2a49ff7c89be8e54272cdb2f1e2a675574d6ca533b168d4"
     },
     {
       "path": "documentacio-pendent-validacio/07-uml-integrat/uc-069-confirmar-congelar-dades-fiscals.md",
       "label": "uc-069-confirmar-congelar-dades-fiscals",
       "status": "NO_REVALIDAT",
-      "sha256_lf": "be0bbf3e1881a3c950ca80f8a57a8938f8f4eb5e73bd9b87561a77848a7e7f17"
+      "sha256_lf": "22008ada0302e3fb995009968d5bb7b5cf5c772fa2948e5f8415a18621c24fec"
     }
-  ]
+  ],
+  "existing_sources": []
 }

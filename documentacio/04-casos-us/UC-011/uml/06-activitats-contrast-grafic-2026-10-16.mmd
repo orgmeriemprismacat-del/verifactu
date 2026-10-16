@@ -1,0 +1,12 @@
+flowchart TD
+ S(["UC-011 - Síntesi del flux parcial"])
+ F0["HistoricalInvoiceMigrationService construeix payload i vincula<br/>origen legacy"]
+ S --> F0
+ F1["dins transacció fa preflight, importa/reutilitza, reconcilia<br/>identitat i cobertura prèvia i registra auditoria"]
+ F0 --> F1
+ F2["no passa per una emissió nova ordinària"]
+ F1 --> F2
+ L["No s’ha acreditat una frontera HTTP pròpia en les fonts d’aquest<br/>contrast. Els components i requisits no es converteixen en<br/>pantalla existent. No és prova d’absència a tot el repositori o al<br/>hosting."]
+ F2 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

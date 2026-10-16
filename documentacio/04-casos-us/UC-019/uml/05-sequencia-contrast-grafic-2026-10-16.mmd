@@ -1,0 +1,9 @@
+sequenceDiagram
+autonumber
+participant C as Caller del fragment,<br/>canal separat
+participant S as Usoc Validation Decision<br/>Service PHP local
+Note over C,S: UC-019 - contracte d’un fragment de suport. No<br/>és el recorregut íntegre de la UC.
+C->>S: begin(...)
+Note over C,S: Resum del circuit contrastat, no ordre intern de<br/>crides: UsocValidationDecisionService separa<br/>begin i complete de decisió, l'expedient<br/>financer conserva les obligacions<br/>alumne/entitat, la validació externa d'afiliació<br/>i la projecció WEB necessiten el seu contracte i<br/>no es dedueixen de la factura.
+S-->>C: Resultat o error del mètode, segons branca
+Note over C,S: Hi ha 3 superfícies HTTP relacionades al tall<br/>local, amb 0 tancaments incondicionals. Cal<br/>llegir cada frontera i delegació, una associació<br/>per component compartit no atribueix la pàgina a<br/>la UC.

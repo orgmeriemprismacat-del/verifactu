@@ -1,0 +1,12 @@
+classDiagram
+direction TB
+class CreditBalanceService {
+ <<PHP_local>>
+ +createCredit(input)
+ +createCreditInTransaction(db, input)
+ +applyCreditByUuid(uuidCredit, uuidFactura, input)
+ +applyCreditByNumVisible(uuidCredit, numVisible, input)
+ +applyCreditByUuidInTransaction(db, uuidCredit, uuidFactura, input)
+ +applyCreditByNumVisibleInTransaction(db, uuidCredit, numVisible, input)
+}
+note for CreditBalanceService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

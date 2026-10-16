@@ -130,7 +130,7 @@ Tots convergeixen a `InvoiceService`, però UC-004 i Redsys mantenen fronteres e
 
 Actualitzats:
 
-- `documentacio/06-fitxes-funcionals/uc-001.md`;
+- `documentacio-pendent-validacio/06-fitxes-funcionals/uc-001.md`;
 - `uc-001-emetre-o-reutilitzar-factura.md`;
 - `uc-001-classes-actual-final.md`;
 - `uc-001-sequencies-actual-final.md`;

@@ -9,8 +9,8 @@
 
 UC-023 **no estava absent**. A `main` ja hi havia:
 
-- fitxa funcional `documentacio/06-fitxes-funcionals/uc-023.md`;
-- dossier UML integrat `documentacio/07-uml-integrat/uc-023-registrar-fraccio.md`;
+- fitxa funcional `documentacio-pendent-validacio/06-fitxes-funcionals/uc-023.md`;
+- dossier UML integrat `documentacio-pendent-validacio/07-uml-integrat/uc-023-registrar-fraccio.md`;
 - runtime SIF: `ManualInstallmentPaymentService`, `ManualInstallmentPaymentPayloadBuilder`, `ManualPaymentInvoiceRepository`, `PaymentService`, `PaymentRepository` i `PaymentStatusCalculator`;
 - proves unitàries i d'integració específiques.
 

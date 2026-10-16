@@ -1,0 +1,14 @@
+flowchart TD
+ S(["UC-014 - Síntesi del flux parcial"])
+ F0["El checkout de curs prepara operació i confirma dades"]
+ S --> F0
+ F1["RedsysCoursePaymentIntentService crea intenció congelada"]
+ F0 --> F1
+ F2["callback i worker processen l'ingrés validat"]
+ F1 --> F2
+ F3["el handler de curs emet o assigna segons cobertura, amb projecció<br/>llegat posterior"]
+ F2 --> F3
+ L["Hi ha 9 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F3 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

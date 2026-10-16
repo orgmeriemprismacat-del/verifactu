@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-067 - Síntesi del flux parcial"])
+ F0["El verificador Redsys descodifica i comprova signatura amb<br/>configuració"]
+ S --> F0
+ F1["provisió i rotació de secret requereixen contracte de claus,<br/>notificacions en trànsit i permisos de hosting no acreditats per<br/>aquesta classe"]
+ F0 --> F1
+ L["Hi ha 1 superfícies HTTP relacionades al tall local, amb 0<br/>tancaments incondicionals. Cal llegir cada frontera i delegació,<br/>una associació per component compartit no atribueix la pàgina a la<br/>UC."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["Fragment acotat: no tancament E2E"])
+ L --> E

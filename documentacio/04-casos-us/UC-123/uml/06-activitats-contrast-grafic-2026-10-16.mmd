@@ -1,0 +1,10 @@
+flowchart TD
+ S(["UC-123 - Requisits FINAL"])
+ F0["Generar/custodiar bytes és infraestructura existent"]
+ S --> F0
+ F1["seleccionar format/versió acceptats, canal, destinatari i prova<br/>d'entrega són fases del lliurament electrònic encara no<br/>acreditades pel job documental"]
+ F0 --> F1
+ L["No s’ha acreditat una frontera HTTP pròpia en les fonts d’aquest<br/>contrast. Els components i requisits no es converteixen en<br/>pantalla existent. No és prova d’absència a tot el repositori o al<br/>hosting."]
+ F1 -. "frontera del canal, a contrastar separadament" .-> L
+ E(["DISSENY: execució completa pendent"])
+ L --> E

@@ -1,0 +1,9 @@
+classDiagram
+direction TB
+class RedsysUsocInvoiceService {
+ <<PHP_local>>
+ +sourceType()
+ +issueFromIntentSnapshot(sifDb, dsOrder, snapshot)
+ +issueStudentFromValidatedNotification(sifDb, legacyDb, dsOrder, usocAmount, inscriptionId)
+}
+note for RedsysUsocInvoiceService "Inventari parcial de signatures PHP. Les dependències tipades no<br/>fixen ordre de crides ni permisos del canal."

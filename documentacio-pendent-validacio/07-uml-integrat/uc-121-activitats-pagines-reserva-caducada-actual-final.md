@@ -1,5 +1,10 @@
 # UC-121 — activitats de renovació de reserva/enllaç per pàgina i acció ACTUAL/FINAL
 
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-121.** resolve comprova venciment d'enllaç i operació; això no és repreuar i renovar una reserva amb nova acceptació. Un callback d'ingrés tardà necessita reconciliació diferenciada.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-121/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Revisió:** 25/09/2026. **ACTUAL** = flux estàticament observable al codi `main`; **FINAL** = contracte no implementat íntegrament. UC-121 no té una pàgina llegada específica «Renova reserva» acreditada: P01–P03 són els punts d'entrada actuals de pagament; P04–P05 són components backend reals; P06 és **només FINAL**. [Fitxa](../06-fitxes-funcionals/uc-121.md) · [UML](uc-121-repreuar-renovar-reserva-caducada.md) · [auditoria lot 10](00-auditoria-casos-pendents-lot-10-uc-121-2026-09-25.md).
 
 ## P01 · Web pagament de curs, consulta de dades i imports

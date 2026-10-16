@@ -1,0 +1,38 @@
+{
+  "uc": "UC-003",
+  "date": "2026-10-16",
+  "baseline": "5693958af0e6f79311f35b75797d9f0b5db231cd",
+  "scope": "Classes: declaracions i dependències tipades. Seqüència: contracte condensat del fragment, no call graph. Activitat: síntesi específica del flux previ, no traça executable exhaustiva. FINAL històric preservat i separat.",
+  "renderer": "Mermaid 11.17.2 + Chromium headless local",
+  "style_profile": "uc-v1",
+  "style_config_sha256_lf": "84c5be98dce412993bd24224d0e8d0949dd648fb23e430705a8fcffc5d4fb58d",
+  "diagrams": [
+    {
+      "kind": "classes",
+      "view": "FRAGMENT_PARCIAL",
+      "source": "documentacio/04-casos-us/UC-003/uml/04-classes-contrast-grafic-2026-10-16.mmd",
+      "svg": "documentacio/04-casos-us/UC-003/uml/04-classes-contrast-grafic-2026-10-16.svg",
+      "source_sha256_lf": "82011446f4f92eea8c21f5b00979227de0ec46c2463ea3aa40a531fc8e0e93b3",
+      "svg_sha256_lf": "1e900428942d902b80a79b8d6ab8d945e47c3698a35e34a702aeee58a1a0efc9",
+      "render": "PASS"
+    },
+    {
+      "kind": "sequencia",
+      "view": "FRAGMENT_PARCIAL",
+      "source": "documentacio/04-casos-us/UC-003/uml/05-sequencia-contrast-grafic-2026-10-16.mmd",
+      "svg": "documentacio/04-casos-us/UC-003/uml/05-sequencia-contrast-grafic-2026-10-16.svg",
+      "source_sha256_lf": "23b884a30816d3e759f4c8380d7c3589046aade3ceaf5e46a18544b42077383c",
+      "svg_sha256_lf": "bab3582b495ef7c43ac5382417031b480c4a4b8908f2550cf81b95c4403b7055",
+      "render": "PASS"
+    },
+    {
+      "kind": "activitats",
+      "view": "FRAGMENT_PARCIAL",
+      "source": "documentacio/04-casos-us/UC-003/uml/06-activitats-contrast-grafic-2026-10-16.mmd",
+      "svg": "documentacio/04-casos-us/UC-003/uml/06-activitats-contrast-grafic-2026-10-16.svg",
+      "source_sha256_lf": "d733e8dafcdf621287d70cc598756478768ae4c3482a39ecbf04ce19a69ebfa9",
+      "svg_sha256_lf": "724e552d2ff8a2a9adf1b1218b94be7301b7474b6ed2ff862d38945197fd0a43",
+      "render": "PASS"
+    }
+  ]
+}

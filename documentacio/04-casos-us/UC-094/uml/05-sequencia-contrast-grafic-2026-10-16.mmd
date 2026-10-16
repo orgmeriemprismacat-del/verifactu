@@ -1,0 +1,22 @@
+sequenceDiagram
+actor G as Gestió
+participant S as Manual Price Adjustment<br/>Service [DISSENY]
+participant F as factura i factura_linia<br/>[SQL]
+participant P as payment_transaction/allocation<br/>[SQL]
+participant E as Operational Event<br/>Repository [PHP]
+participant C as Classificació UC-74<br/>[DISSENY]
+participant M as Resolució d'excés<br/>UC-104/28/29/105
+G->>S: Proposar import nou amb ID_INSC i justificació
+S->>F: Llegir import original i estat emès
+S->>P: Llegir CHARGE real i pagador
+S-->>G: Diferència per línia, fiscal i diner
+G->>S: Aprovar amb REQUEST_ID i rol verificats
+S->>E: append(abans,després,motiu,actor) [integració pendent]
+S->>C: Classificar impacte sobre factura original
+C-->>S: Via fiscal autoritzada o cap efecte
+opt Excés econòmic acreditat
+ S->>M: Decidir saldo, refund real o atribució interna
+ M-->>S: Resultat o incidència pendent
+end
+S-->>G: Estat diferenciat, sense UPDATE del TOTAL original
+Note over G,M: FINAL / DISSENY, execució completa no<br/>acreditada. Contrast: Capturar import<br/>anterior/nou, motiu i versió, rellegir cobertura<br/>i ingrés i classificar efecte, l'event genèric<br/>no autoritza UPDATE de factura o intenció<br/>congelada.

@@ -6,7 +6,7 @@ Aquesta revalidació es fa sobre la branca `audit/uc-017-reconciliada-2026-10-04
 (PR #161), ja reconciliada amb `main` en el moment de la revisió.
 
 No duplica la fitxa funcional ni els diagrames existents. Revalida:
-- fitxa `documentacio/06-fitxes-funcionals/uc-017.md`;
+- fitxa `documentacio-pendent-validacio/06-fitxes-funcionals/uc-017.md`;
 - inventari PHP/JS;
 - classes ACTUAL/FINAL;
 - seqüències ACTUAL/FINAL;

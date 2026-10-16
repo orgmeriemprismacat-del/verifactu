@@ -1,5 +1,71 @@
 # UC-40 · Fer backup i restauració sense perdre traça fiscal
 
+<!-- graphics-pages-129:2026-10-16 -->
+## Contrast gràfic i fronteres del canal · 16/10/2026
+
+**Tall local:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** `DISSENY_PARCIAL`, parcial.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-040.md) · [Pàgines, permisos i fonts amb línies](../../documentacio/04-casos-us/UC-040/revisio-grafica-pagines-permisos-2026-10-16.md) · [Portada comuna](../../documentacio/04-casos-us/UC-040/README.md).
+
+Preparar còpia consistent i inventari, restaurar en entorn aïllat i reconciliar integritat i efectes externs són requisits; BackupRestoreEvidenceRepository consulta/qualifica evidència, no executa backup/restore.
+
+**Frontera funcional:** Hi ha 1 superfícies HTTP relacionades al tall local, amb 0 tancaments incondicionals. Cal llegir cada frontera i delegació; una associació per component compartit no atribueix la pàgina a la UC.
+
+Les classes mostren signatures i dependències tipades, sense inventar relacions entre peces compartides. La seqüència conserva l’escenari FINAL existent amb avís de vigència; els passos pendents no es declaren implementats. L’activitat sintetitza el flux revisat; no és una traça d’execució.
+
+### Classes · signatures locals
+
+![UC-040 classes · contrast parcial](../../documentacio/04-casos-us/UC-040/uml/04-classes-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-040/uml/04-classes-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-040/uml/04-classes-contrast-grafic-2026-10-16.mmd).
+
+### Seqüència · FINAL conservat
+
+![UC-040 sequencia · contrast parcial](../../documentacio/04-casos-us/UC-040/uml/05-sequencia-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-040/uml/05-sequencia-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-040/uml/05-sequencia-contrast-grafic-2026-10-16.mmd).
+
+### Activitat · flux i límits
+
+![UC-040 activitats · contrast parcial](../../documentacio/04-casos-us/UC-040/uml/06-activitats-contrast-grafic-2026-10-16.svg)
+
+[Obrir SVG ampliable](../../documentacio/04-casos-us/UC-040/uml/06-activitats-contrast-grafic-2026-10-16.svg) · [Font Mermaid editable](../../documentacio/04-casos-us/UC-040/uml/06-activitats-contrast-grafic-2026-10-16.mmd).
+
+### Cobertura dels sis tipus
+
+| Tipus | Contrast d’aquest lot |
+| --- | --- |
+| Classes | Signatures i dependències tipades dels components citats, no model complet de domini. |
+| Seqüència | Escenari FINAL conservat i delimitat, sense acreditació d’execució completa. |
+| Activitats | Síntesi del flux i frontera de permisos; branques/pàgines completes pendents. |
+| Casos d’ús | Objectiu/actors de l’antecedent conservats; rols efectius només on hi ha evidència a la matriu. |
+| Estats | Estats anteriors continuen com a antecedent o FINAL; no se certifica que tots tinguin writer/transició executables. |
+| Components | Fonts PHP/HTTP concretes a la matriu; una dependència no acredita un adaptador de canal complet. |
+
+<!-- /graphics-pages-129 -->
+
+<details>
+<summary>Antecedent íntegre anterior al contrast gràfic: consultar-ne el tall i els pendents</summary>
+
+<!-- detailed-flow-139:2026-10-16 -->
+## Contrast detallat del flux · DESENVOLUPAT / FINAL
+
+**Tall:** `5693958af0e6f79311f35b75797d9f0b5db231cd` · **Abast:** DISSENY_PARCIAL.
+
+Preparar còpia consistent i inventari, restaurar en entorn aïllat i reconciliar integritat i efectes externs són requisits; BackupRestoreEvidenceRepository consulta/qualifica evidència, no executa backup/restore.
+
+**Correspondència amb la fitxa:** `UC40-FLOW-001`, `UC40-COMP-001`, `UC40-FISC-001`, `UC40-FIN-001`.
+
+[Fitxa existent corregida](../06-fitxes-funcionals/uc-040.md) · [Traça de canvis](../../documentacio/00-governanca-documental/revisio-detallada-fluxos-139-uc-2026-10-16.json).
+
+**Lectura de l’UML conservat:** contrast de flux textual i components acotat a les fonts citades. Les classes conceptuals, les fletxes i els apartats ACTUAL/FINAL antics continuen requerint revisió per acció; aquesta correspondència no valida íntegrament tots els diagrames.
+<!-- /detailed-flow-139 -->
+
+<!-- functional-review-139:2026-10-16 -->
+> **Vigència UML 16/10/2026 · UC-040.** El repositori consulta i qualifica evidències de recuperació; no executa per si mateix la còpia o restauració. Fitxer de backup present no prova recuperació íntegra.
+> [Contrast funcional i components al tall local](../../documentacio/04-casos-us/UC-040/revisio-funcional-2026-10-16.md). Aquesta nota supera només les afirmacions incompatibles amb el contrast indicat; no revalida totes les fletxes ni converteix FINAL en codi executat. Producció no verificada.
+<!-- /functional-review-139 -->
+
 **Objectiu original:** procediment definit; execució i evidència pendents. **Estat [DISSENY].** La migració defineix `backup_restore_evidence` però no s'ha acreditat un backup/restore runner PHP complet del SIF ni una restauració verificada de les dues BDs i dels fitxers privats. Una còpia creada **no és** una restauració comprovada; UC-85 desenvolupa el procés transversal i els criteris RPO/RTO.
 
 ## 1. Fitxa específica
@@ -150,3 +216,6 @@ Note over S,P: Cap script de restauració SIF complet acreditat en aquesta revis
 ## 5. Traçabilitat
 
 [UC-40 original](../06-fitxes-funcionals/uc-040.md) · [UC-85 continuïtat original](../06-fitxes-funcionals/uc-085.md) · [UC-39 go/no-go](uc-039-proves-gate-go-no-go.md) · [UC-82 conciliació](uc-082-reconciliar-sif-bd-llegada.md) · [UC-77 cua AEAT](uc-077-operar-enviament-aeat-retry-dead-letter.md) · [Esquema backup_restore_evidence](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql).
+
+
+</details>
