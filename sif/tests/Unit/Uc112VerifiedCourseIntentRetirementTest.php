@@ -58,6 +58,43 @@ final class Uc112VerifiedCourseIntentRetirementTest
         Assert::same($before, $db->state());
     }
 
+    /** A matching proof must not silently hide a later callback or bank payment. */
+    public function testLateBankOutcomeBlocksIdenticalRetirementReplay(): void
+    {
+        foreach ([
+            'redsys_signed_callback_evidence',
+            'redsys_notifications',
+            'payment_transaction',
+            'payment_external_receipt_claim',
+            'redsys_callback_queue',
+        ] as $table) {
+            $db = new Uc112RetirementPdo();
+            $this->apply($db);
+            $db->blocked = $table;
+            $this->rejects($db);
+            Assert::same(3, $db->writes);
+            Assert::same('CANCELLED', $db->intent['STATUS']);
+        }
+    }
+
+    /** An existing ledger row belongs to exactly one bank intent and operation. */
+    public function testReplayCannotAcceptAlteredRetirementLedgerScope(): void
+    {
+        foreach ([
+            'DS_ORDER' => '9999Wrong',
+            'UUID_OPERATION' => '33333333-3333-4333-8333-333333333333',
+            'IDPAG' => 99,
+            'SOURCE_TYPE' => 'GRUP',
+            'SOURCE_ID' => '999',
+        ] as $column => $invalid) {
+            $db = new Uc112RetirementPdo();
+            $this->apply($db);
+            $db->retired[$column] = $invalid;
+            $this->rejects($db);
+            Assert::same(3, $db->writes);
+        }
+    }
+
     public function testDivergentEvidenceReplayIsConflict(): void
     {
         $db = new Uc112RetirementPdo();
