@@ -288,5 +288,46 @@
     "ddl": "NONE",
     "flags": "UNCHANGED",
     "global_uc_state": "PARTIAL_NO_GO"
+  },
+  "git_rebase_2026_10_17": {
+    "kind": "REBASE_WITH_ONE_PARENT_NOT_A_MERGE",
+    "old_head": "52f729c9529745a34184ad553c4b4ddb205b2331",
+    "archive_branch": "archive/uc019-pr1025-before-rebase-20261017",
+    "main_base": "04f2d65dadc08b91f0449bb32157fe5e251b5dd2",
+    "rebased_head": "7244c2b886806a624f3e8eba6c9a8599af40ce74",
+    "changed_paths": 14,
+    "retained_exact_blobs": true,
+    "compare": {
+      "ahead": 1,
+      "behind": 0
+    },
+    "merged_into_main": false
+  },
+  "ci_rebased_head": {
+    "head": "7244c2b886806a624f3e8eba6c9a8599af40ce74",
+    "workflows": 11,
+    "workflow_conclusions": [
+      "failure"
+    ],
+    "jobs_sample": [
+      {
+        "run": 38980720689,
+        "job": 117240705468,
+        "steps": 0
+      },
+      {
+        "run": 38980720693,
+        "job": 117240705216,
+        "steps": 0
+      },
+      {
+        "run": 38980720714,
+        "job": 117240705046,
+        "steps": 0
+      }
+    ],
+    "passed": false,
+    "successful_assertions_not_accredited": true,
+    "statement": "Workflow failure with 0 reported steps in sampled jobs. Not evidence of a failed UC-019 assertion; local PASS count is separate."
   }
 }
