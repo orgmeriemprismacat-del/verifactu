@@ -93,11 +93,21 @@ try {
             $deny(static fn () => $client->confirmInvoiceBeforePayment('operator-test', ['FACTURACIO'], [11], 7, str_repeat('a', 64), '', array_merge(['billing_country' => 'ES'], $context)));
         });
     }
-    foreach ([null, [], true, '', ' ', '<b>x</b>', "Gi\x00rona", str_repeat('a', 101)] as $province) {
+    foreach ([null, [], true, '', ' ', "\u{00A0}\u{00A0}",
+        "\u{200B}\u{200B}", "\u{FEFF}\u{FEFF}", "Bar\u{202E}celona",
+        '<b>x</b>', "Gi\x00rona", str_repeat('a', 101),
+        str_repeat('À', 101)] as $province) {
         $check('Invalid province denied before signing #' . $passed, static function () use ($client, $deny, $province): void {
             $deny(static fn () => $client->previewInvoiceBeforePayment('operator-test', ['FACTURACIO'], [11], 7, '', ['billing_province' => $province]));
         });
     }
+    $check('100 multibyte province characters are signed without byte-count truncation', static function () use ($client, $assert): void {
+        $value = str_repeat('À', 100);
+        $client->previewInvoiceBeforePayment('operator-test', ['FACTURACIO'], [11], 7,
+            '', ['billing_province' => $value, 'billing_country' => 'ES']);
+        $body = json_decode(end(Uc069CaptureHttps::$requests)['options']['http']['content'], true);
+        $assert($body['billing_province'] === $value, 'Signed province was counted by bytes');
+    });
     $check('Fiscal context cannot override action, entity or fingerprint', static function () use ($client, $deny): void {
         $deny(static fn () => $client->previewInvoiceBeforePayment('operator-test', ['FACTURACIO'], [11], 7, '', ['action' => 'confirm']));
     });
