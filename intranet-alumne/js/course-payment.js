@@ -44,9 +44,12 @@ new MutationObserver(addCoursePaymentNavigation).observe(document.documentElemen
 document.addEventListener('click', async function (event) {
     const button = event.target.closest && event.target.closest('.payInsc');
     if (!button) return;
+    const hasOwnIdpag = Object.prototype.hasOwnProperty.call(button.dataset, 'idpag');
     const legacyParts = (button.id || '').split('-');
-    // Preserve the separate PACK/GRUP/TALLER handlers. This adapter is CURS.
-    if (legacyParts.length >= 3 && !['', 'I', 'R'].includes(legacyParts[2])) return;
+    // Only explicitly typed CURS buttons (I/R), or our standalone page's
+    // data-idpag buttons, are handled. Unknown legacy products keep their JS.
+    if (!hasOwnIdpag && (legacyParts.length !== 3 || legacyParts[0] !== 'pay'
+        || !['I', 'R'].includes(legacyParts[2]))) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     if (button.dataset.paymentBusy === '1') return;
