@@ -59,12 +59,21 @@ final class Uc107EnrollmentReceipt
         if ((int) ($rows[0]['enabled'] ?? 0) !== 1) {
             throw new RuntimeException('UC107_JOURNAL_REQUIRES_AUTOCOMMIT');
         }
+        // Individual writers also require the independent UC106 operational
+        // journal. Refuse a missing/non-InnoDB journal BEFORE creating a
+        // durable UC107 STARTED claim: the writer cannot safely continue.
+        // PACK/GRUP retain their own product journals instead.
+        $individual = in_array($this->channel, ['CURS', 'USOC', 'TALLER'], true);
+        $tableList = "'inscripcions','uc107_enrollment_receipt'";
+        if ($individual) $tableList .= ",'course_enrollment_attempt_journal'";
         $engines = $this->rows(
             "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() " .
-            "AND TABLE_NAME IN ('inscripcions','uc107_enrollment_receipt')",
+            "AND TABLE_NAME IN (" . $tableList . ")",
             '', [], ['name', 'engine']
         );
-        if (count($engines) !== 2) throw new RuntimeException('UC107_JOURNAL_SCHEMA_REQUIRED');
+        if (count($engines) !== ($individual ? 3 : 2)) {
+            throw new RuntimeException('UC107_JOURNAL_SCHEMA_REQUIRED');
+        }
         foreach ($engines as $table) {
             if (strtoupper((string) $table['engine']) !== 'INNODB') {
                 throw new RuntimeException('UC107_INNODB_REQUIRED');
