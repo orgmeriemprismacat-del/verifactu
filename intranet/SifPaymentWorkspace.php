@@ -114,10 +114,25 @@ final class SifPaymentWorkspace
         }
 
         $amount = self::positiveMoney($input['amount'] ?? null);
+        if (self::hasConflictingVisibleReceipt($context, $input, $amount)) {
+            return [
+                'action' => 'REVIEW_RECEIPT_CONFLICT',
+                'route' => 'UC-002/UC-025',
+                'mutation_allowed' => false,
+                'reason' => 'La referència externa ja consta amb dades econòmiques o estat incompatibles; cal conciliació abans de continuar.',
+            ];
+        }
         $outstanding = self::money(
             $context['financial']['outstanding'] ?? '0.00'
         );
-        if (self::cents($amount) > self::cents($outstanding)) {
+        $overOutstanding = self::cents($amount) > self::cents($outstanding);
+        // The same receipt may be retried after the first SIF COMMIT and a
+        // lost HTTP response. Only a unique CONFIRMED receipt already visible
+        // on this invoice can pass the local overpayment preflight; the SIF
+        // still compares idempotency/external receipt and refuses new excess.
+        $replayCandidate = $overOutstanding
+            && self::isVerifiedReceiptReplayCandidate($context, $input, $amount);
+        if ($overOutstanding && !$replayCandidate) {
             return [
                 'action' => 'ROUTE_UC104',
                 'route' => 'UC-104',
@@ -180,6 +195,7 @@ final class SifPaymentWorkspace
             'mutation_allowed' => true,
             'amount' => $amount,
             'enrollment_allocations' => $plan,
+            'replay_candidate' => $replayCandidate,
         ];
     }
 
@@ -360,6 +376,136 @@ final class SifPaymentWorkspace
                 'Cal indicar una referència externa estable per evitar cobraments duplicats'
             );
         }
+    }
+
+    /**
+     * A previously observed receipt with the same identity must not be
+     * reinterpreted as a new CHARGE, even when it is still PENDING or its
+     * allocation, bank or type differs. The SIF performs the final check.
+     */
+    private static function hasConflictingVisibleReceipt(
+        array $context,
+        array $input,
+        string $amount
+    ): bool {
+        $reference = $input['reference'] ?? null;
+        if (!is_string($reference) || trim($reference) === '') {
+            return false;
+        }
+        $reference = trim($reference);
+        $method = strtoupper(trim((string) ($input['method'] ?? '')));
+        $matching = 0;
+        foreach ((array) ($context['payments'] ?? []) as $row) {
+            if (!is_array($row)
+                || !is_string($row['REFERENCIA_BANCARIA'] ?? null)
+                || !hash_equals(trim($row['REFERENCIA_BANCARIA']), $reference)
+            ) {
+                continue;
+            }
+            ++$matching;
+            if ($matching > 1
+                || !is_string($row['ESTAT'] ?? null)
+                || strtoupper(trim($row['ESTAT'])) !== 'CONFIRMED'
+                || strtoupper(trim((string) ($row['TIPUS_MOVIMENT'] ?? ''))) !== 'CHARGE'
+                || strtoupper(trim((string) ($row['METODE'] ?? ''))) !== $method
+                || trim((string) ($row['UUID_PAYMENT'] ?? '')) === ''
+                || !array_key_exists('IMPORT_ASSIGNAT', $row)
+            ) {
+                return true;
+            }
+            if ($method === 'TRANSFERENCIA'
+                && (!is_string($input['bank'] ?? null)
+                    || trim($input['bank']) === ''
+                    || trim((string) ($row['BANK_NAME'] ?? '')) !== trim($input['bank']))
+            ) {
+                return true;
+            }
+            try {
+                if (self::cents(self::money($row['IMPORT_ASSIGNAT'])) !== self::cents($amount)) {
+                    return true;
+                }
+            } catch (InvalidArgumentException) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Eligibility hint only, not authorization to insert another CHARGE.
+     * The SIF remains the sole authority for actual receipt reuse, and
+     * PaymentRepository rejects any unbacked overpayment under locks.
+     */
+    private static function isVerifiedReceiptReplayCandidate(
+        array $context,
+        array $input,
+        string $amount
+    ): bool {
+        $reference = $input['reference'] ?? null;
+        $method = $input['method'] ?? null;
+        if (!is_string($reference) || trim($reference) === ''
+            || !is_string($method)
+        ) {
+            return false;
+        }
+        $reference = trim($reference);
+        $method = strtoupper(trim($method));
+        if (!in_array($method, ['MANUAL', 'TRANSFERENCIA'], true)) {
+            return false;
+        }
+        try {
+            if (self::cents($amount) > self::cents(self::money(
+                $context['financial']['total'] ?? null
+            ))) {
+                return false;
+            }
+        } catch (InvalidArgumentException) {
+            return false;
+        }
+
+        $matches = 0;
+        foreach ((array) ($context['payments'] ?? []) as $row) {
+            if (!is_array($row)
+                || !is_string($row['ESTAT'] ?? null)
+                || strtoupper(trim($row['ESTAT'])) !== 'CONFIRMED'
+                || strtoupper(trim((string) ($row['TIPUS_MOVIMENT'] ?? ''))) !== 'CHARGE'
+            ) {
+                continue;
+            }
+            if (!is_string($row['REFERENCIA_BANCARIA'] ?? null)
+                || !hash_equals(trim($row['REFERENCIA_BANCARIA']), $reference)
+            ) {
+                continue;
+            }
+            // A reused external reference with different invoice/payment
+            // semantics must not be presented as a verified retry candidate.
+            if (strtoupper(trim((string) ($row['METODE'] ?? ''))) !== $method
+                || trim((string) ($row['UUID_PAYMENT'] ?? '')) === ''
+                || !array_key_exists('IMPORT_ASSIGNAT', $row)
+            ) {
+                return false;
+            }
+            if ($method === 'TRANSFERENCIA') {
+                $bank = $input['bank'] ?? null;
+                if (!is_string($bank) || trim($bank) === ''
+                    || trim((string) ($row['BANK_NAME'] ?? '')) !== trim($bank)
+                ) {
+                    return false;
+                }
+            }
+            try {
+                if (self::cents(self::money($row['IMPORT_ASSIGNAT'])) !== self::cents($amount)) {
+                    return false;
+                }
+            } catch (InvalidArgumentException) {
+                return false;
+            }
+            ++$matches;
+            if ($matches !== 1) {
+                return false;
+            }
+        }
+        return $matches === 1;
     }
 
     /**
