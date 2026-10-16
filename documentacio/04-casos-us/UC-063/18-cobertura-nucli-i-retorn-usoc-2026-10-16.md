@@ -1,5 +1,7 @@
 # UC-063 · Tancament del lot de codi propi i retorn USOC
 
+> **SUPERADA PARCIALMENT PER [19 · Journal i consolidació de fronts](19-journal-status-i-consolidacio-fronts-2026-10-16.md):** el probe posterior identifica quarantena signada absent de la projecció d'estat. No reutilitzar la frase «cap altre buit propi» per donar la UC per acabada. #998/#1001 també modifiquen el lector; correcció compartida pendent, sense variant competidora.
+
 **Continuació expressament sol·licitada per Meriem:** «continuem fins a accabar d'implementar el cas d'ús». Base main inalterada `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`; primer commit de la candidata #993 `0732fc53becad2b4bc2b0ecf4a6c0c94d943021f`. Aquest annex correspon a la seva ampliació, sense merge. [Evidència de continuació](../../05-proves-i-evidencies/UC-063/2026-10-16-continuacio-usoc.json).
 
 **Estat precís:** nucli de creació/reús d'intencions implementat a main; pendents propis del lector CURS/USOC implementats a #993. **No s'ha identificat un altre buit de codi propi del nucli actiu en l'abast contrastat.** No equival a declarar tot WEB/PAY/SIF verificat, tots els canals acabats, ni la candidata integrada. Els fronts de canal/fiscalitat segueixen els seus propietaris i la verificació d'entorn continua ajornada.
