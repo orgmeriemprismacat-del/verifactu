@@ -38,4 +38,4 @@ jobs:
           grep -Fq "(new GroupReceiptMailPolicy())->prepare(" sif/src/Service/NotificationMailComposer.php
           php -r '$m=json_decode(file_get_contents("sif/config/pay-domain-deployment.json"),true,512,JSON_THROW_ON_ERROR);exit(count(array_filter($m["sifFiles"],fn($x)=>$x==="src/Service/GroupReceiptMailPolicy.php"))===1?0:1);'
       - name: Test GRUP recipient, CHARGE, cents and privacy via fake PDO
-        run: php -n sif/tests/run-uc016-group-receipt-consumer-no-db.php
+        run: php sif/tests/run-uc016-group-receipt-consumer-no-db.php
