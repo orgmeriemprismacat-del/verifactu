@@ -53,6 +53,7 @@ final class ManualInstallmentPaymentServiceTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
         Assert::same('PAID', (string) $db->query('SELECT ESTAT_COBRAMENT FROM factura')->fetchColumn());
 
         $keys = $db->query('SELECT IDEMPOTENCY_KEY FROM payment_transaction ORDER BY DATA_MOVIMENT')
@@ -78,10 +79,15 @@ final class ManualInstallmentPaymentServiceTest
         Assert::same($old['uuid_payment'],$retry['uuid_payment']);
         Assert::same(true,$retry['idempotency_reused']);
         Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        // The historical generic receipt has no fund lot. Its read-only
+        // replay must not manufacture one.
+        Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
         $input['amount']='41.00';$input['movement_date']='2026-06-20';
         // A later legacy event never rewrites the first payment.
         $second=$this->service($db)->registerByUuid($db,$invoice['uuid_factura'],$input);
         Assert::notSame($old['uuid_payment'],$second['uuid_payment']);
+        // Only the new receipt gets a canonical fund lot, in the same tx.
+        Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
     }
 
     public function testRegistersTwoEqualInstallmentsWhenTheyHaveDifferentEventIdentifiers(): void
@@ -120,6 +126,7 @@ final class ManualInstallmentPaymentServiceTest
         Assert::same($first['uuid_payment'], $repeat['uuid_payment']);
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
         Assert::same('PARTIAL', (string) $db->query('SELECT ESTAT_COBRAMENT FROM factura')->fetchColumn());
 
         $keys = $db->query('SELECT IDEMPOTENCY_KEY FROM payment_transaction ORDER BY IDEMPOTENCY_KEY')
@@ -444,6 +451,37 @@ final class ManualInstallmentPaymentServiceTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+    }
+
+
+    public function testNewLegacyInstallmentRollsBackWhenInvoiceLineCannotBeAttributed(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
+        );
+        // Invoice-level origin remains eligible; line-level provenance is
+        // corrupted only in this synthetic database to force a callback
+        // failure after the CHARGE insert and prove a total rollback.
+        $db->prepare(
+            "UPDATE factura_linia SET SOURCE_TYPE = 'LEGACY', SOURCE_ID = NULL
+             WHERE UUID_FACTURA = ?"
+        )->execute([$invoice['uuid_factura']]);
+        $db->prepare(
+            'UPDATE fact_rels SET ID_FACTURA_LINIA = NULL WHERE UUID_FACTURA = ?'
+        )->execute([$invoice['uuid_factura']]);
+
+        Assert::throws(SifException::class, function () use ($db, $invoice): void {
+            $this->service($db)->registerByUuid($db, $invoice['uuid_factura'], [
+                'amount' => '40.00', 'movement_date' => '2026-06-12',
+                'id_insc' => 10, 'user' => 'adam',
+                'operation_id' => 'UC023-LEGACY-NO-LINE-ROLLBACK',
+            ]);
+        }, 409);
+
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
     }
 
     private function service(\PDO $db): ManualInstallmentPaymentService
