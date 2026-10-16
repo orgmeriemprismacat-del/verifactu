@@ -36,3 +36,9 @@ php "$root/tests/test-uc002-modal-cutover-audit.php"
 php -l "$root/tests/uc002-claim-handoff-audit.php" >/dev/null
 php -l "$root/tests/test-uc002-claim-handoff-audit.php" >/dev/null
 php "$root/tests/test-uc002-claim-handoff-audit.php"
+
+# UC-002 workspace projection: the ledger timeline may contain non-CONFIRMED
+# movements but only confirmed amounts count toward payable balance.
+php -l "$root/SifPaymentWorkspace.php" >/dev/null
+php -l "$root/tests/uc002-confirmed-projection-test.php" >/dev/null
+php "$root/tests/uc002-confirmed-projection-test.php"
