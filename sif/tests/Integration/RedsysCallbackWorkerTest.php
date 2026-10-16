@@ -4,6 +4,7 @@ namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Exception\CommitOutcomeUnknownException;
 use Prisma\Sif\Exception\StaleRedsysJobClaimException;
 use Prisma\Sif\Repository\IncidentRepository;
 use Prisma\Sif\Repository\PaymentActionEventWriter;
@@ -219,6 +220,23 @@ final class RedsysCallbackWorkerTest
                 (int) $db->query("SELECT COUNT(*) FROM errors_verifactu WHERE ESTAT = 'OPEN'")->fetchColumn()
             );
         }
+    }
+
+    public function testCommitOutcomeUnknownOpensIncidentInsteadOfBankRetry(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->queuedJob($db, '063000000342');
+        $worker = $this->workerWithOutcome(
+            new CommitOutcomeUnknownException('Transaction COMMIT outcome is unknown; reconcile before retry')
+        );
+        $result = $worker->runOne($db, 'worker-a', new \DateTimeImmutable('2030-06-19 10:00:00'));
+        $job = $db->query('SELECT STATUS FROM redsys_callback_queue')->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('INCIDENT', $result['status']);
+        Assert::same('INCIDENT', $job['STATUS']);
+        Assert::same(
+            1,
+            (int) $db->query("SELECT COUNT(*) FROM errors_verifactu WHERE ESTAT = 'OPEN'")->fetchColumn()
+        );
     }
 
     public function testTechnicalFailureSchedulesRetry(): void

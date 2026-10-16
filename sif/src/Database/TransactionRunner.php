@@ -2,6 +2,8 @@
 
 namespace Prisma\Sif\Database;
 
+use Prisma\Sif\Exception\CommitOutcomeUnknownException;
+
 final class TransactionRunner
 {
     private ?\Closure $beforeCommit;
@@ -41,24 +43,39 @@ final class TransactionRunner
             throw new \RuntimeException('Could not begin transaction');
         }
 
+        $commitAttempted = false;
+        $commitConfirmed = false;
         try {
             $result = $callback($this->db);
             if ($this->beforeCommit !== null) {
                 ($this->beforeCommit)($this->db, $result);
             }
+            $commitAttempted = true;
             if ($this->db->commit() !== true) {
-                throw new \RuntimeException('Could not commit transaction');
+                throw new \RuntimeException('Could not confirm transaction commit');
             }
+            $commitConfirmed = true;
             if ($this->afterCommit !== null) {
                 ($this->afterCommit)($this->db, $result);
             }
 
             return $result;
         } catch (\Throwable $exception) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
+            if (!$commitConfirmed) {
+                try {
+                    if ($this->db->inTransaction()) {
+                        $this->db->rollBack();
+                    }
+                } catch (\Throwable) {
+                    // A broken connection or rejected rollback must not hide
+                    // the original exception or manufacture certainty.
+                }
             }
-
+            if ($commitAttempted && !$commitConfirmed) {
+                throw new CommitOutcomeUnknownException(
+                    'Transaction COMMIT outcome is unknown; reconcile before retry', 0, $exception
+                );
+            }
             throw $exception;
         }
     }

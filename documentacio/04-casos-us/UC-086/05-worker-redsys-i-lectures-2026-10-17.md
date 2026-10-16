@@ -1,3 +1,5 @@
+> **Vigència 17/10/2026:** [protecció explícita de COMMIT físicament incert](06-commit-incert-i-recuperacio-2026-10-17.md). SUPERADA PER aquest increment la inferència de FAILED econòmic després d'un COMMIT que retorna false/llança; el resultat exigeix conciliació read-only. La resta de la traça de worker i lectura del dossier 05 continua vigent. L'increment és a #927, no a main.
+
 # UC-086 · Traça executable del worker Redsys i lectures econòmiques — 17/10/2026
 
 **Vigència:** continuació de la candidata única PR #927. UC completa encara PARCIAL; codi EN BRANCA, no integrat, no provat a MySQL/hosting i no desplegat. **SUPERADA PER aquest increment** l'afirmació del dossier 04 que el worker integrat no tenia un connector UC-086 implementat. No són superats els altres buits de canals ni les proves d'entorn.

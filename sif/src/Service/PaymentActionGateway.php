@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Exception\CommitOutcomeUnknownException;
 use Prisma\Sif\Repository\PaymentActionEventWriter;
 
 final class PaymentActionGateway
@@ -33,8 +34,9 @@ final class PaymentActionGateway
             });
         } catch (\Throwable $exception) {
             // A post-commit observer may throw after the economic/audit commit.
-            // Keep the durable terminal instead of appending a false FAILED.
-            if (!$commitConfirmed) {
+            // Keep a durable terminal, and leave commit-indeterminate attempts
+            // for read-only reconciliation instead of writing a false FAILED.
+            if (!$commitConfirmed && !($exception instanceof CommitOutcomeUnknownException)) {
                 $this->appendFailed($auditContext, $exception);
             }
             throw $exception;
@@ -70,7 +72,7 @@ final class PaymentActionGateway
             // A confirmed commit cannot be retroactively labeled FAILED.
             // Its SUCCEEDED/REUSED terminal is already durable; the caller must
             // handle the post-commit error without blindly replaying money.
-            if (!$commitConfirmed) {
+            if (!$commitConfirmed && !($exception instanceof CommitOutcomeUnknownException)) {
                 $this->appendFailed($auditContext, $exception);
             }
             throw $exception;

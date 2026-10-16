@@ -2,6 +2,7 @@
 namespace Prisma\Sif\Tests\Unit;
 
 use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Exception\CommitOutcomeUnknownException;
 use Prisma\Sif\Repository\PaymentActionEventWriter;
 use Prisma\Sif\Service\PaymentActionGateway;
 use Prisma\Sif\Tests\Support\Assert;
@@ -148,6 +149,31 @@ final class PaymentActionServiceAuditTest
         Assert::same(['REQUESTED', 'SUCCEEDED'], array_column($events->events, 'result'));
     }
 
+    public function testUnknownCommitNeverWritesContradictoryFailureForDirectGateway(): void
+    {
+        $db = new Uc086UnknownCommitPdo(); $events = new ServiceAuditEvents();
+        $gateway = new PaymentActionGateway($db, new TransactionRunner($db), $events);
+        $exception = Assert::throws(CommitOutcomeUnknownException::class, static fn () =>
+            $gateway->run(self::context(), static fn (): array => ['uuid_payment' => 'payment-ambiguous']));
+        Assert::same(true, $db->attempted);
+        Assert::same(true, $db->rolledBack);
+        Assert::same(true, $exception->getPrevious() instanceof \RuntimeException);
+        Assert::same(false, in_array('FAILED', array_column($events->events, 'result'), true));
+        // The fake writer is not transactional. A real rolled-back terminal
+        // disappears; no economic outcome can be inferred from these doubles.
+    }
+
+    public function testUnknownCommitNeverWritesContradictoryFailureForServiceGateway(): void
+    {
+        $db = new Uc086UnknownCommitPdo(); $events = new ServiceAuditEvents();
+        $gateway = new PaymentActionGateway($db, new TransactionRunner($db), $events);
+        Assert::throws(CommitOutcomeUnknownException::class, static fn () =>
+            $gateway->runService(self::context(), static fn (TransactionRunner $tx): array =>
+                $tx->run(static fn (): array => ['uuid_run' => 'ambiguous-run'])));
+        Assert::same(true, $db->attempted);
+        Assert::same(false, in_array('FAILED', array_column($events->events, 'result'), true));
+    }
+
     private static function context(): array
     {
         return ['request_id' => 'same-request', 'correlation_id' => 'same-correlation',
@@ -206,4 +232,17 @@ final class ServiceAuditEvents implements PaymentActionEventWriter
         $this->events[] = $event; $this->active[] = $db->inTransaction();
         return 'event-' . count($this->events);
     }
+}
+
+/** Commit attempt can fail before the client knows whether InnoDB committed. */
+final class Uc086UnknownCommitPdo extends \PDO
+{
+    public bool $attempted = false;
+    public bool $rolledBack = false;
+    private bool $active = false;
+    public function __construct() {}
+    public function beginTransaction(): bool { $this->active = true; return true; }
+    public function commit(): bool { $this->attempted = true; return false; }
+    public function rollBack(): bool { $this->active = false; $this->rolledBack = true; return true; }
+    public function inTransaction(): bool { return $this->active; }
 }

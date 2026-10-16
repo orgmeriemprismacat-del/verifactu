@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Exception\CommitOutcomeUnknownException;
 use Prisma\Sif\Exception\StaleRedsysJobClaimException;
 use Prisma\Sif\Repository\IncidentRepository;
 use Prisma\Sif\Repository\RedsysCallbackQueueRepository;
@@ -132,7 +133,10 @@ final class RedsysCallbackWorker
             $functional = $exception instanceof SifException
                 && in_array($exception->getCode(), [409, 422], true);
 
-            if ($functional || $attempts >= $this->maxAttempts) {
+            // A lost/ambiguous COMMIT cannot be retried blindly: the external
+            // receipt or fiscal movement may already be committed.
+            if ($functional || $attempts >= $this->maxAttempts
+                || $exception instanceof CommitOutcomeUnknownException) {
                 $incident = $this->moveToIncident($db, $job, $exception, $safeMessage);
 
                 return [

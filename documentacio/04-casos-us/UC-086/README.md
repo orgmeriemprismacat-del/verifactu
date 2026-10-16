@@ -1,3 +1,5 @@
+> **Vigència 17/10/2026:** [protecció explícita de COMMIT físicament incert](06-commit-incert-i-recuperacio-2026-10-17.md). SUPERADA PER aquest increment la inferència de FAILED econòmic després d'un COMMIT que retorna false/llança; el resultat exigeix conciliació read-only. La resta de la traça de worker i lectura del dossier 05 continua vigent. L'increment és a #927, no a main.
+
 > **Vigència 17/10/2026:** [compleció traça del worker Redsys i SEARCH/VIEW_ALLOCATIONS UC-042](05-worker-redsys-i-lectures-2026-10-17.md). SUPERADA PER aquest increment la dependència de worker #994 com a PR sense fusionar: ara és a main; la traça pròpia UC-086 del worker queda codificada en #927 però no integrada ni provada amb MySQL. No substitueix els altres pendents ni la revalidació del postcommit.
 
 # UC-086 · Registrar accions sobre pagaments

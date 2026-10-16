@@ -1,0 +1,61 @@
+{
+  "uc": "UC-086",
+  "date": "2026-10-17",
+  "feature_branch": "audit/uc-086-traca-pagaments-20261015",
+  "main_checked": "907d07c1ca3dad0d71f5679bde8fe27ccdd70424",
+  "prior_head": "a43a605e58de502b0d20b950a11f943753b649bd",
+  "status": "CODE_ON_PR_DRAFT_PARTIAL_NO_GO",
+  "changed": {
+    "sif/src/Exception/CommitOutcomeUnknownException.php": "eb706e9e5c5522568a4e3cddd65bb2f400e4f01f",
+    "sif/src/Database/TransactionRunner.php": "0b18673c9bf7e432f60252a74022a809c7e6b605",
+    "sif/src/Service/PaymentActionGateway.php": "af77746a2ad78bbc9d125ae0a21c288363c90354",
+    "sif/src/Service/RedsysCallbackWorker.php": "c3a2cff94dfccd4c6ce973c3cf9c986f717b705c",
+    "sif/tests/Unit/PaymentActionServiceAuditTest.php": "2baa8243b97bcb06ea307722e6a12bd04c855da8",
+    "sif/tests/Integration/RedsysCallbackWorkerTest.php": "55e7c1637a18044989c95c802f52475f5c7198bb",
+    "sif/tests/run-uc086-uncertain-commit-no-db.php": "a0b56c00acbd8d90ad29a763601cf81c9d5e1402",
+    "documentacio/04-casos-us/UC-086/06-commit-incert-i-recuperacio-2026-10-17.md": "40ccbd930b8b6d3e75d91cbef317dafb07c9d744",
+    "documentacio/04-casos-us/UC-086/README.md": "7bbcaa52821982942ccfff84cb9b28371c64d514",
+    "documentacio/04-casos-us/UC-086/05-worker-redsys-i-lectures-2026-10-17.md": "eeea701eec06ad14d7ee7091390889419d5fbc3f"
+  },
+  "offline": {
+    "runtime": "PHP 8.4.24 CLI",
+    "suite": "sif/tests/run-uc086-uncertain-commit-no-db.php",
+    "pass": 9,
+    "fail": 0,
+    "exit": 0,
+    "php_lint_pass": [
+      "sif/src/Exception/CommitOutcomeUnknownException.php",
+      "sif/src/Database/TransactionRunner.php",
+      "sif/tests/run-uc086-uncertain-commit-no-db.php"
+    ],
+    "sha256": {
+      "exception": "dde996a995cc1a1ee85c0767e5b25b550f767bdff924f7fc490914e4a425b28a",
+      "runner": "35c160a251b704edef90778fd6d847ea63e7ca380f5505654968589b9d262045",
+      "test": "487ef511716ed8edebee294de7d27a323ba210d1c66dd28d1b765f945084a661"
+    },
+    "limit": "PDO subclasses emulate commit false/throw, no network, MySQL, external side effects"
+  },
+  "versioned_not_executed": [
+    "PaymentActionServiceAuditTest::testUnknownCommitNeverWritesContradictoryFailureForDirectGateway",
+    "PaymentActionServiceAuditTest::testUnknownCommitNeverWritesContradictoryFailureForServiceGateway",
+    "RedsysCallbackWorkerTest::testCommitOutcomeUnknownOpensIncidentInsteadOfBankRetry"
+  ],
+  "not_executed": [
+    "CI after publication",
+    "full suite",
+    "MySQL physical commit outcome/crash/fencing",
+    "HTTP/HMAC",
+    "Redsys bank",
+    "SMTP/PDF/AEAT",
+    "hosting/E2E"
+  ],
+  "unsafe_actions_not_done": [
+    "merge",
+    "migration",
+    "FTP",
+    "deploy",
+    "flags",
+    "real bank retry"
+  ],
+  "expected_behavior": "No false FAILED for unknown commit; worker routes into INCIDENT instead of RETRY. Recovery by read-only reconciliation only."
+}
