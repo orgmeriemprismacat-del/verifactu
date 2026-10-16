@@ -41,6 +41,7 @@ return [
     ],
     'ajax' => [
         'consultar_estat_pagament_curs.php',
+        'consultar_estat_pagament_grup.php',
         'mostrar_header_2.php', 'mostrar_footer_2.php',
         'mostrar_confirmacio_inscripcio_automatic.php',
         'mostrar_pagina_pagament_automatic.php',
@@ -55,6 +56,7 @@ return [
     ],
     'scripts' => [
         'pay-course-return.js',
+        'pay-group-return.js',
         'fontawesome-free-7.3.1.min.js',
         'pay-browser-privacy.js', 'jquery-3.5.1.min.js', 'bootstrap-4.5.0.min.js',
         'prisma-pay.js',

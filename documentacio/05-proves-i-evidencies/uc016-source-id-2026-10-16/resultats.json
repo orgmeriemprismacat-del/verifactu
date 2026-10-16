@@ -1,0 +1,75 @@
+{
+  "uc": "UC-016",
+  "baseline_main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "change_pr": 1002,
+  "execution": {
+    "type": "local_php_no_database",
+    "php_version": "8.4.24",
+    "command": "php web/tests/uc016_group_source_id_no_db.php",
+    "result": "PASS",
+    "passes": 22,
+    "failures": 0,
+    "valid_vectors": 6,
+    "rejected_vectors": 16,
+    "stdout": "UC-016 group source-ID contract: PASS 22 / FAIL 0\n",
+    "stdout_sha256": "4dd2d75a858e7b3a0d938c1bd1873d9940dbbd66c551997c2a0aa5bd5bbb2978",
+    "lint_php": [
+      {
+        "path": "web/inc/RedsysExactMoney.php",
+        "result": "PASS"
+      },
+      {
+        "path": "web/inc/RedsysGroupIntentSourceIdGuard.php",
+        "result": "PASS"
+      },
+      {
+        "path": "web/tests/uc016_group_source_id_no_db.php",
+        "result": "PASS"
+      }
+    ],
+    "pinned_git_blobs": {
+      "web/inc/RedsysExactMoney.php": "122141cb55d700f955ba3be31872642487671165",
+      "web/inc/RedsysGroupIntentSourceIdGuard.php": "efd2a51a5e38893acb36ce6ebc3e9b64dd402264",
+      "web/tests/uc016_group_source_id_no_db.php": "4332ef6ef144c7c612b067efe51c6284511578ec"
+    }
+  },
+  "static_review": {
+    "main_checkout_blob": "36b1a3de85a2261ed73fae40927c326da1cd447f",
+    "new_checkout_blob": "290e686a9e79b2ac45c65b541327417f4adf060f",
+    "main_group_intent_service_blob": "30e1145dc096758e534c42cfd90e0501403f7e94",
+    "incompatible_old_source_id": "IDPAG:<id>",
+    "server_source_id": "IDPAG:<id>|PAID_BEFORE:<integer_cents>",
+    "result": "PASS"
+  },
+  "not_executed": [
+    "remote CI steps",
+    "whole WEB PHP page lint",
+    "HTTP/browser",
+    "MySQL 8",
+    "Redsys sandbox",
+    "two workers/concurrency",
+    "AEAT",
+    "PDF/QR",
+    "SMTP",
+    "E2E/preproduction/production"
+  ],
+  "forbidden_actions_performed": [],
+  "note": "No connected PHP execution and no E2E. Local pure PHP executed on content-identical Git blobs. GitHub Actions run completed with failure but job reported steps=[]; execution/cause unproven.",
+  "ci_remote": {
+    "workflow": "UC-016 GRUP source-ID exact contract",
+    "run_id": 38895926677,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38895926677",
+    "head_sha": "9f1d350545aba916163e6cdbcd144d24fbe0e472",
+    "job_id": 116956251892,
+    "run_status": "completed",
+    "run_conclusion": "failure",
+    "job_steps_count": 0,
+    "classification": "CI_BLOCKED_NO_EXECUTED_STEPS",
+    "is_php_test_failure_proven": false,
+    "similar_jobs_without_steps": [
+      38895932216,
+      38895926449
+    ],
+    "note": "No step evidence; do not attribute failure to PHP code."
+  }
+}

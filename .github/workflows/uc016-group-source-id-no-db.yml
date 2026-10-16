@@ -1,0 +1,103 @@
+name: UC-016 GRUP source-ID exact contract
+
+on:
+  pull_request:
+    paths:
+      - "web/inc/RedsysGroupIntentSourceIdGuard.php"
+      - "web/inc/RedsysExactMoney.php"
+      - "web/pagina_efectuar_pagament_grup_automatic.php"
+      - "web/tests/uc016_group_source_id_no_db.php"
+      - "web/inc/PayGroupReturnContext.php"
+      - "web/inc/PayGroupStatusClient.php"
+      - "web/ajax/consultar_estat_pagament_grup.php"
+      - "web/js1619773569/pay-group-return.js"
+      - "web/tests/uc016_group_return_no_network.php"
+      - "web/tests/uc016_group_return_browser_test.cjs"
+      - "web/respostaOkPagamentAutomatic.php"
+      - "web/respostaKoPagamentAutomatic.php"
+      - "sif/public/api/redsys/group-status.php"
+      - "sif/src/Service/RedsysGroupPaymentStatus*.php"
+      - "sif/tests/run-uc016-group-return-status-no-db.php"
+      - "sif/config/pay-web-routes.php"
+      - ".github/workflows/uc016-group-source-id-no-db.yml"
+  push:
+    branches: [main]
+    paths:
+      - "web/inc/RedsysGroupIntentSourceIdGuard.php"
+      - "web/inc/RedsysExactMoney.php"
+      - "web/pagina_efectuar_pagament_grup_automatic.php"
+      - "web/tests/uc016_group_source_id_no_db.php"
+      - "web/inc/PayGroupReturnContext.php"
+      - "web/inc/PayGroupStatusClient.php"
+      - "web/ajax/consultar_estat_pagament_grup.php"
+      - "web/js1619773569/pay-group-return.js"
+      - "web/tests/uc016_group_return_no_network.php"
+      - "web/tests/uc016_group_return_browser_test.cjs"
+      - "web/respostaOkPagamentAutomatic.php"
+      - "web/respostaKoPagamentAutomatic.php"
+      - "sif/public/api/redsys/group-status.php"
+      - "sif/src/Service/RedsysGroupPaymentStatus*.php"
+      - "sif/tests/run-uc016-group-return-status-no-db.php"
+      - "sif/config/pay-web-routes.php"
+      - ".github/workflows/uc016-group-source-id-no-db.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  php-no-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: none
+      - name: Lint GRUP source contract and checkout
+        run: |
+          php -l web/inc/RedsysExactMoney.php
+          php -l web/inc/RedsysGroupIntentSourceIdGuard.php
+          php -l web/pagina_efectuar_pagament_grup_automatic.php
+          php -l web/tests/uc016_group_source_id_no_db.php
+          php -l web/inc/PayGroupReturnContext.php
+          php -l web/inc/PayGroupStatusClient.php
+          php -l web/ajax/consultar_estat_pagament_grup.php
+          php -l web/respostaOkPagamentAutomatic.php
+          php -l web/respostaKoPagamentAutomatic.php
+          php -l sif/public/api/redsys/group-status.php
+          php -l sif/src/Service/RedsysGroupPaymentStatusPolicy.php
+          php -l sif/src/Service/RedsysGroupPaymentStatusService.php
+          php -l sif/tests/run-uc016-group-return-status-no-db.php
+          php -l web/tests/uc016_group_return_no_network.php
+      - name: Prove checkout still invokes the guard
+        run: |
+          grep -Fq 'RedsysGroupIntentSourceIdGuard::assertMatches(' web/pagina_efectuar_pagament_grup_automatic.php
+          ! grep -Fq "!== 'IDPAG:' . (string) (int) \$preflightIdpag" web/pagina_efectuar_pagament_grup_automatic.php
+      - name: Exercise first and subsequent receipts without MySQL
+        run: php web/tests/uc016_group_source_id_no_db.php
+      - name: GRUP confirmation status, session and signed client no DB
+        run: |
+          php sif/tests/run-uc016-group-return-status-no-db.php
+          php web/tests/uc016_group_return_no_network.php
+      - name: Assert read-only route wiring
+        run: |
+          grep -Fq 'PayGroupReturnContext::remember(' web/pagina_efectuar_pagament_grup_automatic.php
+          grep -Fq '?groupview=' web/pagina_efectuar_pagament_grup_automatic.php
+          grep -Fq 'pay-group-return.js' web/respostaOkPagamentAutomatic.php
+          grep -Fq 'pay-group-return.js' web/respostaKoPagamentAutomatic.php
+          grep -Fq 'consultar_estat_pagament_grup.php' sif/config/pay-web-routes.php
+          grep -Fq 'redsys/group-status.php' web/inc/PayGroupStatusClient.php
+  group-browser-no-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run safe GRUP browser return regression
+        run: |
+          node --check web/js1619773569/pay-group-return.js
+          node web/tests/uc016_group_return_browser_test.cjs
