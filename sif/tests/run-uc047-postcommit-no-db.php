@@ -1,0 +1,130 @@
+<?php
+// Direct executable regression on the UC-047 verifier (no SQL server).
+// Run: php sif/tests/run-uc047-postcommit-no-db.php
+require dirname(__DIR__) . '/src/Exception/SifException.php';
+require dirname(__DIR__) . '/src/Repository/LegacySyncRepository.php';
+require dirname(__DIR__) . '/src/Service/LegacySyncPostCommitVerifier.php';
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\LegacySyncRepository;
+use Prisma\Sif\Service\LegacySyncPostCommitVerifier;
+
+final class SummaryDb extends PDO {
+    public array $inscriptions;
+    public array $gifts;
+    public array $locks = [];
+    public ?int $dropUpdateId = null;
+    private bool $active = false;
+    private array $before = [];
+    public function __construct(array $inscriptions, array $gifts = []) {
+        $this->inscriptions = $inscriptions;
+        $this->gifts = $gifts;
+    }
+    public function inTransaction(): bool { return $this->active; }
+    public function beginTransaction(): bool {
+        if ($this->active) return false;
+        $this->before = [$this->inscriptions, $this->gifts];
+        $this->active = true;
+        return true;
+    }
+    public function commit(): bool { if (!$this->active) return false; $this->active=false; $this->before=[]; return true; }
+    public function rollBack(): bool {
+        if (!$this->active) return false;
+        [$this->inscriptions,$this->gifts] = $this->before;
+        $this->active = false;
+        return true;
+    }
+    public function prepare(string $query, array $options=[]): PDOStatement|false {
+        return new SummaryStatement($this, $query);
+    }
+}
+final class SummaryStatement extends PDOStatement {
+    private array|false $selected = false;
+    public function __construct(private SummaryDb $db, private string $sql) {}
+    public function execute(?array $params=null): bool {
+        $params ??= [];
+        if (str_starts_with($this->sql,'SELECT ')) {
+            $id=(int)$params[0];
+            $this->db->locks[] = $id;
+            $this->selected = str_contains($this->sql,'FROM regal')
+                ? ($this->db->gifts[$id]??false)
+                : ($this->db->inscriptions[$id]??false);
+            return true;
+        }
+        if (str_starts_with($this->sql,'UPDATE inscripcions')) {
+            $id=(int)$params[3];
+            if ($this->db->dropUpdateId === $id || !isset($this->db->inscriptions[$id])) return true;
+            $row = $this->db->inscriptions[$id];
+            $row['FACTURA_RELACIONADA'] ??= $params[0];
+            if (!str_contains((string)$row['OBSERVACIONS'],(string)$params[1])) {
+                $row['OBSERVACIONS'] .= $params[2];
+            }
+            $this->db->inscriptions[$id]=$row;
+            return true;
+        }
+        if (str_starts_with($this->sql,'UPDATE regal')) {
+            $id=(int)$params[2];
+            if (!isset($this->db->gifts[$id])) return true;
+            $row=$this->db->gifts[$id];
+            if (!str_contains((string)$row['OBSERVACIONS'],(string)$params[0])) {
+                $row['OBSERVACIONS'] .= $params[1];
+            }
+            $this->db->gifts[$id]=$row;
+            return true;
+        }
+        throw new RuntimeException('Unexpected query: '.$this->sql);
+    }
+    public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0): mixed { return $this->selected; }
+}
+function check(bool $ok,string $msg): void { if(!$ok) throw new RuntimeException($msg); }
+function conflict(callable $action,string $label,int $code=409): void {
+    try { $action(); } catch (SifException $e) {
+        check($e->getCode()===$code,$label.' wrong code '.$e->getCode());
+        echo '[PASS] '.$label."\n"; return;
+    }
+    throw new RuntimeException($label.' should reject');
+}
+function insc(?int $invoice=null): array { return ['FACTURA_RELACIONADA'=>$invoice,'OBSERVACIONS'=>'Earlier note']; }
+$uuid='11111111-1111-4111-8111-111111111111';
+$proj=new LegacySyncPostCommitVerifier(new LegacySyncRepository());
+$rel=[['source_type'=>'INSCRIPCIO','source_id'=>11,'factura_relacionada'=>100],['source_type'=>'INSCRIPCIO','source_id'=>12,'factura_relacionada'=>100]];
+$db=new SummaryDb([11=>insc(),12=>insc()]);
+$proj->sync($db,$rel,$uuid,'A2026/7','PAID');
+check($db->inscriptions[11]['FACTURA_RELACIONADA']===100,'First invoice group');
+check($db->inscriptions[12]['FACTURA_RELACIONADA']===100,'Second invoice group');
+check(substr_count($db->inscriptions[11]['OBSERVACIONS'],$uuid)===1,'First update marker');
+echo "[PASS] two enrollment rows\n";
+$proj->sync($db,$rel,$uuid,'A2026/7','PAID');
+check(substr_count($db->inscriptions[11]['OBSERVACIONS'],$uuid)===1,'Repeat must not append marker');
+echo "[PASS] idempotent replay\n";
+conflict(fn()=>$proj->sync($db,$rel,$uuid,'A2026/7','PARTIALLY_PAID'),'same UUID with different state');
+$missing=new SummaryDb([11=>insc()]);
+conflict(fn()=>$proj->sync($missing,$rel,$uuid,'A2026/7','PAID'),'missing second inscription');
+check($missing->inscriptions[11]['OBSERVACIONS']==='Earlier note','Rollback first row after missing second');
+echo "[PASS] atomic rollback of first update\n";
+$wrong=new SummaryDb([11=>insc(999),12=>insc()]);
+conflict(fn()=>$proj->sync($wrong,$rel,$uuid,'A2026/7','PAID'),'conflicting existing invoice group');
+check($wrong->inscriptions[11]['FACTURA_RELACIONADA']===999,'Preserve incompatible group');
+$lost=new SummaryDb([11=>insc(),12=>insc()]);
+$lost->dropUpdateId=12;
+conflict(fn()=>$proj->sync($lost,$rel,$uuid,'A2026/7','PAID'),'silent SQL no-op detected');
+check($lost->inscriptions[11]['OBSERVACIONS']==='Earlier note','Rollback after no-op');
+$gift=new SummaryDb([], [77=>['OBSERVACIONS'=>'Gift']]);
+$proj->sync($gift,[['source_type'=>'REGAL','source_id'=>77]],$uuid,'A2026/7','PAID');
+$proj->sync($gift,[['source_type'=>'REGAL','source_id'=>77]],$uuid,'A2026/7','PAID');
+check(substr_count($gift->gifts[77]['OBSERVACIONS'],$uuid)===1,'Gift replay');
+echo "[PASS] gift idempotency\n";
+conflict(fn()=>$proj->sync($gift,[['source_type'=>'PACK','source_id'=>4]],$uuid,'A2026/7','PAID'),'only nonsyncable relations');
+conflict(fn()=>$proj->sync($db,[['source_type'=>'INSCRIPCIO','source_id'=>-1]],$uuid,'A2026/7','PAID'),'negative id rejected',422);
+conflict(fn()=>$proj->sync($db,[['source_type'=>'INSCRIPCIO','source_id'=>11,'factura_relacionada'=>1],['source_type'=>'INSCRIPCIO','source_id'=>11,'factura_relacionada'=>2]],$uuid,'A2026/7','PAID'),'conflicting duplicate relation');
+$dedupe=new SummaryDb([11=>insc()]);
+$proj->sync($dedupe,[['source_type'=>'INSCRIPCIO','source_id'=>11],['source_type'=>'INSCRIPCIO','source_id'=>11]],$uuid,'A2026/7','PAID');
+check(substr_count($dedupe->inscriptions[11]['OBSERVACIONS'],$uuid)===1,'Deduped twice');
+echo "[PASS] duplicate relation deduplicated\n";
+$pending=new SummaryDb([11=>insc()]);$pending->beginTransaction();
+conflict(fn()=>$proj->sync($pending,[['source_type'=>'INSCRIPCIO','source_id'=>11]],$uuid,'A2026/7','PAID'),'caller-owned transaction blocked');
+$pending->rollBack();
+$badPayload=new SummaryDb([11=>insc()]);
+conflict(fn()=>$proj->sync($badPayload,[['source_type'=>'INSCRIPCIO','source_id'=>11]],$uuid,"A2026/7\nFAKE",'PAID'),'marker newline rejected',422);
+check($badPayload->inscriptions[11]['OBSERVACIONS']==='Earlier note','No write on bad marker');
+echo "UC-047 no-DB verifier tests: PASS\n";
