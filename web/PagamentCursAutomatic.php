@@ -314,6 +314,7 @@ class PagamentCursAutomatic {
       }
 
       $titolPage = "Pagament d'inscripci&oacute";
+      $vistaPag = '';
 
       if ($faltaPagarCents > 0) {
          if ( $this->obtenirCodi()->obtenirText() == 'JASOM' ) {
