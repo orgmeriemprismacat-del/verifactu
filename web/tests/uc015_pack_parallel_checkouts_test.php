@@ -28,6 +28,17 @@ function parallelReject(callable $action, string $reason): void
     }
     throw new RuntimeException('FAIL: expected refusal: ' . $reason);
 }
+function parallelRejectCode(callable $action, string $expected, string $reason): void
+{
+    try {
+        $action();
+    } catch (RuntimeException $error) {
+        parallelCheck($error->getMessage() === $expected, $reason
+            . ' (got ' . $error->getMessage() . ')');
+        return;
+    }
+    throw new RuntimeException('FAIL: expected ' . $expected . ': ' . $reason);
+}
 function parallelScope(int $idpag): array
 {
     $snapshot = [
@@ -53,7 +64,7 @@ try {
     $billing = [
         'name' => 'Facturable', 'nif' => 'B12345678',
         'address' => 'Av. Fiscal 4', 'cp' => '17001',
-        'city' => 'Girona', 'province' => '', 'country' => 'ES',
+        'city' => 'Girona', 'province' => 'Girona', 'country' => 'ES',
         'email' => 'factura@example.org',
     ];
     $payer = ['name' => 'Pagador de Prova', 'document' => '12345678Z'];
@@ -64,6 +75,31 @@ try {
 
     $csrfA = PackBillingConfirmation::begin($scopeA, $tokenA, $payer);
     $csrfB = PackBillingConfirmation::begin($scopeB, $tokenB, $payer);
+    // UC-128: fiscal/payer errors must never precede authorization. On a
+    // legitimate challenge they remain correctable without a new nonce.
+    $badFiscal = $billing;
+    $badFiscal['email'] = 'not-an-email';
+    $badPayer = ['name' => 'A', 'document' => '12345678Z'];
+    parallelRejectCode(
+        fn () => PackBillingConfirmation::confirm($scopeA, $tokenA, 'forged', $badFiscal),
+        'PACK_BILLING_CONFIRMATION_STALE',
+        'bad fiscal data cannot bypass CSRF to yield an editable 422'
+    );
+    parallelRejectCode(
+        fn () => PackBillingConfirmation::confirm($scopeA, $tokenA, 'forged', $billing, $badPayer),
+        'PACK_BILLING_CONFIRMATION_STALE',
+        'bad declared payer cannot bypass CSRF'
+    );
+    parallelRejectCode(
+        fn () => PackBillingConfirmation::confirm($scopeA, $tokenA, $csrfA, $badFiscal),
+        'BILLING_DOCUMENT_OR_EMAIL_INVALID',
+        'authorized bad fiscal data can be corrected, session remains valid'
+    );
+    parallelRejectCode(
+        fn () => PackBillingConfirmation::confirm($scopeA, $tokenA, $csrfA, $billing, $badPayer),
+        'PACK_DECLARED_PAYER_INVALID',
+        'authorized malformed payer cannot create a nonce'
+    );
     $confirmedA = PackBillingConfirmation::confirm($scopeA, $tokenA, $csrfA, $billing);
     parallelCheck(isset($confirmedA['nonce']), 'A survives opening unrelated pack B');
     $confirmedB = PackBillingConfirmation::confirm($scopeB, $tokenB, $csrfB, $billing);
@@ -129,7 +165,7 @@ try {
     parallelCheck(!isset($current['idpag:962']), 'expired scoped entry pruned');
     session_write_close();
 
-    echo "UC015 PACK session isolation: {$checks}/19 PASS\n";
+    echo "UC015 PACK session isolation: {$checks}/23 PASS\n";
 } finally {
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     if ($previous === false) putenv('SIF_UC015_PACK_CHECKOUT_HMAC_SECRET');
