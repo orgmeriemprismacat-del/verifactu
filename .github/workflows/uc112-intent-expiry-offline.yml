@@ -1,0 +1,55 @@
+name: UC-112 frozen intent and expiry regressions
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/uc112-intent-expiry-offline.yml"
+      - "sif/src/Service/RedsysPaymentIntentService.php"
+      - "sif/src/Service/CourseIntentSnapshotValidator.php"
+      - "sif/src/Repository/RedsysPaymentIntentRepository.php"
+      - "sif/src/Domain/UuidGenerator.php"
+      - "sif/src/Exception/SifException.php"
+      - "sif/src/autoload.php"
+      - "sif/tests/Support/Assert.php"
+      - "sif/tests/Unit/Uc112RedsysIntentExpiryTest.php"
+      - "sif/tests/run-uc112-intent-expiry-offline.php"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc112-offline:
+    name: UC-112 PHP ${{ matrix.php }} offline
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.2", "8.4"]
+    steps:
+      - name: Checkout PR candidate
+        uses: actions/checkout@v4
+      - name: Configure PHP with PDO (no database connection)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo
+          coverage: none
+      - name: Lint UC-112 dependencies and regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in \
+            sif/src/Service/RedsysPaymentIntentService.php \
+            sif/src/Service/CourseIntentSnapshotValidator.php \
+            sif/src/Repository/RedsysPaymentIntentRepository.php \
+            sif/src/Domain/UuidGenerator.php \
+            sif/src/Exception/SifException.php \
+            sif/src/autoload.php \
+            sif/tests/Support/Assert.php \
+            sif/tests/Unit/Uc112RedsysIntentExpiryTest.php \
+            sif/tests/run-uc112-intent-expiry-offline.php; do
+            php -l "$file"
+          done
+      - name: Execute the 13 UC-112 driver-free tests
+        run: php sif/tests/run-uc112-intent-expiry-offline.php
