@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Aeat;
 
+use Prisma\Sif\Service\FiscalRecipientIdentificationBoundary;
 /**
  * Freezes the mapped AEAT registration while the global fiscal chain is locked.
  *
@@ -44,6 +45,12 @@ final class RegistrationSnapshot
         array $fiscalSnapshot,
         \DateTimeImmutable $generatedAt
     ): array {
+        $invoice = $fiscalSnapshot['invoice'] ?? null;
+        if (is_array($invoice) && ($invoice['type'] ?? null) !== 'F2'
+            && is_array($invoice['billing'] ?? null)) {
+            // A second, read-only guard at the official AEAT registration edge.
+            FiscalRecipientIdentificationBoundary::assertRepresentableAsNif($invoice['billing']);
+        }
         $previous = $this->previous($db, $chain);
         $mapped = $this->mapper->map($fiscalSnapshot);
 
