@@ -59,7 +59,7 @@ STUB);
     foreach (['web/inc/buscarPaginaStmt.php','web/Numero.php','web/Edicio.php'] as $stub) $write($stub,'<?php // no DB or business behavior in synthetic token test');
     // Historical WEB includes may emit a newline after closing the PHP block.
     // prevent http_response_code(400) even with PHP output_buffering=0.
-    $write('web/Text.php', "<?php // deliberately outputs trailing whitespace\\n?>\\n");
+    $write('web/Text.php', '<?php // synthetic include' . PHP_EOL . '?' . '>' . PHP_EOL);
     $write('web/ajax/runner.php', <<<'RUNNER'
 <?php
 http_response_code(200);
