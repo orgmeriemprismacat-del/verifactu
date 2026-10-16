@@ -53,6 +53,8 @@ webCheck(is_string($pageSource) && !str_contains($pageSource, '->num_rows()'),
     'REGAL page constructor follows native mysqli_stmt num_rows property');
 webCheck(str_contains($pageSource, 'if ($this->sifSummary !== null || $factura != -1)'),
     'REGAL page gives structured SIF state precedence over missing legacy FACT_REL');
+webCheck(str_contains($pageSource, 'if (is_object($connexio->sentencia))'),
+    'REGAL page preserves reader 503 when prepare returns false and closes only real statements');
 $invoice = '11111111-1111-4111-8111-111111111111';
 function webRow(string $state): array {
     global $invoice;

@@ -69,8 +69,15 @@ class PagamentRegal {
          try {
             $this->sifSummary = SifLegacySummaryReader::read($connexio, 'REGAL', $this->idRegal);
          } finally {
-            $connexio->closeStmt();
-            $connexio->desconectarBD();
+            // prepare() may return false (e.g. projection table not installed).
+            // Do not mask the reader's 503 with closeStmt() on a false value.
+            try {
+               if (is_object($connexio->sentencia)) {
+                  $connexio->closeStmt();
+               }
+            } finally {
+               $connexio->desconectarBD();
+            }
          }
          return;
       }
