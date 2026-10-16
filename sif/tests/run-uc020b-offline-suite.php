@@ -25,6 +25,7 @@ $files = [
     'sif/tests/run-uc020b-public-line-pure.php',
     'sif/tests/run-uc020b-web-receipt-verifier-fakepdo.php',
     'sif/tests/run-uc020b-projection-coordinator-pure.php',
+    'sif/tests/run-uc020b-neutral-notification-plan-pure.php',
     'web/tests/uc020b_sensitive_admission_pure.php',
 ];
 

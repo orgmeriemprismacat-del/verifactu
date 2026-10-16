@@ -171,4 +171,9 @@ El writer WEB posterior s'ha reconciliat també amb el parseig UC-020a de `main`
 
 ## 19. Bateria offline reproduïble (17/10/2026)
 
-`php sif/tests/run-uc020b-offline-suite.php` executa en processos aïllats els **15 runners de UC-020b**, sense BD real, SMTP, Redsys ni AEAT. Admet `--list` i `--only=...` per a diagnòstic sense ocultar runners absents. **Prova local d'aquesta passada: 2/2 runners disponibles PASS** (coordinador 37 casos i verificador WEB 49 casos); la suite dels 15 al checkout íntegre encara **NO EXECUTADA**. El codi no crea cap endpoint ni activa pagaments.
+`php sif/tests/run-uc020b-offline-suite.php` executa en processos aïllats els **16 runners de UC-020b**, sense BD real, SMTP, Redsys ni AEAT. Admet `--list` i `--only=...` per a diagnòstic sense ocultar runners absents. **Prova local d'aquesta passada: 3/3 runners disponibles PASS** (coordinador 37 casos i verificador WEB 49 casos); la suite dels 16 al checkout íntegre encara **NO EXECUTADA**. El codi no crea cap endpoint ni activa pagaments.
+
+
+## 20. Contracte neutre de notificació posterior a DONE (17/10/2026)
+
+[Pla de notificació sense causes sensibles](19-notificacio-neutra-postdone-2026-10-17.md): prepara un envelope compatible amb `NotificationOutboxRepository` només per casos amb REVIEW/DONE i PRICE_PROJECTION/DONE i un rebut WEB verificat. **34/34 PASS, 2 lints PHP PASS**. No persisteix outbox, no envia SMTP, no crea enllaç de pagament ni defineix una plantilla comercial aprovada; deixa el cutover bloquejat.
