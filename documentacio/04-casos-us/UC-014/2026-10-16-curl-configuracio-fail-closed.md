@@ -49,3 +49,11 @@ Fitxers addicionals adaptats en aquesta PR: `web/pagina_efectuar_pagament_automa
 `web/PagamentCursAutomatic.php::mostrar()` feia servir `$vistaPag .= ...` en totes les vies (curs pendent, validació acadèmica, saldo liquidat) sense inicialitzar la variable. Això pot generar `Undefined variable $vistaPag` a PHP abans de generar la plantilla, i segons la configuració del gestor d'errors pot interrompre la pantalla. **Correcció:** inicialitzar `$vistaPag = ''` abans de la primera concatenació. Manté íntegres les regles de preu, fraccionament, JASOM i l'HTML que se'n deriva; no reserva places, crea cobraments ni modifica BD.
 
 `web/tests/uc014_billing_checkout_wiring_test.cjs` incorpora una comprovació estàtica d'ordre entre la inicialització i el primer `$vistaPag .=`. Aquest canvi es compara amb el canònic revisat a `main` (blob anterior `635f18db89fc1f19ac248a00d73360d6175d3054`), **sense promocionar** codi de `codi-drive` o `original`. Proves PHP/Node i E2E: **NO EXECUTADES per ajornament exprés**.
+
+## Identificadors del lector PAY sense precisió perduda
+
+`web/PagamentCursAutomatic.php::__construct` feia servir `mysqli_stmt::bind_param("d", $idPag)`, que converteix l'identificador d'inscripció/pagament a double abans de comparar-lo en SQL. Per a un IDPAG amb molts dígits, els decimals binaris no poden preservar tots els enters de 64 bits i poden consultar una altra fila. El lector canònic utilitza ara `"s"` per a la consulta preparada per IDPAG, i `"i"` per als IDs enters d'inscripció a `recent_titulat`. No es modifica la consulta de curs/edició ni es restauren vies legacy.
+
+S'ha retirat també l'`echo $idPag` del cas de múltiples inscripcions retornades: la consulta continua rebutjant la situació, però no escriu l'identificador a la resposta abans d'emetre l'excepció. La regressió de wiring fixa aquests bindings i l'absència d'aquest `echo`. El canvi és exclusivament del lector/presentació de CURS, no del model d'IDPAG, ni de la numeració fiscal o dels imports.
+
+**Proves:** no executades per ajornament exprés; regressió versionada per executar amb la release aïllada.
