@@ -28,6 +28,7 @@ try:
         '/ajax/alumnes/buscarInfomacioPagament.php': 503,
         '/ajax/alumnes/mostrarModalInfoPag.php': 503,
         '/ajax/alumnes/efectuarPagament.php': 503,
+        '/ajax/alumnes/enviarRebutManual.php': 503,
         '/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php': 410,
         '/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php': 410,
     }
