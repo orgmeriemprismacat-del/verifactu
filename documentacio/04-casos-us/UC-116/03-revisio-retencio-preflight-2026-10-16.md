@@ -1,3 +1,5 @@
+> **SUPERADA PER la continuació executable:** [API, lectura, resolució i purga](07-api-revisio-purga-executable-2026-10-16.md). Els dos gates i els 34 tests històrics es conserven; ara hi ha consumidors reals al backend. No implica connexió del formulari WEB, projecció comercial, correus, integració a main o desplegament.
+
 # UC-116 · Lot 3 — Revisió autoritzada i control de retenció sense efectes
 
 **Data:** 16/10/2026 · **Origen:** `main@16e9b300680c1b1f8705ab7a26aabe5f6165d6f8`; dependent de [#958](https://github.com/orgmeriemprismacat-del/verifactu/pull/958) `3cd8126dbf8f896569db223456aaedb77f9cf184` (custòdia privada, NO fusionada). Aquesta PR és **apilada sobre #958, no sobre main**. Antecedent de contenció pública [#950](https://github.com/orgmeriemprismacat-del/verifactu/pull/950), també DRAFT. L'estat desplegat segueix NO VERIFICAT.

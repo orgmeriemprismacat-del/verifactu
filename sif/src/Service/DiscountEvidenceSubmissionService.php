@@ -81,21 +81,32 @@ final class DiscountEvidenceSubmissionService
 
         $storageRef = (string) $row['STORAGE_REF'];
         $uuidEvidence = (string) $row['UUID_EVIDENCE'];
-        if ((string) $row['STORAGE_STATUS'] === 'READY') {
+        $reused = (string) $row['STORAGE_STATUS'] === 'READY';
+        if ($reused) {
             $this->storage->verifyPrivate($storageRef, $meta['content_hash'], $meta['size_bytes']);
-            return $this->result($row, true);
-        }
-        try {
-            $this->storage->putVerified(
-                $sourceLocalPath, $storageRef, $meta['content_hash'], $meta['size_bytes']
-            );
-        } catch (\Throwable $error) {
-            $this->markFailed($db, $uuidEvidence);
-            throw $error;
+        } else {
+            try {
+                $this->storage->putVerified(
+                    $sourceLocalPath, $storageRef, $meta['content_hash'], $meta['size_bytes']
+                );
+            } catch (\Throwable $error) {
+                $this->markFailed($db, $uuidEvidence);
+                throw $error;
+            }
         }
 
         $db->beginTransaction();
         try {
+            // Physical storage occurs between transactions. Re-lock the parent
+            // first, then the evidence: a concurrent decision/deletion must not
+            // be overwritten with READY or reported as a successful upload.
+            $this->assertPendingOwner($db, $uuidValidation, $uuidOperation, $subjectPartyKey);
+            $current = $this->one($db,
+                'SELECT * FROM discount_evidence WHERE UUID_EVIDENCE=? FOR UPDATE', [$uuidEvidence]);
+            if ($current === null || (string) $current['STORAGE_REF'] !== $storageRef) {
+                throw SifException::conflict('UC-116 evidence binding changed during private storage.');
+            }
+            $this->assertReusableEvidence($current, $uuidValidation, $actorId, $meta);
             $stmt = $db->prepare(
                 "UPDATE discount_evidence SET STORAGE_STATUS='READY',
                     STORED_AT=UTC_TIMESTAMP(), STORAGE_FAILED_AT=NULL,
@@ -120,7 +131,7 @@ final class DiscountEvidenceSubmissionService
             throw SifException::conflict('UC-116 private evidence metadata is not ready.');
         }
         $this->storage->verifyPrivate($storageRef, $meta['content_hash'], $meta['size_bytes']);
-        return $this->result($ready, false);
+        return $this->result($ready, $reused);
     }
 
     /** @param array{content_hash:string,mime_type:string,size_bytes:int} $meta */
@@ -129,16 +140,7 @@ final class DiscountEvidenceSubmissionService
     {
         $db->beginTransaction();
         try {
-            $owner = $this->one($db,
-                'SELECT UUID_VALIDATION, UUID_OPERATION, SUBJECT_PARTY_KEY, DISCOUNT_TYPE, STATUS
-                 FROM discount_validation WHERE UUID_VALIDATION=? FOR UPDATE', [$validation]);
-            if ($owner === null || (string) $owner['UUID_OPERATION'] !== $operation
-                || (string) $owner['SUBJECT_PARTY_KEY'] !== $subject
-                || !isset($this->allowedDiscountTypes[(string) $owner['DISCOUNT_TYPE']])
-                || (string) $owner['STATUS'] !== 'PENDING'
-            ) {
-                throw SifException::conflict('UC-116 validation is not pending for this internal subject and operation.');
-            }
+            $this->assertPendingOwner($db, $validation, $operation, $subject);
             $existing = $this->one($db,
                 'SELECT * FROM discount_evidence WHERE UPLOAD_IDEMPOTENCY_KEY=? FOR UPDATE', [$key]);
             if ($existing === null) {
@@ -147,18 +149,7 @@ final class DiscountEvidenceSubmissionService
                     [$validation, $meta['content_hash']]);
             }
             if ($existing !== null) {
-                if ((string) $existing['UUID_VALIDATION'] !== $validation
-                    || (string) $existing['UPLOADED_BY'] !== $actor
-                    || (string) $existing['EVIDENCE_TYPE'] !== self::EVIDENCE_TYPE
-                    || (string) $existing['PURPOSE_CODE'] !== self::PURPOSE_CODE
-                    || (string) $existing['RETENTION_POLICY_CODE'] !== $this->retentionPolicyCode
-                    || (string) $existing['CONTENT_HASH'] !== $meta['content_hash']
-                    || strtolower((string) $existing['MIME_TYPE']) !== $meta['mime_type']
-                    || (int) $existing['SIZE_BYTES'] !== $meta['size_bytes']
-                    || !in_array((string) $existing['STORAGE_STATUS'], ['PREPARED', 'FAILED', 'READY'], true)
-                ) {
-                    throw SifException::conflict('UC-116 evidence retry conflicts with an existing record.');
-                }
+                $this->assertReusableEvidence($existing, $validation, $actor, $meta);
                 $db->commit();
                 return $existing;
             }
@@ -190,6 +181,41 @@ final class DiscountEvidenceSubmissionService
         } catch (\Throwable $error) {
             if ($db->inTransaction()) $db->rollBack();
             throw $error;
+        }
+    }
+
+    private function assertPendingOwner(\PDO $db, string $validation, string $operation, string $subject): void
+    {
+        $owner = $this->one($db,
+            'SELECT UUID_VALIDATION, UUID_OPERATION, SUBJECT_PARTY_KEY, DISCOUNT_TYPE, STATUS
+             FROM discount_validation WHERE UUID_VALIDATION=? FOR UPDATE', [$validation]);
+        if ($owner === null || (string) $owner['UUID_OPERATION'] !== $operation
+            || (string) $owner['SUBJECT_PARTY_KEY'] !== $subject
+            || !isset($this->allowedDiscountTypes[(string) $owner['DISCOUNT_TYPE']])
+            || (string) $owner['STATUS'] !== 'PENDING'
+        ) {
+            throw SifException::conflict('UC-116 validation is not pending for this internal subject and operation.');
+        }
+    }
+
+    /** @param array{content_hash:string,mime_type:string,size_bytes:int} $meta */
+    private function assertReusableEvidence(array $existing, string $validation, string $actor, array $meta): void
+    {
+        if ((string) $existing['UUID_VALIDATION'] !== $validation
+            || (string) $existing['UPLOADED_BY'] !== $actor
+            || (string) $existing['EVIDENCE_TYPE'] !== self::EVIDENCE_TYPE
+            || (string) $existing['PURPOSE_CODE'] !== self::PURPOSE_CODE
+            || (string) $existing['RETENTION_POLICY_CODE'] !== $this->retentionPolicyCode
+            || (string) $existing['ACCESS_CLASSIFICATION'] !== 'RESTRICTED'
+            || !array_key_exists('DELETE_AFTER', $existing) || $existing['DELETE_AFTER'] !== null
+            || !array_key_exists('DELETED_AT', $existing) || $existing['DELETED_AT'] !== null
+            || !array_key_exists('DELETION_PROOF_HASH', $existing) || $existing['DELETION_PROOF_HASH'] !== null
+            || (string) $existing['CONTENT_HASH'] !== $meta['content_hash']
+            || strtolower((string) $existing['MIME_TYPE']) !== $meta['mime_type']
+            || (int) $existing['SIZE_BYTES'] !== $meta['size_bytes']
+            || !in_array((string) $existing['STORAGE_STATUS'], ['PREPARED', 'FAILED', 'READY'], true)
+        ) {
+            throw SifException::conflict('UC-116 evidence retry conflicts with an existing record.');
         }
     }
 
@@ -226,3 +252,4 @@ final class DiscountEvidenceSubmissionService
         ];
     }
 }
+

@@ -1,3 +1,5 @@
+> **Reauditoria 16/10/2026 sobre main@ac7ca979:** [correcció de replay i finalització, recorregut actual i pendents](04-reauditoria-lifecycle-main-2026-10-16.md). **SUPERADA PER aquesta passada** la cobertura de 13 casos de submission: ara 20, amb 7 regressions reproduïdes abans del fix. Es preserven els PASS històrics als seus SHA. #900/#890 ja integrades al tall; #950/#958/#972 continuen en branca. UC-116 PARCIAL, sense activació.
+
 # UC-116 — Lot 2: custòdia privada SIF i metadades idempotents (16/10/2026)
 
 **Tall de partida:** `main@ef5b841bb1c6ae5a734bf4e6fd6fdaed95e86be1`. **Implementació en branca, NO fusionada, NO activada, NO-GO UC-116.** Continuació real de l'auditoria i contenció de [PR #950](https://github.com/orgmeriemprismacat-del/verifactu/pull/950) (`827cce4788b5be0fe0fb11e2f90b145870df6a34`) i antecedent documental [#941](https://github.com/orgmeriemprismacat-del/verifactu/pull/941). No confondre les dues branques amb `main`; aquesta PR és independent i **no modifica** els seus cinc fitxers ni `original/` / `codi-drive/`.
@@ -64,3 +66,4 @@ La prova del filesystem cobreix no-escriptura en preflight/lectura, publicació 
 ## GitHub Actions de PR #958 (evidència separada)
 
 L'HEAD inicial `9cb5db1384fd409b722c20b5e715a32a366af7cd` ha rebut **FAIL** en nou workflows (SIF checks, SIF PHP MySQL, UC-004, UC-006, UC-014, UC-015, UC-111, PAY domain boundary, Reviewed course installment). Els tres jobs consultats ofereixen `conclusion=failure` però **llista de passos buida**, i dos logs han retornat HTTP 404 `BlobNotFound`. **Causa no determinada**: aquesta evidència no prova ni descarta un defecte del lot UC-116. La CI és FAIL, no PASS; no forçar reexecució ni alterar workflows compartits sense diagnòstic. Els **25 + 13 PASS** són només de les execucions locals PHP 8.4.24 sobre els SHA exactes de codi publicats, no proves MySQL o hosting.
+

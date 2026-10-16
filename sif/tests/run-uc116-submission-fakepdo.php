@@ -18,6 +18,7 @@ final class Uc116FakeDb extends PDO
     private array $snapshot = [];
     public int $commits = 0;
     public int $rollbacks = 0;
+    public ?Closure $afterCommit = null;
 
     public function __construct() {}
     public function inTransaction(): bool { return $this->active; }
@@ -28,7 +29,7 @@ final class Uc116FakeDb extends PDO
         $this->active = true;
         return true;
     }
-    public function commit(): bool { if (!$this->active) throw new RuntimeException('not in transaction'); $this->active=false; $this->commits++;return true; }
+    public function commit(): bool { if (!$this->active) throw new RuntimeException('not in transaction'); $this->active=false; $this->commits++; if ($this->afterCommit !== null) { $hook=$this->afterCommit; $this->afterCommit=null; $hook($this); } return true; }
     public function rollBack(): bool { if (!$this->active) throw new RuntimeException('not in transaction'); $this->evidences=$this->snapshot;$this->active=false;$this->rollbacks++;return true; }
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
@@ -73,7 +74,8 @@ final class Uc116FakeStmt extends PDOStatement
                 'CONTENT_HASH' => $p[4], 'MIME_TYPE' => $p[5],
                 'SIZE_BYTES' => $p[6], 'ACCESS_CLASSIFICATION' => 'RESTRICTED',
                 'PURPOSE_CODE' => $p[7], 'RETENTION_POLICY_CODE' => $p[8],
-                'DELETE_AFTER' => null, 'UPLOADED_BY' => $p[9],
+                'DELETE_AFTER' => null, 'DELETED_AT' => null, 'DELETION_PROOF_HASH' => null,
+                'UPLOADED_BY' => $p[9],
                 'STORAGE_STATUS' => 'PREPARED', 'UPLOAD_IDEMPOTENCY_KEY' => $p[10],
             ];
             $this->affected = 1;
@@ -185,6 +187,61 @@ try {
         ensureUc116($second['idempotency_reused']===true && $second['uuid_evidence']===$first['uuid_evidence']);
         ensureUc116(count($db->evidences)===1);
     });
+    foreach ([
+        'DELETED_AT' => '2026-10-16 10:00:00',
+        'DELETION_PROOF_HASH' => str_repeat('a', 64),
+        'ACCESS_CLASSIFICATION' => 'PUBLIC',
+        'DELETE_AFTER' => '2026-10-16 10:00:00',
+    ] as $field => $invalid) {
+        checkUc116('replay rejects invalid lifecycle field ' . $field,
+            static function() use($service,$db,$validation,$pdf,$first,$field,$invalid):void {
+                $id=$first['uuid_evidence']; $saved=$db->evidences[$id];
+                $db->evidences[$id][$field]=$invalid;
+                $before=$db->evidences;
+                try {
+                    rejectsUc116(static fn()=>$service->submit($db,$validation,'op:1','subject:1','secretary:1',$pdf,'request-001'),409);
+                    ensureUc116($db->evidences===$before);
+                } finally { $db->evidences[$id]=$saved; }
+            });
+    }
+    checkUc116('READY replay rechecks a concurrently resolved owner',
+        static function() use($service,$db,$validation,$pdf):void {
+            $db->afterCommit=static function(Uc116FakeDb $fake) use($validation):void {
+                $fake->validations[$validation]['STATUS']='APPROVED';
+            };
+            try {
+                rejectsUc116(static fn()=>$service->submit($db,$validation,'op:1','subject:1','secretary:1',$pdf,'request-001'),409);
+            } finally {
+                $db->afterCommit=null;
+                $db->validations[$validation]['STATUS']='PENDING';
+            }
+        });
+    foreach (['resolved','deleted'] as $transition) {
+        checkUc116('READY finalization rejects concurrent ' . $transition,
+            static function() use($service,$db,$pdf,$transition):void {
+                $v='race:' . $transition;
+                $db->validations[$v]=[
+                    'UUID_VALIDATION'=>$v,'UUID_OPERATION'=>'op:1',
+                    'SUBJECT_PARTY_KEY'=>'subject:1','DISCOUNT_TYPE'=>'5','STATUS'=>'PENDING'
+                ];
+                $db->afterCommit=static function(Uc116FakeDb $fake) use($v,$transition):void {
+                    if ($transition==='resolved') $fake->validations[$v]['STATUS']='APPROVED';
+                    else foreach ($fake->evidences as &$e) {
+                        if ($e['UUID_VALIDATION']===$v) $e['DELETED_AT']='2026-10-16 10:00:00';
+                    }
+                };
+                try {
+                rejectsUc116(static fn()=>$service->submit($db,$v,'op:1','subject:1','secretary:1',$pdf,'request-race-'.$transition),409);
+                foreach ($db->evidences as $e) {
+                    if ($e['UUID_VALIDATION']===$v) ensureUc116($e['STORAGE_STATUS']==='PREPARED');
+                }
+                } finally {
+                $db->afterCommit=null;
+                // Isolate later tests; filesystem bytes are removed by final cleanup.
+                foreach ($db->evidences as $id=>$e) if ($e['UUID_VALIDATION']===$v) unset($db->evidences[$id]);
+                }
+            });
+    }
     checkUc116('reused key with changed bytes fails closed', static function() use($service,$db,$validation,$pdfAlt):void {
         rejectsUc116(static fn()=>$service->submit($db,$validation,'op:1','subject:1','secretary:1',$pdfAlt,'request-001'),409);
         ensureUc116(count($db->evidences)===1);
@@ -221,3 +278,4 @@ try {
 
 echo "UC-116 fake PDO submission: {$pass} PASS / {$fail} FAIL (no MySQL/HTTP/SMTP)\n";
 exit($fail===0 && $pass>0?0:1);
+

@@ -51,7 +51,7 @@ final class DiscountEvidenceReviewGate
                 throw SifException::validation('Unknown UC-116 review permission.');
             }
             foreach ($roles as $role) {
-                if (!is_string($role) || preg_match('/^[A-Z][A-Z0-9_.:-]{1,63}$/D', strtoupper(trim($role))) !== 1) {
+                if (!is_string($role) || preg_match('/^[A-Z0-9][A-Z0-9_.:-]{0,63}$/D', strtoupper(trim($role))) !== 1) {
                     throw SifException::validation('Invalid UC-116 review role.');
                 }
                 $this->grants[$action][strtoupper(trim($role))] = true;
@@ -98,16 +98,17 @@ final class DiscountEvidenceReviewGate
             $uuidValidation, $uuidOperation, $subjectPartyKey, true);
     }
 
-    private function check(
-        \PDO $db,
-        string $action,
-        string $actorId,
-        array $roles,
-        string $validation,
-        string $operation,
-        string $subject,
-        bool $forUpdate
-    ): array {
+    /** Transaction-scoped READ permission for actual byte delivery. */
+    public function readForDelivery(\PDO $db, string $actor, array $roles, string $validation, string $operation, string $subject): array
+    {
+        if (!$db->inTransaction()) throw SifException::conflict('UC-116 delivery requires a transaction.');
+        return $this->check($db, self::READ, $actor, $roles, $validation, $operation, $subject, true);
+    }
+
+    /** Also required for idempotent decision replay on an already resolved case. */
+    public function assertCaseAccess(string $action, string $actorId, array $roles, string $validation, string $operation, string $subject): void
+    {
+        if (!isset($this->grants[$action])) throw SifException::forbidden('Unknown UC-116 action.');
         foreach ([$actorId, $validation, $operation, $subject] as $part) {
             if (trim($part) === '' || strlen($part) > 120) {
                 throw SifException::validation('UC-116 review binding is invalid.');
@@ -131,6 +132,19 @@ final class DiscountEvidenceReviewGate
         if (($this->scopeAuthorized)($actorId, $validation, $operation, $subject, $action) !== true) {
             throw SifException::forbidden('UC-116 review case permission is denied.');
         }
+    }
+
+    private function check(
+        \PDO $db,
+        string $action,
+        string $actorId,
+        array $roles,
+        string $validation,
+        string $operation,
+        string $subject,
+        bool $forUpdate
+    ): array {
+        $this->assertCaseAccess($action, $actorId, $roles, $validation, $operation, $subject);
 
         $lock = $forUpdate ? ' FOR UPDATE' : '';
         $owner = $this->one($db,
