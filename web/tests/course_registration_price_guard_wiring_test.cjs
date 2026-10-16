@@ -15,12 +15,17 @@ let n = 0;
 function check(condition, message) { assert.ok(condition, message); ++n; }
 const validate = send.indexOf('CourseRegistrationPriceGuard::validate(');
 const reserve = send.indexOf('$idPag = $connexio->reserveIdPag();');
+check(send.includes('parseSubmittedDiscountType(')
+  && send.includes('$numTipusDescompte = new Numero($submittedDiscountType)')
+  && send.indexOf('parseSubmittedDiscountType(') < send.indexOf('Uc107EnrollmentWriteScope::acquire(')
+  && send.indexOf('parseSubmittedDiscountType(') < reserve,
+  'reject malformed POST discount before lock, IDPAG and persistence');
 const internalSmtp = send.indexOf('$mailCopiaInsc = new MailSMTPComvive');
 const insert = send.indexOf('INSERT INTO inscripcions');
 check(validate >= 0 && validate < reserve && reserve < internalSmtp && internalSmtp < insert,
     'must validate price before short IDPAG reservation, first internal SMTP and INSERT');
 check(send.includes("$preuDescompte = $approvedPrice['net'];"), 'server price must own A_PAGAR');
-check(send.includes('bind_param("dsssssssssssdssdssddssdd"'), 'A_PAGAR must be bound as DECIMAL text');
+check(send.includes('bind_param("dsssssssssssdssdssddssdds"'), 'A_PAGAR remains bound as DECIMAL text in the USOC-extended INSERT');
 check(guard.includes('COURSE_CREDIT_CHECKOUT_NOT_AVAILABLE'), 'credit cannot be charged as a discount');
 check(guard.includes('CourseRegistrationPromotionGuard::validate'), 'promo must be derived from server database');
 check(promo.includes('COURSE_PROMOTION_REQUIRES_INNODB'), 'unique code requires transactional WEB tables');
@@ -48,7 +53,9 @@ check(ui.includes("CourseRegistrationDevActivation::previewFromEnvironment()")
    && ui.includes("data-credit-source='simulation'"), 'simulated preview must use DEV-only activation policy');
 check(ajax.includes("if (this.id === 'aplicar_saldo_credit')"), 'credit checkbox cannot reset discount selection');
 check(ajax.includes("if ($('#aplicar_saldo_credit').is(':checked'))"), 'simulated saldo must block real submission');
-const nextWriter = send.slice(send.indexOf("if (CourseRegistrationDevActivation::pricingFromEnvironment())"),
+const pricingBranchStart = send.indexOf("if (CourseRegistrationDevActivation::mustValidateSubmittedDiscount(");
+check(pricingBranchStart >= 0, 'Carnet Jove must use price guard even with the global price cutover OFF');
+const nextWriter = send.slice(pricingBranchStart,
   send.indexOf("\n\t} else {\n\t\t// Preserve the previously integrated Alumne PrisMa verification"));
 check(send.includes("CourseRegistrationDevActivation::pricingFromEnvironment()"),
   'pricing enabled automatically only for WEB-DEV; explicit opt-out retained');
