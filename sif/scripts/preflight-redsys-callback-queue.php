@@ -43,9 +43,20 @@ $errors = [];
 try {
     $db = ConnectionFactory::make($config);
     $checks['database_connectivity'] = true;
+    // SHOW TABLES LIKE is not an exact identity check: each underscore in
+    // our table names is a LIKE wildcard. A similarly named table could make
+    // this operational preflight falsely report a missing SIF table as ready.
+    $tableCheck = $db->prepare(
+        "SELECT 1 FROM information_schema.TABLES
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND BINARY TABLE_NAME = BINARY ?
+           AND TABLE_TYPE = 'BASE TABLE'
+         LIMIT 1"
+    );
     foreach (['redsys_payment_intent', 'redsys_notifications', 'redsys_callback_queue', 'redsys_signed_callback_evidence', 'notification_outbox'] as $table) {
-        $stmt = $db->query('SHOW TABLES LIKE ' . $db->quote($table));
-        $checks[$table] = $stmt !== false && $stmt->fetchColumn() !== false;
+        $tableCheck->execute([$table]);
+        $checks[$table] = $tableCheck->fetchColumn() !== false;
+        $tableCheck->closeCursor();
     }
 
     $stmt = $db->query("SHOW COLUMNS FROM redsys_notifications WHERE Field IN ('CURRENCY_CODE', 'TERMINAL', 'SIGNATURE_VERSION', 'PAYLOAD_HASH')");
@@ -62,7 +73,7 @@ try {
 }
 
 $failed = array_keys(array_filter($checks, static fn (bool $ok): bool => !$ok));
-$result = ['ok' => $failed === [], 'environment' => (string) ($config['env'] ?? 'local'), 'checks' => $checks];
+$result = ['ok' => $failed === [], 'read_only' => true, 'environment' => (string) ($config['env'] ?? 'local'), 'checks' => $checks];
 if ($failed !== []) {
     $result['failed'] = $failed;
 }
