@@ -1734,9 +1734,9 @@ class DescompteGrup {
 				$idPag, (string) $keyEncr, GroupedPaymentTokenPolicy::expiryFromEnvironment()
 			);
 		}
-		$urlIdPag = PrismaPayUrls::url('/pagaments/')
-			. (str_starts_with($paymentToken, GroupedPaymentAccessToken::PREFIX) ? '#' : '')
-			. $paymentToken;
+		// Only new payment invitations move to a fragment, including V1.
+		// The separate V1 enrollment-confirmation token/journal is unchanged.
+		$urlIdPag = PrismaPayUrls::url('/pagaments/') . '#' . $paymentToken;
 
 		// El responsable es guardara atomicament amb els alumnes DESPRES del correu intern.
 
