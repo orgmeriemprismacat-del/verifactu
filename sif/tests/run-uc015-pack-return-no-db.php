@@ -123,4 +123,14 @@ checkStatus('REVIEW', $intent, $notification, $job, [array_replace($charge[0], [
 checkStatus('REVIEW', array_replace($intent, ['UUID_INTENT' => $A]), $notification, $job, $charge, $allocation);
 checkStatus('REVIEW', array_replace($intent, ['DS_ORDER' => 'A']), $notification, $job, $charge, $allocation);
 checkStatus('CONFIRMED', $intent, array_replace($notification, ['RESPONSE_CODE' => '0099']), $job, $charge, $allocation);
+// Ledger evidence must not be hidden by a signed ERROR or a pending callback.
+checkStatus('REVIEW', $intent,
+    array_replace($notification, ['STATUS'=>'ERROR', 'RESPONSE_CODE'=>'0180']),
+    null, $charge, [], []);
+checkStatus('REVIEW', array_replace($intent, ['STATUS'=>'CANCELLED']),
+    null, null, $charge, [], []);
+checkStatus('REVIEW', $intent, null, null, $charge, [], []);
+checkStatus('REVIEW', $intent, $notification, null, $charge, [], []);
+checkStatus('REVIEW', $intent, $notification,
+    array_replace($job, ['STATUS'=>'RETRY']), $charge, [], []);
 echo "UC015 PACK return SIF pure: {$count}/{$count} PASS\n";

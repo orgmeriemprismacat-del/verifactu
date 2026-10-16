@@ -40,6 +40,14 @@ final class PackReturnReceiptStatusPolicy
             || $expected === null || $expected < 1) {
             return $out('REVIEW');
         }
+        // A missing or nonterminal worker cannot explain a recorded movement.
+        // Reconcile the economic ledger before displaying PENDING, CANCELLED
+        // or a signed bank REJECTED response.
+        $processedJob = is_array($job)
+            && strtoupper(trim((string) ($job['STATUS'] ?? ''))) === 'PROCESSED';
+        if ($charges !== [] && (!$processedJob || $notification === null)) {
+            return $out('REVIEW');
+        }
         if ($intentState === 'CANCELLED' || $intentState === 'REVOKED') {
             return $out($notification === null ? 'CANCELLED' : 'REVIEW');
         }

@@ -110,8 +110,12 @@ namespace {
     uc015StatusReject(fn() => $service->status($db, '123456789012', 950, $d), 'other channel');
     $db->intent = $saved;
     $saved = $db->notification; $db->notification = null;
+    $savedCharge = $db->charge; $db->charge = [];
     uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'PENDING',
-        'no callback PENDING');
+        'no callback and no charge remains PENDING');
+    uc015StatusCheck(str_contains(end($db->queries), 'FROM payment_transaction'),
+        'PENDING consults the ledger before returning');
+    $db->charge = $savedCharge;
     $db->notification = $saved;
     $saved = $db->job; $db->job = ['STATUS'=>'INCIDENT','UUID_INTENT'=>$d,'NOTIFICATION_ID'=>11];
     uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
@@ -137,5 +141,35 @@ namespace {
     unset($db->allocations[0]['TIPUS_ASSIGNACIO']);
     uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW', 'reject absent assignment type');
     $db->allocations = $saved;
+    // Terminal states must not conceal an existing financial movement.
+    $savedNotice = $db->notification;
+    $savedJob = $db->job;
+    $savedCharge = $db->charge;
+    $db->job = null;
+    $db->notification = array_replace($savedNotice, [
+        'STATUS'=>'ERROR', 'RESPONSE_CODE'=>'0180'
+    ]);
+    $db->charge = [];
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REJECTED',
+        'signed bank rejection without a recorded movement');
+    $db->charge = $savedCharge;
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'signed bank rejection with a stored movement');
+    $db->notification = null;
+    $db->intent['STATUS'] = 'CANCELLED';
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'cancelled intent with a stored movement');
+    $db->intent['STATUS'] = 'PENDING';
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'missing callback with a stored movement');
+    $db->notification = $savedNotice;
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'accepted callback without a job but with a stored movement');
+    $db->job = ['STATUS'=>'RETRY', 'UUID_INTENT'=>$d, 'NOTIFICATION_ID'=>11];
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'retrying worker with a recorded movement');
+    $db->job = $savedJob;
+    $db->charge = $savedCharge;
+    $db->notification = $savedNotice;
     echo "UC015 PACK status service read-only: {$checks}/{$checks} PASS\n";
 }

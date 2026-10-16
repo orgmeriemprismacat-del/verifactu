@@ -35,20 +35,22 @@ final class RedsysPackPaymentStatusService
         $job = is_array($notification)
             ? $this->queue->findByNotificationId($db, (int) ($notification['ID'] ?? 0))
             : null;
-        $charges = [];
+        // Inspect the physical ledger even for ERROR, cancellation, absent
+        // callback or a nonterminal worker. Otherwise a contradictory CHARGE
+        // could be displayed as a bank rejection or a fresh PENDING attempt.
+        $statement = $db->prepare(
+            "SELECT UUID_PAYMENT, DS_ORDER, IDPAG, IMPORT, TIPUS_MOVIMENT, ESTAT
+               FROM payment_transaction
+              WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?
+              ORDER BY UUID_PAYMENT LIMIT 2"
+        );
+        $statement->execute([$dsOrder, $dsOrder]);
+        $charges = $statement->fetchAll(\PDO::FETCH_ASSOC);
         $allocations = [];
         $funds = [];
         if (is_array($job) && strtoupper((string) ($job['STATUS'] ?? '')) === 'PROCESSED') {
             // A PROCESSED job is necessary but not sufficient. A charge without
             // complete fiscal allocation must never be shown as CONFIRMED.
-            $statement = $db->prepare(
-                "SELECT UUID_PAYMENT, DS_ORDER, IDPAG, IMPORT, TIPUS_MOVIMENT, ESTAT
-                   FROM payment_transaction
-                  WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?
-                  ORDER BY UUID_PAYMENT LIMIT 2"
-            );
-            $statement->execute([$dsOrder, $dsOrder]);
-            $charges = $statement->fetchAll(\PDO::FETCH_ASSOC);
             if (count($charges) === 1) {
                 $statement = $db->prepare(
                     'SELECT pa.UUID_FACTURA, pa.IMPORT_ASSIGNAT, pa.TIPUS_ASSIGNACIO, f.ESTAT_FACTURA
