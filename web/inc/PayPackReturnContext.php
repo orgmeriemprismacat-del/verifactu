@@ -7,7 +7,7 @@ require_once __DIR__ . '/PrismaPayUrls.php';
 /** A PAY-session read-only capability, bound to one validated SIF PACK intent. */
 final class PayPackReturnContext
 {
-    private const SESSION = 'PRISMA_PAY_RETURN';
+    private const SESSION = 'PRISMA_PAY_PACK_RETURN';
     private const KEY = 'pack_return_v1';
     private const TTL = 43200;
     private const LIMIT = 20;
@@ -104,7 +104,10 @@ final class PayPackReturnContext
         session_id(is_string($cookie) && preg_match('/^[A-Za-z0-9,-]{16,128}$/D', $cookie) === 1 ? $cookie : '');
         session_set_cookie_params([
             'lifetime' => 0, 'path' => '/', 'domain' => '',
-            'secure' => true, 'httponly' => true, 'samesite' => 'Strict',
+            // Browser returns from the external bank with a top-level GET.
+            // This isolated read-only cookie must survive that navigation;
+            // the 128-bit selector is still required separately.
+            'secure' => true, 'httponly' => true, 'samesite' => 'Lax',
         ]);
         if (!@session_start(['read_and_close' => $readonly])) {
             throw new RuntimeException('PACK_RETURN_SESSION_UNAVAILABLE', 503);
