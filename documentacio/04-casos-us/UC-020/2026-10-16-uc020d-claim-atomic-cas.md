@@ -113,3 +113,17 @@ El dump `web_dev (4).sql` de 16/10/2026 declarava `preu` en **InnoDB** amb `IMPO
 - **No resol:** dades històriques `#`, duplicats, política d'alliberament `USED` davant Redsys KO, renovacions UC112 i flags fiscals, privacy #957, consumidor pricing OFF i correus previs al claim en #990, serialització de qualsevol writer legacy fora d'aquest servei.
 - El dossier original, les fonts `original/` i `codi-drive/` continuen intactes. Cap merge/desplegament/FTP/DDL/flag.
 
+
+
+### Revalidació posterior — cèntims estrictes i 19 proves pures (16/10/2026)
+
+**SUPERADA PARCIALMENT per aquest increment** l'evidència «16/16» de la taula de l'increment anterior i els SHA de les dues classes que s'hi mostren, sense esborrar la seva cronologia. `baseTariffProof` i la relectura de `preu` ja **no** fan un cast previ `(string)` de qualsevol valor: deleguen directament en `CourseRegistrationPriceGuard::cents(mixed)`, que rebutja `float`, `bool`, arrays i subcèntims. Aquesta precisió ja era una regla vigent del validador, no és una nova decisió de negoci.
+
+- `web/inc/CourseRegistrationPriceGuard.php`: blob `b06097cb46c291be59942c7c7d88c5703d8f2764` (commit `4c0f44a05bbed469b04aefcfdaca98c81db879bc`).
+- `web/inc/CourseRegistrationPromotionGuard.php`: blob `eac296a6c0839a1b2a1dc3d49271bf39b1b7d906` (commit `aa087e5f67ebb47f8abbf88892f61073f4ce67be`).
+- `web/tests/uc020d_base_tariff_proof_test.php`: blob `27746b476271a80cff94d502fb5b6c6be0922134` (commit `6dd61e69945ccd31247c9148c478fa71cb2b434a`).
+- `web/tests/uc020d_base_tariff_wiring_contract_test.cjs`: blob `847d7d12fdd8560e5a915572da8821ac60765253` (commit `3d978aa286832fd4d425cd3817113ffacf9eef0c`).
+
+**PASS executat, PHP 8.4.24 i `php -n`:** **19/19** casos purs sobre el test exacte amb hash Git idèntic i una reconstrucció aïllada dels dos mètodes purs. Les 24 proves fingerprint i 4 de dates també s'han tornat a executar sobre blobs Git idèntics (**28/28**); total local **47/47 proves pures**, però amb la limitació descrita per les 19 noves. **PASS revisió estàtica** de 15 invariants sobre els blobs exactes de les classes i tests actualitzats a GitHub. La prova de concurrència MySQL, els lints del fitxer complet de guard/preu i l'E2E continuen **NO EXECUTATS**.
+
+**Dependència compartida addicional:** la revalidació bloqueja `preu.ID` i `IMPORT/DATAI/DATAF`, però no pot certificar aquí un canvi concurrent de l'associació acadèmica `curs.ID_PREU` a una edició/any, perquè el guard no disposa del context complet de `curs`. El front propietari del writer #990 ha de confirmar-lo o incloure'l sota bloqueig/reconfirmació abans de l'alta. No crear un writer paral·lel.
