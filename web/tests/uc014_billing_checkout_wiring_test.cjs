@@ -40,7 +40,7 @@ assert.ok(checkout.includes('$stmt->bind_param("s", $idPag);'),
     'legacy payment reader must not convert the IDPAG lookup to a double');
 assert.equal(checkout.split('$stmt->bind_param("i", $idInsc);').length - 1, 2,
     'course enrollment identity lookups must use exact integer binding');
-assert.ok(!checkout.split('\\n').some(line => line.trim() === 'echo $idPag;'),
+assert.ok(!checkout.split(String.fromCharCode(10)).some(line => line.trim() === 'echo $idPag;'),
     'duplicate matches must not reveal the payment identifier in HTML');
 
 const guard = payment.indexOf('CourseBillingConfirmation::requireConfirmed');
