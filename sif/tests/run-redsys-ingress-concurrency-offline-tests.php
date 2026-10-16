@@ -10,6 +10,7 @@ foreach ([
     'Exception/StaleRedsysJobClaimException.php',
     'Service/RedsysJobProcessor.php',
     'Service/RedsysOrderCriticalSection.php',
+    'Service/RedsysWorkerResultClassifier.php',
     'Repository/RedsysCallbackQueueRepository.php',
     'Repository/RedsysSignedCallbackEvidenceRepository.php',
     'Service/RedsysCallbackWorker.php',
