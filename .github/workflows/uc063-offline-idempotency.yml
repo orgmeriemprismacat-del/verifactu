@@ -112,7 +112,7 @@ jobs:
           php sif/tests/run-uc106-course-status-no-db.php
 
   uc063-mysql:
-    name: UC-063 MySQL 8.4 races, status integrity and PACK replay (thirteen isolated tests)
+    name: UC-063 MySQL 8.4 races, status integrity and PACK replay (fifteen isolated tests)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
