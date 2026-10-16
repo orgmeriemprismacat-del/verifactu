@@ -21,3 +21,12 @@
 **Proves executades d'altres fronts, sense sumar-les com a E2E:** #944 normalitzador SIF del document, codi de mètode exacte i dependències auxiliars simulades, 22/22 PHP local; comprovacions estàtiques JS de #944 15 PASS. Aquest resultat **no** acredita signatura real de #852.
 
 **SUPERADA PARCIALMENT** la limitació «captura d'operador sense número explícit», únicament com a codi de branques #944/#852 i sense migració ni activació. Internacional NO-GO, gate IDOtro OFF; dependències #942/#945/#880/#928/#856 i aprovació fiscal continuen pendents.
+
+
+## Addenda · paritat Unicode del client signador (16/10/2026)
+
+**Correcció executiva en el mateix propietari #852:** `intranet/SifInternalApiClient::uc004FiscalContext` tenia un altre control de província diferent del SIF: feia fallback a `strlen` (bytes) sense mbstring i podia acceptar camps invisibles `Cf`. El codi actual, commit **1219ed45e2f8ed1458fbcaf9181951401e625108**, blob **8e863a0e994e26f450b4b3fc2f802f4a83686143**, compta caràcters amb `preg_match_all('/./us')` i aplica el mateix 2–100 + contingut significatiu + rebuig `Cf` que `InvoiceBeforePaymentProvinceInput` de SIF i el validador INTRANET #944. No altera secrets/HMAC, firma, ruta ni versionat V2 del número de document.
+
+`intranet/tests/test-uc069-signed-context.php` queda ampliat (commit **b9d3ada155a599523b53e648efd1348f446f9c85**, blob **2ec20d090339fb5b742b0d727c67c69d38e09b31**) amb 100/101 caràcters accentuats, zero-width, BOM i bidi, sense HTTP real. **NO EXECUTAT** aquest runner HMAC de #852 al HEAD nou: no confondre la publicació del test amb PASS.
+
+**Evidència independent de la regla i els altres dos extrems:** PHP -n **15/15 PASS** de la regla aïllada, **24/24 PASS** del validador INTRANET exacte, **22/22 PASS** paritat INTRANET–SIF i **12/12 PASS** dels validadors de document V2, amb fonts Git verificades. Aquestes últimes proves pertanyen a #944 i **no certifiquen HMAC**. La funcionalitat internacional continua OFF i en branques; cap merge, deploy, BD ni flag.
