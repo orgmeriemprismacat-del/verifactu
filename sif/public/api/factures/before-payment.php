@@ -71,6 +71,7 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
+    InvoiceBeforePaymentHttpInputValidator::assertRawJsonSelectionArray($rawBody);
     $validated = InvoiceBeforePaymentHttpInputValidator::normalize($payload);
     $contractVersion = $validated['contract_version'];
     $inscriptionIds = $validated['inscription_ids'];
