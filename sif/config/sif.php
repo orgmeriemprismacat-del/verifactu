@@ -66,6 +66,13 @@ $configuration = [
         'user' => getenv('SIF_LEGACY_INTRANET_DB_USER') ?: '',
         'password' => getenv('SIF_LEGACY_INTRANET_DB_PASSWORD') ?: '',
     ],
+    // UC-019 secretary-only WEB mutation; NEVER reuse SIF_LEGACY_DB_USER.
+    // No fallback and gated to DEV by ConnectionFactory and the USOC API.
+    'uc019_secretary_web_write_db' => [
+        'dsn' => getenv('SIF_UC019_WEB_WRITE_DSN') ?: '',
+        'user' => getenv('SIF_UC019_WEB_WRITE_USER') ?: '',
+        'password' => getenv('SIF_UC019_WEB_WRITE_PASSWORD') ?: '',
+    ],
     'issuer' => [
         'nif' => getenv('SIF_ISSUER_NIF') ?: 'G00000000',
         'name' => getenv('SIF_ISSUER_NAME') ?: 'Associacio PrisMa',
