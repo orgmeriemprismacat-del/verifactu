@@ -160,6 +160,47 @@ final class Uc112VerifiedSharedIntentRetirementTest
         Assert::throws(SifException::class, fn () => (new VerifiedSharedIntentRetirementService())->retire($db, $proof, 'finance-test', true), 409);
     }
 
+    public function testSharedReplayRefusesLateBankEvidenceWithoutChangingHistoricalInvoices(): void
+    {
+        foreach (['GRUP', 'PACK'] as $source) {
+            foreach ([
+                'redsys_signed_callback_evidence',
+                'redsys_notifications',
+                'payment_transaction',
+                'payment_external_receipt_claim',
+                'redsys_callback_queue',
+            ] as $table) {
+                $db = $this->database($source, true);
+                $this->apply($db);
+                $before = $db->state();
+                $db->blocked = $table;
+                Assert::throws(SifException::class, fn () => $this->apply($db), 409);
+                Assert::same($before, $db->state());
+                Assert::same(2, $db->writes);
+                Assert::same([], $db->locks);
+            }
+        }
+    }
+
+    public function testSharedRetirementReplayRejectsForeignLedgerIdentity(): void
+    {
+        foreach (['GRUP', 'PACK'] as $source) {
+            foreach ([
+                'DS_ORDER' => '9999Other',
+                'UUID_OPERATION' => '33333333-3333-4333-8333-333333333333',
+                'IDPAG' => 99,
+                'SOURCE_TYPE' => 'OTHER',
+                'SOURCE_ID' => 'UNKNOWN',
+            ] as $column => $bad) {
+                $db = $this->database($source, true);
+                $this->apply($db);
+                $db->retired[$column] = $bad;
+                $this->rejects($db);
+                Assert::same(2, $db->writes);
+            }
+        }
+    }
+
     public function testPointerReleaseFailureRollsBackRetirementAndIntent(): void
     {
         $db = $this->database('GRUP'); $db->failRelease = true; $this->rejects($db);
