@@ -93,7 +93,7 @@ $check('missing actor role rejected', static function () use ($prepared, $hash, 
 });
 $check('missing fiscal address rejected', static function () use ($prepared, $hash, $actor, $mustDeny): void {
     foreach (['name', 'address', 'city'] as $field) {
-        foreach ([null, "\u{00A0}\u{00A0}", "\u{2003}", "\u{202F}"] as $blank) {
+        foreach ([null, "\u{00A0}\u{00A0}", "\u{2003}", "\u{202F}", "\u{200B}", "\u{FEFF}", "\u{202E}"] as $blank) {
             $changed = $prepared;
             $changed['payload']['billing'][$field] = $blank;
             $changed['fingerprint'] = (new PayloadIdempotencyValidator())->calculateHash($changed['payload']);
@@ -104,7 +104,7 @@ $check('missing fiscal address rejected', static function () use ($prepared, $ha
     }
 });
 $check('ES recipient without confirmed province rejected', static function () use ($prepared, $actor, $mustDeny): void {
-    foreach ([null, '', '  ', "\u{00A0}", "\u{2003}", "\u{202F}", 7, []] as $province) {
+    foreach ([null, '', '  ', "\u{00A0}", "\u{2003}", "\u{202F}", "\u{200B}", "\u{FEFF}", "\u{202E}", 7, []] as $province) {
         $changed = $prepared;
         $changed['payload']['billing']['province'] = $province;
         $changed['fingerprint'] = (new PayloadIdempotencyValidator())->calculateHash($changed['payload']);
@@ -114,7 +114,7 @@ $check('ES recipient without confirmed province rejected', static function () us
     }
 });
 $check('ES recipient without postcode rejected', static function () use ($prepared, $actor, $mustDeny): void {
-    foreach (['', "\u{00A0}\u{00A0}", "\u{2003}", "\u{202F}"] as $blank) {
+    foreach (['', "\u{00A0}\u{00A0}", "\u{2003}", "\u{202F}", "\u{200B}", "\u{FEFF}", "\u{202E}"] as $blank) {
         $changed = $prepared;
         $changed['payload']['billing']['cp'] = $blank;
         $changed['fingerprint'] = (new PayloadIdempotencyValidator())->calculateHash($changed['payload']);
