@@ -372,6 +372,32 @@ final class RedsysCoursePaymentStatusServiceTest
         Assert::same(null, $status['uuid_payment']);
     }
 
+    public function testProcessedResultJsonWithWrongPaymentCannotConfirm(): void
+    {
+        $db = TestDatabase::fresh();
+        $intent = $this->createIntent($db, '063000000857', 857);
+        $notification = (new RedsysNotificationRepository())->recordReceived(
+            $db, '063000000857', 857, '50.00', '0000', true,
+            $this->rawPayload('063000000857'), 'VALIDATED'
+        );
+        $job = (new RedsysCallbackQueueRepository(new UuidGenerator()))
+            ->enqueue($db, (int) $notification['notification_id'], (string) $intent['UUID_INTENT']);
+        $db->prepare(
+            "UPDATE redsys_callback_queue SET STATUS = 'PROCESSED',
+             UUID_FACTURA = ?, UUID_PAYMENT = ?, RESULT_JSON = ?, PROCESSED_AT = NOW()
+             WHERE ID = ?"
+        )->execute([
+            '11111111-1111-4111-8111-111111111111',
+            '22222222-2222-4222-8222-222222222222',
+            '{"ok":true,"uuid_factura":"11111111-1111-4111-8111-111111111111","uuid_payment":"33333333-3333-4333-8333-333333333333"}',
+            $job['ID'],
+        ]);
+        $status = $this->service()->status($db, '063000000857', 857);
+        Assert::same('REVIEW', $status['status']);
+        Assert::same(null, $status['uuid_factura']);
+        Assert::same(null, $status['uuid_payment']);
+    }
+
     private function service(): RedsysCoursePaymentStatusService
     {
         return new RedsysCoursePaymentStatusService(
