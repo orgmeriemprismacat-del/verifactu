@@ -99,6 +99,7 @@ final class ManualCourseReceiptNoticePlan
                 'num_visible' => trim($invoiceNumber),
                 'receipt_amount' => self::money($amount),
                 'method' => $payment['METODE'],
+                'receipt_reference_hash' => hash('sha256', trim($payment['REFERENCIA_BANCARIA'])),
             ],
         ];
     }
