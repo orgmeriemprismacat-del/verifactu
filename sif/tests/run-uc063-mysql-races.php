@@ -62,6 +62,8 @@ $statusMethods = [
     'testStoredSignedAmountDifferentFromFrozenIntentCannotConfirm',
     'testSignedBankDeclineWithWrongCurrencyRequiresReview',
     'testProcessedResultJsonWithWrongPaymentCannotConfirm',
+    'testUnknownSignedNotificationStatusIsReview',
+    'testUnknownQueueStatusIsReviewNotProcessing',
 ];
 
 $passed = 0;
