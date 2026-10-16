@@ -1,0 +1,51 @@
+{
+  "uc": "UC-055",
+  "date": "2026-10-16",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "main_head": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "pr_number": 921,
+  "pr_head_at_test_creation": "145c4b2f877d0b7e088dfbfc23a6d183d75e8fb9",
+  "scope": "SYNTHETIC_INVOICE_BEFORE_PAYMENT_DOCUMENT_PRODUCER_TO_REAL_QUEUE_REPO",
+  "git_verified_blobs": {
+    "sif/src/Contract/InvoiceBeforePaymentDocumentQueueInterface.php": "6da6056a103ba8472a102b16c0479aa9380854f8",
+    "sif/src/Service/InvoiceBeforePaymentDocumentQueueService.php": "50ea0e4d9872adfe58e6f1cf92e128a28003fc26",
+    "sif/src/Repository/DocumentJobRepository.php": "de8cd18c2a8905068e5039a03d4ef43fa055f4dd",
+    "sif/src/Database/TransactionRunner.php": "a4d951e371e6f64d8301f13baa9a0d26233f93c8",
+    "sif/src/Domain/UuidGenerator.php": "7576a02193023ac92b6385964a7a40986fac3d23",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/tests/run-uc055-invoice-queue-no-db.php": "b31419c23b0b258241b04b82053d743587632dff"
+  },
+  "test_execution": {
+    "runtime": "PHP 8.4.24 CLI Linux",
+    "lint": "PASS",
+    "runner": "php sif/tests/run-uc055-invoice-queue-no-db.php",
+    "result": "PASS",
+    "stdout": "UC-055 producer-to-queue contract: 5/5 PASS (no database)",
+    "exit_code": 0,
+    "cases": [
+      "First enqueue with stable trimmed version and hashed correlation commits once",
+      "Replay of same invoice/type/version uses same job and does not insert a second row",
+      "Idempotency SELECT failure returns 503 and causes rollback",
+      "Document job INSERT failure returns 503 and causes rollback",
+      "Blank generator version rejected at producer constructor"
+    ],
+    "fake_database": true,
+    "production_database": false
+  },
+  "combined_previous_exact_source_passes": {
+    "metadata": 14,
+    "queue": 15,
+    "producer": 5,
+    "total": 34
+  },
+  "exclusions": [
+    "No MySQL real/locks/concurrency",
+    "No fiscal issuance real",
+    "No hosted PDF/QR/storage/ACL",
+    "No AEAT/SMTP",
+    "No crash experiment #696"
+  ],
+  "workflow_status": "GitHub workflow cannot be counted as PASS until jobs show actual steps. Dedicated no-DB workflow extended to 3 runners.",
+  "status": "PASS_LOCAL_EXACT_FULL_PHP_FILES_NOT_END_TO_END_ENVIRONMENT"
+}
