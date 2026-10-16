@@ -90,7 +90,13 @@ SQL;
             if (!$stmt->bind_param('s', $username) || !$stmt->execute()) {
                 throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
             }
-            return self::rows($stmt);
+            $rows = self::rows($stmt);
+            // SQL equality can be case/accent insensitive depending on the
+            // WEB collation. It cannot authorize the campus course listing.
+            // Always enforce literal account identity before rendering data.
+            return array_values(array_filter($rows, static fn (array $row): bool =>
+                ($row['USUARI'] ?? null) === $username
+            ));
         } finally {
             $stmt->close();
         }

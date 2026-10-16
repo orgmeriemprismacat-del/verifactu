@@ -61,6 +61,19 @@ $reject(fn()=>ExistingCoursePaymentAccess::link($db,'student.one','201'),'Unknow
 mysqli::$data=[$base,array_replace($base,['ID'=>'102','IDPAG'=>'202','USUARI'=>'other'])];
 $courses=ExistingCoursePaymentAccess::courses($db,'student.one');
 $assert(count($courses)===1&&$courses[0]['ID']==='101','Only own courses');
+// A real MySQL *_ci collation may return multiple distinct Moodle usernames
+// for one equality predicate. The listing must not leak their courses.
+mysqli::$caseInsensitiveUsernames = true;
+mysqli::$data = [$base, array_replace($base, [
+    'ID'=>'103', 'IDPAG'=>'203', 'USUARI'=>'STUDENT.ONE', 'CURS'=>'PRIVATE_SECOND_ACCOUNT'
+])];
+$strictCourses = ExistingCoursePaymentAccess::courses($db, 'student.one');
+$assert(count($strictCourses) === 1 && $strictCourses[0]['ID'] === '101'
+    && $strictCourses[0]['CURS'] === 'COURSE', 'Collation insensitive SQL: literal account isolation');
+$reject(fn()=>ExistingCoursePaymentAccess::link($db, 'student.one', '203'),
+    'Case-variant account cannot obtain an access token');
+mysqli::$caseInsensitiveUsernames = false;
+mysqli::$data = [$base, array_replace($base, ['ID'=>'102','IDPAG'=>'202','USUARI'=>'other'])];
 $assert($courses[0]['ANY']==='2026'&&$courses[0]['MES']==='10','Edition of the original enrollment');
 $assert(ExistingCoursePaymentAccess::balanceState($base)==='PENDING','Positive debt shown');
 $assert(ExistingCoursePaymentAccess::balanceState(array_replace($base,['PAGAMENT'=>'90.10']))==='NO_PENDING_AMOUNT','No outstanding amount');

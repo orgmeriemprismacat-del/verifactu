@@ -5,6 +5,7 @@ class mysqli
     public int $connect_errno = 0;
     public static array $data = [];
     public static array $queries = [];
+    public static bool $caseInsensitiveUsernames = false;
     public function __construct(...$args) {}
     public function set_charset($charset): bool { return $charset === 'utf8mb4'; }
     public function close(): bool { return true; }
@@ -40,7 +41,11 @@ class mysqli_stmt
         $single = $this->sql === ExistingCoursePaymentAccess::OWNED_COURSE_SQL;
         $username = $this->params[$single ? 1 : 0];
         $this->rows = array_values(array_filter(mysqli::$data, function($r) use ($single, $username) {
-            if ((string)$r['USUARI'] !== $username || $username === '0') return false;
+            // Simulate a SQL *_ci collation for the security regression.
+            $isMatchingUser = mysqli::$caseInsensitiveUsernames
+                ? strcasecmp((string) $r['USUARI'], (string) $username) === 0
+                : (string) $r['USUARI'] === (string) $username;
+            if (!$isMatchingUser || $username === '0') return false;
             if (!$single) return in_array($r['INSC CURS'], ['0','1','M'], true);
             if ((string)$r['IDPAG'] !== $this->params[0]) return false;
             foreach(mysqli::$data as $other) {
