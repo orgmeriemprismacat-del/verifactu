@@ -38,6 +38,17 @@ test('Confirmation sends exact JSON boolean true', () =>
 test('Changing inputs invalidates accepted preview', () =>
   source.includes('invalidateUc004Preview()')
   && source.includes('refreshUc004Preview(true)'));
+test('Operator document correction uses an editable scoped field, never legacy mutation', () =>
+  source.includes("id: 'uc069-billing-document'")
+  && source.includes('billing_document = document')
+  && source.includes("$('#uc069-billing-document').val('')"));
+test('Changed document number participates in preview invalidation', () =>
+  source.includes('#uc069-billing-document\').on(\'input\'')
+  && source.includes('uc004PreviewRecipient = JSON.stringify(requestRecipient)'));
+test('Response must echo the document number and operator provenance', () =>
+  source.includes('requestRecipient.billing_document !== undefined')
+  && source.includes("billing_document_source !== 'OPERATOR_DECLARED'"));
+
 test('New preview revokes prior fiscal acceptance', () =>
   source.includes('invalidateUc004Preview();\n    clearUc004PreviewFields();')
   && source.includes('var requestGeneration = uc004PreviewGeneration'));
