@@ -2,7 +2,7 @@
 
 // UC-128: executable static contract for the four PAY fiscal-confirmation
 // templates. No database, browser, payment, or protected credentials required.
-// The server's ES province guard belongs to UC-087 #942 (shared validators).
+// The ES province guard is owned by UC-128 PR #945 (shared PAY/SIF validators).
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
