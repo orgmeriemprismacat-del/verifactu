@@ -46,3 +46,14 @@ La font llegat `InvoiceBeforePaymentBillingPartyRepository::loadByEntityId` sele
 Un operador autoritzat ha de poder introduir/corregir la província, obtenir una **previsualització nova enviada i signada pel client de #852**, veure-la completa amb el receptor legítim, confirmar-la i obtenir perfil fiscal i esdeveniment d'auditoria persistits atòmicament al SIF. Només després es pot valorar retirar el 503 d'UC-004 amb proves reals i autorització diferenciada. La falta del servei geogràfic avançat no bloqueja automàticament el desenvolupament; la falta de dades fiscals obligatòries sí.
 
 **UC-069 PARCIAL / NO-GO.**
+
+
+## Addenda: resposta tardana de preview i consentiment obsolet (UC069-RACE-01)
+
+En l'anàlisi estàtica del JavaScript `intranet/js/alumnes-genera-factura-abans-pagar.js` s'ha identificat que les peticions `preview` asíncrones podien tornar fora d'ordre i mostrar una proposta antiga després d'un canvi d'entitat, selecció o observacions. El SIF tornaria a comprovar el fingerprint abans d'emetre, però això no evita una UI confusa o una acceptació visual obsoleta.
+
+**Correcció en branca:** nou `uc004PreviewGeneration`, incrementat en invalidar. Cada `refreshUc004Preview()` invalida el consentiment anterior abans de l'AJAX i conserva `requestGeneration`, `requestIds`, `requestEntityId` i observacions de la petició. Els `done/fail` tardans s'ignoren quan la generació o les dades visibles han canviat. Una resposta vàlida també ha de coincidir amb els IDs d'inscripció i identificador d'entitat retornats pel SIF. No es restaura cap confirmació antiga després de l'error d'una altra petició.
+
+**Proves i límits:** compilació sintàctica V8 PASS dels dos blobs JS i 11 invariants estructurals PASS sobre el codi exacte; `intranet/tests/test-uc069-preview-boundary.cjs` incorpora comprovacions focalitzades **preparades però NO EXECUTADES dins d'un checkout complet**, igual que les proves de navegador/JQuery/CSRF. [Evidència estàtica amb SHA](../../05-proves-i-evidencies/UC-069/2026-10-16-preview-concurrency-static.json).
+
+Aquest canvi és específic de la gestió de previsualització; no modifica l'API fiscal, cap entorn ni el 503 actual. **No converteix el recorregut UC-004/UC-069 en operatiu.**
