@@ -98,6 +98,33 @@ $check('Duplicate inscription IDs fail before signing', static function () use (
 $check('Object-style inscription identifiers cannot become a fiscal selection', static function () use ($base, $deny422): void {
     $deny422(array_replace($base, ['inscription_ids' => ['unexpected_object_key' => 11]]));
 });
+$check('Raw JSON numeric-key object is rejected despite associative decode', static function () use ($deny422): void {
+    $raw = '{"action":"preview","inscription_ids":{"0":11},"entity_id":5}';
+    if (!array_is_list(json_decode($raw, true)['inscription_ids'])) {
+        throw new RuntimeException('Negative fixture did not reproduce the PHP object/list ambiguity');
+    }
+    try {
+        SifUc004IssueRequestValidator::assertRawJsonSelectionArray($raw);
+        throw new RuntimeException('Numeric-key JSON object masqueraded as a list');
+    } catch (InvalidArgumentException $error) {
+        if ($error->getCode() !== 422) throw $error;
+    }
+});
+$check('Raw JSON real array remains valid', static function (): void {
+    SifUc004IssueRequestValidator::assertRawJsonSelectionArray(
+        '{"action":"preview","inscription_ids":[11,12],"entity_id":5}'
+    );
+});
+$check('Raw JSON nonnumeric object is rejected before normalization', static function (): void {
+    try {
+        SifUc004IssueRequestValidator::assertRawJsonSelectionArray(
+            '{"action":"preview","inscription_ids":{"other":11},"entity_id":5}'
+        );
+        throw new RuntimeException('Object admitted as selection');
+    } catch (InvalidArgumentException $error) {
+        if ($error->getCode() !== 422) throw $error;
+    }
+});
 $check('Foreign ID type 07 is not silently authorized', static function () use ($confirm, $deny422): void {
     $deny422(array_replace($confirm, ['billing_id_type' => '07']));
 });
@@ -106,4 +133,4 @@ $check('Invalid fingerprint fails before signing', static function () use ($conf
 });
 
 printf("UC-069 INTRANET typed V2 boundary: %d PASS / 0 FAIL\n", $passed);
-exit($passed === 34 ? 0 : 1);
+exit($passed === 37 ? 0 : 1);
