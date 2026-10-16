@@ -23,8 +23,8 @@ El defecte de les tres vies era `DateTimeImmutable::createFromFormat('!Y-m-d H:i
 
 ## Proves i criteris
 
-El test `sif/tests/Unit/Uc112CourseUsocExpiryTest.php` i el runner `sif/tests/run-uc112-course-usoc-expiry-offline.php` defineixen **19 escenaris**: dates impossibles, venciments, `NULL` diferenciat per via, `REVIEW`, `DS_ORDER` invàlid, host no UTC, snapshot adulterat i notificació existent. Utilitza Reflection i PDO simulat; les dependències comercials de `create()` no s'executen en aquesta suite. El workflow UC-112 les incorpora a PHP 8.2/8.4.
+El test `sif/tests/Unit/Uc112CourseUsocExpiryTest.php` i el runner `sif/tests/run-uc112-course-usoc-expiry-offline.php` defineixen **24 escenaris**: dates impossibles, venciments, `NULL` diferenciat per via, `REVIEW`, `DS_ORDER` invàlid, host no UTC, snapshot adulterat i notificació existent. Utilitza Reflection i PDO simulat; les dependències comercials de `create()` no s'executen en aquesta suite. El workflow UC-112 les incorpora a PHP 8.2/8.4.
 
-**Execució demostrable en aquest tall:** reproducció autònoma PHP 8.4.24 del predicat temporal i de la validació de `DS_ORDER`/`EUR`/terminal amb **25 PASS / 0 FAIL**, sintaxi PHP PASS. **No confondre-ho** amb l'execució dels 19 tests versionats, de la classe íntegra, de MySQL o d'Actions; aquests no tenen PASS acreditat en aquest tall. Les suites històriques d'UC-112 (108 PASS a PHP local d'un SHA anterior) no certifiquen aquest canvi nou.
+**Execució demostrable en aquest tall:** reproducció autònoma PHP 8.4.24 del predicat temporal i de la validació de `DS_ORDER`/`EUR`/terminal amb **25 PASS / 0 FAIL**, sintaxi PHP PASS. **No confondre-ho** amb l'execució dels 24 tests versionats, de la classe íntegra, de MySQL o d'Actions; aquests no tenen PASS acreditat en aquest tall. Les suites històriques d'UC-112 (108 PASS a PHP local d'un SHA anterior) no certifiquen aquest canvi nou.
 
 **NO-GO d'entorn:** encara falten MySQL 8 (locks/repeticions), callbacks Redsys signats (duplicat/tardà), recuperació de REVIEW, cobrament/factura/outbox/PDF/AEAT i proves WEB/PAY DEV/PRE. Cap FTP, secrets, DDL, migra­ció, feature flag ni activació.
