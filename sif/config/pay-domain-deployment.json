@@ -899,7 +899,8 @@
     "src/Service/UsocSecretaryNotificationPlan.php",
     "src/Service/UsocSecretaryNotificationService.php",
     "src/Service/UsocSecretaryPaymentAccessService.php",
-    "src/Service/UsocSecretaryValidationService.php"
+    "src/Service/UsocSecretaryValidationService.php",
+    "src/Service/RedsysGenericIntentSourceGuard.php"
   ],
   "webFiles": [
     ".htaccess",
