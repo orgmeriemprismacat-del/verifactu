@@ -16,6 +16,23 @@ final class RedsysCoursePaymentStatusService
     ) {
     }
 
+    /**
+     * A signed DS_ORDER is an opaque literal identity. Never trim, cast, or
+     * case-fold it before comparing with the stored intent. The status reader
+     * retains the historical 4-40 ASCII lookup shape; newly issued bank orders
+     * are separately restricted to the current 4-12 banking contract.
+     */
+    public static function assertLiteralOrder(mixed $value): string
+    {
+        if (!is_string($value)
+            || preg_match('/^[A-Za-z0-9]{4,40}$/D', $value) !== 1
+        ) {
+            throw SifException::validation('Invalid Redsys course payment status input');
+        }
+
+        return $value;
+    }
+
     public function status(
         \PDO $db,
         string $dsOrder,
@@ -23,7 +40,8 @@ final class RedsysCoursePaymentStatusService
         ?\DateTimeImmutable $now = null
     ): array
     {
-        if (preg_match('/^[A-Za-z0-9]{4,40}$/D', $dsOrder) !== 1 || $idpag < 1) {
+        self::assertLiteralOrder($dsOrder);
+        if ($idpag < 1) {
             throw SifException::validation('Invalid Redsys course payment status input');
         }
 
