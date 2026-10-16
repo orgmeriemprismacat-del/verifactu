@@ -81,7 +81,7 @@ final class PayGroupStatusClient
                 || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di',
                     $payment['uuid_payment']) !== 1
                 || !is_int($payment['invoice_count'] ?? null)
-                || $payment['invoice_count'] < 1 || $payment['invoice_count'] > 100) {
+                || $payment['invoice_count'] < 1) {
                 throw new RuntimeException('GROUP_STATUS_RESPONSE_INCOMPLETE', 502);
             }
         } elseif (($payment['uuid_payment'] ?? null) !== null
