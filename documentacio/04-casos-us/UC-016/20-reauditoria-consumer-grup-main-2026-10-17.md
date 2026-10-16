@@ -14,7 +14,7 @@
 
 **Després (PR #1017, encara DRAFT)**:
 - `sif/src/Service/GroupReceiptMailPolicy.php` **refactoritzada** de compositor alternatiu a guard **només de relectura del ledger**: `assertCommittedAllocations(PDO, UUID_PAYMENT, receiptAmount, frozenAllocations)`. Valida `UUID_FACTURA`, `IMPORT_ASSIGNAT` canònic en cèntims i `TIPUS_ASSIGNACIO=INVOICE_PAYMENT`. Compara el total, conjunt i imports per factura amb el rebut original, amb protecció de rang/overflow. **Permet diverses files físiques per factura**, 101 o més, sense confondre nombre de files amb nombre de factures. Error -> excepció pretransport, mai segon cobrament.
-- `sif/src/Service/NotificationMailComposer.php`: parteix del **blob exacte del main actual**, manté íntegre el compositor GRUP ja integrat i crida aquest guard **després de confirmar el CHARGE i abans de l'SMTP**. Blob candidat `804e998832f9c9133765e91cf42abde387ff8a15`.
+- `sif/src/Service/NotificationMailComposer.php`: parteix del **blob exacte del main actual**, manté íntegre el compositor GRUP ja integrat i crida aquest guard **després de confirmar el CHARGE i abans de l'SMTP**. Blob candidat `f70b60915bf86fadad55d50eb6c55b0c5ff739db`.
 - `sif/src/Service/PrivatePaymentNotificationWorker.php`, `sif/scripts/run-payment-notifications.php` i `sif/config/pay-domain-deployment.json`: restaurats als **blobs exactes vigents de main**, evitant competència amb #1041/#976. No hi ha nou worker, nou transport, nou SMTP, flags ni email addicional. La futura release ha d'incorporar el helper per la via del propietari del manifest.
 - `sif/tests/run-uc016-group-ledger-guard-no-db.php`: nou runner pur del contracte real, 32 vectors; `sif/tests/run-uc016-group-receipt-consumer-no-db.php`: conservat/adaptat perquè el test complet exerciti el compositor principal i el worker existents, no el compositor descartat. CI focalitzada a lint i proves sense BD.
 
@@ -31,6 +31,13 @@
 **PASS executat:** PHP 8.4.24 local, blobs Git exactes del helper, parser i runner: `php sif/tests/run-uc016-group-ledger-guard-no-db.php` → **32 PASS / 0 FAIL / exit 0**. Lint PHP 3/3 PASS. Inclou rebut mixt de dues factures, diverses assignacions a la mateixa factura, 101 files físiques, imports al cèntim i 25 negatius (files mancants/extra, import diferent, tipus/UUID aliens, subcèntims, float, zero, rang i fallada SQL). [Evidència amb SHA](../../05-proves-i-evidencies/uc016-group-ledger-guard-2026-10-17/resultats.json).
 
 **NO EXECUTAT:** runner complet compositor/worker després d'aquest rebase; PHP lint de tot el WEB/PAY; MySQL 8, dues connexions, SMTP fake amb BD real, SMTP provider, Redsys sandbox, AEAT, PDF/QR, navegador, DEV/PRE/PROD i E2E. Les proves expressament ajornades no s'han reprès. Els antics informes que deien «#902 encara pendent», «#1002 encara pendent» o «#1017 afegeix GROUP al worker» queden **SUPERATS PER** aquesta revalidació; conservar-los només com a antecedents datats.
+
+
+## Segona correcció residual — cap PDF per a un responsable GRUP no autoritzat
+
+**Troballa estàtica al main de #1041:** `NotificationMailComposer` comprova `RECEIPT_ONLY` i deixa `invoiceIds` buit en el tram GRUP, però el tram genèric posterior afegeix qualsevol `notification_outbox.UUID_FACTURA` no nul i pot intentar adjuntar-ne el PDF. El productor actual desa `UUID_FACTURA=null`, però un payload inconsistent o una dada històrica no pot obrir aquesta via. No consta cap exposició real.
+
+**Correcció dins la mateixa PR #1017:** exigir `trim((string) ($row['UUID_FACTURA'] ?? '')) === ''` explícitament abans del compositor de grup. Si un outbox GRUP porta factura singular, el guard llança `Group receipt notification scope mismatch` i no entra en el tram de documents. El compositor candidat és ara blob `f70b60915bf86fadad55d50eb6c55b0c5ff739db`. Aquesta regla reforça la separació entre **responsable del grup** i **receptor fiscal** sense canviar cap política d'accés de factures. El runner d'integració existent conté el negatiu `unauthorized invoice PDF`, **encara no reexecutat** després d'aquest increment. Comprovació estructural del guard i de la via genèrica: **PASS estàtic**, no prova SMTP/BD.
 
 ## Manifest, recuperació i gates finals
 
