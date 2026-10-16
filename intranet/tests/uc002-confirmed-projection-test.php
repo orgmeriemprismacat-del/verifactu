@@ -181,5 +181,92 @@ check('malformed history row and unrelated movement stay economically inert', fu
     same(3, count($p['payments']));
 });
 
+// Exact cents contract: never round, truncate, or silently treat corrupted money as zero.
+function rejectedMoney(callable $action): void
+{
+    try {
+        $action();
+    } catch (InvalidArgumentException $e) {
+        return;
+    }
+    throw new RuntimeException('Malformed monetary input was accepted');
+}
+foreach (['0.29' => '0.29', '0.58' => '0.58', '1.13' => '1.13',
+         '19.99' => '19.99', '9999999999.99' => '9999999999.99'] as $raw => $expected) {
+    check('exact ledger amount ' . $raw, function () use ($raw, $expected): void {
+        $p = SifPaymentWorkspace::projectInvoiceView(view([movement('CHARGE', $raw)], '9999999999.99'));
+        same($expected, $p['financial']['paid']);
+    });
+}
+check('exact one-cent balance after multiple receipts', function (): void {
+    $p = SifPaymentWorkspace::projectInvoiceView(view([
+        movement('CHARGE', '0.01'), movement('CHARGE', '0.01'), movement('CHARGE', '0.01'),
+    ], '0.05'));
+    same('0.03', $p['financial']['paid']);
+    same('0.02', $p['financial']['outstanding']);
+});
+check('exact oversized but valid 10-digit invoice money', function (): void {
+    $p = SifPaymentWorkspace::projectInvoiceView(view([movement('CHARGE', '9999999999.98')], '9999999999.99'));
+    same('0.01', $p['financial']['outstanding']);
+});
+check('negative rectification retains exact sign and cents', function (): void {
+    $p = SifPaymentWorkspace::projectInvoiceView(view([], '-0.29'));
+    same('-0.29', $p['financial']['total']);
+    same('0.00', $p['financial']['outstanding']);
+});
+check('manual amount preserves decimal comma compatibility', function (): void {
+    $p = SifPaymentWorkspace::projectInvoiceView(view());
+    $d = SifPaymentWorkspace::decide($p, ['amount' => '0,29', 'method' => 'MANUAL']);
+    same('0.29', $d['amount']);
+});
+check('integer manual amount is canonical decimal string', function (): void {
+    $d = SifPaymentWorkspace::decide(SifPaymentWorkspace::projectInvoiceView(view()), [
+        'amount' => 5, 'method' => 'MANUAL',
+    ]);
+    same('5.00', $d['amount']);
+});
+foreach (['0.001', '1.000', '1.005', '1e2', '1E+2', '12.3.4', 'NAN', 'INF',
+          '10000000000.00', '-1.00', '1,000.00'] as $raw) {
+    check('manual amount rejects ' . $raw, function () use ($raw): void {
+        rejectedMoney(fn () => SifPaymentWorkspace::decide(
+            SifPaymentWorkspace::projectInvoiceView(view()),
+            ['amount' => $raw, 'method' => 'MANUAL']
+        ));
+    });
+}
+check('PHP float is rejected at adapter boundary', function (): void {
+    rejectedMoney(fn () => SifPaymentWorkspace::decide(
+        SifPaymentWorkspace::projectInvoiceView(view()),
+        ['amount' => 0.29, 'method' => 'MANUAL']
+    ));
+});
+foreach (['1.005', '12.000', '1e2', 'bad', '10000000000.00'] as $raw) {
+    check('corrupt confirmed ledger amount rejects ' . $raw, function () use ($raw): void {
+        rejectedMoney(fn () => SifPaymentWorkspace::projectInvoiceView(
+            view([movement('CHARGE', $raw)])
+        ));
+    });
+}
+check('invalid fiscal total must not silently become zero', function (): void {
+    rejectedMoney(fn () => SifPaymentWorkspace::projectInvoiceView(view([], 'garbled')));
+});
+check('float fiscal total from query projection is rejected', function (): void {
+    $v = view();
+    $v['invoice']['totals']['total'] = 100.00;
+    rejectedMoney(fn () => SifPaymentWorkspace::projectInvoiceView($v));
+});
+check('float confirmed allocation from query projection is rejected', function (): void {
+    $v = view();
+    $v['payments'][0] = movement('CHARGE', '10.00');
+    $v['payments'][0]['IMPORT_ASSIGNAT'] = 10.01;
+    rejectedMoney(fn () => SifPaymentWorkspace::projectInvoiceView($v));
+});
+check('pending corrupt ledger value stays on timeline and remains inert', function (): void {
+    $r = movement('CHARGE', 'invalid', 'PENDING');
+    $p = SifPaymentWorkspace::projectInvoiceView(view([$r]));
+    same('0.00', $p['financial']['paid']);
+    same([$r], $p['payments']);
+});
+
 echo "UC002 canonical projection: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 || $passed === 0 ? 1 : 0);
