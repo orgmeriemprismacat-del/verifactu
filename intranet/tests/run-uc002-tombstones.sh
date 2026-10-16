@@ -42,3 +42,8 @@ php "$root/tests/test-uc002-claim-handoff-audit.php"
 php -l "$root/SifPaymentWorkspace.php" >/dev/null
 php -l "$root/tests/uc002-confirmed-projection-test.php" >/dev/null
 php "$root/tests/uc002-confirmed-projection-test.php"
+
+# UC-002 one-enrollment attribution preview: pure SIF-view projection.
+# This is not the transactional PaymentEnrollmentFundAllocationService MySQL test.
+php -l "$root/tests/uc002-enrollment-attribution-test.php" >/dev/null
+php "$root/tests/uc002-enrollment-attribution-test.php"
