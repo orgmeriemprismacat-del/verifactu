@@ -1,10 +1,19 @@
 # UC-063 — Crear intenció Redsys des de l'ecommerce
 
-**Reconciliació 15/10/2026 · VALIDACIÓ PARCIAL / NO-GO.** [14 · Reconciliació de main, caducitat genèrica i pendents](14-reconciliacio-main-i-caducitat-2026-10-15.md). Base revisada `main@e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7` amb #904 ja fusionada.
+## Estat vigent · 16/10/2026
 
-A la **PR #875 actualitzada**, però encara no integrada: el callback compara el `DS_ORDER` exacte; el servei genèric rebutja intents caducats (409 en reús, 422 en alta nova amb termini invàlid); unitàries i workflow inclouen regressions. S'ha preservat la recuperació de cursa ja integrada per #652 i el journal/worker de #898/#901. **Proves natives de la nova versió, concurrència MySQL 8, sandbox Redsys i E2E encara no acreditades.** Sense merge final, flags, migració, FTP ni desplegament.
+**IMPLEMENTADA EN CODI MAIN · VERIFICACIÓ FUNCIONAL PENDENT / NO-GO PRE/PROD.**
 
-**Antecedent del 14/10, només històric:** el diagnòstic de caducitat fallava abans del nou fix; no utilitzar aquesta afirmació antiga per classificar el head actual. Les evidències 25 PASS / 12 lint del dossier 13 són del commit original i no de les modificacions posteriors.
+- **`main@ec5b776ce2a7c9146a2577744c2adc0c705aa092`** — revisat el 16/10/2026. La [PR #875](https://github.com/orgmeriemprismacat-del/verifactu/pull/875) es va **fusionar** el 15/10/2026 a les 23:26:43 UTC (merge `46439fa7fc3927cc236812608a6ee2fd4a27fe32`). Les correccions d'identitat exacta de `DS_ORDER` al callback, recuperació, caducitat genèrica, tests i workflow ja són a `main`. No tornar-les a tractar com a només implementades en branca.
+- Ja eren integrades la #652 (col·lisió de clau), la #898 (custòdia signada, lock per ordre i guards), la #901 (CLI) i la #904 (checkout WEB/PAY, inclosa la càrrega prèvia de `CourseRedsysGatewayGuard`).
+- **Proves escrites:** 23 mètodes unit d'intencions i 7 de callback, més runner independent de caducitat i suite MySQL de 7 escenaris. L'existència d'aquests tests **no** és prova que s'hagin executat sobre l'últim `main`.
+- **CI no acreditada:** el [workflow UC-063 #38813384947](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38813384947), reintentat el **16/10** (`run_attempt=2`), conclou `failure` amb tres jobs de PHP8.2/PHP8.4/MySQL8.4 sense passos ni runner, logs 404 `BlobNotFound`. **Classificació: no executat observable**, no prova de fallada ni de PASS del PHP. Evidència incorporada al [seguiment d'infraestructura #793](https://github.com/orgmeriemprismacat-del/verifactu/issues/793#issuecomment-6205012922).
+- **Pendent de verificar:** executar `php sif/tests/run-uc063-offline.php`, `php sif/tests/run-uc063-expiry-probe.php`, PHP lint i 7 proves MySQL únicament contra `sif_test*` descartable amb opt-in; validar callbacks Redsys HMAC, journal, revocació, replay, worker, compatibilitat de fusos horaris de wrappers i E2E en entorn de prova autoritzat.
+- **No desplegat ni activat per aquesta integració.** Cap prova de Redsys real, AEAT, SMTP, PDF, FTP, flags ni facturació productiva no es deriva d'aquest merge.
+
+La fitxa incremental del [15/10](14-reconciliacio-main-i-caducitat-2026-10-15.md) i el [dossier 13 del 14/10](13-auditoria-i-consolidacio-2026-10-14.md) es preserven com a antecedents dels seus SHA; els passatges que diuen «#875 no integrada» o «prova de caducitat vermella» descriuen el tall històric i queden **SUPERATS quant a estat del codi**, no quant a cobertura de proves.
+
+**Límit funcional:** UC-063 registra una intenció de pagament, no factura ni liquida diners. La qualificació del cobrament correspon a UC-003 i als altres recorreguts dependents.
 
 ---
 
