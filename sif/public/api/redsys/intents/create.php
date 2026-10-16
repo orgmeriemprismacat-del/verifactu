@@ -69,7 +69,11 @@ try {
     // Authorised internal actors must still use channel-specific economic
     // preflight. A signed caller cannot create an extra CURS/GRUP/REGAL/USOC
     // DS_ORDER through this generic fallback.
-    $sourceType = strtoupper(trim((string) ($payload['source_type'] ?? '')));
+    $sourceInput = $payload['source_type'] ?? '';
+    if (!is_string($sourceInput)) {
+        throw SifException::validation('Invalid Redsys source type');
+    }
+    $sourceType = strtoupper(trim($sourceInput));
     (new RedsysGenericIntentSourceGuard())->assertAllowed($sourceType);
 
     $service = new RedsysPaymentIntentService(
