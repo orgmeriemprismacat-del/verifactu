@@ -8,6 +8,8 @@ declare(strict_types=1);
  */
 interface Uc107EnrollmentMutexStore
 {
+    /** Authoritative selected WEB schema; never a client-controlled value. */
+    public function databaseScope(): string;
     public function acquire(string $lockName, int $timeoutSeconds): bool;
     /** Fail-closed if the current DB session no longer owns the named lock. */
     public function assertOwned(string $lockName): void;
@@ -52,7 +54,10 @@ final class Uc107EnrollmentMutex
             throw new InvalidArgumentException('UC107_INVALID_LOCK_TIMEOUT');
         }
         $key = self::normalize($identity);
-        $name = self::lockName($key);
+        // GET_LOCK is SERVER-global: DEV/PRE/PROD can share one MySQL server.
+        // The actual selected WEB database must be part of the lock identity.
+        $scope = self::requireDatabaseScope($store->databaseScope());
+        $name = self::lockName($key, $scope);
         if (!$store->acquire($name, $timeoutSeconds)) {
             return [
                 'status' => 'RETRY_LATER',
@@ -62,7 +67,7 @@ final class Uc107EnrollmentMutex
         }
         $primaryFailure = null;
         try {
-            $store->assertOwned($name);
+            self::assertOwnedAndScope($store, $name, $scope);
             if ($store->hasMatchingEnrollment($key)) {
                 return [
                     'status' => 'REVIEW_REQUIRED',
@@ -71,12 +76,12 @@ final class Uc107EnrollmentMutex
                 ];
             }
             // A connection lost while checking the candidate must not start a write.
-            $store->assertOwned($name);
+            self::assertOwnedAndScope($store, $name, $scope);
             // This technical guard cannot replace other business/fiscal authorizations.
             $result = $persistEnrollment();
             // The caller may have closed/replaced its MySQL connection mid-write.
             // Do not acknowledge such an uncertain commit as a successful write.
-            $store->assertOwned($name);
+            self::assertOwnedAndScope($store, $name, $scope);
             if (!is_array($result) || ($result['persisted'] ?? null) !== true) {
                 throw new RuntimeException('UC107_PERSISTENCE_NOT_CONFIRMED');
             }
@@ -96,6 +101,30 @@ final class Uc107EnrollmentMutex
                 throw $unlockFailure;
             }
         }
+    }
+
+    /**
+     * The callback must never quietly switch to another database on the same
+     * mysqli session, because the lock is scoped to the starting WEB schema.
+     */
+    private static function assertOwnedAndScope(
+        Uc107EnrollmentMutexStore $store,
+        string $lockName,
+        string $scope
+    ): void {
+        $store->assertOwned($lockName);
+        if (self::requireDatabaseScope($store->databaseScope()) !== $scope) {
+            throw new RuntimeException('UC107_DATABASE_SCOPE_CHANGED');
+        }
+    }
+
+    private static function requireDatabaseScope(string $scope): string
+    {
+        if (trim($scope) === '' || strlen($scope) > 256
+            || preg_match('/[\x00-\x1f\x7f]/', $scope) === 1) {
+            throw new RuntimeException('UC107_DATABASE_SCOPE_INVALID');
+        }
+        return $scope;
     }
 
     /** @return array{dni:string,curs:string,any:int,mes:string} */
@@ -135,10 +164,11 @@ final class Uc107EnrollmentMutex
     }
 
     /** A hashed key avoids putting personal data in a MySQL named lock. */
-    public static function lockName(array $normalized): string
+    public static function lockName(array $normalized, string $databaseScope): string
     {
+        $databaseScope = self::requireDatabaseScope($databaseScope);
         $encoded = json_encode(
-            [$normalized['dni'], $normalized['curs'], $normalized['any'], $normalized['mes']],
+            [$databaseScope, $normalized['dni'], $normalized['curs'], $normalized['any'], $normalized['mes']],
             JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE
         );
         return 'uc107:reg:' . substr(hash('sha256', $encoded), 0, 54);
