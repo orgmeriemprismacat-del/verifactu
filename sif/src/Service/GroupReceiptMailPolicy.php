@@ -88,22 +88,36 @@ final class GroupReceiptMailPolicy
         );
         $allocationQuery->execute([$paymentUuid]);
         $storedAllocations = $allocationQuery->fetchAll(\PDO::FETCH_ASSOC);
-        if (!is_array($storedAllocations) || count($storedAllocations) !== count($seenInvoices)) {
-            throw new \RuntimeException('GRUP receipt stored allocations do not match original charge');
+        if (!is_array($storedAllocations) || $storedAllocations === []) {
+            throw new \RuntimeException('GRUP receipt stored allocations are missing');
         }
-        $storedSeen = [];
+        // Multiple ledger rows for one invoice can be legitimate. Compare
+        // aggregated integer cents per invoice; do not impose a row-count cap
+        // or assume one physical payment_allocation row per invoice.
+        $storedAmounts = [];
         foreach ($storedAllocations as $stored) {
             if (!is_array($stored)) {
                 throw new \RuntimeException('GRUP receipt stored allocation row is invalid');
             }
             $uuid = strtolower(trim((string) ($stored['UUID_FACTURA'] ?? '')));
             if (!self::uuid($uuid) || !array_key_exists($uuid, $seenInvoices)
-                || isset($storedSeen[$uuid])
-                || ($stored['TIPUS_ASSIGNACIO'] ?? null) !== 'INVOICE_PAYMENT'
-                || self::cents($stored['IMPORT_ASSIGNAT'] ?? null) !== $seenInvoices[$uuid]) {
-                throw new \RuntimeException('GRUP receipt stored invoice allocations are inconsistent');
+                || ($stored['TIPUS_ASSIGNACIO'] ?? null) !== 'INVOICE_PAYMENT') {
+                throw new \RuntimeException('GRUP receipt stored invoice allocation is inconsistent');
             }
-            $storedSeen[$uuid] = true;
+            $part = self::cents($stored['IMPORT_ASSIGNAT'] ?? null);
+            $previous = $storedAmounts[$uuid] ?? 0;
+            if ($previous > 999999999999 - $part) {
+                throw new \RuntimeException('GRUP receipt stored allocation overflow');
+            }
+            $storedAmounts[$uuid] = $previous + $part;
+        }
+        if (count($storedAmounts) !== count($seenInvoices)) {
+            throw new \RuntimeException('GRUP receipt stored fiscal coverage mismatch');
+        }
+        foreach ($seenInvoices as $uuid => $expectedCents) {
+            if (($storedAmounts[$uuid] ?? null) !== $expectedCents) {
+                throw new \RuntimeException('GRUP receipt stored invoice amount differs from original receipt');
+            }
         }
 
         $ids = $payload['inscription_ids'] ?? null;
