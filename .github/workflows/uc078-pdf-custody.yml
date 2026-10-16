@@ -1,0 +1,59 @@
+name: UC-078 PDF custody pure contracts
+
+on:
+  pull_request:
+    paths:
+      - 'sif/scripts/run-document-worker.php'
+      - 'sif/src/Service/PrivateDocumentWriter.php'
+      - 'sif/src/Service/VerifactuFiscalPdfRenderer.php'
+      - 'sif/tests/Integration/PrivateDocumentWriterTest.php'
+      - 'sif/tests/Unit/VerifactuFiscalPdfRendererTest.php'
+      - 'sif/tests/run-uc078-*.php'
+      - 'sif/config/pay-domain-deployment.json'
+      - '.github/workflows/uc078-pdf-custody.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc078-pdf-custody:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: PHP syntax of UC-078 code and tests
+        run: |
+          php -l sif/scripts/run-document-worker.php
+          php -l sif/src/Service/PrivateDocumentWriter.php
+          php -l sif/src/Service/VerifactuFiscalPdfRenderer.php
+          php -l sif/tests/Integration/PrivateDocumentWriterTest.php
+          php -l sif/tests/Unit/VerifactuFiscalPdfRendererTest.php
+          php -l sif/tests/run-uc078-private-custody-pure.php
+          php -l sif/tests/run-uc078-worker-root-boundary-pure.php
+          php -l sif/tests/run-uc078-renderer-pure.php
+      - name: PAY runtime files remain in deployment allowlist
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const manifest = JSON.parse(fs.readFileSync('sif/config/pay-domain-deployment.json', 'utf8'));
+          for (const path of [
+            'scripts/run-document-worker.php',
+            'src/Service/PrivateDocumentWriter.php',
+            'src/Service/VerifactuFiscalPdfRenderer.php'
+          ]) {
+            if (!Array.isArray(manifest.sifFiles) || !manifest.sifFiles.includes(path)) {
+              throw new Error('Missing PAY runtime entry: ' + path);
+            }
+          }
+          NODE
+      - name: Private custody regressions (no DB)
+        run: php sif/tests/run-uc078-private-custody-pure.php
+      - name: Pre-SQL worker root validation (no DB)
+        run: php sif/tests/run-uc078-worker-root-boundary-pure.php
+      - name: PDF renderer contract (synthetic engine)
+        run: php sif/tests/run-uc078-renderer-pure.php
