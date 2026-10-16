@@ -82,6 +82,9 @@ final class AeatReviewReconciliationService
                 throw SifException::conflict('AEAT review attempt has no usable persisted response');
             }
 
+            // A persisted terminal status must not contradict its parsed AEAT line.
+            AeatTerminalResponseConsistency::assertConsistent($row, $response);
+
             $environment = strtolower(trim((string) ($row['ENVIRONMENT'] ?? '')));
             $releaseId = trim((string) ($row['RELEASE_ID'] ?? ''));
             if ((string) ($row['ENDPOINT_CODE'] ?? '') !== 'AEAT_WORKER'
