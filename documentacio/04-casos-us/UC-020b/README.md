@@ -68,7 +68,17 @@ La nota `[DISSENY]` del catàleg històric és una **fotografia datada**; queda 
 
 ## 6. Proves, riscos no resolts i acceptació posterior
 
-**Proves disponibles per executar sobre la branca**: `php sif/tests/run-uc020b-sensitive-invoice-projection-pure.php` (unitàries `ResolvedInvoiceVisibilityPolicyTest`: scopes `FULL` i `MINIMAL`, UUID, eliminació d'àlies de motiu, import/text preservats); `php -l` de política, test i runner. L'existència de les proves no n'acredita execució en CI. Els resultats i l'entorn exacte s'han d'anotar al PR quan s'executin. **NO EXECUTAT en aquesta auditoria**: MySQL, SMTP, navegadors, fitxers reals de justificació, PDF/QR de factura UC-020b, portals, FTP, AEAT, Redsys i E2E.
+**Proves locals executades el 16/10/2026 amb PHP 8.4.24 (CLI)**: 6 PASS, 0 FAIL, en còpia aïllada sota `/tmp/uc020b-sandbox/` amb autoload mínim local (no és el bootstrap complet del repositori). Els **tres fitxers de prova i producció són literalment idèntics als blobs del PR segons SHA Git**:
+
+| Fitxer | SHA de contingut contrastat | Prova |
+| --- | --- | --- |
+| `sif/src/Service/ResolvedInvoiceVisibilityPolicy.php` | `33c6ab20ea01acfe5c9e5342629712e9ce1696f4` | `php -l` PASS |
+| `sif/tests/Unit/ResolvedInvoiceVisibilityPolicyTest.php` | `e87e492bb2a51007d8ae76c537f7005fff4f0545` | `php -l` PASS |
+| `sif/tests/run-uc020b-sensitive-invoice-projection-pure.php` | `16e8834a259d3ce6c62250d1d4f32b960b9e9b6f` | `php -l` PASS i execució 6/6 PASS |
+
+Ordre equivalent a la còpia local: `php sif/tests/run-uc020b-sensitive-invoice-projection-pure.php`. Resultats exactes: `testMissingServerResolvedScopeFailsClosed` PASS; `testSpecificUuidScopeAllowsOnlyDeclaredInvoice` PASS; `testMinimalProjectionRemovesFiscalDetailsAndDocuments` PASS; `testAllScopeCanUseFullProjectionForTrustedInternalAdapter` PASS; `testFullProjectionStripsSensitiveDiscountReasonButKeepsFiscalAmounts` PASS; `testPerInvoiceFullProjectionRedactsCaseVariantWithoutLosingLineMetadata` PASS. El `sif/tests/Support/Assert.php` emprat és idèntic al blob main `d0d2e652fd7129cc9009d9fd1091e0ef1230721f`. Les interfícies/autoload es van reproduir mínimament per poder executar la suite aïllada; no es presenta això com a prova de dependències totals.
+
+**CI de la PR**: 9 workflow-runs informen `failure`; revisats els jobs dels 9 runs, **tots tenen `steps=[]`**. És un bloqueig d'execució de CI; no hi ha cap test de CI del commit amb resultat avaluat. **NO EXECUTAT** en aquest tall: suite completa del repositori, P05 sobre hosting, MySQL, SMTP, navegadors, evidències personals reals, PDF/QR de factura UC-020b, portals, FTP, AEAT, Redsys i E2E.
 
 **Limitació de privacitat important:** només es garanteix en el codi d'aquesta candidata l'eliminació de camps **explícits** de motiu intern a les línies retornades per `ResolvedInvoiceVisibilityPolicy::project(FULL)`. `DESC_ORIGEN`, `DETALL`, `CONCEPTE`, comentaris, rectificacions, notificacions i documents poden contenir, si la font els ha contaminat, dades indirectes o textos sensibles. Cal una política de camps visibles al punt d'origen, catàleg concret, proves de serialització i lectura per rol; no interpretar aquesta correcció com una certificació completa de confidencialitat.
 
