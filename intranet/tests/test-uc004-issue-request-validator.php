@@ -43,7 +43,7 @@ foreach ([true, false, null, 1.0, 0, -1, [], [1],
     $bad['entity_id'] = $id;
     $invalid[] = $bad;
 }
-foreach ([[], [9, 9], range(1, 201)] as $ids) {
+foreach ([[], [9, 9], range(1, 201), ['unexpected_object_key' => 9]] as $ids) {
     $bad = $base;
     $bad['inscription_ids'] = $ids;
     $invalid[] = $bad;
