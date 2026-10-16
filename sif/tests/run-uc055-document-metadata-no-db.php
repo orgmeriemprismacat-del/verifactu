@@ -101,7 +101,7 @@ if ($validDb->prepares !== 1
 ++$count;
 
 // A non-throwing PDO driver must never produce a false READY when SQL fails.
-foreach (['prepare_false', 'execute_false', 'insert_id_false', 'insert_id_zero'] as $mode) {
+foreach (['prepare_false', 'execute_false', 'insert_id_false', 'insert_id_zero', 'insert_id_overflow'] as $mode) {
     $failingDb = new class($mode) extends PDO {
         public int $prepares = 0;
         public int $executes = 0;
@@ -140,6 +140,7 @@ foreach (['prepare_false', 'execute_false', 'insert_id_false', 'insert_id_zero']
             return match ($this->mode) {
                 'insert_id_false' => false,
                 'insert_id_zero' => '0',
+                'insert_id_overflow' => '9223372036854775808',
                 default => '123',
             };
         }
@@ -171,4 +172,4 @@ foreach (['prepare_false', 'execute_false', 'insert_id_false', 'insert_id_zero']
     ++$count;
 }
 
-echo "UC-055 document metadata boundary: {$count}/14 PASS (no database)\n";
+echo "UC-055 document metadata boundary: {$count}/15 PASS (no database)\n";
