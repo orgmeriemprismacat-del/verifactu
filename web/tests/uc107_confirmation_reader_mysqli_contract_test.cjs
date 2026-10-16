@@ -14,7 +14,9 @@ const variants = [
 let assertions = 0;
 for (const [file, consumer] of variants) {
   const source = fs.readFileSync(path.join(root, file), 'utf8');
-  assert.match(source, /LegacyPaymentToken::decode\(/); assertions++;
+  assert.match(source, /Uc107ConfirmationTokenV2::decode\(/); assertions++;
+  assert.match(source, /Uc107ConfirmationTokenV2\.php/); assertions++;
+  assert.doesNotMatch(source, /LegacyPaymentToken::decode\(/); assertions++;
   assert.match(source, /PayBrowserAccess::token\(/); assertions++;
   assert.match(source, /SELECT IDPAG FROM inscripcions WHERE ID=\?/); assertions++;
   assert.match(source, /\$stmt->bind_param\(["']i["'],\s*\$original_?[Ii]d\)/); assertions++;
