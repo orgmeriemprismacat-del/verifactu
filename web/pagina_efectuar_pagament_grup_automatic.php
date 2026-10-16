@@ -38,9 +38,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         exit('El pagament no està disponible temporalment.');
     }
 
-    $idpagText = trim((string) ($_POST['idPag'] ?? ''));
-    if ($idpagText === '' || !ctype_digit($idpagText)
-        || (int) $idpagText < 1
+    // HTTP form values must already be canonical decimal integers. Do not
+    // trim/cast arrays, exponent syntax, leading zeroes or whitespace into an
+    // IDPAG; the confirmed billing scope is tied to the exact original value.
+    $idpagInput = $_POST['idPag'] ?? null;
+    $idpagText = is_string($idpagInput) ? $idpagInput : '';
+    if (!preg_match('/^[1-9][0-9]*$/D', $idpagText)
         || (string) (int) $idpagText !== $idpagText) {
         http_response_code(409);
         exit('Identificador de pagament no autoritzat.');
@@ -59,18 +62,26 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                  FROM inscripcions
                  WHERE IDPAG=?
                    AND (`INSC CURS`='0' OR `INSC CURS`='1' OR `INSC CURS`='M')
-                 GROUP BY TIPUS_INSC"
+                 GROUP BY TIPUS_INSC LIMIT 2"
             );
             if (!$stmtPreflight) {
                 throw new RuntimeException('PAYMENT_NOT_AVAILABLE');
             }
-            $stmtPreflight->bind_param('i', $preflightIdpag);
-            $stmtPreflight->execute();
-            $stmtPreflight->bind_result($preflightType);
-            while ($stmtPreflight->fetch()) {
+            try {
+                // One type exactly: a second distinct type is mixed checkout,
+                // and a truncated/error result is never valid evidence.
+                if (!$stmtPreflight->bind_param('i', $preflightIdpag)
+                    || !$stmtPreflight->execute()
+                    || !$stmtPreflight->store_result()
+                    || $stmtPreflight->num_rows !== 1
+                    || !$stmtPreflight->bind_result($preflightType)
+                    || $stmtPreflight->fetch() !== true) {
+                    throw new RuntimeException('PAYMENT_GROUP_TYPE_UNAVAILABLE');
+                }
                 $preflightTypes[] = (string) $preflightType;
+            } finally {
+                $preflightDb->closeStmt();
             }
-            $preflightDb->closeStmt();
 
             // This handler is a PACK/GRUP-only payment route. Unknown/mixed
             // enrollments cannot fall through to a synthetic legacy DS_ORDER.
