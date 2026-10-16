@@ -16,7 +16,7 @@ use Prisma\Sif\Exception\SifException;
 final class SensitiveDiscountPublicLineFactory
 {
     /** @return array{amount:string,origin:string,text:string,mode:string,internal_reason:null,code:null,id:null,pct:null} */
-    public function fromApprovedSnapshot(array $case, array $operation, array $reviewWork): array
+    public function fromApprovedSnapshot(array $case, array $operation, array $reviewWork, array $projectionWork): array
     {
         if (($case['STATUS'] ?? null) !== 'APPROVED'
             || !in_array((string) ($case['DISCOUNT_TYPE'] ?? ''), ['5', '6', '7', '8'], true)
@@ -58,6 +58,26 @@ final class SensitiveDiscountPublicLineFactory
         if (!hash_equals((string)$reviewWork['PAYLOAD_HASH'],hash('sha256',$canonical))) {
             throw SifException::conflict('UC020b review journal hash changed.');
         }
+        // Prevent premature invoice release if an upstream producer marks the
+        // manual review DONE before the WEB projection/receipt is reconciled.
+        // Rows must be fetched by trusted server repositories, never supplied
+        // from a browser or an untrusted document.
+        if (($projectionWork['WORK_KIND'] ?? null) !== 'PRICE_PROJECTION'
+            || ($projectionWork['UUID_VALIDATION'] ?? null) !== $uuid
+            || ($projectionWork['UUID_EVIDENCE'] ?? null) !== $reviewWork['UUID_EVIDENCE']
+            || ($projectionWork['STATUS'] ?? null) !== 'DONE'
+            || trim((string)($projectionWork['ACTOR_ID'] ?? '')) === '') {
+            throw SifException::conflict('UC020b fiscal release requires a completed WEB projection receipt.');
+        }
+        $projection = SensitiveDiscountProjectionPayload::decodeVerified(
+            $projectionWork['PAYLOAD_JSON'] ?? null,
+            $projectionWork['PAYLOAD_HASH'] ?? null,
+            SensitiveDiscountProjectionPayload::DONE
+        );
+        if (($projection['review_sha256'] ?? null) !== $reviewWork['PAYLOAD_HASH']
+            || ($projection['actor_sha256'] ?? null) !== hash('sha256',(string)$projectionWork['ACTOR_ID'])) {
+            throw SifException::conflict('UC020b completed WEB projection has a different review or actor.');
+        }
         $raw = $case['RULE_SNAPSHOT_JSON'] ?? null;
         try {
             $rule = is_string($raw) ? json_decode($raw, true, 32, JSON_THROW_ON_ERROR) : null;
@@ -98,4 +118,5 @@ final class SensitiveDiscountPublicLineFactory
             'pct' => null,
         ];
     }
+
 }

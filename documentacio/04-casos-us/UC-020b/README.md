@@ -148,3 +148,8 @@ La barrera WEB s'ha tornat a reconciliar amb `main@1253b53091fbee6b62f107f80cffe
 [Preflight de projecció WEB–SIF i alliberament fiscal](13-preflight-projeccio-2026-10-16.md): servei read-only, 41 proves fakePDO PASS, cap preu ni cobrament habilitat. La línia pública exigeix REVIEW UC116 en estat DONE, amb 21 proves pures PASS. Total del lot actual: 134 PASS / 0 FAIL i 10 lints PHP; les proves d'entorn segueixen expressament diferides. El control de cobrament coordinat, la projecció WEB CAS i la recuperació inter-BD continuen com a dependències NO-GO.
 
 El writer WEB posterior s'ha reconciliat també amb el parseig UC-020a de `main` i el mutex UC-107: si el tipus recalculat encara és 5–8, l'error allibera el mutex abans de retornar 503. Sense activar el circuit.
+
+
+## 14. Journal, reconfirmació i recuperació inter-BD — continuació 16/10/2026
+
+[Contractes i proves revalidats](14-journal-reconfirmacio-recuperacio-2026-10-16.md): preparació durable `PRICE_PROJECTION/WAITING_RECONFIRMATION`, confirmació server-side `READY_FOR_WEB`, payload SHA-256 canònic malgrat JSON reordenat per MySQL, política de recuperació i bloqueig fiscal fins a `REVIEW/DONE` **i** `PRICE_PROJECTION/DONE` amb rebut WEB verificat. **244/244 PASS en 9 runners i 18/18 lints PHP** sobre còpies locals de blobs exactes, sense MySQL ni HTTP. SUPERADA PARCIALMENT la descripció del factory fiscal de la secció anterior que només exigia REVIEW/DONE. No s'ha creat el projector mutador inter-BD per no obrir una finestra de cobrament sense el fence de #996. Estat UC-020b: PARCIAL / DRAFT / NO-GO; cap merge o activació.

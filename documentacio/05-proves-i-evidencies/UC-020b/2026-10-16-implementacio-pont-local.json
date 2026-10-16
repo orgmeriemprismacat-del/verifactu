@@ -136,5 +136,81 @@
     "full_writer_php_lint": "NO EXECUTAT",
     "http_mysql": "NO EXECUTAT"
   },
-  "main_latest_checked": "b3673d625adf2ded061e26f5eda278ae0b26a674"
+  "main_latest_checked": "b3673d625adf2ded061e26f5eda278ae0b26a674",
+  "continuation_2026_10_16": {
+    "previous_pr_head": "177e95bb7954af6bca50b9ec279b693cbd94e980",
+    "php_version": "8.4.24",
+    "main_at_start": "23d37db9ceb5b919fd9349ee1aee0c7cf9de0c0c",
+    "new_source_manifest": {
+      "sif/src/Service/SensitiveDiscountProjectionPayload.php": "97d1c929c124b74bf6b9ad771488eb4643420bfb",
+      "sif/src/Service/SensitiveDiscountProjectionJournal.php": "63a400666e46f57866d53ac2449e3b9b619243ee",
+      "sif/src/Service/SensitiveDiscountProjectionReconfirmation.php": "39b5be52e5426e3348feba41391f6fa3d2782f28",
+      "sif/src/Service/SensitiveDiscountProjectionRecoveryPolicy.php": "ce07ce7ce64732b9f0f114bb5288419d63426140",
+      "sif/src/Service/SensitiveDiscountPublicLineFactory.php": "f4adfe3ca840ad0ba599fb951dbef63ac7b70bc0",
+      "sif/tests/run-uc020b-projection-payload-pure.php": "89eb0c13ac981d96e53114587372f4b8e10c0332",
+      "sif/tests/run-uc020b-projection-journal-fakepdo.php": "f5d4b0dc2ce22d12464ba0c18f5b09d4213cdc19",
+      "sif/tests/run-uc020b-projection-reconfirmation-fakepdo.php": "f9f2f0ee56f845ae287983e8c04cded0118bddaa",
+      "sif/tests/run-uc020b-projection-recovery-pure.php": "912728e398d882f47641ee4ca52d671ee2c4e400",
+      "sif/tests/run-uc020b-public-line-pure.php": "6589fbd27259b75f218d1bae64c2d9374b350b30"
+    },
+    "all_test_cases": [
+      [
+        "run-uc020b-case-registration-fakepdo.php",
+        25
+      ],
+      [
+        "run-uc020b-approved-amount-fakepdo.php",
+        27
+      ],
+      [
+        "run-uc020b-denial-offer-pure.php",
+        20
+      ],
+      [
+        "run-uc020b-projection-preflight-fakepdo.php",
+        41
+      ],
+      [
+        "run-uc020b-public-line-pure.php",
+        26
+      ],
+      [
+        "run-uc020b-projection-journal-fakepdo.php",
+        32
+      ],
+      [
+        "run-uc020b-projection-reconfirmation-fakepdo.php",
+        25
+      ],
+      [
+        "run-uc020b-projection-payload-pure.php",
+        22
+      ],
+      [
+        "run-uc020b-projection-recovery-pure.php",
+        26
+      ]
+    ],
+    "cases_pass": 244,
+    "cases_fail": 0,
+    "php_lint_pass": 18,
+    "tests_executed_locally": true,
+    "db_kind": "PDO fake, no pdo_mysql",
+    "stages": {
+      "WAITING_RECONFIRMATION": "SIF durable, no payment",
+      "READY_FOR_WEB": "SIF signed consent, still no WEB mutation",
+      "DONE": "not produced by this lot; reserved for verified WEB receipt"
+    },
+    "not_executed": [
+      "MySQL/InnoDB real locks and two DBs",
+      "HTTP/HMAC and UI",
+      "web CAS and durable WEB receipt",
+      "Redsys and payment gate",
+      "SMTP/outbox",
+      "PDF and AEAT",
+      "pre-production/production",
+      "DDL, migrations, deployment or flags"
+    ],
+    "note": "The only code changed in this continuation is new SIF components and the strict existing fiscal component; no shared WEB/UC116/payment runtime files changed."
+  }
 }
