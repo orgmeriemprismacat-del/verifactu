@@ -209,7 +209,10 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         }
 
         $frozen = $payload['fiscal_snapshot']['invoice']['billing'] ?? null;
-        if (is_array($frozen) && $frozen !== $billing) {
+        // The immutable snapshot is mandatory for complete invoices.
+        // Missing evidence must fail closed rather than trusting a mutable
+        // projection of billing that merely resembles an AEAT recipient.
+        if (!is_array($frozen) || $frozen !== $billing) {
             throw SifException::conflict('PDF recipient differs from immutable fiscal snapshot');
         }
 
