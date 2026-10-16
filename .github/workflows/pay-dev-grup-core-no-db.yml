@@ -14,6 +14,7 @@ on:
       - 'sif/src/Service/PrivatePaymentNotificationWorker.php'
       - 'sif/tests/run-uc016-group-private-notification-no-db.php'
       - 'sif/tests/run-uc019-supplemental-pure.php'
+      - 'sif/tests/run-pay-dev-grup-core-release-contract.php'
       - 'sif/config/pay-domain-deployment.json'
       - 'web/inc/SifRedsysGroupIntentClient.php'
       - 'sif/tests/run-uc016-group-*.php'
@@ -75,6 +76,7 @@ jobs:
             sif/src/Service/PrivatePaymentNotificationWorker.php \
             sif/tests/run-uc016-group-private-notification-no-db.php \
             sif/tests/run-uc019-supplemental-pure.php \
+            sif/tests/run-pay-dev-grup-core-release-contract.php \
             web/tests/uc016_group_intent_curl_no_network.php
           do
             php -l "$file"
@@ -104,3 +106,4 @@ jobs:
           set -eu
           php sif/tests/run-uc003-release-manifest-contract.php
           php sif/tests/run-uc052-release-manifest-contract.php
+          php sif/tests/run-pay-dev-grup-core-release-contract.php
