@@ -38,6 +38,11 @@ final class CourseBillingConfirmationPolicy
         }
         $billing['nif'] = strtoupper(preg_replace('/[\s.\-]/', '', $billing['nif']));
         $billing['country'] = strtoupper($billing['country']);
+        // UC-128: enforce the minimum confirmed Spanish fiscal address at the
+        // signed PAY -> SIF boundary, without inventing postal correspondence.
+        if ($billing['country'] === 'ES' && $billing['province'] === '') {
+            throw SifException::validation('Invalid UC014 billing province');
+        }
         if (!preg_match('/^[A-Z0-9]{5,20}$/D', $billing['nif'])
             || !preg_match('/^[A-Z]{2}$/D', $billing['country'])
             || filter_var($billing['email'], FILTER_VALIDATE_EMAIL) === false) {
