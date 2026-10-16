@@ -14,6 +14,8 @@ include("../Template.php");
 include("../MailSMTPComvive.php");
 include("../MailSMTP.php");
 require_once __DIR__ . '/../inc/PackConfirmationToken.php';
+require_once __DIR__ . '/../inc/GroupedPaymentAccessToken.php';
+require_once __DIR__ . '/../inc/GroupedPaymentTokenPolicy.php';
 
 function uc015PackRequestPayload(array $request) {
 	$fields = [
@@ -474,13 +476,25 @@ try {
 	$idPag = $connexio->reserveIdPag();
 	// La reserva és persistent i el lock queda alliberat dins reserveIdPag().
 
-	$ivlen = openssl_cipher_iv_length($cipher);
-	$iv = openssl_random_pseudo_bytes($ivlen);
-	$ciphertext_raw = openssl_encrypt($idPag, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-	$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-	$hashIdPag = base64_encode( $iv.$hmac.$ciphertext_raw );
-
-	$urlIdPag = PrismaPayUrls::url('/pagaments/').$hashIdPag;
+	// UC-015 SEC-015-02: new invitation tokens are opt-in until the
+	// historical-link TTL/reissue policy is approved. The secret stays private.
+	if (GroupedPaymentTokenPolicy::cutoverEnabled()) {
+		$hashIdPag = GroupedPaymentAccessToken::encode(
+			$idPag, (string) $keyEncr, GroupedPaymentTokenPolicy::expiryFromEnvironment()
+		);
+	} else {
+		// Historical format only for the inactive cutover/drainage period.
+		$ivlen = openssl_cipher_iv_length($cipher);
+		$iv = openssl_random_pseudo_bytes($ivlen);
+		$ciphertext_raw = openssl_encrypt($idPag, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
+		$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
+		$hashIdPag = base64_encode($iv . $hmac . $ciphertext_raw);
+	}
+	// A fragment is not sent in HTTP requests or Referer. The PAY page
+	// exchanges gp2 by same-origin POST into a scoped HttpOnly cookie.
+	$urlIdPag = PrismaPayUrls::url('/pagaments/')
+		. (str_starts_with($hashIdPag, GroupedPaymentAccessToken::PREFIX) ? '#' : '')
+		. $hashIdPag;
 
 	$titolPack = $textTitolCurs->obtenirText();
 	$pagFrac = $textPagFrac->obtenirText();
