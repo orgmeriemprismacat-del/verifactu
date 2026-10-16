@@ -65,6 +65,15 @@ foreach ($variants as $name => [$policy, $key, $scope, $normalize]) {
                 "$name rejects invisible-only fiscal $field");
         }
     }
+    // Operator/checkout parity: reject private-use and unassigned-only fiscal text.
+    foreach (["\u{E000}", "\u{0378}"] as $nonVisible) {
+        foreach (['province', 'name', 'address', 'cp', 'city'] as $field) {
+            $bad = $raw;
+            $bad['billing'][$field] = $nonVisible;
+            rejects(static fn () => $normalize($bad), 422,
+                "$name rejects Unicode category C-only fiscal $field");
+        }
+    }
     foreach (['name', 'address', 'cp', 'city'] as $requiredField) {
         $bad = $raw;
         $bad['billing'][$requiredField] = "\u{00A0}\u{00A0}";
@@ -85,4 +94,4 @@ foreach ($variants as $name => [$policy, $key, $scope, $normalize]) {
     $changed[$key]['amount'] = '91.00';
     rejects(static fn () => $normalize($changed), 409, "$name cannot switch commercial scope");
 }
-echo "UC128 delegated SIF policies: {$passed}/93 PASS\n";
+echo "UC128 delegated SIF policies: {$passed}/123 PASS\n";
