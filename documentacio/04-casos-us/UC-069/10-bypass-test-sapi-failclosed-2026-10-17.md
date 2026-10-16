@@ -1,0 +1,36 @@
+# UC-069 · Enduriment del guard de consentiment fiscal en entorn TEST HTTP
+
+**17/10/2026 — IMPLEMENTAT I PROVAT FOCALMENT A LA BRANCA #944, NO INTEGRAT.** Main de revisió: `89859625f94629c56d83649cf7c62358a962f22d`. PR #944: `audit/uc069-snapshot-fiscal-20261016`, OPEN/DRAFT. Dependència propietària #852: `5d5b88abf0efa89c3bd4d91d3b03f8b2c88a09fa`. Sense merge, desplegament, FTP, migració, activació ni dades reals.
+
+## Defecte reproduït abans de corregir
+
+La política de `sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php` **permetia un `confirmationWriter=null` amb `SIF_ENV=test/testing` independentment de `PHP_SAPI`**. En el projecte, `test` també és un entorn HTTP `pay-test.prisma.cat` amb BD `sif_test`, no només una prova aïllada. Per tant, aquesta excepció de compatibilitat podia ometre la postcondició d'evidència `billing_profile_history + sif_audit_event` en un procés HTTP si la resta d'autoritzacions permetien arribar al servei. No consta factura indeguda ni cap exploitació amb dades reals.
+
+**Reproducció local controlada:** classes exactes GitHub, PHP **8.4.24** i `php -S 127.0.0.1` amb router sintètic sense DB, sessió, HMAC, emissió ni configuració real: `SIF_ENV=test`, es crida `assertCanIssue(null, 'test')`. Abans: **HTTP 200** amb `PHP_SAPI=cli-server`. Després: **HTTP 403** amb el mateix router i procés. És una prova de la branca de consentiment, **no** prova HTTP/TLS/HMAC de negoci.
+
+## Correcció integrada només en la PR propietària
+
+- `sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php`: el cas sense callback només admet `test/testing` **i** `PHP_SAPI === 'cli'`. SAPI web `cli-server`, `fpm-fcgi`, `cgi-fcgi` i `apache2handler` queden fora de l'excepció. Sense escriptor/acceptació → **403** abans de crear factura. El camí amb `confirmationWriter` conserva `wrapForIssuer` i exigeix `assertRecorded` dins la transacció. Blob antic `b83948270618e2fe9e04f582e0503ea2dde533d7`; blob nou `34931684362d06c39f271065af90eb626f49f66d`; [commit `7d9cd0e`](https://github.com/orgmeriemprismacat-del/verifactu/commit/7d9cd0e124cea2332d871ce2a4cd54429846218d).
+- Runner executable `sif/tests/run-uc069-sapi-consent-no-db.php`: casos de política per entorn/SAPI sintètic, `assertCanIssue` real i `wrapForIssuer` sense BD. Blob `bbcd51f9e7f677aa2e76323122f6235243e5824f`; [commit `eb03a03`](https://github.com/orgmeriemprismacat-del/verifactu/commit/eb03a03ddd0e1c78f088bbad729d3e4bb2dd2642).
+- Workflow propietari `.github/workflows/uc069-confirmation-pure.yml`: path trigger, `php -l` i `php -n` per runner nou. Blob `ca27941013053b1fa973740e85655a9c986801c8`; [commit `1b0344e`](https://github.com/orgmeriemprismacat-del/verifactu/commit/1b0344e743d25e011badebf5579d7d216ea322f0).
+
+**SUPERADA PARCIALMENT** l'antiga frase «TEST sintètic pot ometre el callback»: ara només TEST *PHP CLI*, no el servidor TEST. Es conserva el bypass dels tests CLI purs existents; els canals HTTP no estan activats.
+
+## Comprovacions executades en aquesta represa
+
+| Execució focal | Resultat | Límit |
+| --- | --- | --- |
+| Fitxer guard vell i `SifException` copiats exactament i comparats per Git blob | PASS de procedència `b8394827` i `666b776e` | Sense checkout general |
+| `php -S` amb el guard original / `SIF_ENV=test` | HTTP **200**, defecte reproduït | Router sintètic de prova, no PAY real |
+| `php -S` amb el guard corregit / mateix router | HTTP **403**, corregit | Sense HMAC, DB o factura |
+| `php -n sif/tests/run-uc069-sapi-consent-no-db.php` | **24 PASS / 0 FAIL** | Predicat pur + controls de servei, no HTTP |
+| `php -l` del guard i runner | **2 PASS** | Només sintaxi |
+| Comparació de blobs GitHub ↔ fitxers locals modificats | **2/2 PASS** (`34931684` / `bbcd51f9`) | No suite total |
+
+Evidència serialitzada: [2026-10-17-test-sapi-consent.json](../../05-proves-i-evidencies/UC-069/2026-10-17-test-sapi-consent.json). Les execucions i els SHA d'altres documents/PR són anteriors i no s'han reexecutat aquí.
+
+## Dependència del front #852 i criteri de tancament
+
+A `sif/src/Service/InvoiceService.php::issueInvoice` (propietat exclusiva de #852), el fallback **si `InvoiceBeforePaymentFiscalConsentGate` és absent** encara admet `SIF_ENV=test/testing` sense restringir `PHP_SAPI`. És una altra via condicional d'omissió; **no s'ha modificat aquest fitxer** per evitar un canvi competidor. [Defecte, prova i correcció indicada directament a #852](https://github.com/orgmeriemprismacat-del/verifactu/pull/852#issuecomment-6225859520). Fins que #852 corregeixi el fallback, **NO-GO** per a l'emissió UC004 amb codi parcial. Tampoc es pot donar per resolta la UC-069 de tots els canals per aquesta millora.
+
+La resta de dependències continuen sota #945/#942 (dades fiscals, NIF/IDOtro), #871 (precisió), #856 (multireceptor) i #885 (CURS). **NO EXECUTAT / expressament ajornat:** MySQL/nonce/locks, HTTP/TLS/HMAC d'entorn, navegador, Redsys, PDF/QR/XML/AEAT, SMTP, hosting i E2E. Cap aprovació de política fiscal internacional ni activació d'IDOtro.
