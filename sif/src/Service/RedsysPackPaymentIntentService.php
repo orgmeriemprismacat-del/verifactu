@@ -269,6 +269,12 @@ final class RedsysPackPaymentIntentService
             if ($this->strictCents($fiscal['contract_total']) !== $contract) {
                 throw SifException::conflict('Frozen PACK contract differs from SIF commercial obligation');
             }
+            // Checked against locked fiscal coverage; an unchanged legacy
+            // WEB projection is not proof of a previous CHARGE or valid F1.
+            PackSharedProjectedBalanceGuard::assertMatches(
+                $snapshot, (string) $fiscal['contract_total'],
+                (string) $fiscal['paid_before'], $requestedAmount
+            );
             // Never charge Redsys if the current single-recipient SIF
             // issuer cannot honor the PAY-confirmed fiscal identity.
             if (isset($snapshot['confirmed_billing'])) {
