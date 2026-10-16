@@ -137,6 +137,16 @@ final class RedsysCoursePaymentStatusService
         if ($intentStatus === 'REVIEW' || $notificationStatus === 'REVIEW') {
             return $this->result($dsOrder, $idpag, 'REVIEW', null, null, null);
         }
+        // Only these values occur in the canonical intent lifecycle. Unknown
+        // states must not project a successful or awaiting bank outcome.
+        if ($intentStatus !== 'PENDING') {
+            return $this->result($dsOrder, $idpag, 'REVIEW', null, null, null);
+        }
+        if ($notification !== null
+            && !in_array($notificationStatus, ['RECEIVED', 'VALIDATED', 'ERROR'], true)
+        ) {
+            return $this->result($dsOrder, $idpag, 'REVIEW', null, null, null);
+        }
         if ($notification === null) {
             return $this->result(
                 $dsOrder, $idpag,
@@ -166,7 +176,7 @@ final class RedsysCoursePaymentStatusService
             );
         }
 
-        if ($notificationStatus !== 'VALIDATED') {
+        if ($notificationStatus === 'RECEIVED') {
             return $this->result($dsOrder, $idpag, $this->pendingStatus($intent, $now), null, null, null);
         }
 
@@ -223,6 +233,10 @@ final class RedsysCoursePaymentStatusService
                 return $this->result($dsOrder, $idpag, 'REVIEW', $queueStatus, null, null);
             }
             if (!is_array($workerResult) || ($workerResult['ok'] ?? null) !== true
+                || (array_key_exists('status', $workerResult)
+                    && $workerResult['status'] !== null
+                    && $workerResult['status'] !== ''
+                    && $workerResult['status'] !== 'PROCESSED')
                 || !is_string($workerResult['uuid_factura'] ?? null)
                 || !is_string($workerResult['uuid_payment'] ?? null)
                 || !hash_equals($uuidFactura, $workerResult['uuid_factura'])
@@ -242,6 +256,9 @@ final class RedsysCoursePaymentStatusService
         }
 
         if ($queueStatus === 'INCIDENT') {
+            return $this->result($dsOrder, $idpag, 'REVIEW', $queueStatus, null, null);
+        }
+        if (!in_array($queueStatus, ['QUEUED', 'RETRY', 'PROCESSING'], true)) {
             return $this->result($dsOrder, $idpag, 'REVIEW', $queueStatus, null, null);
         }
 
