@@ -47,6 +47,12 @@ final class LegacyCourseSnapshotRepository
         }
 
         $context = ['inscription' => $inscription, 'course' => $course];
+        if (($inscription['USOC_PAYMENT_MODEL'] ?? null) === 'ENTITY_FINANCING') {
+            // This reader selects only WEB-approved, unrevoked contract prices
+            // for this specific inscription and course edition.
+            $context['usoc_approved_terms'] = (new UsocApprovedContractQuoteReader())
+                ->load($legacyDb, $inscription, $course);
+        }
         // Off by default on PAY/SIF to preserve current courses until WEB
         // migration, dual-host configuration and fiscal regression tests pass.
         // Enabling the WEB writer alone is not permission to issue invoices.
