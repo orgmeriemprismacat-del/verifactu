@@ -20,11 +20,13 @@ class mysqli
     public bool $breakResponsibleFetch = false;
     public bool $breakFetch = false;
     public bool $breakEnd = false;
-    public function __construct(public array $members, public array $responsibles) {}
+    public bool $breakTypeFetch = false;
+    public bool $breakTypeStore = false;
+    public function __construct(public array $members, public array $responsibles, public array $paymentTypes = [['G']]) {}
     public function prepare(string $sql): FakeGroupStmt
     {
         $this->queries[] = $sql;
-        $stmt = new FakeGroupStmt($this, str_contains($sql, 'FROM respGrups'));
+        $stmt = new FakeGroupStmt($this, str_contains($sql, 'FROM respGrups'), str_contains($sql, 'GROUP BY TIPUS_INSC'));
         $this->statements[] = $stmt;
         return $stmt;
     }
@@ -36,9 +38,10 @@ final class FakeGroupStmt
     private array $refs = [];
     private int $offset = 0;
     private array $rows;
-    public function __construct(private mysqli $db, private bool $responsible)
+    public function __construct(private mysqli $db, private bool $responsible, private bool $paymentType)
     {
-        $this->rows = $responsible ? $db->responsibles : $db->members;
+        $this->rows = $paymentType ? array_slice($db->paymentTypes, 0, 2)
+            : ($responsible ? $db->responsibles : $db->members);
     }
     public function bind_param(string $types, &...$values): bool
     {
@@ -59,12 +62,14 @@ final class FakeGroupStmt
     }
     public function store_result(): bool
     {
+        if ($this->paymentType && $this->db->breakTypeStore) return false;
         $this->num_rows = count($this->rows);
         return true;
     }
     public function fetch(): ?bool
     {
         if ($this->responsible && $this->db->breakResponsibleFetch) return false;
+        if ($this->paymentType && $this->db->breakTypeFetch) return false;
         if (!$this->responsible && $this->db->breakFetch && $this->offset >= 1) return false;
         if (!$this->responsible && $this->db->breakEnd && $this->offset >= 1) return null;
         if (!isset($this->rows[$this->offset])) return null;
@@ -179,5 +184,76 @@ $test('more than 2000 participants fail closed', static function () use ($respon
     for ($i = 1; $i <= 2001; ++$i) $rows[] = [$i, 'G', '0.01', '0.00'];
     $expectReject(new mysqli($rows, $responsible), '1.00', 'GROUP_PAYMENT_SCOPE_NOT_AVAILABLE');
 });
+// The exact same class also owns the PAY preflight that chooses PACK vs GRUP.
+foreach ([
+    'one' => ['1', 1],
+    'group' => ['950', 950],
+    'maximum PHP integer' => [(string) PHP_INT_MAX, PHP_INT_MAX],
+] as $name => [$raw, $wanted]) {
+    $test('canonical IDPAG accepted: ' . $name, static function () use ($raw, $wanted, $check): void {
+        $check(GroupBillingScopeReader::canonicalIdpag($raw) === $wanted, 'parsed wrong IDPAG');
+    });
+}
+foreach ([
+    null, '', '0', '0950', ' 950', '950 ', "950\n", '1e3', '0x10',
+    '950.0', '-950', 950, 950.0, true, ['950'], ((string) PHP_INT_MAX) . '0',
+] as $index => $raw) {
+    $test('canonical IDPAG rejected #' . $index, static function () use ($raw, $check): void {
+        try { GroupBillingScopeReader::canonicalIdpag($raw); }
+        catch (RuntimeException $e) {
+            $check($e->getMessage() === 'GROUPED_PAYMENT_IDPAG_INVALID', 'wrong error');
+            return;
+        }
+        throw new RuntimeException('malformed IDPAG accepted');
+    });
+}
+foreach (['G', 'P'] as $expected) {
+    $test('single verified checkout type ' . $expected, static function () use ($members, $responsible, $expected, $check): void {
+        $db = new mysqli($members, $responsible, [[$expected]]);
+        $type = GroupBillingScopeReader::activePaymentType($db, 950);
+        $check($type === $expected, 'unexpected type');
+        $check(count($db->queries) === 1
+            && str_contains($db->queries[0], 'GROUP BY TIPUS_INSC LIMIT 2'), 'unbounded/multiple queries');
+        $check(count($db->statements) === 1 && $db->statements[0]->closed, 'classification statement leaked');
+    });
+}
+foreach ([
+    'zero active types' => [],
+    'mixed PACK and GRUP' => [['G'], ['P']],
+    'unsupported type' => [['CURS']],
+] as $name => $types) {
+    $test('checkout classification rejects ' . $name, static function () use ($members, $responsible, $types, $check): void {
+        $db = new mysqli($members, $responsible, $types);
+        try { GroupBillingScopeReader::activePaymentType($db, 950); }
+        catch (RuntimeException $e) {
+            $check($e->getMessage() === 'PAYMENT_GROUP_TYPE_UNAVAILABLE', 'incorrect denial');
+            $check(count($db->statements) === 1 && $db->statements[0]->closed, 'rejected classification cursor leaked');
+            return;
+        }
+        throw new RuntimeException('invalid or mixed group type admitted');
+    });
+}
+foreach (['breakExecute', 'breakTypeStore', 'breakTypeFetch'] as $property) {
+    $test('classification cursor closed on ' . $property, static function () use ($members, $responsible, $property, $check): void {
+        $db = new mysqli($members, $responsible, [['G']]);
+        $db->{$property} = true;
+        try { GroupBillingScopeReader::activePaymentType($db, 950); }
+        catch (RuntimeException $e) {
+            $check(count($db->statements) === 1 && $db->statements[0]->closed, 'SQL error leaked cursor');
+            return;
+        }
+        throw new RuntimeException('failed SQL returned authorized type');
+    });
+}
+$test('invalid classification IDPAG never opens a query', static function () use ($members, $responsible, $check): void {
+    $db = new mysqli($members, $responsible);
+    try { GroupBillingScopeReader::activePaymentType($db, 0); }
+    catch (RuntimeException $e) {
+        $check($db->queries === [], 'invalid IDPAG reached SQL');
+        return;
+    }
+    throw new RuntimeException('invalid IDPAG accepted');
+});
+
 printf("UC-016 full scope fake mysqli: PASS %d / FAIL %d\n", $pass, $fail);
 exit($fail === 0 ? 0 : 1);
