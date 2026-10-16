@@ -40,7 +40,7 @@ final class GroupReceiptMailPolicy
         $chargedCents = self::cents($amount);
         $allocations = $payload['invoice_allocations'] ?? null;
         if (!is_array($allocations) || !array_is_list($allocations)
-            || $allocations === [] || count($allocations) > 100) {
+            || $allocations === []) {
             throw new \RuntimeException('GRUP receipt fiscal allocations are invalid');
         }
         $allocatedCents = 0;
@@ -79,7 +79,7 @@ final class GroupReceiptMailPolicy
         }
 
         $ids = $payload['inscription_ids'] ?? null;
-        if (!is_array($ids) || !array_is_list($ids) || $ids === [] || count($ids) > 1000) {
+        if (!is_array($ids) || !array_is_list($ids) || $ids === []) {
             throw new \RuntimeException('GRUP receipt participant scope is invalid');
         }
         $participants = [];
@@ -90,26 +90,10 @@ final class GroupReceiptMailPolicy
             }
             $participants[$id] = true;
         }
-        $placeholders = implode(', ', array_fill(0, count($participants), '?'));
-        $membersQuery = $legacy->prepare(
-            'SELECT ID, IDPAG, TIPUS_INSC FROM inscripcions WHERE ID IN (' . $placeholders . ')'
-        );
-        $membersQuery->execute(array_keys($participants));
-        $members = $membersQuery->fetchAll(\PDO::FETCH_ASSOC);
-        if (!is_array($members) || count($members) !== count($participants)) {
-            throw new \RuntimeException('GRUP receipt participant scope has changed');
-        }
-        foreach ($members as $member) {
-            $id = self::positiveId($member['ID'] ?? null);
-            if (!isset($participants[$id]) || (int) ($member['IDPAG'] ?? 0) !== $idpag
-                || ($member['TIPUS_INSC'] ?? null) !== 'G') {
-                throw new \RuntimeException('GRUP receipt participant no longer matches its group');
-            }
-            unset($participants[$id]);
-        }
-        if ($participants !== []) {
-            throw new \RuntimeException('GRUP receipt participant scope is incomplete');
-        }
+        // The original member scope was verified atomically when the outbox
+        // was created. Later academic changes/withdrawals may legitimately
+        // alter today's WEB rows; they must not erase an earlier paid receipt.
+        // No participant identifiers or invoice details appear in the mail.
 
         $responsibleQuery = $legacy->prepare('SELECT CORREU FROM respGrups WHERE IDPAG = ?');
         $responsibleQuery->execute([$idpag]);
