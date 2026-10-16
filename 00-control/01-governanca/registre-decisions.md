@@ -1,5 +1,19 @@
 # Registre de decisions
 
+## 2026-10-16 · DEC-UC088-PAGAMENT-CONJUNT-MULTIRECEPTOR-2026-10-16-01 · Un rebut, diverses factures legítimes
+
+**ACORDADA FUNCIONALMENT** per la responsable («em sembla bé» a l'exemple de 200 €, dos receptors fiscals, dues factures de 100 € i dues assignacions). Un cobrament extern confirmat ha de continuar sent **un únic CHARGE / UUID_PAYMENT**, encara que legalment corresponguin **N factures amb receptors diferents**. Les N assignacions han de quadrar en cèntims, sense duplicar el moviment bancari, i l'agrupació fiscal depèn de receptor i emissor acreditats, cobertura anterior i normativa. **No és autorització fiscal ni desplegament**: el connector N factures/1 CHARGE i la confirmació immutable del receptor per inscripció continuen pendents; fins llavors REVIEW.
+
+**Traçabilitat:** [contracte i alternatives aprovades](DECISIONS-UC088-PERIMETRE-MULTIRECEPTOR-2026-10-16.md), [UC-088 abast vigent en branca](../../documentacio/04-casos-us/UC-088/02-abast-aprovat-multireceptor-2026-10-16.md). Aplica DEC-FRAC-2026-10-11-01..06 i DEC-INT-PACK-GRUP-2026-10-12-01; **SUPERADA PER** aquestes decisions la regla antiga de factura única per pagament. #856 i #932 segueixen en branca. #838, writer WEB.fact_rels, ja fusionada a main (no prova d'entorn). Estat: DOCUMENTAT en aquesta branca; executor NO ACREDITAT, proves/entorn NO EXECUTAT.
+
+## 2026-10-16 · DEC-UC088-DESCOMPTE-AMICS-APARCAT-2026-10-16-02 · Variant d'amics fora de prioritat
+
+**ACORDADA SUSPENSIÓ DE PRIORITAT** per la responsable («el descompte d'amics no se si el tornarem a aplicar. de moment aparca aquest cas»). No completar ni activar ara aquesta variant; no fer-la bloquejant de la UC-088 general, preservar el codi i la documentació històrics. [PR #948](https://github.com/orgmeriemprismacat-del/verifactu/pull/948) **draft, APARCADA; no merge/desplegament**. Això **no supera** l'assignador general IDPAG ni n'autoritza el cutover. Detall i criteri de reactivació al [registre monogràfic](DECISIONS-UC088-PERIMETRE-MULTIRECEPTOR-2026-10-16.md).
+
+## 2026-10-16 · DEC-UC098-LLIBRES-CIRCUIT-HISTORIC-2026-10-16-01 · Llibres d'una societat diferent, venda cessada
+
+**FET DE NEGOCI CONFIRMAT** per la responsable («Era una societat diferent i ja no en venem»). La venda de llibres provenia d'una entitat jurídica diferent i **no és activitat comercial vigent**; per tant, implementar ara una compra nova de curs+llibre no és requisit de tancament de la UC-088 activa. Conservar UC-098 i la traça documental/fiscal de l'històric, sense inventar emissor o esborrar registres; en cas de represa requerir una nova decisió i qualificació. **No es declara UC-098 completada**. Detall [aquí](DECISIONS-UC088-PERIMETRE-MULTIRECEPTOR-2026-10-16.md).
+
 ## 2026-10-15 · DEC-BD-CREDENCIALS-2026-10-15-01 · Credencials diferents per cada base de dades i entorn
 
 **Confirmació expressa de la responsable:** cadascuna de les bases de dades té una contrasenya diferent; la configuració mai no ha de presumir que DEV, PRE i PROD comparteixen contrasenya, ni que WEB, SIF i intranet comparteixen usuari/contrasenya. La reutilització del marcador genèric `<secret>` de les plantilles era ambigua i queda **SUPERADA PER** aquesta separació explícita.
