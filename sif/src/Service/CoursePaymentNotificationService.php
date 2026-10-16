@@ -19,7 +19,7 @@ final class CoursePaymentNotificationService
         array $legacyPaymentSync
     ): array {
         $dsOrder = trim($dsOrder);
-        if ($dsOrder === '') {
+        if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder)) {
             throw SifException::validation('Missing course notification DS_ORDER');
         }
 
@@ -46,17 +46,29 @@ final class CoursePaymentNotificationService
 
         $snapshotIdpag = $payment['idpag'] ?? $inscription['IDPAG'] ?? null;
         $snapshotIdInsc = $inscription['ID'] ?? null;
-        if ($snapshotIdpag !== null && (int) $snapshotIdpag !== $idpag) {
+        if ($snapshotIdpag !== null
+            && $this->positiveInt($snapshotIdpag, 'Invalid course notification snapshot IDPAG') !== $idpag) {
             throw SifException::conflict('Course notification IDPAG does not match payment sync');
         }
-        if ($snapshotIdInsc !== null && (int) $snapshotIdInsc !== $idInsc) {
+        if ($snapshotIdInsc !== null
+            && $this->positiveInt($snapshotIdInsc, 'Invalid course notification snapshot inscription ID') !== $idInsc) {
             throw SifException::conflict('Course notification inscription does not match payment sync');
         }
 
-        $uuidFactura = trim((string) ($invoiceResult['uuid_factura'] ?? ''));
-        $uuidPayment = trim((string) ($invoiceResult['uuid_payment'] ?? ''));
-        $numVisible = trim((string) ($invoiceResult['num_visible'] ?? ''));
-        if ($uuidFactura === '' || $uuidPayment === '' || $numVisible === '') {
+        $uuidFacturaRaw = $invoiceResult['uuid_factura'] ?? null;
+        $uuidPaymentRaw = $invoiceResult['uuid_payment'] ?? null;
+        $numVisibleRaw = $invoiceResult['num_visible'] ?? null;
+        // Avoid converting unexpected arrays/floats to strings (or emitting
+        // PHP warnings) while validating a fiscal/economic identifier.
+        $uuidFactura = is_string($uuidFacturaRaw) ? trim($uuidFacturaRaw) : '';
+        $uuidPayment = is_string($uuidPaymentRaw) ? trim($uuidPaymentRaw) : '';
+        $numVisible = is_string($numVisibleRaw) || is_int($numVisibleRaw)
+            ? trim((string) $numVisibleRaw) : '';
+        // The notification may only refer to actual SIF identifiers, never
+        // free-form callback/browser values that merely look nonempty.
+        $uuidPattern = '/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di';
+        if (!preg_match($uuidPattern, $uuidFactura)
+            || !preg_match($uuidPattern, $uuidPayment) || $numVisible === '') {
             throw SifException::conflict('Course notification lacks persisted invoice/payment identity');
         }
 
@@ -132,15 +144,29 @@ final class CoursePaymentNotificationService
 
     private function positiveInt(mixed $value, string $message): int
     {
-        if (!is_numeric($value) || (int) $value <= 0) {
+        // Never coerce fractional/scientific IDs, booleans or an overflowing
+        // numeric string into another enrolment's identity.
+        if (!is_int($value) && !is_string($value)) {
+            throw SifException::validation($message);
+        }
+        $raw = (string) $value;
+        if (preg_match('/^[1-9][0-9]*$/D', $raw) !== 1) {
+            throw SifException::validation($message);
+        }
+        $id = (int) $raw;
+        if ($id < 1 || (string) $id !== $raw) {
             throw SifException::validation($message);
         }
 
-        return (int) $value;
+        return $id;
     }
 
     private function cents(mixed $value, string $message): int
     {
+        // A float has already lost its original decimal precision.
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation($message);
+        }
         $raw = trim(str_replace(',', '.', (string) $value));
         if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw)) {
             throw SifException::validation($message);
