@@ -2051,3 +2051,15 @@ El lot #990 (`fa5d8405af804b47b7f77efa827666231a6a28ce`) afegeix rebut privat vi
 Els deltes compartits s'han aplicat als fronts propietaris: #954 (`340a7b4b4a167e2fa7e24ac84ed89085c4eff81d`) per PACK/GRUP, #957 (`720256a4b805d1f6c1547b44838570e31968a998`) per al client CURS i #967 (`997f310279eb5b8d46a1d7b17ff583def5ab70c1`) per al manifest. Cap còpia competidora d'aquests fitxers a #990. Dossier vigent de la candidata: [08 · replay privat i escriptors compartits](https://github.com/orgmeriemprismacat-del/verifactu/blob/fa5d8405af804b47b7f77efa827666231a6a28ce/documentacio/04-casos-us/UC-107/08-replay-privat-i-escriptors-compartits-2026-10-16.md).
 
 Regla de negoci **ja acordada**, sense nova decisió pendent de clau/estats. Implementació només EN BRANQUES; main continua sent el seu propi estat. Les dues migracions de traça/rebut són **preparades, no aplicades**. 22 PHP i quatre JavaScript amb sintaxi comprovada; models i proves funcionals UC107 **NO EXECUTATS**, ajornats al final. REGAL/AMICS continuen aparcats. Ni aquesta documentació ni els commits acrediten tancament global, integració, hosting, proves físiques, merge o desplegament.
+
+
+### Tall final de la continuació UC107 — SUPERADA PARCIALMENT PER aquest estat
+
+Main reconsultat `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`, sense canvis des del tall anterior.
+Codi #990 `948475e2c53193938b207dc54d0fa2a4dfeb2087`; PACK/GRUP a #954 `eaa257cded13e621769ad017926ae97ce19ad886`; client CURS a #957 `720256a4b805d1f6c1547b44838570e31968a998`; manifest #967 `ae173a27d48cfe1950259f101a020a89033cb85a` (conservat també el seu test de staged dependencies concurrent).
+
+Els cinc writers vigents disposen de locks acadèmics comuns. Els tres individuals tenen replay privat de comprovant; PACK/GRUP conserven el seu replay i afegeixen rebuts durables per component abans d'SMTP, sense tokens alternatius de producte. La consulta anònima queda 410; POST, versions de caché i mòdul WebCrypto/sessionStorage connectats. El journal UC106, els seus errors SMTP, migració i recuperació CLI es conserven; el rebut de capacitat és una responsabilitat separada.
+
+**PASS executat: sintaxi 26 PHP + 4 JS**, parseig/paths JSON i invariants estàtiques. Els models individuals/de lot i el paquet funcional UC107 **NO s'han executat**, ajornats al final. Cinc workflows del head 948475e2c531 fallen amb cinc jobs steps=[]; cap execució de proves acreditada. Dues migracions preparades, NO aplicades. REGAL/AMICS aparcats, criteri fiscal/preu TALLER i validació física no certificats. No merge, deploy, FTP, DDL o flags.
+
+[Implementació, procedència i límits revalidats](https://github.com/orgmeriemprismacat-del/verifactu/blob/948475e2c53193938b207dc54d0fa2a4dfeb2087/documentacio/04-casos-us/UC-107/08-replay-privat-i-escriptors-compartits-2026-10-16.md). No presentar l'UC global com acabada per haver completat aquest lot candidat.
