@@ -66,3 +66,14 @@ Aquestes consultes **no poden detectar una intenció de navegador falsament reet
 - **Proves posteriors:** MySQL 8 aïllat amb dos processos, 0,01/0,02 i saldo concurrent, replay genèric→dedicat, factura única, rebut únic, lot únic, auditoria terminal, fallada postcommit, HTTP/TLS, navegador, permisos, documents/outbox si hi ha emissió i PRE abans de GO. No fer migracions ni activar flags sense autorització.
 
 **Resultat:** codi funcional acotat en #929/#903, no integrat; comprovació estàtica i diagnòstic incorporat en una PR documental/tècnica independent. UC-023 continua PARCIAL/NO-GO.
+
+## Actualització 17/10: diagnòstic per a la ruta manual directa #929
+
+El receptor #929 ara proposa el mateix writer de lots per **altes directes noves** i per a les del workspace. Per no confondre aquesta implementació en branca amb `main`, s'amplia la diagnosi de 3 a **5 sentències SELECT**, sense DML/DDL ni execució a cap BD:
+
+- D. Per `MANUAL|FRACCIO|EVENT:%`, quadratura independent dels totals de `payment_transaction`, `payment_allocation` i `enrollment_fund_movement`, amb cardinalitat d'una assignació i un lot i la mateixa factura. Les sumes es calculen en subconsultes agregades per separat per evitar duplicació quan es fan JOIN.
+- E. Validació de línia fiscal i `fact_rels` de la matrícula associada als lots de la mateixa ruta.
+- `MANUAL|FRACCIO|ID_INSC:%` **no** es tracta com una alta nova: és històric amb idempotència ambigua, només replay. La seva atribució pot requerir `REVIEW_REQUIRED` i conciliació, mai backfill automàtic.
+- El diagnòstic **no** converteix `#929` o `#903` en integrades ni resol el lifecycle #702.
+
+**PASS estàtic:** 5/5 sentències detectades com `SELECT` i cap ordre DML/DDL al nivell de sentència. **NO EXECUTAT:** MySQL 8, validació de la sintaxi al motor, resultats en còpia controlada, proves de dos processos. L'índex SQL de `factura_rectificacio.UUID_FACTURA_RECTIFICADA` i l'ordre de locks dels writers de rectificació han de contrastar-se abans de l'activació del nou guard de #929, sense migració executada aquí.
