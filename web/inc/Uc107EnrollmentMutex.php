@@ -9,6 +9,8 @@ declare(strict_types=1);
 interface Uc107EnrollmentMutexStore
 {
     public function acquire(string $lockName, int $timeoutSeconds): bool;
+    /** Fail-closed if the current DB session no longer owns the named lock. */
+    public function assertOwned(string $lockName): void;
     /** Current active enrollment ('0'/'1') visible under the acquired lock. */
     public function hasMatchingEnrollment(array $key): bool;
     public function release(string $lockName): void;
@@ -42,6 +44,7 @@ final class Uc107EnrollmentMutex
             ];
         }
         try {
+            $store->assertOwned($name);
             if ($store->hasMatchingEnrollment($key)) {
                 return [
                     'status' => 'REVIEW_REQUIRED',
@@ -49,8 +52,13 @@ final class Uc107EnrollmentMutex
                     'write_authorized' => false,
                 ];
             }
+            // A connection lost while checking the candidate must not start a write.
+            $store->assertOwned($name);
             // This technical guard cannot replace other business/fiscal authorizations.
             $result = $persistEnrollment();
+            // The caller may have closed/replaced its MySQL connection mid-write.
+            // Do not acknowledge such an uncertain commit as a successful write.
+            $store->assertOwned($name);
             if (!is_array($result) || ($result['persisted'] ?? null) !== true) {
                 throw new RuntimeException('UC107_PERSISTENCE_NOT_CONFIRMED');
             }
