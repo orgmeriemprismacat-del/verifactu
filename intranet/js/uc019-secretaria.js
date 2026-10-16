@@ -87,7 +87,13 @@
             const modelLabel = row.payment_model === 'ENTITY_FINANCING'
                 ? 'Curs financat per USOC' : 'Afiliacio ordinaria, sense deute USOC';
             const stateLabel = ({ 0: 'Pendent', 1: 'Aprovada', 2: 'Denegada' })[Number(row.valid_desc)] || 'Desconeguda';
-            summary.textContent = [row.name, 'Curs ' + row.course, 'Edicio ' + row.edition, modelLabel, 'Estat ' + stateLabel].join(' · ');
+            const deliveryState = row.notification_status || 'UNKNOWN';
+            const linkState = row.payment_link_status === 'PENDING_SECURE_HANDOFF'
+                ? 'Enllac segur de pagament pendent' : 'Sense enllac de pagament';
+            summary.textContent = [
+                row.name, 'Curs ' + row.course, 'Edicio ' + row.edition, modelLabel,
+                'Estat ' + stateLabel, 'Avís ' + deliveryState, linkState
+            ].join(' · ');
             const replay = pending(idInsc);
             if (Number(row.valid_desc) === 0 || (replay && [1, 2].includes(Number(row.valid_desc)))) {
                 details.hidden = false;
