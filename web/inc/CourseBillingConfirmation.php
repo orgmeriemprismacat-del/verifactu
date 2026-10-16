@@ -36,7 +36,6 @@ final class CourseBillingConfirmation
     {
         $identity = CourseCheckoutToken::verify($checkoutToken);
         self::assertIdentity($approved, $identity);
-        $canonical = self::normalize($billing);
         self::start();
         $entry = $_SESSION[self::SESSION_KEY] ?? null;
         if (!is_array($entry) || !is_string($entry['key'] ?? null)
@@ -46,6 +45,15 @@ final class CourseBillingConfirmation
             || (int) ($entry['expires_at'] ?? 0) <= time()) {
             session_write_close();
             throw new RuntimeException('BILLING_CONFIRMATION_STALE');
+        }
+        // Validate fiscal fields only after the session CSRF, scope and expiry.
+        // Otherwise malformed fiscal input could expose an editable 422 to a
+        // request whose CSRF token has never been authorized.
+        try {
+            $canonical = self::normalize($billing);
+        } catch (\Throwable $error) {
+            session_write_close();
+            throw $error;
         }
         $nonce = bin2hex(random_bytes(32));
         $_SESSION[self::SESSION_KEY]['confirmed'] = [
