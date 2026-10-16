@@ -30,7 +30,10 @@ final class Uc063JournalStatusPdo extends PDO
             'redsys_notifications' => $this->notification === null ? [] : [
                 $this->notification + ['DS_ORDER' => $this->intent['DS_ORDER'] ?? null]
             ],
-            'redsys_callback_queue' => $this->job === null ? [] : [$this->job],
+            'redsys_callback_queue' => $this->job === null ? [] : [
+                $this->job + ['NOTIFICATION_ID' => $this->notification['ID'] ?? null,
+                    'UUID_INTENT' => $this->intent['UUID_INTENT'] ?? null]
+            ],
         ] as $table => $rows) {
             if (preg_match('/\bFROM\s+' . $table . '\b/i', $query)) {
                 return new Uc063JournalStatusStatement($this, $rows);
@@ -52,7 +55,8 @@ final class Uc063JournalStatusStatement extends PDOStatement
 $service = new RedsysCoursePaymentStatusService(new RedsysPaymentIntentRepository(),
     new RedsysNotificationRepository(), new RedsysCallbackQueueRepository(new UuidGenerator()));
 $order = '0630Journal1';
-$intent = ['DS_ORDER' => $order, 'SOURCE_TYPE' => 'CURS', 'IDPAG' => 701,
+$intent = ['DS_ORDER' => $order, 'UUID_INTENT' => '11111111-1111-4111-8111-111111111111',
+    'SOURCE_TYPE' => 'CURS', 'IDPAG' => 701,
     'STATUS' => 'PENDING', 'EXPIRES_AT' => '2099-01-01 00:00:00'];
 $notification = ['ID' => 17, 'DS_ORDER' => $order, 'STATUS' => 'VALIDATED',
     'IMPORT' => '12.30', 'RESPONSE_CODE' => '0000', 'SIGNATURE_VALID' => 1,
@@ -65,6 +69,11 @@ $review = array_replace($captured, ['STATUS' => 'REVIEW_REQUIRED']);
 $rejected = array_replace($notification, ['STATUS' => 'ERROR', 'RESPONSE_CODE' => '0190']);
 $cases = [
     ['captured-confirmed-coherent', $notification, $job, [$captured], 'CONFIRMED'],
+    ['captured-queue-other-intent', $notification,
+        array_replace($job, ['UUID_INTENT' => '22222222-2222-4222-8222-222222222222']),
+        [$captured], 'REVIEW'],
+    ['captured-queue-other-notification', $notification,
+        array_replace($job, ['NOTIFICATION_ID' => 18]), [$captured], 'REVIEW'],
     ['captured-case-alias-in-notification',
         array_replace($notification, ['DS_ORDER' => '0630journal1']),
         $job, [$captured], 'REVIEW'],
@@ -120,6 +129,8 @@ foreach (['CURS', 'USOC_ALUMNE'] as $source) {
             $result = $service->status($db, $order, 701);
             Assert::same($expected, $result['status']);
             if (in_array($label, [
+                'captured-queue-other-intent',
+                'captured-queue-other-notification',
                 'captured-case-alias-in-notification',
                 'captured-contradictory-notification-order',
                 'captured-missing-notification-order',
@@ -129,7 +140,7 @@ foreach (['CURS', 'USOC_ALUMNE'] as $source) {
             ], true)) {
                 // A corrupted notification must not permit access to
                 // another callback's processed queue/job.
-                Assert::same(3, $db->reads);
+                Assert::same(str_starts_with($label, 'captured-queue-') ? 4 : 3, $db->reads);
                 Assert::same(null, $result['uuid_factura']);
                 Assert::same(null, $result['uuid_payment']);
             }
