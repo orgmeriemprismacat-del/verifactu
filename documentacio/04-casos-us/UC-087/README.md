@@ -18,7 +18,7 @@
 - [01 · Contracte NIF/IDOtro](01-contracte-identificacio-nif-idotro-2026-10-16.md) — contracte tècnic i gate OFF, sense aprovació fiscal internacional.
 - [00 · Auditoria inicial i procedència](00-auditoria-frontera-receptor-estranger-2026-10-16.md) — antecedent preservat.
 - [Decisió funcional parcial](../../../00-control/01-governanca/DEC-UC087-DADES-FACTURACIO-2026-10-16.md).
-- [Evidència actual: 25/25 PASS del guard pur XML 1.0, SHA local i GitHub exactes](../../05-proves-i-evidencies/UC-087/2026-10-17-xml-text-pure-25-pass.md).
+- [Evidència vigent: 32/32 PASS del guard XML 1.0 inclosa província estrangera opcional](../../05-proves-i-evidencies/UC-087/2026-10-17-xml-text-pure-32-pass.md).
 - [Evidència històrica: 28/28 PASS classe matemàtica exacta, cens NO COMPROVAT](../../05-proves-i-evidencies/UC-087/2026-10-16-nif-control-28-pass.md).
 - [Evidència anterior: 67/67 PASS guard amb auxiliars doblats i 16/16 PASS del runner pur fiscal](../../05-proves-i-evidencies/UC-087/2026-10-16-format-invisible-67-pass.md).
 - [Evidència anterior: 52/52 PASS amb auxiliars doblats](../../05-proves-i-evidencies/UC-087/2026-10-16-guard-idotro-52-pass.md).
