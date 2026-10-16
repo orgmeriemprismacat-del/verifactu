@@ -37,5 +37,9 @@ jobs:
           php -l web/inc/RedsysGroupIntentSourceIdGuard.php
           php -l web/pagina_efectuar_pagament_grup_automatic.php
           php -l web/tests/uc016_group_source_id_no_db.php
+      - name: Prove checkout still invokes the guard
+        run: |
+          grep -Fq 'RedsysGroupIntentSourceIdGuard::assertMatches(' web/pagina_efectuar_pagament_grup_automatic.php
+          ! grep -Fq "!== 'IDPAG:' . (string) (int) \$preflightIdpag" web/pagina_efectuar_pagament_grup_automatic.php
       - name: Exercise first and subsequent receipts without MySQL
         run: php web/tests/uc016_group_source_id_no_db.php
