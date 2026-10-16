@@ -212,6 +212,9 @@ final class Uc107EnrollmentReceipt
     /** Same transaction as enrollment + any promotion/USOC snapshot. */
     public function complete(int $idpag, int $id, string $encryptionKey): string
     {
+        if (!in_array($this->channel, ['CURS','USOC','TALLER'], true)) {
+            throw new RuntimeException('UC107_BATCH_COMPONENT_TOKEN_FORBIDDEN');
+        }
         if ($id <= 0 || $idpag <= 0) throw new RuntimeException('UC107_INVALID_RECEIPT');
         // A real inserted ID must belong to THIS academic identity and
         // reserved IDPAG, not merely be any positive lastInsertId.
@@ -225,6 +228,9 @@ final class Uc107EnrollmentReceipt
     /** A batch keeps its original product token; do not mint component handoffs. */
     public function completeComponent(int $idpag, int $id): void
     {
+        if (!in_array($this->channel, ['PACK','GRUP'], true)) {
+            throw new RuntimeException('UC107_INDIVIDUAL_RECEIPT_REQUIRES_TOKEN');
+        }
         if ($id <= 0 || $idpag <= 0) throw new RuntimeException('UC107_INVALID_RECEIPT');
         $this->assertExactEnrollment($idpag, $id);
         $this->saveReceipt($idpag, $id, null);

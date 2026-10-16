@@ -163,3 +163,17 @@ vàlida. S'afegeix fixture d'aquest cas amb registre del producte
 `UC107_BATCH_REVIEW_REQUIRED`, i el recompte d'escriptures ha de
 mantenir-se constant. **Prova PREPARADA, NO EXECUTADA** per l'ajornament
 explícit de la suite.
+
+## Contracte de tipus de rebut, sense vies alternatives
+
+L'API del servei impedeix ara confondre canals, independentment dels
+callers actuals: `complete(IDPAG,ID_INSC,key)` **només** admet
+`CURS/USOC/TALLER`; qualsevol `PACK/GRUP` falla amb
+`UC107_BATCH_COMPONENT_TOKEN_FORBIDDEN` abans de validar matrícula o
+crear un V2. A la inversa, `completeComponent(IDPAG,ID_INSC)` **només**
+admet `PACK/GRUP`, i un individu falla amb
+`UC107_INDIVIDUAL_RECEIPT_REQUIRES_TOKEN` abans de marcar COMMITTED.
+Els cinc escriptors canònics segueixen utilitzant les crides existents
+compatibles. La negativa de replay afegida abans també preserva el journal
+de producte. Regressions sintètiques versionades però **NO EXECUTADES**
+per l'ajornament de la suite.

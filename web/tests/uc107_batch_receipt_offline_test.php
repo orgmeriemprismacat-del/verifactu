@@ -84,6 +84,13 @@ $oneReplay=new Uc107EnrollmentReceipt($singleDb,'web_dev',$a,'GRUP',[
 ]);
 $singleBefore=$singleDb->writes;
 try {
+    $oneReplay->complete(200,201,'synthetic-valid-master-key');
+    throw new LogicException('GRUP component minted individual token via complete');
+} catch (RuntimeException $e) {
+    $check($e->getMessage()==='UC107_BATCH_COMPONENT_TOKEN_FORBIDDEN',
+        'GRUP component cannot use individual receipt completion');
+}
+try {
     $oneReplay->begin('synthetic-valid-master-key');
     throw new LogicException('single-member GRUP minted individual V2');
 } catch (RuntimeException $e) {

@@ -40,6 +40,10 @@ $expect(fn() => $attempt->complete(18, 91, 'synthetic-key'),
     'UC107_RECEIPT_ENROLLMENT_MISMATCH');
 $check($db->attempts[hash('sha256', $request['requestToken'])]['status'] === 'ID_RESERVED',
     'mismatched enrollment or IDPAG does not commit a receipt');
+$expect(fn() => $attempt->completeComponent(17, 91),
+    'UC107_INDIVIDUAL_RECEIPT_REQUIRES_TOKEN');
+$check($db->attempts[hash('sha256', $request['requestToken'])]['status'] === 'ID_RESERVED',
+    'individual writer cannot commit a tokenless component receipt');
 $token = $attempt->complete(17, 91, 'synthetic-key');
 $writes = $db->writes;
 $check($make($request)->begin('synthetic-key') === $token && $db->writes === $writes, 'same committed receipt, no new effects');
