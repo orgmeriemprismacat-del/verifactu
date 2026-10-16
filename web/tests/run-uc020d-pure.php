@@ -23,6 +23,7 @@ $expected = [
     'uc020d_course_binding_pure_test.php' => 20,
     'uc020d_unique_promotion_note_pure_test.php' => 21,
     'uc020d_promotion_mail_description_pure_test.php' => 28,
+    'uc020d_promotion_email_template_pure_test.php' => 18,
     'uc020d_pricing_rollback_pure_test.php' => 10,
 ];
 
