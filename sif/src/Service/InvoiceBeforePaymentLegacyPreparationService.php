@@ -43,6 +43,12 @@ final class InvoiceBeforePaymentLegacyPreparationService
                 'entity_id' => (int) $billing['entity_id'],
                 'name' => (string) $billing['name'],
                 'nif' => (string) $billing['nif'],
+                'address' => $billing['address'] ?? null,
+                'cp' => $billing['cp'] ?? null,
+                'city' => $billing['city'] ?? null,
+                'province' => $billing['province'] ?? null,
+                'country' => $billing['country'] ?? 'ES',
+                'email' => $billing['email'] ?? null,
             ],
         ];
     }
