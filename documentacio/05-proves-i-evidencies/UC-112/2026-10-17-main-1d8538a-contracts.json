@@ -250,5 +250,12 @@
     "additional_main_only_WEB_runtime_files": 16,
     "comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/976#issuecomment-6226607434",
     "prohibition": "Do not copy the manifest alone; owner branch lacks runtime dependencies. No changes made to its manifest."
+  },
+  "latest_main_recheck_second": {
+    "main_commit": "d62aa464a578a53a29b91347f5f04a01dcc250b2",
+    "previous_main": "04f2d65dadc08b91f0449bb32157fe5e251b5dd2",
+    "ahead_by": 3,
+    "scope": "28 changed files, UC-019 funding readers/validator and related diagnostics/tests; none of the seven UC112 source/manifest blobs examined earlier changed",
+    "caveat": "Downstream USOC snapshot interactions from the UC019 changes are NOT executed/tested as part of this UC112 isolated audit; preserve owner front and rerun in later integrated checkout"
   }
 }
