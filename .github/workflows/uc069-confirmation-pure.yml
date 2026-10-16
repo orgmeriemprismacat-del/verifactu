@@ -36,6 +36,7 @@ on:
       - "intranet/tests/test-uc004-issue-request-validator.php"
       - "intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php"
       - "intranet/tests/test-uc087-proxy-utf8-no-db.php"
+      - "intranet/tests/test-uc087-province-proxy-sif-parity-no-db.php"
       - "intranet/js/alumnes-genera-factura-abans-pagar.js"
       - "intranet/tests/test-uc069-preview-boundary.cjs"
       - "intranet/tests/test-uc069-preview-runtime.cjs"
@@ -78,6 +79,7 @@ jobs:
           php -l intranet/tests/test-uc004-issue-request-validator.php
           php -l intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php
           php -l intranet/tests/test-uc087-proxy-utf8-no-db.php
+          php -l intranet/tests/test-uc087-province-proxy-sif-parity-no-db.php
           php -l intranet/tests/test-uc087-operator-document-old-client-gate.php
           php -l intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php
           php -l intranet/tests/test-uc087-entity-cif-selector-static.php
@@ -107,6 +109,8 @@ jobs:
         run: php intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php
       - name: UC-087 exact proxy parity with no mbstring (24 cases)
         run: php -n intranet/tests/test-uc087-proxy-utf8-no-db.php
+      - name: UC-087 exact province parity between INTRANET and SIF (22 cases)
+        run: php -n intranet/tests/test-uc087-province-proxy-sif-parity-no-db.php
       - name: UC-069 Unicode fallback without mbstring
         run: |
           php -n sif/tests/run-uc069-sif-http-consent-no-db.php
