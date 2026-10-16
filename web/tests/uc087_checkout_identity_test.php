@@ -98,6 +98,24 @@ try {
         putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED');
     }
 
+    // Protect the WEB and SIF boundaries against Unicode format-control
+    // spoofing (ZWSP/BOM/bidi) even when a visible document has other letters.
+    foreach ([
+        'ZERO WIDTH SPACE' => "\u{200B}",
+        'BOM' => "\u{FEFF}",
+        'RLO' => "\u{202E}",
+        'WORD JOINER' => "\u{2060}",
+        'embedded bidi' => "a\u{202E}b-123",
+    ] as $label => $formatDocument) {
+        $spoof = $other;
+        $spoof['nif'] = $formatDocument;
+        putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED=1');
+        uc087Reject(static fn() => CourseBillingConfirmation::normalize($spoof), 422);
+        uc087Reject(static fn() => SifPolicy::normalize($signed($spoof)), 422);
+        uc087Reject(static fn() => $intent->createForPayCheckout($noIo, $noIo,
+            ['idpag' => 777, 'billing_confirmation' => $signed($spoof)]), 422);
+        putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED');
+    }
     $frozen = ['confirmed_billing' => $web, 'declared_payer' => $payer];
     SifPolicy::assertSameFrozen($frozen, $signed($web));
     uc087Check(true, 'same classified snapshot reuses unchanged');
