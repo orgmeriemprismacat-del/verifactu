@@ -55,12 +55,15 @@ try {
         }
         require_once $codeRoot . '/inc/ExistingCoursePaymentAccess.php';
         require_once $codeRoot . '/inc/Uc107ConfirmationRecovery.php';
+        $reference = $_POST['verificationRef'] ?? null;
+        if (!is_string($reference)) {
+            throw new RuntimeException('UC107_RECOVERY_NOT_AUTHORIZED', 422);
+        }
         $db = ExistingCoursePaymentAccess::connect();
         try {
             $url = Uc107ConfirmationRecovery::forSecretary(
                 $db, $_POST['idInsc'] ?? null, $actor, $roles,
-                (string)($_POST['verificationRef'] ?? ''),
-                ($_POST['verified'] ?? null) === '1'
+                $reference, ($_POST['verified'] ?? null) === '1'
             );
         } finally {
             $db->close();
