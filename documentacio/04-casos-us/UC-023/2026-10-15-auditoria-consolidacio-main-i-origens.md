@@ -68,3 +68,74 @@ A la mateixa PR #929 s'ha afegit `testCanonicalInscriptionAliasesKeepTheSamePaym
 **Dependència transversal no absorbida en UC-023:** `PaymentPayloadValidator.php` detecta `INSTALLMENT_PAYMENT` comparant `strtoupper(trim(allocation_type))`, però `PaymentRepository.php::assertInstallmentAllocationsAllowed` només compara el text exacte. A la ruta genèrica de registre, `allocation_type='installment_payment'` pot passar les comprovacions de format del validador sense activar la comprovació d'inscripció del repositori. Prova a afegir pel front propietari: payload genèric amb tipus en minúscules i matrícula aliena; exigir denegació abans de persistir. **No s'editen aquestes dues classes compartides** aquí, ni `intranet/SifPaymentWorkspace.php`, que està modificat per la PR #903. Reconciliar canonicitat, efectes sobre payload hash/idempotència i compatibilitat abans de tocar el ledger compartit.
 
 **Estat:** codi i documentació en PR #929, no integrat a `main`; cap merge, activació de canal, FTP, migració o desplegament.
+
+
+## Reauditoria independent 16/10/2026 — main ac7ca979, sense cutover
+
+**Aquest tall SUPERCEDEIX les afirmacions de vigència del tall anterior només en els punts revalidats a continuació; l'històric es conserva.** La qualificació d'una PR com oberta al 15/10 no descriu necessàriament el seu estat actual. Regles DEC-GOV-2026-10-11-01 i DEC-FRAC-2026-10-11-01..06 sense canvis; cap nova decisió fiscal, activació ni excepció de proves.
+
+### SHA i abast comprovats
+
+- Main fixat: `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`.
+- PR #929 existent, OPEN/DRAFT, no fusionada: HEAD inicial `10b252b0bee3571f1307b511bfa14ec9033a433c`. Comparació amb el main fixat: **10 ahead / 259 behind**, quatre fitxers de delta; cal reconciliar contra main abans d'integrar.
+- Constructor main `450bda0c309f06539ea61ea8d6ef951c5353a0f4`; constructor de la PR `70f127e35e5dd98f05271465454aaddc14f1ac65`. Les dues correccions de matrícula/tipus d'assignació **encara no són a aquest main**.
+- Endpoint `sif/public/api/payments/installment.php` `a9b3dbe551139fe7ca6d7e0d3309c3a4f00e5ef8` i `ManualInstallmentPaymentService` `64edd6ac5adb4739ea95ef66d70370147f694351`: mateixos blobs en el main actual i la PR. Gateway main `1e641253b188505f7fd0b0a62cf303b122a5232f`.
+- Dependències compartides revisades a main: `PaymentPayloadValidator` `b27292b18847b1bcac4a00513e8c445e14a5a573`, `PaymentRepository` `4071b452edd61bfe9c9f59756daf01061ef8c104`, `PaymentService` `7688c46987764e4b2bb23aaf5e269755c61aa20e`, `InstallmentPaymentAuditTrail` `12be36d80ac5a584a84c7f14da5fa7c9eb6b497c`.
+- Fonts documentals rellegides: AGENTS, README arrel/documentació/SIF/intranet, registre, protocol, decisions de fraccionament, plantilla PR, fitxa històrica UC-023 i dossiers 12/10 d'atribució compartida, revalidació #664/#665 i ruta signada de participants. Cap promoció literal d'una fitxa antiga.
+
+### Recorregut i límits revalidats
+
+La pantalla i AJAX canònics continuen retornant 503 abans d'includes, sessió o crides SIF. La seva resta de codi usa `SifPaymentWorkspace` i `SifInternalApiClient::registerPayment`, ruta **genèrica** `/api/payments/register.php`; no és una prova que consumeixin la ruta dedicada UC-023. Aquesta última és POST `/api/payments/installment.php`, `action=register`, HMAC, actor i rol autenticats, gateway, servei manual, constructor, PaymentService i PaymentRepository. L'actor del servidor substitueix l'usuari d'entrada.
+
+La creació comprova saldo i relació `fact_rels: INSCRIPCIO/ORIGIN` amb factura bloquejada, i escriu `payment_transaction`, `payment_allocation` i claims externs en transacció. L'auditoria positiva s'afegeix pel callback abans de commit: CREATE/SUCCEEDED o IDEMPOTENCY_REUSE/REUSED. REQUESTED queda fora de la transacció de cobrament; el registre de fallada és best effort i pot fallar. No prometre un terminal per cada intent si la BD/auditoria falla.
+
+PaymentService diferencia clau repetida, rebut extern existent i creació. Les col·lisions de creació són recuperades després de rollback al savepoint; una excepció del callback no es tracta com una col·lisió econòmica. Els reusos tenen savepoint propi. Un reintent postcommit necessita recuperar el rebut i respectar hash/versionat i semàntica d'assignacions; no regenerar una F1 ni alterar el rebut original. Això és lectura de codi, sense prova MySQL de concurrència/rollback.
+
+El registre sobre factura existent no emet F1, no genera PDF/QR ni envia SMTP per si mateix. Nova cobertura, PDF/cadena/AEAT, outbox i projecció WEB pertanyen als circuits fiscals i productors específics. La seva existència o fusió no acredita el consumidor intranet bloquejat.
+
+### Procedència contrastada, sense còpies indiscriminades
+
+| Fitxer | Classificació al nou tall | Evidència / acció |
+| --- | --- | --- |
+| `ManualInstallmentPaymentPayloadBuilder.php` | ADAPTAT, pendent d'integració #929 | Preservades les correccions existents, cap segon constructor. |
+| `ManualInstallmentPaymentPayloadBuilderTest.php` | ADAPTAT en #929 | Blob `cce24c72b1698684df2cc0d9b5d126cf1fce6119`; lint executat. |
+| `run-uc023-payload-no-db.php` | ADAPTAT en aquesta continuació de #929 | 13 comprovacions noves: precedència del rebut extern, àlies, null i PHP_INT_MAX. |
+| `intranet/SifPaymentWorkspace.php` | JA CONSOLIDAT respecte de codi-drive; altres correccions en #903 | Main i codi-drive `06d007416e9bbb8e924ebd4006e7bc3d97d63867`. No sobreescriure amb una còpia font. |
+| `intranet/SifInternalApiClient.php` | ADAPTAT | Main `fbca76559595e4649167b1caaa06c81fd45c4cb5`, font `3744c655b8c044c704655634f112035ce7dc177e`; conserva rutes compartides modernes. |
+| `intranet/js/alumnes-pagaments.js` | ADAPTAT; front #903 | Main `bb2e2f49dc56b0509e295abbed99abd3ab19f414`, font `ae4c48f87d5487d4a6085205ac9a11f6e05acf90`. No editar en competència. |
+| Pantalla i AJAX intranet | PENDENTS DE PROMOCIÓ FUNCIONAL/RELEASE | Main `a8d690f915b39c18cd83def7552cb2197a1d25b3` i `d79af654a4caccc6764b646f9cd3649641b5d4b8`; 503 CLI comprovat. |
+| Client específic de codi-drive | PENDENT DE DETERMINAR | `2becdf0c77a95c0cdaba74c6b66d182398de8bdc`: signa envelope dedicat `action/input`; no és intercanviable automàticament amb registerPayment genèric. Cal escollir consumidor en release coordinada. |
+| `original/intranet/ajax/alumnes/efectuarPagament.php` | SUBSTITUÏT | `ff46d67acc3e3a85ccca76b13b9add6f3d55deb3`, GET/sessió serialitzada/escriptura legacy. Només referència, mai restaurar. |
+
+### PR: estat consultat de nou, sense atribuir desplegament
+
+**SUPERADA PER aquesta consulta:** #835 (CURS/JORNADA, HEAD `d4e8ea6dac6350ec091f5e60e622f29a93f2593c`) i #838 (writer WEB, HEAD `2294b6a53b8c63a63d15b04d63a4830c9ca9afa6`) estan **CLOSED/MERGED**. Ja no són pendents d'integració; la seva validació efectiva per UC-023 continua separada.
+
+OPEN i no fusionades: #868 `96ae7ec919ca0958d020e93e295057b677d294cf`; #882 `2eadce6db2aa0f5c8c7e531a8e16fb552a156231`; #899 `389b28aabfac7bf73a3e223b7c324ab48db8a330`; #903 `6110e2808ada517a52d37796dda195e108357cc4`; #902 `7bd5c3344b1dd2eb8cb10776cbb77b44ed3b34e1`. No editar els seus workers, outbox, SMTP o workspace. #702 és un **issue OPEN** de seguiment lifecycle/E2E, no una PR: hi ha connector manual compartit integrat, però el nou CHARGE després de transformació i la bateria E01–E13 encara tenen pendents; no retirar els guards.
+
+### Proves executades en aquesta sessió
+
+Runtime real: **PHP CLI 8.3.6**, sense `mbstring` ni `pdo_mysql`. Còpia selectiva de fitxers Git, no checkout integral, sense credencials ni connexions a BD. Constructor, autoload i excepció verificats per Git blob SHA abans d'executar.
+
+| Comprovació | Resultat |
+| --- | --- |
+| Runner inicial de #929, 39 comprovacions | PASS 39 / FAIL 0 |
+| Runner ampliat contra constructor de #929 | **PASS 52 / FAIL 0**, exit 0 |
+| Mateix runner contra constructor de main fixat | **PASS 41 / FAIL 11**, exit 1; control negatiu esperat que reprodueix els dos defectes; també warning de cast d'array del codi antic |
+| `php -l` constructor, classe unitària i runner | **PASS 3/3** |
+| Inclusió CLI de pantalla i AJAX canònics | **PASS 503 + return 2/2**; no HTTP real ni navegador |
+| Classe unitària completa amb PaymentPayloadValidator | **NO EXECUTAT**, requereix mbstring |
+| Integració ManualInstallmentPaymentServiceTest / InternalInstallmentPaymentGatewayTest | **NO EXECUTAT**, requereix pdo_mysql/MySQL 8 i fixtures controlades |
+| CI GitHub, dues sessions MySQL, HMAC/HTTP, navegador, SMTP, PDF/QR/AEAT, PRE/PROD | **NO EXECUTAT** |
+
+Runner publicat al commit `1c4a982cc89c6e40a95aa65fe17dd13ddbff0802`, blob exacte provat `7864a2e8983ce384c4ac18709d7eb0469ebee7b5`. No s'han utilitzat polyfills per simular extensions ni comptat controls estàtics com a integració PASS.
+
+### Defectes/dependències encara per resoldre
+
+1. **Canonicitat genèrica d'assignació:** persisteix la discrepància de majúscules entre PaymentPayloadValidator i PaymentRepository descrita més amunt. #929 tanca la via dedicada; no resol la ruta genèrica. Coordinar amb el consumidor #903 i el front de ledger UC-002. Prova pendent: tipus minúscul + matrícula aliena, denegació sense persistència. Reconciliar hashes antics abans de normalitzar payloads.
+2. **Expectatives d'integració desfasades (revisió estàtica, no FAIL MySQL executat):** InternalInstallmentPaymentGatewayTest::testRegistersWithAuthenticatedActorAsAuthoritativeUser aporta `reference=TRF-AUDIT-001` però espera PROVIDER_REF sintètic. El constructor canònic el retira i PaymentRepository insereix null. El nou runner demostra la precedència del rebut extern; cal ajustar la fixture/assertion i executar el test complet abans de declarar-lo PASS. ManualInstallmentPaymentServiceTest també espera reconciliar un rebut ordinari INVOICE_PAYMENT com a INSTALLMENT_PAYMENT, mentre PaymentService::assertSameEconomicReceipt exigeix semàntica d'assignació idèntica. No relaxar aquesta barrera per fer verd el test: revisar el contracte amb el front de reconciliació.
+3. **Traça d'àlies:** el constructor admet id_insc/id_inscripcio/inscription_id i amount/import/pagament, però InstallmentPaymentAuditTrail::context només pren id_insc/amount i fa cast previ. Amb àlies vàlids la traça pot tenir inscripció 0/import buit mentre el pagament porta 77/40.00. Regressió pendent sobre context + terminal real; coordinar amb la traça UC-086/#927, sense donar la correcció per integrada. Aquesta sessió no canvia el productor compartit.
+4. **Canal i dades:** release intranet amb sessió/ACL/CSRF, contracte de ruta dedicada o genèrica, HMAC/host/path/key-id/rols per entorn i recursos complets. Inspeccionar fact_rels i rebuts històrics amb dades autoritzades; no deduir migració absent de notes antigues. Credencials fora del repositori. No activar flags en aquest lot.
+5. **Entorn/fiscalitat:** MySQL 8 a sif_test aïllat i dues sessions, replay després de commit, conflicte, rollback d'auditoria i rebuts externs, fraccions amb descomptes, PACK/GRUP/USOC i lifecycle segons #702. Després projecció WEB, outbox, documents i qualificació fiscal per cas; **PENDENT VALIDACIÓ FISCAL** quan correspongui. Les verificacions d'entorn ajornades continuen ajornades.
+
+**Resultat:** continuació de la PR #929, cap implementació competidora ni còpia de codi-drive/original. DOCUMENTAT i tests ampliats en branca; correccions runtime de #929 no integrades al main revisat; PROVAT només en els controls locals indicats; VERIFICAT en entorn complet i DESPLEGAT: no. **UC-023 PARCIAL / NO-GO**, sense merge, desplegament, FTP, DDL, migració, correu real ni flags.
