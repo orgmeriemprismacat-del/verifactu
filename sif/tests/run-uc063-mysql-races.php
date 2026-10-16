@@ -59,6 +59,8 @@ $statusMethods = [
     'testUnsignedHistoricalNotificationCannotConfirm',
     'testContradictoryNotificationIdpagCannotConfirm',
     'testProcessedQueueFromDifferentIntentCannotConfirm',
+    'testStoredSignedAmountDifferentFromFrozenIntentCannotConfirm',
+    'testSignedBankDeclineWithWrongCurrencyRequiresReview',
 ];
 
 $passed = 0;
