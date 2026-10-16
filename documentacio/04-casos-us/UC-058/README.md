@@ -1,5 +1,12 @@
 # UC-058 — Gestionar l'outbox de notificacions
 
+
+> **Actualització d'integració · 16/10/2026 · `main@7953aaea0cf8ab52aa799a7030ce5b412f9967b9`:** #909 i #951 estan **fusionades**. El consumidor CURS ja prepara SMTP abans de `claim(PENDING)` i retorna els estats terminals sense necessitar configuració SMTP ni WEB. No es reclamen ni es reenvien automàticament notificacions `SENT`, `SENDING`, `FAILED` o `CANCELLED`. Les frases més avall que deien «correcció en branca, no a main» són antecedents **SUPERATS PER aquesta nota**. Proves i lliurament SMTP reals continuen ajornats; això no tanca globalment UC-058, que cobreix més tipus de notificació.
+
+
+
+> **ESTAT ACTUAL REVALIDAT · 16/10/2026 · `main@ec5b776ce2a7c9146a2577744c2adc0c705aa092`:** [#909](https://github.com/orgmeriemprismacat-del/verifactu/pull/909) és **FUSIONADA**; el consumidor CLI de CURS i la regressió de preflight ja són a `main`. El límit de consulta d'un missatge `SENT` sense SMTP continua al codi integrat. La [correcció de consulta terminal](2026-10-16-consulta-terminal-curs-sense-smtp.md) és un canvi posterior **en branca, no integrat**. L'afirmació inferior «adaptat en branca» de #909 queda **SUPERADA PER aquest estat**; es conserva com a antecedent. No hi ha evidència de lliurament SMTP real ni d'E2E.
+
 **Data:** 15/10/2026. **Main revisat:** d2ce24affc851bea13b449323e6aaa77aab842ba (tree 617343fe7f43ab89467941340d197a924d02fd7b).
 **Estat:** implementació parcial a main, una correcció en aquesta branca i altres transports en PR; **no verificat ni desplegat**. Aquesta fitxa no autoritza merge, enviament ni cutover.
 

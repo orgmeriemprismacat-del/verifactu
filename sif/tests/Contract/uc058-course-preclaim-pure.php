@@ -17,6 +17,10 @@ if (!is_string($source)) {
     exit(1);
 }
 $markers = [
+    'notification_lookup' => '    $row = loadCourseNotification($sifDb, $uuid);',
+    'terminal_guard' => '    if (isset($terminalReasons[$status])) {',
+    'legacy_setup' => '    $legacyDb = ConnectionFactory::makeLegacy($config);',
+    'vendor_runtime' => "    \$mailerDir = dirname(__DIR__) . '/vendor/phpmailer/src';",
     'dev_guard' => 'SIF_DEV_SMTP_TEST_RECIPIENT_REQUIRED',
     'smtp_setup' => '    $mail = buildMailer();',
     'html_render' => "renderCoursePaymentHtml(\$payload, \$recipient['name'])",
@@ -33,7 +37,12 @@ foreach ($markers as $label => $marker) {
     }
     $positions[$label] = $position;
 }
-if (!($positions['dev_guard'] < $positions['smtp_setup']
+if (!($positions['notification_lookup'] < $positions['terminal_guard']
+    && $positions['terminal_guard'] < $positions['legacy_setup']
+    && $positions['legacy_setup'] < $positions['dev_guard']
+    && $positions['dev_guard'] < $positions['vendor_runtime']
+    && $positions['vendor_runtime'] < $positions['smtp_setup']
+    && $positions['dev_guard'] < $positions['smtp_setup']
     && $positions['smtp_setup'] < $positions['html_render']
     && $positions['html_render'] < $positions['claim']
     && $positions['text_render'] < $positions['claim']
@@ -42,6 +51,22 @@ if (!($positions['dev_guard'] < $positions['smtp_setup']
     || substr_count($source, '$delivery->claim($sifDb, $uuid,') !== 1
 ) {
     fwrite(STDERR, "FAIL: unsafe COURSE preparation/claim order\n");
+    exit(1);
+}
+// Terminal statuses are read-only observations, never an SMTP retry.
+foreach ([
+    "'SENT' => 'ALREADY_SENT'",
+    "'SENDING' => 'AMBIGUOUS_IN_FLIGHT_REQUIRES_REVIEW'",
+    "'FAILED' => 'FAILED_REQUIRES_REVIEW'",
+    "'CANCELLED' => 'CANCELLED_OBSOLETE'",
+] as $mapping) {
+    if (strpos($source, $mapping) === false) {
+        fwrite(STDERR, "FAIL: missing terminal status mapping\n");
+        exit(1);
+    }
+}
+if (preg_match('/if \\(isset\\(\\$terminalReasons\\[\\$status\\]\\)\\) \\{[\\s\\S]*?exit\\(0\\);/', $source) !== 1) {
+    fwrite(STDERR, "FAIL: terminal lookup must exit without SMTP\n");
     exit(1);
 }
 echo "PASS: UC-058 COURSE static pre-claim contract\n";

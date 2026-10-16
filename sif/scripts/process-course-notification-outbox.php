@@ -15,17 +15,6 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
-// PAY/SIF owns an independent vendored copy of PHPMailer. FTP deploys the
-// five files from sif/vendor/phpmailer into htdocs/vendor/phpmailer,
-// never within htdocs/public and without reaching across to WEB.
-$mailerDir = dirname(__DIR__) . '/vendor/phpmailer/src';
-foreach (['Exception.php', 'PHPMailer.php', 'SMTP.php'] as $sourceFile) {
-    if (!is_file($mailerDir . '/' . $sourceFile)) {
-        throw new RuntimeException('COURSE_NOTIFICATION_PHPMAILER_NOT_DEPLOYED');
-    }
-    require_once $mailerDir . '/' . $sourceFile;
-}
-
 $config = require dirname(__DIR__) . '/config/sif.php';
 
 $uuidRequested = trim((string) ($argv[1] ?? ''));
@@ -37,7 +26,6 @@ if ($uuidRequested !== '' && !preg_match('/^[a-f0-9-]{36}$/iD', $uuidRequested))
 
 try {
     $sifDb = ConnectionFactory::make($config);
-    $legacyDb = ConnectionFactory::makeLegacy($config);
     $delivery = new NotificationOutboxDeliveryService(new UuidGenerator());
 
     $uuid = $uuidRequested !== ''
@@ -50,6 +38,31 @@ try {
     }
 
     $row = loadCourseNotification($sifDb, $uuid);
+    $status = strtoupper(trim((string) ($row['STATUS'] ?? '')));
+    // A CLI status query for an already terminal message is read-only.
+    // It must not require SMTP credentials, WEB access or attempt another claim.
+    // PENDING messages still go through the original locked claim before send.
+    $terminalReasons = [
+        'SENT' => 'ALREADY_SENT',
+        'SENDING' => 'AMBIGUOUS_IN_FLIGHT_REQUIRES_REVIEW',
+        'FAILED' => 'FAILED_REQUIRES_REVIEW',
+        'CANCELLED' => 'CANCELLED_OBSOLETE',
+    ];
+    if (isset($terminalReasons[$status])) {
+        echo json_encode([
+            'ok' => true,
+            'status' => $status,
+            'reason' => $terminalReasons[$status],
+            'uuid_notification' => $uuid,
+        ], JSON_UNESCAPED_SLASHES), PHP_EOL;
+        exit(0);
+    }
+    if ($status !== 'PENDING') {
+        throw SifException::conflict('Course notification is not in a sendable state');
+    }
+
+    // Only a candidate PENDING delivery needs the WEB recipient and SMTP runtime.
+    $legacyDb = ConnectionFactory::makeLegacy($config);
     $payload = json_decode((string) $row['PAYLOAD_JSON'], true);
     if (!is_array($payload)) {
         throw SifException::conflict('Course notification payload is invalid');
@@ -70,6 +83,16 @@ try {
 
     // UC-058: prepare SMTP and render the complete message before claiming.
     // A deterministic configuration/template failure must leave PENDING intact.
+    // PAY/SIF owns an independent vendored copy of PHPMailer. FTP deploys the
+    // five files from sif/vendor/phpmailer into htdocs/vendor/phpmailer,
+    // never within htdocs/public and without reaching across to WEB.
+    $mailerDir = dirname(__DIR__) . '/vendor/phpmailer/src';
+    foreach (['Exception.php', 'PHPMailer.php', 'SMTP.php'] as $sourceFile) {
+        if (!is_file($mailerDir . '/' . $sourceFile)) {
+            throw new RuntimeException('COURSE_NOTIFICATION_PHPMAILER_NOT_DEPLOYED');
+        }
+        require_once $mailerDir . '/' . $sourceFile;
+    }
     $mail = buildMailer();
     if ($devRecipient !== null) {
         // Never send a course payment notification to the student in DEV;

@@ -171,6 +171,21 @@ if ($useSifCourseCheckout) {
             $terminalForIntent,
             $billingConfirmation
         );
+        // Some SIF flows (e.g. financed USOC) return an explicit billing
+        // recipient. Validate it BEFORE remembering the browser return and
+        // before output starts; an ordinary CURS need not return this field.
+        if (array_key_exists('billing', $sifCourseIntent)) {
+            $authorisedBilling = $sifCourseIntent['billing'];
+            if (!is_array($authorisedBilling)) {
+                throw new RuntimeException('SIF_AUTHORISED_BILLING_MISMATCH');
+            }
+            foreach (['name', 'nif', 'address', 'cp', 'city', 'province', 'country', 'email'] as $field) {
+                if (!is_string($authorisedBilling[$field] ?? null)
+                    || $authorisedBilling[$field] !== $billingConfirmation['billing'][$field]) {
+                    throw new RuntimeException('SIF_AUTHORISED_BILLING_MISMATCH');
+                }
+            }
+        }
         require_once __DIR__ . '/inc/PayCourseReturnContext.php';
         $courseReturnView = PayCourseReturnContext::remember(
             $sifCourseIntent, (int) $validatedCheckout['idpag']
@@ -255,17 +270,6 @@ if ($useSifCourseCheckout) {
       if ($useSifCourseCheckout) {
          $order = (string) $sifCourseIntent['ds_order'];
          $importPagare = (string) $sifCourseIntent['amount'];
-         $billing = $sifCourseIntent['billing'] ?? null;
-         if (is_array($billing)) {
-            // A fiscal recipient (e.g. USOC student) must not overwrite the
-            // payer or cardholder declared in the PAY checkout form.
-            foreach (['name', 'nif', 'address', 'cp', 'city', 'province', 'country', 'email'] as $field) {
-               if (!is_string($billing[$field] ?? null)
-                   || $billing[$field] !== $billingConfirmation['billing'][$field]) {
-                  throw new RuntimeException('SIF_AUTHORISED_BILLING_MISMATCH');
-               }
-            }
-         }
       } else {
          $order = (string) random_int(100000000000, 999999999999);
       }

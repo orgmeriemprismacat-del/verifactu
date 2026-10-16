@@ -27,9 +27,12 @@ if (!function_exists('curl_init')) {
     function curl_setopt_array(object $handle, array $options): bool
     {
         $GLOBALS['transport']['options'] = $options;
-        return true;
+        return !($GLOBALS['transport']['configuration_fails'] ?? false);
     }
-    function curl_exec(object $handle): string|false { return $GLOBALS['transport']['raw']; }
+    function curl_exec(object $handle): string|false {
+        $GLOBALS['transport']['exec_calls'] = ($GLOBALS['transport']['exec_calls'] ?? 0) + 1;
+        return $GLOBALS['transport']['raw'];
+    }
     function curl_getinfo(object $handle, int $option): int { return $GLOBALS['transport']['status']; }
     function curl_error(object $handle): string { return $GLOBALS['transport']['error']; }
     function curl_close(object $handle): void { $GLOBALS['transport']['closed'] = true; }
@@ -101,6 +104,12 @@ $tests['canonical integer identity and signed request'] = static function (): vo
         'pay-prisma-cat', 'PAYMENT_CHANNEL', hash('sha256', $body)]);
     ensure(hash_equals(hash_hmac('sha256', $canonical, (string) getenv('SIF_INTERNAL_API_SECRET')),
         $headers['X-SIF-Signature']), 'Request HMAC changed');
+};
+$tests['failed cURL configuration closes handle without sending request'] = static function (): void {
+    resetCase();
+    $GLOBALS['transport']['configuration_fails'] = true;
+    rejected(static fn() => createIntent(), 1);
+    ensure(($GLOBALS['transport']['exec_calls'] ?? 0) === 0, 'Transport ran despite failed options setup');
 };
 $tests['canonical string identity'] = static function (): void {
     $intent = resetCase(); $intent['idpag'] = '12';
