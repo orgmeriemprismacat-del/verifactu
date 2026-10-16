@@ -71,3 +71,9 @@
 ## Relació amb PR integrades
 
 `#14` grant/codi; `#40` policy/storage; `#56` secretaria/bridge; `#64` evidència; `#125` UI; `#126` proves storage; `#130` reconciliació/CI; `#155` projecció mínima; `#159` configuració; `#162` preflight. **No reintroduir** les variants supersedides `#11/#13/#32/#94/#124`. No s'ha trobat una modificació executable independent per fusionar sense revisió.
+
+## Actualització contrastada 16/10/2026 — SUPERADA PER un lot selectiu
+
+Les classificacions i SHAs d'aquesta matriu són la fotografia de 09/10/2026, no de main actual. Per a la consulta de la promoció a Consulta/Modifica alumne, **SUPERADA PER** [la consolidació selectiva del 16/10](2026-10-16-consolidacio-lectura-intranet-main.md): endpoint de lectura adaptat i JS promogut sense incloure'l a la pantalla; el context antic queda substituït pel LegacyInvoiceReadContext canònic. **NO-GO**: falta la pantalla/consumer efectiu, SIF_APP_ROOT d'entorn i tests MySQL/HTTP/UI. Per a secretaria i custòdia, els fronts oberts #878/#900/#915/#965 tenen la propietat de les correccions; el 503 del handler continua deliberat en main.
+ 
+**Correcció de procedència:** el SHA real d'original/web/ajax/enviarImatgeSocRecentTitulat.php és 7be648bf2cf8b8b8375e782c6eaaf5d731f1e3b1, mentre que codi-drive i main tenen 5719ff2b7d198f2a19ba8634141ebd9f2d1df476. La frase antiga que els igualava és **SUPERADA PER** aquests blobs comprovats. No s'esborra la fotografia original.
