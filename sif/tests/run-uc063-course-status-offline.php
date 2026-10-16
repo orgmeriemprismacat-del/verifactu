@@ -36,7 +36,9 @@ final class Uc063StatusReadPdo extends PDO
             'SELECT * FROM redsys_notifications WHERE DS_ORDER = ?' => $this->notification === null
                 ? null : $this->notification + ['DS_ORDER' => $this->intent['DS_ORDER'] ?? null,
                     'SIGNATURE_VALID' => 1],
-            'SELECT * FROM redsys_callback_queue WHERE NOTIFICATION_ID = ?' => $this->job,
+            'SELECT * FROM redsys_callback_queue WHERE NOTIFICATION_ID = ?' => $this->job === null ? null
+                : $this->job + ['UUID_INTENT' => $this->intent['UUID_INTENT'] ?? null,
+                    'NOTIFICATION_ID' => $this->notification['ID'] ?? null],
         ];
         if (!array_key_exists($query, $rows)) throw new RuntimeException('Unexpected SQL: ' . $query);
         return new Uc063StatusReadStatement($this, $query, $rows[$query]);
@@ -64,7 +66,8 @@ $service = new RedsysCoursePaymentStatusService(
     new RedsysCallbackQueueRepository(new UuidGenerator())
 );
 $order = '0630Status01';
-$base = ['DS_ORDER' => $order, 'SOURCE_TYPE' => 'CURS', 'IDPAG' => 701,
+$base = ['DS_ORDER' => $order, 'UUID_INTENT' => '11111111-1111-4111-8111-111111111111',
+    'SOURCE_TYPE' => 'CURS', 'IDPAG' => 701,
     'STATUS' => 'PENDING', 'EXPIRES_AT' => null];
 $processed = ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-anchor', 'UUID_PAYMENT' => 'payment-anchor'];
 $cases = [
@@ -107,6 +110,17 @@ $cases = [
         'SIGNATURE_VALID' => 0], null, 'REVIEW'],
     ['notification-valid-string-signature', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
         'SIGNATURE_VALID' => '1'], $processed, 'CONFIRMED'],
+    ['queue-other-intent', [], ['ID' => 17, 'STATUS' => 'VALIDATED'],
+        ['STATUS' => 'PROCESSED', 'UUID_INTENT' => '22222222-2222-4222-8222-222222222222',
+        'UUID_FACTURA' => 'invoice-anchor', 'UUID_PAYMENT' => 'payment-anchor'], 'REVIEW'],
+    ['queue-other-notification', [], ['ID' => 17, 'STATUS' => 'VALIDATED'],
+        ['STATUS' => 'PROCESSED', 'NOTIFICATION_ID' => 18,
+        'UUID_FACTURA' => 'invoice-anchor', 'UUID_PAYMENT' => 'payment-anchor'], 'REVIEW'],
+    ['queue-missing-intent', [], ['ID' => 17, 'STATUS' => 'VALIDATED'],
+        ['STATUS' => 'PROCESSED', 'UUID_INTENT' => null,
+        'UUID_FACTURA' => 'invoice-anchor', 'UUID_PAYMENT' => 'payment-anchor'], 'REVIEW'],
+    ['notification-invalid-row-id', [], ['ID' => '017', 'STATUS' => 'VALIDATED'],
+        $processed, 'REVIEW'],
     ['incomplete-processed', [], ['ID' => 17, 'STATUS' => 'VALIDATED'], ['STATUS' => 'PROCESSED'], 'REVIEW'],
     ['incident', [], ['ID' => 17, 'STATUS' => 'VALIDATED'], ['STATUS' => 'INCIDENT'], 'REVIEW'],
     ['cancelled-with-callback', ['STATUS' => 'CANCELLED'], ['STATUS' => 'VALIDATED'], $processed, 'REVIEW'],
@@ -135,6 +149,10 @@ foreach ($sources as $source) {
                 // Intent, notification and journal only; never read the
                 // possibly unrelated PROCESSED queue row.
                 Assert::same(3, count($db->reads));
+            }
+            if (str_starts_with($name, 'queue-')) {
+                Assert::same(4, count($db->reads)); // Job row read, then quarantined.
+                Assert::same(null, $result['queue_status']);
             }
         });
     }
