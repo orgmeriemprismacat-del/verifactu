@@ -79,6 +79,8 @@ El `main` revisat de `sif/src/Service/RedsysGiftInvoiceService.php` (blob `5d0fa
 
 **Regla aplicada:** el contingut de la notificació d'un cobrament confirmat queda congelat a la primera persistència; no es recalcula el text històric del primer rebut després del segon pagament. Això implementa la idempotència ja vigent, però s'ha de revisar funcionalment la lectura d'un missatge diferit que anunciï un saldo històric. **PENDENT DE VALIDACIÓ FUNCIONAL** abans de fusionar, sense inferir aprovació nova.
 
+**Runner pur previst (NO EXECUTAT):** `php sif/tests/run-uc058-replay-pure.php`, que només carrega el test unitari amb PDO simulat. No substitueix les integracions. Prova estàtica independent: `php sif/tests/Contract/uc058-course-preclaim-pure.php` (també NO EXECUTADA).
+
 **Regressions escrites, no executades:** test amb primer rebut parcial i segona fracció posterior que dona saldo complet; `SENT` reutilitzat amb UUID únic; quatre divergències materials que han de fallar (UUID_PAYMENT, import del rebut, correu, títol); payload històric incomplet que falla abans de `enqueue`. Gates posteriors: MySQL sobre 2 DS_ORDER i dues connexions, fallada de `markProcessed` rere `enqueue`, replay amb missatge ja `SENDING`/`SENT`, conciliació WEB i no doble SMTP. No s'executa cap prova ajornada en aquesta fase.
 
 ## Límit de recuperació operativa: cua PENDING amb registre no preparable
