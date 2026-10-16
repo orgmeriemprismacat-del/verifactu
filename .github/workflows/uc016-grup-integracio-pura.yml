@@ -9,6 +9,8 @@ on:
       - 'sif/src/Repository/RedsysPaymentIntentRepository.php'
       - 'sif/config/pay-domain-deployment.json'
       - 'sif/tests/run-uc112-grup-release-owner-no-db.php'
+      - 'sif/tests/run-uc112-group-intent-reuse-probe.php'
+      - 'sif/tests/Unit/Uc112GroupIntentReuseExpiryTest.php'
       - 'sif/src/Service/LegacyGroupInvoicePayloadBuilder.php'
       - 'sif/src/Service/SharedDeclaredPayerIdentityPolicy.php'
       - 'sif/src/Service/SharedAtomicIntentConfirmationGate.php'
@@ -46,6 +48,8 @@ jobs:
           php -l sif/src/Service/RedsysGroupPaymentIntentService.php
           php -l sif/src/Repository/RedsysPaymentIntentRepository.php
           php -l sif/tests/run-uc112-grup-release-owner-no-db.php
+          php -l sif/tests/run-uc112-group-intent-reuse-probe.php
+          php -l sif/tests/Unit/Uc112GroupIntentReuseExpiryTest.php
           php -l sif/src/Service/LegacyGroupInvoicePayloadBuilder.php
           php -l sif/src/Service/SharedDeclaredPayerIdentityPolicy.php
           php -l sif/src/Service/SharedAtomicIntentConfirmationGate.php
@@ -77,3 +81,9 @@ jobs:
         run: php sif/tests/run-uc052-worker-cli-errors-no-db.php
       - name: UC112 GRUP bank-verified reuse and PAY release contract (no DB)
         run: php sif/tests/run-uc112-grup-release-owner-no-db.php
+      - name: UC112 GRUP original full-class expiry regressions (3 timezones)
+        run: |
+          set -e
+          for timezone in UTC Europe/Madrid Asia/Tokyo; do
+            php -d "date.timezone=$timezone" sif/tests/run-uc112-group-intent-reuse-probe.php
+          done
