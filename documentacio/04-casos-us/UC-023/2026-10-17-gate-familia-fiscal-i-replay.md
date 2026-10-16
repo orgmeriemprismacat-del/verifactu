@@ -69,3 +69,9 @@ La ruta del workspace `UC023-WORKSPACE-V1` manté `INTRANET|PAGAMENT|COMMAND:<UU
 **Regressions preparades a la mateixa #929, NO EXECUTADES en MySQL:** nova alta directa sense `operation_id` retorna 422; dues fraccions amb esdeveniments diferents no col·lideixen; replay del rebut sense event ID ja existent conserva UUID, no afegeix fons i comunica REVIEW quan falten; les noves altes amb `operation_id` produeixen lots econòmics atòmics. Les proves unitàries pures de la política fiscal, executades abans d'aquest últim canvi, no validen per si soles aquest nou contracte.
 
 **SUPERADA PER aquest canvi:** l'acceptació històrica de noves altes MANUAL|FRACCIO sense esdeveniment immutable. La compatibilitat de relectura de rebuts existents es conserva. Cal validar amb secretaria els orígens de dades i capacitat de proporcionar `operation_id` abans d'activar el canal directament.
+
+## Verificació estàtica de la parella de locks de rectificació
+
+He contrastat la ruta de cobrament proposada amb els writers de rectificació del `main` revisat: `ManualRectificationService` consulta `InvoiceRepository::findByUuid(..., true)` per bloquejar la factura original en la transacció d'emissió i, abans del commit, registra `factura_rectificacio` mitjançant `RectificationRepository::linkRectification` i marca l'original amb `markOriginalRectified`. El nou guard de `PaymentRepository` també bloqueja aquella fila original abans de comprovar la relació. Això **coordina l'accés a la mateixa factura** en el camí canònic inspeccionat, però no demostra per si sol la inexistència de writers alternatius ni evita la necessitat de prova real de concurrència i deadlocks.
+
+Els fitxers de rectificació, `InvoiceRepository` i `PaymentService` **no s'han modificat**. No es crea un índex ni una migració nova sense gate d'esquema. Consultar EXPLAIN i les dues sessions MySQL 8 sobre dades sintètiques abans de donar GO a l'ús real.
