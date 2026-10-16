@@ -1,5 +1,7 @@
 # UC-015 — Comprar pack
 
+**17/10/2026 — Rebut PACK i matrícules congelades:** #1006 ara verifica que els lots pagats pertanyin a les inscripcions del snapshot SIF del mateix IDPAG/PACK; un lot extern ja no pot mostrar CONFIRMED. Regressió anterior reproduïda i **166/166 comprovacions locals sintètiques PASS** sobre runners exactes (no MySQL/Redsys). [Dossier i evidència](16-retorn-pack-readonly-sif-2026-10-16.md). Cap GO ni merge.
+
 **17/10/2026 — Correcció de cursa del retorn PACK (#1006):** les respostes antigues d'una consulta PAY no poden sobreescriure el darrer estat SIF després d'una reconsulta o bfcache; regressió contra el codi anterior FAIL esperat i **30/30 PASS** al JavaScript corregit amb Node. [Detall i evidència](16-retorn-pack-readonly-sif-2026-10-16.md). Codi encara en PR DRAFT, sense GO d'entorn.
 
 **Proves incrementals 17/10/2026:** 146/146 comprovacions PASS als cinc runners originals no-DB/Node sobre blobs Git exactes en un subconjunt aïllat (72 política, 25 servei, 18 browser, 15 release, 16 parser). [Evidència i límits](16-retorn-pack-readonly-sif-2026-10-16.md). No són MySQL/Redsys/E2E; CI sense runner (`steps=[]`) i UC global NO-GO.

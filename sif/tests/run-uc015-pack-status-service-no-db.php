@@ -53,7 +53,11 @@ namespace {
     $db = new Uc015ReadOnlyPdo();
     $db->intent = ['SOURCE_TYPE'=>'PACK', 'SOURCE_ID'=>'17', 'IDPAG'=>950,
         'DS_ORDER'=>'123456789012', 'UUID_INTENT'=>$d, 'STATUS'=>'PENDING',
-        'EXPECTED_AMOUNT'=>'80.00', 'CURRENCY'=>'EUR', 'TERMINAL'=>'1'];
+        'EXPECTED_AMOUNT'=>'80.00', 'CURRENCY'=>'EUR', 'TERMINAL'=>'1',
+        'SNAPSHOT_JSON'=>json_encode(['pack'=>['ID_PACK'=>17], 'items'=>[
+            ['inscription'=>['ID'=>701,'IDPAG'=>950]],
+            ['inscription'=>['ID'=>702,'IDPAG'=>950]],
+        ]], JSON_THROW_ON_ERROR)];
     $db->notification = ['ID'=>11, 'DS_ORDER'=>'123456789012', 'IDPAG'=>950,
         'STATUS'=>'VALIDATED', 'SIGNATURE_VALID'=>1, 'RESPONSE_CODE'=>'0000',
         'IMPORT'=>'80.00', 'CURRENCY_CODE'=>'978', 'TERMINAL'=>'1'];
@@ -171,5 +175,18 @@ namespace {
     $db->job = $savedJob;
     $db->charge = $savedCharge;
     $db->notification = $savedNotice;
+    // The actual read-only service may only confirm memberships frozen in
+    // the validated SIF intent, even when all ledger cents reconcile.
+    $saved = $db->funds;
+    $db->funds[0]['ID_INSC_DESTI'] = 703;
+    $db->funds[0]['SOURCE_ID'] = '703';
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'foreign enrollment fund attribution must be rejected');
+    $db->funds = $saved;
+    $saved = $db->intent;
+    $db->intent['SNAPSHOT_JSON'] = '{bad';
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'invalid frozen PACK snapshot must reject positive return');
+    $db->intent = $saved;
     echo "UC015 PACK status service read-only: {$checks}/{$checks} PASS\n";
 }

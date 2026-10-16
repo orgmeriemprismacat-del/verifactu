@@ -13,7 +13,11 @@ $D = '00000000-0000-4000-8000-000000000004';
 $order = '123456789012';
 $intent = ['IDPAG' => 950, 'SOURCE_ID' => '17', 'SOURCE_TYPE' => 'PACK',
     'DS_ORDER' => $order, 'UUID_INTENT' => $D,
-    'EXPECTED_AMOUNT' => '80.00', 'CURRENCY' => 'EUR', 'TERMINAL' => '1', 'STATUS' => 'PENDING'];
+    'EXPECTED_AMOUNT' => '80.00', 'CURRENCY' => 'EUR', 'TERMINAL' => '1', 'STATUS' => 'PENDING',
+    'SNAPSHOT_JSON'=>json_encode(['pack'=>['ID_PACK'=>17], 'items'=>[
+        ['inscription'=>['ID'=>701,'IDPAG'=>950]],
+        ['inscription'=>['ID'=>702,'IDPAG'=>950]],
+    ]], JSON_THROW_ON_ERROR)];
 $notification = ['ID' => 11, 'DS_ORDER' => $order,
     'STATUS' => 'VALIDATED', 'SIGNATURE_VALID' => 1, 'IDPAG' => 950,
     'IMPORT' => '80.00', 'CURRENCY_CODE' => '978', 'RESPONSE_CODE' => '0000', 'TERMINAL' => '1'];
@@ -133,4 +137,24 @@ checkStatus('REVIEW', $intent, null, null, $charge, [], []);
 checkStatus('REVIEW', $intent, $notification, null, $charge, [], []);
 checkStatus('REVIEW', $intent, $notification,
     array_replace($job, ['STATUS'=>'RETRY']), $charge, [], []);
+// A coherent invoice/CHARGE may still be allocated to an enrollment that
+// does not belong to the frozen PACK. Its amount alone is not enough.
+checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation,
+    [array_replace($funds[0], ['ID_INSC_DESTI'=>703, 'SOURCE_ID'=>'703']), $funds[1]]);
+checkStatus('REVIEW', array_replace($intent, ['SNAPSHOT_JSON'=>'not-json']), $notification, $job, $charge, $allocation);
+checkStatus('REVIEW', array_replace($intent, ['SNAPSHOT_JSON'=>json_encode([
+    'pack'=>['ID_PACK'=>99], 'items'=>[
+        ['inscription'=>['ID'=>701,'IDPAG'=>950]], ['inscription'=>['ID'=>702,'IDPAG'=>950]],
+    ]], JSON_THROW_ON_ERROR)]), $notification, $job, $charge, $allocation);
+checkStatus('REVIEW', array_replace($intent, ['SNAPSHOT_JSON'=>json_encode([
+    'pack'=>['ID_PACK'=>17], 'items'=>[
+        ['inscription'=>['ID'=>701,'IDPAG'=>999]], ['inscription'=>['ID'=>702,'IDPAG'=>950]],
+    ]], JSON_THROW_ON_ERROR)]), $notification, $job, $charge, $allocation);
+checkStatus('REVIEW', array_replace($intent, ['SNAPSHOT_JSON'=>json_encode([
+    'pack'=>['ID_PACK'=>17], 'items'=>[
+        ['inscription'=>['ID'=>701,'IDPAG'=>950]], ['inscription'=>['ID'=>701,'IDPAG'=>950]],
+    ]], JSON_THROW_ON_ERROR)]), $notification, $job, $charge, $allocation);
+checkStatus('REVIEW', array_replace($intent, ['SNAPSHOT_JSON'=>json_encode([
+    'pack'=>['ID_PACK'=>17], 'items'=>[],
+    ], JSON_THROW_ON_ERROR)]), $notification, $job, $charge, $allocation);
 echo "UC015 PACK return SIF pure: {$count}/{$count} PASS\n";

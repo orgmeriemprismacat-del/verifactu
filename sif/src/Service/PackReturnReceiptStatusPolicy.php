@@ -94,6 +94,11 @@ final class PackReturnReceiptStatusPolicy
         if (in_array($queueState, ['QUEUED', 'RETRY', 'PROCESSING'], true)) return $out('PROCESSING');
         if ($queueState !== 'PROCESSED') return $out('REVIEW');
 
+        // A balanced receipt may still contain fund lots for an unrelated
+        // enrollment. The immutable SIF intent freezes the actual PACK members.
+        $frozenEnrollmentIds = self::frozenEnrollmentIds($intent, (int) $idpag);
+        if ($frozenEnrollmentIds === null) return $out('REVIEW');
+
         $result = json_decode((string) ($job['RESULT_JSON'] ?? ''), true);
         if (!is_array($result) || ($result['ok'] ?? null) !== true) {
             return $out('REVIEW');
@@ -131,6 +136,7 @@ final class PackReturnReceiptStatusPolicy
             $amount = self::cents($fund['IMPORT'] ?? null);
             $enrollment = (string) ($fund['ID_INSC_DESTI'] ?? '');
             if (!isset($uniqueInvoices[$invoice]) || $amount === null || $amount < 1
+                || !isset($frozenEnrollmentIds[$enrollment])
                 || (string) ($fund['CURRENCY'] ?? '') !== 'EUR'
                 || !preg_match('/^[1-9][0-9]*$/D', $enrollment)
                 || (string) ($fund['SOURCE_TYPE'] ?? '') !== 'INSCRIPCIO'
@@ -146,6 +152,45 @@ final class PackReturnReceiptStatusPolicy
         ksort($allocated);
         if ($fundSums !== $allocated) return $out('REVIEW');
         return $out('CONFIRMED', $jobPayment, count($uniqueInvoices));
+    }
+
+    /**
+     * Only the frozen PACK inscription IDs may receive this receipt's funds.
+     * No browser-supplied membership or inferred invoice grouping is accepted.
+     * @return array<string, true>|null
+     */
+    private static function frozenEnrollmentIds(array $intent, int $idpag): ?array
+    {
+        $raw = $intent['SNAPSHOT_JSON'] ?? null;
+        if (!is_string($raw) || $raw === '') return null;
+        try {
+            $snapshot = json_decode($raw, true, 32, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return null;
+        }
+        if (!is_array($snapshot) || !is_array($snapshot['pack'] ?? null)) return null;
+        $pack = $snapshot['pack'];
+        $packId = self::positiveId($pack['ID_PACK'] ?? $pack['id_pack'] ?? $pack['id'] ?? null);
+        if ($packId === null || $packId !== (string) ($intent['SOURCE_ID'] ?? '')) return null;
+        $items = $snapshot['items'] ?? null;
+        if (!is_array($items) || !array_is_list($items) || $items === []) return null;
+        $members = [];
+        foreach ($items as $item) {
+            if (!is_array($item) || !is_array($item['inscription'] ?? null)) return null;
+            $inscription = $item['inscription'];
+            $id = self::positiveId($inscription['ID'] ?? $inscription['id'] ?? null);
+            $itemIdpag = self::positiveId($inscription['IDPAG'] ?? $inscription['idpag'] ?? null);
+            if ($id === null || $itemIdpag !== (string) $idpag || isset($members[$id])) return null;
+            $members[$id] = true;
+        }
+        return $members;
+    }
+
+    private static function positiveId(mixed $value): ?string
+    {
+        if (!is_int($value) && !is_string($value)) return null;
+        $raw = (string) $value;
+        return preg_match('/^[1-9][0-9]*$/D', $raw) === 1 ? $raw : null;
     }
 
     private static function cents(mixed $value): ?int
