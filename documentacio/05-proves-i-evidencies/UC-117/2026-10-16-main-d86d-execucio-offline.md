@@ -11,8 +11,8 @@
 | `php web/tests/uc117_personal_timestamp_contract_test.php [checkout-root]` | main: test `80f80104a50800f6dcd97c81d731ea9ec98de924` + helper `4920c1e7...` | **PASS**: timestamp UTC futur denegat |
 | `php web/tests/uc117_meeting_promotion_preview_test.php` | **#953, NO main**: helper `341fb01574170b2dfed72e61010948508168ccde`, test `b5a375bbc18cfa182fb4fd785f5899e9275ce9ce` | **PASS 10/10**, valoracions pures; no confirma integració de l'endpoint |
 | `php -l` dels set fitxers PHP precedents | Quatre PHP base de main (helper, test, endpoint, test endpoint), UTC main i dos PHP #953 | **PASS 7/7** |
-| `node --check` del diagnòstic de nova PR #943 | test publicat amb blob `273aabf6d2b2a96ec7a740f31bbaeba34c07abe2` (local exactament idèntic) | **PASS** sintaxi Node |
-| Diagnòstic Node amb fixture *vulnerable* vs fixture *blindada* | Mateix test exacte #943; les fixtures es creen localment i NO provenen del writer real | **PASS 4/4** fixtures del detector; fixture vulnerable dona **FAIL previst**, fixture blindada dona **PASS** |
+| `node --check` del diagnòstic de nova PR #943 | test publicat amb blob `959f3b40fbe89d926b556beea6e93400235a8c58` (local exactament idèntic) | **PASS** sintaxi Node |
+| Diagnòstic Node amb fixture *vulnerable* vs fixture *blindada* | Mateix test exacte #943; les fixtures es creen localment i NO provenen del writer real | **PASS 6/6** fixtures del detector; fixture vulnerable dona **FAIL previst**, fixture blindada dona **PASS** |
 | Inspecció sobre els writers reals del codi GitHub | main `1ed5040aa695d1c281ead8975a10d17ba2aa89f5`; #943 `e07c92e348e414e16296e76194e1a8450722facd`; #978 `afe03c12a5557740f4ddc6cf031fed64441282cc` | **FAIL / GAP** per manca de guarda general personal + trobades quan pricing OFF. Aquesta comprovació sobre fonts reals es va fer amb la mateixa regla del detector en V8, **no executant Node sobre el checkout complet** |
 | Inventari estàtic de 15 condicions de main | Fitxers del writer, helpers, JS, previews, manifest i lector SIF | **11 PASS ESTÀTIC / 4 GAP**: trobades no integrades, `LIKE`, claim sense relectura sota lock, promoció amb pricing OFF |
 
