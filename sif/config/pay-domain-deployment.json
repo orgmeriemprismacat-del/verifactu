@@ -1665,7 +1665,10 @@
     "inc/Uc107RecoverySignedProtocol.php",
     "inc/Uc107RecoveryPrivateClient.php",
     "inc/Uc106EnrollmentAttemptJournal.php",
-    "js1619773569/uc107-request.js"
+    "js1619773569/uc107-request.js",
+    "inc/ExistingCoursePaymentAccess.php",
+    "inc/Uc106VerifiedCampusAccess.php",
+    "inc/PrismaPayUrls.php"
   ],
   "kind": "complete_dev_code_release_requires_server_configuration",
   "webScope": "course_catalog_enrollment_and_existing_pay_routes"

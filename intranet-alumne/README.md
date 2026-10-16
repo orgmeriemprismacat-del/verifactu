@@ -1,5 +1,9 @@
 # Portal de l'alumne · Increment UC-106
 
+> **Identitat UC-106 (17/10/2026):** el codi del portal consulta `Uc106VerifiedCampusAccess` per `CampusPaymentSession::principal()`, que recull de la sessió real l'**origen HTTPS i l'ID estable Moodle**. Només permet veure o pagar **matrícules vinculades individualment amb estat VERIFIED, prova registrada i instantànies ID/IDPAG/USUARI idèntiques a WEB**. `WEB.USUARI` **no és** el Moodle user ID, i el username tampoc no és una prova d'identitat per si sol. [UC-106/17](../documentacio/04-casos-us/UC-106/17-contracte-vinculacio-moodle-web-2026-10-17.md). La migració de la taula i la revisió humana de comptes estan PENDENTS; cap vinculació real aprovada ni desplegada. Un campus sense la taula/vinculació falla tancat, sense fallback. Secretaria continua amb la seva autorització separada.
+
+
+
 ## UC-107 · Recuperar una confirmació segura (integrat a main, no activat)
 
 La responsable ha aprovat que els comprovants històrics es recuperin amb **nou enllaç V2 des del portal autenticat o amb ajuda de secretaria**, no descodificant V1. La recuperació la signa **WEB exclusivament amb la clau local params.keyEncriptar**; Moodle i Intranet només disposen de secrets HMAC diferents per canal. La sessió Moodle i el POST sesskey, així com el rol/CSRF de secretaria, són obligatoris. La pantalla pagaments-cursos.php ara prepara una acció «Obtenir confirmació segura» per matrícula individual activa 0/1, fins i tot sense import pendent. ajax/cursos/obtenirUrlConfirmacio.php revalida sessió, titular USUARI exacte, ID original, unicitat IDPAG i scope CURS/TALLER; js/course-confirmation.js redirigeix a PAY només amb fragment V2. La secretaria té el seu controlador independent amb rol/CSRF/auditoria. [Decisió](../00-control/01-governanca/DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03.md) · [Dossier](../documentacio/04-casos-us/UC-107/16-recuperacio-confirmacio-portal-secretaria-2026-10-16.md).

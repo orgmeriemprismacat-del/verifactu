@@ -22,13 +22,16 @@ try {
         throw new RuntimeException('UC107_RECOVERY_UNAVAILABLE',503);
     }
     foreach (['inc/PrismaPayUrls.php','inc/Uc107RecoverySignedProtocol.php',
-        'inc/Uc107RecoveryPrivateClient.php'] as $file) {
+        'inc/Uc107RecoveryPrivateClient.php', 'inc/Uc106VerifiedCampusAccess.php',
+        'inc/ExistingCoursePaymentAccess.php', 'inc/WebDatabaseConfig.php',
+        'CourseCheckoutToken.php'] as $file) {
         if (!is_file($codeRoot.'/'.$file)||!is_readable($codeRoot.'/'.$file)) {
             throw new RuntimeException('UC107_RECOVERY_UNAVAILABLE',503);
         }
     }
     require_once $codeRoot.'/inc/Uc107RecoveryPrivateClient.php';
-    $username=CampusPaymentSession::open();
+    require_once $codeRoot.'/inc/Uc106VerifiedCampusAccess.php';
+    $principal=CampusPaymentSession::principal();
     $sesskey=$_POST['sesskey']??null;
     if (!is_string($sesskey) || !function_exists('confirm_sesskey')
         || !confirm_sesskey($sesskey)) {
@@ -38,7 +41,12 @@ try {
     if (!is_string($rawId)||preg_match('/^[1-9][0-9]*$/D',$rawId)!==1) {
         throw new RuntimeException('UC107_RECOVERY_NOT_AVAILABLE',409);
     }
-    $url=Uc107RecoveryPrivateClient::portal($username,$rawId);
+    // UC107 is a separate, still gated circuit. Deny unless this exact
+    // enrollment belongs to the current verified Moodle account in WEB.
+    $db=ExistingCoursePaymentAccess::connect();
+    try { Uc106VerifiedCampusAccess::assertBoundEnrollment($db,$principal,$rawId); }
+    finally { $db->close(); }
+    $url=Uc107RecoveryPrivateClient::portal($principal['username'],$rawId);
     echo json_encode(['ok'=>true,'url'=>$url],JSON_THROW_ON_ERROR);
 } catch (Throwable $error) {
     $code=(int)$error->getCode();

@@ -41,3 +41,9 @@
 S'afegeix `intranet-alumne/tests/course_payment_owner_type_pure_test.php`: carrega la classe real `ExistingCoursePaymentAccess` del repositori i, per `ReflectionMethod`, executa directament `ownerMatches` en 15 casos. Ordre prevista: `php -n intranet-alumne/tests/course_payment_owner_type_pure_test.php`. Cobreix `INT` retornat per mysqli, username numèric exactament equivalent, zeros inicials, diferències de majúscules/accents, notació científica i tipus inesperats.
 
 **Execució local efectuada:** `php -n -l` PASS i **15/15 PASS** en PHP 8.4 amb un arbre temporal que conté **únicament la còpia literal del mètode** verificat al blob `6fbe049fec621fd87de5ddac582b6bf79a75b65c`; **NO** és una execució del runner contra el checkout complet de GitHub. La suite completa, mysqli/MySQL real, Moodle i E2E queden ajornades. Prova versionada i reproduïble quan existeixi el checkout.
+
+## Superació parcial per UC-106/17 · 17/10/2026
+
+La regla més antiga `USUARI` numèric == `Moodle.username` no és suficient per demostrar identitat acadèmica per a tots els documents, ni protegint la comparació SQL/PHP. **SUPERADA PARCIALMENT PER [UC-106/17](17-contracte-vinculacio-moodle-web-2026-10-17.md)**: el nou lector d'autoservei exigeix un registre de vinculació **verificat** entre matrícula original i compte Moodle estable. Aquest annex 12 es conserva com a diagnòstic històric del tipus de la BD i per les regressions del lector antic; no se n'extreu un mapatge universal.
+
+L'esquema, els grants, les vinculacions de comptes reals i la migració no s'han executat. El camí de Secretaria continua autoritzat independentment. No s'atribueix una identitat a partir del DNI ni d'un suposat `Moodle.user_id=USUARI`.

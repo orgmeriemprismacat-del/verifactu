@@ -7,7 +7,7 @@ mkdir($temp,0700);
 $config = <<<'PHP'
 <?php
 $CFG=(object)['wwwroot'=>'https://campus-dev.example.test'];
-$USER=(object)['id'=>19,'username'=>getenv('FIXTURE_USERNAME')?:'student.one'];
+$USER=(object)['id'=>(int)(getenv('FIXTURE_MOODLE_ID')?:'19'),'username'=>getenv('FIXTURE_USERNAME')?:'student.one'];
 function isloggedin(){return getenv('FIXTURE_LOGGED_IN')==='1';}
 function isguestuser(){return getenv('FIXTURE_GUEST')==='1';}
 PHP;
@@ -16,6 +16,8 @@ $child = <<<'PHP'
 <?php
 require getenv('FIXTURE_ROOT').'/intranet-alumne/tests/Support/PortalDatabaseFixture.php';
 mysqli::$data=json_decode(getenv('FIXTURE_ROWS'),true,16,JSON_THROW_ON_ERROR);
+mysqli::$bindings=json_decode(getenv('FIXTURE_BINDINGS'),true,16,JSON_THROW_ON_ERROR);
+mysqli::$bindingTablePresent=getenv('FIXTURE_NO_BINDING_TABLE')!=='1';
 $_SERVER=['REQUEST_METHOD'=>getenv('FIXTURE_METHOD'),'HTTP_HOST'=>'campus-dev.example.test',
  'HTTP_SEC_FETCH_SITE'=>getenv('FIXTURE_FETCH_SITE')];
 $_GET=['idPag'=>getenv('FIXTURE_IDPAG'),'tipusInsc'=>'G','username'=>'other'];
@@ -27,8 +29,13 @@ PHP;
 file_put_contents($temp.'/run.php',$child);
 $row = ['ID'=>'101','IDPAG'=>'201','USUARI'=>'student.one','CURS'=>'COURSE',
  'A_PAGAR'=>'90.00','PAGAMENT'=>'10.00','INSC CURS'=>'0','TIPUS_INSC'=>'I','TIPUS_DESC'=>'0','VALID_DESC'=>'1','ANY'=>'2026','MES'=>'10'];
+$binding=['enrollment_id'=>'101','idpag_snapshot'=>'201',
+ 'web_owner_snapshot'=>'student.one','moodle_origin'=>'https://campus-dev.example.test',
+ 'moodle_user_id'=>'19','status'=>'VERIFIED','verified_at'=>'2026-10-17 00:00:00','revoked_at'=>null,
+ 'verified_by'=>'staff-fixture','verification_ref_sha256'=>str_repeat('a',64)];
 $env=array_merge(getenv(),['FIXTURE_ROOT'=>$root,'FIXTURE_LOGGED_IN'=>'1','FIXTURE_GUEST'=>'0','FIXTURE_ENDPOINT'=>'obtenirUrlPagament.php',
- 'PRISMA_COURSE_ACCESS_CODE_ROOT'=>$root.'/web','FIXTURE_USERNAME'=>'student.one','FIXTURE_ROWS'=>json_encode([$row]),'FIXTURE_METHOD'=>'GET',
+ 'PRISMA_COURSE_ACCESS_CODE_ROOT'=>$root.'/web','FIXTURE_USERNAME'=>'student.one','FIXTURE_MOODLE_ID'=>'19',
+ 'FIXTURE_ROWS'=>json_encode([$row]),'FIXTURE_BINDINGS'=>json_encode([$binding]),'FIXTURE_METHOD'=>'GET',
  'FIXTURE_FETCH_SITE'=>'same-origin','FIXTURE_IDPAG'=>'201','SIF_ENV'=>'development',
  'PRISMA_CAMPUS_CONFIG_FILE'=>$temp.'/config.php','PRISMA_CAMPUS_EXPECTED_ORIGIN'=>'https://campus-dev.example.test',
  'WEB_DB_HOST'=>'127.0.0.1','WEB_DB_USER'=>'fixture','WEB_DB_PASSWORD'=>'fixture-only','WEB_DB_NAME'=>'web_dev',
@@ -39,7 +46,12 @@ try {
   [[],200,true,1],
   [['FIXTURE_LOGGED_IN'=>'0'],401,false,0],
   [['FIXTURE_GUEST'=>'1'],401,false,0],
-  [['FIXTURE_USERNAME'=>'other'],409,false,1],
+  [['FIXTURE_USERNAME'=>'other'],200,true,1],
+  [['FIXTURE_MOODLE_ID'=>'20'],409,false,1],
+  [['FIXTURE_BINDINGS'=>'[]'],409,false,1],
+  [['FIXTURE_BINDINGS'=>json_encode([array_replace($binding,['status'=>'PENDING'])])],409,false,1],
+  [['FIXTURE_BINDINGS'=>json_encode([array_replace($binding,['idpag_snapshot'=>'202'])])],409,false,1],
+  [['FIXTURE_NO_BINDING_TABLE'=>'1'],503,false,1],
   [['FIXTURE_METHOD'=>'POST'],405,false,0],
   [['FIXTURE_FETCH_SITE'=>'cross-site'],403,false,0],
   [['FIXTURE_IDPAG'=>'0'],409,false,0],
@@ -102,8 +114,11 @@ try {
    $pageEnv['FIXTURE_ROWS'] = json_encode($rows);
    $process=proc_open([PHP_BINARY,'-n','-d','extension=ctype',$temp.'/page.php'],[1=>['pipe','w'],2=>['pipe','w']],$pipes,null,$pageEnv);
    $out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($process);
-   if($exit!==0||$err!==''||!str_contains($out,'Consulta el pagament amb secretaria.')
-      ||str_contains($out,'data-idpag=')||!str_contains($out,'10/2026')) {
+   $reviewText = $case === 'shared-idpag'
+       ? 'Consulta el pagament amb secretaria.'
+       : 'No hi ha matrícules vinculades de manera verificada a aquest compte.';
+   if($exit!==0||$err!==''||!str_contains($out,$reviewText)
+      ||str_contains($out,'data-idpag=')||($case === 'shared-idpag' && !str_contains($out,'10/2026'))) {
      throw new RuntimeException('Unpayable course rendering failed: '.$case.' '.$err);
    }
    ++$pass;
