@@ -95,5 +95,11 @@
     "ddl": false,
     "payment_operations": false
   },
-  "notes": "Only local mock tests were run on exact published blobs for the inspection PHP and release contract PHP. Synthetic controls do not prove full CI, package composition or integration of #919/#976/#994. An old leased-at timestamp is diagnostic only; live order locks take priority."
+  "notes": "Only local mock tests were run on exact published blobs for the inspection PHP and release contract PHP. Synthetic controls do not prove full CI, package composition or integration of #919/#976/#994. An old leased-at timestamp is diagnostic only; live order locks take priority.",
+  "main_sha_after_recheck": "d457be972dbef5c3a3f210e652a7c494d8e2f3ca",
+  "main_delta_recheck": {
+    "commits": 12,
+    "files_changed": 8,
+    "classification": "UC-107 WEB and docs only; no UC-052 or shared Redsys path"
+  }
 }
