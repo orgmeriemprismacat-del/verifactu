@@ -1,5 +1,23 @@
 # Integració executable PAY/WEB DEV + Redsys · 17/10/2026
 
+## Actualització d'integració posterior (17/10/2026)
+
+**Main verificat:** `1e115132ff089525ada1e4854a912c2b682ccd57`. Aquesta secció **SUPERa PARCIALMENT** els punts anteriors que descriuen #976/#902 com a dependències de paquet sense consolidació de GRUP/SMTP. El registre inferior preserva la seqüència històrica fins a `048400d0`.
+
+| PR | Estat en aquest tall | Merge SHA | Abast |
+|---|---|---|---|
+| [#902](https://github.com/orgmeriemprismacat-del/verifactu/pull/902) | MERGED | `89859625f94629c56d83649cf7c62358a962f22d` | Consumer privat PACK/REGAL, enviament real OFF |
+| [#1041](https://github.com/orgmeriemprismacat-del/verifactu/pull/1041) | MERGED | `62939a416fcce1029a1275879a18b01fcc55bc5b` | Imports exactes GRUP, classificació de pagador abans/després del banc, CLI errors, rebut privat GROUP_RECEIPT_CONFIRMED sense PDFs individuals |
+| [#1002](https://github.com/orgmeriemprismacat-del/verifactu/pull/1002) | MERGED | `907d07c1ca3dad0d71f5679bde8fe27ccdd70424` | SOURCE_ID vinculat al paid-before i consulta signada d'estat PAY→SIF, retorn GRUP read-only |
+| [#1045](https://github.com/orgmeriemprismacat-del/verifactu/pull/1045) | MERGED | `8ce3e93b8b6cca89db204e952d8ac9e22f120f49` | Paquet GRUP PAY-only, 3 fonts SIF, JS/queries privats, validador de dependències i CI sense DB |
+| [#1032](https://github.com/orgmeriemprismacat-del/verifactu/pull/1032) | MERGED | `1e115132ff089525ada1e4854a912c2b682ccd57` | Oracle de checkout GRUP actualitzat a web/ i sif/ canònics |
+
+**Manifest verificat sobre el codi de #1045:** `sifFiles=891`, `webFiles=124`, `webRuntimeFiles=646`, `pay-web-dependencies=72`, sense duplicats. Comprovacions de fonts/fitxers de #1041 **15/15 PASS estructurals**, de #1045 **15/15 PASS estructurals**; cap recompte és prova de PHP o Node.
+
+**Actions:** els workflows de #1041 i #1045 retornaven `completed/failure` però els jobs inspeccionats exposaven `steps=[]`, és a dir, **no hi ha prova de cap pas PHP/Node executat** i cap justificació per declarar CI verd o regressió de codi. Els runners PHP/Node nous estan publicats però la suite del checkout, el build `--require-complete`, MySQL real, dues sessions, HTTP, Redsys sandbox, correu/AEAT, PDF/QR i Comvive **no s'han executat en aquest lot**.
+
+**Dependències que romanen:** #976 continua oberta/draft per altres deltes UC112/USOC i reconciliació transversal, no s'ha fusionat sencera. La configuració real de PAY-DEV/WEB-DEV, permisos de BD, migracions observades, FTPS, workers/cron, certificats i comprovacions E2E continuen pendents de la fase d'entorn. **No s'han fet FTP, SQL, flag, enviament SMTP ni operacions Redsys/AEAT. NO-GO d'activació.**
+
 ## Abast i procedència
 
 - Repositori: `orgmeriemprismacat-del/verifactu`.
