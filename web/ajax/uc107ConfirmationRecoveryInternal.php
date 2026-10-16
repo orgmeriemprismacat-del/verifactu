@@ -56,7 +56,11 @@ try {
     try {
         if ($verified['channel']==='PORTAL') {
             $url=Uc107ConfirmationRecovery::forStudent(
-                $db,$data['username'],$data['idInsc'],$verified['request_hash']
+                $db,[
+                    'origin'=>$data['moodleOrigin'],
+                    'user_id'=>$data['moodleUserId'],
+                    'username'=>$data['username'],
+                ],$data['idInsc'],$verified['request_hash']
             );
         } else {
             $url=Uc107ConfirmationRecovery::forSecretary(
