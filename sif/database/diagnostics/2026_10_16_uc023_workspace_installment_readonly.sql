@@ -1,0 +1,91 @@
+-- UC-023 | Diagnòstic de ledger de fraccions manual workspace | 2026-10-16
+-- SELECT ONLY, MySQL 8; NO executar en PROD sense autorització separada.
+-- Seleccionar una BD SIF aïllada de l'entorn correcte a phpMyAdmin.
+-- Preparat per al contracte pendent d'integració #929 + #903.
+-- Cada fila és una anomalia per revisar, mai autoritza reparar dades o retornar diners.
+-- Només detecta files tipificades INSTALLMENT_PAYMENT: no pot inferir què
+-- volia fer el navegador si un registre es va etiquetar erròniament.
+-- Per al lifecycle general consulteu els diagnòstics del 11/10 i 12/10.
+
+-- A. CHARGE manual confirmat: una assignació, factura única, import i referència íntegres.
+SELECT p.UUID_PAYMENT, p.IDEMPOTENCY_KEY, p.TIPUS_MOVIMENT,
+       p.SOURCE_CHANNEL, p.METODE, p.IMPORT AS PAYMENT_AMOUNT,
+       p.REFERENCIA_BANCARIA,
+       COUNT(a.ID) AS ALLOCATION_ROWS,
+       COUNT(DISTINCT a.UUID_FACTURA) AS INVOICE_COUNT,
+       SUM(a.IMPORT_ASSIGNAT) AS ALLOCATED_AMOUNT,
+       SUM(CASE WHEN UPPER(TRIM(a.TIPUS_ASSIGNACIO)) = 'INSTALLMENT_PAYMENT'
+                THEN 1 ELSE 0 END) AS INSTALLMENT_ROWS
+FROM payment_transaction p
+LEFT JOIN payment_allocation a ON a.UUID_PAYMENT = p.UUID_PAYMENT
+WHERE p.ESTAT = 'CONFIRMED'
+  AND p.IDEMPOTENCY_KEY LIKE 'INTRANET|PAGAMENT|COMMAND:%'
+  AND EXISTS (
+      SELECT 1 FROM payment_allocation selected
+      WHERE selected.UUID_PAYMENT = p.UUID_PAYMENT
+        AND UPPER(TRIM(selected.TIPUS_ASSIGNACIO)) = 'INSTALLMENT_PAYMENT'
+  )
+GROUP BY p.UUID_PAYMENT, p.IDEMPOTENCY_KEY, p.TIPUS_MOVIMENT,
+         p.SOURCE_CHANNEL, p.METODE, p.IMPORT, p.REFERENCIA_BANCARIA
+HAVING p.TIPUS_MOVIMENT <> 'CHARGE'
+    OR p.SOURCE_CHANNEL <> 'INTRANET'
+    OR p.METODE NOT IN ('TRANSFERENCIA', 'MANUAL')
+    OR p.REFERENCIA_BANCARIA IS NULL
+    OR TRIM(p.REFERENCIA_BANCARIA) = ''
+    OR ALLOCATION_ROWS <> 1
+    OR INVOICE_COUNT <> 1
+    OR INSTALLMENT_ROWS <> 1
+    OR ALLOCATED_AMOUNT <> PAYMENT_AMOUNT
+ORDER BY p.UUID_PAYMENT;
+
+-- B. Una assignació implica un únic lot EXTERNAL_ALLOCATION del mateix import i matrícula.
+SELECT p.UUID_PAYMENT, p.IDEMPOTENCY_KEY, a.UUID_FACTURA,
+       a.IMPORT_ASSIGNAT AS ALLOCATED_AMOUNT,
+       COUNT(m.ID) AS FUND_LOTS,
+       COALESCE(SUM(m.IMPORT), 0.00) AS FUND_AMOUNT,
+       MIN(m.ID_INSC_DESTI) AS MIN_INSCRIPTION,
+       MAX(m.ID_INSC_DESTI) AS MAX_INSCRIPTION
+FROM payment_transaction p
+INNER JOIN payment_allocation a ON a.UUID_PAYMENT = p.UUID_PAYMENT
+LEFT JOIN enrollment_fund_movement m
+       ON m.UUID_PAYMENT = p.UUID_PAYMENT
+      AND m.UUID_FACTURA = a.UUID_FACTURA
+      AND m.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+WHERE p.ESTAT = 'CONFIRMED'
+  AND p.TIPUS_MOVIMENT = 'CHARGE'
+  AND p.IDEMPOTENCY_KEY LIKE 'INTRANET|PAGAMENT|COMMAND:%'
+  AND UPPER(TRIM(a.TIPUS_ASSIGNACIO)) = 'INSTALLMENT_PAYMENT'
+GROUP BY p.UUID_PAYMENT, p.IDEMPOTENCY_KEY, a.ID,
+         a.UUID_FACTURA, a.IMPORT_ASSIGNAT
+HAVING FUND_LOTS <> 1
+    OR FUND_AMOUNT <> ALLOCATED_AMOUNT
+    OR MIN_INSCRIPTION IS NULL
+    OR MIN_INSCRIPTION <> MAX_INSCRIPTION
+ORDER BY p.UUID_PAYMENT, a.UUID_FACTURA;
+
+-- C. El lot apunta a una línia real i a un fact_rels ORIGIN de la matrícula.
+SELECT m.UUID_MOVEMENT, p.UUID_PAYMENT, a.UUID_FACTURA,
+       m.ID_FACTURA_LINIA, m.ID_INSC_DESTI, m.IMPORT,
+       fl.UUID_FACTURA AS LINE_INVOICE
+FROM payment_transaction p
+INNER JOIN payment_allocation a ON a.UUID_PAYMENT = p.UUID_PAYMENT
+INNER JOIN enrollment_fund_movement m
+        ON m.UUID_PAYMENT = p.UUID_PAYMENT
+       AND m.UUID_FACTURA = a.UUID_FACTURA
+       AND m.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+LEFT JOIN factura_linia fl ON fl.ID = m.ID_FACTURA_LINIA
+WHERE p.ESTAT = 'CONFIRMED'
+  AND p.IDEMPOTENCY_KEY LIKE 'INTRANET|PAGAMENT|COMMAND:%'
+  AND UPPER(TRIM(a.TIPUS_ASSIGNACIO)) = 'INSTALLMENT_PAYMENT'
+  AND (
+      m.ID_INSC_DESTI IS NULL OR m.ID_INSC_DESTI <= 0
+      OR fl.ID IS NULL OR fl.UUID_FACTURA <> a.UUID_FACTURA
+      OR NOT EXISTS (
+          SELECT 1 FROM fact_rels r
+          WHERE r.UUID_FACTURA = a.UUID_FACTURA
+            AND r.SOURCE_TYPE = 'INSCRIPCIO'
+            AND r.SOURCE_ID = m.ID_INSC_DESTI
+            AND r.RELATION_TYPE = 'ORIGIN'
+      )
+  )
+ORDER BY p.UUID_PAYMENT, m.UUID_MOVEMENT;
