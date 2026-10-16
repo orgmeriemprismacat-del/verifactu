@@ -7,6 +7,7 @@ on:
       - "sif/src/Service/RedsysPaymentIntentService.php"
       - "sif/src/Service/RedsysCallbackService.php"
       - "sif/src/Service/RedsysCoursePaymentStatusService.php"
+      - "sif/public/api/redsys/course-status.php"
       - "sif/src/Service/RedsysPackPaymentIntentService.php"
       - "sif/src/Service/CourseIntentSnapshotValidator.php"
       - "sif/src/Repository/RedsysPaymentIntentRepository.php"
@@ -30,6 +31,7 @@ on:
       - "sif/tests/run-uc063-expiry-probe.php"
       - "sif/tests/run-uc063-signed-status-probe.php"
       - "sif/tests/run-uc063-course-status-offline.php"
+      - "sif/tests/run-uc063-course-status-request-no-db.php"
       - "sif/tests/run-uc063-mysql-races.php"
   workflow_dispatch:
 
@@ -65,6 +67,7 @@ jobs:
             sif/src/Service/RedsysPaymentIntentService.php \
             sif/src/Service/RedsysCallbackService.php \
             sif/src/Service/RedsysCoursePaymentStatusService.php \
+            sif/public/api/redsys/course-status.php \
             sif/src/Repository/RedsysNotificationRepository.php \
             sif/src/Repository/RedsysCallbackQueueRepository.php \
             sif/src/Service/RedsysPackPaymentIntentService.php \
@@ -84,6 +87,7 @@ jobs:
             sif/tests/run-uc063-expiry-probe.php \
             sif/tests/run-uc063-signed-status-probe.php \
             sif/tests/run-uc063-course-status-offline.php \
+            sif/tests/run-uc063-course-status-request-no-db.php \
             sif/tests/run-uc063-mysql-races.php; do
             php -l "$file"
           done
@@ -96,6 +100,7 @@ jobs:
             php -d date.timezone="$timezone" sif/tests/run-uc063-expiry-probe.php
             php -d date.timezone="$timezone" sif/tests/run-uc063-course-status-offline.php
             php -d date.timezone="$timezone" sif/tests/run-uc063-signed-status-probe.php
+            php -d date.timezone="$timezone" sif/tests/run-uc063-course-status-request-no-db.php
           done
 
   uc063-mysql:
