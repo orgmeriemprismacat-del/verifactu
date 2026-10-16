@@ -58,3 +58,18 @@ php sif/tests/run-uc106-persistent-enrollment-offline.php
 ```
 
 **Resultat:** PASS 6/6 en el guard després de la combinació virtual; **no acredita** que el codi s'hagi fusionat realment, ni l'execució MySQL, ni el comportament del pagament de principi a fi. Les proves es van executar en una reproducció local dels blobs; no hi ha una còpia íntegra del repositori ni credencials de cap entorn al contenidor.
+
+## Comprovació complementària del predicat SQL amb SQLite en memòria
+
+S'ha extret el SELECT de lectura de `inscripcions` del fitxer de branca (blob `06cdb4f2bfb550e9d1c205778849028de2807ce4`) i s'ha executat amb paràmetre `IDPAG=700` i registres sintètics en una SQLite temporal en memòria. Un primer intent de preparar la cadena SQL del *harness* va donar «incomplete input» perquè l'extractor havia omès l'últim parèntesi; corregit l'extractor, la consulta extreta ha retornat:
+
+```text
+[PASS] pending-only [710]
+[PASS] two-eligible []
+[PASS] inactive-sibling [710]
+[PASS] M-status [710]
+[PASS] missing []
+5 passed, 0 failed (SQLite in-memory SQL predicate; not MySQL)
+```
+
+Aquest segon contrast comprova la semàntica del predicat correlacionat en SQLite; **no substitueix** la prova MySQL InnoDB ni el contracte d'idempotència/concurrència dels escriptors WEB.
