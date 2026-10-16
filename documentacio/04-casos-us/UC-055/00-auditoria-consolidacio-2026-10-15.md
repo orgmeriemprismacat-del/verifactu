@@ -184,3 +184,15 @@ S'ha incorporat també en **#921** `.github/workflows/uc055-document-boundaries.
 **Classificació actualitzada:** `PASS` de **29/29 comprovacions unitàries sense BD** sobre fonts exactes de PR, `PASS` dels controls negatius (FAIL esperat), `NO EXECUTAT` MySQL/concurrència real, PDF/QR E2E del head actual, HMAC/ACL HTTP, permisos de hosting, SMTP, AEAT i crash #696 expressament ajornat. GitHub Actions continua sense passos recuperables: el `failure` del workflow no equival a un FAIL d'asser­ció PHP observat. La prova PDF E2E sintètica del 14/10 manté validesa només per al SHA propi que declara.
 
 **No altera la regla fiscal ni la capacitat efectiva del hosting.** La #921 continua draft, sense merge ni desplegament; #928/#977/#876/#923/#939 segueixen essent dependències que només es poden qualificar per les seves pròpies PR i tests. UC-055 es manté **PARCIAL / NO-GO de tancament i operació**, encara que els dos reforços del seu repositori ara estiguin comprovats amb font executable íntegra.
+
+## 12. Contracte del productor UC-004 a la cua UC-055, validat amb fonts completes
+
+**Motiu de l'ampliació:** verificar que els guards de `DocumentJobRepository::ensurePending` no trenquen el consumidor real `InvoiceBeforePaymentDocumentQueueService::ensurePdf` d'UC-004. El servei, la interfície, `TransactionRunner`, `DocumentJobRepository`, `SifException`, `UuidGenerator` i `autoload.php` s'han reconstruït en un arbre de prova local a partir dels **blobs complets i exactes** (comprovats amb `git hash-object`, SHA detallats a l'evidència JSON). No s'ha modificat cap font productiva d'UC-004.
+
+**Prova nova publicada a #921:** `sif/tests/run-uc055-invoice-queue-no-db.php`, blob `b31419c23b0b258241b04b82053d743587632dff`, amb PDO sintètic i cinc comprovacions: primer encolat PDF amb versió normalitzada/correlació determinista, replay sense duplicar INSERT ni UUID de job, error de consulta idempotent amb rollback, error d'INSERT amb rollback, i versió de generador buida rebutjada abans d'accedir a BD.
+
+**Execució real local:** PHP 8.4.24 CLI, `php -l` **PASS** i `php sif/tests/run-uc055-invoice-queue-no-db.php` → **5/5 PASS**, exit 0; sense connexió MySQL. Els dos runners anteriors sobre fonts completes es mantenen **14/14** i **15/15 PASS**. Total executat sobre fonts PHP completes reconstituïdes exactes: **34/34 PASS (3 runners)**. Aquesta xifra acredita contractes amb PDO simulat, **no** integració MySQL real, API/worker desplegats o un E2E d'emissió.
+
+El workflow propi `.github/workflows/uc055-document-boundaries.yml` s'ha actualitzat per executar també el runner de productor i fer lint del servei. **No declarar CI PASS** per la mera declaració YAML: el runner GitHub continua pendent d'una execució amb passos reals.
+
+**Evidència estructurada:** [2026-10-16-producer-queue-contract.json](../../05-proves-i-evidencies/UC-055/2026-10-16-producer-queue-contract.json). El control de #696 de caiguda física es manté expressament ajornat. **Integració #921 i dependències #876/#923/#928/#939/#977 pendents d'autorització; cap merge ni desplegament.**
