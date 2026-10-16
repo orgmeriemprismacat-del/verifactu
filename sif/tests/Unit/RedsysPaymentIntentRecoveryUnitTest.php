@@ -330,6 +330,47 @@ final class RedsysPaymentIntentRecoveryUnitTest
         }
     }
 
+    public function testInvalidBankOrderNeverReachesDatabase(): void
+    {
+        $invalid = [
+            '123', 'ABCD1234', '1234567890123', '1234-invalid',
+            '1234 invalid', '1234/1234', "1234\nX", '1234é',
+        ];
+        foreach ($invalid as $badOrder) {
+            $db = $this->raceDb();
+            $db->winner = null;
+            $db->failInsert = false;
+            $input = $this->input();
+            $input['ds_order'] = $badOrder;
+
+            $error = Assert::throws(SifException::class, function () use ($db, $input): void {
+                $this->service()->create($db, $input);
+            }, 422);
+            Assert::same(
+                'Redsys payment intent DS_ORDER must be 4-12 alphanumeric characters and start with four digits',
+                $error->getMessage()
+            );
+            Assert::same(0, $db->insertsAttempted);
+            Assert::same(0, $db->lockingReads);
+        }
+    }
+
+    public function testBankOrderBoundaryLengthsCanCreateFreshIntents(): void
+    {
+        foreach (['1234', '1234AbCd5678', '987654321012'] as $bankOrder) {
+            $db = $this->raceDb();
+            $db->winner = null;
+            $db->failInsert = false;
+            $input = $this->input();
+            $input['ds_order'] = $bankOrder;
+            $result = $this->service()->create($db, $input);
+            Assert::same($bankOrder, $result['ds_order']);
+            Assert::same(false, $result['idempotency_reused']);
+            Assert::same(1, $db->insertsAttempted);
+            Assert::same(0, $db->lockingReads);
+        }
+    }
+
     private function assertIdentityConflict(Uc063RacePdo $db): void
     {
         $error = Assert::throws(SifException::class, function () use ($db): void {
