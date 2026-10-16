@@ -1,5 +1,13 @@
 # UC-128 · Revalidació de la PR #945, coordinació amb UC-087 i CSP PAY (16/10/2026)
 
+## Reconciliació efectiva amb main (sense merge)
+
+- **Commit de rebase/reconciliació:** `0a5f4806f7f91478fddc2fa1e9183b0f45d7e591`, amb **un únic parent** `main@16e9b300680c1b1f8705ab7a26aabe5f6165d6f8`. `main` no s'ha modificat i la PR #945 continua **DRAFT**.
+- **Compare verificat després de la publicació:** `behind=0`, `ahead=1`, 13 fitxers de la UC i cap delta en els dos validadors reservats a #942. Preservats els 39 commits històrics previs al rebase en `backup/uc128-pr945-pre-rebase-20261016`, HEAD anterior `46b8c4108547988735887a50e6db6f8123736acc`.
+- **PASS local de sintaxi Node** sobre la còpia exacta `web/tests/uc128_billing_forms_csp_test.cjs`: `node --check` amb Node 22.16.0; `git hash-object` = blob del repositori `1619e270f13f05acc3c867bff44be1e94f50a849`. La prova completa `node web/tests/uc128_billing_forms_csp_test.cjs` contra un checkout físic continua **NO EXECUTADA**; les mateixes condicions es van contrastar directament sobre els 4 blobs Git amb resultat **4/4 PASS estàtic**.
+- **Nova incidència coordinada amb #944 (UC-069):** `InvoiceBeforePaymentFiscalConfirmation::fromPreview` comprova `name/nif/address/city/country` però no `province`; el runner focal actual de #944 usa `province=null` i `country=ES`. S'ha publicat el defecte, fitxer, vector i dependència al fil de [PR #944](https://github.com/orgmeriemprismacat-del/verifactu/pull/944). La proposta és revisar/corregir l'adreça per operador autoritzat amb nou preview/fingerprint abans d'emetre; **no** inventar província ni fer un writer competidor des de #945.
+
+
 **Estat vigent d'aquest lot:** IMPLEMENTACIÓ UI PARCIAL + CONTRACTES PREPARATS; **NO-GO**, no tancada. Aquesta revalidació **SUPERa PARCIALMENT** les conclusions executives i els PASS atribuïts al HEAD de la [primera auditoria](01-auditoria-limit-postal-2026-10-16.md) quan parlaven dels dos validadors PAY/SIF modificats a #945. No esborra l'històric ni la decisió funcional.
 
 ## SHA, responsables i solapament
