@@ -40,7 +40,8 @@ final class Uc107EnrollmentMutex
     /**
      * Lock spans the full callback, INCLUDING any pre-insert IDPAG/SMTP and DB commit.
      * Caller must finish durable insertion before returning persisted=true.
-     * This does not decide eligibility, re-entry, invoice or payment semantics.
+     * Duplicates follow DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01.
+     * The guard does not authorize payment, invoicing or other admission rules.
      *
      * @return array{status:string,reason?:string,result?:array,write_authorized:bool}
      */
@@ -70,8 +71,8 @@ final class Uc107EnrollmentMutex
             self::assertOwnedAndScope($store, $name, $scope);
             if ($store->hasMatchingEnrollment($key)) {
                 return [
-                    'status' => 'REVIEW_REQUIRED',
-                    'reason' => 'EXISTING_ENROLLMENT',
+                    'status' => 'DUPLICATE',
+                    'reason' => 'EXISTING_ACTIVE_ENROLLMENT',
                     'write_authorized' => false,
                 ];
             }
