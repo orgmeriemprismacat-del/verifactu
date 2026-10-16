@@ -5,6 +5,8 @@ on:
     paths:
       - ".github/workflows/uc128-minimum-fiscal-address.yml"
       - "web/inc/CourseBillingConfirmation.php"
+      - "web/CourseCheckoutToken.php"
+      - "web/tests/uc014_billing_confirmation_test.php"
       - "web/tests/uc128_billing_minimum_test.php"
       - "web/pagina_confirmar_facturacio_automatic.php"
       - "web/pagina_confirmar_facturacio_grup.php"
@@ -14,6 +16,7 @@ on:
       - "sif/src/Exception/SifException.php"
       - "sif/src/autoload.php"
       - "sif/tests/run-uc128-fiscal-address-pure.php"
+      - "sif/tests/run-course-billing-confirmation-pure.php"
   workflow_dispatch:
 
 permissions:
@@ -41,6 +44,8 @@ jobs:
           set -euo pipefail
           for file in \
             web/inc/CourseBillingConfirmation.php \
+            web/CourseCheckoutToken.php \
+            web/tests/uc014_billing_confirmation_test.php \
             web/pagina_confirmar_facturacio_automatic.php \
             web/pagina_confirmar_facturacio_grup.php \
             web/pagina_confirmar_facturacio_pack.php \
@@ -48,10 +53,15 @@ jobs:
             web/tests/uc128_billing_minimum_test.php \
             sif/src/Service/CourseBillingConfirmationPolicy.php \
             sif/src/Exception/SifException.php \
-            sif/tests/run-uc128-fiscal-address-pure.php; do
+            sif/tests/run-uc128-fiscal-address-pure.php \
+            sif/tests/run-course-billing-confirmation-pure.php; do
             php -l "$file"
           done
       - name: PAY fiscal address regression (no DB)
         run: php web/tests/uc128_billing_minimum_test.php
       - name: Signed SIF fiscal address regression (no DB)
         run: php sif/tests/run-uc128-fiscal-address-pure.php
+      - name: Existing UC-014 PAY confirmation regression (isolated session)
+        run: php web/tests/uc014_billing_confirmation_test.php
+      - name: Existing UC-014 SIF confirmation regression (no DB)
+        run: php sif/tests/run-course-billing-confirmation-pure.php
