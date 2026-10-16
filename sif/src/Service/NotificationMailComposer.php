@@ -7,7 +7,7 @@ namespace Prisma\Sif\Service;
 /**
  * Builds mail ONLY from committed SIF outbox identities and re-resolved legacy
  * addresses. The outbox intentionally stores hashes instead of plaintext PII.
- * Only PACK receipts and REGAL purchase confirmations are supported.
+ * Only PACK/GRUP receipts and REGAL purchase confirmations are supported.
  * Never consumes COURSE (owned by main's existing worker) or gift redeem/reserve
  * (owned by WEB's signed endpoints).
  */
@@ -78,6 +78,84 @@ final class NotificationMailComposer
                         . ': ' . (string) ($allocation['amount'] ?? '') . ' EUR.';
                 }
             }
+        } elseif ($code === 'GROUP_RECEIPT_CONFIRMED') {
+            // GRUP owns a receipt-only notice to the frozen responsible person.
+            // The responsible is not automatically authorized to receive individual
+            // participants' fiscal PDFs. No invoice attachment or names in this mail.
+            if (($row['RECIPIENT_TYPE'] ?? '') !== 'RESPONSABLE_GRUP'
+                || ($payload['source_type'] ?? '') !== 'GRUP'
+                || ($payload['confirmation_scope'] ?? '') !== 'RECEIPT_ONLY'
+                || ($payload['recipient_resolution'] ?? '') !== 'LEGACY_RESP_GRUPS_IDPAG_EMAIL_HASH'
+                || (string) ($payload['uuid_payment'] ?? '') !== (string) ($row['UUID_PAYMENT'] ?? '')
+            ) {
+                throw new \RuntimeException('Group receipt notification scope mismatch');
+            }
+
+            $idpag = $this->id($payload['idpag'] ?? null);
+            $inscriptions = $payload['inscription_ids'] ?? null;
+            if (!is_array($inscriptions) || !array_is_list($inscriptions)
+                || $inscriptions === [] || count($inscriptions) > 500
+                || count($inscriptions) !== count(array_unique($inscriptions))
+            ) {
+                throw new \RuntimeException('Group receipt has invalid frozen enrollment scope');
+            }
+            foreach ($inscriptions as $id) {
+                if (!is_int($id) || $id < 1) {
+                    throw new \RuntimeException('Group receipt includes an invalid enrollment');
+                }
+            }
+
+            $statement = $legacy->prepare(
+                'SELECT CORREU FROM respGrups WHERE IDPAG = ? LIMIT 2'
+            );
+            $statement->execute([$idpag]);
+            $responsibles = $statement->fetchAll(\PDO::FETCH_ASSOC);
+            if (count($responsibles) !== 1) {
+                throw new \RuntimeException('Group receipt responsible is missing or ambiguous');
+            }
+            $recipient = (string) ($responsibles[0]['CORREU'] ?? '');
+
+            $receiptAmount = (string) ($payload['receipt_amount'] ?? '');
+            $receiptCents = $this->groupReceiptCents($receiptAmount);
+            $allocations = $payload['invoice_allocations'] ?? null;
+            if (!is_array($allocations) || !array_is_list($allocations)
+                || $allocations === [] || count($allocations) > 500
+            ) {
+                throw new \RuntimeException('Group receipt has no immutable invoice allocations');
+            }
+            $totalAllocated = 0;
+            $seenInvoices = [];
+            foreach ($allocations as $allocation) {
+                $uuid = is_array($allocation) ? ($allocation['uuid_factura'] ?? null) : null;
+                if (!is_string($uuid)
+                    || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/iD', $uuid) !== 1
+                    || isset($seenInvoices[strtolower($uuid)])
+                ) {
+                    throw new \RuntimeException('Group receipt invoice allocation is invalid');
+                }
+                $seenInvoices[strtolower($uuid)] = true;
+                $amount = $allocation['amount'] ?? null;
+                if (!is_string($amount)) {
+                    throw new \RuntimeException('Group receipt allocated amount is not canonical');
+                }
+                $cents = $this->groupReceiptCents($amount);
+                if ($cents <= 0 || $totalAllocated > 999999999999 - $cents) {
+                    throw new \RuntimeException('Group receipt allocated amount is outside range');
+                }
+                $totalAllocated += $cents;
+            }
+            if ($receiptCents <= 0 || $receiptCents !== $totalAllocated) {
+                throw new \RuntimeException('Group receipt allocations differ from charged amount');
+            }
+            $kind = 'Confirmació del rebut del grup';
+            $lines = [
+                'Hem registrat un cobrament del grup.',
+                'Referència del cobrament: ' . (string) ($payload['ds_order'] ?? ''),
+                'Import del rebut: ' . $receiptAmount . ' EUR.',
+                'El rebut no acredita necessàriament la liquidació total del deute.',
+                'Les factures individuals es consulten als canals autoritzats.',
+            ];
+            // GROUP intentionally keeps invoiceIds empty: no third-party PDFs.
         } elseif ($code === 'GIFT_PAYMENT_CONFIRMED') {
             if (($row['RECIPIENT_TYPE'] ?? '') !== 'COMPRADOR') {
                 throw new \RuntimeException('Gift payment recipient type mismatch');
@@ -115,7 +193,7 @@ final class NotificationMailComposer
         }
         $payment = $this->find(
             $sif,
-            'SELECT TIPUS_MOVIMENT, ESTAT, DS_ORDER FROM payment_transaction
+            'SELECT TIPUS_MOVIMENT, ESTAT, DS_ORDER, IDPAG, IMPORT FROM payment_transaction
              WHERE UUID_PAYMENT = ?',
             [$uuidPayment]
         );
@@ -125,6 +203,13 @@ final class NotificationMailComposer
             || (string) $payment['DS_ORDER'] !== $dsOrder
         ) {
             throw new \RuntimeException('Notification cannot prove a confirmed receipt');
+        }
+        if ($code === 'GROUP_RECEIPT_CONFIRMED') {
+            if ((int) ($payment['IDPAG'] ?? 0) !== $idpag
+                || $this->groupReceiptCents((string) ($payment['IMPORT'] ?? '')) !== $receiptCents
+            ) {
+                throw new \RuntimeException('Group receipt does not match confirmed bank CHARGE');
+            }
         }
 
         $uuidFactura = trim((string) ($row['UUID_FACTURA'] ?? ''));
@@ -160,6 +245,19 @@ final class NotificationMailComposer
             'ready' => true, 'to' => $recipient, 'subject' => $kind,
             'html' => $html, 'text' => $text, 'attachments' => $attachments,
         ];
+    }
+
+    private function groupReceiptCents(string $amount): int
+    {
+        // Identical supported range and decimal representation as the producer.
+        if (preg_match('/^(?:0|[1-9][0-9]{0,9})\\.[0-9]{2}$/D', $amount) !== 1) {
+            throw new \RuntimeException('Group receipt monetary field is not canonical');
+        }
+        try {
+            return \Prisma\Sif\Domain\DecimalAmount::cents($amount);
+        } catch (\InvalidArgumentException) {
+            throw new \RuntimeException('Group receipt amount is outside fiscal range');
+        }
     }
 
     private function readyInvoicePdf(\PDO $sif, string $uuid, string $root): ?array
