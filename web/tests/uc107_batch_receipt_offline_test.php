@@ -61,4 +61,20 @@ try {
 } finally { $retry->release(); }
 $check($db->writes === $writes && count($db->attempts) === 2, 'no second allocation claim or SMTP authorization');
 $check($store->locks === [], 'refusal path releases all locks');
+// PENDENT FINAL: a second-component INSERT failure must roll back BOTH
+// STARTED claims before any IDPAG/SMTP, without an orphan pending receipt.
+$db = new mysqli();
+$db->failBatchComponent = 2;
+$store = new BatchReceiptStore($db);
+$batch = Uc107EnrollmentBatchScope::begin($store, [$a,$b]);
+try {
+    $batch->startReceipts($db, 'PACK', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', str_repeat('c',64));
+    throw new LogicException('missing failed atomic claim');
+} catch (RuntimeException $e) {
+    $check($e->getMessage() === 'UC107_JOURNAL_WRITE_FAILED',
+        'failed second claim refuses the whole batch');
+} finally { $batch->release(); }
+$check($db->attempts === [] && $db->writes === 0,
+    'no first-component STARTED claim survives a failed second component');
+$check($store->locks === [], 'failed atomic claim releases all academic locks');
 echo "UC107 batch receipt model: {$n} checks PASS (synthetic only)\n";
