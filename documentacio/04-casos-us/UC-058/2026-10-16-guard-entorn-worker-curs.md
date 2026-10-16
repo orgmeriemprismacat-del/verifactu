@@ -43,6 +43,8 @@ El worker `sif/scripts/process-course-notification-outbox.php` només executava 
 
 El `nextCourseNotification` de `main` utilitzava `NEXT_ATTEMPT_AT <= CURRENT_TIMESTAMP(6)` i, per tant, depenia del fus de sessió MySQL. El guard bloquejant `NotificationOutboxDeliveryService::claim` compara `NEXT_ATTEMPT_AT` amb un `DateTimeImmutable('now', Europe/Madrid)`. Amb MySQL en UTC, els dos filtres podien discrepar i retardar la recuperació d'una notificació elegible.
 
+La migració `sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql` defineix `notification_outbox.NEXT_ATTEMPT_AT` com a `DATETIME(6)` (sense fus horari incorporat), cosa que reforça la necessitat de comparar amb el domini temporal que utilitza el servei de claim.
+
 **Canvi de codi en aquesta mateixa branca:** seleccionar amb consulta preparada i paràmetre `$nowMadrid` de `Europe/Madrid`, el mateix domini temporal que el servei de claim. No altera valors de BD, schema, `NEXT_ATTEMPT_AT`, SMTP ni la política de reintents; només alinea el filtre previ. La prova de contracte estàtic detectarà la reintroducció de `CURRENT_TIMESTAMP(6)` en la selecció CURS. Prova amb sessió MySQL UTC/Madrid, canvi d'hora d'estiu i instant de venciment **NO EXECUTADA**; ajornada.
 
 ## Errors, límits i recuperació
@@ -78,6 +80,12 @@ El `main` revisat de `sif/src/Service/RedsysGiftInvoiceService.php` (blob `5d0fa
 **Regla aplicada:** el contingut de la notificació d'un cobrament confirmat queda congelat a la primera persistència; no es recalcula el text històric del primer rebut després del segon pagament. Això implementa la idempotència ja vigent, però s'ha de revisar funcionalment la lectura d'un missatge diferit que anunciï un saldo històric. **PENDENT DE VALIDACIÓ FUNCIONAL** abans de fusionar, sense inferir aprovació nova.
 
 **Regressions escrites, no executades:** test amb primer rebut parcial i segona fracció posterior que dona saldo complet; `SENT` reutilitzat amb UUID únic; quatre divergències materials que han de fallar (UUID_PAYMENT, import del rebut, correu, títol); payload històric incomplet que falla abans de `enqueue`. Gates posteriors: MySQL sobre 2 DS_ORDER i dues connexions, fallada de `markProcessed` rere `enqueue`, replay amb missatge ja `SENDING`/`SENT`, conciliació WEB i no doble SMTP. No s'executa cap prova ajornada en aquesta fase.
+
+## Límit de recuperació operativa: cua PENDING amb registre no preparable
+
+**Detectat a main i no resolt per #969:** `nextCourseNotification()` pren el primer `PENDING` vençut de `COURSE_PAYMENT_CONFIRMED` ordenat per `CREATED_AT, ID` amb `LIMIT 1`. Si aquest UUID té payload, destinatari/hash, plantilla o SMTP no preparables, l'excepció exterior surt amb `ERROR` sense claim ni canvi de `NEXT_ATTEMPT_AT`: és coherent amb no marcar `SENDING` abans de `send`, però execucions automàtiques successives poden tornar a seleccionar el mateix registre i impedir avançar a altres notificacions `PENDING`. El CLI admet un UUID explícit perquè un operador pugui tractar un altre missatge sense modificar el bloquejat, però això no és recuperació automàtica del backlog.
+
+**PENDENT DE DECISIÓ D'OPERACIÓ:** definir si cal ajornament `PENDING` amb data, estat d'incidència sense claim, cua per destinataris o tria explícita del següent UUID, amb permisos/auditoria. No declarar `FAILED` per un error anterior al SMTP sense criteri aprovat, ni habilitar reintents cecs de `SENDING`. **Prova diferida:** inserir primer un registre PENDING invàlid i després un de vàlid, invocar el selector en dues execucions controlades i comprovar que no es produeixi cap doble SMTP i quin és el tractament autoritzat del primer. No es modifica el servei ni l'esquema en aquesta PR.
 
 ## Proves i evidència
 
