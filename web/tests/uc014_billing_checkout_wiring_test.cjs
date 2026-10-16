@@ -29,12 +29,35 @@ assert.match(page, /billing_confirmation_nonce/);
 assert.match(page, /\/efectPagAuto\//);
 assert.match(checkout, /url\(\$cutover\s*\?\s*'\/confirmarFacturacioAuto\/'\s*:\s*'\/efectPagAuto\/'\)/);
 
+const courseViewStart = checkout.indexOf('public function mostrar()');
+const courseViewInitialised = checkout.indexOf("$vistaPag = '';", courseViewStart);
+const courseViewFirstAppend = checkout.indexOf('$vistaPag .=', courseViewStart);
+assert.ok(courseViewStart > 0 && courseViewInitialised > courseViewStart
+    && courseViewFirstAppend > courseViewInitialised,
+    'course payment page must initialise its view before concatenating markup');
+
+assert.ok(checkout.includes('$stmt->bind_param("s", $idPag);'),
+    'legacy payment reader must not convert the IDPAG lookup to a double');
+assert.equal(checkout.split('$stmt->bind_param("i", $idInsc);').length - 1, 2,
+    'course enrollment identity lookups must use exact integer binding');
+assert.ok(!checkout.split(String.fromCharCode(10)).some(line => line.trim() === 'echo $idPag;'),
+    'duplicate matches must not reveal the payment identifier in HTML');
+
 const guard = payment.indexOf('CourseBillingConfirmation::requireConfirmed');
 const createIntent = payment.indexOf('(new SifRedsysCourseIntentClient())->create');
 const merchantParams = payment.indexOf('createMerchantParametersV2()');
 assert.ok(guard > 0 && createIntent > guard && merchantParams > createIntent,
     'billing guard must run before SIF intent and merchant parameter generation');
 assert.match(payment, /SIF_AUTHORISED_BILLING_MISMATCH/);
+
+const billingGuard = payment.indexOf('SIF_AUTHORISED_BILLING_MISMATCH');
+const returnContext = payment.indexOf('PayCourseReturnContext::remember');
+assert.ok(billingGuard > createIntent && returnContext > billingGuard
+    && merchantParams > returnContext,
+    'SIF-confirmed recipient must be checked before storing the return context or rendering');
+assert.match(payment, /array_key_exists\('billing', \$sifCourseIntent\)/,
+    'an explicit malformed SIF billing field must fail closed while ordinary CURS can omit it');
+
 
 // UC-014 checkout must fail before any SIF intent if the merchant cannot sign
 // Redsys parameters. A failed preflight must not strand a pending DS_ORDER.

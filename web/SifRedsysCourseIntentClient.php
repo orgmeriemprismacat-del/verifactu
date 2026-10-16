@@ -68,7 +68,7 @@ final class SifRedsysCourseIntentClient
             throw new RuntimeException('Could not initialize SIF request');
         }
 
-        curl_setopt_array($ch, [
+        $configured = curl_setopt_array($ch, [
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => $body,
             CURLOPT_RETURNTRANSFER => true,
@@ -86,6 +86,10 @@ final class SifRedsysCourseIntentClient
                 'X-SIF-Signature: ' . $signature,
             ],
         ]);
+        if ($configured !== true) {
+            curl_close($ch);
+            throw new RuntimeException('Could not configure SIF course intent transport');
+        }
 
         $raw = curl_exec($ch);
         $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
