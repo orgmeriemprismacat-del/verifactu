@@ -205,6 +205,9 @@ final class Uc107EnrollmentReceipt
     public function complete(int $idpag, int $id, string $encryptionKey): string
     {
         if ($id <= 0 || $idpag <= 0) throw new RuntimeException('UC107_INVALID_RECEIPT');
+        // A real inserted ID must belong to THIS academic identity and
+        // reserved IDPAG, not merely be any positive lastInsertId.
+        $this->assertExactEnrollment($idpag, $id);
         $token = self::confirmationToken($id, $encryptionKey, $this->channel);
         $this->saveReceipt($idpag, $id, $token);
         $this->enrollmentId = $id;
@@ -215,6 +218,7 @@ final class Uc107EnrollmentReceipt
     public function completeComponent(int $idpag, int $id): void
     {
         if ($id <= 0 || $idpag <= 0) throw new RuntimeException('UC107_INVALID_RECEIPT');
+        $this->assertExactEnrollment($idpag, $id);
         $this->saveReceipt($idpag, $id, null);
         $this->enrollmentId = $id;
     }
@@ -228,6 +232,21 @@ final class Uc107EnrollmentReceipt
             "WHERE REQUEST_HASH=? AND IDPAG=? AND STATUS='ID_RESERVED'",
             'issi', [$id, $token, $this->requestHash, $idpag]
         );
+    }
+
+    /**
+     * A receipt cannot be committed against an unrelated participant, changed
+     * edition or IDPAG. This current locking read sees the row inserted by
+     * the caller's ongoing WEB transaction on the SAME mysqli connection.
+     * It is an identity precondition, not evidence of the later COMMIT.
+     */
+    private function assertExactEnrollment(int $idpag, int $id): void
+    {
+        $rows = $this->matching($idpag);
+        if (count($rows) !== 1 || (int) ($rows[0]['id'] ?? 0) !== $id
+            || (int) ($rows[0]['idpag'] ?? 0) !== $idpag) {
+            throw new RuntimeException('UC107_RECEIPT_ENROLLMENT_MISMATCH');
+        }
     }
 
     private function matching(?int $idpag): array

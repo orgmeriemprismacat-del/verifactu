@@ -72,6 +72,13 @@ $batch = Uc107EnrollmentBatchScope::begin($store, [$a,$b]);
 $batch->startReceipts($db,'PACK',str_repeat('e',32),str_repeat('c',64));
 $batch->recordIdpag(19);
 $db->enrollments[]=$a+['id'=>101,'idpag'=>19,'state'=>'0'];
+try {
+    $batch->completeReceipt($a,999);
+    throw new LogicException('component receipt bound to unrelated ID');
+} catch (RuntimeException $e) {
+    $check($e->getMessage()==='UC107_RECEIPT_ENROLLMENT_MISMATCH',
+        'component must match the original academic row and IDPAG');
+}
 $batch->completeReceipt($a,101);
 try {
     $batch->completeReceipt($b,101);

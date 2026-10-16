@@ -34,6 +34,12 @@ $expect(fn() => $make($other)->start(), 'UC107_ATTEMPT_REVIEW_REQUIRED');
 $changed = array_replace($request, ['codiCurs'=>'OTHER']);
 $expect(fn() => $make($changed)->begin('synthetic-key'), 'UC107_REQUEST_PAYLOAD_CONFLICT');
 $db->enrollments[] = ['id'=>91,'idpag'=>17,'dni'=>'X123A','curs'=>'TEA','any'=>2026,'mes'=>'10','state'=>'0'];
+$expect(fn() => $attempt->complete(17, 999, 'synthetic-key'),
+    'UC107_RECEIPT_ENROLLMENT_MISMATCH');
+$expect(fn() => $attempt->complete(18, 91, 'synthetic-key'),
+    'UC107_RECEIPT_ENROLLMENT_MISMATCH');
+$check($db->attempts[hash('sha256', $request['requestToken'])]['status'] === 'ID_RESERVED',
+    'mismatched enrollment or IDPAG does not commit a receipt');
 $token = $attempt->complete(17, 91, 'synthetic-key');
 $writes = $db->writes;
 $check($make($request)->begin('synthetic-key') === $token && $db->writes === $writes, 'same committed receipt, no new effects');
