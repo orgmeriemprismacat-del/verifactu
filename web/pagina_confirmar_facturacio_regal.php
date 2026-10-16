@@ -58,6 +58,11 @@ try {
         }
         foreach (['id_type', 'id_country'] as $identityField) {
             if (array_key_exists('billing_' . $identityField, $_POST)) {
+                // Malformed POST arrays are not recoverable fiscal text. Never
+                // reflect them into the editable 422 confirmation form.
+                if (!is_string($_POST['billing_' . $identityField])) {
+                    throw new RuntimeException('BILLING_IDENTIFICATION_POST_MALFORMED');
+                }
                 $fields[$identityField] = $_POST['billing_' . $identityField];
             }
         }
