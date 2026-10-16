@@ -1,6 +1,6 @@
 # UC-107 · Comprovant V2, privadesa del retorn PAY i compatibilitat de V1
 
-**Candidat de codi i documentació 16/10/2026 · cap desplegament, migració ni flag.**
+**CODI INTEGRAT A MAIN via [PR #1011](https://github.com/orgmeriemprismacat-del/verifactu/pull/1011), merge `d86dbe48e24dc3156296b071f99cc0354ad4f418` (16/10/2026). Cap desplegament, migració, proves finals ni flags.**
 Font de treball: main després de la integració coordinada [#1008](https://github.com/orgmeriemprismacat-del/verifactu/pull/1008), merge `1253b53091fbee6b62f107f80cffe83199d0d39b`.
 La [PR #1007](https://github.com/orgmeriemprismacat-del/verifactu/pull/1007) contenia la correcció mysqli, però tenia un gate de seguretat V1 pendent. Aquest lot reprodueix exactament la correcció i hi afegeix l'emissió/consum V2; no declara retroactivament segura la V1.
 
@@ -31,3 +31,7 @@ La reexpedició d'un link no és una matrícula nova: ha de recuperar la inscrip
 - Cap `php -l`, MySQL, HTTP real, navegadors, correus, Redsys, AEAT, E2E ni CI verificats en aquest lot. Continuen **ajornades expressament** les 17 `UC107-FIN-01..17`.
 
 **Límit funcional:** el codi de generació/lectura segura queda candidat per fusionar. L'accés als comprovants històrics V1 és deliberadament denegat per seguretat fins a validar una recuperació autenticada. REGAL/AMICS continuen fronts aparcats. UC-107 global = codi consolidable; no equival a proves finals, migracions, cutover ni GO.
+
+## Verificació postmerge
+
+La integració V2 i els dos lectors estan confirmats a `main@d86dbe48e24dc3156296b071f99cc0354ad4f418`. **SUPERADA PER** aquest SHA la qualificació de «només candidat en branca» anterior, que queda com a històric. La decisió de reexpedició V1 **continua pendent validació operativa**, i totes les proves finals continuen no executades. [15 · Reauditoria exacta de main](15-reauditoria-main-despres-integracio-2026-10-16.md).
