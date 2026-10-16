@@ -135,3 +135,6 @@ A `RedsysCallbackWorker::assertCompletedResult()`, `PROCESSED` exigeix `ok=true`
 ## Regressió d'integració antiga reemplaçada (UC-047 / PACK)
 
 `sif/tests/Integration/RedsysLegacySyncingProcessorTest.php` encara donava per esperada l'escriptura directa `PAGAMENT = A_PAGAR` i un PACK sense `uuid_payment`. Això és incompatible amb el `LegacyPackLedgerProjectionGuard` canònic i amb `RedsysCallbackWorker::assertCompletedResult()`. El test s'ha **adaptat**: exigeix `409` i cap escriptura WEB quan falta l'identificador de cobrament, i el doble PDO declara que no hi ha transacció SIF oberta. La prova positiva PACK amb fons originals verificats continua sent responsabilitat de la seva suite i de MySQL; aquí no es declara PACK complet. **Test adaptat NO EXECUTAT en aquesta revisió.**
+
+
+**Revalidació del contracte de resultat del worker:** `RedsysCallbackWorker::assertCompletedResult()` exigeix **tots dos** `uuid_factura` i `uuid_payment` com a cadenes no buides. El preflight d'UC-047 s'alinea també amb el tipus de `uuid_factura` (sense convertir silenciosament un enter a marcador llegat); s'afegeix el cas de regressió amb UUID factura de tipus no textual. **Nova regressió NO EXECUTADA** en aquesta revisió; el tall continua NO-GO.

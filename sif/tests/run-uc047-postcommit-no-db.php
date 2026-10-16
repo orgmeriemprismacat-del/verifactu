@@ -200,6 +200,15 @@ $blankPaymentProcessor = new \Prisma\Sif\Service\RedsysLegacySyncingProcessor(
 );
 conflict(fn()=>$blankPaymentProcessor->process(new SummarySifDb(false),[]),'blank SIF payment UUID blocks legacy write');
 check($blankPaymentWeb->inscriptions[11]['OBSERVACIONS']==='Earlier note','No WEB mutation with blank UUID_PAYMENT');
+$invalidInvoice = $settlement;
+$invalidInvoice['uuid_factura'] = 1234; // Inner result is not a string UUID.
+$invalidInvoiceWeb = new SummaryDb([11=>insc()]);
+$invalidInvoiceProcessor = new \Prisma\Sif\Service\RedsysLegacySyncingProcessor(
+    new SummarySifProcessor($invalidInvoice),$invalidInvoiceWeb,
+    new \Prisma\Sif\Service\LegacySyncService(new LegacySyncRepository())
+);
+conflict(fn()=>$invalidInvoiceProcessor->process(new SummarySifDb(false),[]),'non-string SIF invoice UUID blocks legacy write');
+check($invalidInvoiceWeb->inscriptions[11]['OBSERVACIONS']==='Earlier note','No WEB mutation with non-string UUID_FACTURA');
 $completedSif = new SummaryDb([11=>insc()]);
 $completedProcessor = new \Prisma\Sif\Service\RedsysLegacySyncingProcessor(
     new SummarySifProcessor($settlement),$completedSif,

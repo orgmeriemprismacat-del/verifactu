@@ -67,10 +67,12 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
         // accepting PROCESSED. Do not mutate WEB for an incomplete terminal
         // result that would later be rejected by RedsysCallbackWorker.
         if (is_array($sync) && (
-            !is_string($result['uuid_payment'] ?? null)
+            !is_string($result['uuid_factura'] ?? null)
+            || trim($result['uuid_factura']) === ''
+            || !is_string($result['uuid_payment'] ?? null)
             || trim($result['uuid_payment']) === ''
         )) {
-            throw SifException::conflict('UC-047 legacy sync requires a confirmed SIF payment UUID');
+            throw SifException::conflict('UC-047 legacy sync requires confirmed SIF invoice/payment UUIDs');
         }
 
         if (!is_array($sync)) {
