@@ -8,6 +8,22 @@ use Prisma\Sif\Exception\SifException;
 
 final class UsocIntentSnapshotValidator
 {
+    public function validateFrozenForEmission(array $snapshot): void
+    {
+        $payment = $snapshot['payment'] ?? null;
+        $inscription = $snapshot['inscription'] ?? null;
+        $usoc = $snapshot['usoc'] ?? null;
+        if (!is_array($payment) || !is_array($inscription) || !is_array($usoc)) {
+            throw SifException::conflict('USOC invoice requires frozen trusted intent components');
+        }
+        $idpag = $this->positiveInt($payment['idpag'] ?? null, 'payment.idpag');
+        $source = $this->positiveInt($inscription['ID'] ?? null, 'inscription.ID');
+        if (!is_string($usoc['student_amount'] ?? null)) {
+            throw SifException::conflict('USOC frozen student amount is missing');
+        }
+        $this->validate($snapshot, $idpag, (string) $source, $usoc['student_amount']);
+    }
+
     public function validate(array $snapshot, ?int $idpag, string $sourceId, string $expectedAmount): void
     {
         if ($idpag === null) {
