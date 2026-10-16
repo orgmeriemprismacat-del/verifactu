@@ -28,3 +28,11 @@ No implica acumular AP amb un descompte que s'hagi concedit. Les promocions i ju
 - Pendent: PHP natiu sobre checkout complet, MySQL amb dades sintètiques, SOAP del proveïdor, preproducció, navegador i E2E fins SIF.
 
 **NO-GO** per declarar completades UC-020/020a–020d sense els gates; no implica merge, FTP, flags o canvis de BD.
+
+## Evidència de comprovació — 16/10/2026
+
+- Tall de partida de branca: `main@ef5b841bb1c6ae5a734bf4e6fd6fdaed95e86be1`. Revisió posterior: `main@16e9b300680c1b1f8705ab7a26aabe5f6165d6f8`; un commit d'UC-014 posterior no modifica els fitxers del fallback. Branca de PR: `fix/uc020-ap-fallback-preview-20261016` → [#963](https://github.com/orgmeriemprismacat-del/verifactu/pull/963).
+- **PASS — revisió estructural executada:** 18 comprovacions sobre continguts de GitHub, incloent ordre preview CJ→AP, denegació versus error, `COURSE_DISCOUNT_CHANGED_RECONFIRM`, validador abans d'IDPAG, resposta AJAX fallida i documentació.
+- **PASS aïllat — PHP CLI 8.4.24:** 15 casos del mètode pur `allowsPrismaStudentFallback` reproduït en un harness local, `php -l` sense errors. No equival a executar `web/tests/uc020_ap_fallback_policy_test.php` des del checkout íntegre.
+- **CI de PR:** els workflows `Developed channels checks`, `UC-014 SIF course checks` i `Staged web and intranet route checks` acaben `failure` però els jobs consultats tenen `steps=[]`: **cap test acreditat com a executat**. No interpretar com a fallada de codi d'aquest PR.
+- **NO EXECUTAT:** node real del test versionat, suite PHP completa, MySQL, SOAP del proveïdor, HTTP real, navegació, Redsys i E2E. Sense flags ni dades.
