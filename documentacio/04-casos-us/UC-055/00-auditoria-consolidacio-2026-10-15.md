@@ -225,3 +225,33 @@ En la versió anterior `DocumentJobRepository::ensurePending()` retornava el res
 - **#921 (UC-055):** únic propietari en aquest lot de `DocumentRepository.php`, `DocumentJobRepository.php`, els runners no-DB, workflow propi i dossiers UC-055.
 
 **Estat honrat:** codi addicional implementat **en branca**, proves pures prèvies PASS, nou guard verificat estàticament i localment sobre còpia selectiva. **UC-055 continua PARCIAL/NO-GO** fins a integració autoritzada, proves unitàries exactes sobre el head, concurrència MySQL i validació independent d'entorn. Ni PDF E2E anterior ni decisió en branca impliquen desplegament o conformitat final. Cap merge, FTP, DDL, migració, flags, manipulació de dades ni prova de caiguda #696 ajornada.
+
+## 14. Validació exacta 17/10 i IDs fora de rang
+
+**Nou tall:** `main@1d8538ad50af6da47e3db4f64a36acf041528d50`; PR #921 preexistent `54f59f6efa7dcc4275cb614c9afd4dd1cb41ac1f` (les edicions documentals són posteriors). El codi continua **només a la branca de PR**; la fusió de dependències alienes segueix prohibida en aquest treball.
+
+### Defecte reproduït i correcció implementada
+
+Amb `lastInsertId()='9223372036854775808'` o altres decimals fora de rang, el guard anterior basat en `ctype_digit` i `(int)` acceptava el valor i el saturava a `PHP_INT_MAX`, informant falsament `document_id` o `document_job_id` positiu. La mateixa frontera no havia de donar per vàlides files reutilitzades amb UUID de job malformat, `STATUS` desconegut ni ID no canònic. No s'afirma que això hagués ocorregut en producció.
+
+**Corregit en #921:** `DocumentRepository` i `DocumentJobRepository` validen ara `lastInsertId` amb `FILTER_VALIDATE_INT` i rang mínim positiu, sense pèrdua silenciosa de precisió. `assertMatchingIdempotentJob` comprova també ID representable, UUID amb estructura/variant vàlides i `STATUS` dins del conjunt conegut `PENDING|RETRY|PROCESSING|COMPLETED|ERROR`, a més de la identitat factura/tipus/versió/clau. Una fila inconsistent falla amb 409; la falta de persistència retorna 503. Un `ERROR` terminal verificat es conserva com a terminal; **no es rearma** ni es reemet factura.
+
+**Blobs corregits exactes:** `sif/src/Repository/DocumentRepository.php` = `adfc5aeb00cdbf411e92d5a3b4acccd6dad95928`; `sif/src/Repository/DocumentJobRepository.php` = `315c94c9b6dca04d276b0fba1eebb4ef790d7052`. Runner de metadades `049a211e424cfbe2e384175511a8f13017bae3bd`; runner de cua `766e4bc4d775e2b24a5ef910d2b1ac264f702852`; runner productor `b31419c23b0b258241b04b82053d743587632dff`.
+
+### Proves executades, no extrapolades
+
+**PHP 8.4.24 CLI Linux**, còpia dels fitxers complets de GitHub i dependències exactes, amb `git hash-object` coincident amb els SHA versionats. **11/11 `php -l` PASS**; els tres runners PHP originals executats sobre els blobs nous retornen **15/15 + 29/29 + 5/5 = 49/49 PASS**, exit 0, sense MySQL. Prova complementària d'overflow amb PDO sintètic: **6/6 PASS**, no és un quart runner incorporat a GitHub. Controls negatius amb blobs **anteriors exactes** `af4d36d6...` i `9c986a59...`: amb els runners nous, ambdós surten exit 255 perquè l'overflow es comunica erròniament com a èxit. Restaurats els blobs actuals, 49/49 PASS.
+
+**Evidència machine-readable:** [2026-10-17-exact-php-49-pass.json](../../05-proves-i-evidencies/UC-055/2026-10-17-exact-php-49-pass.json). Aquesta revalidació **SUPERÀ PER EXECUCIÓ** les notes anteriors que marcaven el runner de 23 casos com a NO EXECUTAT. No elimina els límits de MySQL/CI/entorn; els PASS de versions anteriors es conserven com a històric i no es recompten doble.
+
+**NO EXECUTAT:** MySQL8 real (sense controlador PDO MySQL en aquest runtime), locks simultanis, worker PDF íntegre amb la composició de PRs pendents, HTTP/HMAC/ACL de descàrrega, permisos i cron al hosting, SMTP, AEAT i escaneig òptic nou al head final. **Crash físic #696 expressament ajornat**. Les execucions d'Actions amb `failure` i cap pas registrat són CI **NO ACREDITADA**, no un FAIL de test PHP observat.
+
+### Fronteres de consolidació, sense duplicació
+
+- **#921:** validació/encolat documental, metadades, 3 runners i CI pròpia; codi completat i provat localment en aquest abast, però **no integrat a main**.
+- **#928:** PDF+QR, validació del renderer, storage privat i worker; absorbeix la font #977 tancada sense merge. És front propi, encara no integrat al tall.
+- **#876/#939:** lectura privada i proxy/intranet; la comprovació de bytes buits a `PrivateDocumentStore` té la mateixa font en ambdues candidates. No portar-la dos cops.
+- **#923:** ID de descàrrega i frontera HTTP.
+- **DEC-UC078-FORMATS-2026-10-16-01:** PDF amb QR per al destinatari, XML de registres AEAT; decisió aprovada i documentada **a la #928**, no publicada a main. Factura XML separada i QR PNG standalone **fora de l'abast actual aprovat**.
+
+**Criteri de tancament del desenvolupament propi de #921:** dos repositoris publicats a la PR, regressions pures PASS sobre blobs exactes i traça completada. **Criteri de tancament global UC-055 encara NO SUPERAT:** integració de fronts amb autorització separada, CI real amb passos, E2E d'entorn i permisos. Cap merge, desplegament, FTP, SQL, migració ni activació de flags en aquest treball.
