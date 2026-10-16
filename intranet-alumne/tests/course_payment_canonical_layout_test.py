@@ -107,7 +107,17 @@ $uc106LegacyCampusScriptsAllowed = isset($CFG) && is_object($CFG)
         if case["extra_origin"]:
             expected = expected.replace(case["extra_origin"], case["extra_path"])
         check(expected.count(case["anchor"]) == 1, "Original insertion anchor drift")
-        expected = expected.replace(case["anchor"], case["anchor"] + "\n" + case["injection"], 1)
+        if case.get("legacy_host_guard"):
+            # UC106's own adapter must remain OUTSIDE the production-only
+            # legacy script guard so the fallback works on DEV/PRE.
+            guarded_anchor = case["anchor"] + "\n\t\t<?php endif; ?>"
+            check(expected.count(guarded_anchor) == 1,
+                  "Legacy guard closing anchor drift")
+            expected = expected.replace(guarded_anchor,
+                guarded_anchor + "\n" + case["injection"], 1)
+        else:
+            expected = expected.replace(case["anchor"],
+                case["anchor"] + "\n" + case["injection"], 1)
         if "uc107_recovery_markup" in case:
             expected = expected.replace(case["injection"],
                 case["injection"] + "\n" + case["uc107_recovery_markup"], 1)

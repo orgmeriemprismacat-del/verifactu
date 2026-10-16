@@ -86,4 +86,6 @@ ok(legacyLayout.includes("($CFG->wwwroot ?? null) === 'https://campus.prisma.cat
 ok(legacyLayout.includes("($_SERVER['HTTP_HOST'] ?? null) === 'campus.prisma.cat'"),'Host must also be confirmed before legacy script inclusion');
 ok(legacyLayout.includes('if ($uc106LegacyCampusScriptsAllowed):'),'legacy scripts fail closed unless confirmed production');
 ok(layoutTest.includes('Non-production host triggered a hard-coded PROD campus script'),'cross-environment AJAX regression prepared');
+ok(legacyLayout.includes('/js/meus-cursos.js?ver=5.2"></script>\n\t\t<?php endif; ?>\n\t\t<script defer src="/intranet-alumnes/js/course-payment.js'),
+    'new UC106 payment adapter must not inherit production-only legacy JS guard');
 console.log('UC106 verified Moodle binding static: '+pass+' PASS / 0 FAIL (no PHP/MySQL/HTTP)');
