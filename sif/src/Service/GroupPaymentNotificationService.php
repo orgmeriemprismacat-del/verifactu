@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 
@@ -24,7 +25,7 @@ final class GroupPaymentNotificationService
         }
 
         $uuidPayment = strtolower(trim((string) ($settled['uuid_payment'] ?? '')));
-        if (!preg_match('/^[a-f0-9-]{36}$/D', $uuidPayment)) {
+        if (!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $uuidPayment)) {
             throw SifException::conflict('GRUP receipt notification lacks payment identity');
         }
         $paymentStmt = $db->prepare(
@@ -48,7 +49,7 @@ final class GroupPaymentNotificationService
         $invoices = [];
         foreach ($allocations as $allocation) {
             $uuid = strtolower(trim((string) ($allocation['uuid_factura'] ?? '')));
-            if (!preg_match('/^[a-f0-9-]{36}$/D', $uuid) || isset($invoices[$uuid])) {
+            if (!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $uuid) || isset($invoices[$uuid])) {
                 throw SifException::conflict('GRUP notification has duplicate or invalid invoice allocations');
             }
             $invoiceStmt->execute([$uuid]);
@@ -111,7 +112,12 @@ final class GroupPaymentNotificationService
                 || ($status === 'RECTIFIED' && ($settled['idempotency_reused'] ?? false) !== true)) {
                 throw SifException::conflict('GRUP receipt references an unissued or changed invoice');
             }
-            $sum += self::cents($amount);
+            $allocationCents = self::cents($amount);
+            // Keep the accumulated receipt inside the fiscal parser's range.
+            if ($sum > 999999999999 - $allocationCents) {
+                throw SifException::validation('GRUP receipt allocation sum exceeds supported range');
+            }
+            $sum += $allocationCents;
             $rows[] = [
                 'uuid_factura' => $uuid,
                 'num_visible' => (string) ($invoice['NUM_VISIBLE'] ?? ''),
@@ -175,9 +181,14 @@ final class GroupPaymentNotificationService
 
     private static function cents(string $amount): int
     {
-        if (!preg_match('/^(0|[1-9][0-9]*)\.([0-9]{2})$/D', $amount, $m)) {
-            throw SifException::validation('GRUP notification requires exact decimal cents');
+        // Never cast an unbounded numeric string to int before fiscal validation.
+        if (!preg_match('/^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D', $amount)) {
+            throw SifException::validation('GRUP notification requires exact decimal cents within range');
         }
-        return ((int) $m[1]) * 100 + (int) $m[2];
+        try {
+            return DecimalAmount::cents($amount);
+        } catch (\InvalidArgumentException $error) {
+            throw SifException::validation('GRUP receipt monetary amount: ' . $error->getMessage());
+        }
     }
 }

@@ -97,4 +97,35 @@ $replay['idempotency_reused'] = true;
 $build($snapshot, $replay, $payment, $changed);
 ++$tests;
 
+
+$rejectValidation = static function (callable $operation) use (&$tests): void {
+    try {
+        $operation();
+    } catch (\Prisma\Sif\Exception\SifException $error) {
+        if ($error->getCode() !== 422) {
+            throw new RuntimeException('Expected a fiscal validation error 422');
+        }
+        ++$tests;
+        return;
+    }
+    throw new RuntimeException('Invalid GRUP amount unexpectedly passed');
+};
+foreach (['999999999999999999999999.99', '10000000000.00', '80.000',
+    '1e2', '-10.00', '000080.00'] as $badAmount) {
+    $badAllocations = $settled;
+    $badAllocations['invoice_allocations'][0]['amount'] = $badAmount;
+    $rejectValidation(static fn () => $build($snapshot, $badAllocations, $payment, $invoices));
+    $badPayment = $payment;
+    $badPayment['IMPORT'] = $badAmount;
+    $rejectValidation(static fn () => $build($snapshot, $settled, $badPayment, $invoices));
+}
+// Each individual amount is in range, but the sum exceeds the fiscal parser.
+$largeAllocations = $settled;
+$largeAllocations['invoice_allocations'][0]['amount'] = '9999999999.99';
+$largeAllocations['invoice_allocations'][1]['amount'] = '0.01';
+$rejectValidation(static fn () => $build($snapshot, $largeAllocations, $payment, $invoices));
+$badPaymentUuid = $settled;
+$badPaymentUuid['uuid_payment'] = 'qqqqqqqq-1111-4111-8111-111111111111';
+$mustFail(static fn () => $build($snapshot, $badPaymentUuid, $payment, $invoices));
+
 echo "GRUP_RECEIPT_OUTBOX_PURE_PASS: {$tests}\n";
