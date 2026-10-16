@@ -79,7 +79,7 @@ PASS modern existing
 
 Aquesta continuació també ha executat **el runner versionat** `sif/tests/run-uc023-policies-no-db.php` (i no només runners efímers). Copiat a l'arbre local amb estructura `src/`/`tests/` i comprovats els nou hashes Git, idèntics als blobs publicats:
 
-- Runner: `5478eb104ec7e74e20ba7a22416ddc8292145b9d`
+- Runner: `ba1ce13a5116695303f71eef3d1d93f133682142`
 - `sif/tests/bootstrap.php`: `09006c1a13385290e249d24cc0f7306fc6c3b98f`
 - `sif/src/autoload.php`: `90a706911186688d3f4e81cdcd3ef137dddadbd8`
 - Les dues polítiques, les dues classes de test, `Assert` i `SifException`: mateix SHA llistat abans.
