@@ -100,7 +100,11 @@ try {
     // Never leak credentials, SQL, personal IDs or invoice data in CLI output.
     echo json_encode([
         'status' => 'REVIEW_REQUIRED', 'read_only' => true,
-        'ready_for_write' => false, 'reason_codes' => ['UC044_READ_PREVIEW_UNAVAILABLE'],
+        'ready_for_write' => false,
+        'payment_authorized' => false,
+        'fiscal_mutation_authorized' => false,
+        'individual_invoice_access_authorized' => false,
+        'reason_codes' => ['UC044_READ_PREVIEW_UNAVAILABLE'],
         'cross_database_atomic_snapshot' => false,
     ], JSON_THROW_ON_ERROR), PHP_EOL;
     exit(2);
