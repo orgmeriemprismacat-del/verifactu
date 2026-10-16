@@ -1,3 +1,5 @@
+> **Reauditoria nova 16/10/2026:** [tall main ac7ca979, regressió de configuració i dependències](reauditoria-main-2026-10-16.md). **48 PASS / 1 FAIL reproduït**; desenvolupament pendent, cap integració o GO inferit dels informes anteriors.
+
 # UC-052 · Operar la cua Redsys — auditoria canònica i consolidació selectiva
 
 **Revisió:** 15/10/2026. **Repositori:** `orgmeriemprismacat-del/verifactu`.
