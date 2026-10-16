@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 /**
- * Intentionally red UC-112 / GRUP diagnostic. NOT enabled in CI.
+ * UC-112 GRUP strict UTC reuse offline regression (expected GREEN).
+ * Called in the UC-112 PHP matrix CI workflow. No database or Redsys.
  * Usage: php sif/tests/run-uc112-group-intent-reuse-probe.php
  */
 require __DIR__ . '/../src/autoload.php';
