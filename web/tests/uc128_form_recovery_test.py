@@ -148,6 +148,19 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
                       and not invalid_form.get(nonce_field)
                       and invalid_form.get('billing_' + field) == '',
                       f'{variant}: missing {field} remains editable, no consent')
+            for blank in ['\u00a0', '\u2003', '\u202f']:
+                whitespace = dict(recovered, billing_province=blank)
+                invalid, invalid_form = render(variant, whitespace, initial['session'])
+                check(invalid['status'] == 422 and not invalid_form.get(nonce_field)
+                      and invalid_form.get('billing_province') == blank,
+                      f'{variant}: Unicode whitespace cannot confirm a province')
+            for field in ['name', 'address', 'cp', 'city']:
+                whitespace = dict(recovered, billing_province='Barcelona')
+                whitespace['billing_' + field] = '\u00a0\u00a0'
+                invalid, invalid_form = render(variant, whitespace, initial['session'])
+                check(invalid['status'] == 422 and not invalid_form.get(nonce_field)
+                      and invalid_form.get('billing_' + field) == '\u00a0\u00a0',
+                      f'{variant}: Unicode whitespace cannot satisfy {field}')
             injected = dict(recovered, billing_province='<script>alert(1)</script>')
             unsafe, safe_form = render(variant, injected, initial['session'])
             check(unsafe['status'] == 422 and '<script>' not in unsafe['html']
@@ -160,7 +173,7 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
             valid, payment = render(variant, fixed, initial['session'])
             check(valid['status'] == 200 and len(payment.get(nonce_field, '')) == 64
                   and 'Província / regió: Barcelona' in valid['html'], f'{variant}: corrected form can confirm')
-    print(f'UC128 PHP template recovery: {assertions}/60 PASS (DB/readers doubled; no HTTP)')
+    print(f'UC128 PHP template recovery: {assertions}/88 PASS (DB/readers doubled; no HTTP)')
 
 
 if __name__ == '__main__':

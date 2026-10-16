@@ -1,3 +1,5 @@
+> **Estat vigent de codi: [fase mínima coordinada 06](06-fase-minima-implementada-i-unicode-2026-10-16.md).** La fase mínima acordada UC-128 està IMPLEMENTADA EN BRANQUES: #945 WEB/PAY/SIF, #944 operador i #852 transport/emissor. El pendent anterior de transport està resolt a les candidates; validació d'espais Unicode corregida al mateix front propietari. **148 PHP + 88 render PHP PASS**, 69 SIF/67 INTRA i cadena signada 11 PASS amb signador 21 PASS. Integració i entorn pendents; normalitzador avançat ajornat. **SUPERADA PARCIALMENT** la manca de transport i els recomptes dels talls anteriors.
+
 # UC-128 · Finalització del lot WEB/PAY i recuperació de dades fiscals
 
 **16/10/2026. Main revisat:** `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`. **Pare del lot:** `93825297c8bb1ababdb9eeb76475d4f3467f8468`, PR #945. Es continua la candidata existent.

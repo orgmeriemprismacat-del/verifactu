@@ -51,10 +51,15 @@ foreach ($variants as $name => [$policy, $key, $scope, $normalize]) {
     $confirmed = $normalize($raw);
     check($confirmed['billing'] === $billing && $confirmed['payer'] === $input['payer']
         && $confirmed[$key] === $scope, "$name preserves recipient, separate payer and scope");
-    foreach (['', '   ', null] as $province) {
+    foreach (['', '   ', null, "\u{00A0}", "\u{2003}", "\u{202F}", "\xFF"] as $province) {
         $bad = $raw;
         $bad['billing']['province'] = $province;
         rejects(static fn () => $normalize($bad), 422, "$name rejects missing ES province");
+    }
+    foreach (['name', 'address', 'cp', 'city'] as $requiredField) {
+        $bad = $raw;
+        $bad['billing'][$requiredField] = "\u{00A0}\u{00A0}";
+        rejects(static fn () => $normalize($bad), 422, "$name rejects blank $requiredField");
     }
     $bad = $raw;
     $bad['billing']['cp'] = '';
@@ -71,4 +76,4 @@ foreach ($variants as $name => [$policy, $key, $scope, $normalize]) {
     $changed[$key]['amount'] = '91.00';
     rejects(static fn () => $normalize($changed), 409, "$name cannot switch commercial scope");
 }
-echo "UC128 delegated SIF policies: {$passed}/24 PASS\n";
+echo "UC128 delegated SIF policies: {$passed}/48 PASS\n";

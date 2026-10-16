@@ -56,6 +56,21 @@ uc128PayReject(
     'Spanish province non-string'
 );
 
+foreach (["\u{00A0}", "\u{2003}", "\u{202F}", "\xFF"] as $blankOrMalformed) {
+    uc128PayReject(static fn () => CourseBillingConfirmation::normalize(
+        array_replace($billing, ['province' => $blankOrMalformed])),
+        'Unicode-whitespace or malformed UTF-8 cannot identify an ES province');
+}
+
+foreach (['name', 'address', 'cp', 'city'] as $requiredField) {
+    uc128PayReject(static fn () => CourseBillingConfirmation::normalize(
+        array_replace($billing, [$requiredField => "\u{00A0}\u{00A0}"])),
+        'Whitespace cannot satisfy mandatory ' . $requiredField);
+}
+$human = array_replace($billing, ['name' => 'Associació Àgora', 'province' => 'Àlaba / Araba']);
+uc128PayCheck(CourseBillingConfirmation::normalize($human) === $human,
+    'Real accented names and fiscal province are preserved');
+
 // UC-087 #942 currently gates foreign-document identification separately.
 // Do not equate optional foreign province with approval to charge a foreign recipient.
 // The foreign postal field rule remains part of a later, classified AEAT path.
@@ -79,4 +94,4 @@ uc128PayReject(
     'Unsafe province text is rejected'
 );
 
-echo "UC128 PAY minimum fiscal address: {$passed}/9 PASS\n";
+echo "UC128 PAY minimum fiscal address: {$passed}/18 PASS\n";

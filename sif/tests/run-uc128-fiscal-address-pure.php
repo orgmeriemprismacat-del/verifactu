@@ -63,6 +63,21 @@ uc128SifReject(static fn () => CourseBillingConfirmationPolicy::normalize(
 uc128SifReject(static fn () => CourseBillingConfirmationPolicy::normalize(
     uc128SifWithBilling($input, ['province' => null])), 'Reject non-string ES province');
 
+foreach (["\u{00A0}", "\u{2003}", "\u{202F}", "\xFF"] as $blankOrMalformed) {
+    uc128SifReject(static fn () => CourseBillingConfirmationPolicy::normalize(
+        uc128SifWithBilling($input, ['province' => $blankOrMalformed])),
+        'Unicode-whitespace or malformed UTF-8 cannot identify an ES province');
+}
+
+foreach (['name', 'address', 'cp', 'city'] as $requiredField) {
+    uc128SifReject(static fn () => CourseBillingConfirmationPolicy::normalize(
+        uc128SifWithBilling($input, [$requiredField => "\u{00A0}\u{00A0}"])),
+        'Whitespace cannot satisfy mandatory ' . $requiredField);
+}
+$human = uc128SifWithBilling($input, ['name' => 'Associació Àgora', 'province' => 'Àlaba / Araba']);
+uc128SifCheck(CourseBillingConfirmationPolicy::normalize($human)['billing'] === $human['billing'],
+    'Real accented names and fiscal province are preserved');
+
 // UC-087 #942 currently gates foreign-document identification separately.
 // Do not equate optional foreign province with approval to charge a foreign recipient.
 // The foreign postal field rule remains part of a later, classified AEAT path.
@@ -92,4 +107,4 @@ uc128SifReject(static fn () => CourseBillingConfirmationPolicy::assertSameFrozen
     'declared_payer' => $confirmed['payer'],
 ], $confirmed), 'Changed frozen province cannot reuse intent');
 
-echo "UC128 SIF signed billing minimum: {$passed}/11 PASS\n";
+echo "UC128 SIF signed billing minimum: {$passed}/20 PASS\n";
