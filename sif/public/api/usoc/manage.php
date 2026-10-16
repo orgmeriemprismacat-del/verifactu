@@ -18,6 +18,7 @@ use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Repository\UsocFinancingCaseRepository;
 use Prisma\Sif\Repository\UsocStudentInvoiceLinkRepository;
 use Prisma\Sif\Repository\UsocValidationDecisionRepository;
+use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Repository\EnrollmentCancellationEventRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\RectificationRepository;
@@ -40,6 +41,8 @@ use Prisma\Sif\Service\UsocLifecyclePlanService;
 use Prisma\Sif\Service\UsocValidationDecisionService;
 use Prisma\Sif\Service\UsocSecretaryLegacyWriter;
 use Prisma\Sif\Service\UsocSecretaryValidationService;
+use Prisma\Sif\Service\UsocSecretaryNotificationService;
+use Prisma\Sif\Service\UsocSecretaryNotificationPlan;
 use Prisma\Sif\Service\ManualRectificationPayloadBuilder;
 use Prisma\Sif\Service\ManualRectificationService;
 use Prisma\Sif\Service\ManualRefundPayloadBuilder;
@@ -178,7 +181,11 @@ try {
             new UsocValidationDecisionService(
                 new UsocValidationDecisionRepository(new UuidGenerator())
             ),
-            new UsocSecretaryLegacyWriter()
+            new UsocSecretaryLegacyWriter(),
+            new UsocSecretaryNotificationService(
+                new NotificationOutboxRepository(new UuidGenerator()),
+                new UsocSecretaryNotificationPlan()
+            )
         );
         $idInsc = positiveInt($payload['id_insc'] ?? null, 'Invalid USOC enrollment ID');
         if ($action === 'secretary_validation_preview') {
