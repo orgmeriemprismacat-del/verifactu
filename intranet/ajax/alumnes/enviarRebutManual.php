@@ -38,7 +38,9 @@ try {
         (string) ($_SERVER['CONTENT_TYPE'] ?? '')
     );
 
-    if (array_keys($payload) !== ['uuid_payment', 'uuid_factura']) {
+    $keys = array_keys($payload);
+    sort($keys, SORT_STRING);
+    if ($keys !== ['uuid_factura', 'uuid_payment']) {
         throw new InvalidArgumentException('Només es poden indicar rebut i factura', 422);
     }
     $uuidPattern = '/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di';
