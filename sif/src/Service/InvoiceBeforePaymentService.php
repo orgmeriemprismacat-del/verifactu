@@ -15,6 +15,12 @@ final class InvoiceBeforePaymentService
 
     public function issueBeforePayment(array $input, ?callable $beforeCommit = null): array
     {
+        // Do not allow the historic payload-only CLI/API route to bypass
+        // UC-069 in any runtime that might issue real fiscal records.
+        InvoiceBeforePaymentFiscalConsentGate::assertCanIssue(
+            $beforeCommit, (string) (getenv('SIF_ENV') ?: '')
+        );
+
         $payload = $this->payloadBuilder->build($input);
         $result = $this->invoices->issueInvoice($payload, $beforeCommit);
 
