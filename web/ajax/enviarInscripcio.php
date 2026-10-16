@@ -29,6 +29,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 
 try {
 	PublicWebMutationAuthorization::assertSameOriginAjax();
+	// UC-020a: reject malformed type before DB, mutex, IDPAG, SMTP or INSERT.
+	require_once __DIR__ . '/../inc/CourseRegistrationDevActivation.php';
+	$submittedDiscountType = CourseRegistrationDevActivation::parseSubmittedDiscountType(
+		$_POST['tipusDescompte'] ?? null
+	);
+	if ($submittedDiscountType === null) {
+		http_response_code(409);
+		echo 'Error: el tipus de descompte no es pot confirmar. Torna a calcular el preu.';
+		return;
+	}
 	// UC-020: `tipusCurs` es deriva d'informacio.TIPUS_CURS; el navegador no és autoritat.
 	$textNom = new Text($_POST['nom']);
 	$textCog = new Text($_POST['cog']);
@@ -90,7 +100,7 @@ try {
 	else
 		$textComentaris = null;
 	$textMailing = new Text($_POST['mailing']);
-	$numTipusDescompte = new Numero($_POST['tipusDescompte']);
+	$numTipusDescompte = new Numero($submittedDiscountType);
 	$numPreuCar = new Numero($_POST['preuCar']);
 	$numPreuDescompte = new Numero($_POST['preuDescompte']);
 	$promocioATrobadaplicada = $_POST['promocioATrobadaplicada'];

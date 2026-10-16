@@ -15,6 +15,11 @@ let n = 0;
 function check(condition, message) { assert.ok(condition, message); ++n; }
 const validate = send.indexOf('CourseRegistrationPriceGuard::validate(');
 const reserve = send.indexOf('$idPag = $connexio->reserveIdPag();');
+check(send.includes('parseSubmittedDiscountType(')
+  && send.includes('$numTipusDescompte = new Numero($submittedDiscountType)')
+  && send.indexOf('parseSubmittedDiscountType(') < send.indexOf('Uc107EnrollmentWriteScope::acquire(')
+  && send.indexOf('parseSubmittedDiscountType(') < reserve,
+  'reject malformed POST discount before lock, IDPAG and persistence');
 const internalSmtp = send.indexOf('$mailCopiaInsc = new MailSMTPComvive');
 const insert = send.indexOf('INSERT INTO inscripcions');
 check(validate >= 0 && validate < reserve && reserve < internalSmtp && internalSmtp < insert,

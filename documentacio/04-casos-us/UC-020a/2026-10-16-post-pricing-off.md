@@ -70,3 +70,10 @@ Comprovacions estàtiques post-rebase: verificar ordre autorització/replay → 
 - Workflows Actions de #1000 finalitzen `failure` sense execució de passos acreditada; **NO EXECUTAT** per a suite de CI. Sense dades reals, canvis d'entorn, deploy ni merge.
 
 **Sense merge, desplegament, FTP, DDL, migració, secrets ni activació de flags.**
+
+
+## Correcció P0 tipus POST malformat (mateixa PR #1000, 16/10/2026)
+
+**SUPERADA EN BRANCA, NO INTEGRADA:** el cas `tipusDescompte=2spoof` permetia esquivar el guard CJ quan pricing era OFF i podia arribar al bind numèric `d`. Ara `CourseRegistrationDevActivation::parseSubmittedDiscountType()` només accepta enter/decimal canònic 0–999, sense decimals, exponent, prefix, espais, array, bool o float; retorna `null` per a qualsevol entrada no vàlida. El POST valida el valor cru immediatament després del gate d'origen i **abans de la connexió WEB, mutex UC-107, IDPAG, SMTP o INSERT**; en error respon HTTP 409 i acaba sense efectes. `Numero` rep exclusivament el valor normalitzat. El CJ canònic continua requerint el guard servidor fins i tot amb pricing OFF.
+
+**PASS PHP 8.4.24:** `php -n web/tests/uc020a_pricing_off_gate_test.php` **48/48**, lint helper/test **2/2**. Les 21 comprovacions anteriors queden SUPERADES PER les 48 noves, no s'han de sumar. Wiring JS ampliat per comprovar l'ordre dels controls abans d'IDPAG. **NO EXECUTAT:** POST amb mysqli real/HTTP, MySQL, SOAP extern, SMTP, navegador, Redsys, SIF/AEAT, E2E i regressions UC-107 expressament ajornades. No activació, DDL ni desplegament.

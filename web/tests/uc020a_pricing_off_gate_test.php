@@ -18,10 +18,10 @@ $check = static function (bool $condition, string $description) use (&$checks): 
 foreach ([
     [false, '2', true],
     [false, 2, true],
-    [false, 2.0, true],
-    [false, '02', true],
-    [false, '2.00', true],
-    [false, '2e0', true],
+    [false, 2.0, false],
+    [false, '02', false],
+    [false, '2.00', false],
+    [false, '2e0', false],
     [false, '0', false],
     [false, '1', false],
     [false, '3', false],
@@ -38,6 +38,17 @@ foreach ([
         CourseRegistrationDevActivation::mustValidateSubmittedDiscount($flag, $claim) === $expected,
         'pricing flag ' . ($flag ? 'ON' : 'OFF') . ', claimed type ' . var_export($claim, true)
     );
+}
+
+
+foreach ([['0', 0], ['1', 1], ['2', 2], [2, 2], ['15', 15], ['99', 99], ['999', 999]] as [$raw, $expected]) {
+    $check(CourseRegistrationDevActivation::parseSubmittedDiscountType($raw) === $expected,
+        'canonical discount ' . var_export($raw, true));
+}
+foreach ([null, [], ['2'], true, false, 2.0, 2.5, '-2', '+2', '02', '2.0',
+    '2.00', '2e0', '2spoof', ' 2', '2 ', "2\n", '0x2', '9999', '1.2'] as $raw) {
+    $check(CourseRegistrationDevActivation::parseSubmittedDiscountType($raw) === null,
+        'malformed discount rejected before POST effects: ' . var_export($raw, true));
 }
 
 $check(CourseRegistrationDevActivation::authoritativePricing('development', 'web_dev', false),

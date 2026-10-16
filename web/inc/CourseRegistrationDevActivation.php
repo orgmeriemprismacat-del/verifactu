@@ -42,9 +42,19 @@ final class CourseRegistrationDevActivation
      * cutover is disabled. Other discounts retain the existing rollout policy.
      * The strict requested discount type is checked again by the price guard.
      */
+    public static function parseSubmittedDiscountType(mixed $discountType): ?int
+    {
+        // Numero preserves raw POST text. Validate before any numeric bind.
+        if ((!is_string($discountType) && !is_int($discountType))
+            || preg_match('/^(0|[1-9][0-9]{0,2})$/D', (string) $discountType) !== 1) {
+            return null;
+        }
+        return (int) $discountType;
+    }
+
     public static function mustValidateSubmittedDiscount(bool $pricingEnabled, mixed $discountType): bool
     {
-        return $pricingEnabled || (is_scalar($discountType) && $discountType == 2);
+        return $pricingEnabled || self::parseSubmittedDiscountType($discountType) === 2;
     }
 
     public static function pricingFromEnvironment(): bool
