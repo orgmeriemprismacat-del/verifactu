@@ -94,6 +94,17 @@ final class FiscalSnapshotFactory
             throw SifException::validation('Full ES invoice recipient requires billing.province');
         }
 
+        // A province outside ES is optional. If one was explicitly
+        // supplied, it must still be a meaningful XML-safe fiscal text;
+        // otherwise malformed bytes could enter an immutable snapshot and
+        // later corrupt the PDF even though the field is not in AEAT XML.
+        if (($billing['country'] ?? null) !== 'ES'
+            && array_key_exists('province', $billing)
+            && $billing['province'] !== null && $billing['province'] !== ''
+            && !FiscalTextXmlGuard::hasMeaningfulXmlCharacters($billing['province'])) {
+            throw SifException::validation('Invalid optional foreign invoice recipient province');
+        }
+
         // UC-087: seal only a classified AEAT identifier. IDOtro issuance
         // remains fail-closed until separately authorized; foreign domicile
         // with a confirmed Spanish NIF can use the NIF representation.
