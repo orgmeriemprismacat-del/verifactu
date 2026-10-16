@@ -233,6 +233,7 @@ try {
 		 'mes' => $textEdicio->obtenirText()]
 	);
 	$idPag = $connexio->reserveIdPag();
+	$uc107Scope->noteIdpag((int) $idPag);
 
 	$ivlen = openssl_cipher_iv_length($cipher);
 	$iv = openssl_random_pseudo_bytes($ivlen);
@@ -367,7 +368,7 @@ try {
 		<p><strong>Dates:</strong> ".$datesRealitzacio."</p>
 		<p><strong>Preu:</strong> ".$anticipiPreu." euros</p>
 	</div>";
-	$missatge .= "<p>Un cop validat, acabarem el procés de reserva de la plaça i t’enviarem un correu de confirmació.</p>";
+	$missatge .= "<p>Un cop validada la inscripció, t’enviarem un correu de confirmació. La sol·licitud no implica una plaça reservada.</p>";
 	$missatge .= "<p>Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres.</p>";
 
 	$msgFeusoc = "<p>
@@ -553,6 +554,7 @@ try {
 	$mailCopiaInsc = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subjectMailInsc, $msgInsc);
+	Uc106EnrollmentAttemptJournal::requireMailConfirmed($mailCopiaInsc);
 
 	$nomFromHead = 'Secretaria PrisMa';
 	$correuFromHead = 'secretaria@prisma.cat';
@@ -568,6 +570,7 @@ try {
 	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject2, $missatge);
+	Uc106EnrollmentAttemptJournal::requireMailConfirmed($mailCopiaSecre);
 
 	$nomTo = 'Secretaria PrisMa';
 	$correuTo = 'inscripcions@prisma.cat';
@@ -576,6 +579,7 @@ try {
 	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject, $missatge);
+	Uc106EnrollmentAttemptJournal::requireMailConfirmed($mailCopiaSecre);
 
 	/* ######################################################################### */
 
@@ -599,6 +603,7 @@ try {
 	$mailCopia = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subjectMailInsc, $msgInsc);
+	Uc106EnrollmentAttemptJournal::requireMailConfirmed($mailCopia);
 
 	$cnsPoble = "SELECT ID FROM poblacions WHERE CP=? AND POBLE=?";
 	$stmt=$connexio->prepare($cnsPoble);
@@ -659,6 +664,7 @@ try {
 		$mailFeu = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHeadFeu, $correuReplyHeadFeu, $nomTo, $correuTo,
 											$subjectFeusoc, $msgFeusoc);
+	Uc106EnrollmentAttemptJournal::requireMailConfirmed($mailFeu);
 	}
 
 	$connexio->closeStmt();
@@ -673,6 +679,7 @@ try {
 	$mailCopia = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject2, $missatge);
+	Uc106EnrollmentAttemptJournal::requireMailConfirmed($mailCopia);
 
 	$nomTo = $nomCognoms;
 	$correuTo = $email;
@@ -681,6 +688,7 @@ try {
 	$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject, $missatge);
+	Uc106EnrollmentAttemptJournal::requireMailConfirmed($mailAlumne);
 
 	$connexio->desconectarBD();
 	echo $hashIdInserit;
@@ -717,5 +725,3 @@ catch(Throwable $e) {
 }
 
 ?>
-
-

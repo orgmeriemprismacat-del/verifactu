@@ -86,3 +86,9 @@ aïllat. No s'ha accedit a cap BD física ni canviat dades o configuració.
 cap deduplicació universal verificada, cap recuperació autenticada implementada
 i cap journal durable nou. Les proves i els altres escriptors continuen
 pendents; la UC no es declara acabada.
+
+
+## Continuació UC-106 · journal connectat i revisió assistida
+
+[Traça durable, resultats SMTP, migració preparada i eina privada de reconciliació](../UC-106/04-journal-i-revisio-operativa-2026-10-16.md). Aquest increment continua **la mateixa PR #990**, sense duplicar els writers ni fer merge. SUPERADA PER aquest increment la manca de journal dels tres writers, només en branca; handoff autenticat i manifest de release continuen amb dependències obertes. Proves d'entorn diferides preservades.
+

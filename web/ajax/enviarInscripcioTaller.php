@@ -176,6 +176,7 @@ try {
 		 'curs' => $codiTaller, 'any' => $any, 'mes' => $mes]
 	);
 	$idPag = $connexio->reserveIdPag();
+	$uc107Scope->noteIdpag((int) $idPag);
 
 	$ivlen = openssl_cipher_iv_length($cipher);
 	$iv = openssl_random_pseudo_bytes($ivlen);
@@ -368,6 +369,7 @@ try {
 	$mailCopiaInsc = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subjectMailInsc, $msgInsc);
+	Uc106EnrollmentAttemptJournal::requireMailConfirmed($mailCopiaInsc);
 
 	$nomFromHead = 'Secretaria PrisMa';
 	$correuFromHead = 'secretaria@prisma.cat';
@@ -382,6 +384,7 @@ try {
 	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject2, $missatge);
+	Uc106EnrollmentAttemptJournal::requireMailConfirmed($mailCopiaSecre);
 
 	$nomTo = 'Secretaria PrisMa';
 	$correuTo = 'inscripcions@prisma.cat';
@@ -389,6 +392,7 @@ try {
 	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject, $missatge);
+	Uc106EnrollmentAttemptJournal::requireMailConfirmed($mailCopiaSecre);
 
 	/* ######################################################################### */
 	$nomBD = $textNom->obtenirText();
@@ -493,6 +497,7 @@ try {
 	$mailCopia = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subjectMailInsc, $msgInsc);
+	Uc106EnrollmentAttemptJournal::requireMailConfirmed($mailCopia);
 
 	if ($mailingBD == '1') {
 		$cnsMailing = "SELECT ID FROM mailing WHERE MAIL=?";
@@ -571,6 +576,7 @@ try {
 	$mailCopia = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject2, $missatge);
+	Uc106EnrollmentAttemptJournal::requireMailConfirmed($mailCopia);
 
 	$nomTo = $nomCognoms;
 	$correuTo = $email;
@@ -579,6 +585,7 @@ try {
 	$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject, $missatge);
+	Uc106EnrollmentAttemptJournal::requireMailConfirmed($mailAlumne);
 
 	$connexio->desconectarBD();
 	echo $hashIdInserit;
@@ -614,4 +621,3 @@ catch(Throwable $e) {
 }
 
 ?>
-
