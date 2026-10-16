@@ -71,6 +71,8 @@ final class FakeDb
             || substr_count($sql, '?') !== 2
             || !str_contains($sql, 'BINARY n.DS_ORDER = BINARY ?')
             || !str_contains($sql, 'LIMIT 51')
+            || !str_contains($sql, 'AS HAS_OWNER')
+            || !str_contains($sql, 'AS HAS_ERROR')
         ) {
             throw new \RuntimeException('Unsafe or non-parameterized SQL');
         }
@@ -106,8 +108,8 @@ final class FakeStatement
                 'UUID_JOB' => 'job-1', 'UUID_INTENT' => 'intent-1',
                 'SOURCE_TYPE' => 'CURS', 'STATUS' => 'PROCESSED',
                 'ATTEMPTS' => '1', 'AVAILABLE_AT' => '2026-10-15 09:00:00',
-                'LOCKED_AT' => null, 'LOCKED_BY' => null,
-                'LAST_ERROR' => 'PASSWORD-MUST-NOT-LEAK',
+                'LOCKED_AT' => null, 'HAS_OWNER' => '0',
+                'HAS_ERROR' => '1', 'LAST_ERROR' => 'PASSWORD-MUST-NOT-LEAK',
                 'UUID_FACTURA' => 'fact-1', 'UUID_PAYMENT' => 'pay-1',
                 'PROCESSED_AT' => '2026-10-15 09:00:03',
                 'CREATED_AT' => '2026-10-15 09:00:00',
@@ -116,7 +118,8 @@ final class FakeStatement
                 'UUID_JOB' => 'job-2', 'UUID_INTENT' => 'intent-2',
                 'SOURCE_TYPE' => 'CURS', 'STATUS' => 'INCIDENT',
                 'ATTEMPTS' => '5', 'AVAILABLE_AT' => '2026-10-15 08:00:00',
-                'LOCKED_AT' => null, 'LOCKED_BY' => 'private-worker-name',
+                'LOCKED_AT' => null, 'HAS_OWNER' => '1',
+                'HAS_ERROR' => '1', 'LOCKED_BY' => 'private-worker-name',
                 'LAST_ERROR' => 'SECRET-ERROR',
                 'UUID_FACTURA' => null, 'UUID_PAYMENT' => null,
                 'PROCESSED_AT' => null,
