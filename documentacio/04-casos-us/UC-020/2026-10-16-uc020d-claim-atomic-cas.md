@@ -66,3 +66,15 @@ No restaurar versions `original/` ni `codi-drive/`. Els fitxers canònics ja inc
 - `web/database/preflight/2026_10_16_uc020d_claim_index_time_readonly.sql`: SELECTs d'esquema, engines, tipus `TIMESTAMP`, zona de sessió, índexs `CODI_DESCOMPTE`, unicitat i índex BTREE. **NO EXECUTAT** al servidor; no aplica DDL.
 - El manifest de main tampoc no inclou encara `inc/PersonalPromotionPreview.php` (PR #957) ni `inc/MeetingPromotionPreview.php` (PR #953). S'ha comunicat als fronts corresponents, **no** s'han editat les seves fonts o política de release en aquesta PR.
 - **Bloqueig d'índex:** la font històrica MyISAM no disposa d'índex per codi. La consulta bloquejant sobre InnoDB podria escanejar moltes files i no garanteix una restricció de codi únic si hi ha escriptors externs. Cal provar estructura efectiva i concurrència abans d'autoritzar cap cutover; aquest lot no fa migracions ni activa promocions.
+
+## Dependències UC-117 del manifest únic (16/10/2026)
+
+Aquesta continuació resol l'omissió dels previews al manifest de release. S'afegeixen a `webRuntimeFiles` els helpers `inc/MeetingPromotionPreview.php` (#953) i `inc/PersonalPromotionPreview.php` (#957), preservant l'entrada del fingerprint, tots els arrays de main i el test de dues sessions afegit simultàniament en aquesta branca.
+
+**Dependència explícita:** les fonts dels previews continuen exclusivament als seus fronts; #967 requereix #953 i #957 al candidat final. No generar el paquet amb entrades que apuntin a fonts absents. El candidat combinat ha passat **6/6** comprovacions existència/include/declaració única, i el contracte del fingerprint **7/7 PASS** (Node 24.19.0). Guard #967 real amb mysqli simulat: **20/20 PASS**, sense locks MySQL reals.
+
+#957 `17be72ff9d72e7105923cfa6703e4875b8740275` corregeix el veredicte temporal MySQL. Aquest lot no altera els seus helpers, ni JS/writers, ni el nou test de concurrència MySQL de #967. Aquell test no s'ha executat aquí: es conserva sense crear BD, migracions ni connexions.
+
+**Altres manifests actius:** #976 també porta dependències GRUP i #990 ha comunicat helpers UC107; preservar-los en la reconciliació final. No s'absorbeixen fonts d'aquests fronts en aquest lot de UC-117.
+
+Sense merge, FTP, desplegament, migracions ni flags. Generació íntegra del paquet, MySQL i E2E pendents. **SUPERADA PER aquest increment** només la nota històrica que deia que els helpers dels previews no estaven declarats en aquesta branca.
