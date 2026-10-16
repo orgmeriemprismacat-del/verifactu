@@ -41,6 +41,12 @@ final class InvoiceBeforePaymentLegacyPreparationService
             if (array_key_exists($key, $recipient)) $billing[$field] = $recipient[$key];
         }
 
+        if (array_key_exists('billing_document', $recipient)) {
+            // Never UPDATE entitats or infer a new recipient from student
+            // enrollment. The operator's explicit value is for this frozen
+            // fiscal proposal and is rechecked by the UC087 issuance guard.
+            $billing['nif'] = $recipient['billing_document'];
+        }
         $input = $this->assembler->buildInput($selection, $billing, $context);
         // Preserve the identification after the shared monetary assembler,
         // without touching that file or changing totals/lines owned by #871.
@@ -49,6 +55,11 @@ final class InvoiceBeforePaymentLegacyPreparationService
                 $input['billing'][$field] = $recipient[$key];
                 $input['uc004_context'][$key . '_source'] = 'OPERATOR_DECLARED';
             }
+        }
+
+        if (array_key_exists('billing_document', $recipient)) {
+            $input['billing']['nif'] = $recipient['billing_document'];
+            $input['uc004_context']['billing_document_source'] = 'OPERATOR_DECLARED';
         }
 
         if (array_key_exists('billing_province', $context)) {
