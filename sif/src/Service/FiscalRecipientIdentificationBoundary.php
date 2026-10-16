@@ -57,6 +57,9 @@ final class FiscalRecipientIdentificationBoundary
 
         $document = $billing['nif'] ?? null;
         if (!is_string($document) || preg_match('/\S/u', $document) !== 1
+            // Invisible format controls (ZWSP, BOM, bidi overrides) can spoof
+            // a fiscal identifier without breaking XML; never accept them.
+            || preg_match('/\p{Cf}/u', $document) === 1
             || preg_match('/[\x00-\x1F\x7F<>]/', $document) === 1
             // An XML string cannot contain invalid UTF-8, U+FFFE or U+FFFF.
             // Reject before any invoice is frozen, not in the later codec.
