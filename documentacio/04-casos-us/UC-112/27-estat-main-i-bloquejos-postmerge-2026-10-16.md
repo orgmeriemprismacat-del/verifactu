@@ -1,0 +1,72 @@
+# UC-112/27 · Revalidació postmerge i contractes pendents sobre main
+
+**Tall immutable:** 16/10/2026, `main@cbcb547c31967f43592a79a1cb36bfa18f8e5565`, després del merge #862. **UC-112 PARCIAL / NO-GO d'entorn.** Aquesta addenda **SUPERADA PER** només els estats històrics segons els quals #993, #998, #1001, #962 o #862 encara eren branques no integrades als dossiers 22/23/24/26. No substitueix les decisions aprovades, els proves ni el seu historial.
+
+## Fonts consultades i decisions
+
+- `AGENTS.md` blob `c30d3d58bd74c7b2ffb4e474b734f8ab41eab9c3`, README d'arrel, documentació i SIF, plantilla de PR i README de tests.
+- Registre de decisions `d10891ff1df42758fd5ae174dfcb5ea90a753da7`, protocol DEC-GOV-2026-10-11-01 i DEC-FRAC-2026-10-11-01..06.
+- [DEC-UC112-RENEWAL-2026-10-16-01](../../../00-control/01-governanca/DEC-UC112-RENEWAL-2026-10-16-01.md): nou intent només després de comprovació bancària **definitiva d'ordre tancada sense càrrec**, referència, hash d'evidència privada, data UTC i actor. No inferir impagament del silenci del callback.
+- DEC-UC106-2026-10-16-01: matrícula ID/IDPAG persistent encara que no es pagui; UC-115 PAUSADA. El venciment del TPV no crea una baixa automàtica, factura o alliberament/reserva de plaça.
+- Receptors múltiples fiscals, assumpció escolar i noves obligacions legals segueixen els fronts respectius, sense GO fiscal automàtic d'aquest dossier.
+
+## Estat integrat, en branca i dependències
+
+| Peça | Estat al SHA de main | Blob / procedència |
+| --- | --- | --- |
+| Caducitat UTC CURS/USOC, DS_ORDER literal, moneda/terminal | **JA INTEGRAT** (#981/#984) | `sif/src/Service/RedsysPaymentIntentService.php` `4c6af7971804e6a61b8742a035d6cc7db5e5b02a` |
+| Reús estricte GRUP i PACK (diferent de retirar/verificar) | **JA INTEGRAT** (#981 i posteriors) | GRUP `23f019d41060a96517bb6ef98cc5192047c6617b`; PACK `fd3acea2b09ab81a5836b5e419685b688381cb32` |
+| Motor i repositori de retirada, CLI privades i DDL additiva | **JA INTEGRAT** (#1001), DDL **NO EXECUTADA** | `VerifiedIntentRetirementService.php` `6e2ca59e8f9e8cc1ae9a2f76de3ae591a954f988`; `RedsysPaymentIntentRepository.php` `735edecb4cd2247693c1fd6e1a6786937d054204` |
+| Lector signat CURS/USOC, conflicte/quarantena | **JA INTEGRAT** (#993/#998/#1001) | `RedsysCoursePaymentStatusService.php` `eb6c9b1e026c8592686b0b07f5cf101bdb2359b6` |
+| Bridge del worker/resultat fiscal | **JA INTEGRAT** (#962) | `SharedReceiptWorkerBridge.php` `372d83d28ca4d642f71b93898dc75a066ced5b85` |
+| Outbox GRUP i contacte preflight | **JA INTEGRAT** (#862) | merge `cbcb547c31967f43592a79a1cb36bfa18f8e5565`; SMTP real no acreditat |
+| Reconnexió GRUP amb exclusió d'intents retirats | **PENDENT DE PROMOCIÓ**; no a main | #852 oberta `f2f4227942982356e3f63481d3d7e1eee382c88d`; #976 oberta `b10b22b6b40cc185760ac214c1a9b15a5d0c6bb0` |
+| Reconnexió PACK fraccionat amb exclusió duradora | **PENDENT DE PROMOCIÓ**; no a main | #856 oberta `b60bcc7e8040c741872f428c2a6f050d4156f3a3` |
+| Declaració de les peces UC-112 al paquet PAY | **PENDENT DE RECONCILIACIÓ**; #976 propietària | `sif/config/pay-domain-deployment.json` `71b839f00284cfea5b8bfb0c4879950e80cae7e1` |
+
+#935 tancada sense merge (**SUPERADA PER #981**); #960 tancada sense merge (**SUPERADA PER #984**). #875, #900 i #838 ja fusionades. #955 és propietària del README UC-063 (intocat). #841 sobre el consumer SMTP consta tancada **sense merge**: no pressuposem que la notificació final estigui desplegada. No fusionar globalment #852 ni #856 només per importar aquests dos hunks.
+
+## Recorregut real, persistència, errors i recuperació
+
+1. **Entrada WEB:** `web/ajax/enviarInscripcio.php` conserva matrícula ID/IDPAG, `web/pagina_efectuar_pagament_automatic.php` revalida token, confirmació fiscal i callback, i `web/SifRedsysCourseIntentClient.php` signa HMAC. Una matrícula no es recrea per generar una intenció nova. Els accessos addicionals de secretaria i portal són contractes d'UC-106.
+2. **Entrada PAY/SIF:** `sif/public/api/redsys/course-intent.php`, `group-intent.php` i `intents/create.php` autentiquen el canal. Els stagers congelen import, descomptes i fiscalitat en `commercial_operation`, `commercial_operation_line` i parts; `redsys_payment_intent` custodia `DS_ORDER`, quantitat exacta, EUR, terminal, origen, `SNAPSHOT_JSON` i `EXPIRES_AT`. No confondre congelació de dades amb plaça reservada universalment.
+3. **Reús pre-TPV:** el creador només retorna una intenció encara PENDING amb dades idèntiques, rellotge UTC vàlid i ordre literal. Ordre diferent, dates malformades/caducades o contingut fiscal divergent deriven a conflicte, mai pròrroga o mutació retroactiva de snapshot. La relectura de cursa SQL 1062 comprova el guanyador.
+4. **Callback bancari:** `sif/public/api/redsys/callback.php` valida signatura i arxiva el journal `redsys_signed_callback_evidence`; `RedsysCallbackService` consulta intenció i persisteix notificació/cua. Una autorització tardana, una intenció no PENDING o evidència contradictòria es quarantena/revisa, no es liquida automàticament. Un KO coherent no es converteix en cobrament.
+5. **Consum:** `RedsysCallbackWorker` necessita claim, lock i custòdia coherent abans del processador. La liquidació fiscal/econòmica corresponent passa per `InvoiceService`, `payment_transaction`, `payment_allocation`, `factura`, documentació i `notification_outbox`; el bridge compartit controla la projecció fiscal. Un callback vàlid no prova per si sol ni factura, ni plaça, ni correu.
+6. **Consulta d'estat:** `sif/public/api/redsys/course-status.php` → `RedsysCoursePaymentStatusService`. Identitat de canal/IDPAG aliena no exposa rebuts; quarantenes/múltiples rebuts/custòdia incoherent retornen REVIEW sense UUID com a èxit. Error SQL no es degrada a PENDING; `EXPIRES_AT=null` històric no inventa venciment, data explícita invàlida es revisa.
+7. **Retirada verificada:** CLI **privades** `sif/scripts/retire-verified-course-intent.php` i `retire-verified-shared-intent.php`, preview per defecte, `--apply` **NO EXECUTAT**. `VerifiedIntentRetirementService` comprova prova real de banc, durabilitat, InnoDB, ordre i saldo congelats, locks d'operació i ordre, absència de callback/journal/claim/job/CHARGE i factures prèvies coherents. Dins de la transacció crea `redsys_verified_intent_retirement`, posa l'intent antic a CANCELLED i allibera només el punter admissible; preserva matrícula, factures i assignacions. Errors fan rollback. La nova ordre passa pels creadors habituals, on apareixen els dos pendents GRUP/PACK.
+8. **Reconciliació, no renovació:** si hi ha cobrament, signatura, notificació, cua, factura inconsistent, saldo divergent o ordre concurrent, cal investigació/conciliació humana; no tornar a cobrar, emetre F1 o enviar el mateix rebut per automatismes.
+
+Migració `sif/database/migrations/2026_10_16_000001_add_verified_course_intent_retirement.sql` blob `27ad8e1933a08df99e26fd48013061e629dc9437` preparada **però no executada**. Cap nou DDL, flag, configuració efectiva, pagament, desplegament ni FTP. La migració històrica WEB del dump 13/10 no es declara absent a partir de notes del dia 11; la sincronització posterior és una dependència diferenciada.
+
+## Defectes estàtics al main i proves d'acceptació pels seus propietaris
+
+**UC112-C01 GRUP (fitxer propietat #852 i #976).** El creador de main crida `findUnnotifiedBySource($sifDb, 'GRUP', $eventSourceId)` sense quart argument `true` i no exclou retirades verificades. #852 ja conté el hunk `..., $eventSourceId, true`, però és anterior a #862 i #976 també edita el creador. Cal preservar preflight d'escola, UTC, outbox i avisos en una sola reconciliació. Prova: primer rebut/fracció, evidència bancària definitiva, reentrada amb DS_ORDER nova, sense duplicar factura/outbox; MySQL posterior.
+
+**UC112-C02 PACK (fitxer propietat #856).** El ram fraccionat de `RedsysPackPaymentIntentService.php` fa `SELECT i.* ... n.ID IS NULL ... FOR UPDATE`, que inclou ordres CANCELLED retirades vàlidament. #856 conté el nou `findUnnotifiedBySource($db, 'PACK', (string)$packId, true, $idpag, true)`; comparar i promoure sense perdre guards fiscals/multireceptor. Prova: mateix PACK+IDPAG, retirada d'intent sense notificació, reobertura estricta, saldo/assignacions anteriors intactes, concurrència real.
+
+**UC112-C03 manifest (propietat #976).** `sif/config/pay-domain-deployment.json` és JSON vàlid i conté 857 `sifFiles` al tall, però **no enumera vuit peces UC112 integrades**: `src/Service/VerifiedIntentRetirementService.php`, `VerifiedCourseIntentRetirementService.php`, `VerifiedSharedIntentRetirementService.php`, `VerifiedSharedIntentRetirementPolicy.php`; `scripts/lib/verified-intent-retirement-cli.php`, `scripts/retire-verified-course-intent.php`, `scripts/retire-verified-shared-intent.php` i `database/migrations/2026_10_16_000001_add_verified_course_intent_retirement.sql`. Incloure-les al paquet no n'executa la migració. #976 ha de reconciliar també qualsevol altra entrada PAY necessària sense substituir tota la llista amb una còpia antiga.
+
+Aquests tres problemes tenen ara un **test nou de contracte de només lectura** a `sif/tests/run-uc112-main-consolidation-contract.php`. Manté FAIL visibles fins al treball dels propietaris; **no s'afegeix al CI bloquejant** ni toca els seus fitxers.
+
+## Contrast de procedència canònic / codi-drive / original
+
+| Fitxer | Blobs del tall (main / codi-drive / original) | Classificació |
+| --- | --- | --- |
+| `web/realitzaPagamentAutomatic.php` | `25dec43354acb7d369650c93e8800129b2ee87d4` / `ac648c72925675afa451a1c80a940a9ce0329171` / `16400aaf2cd450391629a27af55cbbd1011a5bed` | **ADAPTAT**. Firma/cutover i helper PAY, amb via legacy sota controls, que no es reactiva fiscalment |
+| `web/ajax/enviarInscripcio.php` | `bdf5e99a683c0d89a1effe1ff4e4435807e0b052` / `8bbb14c764ca4e576ef5da61812e7a3775a5c970` / `2c730d9193ff36b698d341e329a8f77273e3f089` | **ADAPTAT**. Validadors de preu i DEV i matrícula persistent; no copiar en bloc origen |
+| Nucli SIF d'intent, callback, lector i motor de retirada | Blobs verificats a la matriu anterior; sense equivalent legacy fiable 1:1 | **JA CONSOLIDAT parcialment** |
+| Hunk del creador GRUP, hunk PACK i manifest | PR #852/#856/#976 | **PENDENT DE PROMOCIÓ**, sense tercera implementació |
+| Reserva universal/TTL de matrícula | DEC-UC106, UC-115 PAUSADA | **NO IMPLEMENTAR SENSE DECISIÓ** |
+
+La divergència de codi-drive/original no és automàticament un error. Ni `codi-drive/` ni `original/` s'han modificat, ni s'han recuperat escriptures antigues de `factures`.
+
+## Resultats per tipus de prova
+
+**Revisió estàtica executada contra contingut GitHub del SHA exacte:** JSON/`sifFiles` PASS; guard de retirada durable al repositori PASS; lectura de journal a status PASS; **8 FAIL** per les entrades de manifest, **1 FAIL GRUP** i **1 FAIL PACK** = **3 PASS / 10 FAIL**. És verificació de text i cablejat, no execució dels serveis.
+
+**Executat localment sobre el checker nou:** PHP 8.4.24 `php -l` PASS; proves de funcionament del detector amb fixtures **sintètics**: 13 PASS / 0 FAIL quan tots els contracts són presents i 3 PASS / 10 FAIL amb els deu defectes simulats. **No** són la base de dades, els scripts originals complets, ni una execució PHP del checkout autenticat. Les 525/372/81 execucions de les suites UC112/UC063/UC106 i les 11 proves outbox es conserven com a **evidència històrica dels seus commits** #993/#1001/#862, no reexecutades en aquest tall.
+
+**NO EXECUTAT / ajornat expressament al final del desenvolupament:** CLI de contracte contra checkout complet, suites unitàries/integració de main, MySQL 8 de dues sessions i rollback, `--apply`, banc/signatura real, HTTP/HMAC, Redsys tardà/conflictiu, worker complet, postcommit/replay, cobertura fiscal i fraccions, SMTP/PDF/QR/AEAT, package builder i DEV/PRE/PROD. No es modifica cap flag ni DDL.
+
+**Criteri abans de declarar UC-112 acabada:** connectar els hunks dels owners, qualificar paquet PAY, preservar #862/#962, demostrar banc/BDD/CHECKOUT/worker/reintents amb dades controlades i verificar fiscalitat segons variant. Aquest dossier i la PR de proves/documents **no** equivalen a GO ni desplegament.
