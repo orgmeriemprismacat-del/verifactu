@@ -143,6 +143,19 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
             initial, post = render(variant)
             check(initial['status'] == 200 and bool(post.get('billing_csrf')), f'{variant}: initial form')
             check(not post.get(nonce_field), f'{variant}: initial form cannot pay')
+            # The initial fiscal editor must not start with an invisible-only
+            # declared payer; PACK confirmator remains owned outside this PR.
+            if variant != 'pack':
+                flag = 'confirmar_facturacio' if variant == 'automatic' else (
+                    'confirmar_facturacio_' + variant)
+                for non_visible in ['\u00a0\u00a0', '\u200b\u200b',
+                                    '\ue000\ue000', '\u0378\u0378']:
+                    begin_post = dict(post, **{'nom-titular': non_visible, 'dni': '12345678Z'})
+                    begin_post.pop(flag, None)
+                    denied_payer, denied_form = render(variant, begin_post, initial['session'])
+                    check(denied_payer['status'] == 409 and not denied_form.get(nonce_field),
+                          f'{variant}: invisible-only declared payer cannot begin consent')
+
             check('billing_id_type' in post and 'billing_id_country' in post,
                   f'{variant}: conditional document controls are present')
             post.update(billing_name='Empresa editada', billing_nif='B12345678',
@@ -260,7 +273,7 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
             foreign_nif, foreign_payment = render(variant, abroad, fresh['session'])
             check(foreign_nif['status'] == 200 and len(foreign_payment.get(nonce_field, '')) == 64
                   and 'NIF espanyol' in foreign_nif['html'], f'{variant}: Spanish NIF abroad can confirm')
-    print(f'UC128 PHP template recovery: {assertions}/186 PASS (DB/readers doubled; no HTTP)')
+    print(f'UC128 PHP template recovery: {assertions}/198 PASS (DB/readers doubled; no HTTP)')
 
 
 if __name__ == '__main__':
