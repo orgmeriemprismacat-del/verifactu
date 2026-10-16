@@ -37,6 +37,13 @@ final class RedsysPaymentIntentService
             throw SifException::conflict('Withdrawn-course payment intent is disabled');
         }
 
+        // Validate signed bank identity before any channel-specific snapshot
+        // resolver, especially REGAL which reads the commercial ledger.
+        // Malformed orders/currency/terminal must not reach SQL.
+        $dsOrder = $this->dsOrder($input['ds_order'] ?? null);
+        $currency = $this->currency($input['currency'] ?? 'EUR');
+        $terminal = $this->terminal($input['terminal'] ?? null);
+
         if ($sourceType === 'CURS') {
             $this->courseSnapshots->validate($snapshot, $idpag, $sourceId, $expectedAmount);
         } elseif ($sourceType === 'PACK') {
@@ -55,13 +62,13 @@ final class RedsysPaymentIntentService
 
         $intent = [
             'uuid_intent' => $this->uuidGenerator->generate(),
-            'ds_order' => $this->dsOrder($input['ds_order'] ?? null),
+            'ds_order' => $dsOrder,
             'idpag' => $idpag,
             'source_type' => $sourceType,
             'source_id' => $sourceId,
             'expected_amount' => $expectedAmount,
-            'currency' => $this->currency($input['currency'] ?? 'EUR'),
-            'terminal' => $this->terminal($input['terminal'] ?? null),
+            'currency' => $currency,
+            'terminal' => $terminal,
             'snapshot_json' => $snapshotJson,
             'status' => 'PENDING',
             'created_by' => isset($input['created_by']) ? trim((string) $input['created_by']) : null,
