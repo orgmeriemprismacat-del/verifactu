@@ -1,0 +1,159 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * UC-016: exercise the real PAY group-scope reader with a fake mysqli cursor.
+ * Run with php -n: no MySQL driver, no credentials, no network or writes.
+ */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+if (extension_loaded('mysqli')) {
+    fwrite(STDERR, "Run this test with php -n, not a real mysqli driver.\n");
+    exit(2);
+}
+
+class mysqli
+{
+    public array $queries = [];
+    public array $statements = [];
+    public bool $breakExecute = false;
+    public bool $breakResponsibleFetch = false;
+    public function __construct(public array $members, public array $responsibles) {}
+    public function prepare(string $sql): FakeGroupStmt
+    {
+        $this->queries[] = $sql;
+        $stmt = new FakeGroupStmt($this, str_contains($sql, 'FROM respGrups'));
+        $this->statements[] = $stmt;
+        return $stmt;
+    }
+}
+final class FakeGroupStmt
+{
+    public int $num_rows = 0;
+    public bool $closed = false;
+    private array $refs = [];
+    private int $offset = 0;
+    private array $rows;
+    public function __construct(private mysqli $db, private bool $responsible)
+    {
+        $this->rows = $responsible ? $db->responsibles : $db->members;
+    }
+    public function bind_param(string $types, &...$values): bool
+    {
+        if ($types !== 'i' || count($values) !== 1 || $values[0] !== 950) {
+            throw new RuntimeException('GROUP_IDPAG_BIND_NOT_INTEGER');
+        }
+        return true;
+    }
+    public function execute(): bool
+    {
+        if ($this->db->breakExecute) throw new RuntimeException('SYNTHETIC_QUERY_FAILURE');
+        return true;
+    }
+    public function bind_result(&...$vars): bool
+    {
+        foreach ($vars as $key => &$var) $this->refs[$key] =& $var;
+        return true;
+    }
+    public function store_result(): bool
+    {
+        $this->num_rows = count($this->rows);
+        return true;
+    }
+    public function fetch(): bool
+    {
+        if ($this->responsible && $this->db->breakResponsibleFetch) return false;
+        if (!isset($this->rows[$this->offset])) return false;
+        $row = $this->rows[$this->offset++];
+        foreach ($this->refs as $key => &$target) $target = $row[$key] ?? null;
+        return true;
+    }
+    public function close(): bool { $this->closed = true; return true; }
+}
+
+require_once dirname(__DIR__) . '/inc/GroupBillingScopeReader.php';
+$pass = 0; $fail = 0;
+$test = static function (string $name, callable $fn) use (&$pass, &$fail): void {
+    try { $fn(); ++$pass; }
+    catch (Throwable $e) { ++$fail; fwrite(STDERR, 'FAIL ' . $name . ': ' . $e->getMessage() . PHP_EOL); }
+};
+$check = static function (bool $result, string $reason): void {
+    if (!$result) throw new RuntimeException($reason);
+};
+$expectReject = static function (mysqli $db, string $amount, string $code) use ($check): void {
+    try { GroupBillingScopeReader::read($db, 950, $amount); }
+    catch (RuntimeException $e) {
+        $check($e->getMessage() === $code, 'unexpected rejection: ' . $e->getMessage());
+        $check($db->statements !== [], 'no cursor opened');
+        foreach ($db->statements as $stmt) $check($stmt->closed, 'leaked cursor on rejection');
+        return;
+    }
+    throw new RuntimeException('invalid group was offered checkout');
+};
+$members = [[701, 'G', '100.00', '80.00'], [702, 'G', '100.00', '0.00']];
+$responsible = [['Responsable', 'Grup', '12345678Z', 'test@example.invalid', 'C/ de prova', '08001', 'Barcelona']];
+$test('valid 2-member 200 EUR group, 80 already paid, 50 requested', static function () use ($members, $responsible, $check): void {
+    $db = new mysqli($members, $responsible);
+    $x = GroupBillingScopeReader::read($db, 950, '50.00');
+    $check($x['pending'] === '120.00', 'incorrect pending cents');
+    $check($x['group_scope']['inscription_ids'] === [701, 702], 'incorrect member scope');
+    $check($x['billing']['email'] === 'test@example.invalid', 'wrong responsible');
+    $check(count($db->queries) === 2 && count($db->statements) === 2, 'wrong query count');
+    foreach ($db->statements as $stmt) $check($stmt->closed, 'cursor not closed on success');
+});
+$test('overpaid participant blocked before recipient query, despite group pending', static function () use ($responsible, $expectReject, $check): void {
+    $db = new mysqli([[701,'G','10.00','20.00'],[702,'G','30.00','0.00']], $responsible);
+    $expectReject($db, '20.00', 'GROUP_PAYMENT_PARTICIPANT_BALANCE_INVALID');
+    $check(count($db->queries) === 1, 'responsible should not be queried');
+});
+foreach ([
+    'duplicate member ID' => [[[701,'G','10.00','0.00'],[701,'G','30.00','0.00']], 'GROUP_PAYMENT_SCOPE_NOT_AVAILABLE'],
+    'mixed PACK inside group' => [[[701,'G','10.00','0.00'],[702,'P','30.00','0.00']], 'GROUP_PAYMENT_SCOPE_NOT_AVAILABLE'],
+    'no members' => [[], 'GROUP_PAYMENT_SCOPE_NOT_AVAILABLE'],
+    'all fully paid' => [[[701,'G','10.00','10.00']], 'GROUP_PAYMENT_SCOPE_NOT_AVAILABLE'],
+    'negative legacy paid' => [[[701,'G','10.00','-0.01']], 'GROUP_PAYMENT_MONEY_INVALID'],
+    'third decimal' => [[[701,'G','10.00','1.001']], 'GROUP_PAYMENT_MONEY_INVALID'],
+] as $name => [$rows, $reason]) {
+    $test($name, static function () use ($rows, $responsible, $expectReject, $reason): void {
+        $expectReject(new mysqli($rows, $responsible), '1.00', $reason);
+    });
+}
+$test('request greater than net pending rejected before responsible lookup', static function () use ($members, $responsible, $expectReject, $check): void {
+    $db = new mysqli($members, $responsible);
+    $expectReject($db, '120.01', 'GROUP_PAYMENT_AMOUNT_NOT_AVAILABLE');
+    $check(count($db->queries) === 1, 'read recipient on oversized request');
+});
+foreach ([
+    'no responsible' => [],
+    'ambiguous responsible' => [$responsible[0], $responsible[0]],
+] as $name => $recipients) {
+    $test($name, static function () use ($members, $recipients, $expectReject): void {
+        $expectReject(new mysqli($members, $recipients), '1.00', 'GROUP_BILLING_RESPONSIBLE_NOT_AVAILABLE');
+    });
+}
+$test('missing responsible fetch after store_result rejected', static function () use ($members, $responsible, $expectReject): void {
+    $db = new mysqli($members, $responsible);
+    $db->breakResponsibleFetch = true;
+    $expectReject($db, '1.00', 'GROUP_BILLING_RESPONSIBLE_NOT_AVAILABLE');
+});
+$test('database exception still closes active cursor', static function () use ($members, $responsible, $expectReject): void {
+    $db = new mysqli($members, $responsible);
+    $db->breakExecute = true;
+    $expectReject($db, '1.00', 'SYNTHETIC_QUERY_FAILURE');
+});
+$test('invalid IDPAG rejected before DB query', static function () use ($members, $responsible, $check): void {
+    $db = new mysqli($members, $responsible);
+    try { GroupBillingScopeReader::read($db, 0, '1.00'); } catch (RuntimeException $e) {
+        $check($e->getMessage() === 'GROUP_PAYMENT_INVALID', 'unexpected failure');
+        $check($db->queries === [], 'query was sent despite invalid IDPAG');
+        return;
+    }
+    throw new RuntimeException('invalid IDPAG accepted');
+});
+$test('more than 2000 participants fail closed', static function () use ($responsible, $expectReject): void {
+    $rows = [];
+    for ($i = 1; $i <= 2001; ++$i) $rows[] = [$i, 'G', '0.01', '0.00'];
+    $expectReject(new mysqli($rows, $responsible), '1.00', 'GROUP_PAYMENT_SCOPE_NOT_AVAILABLE');
+});
+printf("UC-016 full scope fake mysqli: PASS %d / FAIL %d\n", $pass, $fail);
+exit($fail === 0 ? 0 : 1);
