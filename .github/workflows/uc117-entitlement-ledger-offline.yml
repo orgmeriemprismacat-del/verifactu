@@ -6,8 +6,13 @@ on:
       - ".github/workflows/uc117-entitlement-ledger-offline.yml"
       - "sif/src/Service/CommercialEntitlementLifecycleAudit.php"
       - "sif/scripts/audit-uc117-entitlement-lifecycle.php"
+      - "sif/src/Domain/CommercialEntitlementReplayEvidence.php"
+      - "sif/src/Repository/CommercialEntitlementRepository.php"
+      - "sif/src/Service/GiftRedemptionService.php"
       - "sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php"
       - "sif/tests/run-uc117-audit-cli-synthetic-test.php"
+      - "sif/tests/run-uc117-gift-replay-evidence-no-db.php"
+      - "sif/tests/run-uc117-gift-replay-wiring-no-db.php"
       - "sif/src/autoload.php"
   workflow_dispatch:
 
@@ -40,9 +45,16 @@ jobs:
           php -l sif/scripts/audit-uc117-entitlement-lifecycle.php
           php -l sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php
           php -l sif/tests/run-uc117-audit-cli-synthetic-test.php
+          php -l sif/src/Domain/CommercialEntitlementReplayEvidence.php
+          php -l sif/src/Repository/CommercialEntitlementRepository.php
+          php -l sif/src/Service/GiftRedemptionService.php
+          php -l sif/tests/run-uc117-gift-replay-evidence-no-db.php
+          php -l sif/tests/run-uc117-gift-replay-wiring-no-db.php
       - name: Run real service and real CLI with synthetic PDO
         shell: bash
         run: |
           set -euo pipefail
           php sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php
           php sif/tests/run-uc117-audit-cli-synthetic-test.php
+          php sif/tests/run-uc117-gift-replay-evidence-no-db.php
+          php sif/tests/run-uc117-gift-replay-wiring-no-db.php
