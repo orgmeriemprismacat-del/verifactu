@@ -51,3 +51,14 @@ El nou runner està integrat al llançador `sif/tests/run-uc051-offline.php`, qu
 **Codi propi del receptor i regressió del replay:** implementats en #968. **Codi integrat en main, proves MySQL/E2E i configuració d'entorn:** no acreditats. Pendents de codi aliens: revisar el contracte i composició de #976 i les variants multireceptor dependents de #852 sense implementar-los aquí. Pendents operatius: revisió bancària d'una captura anòmala, drenatge V1/legacy, permisos, host, claus i polítiques d'activació. No executar devolució automàtica ni alterar una factura ja emesa.
 
 La qualificació antiga «replay REVIEW crea una nova incidència genèrica» queda **SUPERADA PER aquesta correcció**, només en la candidata fins que es pugui integrar. Conservem els talls, els informes i els FAIL històrics per traçabilitat. **NO-GO d'explotació fins a integració expressa i evidència d'entorn.**
+
+
+## Reconciliació executada i CI preparada (continuació del 17/10)
+
+- Nou tall confirmat: `main@62939a416fcce1029a1275879a18b01fcc55bc5b`. Inclou la integració addicional del nucli GRUP en el seu front, sense tocar els fitxers de #968.
+- Reconciliació **sense merge a main**: commit `efbff8fda104d62d62e2f79aa038f3002a808f01`, pare exacte `62939a416fcce1029a1275879a18b01fcc55bc5b`. S'hi han incorporat **24 paths propis**, contrastats amb 298 paths de canvis de main, **cap solapament**. La PR #968 és ara 1 commit per davant del tall, 0 darrere, abans de les continuacions de CI/documentació.
+- Head anterior preservat a `archive/uc051-before-main-refresh-c2031038-20261017` (`c20310384b0c942477b52c89678f6bbd914cd9ba`). El diff de l'actual candidata manté els blobs exactes de servei i runner provats localment: `14e98d9` i `5adc103`.
+- Nou workflow `.github/workflows/uc051-callback-offline.yml`: lint dels executables i tests UC-051, i `php sif/tests/run-uc051-offline.php` en PHP 8.2/8.4, sense secrets ni MySQL. **Preparat en branca; cap resultat de GitHub Actions atribuït com PASS sense passos executats.**
+- Les tres proves SQL anteriors i la nova prova de replay canònic queden connectades al runner `run-redsys-callback-review-tests.php`, però **no s'executen** en una BD sense autorització; `TestDatabase::fresh()` reinicialitza el seu esquema de test dedicat.
+
+**SUPERADA PARCIALMENT** la fotografia inicial del 16/10 sobre base `ac7ca979`; la seva evidència històrica no s'elimina i no s'extrapola a la composició nova. La integració a `main` i l'acceptació real d'entorn continuen pendents d'autorització i proves.
