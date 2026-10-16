@@ -90,12 +90,13 @@ check('untrusted payment never sends any AJAX', () => {
 function deliverPaymentResult(response) {
     let command = 'original-command';
     let success = 0;
+    let successText = '';
     let refreshed = 0;
     let html = '';
     const stub = {
         ...sandbox,
         path: '/ajax/',
-        sifShowSuccess: () => {++success;},
+        sifShowSuccess: text => {++success; successText = text;},
         sifShowError: () => {throw Error('Unexpected validation error');},
         loadWorkspace: () => {++refreshed;},
         sifAjaxJson: () => ({done(fn) {fn(response); return {fail() {return {always(fn) {fn();}};}};}}),
@@ -118,8 +119,15 @@ function deliverPaymentResult(response) {
         siblings: () => ({html(value) {html = value;}}),
         closest: () => ({}),
     });
-    return {command, success, refreshed, html};
+    return {command, success, successText, refreshed, html};
 }
+check('confirmed receipt preserves success and explains pending WEB projection', () => {
+    const result = deliverPaymentResult({ok: true, command_confirmed: true, idempotency_reused: false,
+        web_projection: {status: 'PENDING', retry_payment: false}});
+    assert.equal(result.success, 1);
+    assert.match(result.successText, /WEB queda pendent/);
+    assert.match(result.successText, /No tornis a registrar/);
+});
 check('reused confirmed receipt is success even without a new mutation', () => {
     const result = deliverPaymentResult({ok: true, command_confirmed: true, idempotency_reused: true, mutation_performed: false});
     assert.equal(result.success, 1);

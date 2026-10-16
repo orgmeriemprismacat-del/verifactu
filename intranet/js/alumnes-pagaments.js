@@ -410,11 +410,15 @@ function registerWorkspacePayment($form) {
                 return;
             }
 
-            sifShowSuccess(
+            const projectionPending = response.web_projection &&
+                response.web_projection.status === 'PENDING';
+            sifShowSuccess((
                 response.idempotency_reused === true
                     ? 'El cobrament ja existia i s’ha reutilitzat idempotentment.'
                     : 'Cobrament registrat al ledger SIF.'
-            );
+            ) + (projectionPending
+                ? ' El resum de pagament WEB queda pendent de projecció o revisió. No tornis a registrar el rebut.'
+                : ''));
 
             $form.data('command', sifUuidV4());
             $form.find('input,select,button').prop('disabled', true);

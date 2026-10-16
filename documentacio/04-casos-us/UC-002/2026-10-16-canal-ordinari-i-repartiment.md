@@ -1,5 +1,7 @@
 # UC-002 — Canal ordinari, cerca i repartiment transaccional
 
+**Continuació posterior:** [projecció monetària WEB postcommit](2026-10-16-projeccio-web-postcommit.md). SUPERADA PER aquell lot l'absència de projector ordinari per lots i el risc d'overwrite IDPAG-only. Els bloquejos històrics d'aquesta fotografia es preserven; notificació, origen i entorn continuen oberts. Resultats actuals: 406 PHP PASS, 11 JS PASS, 30 HTTP de barrera PASS, notificació manual KNOWN GAP.
+
 16/10/2026. Continuació de l'encàrrec de Meriem «continuem fins a acabar d'implementar el cas d'ús». Candidata única **#903**, no nova PR competidora. Baselines revalidats: **main ac7ca979e6e9019bf425f60054038c9f60a8b6d4** i **#903 9fd5a85b048a7c3574d9229c47a575dcf6589bee**. Cap merge, hosting, FTP, migració, canvi de secrets o activació de flags.
 
 ## Implementació afegida

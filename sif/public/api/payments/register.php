@@ -22,6 +22,7 @@ use Prisma\Sif\Service\PaymentRegistrationReceiptGuard;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PaymentService;
 use Prisma\Sif\Service\OrderedEnrollmentPaymentPlan;
+use Prisma\Sif\Service\Uc002WebPaymentProjectionRuntime;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -215,6 +216,9 @@ try {
         }
     );
 
+    // PaymentActionGateway has committed here. Never let a WEB outage turn
+    // an acknowledged SIF receipt into a failed charge response.
+    $result['web_projection'] = (new Uc002WebPaymentProjectionRuntime())->afterCommit($db, $config, $payload, $result);
     $result['actor_id'] = (string) ($actor['actor_id'] ?? '');
     $result['request_id'] = (string) ($actor['request_id'] ?? '');
 

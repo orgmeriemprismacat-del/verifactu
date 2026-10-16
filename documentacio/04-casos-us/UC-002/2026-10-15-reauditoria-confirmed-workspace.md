@@ -202,6 +202,8 @@ Regressió nova del lector: GET, POST, PUT i ordre del guard **4/4 PHP PASS**, s
 
 ## Reauditoria main i resultat ambigu — 16/10/2026
 
+**Tall posterior de projecció WEB:** [implementació i recuperació postcommit](2026-10-16-projeccio-web-postcommit.md). SUPERADA PER aquest lot la manca de projector ordinari basat en lots i de descobriment/recuperació per factura. No supera els pendents de notificació manual/modal, origen sense factura ni entorn. Mateixa candidata #903, 503/410 preservats. Estat de proves vigent al nou dossier, amb KNOWN GAP de notificació separat dels PASS.
+
 **Continuació posterior:** [canal ordinari i repartiment transaccional](2026-10-16-canal-ordinari-i-repartiment.md). SUPERADA PER aquest lot la manca del cercador canònic, la dependència del dispatcher mostrarMain i el bloqueig general de parcials multiinscripció/descomptes explícits. Només en #903, sense retirar 503/410. El log nou acredita mbstring local i els runners de rebuts/auditoria ara PASS; no acredita entorn real. La UC global continua parcial pels bloquejos enumerats al dossier nou.
 
 [Revisió nova contra main ac7ca979, matriu de fonts i recuperació](2026-10-16-main-resultat-i-recuperacio.md). Continuació a la mateixa #903: acusament estricte del cobrament i preservació del UUID després de fallada de relectura. El resultat desconegut no es declara rollback. Runner intranet 237 PASS, Node 7 PASS; proves SIF principals amb nou casos d'auditoria fallits per manca de mbstring, no ocultats. Els 503/410 continuen. SUPERADA PER aquesta addenda només la limitació anterior que Node no s'havia executat; l'execució és VM sense navegador. La resta de límits i l'històric es conserven. UC-002 PARCIAL / DRAFT / NO-GO.
