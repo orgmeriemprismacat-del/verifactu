@@ -162,7 +162,7 @@
     "scope": "Historical V1 PAY URL compatibility, real PACK email template rendering, PACK return status navigation",
     "code_shas": {
       "web/tests/uc015_gp2_local_http_boundary_test.cjs": "b59e65728aa328691c7eba21f99fba7265bdaf11",
-      "web/tests/uc015_pack_payment_email_link_test.php": "30b00b6fa37984b0635f79af231b6dd75e0094c0",
+      "web/tests/uc015_pack_payment_email_link_test.php": "eae9c74c32dfb353f46b99058f68883d8bcbf5fd",
       "web/templates/dades/pagaments/missatgeTextManeresPagar2.php": "3f23bb64c608a997a153d08e25242479d5887739",
       "web/templates/inscripcions/enviamentPackCurt.php": "0e3d25e6b141febedac04b9bdb545140692f0519",
       "web/inc/PrismaPayUrls.php": "f430a9e5b4630ab2e2c471cad641d47792e8945e",
