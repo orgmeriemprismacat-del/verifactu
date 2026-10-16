@@ -21,6 +21,8 @@ const CONFIRMATION_HASH = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 final class Uc020bVerifierPdo extends PDO
 {
     public bool $active = false;
+    public bool $denyBegin = false;
+    public bool $denyCommit = false;
     public int $writes = 0;
     public int $commits = 0;
     public int $rollbacks = 0;
@@ -36,8 +38,8 @@ final class Uc020bVerifierPdo extends PDO
     public array $receipts = [];
     public function __construct() { $this->receipts = [makeReceipt()]; }
     public function inTransaction():bool { return $this->active; }
-    public function beginTransaction():bool { if($this->active)throw new LogicException('nested transaction'); $this->active=true;return true; }
-    public function commit():bool { ++$this->commits; $this->active=false;return true; }
+    public function beginTransaction():bool { if($this->active)throw new LogicException('nested transaction'); if($this->denyBegin)return false; $this->active=true;return true; }
+    public function commit():bool { if($this->denyCommit)return false; ++$this->commits; $this->active=false;return true; }
     public function rollBack():bool { ++$this->rollbacks; $this->active=false;return true; }
     public function prepare(string $query,array $options=[]):PDOStatement|false {
         if(!str_starts_with(trim($query),'SELECT')) {++$this->writes; throw new LogicException('verification cannot mutate WEB');}
@@ -104,6 +106,8 @@ $db->enrollments[0]['TIPUS_DESC']=1;$db->enrollments[0]['A_PAGAR']='90.00';$db->
 passed(verify($db,$case)['net']==='90.00','rejected offer reconciles AP tariff');
 blocked(422,fn()=>new SensitiveDiscountWebReceiptVerifier('short'),'request id required');
 $db=new Uc020bVerifierPdo();$db->active=true;blocked(409,fn()=>verify($db),'reject external transaction');
+$db=new Uc020bVerifierPdo();$db->denyBegin=true;blocked(503,fn()=>verify($db),'failed BEGIN never claims a read transaction');
+$db=new Uc020bVerifierPdo();$db->denyCommit=true;blocked(409,fn()=>verify($db),'failed COMMIT never claims durable confirmation');passed($db->rollbacks===1,'failed COMMIT cleaned WEB transaction');
 $db=new Uc020bVerifierPdo();$db->engines[0]['ENGINE']='MyISAM';blocked(503,fn()=>verify($db),'reject nontransactional enrollment');
 $db=new Uc020bVerifierPdo();$db->engines=[];blocked(503,fn()=>verify($db),'reject missing DDL');
 $db=new Uc020bVerifierPdo();$db->enrollments=[];blocked(409,fn()=>verify($db),'missing enrollment');

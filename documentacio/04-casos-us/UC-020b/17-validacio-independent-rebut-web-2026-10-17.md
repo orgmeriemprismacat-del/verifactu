@@ -27,9 +27,9 @@ $verifyDurableWebReceipt = static fn (PDO $web, array $case, array $op, array $p
 
 ## Proves executades i no executades
 
-Runner nou: `sif/tests/run-uc020b-web-receipt-verifier-fakepdo.php`, **46/46 PASS**, PHP 8.4.24 CLI. `php -l` dels dos fitxers **PASS**. El fitxer de servei i el runner locals coincideixen byte a byte amb els Git blobs publicats: servei `a0e32de251dadc811f06f26e274d3853d478e0bc`, test `92db43068b86aa830d8acbd53df564119929e434`.
+Runner nou: `sif/tests/run-uc020b-web-receipt-verifier-fakepdo.php`, **49/49 PASS**, PHP 8.4.24 CLI. `php -l` dels dos fitxers **PASS**. El fitxer de servei i el runner locals coincideixen byte a byte amb els Git blobs publicats: servei `a0e32de251dadc811f06f26e274d3853d478e0bc`, test `2dcaa769e3d3a75ed7a6480cba388cc21fbdc842`.
 
-La prova local final ha tornat a executar **46/46 PASS amb els blobs exactes** de `SensitiveDiscountWebReceipt` (`333f98a8`), `DecimalAmount` (`1cc97a41`) i `SifException` (`666b776e`). Les cinc fonts noves i reutilitzades s'han contrastat amb `git hash-object`. No és un checkout complet del repositori ni substitueix MySQL/HTTP. Els casos cobreixen aprovació, denegació AP/ordinària, camps exactes, ordre de locks, gestió de transacció, manca de DDL, duplicats, hashes/temps/curs/import falsos, precisió i rollback.
+La prova local final ha tornat a executar **49/49 PASS amb els blobs exactes** de `SensitiveDiscountWebReceipt` (`333f98a8`), `DecimalAmount` (`1cc97a41`) i `SifException` (`666b776e`). Les cinc fonts noves i reutilitzades s'han contrastat amb `git hash-object`. No és un checkout complet del repositori ni substitueix MySQL/HTTP. Els casos cobreixen aprovació, denegació AP/ordinària, camps exactes, ordre de locks, gestió de transacció, manca de DDL, duplicats, hashes/temps/curs/import falsos, precisió i rollback.
 
 **NO EXECUTAT:** MySQL/InnoDB amb dues connexions reals, pagaments/locks, HTTP HMAC/CSRF, SMTP, PDF/AEAT, dades personals, migracions, desplegaments, DEV/PRE i E2E. No es declaren PASS d'entorn.
 
@@ -37,4 +37,6 @@ La prova local final ha tornat a executar **46/46 PASS amb els blobs exactes** d
 
 Productor WEB/INTRANET autenticat amb operació comercial i permisos vigents; configuració de `paymentFence` universal al front propietari #996; composició real del finalitzador amb aquest verificador i el resolvedor de cotització; notificacions postcommit; decisions sobre regla fiscal/compatibilitat/retenció i verificació dels textos lliures. El P05 de main continua sota el seu contracte separat: no reactivar llegat.
 
-**Enduriment del tall final:** comprovar la resposta estricta d'inici/commit de la transacció WEB, rebutjar `SOURCE_ID` booleà/float (encara que PHP els pugui convertir), i retornar sempre error abans d'inferir una lectura confirmada. Dues regressions noves: **46/46 PASS**.
+**Enduriment del tall final:** comprovar la resposta estricta d'inici/commit de la transacció WEB, rebutjar `SOURCE_ID` booleà/float (encara que PHP els pugui convertir), i retornar sempre error abans d'inferir una lectura confirmada. Dues regressions noves: **49/49 PASS**.
+
+**Regressions de transacció addicionals (17/10):** dos retorns booleans de BEGIN/COMMIT injectats i comprovació del rollback corresponent; no es presenta cap resposta `committed=true` quan el commit falla. Tall local actual: **49 PASS / 0 FAIL**.
