@@ -45,6 +45,9 @@ $check = static function (bool $condition, string $message) use (&$checks): void
     $checks++;
 };
 $claimAndFreeze = static function (mysqli $db, array $promotion, int $idpag): void {
+    CourseRegistrationPromotionGuard::assertCourseTariffBinding(
+        $db, $promotion, 'CURS', 2026, '10', '30', '1'
+    );
     CourseRegistrationPromotionGuard::claimUnique($db, $promotion);
     $stmt = $db->prepare('INSERT INTO inscripcions (DNI, A_PAGAR, IDPAG) VALUES (?, ?, ?)');
     $holder = '12345678Z';
@@ -87,6 +90,11 @@ try {
         DATAI TIMESTAMP NOT NULL, DATAF TIMESTAMP NULL
     ) ENGINE=InnoDB');
     $created[] = 'preu';
+    $a->query('CREATE TABLE curs (
+        ID_CURS VARCHAR(30) PRIMARY KEY, CURS VARCHAR(30), ANY INT,
+        MES VARCHAR(10), ID_PREU INT, HORES INT, ESTAT VARCHAR(2)
+    ) ENGINE=InnoDB');
+    $created[] = 'curs';
     $a->query('CREATE TABLE promocions (
         ID INT PRIMARY KEY, CODI_DESCOMPTE VARCHAR(25) NOT NULL,
         DNI VARCHAR(30) NULL, MES VARCHAR(10), CURS VARCHAR(30),
@@ -110,6 +118,7 @@ try {
     $created[] = 'course_enrollment_pricing_snapshot';
     $a->query("INSERT INTO preu VALUES
         (1, '100.00', NOW() - INTERVAL 1 DAY, NOW() + INTERVAL 1 DAY)");
+    $a->query("INSERT INTO curs VALUES ('2026CURS10', 'CURS', 2026, '10', 1, 30, '1')");
     $a->query("INSERT INTO promocions VALUES
         (1, 'LOCK10', '12345678Z', '10', 'CURS', 10, 0,
          NOW() - INTERVAL 1 DAY, NOW() + INTERVAL 1 DAY,
@@ -137,6 +146,16 @@ try {
     // Winner A holds the row lock until the enrollment and snapshot commit.
     $a->begin_transaction();
     $claimAndFreeze($a, $promotion, 101);
+    // A's academic FOR SHARE must block price-table reassignment by B.
+    $b->begin_transaction();
+    try {
+        $b->query("UPDATE curs SET ID_PREU=2 WHERE ID_CURS='2026CURS10'");
+        throw new LogicException('Concurrent editor changed course tariff');
+    } catch (mysqli_sql_exception $e) {
+        $check($e->getCode() === 1205, 'academic tariff reassignment waits for commit');
+    } finally {
+        $b->rollback();
+    }
     $b->begin_transaction();
     try {
         $mustTimeout($b, $promotion);
@@ -235,12 +254,18 @@ try {
         && preg_match('/^[a-f0-9]{64}$/D', (string) $meeting['meeting_row_fingerprint']) === 1,
         'meeting source proof originates in WEB database');
     $a->begin_transaction();
+    CourseRegistrationPromotionGuard::assertCourseTariffBinding(
+        $a, $meeting, 'CURS', 2026, '10', '30', '1'
+    );
     CourseRegistrationPromotionGuard::insertPriceSnapshot(
         $a, $meeting, 88, 888, '100.00', '80.00'
     );
     // Both purchasers may use the same reusable meeting. The shared row
     // locks must be compatible even while A is still uncommitted.
     $b->begin_transaction();
+    CourseRegistrationPromotionGuard::assertCourseTariffBinding(
+        $b, $meeting, 'CURS', 2026, '10', '30', '1'
+    );
     CourseRegistrationPromotionGuard::insertPriceSnapshot(
         $b, $meeting, 89, 889, '100.00', '80.00'
     );

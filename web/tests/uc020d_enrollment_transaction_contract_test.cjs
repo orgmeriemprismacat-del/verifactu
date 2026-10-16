@@ -18,7 +18,12 @@ const commit = first('$connexio->commitTransaction();');
 const rollback = first('$connexio->rollbackTransaction();');
 const mailed = first('new MailSMTPComvive(');
 const ack = first('echo $hashIdInserit;');
+const academic = first('CourseRegistrationPromotionGuard::assertCourseTariffBinding(');
+const promoRollbackGate = first('CourseRegistrationDevActivation::promoBlockedByPricingRollback(');
 const check = [
+  ['promo rollback is rejected before IDPAG', promoRollbackGate >= 0 && promoRollbackGate < idpag],
+  ['academic tariff locked inside transaction before coupon claim',
+    academic > begin && academic < claim],
   ['connection wrapper opens an actual mysqli transaction',
     connection.includes('$this->connexio->begin_transaction()')],
   ['checkout and wrapper do not locally override session transaction isolation',
@@ -38,4 +43,4 @@ const check = [
 ];
 for (const [label, passed] of check) assert.ok(passed, label);
 console.log('UC020dEnrollmentTransactionWiring: ' + check.length +
-  ' structural PASS; pricing-OFF promotional bypass is a separate NO-GO dependency');
+  ' structural PASS; MySQL/SMTP/E2E NOT EXECUTED');

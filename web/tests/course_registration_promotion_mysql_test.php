@@ -34,6 +34,10 @@ $assert = static function (bool $ok, string $label) use (&$n): void {
     $n++;
 };
 try {
+    $db->query("CREATE TABLE curs (
+        ID_CURS VARCHAR(30) PRIMARY KEY, CURS VARCHAR(30), ANY INT,
+        MES VARCHAR(10), ID_PREU INT, HORES INT, ESTAT VARCHAR(2)
+    ) ENGINE=InnoDB");
     $db->query("CREATE TABLE preu (
         ID INT PRIMARY KEY, IMPORT DECIMAL(10,2), DATAI DATETIME, DATAF DATETIME NULL
     ) ENGINE=InnoDB");
@@ -65,6 +69,7 @@ try {
         DATA_INICI DATETIME, ESTAT INT
     ) ENGINE=InnoDB");
     $db->query("INSERT INTO preu VALUES (1, '100.00', NOW() - INTERVAL 1 DAY, NULL)");
+    $db->query("INSERT INTO curs VALUES ('2026CURS10', 'CURS', 2026, '10', 1, 30, '1')");
     $db->query("INSERT INTO descomptes VALUES (1, 1, 5, '90.00', 'CURS', '10', NOW() - INTERVAL 1 DAY, NULL)");
     $db->query("INSERT INTO promocions VALUES
         (1, 'PROMO10', NULL, '10', 'CURS', 10, 0, NOW() - INTERVAL 1 DAY,
@@ -468,6 +473,47 @@ try {
         if ($e instanceof LogicException) { throw $e; }
         $assert($e->getMessage() === 'COURSE_PROMOTION_ALREADY_CLAIMED', 'unique promotion replay rejected');
     }
+    // UC020d: the course/edition must still point to the originally
+    // quoted server tariff when we freeze the promotional snapshot.
+    $db->begin_transaction();
+    CourseRegistrationPromotionGuard::assertCourseTariffBinding(
+        $db, $res['promotion'], 'CURS', 2026, '10', '30', '1'
+    );
+    $db->rollback();
+    $assert(true, 'same academic course and original tariff remain locked');
+    foreach ([
+        'course price reference' => "UPDATE curs SET ID_PREU=2 WHERE ID_CURS='2026CURS10'",
+        'course hours' => "UPDATE curs SET HORES=40 WHERE ID_CURS='2026CURS10'",
+        'academic state' => "UPDATE curs SET ESTAT='0' WHERE ID_CURS='2026CURS10'",
+    ] as $label => $mutation) {
+        $db->begin_transaction();
+        try {
+            $db->query($mutation);
+            CourseRegistrationPromotionGuard::assertCourseTariffBinding(
+                $db, $res['promotion'], 'CURS', 2026, '10', '30', '1'
+            );
+            throw new LogicException('Accepted changed academic binding: ' . $label);
+        } catch (RuntimeException $e) {
+            if ($e instanceof LogicException) throw $e;
+            $assert($e->getMessage() === 'COURSE_PROMOTION_COURSE_CHANGED_RECONFIRM',
+                'academic binding changed: ' . $label);
+        } finally {
+            $db->rollback();
+        }
+    }
+    $db->query('ALTER TABLE curs ENGINE=MyISAM');
+    try {
+        CourseRegistrationPromotionGuard::assertCourseTariffBinding(
+            $db, $res['promotion'], 'CURS', 2026, '10', '30', '1'
+        );
+        throw new LogicException('Allowed nontransactional curs');
+    } catch (RuntimeException $e) {
+        if ($e instanceof LogicException) throw $e;
+        $assert($e->getMessage() === 'COURSE_PROMOTION_COURSE_REQUIRES_INNODB',
+            'MyISAM academic binding rejected');
+    } finally {
+        $db->query('ALTER TABLE curs ENGINE=InnoDB');
+    }
     // The historic WEB dump used MyISAM. A one-use promo must fail closed
     // before any mail/IDPAG/INSERT when the real schema is still non-atomic.
     $db->query('ALTER TABLE promocions ENGINE=MyISAM');
@@ -483,7 +529,7 @@ try {
     }
     echo "CourseRegistrationPromotionMySQLTest: {$n} checks PASS\n";
 } finally {
-    foreach (['course_enrollment_pricing_snapshot', 'trobades', 'promocions', 'inscripcions', 'descomptes', 'preu'] as $table) {
+    foreach (['course_enrollment_pricing_snapshot', 'trobades', 'promocions', 'inscripcions', 'descomptes', 'preu', 'curs'] as $table) {
         try { $db->query('DROP TABLE IF EXISTS ' . $table); } catch (Throwable) {}
     }
     $db->close();
