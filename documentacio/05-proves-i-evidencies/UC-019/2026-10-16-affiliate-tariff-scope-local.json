@@ -203,6 +203,28 @@
     "deploy": "NO",
     "ddl": "NOT_APPLIED",
     "flags": "UNCHANGED",
-    "status": "UC_PARTIAL_NO_GO"
+    "status": "UC_PARTIAL_NO_GO",
+    "web_diagnostics": {
+      "sql_path": "web/database/diagnostics/UC019_AFFILIATE_TARIFF_READ_ONLY.sql",
+      "sql_blob": "c026eecf5a3a6e9446b75467a533d304167d4820",
+      "test_path": "web/tests/uc019_affiliate_tariff_diagnostic_sqlite_test.py",
+      "test_blob": "b6525f30483408cc87e72963e11b1e72af361dfe",
+      "test_command": "python -m unittest web.tests.uc019_affiliate_tariff_diagnostic_sqlite_test -v",
+      "result": "3 PASS / 0 FAIL",
+      "test_engine": "SQLite in-memory synthetic fixture",
+      "production_engine": "MySQL 8 NOT EXECUTED",
+      "initial_fixture_error": "A global TOTS tariff legitimately overlapped additional courses; fixture corrected to an hours-scoped DELTA tariff and rerun PASS",
+      "privacy": "IDs/counters only; no name, DNI or email selected",
+      "SQL_mutations": "NONE",
+      "note": "Current tariff diagnostic is not a historical accepted-price snapshot proof. Limits to latest 500 validated affiliate enrollments."
+    },
+    "local_total": {
+      "php_assertions": 47,
+      "node_assertions": 16,
+      "python_sqlite_tests": 3,
+      "passed": 66,
+      "failed": 0,
+      "ci_not_counted": true
+    }
   }
 }
