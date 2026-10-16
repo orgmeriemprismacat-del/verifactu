@@ -336,6 +336,68 @@ try {
     } finally {
         $db->rollback();
     }
+    // A reusable meeting is not claimed with USED=1, but its commercial
+    // terms and unique active prefix must still be frozen at INSERT time.
+    foreach ([
+        'meeting discount changed' =>
+            "UPDATE trobades SET CURS_DESCOMPTE = 'CURS|35|10' WHERE ID = 1",
+        'meeting edition changed' =>
+            "UPDATE trobades SET CURS_DESCOMPTE = 'CURS|20|11' WHERE ID = 1",
+        'meeting start changed' =>
+            "UPDATE trobades SET DATA_INICI = NOW() - INTERVAL 10 DAY WHERE ID = 1",
+        'meeting code changed' =>
+            "UPDATE trobades SET CODI_DESCOMPTE = 'OTHER|7' WHERE ID = 1",
+        'meeting deactivated' =>
+            "UPDATE trobades SET ESTAT = 0 WHERE ID = 1",
+        'meeting duplicate introduced' =>
+            "INSERT INTO trobades SELECT 2, CODI_DESCOMPTE, CURS_DESCOMPTE, DATA_INICI, ESTAT
+                 FROM trobades WHERE ID = 1",
+    ] as $label => $sql) {
+        $db->begin_transaction();
+        try {
+            $db->query($sql);
+            CourseRegistrationPromotionGuard::insertPriceSnapshot(
+                $db, $resMeeting['promotion'], 77, 77, '100.00', '80.00'
+            );
+            throw new LogicException('Accepted changed meeting row: ' . $label);
+        } catch (RuntimeException $e) {
+            if ($e instanceof LogicException) { throw $e; }
+            $assert($e->getMessage() === 'COURSE_MEETING_PROMOTION_CHANGED_RECONFIRM',
+                'meeting row changed or ambiguous: ' . $label);
+        } finally {
+            $db->rollback();
+        }
+    }
+    $meetingMissingProof = $resMeeting['promotion'];
+    unset($meetingMissingProof['meeting_row_fingerprint']);
+    $db->begin_transaction();
+    try {
+        CourseRegistrationPromotionGuard::insertPriceSnapshot(
+            $db, $meetingMissingProof, 77, 77, '100.00', '80.00'
+        );
+        throw new LogicException('Accepted meeting with missing source proof');
+    } catch (RuntimeException $e) {
+        if ($e instanceof LogicException) { throw $e; }
+        $assert($e->getMessage() === 'COURSE_MEETING_PROMOTION_PROOF_REQUIRED',
+            'missing meeting proof rejected');
+    } finally {
+        $db->rollback();
+    }
+    // A read-only temporary fixture can check that a legacy MyISAM trobades
+    // table is refused before any enrollment, then restore test InnoDB.
+    $db->query('ALTER TABLE trobades ENGINE=MyISAM');
+    try {
+        CourseRegistrationPromotionGuard::validate(
+            $db, '', 'TROB|20|10', 10000, 'CURS', '30', '10', '12345678Z', 0
+        );
+        throw new LogicException('Accepted MyISAM reusable meeting');
+    } catch (RuntimeException $e) {
+        if ($e instanceof LogicException) { throw $e; }
+        $assert($e->getMessage() === 'COURSE_PROMOTION_REQUIRES_INNODB',
+            'MyISAM reusable meeting fails closed');
+    } finally {
+        $db->query('ALTER TABLE trobades ENGINE=InnoDB');
+    }
     // A promotion array created by hand or an older consumer cannot claim
     // without the server-derived row fingerprint.
     $withoutProof = $res['promotion'];
