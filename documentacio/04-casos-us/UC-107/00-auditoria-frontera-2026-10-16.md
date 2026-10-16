@@ -1,5 +1,8 @@
 # UC-107 — Auditoria de frontera i consolidació documental (16/10/2026)
 
+
+> **REVALIDACIÓ 16/10 — SUPERADA PARCIALMENT PER [02](02-precheck-web-privadesa-2026-10-16.md):** la comparació inicial WEB/codi-drive descriu el blob previ; el precheck PHP ja està adaptat en #937 (sense exposar ID_INSC). El mutex i la recuperació d'error BES CANVIA existeixen en branca, no a main; el circuit complet continua NO-GO.
+
 **Estat: PARCIAL · NO-GO · NO VERIFICAT.** Aquesta és una auditoria inicial revalidada contra `main@e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7`, no una declaració d'execució completa del recorregut, ni una aprovació de política d'identitat. No s'ha fet merge, desplegament, migració ni activació de flags.
 
 ## Fonts i jerarquia
