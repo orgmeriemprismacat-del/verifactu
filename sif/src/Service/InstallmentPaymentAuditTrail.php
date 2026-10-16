@@ -110,6 +110,7 @@ final class InstallmentPaymentAuditTrail
         array $result
     ): void {
         $reused = ($result['idempotency_reused'] ?? false) === true;
+        $reviewRequired = ($result['fund_attribution_status'] ?? null) === 'REVIEW_REQUIRED';
         $uuidPayment = trim((string) ($result['uuid_payment'] ?? ''));
         $uuidFactura = trim((string) ($result['uuid_factura'] ?? ''));
         $paymentKey = trim((string) ($paymentPayload['idempotency_key'] ?? ''));
@@ -152,6 +153,7 @@ final class InstallmentPaymentAuditTrail
                 'uuid_payment' => $uuidPayment,
                 'reused' => $reused,
                 'reconciled_existing' => ($result['reconciled_existing'] ?? false) === true,
+                'fund_attribution_review_required' => $reviewRequired,
             ]),
             'occurred_at' => $occurredAt,
         ]);
@@ -170,6 +172,7 @@ final class InstallmentPaymentAuditTrail
                 'amount' => $context['amount'],
                 'external_receipt_hash' => $context['external_receipt_hash'],
                 'reused' => $reused,
+                'fund_attribution_review_required' => $reviewRequired,
             ],
             'actor_type' => $context['actor_type'],
             'actor_id' => $context['actor_id'],
@@ -196,6 +199,7 @@ final class InstallmentPaymentAuditTrail
                 'uuid_factura' => $uuidFactura,
                 'inscription_id' => $context['inscription_id'],
                 'reused' => $reused,
+                'fund_attribution_review_required' => $reviewRequired,
             ],
             'occurred_at' => $occurredAt,
         ]);
