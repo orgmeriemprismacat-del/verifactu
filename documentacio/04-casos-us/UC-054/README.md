@@ -79,3 +79,7 @@ Les afirmacions antigues «un lock obsolet torna automàticament a `RETRY`», «
 **Contracte comprovat per lectura:** `FiscalQueueMetricsRepository::snapshot` ja proporciona `counts.REVIEW`; `SerialWorker::runOnce` no salta el primer registre no `SENT` i retorna `HEAD_REQUIRES_REVIEW` per un capçal retingut. `AeatQueueOperationalAlerts` aporta el tall conservador `AEAT_REVIEW_REQUIRED`, sense alterar la cua ni la decisió de reintent. La verificació és estàtica; no acredita execució MySQL ni AEAT.
 
 **Límits:** la pantalla `intranet/sif-registres-aeat.php` segueix amb HTTP 503 a `main`. No s'ha fet merge, migració, desplegament, reexecució del worker ni activació de flags en aquesta revalidació. El tancament real de UC-054 requereix codi integrat, CI/proves reproduïbles i verificació d'operació/reconciliació en entorn autoritzat; la prova pura 5/5 declarada a #924 no substitueix aquestes portes.
+
+## Regressions addicionals — 2026-10-16
+
+Commit `7b0b47720dce2641fb7f50f11468ea35444799be`: el runner pur de UC-054 afegeix tres comprovacions negatives (`counts` no-array, llindar `due` zero i llindar `DEAD_LETTER` negatiu). Aquest lot no modifica transport, processador, dades ni configuració. Validació local separada: PHP 8.4.24, sintaxi de política i harness de prova, 8/8 casos PASS en reconstrucció local de la política (no checkout complet ni comprovació de SHA de la reproducció). **La suite exacta de la branca i MySQL/AEAT no han estat reexecutats en aquest lot**; no substituir les evidències anteriors ni extrapolar PASS a CI.
