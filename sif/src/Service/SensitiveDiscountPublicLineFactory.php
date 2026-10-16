@@ -16,7 +16,7 @@ use Prisma\Sif\Exception\SifException;
 final class SensitiveDiscountPublicLineFactory
 {
     /** @return array{amount:string,origin:string,text:string,mode:string,internal_reason:null,code:null,id:null,pct:null} */
-    public function fromApprovedSnapshot(array $case, array $operation): array
+    public function fromApprovedSnapshot(array $case, array $operation, array $reviewWork): array
     {
         if (($case['STATUS'] ?? null) !== 'APPROVED'
             || !in_array((string) ($case['DISCOUNT_TYPE'] ?? ''), ['5', '6', '7', '8'], true)
@@ -27,6 +27,36 @@ final class SensitiveDiscountPublicLineFactory
             || !empty($operation['UUID_FACTURA'])
         ) {
             throw SifException::conflict('UC020b has no confirmed approved pre-invoice decision.');
+        }
+        // A reviewer setting STATUS=APPROVED is NOT enough to release a
+        // fiscal line: the durable UC-116 projection must have completed.
+        $uuid = (string) ($case['UUID_VALIDATION'] ?? '');
+        if ($uuid === '' || ($reviewWork['WORK_KIND'] ?? null) !== 'REVIEW'
+            || ($reviewWork['UUID_VALIDATION'] ?? null) !== $uuid
+            || ($reviewWork['STATUS'] ?? null) !== 'DONE'
+            || !preg_match('/^[0-9a-f-]{36}$/D', (string) ($reviewWork['UUID_EVIDENCE'] ?? ''))
+            || !preg_match('/^[0-9a-f]{64}$/D', (string) ($reviewWork['PAYLOAD_HASH'] ?? ''))) {
+            throw SifException::conflict('UC020b fiscal release requires completed UC116 projection.');
+        }
+        try {
+            $review = json_decode((string) ($reviewWork['PAYLOAD_JSON'] ?? ''), true, 32, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $error) { $review = null; }
+        if (!is_array($review)
+            || ($review['decision'] ?? null) !== 'APPROVED'
+            || ($review['validation'] ?? null) !== $uuid
+            || ($review['operation'] ?? null) !== (string)$case['UUID_OPERATION']
+            || ($review['subject'] ?? null) !== (string)($case['SUBJECT_PARTY_KEY'] ?? '')
+            || ($review['actor'] ?? null) !== (string)$case['VALIDATED_BY']
+            || !preg_match('/^[a-f0-9]{64}$/D', (string)($review['content_hash'] ?? ''))) {
+            throw SifException::conflict('UC020b fiscal release has an invalid approved review binding.');
+        }
+        $canonical = json_encode([
+            'actor'=>$review['actor'], 'validation'=>$uuid,
+            'operation'=>$case['UUID_OPERATION'], 'subject'=>$case['SUBJECT_PARTY_KEY'],
+            'decision'=>'APPROVED', 'content_hash'=>$review['content_hash'],
+        ], JSON_THROW_ON_ERROR);
+        if (!hash_equals((string)$reviewWork['PAYLOAD_HASH'],hash('sha256',$canonical))) {
+            throw SifException::conflict('UC020b review journal hash changed.');
         }
         $raw = $case['RULE_SNAPSHOT_JSON'] ?? null;
         try {
