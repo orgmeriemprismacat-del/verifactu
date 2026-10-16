@@ -1,7 +1,5 @@
 <?php
 
-require dirname(__DIR__) . '/src/autoload.php';
-
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\HashCalculator;
@@ -99,20 +97,21 @@ if (!$argumentsValid || $limit < 1 || $limit > 100 || $workerId === ''
 }
 
 $baseDir = dirname(__DIR__);
-$config = require $baseDir . '/config/sif.php';
-$allowProduction = filter_var(
-    getenv('SIF_REDSYS_WORKER_ALLOW_PRODUCTION') ?: '0',
-    FILTER_VALIDATE_BOOLEAN
-);
-if (($config['env'] ?? 'local') === 'production' && !$allowProduction) {
-    fwrite(
-        STDERR,
-        "Refusing Redsys callback queue processing with SIF_ENV=production unless SIF_REDSYS_WORKER_ALLOW_PRODUCTION=1.\n"
-    );
-    exit(1);
-}
-
 try {
+    require $baseDir . '/src/autoload.php';
+    $config = require $baseDir . '/config/sif.php';
+    $allowProduction = filter_var(
+        getenv('SIF_REDSYS_WORKER_ALLOW_PRODUCTION') ?: '0',
+        FILTER_VALIDATE_BOOLEAN
+    );
+    if (($config['env'] ?? 'local') === 'production' && !$allowProduction) {
+        fwrite(
+            STDERR,
+            "Refusing Redsys callback queue processing with SIF_ENV=production unless SIF_REDSYS_WORKER_ALLOW_PRODUCTION=1.\n"
+        );
+        exit(1);
+    }
+
     $db = ConnectionFactory::make($config);
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $notifications = new RedsysNotificationRepository();
@@ -272,6 +271,7 @@ try {
     echo json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(0);
 } catch (Throwable $exception) {
-    echo json_encode(['ok' => false, 'error' => $exception->getMessage()], JSON_PRETTY_PRINT), PHP_EOL;
+    // Bootstrap, configuration, database and runtime failures share a safe boundary.
+    echo json_encode(['ok' => false, 'error' => 'REDSYS_CALLBACK_QUEUE_PROCESSING_FAILED'], JSON_PRETTY_PRINT), PHP_EOL;
     exit(1);
 }

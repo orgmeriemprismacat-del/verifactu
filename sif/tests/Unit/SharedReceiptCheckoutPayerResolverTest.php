@@ -260,4 +260,136 @@ final class SharedReceiptCheckoutPayerResolverTest
         $replay = $resolver->fromFrozenIntent($intent, $route, $coverage);
         Assert::same($first, $replay);
     }
+
+    public function testPrechargeAndSettlementAgreeForSupportedDocumentShapes(): void
+    {
+        // Shapes are the existing ledger contract, NOT fiscal/checksum validation.
+        $cases = [
+            ['12345678Z', 'PERSON', '12345678Z'],
+            [' 12.345.678-z ', 'PERSON', '12345678Z'],
+            ['X1234567A', 'PERSON', 'X1234567A'],
+            ['Y1234567B', 'PERSON', 'Y1234567B'],
+            ['Z1234567C', 'PERSON', 'Z1234567C'],
+            [' b-12345678 ', 'ENTITY', 'B12345678'],
+        ];
+        foreach (str_split('ABCDEFGHJKLMNPQRSUVW') as $prefix) {
+            foreach (['0', 'J'] as $control) {
+                $document = $prefix . '1234567' . $control;
+                $cases[] = [$document, 'ENTITY', $document];
+            }
+        }
+        $gate = new \Prisma\Sif\Service\SharedAtomicIntentConfirmationGate();
+        $resolver = new SharedReceiptCheckoutPayerResolver();
+        foreach (['PACK', 'GRUP'] as $source) {
+            foreach ($cases as [$document, $type, $canonical]) {
+                [$intent, $route, $coverage] = $this->fixture($source, $document);
+                $snapshot = json_decode($intent['SNAPSHOT_JSON'], true, 512, JSON_THROW_ON_ERROR);
+                $before = $snapshot;
+                $gate->assertConfirmed($snapshot, $source, 940, '80.00');
+                $result = $resolver->fromFrozenIntent($intent, $route, $coverage);
+                Assert::same($type, $result['payer']['type']);
+                Assert::same('DOC-SHA256:' . hash('sha256', $canonical), $result['payer']['ref']);
+                Assert::same($before, $snapshot);
+                foreach ([701, 702] as $id) {
+                    Assert::same($result['payer']['ref'], $result['owners'][$id]['ref']);
+                    Assert::same('DIRECT', $result['owners'][$id]['ownership_basis']);
+                }
+            }
+        }
+    }
+
+    public function testPrechargeAndSettlementBothRejectUnsupportedDocumentValues(): void
+    {
+        $invalid = [
+            null, true, 12345678, [], '', '-----', 'FOREIGN123', 'ES12345678Z',
+            '12345678', '123456789Z', '12345678ZZ', 'I12345678', 'O12345678',
+            'T12345678', 'B1234567K', '12345678Z/', "12345678Z\0", '١٢٣٤٥٦٧٨Z',
+        ];
+        $gate = new \Prisma\Sif\Service\SharedAtomicIntentConfirmationGate();
+        $resolver = new SharedReceiptCheckoutPayerResolver();
+        foreach (['PACK', 'GRUP'] as $source) {
+            foreach ($invalid as $document) {
+                [$intent, $route, $coverage] = $this->fixture($source);
+                $snapshot = json_decode($intent['SNAPSHOT_JSON'], true, 512, JSON_THROW_ON_ERROR);
+                $snapshot['declared_payer']['document'] = $document;
+                $intent['SNAPSHOT_JSON'] = json_encode($snapshot, JSON_THROW_ON_ERROR);
+                Assert::throws(SifException::class, fn () =>
+                    $gate->assertConfirmed($snapshot, $source, 940, '80.00'), 409);
+                Assert::throws(SifException::class, fn () =>
+                    $resolver->fromFrozenIntent($intent, $route, $coverage), 409);
+            }
+        }
+    }
+
+    public function testNormalizationDoesNotRewriteOriginalDeclaredPayerEvidence(): void
+    {
+        $resolver = new SharedReceiptCheckoutPayerResolver();
+        foreach (['PACK', 'GRUP'] as $source) {
+            [$plain, $route, $coverage] = $this->fixture($source, '12345678Z');
+            [$formatted] = $this->fixture($source, '12.345.678-Z');
+            $before = [$plain, $formatted];
+            $a = $resolver->fromFrozenIntent($plain, $route, $coverage);
+            $b = $resolver->fromFrozenIntent($formatted, $route, $coverage);
+            Assert::same($a['payer'], $b['payer']);
+            // Identity is canonical; evidence must keep the exact frozen declaration.
+            Assert::notSame($a['owners'][701]['evidence_ref'], $b['owners'][701]['evidence_ref']);
+            Assert::same($before, [$plain, $formatted]);
+            Assert::same($b, $resolver->fromFrozenIntent($formatted, $route, $coverage));
+        }
+    }
+
+    public function testFrozenEvidenceRetainsPre861GoldenValues(): void
+    {
+        // Executed against main 7cb5a003 / resolver blob 7352730637 before #861.
+        // Synthetic fixture above: never recompute the oracle with the new helper.
+        $golden = [
+            '12345678Z' => '9e84794e2aa15825a47373181968d6676ad2db434e08a589af2320b8b50f1b17',
+            '12.345.678-Z' => 'bc3c24ef899ed287149cc4e6f670cd1162668ec819af3342c5656e4d80f2c9ea',
+            'B12345678' => 'ad98a0f69b20a681f6085e4988648f00d44189f2b9bd1b6f49696c648f88f524',
+            'X1234567A' => '30d121e53bdcee369cf694340e43ddecf02be3509c4477b3acbd900d5f27d443',
+        ];
+        $resolver = new SharedReceiptCheckoutPayerResolver();
+        foreach (['PACK', 'GRUP'] as $source) {
+            foreach ($golden as $document => $hash) {
+                [$intent, $route, $coverage] = $this->fixture($source, $document);
+                $result = $resolver->fromFrozenIntent($intent, $route, $coverage);
+                foreach ([701, 702] as $id) {
+                    Assert::same('PAY_CHECKOUT_DECLARED|SHA256:' . $hash, $result['owners'][$id]['evidence_ref']);
+                }
+            }
+        }
+    }
+
+    public function testSharedFieldValidationDoesNotReplacePrechargeClassification(): void
+    {
+        // The common field policy accepts this document; shared settlement does not.
+        // This executes the real policies, not HTTP, order creation or a card charge.
+        $confirmation = \Prisma\Sif\Service\CourseBillingConfirmationPolicy::normalize([
+            'billing' => [
+                'name' => 'Receptor fiscal', 'nif' => 'B12345678',
+                'address' => 'Carrer de Prova 12', 'cp' => '08001',
+                'city' => 'Barcelona', 'province' => 'Barcelona', 'country' => 'ES',
+                'email' => 'fixture@example.invalid',
+            ],
+            'payer' => [
+                'name' => 'Pagador del checkout', 'document' => 'FOREIGN123',
+                'source' => 'PAY_CHECKOUT_DECLARED',
+            ],
+            'confirmed_at' => gmdate('Y-m-d\TH:i:s\Z'),
+        ]);
+        Assert::same('FOREIGN123', $confirmation['payer']['document']);
+        foreach (['PACK', 'GRUP'] as $source) {
+            [$intent, $route, $coverage] = $this->fixture($source);
+            $snapshot = json_decode($intent['SNAPSHOT_JSON'], true, 512, JSON_THROW_ON_ERROR);
+            $snapshot['confirmed_billing'] = $confirmation['billing'];
+            $snapshot['declared_payer'] = $confirmation['payer'];
+            $snapshot['billing_confirmed_at'] = $confirmation['confirmed_at'];
+            $intent['SNAPSHOT_JSON'] = json_encode($snapshot, JSON_THROW_ON_ERROR);
+            Assert::throws(SifException::class, fn () =>
+                (new \Prisma\Sif\Service\SharedAtomicIntentConfirmationGate())
+                    ->assertConfirmed($snapshot, $source, 940, '80.00'), 409);
+            Assert::throws(SifException::class, fn () =>
+                (new SharedReceiptCheckoutPayerResolver())->fromFrozenIntent($intent, $route, $coverage), 409);
+        }
+    }
 }
