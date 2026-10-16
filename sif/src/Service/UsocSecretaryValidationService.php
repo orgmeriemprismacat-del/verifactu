@@ -15,9 +15,10 @@ final class UsocSecretaryValidationService
         private UsocSecretaryNotificationService $notifications
     ) {}
 
-    public function preview(\PDO $webDb, int $idInsc): array
+    public function preview(\PDO $sifDb, \PDO $webDb, int $idInsc): array
     {
-        return $this->webWriter->inspect($webDb, $idInsc);
+        $enrollment = $this->webWriter->inspect($webDb, $idInsc);
+        return array_merge($enrollment, $this->notifications->status($sifDb, $enrollment));
     }
 
     public function decide(
