@@ -1,3 +1,10 @@
+## Ampliació de verificació del diagnòstic · 16/10/2026
+
+- **PASS**: SQL del diagnòstic extret del fitxer publicat, comprovat amb sis files sintètiques en SQLite en memòria (agrupació, claim sense snapshot, impagat, pagament legacy positiu, discrepància IDPAG, dos snapshots). Això acredita la semàntica de SELECT en SQLite, **no** una execució MySQL 8 ni entorn WEB.
+- **CI no concloent**: en HEAD 7cb7ce4f2c80e316dc6130a598b51a4005b52060, els quatre workflows PAY domain boundary, UC-111 integration verification, Staged web and intranet route checks i Developed channels checks consten FAILED. Els quatre jobs consultats reporten steps=[]; la lectura d'un log retorna 404 BlobNotFound. **NO EXECUTAT/NO VERIFICABLE el codi d'aquests workflows**, i no es pot atribuir el resultat a aquesta regressió.
+- **NO EXECUTAT**: web/scripts/audit-course-promotion-claims.php amb MySQL real o un entorn configurat, ni les verificacions de Redsys/WEB/PAY/SIF expressament ajornades.
+
+---
 # ACTUALITZACIÓ VIGENT · UC-020d · 16/10/2026
 
 > **SUPERADA PER PR #957 LA PART EXECUTABLE DE PREVIEW PRIVAT.**
