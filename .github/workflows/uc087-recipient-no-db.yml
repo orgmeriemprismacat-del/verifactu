@@ -9,6 +9,8 @@ on:
       - "sif/src/Aeat/AeatRecipientCountryCatalog.php"
       - "sif/tests/run-uc087-country-xsd-no-db.php"
       - "sif/src/Service/InvoicePayloadValidator.php"
+      - "sif/src/Service/FiscalTextXmlGuard.php"
+      - "sif/tests/run-uc087-xml-text-pure.php"
       - "sif/src/Aeat/FiscalSnapshotFactory.php"
       - "sif/src/Aeat/RegistrationSnapshot.php"
       - "sif/src/Aeat/FiscalMapper.php"
@@ -48,6 +50,8 @@ jobs:
           php -l sif/src/Aeat/AeatRecipientCountryCatalog.php
           php -l sif/tests/run-uc087-country-xsd-no-db.php
           php -l sif/src/Service/InvoicePayloadValidator.php
+          php -l sif/src/Service/FiscalTextXmlGuard.php
+          php -l sif/tests/run-uc087-xml-text-pure.php
           php -l sif/src/Aeat/FiscalSnapshotFactory.php
           php -l sif/src/Aeat/RegistrationSnapshot.php
           php -l sif/src/Aeat/FiscalMapper.php
@@ -56,6 +60,7 @@ jobs:
       - name: Run UC087 pure regressions (no DB or network)
         run: |
           php sif/tests/run-uc087-recipient-no-db.php
+          php sif/tests/run-uc087-xml-text-pure.php
           php sif/tests/run-uc087-nif-control-diagnostic-no-db.php
           php sif/tests/run-uc087-country-xsd-no-db.php
           php sif/tests/run-uc087-aeat-mapper-no-db.php
