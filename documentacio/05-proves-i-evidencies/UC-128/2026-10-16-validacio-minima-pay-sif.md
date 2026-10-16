@@ -64,7 +64,7 @@ Els quatre mostren «Província (obligatòria si país ES)», tenen els camps `b
 
 ## CI remota — no comptar com a prova de fallada PHP
 
-GitHub Actions `UC-128 minimum fiscal address (PAY and SIF)`, run **38830180381**, sobre `f73fc4aaa8621005df5dbd05da60b03ac3d1cbad`, va retornar `failure` per als jobs PHP 8.2 i 8.4. L'API de jobs va retornar **0 passos per job** i no es van poder obtenir logs (404 BlobNotFound). Per tant, **CI REMOTA = FAIL sense evidència d'execució**, no pas prova de regressió funcional. No atribuir els 23 PASS locals al CI.
+GitHub Actions `UC-128 minimum fiscal address (PAY and SIF)`, run inicial **38830180381** sobre `f73fc4aaa8621005df5dbd05da60b03ac3d1cbad` i nova execució **38831188198** sobre `eb5cc4852270c68fd11c4a0944f8bf035f8d7307`, van retornar `failure` per als jobs PHP 8.2 i 8.4. Tant la revisió del primer run com la comprovació del segon mostren **0 passos per job**; els logs del primer no estaven disponibles (404 BlobNotFound). Per tant, **CI REMOTA = FAIL sense evidència d'execució**, no pas prova de regressió funcional. No atribuir els 23 PASS locals al CI.
 
 ## Contrast amb codi-drive i original
 
