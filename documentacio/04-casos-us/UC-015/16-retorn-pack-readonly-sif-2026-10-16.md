@@ -125,3 +125,16 @@ La tasca UC-015 general continua pendent de fraccions #868, executor/receptor mu
 **SUPERADA PER #1006** la PR #868, tancada sense merge. Incorporats byte-idèntics web/inc/PackPaymentGate.php (blob 8093c0723aad330b0c00027362d985823290bba2), el test uc015_pack_fraction_checkout_test.php (blob 3cb57898ae50ffbcecbb6d74d997a1cc576fca81), README, dossier 12 i evidència. La restricció SIF_ENV s'aplica a DEV/DEVELOPMENT/TEST/TESTING amb els altres flags exigits. No s'ha activat cap flag.
 Les 108 proves PHP PASS són evidència de la PR #868 al seu commit, no de GitHub Actions ni de MySQL real. La correcció de sessions #1003 també s'ha incorporat byte-idèntica a #1006 i ha quedat SUPERADA PER aquest candidat. Main de referència: 89859625f94629c56d83649cf7c62358a962f22d. #1006 continua no fusionada, sense desplegar.
 UC-015 general: NO-GO fins al connector fiscal multireceptor, release del SIF, MySQL/Redsys/E2E i aprovacions pendents.
+
+
+## Revalidació 17/10/2026 — tipus d'assignació del retorn PACK (UC015-PACK-STATUS-ALLOC-TYPE-01)
+
+**Tall:** `main@1d8538ad50af6da47e3db4f64a36acf041528d50`, PR #1006 abans del canvi `cd94de6962c539f2fbd233bcd3276ad679e8545d`. Contrast amb GRUP ja integrat, `RedsysGroupPaymentStatusPolicy.php` blob `c9da60731f04b506e80a79597d4a5d96ba1a239a`, que exigeix `TIPUS_ASSIGNACIO=INVOICE_PAYMENT`.
+
+**Defecte:** `RedsysPackPaymentStatusService::status()` seleccionava `payment_allocation` sense `TIPUS_ASSIGNACIO` i `PackReturnReceiptStatusPolicy::classify()` podia declarar `CONFIRMED` per import, F1 ISSUED i lots compatibles encara que el tipus d'assignació no fos un pagament real de factura. És una inferència directa del codi, no una prova de banc ni dades reals.
+
+**Correcció dins la candidata propietària #1006 (sense PR competidora):** afegir `pa.TIPUS_ASSIGNACIO` al SELECT de només lectura i exigir `INVOICE_PAYMENT` en cadascuna de les assignacions del rebut; tipus absent o diferent = REVIEW. Sense crear ni modificar cap CHARGE, F1, cua, outbox, pagador o enllaç WEB. No relaxa la comprovació de lots, import, intenció i factura.
+
+**Proves preparades:** `sif/tests/run-uc015-pack-return-no-db.php` incorpora fixtures positives tipades i dos casos negatius; `sif/tests/run-uc015-pack-status-service-no-db.php` inclou comprovació de SQL i dos casos negatius a PDO sintètic. La revisió de contracte és estàtica. **Les proves natives sobre el nou HEAD i CI no consten executades en aquest increment**; no reutilitzar com a PASS les xifres anteriors. Resta NO-GO d'integració/release i d'entorn; dependències #976 manifest SIF, #856/#778 executor fiscal multireceptor, MySQL/Redsys/SMTP/PDF/QR/AEAT/E2E.
+
+No s'ha fet merge, rebase, FTP, DDL, activació de flags ni cap canvi a original/ o codi-drive/.

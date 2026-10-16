@@ -108,7 +108,8 @@ final class PackReturnReceiptStatusPolicy
         foreach ($allocations as $allocation) {
             $invoice = strtolower(trim((string) ($allocation['UUID_FACTURA'] ?? '')));
             $amount = self::cents($allocation['IMPORT_ASSIGNAT'] ?? null);
-            if (!preg_match(self::UUID, $invoice) || $amount === null || $amount < 1
+            if (!preg_match(self::UUID, $invoice) || ($allocation['TIPUS_ASSIGNACIO'] ?? null) !== 'INVOICE_PAYMENT'
+                || $amount === null || $amount < 1
                 || strtoupper(trim((string) ($allocation['ESTAT_FACTURA'] ?? ''))) !== 'ISSUED') return $out('REVIEW');
             $sum += $amount;
             $uniqueInvoices[$invoice] = true;

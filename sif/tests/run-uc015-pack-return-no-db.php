@@ -25,8 +25,8 @@ $job = [
 $charge = [['UUID_PAYMENT' => $A, 'DS_ORDER' => $order, 'IDPAG' => 950,
     'IMPORT' => '80.00', 'TIPUS_MOVIMENT' => 'CHARGE', 'ESTAT' => 'CONFIRMED']];
 $allocation = [
-    ['UUID_FACTURA' => $B, 'IMPORT_ASSIGNAT' => '30.00', 'ESTAT_FACTURA' => 'ISSUED'],
-    ['UUID_FACTURA' => $C, 'IMPORT_ASSIGNAT' => '50.00', 'ESTAT_FACTURA' => 'ISSUED'],
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA' => $B, 'IMPORT_ASSIGNAT' => '30.00', 'ESTAT_FACTURA' => 'ISSUED'],
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA' => $C, 'IMPORT_ASSIGNAT' => '50.00', 'ESTAT_FACTURA' => 'ISSUED'],
 ];
 $funds = [
     ['UUID_FACTURA'=>$B,'IMPORT'=>'30.00','CURRENCY'=>'EUR','ID_INSC_DESTI'=>701,'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'701'],
@@ -51,7 +51,7 @@ $yes = Policy::classify($intent, $notification, $job, $charge, $allocation, $fun
 if ($yes['invoice_count'] !== 2 || $yes['uuid_payment'] !== $A) throw new RuntimeException('Multi invoice coverage');
 ++$count;
 checkStatus('CONFIRMED', $intent, $notification, $job, $charge, [
-    ['UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.00','ESTAT_FACTURA'=>'ISSUED']],
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.00','ESTAT_FACTURA'=>'ISSUED']],
     [['UUID_FACTURA'=>$B,'IMPORT'=>'80.00','CURRENCY'=>'EUR','ID_INSC_DESTI'=>701,'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'701']]);
 checkStatus('PENDING', $intent, null, null);
 checkStatus('PROCESSING', $intent, $notification, null);
@@ -76,16 +76,19 @@ checkStatus('REVIEW', $intent, array_replace($notification, ['CURRENCY_CODE' => 
 checkStatus('REVIEW', $intent, array_replace($notification, ['TERMINAL' => '2']), $job, $charge, $allocation);
 checkStatus('REVIEW', $intent, $notification, $job, [$charge[0], $charge[0]], $allocation);
 checkStatus('REVIEW', $intent, $notification, $job, $charge, []);
+// A fiscal reference with matching totals is not proof of INVOICE_PAYMENT.
+checkStatus('REVIEW', $intent, $notification, $job, $charge, [array_replace($allocation[0], ['TIPUS_ASSIGNACIO'=>'CREDIT_BALANCE']), $allocation[1]]);
+checkStatus('REVIEW', $intent, $notification, $job, $charge, [array_diff_key($allocation[0], ['TIPUS_ASSIGNACIO'=>true]), $allocation[1]]);
 checkStatus('REVIEW', $intent, $notification, $job, $charge, [
-    ['UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'79.99','ESTAT_FACTURA'=>'ISSUED']]);
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'79.99','ESTAT_FACTURA'=>'ISSUED']]);
 checkStatus('REVIEW', $intent, $notification, $job, $charge, [
-    ['UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.01','ESTAT_FACTURA'=>'ISSUED']]);
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.01','ESTAT_FACTURA'=>'ISSUED']]);
 checkStatus('REVIEW', $intent, $notification, $job, $charge, [
-    ['UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.001','ESTAT_FACTURA'=>'ISSUED']]);
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.001','ESTAT_FACTURA'=>'ISSUED']]);
 checkStatus('REVIEW', $intent, $notification, $job, $charge, [
-    ['UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.00','ESTAT_FACTURA'=>'RECTIFIED']]);
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.00','ESTAT_FACTURA'=>'RECTIFIED']]);
 checkStatus('REVIEW', $intent, $notification, $job, $charge, [
-    ['UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.00','ESTAT_FACTURA'=>null]]);
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.00','ESTAT_FACTURA'=>null]]);
 checkStatus('REVIEW', $intent, $notification, array_replace($job,['UUID_PAYMENT'=>$C]), $charge, $allocation);
 checkStatus('REVIEW', $intent, $notification, array_replace($job,['UUID_FACTURA'=>$A]), $charge, $allocation);
 checkStatus('REVIEW', $intent, $notification, array_replace($job,['UUID_PAYMENT'=>'bad']), $charge, $allocation);

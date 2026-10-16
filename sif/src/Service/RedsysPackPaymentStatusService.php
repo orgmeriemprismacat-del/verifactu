@@ -51,7 +51,7 @@ final class RedsysPackPaymentStatusService
             $charges = $statement->fetchAll(\PDO::FETCH_ASSOC);
             if (count($charges) === 1) {
                 $statement = $db->prepare(
-                    'SELECT pa.UUID_FACTURA, pa.IMPORT_ASSIGNAT, f.ESTAT_FACTURA
+                    'SELECT pa.UUID_FACTURA, pa.IMPORT_ASSIGNAT, pa.TIPUS_ASSIGNACIO, f.ESTAT_FACTURA
                        FROM payment_allocation pa
                   LEFT JOIN factura f ON f.UUID_FACTURA = pa.UUID_FACTURA
                       WHERE pa.UUID_PAYMENT = ? ORDER BY pa.ID LIMIT 10001'

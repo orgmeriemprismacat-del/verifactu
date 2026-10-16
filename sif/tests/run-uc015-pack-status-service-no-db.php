@@ -63,8 +63,8 @@ namespace {
     $db->charge = [['UUID_PAYMENT'=>$a, 'DS_ORDER'=>'123456789012', 'IDPAG'=>950,
         'TIPUS_MOVIMENT'=>'CHARGE', 'ESTAT'=>'CONFIRMED', 'IMPORT'=>'80.00']];
     $db->allocations = [
-        ['UUID_FACTURA'=>$b, 'IMPORT_ASSIGNAT'=>'30.00', 'ESTAT_FACTURA'=>'ISSUED'],
-        ['UUID_FACTURA'=>$c, 'IMPORT_ASSIGNAT'=>'50.00', 'ESTAT_FACTURA'=>'ISSUED'],
+        ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$b, 'IMPORT_ASSIGNAT'=>'30.00', 'ESTAT_FACTURA'=>'ISSUED'],
+        ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$c, 'IMPORT_ASSIGNAT'=>'50.00', 'ESTAT_FACTURA'=>'ISSUED'],
     ];
     $db->funds = [
         ['UUID_FACTURA'=>$b, 'IMPORT'=>'30.00', 'CURRENCY'=>'EUR',
@@ -96,6 +96,7 @@ namespace {
     uc015StatusCheck($status['uuid_intent'] === $d
         && $status['document_status'] === 'NOT_CHECKED', 'exact verified intent and PDF unavailable');
     uc015StatusCheck(count($db->queries) === 3, 'three read-only statements');
+    uc015StatusCheck(str_contains($db->queries[1], 'pa.TIPUS_ASSIGNACIO'), 'query original assignment type');
     uc015StatusCheck(str_contains($db->queries[0], 'BINARY DS_ORDER = BINARY ?'),
         'case-sensitive physical DS_ORDER');
     uc015StatusCheck(!preg_match('/\b(INSERT|UPDATE|DELETE)\b/i', implode(' ', $db->queries)),
@@ -125,9 +126,16 @@ namespace {
         'no original enrollment fund lots');
     $db->funds = $saved;
     $saved = $db->allocations;
-    $db->allocations = [['UUID_FACTURA'=>$b,'IMPORT_ASSIGNAT'=>'79.99','ESTAT_FACTURA'=>'ISSUED']];
+    $db->allocations = [['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$b,'IMPORT_ASSIGNAT'=>'79.99','ESTAT_FACTURA'=>'ISSUED']];
     uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
         'fiscal allocation differs from charge');
+    $db->allocations = $saved;
+    // Contradictory/unknown allocation types must fail closed even if amounts reconcile.
+    $saved = $db->allocations;
+    $db->allocations[0]['TIPUS_ASSIGNACIO'] = 'CREDIT_BALANCE';
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW', 'reject non-invoice assignment');
+    unset($db->allocations[0]['TIPUS_ASSIGNACIO']);
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW', 'reject absent assignment type');
     $db->allocations = $saved;
     echo "UC015 PACK status service read-only: {$checks}/{$checks} PASS\n";
 }
