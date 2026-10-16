@@ -28,7 +28,11 @@ $refuse=static function(callable $call,string $code)use($check):void{
 
 $timestamp=time();
 $nonce=str_repeat('a',32);
-$payload=['channel'=>'PORTAL','idInsc'=>'101','username'=>'student.one'];
+$principalOne=['origin'=>'https://campus-dev.prisma.cat','user_id'=>'81','username'=>'student.one'];
+$principalTwo=['origin'=>'https://campus-dev.prisma.cat','user_id'=>'82','username'=>'student.two'];
+$payload=['channel'=>'PORTAL','idInsc'=>'101',
+    'origin'=>$principalOne['origin'],'userId'=>$principalOne['user_id'],
+    'username'=>$principalOne['username']];
 $request=Uc107RecoveryPrivateClient::prepare('PORTAL',$payload,$timestamp,$nonce);
 $server=['REQUEST_METHOD'=>'POST','CONTENT_TYPE'=>'application/json'];
 foreach($request['headers'] as $name=>$value){
@@ -53,46 +57,70 @@ $refuse(fn()=>Uc107RecoverySignedProtocol::verify($bad,$request['body'],$timesta
 
 $db=new mysqli();
 $db->enrollments=[
-    ['id'=>'101','idpag'=>'901','owner'=>'student.one','state'=>'0','type'=>'I'],
-    ['id'=>'102','idpag'=>'902','owner'=>'student.two','state'=>'1','type'=>'T'],
+    ['id'=>'101','idpag'=>'901','owner'=>'12345678','state'=>'0','type'=>'I'],
+    ['id'=>'102','idpag'=>'902','owner'=>'87654321','state'=>'1','type'=>'T'],
     ['id'=>'103','idpag'=>'903','owner'=>'0','state'=>'0','type'=>'I'],
 ];
+$db->bindings=[
+    '101'=>['origin'=>$principalOne['origin'],'user_id'=>'81','status'=>'VERIFIED',
+        'owner_snapshot'=>'12345678','idpag_snapshot'=>'901',
+        'verified_by'=>'staff.one','proof_hash'=>str_repeat('a',64)],
+    '102'=>['origin'=>$principalTwo['origin'],'user_id'=>'82','status'=>'VERIFIED',
+        'owner_snapshot'=>'87654321','idpag_snapshot'=>'902',
+        'verified_by'=>'staff.two','proof_hash'=>str_repeat('b',64)],
+];
 $key=$db->masterKey;
-$link=Uc107ConfirmationRecovery::forStudent($db,'student.one','101',$signed['request_hash']);
+$link=Uc107ConfirmationRecovery::forStudent($db,$principalOne,'101',$signed['request_hash']);
 $fragment=(string)parse_url($link,PHP_URL_FRAGMENT);
 $check(str_starts_with($link,'https://pay-dev.prisma.cat/confirmacio/#uc107v2.'),'COURSE in fragment');
+$check($db->audits[0]['actor']==='P:'.hash('sha256',$principalOne['origin']."\0".$principalOne['user_id']),
+    'audit pseudonym uses stable Moodle ID rather than username');
 $check(Uc107ConfirmationTokenV2::decode($fragment,$key,'COURSE')===101,'original ID confirmed');
 $check(count($db->audits)===1 && $db->audits[0]['id']==='101'
     && $db->audits[0]['channel']==='PORTAL'
     && $db->audits[0]['token_sha256']===hash('sha256',$fragment)
     && !str_contains(json_encode($db->audits,JSON_THROW_ON_ERROR),$fragment),
     'portal issuance audited without bearer');
-$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,'student.one','101',$signed['request_hash']),
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$principalOne,'101',$signed['request_hash']),
     'UC107_RECOVERY_AUDIT_UNAVAILABLE');
 $check(count($db->audits)===1,'replayed signed nonce did not add an issuance');
-$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,'student.two','101',str_repeat('b',64)),
-    'UC107_RECOVERY_NOT_AVAILABLE');
-$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,'0','101',str_repeat('c',64)),
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$principalTwo,'101',str_repeat('b',64)),
+    'COURSE_ACCESS_UNAVAILABLE');
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,[],'101',str_repeat('c',64)),
     'UC107_RECOVERY_NOT_AUTHORIZED');
-$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,'student.one','01',str_repeat('d',64)),
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$principalOne,'01',str_repeat('d',64)),
     'UC107_RECOVERY_NOT_AVAILABLE');
-$taller=Uc107ConfirmationRecovery::forStudent($db,'student.two','102',str_repeat('e',64));
+$taller=Uc107ConfirmationRecovery::forStudent($db,$principalTwo,'102',str_repeat('e',64));
 $check(str_contains($taller,'/tallers/confirmacio/#uc107v2.'),'TALLER correct path');
 $check(Uc107ConfirmationTokenV2::decode((string)parse_url($taller,PHP_URL_FRAGMENT),$key,'TALLER')===102,
     'TALLER correct scope');
 $refuse(fn()=>Uc107ConfirmationTokenV2::decode((string)parse_url($taller,PHP_URL_FRAGMENT),$key,'COURSE'),
     'UC107_CONFIRMATION_INVALID');
+// Different username, same verified stable Moodle account => allowed.
+$renamed=$principalOne;
+$renamed['username']='new.name.same.account';
+$renamedUrl=Uc107ConfirmationRecovery::forStudent($db,$renamed,'101',str_repeat('f',64));
+$check(Uc107ConfirmationTokenV2::decode((string)parse_url($renamedUrl,PHP_URL_FRAGMENT),$key,'COURSE')===101,
+    'username change does not revoke an accredited Moodle account');
+$db->bindings['101']['status']='REVOKED';
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$principalOne,'101',str_repeat('0',64)),
+    'COURSE_ACCESS_UNAVAILABLE');
+$db->bindings['101']['status']='VERIFIED';
+$db->bindingEngine='MyISAM';
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$principalOne,'101',str_repeat('a',64)),
+    'UC107_RECOVERY_AUDIT_UNAVAILABLE');
+$db->bindingEngine='InnoDB';
 $db->enrollments[0]['type']='P';
-$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,'student.one','101',str_repeat('f',64)),
-    'UC107_RECOVERY_NOT_AVAILABLE');
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$principalOne,'101',str_repeat('f',64)),
+    'COURSE_ACCESS_UNAVAILABLE');
 $db->enrollments[0]['type']='I';
 $db->enrollments[]=['id'=>'104','idpag'=>'901','owner'=>'other','state'=>'D','type'=>'I'];
-$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,'student.one','101',str_repeat('1',64)),
-    'UC107_RECOVERY_NOT_AVAILABLE');
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$principalOne,'101',str_repeat('1',64)),
+    'COURSE_ACCESS_UNAVAILABLE');
 array_pop($db->enrollments);
 $db->enrollments[0]['state']='D';
-$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,'student.one','101',str_repeat('2',64)),
-    'UC107_RECOVERY_NOT_AVAILABLE');
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$principalOne,'101',str_repeat('2',64)),
+    'COURSE_ACCESS_UNAVAILABLE');
 $db->enrollments[0]['state']='0';
 
 $refuse(fn()=>Uc107ConfirmationRecovery::forSecretary($db,'103','staff.one',['LECTURA'],
@@ -119,7 +147,7 @@ $check($last['channel']==='SECRETARIA' && $last['actor']==='staff.one'
     && $last['reference']==='CASE-01','staff role and reference audited');
 
 putenv('UC107_CONFIRMATION_RECOVERY_ENABLED=0');
-$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,'student.one','101',str_repeat('9',64)),
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$principalOne,'101',str_repeat('9',64)),
     'UC107_RECOVERY_UNAVAILABLE');
 $check(count(array_filter($db->queries,static function($q){
     return !str_starts_with($q,'SELECT ') &&

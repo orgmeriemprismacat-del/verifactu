@@ -5,6 +5,8 @@ class mysqli
 {
     public array $enrollments = [];
     public array $audits = [];
+    public array $bindings = []; // Enrollment-specific, manually verified Moodle records.
+    public ?string $bindingEngine = 'InnoDB';
     public array $queries = [];
     public string $masterKey = 'fixture-only-master-key-for-uc107-v2';
     public ?string $auditEngine = 'InnoDB';
@@ -63,14 +65,39 @@ class mysqli_stmt
                 $this->rows[]=['uc107_confirmation_reissue_audit',$this->db->auditEngine];
             if ($this->db->enrollmentEngine !== null)
                 $this->rows[]=['inscripcions',$this->db->enrollmentEngine];
-        } elseif ($s===Uc107ConfirmationRecovery::OWNED_SQL
-            || $s===Uc107ConfirmationRecovery::SECRETARY_SQL) {
-            $owned=($s===Uc107ConfirmationRecovery::OWNED_SQL);
-            foreach($this->db->enrollments as $row) {
-                if ($row['id']!==$a[0] || !in_array($row['state'],['0','1'],true)) continue;
-                if ($owned && ($row['owner']!==$a[1] || $a[1]==='0')) continue;
+            if (str_contains($s,'uc106_campus_enrollment_binding') && $this->db->bindingEngine !== null)
+                $this->rows[]=['uc106_campus_enrollment_binding',$this->db->bindingEngine];
+        } elseif ($s===Uc106VerifiedCampusAccess::CONFIRMATION_SQL) {
+            // Restrictive JOIN over an explicitly VERIFIED per-enrollment binding.
+            // Real SQL additionally locks both tables with FOR UPDATE.
+            foreach ($this->db->enrollments as $row) {
+                if ($row['id']!==$a[0] || !in_array($row['state'],['0','1'],true)
+                    || $row['owner']==='0') continue;
+                $b=$this->db->bindings[$row['id']]??null;
+                if (!is_array($b) || ($b['origin']??null)!==$a[1]
+                    || ($b['user_id']??null)!==$a[2]
+                    || ($b['status']??null)!=='VERIFIED'
+                    || ($b['revoked']??false)===true
+                    || ($b['owner_snapshot']??null)!==$row['owner']
+                    || ($b['idpag_snapshot']??null)!==$row['idpag']
+                    || empty($b['verified_by'])
+                    || !preg_match('/^[a-f0-9]{64}$/D',$b['proof_hash']??'')) continue;
                 $shared=false;
-                foreach($this->db->enrollments as $other) {
+                foreach ($this->db->enrollments as $other) {
+                    if ($other['id']!==$row['id'] && $other['idpag']===$row['idpag']) $shared=true;
+                }
+                if ($shared) continue;
+                $this->rows[]=[
+                    $row['id'],$row['idpag'],$row['owner'],$row['course']??'COURSE',
+                    200,0,$row['state'],$row['type'],'0','0',2026,'OCT',
+                    $b['origin'],$b['user_id'],$b['owner_snapshot'],$b['idpag_snapshot']
+                ];
+            }
+        } elseif ($s===Uc107ConfirmationRecovery::SECRETARY_SQL) {
+            foreach ($this->db->enrollments as $row) {
+                if ($row['id']!==$a[0] || !in_array($row['state'],['0','1'],true)) continue;
+                $shared=false;
+                foreach ($this->db->enrollments as $other) {
                     if ($other['id']!==$row['id'] && $other['idpag']===$row['idpag']) $shared=true;
                 }
                 if (!$shared) $this->rows[]=[
